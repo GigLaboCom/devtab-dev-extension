@@ -1,0 +1,302 @@
+/**
+ * Settings as tabs by area with a search (app/settings/catalog.ts), drawn in the whole page as Chrome opens it: real
+ * tabs (tablist, tab, tabpanel; arrows, Home, End), one address per tab and per setting, the tab chosen last opened
+ * again, the old address still opening Settings; the search — matches, typos, the tab said, a Pro setting's note, no
+ * match, Escape, the jump —; the finder (the palette, the start page's field) finding the same settings; and every
+ * control the page draws standing inside an entry of the list, so a setting added outside it fails here.
+ */
+import { App } from '../App';
+import { areaOf, settingEntries } from '../settings/catalog';
+import { fixedSource } from '@src/edition/fixed';
+import { memoryHistoryHost } from '@src/history/behaviors';
+import { ownNewTab } from '@src/newTab/ownNewTab';
+import { SHELL_KEY } from '@src/shell/settings';
+import { startBehaviors } from '@src/start/behaviors';
+import { settled } from '@src/start/tileSources';
+import { fakeChrome } from '@src/test/fakes';
+import { FREE, switchableSource } from '@src/test/switchableSource';
+import { TOOLS } from '@src/tools/registry';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AppDeps } from '../App';
+import type { SettingsAreaId } from '../settings/catalog';
+import type { PermissionsApi } from '../useStart';
+
+const setup = (hash: string, rows: Record<string, unknown> = {}, history?: AppDeps['history']) => {
+  window.history.replaceState(null, '', `/src/app/index.html${hash}`);
+  const { storage, permissions, api } = fakeChrome();
+  for (const [k, v] of Object.entries(rows)) storage.rows.set(k, v);
+  vi.stubGlobal('chrome', api);
+  const media = Object.assign(new EventTarget(), { matches: false });
+  const win = { localStorage: window.localStorage, matchMedia: () => media as unknown as MediaQueryList };
+  const deps: AppDeps = {
+    theme: { area: storage.area, onChanged: storage.onChanged, win, root: document.documentElement },
+    start: { area: storage.area, onChanged: storage.onChanged, win },
+    permissions: permissions as unknown as PermissionsApi,
+    behaviors: { ...startBehaviors(api as unknown as typeof chrome), newTab: ownNewTab },
+    ...(history && { history }),
+  };
+  render(<App deps={deps} />);
+  return { storage };
+};
+
+const goTo = async (hash: string) =>
+  act(async () => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+const selected = () => screen.findByRole('tab', { selected: true });
+const search = () => screen.getByRole('combobox', { name: 'Search settings' }) as HTMLInputElement;
+const type = (text: string) => fireEvent.change(search(), { target: { value: text } });
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  document.body.innerHTML = '';
+  window.localStorage.clear();
+});
+
+describe('Settings in tabs', { timeout: 30_000 }, () => {
+  it('real tabs: a tablist of tabs, the chosen one’s panel, arrows, Home and End; the address follows in place', async () => {
+    setup('#/settings/appearance');
+    const tablist = await screen.findByRole('tablist', { name: 'Areas of the settings' });
+    const tabs = within(tablist).getAllByRole('tab');
+    expect(tabs.map(t => t.textContent)).toEqual([
+      'General',
+      'Start page',
+      'Appearance',
+      'Editor',
+      'Shortcuts',
+      'Projects & Companion',
+      'History & data',
+    ]);
+    const appearance = await selected();
+    expect(appearance.textContent).toBe('Appearance');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.getAttribute('aria-labelledby')).toBe(appearance.id);
+    expect(within(panel).getByRole('radiogroup', { name: 'Theme mode' })).toBeTruthy();
+    const entries = window.history.length;
+
+    act(() => appearance.focus());
+    await act(async () => fireEvent.keyDown(appearance, { key: 'ArrowRight' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/settings/editor'));
+    expect((await selected()).textContent).toBe('Editor');
+    await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'End' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/settings/history'));
+    await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'Home' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/settings/general'));
+    await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/settings/history'));
+    // Tabs are chosen in place: the tab's history did not grow.
+    expect(window.history.length).toBe(entries);
+  });
+
+  it('a click on a tab shows its blocks and remembers it; #/settings opens the tab chosen last', async () => {
+    const { storage } = setup('#/settings');
+    expect((await selected()).textContent).toBe('General');
+    await act(async () => fireEvent.mouseDown(screen.getByRole('tab', { name: 'Shortcuts' }), { button: 0 }));
+    await screen.findByRole('heading', { name: 'Shortcuts', level: 2 });
+    expect(window.location.hash).toBe('#/settings/shortcuts');
+    await waitFor(() => expect(storage.rows.get(SHELL_KEY)).toMatchObject({ settingsArea: 'shortcuts' }));
+    cleanup();
+    setup('#/settings', { [SHELL_KEY]: { version: 1, open: {}, breadcrumb: true, settingsArea: 'editor' } });
+    await waitFor(async () => expect((await selected()).textContent).toBe('Editor'));
+    // The address stays the one asked for: the options page is still `?options#/settings` to Chrome.
+    expect(window.location.hash).toBe('#/settings');
+  });
+
+  it('an unknown tab, or one this build does not have, opens the first; a remembered one that is gone too', async () => {
+    setup('#/settings/nowhere', { [SHELL_KEY]: { version: 1, open: {}, breadcrumb: true, settingsArea: 'plan' } });
+    expect((await selected()).textContent).toBe('General');
+  });
+
+  it('the old links land on their tab: the history’s, the licence notice’s, the start page’s, the indicator’s', async () => {
+    for (const [hash, area] of [
+      ['#/settings/history', 'History & data'],
+      ['#/settings/start', 'Start page'],
+      ['#/settings/editor', 'Editor'],
+    ] as const) {
+      setup(hash);
+      await waitFor(async () => expect((await selected()).textContent).toBe(area));
+      cleanup();
+    }
+  });
+});
+
+describe('the search of settings', { timeout: 30_000 }, () => {
+  it('lists the matches of every tab with their tab; Enter opens it, scrolls to it and marks it for a moment', async () => {
+    setup('#/settings/general');
+    await selected();
+    type('wrap');
+    const list = await screen.findByRole('listbox', { name: 'Matching settings' });
+    const first = within(list).getAllByRole('option')[0]!;
+    expect(first.textContent).toContain('Wrap long lines');
+    expect(first.textContent).toContain('Editor');
+    expect(first.querySelector('mark')).toBeTruthy();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(search().getAttribute('aria-activedescendant')).toBe(first.id);
+    fireEvent.keyDown(search(), { key: 'Enter' });
+    await waitFor(() => expect(window.location.hash).toBe('#/settings/editor'));
+    const row = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-setting="softWrap"]');
+      expect(found?.hasAttribute('data-found')).toBe(true);
+      return found!;
+    });
+    expect(document.activeElement).toBe(row);
+    expect(search().value).toBe('');
+    expect((await selected()).textContent).toBe('Editor');
+    // The mark goes after a moment.
+    await waitFor(() => expect(row.hasAttribute('data-found')).toBe(false), { timeout: 4_000 });
+  });
+
+  it('arrows move the row Enter takes; a click takes one; typos are forgiven', async () => {
+    setup('#/settings/general');
+    await selected();
+    type('breadcrum');
+    const options = await screen.findAllByRole('option');
+    expect(options[0]!.textContent).toContain('Breadcrumb');
+    type('theme');
+    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(1));
+    fireEvent.keyDown(search(), { key: 'ArrowDown' });
+    const second = screen.getAllByRole('option')[1]!;
+    expect(second.getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getAllByRole('option').find(o => o.textContent?.includes('Dark theme'))!);
+    await waitFor(() => expect(window.location.hash).toBe('#/settings/appearance'));
+    await waitFor(() =>
+      expect(document.querySelector('#theme-dark')?.closest('.theme-field')?.hasAttribute('data-found')).toBe(true),
+    );
+  });
+
+  it('no match says so in one sentence; Escape clears and the tabs come back', async () => {
+    setup('#/settings/general');
+    await selected();
+    type('zqxjv');
+    expect((await screen.findByRole('status')).textContent).toBe('No setting matches “zqxjv”.');
+    expect(screen.queryByRole('option')).toBeNull();
+    fireEvent.keyDown(search(), { key: 'Escape' });
+    expect(search().value).toBe('');
+    expect(await screen.findByRole('tablist')).toBeTruthy();
+  });
+
+  it('in the free edition a Pro setting is found with its quiet note; opening it says so where it is not drawn', async () => {
+    const loaded = settled(memoryHistoryHost(TOOLS, fixedSource('free')));
+    setup('#/settings/start', {}, () => loaded);
+    await selected();
+    type('copy automatically');
+    const row = (await screen.findAllByRole('option'))[0]!;
+    expect(row.textContent).toContain('Copy automatically after generating');
+    expect(row.textContent).toContain('Part of Pro');
+    fireEvent.keyDown(search(), { key: 'Enter' });
+    expect((await screen.findByText('Copy automatically after generating is part of Pro.')).getAttribute('role')).toBe(
+      'status',
+    );
+    expect(document.querySelector('[data-settings="tools"]')).toBeNull();
+  });
+
+  it('a deep link to a setting: its tab, the setting marked, the address back to the tab', async () => {
+    setup('#/settings/appearance/breadcrumb');
+    await waitFor(() => expect(window.location.hash).toBe('#/settings/appearance'));
+    await waitFor(() =>
+      expect(document.querySelector('[data-setting="breadcrumb"]')?.hasAttribute('data-found')).toBe(true),
+    );
+  });
+});
+
+describe('the finder finds the settings', { timeout: 30_000 }, () => {
+  it('the palette: a setting with its tab; Enter opens Settings at it', async () => {
+    setup('#/compare');
+    await screen.findByRole('heading', { name: 'Compare code', level: 1 });
+    await act(async () => fireEvent.keyDown(window, { key: 'k', code: 'KeyK', ctrlKey: true }));
+    const field = await screen.findByRole('combobox', { name: 'Find a tool or section' });
+    // The settings arrive with the history's host (the palette's context).
+    await waitFor(() => {
+      fireEvent.change(field, { target: { value: 'wrap long lines' } });
+      expect(screen.getAllByRole('option')[0]!.textContent).toContain('Setting · Editor');
+    });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(window.location.hash).toBe('#/settings/editor'));
+    await waitFor(() =>
+      expect(document.querySelector('[data-setting="softWrap"]')?.hasAttribute('data-found')).toBe(true),
+    );
+  });
+
+  it('the start page’s field, once its first paint is done: the setting under the tools and sections', async () => {
+    setup('');
+    const field = await screen.findByRole('combobox', { name: 'Find a tool or search the web' });
+    await waitFor(() => {
+      fireEvent.change(field, { target: { value: 'breadcrumb' } });
+      expect(screen.getAllByRole('option')[0]!.textContent).toContain('Setting · Appearance');
+    });
+  });
+});
+
+describe('every setting the page draws is in the list', { timeout: 60_000 }, () => {
+  const CONTROLS =
+    'button, input, select, textarea, [role="switch"], [role="radio"], [role="combobox"], [role="slider"]';
+  const licensed = () => {
+    const controls = {
+      host: 'licence-fake.invalid',
+      activate: vi.fn(async () => ({ ok: true }) as const),
+      check: vi.fn(async () => ({ ok: true }) as const),
+      deactivate: vi.fn(async () => ({ ok: true }) as const),
+      remove: vi.fn(async () => ({ ok: true }) as const),
+    };
+    const loaded = settled(memoryHistoryHost(TOOLS, { ...switchableSource(FREE), licence: controls }));
+    return () => loaded;
+  };
+  const ready: Record<SettingsAreaId, string> = {
+    general: '[data-setting="new-tab"]',
+    start: '[data-part]',
+    appearance: '[data-setting="breadcrumb"]',
+    editor: '[data-setting="editorconfig"]',
+    shortcuts: '[data-shortcut]',
+    projects: '[data-setting="companion-decides"]',
+    history: '[data-setting="your-data"]',
+    plan: '[data-setting="licence-key"]',
+  };
+
+  it('each control of each tab stands inside an entry; each entry’s title is where its anchor is', async () => {
+    setup('#/settings/general', {}, licensed());
+    const entries = settingEntries();
+    for (const area of Object.keys(ready) as SettingsAreaId[]) {
+      await goTo(`#/settings/${area}`);
+      await waitFor(
+        () => expect(document.querySelector(`[role="tabpanel"][data-state="active"] ${ready[area]}`)).toBeTruthy(),
+        {
+          timeout: 10_000,
+        },
+      );
+      const panel = document.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"]')!;
+      const mine = entries.filter(e => areaOf(e) === area);
+      const parts = mine.flatMap(e =>
+        e.anchor.flatMap(selector =>
+          [...panel.querySelectorAll<HTMLElement>(selector)].map(
+            el => el.closest<HTMLElement>('.kit-settings-row, .theme-field') ?? el,
+          ),
+        ),
+      );
+      const outside = [...panel.querySelectorAll<HTMLElement>(CONTROLS)].filter(
+        control => !parts.some(part => part.contains(control)),
+      );
+      expect(
+        outside.map(c => `${area}: ${c.outerHTML.slice(0, 120)}`),
+        'a control outside every entry of the list',
+      ).toEqual([]);
+      for (const entry of mine.filter(e => panel.querySelector(e.anchor[0]!) !== null)) {
+        const element = panel.querySelector<HTMLElement>(entry.anchor[0]!)!;
+        const near = [
+          element,
+          element.closest('.kit-settings-row'),
+          element.closest('.theme-field'),
+          element.closest('.kit-settings-group'),
+        ].filter((e): e is HTMLElement => !!e);
+        const said = near.some(
+          e =>
+            e.textContent?.includes(entry.title) ||
+            [e, ...e.querySelectorAll('[aria-label]')].some(l => l.getAttribute('aria-label')?.includes(entry.title)),
+        );
+        expect(said, `${entry.id}: “${entry.title}” is not said where it stands`).toBe(true);
+      }
+    }
+  });
+});

@@ -83,6 +83,7 @@ export const App = ({ deps }: { deps: AppDeps }): ReactElement => {
   if (route.section === 'start')
     return (
       <StartPage
+        newTab={isNewTabPage(deps.behaviors.newTab)}
         state={start.state}
         held={held}
         parts={deps.behaviors.parts}

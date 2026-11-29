@@ -1,6 +1,7 @@
 /**
  * The rows of the page's one finder — the start page's field and the shell's palette draw the same list: a listbox of
- * our places (icon, title, Tool or Section) and, on the start page, the web search; the row Enter takes is highlighted
+ * our places (icon, title, Tool or Section, or a setting with its tab and, where the edition lacks it, its quiet note)
+ * and, on the start page, the web search; the row Enter takes is highlighted
  * and marked "Enter". Rows may come in labelled groups (the palette before anything is typed: Recent, then the menu);
  * an unlabelled group draws its rows straight in the listbox. The field keeps the focus: a click takes a row without
  * moving it, and the highlighted row is scrolled into view inside the list only, never the page.
@@ -48,7 +49,9 @@ const ResultRow = ({
       </>
     );
   const command = result.kind === 'command';
-  const Icon = (command ? commandIcon : undefined) ?? iconOf(command ? '' : result.destination.id);
+  const setting = !command && result.destination.kind === 'setting';
+  const Icon =
+    (command ? commandIcon : undefined) ?? iconOf(command ? '' : setting ? 'settings' : result.destination.id);
   const title = command ? result.title : result.destination.title;
   const marked = new Set(result.match?.positions);
   const keyword = result.match?.keyword;
@@ -67,7 +70,14 @@ const ResultRow = ({
         )}
       </span>
       <span className="kit-command-result-kind">
-        {command ? 'Command' : result.destination.kind === 'tool' ? 'Tool' : 'Section'}
+        {command
+          ? 'Command'
+          : setting
+            ? `Setting · ${result.destination.area ?? 'Settings'}`
+            : result.destination.kind === 'tool'
+              ? 'Tool'
+              : 'Section'}
+        {!command && result.destination.note && ` · ${result.destination.note}`}
         {keyword && ` · matches “${keyword}”`}
       </span>
     </>

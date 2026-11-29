@@ -11,6 +11,10 @@
  * sends a new tab to a file that waits — the page takes the token, removes it from the address at once and redeems it
  * once (`routeHash` never writes a token back). The address only shows: nothing is written, committed or asked for from
  * an address — a token only says «ask the companion». `#/review` (the section's former stub) opens Projects.
+ *
+ * Settings has two depths: `#/settings/<area>` — one of its tabs (app/settings/catalog.ts); `#/settings/<area>/<id>` —
+ * a setting in it, which the page scrolls to and marks for a moment, then takes off the address. `#/settings` opens the
+ * tab chosen last, or the first.
  */
 import { BARE_FLAG, OPTIONS_FLAG, hasFlag } from '@src/shared/pages';
 import { useSyncExternalStore } from 'react';
@@ -31,6 +35,10 @@ export interface Route {
   file?: string;
   /** A one-time token of a file that waits to be opened (D42): taken from the address and redeemed once. */
   open?: string;
+  /** Settings: the tab (`general`, `editor`, …). */
+  area?: string;
+  /** Settings: a setting in that tab, to scroll to and mark. */
+  setting?: string;
 }
 
 /** The second part of a scratch's address: `#/projects/scratches/<id>`. */
@@ -40,6 +48,8 @@ const FILES = 'files';
 const OPEN = 'open';
 /** What a token looks like (the companion's contract): 32 lowercase hexadecimal characters; anything else is not taken. */
 const TOKEN = /^[0-9a-f]{32}$/;
+/** What a settings tab's id or a setting's id looks like (app/settings/catalog.ts); anything else is not taken. */
+const SETTINGS_WORD = /^[a-z][a-z0-9-]*$/;
 
 export const DEFAULT_ROUTE: Route = { section: 'start' };
 
@@ -57,6 +67,11 @@ export const parseRoute = (hash: string): Route => {
   const [section, tool, ...rest] = hash.replace(/^#\/?/, '').split('/');
   if (section === 'tools') return tool ? { section, tool } : { section };
   if (section === 'review') return { section: 'projects' };
+  if (section === 'settings') {
+    const area = tool && SETTINGS_WORD.test(tool) ? tool : undefined;
+    const setting = area && rest.length === 1 && SETTINGS_WORD.test(rest[0]!) ? rest[0] : undefined;
+    return { section, ...(area && { area }), ...(setting && { setting }) };
+  }
   if (section === 'projects') {
     if (tool === SCRATCHES || tool === FILES) {
       const id = rest[0] ? decoded(rest[0]) : undefined;
@@ -73,6 +88,8 @@ export const parseRoute = (hash: string): Route => {
 
 export const routeHash = (route: Route): string => {
   if (route.section === 'tools' && route.tool) return `#/tools/${route.tool}`;
+  if (route.section === 'settings' && route.area)
+    return `#/settings/${route.area}${route.setting ? `/${route.setting}` : ''}`;
   if (route.section === 'projects' && route.scratch)
     return `#/projects/${SCRATCHES}/${encodeURIComponent(route.scratch)}`;
   if (route.section === 'projects' && route.file) return `#/projects/${FILES}/${encodeURIComponent(route.file)}`;
@@ -96,6 +113,13 @@ export const useRoute = (): Route => {
 /** Goes to a route in this tab (a hash change: same document, no reload). */
 export const go = (hash: string): void => {
   window.location.hash = hash;
+};
+
+/** Shows another route in place of this one: no new entry in the tab's history (a tab of Settings, say). */
+export const replaceRoute = (hash: string): void => {
+  if (window.location.hash === hash) return;
+  window.history.replaceState(window.history.state, '', hash);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
 };
 
 /**

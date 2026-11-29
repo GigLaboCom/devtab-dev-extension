@@ -3,6 +3,7 @@
  * our places from their definitions — offers before anything is typed and for a query.
  */
 import { MAX_RECENT_ROWS, placesPalette } from './palette';
+import { settingPlaces } from '@src/app/settings/catalog';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { TOOLS } from '@src/tools/registry';
 import { describe, expect, it } from 'vitest';
@@ -96,6 +97,21 @@ describe('placesPalette', () => {
     expect(hashes(await source.offer('new scratch', { recent: [] }))).not.toContain('command:scratch:new');
     // The empty query shows the places as before.
     expect(await source.offer('', { recent: [], commands })).toEqual(await source.offer('', { recent: [] }));
+  });
+
+  it('a query finds the settings too, a section or a tool first among equals; none before anything is typed', async () => {
+    const settings = settingPlaces({
+      has: { newTab: true, shell: true, editor: true, shortcuts: true, licence: false },
+    });
+    const source = placesPalette(DESTINATIONS);
+    const found = rows(await source.offer('wrap long lines', { recent: [], settings }))[0];
+    expect(found).toMatchObject({ kind: 'open', destination: { kind: 'setting', area: 'Editor' } });
+    expect(hashes(await source.offer('breadcrumb', { recent: [], settings }))[0]).toBe(
+      '#/settings/appearance/breadcrumb',
+    );
+    // A tool named like a setting's word stays above it.
+    expect(hashes(await source.offer('json', { recent: [], settings }))[0]).toBe('#/tools/json');
+    expect(await source.offer('', { recent: [], settings })).toEqual(await source.offer('', { recent: [] }));
   });
 
   it('answers at once: the rows are readable without waiting (React’s `use` reads them in the same frame)', () => {

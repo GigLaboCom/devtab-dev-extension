@@ -622,7 +622,7 @@ export const EditorPane = ({
               onChoose={choice => indent.choose('both', choice)}
               open={indentOpen}
               onOpenChange={setIndentOpen}
-              settingsHref={routeHash({ section: 'settings' })}
+              settingsHref={routeHash({ section: 'settings', area: 'editor' })}
               {...(indent.profile.id !== DEFAULT_PROFILE && { profileName: indent.profile.name })}
               {...(projectFactory &&
                 (projectFactory.included || hasEditorConfig) && {

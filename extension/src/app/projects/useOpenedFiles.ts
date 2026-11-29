@@ -84,8 +84,11 @@ export const useOpenedFiles = ({
   useEffect(() => {
     let live = true;
     behaviors?.settings.get().then(s => live && setSettingsState(s));
+    // Changed elsewhere (Settings → Projects & Companion, another tab): the same store, so the same value here.
+    const stop = behaviors?.settings.subscribe?.(s => live && setSettingsState(s));
     return () => {
       live = false;
+      stop?.();
     };
   }, [behaviors]);
 

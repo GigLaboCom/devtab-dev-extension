@@ -13,7 +13,13 @@
  *                              .kit-settings-text (.kit-settings-label, .kit-settings-hint, .kit-settings-note) on the
  *                              left, .kit-settings-controls on the right (move buttons, the switch);
  *                              .kit-settings-intro, .kit-settings-subtitle, .kit-settings-actions, .kit-settings-prose,
- *                              .kit-settings-theme, .kit-settings-buttons (buttons under a row's words); Settings →
+ *                              .kit-settings-theme, .kit-settings-buttons (buttons under a row's words); the page's
+ *                              frame (2026-11-29): .kit-settings-search (-field, -icon, -input, -none) with its list
+ *                              .kit-settings-results of .kit-settings-result (-title, -where, -text; <mark> on what
+ *                              matched); .kit-settings-tabbed > .kit-settings-tabs (the tablist, scrolled sideways at
+ *                              a narrow width) and a .kit-settings panel; [data-found] — a setting the search opened,
+ *                              marked for a moment; .kit-settings-commands of .kit-settings-command (a `devtab` command
+ *                              with its copy button) in Settings → Projects & Companion; Settings →
  *                              Editor (D39): .kit-editor-settings-select (a value's Select), .kit-editor-language (a
  *                              language's row) > .kit-editor-language-controls of .kit-editor-language-select; the
  *                              profiles (Pro): .kit-editor-profiles of .kit-editor-profile rows
@@ -266,6 +272,155 @@
 
   .kit-settings-prose > p {
     margin: 0 0 calc(var(--spacing) * 2);
+  }
+
+  /* The search at the top of Settings: a field as wide as the page's column, and its short list under it. */
+  .kit-settings-search {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    max-width: calc(var(--spacing) * 180);
+    margin-block-end: calc(var(--spacing) * 4);
+  }
+
+  .kit-settings-search-field {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    height: var(--size-control);
+    padding-inline: calc(var(--spacing) * 2.5);
+    border: 1px solid var(--input);
+    border-radius: var(--radius-md);
+    background: var(--input-background);
+  }
+
+  .kit-settings-search-field:focus-within {
+    border-color: var(--ring);
+  }
+
+  .kit-settings-search-icon {
+    flex-shrink: 0;
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+    color: var(--muted-foreground);
+  }
+
+  .kit-settings-search-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+  }
+
+  .kit-settings-search-input:focus-visible {
+    outline: none;
+  }
+
+  .kit-settings-search-none {
+    margin: 0;
+  }
+
+  .kit-settings-results {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 0.5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-settings-result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: calc(var(--spacing) * 0.5) calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 2);
+    border-radius: var(--radius-md);
+    cursor: default;
+  }
+
+  .kit-settings-result[aria-selected='true'] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .kit-settings-result-title {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .kit-settings-result-where {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    text-align: end;
+  }
+
+  .kit-settings-result-text {
+    grid-column: 1 / -1;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  /* What the query matched: the theme's list highlight colour, as the finder marks it. */
+  .kit-settings-result mark {
+    background: transparent;
+    color: var(--list-highlight-foreground);
+  }
+
+  /* The tabs: one line under the search; at a narrow width it scrolls sideways instead of wrapping. */
+  .kit-settings-tabbed {
+    gap: calc(var(--spacing) * 6);
+  }
+
+  .kit-settings-tabs {
+    justify-content: flex-start;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+
+  .kit-settings-tabs > [role='tab'] {
+    flex: none;
+  }
+
+  /* A setting the search opened: marked for a moment, then as before. */
+  .kit-settings [data-found] {
+    border-radius: var(--radius-md);
+    background: var(--list-active);
+    box-shadow: var(--shadow-focus);
+    outline: 1px solid var(--list-active-border);
+    transition:
+      background-color var(--duration-slow),
+      box-shadow var(--duration-slow);
+  }
+
+  /* A `devtab` command with its copy button (Settings → Projects & Companion). */
+  .kit-settings-commands {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  .kit-settings-command {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  .kit-settings-command > code {
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
   }
 
   /* «Compare code»: a toolbar and the two-editor view filling the rest. The bars stand next to the wasm editor, so they

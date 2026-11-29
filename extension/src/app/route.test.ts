@@ -69,6 +69,35 @@ describe('route', () => {
   });
 });
 
+describe('Settings: a tab, and a setting in it', () => {
+  it('reads `#/settings/<area>` and `#/settings/<area>/<setting>`; `#/settings` names neither', () => {
+    expect(parseRoute('#/settings')).toEqual({ section: 'settings' });
+    expect(parseRoute('#/settings/editor')).toEqual({ section: 'settings', area: 'editor' });
+    expect(parseRoute('#/settings/editor/soft-wrap')).toEqual({
+      section: 'settings',
+      area: 'editor',
+      setting: 'soft-wrap',
+    });
+    expect(routeHash({ section: 'settings', area: 'editor' })).toBe('#/settings/editor');
+    expect(routeHash({ section: 'settings', area: 'editor', setting: 'soft-wrap' })).toBe(
+      '#/settings/editor/soft-wrap',
+    );
+    expect(routeHash({ section: 'settings' })).toBe('#/settings');
+  });
+
+  it('takes nothing that is not an id: still Settings, without it', () => {
+    expect(parseRoute('#/settings/Editor')).toEqual({ section: 'settings' });
+    expect(parseRoute('#/settings/%3Cb%3E')).toEqual({ section: 'settings' });
+    expect(parseRoute('#/settings/editor/a/b')).toEqual({ section: 'settings', area: 'editor' });
+    expect(parseRoute('#/settings/editor/Bad!')).toEqual({ section: 'settings', area: 'editor' });
+  });
+
+  it('the options page on a tab of Settings stays the options page', () => {
+    const at = { pathname: '/src/app/index.html', search: '?options', hash: '#/settings/editor' };
+    expect(addressLeavingOptions(at, { section: 'settings', area: 'editor' })).toBeNull();
+  });
+});
+
 describe('the address', () => {
   it('a new tab opens the main page with no route and no query; anything else was opened by its address', () => {
     expect(isNewTabLoad({ hash: '', search: '' })).toBe(true);

@@ -34,16 +34,13 @@ import { standIn } from './index';
 import { AUTOSAVE_DELAY_MS } from './autosave';
 import { companionShown } from './backend';
 import { companionBackend } from './companion/backend';
-import { nativeLink } from './companion/link';
-import { chromeCompanionInstall } from './companionInstall';
-import { createConnection } from './connection';
+import { companionConnection } from './companionLink';
 import { chromeLastSeen } from './lastSeen';
 import { chromeLayoutMemory } from './layoutMemory';
 import { companionOpenedFiles } from './openFiles/companion';
 import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
-import { chromePermission } from './permission';
 import { projectSaver } from './projectSaver';
 import { chromeScratches } from './scratch/storage';
 import { SidePanels } from '../app/projects/SidePanels';
@@ -125,28 +122,9 @@ export const chosenBackend = (connection: CompanionConnection, demo?: ProjectBac
   };
 };
 
-const extensionVersion = (): string => {
-  try {
-    return chrome.runtime.getManifest().version;
-  } catch {
-    return '0.0.0';
-  }
-};
-
-const chosen: ProjectBackendFactory = Object.assign(
-  () =>
-    chosenBackend(
-      createConnection({
-        permission: chromePermission(),
-        openLink: nativeLink,
-        extension: extensionVersion(),
-        install: chromeCompanionInstall(),
-        reload: () => location.reload(),
-      }),
-      standIn.backend?.(),
-    ),
-  { id: standIn.backend ? 'companion-or-demo' : 'companion' },
-);
+const chosen: ProjectBackendFactory = Object.assign(() => chosenBackend(companionConnection(), standIn.backend?.()), {
+  id: standIn.backend ? 'companion-or-demo' : 'companion',
+});
 
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,

@@ -8,10 +8,11 @@
  */
 import { TOOL_CATALOGUE } from '@src/tools/catalogue';
 
-export type DestinationKind = 'section' | 'tool';
+/** A setting is a place too (app/settings/catalog.ts): the finder opens Settings at it. */
+export type DestinationKind = 'section' | 'tool' | 'setting';
 
 export interface Destination {
-  /** `compare`, `projects`, `settings`, or `tools/<id>`. */
+  /** `compare`, `projects`, `settings`, `tools/<id>`, or a setting's `settings/<id>`. */
   id: string;
   kind: DestinationKind;
   title: string;
@@ -21,6 +22,10 @@ export interface Destination {
   hash: string;
   /** The id of the place this one stands under (the sidebar nests it there); absent for a top-level place. */
   parent?: string;
+  /** A setting's tab, said on its row ("Setting · Appearance"). */
+  area?: string;
+  /** A setting the edition in force lacks: its quiet note on the row (D40). */
+  note?: string;
 }
 
 export const SECTION_DESTINATIONS: readonly Destination[] = [

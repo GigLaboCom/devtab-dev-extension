@@ -28,6 +28,8 @@ export interface PermissionGate {
   usable(): boolean;
   onAdded(listener: () => void): () => void;
   onRemoved(listener: () => void): () => void;
+  /** Gives the permission back (Settings → Projects & Companion); true when Chrome took it. */
+  remove?(): Promise<boolean>;
 }
 
 const wanted = { permissions: [PROJECTS_PERMISSION.name] };
@@ -52,4 +54,5 @@ export const chromePermission = (): PermissionGate => ({
   usable: () => typeof chrome.runtime.connectNative === 'function',
   onAdded: listener => listen(chrome.permissions.onAdded, listener),
   onRemoved: listener => listen(chrome.permissions.onRemoved, listener),
+  remove: () => chrome.permissions.remove(wanted).catch(() => false),
 });

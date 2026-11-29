@@ -13,6 +13,7 @@ import { go, routeHash } from './route';
 import { ComparePage } from './sections/ComparePage';
 import { SettingsPage } from './sections/SettingsPage';
 import { ToolsPage } from './sections/ToolsPage';
+import { useSettingPlaces } from './settings/useSettingPlaces';
 import { Palette } from './shell/Palette';
 import { useOffer } from './shell/sectionKeys';
 import { SidebarNav } from './shell/SidebarNav';
@@ -67,9 +68,17 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
   );
   const shortcuts = useShortcuts(keyDeps, behaviors.shortcuts, { go, find: find.toggle });
   const findKey = shortcuts.bindings.get('find');
+  // Settings opens the tab chosen last (`#/settings`); the shell keeps it with its other choices.
+  const { setSettingsArea } = groups;
+  const memory = useMemo(
+    () => ({ area: groups.settings.settingsArea, remember: setSettingsArea }),
+    [groups.settings.settingsArea, setSettingsArea],
+  );
   const recent = settings.state.recent.used;
   const { commands, targets, bindings } = shortcuts;
-  const context = useMemo(() => ({ recent, commands }), [recent, commands]);
+  // Every setting, found by the palette as a place (app/settings/catalog.ts).
+  const settingPlaces = useSettingPlaces(history, settings.newTab);
+  const context = useMemo(() => ({ recent, commands, settings: settingPlaces }), [recent, commands, settingPlaces]);
   // What a section gets of the shortcuts: it offers its commands and shows their keys (app/shell/sectionKeys.ts).
   const sectionKeys = useMemo<SectionKeys>(
     () => ({ offer: targets.offer, keyOf: id => bindings.get(id), mac: find.mac }),
@@ -118,6 +127,7 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
             shortcuts={shortcuts}
             sectionKeys={sectionKeys}
             shell={{ breadcrumb: groups.settings.breadcrumb, setBreadcrumb: groups.setBreadcrumb }}
+            memory={memory}
           />
         </main>
       </div>
@@ -146,11 +156,13 @@ const Part = ({
   shortcuts,
   sectionKeys,
   shell,
+  memory,
 }: ShellProps & {
   frameKeys?: FrameKeys;
   shortcuts?: Shortcuts;
   sectionKeys?: SectionKeys;
   shell?: ShellChoices;
+  memory?: SettingsProps['memory'];
 }): ReactElement => {
   const host = use(history());
   // Whether the edition in force has scratch files (D34), and the editor's profiles and a project's settings (D39),
@@ -202,6 +214,9 @@ const Part = ({
           shortcuts={shortcuts}
           shell={shell}
           editorSettings={editorSettings}
+          {...(route.area && { area: route.area })}
+          {...(route.setting && { setting: route.setting })}
+          {...(memory && { memory })}
         />
       )}
       {route.section === 'history' && <HistoryPage host={host} />}
@@ -209,10 +224,18 @@ const Part = ({
   );
 };
 
-export const Bare = (props: ShellProps): ReactElement => (
-  <main className="kit-bare">
-    <Part {...props} />
-  </main>
-);
+/** The part without the shell; Settings still opens the tab chosen last (the shell's settings, read here). */
+export const Bare = (props: ShellProps): ReactElement => {
+  const { settings, setSettingsArea } = useShellSettings(props.settings.store);
+  const memory = useMemo(
+    () => ({ area: settings.settingsArea, remember: setSettingsArea }),
+    [settings.settingsArea, setSettingsArea],
+  );
+  return (
+    <main className="kit-bare">
+      <Part {...props} memory={memory} />
+    </main>
+  );
+};
 
 export default Shell;

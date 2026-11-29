@@ -9,8 +9,9 @@
  *
  * Besides the places, a query finds the commands of a section that have a target now (`PaletteContext.commands`,
  * D38: "New scratch file" wherever the edition has scratch files, the panels of an open project, the open scratch's
- * actions), ranked with the places by the same matcher — the IDEs' "search everywhere". Before anything is typed the
- * palette shows the places only, as it did.
+ * actions), ranked with the places by the same matcher — the IDEs' "search everywhere". So does every setting
+ * (`PaletteContext.settings`): choosing one opens Settings at it. Before anything is typed the palette shows the places
+ * only, as it did.
  */
 import { matchDestinations } from '@src/shared/fuzzy';
 import { settled } from '@src/start/tileSources';
@@ -29,6 +30,8 @@ export interface PaletteContext {
   recent: readonly string[];
   /** The commands that have a target now. */
   commands?: readonly PaletteCommand[];
+  /** The settings as places (app/settings/catalog.ts): found by a query, never listed before one. */
+  settings?: readonly Destination[];
 }
 
 export interface PaletteSource {
@@ -51,7 +54,7 @@ const open = (destination: Destination): FieldResult => ({ kind: 'open', destina
  * last, then the menu as the sidebar has it — the top-level places, then each one's places under its title (Tools).
  */
 export const placesPalette = (destinations: readonly Destination[]): PaletteSource => ({
-  offer(query, { recent, commands = [] }) {
+  offer(query, { recent, commands = [], settings = [] }) {
     if (query.trim()) {
       // A command is matched as a place would be: by its title and its words; the hash only tells them apart.
       const asPlaces = commands.map((c): Destination => ({
@@ -61,7 +64,8 @@ export const placesPalette = (destinations: readonly Destination[]): PaletteSour
         keywords: c.keywords ?? [],
         hash: `${COMMAND}${c.id}`,
       }));
-      const all = [...destinations, ...asPlaces];
+      // The settings after the places: among equal matches a section or a tool comes first.
+      const all = [...destinations, ...settings, ...asPlaces];
       const found = matchDestinations(query, all, all.length, recent);
       const results = found.map(({ destination, match }): FieldResult => {
         const command = destination.hash.startsWith(COMMAND) ? destination.id : null;

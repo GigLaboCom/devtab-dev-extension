@@ -1,4 +1,4 @@
-import { DEFAULT_SHELL, SHELL_CACHE_KEY, SHELL_KEY, normalizeShell, withGroup } from './settings';
+import { DEFAULT_SHELL, SHELL_CACHE_KEY, SHELL_KEY, normalizeShell, withGroup, withSettingsArea } from './settings';
 import { initialShell, readShellCache, saveShell, watchShell } from './store';
 import { RECENT_KEY, SETTINGS_KEY, SHORTCUTS_KEY, START_CACHE_KEY } from '@src/start/settings';
 import { fakeStorage } from '@src/test/fakes';
@@ -18,6 +18,14 @@ describe('shell settings', () => {
     expect(normalizeShell({ version: 1, open: {} }).breadcrumb).toBe(true);
     expect(normalizeShell({ version: 1, open: {}, breadcrumb: false }).breadcrumb).toBe(false);
     expect(withGroup(DEFAULT_SHELL, 'tools', true).open).toEqual({ tools: true });
+  });
+
+  it('keep the tab of Settings chosen last, when it is an id; none until one is chosen', () => {
+    expect(DEFAULT_SHELL.settingsArea).toBeUndefined();
+    expect(normalizeShell({ version: 1, open: {}, settingsArea: 'editor' }).settingsArea).toBe('editor');
+    expect(normalizeShell({ version: 1, open: {}, settingsArea: 'Not an id' }).settingsArea).toBeUndefined();
+    expect(normalizeShell({ version: 1, open: {}, settingsArea: 3 })).not.toHaveProperty('settingsArea');
+    expect(withSettingsArea(DEFAULT_SHELL, 'projects')).toEqual({ ...DEFAULT_SHELL, settingsArea: 'projects' });
   });
 
   it('live under keys of their own, beside the start page’s', () => {

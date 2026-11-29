@@ -18,7 +18,7 @@ export const LicenceNotice = ({ host }: { host: Pick<HistoryHost, 'licence' | 'o
   return (
     <p className="kit-history-status" role="status" data-licence-notice={state.kind}>
       <span>{stateLine(state)}</span>
-      <a className="kit-history-status-link" href="#/settings">
+      <a className="kit-history-status-link" href="#/settings/plan">
         {proTexts.openSettings}
       </a>
     </p>

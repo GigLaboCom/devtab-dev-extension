@@ -98,7 +98,7 @@ const KeptHistoryPanel = ({ host, source, onOpen }: PanelProps): ReactElement =>
           {secretText}
         </span>
         <a href="#/history">History</a>
-        <a href="#/settings">Settings</a>
+        <a href="#/settings/history">Settings</a>
       </p>
       {declared && entries.length > 0 && (
         <details className="kit-tool-history-recent">

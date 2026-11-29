@@ -1,0 +1,207 @@
+/**
+ * Settings → Projects & Companion against the scripted companion (scripts/e2e-projects/companion.mjs, through the fake
+ * port of src/projects/companion/fakeLink.ts): every connection state in one sentence with its one action, the
+ * companion's settings shown with the command beside each — and nothing set —, a companion that reports less (its
+ * lines absent, not guessed), the permission given back, and the page's own two settings shared with the Projects
+ * section's store.
+ */
+import { CompanionSettings } from './CompanionSettings';
+import { fakeCompanion } from '@src/projects/companion/fakeLink';
+import { createConnection } from '@src/projects/connection';
+import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CompanionLink } from '@src/projects/companionLink';
+import type { PermissionGate } from '@src/projects/permission';
+
+const gate = (granted: boolean) => {
+  const state = { granted, asked: 0 };
+  const removed = new Set<() => void>();
+  const permission: PermissionGate = {
+    contains: () => Promise.resolve(state.granted),
+    request: () => {
+      state.asked++;
+      state.granted = true;
+      return Promise.resolve(true);
+    },
+    usable: () => state.granted,
+    onAdded: () => () => undefined,
+    onRemoved: l => (removed.add(l), () => removed.delete(l)),
+    remove: () => {
+      state.granted = false;
+      removed.forEach(l => l());
+      return Promise.resolve(true);
+    },
+  };
+  return { permission, state };
+};
+
+const make = (granted: boolean, options: Parameters<typeof fakeCompanion>[0] = {}, examples = true) => {
+  const fake = fakeCompanion(options);
+  const chrome = gate(granted);
+  const openFiles = memoryOpenFilesSettings();
+  const link: CompanionLink = {
+    connection: createConnection({
+      permission: chrome.permission,
+      openLink: fake.openLink,
+      extension: '1',
+      reload: vi.fn(),
+    }),
+    revoke: () => chrome.permission.remove!(),
+    examples,
+    openFiles,
+  };
+  render(<CompanionSettings link={() => link} />);
+  return { fake, chrome, openFiles, link };
+};
+
+const connection = () => screen.getByRole('group', { name: 'The companion’s connection' });
+const stateOf = () => connection().getAttribute('data-state');
+const line = (id: string) => document.querySelector<HTMLElement>(`[data-companion-line="${id}"]`);
+const decides = () => document.querySelector<HTMLElement>('[data-setting="companion-decides"]')!;
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('Settings → Projects & Companion', () => {
+  it('says how the companion is set up, in one paragraph', async () => {
+    make(false);
+    expect((await screen.findByText(/The companion is set up in Terminal/)).textContent).toContain('devtab');
+  });
+
+  it('no permission: said quietly, with where its settings live; the one action asks Chrome and connects', async () => {
+    const { chrome } = make(false);
+    await waitFor(() => expect(stateOf()).toBe('no-permission'));
+    expect(connection().textContent).toContain('Until it is, Projects shows example projects.');
+    expect(decides().textContent).toContain('Its settings live in its config.toml');
+    expect(line('folders')).toBeNull();
+    fireEvent.click(within(connection()).getByRole('button', { name: 'Connect the companion' }));
+    expect(chrome.state.asked).toBe(1);
+    await waitFor(() => expect(stateOf()).toBe('ready'));
+    await waitFor(() => expect(line('executes')).toBeTruthy());
+  });
+
+  it('a build without the example projects does not speak of them', async () => {
+    make(false, {}, false);
+    await waitFor(() => expect(stateOf()).toBe('no-permission'));
+    expect(connection().textContent).toBe(
+      'Not connected. This browser has not allowed the extension to talk to the companion.Connect the companion',
+    );
+  });
+
+  it('connected: each thing the companion reports, in plain words, with the command beside it — nothing to switch', async () => {
+    make(true);
+    await waitFor(() => expect(line('limits')).toBeTruthy());
+    expect(connection().textContent).toContain('Connected.');
+    expect(connection().textContent).toContain('Companion 0.1.0 · Its server 0.1.44 · running');
+    const text = (id: string) => line(id)!.textContent;
+    expect(text('folders')).toContain('Trusted folders');
+    expect(text('folders')).toContain('writable');
+    expect(
+      within(line('folders')!)
+        .getAllByRole('button')
+        .map(b => b.getAttribute('aria-label')),
+    ).toEqual(['Copy the command: devtab trust <folder>', 'Copy the command: devtab untrust <folder>']);
+    expect(text('executes')).toContain('Writable, marked, with a copy before each write.');
+    expect(text('executes')).toContain('devtab files policy --executes read');
+    expect(text('deleting')).toContain('this companion has no Trash yet');
+    expect(within(line('deleting')!).queryByRole('button')).toBeNull();
+    expect(text('paused')).toContain('Not paused.');
+    expect(text('environment')).toContain('Not captured yet');
+    expect(text('environment')).toContain('devtab env capture');
+    expect(text('limits')).toMatch(/A file of up to [\d.]+ MB opens in the editor\./);
+    expect(line('problems')).toBeNull();
+    // What the companion decides has no switch, no field, no choice: commands to copy only.
+    expect(
+      decides().querySelectorAll('[role="switch"], input, select, [role="radio"], [role="combobox"]'),
+    ).toHaveLength(0);
+  });
+
+  it('copies a command from the click (into the page’s clipboard, as every copy button does)', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    make(true);
+    await waitFor(() => expect(line('executes')).toBeTruthy());
+    await act(async () =>
+      fireEvent.click(
+        within(line('executes')!).getByRole('button', {
+          name: 'Copy the command: devtab files policy --executes read',
+        }),
+      ),
+    );
+    expect(writeText).toHaveBeenCalledWith('devtab files policy --executes read');
+  });
+
+  it('asks the companion only what it lists, and nothing that changes anything', async () => {
+    const { fake } = make(true);
+    await waitFor(() => expect(line('limits')).toBeTruthy());
+    const methods = fake.ports
+      .flatMap(p => p.sent)
+      .map(f => (f as { method?: string }).method)
+      .filter(Boolean);
+    expect(new Set(methods)).toEqual(new Set(['projects.list', 'companion.state', 'locations.list']));
+  });
+
+  it('a companion that reports less: its lines are absent, not guessed', async () => {
+    // Set up never (`fresh`): no open files' setting in its state, no folder, no environment; an older one's welcome
+    // carries two limits.
+    make(true, { mode: 'fresh', contentFlag: false });
+    await waitFor(() => expect(stateOf()).toBe('not-initialised'));
+    await waitFor(() => expect(line('limits')).toBeTruthy());
+    expect(connection().textContent).toContain('Connected, but the companion is not set up yet.');
+    expect(connection().textContent).toContain('devtab init');
+    expect(line('executes')).toBeNull();
+    expect(line('folders')!.textContent).toContain('None.');
+    expect(line('limits')!.textContent).not.toContain('files opened from the system');
+    cleanup();
+    // A companion of stage 3 does not list trusted folders: no line for them.
+    make(true, { methods: 'stage3' });
+    await waitFor(() => expect(line('deleting')).toBeTruthy());
+    expect(line('folders')).toBeNull();
+  });
+
+  it('not installed, not running, another version: one sentence each, with its action', async () => {
+    const cases = [
+      ['not-installed', {}, 'not installed'],
+      ['not-running', { mode: 'not-running' }, 'installed but not running'],
+      ['version-mismatch', { mode: 'version' }, 'Update the extension'],
+    ] as const;
+    for (const [state, options, words] of cases) {
+      const made = make(true, options);
+      if (state === 'not-installed') made.fake.next = 'not-found';
+      await waitFor(() => expect(stateOf()).toBe(state));
+      expect(connection().textContent).toContain(words);
+      expect(within(connection()).getByRole('button', { name: 'Check again' })).toBeTruthy();
+      if (state === 'not-running') expect(connection().textContent).toContain('devtab doctor');
+      expect(decides().textContent).toContain('Connect the companion to see what it is set to.');
+      cleanup();
+    }
+  });
+
+  it('the permission: said, and given back from here — the page then talks to the companion no more', async () => {
+    const { chrome } = make(true);
+    await waitFor(() => expect(stateOf()).toBe('ready'));
+    const row = document.querySelector<HTMLElement>('[data-setting="companion-permission"]')!;
+    expect(row.textContent).toContain('Allowed');
+    await act(async () => fireEvent.click(within(row).getByRole('button', { name: 'Take the permission back' })));
+    await waitFor(() => expect(stateOf()).toBe('no-permission'));
+    expect(chrome.state.granted).toBe(false);
+    expect(row.textContent).toContain('Taken back.');
+    expect(line('executes')).toBeNull();
+  });
+
+  it('when a file arrives: the page’s own two settings, in the store the Projects section reads, both ways', async () => {
+    const { openFiles } = make(false);
+    const reuse = await screen.findByRole('switch', { name: 'Open it in this tab' });
+    await waitFor(() => expect(reuse.getAttribute('aria-checked')).toBe('true'));
+    await act(async () => fireEvent.click(reuse));
+    expect(openFiles.kept.reuseTab).toBe(false);
+    // Changed elsewhere (the Projects section's «Files» group): the same value here.
+    await act(async () => openFiles.set({ bringForward: false }));
+    expect(screen.getByRole('switch', { name: 'Bring this window to the front' }).getAttribute('aria-checked')).toBe(
+      'false',
+    );
+  });
+});

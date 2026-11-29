@@ -722,7 +722,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
                     compact
                     open={indentOpen === side}
                     onOpenChange={open => setIndentOpen(open ? side : null)}
-                    settingsHref={routeHash({ section: 'settings' })}
+                    settingsHref={routeHash({ section: 'settings', area: 'editor' })}
                     {...(indent.profile.id !== DEFAULT_PROFILE && { profileName: indent.profile.name })}
                   />
                 )}

@@ -3,7 +3,7 @@
  * chrome.storage — a group opened in one tab opens in the others.
  */
 import { createDebug } from '@extension/logger';
-import { withBreadcrumb, withGroup } from '@src/shell/settings';
+import { withBreadcrumb, withGroup, withSettingsArea } from '@src/shell/settings';
 import { initialShell, saveShell, watchShell } from '@src/shell/store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ShellSettings } from '@src/shell/settings';
@@ -17,6 +17,7 @@ export const useShellSettings = (
   settings: ShellSettings;
   setGroup: (id: string, open: boolean) => void;
   setBreadcrumb: (on: boolean) => void;
+  setSettingsArea: (area: string) => void;
 } => {
   const [settings, setSettings] = useState(() => initialShell(deps.win));
   const latest = useRef(settings);
@@ -41,5 +42,11 @@ export const useShellSettings = (
   );
   const setGroup = useCallback((id: string, open: boolean) => put(withGroup(latest.current, id, open)), [put]);
   const setBreadcrumb = useCallback((on: boolean) => put(withBreadcrumb(latest.current, on)), [put]);
-  return { settings, setGroup, setBreadcrumb };
+  const setSettingsArea = useCallback(
+    (area: string) => {
+      if (latest.current.settingsArea !== area) put(withSettingsArea(latest.current, area));
+    },
+    [put],
+  );
+  return { settings, setGroup, setBreadcrumb, setSettingsArea };
 };

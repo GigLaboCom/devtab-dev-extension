@@ -32,7 +32,7 @@ export const HistoryStatus = ({ host }: { host: HistoryHost }): ReactElement => 
           )}
         </span>
       )}
-      <a className="kit-history-status-link" href="#/settings">
+      <a className="kit-history-status-link" href="#/settings/history">
         Settings
       </a>
     </div>

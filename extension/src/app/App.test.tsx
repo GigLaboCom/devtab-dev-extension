@@ -322,13 +322,13 @@ describe('the start page’s history row', () => {
     const removed = await screen.findByRole('region', { name: 'Recently opened' });
     expect(removed.textContent).toContain('permission this row needs was removed');
     expect(within(removed).getByRole('link', { name: 'Turn it on again in Settings' }).getAttribute('href')).toBe(
-      '#/settings',
+      '#/settings/start',
     );
     expect(history).not.toHaveBeenCalled();
   });
 
   it('the switch asks Chrome for history from the click and gives it back when turned off', async () => {
-    const { storage, permissions } = setup('#/settings');
+    const { storage, permissions } = setup('#/settings/start');
     const recent = await screen.findByRole('switch', { name: 'Recently opened' });
     expect(screen.getByText(/Read and change your browsing history on all your signed-in devices/)).toBeTruthy();
     fireEvent.click(recent);
@@ -341,7 +341,7 @@ describe('the start page’s history row', () => {
   });
 
   it('settings say when the permission was removed', async () => {
-    setup('#/settings', on);
+    setup('#/settings/start', on);
     expect(await screen.findByText(/permission was removed, so this is off/)).toBeTruthy();
   });
 });
@@ -359,13 +359,13 @@ describe('settings', { timeout: 30_000 }, () => {
   });
 
   it('a switch without a permission saves at once', async () => {
-    const { storage } = setup('#/settings');
+    const { storage } = setup('#/settings/start');
     fireEvent.click(await screen.findByRole('switch', { name: 'My shortcuts' }));
     await waitFor(() => expect(storage.rows.get(SETTINGS_KEY)).toMatchObject({ parts: { shortcuts: false } }));
   });
 
   it('Most visited asks Chrome for topSites when turned on, and gives it back when turned off', async () => {
-    const { storage, permissions } = setup('#/settings');
+    const { storage, permissions } = setup('#/settings/start');
     const most = await screen.findByRole('switch', { name: 'Most visited' });
     expect(most.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(most);
@@ -378,7 +378,7 @@ describe('settings', { timeout: 30_000 }, () => {
   });
 
   it('a refused prompt leaves the part off and says so', async () => {
-    const { storage, permissions } = setup('#/settings');
+    const { storage, permissions } = setup('#/settings/start');
     permissions.request.mockResolvedValueOnce(false);
     fireEvent.click(await screen.findByRole('switch', { name: 'Site icons' }));
     expect(await screen.findByText(/Chrome did not allow it/)).toBeTruthy();
@@ -386,16 +386,16 @@ describe('settings', { timeout: 30_000 }, () => {
   });
 
   it('is the only place the theme is chosen: the sidebar keeps Settings and no theme picker', async () => {
-    setup('#/settings');
-    await screen.findByRole('heading', { name: 'Appearance' });
+    setup('#/settings/appearance');
+    await screen.findByRole('tab', { name: 'Appearance', selected: true });
     expect(screen.getAllByRole('radio', { name: 'Dark' })).toHaveLength(1);
     expect(within(document.querySelector('.kit-sidebar')!).queryByRole('radiogroup')).toBeNull();
     expect(within(document.querySelector('.kit-sidebar')!).getByRole('link', { name: 'Settings' })).toBeTruthy();
   });
 
   it('a theme never chosen is System: the page follows the system’s light or dark setting live, and says so', async () => {
-    const { media, storage } = setup('#/settings');
-    await screen.findByRole('heading', { name: 'Appearance' });
+    const { media, storage } = setup('#/settings/appearance');
+    await screen.findByRole('tab', { name: 'Appearance', selected: true });
     expect(screen.getByRole('radio', { name: 'System' }).getAttribute('aria-checked')).toBe('true');
     expect(document.querySelector('[data-theme-note]')!.textContent).toMatch(/^Follows your system/);
     expect(document.documentElement.dataset.theme).toBe('default-light');
@@ -435,7 +435,7 @@ describe('our page opened by its address', () => {
   });
 
   it('the options page in Chrome’s dialog (?bare): the settings without the sidebar', async () => {
-    setup('?options&bare#/settings');
+    setup('?options&bare#/settings/history');
     expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeTruthy();
     expect(document.querySelector('.kit-sidebar')).toBeNull();
     expect(document.querySelector('main.kit-bare')).toBeTruthy();
@@ -460,8 +460,10 @@ describe('our page opened by its address', () => {
 
   it('where a new tab is not ours: no "A new tab opens", and no address is titled "New Tab"', async () => {
     setup('#/settings', {}, [], browserNewTab);
-    await screen.findByRole('heading', { name: 'Start page', level: 2 });
-    expect(screen.queryByRole('heading', { name: 'General' })).toBeNull();
+    // General keeps what else it holds (the tools' setting, in this edition), without the choice of a new tab.
+    await screen.findByRole('tab', { name: 'General', selected: true });
+    await screen.findByRole('switch', { name: 'Copy automatically after generating' });
+    expect(document.querySelector('[data-setting="new-tab"]')).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Last opened tool' })).toBeNull();
     document.body.innerHTML = '';
     setup('', {}, [], browserNewTab);
@@ -528,8 +530,8 @@ describe('the shell', () => {
   });
 
   it('the theme switch saves the choice and repaints the page', async () => {
-    const { storage } = setup('#/settings');
-    await screen.findByRole('heading', { name: 'Appearance' });
+    const { storage } = setup('#/settings/appearance');
+    await screen.findByRole('tab', { name: 'Appearance', selected: true });
     await act(async () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     });
@@ -749,7 +751,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
   };
 
   it('lists every action from the definitions, with its key now; a recorded key is saved and works at once', async () => {
-    const { storage } = setup('#/settings');
+    const { storage } = setup('#/settings/shortcuts');
     await screen.findByRole('heading', { name: 'Shortcuts' });
     expect(fieldOf('Find a tool or section').value).toBe('Ctrl+K');
     const tools = within(block()).getByRole('group', { name: 'Tools' });
@@ -772,7 +774,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
   });
 
   it('says at once why a key is not taken, and saves nothing: another action’s, Chrome’s, no modifier', async () => {
-    const { storage } = setup('#/settings');
+    const { storage } = setup('#/settings/shortcuts');
     await screen.findByRole('heading', { name: 'Shortcuts' });
     await record(fieldOf('Base64'), { key: 'k', code: 'KeyK', ctrlKey: true });
     expect(within(block()).getByRole('alert').textContent).toBe(
@@ -788,7 +790,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
   });
 
   it('clear, reset one and reset all; the toolbar shows the palette’s key now, not the default', async () => {
-    const { storage } = setup('#/settings');
+    const { storage } = setup('#/settings/shortcuts');
     await screen.findByRole('heading', { name: 'Shortcuts' });
     const button = () => screen.getByRole('button', { name: 'Find a tool or section…' });
     await act(async () =>
@@ -882,14 +884,20 @@ describe('the breadcrumb', () => {
   });
 
   it('switched off in Settings → Appearance: gone, kept in the shell’s settings, the titles shown again', async () => {
-    const { storage } = setup('#/settings');
-    await screen.findByRole('heading', { name: 'Appearance' });
-    const toggle = screen.getByRole('switch', { name: 'Breadcrumb' });
+    const { storage } = setup('#/settings/appearance');
+    await screen.findByRole('tab', { name: 'Appearance', selected: true });
+    const toggle = await screen.findByRole('switch', { name: 'Breadcrumb' });
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     await act(async () => fireEvent.click(toggle));
     expect(crumbs()).toBeNull();
     expect(document.querySelector('.kit-shell')!.hasAttribute('data-breadcrumb')).toBe(false);
-    expect(storage.rows.get(SHELL_KEY)).toEqual({ version: 1, open: {}, breadcrumb: false });
+    // The tab opened by its address is remembered with the shell's choices.
+    expect(storage.rows.get(SHELL_KEY)).toEqual({
+      version: 1,
+      open: {},
+      breadcrumb: false,
+      settingsArea: 'appearance',
+    });
     // Another page reads it the same way.
     await act(async () => storage.area.set({ [SHELL_KEY]: { version: 1, open: {}, breadcrumb: true } }));
     expect(crumbs()).toBeTruthy();
@@ -908,7 +916,7 @@ describe('default shortcuts', () => {
   });
 
   it('Settings say which keys are defaults and which are yours; cleared stays cleared; reset gives the default back', async () => {
-    const { storage } = setup('#/settings');
+    const { storage } = setup('#/settings/shortcuts');
     await screen.findByRole('heading', { name: 'Shortcuts' });
     const row = () => document.querySelector<HTMLElement>('[data-shortcut="open:settings"]')!;
     expect(within(row()).getByText('Default')).toBeTruthy();
@@ -932,7 +940,7 @@ describe('default shortcuts', () => {
   });
 
   it('a person’s key over a default: the default is not given, and the row says who has it', async () => {
-    setup('#/settings', {
+    setup('#/settings/shortcuts', {
       [SHORTCUT_KEYS_KEY]: {
         version: 2,
         keys: { 'open:tools/json': { key: 'e', code: 'KeyE', mod: true, shift: true } },
@@ -960,6 +968,12 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     return () => loaded;
   };
   const yourData = () => document.querySelector('[aria-labelledby="settings-data"]')?.textContent ?? '';
+  /** Another tab of Settings, chosen by its address. */
+  const goTo = async (hash: string) =>
+    act(async () => {
+      window.location.hash = hash;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
   /** The element, once the page has drawn it (the shell's code and the history host load first). */
   const found = (selector: string) =>
     waitFor(
@@ -976,44 +990,49 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     );
 
   it('Pro (the build’s root): Settings → Tools with its switch, the History block, and Your data names the history', async () => {
-    setup('#/settings');
-    await screen.findByRole('heading', { name: 'Appearance' });
+    setup('#/settings/general');
     const tools = await found('[data-settings="tools"]');
     expect(within(tools).getByRole('switch', { name: 'Copy automatically after generating' })).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'Keep a history of my tools' })).toBeTruthy();
+    await goTo('#/settings/history');
+    expect(await screen.findByRole('switch', { name: 'Keep a history of my tools' })).toBeTruthy();
     expect(yourData()).toContain('While History is on, the tools keep what you type');
   });
 
   it('free: no Settings → Tools, one sentence in place of Settings → History, and Your data does not speak of a history', async () => {
-    setup('#/settings', {}, [], ownNewTab, freeHost());
+    setup('#/settings/history', {}, [], ownNewTab, freeHost());
     const block = await found('[data-settings="history"]');
     expect(block.querySelector('h2')?.textContent).toBe('History');
     expect(block.querySelector('p')?.textContent).toBe(HISTORY_IS_PRO);
     expect(block.querySelectorAll('button, [role="switch"], a, input')).toHaveLength(0);
-    expect(document.querySelector('[data-settings="tools"]')).toBeNull();
-    expect(screen.queryByRole('switch', { name: 'Copy automatically after generating' })).toBeNull();
     expect(yourData()).not.toMatch(/History/);
     expect(yourData()).toContain('“Last opened tool” and the search’s recent places). Never stored:');
+    await goTo('#/settings/general');
+    await screen.findByRole('tab', { name: 'General', selected: true });
+    expect(document.querySelector('[data-settings="tools"]')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Copy automatically after generating' })).toBeNull();
   });
 
   it('the edition changes on the open page: Settings → Tools, the History block and Your data follow without a reload', async () => {
     const source = switchableSource(FREE);
     const loaded = settled(memoryHistoryHost(TOOLS, source));
-    setup('#/settings', {}, [], ownNewTab, () => loaded);
+    setup('#/settings/history', {}, [], ownNewTab, () => loaded);
     const block = await found('[data-settings="history"]');
     expect(block.querySelector('p')?.textContent).toBe(HISTORY_IS_PRO);
-    expect(document.querySelector('[data-settings="tools"]')).toBeNull();
-    const appearance = screen.getByRole('heading', { name: 'Appearance' });
+    const title = screen.getByRole('heading', { name: 'Settings', level: 1 });
     await act(async () => source.set(PRO));
-    const tools = await found('[data-settings="tools"]');
-    expect(within(tools).getByRole('switch', { name: 'Copy automatically after generating' })).toBeTruthy();
     await screen.findByRole('switch', { name: 'Keep a history of my tools' });
     expect(yourData()).toContain('While History is on, the tools keep what you type');
+    await goTo('#/settings/general');
+    const tools = await found('[data-settings="tools"]');
+    expect(within(tools).getByRole('switch', { name: 'Copy automatically after generating' })).toBeTruthy();
     // The same page, not drawn again from the start.
-    expect(document.contains(appearance)).toBe(true);
+    expect(document.contains(title)).toBe(true);
     await act(async () => source.set(FREE));
     await waitFor(() => expect(document.querySelector('[data-settings="tools"]')).toBeNull());
-    expect(document.querySelector('[data-settings="history"] p')?.textContent).toBe(HISTORY_IS_PRO);
+    await goTo('#/settings/history');
+    await waitFor(() =>
+      expect(document.querySelector('[data-settings="history"] p')?.textContent).toBe(HISTORY_IS_PRO),
+    );
     expect(yourData()).not.toMatch(/History/);
   });
 
@@ -1045,27 +1064,38 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     const licenceOf = (state: typeof PRO) => (state as Extract<typeof PRO, { kind: 'active' }>).licence;
 
     it('a fixed build — Pro (the root) or free — has no Pro block, and Your data says what it says today', async () => {
-      setup('#/settings');
+      setup('#/settings/history');
       await found('[data-settings="history"]');
       expect(document.querySelector('[data-settings="pro"]')).toBeNull();
-      expect(screen.queryByRole('heading', { name: 'Pro' })).toBeNull();
+      expect(screen.queryByRole('tab', { name: 'Plan' })).toBeNull();
       expect(yourData()).toContain(TODAY);
       expect(yourData()).not.toMatch(/licence|Pro plans/i);
       cleanup();
-      setup('#/settings', {}, [], ownNewTab, freeHost());
+      setup('#/settings/history', {}, [], ownNewTab, freeHost());
       await found('[data-settings="history"]');
-      expect(document.querySelector('[data-settings="pro"]')).toBeNull();
+      expect(screen.queryByRole('tab', { name: 'Plan' })).toBeNull();
       expect(yourData()).toContain(TODAY);
     });
 
     it('a licensed build: the block between Shortcuts and Tools; Your data by the state, followed on the open page', async () => {
       const { source, history } = licensedHost(FREE);
-      setup('#/settings', {}, [], ownNewTab, history);
+      setup('#/settings/plan', {}, [], ownNewTab, history);
       const block = await found('[data-settings="pro"]');
       expect(block.querySelector('h2')?.textContent).toBe('Pro');
       expect(within(block).getByRole('textbox', { name: 'Licence key' })).toBeTruthy();
-      const order = [...document.querySelectorAll('.kit-settings > section h2')].map(h => h.textContent);
-      expect(order.indexOf('Pro')).toBe(order.indexOf('Shortcuts') + 1);
+      // The plan is the last tab.
+      expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
+        'General',
+        'Start page',
+        'Appearance',
+        'Editor',
+        'Shortcuts',
+        'Projects & Companion',
+        'History & data',
+        'Plan',
+      ]);
+      await goTo('#/settings/history');
+      await found('[data-settings="history"]');
       expect(yourData()).toContain(
         'Nothing is sent anywhere until you press Enter on a web search or ask to see the Pro plans, which goes',
       );
@@ -1074,17 +1104,16 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       );
       expect(yourData()).not.toContain('Licence: about once a week');
       await act(async () => source.set(PRO));
-      await found('[data-settings="tools"]');
-      expect(order.indexOf('Pro')).toBeLessThan(
-        [...document.querySelectorAll('.kit-settings > section h2')].map(h => h.textContent).indexOf('Tools'),
-      );
-      expect(within(block).getByText('Pro is active in this browser.')).toBeTruthy();
       expect(yourData()).toContain(
         'Apart from the licence check below, nothing is sent anywhere until you press Enter on a web search, which goes',
       );
       expect(yourData()).toContain(
         'Licence: about once a week while you use the extension, it sends this licence’s number, this installation’s random number and a secret issued for it to licence-fake.invalid to keep Pro active, and downloads the plans list when you open Settings and it is older than a day. Nothing you type, paste or open in the tools, no settings and no history are ever sent.',
       );
+      await goTo('#/settings/general');
+      await found('[data-settings="tools"]');
+      await goTo('#/settings/plan');
+      expect(within(await found('[data-settings="pro"]')).getByText('Pro is active in this browser.')).toBeTruthy();
     });
 
     it('History: the state’s line and Open Settings over the history in grace, over the sentence of D25 when Pro is off', async () => {
@@ -1093,7 +1122,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       const notice = await found('[data-licence-notice]');
       expect(notice.getAttribute('data-licence-notice')).toBe('grace');
       expect(notice.textContent).toMatch(/^Couldn’t check your licence since .+\. Pro stays until .+\.Open Settings$/);
-      expect(within(notice).getByRole('link', { name: 'Open Settings' }).getAttribute('href')).toBe('#/settings');
+      expect(within(notice).getByRole('link', { name: 'Open Settings' }).getAttribute('href')).toBe('#/settings/plan');
       // Over the content: the history still records.
       expect(document.querySelector('[data-page="history"] .kit-history')?.firstElementChild).toBe(notice);
       await act(async () => source.set({ kind: 'expired', licence: licenceOf(PRO) }));
@@ -1140,7 +1169,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       expect(host.licence?.state().kind).toBe('active');
       expect(host.licence?.host).toBe('licence.example.invalid');
       const loaded = settled(host);
-      setup('#/settings', {}, [], ownNewTab, () => loaded);
+      setup('#/settings/general', {}, [], ownNewTab, () => loaded);
       const tools = await found('[data-settings="tools"]');
       expect(within(tools).getByRole('switch', { name: 'Copy automatically after generating' })).toBeTruthy();
       source.dispose();
@@ -1162,9 +1191,11 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       expect(source.current().kind).toBe('unknown');
       expect([host!.included, host!.automaticCopying]).toEqual([false, false]);
       const loaded = settled(host!);
-      setup('#/settings', {}, [], ownNewTab, () => loaded);
+      setup('#/settings/history', {}, [], ownNewTab, () => loaded);
       const block = await found('[data-settings="history"]');
       expect(block.querySelector('p')?.textContent).toBe(HISTORY_IS_PRO);
+      await goTo('#/settings/general');
+      await screen.findByRole('tab', { name: 'General', selected: true });
       expect(document.querySelector('[data-settings="tools"]')).toBeNull();
       source.dispose();
     });

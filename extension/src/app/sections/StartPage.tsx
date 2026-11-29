@@ -24,6 +24,7 @@ import { afterFirstPaint } from '@src/start/tileSources';
 import { buttonVariants } from '@workspace/ui/button-variants';
 import { PlusIcon, SettingsIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import type { Destination } from '@src/shared/destinations';
 import type { ShortcutStoreDeps } from '@src/shortcuts/store';
 import type { EditableTile, PartCode, RowPart, StartPart, TileEditor } from '@src/start/part';
 import type { StartState } from '@src/start/settings';
@@ -32,10 +33,15 @@ import type { ReactElement } from 'react';
 
 const debug = createDebug('extension:start');
 
+/** Settings → Start page (app/settings/catalog.ts names the tab `start`). */
+const START_SETTINGS = `${SETTINGS_DESTINATION.hash}/start`;
+
 // The form opens on a click only: its chunk loads then, not with the page.
 const ShortcutForm = lazy(() => import('../start/ShortcutForm').then(m => ({ default: m.ShortcutForm })));
 
 export interface StartPageProps {
+  /** Whether a new tab is ours (the build's New Tab override): the field then also finds "A new tab opens". */
+  newTab?: boolean;
   state: StartState;
   /** The optional permissions Chrome holds now. */
   held: ReadonlySet<string>;
@@ -228,7 +234,7 @@ const usePartCode = (
   return arrived;
 };
 
-export const StartPage = ({ state, held, parts, code, keys }: StartPageProps): ReactElement => {
+export const StartPage = ({ newTab, state, held, parts, code, keys }: StartPageProps): ReactElement => {
   const arrived = usePartCode(parts, state, held, code);
   const context = useMemo(
     () => pageContext(parts, state.settings, held, code),
@@ -239,6 +245,26 @@ export const StartPage = ({ state, held, parts, code, keys }: StartPageProps): R
   const rows = rowsInOrder(parts, state.settings)
     .map(part => ({ part, state: partState(part, state.settings, held) }))
     .filter(row => row.state !== 'off');
+
+  // The settings, as places the field finds (app/settings/catalog.ts): a chunk of their own, after the first paint, so
+  // the start route carries none of them. Until they are here the field finds the sections and tools as before.
+  const [settings, setSettings] = useState<readonly Destination[]>([]);
+  useEffect(() => {
+    let live = true;
+    afterFirstPaint()
+      .then(() => import('../settings/catalog'))
+      .then(m => {
+        if (!live) return;
+        // What the start page cannot know without the shell's chunk (the licence) is left out here; the palette has it.
+        const has = { newTab: !!newTab, shell: true, editor: true, shortcuts: true, licence: false };
+        setSettings(m.settingPlaces({ has }));
+      })
+      .catch(e => debug.warn('load the settings for the field', e));
+    return () => {
+      live = false;
+    };
+  }, [newTab]);
+  const places = useMemo(() => (settings.length ? [...DESTINATIONS, ...settings] : DESTINATIONS), [settings]);
 
   // The field is drawn and listening: what the e2e check times a new tab to.
   useEffect(() => void performance.mark('start-ready'), []);
@@ -268,7 +294,7 @@ export const StartPage = ({ state, held, parts, code, keys }: StartPageProps): R
         <NoteRow key={part.id} part={part}>
           <>
             The permission this row needs was removed in Chrome, so nothing is shown.{' '}
-            <a href={SETTINGS_DESTINATION.hash}>Turn it on again in Settings</a>.
+            <a href={START_SETTINGS}>Turn it on again in Settings</a>.
           </>
         </NoteRow>
       );
@@ -308,7 +334,7 @@ export const StartPage = ({ state, held, parts, code, keys }: StartPageProps): R
       <main className="kit-start-main">
         <h1 className="kit-start-title">{product.name}</h1>
         <CommandField
-          destinations={DESTINATIONS}
+          destinations={places}
           webSearch={context.webSearch}
           matcher={context.matcher}
           recogniser={context.recognise}
@@ -320,7 +346,7 @@ export const StartPage = ({ state, held, parts, code, keys }: StartPageProps): R
         ) : (
           <p className="kit-start-empty">
             Every row of the start page is off. The field still finds every tool and section; turn rows back on in{' '}
-            <a href={SETTINGS_DESTINATION.hash}>Settings</a>.
+            <a href={START_SETTINGS}>Settings</a>.
           </p>
         )}
       </main>

@@ -28,6 +28,8 @@ export const OPEN_FILES_DEFAULTS: Readonly<OpenFilesSettings> = { reuseTab: true
 export interface OpenFilesSettingsStore {
   get(): Promise<OpenFilesSettings>;
   set(change: Partial<OpenFilesSettings>): Promise<void>;
+  /** Each change, from this page or another (Settings and the Projects section show the same value); the undo. */
+  subscribe?(listener: (settings: OpenFilesSettings) => void): () => void;
 }
 
 const KEYS: Record<keyof OpenFilesSettings, string> = {
@@ -42,43 +44,69 @@ const fromStored = (stored: Record<string, unknown>): OpenFilesSettings => {
   return { reuseTab: flag('reuseTab'), bringForward: flag('bringForward'), opened: flag('opened') };
 };
 
-/** Over an area of the extension's storage (or none: the defaults, nothing kept). */
+/** chrome.storage's change event, as the store listens to it. */
+type StorageEvents = Pick<chrome.storage.StorageChangedEvent, 'addListener' | 'removeListener'>;
+
+/** Over an area of the extension's storage (or none: the defaults, nothing kept), and its change event. */
 export const storedOpenFilesSettings = (
   area: () => Pick<chrome.storage.StorageArea, 'get' | 'set'> | null,
-): OpenFilesSettingsStore => ({
-  async get() {
+  events?: () => StorageEvents | null,
+): OpenFilesSettingsStore => {
+  const get = async (): Promise<OpenFilesSettings> => {
     try {
       const found = area();
       return found ? fromStored(await found.get(Object.values(KEYS))) : { ...OPEN_FILES_DEFAULTS };
     } catch {
       return { ...OPEN_FILES_DEFAULTS };
     }
-  },
-  async set(change) {
-    const entries = Object.entries(change).filter(([, v]) => typeof v === 'boolean');
-    if (!entries.length) return;
-    try {
-      await area()?.set(Object.fromEntries(entries.map(([k, v]) => [KEYS[k as keyof OpenFilesSettings], v])));
-    } catch {
-      // the memory only
-    }
-  },
-});
+  };
+  return {
+    get,
+    async set(change) {
+      const entries = Object.entries(change).filter(([, v]) => typeof v === 'boolean');
+      if (!entries.length) return;
+      try {
+        await area()?.set(Object.fromEntries(entries.map(([k, v]) => [KEYS[k as keyof OpenFilesSettings], v])));
+      } catch {
+        // the memory only
+      }
+    },
+    subscribe(listener) {
+      const target = events?.();
+      if (!target) return () => undefined;
+      const keys = Object.values(KEYS);
+      const on = (changes: Record<string, chrome.storage.StorageChange>, name: string): void => {
+        if (name === 'local' && keys.some(k => k in changes)) void get().then(listener);
+      };
+      target.addListener(on);
+      return () => target.removeListener(on);
+    },
+  };
+};
 
 export const chromeOpenFilesSettings = (): OpenFilesSettingsStore =>
-  storedOpenFilesSettings(() => (typeof chrome !== 'undefined' && chrome.storage?.local ? chrome.storage.local : null));
+  storedOpenFilesSettings(
+    () => (typeof chrome !== 'undefined' && chrome.storage?.local ? chrome.storage.local : null),
+    () => (typeof chrome !== 'undefined' && chrome.storage?.onChanged ? chrome.storage.onChanged : null),
+  );
 
 /** For the page's life only: tests, and a host without storage. */
 export const memoryOpenFilesSettings = (
   start: Partial<OpenFilesSettings> = {},
 ): OpenFilesSettingsStore & { kept: OpenFilesSettings } => {
   const kept = { ...OPEN_FILES_DEFAULTS, ...start };
+  const listeners = new Set<(settings: OpenFilesSettings) => void>();
   return {
     kept,
     get: () => Promise.resolve({ ...kept }),
     set(change) {
       Object.assign(kept, change);
+      for (const listener of [...listeners]) listener({ ...kept });
       return Promise.resolve();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
   };
 };
