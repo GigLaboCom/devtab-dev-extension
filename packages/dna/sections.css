@@ -116,6 +116,9 @@
  *   .kit-indent-popup          its popover: .kit-indent-field (.kit-indent-label and a segmented choice, or a project's
  *                              profile, .kit-indent-profile), .kit-indent-note (a project's settings in one line),
  *                              .kit-indent-actions
+ * A Pro notice in the popover variant (extension/src/proNotice/popover.tsx; the popover itself is the kit's):
+ *   .kit-pro-trigger           the word «Pro» after a place's quiet sentence or beside a switch — a link button on the
+ *                              sentence's line, with no box of its own
  *
  *   .kit-projects-picker       the language popup (D38) on the palette's frame (shell.css .kit-palette): its title
  *                              .kit-projects-picker-title, .kit-projects-picker-list, .kit-projects-picker-problem
@@ -2473,5 +2476,12 @@
     justify-content: space-between;
     gap: calc(var(--spacing) * 2);
     padding-block-start: calc(var(--spacing) * 1);
+  }
+
+  /* A Pro notice's button: as quiet as the sentence it follows, on its line. */
+  .kit-pro-trigger {
+    height: auto;
+    padding-inline: 0;
+    vertical-align: baseline;
   }
 }
