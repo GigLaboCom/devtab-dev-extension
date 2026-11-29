@@ -12,6 +12,8 @@ dist/
 dist-zip/
 # the mixed tree-sitter highlighter build (pnpm build:tree-sitter)
 dist-tree-sitter/
+# the build without the Projects section's demo (pnpm build:no-demo)
+dist-no-demo/
 .vite/
 .turbo/
 .env

@@ -47,6 +47,7 @@ export default config(
       '**/dist/**',
       '**/dist-zip/**',
       'dist-tree-sitter/**',
+      'dist-no-demo/**',
       '**/node_modules/**',
       '**/.turbo/**',
       '.state/**',

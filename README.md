@@ -10,7 +10,8 @@ The code repository of devtab-dev (the project's code name; the domain is devtab
 - **Tools**: offline developer tools in React (JSON so far), each a pair of reusable packages (its logic and its
   component) that the extension finds by itself; what a tool keeps is in the local, optional tool history.
 - **Projects**: local repositories — files, changes, commits and history — through a companion app on macOS. The
-  companion is not built yet; the section runs on invented demo data and says so.
+  companion is not built yet; the section runs on invented demo data and says so. A build without the demo shows no
+  project until a companion is connected (`pnpm build:no-demo`, `pnpm dev:no-demo`).
 
 Its main page is also the browser's New Tab page: a start page with one field that finds the extension's tools,
 opens pasted text in the tool that recognises it and otherwise searches the web through Chrome's search API, with
@@ -46,6 +47,8 @@ pnpm check                    # lint, format, type-check, build, unit tests, bui
 pnpm e2e:setup                # once: Playwright and Chrome for Testing under .state/
 pnpm test:e2e                 # the built extension in Chrome for Testing without a window
 pnpm package                  # a checked zip in dist-zip/
+pnpm build:no-demo            # the extension without the Projects section's demo, in dist-no-demo/ (validate:build:no-demo)
+pnpm dev:no-demo              # the development build without it (into dist/, like pnpm dev)
 pnpm mock:backend             # development only: a mock licence and plans server on 127.0.0.1:8790
 pnpm test:mock-backend        # the mock's tests: the licence and plans contract, shape by shape
 ```

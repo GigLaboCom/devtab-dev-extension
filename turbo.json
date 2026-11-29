@@ -15,12 +15,14 @@
     "dev": {
       "dependsOn": ["ready"],
       "outputs": ["../dist/**", "dist/**"],
+      "passThroughEnv": ["DEVTAB_VARIANT"],
       "cache": false,
       "persistent": true
     },
     "build": {
       "dependsOn": ["ready", "^build"],
       "outputs": ["../dist/**", "dist/**"],
+      "passThroughEnv": ["DEVTAB_VARIANT"],
       "cache": false
     },
     "test": {
