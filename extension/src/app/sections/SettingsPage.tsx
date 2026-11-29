@@ -8,7 +8,8 @@
  *
  *   General               what a new tab opens (only when the build is the New Tab page, src/newTab); "Copy
  *                         automatically after generating" (app/tools/ToolSettings.tsx — only while the edition has
- *                         automatic copying, D24)
+ *                         automatic copying, D24; without it, only in a build whose Pro notice draws its row,
+ *                         src/proNotice)
  *   Start page            generated from the parts (seam `StartPart`): the rows in the user's order, then the options
  *                         (app/settings/StartPageBlocks.tsx; this page names no part)
  *   Appearance            the theme (the only place it is chosen); the breadcrumb (where the shell draws the page)
@@ -51,10 +52,11 @@ import { SettingsSearch } from '../settings/SettingsSearch';
 import { SETTINGS_TEXT } from '../settings/settingsText';
 import { useHostEdition, useLicenceState } from '../useHostEdition';
 import { isNewTabPage } from '@src/newTab/override';
+import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@workspace/ui/tabs';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BlockContext, ShellChoices } from '../settings/blocks';
-import type { SettingEntry, SettingsAreaId, SettingsContext } from '../settings/catalog';
+import type { SettingEntry, SettingsAreaId, SettingsContext, SettingsFeature } from '../settings/catalog';
 import type { PlansChoice } from '../settings/PlansPart';
 import type { SettingMatch } from '../settings/search';
 import type { Shortcuts } from '../shell/useShortcuts';
@@ -137,6 +139,8 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
     [included, automaticCopying, editorProfiles, projectEditorSettings],
   );
   const newTabOurs = isNewTabPage(newTab);
+  // Where the edition has no automatic copying, its block is drawn only when the build's Pro notice draws its place.
+  const autoCopyNoticed = useProShows('automaticCopying', 'settings-general') === 'notice';
   const context = useMemo<SettingsContext>(
     () => ({
       has: {
@@ -147,8 +151,9 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
         licence: licence !== undefined,
       },
       features,
+      noticed: { automaticCopying: autoCopyNoticed },
     }),
-    [newTabOurs, shell, editorSettings, shortcuts, licence, features],
+    [newTabOurs, shell, editorSettings, shortcuts, licence, features, autoCopyNoticed],
   );
   const entries = useMemo(() => settingEntries(parts), [parts]);
   const shown = useMemo(() => areasShown(context), [context]);
@@ -162,7 +167,8 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
   }, [asked, remember]);
 
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<string | null>(null);
+  // A setting found that the edition in force leaves out: its Pro notice (place `settings-search`) over the tabs.
+  const [status, setStatus] = useState<{ feature: SettingsFeature; title: string } | null>(null);
   const matches = useMemo(() => searchSettings(query, context, parts), [query, context, parts]);
 
   // A setting in the address: open its tab, take the setting off the address, then find it on the page.
@@ -178,7 +184,7 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
   useEffect(() => {
     if (!jump) return;
     const { entry } = jump;
-    setStatus(excludedHere(entry, context) ? SETTINGS_TEXT.search.excluded(entry.title) : null);
+    setStatus(excludedHere(entry, context) && entry.feature ? { feature: entry.feature, title: entry.title } : null);
     let undo: (() => void) | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const started = Date.now();
@@ -244,7 +250,7 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
       />
       {status && (
         <p className="kit-settings-hint kit-settings-search-none" role="status" data-settings-status="">
-          {status}
+          <ProNotice feature={status.feature} place="settings-search" title={status.title} />
         </p>
       )}
       {!searching && (

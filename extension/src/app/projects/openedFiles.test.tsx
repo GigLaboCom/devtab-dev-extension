@@ -23,6 +23,9 @@ import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
 import { projectSaver } from '@src/projects/projectSaver';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
+import { popover } from '@src/proNotice/popover';
+import { ProNoticeProvider } from '@src/proNotice/ProNotice';
+import { toPlan } from '@src/purchase/toPlan';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OpenFilesEdition } from '@src/edition/edition';
@@ -394,6 +397,32 @@ describe('the free edition', () => {
     const { scratches } = await made.scratches.list();
     expect(scratches.map(s => [s.name, s.language])).toEqual([['todo', 'markdown']]);
     expect(await made.scratches.read(scratches[0]!.id)).toBe('# Todo\n');
+    expect(made.sent('openFile.save')).toEqual([]);
+  });
+
+  it('in a popover build (seam ProNotice): the line and «Pro»; its popover, and with a licence the action', async () => {
+    const editor = fakeEditor();
+    window.location.hash = '#/projects';
+    const made = setup();
+    const navigate = vi.fn();
+    render(
+      <ProNoticeProvider value={{ variant: popover, purchase: toPlan({ source: { id: 'licensed' }, navigate }) }}>
+        <Routed behaviors={made.behaviors} edition="read" />
+      </ProNoticeProvider>,
+    );
+    await connected();
+    const { token } = made.fake.companion.offerFile({ name: 'todo.md', text: '# Todo\n' });
+    made.fake.emit('open.requested', null, { token });
+    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await editor.attach();
+    const note = screen.getByRole('note');
+    expect(note.textContent).toBe('Editing files opened from your computer is part of Pro. Pro');
+    await act(async () => fireEvent.click(within(note).getByRole('button', { name: 'Pro: Editing opened files' })));
+    const dialog = await screen.findByRole('dialog', { name: 'Editing opened files' });
+    expect(dialog.textContent).toContain('Editing opened files is part of Pro.');
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'About Pro' })));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan');
+    // The reasons of inactive buttons stay sentences: a title has no room for a button.
     expect(made.sent('openFile.save')).toEqual([]);
   });
 });

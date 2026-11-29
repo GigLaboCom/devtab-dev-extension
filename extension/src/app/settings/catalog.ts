@@ -6,7 +6,8 @@
  *   block  a small titled part of a tab, drawn by its renderer (./blocks.tsx — a record over the block ids, so a block
  *          without one does not compile); `needs` — what the page must have for it to exist at all (the New Tab
  *          override, the shell's frame, the editor's settings, the shortcuts, a licence); `hiddenWithout` — an edition's
- *          feature without which it is not drawn (and its settings are found with a quiet note)
+ *          feature without which it is not drawn (and its settings are found with a quiet note) — unless the build's
+ *          Pro notice draws it with a notice (`SettingsContext.noticed`, src/proNotice)
  *   entry  one setting, or a small group that only makes sense together: a stable id, its block (so its area), title,
  *          a one-line description, the words it is found by, the edition's feature it belongs to if any, and `anchor` —
  *          where its block draws it (a selector inside the block's panel; the search scrolls there and marks it)
@@ -19,6 +20,7 @@
  * the label the page already shows for the setting (a test holds them together).
  */
 import { SETTINGS_TEXT } from './settingsText';
+import { PRO_MARK } from '../../proNotice/features';
 import { START_PARTS } from '../../start/parts/index';
 import type { Destination } from '../../shared/destinations';
 import type { StartPart } from '../../start/part';
@@ -471,6 +473,11 @@ export const areaTitle = (area: SettingsAreaId): string => SETTINGS_TEXT.areas[a
 export interface SettingsContext {
   has: Readonly<Record<SettingsNeed, boolean>>;
   features?: Readonly<Record<SettingsFeature, boolean>>;
+  /**
+   * The features whose block is drawn, with its Pro notice, where the edition lacks them (a block's `hiddenWithout`
+   * notwithstanding): what the build's variant of seam `ProNotice` says for the block's place (src/proNotice).
+   */
+  noticed?: Readonly<Partial<Record<SettingsFeature, boolean>>>;
 }
 
 /** Whether the block exists here at all (its settings are found) — `needs`. */
@@ -480,7 +487,9 @@ export const blockExists = (block: SettingsBlockDefinition, context: SettingsCon
 /** Whether the block is drawn: it exists and the edition has what it is not drawn without. */
 export const blockDrawn = (block: SettingsBlockDefinition, context: SettingsContext): boolean =>
   blockExists(block, context) &&
-  (block.hiddenWithout === undefined || context.features?.[block.hiddenWithout] !== false);
+  (block.hiddenWithout === undefined ||
+    context.features?.[block.hiddenWithout] !== false ||
+    context.noticed?.[block.hiddenWithout] === true);
 
 /** The tabs this page shows, in order: those with a block drawn. */
 export const areasShown = (context: SettingsContext): SettingsAreaId[] =>
@@ -524,5 +533,5 @@ export const settingPlaces = (
     keywords: options.describe ? [...entry.words, entry.description] : entry.words,
     hash: entryHash(entry),
     area: areaTitle(areaOf(entry)),
-    ...(excludedHere(entry, context) && { note: SETTINGS_TEXT.search.partOfPro }),
+    ...(excludedHere(entry, context) && { note: PRO_MARK }),
   }));

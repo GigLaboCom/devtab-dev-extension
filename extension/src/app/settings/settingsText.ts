@@ -1,7 +1,7 @@
 /**
  * The words of the Settings page's frame — its areas (tabs), its search and the area «Projects & Companion» — in one
  * place. Working placeholders: the owner approves these texts (and the titles, descriptions and words of the settings
- * themselves, ./catalog.ts). Plain, calm words; a Pro setting is noted in one quiet line, never pressed (D40).
+ * themselves, ./catalog.ts). Plain, calm words; what a page says about Pro is the list of src/proNotice/features.ts.
  */
 
 export const SETTINGS_TEXT = {
@@ -26,9 +26,6 @@ export const SETTINGS_TEXT = {
     results: 'Matching settings',
     none: (query: string) => `No setting matches “${query}”.`,
     matches: (word: string) => `matches “${word}”`,
-    partOfPro: 'Part of Pro',
-    /** Said when a setting found is not in the edition in force, and so not on the page. */
-    excluded: (title: string) => `${title} is part of Pro.`,
     hint: 'Up and down to move, Enter to open, Escape to clear.',
   },
 
@@ -48,8 +45,6 @@ export const SETTINGS_TEXT = {
     profileHint: 'Chosen in the indent indicator at a file of the project; the project keeps it.',
     editorconfig: 'A project’s .editorconfig',
     editorconfigHint: 'Decides how the project’s files are indented; the indent indicator says when it does.',
-    profilesExcluded: 'Profiles are part of Pro.',
-    editorconfigExcluded: 'A project’s own settings are part of Pro.',
   },
 
   companion: {

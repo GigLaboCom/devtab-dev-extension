@@ -8,8 +8,8 @@
  *
  * Profiles (stage 2, Pro): where the edition has them, their block stands above the values (./EditorSettingsProfiles.tsx)
  * and the values shown and changed are the active profile's — the Default set's in the `editorSettings` record, another
- * profile's in the profiles' record. Where it has none, one quiet line stands in the block's place and the values are
- * the Default set's (D40). A project's `.editorconfig` (stage 3, Pro) has no switch here: it is said where it decides,
+ * profile's in the profiles' record. Where it has none, its Pro notice stands in the block's place (src/proNotice, place
+ * `settings-editor`: one quiet line by default) and the values are the Default set's (D40). A project's `.editorconfig` (stage 3, Pro) has no switch here: it is said where it decides,
  * in the indent indicator of a project's file.
  */
 import { EditorSettingsProfiles } from './EditorSettingsProfiles';
@@ -29,6 +29,8 @@ import {
   withLanguageReset,
 } from '@src/editorSettings/model';
 import { DEFAULT_PROFILE, withProfileSet } from '@src/editorSettings/profiles';
+import { proLine } from '@src/proNotice/features';
+import { ProNotice } from '@src/proNotice/ProNotice';
 import { Button } from '@workspace/ui/button';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
@@ -59,7 +61,7 @@ const refusalReason = (refusal: EditorProfilesRefusal): string =>
     : refusal.kind === 'too-large'
       ? EDITOR_TEXT.tooLarge
       : refusal.kind === 'excluded'
-        ? EDITOR_TEXT.profilesExcludedRefusal
+        ? proLine('editorProfiles', 'profile-refusal')
         : refusal.message;
 const refusalText = (refusal: EditorProfilesRefusal): string => EDITOR_TEXT.notSaved(refusalReason(refusal));
 
@@ -133,7 +135,7 @@ export const EditorSettingsGroup = ({ behaviors }: EditorSettingsGroupProps): Re
       ) : (
         profiles.offered && (
           <p className="kit-settings-intro kit-settings-hint" data-editor-profiles="excluded">
-            {EDITOR_TEXT.profilesExcluded}
+            <ProNotice feature="editorProfiles" place="settings-editor" />
           </p>
         )
       )}

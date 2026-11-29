@@ -57,8 +57,6 @@ export const EDITOR_TEXT = {
   profilesTitle: 'Profiles',
   profilesIntro:
     'The values below belong to the active profile. A project can use another one: choose it in the indentation popup of one of its files.',
-  /** The one line in the free edition, where the profiles would be. */
-  profilesExcluded: 'Profiles are part of Pro.',
   /** The heading over the values, where there are profiles: whose values they are. */
   profileValues: (name: string) => `Values of ${name}`,
   profileActive: (name: string) => `Use ${name}`,
@@ -94,7 +92,6 @@ export const EDITOR_TEXT = {
   fileNotJson: 'the file is not JSON.',
   fileNotProfile: 'the file is not an editor profile exported from this extension.',
   fileUnreadable: 'the file could not be read.',
-  profilesExcludedRefusal: 'profiles are part of Pro.',
   importedName: 'Imported profile',
 
   // ---- the indent indicator ---------------------------------------------------------------------------------------
@@ -125,8 +122,6 @@ export const EDITOR_TEXT = {
       general: profile ? `The profile “${profile}”.` : 'The default in Settings → Editor.',
       default: 'The built-in default.',
     })[source],
-  /** The one line in the free edition, in the popup of a project's file. */
-  projectExcluded: 'Settings from a project’s .editorconfig are part of Pro.',
   projectUnreadable: (file: string) => `${file} could not be read, so the project’s settings are not used.`,
   projectOverLimits: (file: string) => `${file} is over the limits read here, so the project’s settings are not used.`,
   projectProfile: 'Profile of this project',

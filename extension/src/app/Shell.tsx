@@ -25,6 +25,7 @@ import { useHostEdition } from './useHostEdition';
 import product from '../../product.json';
 import { compareBehaviors } from '@src/compare/behaviors';
 import { editorSettingsBehaviors, withEdition } from '@src/editorSettings/behaviors';
+import { ProNoticeProvider, proNoticeEnvironment } from '@src/proNotice/ProNotice';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { shellBehaviors } from '@src/shell/behaviors';
 import { trailOf } from '@src/shell/trail';
@@ -188,8 +189,11 @@ const Part = ({
     () => withEdition(editorBase, { profiles: editorProfiles, projectSettings: projectEditorSettings }),
     [editorBase, editorProfiles, projectEditorSettings],
   );
+  // The Pro notices of every part (seam `ProNotice`) and where their action leads (seam `Purchase`), as the build's
+  // roots name them.
+  const notices = useMemo(() => proNoticeEnvironment({ source: { id: host.editionSource }, navigate: go }), [host]);
   return (
-    <>
+    <ProNoticeProvider value={notices}>
       {route.section === 'compare' && (
         <ComparePage behaviors={compare} frameKeys={frameKeys} editorSettings={editorSettings} keys={sectionKeys} />
       )}
@@ -220,7 +224,7 @@ const Part = ({
         />
       )}
       {route.section === 'history' && <HistoryPage host={host} />}
-    </>
+    </ProNoticeProvider>
   );
 };
 

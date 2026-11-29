@@ -3,6 +3,8 @@
  * does not compile. The existing parts are drawn as they are — the editor's settings and profiles, the shortcuts, the
  * history, the licence and the plans, the tools' setting —, the small blocks that were inline in SettingsPage.tsx are
  * here, and «Projects & Companion» is a chunk of its own (./companion/CompanionSettings.tsx), loaded when its tab opens.
+ * What a block says where the edition leaves its feature out is its Pro notice (src/proNotice): a block names its
+ * feature and place, never words of its own.
  */
 import { EditorSettingsGroup } from './EditorSettingsGroup';
 import { ProSettings } from './ProSettings';
@@ -14,6 +16,7 @@ import { ShortcutSettings } from '../sections/ShortcutSettings';
 import { ThemePicker } from '../ThemePicker';
 import { ToolSettings } from '../tools/ToolSettings';
 import { compareActions } from '@src/compare/actions';
+import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { isMac } from '@src/shared/keys';
 import { Label } from '@workspace/ui/label';
 import { Switch } from '@workspace/ui/switch';
@@ -139,15 +142,50 @@ const EditorProjectsBlock = ({ features }: BlockContext): ReactElement => {
       <div className="kit-settings-row" data-setting="project-profile">
         <div className="kit-settings-text">
           <span className="kit-settings-label">{T.profile}</span>
-          <span className="kit-settings-hint">{features.editorProfiles ? T.profileHint : T.profilesExcluded}</span>
+          <span className="kit-settings-hint">
+            {features.editorProfiles ? (
+              T.profileHint
+            ) : (
+              <ProNotice feature="editorProfiles" place="settings-in-project" />
+            )}
+          </span>
         </div>
       </div>
       <div className="kit-settings-row" data-setting="editorconfig">
         <div className="kit-settings-text">
           <span className="kit-settings-label">{T.editorconfig}</span>
           <span className="kit-settings-hint">
-            {features.projectEditorSettings ? T.editorconfigHint : T.editorconfigExcluded}
+            {features.projectEditorSettings ? (
+              T.editorconfigHint
+            ) : (
+              <ProNotice feature="projectEditorSettings" place="settings-in-project" />
+            )}
           </span>
+        </div>
+      </div>
+    </Group>
+  );
+};
+
+/**
+ * «Copy automatically after generating» where the edition has no automatic copying and the build's variant of the Pro
+ * notice draws its place (SettingsContext.noticed): the row with its switch off and inactive, and the notice beside
+ * it. Nothing is read or written: what is stored stays as it is (D24).
+ */
+const AutoCopyNotice = (): ReactElement | null => {
+  const id = 'settings-tools-auto-copy';
+  if (useProShows('automaticCopying', 'settings-general') === 'absent') return null;
+  return (
+    <Group id="tools" title={SETTINGS_TEXT.blocks.tools}>
+      <div className="kit-settings-row" data-setting="autoCopy" data-pro-excluded="">
+        <div className="kit-settings-text">
+          <Label htmlFor={id} className="kit-settings-label">
+            Copy automatically after generating
+          </Label>
+        </div>
+        <div className="kit-settings-controls">
+          <Switch id={id} checked={false} disabled />
+          <ProNotice feature="automaticCopying" place="settings-general" />
         </div>
       </div>
     </Group>
@@ -192,7 +230,8 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
 /** Each block's renderer; null — not drawn here (its settings are still found, with their note). */
 export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) => ReactNode> = {
   'new-tab': context => <NewTabBlock {...context} />,
-  tools: context => (context.features.automaticCopying ? <ToolSettings host={context.history} /> : null),
+  // Where the edition has no automatic copying the block is drawn only when the Pro notice draws its place.
+  tools: context => (context.features.automaticCopying ? <ToolSettings host={context.history} /> : <AutoCopyNotice />),
   'start-rows': context => <StartPageBlock kind="rows" {...context} />,
   'start-options': context => <StartPageBlock kind="options" {...context} />,
   theme: ({ theme }) => (

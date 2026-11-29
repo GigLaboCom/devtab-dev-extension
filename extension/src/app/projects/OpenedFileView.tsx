@@ -44,6 +44,8 @@ import { DEFAULT_PROFILE } from '@src/editorSettings/profiles';
 import { createAutosave } from '@src/projects/autosave';
 import { BOTTOM_HEIGHT, BOTTOM_MIN, bottomMax, clamp } from '@src/projects/layout';
 import { isCompanionError } from '@src/projects/types';
+import { proLine } from '@src/proNotice/features';
+import { ProNotice } from '@src/proNotice/ProNotice';
 import { VIEWER_PAGE } from '@src/shared/pages';
 import { isMac, sameChord } from '@src/shared/viewerProtocol';
 import { Button } from '@workspace/ui/button';
@@ -425,7 +427,7 @@ export const OpenedFileView = ({
   // Restoring writes the file: inactive wherever writing is, with the same quiet reason.
   const restoreBlocked =
     edition === 'read'
-      ? TEXT.openFiles.freeLine
+      ? proLine('openFiles', 'opened-file-reason')
       : !file || file.mode !== 'edit' || locked !== null
         ? readOnlyLine(locked ?? file?.reason ?? null)
         : !files.can('save')
@@ -440,7 +442,11 @@ export const OpenedFileView = ({
   const freeLine = !!open && edition === 'read';
   // A way out for a text this page will not write: a scratch is editable and downloadable.
   const offerCopy = !!open && !open.editable && !!scratchStore;
-  const readOnlySaid = freeLine ? TEXT.openFiles.freeLine : file ? readOnlyLine(locked ?? file.reason) : '';
+  const readOnlySaid = freeLine
+    ? proLine('openFiles', 'opened-file-reason')
+    : file
+      ? readOnlyLine(locked ?? file.reason)
+      : '';
   const unsaved =
     saveState.kind === 'pending' ||
     saveState.kind === 'offline' ||
@@ -513,7 +519,7 @@ export const OpenedFileView = ({
       </header>
       {freeLine && (
         <p className="kit-projects-note" role="note" data-free-line="">
-          {TEXT.openFiles.freeLine}
+          <ProNotice feature="openFiles" place="opened-file" />
         </p>
       )}
       {open && !freeLine && !open.editable && file && (

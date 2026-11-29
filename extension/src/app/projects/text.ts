@@ -481,8 +481,7 @@ export const TEXT = {
     // Pro only (the free edition does not name it).
     commandHint: 'To open a file here from Terminal:',
     command: 'devtab open <file>',
-    // An open file.
-    freeLine: 'Editing files opened from your computer is part of Pro.',
+    // An open file (in the free edition its note is the Pro notice of src/proNotice, place `opened-file`).
     copyToScratch: 'Copy to a scratch',
     // Why the companion keeps a file read only (its `reason`), one quiet sentence each.
     readOnly: {

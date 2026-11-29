@@ -1,14 +1,14 @@
 /**
  * A tool's own history on its page: a line that says whether its work is being kept (always visible), and its latest
  * entries to open back in the tool. What the line says comes from the tool's declaration and the host's switches — and,
- * in a build without the history (`host.included` false, D25), only that the history is part of Pro: no links, no
- * entries, nothing read.
+ * in a build without the history (`host.included` false, D25), only its Pro notice (src/proNotice, place `tool-page`):
+ * no links, no entries, nothing read.
  */
-import { HISTORY_EXCLUDED } from './excluded';
 import { formatBytes, formatClock, formatTime } from './format';
 import { useHistorySettings, useHistoryVersion, useVaultState } from './useHistory';
 import { useHostEdition } from '../useHostEdition';
 import { kindTitle } from '@src/history/sources';
+import { ProNotice } from '@src/proNotice/ProNotice';
 import { summaryOf } from '@workspace/tools-shared/history';
 import { Button } from '@workspace/ui/button';
 import { HistoryIcon, LockIcon } from 'lucide-react';
@@ -33,7 +33,9 @@ export const ToolHistoryPanel = (props: PanelProps): ReactElement =>
     <aside className="kit-tool-history" aria-label={`${props.source.title} history`} data-history-state="excluded">
       <p className="kit-tool-history-line" role="status">
         <HistoryIcon aria-hidden="true" />
-        <span>{HISTORY_EXCLUDED.line}</span>
+        <span>
+          <ProNotice feature="history" place="tool-page" />
+        </span>
       </p>
     </aside>
   );

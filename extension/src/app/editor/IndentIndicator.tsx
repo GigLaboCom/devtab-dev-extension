@@ -4,7 +4,7 @@
  * value, the profile, the default. A press opens a small popup: spaces or tabs and the size for this file only (it
  * lives while the file is open), back to automatic, and a way to Settings → Editor. At a project's file the popup also
  * says which `.editorconfig` decided (or, in one quiet line, why the project's settings are not used — or, in the free
- * edition, that they are part of Pro) and, where profiles exist, offers the project a profile of its own. A scratch and
+ * edition, its Pro notice: src/proNotice, place `indent-indicator`) and, where profiles exist, offers the project a profile of its own. A scratch and
  * «Compare code» have no project and show nothing of it.
  *
  * A real button with a popover (@workspace/ui/popover, Radix): the keyboard goes into the popup when it opens, Escape
@@ -13,6 +13,7 @@
  */
 import { EDITOR_TEXT } from './text';
 import { indentSource } from '@src/editorSettings/resolve';
+import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { Button } from '@workspace/ui/button';
 import {
   Popover,
@@ -36,7 +37,7 @@ const ACTIVE = 'active';
 
 /** What the popup of a project's file says about the project's own settings. */
 export interface IndicatorProject {
-  /** Whether the edition reads a project's settings (false: one line says they are part of Pro). */
+  /** Whether the edition reads a project's settings (false: the Pro notice of place `indent-indicator`). */
   included: boolean;
   /** The `.editorconfig` files that decided the indentation shown, nearest first. */
   deciding: readonly string[];
@@ -102,10 +103,12 @@ export const IndentIndicator = ({
   const summary = EDITOR_TEXT.indicator(indentStyle, indentSize);
   const from = EDITOR_TEXT.sourceWord(source, languageLabel, profileName);
   const sentence = EDITOR_TEXT.sourceSentence(source, languageLabel, profileName, project?.deciding);
-  const projectLine = !project
-    ? null
-    : !project.included
-      ? EDITOR_TEXT.projectExcluded
+  // The free edition: the Pro notice of the place (src/proNotice), unless the build's variant leaves it out.
+  const noticeShown = useProShows('projectEditorSettings', 'indent-indicator') !== 'absent';
+  const projectExcluded = !!project && !project.included && noticeShown;
+  const projectLine =
+    !project || !project.included
+      ? null
       : project.problem?.kind === 'unreadable'
         ? EDITOR_TEXT.projectUnreadable(project.problem.file)
         : project.problem?.kind === 'over-limits'
@@ -204,8 +207,13 @@ export const IndentIndicator = ({
             </Select>
           </div>
         )}
+        {projectExcluded && (
+          <p className="kit-indent-note" data-project-note="excluded">
+            <ProNotice feature="projectEditorSettings" place="indent-indicator" />
+          </p>
+        )}
         {projectLine && (
-          <p className="kit-indent-note" data-project-note={project?.included ? 'problem' : 'excluded'}>
+          <p className="kit-indent-note" data-project-note="problem">
             {projectLine}
           </p>
         )}

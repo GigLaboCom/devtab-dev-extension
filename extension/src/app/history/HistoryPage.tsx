@@ -2,11 +2,10 @@
  * «History» (D17): what the tools kept in this browser — the list with its filters, grouped by session; open an entry
  * back in its tool; delete what the filter shows (counted first, asked once); export what is shown or everything; and
  * restore from an export. The page names no tool: names, kinds and where an entry opens come from the sources. In a build
- * without the history (`host.included` false, D25) the section stays, with one sentence in place of all that, and nothing
- * of the history is read. Where the build follows a licence, a line over it says when the licence is why (LicenceNotice).
+ * without the history (`host.included` false, D25) the section stays, with its Pro notice in place of all that
+ * (src/proNotice, place `history-section`), and nothing of the history is read. Where the build follows a licence, a line over it says when the licence is why (LicenceNotice).
  */
 import { download } from './download';
-import { HISTORY_EXCLUDED } from './excluded';
 import { formatBytes, plural } from './format';
 import { filterOf, HistoryFilters, INITIAL_FILTER } from './HistoryFilters';
 import { HistoryList } from './HistoryList';
@@ -19,6 +18,7 @@ import { go } from '../route';
 import { useHostEdition } from '../useHostEdition';
 import { createDebug } from '@extension/logger';
 import { sourceOf } from '@src/history/sources';
+import { ProNotice } from '@src/proNotice/ProNotice';
 import { isEverything, summaryOf } from '@workspace/tools-shared/history';
 import { Button } from '@workspace/ui/button';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -42,7 +42,9 @@ export const HistoryPage = ({ host }: { host: HistoryHost }): ReactElement =>
           <h1 id="history-title" className="kit-section-title">
             History
           </h1>
-          <p className="kit-section-hint">{HISTORY_EXCLUDED.section}</p>
+          <p className="kit-section-hint">
+            <ProNotice feature="history" place="history-section" />
+          </p>
         </div>
       </header>
       <LicenceNotice host={host} />

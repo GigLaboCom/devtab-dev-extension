@@ -135,6 +135,11 @@ export interface HistoryHost {
   onEdition(listener: () => void): () => void;
   /** Settings → Pro: the licence's state and controls — only where the build follows a licence (source `licensed`). */
   readonly licence?: LicenceView;
+  /**
+   * Which edition source the build follows (`fixedPro`, `fixedFree`, `licensed`) — for what depends on the build, not
+   * on the state: where a Pro notice's action leads (seam `Purchase`, src/purchase).
+   */
+  readonly editionSource: EditionSource['id'];
 }
 
 /** What Settings → Pro reads of a licence: its controls (src/edition/licenceClient.ts) and the source's state now. */
@@ -396,6 +401,7 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
       return () => editionListeners.delete(listener);
     },
     ...(source.licence && { licence: { ...source.licence, state: () => source.current() } }),
+    editionSource: source.id,
   };
 };
 

@@ -2,9 +2,9 @@
  * Settings → History (D17), mounted by one line in SettingsPage: the master switch, how long entries are kept, the size
  * budget, the storage used, what each tool keeps (from the definitions, with a switch per tool), the optional master
  * password, and "Delete everything". In a build without the history (`host.included` false, D25) the block keeps its
- * title and has one sentence in place of all that; nothing of the history is read.
+ * title and has its Pro notice in place of all that (src/proNotice, place `settings-history`); nothing of the history
+ * is read.
  */
-import { HISTORY_EXCLUDED } from './excluded';
 import { formatBytes, plural } from './format';
 import { MasterPassword } from './MasterPassword';
 import { useHistorySettings, useHistoryStats } from './useHistory';
@@ -12,6 +12,7 @@ import { isBare } from '../route';
 import { useHostEdition } from '../useHostEdition';
 import { createDebug } from '@extension/logger';
 import { BUDGET_MIB, RETENTION_DAYS } from '@src/history/settings';
+import { ProNotice } from '@src/proNotice/ProNotice';
 import { Button } from '@workspace/ui/button';
 import { Label } from '@workspace/ui/label';
 import { Switch } from '@workspace/ui/switch';
@@ -39,7 +40,9 @@ export const HistorySettings = ({ host }: { host: HistoryHost }): ReactElement =
       <h2 id="settings-history" className="kit-settings-group-title">
         History
       </h2>
-      <p className="kit-settings-hint kit-settings-intro">{HISTORY_EXCLUDED.section}</p>
+      <p className="kit-settings-hint kit-settings-intro">
+        <ProNotice feature="history" place="settings-history" />
+      </p>
     </section>
   );
 
