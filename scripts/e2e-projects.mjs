@@ -15,7 +15,8 @@
 //   and its token, a conflict, read-only reasons, the «Files» group, an expired token, a project's file); the permission
 //   removed → the page closes its port, and a file that arrives waits beside «Connect the companion»; «Connect the
 //   companion» → connected again; then the free build's opened file (read only, «Copy to a scratch») and its own
-//   installation's number.
+//   installation's number; then a build without the demo (./e2e-projects/noDemo.mjs): no notice and no project in each
+//   state before a companion, a scratch made and edited without one, the companion's projects once connected.
 //
 // The browser is its own: Chrome for Testing without a window and a throwaway profile under .state/e2e/, the extension
 // loaded by CDP (Extensions.loadUnpacked) from a copy of the build. The host's manifest goes only into that profile's
@@ -37,6 +38,7 @@ import { HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
 import { runCompanionOpenedFiles, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
+import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
 import { runCompanionWrites } from './e2e-projects/writes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -573,6 +575,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         free[0].install !== install,
       `${free.length} hellos, ${new Set(free.map(h => h.install)).size} number(s)`,
     );
+
+    // ---- a build without the demo (seam `StandIn`): every state before a companion, a scratch, then connected ----------
+    await runProjectsNoDemo({ ctx, cdp, root: ROOT, profile, wrapper, storeId: id, check, shoot, sleep, setMode });
   } finally {
     result.hostLog = logOf().length;
     await ctx.close();

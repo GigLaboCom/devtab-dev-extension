@@ -12,6 +12,8 @@
 //   build and validate:build    whenever something that ships changed; validate:growth only for what the start route
 //                               reads (it builds the extension twice)
 //   e2e          only the steps of the sections touched (RULES below), a tool's own module for a tool
+//   the checks of the build    scripts/validate-build.* and the readers only it uses: proved by running them on a
+//                build — the build, validate:build and validate:growth — not by unit tests and e2e of everything
 //   the editor   its Rust code and its module: the unit tests of the module and of the extension, the build, and the
 //                steps of the sections that hold an editor — not the tools, which never load it
 //   everything   what no rule can vouch for: dependencies, the lockfile, build configuration, the manifest — and any
@@ -52,7 +54,6 @@ const EVERYTHING = [
   ],
   [/^extension\/(build|public|icons-src)\//, 'the build'],
   [/^extension\/src\/(background|test)\//, 'the service worker or the test setup'],
-  [/^scripts\/validate-build\./, 'the checks of the build'],
   [/^bash-scripts\//, 'build scripts'],
 ];
 
@@ -76,6 +77,12 @@ const E2E_HARNESS = /^scripts\/(e2e-check\.mjs|e2e-helpers\.mjs|e2e-setup\.sh)$/
  */
 const E2E_STEPS = /^scripts\/e2e-check\.mjs$/;
 const TOOL_PROOF = 'jwt';
+
+/**
+ * The checks of the build: scripts/validate-build.sh and what only it reads (the demo's markers). They ship nothing;
+ * what proves a change to them is running them on a build — the build, validate:build and validate:growth.
+ */
+const BUILD_CHECKS = /^scripts\/(validate-build\.|demo-config\.mjs$)/;
 
 /** This script and its test: the test is the check. */
 const SELF = /^scripts\/check-changed\./;
@@ -238,6 +245,11 @@ export const planFor = (files, options = {}) => {
     }
     if (SELF.test(file)) {
       plan.self = true;
+      continue;
+    }
+    if (BUILD_CHECKS.test(file)) {
+      plan.build = true;
+      plan.growth = true;
       continue;
     }
     if (E2E_HARNESS.test(file)) {

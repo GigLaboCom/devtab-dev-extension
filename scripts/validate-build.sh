@@ -50,14 +50,19 @@
 #   18  the gpui-kit base of the editor module (vendor/gpui-kit/check.sh): the pinned upstream commit, the patches of
 #       vendor/gpui-kit/patches/manifest with their notes made for that commit, the checkout's stamp; whether the pin
 #       is on upstream main needs the network (a warning when offline; GPUI_KIT_OFFLINE=1 skips it)
+#   19  the Projects section's demo as its stand-in chooses (extension/src/projects/index.ts as written, or the
+#       DEVTAB_VARIANT the build was made with; scripts/demo-config.mjs): a build with the demo holds every one of its
+#       markers — words only the demo has (its projects' names and paths, its authors, its address and remote, its
+#       notice) — and a build without it (`projects:noDemo`) holds none of them in any file
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
 # they come from their definitions, which manifest.config.ts reads too.
 #
 # Needs bash ≥ 4, jq, node, unzip (for a zip). Usage: scripts/validate-build.sh <dist-directory-or-zip>  (default: dist)
-# A build of another highlighter is checked with the DEVTAB_VARIANT it was made with:
+# A build of another variant is checked with the DEVTAB_VARIANT it was made with:
 #   DEVTAB_VARIANT=highlighter:treeSitter scripts/validate-build.sh dist-tree-sitter   (pnpm validate:build:tree-sitter)
+#   DEVTAB_VARIANT=projects:noDemo scripts/validate-build.sh dist-no-demo              (pnpm validate:build:no-demo)
 
 set -u
 
@@ -140,6 +145,10 @@ HIGHLIGHTER="$(jq -r '.highlighter' <<<"$HIGHLIGHTER_JSON")"
 REVIEW_PKG="$ROOT/$(jq -r '.pkg' <<<"$HIGHLIGHTER_JSON")"
 REVIEW_WASM="$REVIEW_PKG/review_wasm_bg.wasm"
 GRAMMAR_LICENSES="$(jq -r '.licences | join(" ")' <<<"$HIGHLIGHTER_JSON")"
+# Whether the build carries the Projects section's demo, and the words only the demo has (Check 19).
+DEMO_JSON="$(node "$ROOT/scripts/demo-config.mjs")" || { echo -e "${RED}ERROR: scripts/demo-config.mjs failed${NC}"; exit 1; }
+STAND_IN="$(jq -r '.standIn' <<<"$DEMO_JSON")"
+WITH_DEMO="$(jq -r '.demo' <<<"$DEMO_JSON")"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses and the IBM Plex OFL of packages/dna,
 # emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt"
@@ -968,6 +977,33 @@ if [ $KIT_STATUS -ne 0 ]; then
 else
     while IFS= read -r line; do warn "Check 18: ${line#warning: }"; done < <(grep -E '^warning:' <<<"$KIT_OUT")
     pass "Check 18: $(grep -cE '^ok:' <<<"$KIT_OUT") gpui-kit base checks — $(grep -E '^ok: mode ' <<<"$KIT_OUT" | sed 's/^ok: //')"
+fi
+
+# Check 19: the Projects section's demo — every marker in a build with it, none in a build without it
+echo "Check 19: The Projects section's demo (stand-in '$STAND_IN')..."
+DEMO_FOUND=()
+DEMO_MISSING=()
+while IFS= read -r marker; do
+    [ -n "$marker" ] || continue
+    if grep -rqF -- "$marker" "$INSPECT_DIR"; then
+        DEMO_FOUND+=("$marker  ($(grep -rlF -- "$marker" "$INSPECT_DIR" | sed "s|^$INSPECT_DIR/||" | head -3 | tr '\n' ' '))")
+    else
+        DEMO_MISSING+=("$marker")
+    fi
+done < <(jq -r '.markers[]' <<<"$DEMO_JSON")
+DEMO_TOTAL=$(jq -r '.markers | length' <<<"$DEMO_JSON")
+if [ "$WITH_DEMO" = "true" ]; then
+    if [ ${#DEMO_MISSING[@]} -gt 0 ]; then
+        fail "Check 19: the stand-in '$STAND_IN' carries the demo, but ${#DEMO_MISSING[@]} of its $DEMO_TOTAL markers are not in the build (a build without the demo is checked with DEVTAB_VARIANT=projects:noDemo):"
+        printf '  - %s\n' "${DEMO_MISSING[@]}"
+    else
+        pass "Check 19: the demo is in the build, as '$STAND_IN' chooses — all $DEMO_TOTAL of its markers found"
+    fi
+elif [ ${#DEMO_FOUND[@]} -gt 0 ]; then
+    fail "Check 19: the stand-in '$STAND_IN' has no demo, but ${#DEMO_FOUND[@]} of its $DEMO_TOTAL markers are in the build:"
+    printf '  - %s\n' "${DEMO_FOUND[@]}"
+else
+    pass "Check 19: no demo in the build, as '$STAND_IN' chooses — none of its $DEMO_TOTAL markers in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
 fi
 
 # Summary

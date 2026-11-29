@@ -132,7 +132,6 @@ test('what no rule can vouch for runs everything', () => {
     'packages/review-wasm/package.json',
     'extension/manifest.config.ts',
     'extension/src/background/index.ts',
-    'scripts/validate-build.sh',
     'extension/src/somewhere/new.ts',
     'scripts/some-new-script.mjs',
     'a-new-top-level-file.ts',
@@ -208,6 +207,28 @@ test('the e2e harness runs every step and only the unit tests the other files ch
   assert.equal(all.at(-1), 'pnpm test:e2e');
   assert.ok(!all.includes('pnpm check'));
   assert.ok(all.some(line => line.includes('--filter=...extension')));
+});
+
+test('the checks of the build run on a build: the build, validate:build and validate:growth, nothing else', () => {
+  for (const files of [
+    ['scripts/validate-build.sh'],
+    ['scripts/demo-config.mjs'],
+    ['scripts/validate-build.sh', 'scripts/demo-config.mjs'],
+  ]) {
+    const p = plan(...files);
+    assert.deepEqual(p.full, [], files.join());
+    assert.deepEqual(p.packages, []);
+    assert.deepEqual(p.e2e, []);
+    assert.equal(p.typeCheck, false);
+    assert.deepEqual(
+      lines(...files).filter(line => !/eslint|prettier/.test(line)),
+      ['pnpm build', 'pnpm validate:build', 'pnpm validate:growth'],
+      files.join(),
+    );
+  }
+  // With a section's change, its own checks as well.
+  const both = lines('scripts/validate-build.sh', 'extension/src/projects/noDemo.ts');
+  assert.ok(both.includes('pnpm validate:growth') && both.some(line => line.includes('--only=')));
 });
 
 test('this script is checked by its own test', () => {
