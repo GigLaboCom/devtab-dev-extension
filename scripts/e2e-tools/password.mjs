@@ -91,7 +91,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
   await field.fill('passphrase');
   const firstRow = await start.getByRole('option').first().innerText();
   check(`${T}: the start page's field finds it by a keyword`, firstRow.includes(T), firstRow.split('\n')[0]);
-  const settings = await open('#/settings');
+  const settings = await open('#/settings/history');
   const group = settings.locator('[data-settings="history"]');
   await group.waitFor();
   const groupText = await group.innerText();

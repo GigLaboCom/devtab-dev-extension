@@ -46,7 +46,7 @@ export default async ({ ctx, page, base, id, check, sleep, report }) => {
 
   try {
     // Settings → Tools.
-    const settings = await open('#/settings');
+    const settings = await open('#/settings/general');
     const group = settings.locator('[data-settings="tools"]');
     await group.waitFor();
     const toggle = group.getByRole('switch', { name: 'Copy automatically after generating' });

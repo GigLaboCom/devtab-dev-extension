@@ -104,8 +104,8 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
   );
 
   // The palette (⌘K / Ctrl+K) over another section.
-  await page.goto(`${base}#/settings`);
-  await page.getByRole('heading', { name: 'Appearance' }).waitFor({ timeout: 10_000 });
+  await page.goto(`${base}#/settings/appearance`);
+  await page.getByRole('tab', { name: 'Appearance', selected: true }).waitFor({ timeout: 10_000 });
   await page.keyboard.press('ControlOrMeta+k');
   const dialog = page.getByRole('dialog', { name: 'Find a tool or section' });
   const palette = dialog.getByRole('combobox', { name: 'Find a tool or section' });
@@ -176,8 +176,8 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
   );
 
   // ---- §2.2, §10 row 5: a bookmarked address ------------------------------------------------------------------------
-  await page.goto(`${base}#/settings`);
-  await page.getByRole('heading', { name: 'Appearance' }).waitFor({ timeout: 10_000 });
+  await page.goto(`${base}#/settings/appearance`);
+  await page.getByRole('tab', { name: 'Appearance', selected: true }).waitFor({ timeout: 10_000 });
   const fromSettings = await entries();
   await page.goto(`${base}#/tools/text-diff`);
   const bookmarkWent = await waitHash('#/compare');
@@ -194,7 +194,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
   await page.evaluate(() => history.back());
   check(
     'Text Diff: Back from there leads to where the person was before the address, not to the tool',
-    await waitHash('#/settings'),
+    await waitHash('#/settings/appearance'),
     await hash(),
   );
 

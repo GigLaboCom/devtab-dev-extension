@@ -298,7 +298,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
 
   // Settings: each switch hides its part.
   const settings = watch(await ctx.newPage());
-  await settings.goto(`${base}#/settings`);
+  await settings.goto(`${base}#/settings/start`);
   await settings.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
   await shoot(settings, 'settings-01-light-wide.png');
   const flip = async (name, on) => {
@@ -383,7 +383,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
     'recently opened without its permission reads nothing and says why, with a link back to the switch',
     (await removedRow.getByText('The permission this row needs was removed').count()) === 1 &&
       (await removedRow.getByRole('link', { name: 'Turn it on again in Settings' }).getAttribute('href')) ===
-        '#/settings' &&
+        '#/settings/start' &&
       (await removed.evaluate(() => typeof chrome.history)) === 'undefined',
   );
   await shoot(removed, 'start-10-light-wide-history-permission-removed.png');
@@ -454,6 +454,9 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
   await settings.setViewportSize(NARROW);
   await shoot(settings, 'settings-02-light-narrow.png');
   await settings.setViewportSize(WIDE);
+  // The theme is in its own tab of Settings.
+  await settings.goto(`${base}#/settings/appearance`);
+  await settings.getByRole('radiogroup', { name: 'Theme mode' }).waitFor();
   await settings.getByRole('radio', { name: 'Dark' }).first().click();
   await settings.locator('html[data-mode="dark"]').waitFor();
   await sleep(150);
@@ -488,8 +491,8 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
 
   if (!ours) {
     // Not the New Tab page: nothing to choose about a new tab, and the address with no route stays the start page.
-    await settings.goto(`${base}#/settings`);
-    await settings.getByRole('heading', { name: 'Start page', level: 2 }).waitFor();
+    await settings.goto(`${base}#/settings/general`);
+    await settings.locator('[data-page="settings"]').waitFor();
     await settings.evaluate(async () => {
       const cache = JSON.parse(localStorage.getItem('start-cache') ?? '{}');
       localStorage.setItem(
@@ -506,7 +509,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
     await plain.locator('[data-page="start"]').waitFor();
     check(
       'not the New Tab page: Settings has no "A new tab opens", and the main page with no route is never redirected',
-      (await settings.getByRole('heading', { name: 'General' }).count()) === 0 &&
+      (await settings.locator('[data-setting="new-tab"]').count()) === 0 &&
         (await settings.getByRole('radio', { name: 'Last opened tool' }).count()) === 0 &&
         new URL(plain.url()).hash === '' &&
         (await plain.evaluate(() => window.__newTabTrace.startInserted)) === true,
@@ -515,6 +518,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
     await settings.evaluate(() => localStorage.removeItem('start-cache'));
   } else {
     // "Last opened tool": a new tab opens it, and the start page is never inserted.
+    await settings.goto(`${base}#/settings/general`);
     await settings.getByRole('radio', { name: 'Last opened tool' }).click();
     await settings.goto(`${base}#/tools/json`);
     await settings.getByLabel('Input').waitFor();
@@ -528,7 +532,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
       trace.hashAtStart === '' && trace.hashAtDcl === '#/tools/json' && trace.startInserted === false,
       JSON.stringify(trace),
     );
-    await settings.goto(`${base}#/settings`);
+    await settings.goto(`${base}#/settings/general`);
     await settings.getByRole('radio', { name: 'Start page' }).click();
     await sleep(200);
     const backToStart = await newTab();

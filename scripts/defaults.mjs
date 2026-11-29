@@ -122,6 +122,8 @@ const code = await load(
   import * as EC_PARSE from ${at('extension/src/editorSettings/editorconfig/parse.ts')};
   import * as EC_GLOB from ${at('extension/src/editorSettings/editorconfig/glob.ts')};
   import { DEPTH_MAX as EC_DEPTH_MAX, LOOKUP_BUDGET as EC_LOOKUP_BUDGET } from ${at('extension/src/editorSettings/editorconfig/editorConfigReader.ts')};
+  import { FOUND_MS, SETTINGS_AREAS, SETTINGS_BLOCKS, areaTitle, settingEntries } from ${at('extension/src/app/settings/catalog.ts')};
+  import { MAX_SETTING_MATCHES } from ${at('extension/src/app/settings/search.ts')};
   const actions = shortcutActions(DESTINATIONS, suggestedKeys(TOOL_CATALOGUE));
   const resolved = mac => {
     const r = resolveBindings(actions, DEFAULT_SHORTCUTS, mac);
@@ -165,6 +167,10 @@ const code = await load(
         matchBudget: EC_GLOB.MATCH_BUDGET, lookupBudget: EC_LOOKUP_BUDGET,
         inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectEditorSettings.included,
         inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectEditorSettings.included } },
+    settingsPage: { foundMs: FOUND_MS, maxMatches: MAX_SETTING_MATCHES,
+      areas: SETTINGS_AREAS.map(area => ({ id: area, title: areaTitle(area),
+        blocks: SETTINGS_BLOCKS.filter(b => b.area === area).map(b => ({ id: b.id, needs: b.needs ?? null, hiddenWithout: b.hiddenWithout ?? null,
+          entries: settingEntries().filter(e => e.block === b.id).length })) })) },
     roots: { toolbarButton: toolbarButton.id, newTab: newTab.id, optionsPage: optionsPage.id, pageOpener: pageOpener.id ?? null, editionSource: editionSource.id, planSource: planSource.id, licence: licence.id },
   };
 `,
@@ -315,8 +321,46 @@ out.push(
         `\`${code.shell.key}.open\``,
       ],
       ['Хлебные крошки', yes(code.shell.settings.breadcrumb), `\`${code.shell.key}.breadcrumb\``],
+      [
+        'Вкладка Settings, выбранная последней (её открывает `#/settings`)',
+        code.shell.settings.settingsArea ?? 'нет — первая показанная вкладка',
+        `\`${code.shell.key}.settingsArea\``,
+      ],
     ],
   ),
+);
+h('Страница настроек: вкладки и поиск (`extension/src/app/settings/catalog.ts`)');
+const sp = code.settingsPage;
+const needRu = {
+  newTab: 'сборка с подменой новой вкладки',
+  shell: 'страница в рамке оболочки',
+  editor: 'настройки редактора',
+  shortcuts: 'сочетания клавиш',
+  licence: 'сборка, которая следует лицензии',
+};
+out.push(
+  table(
+    ['Вкладка', 'Адрес', 'Блоки (настроек в списке)', 'Когда есть'],
+    sp.areas.map(a => [
+      a.title,
+      `\`#/settings/${a.id}\``,
+      a.blocks.map(b => `\`${b.id}\` (${b.entries})`).join(', '),
+      [
+        ...new Set(
+          a.blocks
+            .map(b =>
+              [b.needs && needRu[b.needs], b.hiddenWithout && `без \`${b.hiddenWithout}\` в издании блок не рисуется`]
+                .filter(Boolean)
+                .join('; '),
+            )
+            .filter(Boolean),
+        ),
+      ].join(' · ') || 'всегда',
+    ]),
+  ),
+);
+out.push(
+  `\nВкладки — в этом порядке; показывается вкладка, в которой нарисован хотя бы один блок. Поиск по странице — не больше ${sp.maxMatches} строк; найденная настройка отмечена ${sp.foundMs} мс.`,
 );
 h('Projects: панели вокруг редактора (D35)');
 const pl = code.panels;
@@ -439,13 +483,13 @@ out.push(
       [
         'Файл приходит к подключённой странице — в этой же вкладке',
         `${onOff(of.defaults.reuseTab)} (выкл — страница отдаёт номер новой вкладке своей страницы)`,
-        'группа «Files»: «Open it in this tab»',
+        'группа «Files»: «Open it in this tab»; Settings → Projects & Companion — то же хранилище',
         `\`${of.keys.reuseTab}\``,
       ],
       [
         'Вывести вкладку и окно вперёд, когда файл пришёл',
         onOff(of.defaults.bringForward),
-        'группа «Files»: «Bring this window to the front»',
+        'группа «Files»: «Bring this window to the front»; Settings → Projects & Companion — то же хранилище',
         `\`${of.keys.bringForward}\``,
       ],
       [

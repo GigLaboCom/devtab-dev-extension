@@ -291,7 +291,7 @@ export default async ({ page, base, check, shoot, sleep }) => {
     );
 
     // Dark: the default dark theme, then back to the system's.
-    await page.goto(`${base}#/settings`);
+    await page.goto(`${base}#/settings/appearance`);
     await page.getByRole('radio', { name: 'Dark' }).first().click();
     await page.locator('html[data-mode="dark"]').waitFor();
     await tool();
@@ -301,7 +301,7 @@ export default async ({ page, base, check, shoot, sleep }) => {
     await shoot(frame, 'tool-unix-time-07-dark-overlap.png');
     await field.fill('-000001-01-01T00:00:00Z');
     await shoot(frame, 'tool-unix-time-08-dark-before-year-1.png');
-    await page.goto(`${base}#/settings`);
+    await page.goto(`${base}#/settings/appearance`);
     await page.getByRole('radio', { name: 'System' }).first().click();
     await page.locator('html[data-mode="light"]').waitFor();
     // Saved parameters: the next module opens Unix Time with its defaults.

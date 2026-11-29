@@ -6,13 +6,15 @@
 // «Compare code»'s editor height under the toolbar, the theme following the system's light or dark setting live when
 // none is chosen (CDP emulates the system's scheme), and the user's shortcuts (set in Settings → Shortcuts, live on
 // another page and in the editor, gone when cleared), and the palette opened at the worst moment (`runPaletteRace`: before
-// «Compare code»'s editor has started, which focuses itself when it does). Run by scripts/e2e-check.mjs.
+// «Compare code»'s editor has started, which focuses itself when it does); then Settings in tabs with its search
+// (scripts/e2e-settings.mjs). Run by scripts/e2e-check.mjs.
 
 /* global document, window, location, chrome, createImageBitmap, OffscreenCanvas -- page.evaluate callbacks run in the pages */
 
 import { readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './read-definitions.mjs';
+import { runSettingsChecks } from './e2e-settings.mjs';
 import { themeMode, withSettings } from './e2e-theme.mjs';
 
 /** The tools the build should offer: every `ui` package with a definition (what extension/src/tools/registry.ts finds). */
@@ -528,24 +530,29 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
 
   // ---- the user's shortcuts --------------------------------------------------------------------------------------
   const chosen = 'ControlOrMeta+Shift+U';
-  const label = await withSettings(ctx, base, async settings => {
-    const block = settings.locator('[data-settings="shortcuts"]');
-    const json = block.getByLabel('JSON', { exact: true });
-    await json.click();
-    await settings.keyboard.press(chosen);
-    await settings.waitForFunction(
-      () => document.querySelector('[data-shortcut="open:tools/json"] input')?.value !== '',
-    );
-    // A conflict is said and not saved.
-    const b64Field = block.getByLabel('Base64', { exact: true });
-    await b64Field.click();
-    await settings.keyboard.press(`${mod}+K`);
-    const conflict = await block.locator('[data-shortcut="open:tools/base64"] [role="alert"]').innerText();
-    await settings.keyboard.press('Escape');
-    await block.scrollIntoViewIfNeeded();
-    await shoot(settings, 'shell-06-settings-shortcuts-light.png');
-    return { value: await json.inputValue(), conflict };
-  });
+  const label = await withSettings(
+    ctx,
+    base,
+    async settings => {
+      const block = settings.locator('[data-settings="shortcuts"]');
+      const json = block.getByLabel('JSON', { exact: true });
+      await json.click();
+      await settings.keyboard.press(chosen);
+      await settings.waitForFunction(
+        () => document.querySelector('[data-shortcut="open:tools/json"] input')?.value !== '',
+      );
+      // A conflict is said and not saved.
+      const b64Field = block.getByLabel('Base64', { exact: true });
+      await b64Field.click();
+      await settings.keyboard.press(`${mod}+K`);
+      const conflict = await block.locator('[data-shortcut="open:tools/base64"] [role="alert"]').innerText();
+      await settings.keyboard.press('Escape');
+      await block.scrollIntoViewIfNeeded();
+      await shoot(settings, 'shell-06-settings-shortcuts-light.png');
+      return { value: await json.inputValue(), conflict };
+    },
+    'shortcuts',
+  );
   const other = await open('#/history');
   await other.getByRole('heading', { name: 'History', level: 1 }).waitFor();
   await other.keyboard.press(chosen);
@@ -570,11 +577,15 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
     .then(() => true)
     .catch(() => false);
   // Cleared in Settings: the open page stops taking it, without a reload.
-  await withSettings(ctx, base, settings =>
-    settings
-      .locator('[data-settings="shortcuts"]')
-      .getByRole('button', { name: 'Clear the shortcut for JSON', exact: true })
-      .click(),
+  await withSettings(
+    ctx,
+    base,
+    settings =>
+      settings
+        .locator('[data-settings="shortcuts"]')
+        .getByRole('button', { name: 'Clear the shortcut for JSON', exact: true })
+        .click(),
+    'shortcuts',
   );
   await other.evaluate(() => (location.hash = '#/history'));
   await other.getByRole('heading', { name: 'History', level: 1 }).waitFor();
@@ -714,10 +725,15 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
   await page.evaluate(() => (location.hash = '#/compare'));
   await sleep(1500);
   await shoot(page, 'shell-05-compare-dark.png');
-  await withSettings(ctx, base, async settings => {
-    await settings.locator('[data-settings="shortcuts"]').scrollIntoViewIfNeeded();
-    await shoot(settings, 'shell-06-settings-shortcuts-dark.png');
-  });
+  await withSettings(
+    ctx,
+    base,
+    async settings => {
+      await settings.locator('[data-settings="shortcuts"]').scrollIntoViewIfNeeded();
+      await shoot(settings, 'shell-06-settings-shortcuts-dark.png');
+    },
+    'shortcuts',
+  );
   await themeMode(ctx, base, 'Light');
   await page.evaluate(() => (location.hash = '#/tools/base64'));
   await page.getByRole('heading', { name: 'Base64', level: 2 }).waitFor();
@@ -728,4 +744,7 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
 
   shell.errors = errors;
   check('shell: no console errors on the way', errors.length === 0, errors.join(' | '));
+
+  // Settings as tabs by area, its search, and the finder finding a setting (scripts/e2e-settings.mjs).
+  await runSettingsChecks({ ctx, id, check, shoot, report, sleep });
 };

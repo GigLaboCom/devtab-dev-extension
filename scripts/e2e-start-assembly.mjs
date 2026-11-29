@@ -142,6 +142,8 @@ export const runAssemblyChecks = async ({
     graph.reach([
       ...on.flatMap(p => runChunk(p.id)),
       ...graph.named('startKeys'),
+      // The settings as places of the field (extension/src/app/settings/catalog.ts), after the first paint.
+      ...graph.named('catalog'),
       ...(on.some(p => p.id === 'recognisePaste')
         ? [...graph.named('detectors'), ...graph.named('toolRecogniser')]
         : []),
@@ -158,7 +160,7 @@ export const runAssemblyChecks = async ({
   const offLoaded = parts.filter(p => !p.defaultOn).filter(p => runChunk(p.id).some(f => defLoaded.includes(f)));
   report.startAssembly = { default: { ...defTiming, lazyLoaded: defLoaded } };
   check(
-    'default start page: after its first load only the code of the parts that are on, the shortcut listener and the tools’ detect',
+    'default start page: after its first load only the code of the parts that are on, the shortcut listener, the settings’ places and the tools’ detect',
     defLoaded.every(f => defAllowed.has(f)) && !defLoaded.some(forbidden) && offLoaded.length === 0,
     `${defLoaded.length} chunks: ${defLoaded.join(' ')}${offLoaded.length ? `; off but loaded: ${offLoaded.map(p => p.id)}` : ''}`,
   );
@@ -273,8 +275,8 @@ export const runAssemblyChecks = async ({
   await setParts({});
   const watching = await newTab();
   const settings = await ctx.newPage();
-  await settings.goto(`${base}#/settings`);
-  await settings.getByRole('heading', { name: 'Start page', level: 2 }).waitFor();
+  await settings.goto(`${base}#/settings/start`);
+  await settings.locator('[data-settings="start-rows"]').waitFor();
   const switches = await Promise.all(
     parts.map(p => settings.getByRole('switch', { name: p.title, exact: true }).count()),
   );

@@ -164,7 +164,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     Object.values(found).every(Boolean),
     JSON.stringify(found),
   );
-  const settings = await open('#/settings');
+  const settings = await open('#/settings/history');
   const group = settings.locator('[data-settings="history"]');
   await group.waitFor();
   const groupText = await group.innerText();
@@ -174,7 +174,9 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
       'Commands you converted, with the language and the code — only encrypted, with a master password.',
     ) && groupText.includes('Commands without an unlocked master password, and never in clear.'),
   );
-  const shortcut = settings.locator(`[data-shortcut="open:tools/${ID}"] input`);
+  const keys = await open('#/settings/shortcuts');
+  const shortcut = keys.locator(`[data-shortcut="open:tools/${ID}"] input`);
+  await shortcut.waitFor();
   check(
     `${T}: Settings → Shortcuts lists it, with no default shortcut`,
     (await shortcut.count()) === 1 && (await shortcut.inputValue()) === '',

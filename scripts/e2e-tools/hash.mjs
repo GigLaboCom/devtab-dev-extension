@@ -211,7 +211,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
   // With one (set in Settings, thrown away at the end): a text is kept encrypted and opens back; a file is kept as its
   // name, size and hashes, with no blob.
   const settings = await ctx.newPage();
-  await settings.goto(`${base}#/settings`);
+  await settings.goto(`${base}#/settings/history`);
   const history = settings.locator('[data-settings="history"]');
   await history.waitFor();
   const password = `e2e-${randomBytes(12).toString('base64url')}-Zz9`;

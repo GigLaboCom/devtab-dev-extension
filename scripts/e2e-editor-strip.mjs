@@ -304,7 +304,7 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
   // ---- a scratch: the set, Paste refused, every button against its key, the toggles, the more menu ----------------
   const LONG = `fn main() {\n    let greeting = "hello world";\n    println!("{greeting}");\n}\n// ${'a long comment line that runs past the edge of the editor and wraps when wrapping is on, '.repeat(4)}\n`;
   const scratch = { id: 's_strip00rs0', name: 'strip', language: 'rust', text: LONG };
-  await page.goto(`${base}#/settings`);
+  await page.goto(`${base}#/settings/editor`);
   await page.getByRole('heading', { name: 'Editor', level: 2 }).waitFor({ timeout: 15_000 });
   await page.evaluate(async s => {
     const now = Date.now();

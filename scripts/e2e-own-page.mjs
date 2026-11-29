@@ -114,7 +114,7 @@ export const runOwnPageChecks = async ({ ctx, sw, id, dist, check, shoot, report
         recent: { last: '#/tools/json', used: ['#/tools/json'] },
       });
     }, newTab);
-  const settingsTab = await open(`${base}#/settings`);
+  const settingsTab = await open(`${base}#/settings/general`);
   await settingsTab.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
   await setChoice(settingsTab, 'last');
   await tick();

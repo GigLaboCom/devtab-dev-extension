@@ -174,7 +174,7 @@ export const runEditorSettingsChecks = async ({ ctx, id, check, shoot, report, s
     }, selector);
 
   // ---- a clean start: nothing stored, the scratches of this step --------------------------------------------------
-  await page.goto(`${base}#/settings`);
+  await page.goto(`${base}#/settings/editor`);
   await page.getByRole('heading', { name: 'Editor', level: 2 }).waitFor({ timeout: 15_000 });
   await page.evaluate(
     async ([items, key]) => {
@@ -358,7 +358,7 @@ export const runEditorSettingsChecks = async ({ ctx, id, check, shoot, report, s
   frame = await openScratch(page, SCRATCHES[3]);
   const before = await indentOf(page);
   const settings = watch(await ctx.newPage());
-  await settings.goto(`${base}#/settings`);
+  await settings.goto(`${base}#/settings/editor`);
   await settings.getByRole('heading', { name: 'Editor', level: 2 }).waitFor({ timeout: 15_000 });
   await settings.getByRole('combobox', { name: 'Indent size', exact: true }).click();
   await settings.getByRole('option', { name: '2', exact: true }).click();
@@ -397,7 +397,7 @@ export const runEditorSettingsChecks = async ({ ctx, id, check, shoot, report, s
   // The Default set says 2 now (the step above).
   frame = await openScratch(page, SCRATCHES[3]);
   const prof = watch(await ctx.newPage());
-  await prof.goto(`${base}#/settings`);
+  await prof.goto(`${base}#/settings/editor`);
   await prof.getByRole('heading', { name: 'Profiles', level: 3 }).waitFor({ timeout: 15_000 });
   await prof.getByRole('textbox', { name: 'New profile', exact: true }).fill('Work');
   await prof.getByRole('button', { name: 'Create', exact: true }).click();
@@ -667,7 +667,7 @@ export const runEditorSettingsChecks = async ({ ctx, id, check, shoot, report, s
       [800, 700, 'narrow'],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.goto(`${base}#/settings`);
+      await page.goto(`${base}#/settings/editor`);
       const group = page.locator('[data-settings="editor"]');
       await group.waitFor({ timeout: 15_000 });
       const settingsFit = await fits(page, '[data-settings="editor"]');
@@ -834,7 +834,7 @@ const runFreeChecks = async ({ check, shoot, report, sleep, watch, errors }) => 
     sw ??= await free.waitForEvent('serviceworker');
     const freeBase = `chrome-extension://${new URL(sw.url()).host}/src/app/index.html`;
     const p = watch(await free.newPage());
-    await p.goto(`${freeBase}#/settings`);
+    await p.goto(`${freeBase}#/settings/editor`);
     await p.getByRole('heading', { name: 'Editor', level: 2 }).waitFor({ timeout: 15_000 });
     // What a Pro build left in this browser: a profile in force, 7 wide.
     const left = {
@@ -998,7 +998,7 @@ const runFreeChecks = async ({ check, shoot, report, sleep, watch, errors }) => 
         [800, 700, 'narrow'],
       ]) {
         await p.setViewportSize({ width, height });
-        await p.goto(`${freeBase}#/settings`);
+        await p.goto(`${freeBase}#/settings/editor`);
         const group = p.locator('[data-settings="editor"]');
         await group.waitFor({ timeout: 15_000 });
         await p.evaluate(() => {

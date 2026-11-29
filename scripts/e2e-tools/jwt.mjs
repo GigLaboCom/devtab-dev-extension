@@ -129,7 +129,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
   await field.fill('bearer');
   const firstRow = await start.getByRole('option').first().innerText();
   check(`${T}: the start page's field finds it by a keyword`, firstRow.includes(T), firstRow.split('\n')[0]);
-  const settings = await open('#/settings');
+  const settings = await open('#/settings/history');
   const group = settings.locator('[data-settings="history"]');
   await group.waitFor();
   const groupText = await group.innerText();
@@ -141,7 +141,9 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
         'Tokens and keys without an unlocked master password, and never in clear; the key or secret a token was signed with, ever.',
       ),
   );
-  const shortcut = settings.locator('[data-shortcut="open:tools/jwt"] input');
+  const keys = await open('#/settings/shortcuts');
+  const shortcut = keys.locator('[data-shortcut="open:tools/jwt"] input');
+  await shortcut.waitFor();
   check(
     `${T}: Settings → Shortcuts lists it, with no default shortcut`,
     (await shortcut.count()) === 1 && (await shortcut.inputValue()) === '',

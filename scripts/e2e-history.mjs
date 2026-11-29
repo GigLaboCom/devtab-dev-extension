@@ -302,7 +302,7 @@ export const runHistoryChecks = async ({ ctx, id, check, shoot, report, sleep, r
       exportedBytes.subarray(30, 38).toString() === 'mimetype',
     `${download.suggestedFilename()}, ${exportedBytes.length} bytes`,
   );
-  const settings = await open('#/settings');
+  const settings = await open('#/settings/history');
   const group = settings.locator('[data-settings="history"]');
   await group.waitFor();
   await group.getByRole('button', { name: 'Delete everything…' }).click();
@@ -448,7 +448,7 @@ export const runHistoryChecks = async ({ ctx, id, check, shoot, report, sleep, r
   };
   await setIncognito(true);
   // From a page of ours in a normal window: it has chrome.windows and chrome.tabs, as the service worker has.
-  const driver = await open('#/settings');
+  const driver = await open('#/settings/history');
   const incognito = await driver.evaluate(async url => {
     const w = await chrome.windows.create({ incognito: true, url });
     await new Promise(r => setTimeout(r, 2_000));

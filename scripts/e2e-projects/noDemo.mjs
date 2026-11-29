@@ -12,6 +12,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { companionArea } from './settings.mjs';
 
 const HOST_NAME = 'dev.devtab.companion';
 const PROJECTS_SENTENCE = 'Your projects appear here once the DevTab.Dev Companion is connected on your computer.';
@@ -147,6 +148,24 @@ export const runProjectsNoDemo = async ({
       JSON.stringify(h),
     );
     await looks('no-permission');
+    {
+      const seen = await companionArea({
+        ctx,
+        base,
+        state: 'no-permission',
+        name: 'no-demo-no-permission',
+        shoot,
+        sleep,
+        errors,
+      });
+      check(
+        'no demo, settings: without the permission the companion’s tab says so in one sentence, with no word of example projects',
+        seen.sentence === 'Not connected. This browser has not allowed the extension to talk to the companion.' &&
+          !seen.row.includes('example') &&
+          seen.decides.includes('config.toml'),
+        JSON.stringify(seen),
+      );
+    }
 
     // ---- a scratch with no companion ---------------------------------------------------------------------------------
     await page.getByRole('region', { name: 'Scratches' }).getByRole('button', { name: 'New scratch…' }).click();
@@ -216,6 +235,22 @@ export const runProjectsNoDemo = async ({
       JSON.stringify(h),
     );
     await looks('not-installed');
+    {
+      const seen = await companionArea({
+        ctx,
+        base,
+        state: 'not-installed',
+        name: 'no-demo-not-installed',
+        shoot,
+        sleep,
+        errors,
+      });
+      check(
+        'no demo, settings: not installed — one sentence and «Check again»',
+        seen.sentence.includes('not installed') && seen.buttons.join() === 'Check again',
+        JSON.stringify(seen),
+      );
+    }
 
     // ---- not running: the host allows this build, its relay finds no supervisor ---------------------------------------
     setMode({ mode: 'not-running' });
@@ -238,6 +273,22 @@ export const runProjectsNoDemo = async ({
       JSON.stringify(h),
     );
     await looks('not-running');
+    {
+      const seen = await companionArea({
+        ctx,
+        base,
+        state: 'not-running',
+        name: 'no-demo-not-running',
+        shoot,
+        sleep,
+        errors,
+      });
+      check(
+        'no demo, settings: not running — one sentence, `devtab doctor`, «Check again»',
+        seen.sentence.includes('not running') && seen.row.includes('devtab doctor'),
+        JSON.stringify(seen),
+      );
+    }
 
     // ---- another version ---------------------------------------------------------------------------------------------
     setMode({ mode: 'version' });
@@ -249,6 +300,22 @@ export const runProjectsNoDemo = async ({
       JSON.stringify(h),
     );
     await looks('version-mismatch');
+    {
+      const seen = await companionArea({
+        ctx,
+        base,
+        state: 'version-mismatch',
+        name: 'no-demo-version-mismatch',
+        shoot,
+        sleep,
+        errors,
+      });
+      check(
+        'no demo, settings: another version — which side to update',
+        seen.sentence.includes('Update the extension'),
+        JSON.stringify(seen),
+      );
+    }
 
     // ---- connected: the companion's projects, as in the store build --------------------------------------------------
     setMode({ mode: 'normal' });
@@ -274,6 +341,14 @@ export const runProjectsNoDemo = async ({
       JSON.stringify(ready),
     );
     await looks('ready');
+    {
+      const seen = await companionArea({ ctx, base, state: 'ready', name: 'no-demo-ready', shoot, sleep, errors });
+      check(
+        'no demo, settings: connected — what the companion decides, with its commands, as in the store build',
+        seen.sentence === 'Connected.' && !!seen.lines.folders && !!seen.lines.executes && seen.controls === 0,
+        JSON.stringify(seen),
+      );
+    }
   } finally {
     await page?.close();
   }

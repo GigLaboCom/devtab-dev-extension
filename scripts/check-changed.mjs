@@ -140,6 +140,8 @@ const RULES = [
   [/^packages\/licence\//, ['licence']],
   [/^extension\/src\/(shell|shortcuts|options)\//, ['shell', 'start', 'project-keys']],
   [/^extension\/src\/shared\/(keys|keyLabels|destinations|pages|finder)\.ts$/, ['shell', 'start', 'project-keys']],
+  // Settings → Projects & Companion: its own step checks it against the scripted companion (scripts/e2e-projects/).
+  [/^extension\/src\/app\/settings\/companion\//, ['shell', 'projects']],
   [
     /^extension\/src\/app\/(shell\/|finder\/|settings\/|Shell\.tsx|shell\.css|route\.|destinationIcons|sections\/(Settings|Shortcut))/,
     ['shell'],
@@ -155,6 +157,7 @@ const RULES = [
   [/^scripts\/e2e-compare\.mjs$/, ['compare']],
   [/^scripts\/e2e-(tools\.mjs|grammars)/, ['tools']],
   [/^scripts\/e2e-shell\.mjs$/, ['shell']],
+  [/^scripts\/e2e-settings\.mjs$/, ['shell']],
   [/^scripts\/e2e-theme\.mjs$/, ['themes']],
   [/^scripts\/e2e-history\.mjs$/, ['history']],
   [/^scripts\/e2e-scratches\.mjs$/, ['scratches']],

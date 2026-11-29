@@ -138,12 +138,16 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     await field.fill('nonce');
     const firstRow = await start.getByRole('option').first().innerText();
     check(`${T}: the start page's field finds it by a keyword`, firstRow.includes(T), firstRow.split('\n')[0]);
-    const settings = await open('#/settings');
+    // Three tabs of Settings: History & data, General (automatic copying), Shortcuts.
+    const settings = await open('#/settings/history');
     const group = settings.locator('[data-settings="history"]');
     await group.waitFor();
     const groupText = await group.innerText();
-    const applies = await settings.locator('[data-settings="tools"] [data-applies]').innerText();
-    const shortcut = settings.locator(`[data-shortcut="open:tools/${ID}"] input`);
+    const general = await open('#/settings/general');
+    const applies = await general.locator('[data-settings="tools"] [data-applies]').innerText();
+    const keys = await open('#/settings/shortcuts');
+    const shortcut = keys.locator(`[data-shortcut="open:tools/${ID}"] input`);
+    await shortcut.waitFor();
     check(
       `${T}: Settings says what History keeps of it, lists it under automatic copying, and gives it no shortcut`,
       groupText.includes('The strings and bytes you generated or copied, with their settings') &&

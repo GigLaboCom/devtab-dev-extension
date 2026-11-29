@@ -331,61 +331,61 @@ export const runKeysChecks = async ({ ctx, id, check, shoot, report, sleep }) =>
   );
 
   // ---- Settings: the groups; a key recorded again works and is shown, the old one no longer works --------------------
-  const settingsShots = await withSettings(ctx, base, async settings => {
-    const block = settings.locator('[data-settings="shortcuts"]');
-    const groups = await block.locator('h3').allInnerTexts();
-    const field = block.getByLabel('New scratch file', { exact: true });
-    const before = await field.inputValue();
-    await field.click();
-    await settings.keyboard.press('Meta+Shift+7');
-    await settings.waitForFunction(
-      () => document.querySelector('[data-shortcut="scratch:new"] input')?.value === '⇧⌘7',
-      null,
-      { timeout: 5_000 },
-    );
-    // A key the browser needs is refused, as for any other action.
-    const files = block.getByLabel('Files panel', { exact: true });
-    await files.click();
-    await settings.keyboard.press('Meta+Shift+ArrowLeft');
-    const refused = await block.locator('[data-shortcut="projects:files"] [role="alert"]').innerText();
-    await settings.keyboard.press('Escape');
-    const group = block.getByRole('group', { name: 'Scratch files' });
-    await group.scrollIntoViewIfNeeded();
-    const shots = [];
-    for (const mode of ['Light', 'Dark']) {
-      if (mode === 'Dark') {
-        await settings
-          .getByRole('radiogroup', { name: 'Theme mode' })
-          .getByRole('radio', { name: 'Dark', exact: true })
-          .click();
-        await settings.locator('html[data-mode="dark"]').waitFor({ timeout: 5_000 });
+  const settingsShots = await withSettings(
+    ctx,
+    base,
+    async settings => {
+      const block = settings.locator('[data-settings="shortcuts"]');
+      const groups = await block.locator('h3').allInnerTexts();
+      const field = block.getByLabel('New scratch file', { exact: true });
+      const before = await field.inputValue();
+      await field.click();
+      await settings.keyboard.press('Meta+Shift+7');
+      await settings.waitForFunction(
+        () => document.querySelector('[data-shortcut="scratch:new"] input')?.value === '⇧⌘7',
+        null,
+        { timeout: 5_000 },
+      );
+      // A key the browser needs is refused, as for any other action.
+      const files = block.getByLabel('Files panel', { exact: true });
+      await files.click();
+      await settings.keyboard.press('Meta+Shift+ArrowLeft');
+      const refused = await block.locator('[data-shortcut="projects:files"] [role="alert"]').innerText();
+      await settings.keyboard.press('Escape');
+      const group = block.getByRole('group', { name: 'Scratch files' });
+      await group.scrollIntoViewIfNeeded();
+      const shots = [];
+      for (const mode of ['Light', 'Dark']) {
+        if (mode === 'Dark') {
+          // The theme is chosen in Settings → Appearance (another tab): this one follows it.
+          await themeMode(ctx, base, 'Dark');
+          await settings.locator('html[data-mode="dark"]').waitFor({ timeout: 5_000 });
+        }
+        for (const [size, viewport] of [
+          ['wide', { width: 1440, height: 900 }],
+          ['narrow', { width: 800, height: 700 }],
+        ]) {
+          await settings.setViewportSize(viewport);
+          await group.scrollIntoViewIfNeeded();
+          await sleep(300);
+          const clipped = await block.evaluate(el =>
+            [...el.querySelectorAll('[data-shortcut^="scratch:"], [data-shortcut^="projects:"]')]
+              .flatMap(row => [...row.querySelectorAll('label, p, input, button')])
+              .filter(e => {
+                const r = e.getBoundingClientRect();
+                return r.right > window.innerWidth + 1 || e.scrollWidth > e.clientWidth + 1;
+              })
+              .map(e => e.textContent.trim().slice(0, 30) || e.value),
+          );
+          shots.push({ name: `${size}-${mode.toLowerCase()}`, clipped });
+          await shoot(settings, `keys-settings-${size}-${mode.toLowerCase()}.png`);
+        }
       }
-      for (const [size, viewport] of [
-        ['wide', { width: 1440, height: 900 }],
-        ['narrow', { width: 800, height: 700 }],
-      ]) {
-        await settings.setViewportSize(viewport);
-        await group.scrollIntoViewIfNeeded();
-        await sleep(300);
-        const clipped = await block.evaluate(el =>
-          [...el.querySelectorAll('[data-shortcut^="scratch:"], [data-shortcut^="projects:"]')]
-            .flatMap(row => [...row.querySelectorAll('label, p, input, button')])
-            .filter(e => {
-              const r = e.getBoundingClientRect();
-              return r.right > window.innerWidth + 1 || e.scrollWidth > e.clientWidth + 1;
-            })
-            .map(e => e.textContent.trim().slice(0, 30) || e.value),
-        );
-        shots.push({ name: `${size}-${mode.toLowerCase()}`, clipped });
-        await shoot(settings, `keys-settings-${size}-${mode.toLowerCase()}.png`);
-      }
-    }
-    await settings
-      .getByRole('radiogroup', { name: 'Theme mode' })
-      .getByRole('radio', { name: 'Light', exact: true })
-      .click();
-    return { groups, before, refused, shots };
-  });
+      await themeMode(ctx, base, 'Light');
+      return { groups, before, refused, shots };
+    },
+    'shortcuts',
+  );
   await page.goto(`${base}#/projects`);
   await page.getByRole('region', { name: 'Scratches' }).waitFor({ timeout: 15_000 });
   await sleep(300);

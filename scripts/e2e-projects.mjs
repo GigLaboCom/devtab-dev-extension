@@ -39,6 +39,7 @@ import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
 import { runCompanionOpenedFiles, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
+import { companionArea } from './e2e-projects/settings.mjs';
 import { runCompanionWrites } from './e2e-projects/writes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -164,6 +165,28 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await shoot(page, 'projects-companion-no-permission.png');
     await page.close();
 
+    // ---- Settings → Projects & Companion without the permission (./e2e-projects/settings.mjs) -----------------------
+    const areaNoPermission = await companionArea({
+      ctx,
+      base,
+      state: 'no-permission',
+      name: 'no-permission',
+      shoot,
+      sleep,
+      errors,
+      looks: true,
+    });
+    check(
+      'settings: without the permission the companion’s tab says so quietly (the example projects meanwhile), where its settings live, and «Connect the companion»; no port opened',
+      areaNoPermission.intro.includes('set up in Terminal') &&
+        areaNoPermission.sentence.includes('Until it is, Projects shows example projects.') &&
+        areaNoPermission.buttons.join() === 'Connect the companion' &&
+        areaNoPermission.decides.includes('config.toml') &&
+        Object.keys(areaNoPermission.lines).length === 0 &&
+        starts() === 0,
+      JSON.stringify(areaNoPermission),
+    );
+
     // ---- the permission granted (installed once with it required, then as built) -------------------------------------
     const manifest = JSON.parse(built);
     const grant = async () => {
@@ -251,6 +274,56 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       listed.join(' | '),
     );
     await shoot(page, 'projects-companion-list.png');
+
+    // ---- Settings → Projects & Companion, connected: what the companion decides, with the commands ----------------------
+    const areaReady = await companionArea({
+      ctx,
+      base,
+      state: 'ready',
+      name: 'ready',
+      shoot,
+      sleep,
+      errors,
+      looks: true,
+      copy: true,
+    });
+    const said = areaReady.lines;
+    check(
+      'settings: connected — the companion’s version; each thing it reports in plain words with the command beside it (trusted folders, files that run by themselves, deleting, writing, the environment, limits); nothing to switch; a command copied',
+      /Companion \S+ · Its server \S+/.test(areaReady.row) &&
+        said.folders?.commands.includes('devtab trust <folder>') &&
+        said.executes?.commands.join() === 'devtab files policy --executes read' &&
+        said.deleting?.commands.length === 0 &&
+        said.paused?.text.includes('Not paused.') &&
+        said.environment?.commands.join() === 'devtab env capture' &&
+        !!said.limits &&
+        areaReady.controls === 0 &&
+        areaReady.permission.includes('Allowed') &&
+        JSON.stringify(areaReady.copied) === JSON.stringify(['devtab files policy --executes read']),
+      JSON.stringify(areaReady),
+    );
+    // A companion that reports less: never set up, an older welcome with two limits.
+    setMode({ mode: 'fresh', contentFlag: false });
+    const areaLess = await companionArea({
+      ctx,
+      base,
+      state: 'not-initialised',
+      name: 'reports-less',
+      shoot,
+      sleep,
+      errors,
+    });
+    setMode({ mode: 'normal' });
+    check(
+      'settings: a companion that reports less has those lines absent, not guessed (no rule for files that run by themselves, no second limit); `devtab init` said',
+      !areaLess.lines.executes &&
+        areaLess.lines.folders?.text.includes('None.') &&
+        !areaLess.lines.limits?.text.includes('files opened from the system') &&
+        areaLess.row.includes('devtab init'),
+      JSON.stringify(areaLess),
+    );
+    // Its hosts have exited before the section's next command (a command goes to the host that reads it first).
+    await sleep(1_000);
 
     // ---- a project: its tree ------------------------------------------------------------------------------------------------
     await page.getByRole('link', { name: /^repo/ }).click();

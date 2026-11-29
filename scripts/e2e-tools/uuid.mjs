@@ -201,7 +201,7 @@ export default async ({ page, base, check, shoot, sleep }) => {
   );
 
   // Dark: the default dark theme, then back to the system's.
-  await page.goto(`${base}#/settings`);
+  await page.goto(`${base}#/settings/appearance`);
   await page.getByRole('radio', { name: 'Dark' }).first().click();
   await page.locator('html[data-mode="dark"]').waitFor();
   await tool();
@@ -212,7 +212,7 @@ export default async ({ page, base, check, shoot, sleep }) => {
   await page.getByLabel('Name', { exact: true }).fill('www.example.com');
   await sleep(200);
   await shoot(frame, 'tool-uuid-08-dark-v5.png');
-  await page.goto(`${base}#/settings`);
+  await page.goto(`${base}#/settings/appearance`);
   await page.getByRole('radio', { name: 'System' }).first().click();
   await page.locator('html[data-mode="light"]').waitFor();
   // Saved parameters: the next module opens UUID / ULID with its defaults.

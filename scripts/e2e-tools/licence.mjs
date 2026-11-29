@@ -348,7 +348,16 @@ export default async ({ check, shoot, report }) => {
     await pro(page).waitFor({ timeout: 15_000 });
     return page;
   };
-  const settings = async () => settingsReady(await open('#/settings'));
+  const settings = async () => settingsReady(await open('#/settings/plan'));
+  /** Settings → General's tools group, read on a page of its own: the licence is in the tab Plan, the tools' setting
+   *  in General. */
+  const toolsGroupOf = async () => {
+    const page = await open('#/settings/general');
+    await page.locator('[data-setting="new-tab"]').waitFor({ timeout: 15_000 });
+    const count = await page.locator('[data-settings="tools"]').count();
+    await page.close();
+    return count;
+  };
   // `\s` takes the no-break space Intl puts between a currency and its amount.
   /** The same fields with the same values, in any order (the worker writes its body in its own order). */
   const sameFields = (a, b) =>
@@ -369,7 +378,7 @@ export default async ({ check, shoot, report }) => {
       label: await pro(s1).getByLabel('Licence key', { exact: true }).count(),
       disclosure: await textOf(pro(s1).locator('#settings-pro-disclosure')),
       activateDisabled: await pro(s1).getByRole('button', { name: 'Activate', exact: true }).isDisabled(),
-      toolsGroup: await s1.locator('[data-settings="tools"]').count(),
+      toolsGroup: await toolsGroupOf(),
     };
     check(
       `${T} E1, P-E1: Settings → Pro without a licence — the introduction, the plans' line and See plans, the field, what activating sends to ${LICENCE_HOST}, Activate disabled; no Settings → Tools`,
@@ -476,7 +485,7 @@ export default async ({ check, shoot, report }) => {
       p => p?.values?.mode === 'minify',
     );
     const toolsGroup = await poll(
-      () => s3.locator('[data-settings="tools"]').count(),
+      () => toolsGroupOf(),
       n => n === 1,
     );
     check(
@@ -604,7 +613,7 @@ export default async ({ check, shoot, report }) => {
         () => textOf(j5.locator('.kit-tool-history-line')),
         t => t === TEXT.historyFree,
       ),
-      tools: await s5.locator('[data-settings="tools"]').count(),
+      tools: await toolsGroupOf(),
     };
     const h5 = await open('#/history');
     await h5.locator('[data-page="history"]').waitFor({ timeout: 15_000 });
@@ -670,7 +679,7 @@ export default async ({ check, shoot, report }) => {
     await put({ ...entitlement(await sign(ended)), ...quiet() });
     const s7 = await settings();
     const endedText = TEXT.ended(ended.paid * S);
-    const e7 = { line: await waitLine(s7, endedText), tools: await s7.locator('[data-settings="tools"]').count() };
+    const e7 = { line: await waitLine(s7, endedText), tools: await toolsGroupOf() };
     check(
       `${T} E7: ended — "${endedText}"; Pro is off (no Settings → Tools)`,
       e7.line === endedText && e7.tools === 0,
@@ -710,7 +719,7 @@ export default async ({ check, shoot, report }) => {
     const broken = `${good.slice(0, at)}${good[at] === 'A' ? 'B' : 'A'}${good.slice(at + 1)}`;
     await put({ ...entitlement(broken), ...quiet() });
     const s9 = await settings();
-    const e9 = { line: await waitLine(s9, TEXT.invalid), tools: await s9.locator('[data-settings="tools"]').count() };
+    const e9 = { line: await waitLine(s9, TEXT.invalid), tools: await toolsGroupOf() };
     check(
       `${T} E9: a changed signature — "${TEXT.invalid}"; Pro is off`,
       e9.line === TEXT.invalid && e9.tools === 0,

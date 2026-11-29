@@ -684,7 +684,7 @@ export default async ({ ctx, base, check, sleep, report }) => {
       text: (await section.locator('.kit-section-hint').innerText()).trim(),
       controls: await section.locator('button, a, input, [role="switch"]').count(),
     };
-    await h.goto(`${freeBase}#/settings`);
+    await h.goto(`${freeBase}#/settings/history`);
     const block = h.locator('[data-settings="history"]');
     await block.waitFor({ timeout: 15_000 });
     const settingsHistory = {
@@ -756,7 +756,7 @@ export default async ({ ctx, base, check, sleep, report }) => {
     await workInJson('free-history-again');
     await h.goto(`${freeBase}#/history`);
     await section.waitFor({ timeout: 15_000 });
-    await h.goto(`${freeBase}#/settings`);
+    await h.goto(`${freeBase}#/settings/history`);
     await block.waitFor({ timeout: 15_000 });
     const freeOpened = await openedDatabases(h);
     const reader = await free.newPage();

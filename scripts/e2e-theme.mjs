@@ -2,17 +2,21 @@
 // 2026-11-21), so a check that wants another theme on the page it is on opens Settings in a tab of its own, chooses
 // there, and closes it: the page it is on follows through chrome.storage — what a user with two tabs sees.
 //
-//   await withSettings(ctx, base, async settings => …)     a Settings tab for the callback, closed after
+//   await withSettings(ctx, base, async settings => …)     a Settings tab for the callback, closed after: on
+//                                                          Appearance, or on the tab given last ('shortcuts', …)
 //   await themeMode(ctx, base, 'Dark')                     'System' | 'Light' | 'Dark'
 //   await themeFromList(ctx, base, 'Dark theme', 'Tokyo Night')
 
 /* global document -- page.evaluate callbacks run in the pages */
 
-export const withSettings = async (ctx, base, fn) => {
+export const withSettings = async (ctx, base, fn, area = 'appearance') => {
   const settings = await ctx.newPage();
   try {
-    await settings.goto(`${base}#/settings`);
-    await settings.getByRole('heading', { name: 'Appearance' }).waitFor({ timeout: 10_000 });
+    await settings.goto(`${base}#/settings/${area}`);
+    await settings
+      .locator(`[data-page="settings"][data-area="${area}"] [role="tabpanel"] section`)
+      .first()
+      .waitFor({ timeout: 10_000 });
     return await fn(settings);
   } finally {
     await settings.close();

@@ -488,7 +488,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
   );
 
   // Wi-Fi (invented details): the form, the string, the code read back; and the secret kind.
-  const settings = await open('#/settings');
+  const settings = await open('#/settings/history');
   const group = settings.locator('[data-settings="history"]');
   await group.waitFor();
   const groupText = await group.innerText();
