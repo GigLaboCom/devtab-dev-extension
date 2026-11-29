@@ -214,6 +214,7 @@ test('the checks of the build run on a build: the build, validate:build and vali
     ['scripts/validate-build.sh'],
     ['scripts/demo-config.mjs'],
     ['scripts/validate-build.sh', 'scripts/demo-config.mjs'],
+    ['scripts/pro-notice-config.mjs'],
   ]) {
     const p = plan(...files);
     assert.deepEqual(p.full, [], files.join());
@@ -229,6 +230,28 @@ test('the checks of the build run on a build: the build, validate:build and vali
   // With a section's change, its own checks as well.
   const both = lines('scripts/validate-build.sh', 'extension/src/projects/noDemo.ts');
   assert.ok(both.includes('pnpm validate:growth') && both.some(line => line.includes('--only=')));
+});
+
+test('the Pro notices and the way towards buying Pro: every step with a place, the editions’ builds, their own module', () => {
+  for (const file of ['extension/src/proNotice/popover.tsx', 'extension/src/purchase/toPlan.ts']) {
+    const p = plan(file);
+    assert.deepEqual(p.full, [], file);
+    assert.deepEqual(p.packages, ['extension']);
+    assert.deepEqual(p.e2e, [
+      'editor-settings',
+      'history',
+      'licence',
+      'pro-notice',
+      'projects',
+      'saved-settings',
+      'shell',
+    ]);
+    assert.equal(p.growth, false);
+  }
+  // The popover build's module is a step of its own (a module of scripts/e2e-tools/), never every tool.
+  const own = plan('scripts/e2e-tools/pro-notice.mjs');
+  assert.deepEqual(own.e2e, ['pro-notice']);
+  assert.equal(own.allTools, false);
 });
 
 test('this script is checked by its own test', () => {

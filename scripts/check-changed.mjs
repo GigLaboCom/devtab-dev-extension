@@ -79,10 +79,11 @@ const E2E_STEPS = /^scripts\/e2e-check\.mjs$/;
 const TOOL_PROOF = 'jwt';
 
 /**
- * The checks of the build: scripts/validate-build.sh and what only it reads (the demo's markers). They ship nothing;
- * what proves a change to them is running them on a build — the build, validate:build and validate:growth.
+ * The checks of the build: scripts/validate-build.sh and what only it reads (the demo's markers, the popover's words of
+ * the Pro notices). They ship nothing; what proves a change to them is running them on a build — the build,
+ * validate:build and validate:growth.
  */
-const BUILD_CHECKS = /^scripts\/(validate-build\.|demo-config\.mjs$)/;
+const BUILD_CHECKS = /^scripts\/(validate-build\.|(demo|pro-notice)-config\.mjs$)/;
 
 /** This script and its test: the test is the check. */
 const SELF = /^scripts\/check-changed\./;
@@ -137,6 +138,12 @@ const RULES = [
   [/^extension\/src\/(licence|plans)\//, ['history', 'licence', 'shell', 'scratches']],
   [/^extension\/src\/app\/useHostEdition\.ts$/, ['history', 'licence', 'shell', 'scratches', 'editor-settings']],
   [/^extension\/src\/app\/editionWait\.ts$/, ['history', 'licence', 'shell', 'scratches']],
+  // The Pro notices and the way towards buying Pro: every place that says what the edition leaves out, in the steps
+  // that build the free and the licensed editions, and the popover build's own module (scripts/e2e-tools/pro-notice.mjs).
+  [
+    /^extension\/src\/(proNotice|purchase)\//,
+    ['editor-settings', 'history', 'licence', 'pro-notice', 'projects', 'saved-settings', 'shell'],
+  ],
   [/^packages\/licence\//, ['licence']],
   [/^extension\/src\/(shell|shortcuts|options)\//, ['shell', 'start', 'project-keys']],
   [/^extension\/src\/shared\/(keys|keyLabels|destinations|pages|finder)\.ts$/, ['shell', 'start', 'project-keys']],

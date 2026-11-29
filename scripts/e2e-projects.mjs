@@ -37,7 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
-import { runCompanionOpenedFiles, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
+import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
 import { runCompanionWrites } from './e2e-projects/writes.mjs';
@@ -648,6 +648,21 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         free[0].install !== install,
       `${free.length} hellos, ${new Set(free.map(h => h.install)).size} number(s)`,
     );
+
+    // ---- the opened file's Pro notice in a popover build (seam `ProNotice`) -----------------------------------------------
+    await runOpenedFilePopover({
+      ctx,
+      cdp,
+      root: ROOT,
+      profile,
+      wrapper,
+      storeId: id,
+      check,
+      shoot,
+      sleep,
+      command,
+      setMode,
+    });
 
     // ---- a build without the demo (seam `StandIn`): every state before a companion, a scratch, then connected ----------
     await runProjectsNoDemo({ ctx, cdp, root: ROOT, profile, wrapper, storeId: id, check, shoot, sleep, setMode });

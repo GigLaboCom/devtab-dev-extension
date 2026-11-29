@@ -11,7 +11,9 @@
 // side saves back through `openFile.save` on a port of its own, and the restore inactive once the file was replaced.
 // `runOpenedFilesFree` repeats the arrival in the free build (DEVTAB_VARIANT=edition:fixedFree), loaded next to the
 // store build in the same browser: the file read only with one quiet line, «Copy to a scratch», no command, its history
-// shown and compared with the restore inactive. Screenshots light and dark, wide and narrow.
+// shown and compared with the restore inactive. Screenshots light and dark, wide and narrow. `runOpenedFilePopover`
+// does the arrival once more in the popover build of the Pro notices (DEVTAB_VARIANT=edition:fixedFree,proNotice:popover):
+// the free line with its «Pro» button and popover.
 // The strip of the editor's buttons over an opened file (../e2e-editor-strip.mjs): every button against its key on an
 // editable one, only what makes sense on a read-only one, Save greyed with the page's own reason.
 
@@ -631,4 +633,144 @@ export const runOpenedFilesFree = async ({
     await page.close();
   }
   check('open files (free): no console error or page error', errors.length === 0, errors.join(' | '));
+};
+
+/**
+ * The opened file's Pro notice in a popover build (seam `ProNotice`, DEVTAB_VARIANT=edition:fixedFree,proNotice:popover;
+ * the other places are scripts/e2e-tools/pro-notice.mjs): the free line stays, with a real «Pro» button after it; Enter
+ * opens the popover (the feature, that it is part of Pro, no action — a fixed edition has no Plan tab), Escape closes it
+ * with the focus back; the reasons of the inactive buttons stay sentences. Loaded next to the store build like the free
+ * one; screenshots light and dark, wide and narrow.
+ */
+export const runOpenedFilePopover = async ({
+  ctx,
+  cdp,
+  root,
+  profile,
+  wrapper,
+  storeId,
+  check,
+  shoot,
+  sleep,
+  command,
+  setMode,
+}) => {
+  const dist = join(root, '.state/e2e/dist-pro-notice-open');
+  const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
+    cwd: join(root, 'extension'),
+    env: {
+      ...process.env,
+      CLI_CEB_DEV: 'false',
+      DEVTAB_VARIANT: 'edition:fixedFree,proNotice:popover',
+      DEVTAB_OUT_DIR: dist,
+    },
+    encoding: 'utf8',
+    timeout: 600_000,
+  });
+  writeFileSync(join(root, '.state/e2e/pro-notice-open-build.log'), `${built.stdout ?? ''}\n${built.stderr ?? ''}`);
+  if (
+    !check(
+      'open files (popover): the popover build of the free edition builds',
+      built.status === 0,
+      `exit ${built.status}`,
+    )
+  )
+    return;
+  const ext = join(root, '.state/e2e/projects-ext-pro-notice');
+  rmSync(ext, { recursive: true, force: true });
+  cpSync(dist, ext, { recursive: true });
+  const manifestText = readFileSync(join(ext, 'manifest.json'), 'utf8');
+  const manifest = JSON.parse(manifestText);
+  const load = async () => (await cdp.send('Extensions.loadUnpacked', { path: ext })).id;
+  writeFileSync(
+    join(ext, 'manifest.json'),
+    JSON.stringify({
+      ...manifest,
+      permissions: [...manifest.permissions, 'nativeMessaging'],
+      optional_permissions: manifest.optional_permissions.filter(p => p !== 'nativeMessaging'),
+    }),
+  );
+  await load();
+  writeFileSync(join(ext, 'manifest.json'), manifestText);
+  const id = await load();
+  mkdirSync(join(profile, 'NativeMessagingHosts'), { recursive: true });
+  writeFileSync(
+    join(profile, 'NativeMessagingHosts', `${HOST_NAME}.json`),
+    JSON.stringify({
+      name: HOST_NAME,
+      description: 'fake companion for the e2e',
+      path: wrapper,
+      type: 'stdio',
+      allowed_origins: [`chrome-extension://${storeId}/`, `chrome-extension://${id}/`],
+    }),
+  );
+  setMode({ mode: 'normal', openFiles: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(String(e)));
+  const shots = shotsOf(page, shoot, sleep);
+  try {
+    await page.goto(`chrome-extension://${id}/src/app/index.html#/projects`);
+    await page.waitForFunction(
+      () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'ready',
+      null,
+      { timeout: 20_000 },
+    );
+    command({ openFile: { name: 'plan.md', displayPath: '~/notes/plan.md', text: '# Plan\n', emit: true } });
+    await page.waitForFunction(() => location.hash.startsWith('#/projects/files/'), null, { timeout: 15_000 });
+    await page.getByRole('heading', { name: 'plan.md', level: 1 }).waitFor({ timeout: 15_000 });
+    // The editor first: a frame that comes up takes the focus, and the popover closes with it, as the indicator's does.
+    const frame = page.locator('iframe.kit-projects-frame');
+    await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
+    await page.waitForFunction(
+      () => Number(document.querySelector('iframe.kit-projects-frame')?.dataset.shown) > 0,
+      null,
+      { timeout: 45_000 },
+    );
+    await sleep(500);
+    const note = page.locator('[data-free-line]');
+    const trigger = note.getByRole('button', { name: 'Pro: Editing opened files', exact: true });
+    await trigger.waitFor({ timeout: 15_000 });
+    const said = (await note.innerText()).replace(/\s+/g, ' ').trim();
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Editing opened files', exact: true });
+    await dialog.waitFor({ timeout: 5_000 });
+    const text = (await dialog.innerText()).replace(/\s+/g, ' ');
+    const actions = await dialog.getByRole('button').count();
+    const inside = await dialog.evaluate(el => el.contains(document.activeElement));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden', timeout: 5_000 });
+    // Radix gives the focus back as the popover unmounts: a moment to arrive.
+    const back = await trigger.evaluate(
+      el =>
+        new Promise(done => {
+          const until = Date.now() + 1_500;
+          const look = () =>
+            el === document.activeElement || Date.now() > until
+              ? done(el === document.activeElement)
+              : setTimeout(look, 50);
+          look();
+        }),
+    );
+    // The looks, with the popover open again (a press this time).
+    await trigger.click();
+    await dialog.waitFor({ timeout: 5_000 });
+    await shots('pro-notice-opened-file');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    check(
+      'open files (popover): the free line and a real «Pro» button; Enter opens its popover (the feature, part of Pro, no action), Escape closes it with the focus back',
+      said === 'Editing files opened from your computer is part of Pro. Pro' &&
+        text.includes('Editing opened files is part of Pro.') &&
+        actions === 0 &&
+        inside &&
+        back,
+      JSON.stringify({ said, actions, inside, back }),
+    );
+  } finally {
+    await page.close();
+  }
+  check('open files (popover): no console error or page error', errors.length === 0, errors.join(' | '));
 };

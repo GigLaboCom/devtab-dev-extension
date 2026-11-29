@@ -54,6 +54,9 @@
 #       DEVTAB_VARIANT the build was made with; scripts/demo-config.mjs): a build with the demo holds every one of its
 #       markers — words only the demo has (its projects' names and paths, its authors, its address and remote, its
 #       notice) — and a build without it (`projects:noDemo`) holds none of them in any file
+#   20  the Pro notices as their root chooses (extension/src/proNotice/index.ts as written, or the DEVTAB_VARIANT the
+#       build was made with; scripts/pro-notice-config.mjs): a build of the popover (`proNotice:popover`) holds every
+#       one of the popover's words, any other build — the default one — none of them in any file
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
@@ -149,6 +152,10 @@ GRAMMAR_LICENSES="$(jq -r '.licences | join(" ")' <<<"$HIGHLIGHTER_JSON")"
 DEMO_JSON="$(node "$ROOT/scripts/demo-config.mjs")" || { echo -e "${RED}ERROR: scripts/demo-config.mjs failed${NC}"; exit 1; }
 STAND_IN="$(jq -r '.standIn' <<<"$DEMO_JSON")"
 WITH_DEMO="$(jq -r '.demo' <<<"$DEMO_JSON")"
+# Which variant of the Pro notices the build carries, and the words only the popover shows (Check 20).
+PRO_NOTICE_JSON="$(node "$ROOT/scripts/pro-notice-config.mjs")" || { echo -e "${RED}ERROR: scripts/pro-notice-config.mjs failed${NC}"; exit 1; }
+PRO_NOTICE="$(jq -r '.proNotice' <<<"$PRO_NOTICE_JSON")"
+WITH_POPOVER="$(jq -r '.popover' <<<"$PRO_NOTICE_JSON")"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses and the IBM Plex OFL of packages/dna,
 # emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt"
@@ -1004,6 +1011,33 @@ elif [ ${#DEMO_FOUND[@]} -gt 0 ]; then
     printf '  - %s\n' "${DEMO_FOUND[@]}"
 else
     pass "Check 19: no demo in the build, as '$STAND_IN' chooses — none of its $DEMO_TOTAL markers in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
+fi
+
+# Check 20: the Pro notices — every word of the popover in a build of it, none in any other build
+echo "Check 20: The Pro notices (variant '$PRO_NOTICE')..."
+POPOVER_FOUND=()
+POPOVER_MISSING=()
+while IFS= read -r marker; do
+    [ -n "$marker" ] || continue
+    if grep -rqF -- "$marker" "$INSPECT_DIR"; then
+        POPOVER_FOUND+=("$marker  ($(grep -rlF -- "$marker" "$INSPECT_DIR" | sed "s|^$INSPECT_DIR/||" | head -3 | tr '\n' ' '))")
+    else
+        POPOVER_MISSING+=("$marker")
+    fi
+done < <(jq -r '.markers[]' <<<"$PRO_NOTICE_JSON")
+POPOVER_TOTAL=$(jq -r '.markers | length' <<<"$PRO_NOTICE_JSON")
+if [ "$WITH_POPOVER" = "true" ]; then
+    if [ ${#POPOVER_MISSING[@]} -gt 0 ]; then
+        fail "Check 20: the variant '$PRO_NOTICE' is the popover, but ${#POPOVER_MISSING[@]} of its $POPOVER_TOTAL words are not in the build (a build of another variant is checked without DEVTAB_VARIANT=proNotice:popover):"
+        printf '  - %s\n' "${POPOVER_MISSING[@]}"
+    else
+        pass "Check 20: the popover is in the build, as '$PRO_NOTICE' chooses — all $POPOVER_TOTAL of its words found"
+    fi
+elif [ ${#POPOVER_FOUND[@]} -gt 0 ]; then
+    fail "Check 20: the variant '$PRO_NOTICE' is not the popover, but ${#POPOVER_FOUND[@]} of its $POPOVER_TOTAL words are in the build:"
+    printf '  - %s\n' "${POPOVER_FOUND[@]}"
+else
+    pass "Check 20: no popover in the build, as '$PRO_NOTICE' chooses — none of its $POPOVER_TOTAL words in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
 fi
 
 # Summary
