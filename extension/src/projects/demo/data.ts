@@ -78,8 +78,8 @@ export const DEMO_LOCATIONS: readonly TrustedLocation[] = [
 const HOUR = 60;
 const DAY = 24 * HOUR;
 
-/** The demo's last visit of a project (the history's «Since your last visit»): this many minutes before it began. */
-export const DEMO_LAST_VISIT_MINUTES = 3 * HOUR;
+// The demo's last visit of a project (the history's «Since your last visit») is DEMO_LAST_VISIT_MINUTES before it began
+// (../lastSeen.ts, where the page reads it without importing the demo): its history is written around it.
 
 // ---- ledger-api: the richest project ----------------------------------------------------------------------------
 

@@ -1,9 +1,11 @@
 /**
  * «Projects» (D29; the companion's specification §8.4): the developer's local repositories, from the backend the
  * section's composition root names (src/projects/behaviors.ts) — the companion's projects once it is connected, the
- * demo's invented ones before. A chunk of its own, loaded when the section opens (Shell.tsx), so neither the start page
- * nor the shell carries it — and the only place of the extension's Native Messaging code (§8.7: Check 12 of
- * scripts/validate-build.sh finds this chunk by `DEVTAB_PROJECTS_CHUNK`).
+ * demo's invented ones before; in a build without the demo (seam `StandIn`, src/projects/standIn.ts) none before: the
+ * list's place says where projects come from, the connection bar says the state and its action, and everything that
+ * needs no companion (scratch files) is there as always. A chunk of its own, loaded when the section opens
+ * (Shell.tsx), so neither the start page nor the shell carries it — and the only place of the extension's Native
+ * Messaging code (§8.7: Check 12 of scripts/validate-build.sh finds this chunk by `DEVTAB_PROJECTS_CHUNK`).
  *
  * This file only puts the parts together (src/app/projects/); how an open project's parts are arranged is the seam
  * `WorkspaceLayout` the composition root names (D35: an IDE's side panel with Files and Commit, the editor in the
@@ -31,14 +33,13 @@
 import { AddProject } from '../projects/AddProject';
 import { CommitPanel } from '../projects/CommitPanel';
 import { ConnectionBar } from '../projects/ConnectionBar';
-import { DemoNotice } from '../projects/DemoNotice';
 import { EditorPane } from '../projects/EditorPane';
 import { FilesGroup } from '../projects/FilesGroup';
 import { HistoryPanel } from '../projects/HistoryPanel';
 import { LanguagePicker } from '../projects/LanguagePicker';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
-import { ProjectList } from '../projects/ProjectList';
+import { NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
 import { ScratchGroup } from '../projects/ScratchGroup';
@@ -51,6 +52,7 @@ import { useOpenedFiles } from '../projects/useOpenedFiles';
 import { useWorkspace } from '../projects/useWorkspace';
 import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
+import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
 import { onAsk, take } from '@src/shortcuts/intent';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -260,6 +262,9 @@ const Projects = ({
   const [failed, setFailed] = useState<string | null>(null);
   // Which backend the lists came from and how often the connection came back: a change reads everything again.
   const demo = backend.capabilities().demo;
+  // Whether anything stands behind the page's projects now: the demo, or the companion connected. Without the demo,
+  // nothing does before the companion is connected — nothing is asked for and no project is shown.
+  const listed = demo || companionShown(status.state);
   const [generation, setGeneration] = useState(0);
 
   const reload = useCallback(() => {
@@ -290,9 +295,9 @@ const Projects = ({
   }, [backend]);
 
   useEffect(() => {
-    if (status.connecting) return;
+    if (status.connecting || !listed) return;
     reload();
-  }, [reload, demo, generation, status.connecting]);
+  }, [reload, demo, generation, status.connecting, listed]);
 
   // A project added or removed, a class or a trusted folder changed — here or in the terminal: the lists again.
   useEffect(
@@ -306,9 +311,11 @@ const Projects = ({
   // Files opened from the system (D42): the list, and the files that arrive.
   const opened = useOpenedFiles({ backend, status, generation, demo, behaviors: behaviors.openFiles, arrivals });
 
-  const project = route.project ? lists?.projects.find(p => p.id === route.project) : undefined;
+  const project = listed && route.project ? lists?.projects.find(p => p.id === route.project) : undefined;
   const scratch = scratches ? route.scratch : undefined;
   const file = opened.files ? route.file : undefined;
+  // The stand-in's notice (the demo's), above its projects.
+  const Notice = behaviors.notice;
   // The scratch just made: it opens with the keyboard in the editor.
   const made = useRef<string | null>(null);
 
@@ -354,15 +361,15 @@ const Projects = ({
       aria-labelledby={project || scratch || file ? undefined : 'projects-title'}
       aria-label={project ? project.name : scratch ? TEXT.scratchesTitle : file ? TEXT.openFiles.title : undefined}
       data-connection={status.connecting && status.state !== 'reconnecting' ? 'connecting' : status.state}
-      data-backend={demo ? 'demo' : 'companion'}>
-      {!scratch && !file && <DemoNotice demo={demo} state={status.state} />}
+      data-backend={demo ? 'demo' : listed ? 'companion' : 'none'}>
+      {!scratch && !file && Notice && <Notice demo={demo} state={status.state} />}
       {!scratch && <ConnectionBar backend={backend} status={status} />}
       {opened.note && (
         <p className="kit-projects-note" data-tone={opened.note.tone} role="status" data-arrival="">
           {opened.note.text}
         </p>
       )}
-      {failed && !scratch && !file && (
+      {failed && listed && !scratch && !file && (
         <p className="kit-projects-note" data-tone="error" role="status">
           {TEXT.failed(failed)}
         </p>
@@ -424,9 +431,10 @@ const Projects = ({
               <p className="kit-section-hint">{TEXT.hint}</p>
             </div>
           </header>
-          {(lists || scratches || opened.visible) && (
+          {(lists || !listed || scratches || opened.visible) && (
             <div className="kit-projects-home">
-              {lists && (
+              {!listed && <NoCompanionProjects />}
+              {listed && lists && (
                 <ProjectList
                   projects={lists.projects}
                   locations={lists.locations}
@@ -460,7 +468,7 @@ const Projects = ({
                   edition={openFiles}
                 />
               )}
-              {lists && <TrustedFolders locations={lists.locations} offered={lists.folders} />}
+              {listed && lists && <TrustedFolders locations={lists.locations} offered={lists.folders} />}
             </div>
           )}
         </>

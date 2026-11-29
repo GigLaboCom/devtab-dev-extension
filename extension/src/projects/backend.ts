@@ -6,7 +6,8 @@
  *
  * Two implementations behind the same contract suite (./contract.ts): the companion's client (./companion/) and the
  * demo (./demo/). The root hands the page one backend that follows the connection: the demo while there is no
- * permission or no companion, the companion once it answers.
+ * permission or no companion, the companion once it answers. A build without the demo (seam `StandIn`, ./standIn.ts)
+ * has the companion's alone, which lists nothing before it is connected.
  */
 import type { CompanionEvent, Method, Params, ProjectId, Result, StreamOf } from './types';
 
@@ -26,6 +27,18 @@ export type ConnectionState =
   | 'ready'
   | 'reconnecting'
   | 'paused';
+
+/** The states in which the companion stands behind the page (connected, or winning its port back). */
+const COMPANION_STATES: ReadonlySet<ConnectionState> = new Set([
+  'ready',
+  'ready-empty',
+  'reconnecting',
+  'not-initialised',
+  'paused',
+]);
+
+/** Whether the page shows the companion's projects in this state; in every other one the stand-in's, or none. */
+export const companionShown = (state: ConnectionState): boolean => COMPANION_STATES.has(state);
 
 export interface Connection {
   state: ConnectionState;

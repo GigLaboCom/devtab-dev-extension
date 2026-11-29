@@ -4,8 +4,10 @@
  * `ProjectsBehaviors` and never import an implementation.
  *
  *   ProjectBackend   where the projects come from (./backend.ts), chosen by the connection's state (./connection.ts):
- *                    no permission or no companion → the demo's invented projects (./demo) under its «Example»
- *                    notice; the companion connected (or winning its port back) → the companion (./companion)
+ *                    no permission or no companion → the stand-in the root ./index.ts names (seam `StandIn`,
+ *                    ./standIn.ts): the demo's invented projects (./demo) under its «Example» notice, or — in a build
+ *                    without the demo (`DEVTAB_VARIANT=projects:noDemo`) — none; the companion connected (or winning its
+ *                    port back) → the companion (./companion)
  *   CompanionInstall this installation's number said in every `hello` (./companionInstall.ts, D42): made once, kept
  *                    as a plain string in chrome.storage.local, so the companion finds the browser profile by it
  *   Autosave         when an edit is written (./autosave.ts): a pause after the last change, at once on leaving
@@ -28,12 +30,13 @@
  *                    `OpenFilesSettings` (./openFiles/settings.ts, chrome.storage.local) — and what it may do with its own
  *                    tab when one arrives — `OwnTab` (./openFiles/ownTab.ts, the extension's tabs and windows)
  */
+import { standIn } from './index';
 import { AUTOSAVE_DELAY_MS } from './autosave';
+import { companionShown } from './backend';
 import { companionBackend } from './companion/backend';
 import { nativeLink } from './companion/link';
 import { chromeCompanionInstall } from './companionInstall';
 import { createConnection } from './connection';
-import { demoBackend } from './demo/backend';
 import { chromeLastSeen } from './lastSeen';
 import { chromeLayoutMemory } from './layoutMemory';
 import { companionOpenedFiles } from './openFiles/companion';
@@ -49,7 +52,7 @@ import { chooseSaver } from '../compare/sideSaver';
 import type { WorkspaceLayout } from '../app/projects/workspaceLayout';
 import type { Clipboard } from '../compare/clipboard';
 import type { SideSaver } from '../compare/sideSaver';
-import type { ConnectionState, ProjectBackend, ProjectBackendFactory } from './backend';
+import type { ProjectBackend, ProjectBackendFactory } from './backend';
 import type { CompanionConnection } from './connection';
 import type { LastSeen } from './lastSeen';
 import type { LayoutMemory } from './layoutMemory';
@@ -59,9 +62,13 @@ import type { OpenedFileSaverFactory } from './openFiles/saver';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
 import type { ProjectSaverFactory } from './projectSaver';
 import type { ScratchStore } from './scratch/store';
+import type { StandInNoticeProps } from './standIn';
+import type { ComponentType } from 'react';
 
 export interface ProjectsBehaviors {
   backend: ProjectBackendFactory;
+  /** What stands above the stand-in's projects while no companion is connected (the demo's notice); absent: nothing. */
+  notice?: ComponentType<StandInNoticeProps>;
   /** How long an edit waits for the typing to pause before it is written. */
   autosaveDelayMs: number;
   /** How an open project's parts are arranged. */
@@ -90,22 +97,15 @@ export interface OpenFilesBehaviors {
   tab: OwnTab;
 }
 
-/** The states in which the page shows the companion's projects; in every other one the demo's. */
-const COMPANION_STATES: ReadonlySet<ConnectionState> = new Set([
-  'ready',
-  'ready-empty',
-  'reconnecting',
-  'not-initialised',
-  'paused',
-]);
-
 /**
- * One backend for the page that follows the connection: the companion's while it is connected, the demo's otherwise.
- * Its connection members (status, the permission, «Check again») are always the companion connection's.
+ * One backend for the page that follows the connection: the companion's while it is connected, the stand-in's (the
+ * demo) otherwise — or, without a stand-in, the companion's in every state: it lists nothing until it is connected, and
+ * the page says why (`companionShown`, ./backend.ts). Its connection members (status, the permission, «Check again»)
+ * are always the companion connection's.
  */
-export const chosenBackend = (connection: CompanionConnection, demo: ProjectBackend): ProjectBackend => {
+export const chosenBackend = (connection: CompanionConnection, demo?: ProjectBackend): ProjectBackend => {
   const companion = companionBackend(connection);
-  const current = (): ProjectBackend => (COMPANION_STATES.has(connection.status().state) ? companion : demo);
+  const current = (): ProjectBackend => (!demo || companionShown(connection.status().state) ? companion : demo);
   return {
     get name() {
       return current().name;
@@ -120,7 +120,7 @@ export const chosenBackend = (connection: CompanionConnection, demo: ProjectBack
     retry: () => connection.retry(),
     dispose() {
       companion.dispose();
-      demo.dispose();
+      demo?.dispose();
     },
   };
 };
@@ -143,13 +143,14 @@ const chosen: ProjectBackendFactory = Object.assign(
         install: chromeCompanionInstall(),
         reload: () => location.reload(),
       }),
-      demoBackend(),
+      standIn.backend?.(),
     ),
-  { id: 'companion-or-demo' as const },
+  { id: standIn.backend ? 'companion-or-demo' : 'companion' },
 );
 
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
+  ...(standIn.notice && { notice: standIn.notice }),
   autosaveDelayMs: AUTOSAVE_DELAY_MS,
   layout: SidePanels,
   layoutMemory: chromeLayoutMemory(),

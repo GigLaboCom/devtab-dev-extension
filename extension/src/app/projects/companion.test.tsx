@@ -3,6 +3,7 @@
  * that asks and then connects, the companion's projects once connected, its states as text, the actions it does not
  * offer inactive with why, and the repository's strings — HTML, a terminal's escape sequences — drawn as text (S17).
  */
+import { DemoNotice } from './DemoNotice';
 import { SidePanels } from './SidePanels';
 import { HOSTILE_STRINGS } from '../../../../scripts/e2e-projects/companion.mjs';
 import { ProjectsPage } from '../sections/ProjectsPage';
@@ -48,6 +49,7 @@ let backend: ProjectBackend;
 const page = (route: Route) => {
   const behaviors: ProjectsBehaviors = {
     backend: Object.assign(() => backend, { id: 'test' }),
+    notice: DemoNotice,
     autosaveDelayMs: 20,
     layout: SidePanels,
     layoutMemory: memoryLayout(),

@@ -2,7 +2,8 @@
  * The list of projects (§8.4, §3.7а): grouped by the name of the trusted folder each lies in, in the folders' order;
  * the projects outside every trusted folder in a group of their own. Projects never appear by themselves (Р33): the
  * list is what was added — «Add project…» by its title, or `devtab add` in the folder; an empty one says both and, with
- * no trusted folder yet, how to make one (§8.5 `ready-empty`).
+ * no trusted folder yet, how to make one (§8.5 `ready-empty`). Before a companion is connected in a build without the
+ * demo, `NoCompanionProjects` stands in its place: one sentence, no command and no button that could not work yet.
  */
 import { SaidNote } from './SaidNote';
 import { TEXT, printable } from './text';
@@ -108,3 +109,17 @@ export const ProjectList = ({ projects, locations, folders = false, current, add
     </section>
   );
 };
+
+/** The list's place while nothing stands behind it (no demo, no companion connected): where projects come from. */
+export const NoCompanionProjects = (): ReactElement => (
+  <section className="kit-projects-home-part" aria-labelledby="projects-list-title" data-awaiting="">
+    <div className="kit-projects-part-head">
+      <h2 id="projects-list-title" className="kit-projects-part-title">
+        {TEXT.projectsTitle}
+      </h2>
+    </div>
+    <div className="kit-projects-empty">
+      <p>{TEXT.noDemo.projects}</p>
+    </div>
+  </section>
+);

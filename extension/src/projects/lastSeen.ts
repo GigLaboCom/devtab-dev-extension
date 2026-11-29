@@ -6,6 +6,12 @@
  * storage remembers for its own life only. Nothing about the files is stored: a time, keyed by the companion's id.
  */
 
+/**
+ * The demo's last visit of a project (the history's «Since your last visit»): this many minutes before the demo began.
+ * Here, not in ./demo, so the page reads it without bringing the demo into a build that has none (./standIn.ts).
+ */
+export const DEMO_LAST_VISIT_MINUTES = 3 * 60;
+
 /** chrome.storage.local key of a project's last visit: this prefix and the project's id. */
 export const LAST_SEEN_PREFIX = 'projects.lastSeen.';
 

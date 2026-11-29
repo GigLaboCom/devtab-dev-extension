@@ -3,6 +3,7 @@
  * editor's states and its autosave with a conflict, the Commit window (checks, commit, hooks, undo, rollback, push),
  * find and history. The editor page in the iframe is played by a fake that answers as it does.
  */
+import { DemoNotice } from './DemoNotice';
 import { groupProjects } from './ProjectList';
 import { SidePanels } from './SidePanels';
 import { ProjectsPage } from '../sections/ProjectsPage';
@@ -83,6 +84,7 @@ const fakeEditor = () => {
 let backend: DemoBackend;
 const behaviors = (autosaveDelayMs = 20): ProjectsBehaviors => ({
   backend: Object.assign(() => backend, { id: 'demo' }),
+  notice: DemoNotice,
   autosaveDelayMs,
   layout: SidePanels,
   layoutMemory: memoryLayout(),

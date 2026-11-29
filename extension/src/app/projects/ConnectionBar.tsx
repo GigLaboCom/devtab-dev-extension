@@ -3,7 +3,8 @@
  * (asks Chrome for the permission, from this click only), check again, the command that explains a stopped companion,
  * which side to update, `devtab init` for a companion never set up. Nothing is shown once the companion is connected
  * but its version. What Chrome or the companion
- * said is shown as text, never thrown.
+ * said is shown as text, never thrown. Without the permission the demo's notice says what the companion is for; where
+ * no demo is shown (a build without it, src/projects/standIn.ts) the bar says the state itself beside the button.
  */
 import { TEXT, printable } from './text';
 import { Button } from '@workspace/ui/button';
@@ -51,6 +52,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
     case 'no-permission':
       body = (
         <>
+          {!backend.capabilities().demo && <span>{TEXT.noDemo.notConnected}</span>}
           <Button size="sm" disabled={asked === 'asking' || status.connecting} onClick={connect}>
             {TEXT.connect}
           </Button>

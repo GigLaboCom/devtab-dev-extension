@@ -4,7 +4,7 @@
  * when the person leaves it: another project, the section left, the tab hidden or closed. The demo's invented project
  * keeps nothing: its last visit is a fixed while before the demo began, so the view shows what it is for.
  */
-import { DEMO_LAST_VISIT_MINUTES } from '@src/projects/demo/data';
+import { DEMO_LAST_VISIT_MINUTES } from '@src/projects/lastSeen';
 import { useEffect, useRef, useState } from 'react';
 import type { LastSeen } from '@src/projects/lastSeen';
 

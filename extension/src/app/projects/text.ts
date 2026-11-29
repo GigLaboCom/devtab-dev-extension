@@ -9,13 +9,6 @@ export const TEXT = {
   title: 'Projects',
   hint: 'Your local repositories: files, changes, commits and history.',
 
-  // The demo's notice (§8.1: «demo with the strip "This is an example"»).
-  demoBadge: 'Example',
-  demoNotice:
-    'This is an example with invented projects. Nothing here is on your computer, and nothing is kept: a reload starts it again.',
-  demoCompanion:
-    'With the DevTab.Dev Companion installed (macOS), this section shows the projects you add on your computer: their files, changes, commits and local history.',
-
   // The connection to the companion (§8.3, §8.5). Working placeholders: the owner writes these texts.
   connectionLabel: 'Companion',
   connect: 'Connect the companion',
@@ -519,6 +512,28 @@ export const TEXT = {
     // Its history (the companion's copies of it; the rest of the panel's words are the History panel's above).
     historyNoRestore: 'This companion cannot restore versions of this file yet.',
   },
+
+  // ---- the section without the demo (a build with DEVTAB_VARIANT=projects:noDemo, seam `StandIn`): before a companion
+  // is connected the page lists no project. Working placeholders: the owner writes these texts (D40: calm, no
+  // nagging). ---------------------------------------------------------------------------------------------------------
+  noDemo: {
+    // The connection bar's sentence beside «Connect the companion» (with the demo, its notice says it).
+    notConnected: 'The companion is not connected.',
+    // In place of the list of projects, in every state before the companion is connected.
+    projects: 'Your projects appear here once the DevTab.Dev Companion is connected on your computer.',
+  },
+} as const;
+
+/**
+ * The demo's notice (§8.1: «demo with the strip "This is an example"»; ./DemoNotice.tsx). Apart from `TEXT`: only the
+ * demo's stand-in imports it (src/projects/withDemo.ts), so a build without the demo carries none of these words.
+ */
+export const DEMO_TEXT = {
+  badge: 'Example',
+  notice:
+    'This is an example with invented projects. Nothing here is on your computer, and nothing is kept: a reload starts it again.',
+  companion:
+    'With the DevTab.Dev Companion installed (macOS), this section shows the projects you add on your computer: their files, changes, commits and local history.',
 } as const;
 
 /** What a scratch store's refusal says (D34): what was not kept, and what the person can do. */
