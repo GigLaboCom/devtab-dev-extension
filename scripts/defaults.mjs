@@ -222,6 +222,7 @@ const budgets = {
   perTool: budget('scripts/start-route-growth.mjs', 'PER_TOOL_LIMIT'),
   companionRetry: budget('extension/src/projects/connection.ts', 'RETRY_MS'),
   companionHandshake: budget('extension/src/projects/companion/client.ts', 'HANDSHAKE_MS'),
+  companionServerWait: budget('extension/src/projects/companion/backend.ts', 'SERVER_WAIT_MS'),
   companionWaitSaid: budget('extension/src/app/projects/PathDialog.tsx', 'WAIT_SAID_AFTER_MS'),
   historyPage: budget('extension/src/app/projects/HistoryPanel.tsx', 'HISTORY_PAGE'),
   historyGaps: budget('extension/src/app/projects/HistoryPanel.tsx', 'GAPS_SHOWN'),
@@ -795,8 +796,13 @@ out.push(
       ],
       [
         'Projects: новые попытки после обрыва порта',
-        `через ${budgets.companionReconnect.join(', ')} мс, затем «не запущен»`,
+        `через ${budgets.companionReconnect.join(', ')} мс, затем «не запущен» (показанное и несохранённое остаются)`,
         '`extension/src/projects/connection.ts`',
+      ],
+      [
+        'Projects: чтение, пока сервер компаньона поднимается заново (`server-restarting`)',
+        `снова через названное компаньоном время, всего ≤ ${budgets.companionServerWait / 1000} с; записи — нет`,
+        '`extension/src/projects/companion/backend.ts`',
       ],
       [
         'Projects: рукопожатие с компаньоном',
