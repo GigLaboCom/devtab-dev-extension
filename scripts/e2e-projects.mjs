@@ -17,7 +17,8 @@
 //   from the system (./e2e-projects/openFiles.mjs, D42 step O2: a companion without the methods, the event, the address
 //   and its token, a conflict, read-only reasons, the «Files» group, an expired token, a project's file) and such a file
 //   when the companion stops and comes back (./e2e-projects/reconnectOpened.mjs: a cut-off save on the disk or not, an
-//   edit made meanwhile, the disk changed, the file forgotten or replaced meanwhile); the permission
+//   edit made meanwhile, the disk changed, the file forgotten or replaced meanwhile) and a companion that does not come
+//   back by itself (./e2e-projects/heldEnds.mjs: removed, or the permission taken back, while it is away); the permission
 //   removed → the page closes its port, and a file that arrives waits beside «Connect the companion»; «Connect the
 //   companion» → connected again; then the free build's opened file (read only, «Copy to a scratch») and its own
 //   installation's number; then a build without the demo (./e2e-projects/noDemo.mjs): no notice and no project in each
@@ -40,6 +41,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
+import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
 import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
@@ -603,6 +605,24 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- a file opened from the system when the companion stops and comes back (D42, D51) ------------------------------
     await runOpenedFileReconnect({ page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the companion does not come back by itself: removed, or the permission taken back, while it is away -----------
+    page = await runHeldEnds({
+      page,
+      open,
+      grant,
+      registerHost,
+      host,
+      profile,
+      hostName: HOST_NAME,
+      check,
+      shoot,
+      sleep,
+      command,
+      logOf,
+      setMode,
+      waitState,
+    });
 
     // ---- the permission removed: the page closes its port ------------------------------------------------------------------
     const live = logOf()
