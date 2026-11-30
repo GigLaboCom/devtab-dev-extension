@@ -11,6 +11,7 @@
  */
 import { isAbort, messageOf, readEntries } from './files';
 import { takeHandedTexts } from './handoff';
+import { COMPARE_TEXT } from './text';
 import type { Incoming, SideText } from './files';
 import type { HandedCompareText } from './handoff';
 import type { DroppedEntry } from '@src/shared/viewerProtocol';
@@ -54,7 +55,7 @@ export const browserTextSource = (
         handles = await win.showOpenFilePicker({ multiple: true });
       } catch (error) {
         if (isAbort(error)) return null;
-        return { texts: [], problems: [`The file could not be opened (${messageOf(error)})`] };
+        return { texts: [], problems: [COMPARE_TEXT.fileNotOpened(messageOf(error))] };
       }
       const entries = await Promise.all(
         handles.map(async (handle): Promise<DroppedEntry> => {

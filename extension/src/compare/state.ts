@@ -12,6 +12,7 @@
  * - **Read-only by default.** A side the user switches to edit mode stays editable until switched back; new text
  *   from outside makes it read-only again. Whether a side is modified comes from the editor.
  */
+import { COMPARE_TEXT } from './text';
 import type { SideText } from './files';
 import type { CompanionFileOrigin } from './handoff';
 import type { DiffShown, Side } from '@extension/review-wasm';
@@ -104,13 +105,8 @@ export const place = (
         { side: 'new', text: texts[1]!, origin },
       ],
     };
-  if (texts.length !== 1) return { problem: 'Nothing to put on a side.' };
-  if (!side)
-    return {
-      problem:
-        'One file goes on the side it is dropped on: drop it on the left (original) or the right (changed) side, ' +
-        'or drop two files at once.',
-    };
+  if (texts.length !== 1) return { problem: COMPARE_TEXT.place.nothing };
+  if (!side) return { problem: COMPARE_TEXT.place.oneFile };
   return { arrivals: [{ side, text: texts[0]!, origin }] };
 };
 
@@ -226,15 +222,15 @@ export const sideName = (meta: SideMeta): string => {
   if (meta.fileName) return meta.fileName;
   switch (meta.origin) {
     case 'clipboard':
-      return 'Pasted text';
+      return COMPARE_TEXT.sideName.pasted;
     case 'handed':
-      return meta.empty && !meta.modified ? 'Empty' : 'Pasted text';
+      return meta.empty && !meta.modified ? COMPARE_TEXT.sideName.empty : COMPARE_TEXT.sideName.pasted;
     case 'dropped':
-      return 'Dropped text';
+      return COMPARE_TEXT.sideName.dropped;
     case 'example':
-      return 'Example';
+      return COMPARE_TEXT.sideName.example;
     default:
-      return meta.modified || !meta.empty ? 'Typed text' : 'Empty';
+      return meta.modified || !meta.empty ? COMPARE_TEXT.sideName.typed : COMPARE_TEXT.sideName.empty;
   }
 };
 

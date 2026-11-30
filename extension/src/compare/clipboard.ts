@@ -9,6 +9,8 @@
  * implementation would ask for the optional `clipboardRead` permission on the click — not built: no permission is
  * added without the owner.
  */
+import { COMPARE_TEXT } from './text';
+
 export type ClipboardRead = { text: string } | { refused: string };
 
 export interface Clipboard {
@@ -16,18 +18,14 @@ export interface Clipboard {
   write(text: string): Promise<void>;
 }
 
-export const REFUSED_READ =
-  'Chrome did not allow reading the clipboard. Switch the side to Edit and press the paste shortcut there, or allow ' +
-  'the clipboard for this extension in Chrome’s site settings.';
-
 export const navigatorClipboard = (clipboard: Pick<globalThis.Clipboard, 'readText' | 'writeText'>): Clipboard => ({
   async read() {
     try {
       return { text: await clipboard.readText() };
     } catch (error) {
       if (typeof error === 'object' && error !== null && 'name' in error && error.name === 'NotAllowedError')
-        return { refused: REFUSED_READ };
-      return { refused: `The clipboard could not be read (${String(error)}).` };
+        return { refused: COMPARE_TEXT.clipboard.refused };
+      return { refused: COMPARE_TEXT.clipboard.unreadable(String(error)) };
     }
   },
   write: text => clipboard.writeText(text),

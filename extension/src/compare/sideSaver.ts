@@ -16,6 +16,7 @@
  * These are the only writes of «Compare code», and only when the user asks: nothing else is stored (D16).
  */
 import { isAbort, messageOf as message } from './files';
+import { COMPARE_TEXT } from './text';
 
 export interface SaveRequest {
   text: string;
@@ -70,8 +71,7 @@ const writeTo = async (handle: FileSystemFileHandle, blob: Blob): Promise<SaveRe
   try {
     if (permissioned.queryPermission && (await permissioned.queryPermission({ mode: 'readwrite' })) !== 'granted') {
       const answer = await permissioned.requestPermission?.({ mode: 'readwrite' });
-      if (answer !== 'granted')
-        return { status: 'failed', message: `Chrome was not allowed to change ${handle.name}. Use Save as instead.` };
+      if (answer !== 'granted') return { status: 'failed', message: COMPARE_TEXT.saver.notAllowed(handle.name) };
     }
     const writable = await handle.createWritable();
     await writable.write(blob);
@@ -79,7 +79,7 @@ const writeTo = async (handle: FileSystemFileHandle, blob: Blob): Promise<SaveRe
     return { status: 'saved', fileName: handle.name, handle, how: 'file' };
   } catch (error) {
     if (isAbort(error)) return { status: 'cancelled' };
-    return { status: 'failed', message: `${handle.name} could not be written (${message(error)}).` };
+    return { status: 'failed', message: COMPARE_TEXT.saver.notWritten(handle.name, message(error)) };
   }
 };
 
@@ -90,7 +90,7 @@ export const fileSystemSaver = (win: SavePicker): SideSaver => {
       handle = await win.showSaveFilePicker!({ suggestedName: request.suggestedName });
     } catch (error) {
       if (isAbort(error)) return { status: 'cancelled' };
-      return { status: 'failed', message: `The file could not be saved (${message(error)}).` };
+      return { status: 'failed', message: COMPARE_TEXT.saver.notSaved(message(error)) };
     }
     return writeTo(handle, blobOf(request));
   };

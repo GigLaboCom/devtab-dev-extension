@@ -5,10 +5,12 @@
  * title and has its Pro notice in place of all that (src/proNotice, place `settings-history`); nothing of the history
  * is read.
  */
-import { formatBytes, plural } from './format';
+import { formatBytes } from './format';
 import { MasterPassword } from './MasterPassword';
 import { useHistorySettings, useHistoryStats } from './useHistory';
+import { formatList } from '../../i18n/format';
 import { isBare } from '../route';
+import { SETTINGS_TEXT } from '../settings/settingsText';
 import { useHostEdition } from '../useHostEdition';
 import { createDebug } from '@extension/logger';
 import { BUDGET_MIB, RETENTION_DAYS } from '@src/history/settings';
@@ -25,8 +27,7 @@ import type { ReactElement } from 'react';
 
 const debug = createDebug('extension:history');
 
-const days = (n: number) => (n === 365 ? '1 year' : `${n} days`);
-const budget = (n: number) => (n >= 1024 ? `${n / 1024} GB` : `${n} MB`);
+const T = SETTINGS_TEXT.history;
 
 export const HistorySettings = ({ host }: { host: HistoryHost }): ReactElement =>
   useHostEdition(host).included ? (
@@ -38,7 +39,7 @@ export const HistorySettings = ({ host }: { host: HistoryHost }): ReactElement =
       data-settings="history"
       data-history-state="excluded">
       <h2 id="settings-history" className="kit-settings-group-title">
-        History
+        {T.title}
       </h2>
       <p className="kit-settings-hint kit-settings-intro">
         <ProNotice feature="history" place="settings-history" />
@@ -58,28 +59,23 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
   const deleteAll = async () => {
     const removed = await host.store.delete({});
     setWipe(null);
-    setNote(
-      `Deleted ${plural(removed.records, 'entry', 'entries')} and ${formatBytes(removed.recordBytes + removed.blobBytes)}.`,
-    );
+    setNote(T.deleted(removed.records, formatBytes(removed.recordBytes + removed.blobBytes)));
     host.changed();
   };
 
   return (
     <section className="kit-settings-group" aria-labelledby="settings-history" data-settings="history">
       <h2 id="settings-history" className="kit-settings-group-title">
-        History
+        {T.title}
       </h2>
-      <p className="kit-settings-hint kit-settings-intro">
-        Tools keep what you did in them — inputs, options and results — so you can open it again. It stays in this
-        browser (never sent anywhere) and is deleted after the time you choose. Incognito windows keep nothing.
-      </p>
+      <p className="kit-settings-hint kit-settings-intro">{T.intro}</p>
       <div className="kit-settings-row">
         <div className="kit-settings-text">
           <Label htmlFor="settings-history-on" className="kit-settings-label">
-            Keep a history of my tools
+            {T.on}
           </Label>
           <span id="settings-history-on-hint" className="kit-settings-hint">
-            Off: nothing new is kept. What was kept stays until it is deleted.
+            {T.onHint}
           </span>
         </div>
         <div className="kit-settings-controls">
@@ -94,9 +90,9 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
       <div className="kit-settings-row">
         <div className="kit-settings-text">
           <span id="settings-history-retention" className="kit-settings-label">
-            Keep entries for
+            {T.retention}
           </span>
-          <span className="kit-settings-hint">Older entries are deleted by themselves.</span>
+          <span className="kit-settings-hint">{T.retentionHint}</span>
         </div>
         <ToggleGroup
           type="single"
@@ -107,7 +103,7 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
           onValueChange={(v: string) => v && save({ ...settings, retentionDays: Number(v) })}>
           {RETENTION_DAYS.map(n => (
             <ToggleGroupItem key={n} value={String(n)}>
-              {days(n)}
+              {T.days(n)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -115,12 +111,12 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
       <div className="kit-settings-row">
         <div className="kit-settings-text">
           <span id="settings-history-budget" className="kit-settings-label">
-            Use at most
+            {T.budget}
           </span>
           <span className="kit-settings-hint" data-history-used>
             {stats
-              ? `Now: ${plural(stats.records, 'entry', 'entries')}, ${formatBytes(stats.recordBytes + stats.blobBytes)} (${plural(stats.blobs, 'file')}). Over the limit, the oldest entries go first.`
-              : 'Now: unknown.'}
+              ? T.used(stats.records, formatBytes(stats.recordBytes + stats.blobBytes), stats.blobs)
+              : T.usedUnknown}
           </span>
         </div>
         <ToggleGroup
@@ -132,13 +128,13 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
           onValueChange={(v: string) => v && save({ ...settings, budgetMiB: Number(v) })}>
           {BUDGET_MIB.map(n => (
             <ToggleGroupItem key={n} value={String(n)}>
-              {budget(n)}
+              {T.budgetSize(n)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
 
-      <h3 className="kit-settings-subtitle">What each tool keeps</h3>
+      <h3 className="kit-settings-subtitle">{T.toolsTitle}</h3>
       {recordable.map(source => {
         const id = `settings-history-owner-${source.owner}`;
         return (
@@ -148,7 +144,7 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
                 {source.title}
               </Label>
               <span id={`${id}-hint`} className="kit-settings-hint">
-                Keeps: {source.declaration.records} Never: {source.declaration.never}
+                {T.keeps(source.declaration.records, source.declaration.never)}
               </span>
             </div>
             <div className="kit-settings-controls">
@@ -169,7 +165,14 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
         );
       })}
       {silent.length > 0 && (
-        <p className="kit-settings-hint kit-settings-prose">Keep nothing: {silent.map(s => s.title).join(', ')}.</p>
+        <p className="kit-settings-hint kit-settings-prose">
+          {T.keepNothing(
+            formatList(
+              silent.map(s => s.title),
+              { type: 'unit', style: 'short' },
+            ),
+          )}
+        </p>
       )}
 
       <MasterPassword host={host} />
@@ -181,7 +184,7 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
           {...(isBare(window.location.search)
             ? { href: 'index.html#/history', target: '_blank', rel: 'noopener' }
             : { href: '#/history' })}>
-          Open History
+          {T.open}
         </a>
         <Button
           type="button"
@@ -192,21 +195,18 @@ const KeptHistorySettings = ({ host }: { host: HistoryHost }): ReactElement => {
             setNote(null);
             setWipe(await host.store.measure({}));
           }}>
-          Delete everything…
+          {T.deleteAll}
         </Button>
       </div>
       {wipe && (
         <div className="kit-history-confirm" role="alertdialog" aria-labelledby="settings-history-wipe">
-          <p id="settings-history-wipe">
-            Delete the whole history: {plural(wipe.records, 'entry', 'entries')} and{' '}
-            {formatBytes(wipe.recordBytes + wipe.blobBytes)}? This cannot be undone.
-          </p>
+          <p id="settings-history-wipe">{T.confirm(wipe.records, formatBytes(wipe.recordBytes + wipe.blobBytes))}</p>
           <div className="kit-history-confirm-actions">
             <Button variant="destructive" size="sm" onClick={deleteAll}>
-              Delete permanently
+              {T.deletePermanently}
             </Button>
             <Button variant="outline" size="sm" onClick={() => setWipe(null)}>
-              Cancel
+              {T.cancel}
             </Button>
           </div>
         </div>

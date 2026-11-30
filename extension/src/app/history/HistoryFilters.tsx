@@ -3,6 +3,7 @@
  * count, "Export shown" and "Delete shown" all use. Tools and kinds come from the sources (definitions), not from names.
  */
 import { dateValue, parseDate } from './format';
+import { HISTORY_TEXT } from './text';
 import { Input } from '@workspace/ui/input';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
@@ -23,7 +24,7 @@ export interface FilterState {
   text: string;
 }
 
-export const ALL = 'all';
+export const ALL = 'all' as const;
 export const INITIAL_FILTER: FilterState = {
   owner: ALL,
   kind: ALL,
@@ -34,20 +35,22 @@ export const INITIAL_FILTER: FilterState = {
   text: '',
 };
 
-const PERIODS: Array<{ value: Period; label: string; ms?: number }> = [
-  { value: 'hour', label: 'Last hour', ms: 3_600_000 },
-  { value: 'day', label: '24 hours', ms: 86_400_000 },
-  { value: 'week', label: '7 days', ms: 7 * 86_400_000 },
-  { value: 'month', label: '4 weeks', ms: 28 * 86_400_000 },
-  { value: 'all', label: 'All time' },
-  { value: 'custom', label: 'Dates' },
+// The labels are read when the filters are drawn (HISTORY_TEXT.filters.periods / sizes, by `value`), in the current
+// language.
+const PERIODS: Array<{ value: Period; ms?: number }> = [
+  { value: 'hour', ms: 3_600_000 },
+  { value: 'day', ms: 86_400_000 },
+  { value: 'week', ms: 7 * 86_400_000 },
+  { value: 'month', ms: 28 * 86_400_000 },
+  { value: 'all' },
+  { value: 'custom' },
 ];
 
-const SIZES: Array<{ value: string; label: string; min?: number }> = [
-  { value: ALL, label: 'Any size' },
-  { value: '10k', label: 'Over 10 KB', min: 10 * 1024 },
-  { value: '100k', label: 'Over 100 KB', min: 100 * 1024 },
-  { value: '1m', label: 'Over 1 MB', min: 1024 * 1024 },
+const SIZES: Array<{ value: keyof typeof HISTORY_TEXT.filters.sizes; min?: number }> = [
+  { value: ALL },
+  { value: '10k', min: 10 * 1024 },
+  { value: '100k', min: 100 * 1024 },
+  { value: '1m', min: 1024 * 1024 },
 ];
 
 /** The filter the state means, at `now`. */
@@ -84,15 +87,15 @@ export const HistoryFilters = ({
   for (const s of kindSources) for (const k of s.declaration.kinds) if (!kinds.has(k.id)) kinds.set(k.id, k.title);
   const set = (patch: Partial<FilterState>) => onChange({ ...state, ...patch });
   return (
-    <div className="kit-history-filters" role="search" aria-label="Filter the history">
+    <div className="kit-history-filters" role="search" aria-label={HISTORY_TEXT.filters.label}>
       <div className="kit-history-filter">
-        <Label htmlFor="history-owner">Tool</Label>
+        <Label htmlFor="history-owner">{HISTORY_TEXT.filters.tool}</Label>
         <Select value={state.owner} onValueChange={owner => set({ owner, kind: ALL })}>
           <SelectTrigger id="history-owner" className="min-w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All tools</SelectItem>
+            <SelectItem value={ALL}>{HISTORY_TEXT.filters.allTools}</SelectItem>
             {recordable.map(s => (
               <SelectItem key={s.owner} value={s.owner}>
                 {s.title}
@@ -102,13 +105,13 @@ export const HistoryFilters = ({
         </Select>
       </div>
       <div className="kit-history-filter">
-        <Label htmlFor="history-kind">Kind</Label>
+        <Label htmlFor="history-kind">{HISTORY_TEXT.filters.kind}</Label>
         <Select value={state.kind} onValueChange={kind => set({ kind })}>
           <SelectTrigger id="history-kind" className="min-w-32">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>All kinds</SelectItem>
+            <SelectItem value={ALL}>{HISTORY_TEXT.filters.allKinds}</SelectItem>
             {[...kinds].map(([id, title]) => (
               <SelectItem key={id} value={id}>
                 {title}
@@ -118,7 +121,7 @@ export const HistoryFilters = ({
         </Select>
       </div>
       <div className="kit-history-filter">
-        <Label htmlFor="history-size">Size</Label>
+        <Label htmlFor="history-size">{HISTORY_TEXT.filters.size}</Label>
         <Select value={state.size} onValueChange={size => set({ size })}>
           <SelectTrigger id="history-size" className="min-w-32">
             <SelectValue />
@@ -126,27 +129,27 @@ export const HistoryFilters = ({
           <SelectContent>
             {SIZES.map(s => (
               <SelectItem key={s.value} value={s.value}>
-                {s.label}
+                {HISTORY_TEXT.filters.sizes[s.value]}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
       <div className="kit-history-filter kit-history-filter-grow">
-        <Label htmlFor="history-text">Text</Label>
+        <Label htmlFor="history-text">{HISTORY_TEXT.filters.text}</Label>
         <Input
           id="history-text"
           type="search"
           spellCheck={false}
           autoComplete="off"
-          placeholder="Search labels and text"
+          placeholder={HISTORY_TEXT.filters.textPlaceholder}
           value={state.text}
           onChange={e => set({ text: e.target.value })}
         />
       </div>
       <div className="kit-history-filter kit-history-filter-wide">
         <span id="history-period" className="kit-history-filter-label">
-          Period
+          {HISTORY_TEXT.filters.period}
         </span>
         <ToggleGroup
           type="single"
@@ -165,15 +168,15 @@ export const HistoryFilters = ({
           }}>
           {PERIODS.map(p => (
             <ToggleGroupItem key={p.value} value={p.value}>
-              {p.label}
+              {HISTORY_TEXT.filters.periods[p.value]}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         {state.period === 'custom' && (
           <div className="kit-history-dates">
-            <Label htmlFor="history-from">From</Label>
+            <Label htmlFor="history-from">{HISTORY_TEXT.filters.from}</Label>
             <Input id="history-from" type="date" value={state.from} onChange={e => set({ from: e.target.value })} />
-            <Label htmlFor="history-to">To</Label>
+            <Label htmlFor="history-to">{HISTORY_TEXT.filters.to}</Label>
             <Input id="history-to" type="date" value={state.to} onChange={e => set({ to: e.target.value })} />
           </div>
         )}

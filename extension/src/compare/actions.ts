@@ -15,6 +15,7 @@
 import { lineCount } from './files';
 import { extensionOf } from './languages';
 import { suggestedName } from './state';
+import { COMPARE_TEXT } from './text';
 import {
   ArrowLeftRightIcon,
   ClipboardPasteIcon,
@@ -77,8 +78,8 @@ export interface ActionContext {
 export interface CompareAction {
   /** Stable: tests, the e2e check and `data-action`. */
   id: string;
-  /** The button's accessible name and tooltip. */
-  title: string;
+  /** The button's accessible name and tooltip: read each time (a getter), in the current language. */
+  readonly title: string;
   /** Above each side, or once for both. */
   scope: 'side' | 'common';
   icon: LucideIcon;
@@ -89,8 +90,8 @@ export interface CompareAction {
   run(context: ActionContext): Promise<void>;
 }
 
-const SIDE_WORD: Record<Side, string> = { old: 'original', new: 'changed' };
-const lines = (n: number): string => `${n} ${n === 1 ? 'line' : 'lines'}`;
+/** The word for a side in the page's sentences ("the original side"), in the current language. */
+export const sideWord = (side: Side): string => COMPARE_TEXT.sideWord(side);
 const ready = (state: CompareState): boolean => state.viewer === 'ready';
 
 const save =
@@ -114,46 +115,47 @@ const save =
         : behaviors.saver.save(request));
     if (result.status === 'saved') {
       page.saved(side, text, result.fileName, result.handle, ...(as && meta.project !== null ? [true] : []));
-      page.say(
-        result.how === 'download'
-          ? `Downloaded the ${SIDE_WORD[side]} side as ${result.fileName}.`
-          : `Saved ${result.fileName}.`,
-        'success',
-      );
-    } else if (result.status === 'cancelled') page.say('Not saved.');
+      page.say(COMPARE_TEXT.saved(result.how, result.fileName, sideWord(side)), 'success');
+    } else if (result.status === 'cancelled') page.say(COMPARE_TEXT.notSaved);
     else page.say(result.message, 'error');
   };
 
 export const compareActions: readonly CompareAction[] = [
   {
     id: 'open',
-    title: 'Open file…',
+    get title() {
+      return COMPARE_TEXT.actions.open;
+    },
     scope: 'side',
     icon: FolderOpenIcon,
     enabled: () => true,
     async run({ side, page, behaviors }) {
       const incoming = await behaviors.texts.pick();
       if (!incoming) return;
-      if (incoming.problems.length) page.say(incoming.problems.join('. ') + '.', 'error');
+      if (incoming.problems.length) page.say(COMPARE_TEXT.openProblems(incoming.problems.join('. ')), 'error');
       else await page.load(incoming.texts, side, 'file');
     },
   },
   {
     id: 'paste',
-    title: 'Paste from the clipboard',
+    get title() {
+      return COMPARE_TEXT.actions.paste;
+    },
     scope: 'side',
     icon: ClipboardPasteIcon,
     enabled: () => true,
     async run({ side, page, behaviors }) {
       const read = await behaviors.clipboard.read();
       if ('refused' in read) page.say(read.refused, 'error');
-      else if (!read.text) page.say('The clipboard has no text.', 'error');
+      else if (!read.text) page.say(COMPARE_TEXT.clipboardEmpty, 'error');
       else await page.load([{ text: read.text, fileName: null, handle: null, bom: false }], side, 'clipboard');
     },
   },
   {
     id: 'copy',
-    title: 'Copy the text',
+    get title() {
+      return COMPARE_TEXT.actions.copy;
+    },
     scope: 'side',
     icon: CopyIcon,
     enabled: ready,
@@ -161,12 +163,14 @@ export const compareActions: readonly CompareAction[] = [
       if (!side) return;
       const text = await page.read(side);
       await behaviors.clipboard.write(text);
-      page.say(`Copied ${lines(lineCount(text))} of the ${SIDE_WORD[side]} side.`, 'success');
+      page.say(COMPARE_TEXT.copied(lineCount(text), sideWord(side)), 'success');
     },
   },
   {
     id: 'save',
-    title: 'Save',
+    get title() {
+      return COMPARE_TEXT.actions.save;
+    },
     scope: 'side',
     icon: SaveIcon,
     shortcut: { key: 's', mod: true, shift: false },
@@ -175,7 +179,9 @@ export const compareActions: readonly CompareAction[] = [
   },
   {
     id: 'saveAs',
-    title: 'Save as…',
+    get title() {
+      return COMPARE_TEXT.actions.saveAs;
+    },
     scope: 'side',
     icon: SaveAllIcon,
     shortcut: { key: 's', mod: true, shift: true },
@@ -184,7 +190,9 @@ export const compareActions: readonly CompareAction[] = [
   },
   {
     id: 'edit',
-    title: 'Edit',
+    get title() {
+      return COMPARE_TEXT.actions.edit;
+    },
     scope: 'side',
     icon: PencilIcon,
     pressed: (state, side) => !!side && state.sides[side].editable,
@@ -195,7 +203,9 @@ export const compareActions: readonly CompareAction[] = [
   },
   {
     id: 'clear',
-    title: 'Clear',
+    get title() {
+      return COMPARE_TEXT.actions.clear;
+    },
     scope: 'side',
     icon: EraserIcon,
     enabled: (state, side) =>
@@ -206,7 +216,9 @@ export const compareActions: readonly CompareAction[] = [
   },
   {
     id: 'swap',
-    title: 'Swap sides',
+    get title() {
+      return COMPARE_TEXT.actions.swap;
+    },
     scope: 'common',
     icon: ArrowLeftRightIcon,
     enabled: state => ready(state) && !(state.sides.old.empty && state.sides.new.empty),
@@ -215,5 +227,3 @@ export const compareActions: readonly CompareAction[] = [
     },
   },
 ];
-
-export const sideWord = (side: Side): string => SIDE_WORD[side];

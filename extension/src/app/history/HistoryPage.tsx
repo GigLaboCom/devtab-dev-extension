@@ -6,13 +6,14 @@
  * (src/proNotice, place `history-section`), and nothing of the history is read. Where the build follows a licence, a line over it says when the licence is why (LicenceNotice).
  */
 import { download } from './download';
-import { formatBytes, plural } from './format';
+import { formatBytes } from './format';
 import { filterOf, HistoryFilters, INITIAL_FILTER } from './HistoryFilters';
 import { HistoryList } from './HistoryList';
 import { HistoryStatus } from './HistoryStatus';
 import { LicenceNotice } from './LicenceNotice';
 import { handOffRestore } from './restoreHandoff';
 import { RestorePanel } from './RestorePanel';
+import { HISTORY_TEXT } from './text';
 import { useActivity, useHistoryVersion, useVaultState } from './useHistory';
 import { go } from '../route';
 import { useHostEdition } from '../useHostEdition';
@@ -40,7 +41,7 @@ export const HistoryPage = ({ host }: { host: HistoryHost }): ReactElement =>
       <header className="kit-section-head">
         <div>
           <h1 id="history-title" className="kit-section-title">
-            History
+            {HISTORY_TEXT.title}
           </h1>
           <p className="kit-section-hint">
             <ProNotice feature="history" place="history-section" />
@@ -104,9 +105,7 @@ const KeptHistoryPage = ({ host }: { host: HistoryHost }): ReactElement => {
     setBusy(true);
     try {
       const removed = await host.store.delete(confirm.filter);
-      setNote(
-        `Deleted ${plural(removed.records, 'entry', 'entries')} and ${formatBytes(removed.recordBytes + removed.blobBytes)}.`,
-      );
+      setNote(HISTORY_TEXT.deleted(removed.records, formatBytes(removed.recordBytes + removed.blobBytes)));
       setConfirm(null);
       host.changed();
     } finally {
@@ -119,9 +118,9 @@ const KeptHistoryPage = ({ host }: { host: HistoryHost }): ReactElement => {
     setNote(null);
     try {
       const { records, size } = await download(host, f);
-      setNote(`Saved ${plural(records, 'entry', 'entries')} in a ${formatBytes(size)} file.`);
+      setNote(HISTORY_TEXT.exported(records, formatBytes(size)));
     } catch (e) {
-      setNote('The export failed. Nothing was saved.');
+      setNote(HISTORY_TEXT.exportFailed);
       debug.warn('export', e);
     } finally {
       setBusy(false);
@@ -141,11 +140,9 @@ const KeptHistoryPage = ({ host }: { host: HistoryHost }): ReactElement => {
       <header className="kit-section-head">
         <div>
           <h1 id="history-title" className="kit-section-title">
-            History
+            {HISTORY_TEXT.title}
           </h1>
-          <p className="kit-section-hint">
-            What your tools kept in this browser. It never leaves it, except in a file you export.
-          </p>
+          <p className="kit-section-hint">{HISTORY_TEXT.hint}</p>
         </div>
       </header>
       <div className="kit-history">
@@ -155,7 +152,7 @@ const KeptHistoryPage = ({ host }: { host: HistoryHost }): ReactElement => {
         <div className="kit-history-bar">
           <p className="kit-history-count" role="status" data-history-count={shown?.records ?? ''}>
             {shown
-              ? `${plural(shown.records, 'entry', 'entries')} · ${formatBytes(shown.recordBytes + shown.blobBytes)}${filtered ? ' match the filter' : ''}`
+              ? HISTORY_TEXT.count(shown.records, formatBytes(shown.recordBytes + shown.blobBytes), filtered)
               : ' '}
           </p>
           <div className="kit-history-actions">
@@ -164,11 +161,11 @@ const KeptHistoryPage = ({ host }: { host: HistoryHost }): ReactElement => {
               size="sm"
               disabled={busy || !shown?.records}
               onClick={() => exportArchive(filter)}>
-              {filtered ? 'Export shown' : 'Export all'}
+              {filtered ? HISTORY_TEXT.exportShown : HISTORY_TEXT.exportAll}
             </Button>
             {filtered && (
               <Button variant="outline" size="sm" disabled={busy} onClick={() => exportArchive({})}>
-                Export all
+                {HISTORY_TEXT.exportAll}
               </Button>
             )}
             <RestorePanel host={host} disabled={busy} onDone={message => (setNote(message), host.changed())} />
@@ -176,25 +173,29 @@ const KeptHistoryPage = ({ host }: { host: HistoryHost }): ReactElement => {
               variant="destructive"
               size="sm"
               disabled={busy || !shown?.records}
-              onClick={() => askDelete(filter, filtered ? 'the entries the filter shows' : 'the whole history')}>
-              {filtered ? 'Delete shown…' : 'Delete all…'}
+              onClick={() =>
+                askDelete(filter, filtered ? HISTORY_TEXT.deleteWhat.filtered : HISTORY_TEXT.deleteWhat.all)
+              }>
+              {filtered ? HISTORY_TEXT.deleteShown : HISTORY_TEXT.deleteAll}
             </Button>
           </div>
         </div>
         {confirm && (
           <div className="kit-history-confirm" role="alertdialog" aria-labelledby="history-confirm-text">
             <p id="history-confirm-text">
-              Delete {confirm.what}: {plural(confirm.measure.records, 'entry', 'entries')} and{' '}
-              {formatBytes(confirm.measure.recordBytes + confirm.measure.blobBytes)}
-              {confirm.measure.blobs ? ` (with ${plural(confirm.measure.blobs, 'file')} no other entry uses)` : ''}?
-              This cannot be undone.
+              {HISTORY_TEXT.confirmDelete(
+                confirm.what,
+                confirm.measure.records,
+                formatBytes(confirm.measure.recordBytes + confirm.measure.blobBytes),
+                confirm.measure.blobs,
+              )}
             </p>
             <div className="kit-history-confirm-actions">
               <Button variant="destructive" size="sm" disabled={busy || !confirm.measure.records} onClick={remove}>
-                Delete permanently
+                {HISTORY_TEXT.deletePermanently}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setConfirm(null)}>
-                Cancel
+                {HISTORY_TEXT.cancel}
               </Button>
             </div>
           </div>
@@ -208,13 +209,13 @@ const KeptHistoryPage = ({ host }: { host: HistoryHost }): ReactElement => {
           entries={entries}
           sources={host.sources}
           onOpen={open}
-          onDelete={entry => askDelete({ ids: [entry.id] }, 'this entry')}
-          empty={filtered ? 'Nothing matches the filter.' : 'Nothing kept yet. Your tools record here as you use them.'}
+          onDelete={entry => askDelete({ ids: [entry.id] }, HISTORY_TEXT.deleteWhat.entry)}
+          empty={filtered ? HISTORY_TEXT.empty.filtered : HISTORY_TEXT.empty.all}
         />
         {next && (
           <div className="kit-history-more">
             <Button variant="outline" size="sm" onClick={more}>
-              Show older entries
+              {HISTORY_TEXT.showOlder}
             </Button>
           </div>
         )}

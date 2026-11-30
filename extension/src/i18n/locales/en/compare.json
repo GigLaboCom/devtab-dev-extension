@@ -1,0 +1,137 @@
+{
+  "title": "Compare code",
+  "language": "Language",
+  "plainText": "Plain text",
+  "role": {
+    "old": "Original",
+    "new": "Changed"
+  },
+  "sideGroup": {
+    "old": "Original side",
+    "new": "Changed side"
+  },
+  "sideWord": {
+    "old": "original",
+    "new": "changed"
+  },
+  "actions": {
+    "open": "Open file…",
+    "paste": "Paste from the clipboard",
+    "copy": "Copy the text",
+    "save": "Save",
+    "saveAs": "Save as…",
+    "edit": "Edit",
+    "clear": "Clear",
+    "swap": "Swap sides"
+  },
+  "actionOnSide": "{action} ({side} side)",
+  "saved": {
+    "download": "Downloaded the {side} side as {file}.",
+    "file": "Saved {file}."
+  },
+  "notSaved": "Not saved.",
+  "openProblems": "{problems}.",
+  "clipboardEmpty": "The clipboard has no text.",
+  "copied": {
+    "one": "Copied {count} line of the {side} side.",
+    "other": "Copied {count} lines of the {side} side."
+  },
+  "clipboard": {
+    "refused": "Chrome did not allow reading the clipboard. Switch the side to Edit and press the paste shortcut there, or allow the clipboard for this extension in Chrome’s site settings.",
+    "unreadable": "The clipboard could not be read ({error})."
+  },
+  "fileNotOpened": "The file could not be opened ({error})",
+  "saver": {
+    "notAllowed": "Chrome was not allowed to change {file}. Use Save as instead.",
+    "notWritten": "{file} could not be written ({error}).",
+    "notSaved": "The file could not be saved ({error})."
+  },
+  "files": {
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB",
+    "utf16": "is UTF-16 text; only UTF-8 is read",
+    "binary": "looks like a binary file",
+    "notUtf8": "is not UTF-8 text; only UTF-8 is read",
+    "problem": "{name} {problem}",
+    "tooLarge": "{name} is too large ({size}; the limit is {limit})",
+    "unreadable": "{name} could not be read ({error})",
+    "tooMany": {
+      "one": "{count} item at once — one or two files can be compared (the first is the original)",
+      "other": "{count} items at once — one or two files can be compared (the first is the original)"
+    },
+    "folder": "{name} is a folder; drop files",
+    "neither": {
+      "named": "{name} is neither a file nor text",
+      "unnamed": "the item is neither a file nor text"
+    }
+  },
+  "place": {
+    "nothing": "Nothing to put on a side.",
+    "oneFile": "One file goes on the side it is dropped on: drop it on the left (original) or the right (changed) side, or drop two files at once."
+  },
+  "sideName": {
+    "pasted": "Pasted text",
+    "empty": "Empty",
+    "dropped": "Dropped text",
+    "example": "Example",
+    "typed": "Typed text"
+  },
+  "editorLoading": "The editor is still loading.",
+  "exampleNotLoaded": "The example could not be loaded. Reload this page and try again.",
+  "confirmLoss": {
+    "both": "Replace the unsaved edits of both sides? They are not saved anywhere.",
+    "side": "Replace the unsaved edits of the {side} side? They are not saved anywhere."
+  },
+  "keptEdits": "Kept the edits; nothing was replaced.",
+  "arrivedName": {
+    "clipboard": "The clipboard’s text",
+    "handed": "The pasted text",
+    "dropped": "The dropped text"
+  },
+  "arrived": {
+    "pastedPair": "Comparing the pasted texts: the original on the left, the changed text on the right.",
+    "pair": "Comparing {original} (original) with {changed} (changed).",
+    "pairProject": "Comparing {original} (original) with {changed} (changed). The {side} side is the project’s file: edit it, then Save writes it back.",
+    "pairOpened": "Comparing {original} (original) with {changed} (changed). The {side} side is the opened file: edit it, then Save writes it back.",
+    "single": "{name} is on the {side} side."
+  },
+  "editing": {
+    "on": "Editing the {side} side: the comparison follows your edits. Escape, then Tab leaves the editor.",
+    "off": "The {side} side is read-only again; your edits stay."
+  },
+  "swapped": "Swapped the sides.",
+  "nothingOpened": "Nothing was opened: {problems}.",
+  "exampleNotice": "This is an example. Drop two files, open or paste a text on each side, or edit one, to compare your own. Nothing you open or type here is stored or sent.",
+  "editorFailed": "The editor could not start. {notice}",
+  "countsTitle": "{changes} changed blocks; {added} lines added, {removed} removed",
+  "loadingEditor": "Loading the editor…",
+  "noDifferences": "No differences",
+  "changes": {
+    "one": "{count} change",
+    "other": "{count} changes"
+  },
+  "badge": {
+    "example": "Example",
+    "openedFile": "Opened file",
+    "openedFileTitle": "Save writes it back to {path} through the companion.",
+    "project": "Project file",
+    "projectTitle": "Save writes it back to {path} in its project.",
+    "editing": "Editing",
+    "edited": "Edited",
+    "editedTitle": "Edited, not saved"
+  },
+  "frameTitle": "Side-by-side comparison",
+  "empty": {
+    "title": "Nothing to compare",
+    "hint": "Drop one or two files here, open or paste a text on each side, or switch a side to Edit and type.",
+    "showExample": "Show the example"
+  },
+  "drop": {
+    "label": "Drop to open as the {side} text",
+    "hint": "Two files at once: the first is the original"
+  }
+}

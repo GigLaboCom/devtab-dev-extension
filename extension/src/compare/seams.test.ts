@@ -3,12 +3,13 @@
  * implementation, and each default's own behaviour. The composition root picks them (behaviors.ts).
  */
 import { compareBehaviors, windowConfirm } from './behaviors';
-import { REFUSED_READ, navigatorClipboard } from './clipboard';
+import { navigatorClipboard } from './clipboard';
 import { bundledExamples, pairsOf } from './examples';
 import { EXAMPLES } from './examples.data';
 import { lineCount } from './files';
 import { LANGUAGES } from './languages';
 import { blobOf, chooseSaver, downloadSaver, fileSystemSaver } from './sideSaver';
+import { COMPARE_TEXT } from './text';
 import { browserTextSource } from './textSource';
 import { demoBackend } from '@src/projects/demo/backend';
 import { textHash } from '@src/projects/demo/diff';
@@ -276,7 +277,7 @@ describe('Clipboard default', () => {
         ),
       writeText: vi.fn(),
     });
-    expect(await clipboard.read()).toEqual({ refused: REFUSED_READ });
+    expect(await clipboard.read()).toEqual({ refused: COMPARE_TEXT.clipboard.refused });
   });
 });
 

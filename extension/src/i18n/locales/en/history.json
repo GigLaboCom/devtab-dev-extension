@@ -1,0 +1,208 @@
+{
+  "title": "History",
+  "hint": "What your tools kept in this browser. It never leaves it, except in a file you export.",
+  "size": {
+    "B": "{size} B",
+    "KB": "{size} KB",
+    "MB": "{size} MB",
+    "GB": "{size} GB"
+  },
+  "entries": {
+    "one": "{count} entry",
+    "other": "{count} entries"
+  },
+  "files": {
+    "one": "{count} file",
+    "other": "{count} files"
+  },
+  "encryptedEntries": {
+    "one": "{count} encrypted entry",
+    "other": "{count} encrypted entries"
+  },
+  "deleted": "Deleted {entries} and {size}.",
+  "exported": "Saved {entries} in a {size} file.",
+  "exportFailed": "The export failed. Nothing was saved.",
+  "count": {
+    "all": "{entries} · {size}",
+    "filtered": "{entries} · {size} match the filter"
+  },
+  "exportShown": "Export shown",
+  "exportAll": "Export all",
+  "deleteShown": "Delete shown…",
+  "deleteAll": "Delete all…",
+  "deleteWhat": {
+    "filtered": "the entries the filter shows",
+    "all": "the whole history",
+    "entry": "this entry"
+  },
+  "confirmDelete": {
+    "plain": "Delete {what}: {entries} and {size}? This cannot be undone.",
+    "withFiles": "Delete {what}: {entries} and {size} (with {files} no other entry uses)? This cannot be undone."
+  },
+  "deletePermanently": "Delete permanently",
+  "cancel": "Cancel",
+  "empty": {
+    "filtered": "Nothing matches the filter.",
+    "all": "Nothing kept yet. Your tools record here as you use them."
+  },
+  "showOlder": "Show older entries",
+  "status": {
+    "on": "History is on: your tools keep their work in this browser.",
+    "off": "History is off: nothing new is kept. What was kept stays until you delete it.",
+    "incognito": "This is an incognito window: nothing is kept."
+  },
+  "locked": "Encrypted entries are locked.",
+  "unlocked": "Unlocked.",
+  "lockNow": "Lock now",
+  "settings": "Settings",
+  "filters": {
+    "label": "Filter the history",
+    "tool": "Tool",
+    "allTools": "All tools",
+    "kind": "Kind",
+    "allKinds": "All kinds",
+    "size": "Size",
+    "text": "Text",
+    "textPlaceholder": "Search labels and text",
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "periods": {
+      "hour": "Last hour",
+      "day": "24 hours",
+      "week": "7 days",
+      "month": "4 weeks",
+      "all": "All time",
+      "custom": "Dates"
+    },
+    "sizes": {
+      "all": "Any size",
+      "10k": "Over 10 KB",
+      "100k": "Over 100 KB",
+      "1m": "Over 1 MB"
+    }
+  },
+  "list": {
+    "label": "History entries",
+    "unknownTool": "Unknown tool “{owner}”",
+    "encrypted": "Encrypted",
+    "encryptedEntry": "Encrypted entry",
+    "openIn": "Open in {tool}",
+    "noTool": "No tool of this version opens it",
+    "open": "Open",
+    "deleteEntry": "Delete the entry of {time}"
+  },
+  "tool": {
+    "label": "{tool} history",
+    "secretsOnly": {
+      "unlocked": "History is on: this tool’s work is kept in this browser, encrypted.",
+      "locked": "History is on, but this tool keeps secrets only: nothing is kept while the history is locked.",
+      "none": "History is on, but this tool keeps secrets only: nothing is kept without a master password."
+    },
+    "state": {
+      "none": "This tool keeps no history.",
+      "on": "History is on: this tool’s work is kept in this browser.",
+      "off": "History is off for this tool: nothing new is kept.",
+      "incognito": "Incognito window: nothing is kept."
+    },
+    "secrets": {
+      "unlocked": "Secrets are kept encrypted.",
+      "locked": "Secrets are not kept while the history is locked.",
+      "none": "Secrets are not kept (no master password)."
+    },
+    "history": "History",
+    "recent": "Recent entries"
+  },
+  "vault": {
+    "wrongPassword": "That is not the master password.",
+    "failed": "It did not work. Nothing changed.",
+    "removed": "The master password is off. Deleted {entries}.",
+    "title": "Master password (optional)",
+    "state": {
+      "none": "Not set",
+      "locked": "Set — locked",
+      "unlocked": "Set — unlocked"
+    },
+    "hint": "With a master password, tools that handle secrets (passwords, keys, tokens) may keep them, encrypted on this device; without one they keep no secrets. Other entries stay unencrypted. Encrypted entries can be read only after you unlock; the password locks again after {minutes} minutes without activity, when the browser closes, or when you lock it.",
+    "set": "Set a master password…",
+    "password": "Master password",
+    "unlocking": "Unlocking…",
+    "unlock": "Unlock",
+    "forgot": "Forgot it?",
+    "lockAfter": "Lock after",
+    "lockAfterHint": "Minutes without activity on the extension’s pages.",
+    "minutes": "{minutes} min",
+    "change": "Change…",
+    "turnOff": "Turn off…",
+    "setDone": "The master password is set and the history is unlocked.",
+    "changed": "The master password is changed. Nothing had to be encrypted again.",
+    "current": "Current master password",
+    "new": "New master password",
+    "repeat": "The same again",
+    "strength": "About {bits} bits — a rough estimate made on this device.",
+    "strengthHint": "At least 12 characters. A few unrelated words make a good one.",
+    "mismatch": "The two do not match.",
+    "tooShort": "Use at least {min} characters.",
+    "tooEasy": "Too easy to guess: make it longer or less regular.",
+    "noRecovery": "There is no way to recover this password.",
+    "noRecoveryRest": "It is not stored anywhere — not here, not in an export. If you forget it, the encrypted entries cannot be read by anyone, and the only way out is to delete them.",
+    "understood": "I understand: forgotten means lost",
+    "submit": {
+      "set": "Set the master password",
+      "change": "Change the master password"
+    },
+    "removeLead": {
+      "forgot": "Without the password the encrypted entries cannot be opened.",
+      "remove": "Without a master password no secrets are kept, so the encrypted entries go with it."
+    },
+    "removeQuestion": "Delete {entries} ({size}) and turn the master password off? Other entries stay. This cannot be undone.",
+    "removeRun": "Delete the encrypted history"
+  },
+  "restore": {
+    "problem": {
+      "notZip": "This file is not a history export: it is not a ZIP archive. Nothing was imported.",
+      "foreign": "This ZIP archive is not a history export (it has no tool-history manifest). Nothing was imported.",
+      "newer": "This export was made by a newer version of {product} (format {version}); this version reads format 1. Update {product} to restore it. Nothing was imported.",
+      "damaged": "The file is damaged ({detail}). Nothing was imported."
+    },
+    "restored": "Restored {entries}.",
+    "same": {
+      "one": "{count} entry were already here.",
+      "other": "{count} entries were already here."
+    },
+    "conflicts": {
+      "one": "{count} entry differed from the ones here; the ones here were kept.",
+      "other": "{count} entries differed from the ones here; the ones here were kept."
+    },
+    "skippedEncrypted": {
+      "one": "{count} encrypted entry left out: they need the password the file was made with.",
+      "other": "{count} encrypted entries left out: they need the password the file was made with."
+    },
+    "keyringTaken": "The file’s master password is now this history’s master password.",
+    "plan": {
+      "take": {
+        "one": "{count} entry are encrypted. This history has no master password, so the file’s password becomes its master password.",
+        "other": "{count} entries are encrypted. This history has no master password, so the file’s password becomes its master password."
+      },
+      "same": {
+        "one": "{count} entry are encrypted with this history’s own key.",
+        "other": "{count} entries are encrypted with this history’s own key."
+      },
+      "adopt": {
+        "one": "{count} entry are encrypted with another master password. Give it to bring them in (this history must be unlocked); without it they are left out.",
+        "other": "{count} entries are encrypted with another master password. Give it to bring them in (this history must be unlocked); without it they are left out."
+      }
+    },
+    "checking": "Checking the file…",
+    "unreadable": "The file could not be read. Nothing was imported.",
+    "failed": "The restore failed. Nothing was imported.",
+    "input": "History export to restore",
+    "open": "Restore from file…",
+    "region": "Restore from file",
+    "summary": "{entries} and {files} ({size}), exported by {producer} on {date}. Every checksum matches.",
+    "newerReadable": "It is of a newer format; what this version does not know is kept as it is.",
+    "unknownProducer": "an unknown producer",
+    "filePassword": "The file’s master password",
+    "run": "Restore"
+  }
+}

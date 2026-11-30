@@ -12,6 +12,8 @@
  *   Save writes it back; line ends are kept as they are (the editor shows `\r\n` files unchanged);
  * - an empty file is fine: an empty side.
  */
+import { COMPARE_TEXT } from './text';
+import { formatNumber } from '../i18n/format';
 import type { CompanionFileOrigin } from './handoff';
 import type { DroppedEntry } from '@src/shared/viewerProtocol';
 
@@ -47,58 +49,59 @@ export interface Incoming {
   problems: string[];
 }
 
+/** One decimal, the language's mark, no thousands separator (as `toFixed(1)` wrote it). */
+const oneDecimal = (n: number): string =>
+  formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
+
 export const formatBytes = (bytes: number): string =>
   bytes < 1024
-    ? `${bytes} bytes`
+    ? COMPARE_TEXT.files.bytes(bytes)
     : bytes < 1024 * 1024
-      ? `${(bytes / 1024).toFixed(1)} KB`
-      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+      ? COMPARE_TEXT.files.kilobytes(oneDecimal(bytes / 1024))
+      : COMPARE_TEXT.files.megabytes(oneDecimal(bytes / 1024 / 1024));
 
 export type Decoded = { text: string; bom: boolean } | { problem: string };
 
 /** A file's bytes as a side's text, or why they cannot be one. */
 export const decodeText = (bytes: Uint8Array): Decoded => {
   if (bytes.length >= 2 && ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)))
-    return { problem: 'is UTF-16 text; only UTF-8 is read' };
-  if (bytes.subarray(0, BINARY_PROBE).includes(0)) return { problem: 'looks like a binary file' };
+    return { problem: COMPARE_TEXT.files.utf16 };
+  if (bytes.subarray(0, BINARY_PROBE).includes(0)) return { problem: COMPARE_TEXT.files.binary };
   const bom = bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
   try {
     const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bom ? bytes.subarray(3) : bytes);
     return { text, bom };
   } catch {
-    return { problem: 'is not UTF-8 text; only UTF-8 is read' };
+    return { problem: COMPARE_TEXT.files.notUtf8 };
   }
 };
 
 /** Reads one file under the rules above. */
 const readFile = async (file: File, handle: FileSystemFileHandle | null): Promise<SideText | string> => {
   if (file.size > MAX_BYTES)
-    return `${file.name} is too large (${formatBytes(file.size)}; the limit is ${formatBytes(MAX_BYTES)})`;
+    return COMPARE_TEXT.files.tooLarge(file.name, formatBytes(file.size), formatBytes(MAX_BYTES));
   let bytes: Uint8Array;
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
   } catch (error) {
-    return `${file.name} could not be read (${messageOf(error)})`;
+    return COMPARE_TEXT.files.unreadable(file.name, messageOf(error));
   }
   const decoded = decodeText(bytes);
-  if ('problem' in decoded) return `${file.name} ${decoded.problem}`;
+  if ('problem' in decoded) return COMPARE_TEXT.files.problem(file.name, decoded.problem);
   return { text: decoded.text, fileName: file.name, handle, bom: decoded.bom };
 };
 
 /** Applies the rules to the items of one drop or one pick. */
 export const readEntries = async (entries: readonly DroppedEntry[]): Promise<Incoming> => {
   if (entries.length > 2) {
-    return {
-      texts: [],
-      problems: [`${entries.length} items at once — one or two files can be compared (the first is the original)`],
-    };
+    return { texts: [], problems: [COMPARE_TEXT.files.tooMany(entries.length)] };
   }
   const read = await Promise.all(
     entries.map(async (entry): Promise<SideText | string> => {
-      if (entry.directory) return `${entry.name} is a folder; drop files`;
+      if (entry.directory) return COMPARE_TEXT.files.folder(entry.name);
       if (entry.file) return readFile(entry.file, entry.handle);
       if (entry.text !== null) return { text: entry.text, fileName: null, handle: null, bom: false };
-      return `${entry.name || 'the item'} is neither a file nor text`;
+      return COMPARE_TEXT.files.neither(entry.name);
     }),
   );
   const problems = read.filter((r): r is string => typeof r === 'string');

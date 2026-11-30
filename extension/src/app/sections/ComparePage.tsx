@@ -39,6 +39,7 @@ import {
   reduce,
   sideName,
 } from '@src/compare/state';
+import { COMPARE_TEXT } from '@src/compare/text';
 import { DEFAULT_PROFILE } from '@src/editorSettings/profiles';
 import { keyLabel } from '@src/shared/keyLabels';
 import { VIEWER_PAGE } from '@src/shared/pages';
@@ -65,8 +66,6 @@ const debug = createDebug('app:compare');
 /** The language of the example the page opens with. */
 export const DEFAULT_LANGUAGE = 'rust';
 
-const ROLE: Record<Side, string> = { old: 'Original', new: 'Changed' };
-
 /** Where the texts of the module's status line come from: the changed side's name, else the original's. */
 const pathOf = (state: CompareState): string => state.sides.new.fileName ?? state.sides.old.fileName ?? 'untitled';
 
@@ -87,7 +86,7 @@ const ActionButton = ({
 }): ReactElement => {
   const Icon = action.icon;
   const pressed = action.pressed?.(state, side);
-  const label = side ? `${action.title} (${sideWord(side)} side)` : action.title;
+  const label = side ? COMPARE_TEXT.actionOnSide(action.title, sideWord(side)) : action.title;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -182,7 +181,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
   const read = useCallback(
     (side: Side) =>
       new Promise<string>((resolve, reject) => {
-        if (!viewerReady.current) return reject(new Error('The editor is still loading.'));
+        if (!viewerReady.current) return reject(new Error(COMPARE_TEXT.editorLoading));
         const id = ++nextId.current;
         reads.current.set(id, { resolve, reject });
         post({ type: 'viewer/read', id, side });
@@ -198,7 +197,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
     () => ({
       command: (side: Side, command: ViewerCommand, text?: string) =>
         new Promise<{ copied?: string }>((resolve, reject) => {
-          if (!viewerReady.current) return reject(new Error('The editor is still loading.'));
+          if (!viewerReady.current) return reject(new Error(COMPARE_TEXT.editorLoading));
           // The keyboard goes into the frame, and there into the side's editor (the editor page focuses it).
           frame.current?.focus();
           frame.current?.contentWindow?.focus();
@@ -228,8 +227,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
       } catch {
         // The examples are a file of their own, loaded on the first use: a page left open over a rebuilt or updated
         // extension asks for a file that is no longer there. Said, not swallowed — the button would seem dead.
-        if (ticket === generation.current)
-          say('The example could not be loaded. Reload this page and try again.', 'error');
+        if (ticket === generation.current) say(COMPARE_TEXT.exampleNotLoaded, 'error');
         return;
       }
       if (ticket !== generation.current) return;
@@ -284,8 +282,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
     async (sides: readonly Side[]) => {
       const losing = sides.filter(side => stateRef.current.sides[side].modified);
       if (!losing.length) return true;
-      const which = losing.length === 2 ? 'both sides' : `the ${sideWord(losing[0]!)} side`;
-      return behaviors.confirmDiscard(`Replace the unsaved edits of ${which}? They are not saved anywhere.`);
+      return behaviors.confirmDiscard(COMPARE_TEXT.confirmLoss(losing.length === 2 ? null : sideWord(losing[0]!)));
     },
     [behaviors],
   );
@@ -296,7 +293,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
         const placed = place(texts, side, origin);
         if ('problem' in placed) return say(placed.problem, 'error');
         const { arrivals } = placed;
-        if (!(await confirmLoss(arrivals.map(a => a.side)))) return say('Kept the edits; nothing was replaced.');
+        if (!(await confirmLoss(arrivals.map(a => a.side)))) return say(COMPARE_TEXT.keptEdits);
         generation.current++;
         const before = stateRef.current;
         const language = languageAfter(before, arrivals, languageOfFile);
@@ -332,24 +329,24 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
           a =>
             a.text.fileName ??
             (origin === 'clipboard'
-              ? 'The clipboard’s text'
+              ? COMPARE_TEXT.arrivedName.clipboard
               : origin === 'handed'
-                ? 'The pasted text'
-                : 'The dropped text'),
+                ? COMPARE_TEXT.arrivedName.handed
+                : COMPARE_TEXT.arrivedName.dropped),
         );
         const projectSide = arrivals.find(a => a.text.project);
+        const pairSaid = (): string => {
+          const project = projectSide?.text.project;
+          if (!projectSide || !project) return COMPARE_TEXT.arrived.pair(named[0]!, named[1]!);
+          const said = isOpenedFileOrigin(project) ? COMPARE_TEXT.arrived.pairOpened : COMPARE_TEXT.arrived.pairProject;
+          return said(named[0]!, named[1]!, sideWord(projectSide.side));
+        };
         say(
           origin === 'handed' && arrivals.length === 2 && arrivals.every(a => !a.text.fileName)
-            ? 'Comparing the pasted texts: the original on the left, the changed text on the right.'
+            ? COMPARE_TEXT.arrived.pastedPair
             : arrivals.length === 2
-              ? `Comparing ${named[0]} (original) with ${named[1]} (changed).${
-                  projectSide?.text.project
-                    ? ` The ${sideWord(projectSide.side)} side is ${
-                        isOpenedFileOrigin(projectSide.text.project) ? 'the opened file' : 'the project’s file'
-                      }: edit it, then Save writes it back.`
-                    : ''
-                }`
-              : `${named[0]} is on the ${sideWord(first.side)} side.`,
+              ? pairSaid()
+              : COMPARE_TEXT.arrived.single(named[0]!, sideWord(first.side)),
           'success',
         );
       },
@@ -359,11 +356,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
         dispatch({ type: 'editable', side, editable });
         if (editable) frame.current?.contentWindow?.focus();
         post({ type: 'viewer/set-editable', side, editable, focus: editable });
-        say(
-          editable
-            ? `Editing the ${sideWord(side)} side: the comparison follows your edits. Escape, then Tab leaves the editor.`
-            : `The ${sideWord(side)} side is read-only again; your edits stay.`,
-        );
+        say(COMPARE_TEXT.editing(editable, sideWord(side)));
       },
       async clear(side: Side) {
         if (!(await confirmLoss([side]))) return;
@@ -397,7 +390,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
         dispatch({ type: 'swapped' });
         request(id => ({ type: 'viewer/swap', id }));
         indentRef.current.swap();
-        say('Swapped the sides.');
+        say(COMPARE_TEXT.swapped);
       },
       saved(side: Side, text: string, fileName: string, handle: FileSystemFileHandle | null, leftProject?: boolean) {
         dispatch({ type: 'saved', side, fileName, handle, ...(leftProject && { leftProject }) });
@@ -439,7 +432,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
       setOver(null);
       if (!entries.length) return;
       const incoming = await behaviors.texts.drop(entries);
-      if (incoming.problems.length) return say(`Nothing was opened: ${incoming.problems.join('; ')}.`, 'error');
+      if (incoming.problems.length) return say(COMPARE_TEXT.nothingOpened(incoming.problems.join('; ')), 'error');
       await port.load(incoming.texts, side, entries.every(e => e.text !== null) ? 'dropped' : 'file');
     },
     [behaviors.texts, port, say],
@@ -605,26 +598,21 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
   // ---- rendering ------------------------------------------------------------------------------------------------
   const { counts, notice } = state;
   const empty = state.viewer === 'ready' && isEmptyComparison(state);
-  const noticeText =
-    notice?.text ??
-    (state.example !== null
-      ? 'This is an example. Drop two files, open or paste a text on each side, or edit one, to compare your own. ' +
-        'Nothing you open or type here is stored or sent.'
-      : '');
+  const noticeText = notice?.text ?? (state.example !== null ? COMPARE_TEXT.exampleNotice : '');
 
   return (
     <TooltipProvider>
       <section className="kit-compare" aria-labelledby="compare-title">
         <div className="kit-compare-bar">
           <h1 id="compare-title" className="kit-compare-title">
-            Compare code
+            {COMPARE_TEXT.title}
           </h1>
           <p className="kit-compare-notice" role="status" data-tone={notice?.tone ?? 'info'}>
-            {state.viewer === 'error' ? `The editor could not start. ${noticeText}` : noticeText}
+            {state.viewer === 'error' ? COMPARE_TEXT.editorFailed(noticeText) : noticeText}
           </p>
           <div className="kit-compare-tools">
             <Label htmlFor="compare-language" className="sr-only">
-              Language
+              {COMPARE_TEXT.language}
             </Label>
             <Select value={state.language} onValueChange={onLanguage}>
               <SelectTrigger id="compare-language" className="min-w-36" size="sm">
@@ -649,19 +637,15 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
               data-changes={counts?.changes}
               data-added={counts?.added}
               data-removed={counts?.removed}
-              title={
-                counts
-                  ? `${counts.changes} changed blocks; ${counts.added} lines added, ${counts.removed} removed`
-                  : undefined
-              }>
-              {state.viewer === 'loading' && 'Loading the editor…'}
+              title={counts ? COMPARE_TEXT.countsTitle(counts.changes, counts.added, counts.removed) : undefined}>
+              {state.viewer === 'loading' && COMPARE_TEXT.loadingEditor}
               {state.viewer === 'ready' &&
                 counts &&
                 (counts.changes === 0 ? (
-                  'No differences'
+                  COMPARE_TEXT.noDifferences
                 ) : (
                   <>
-                    {`${counts.changes} ${counts.changes === 1 ? 'change' : 'changes'}`}
+                    {COMPARE_TEXT.changes(counts.changes)}
                     <span className="kit-compare-added">+{counts.added}</span>
                     <span className="kit-compare-removed">−{counts.removed}</span>
                   </>
@@ -678,38 +662,38 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
                 key={side}
                 className="kit-compare-side"
                 role="group"
-                aria-label={`${ROLE[side]} side`}
+                aria-label={COMPARE_TEXT.sideGroup(side)}
                 data-side={side}
                 onFocus={() => (lastSide.current = side)}>
-                <span className="kit-compare-side-role">{ROLE[side]}</span>
+                <span className="kit-compare-side-role">{COMPARE_TEXT.role[side]}</span>
                 <span className="kit-compare-side-name" title={meta.fileName ?? undefined} data-origin={meta.origin}>
                   {sideName(meta)}
                 </span>
-                {meta.origin === 'example' && <span className="kit-compare-badge">Example</span>}
+                {meta.origin === 'example' && <span className="kit-compare-badge">{COMPARE_TEXT.badge.example}</span>}
                 {meta.project &&
                   (isOpenedFileOrigin(meta.project) ? (
                     <span
                       className="kit-compare-badge"
                       data-badge="opened-file"
-                      title={`Save writes it back to ${meta.project.displayPath} through the companion.`}>
-                      Opened file
+                      title={COMPARE_TEXT.badge.openedFileTitle(meta.project.displayPath)}>
+                      {COMPARE_TEXT.badge.openedFile}
                     </span>
                   ) : (
                     <span
                       className="kit-compare-badge"
                       data-badge="project"
-                      title={`Save writes it back to ${meta.project.path} in its project.`}>
-                      Project file
+                      title={COMPARE_TEXT.badge.projectTitle(meta.project.path)}>
+                      {COMPARE_TEXT.badge.project}
                     </span>
                   ))}
                 {meta.editable && (
                   <span className="kit-compare-badge" data-badge="editing">
-                    Editing
+                    {COMPARE_TEXT.badge.editing}
                   </span>
                 )}
                 {meta.modified && (
-                  <span className="kit-compare-badge" data-badge="modified" title="Edited, not saved">
-                    Edited
+                  <span className="kit-compare-badge" data-badge="modified" title={COMPARE_TEXT.badge.editedTitle}>
+                    {COMPARE_TEXT.badge.edited}
                   </span>
                 )}
                 {indent.enabled && (
@@ -776,17 +760,15 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
             ref={frame}
             className="kit-compare-frame"
             src={`/${VIEWER_PAGE}`}
-            title="Side-by-side comparison"
+            title={COMPARE_TEXT.frameTitle}
             onFocus={enterEditor}
           />
           {empty && !dragging && (
             <div className="kit-compare-empty">
-              <p className="kit-compare-empty-title">Nothing to compare</p>
-              <p className="kit-compare-empty-hint">
-                Drop one or two files here, open or paste a text on each side, or switch a side to Edit and type.
-              </p>
+              <p className="kit-compare-empty-title">{COMPARE_TEXT.empty.title}</p>
+              <p className="kit-compare-empty-hint">{COMPARE_TEXT.empty.hint}</p>
               <Button variant="outline" size="sm" onClick={() => void showExample(state.language)}>
-                Show the example
+                {COMPARE_TEXT.empty.showExample}
               </Button>
             </div>
           )}
@@ -803,8 +785,8 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
                 onDragOver={dragOver(side)}
                 onDrop={dropOn(side)}>
                 <span className="kit-compare-drop-label">
-                  {`Drop to open as the ${sideWord(side)} text`}
-                  <span className="kit-compare-drop-hint">Two files at once: the first is the original</span>
+                  {COMPARE_TEXT.drop.label(sideWord(side))}
+                  <span className="kit-compare-drop-hint">{COMPARE_TEXT.drop.hint}</span>
                 </span>
               </div>
             ))}

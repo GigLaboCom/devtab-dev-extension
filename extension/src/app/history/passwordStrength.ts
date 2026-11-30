@@ -4,6 +4,8 @@
  * 12 characters and an estimate of at least 60 bits (the pool of the character classes used, to the power of the length;
  * runs and repeats count once). It is an estimate, and the page says so.
  */
+import { HISTORY_TEXT } from './text';
+
 export const MIN_LENGTH = 12;
 export const MIN_BITS = 60;
 
@@ -33,7 +35,7 @@ export const passwordStrength = (password: string): Strength => {
     else effective += 1;
   }
   const bits = Math.floor(effective * Math.log2(Math.max(pool, 1)));
-  if (chars.length < MIN_LENGTH) return { bits, ok: false, problem: `Use at least ${MIN_LENGTH} characters.` };
-  if (bits < MIN_BITS) return { bits, ok: false, problem: 'Too easy to guess: make it longer or less regular.' };
+  if (chars.length < MIN_LENGTH) return { bits, ok: false, problem: HISTORY_TEXT.vault.tooShort(MIN_LENGTH) };
+  if (bits < MIN_BITS) return { bits, ok: false, problem: HISTORY_TEXT.vault.tooEasy };
   return { bits, ok: true };
 };

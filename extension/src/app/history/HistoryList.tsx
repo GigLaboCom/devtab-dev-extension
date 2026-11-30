@@ -1,5 +1,6 @@
 /** The History list: entries grouped by session (one stretch of work in one tool), newest first. */
-import { formatBytes, formatClock, formatTime, plural } from './format';
+import { formatBytes, formatClock, formatTime } from './format';
+import { HISTORY_TEXT } from './text';
 import { kindTitle, sourceOf } from '@src/history/sources';
 import { Button } from '@workspace/ui/button';
 import { LockIcon, Trash2Icon } from 'lucide-react';
@@ -39,7 +40,7 @@ export const HistoryList = ({
 }): ReactElement => {
   if (!entries.length) return <p className="kit-history-empty">{empty}</p>;
   return (
-    <ol className="kit-history-list" aria-label="History entries">
+    <ol className="kit-history-list" aria-label={HISTORY_TEXT.list.label}>
       {groups(entries).map(group => {
         const source = sourceOf(sources, group.owner);
         const newest = group.entries[0];
@@ -47,11 +48,12 @@ export const HistoryList = ({
         return (
           <li key={group.key} className="kit-history-session">
             <div className="kit-history-session-head">
-              <span className="kit-history-session-title">{source?.title ?? `Unknown tool “${group.owner}”`}</span>
+              <span className="kit-history-session-title">
+                {source?.title ?? HISTORY_TEXT.list.unknownTool(group.owner)}
+              </span>
               <span className="kit-history-session-meta">
                 {formatTime(oldest.time)}
-                {oldest !== newest && `–${formatClock(newest.time)}`} ·{' '}
-                {plural(group.entries.length, 'entry', 'entries')}
+                {oldest !== newest && `–${formatClock(newest.time)}`} · {HISTORY_TEXT.entries(group.entries.length)}
               </span>
             </div>
             <ul className="kit-history-entries">
@@ -60,8 +62,8 @@ export const HistoryList = ({
                   <span className="kit-history-entry-time">{formatClock(entry.time)}</span>
                   <span className="kit-history-entry-kind">{kindTitle(sources, entry.owner, entry.kind)}</span>
                   <span className="kit-history-entry-label">
-                    {entry.encrypted && <LockIcon aria-label="Encrypted" />}
-                    {entry.encrypted ? 'Encrypted entry' : (entry.label ?? '')}
+                    {entry.encrypted && <LockIcon aria-label={HISTORY_TEXT.list.encrypted} />}
+                    {entry.encrypted ? HISTORY_TEXT.list.encryptedEntry : (entry.label ?? '')}
                   </span>
                   <span className="kit-history-entry-size">{formatBytes(entry.bytes)}</span>
                   <span className="kit-history-entry-actions">
@@ -69,14 +71,14 @@ export const HistoryList = ({
                       variant="ghost"
                       size="xs"
                       disabled={!source}
-                      title={source ? `Open in ${source.title}` : 'No tool of this version opens it'}
+                      title={source ? HISTORY_TEXT.list.openIn(source.title) : HISTORY_TEXT.list.noTool}
                       onClick={() => onOpen(entry)}>
-                      Open
+                      {HISTORY_TEXT.list.open}
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={`Delete the entry of ${formatTime(entry.time)}`}
+                      aria-label={HISTORY_TEXT.list.deleteEntry(formatTime(entry.time))}
                       onClick={() => onDelete(entry)}>
                       <Trash2Icon aria-hidden="true" />
                     </Button>

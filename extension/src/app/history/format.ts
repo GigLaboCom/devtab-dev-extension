@@ -1,23 +1,30 @@
-/** How the history's pages write sizes, times and counts. */
+/** How the history's pages write sizes, times and counts: in the current language (src/i18n/format.ts). */
+import { HISTORY_TEXT } from './text';
+import { formatDateTime, formatNumber } from '../../i18n/format';
+
+const UNITS = ['KB', 'MB', 'GB'] as const;
+
 export const formatBytes = (n: number): string => {
-  if (n < 1024) return `${n} B`;
-  const units = ['KB', 'MB', 'GB'];
+  // No thousands separator, as the sizes were written before the words had languages.
+  if (n < 1024) return HISTORY_TEXT.size('B', formatNumber(n, { useGrouping: false }));
   let v = n / 1024;
   let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
+  while (v >= 1024 && u < UNITS.length - 1) {
     v /= 1024;
     u++;
   }
-  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[u]}`;
+  const digits = v < 10 ? 1 : 0;
+  const size = formatNumber(v < 10 ? v : Math.round(v), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: false,
+  });
+  return HISTORY_TEXT.size(UNITS[u]!, size);
 };
 
-export const plural = (n: number, one: string, many = `${one}s`): string =>
-  `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+export const formatTime = (ms: number): string => formatDateTime(ms, { dateStyle: 'medium', timeStyle: 'short' });
 
-export const formatTime = (ms: number): string =>
-  new Date(ms).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-
-export const formatClock = (ms: number): string => new Date(ms).toLocaleTimeString('en-US', { timeStyle: 'short' });
+export const formatClock = (ms: number): string => formatDateTime(ms, { timeStyle: 'short' });
 
 /** `yyyy-mm-dd` of a local date, for <input type="date">. */
 export const dateValue = (ms: number): string => {

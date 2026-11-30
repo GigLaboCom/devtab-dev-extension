@@ -5,15 +5,26 @@
  * example coloured in the module. `text` = no highlighting. TSX and JSX go to `tsx`: syntect's JavaScript syntax reads
  * JSX tags as strings. Detection is by file name only (D11: no server, so no language service) — until the
  * `LanguageDetector` seam moves into Rust (docs/replaceable-behaviors.md).
+ *
+ * The labels are the languages' own names, never translated; "Plain text" is a word, read in the current language
+ * (./text.ts) each time — a getter, so copy an option by reference, never by spreading it.
  */
+import { COMPARE_TEXT } from './text';
+
 export interface LanguageOption {
   id: string;
-  label: string;
+  readonly label: string;
   extensions: readonly string[];
 }
 
 export const LANGUAGES: readonly LanguageOption[] = [
-  { id: 'text', label: 'Plain text', extensions: ['txt', 'text', 'log'] },
+  {
+    id: 'text',
+    get label() {
+      return COMPARE_TEXT.plainText;
+    },
+    extensions: ['txt', 'text', 'log'],
+  },
   { id: 'bash', label: 'Shell', extensions: ['sh', 'bash', 'zsh'] },
   { id: 'c', label: 'C', extensions: ['c', 'h'] },
   { id: 'cpp', label: 'C++', extensions: ['cpp', 'cc', 'cxx', 'hpp', 'hh', 'hxx'] },

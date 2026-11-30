@@ -2,7 +2,8 @@
  * "Restore from file…": pick an export, see what it holds (every checksum is verified before anything is written), give
  * the file's password when its encrypted entries need it, restore. Each kind of refusal has its own message.
  */
-import { formatBytes, formatTime, plural } from './format';
+import { formatBytes, formatTime } from './format';
+import { HISTORY_TEXT } from './text';
 import product from '../../../product.json';
 import { createDebug } from '@extension/logger';
 import { ImportError } from '@workspace/tools-shared/history';
@@ -19,27 +20,23 @@ const debug = createDebug('extension:history');
 export const problemText = (problem: ArchiveProblem): string => {
   switch (problem.code) {
     case 'not-zip':
-      return 'This file is not a history export: it is not a ZIP archive. Nothing was imported.';
+      return HISTORY_TEXT.restore.problem.notZip;
     case 'foreign':
-      return 'This ZIP archive is not a history export (it has no tool-history manifest). Nothing was imported.';
+      return HISTORY_TEXT.restore.problem.foreign;
     case 'newer':
-      return `This export was made by a newer version of ${product.name} (format ${problem.version}); this version reads format 1. Update ${product.name} to restore it. Nothing was imported.`;
+      return HISTORY_TEXT.restore.problem.newer(product.name, String(problem.version));
     case 'damaged':
-      return `The file is damaged (${problem.detail}). Nothing was imported.`;
+      return HISTORY_TEXT.restore.problem.damaged(problem.detail);
   }
 };
 
 export const reportText = (r: ImportReport): string =>
   [
-    `Restored ${plural(r.added, 'entry', 'entries')}.`,
-    r.same ? `${plural(r.same, 'entry', 'entries')} were already here.` : '',
-    r.conflicts
-      ? `${plural(r.conflicts, 'entry', 'entries')} differed from the ones here; the ones here were kept.`
-      : '',
-    r.skippedEncrypted
-      ? `${plural(r.skippedEncrypted, 'encrypted entry', 'encrypted entries')} left out: they need the password the file was made with.`
-      : '',
-    r.keyring === 'take' ? 'The file’s master password is now this history’s master password.' : '',
+    HISTORY_TEXT.restore.restored(r.added),
+    r.same ? HISTORY_TEXT.restore.same(r.same) : '',
+    r.conflicts ? HISTORY_TEXT.restore.conflicts(r.conflicts) : '',
+    r.skippedEncrypted ? HISTORY_TEXT.restore.skippedEncrypted(r.skippedEncrypted) : '',
+    r.keyring === 'take' ? HISTORY_TEXT.restore.keyringTaken : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -48,11 +45,11 @@ const planText = (plan: KeyringPlan, encrypted: number): string => {
   if (!encrypted) return '';
   switch (plan.plan) {
     case 'take':
-      return `${plural(encrypted, 'entry', 'entries')} are encrypted. This history has no master password, so the file’s password becomes its master password.`;
+      return HISTORY_TEXT.restore.plan.take(encrypted);
     case 'same':
-      return `${plural(encrypted, 'entry', 'entries')} are encrypted with this history’s own key.`;
+      return HISTORY_TEXT.restore.plan.same(encrypted);
     case 'adopt':
-      return `${plural(encrypted, 'entry', 'entries')} are encrypted with another master password. Give it to bring them in (this history must be unlocked); without it they are left out.`;
+      return HISTORY_TEXT.restore.plan.adopt(encrypted);
     default:
       return '';
   }
@@ -76,7 +73,7 @@ export const RestorePanel = ({
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
-    setMessage('Checking the file…');
+    setMessage(HISTORY_TEXT.restore.checking);
     setInspection(null);
     try {
       const result = await host.archive.inspect(file);
@@ -85,7 +82,7 @@ export const RestorePanel = ({
         setMessage(null);
       } else setMessage(problemText(result.problem));
     } catch (e) {
-      setMessage('The file could not be read. Nothing was imported.');
+      setMessage(HISTORY_TEXT.restore.unreadable);
       debug.warn('inspect', e);
     } finally {
       setBusy(false);
@@ -107,7 +104,7 @@ export const RestorePanel = ({
       setMessage(null);
       onDone(reportText(report));
     } catch (e) {
-      setMessage(e instanceof ImportError ? e.message : 'The restore failed. Nothing was imported.');
+      setMessage(e instanceof ImportError ? e.message : HISTORY_TEXT.restore.failed);
       debug.warn('restore', e);
     } finally {
       setBusy(false);
@@ -122,15 +119,15 @@ export const RestorePanel = ({
         type="file"
         accept=".zip,application/zip"
         hidden
-        aria-label="History export to restore"
+        aria-label={HISTORY_TEXT.restore.input}
         data-history-restore-input
         onChange={e => pick(e.target.files?.[0])}
       />
       <Button variant="outline" size="sm" disabled={disabled || busy} onClick={() => input.current?.click()}>
-        Restore from file…
+        {HISTORY_TEXT.restore.open}
       </Button>
       {(inspection || message) && (
-        <div className="kit-history-restore" role="region" aria-label="Restore from file">
+        <div className="kit-history-restore" role="region" aria-label={HISTORY_TEXT.restore.region}>
           {message && (
             <p className="kit-history-note" role="status">
               {message}
@@ -139,19 +136,21 @@ export const RestorePanel = ({
           {inspection && plan && (
             <>
               <p>
-                {plural(inspection.summary.records, 'entry', 'entries')} and {plural(inspection.summary.blobs, 'file')}{' '}
-                ({formatBytes(inspection.summary.recordBytes + inspection.summary.blobBytes)}), exported by{' '}
-                {inspection.manifest.producer?.name ?? 'an unknown producer'} on{' '}
-                {formatTime(Date.parse(inspection.manifest.created))}. Every checksum matches.
-                {inspection.newerReadable &&
-                  ' It is of a newer format; what this version does not know is kept as it is.'}
+                {HISTORY_TEXT.restore.summary(
+                  inspection.summary.records,
+                  inspection.summary.blobs,
+                  formatBytes(inspection.summary.recordBytes + inspection.summary.blobBytes),
+                  inspection.manifest.producer?.name ?? HISTORY_TEXT.restore.unknownProducer,
+                  formatTime(Date.parse(inspection.manifest.created)),
+                )}
+                {inspection.newerReadable && ` ${HISTORY_TEXT.restore.newerReadable}`}
               </p>
               {planText(plan, inspection.summary.encryptedRecords) && (
                 <p>{planText(plan, inspection.summary.encryptedRecords)}</p>
               )}
               {plan.plan === 'adopt' && inspection.summary.encryptedRecords > 0 && (
                 <div className="kit-history-restore-field">
-                  <Label htmlFor="history-restore-password">The file’s master password</Label>
+                  <Label htmlFor="history-restore-password">{HISTORY_TEXT.restore.filePassword}</Label>
                   <Input
                     id="history-restore-password"
                     type="password"
@@ -164,10 +163,10 @@ export const RestorePanel = ({
               )}
               <div className="kit-history-confirm-actions">
                 <Button size="sm" disabled={busy} onClick={restore}>
-                  Restore
+                  {HISTORY_TEXT.restore.run}
                 </Button>
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => setInspection(null)}>
-                  Cancel
+                  {HISTORY_TEXT.cancel}
                 </Button>
               </div>
             </>
