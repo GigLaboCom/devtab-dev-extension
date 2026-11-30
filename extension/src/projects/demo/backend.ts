@@ -297,6 +297,12 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   };
 
   const headSha = (p: Project): string => p.commits.at(-1)?.sha ?? '0'.repeat(40);
+  /** No remote to push to: what the companion answers, with the command that adds one in a terminal. */
+  const noRemote = (p: Project): never =>
+    fail('push-remote-ambiguous', 'the project has no remote', {
+      remotes: [],
+      command: `cd ${shellWord(p.seed.displayPath)} && git remote add origin URL`,
+    });
 
   const isIgnored = (p: Project, path: string): boolean =>
     p.seed.ignore.some(rule =>
@@ -445,6 +451,10 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       deletePolicy: 'trash',
       openFiles: { executes: 'edit' },
     }),
+    'companion.pause': () => {
+      controls.setPaused(true);
+      return {};
+    },
     'projects.list': () => [...projects.values()].filter(p => p.present).map(summaryOf),
     'project.state': ({ project }): ProjectState => {
       const p = projectOf(project);
@@ -721,14 +731,22 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         .filter(c => !c.pushed)
         .reverse()
         .map(c => ({ sha: c.sha, short: c.sha.slice(0, 7), summary: c.summary, author: c.author, timeMs: c.timeMs }));
+      // As the companion: no rule chooses a remote — the same refusal as the push would give.
+      const remote = p.seed.remote;
+      if (!remote) return noRemote(p);
       return {
         branch: p.seed.branch,
-        remote: p.seed.remote,
+        remote,
+        target: p.seed.branch,
         upstream: p.upstream,
-        setUpstream: p.upstream === null && p.seed.remote !== null,
+        setUpstream: p.upstream === null,
         commits: commits.slice(0, 100),
         more: commits.length > 100,
-        behindAtLastFetch: p.behind,
+        behindAtLastFetch: p.upstream === null ? null : p.behind,
+        headSha: headSha(p),
+        host: DEMO_REMOTE_HOST,
+        // The demo has no companion's window to ask in: every push of it is allowed.
+        allowed: true,
       };
     },
     'git.messages': ({ project }) => ({ messages: [...projectOf(project).messages] }),
@@ -975,7 +993,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       if (p.class !== 'mine') fail('not-mine', 'the project is «view»: the page may not push');
       if (paused) fail('paused', 'the companion has paused writes');
       const remote = p.seed.remote;
-      if (!remote) return fail('push-remote-ambiguous', 'the project has no remote', { remotes: [] });
+      if (!remote) return noRemote(p);
       if (expect.headSha !== headSha(p) || expect.branch !== p.seed.branch || expect.remote !== remote)
         fail('stale-selection', 'HEAD changed since the push was shown', { paths: [] });
       const going = p.commits.filter(c => !c.pushed);

@@ -5,6 +5,9 @@
 /** No parameters. */
 export type NoParams = Record<string, never>;
 
+/** An empty result. */
+export type Empty = Record<string, never>;
+
 /** `companion.state`. */
 export interface CompanionState {
   companion: string;
@@ -13,7 +16,7 @@ export interface CompanionState {
   env: EnvState;
   /** The setting for open files (`openFile.*`). Companions older than open files do not send it (nor list the `openFile.*` methods in `welcome.methods`). */
   openFiles: OpenFilesState;
-  /** Whether writing is paused (always false: this version has no pause). */
+  /** Whether writing is paused (`devtab pause`, `companion.pause`): every write then answers `paused`, reads work; only `devtab resume` in a terminal turns writing on again. Kept across restarts of the companion. */
   paused: boolean;
   /** Problems the person should know about, as short English sentences; `devtab doctor` explains each. */
   problems: string[];
@@ -105,9 +108,6 @@ export interface EnvCaptured {
 export interface ProjectParams {
   project: string;
 }
-
-/** An empty result. */
-export type Empty = Record<string, never>;
 
 /** `file.create` parameters. */
 export interface CreateParams {
@@ -311,6 +311,78 @@ export interface Signing {
 /** `git.messages`: the project's recent commit messages, newest first (at most 20). */
 export interface CommitMessages {
   messages: string[];
+}
+
+/** `git.outgoing`: what a push of the current branch would send and where — read with the companion's own git, guarded (nothing a repository's configuration names runs), without touching the network. */
+export interface Outgoing {
+  /** The person already allowed pushes of this project to this remote's address (the companion's window or `devtab push-allow`); when false, the first `git.push` asks in the companion's window, or — without a window — answers `confirmation-unavailable` naming the command. */
+  allowed: boolean;
+  /** Commits of the upstream the branch does not have, as of the person's last fetch (the companion does not fetch); null without an upstream. */
+  behindAtLastFetch?: number | null;
+  /** The current branch. */
+  branch: string;
+  /** The commits that would go, newest first: `@{upstream}..HEAD`, or without an upstream (or before the first fetch of it) `HEAD --not --remotes`; at most 100. */
+  commits: OutgoingCommit[];
+  /** HEAD (null on a branch without commits); `git.push` takes it back in `expect.headSha`. */
+  headSha?: string | null;
+  /** The host of the remote's push address (null for a local path or `file://`); never credentials. */
+  host?: string | null;
+  /** There are more than the ones listed. */
+  more: boolean;
+  /** The remote's name. */
+  remote: string;
+  /** The push sets the upstream (`--set-upstream`): the branch has none yet. */
+  setUpstream: boolean;
+  /** The branch on the remote the push updates (the upstream's, or the same name). */
+  target: string;
+  /** The upstream as git names it (`origin/main`); null when the branch has none. */
+  upstream?: string | null;
+}
+
+/** One commit a push would send. */
+export interface OutgoingCommit {
+  /** The author's name. */
+  author: string;
+  sha: string;
+  /** The abbreviated id, as git abbreviates it in this repository. */
+  short: string;
+  /** The first line of the message. */
+  summary: string;
+  /** The author's time. */
+  timeMs: number;
+}
+
+/** `git.push` parameters: only what the page saw. The remote, the branches and every flag are the companion's. */
+export interface PushParams {
+  expect: PushExpect;
+  project: string;
+}
+
+/** What the page showed when the person chose Push (from `git.outgoing`). */
+export interface PushExpect {
+  /** The current branch (`git.outgoing.branch`). */
+  branch: string;
+  /** HEAD (`git.outgoing.headSha`). */
+  headSha: string;
+  /** The remote's name (`git.outgoing.remote`). */
+  remote: string;
+}
+
+/** `git.push`. */
+export interface Pushed {
+  /** The local branch. */
+  branch: string;
+  /** The commits that went (0 when the remote branch was up to date). */
+  pushed: number;
+  /** The remote's name. */
+  remote: string;
+  /** The upstream was set by this push. */
+  setUpstream: boolean;
+}
+
+/** One `stream` frame of `git.push`: output of git, the `pre-push` hook and the remote, in the order it came, with credentials in addresses replaced by `***`. */
+export interface PushOutput {
+  text: string;
 }
 
 /** `git.rollback` parameters. */
@@ -714,6 +786,12 @@ export type EntryKind = 'file' | 'dir' | 'symlink';
 /** Where a symlink leads. */
 export type LinkKind = 'inside' | 'outside';
 
+/** `companion.paused`: writing was paused (`devtab pause` or `companion.pause`); every write answers `paused` until `devtab resume`. No data. */
+export type CompanionPaused = Record<string, never>;
+
+/** `companion.resumed`: writing is on again (`devtab resume`). No data. */
+export type CompanionResumed = Record<string, never>;
+
 /** `files.changed`: files created, changed or removed on disk. */
 export interface FilesChanged {
   /** More paths changed than listed. */
@@ -725,7 +803,7 @@ export interface FilesChanged {
 /** `git.changed`: something under `.git` changed (branch, index, commits). No data. */
 export type GitChanged = Record<string, never>;
 
-/** `history.gap`: the companion did not watch the project from `from` to `to` (it was stopped, the server restarted, or the project was removed); on its return it reconciled the files and kept copies of `paths` files changed or gone meanwhile. The history may miss versions in between. */
+/** `history.gap`: the companion did not watch the project from `from` to `to` (it was stopped, also when its server failed, or the project was removed); on its return it reconciled the files and kept copies of `paths` files changed or gone meanwhile. The history may miss versions in between. */
 export interface HistoryGap {
   /** When the companion last watched the project (ms since the epoch). */
   from: number;
@@ -752,7 +830,7 @@ export interface ProjectChanged {
 /** `projects.changed`: a project was added or removed, a class changed, or a trusted folder was added, changed or removed; read `projects.list` and `locations.list` again. No data. */
 export type ProjectsChanged = Record<string, never>;
 
-/** `server.restarted`: a new server process is ready; read again what is shown. No data. */
+/** `server.restarted`: a new server is ready; read again what is shown. No data. This companion never sends it: its server runs inside `devtabd`, and a server that fails ends `devtabd`, so the page sees its connection end (`not-running`) and connects again. Kept for pages that listen for it. */
 export type ServerRestarted = Record<string, never>;
 
 /** Every limit of the API, as `welcome.limits` announces them: the values this companion enforces (the defaults are in `docs/api.md`). */
@@ -779,9 +857,9 @@ export interface AnnouncedLimits {
   maxGitPaths: number;
   /** Most points on one page of `history.project`. */
   maxHistoryPage: number;
-  /** Most bytes of a hook's output in an error's `data.output` (the end is kept, the cut marked). */
+  /** Most bytes of a hook's output in an error's `data.output` (the end is kept, the cut marked); also of git's output in the errors of `git.push`. */
   maxHookOutputBytes: number;
-  /** Most bytes of git's and the hooks' output streamed by one `git.commit` (the rest is not streamed). */
+  /** Most bytes of git's and the hooks' output streamed by one `git.commit` or `git.push` (the rest is not streamed). */
   maxHookStreamBytes: number;
   /** Most open files the companion keeps (`openFile.list`); opening one more drops the one opened longest ago, and with it the page's right to it. */
   maxOpenFiles: number;
@@ -801,6 +879,8 @@ export interface AnnouncedLimits {
   maxTextBytes: number;
   /** Most entries of one `tree.list` answer (`truncated` above it). */
   maxTreeEntries: number;
+  /** Least time between the start of two pushes of one project, in milliseconds (`rate-limited` sooner). */
+  minPushIntervalMs: number;
   /** Least time between two `file.save` of one file, in milliseconds (`rate-limited` sooner). */
   minSaveIntervalMs: number;
   /** An open file not opened again by a person for this many milliseconds is dropped from the list. */
@@ -809,6 +889,8 @@ export interface AnnouncedLimits {
   openTokenMs: number;
   /** Most openings in any ten seconds, for the whole companion (`devtab open` is refused above it). */
   opensPerTenSeconds: number;
+  /** Longest a push with its `pre-push` hook, ssh and the credential helper may take, in milliseconds: then git and everything it started are stopped (`push-timeout`). */
+  pushTimeoutMs: number;
   /** Read calls per second, for the whole supervisor (`rate-limited` above it). */
   readsPerSecond: number;
   /** Largest frame Chrome sends to a native host. */
@@ -884,6 +966,8 @@ export type ErrorCode =
 
 /** Every method of the contract: its parameters, its result and, for a streaming one, each part. */
 export interface ContractMethods {
+  /** Pauses writing everywhere at once: every write answers `paused` until `devtab resume` in a terminal (the page cannot resume). Scope: companion. */
+  'companion.pause': { params: NoParams; result: Empty; stream: never };
   /** The companion's state: versions, server state, problems. Scope: companion. */
   'companion.state': { params: NoParams; result: CompanionState; stream: never };
   /** Both sides of a file's diff: HEAD, the index, a commit or a history point against the disk. Scope: project. */
@@ -916,6 +1000,10 @@ export interface ContractMethods {
   'git.identity': { params: ProjectParams; result: GitIdentity; stream: never };
   /** The project's recent commit messages, newest first (at most 20). Scope: project. */
   'git.messages': { params: ProjectParams; result: CommitMessages; stream: never };
+  /** What a push of the current branch would send and where: the remote, the branch on it, whether the upstream is set, the outgoing commits (at most 100), whether the person already allowed pushes there. Reads only; no network. Scope: mine. */
+  'git.outgoing': { params: ProjectParams; result: Outgoing; stream: never };
+  /** Pushes the current branch to its upstream (or, without one, sets it) with the person's own git and credentials: never forced, never skipping `pre-push`, never tags. The first push of a project to a remote's address waits for the person's permission. Streams git's output with credentials replaced by `***`; cancellable. Scope: mine. */
+  'git.push': { params: PushParams; result: Pushed; stream: PushOutput };
   /** Brings files back to HEAD, whole, through the write policy and with a "before" copy of each; new files leave the index, and go to the Trash only with `deleteAdded`. Scope: mine. */
   'git.rollback': { params: RollbackParams; result: RolledBack; stream: never };
   /** Changed and unversioned files, grouped as in a commit window; whether HEAD can be undone. Scope: project. */
@@ -1006,11 +1094,15 @@ export interface ContractMethods {
 
 /** Every event of the contract and its data. */
 export interface ContractEvents {
+  /** Sent to every connection (`project` null): writing was paused (`devtab pause` or `companion.pause`); every write answers `paused` until `devtab resume`. */
+  'companion.paused': CompanionPaused;
+  /** Sent to every connection (`project` null): writing is on again (`devtab resume` in a terminal). */
+  'companion.resumed': CompanionResumed;
   /** Files created, changed or removed on disk (a batch; paths relative to the root). */
   'files.changed': FilesChanged;
   /** Something under .git changed: branch, index, commits. */
   'git.changed': GitChanged;
-  /** The companion did not watch the project for a while (stopped, server restarted, project removed); it reconciled the files on its return: the history may miss versions from `from` to `to`. */
+  /** The companion did not watch the project for a while (stopped, also when its server failed, or project removed); it reconciled the files on its return: the history may miss versions from `from` to `to`. */
   'history.gap': HistoryGap;
   /** Sent to one connection (`project` null): a person opened a file and this page reported the latest focus (`page.activity`); claim `token` with `openFile.claim`. */
   'open.requested': OpenRequested;
@@ -1018,7 +1110,7 @@ export interface ContractEvents {
   'project.changed': ProjectChanged;
   /** Sent to every connection (`project` null): a project was added or removed, a class changed, or a trusted folder changed; read `projects.list` and `locations.list` again. */
   'projects.changed': ProjectsChanged;
-  /** A new server process is ready (sent to every connection); read again what is shown. */
+  /** Not sent by this companion: its server runs inside `devtabd`, and when the server fails the connection ends (`not-running`); the page connects again and reads again what is shown. Kept for pages that listen for it. */
   'server.restarted': ServerRestarted;
 }
 
@@ -1090,6 +1182,7 @@ export type ServerFrame =
 
 /** The methods of the contract, in its order. */
 export const CONTRACT_METHODS = [
+  'companion.pause',
   'companion.state',
   'diff.sides',
   'env.requestCapture',
@@ -1106,6 +1199,8 @@ export const CONTRACT_METHODS = [
   'git.hunks',
   'git.identity',
   'git.messages',
+  'git.outgoing',
+  'git.push',
   'git.rollback',
   'git.status',
   'git.undoCommit',
@@ -1137,6 +1232,8 @@ export const CONTRACT_METHODS = [
 
 /** The events of the contract. */
 export const CONTRACT_EVENTS = [
+  'companion.paused',
+  'companion.resumed',
   'files.changed',
   'git.changed',
   'history.gap',
@@ -1156,7 +1253,7 @@ export const CONTRACT_ERRORS = {
   'protected-path': 'read',
   'secret-file': 'files',
   'not-mine': 'classes',
-  paused: 'write',
+  paused: 'pause',
   binary: 'read',
   'too-large': 'read',
   'too-many-files': 'files',
@@ -1173,14 +1270,14 @@ export const CONTRACT_ERRORS = {
   'signing-failed': 'git',
   'undo-unavailable': 'git',
   'operation-in-progress': 'git',
-  'push-rejected': 'write',
-  'push-remote-rejected': 'write',
-  'push-auth-failed': 'write',
-  'push-needs-input': 'write',
-  'push-remote-ambiguous': 'write',
-  'push-detached': 'write',
-  'push-timeout': 'write',
-  'push-network': 'write',
+  'push-rejected': 'push',
+  'push-remote-rejected': 'push',
+  'push-auth-failed': 'push',
+  'push-needs-input': 'push',
+  'push-remote-ambiguous': 'push',
+  'push-detached': 'push',
+  'push-timeout': 'push',
+  'push-network': 'push',
   'confirmation-declined': 'classes',
   'confirmation-unavailable': 'classes',
   'confirmation-busy': 'classes',

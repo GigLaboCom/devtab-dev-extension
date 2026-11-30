@@ -2,11 +2,9 @@
  * The companion's API as the Projects section sees it: identifiers, the methods with their requests and answers, the
  * streams, the events and the error codes (the companion's specification, §4.5–§4.7 and §4.11).
  *
- * Two sources. The methods, events and error codes the companion offers today come from its contract — the copy in
- * ./api/ and the types made from its schemas (./api/types.gen.ts, scripts/contract-sync.mjs); the companion's contract
- * is the source of truth for them, and the demo answers in the same shapes. The methods the companion does not offer
- * yet (the commits to push and push) are written here by hand after the specification's tables, until a newer contract
- * brings them.
+ * The methods, events and error codes come from the companion's contract — the copy in ./api/ and the types made from
+ * its schemas (./api/types.gen.ts, scripts/contract-sync.mjs); the companion's contract is the source of truth for
+ * them, and the demo answers in the same shapes.
  *
  * Paths are relative POSIX paths inside the project (`""` is the root); no answer carries an absolute path or the
  * home directory — a project's root is its `displayPath` (`~/…`).
@@ -82,49 +80,16 @@ export type OpenFileSummary = Contract.OpenFileSummary;
 export type FileSaved = Contract.FileSaved;
 export type FileRestored = Contract.FileRestored;
 export type HistoryContent = Contract.HistoryContent;
-
-// ---- by hand, until the companion offers them --------------------------------------------------------------------
-
-export interface OutgoingCommit {
-  sha: string;
-  short: string;
-  summary: string;
-  author: string;
-  timeMs: number;
-}
-
-export interface Outgoing {
-  branch: string | null;
-  remote: string | null;
-  upstream: string | null;
-  /** The push sets the upstream (the branch has none yet). */
-  setUpstream: boolean;
-  commits: OutgoingCommit[];
-  more: boolean;
-  behindAtLastFetch: number;
-}
-
-export interface PushResult {
-  pushed: number;
-  remote: string;
-  branch: string;
-  setUpstream: boolean;
-}
+/** What a push of the current branch would send and where (`git.outgoing`), and one of its commits. */
+export type Outgoing = Contract.Outgoing;
+export type OutgoingCommit = Contract.OutgoingCommit;
+export type PushParams = Contract.PushParams;
+export type PushResult = Contract.Pushed;
 
 // ---- the methods ------------------------------------------------------------------------------------------------
 
-type Of<P, R, S = never> = { params: P; result: R; stream: S };
-type InProject<P = object> = { project: ProjectId } & P;
-
-/** Every method of the first version: the contract's, and the ones written here until the companion offers them. */
-export interface Methods extends Contract.ContractMethods {
-  'git.outgoing': Of<InProject, Outgoing>;
-  'git.push': Of<
-    InProject<{ expect: { headSha?: string | null; remote: string; branch: string } }>,
-    PushResult,
-    OutputLine
-  >;
-}
+/** Every method of the first version: the contract's. */
+export type Methods = Contract.ContractMethods;
 
 export type Method = keyof Methods;
 export type Params<M extends Method> = Methods[M]['params'];
@@ -133,7 +98,8 @@ export type StreamOf<M extends Method> = Methods[M]['stream'];
 
 /**
  * The methods that write: only in a project of class «mine». A backend offers each on its own (the companion lists in
- * its `welcome` what it can do: no `file.delete` without a Trash, no push yet, no restore before its stage 7).
+ * its `welcome` what it can do: no `file.delete` without a Trash, no push before its stage 6a, no restore before its
+ * stage 7).
  */
 export const WRITE_METHODS: readonly Method[] = [
   'project.setView',
@@ -156,10 +122,8 @@ type EventOf<N extends string, D> = { name: N; project: ProjectId | null; data: 
 
 export type CompanionEvent =
   | { [N in keyof Contract.ContractEvents]: EventOf<N, Contract.ContractEvents[N]> }[keyof Contract.ContractEvents]
-  // Not in the contract yet: new points of the history (the demo's; the companion leaves it for later) and the pause.
-  | EventOf<'history.appeared', { paths: string[] }>
-  | EventOf<'companion.paused', Record<string, never>>
-  | EventOf<'companion.resumed', Record<string, never>>;
+  // Not in the contract: new points of the history (the demo's; the companion leaves it for later).
+  | EventOf<'history.appeared', { paths: string[] }>;
 
 export type EventName = CompanionEvent['name'];
 

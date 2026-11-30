@@ -50,7 +50,7 @@ export const PushDialog = ({ workspace, open, onOpenChange }: PushDialogProps): 
   const target = outgoing ? (outgoing.upstream ?? `${outgoing.remote ?? 'origin'}/${outgoing.branch ?? ''}`) : '';
 
   const push = async (): Promise<void> => {
-    if (!outgoing?.branch || !workspace.status) return;
+    if (!outgoing?.headSha) return;
     const controller = new AbortController();
     abort.current = controller;
     setRunning(true);
@@ -61,7 +61,7 @@ export const PushDialog = ({ workspace, open, onOpenChange }: PushDialogProps): 
         'git.push',
         {
           project: project.id,
-          expect: { headSha: workspace.status.headSha, remote: outgoing.remote ?? 'origin', branch: outgoing.branch },
+          expect: { headSha: outgoing.headSha, remote: outgoing.remote, branch: outgoing.branch },
         },
         { signal: controller.signal, onStream: line => setOutput(o => [...o, line.text]) },
       );

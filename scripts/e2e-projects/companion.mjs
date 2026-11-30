@@ -13,7 +13,8 @@
 // with Vite's glob). `mode`: 'normal' | 'empty' (no project added) | 'fresh' (`devtab init` never ran: no project, no
 // trusted folder, no environment) | 'version' (no API version in common) | 'not-running' (the relay cannot reach the
 // supervisor). `methods: 'stage3'` is a companion of stage 3: it reads and offers nothing else; `'stage6'` one of stage
-// 6: everything but restoring from the history and clearing it (stage 7's `HISTORY_METHODS`). `hostile` adds a second
+// 6: everything but restoring from the history and clearing it (stage 7's `HISTORY_METHODS`) and pushing; `'stage7'`
+// one of stage 7: everything but pushing and the pause (stage 6a's `PUSH_METHODS`). `hostile` adds a second
 // project whose names, branch, history labels and lines carry HTML and terminal escape sequences; `big` adds to it a
 // folder of 5001 long names (5000 listed) and a 2 MiB file, both answered in chunks. `replay` answers every vector's
 // request word for word, a request asked again with the vector's next answer (the vectors' own sequence).
@@ -27,6 +28,13 @@
 // output (a hook that fails, a lock, a signing failure, too little disk, …); `identity` — git's name and e-mail, or none;
 // `changeOnDisk(project, path, text)` — someone else's edit; `gap(project, from, to, paths)` — the companion was not
 // running for a while (a stretch in the history, the event `history.gap`). `now` is the clock of new history points.
+//
+// Push (stage 6a): the repository's branch goes to `origin` (no upstream yet: the push sets it), with the commits the
+// vectors list as waiting and the ones the page made; the remote is a folder, never a network. The first push asks
+// the person as `confirm` says — with 'unavailable' the command `devtab push-allow` instead, with 'not-shown' the
+// window cannot show the remote's address and the push goes to the terminal — and `allowPush()` is the person running
+// `devtab push-allow`. `failNext('git.push', code, data, { stream, hang })` fails the next push after its output; one
+// push per project in `limits.minPushIntervalMs`.
 //
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
@@ -87,8 +95,18 @@ export const WRITE_METHODS = [
 /** What stage 7 added: restoring a point of the history, and asking the person to clear it. */
 export const HISTORY_METHODS = ['history.restore', 'history.requestPurge'];
 
+/** What stage 6a added (push) and the pause of writes that came with it. */
+export const PUSH_METHODS = ['git.outgoing', 'git.push', 'companion.pause'];
+
 /** Methods whose answer depends on what happened before: never replayed from a vector outside `replay`. */
-const STATEFUL = new Set([...WRITE_METHODS, ...HISTORY_METHODS, ...OPEN_FILE_METHODS, 'git.identity', 'file.delete']);
+const STATEFUL = new Set([
+  ...WRITE_METHODS,
+  ...HISTORY_METHODS,
+  ...OPEN_FILE_METHODS,
+  ...PUSH_METHODS,
+  'git.identity',
+  'file.delete',
+]);
 
 /** The trusted folder of the scripted repository, as an absolute path typed on the page would be inside it. */
 export const TRUSTED_ROOT = '/srv/fixtures/fx';
@@ -279,8 +297,13 @@ export const createCompanion = ({
     offered === 'stage3'
       ? { ...copy(helloed), methods: helloed.methods.filter(m => METHODS.includes(m)) }
       : offered === 'stage6'
-        ? { ...copy(helloed), methods: helloed.methods.filter(m => !HISTORY_METHODS.includes(m)) }
-        : helloed;
+        ? {
+            ...copy(helloed),
+            methods: helloed.methods.filter(m => !HISTORY_METHODS.includes(m) && !PUSH_METHODS.includes(m)),
+          }
+        : offered === 'stage7'
+          ? { ...copy(helloed), methods: helloed.methods.filter(m => !PUSH_METHODS.includes(m)) }
+          : helloed;
   // Open files only where `openFiles` says (the contract's own welcome vector lists them).
   const offeredWelcome = {
     ...copy(staged),
@@ -309,6 +332,13 @@ export const createCompanion = ({
     if (r?.text !== undefined && r.hash) knownHashes.set(r.text, r.hash);
   }
   const hashOf = text => knownHashes.get(text) ?? fnv(text);
+
+  /** The commits the vectors' `git.outgoing` lists from the repository's HEAD down, newest first. */
+  function waitingInVectors(head) {
+    const listed = vector('git.outgoing.json')?.result?.commits ?? [];
+    const at = listed.findIndex(c => c.sha === head);
+    return at < 0 ? [] : copy(listed.slice(at));
+  }
 
   // ---- the repository ---------------------------------------------------------------------------------------------
   const appText = vector('file.read.json', 0)?.result?.text ?? 'line 01 of the app\n';
@@ -380,6 +410,11 @@ export const createCompanion = ({
     hooks: vector('project.state.json')?.result?.hooks ?? ['pre-commit'],
     headSha: vector('git.status.json')?.result?.headSha ?? 'a5c8a8f38f555426b8634a56dac2a7423e9f3902',
     commits: [],
+    // Push: the remote, the upstream (none yet), whether the person allowed pushes to it, the commits waiting.
+    remote: 'origin',
+    upstream: null,
+    allowed: false,
+    waiting: waitingInVectors(vector('git.status.json')?.result?.headSha ?? 'a5c8a8f38f555426b8634a56dac2a7423e9f3902'),
     messages: [],
     status: vector('git.status.json')?.result,
     points: [
@@ -565,6 +600,8 @@ export const createCompanion = ({
   };
 
   let changed = false;
+  let paused = false;
+  const pushedAt = new Map();
   const running = new Map();
   const subscribed = new Set();
   let confirm = confirmed;
@@ -613,6 +650,29 @@ export const createCompanion = ({
     return out;
   };
 
+  /** Where a push goes: the branch to its remote; no remote is the refusal `push-remote-ambiguous`. */
+  const pushTarget = p => {
+    if (!p.remote)
+      throw error('push-remote-ambiguous', 'the branch has no upstream and no remote is chosen', {
+        remotes: [],
+        command: `cd ${shellWord(p.summary.displayPath)} && git remote add origin URL`,
+      });
+    return { remote: p.remote, branch: p.summary.branch };
+  };
+  /** The commits a push would send, newest first: the page's not pushed yet, then the ones the vectors list. */
+  const outgoingOf = p => [
+    ...p.commits
+      .filter(c => !c.pushed)
+      .reverse()
+      .map(c => ({
+        author: c.author ?? 'Fixture Person',
+        sha: c.sha,
+        short: c.sha.slice(0, 7),
+        summary: c.message.split('\n')[0],
+        timeMs: c.timeMs ?? now(),
+      })),
+    ...(p.waiting ?? []),
+  ];
   const isMine = p => (p.cls ?? p.summary.class) === 'mine';
   const summaryOf = p => ({ ...copy(p.summary), class: p.cls ?? p.summary.class, via: p.via ?? p.summary.via });
   const failing = method => {
@@ -798,7 +858,7 @@ export const createCompanion = ({
       const p = projectOf(id);
       if (p.status && !changed) return copy(p.status);
       // Whether HEAD can be undone, by the rule `git.undoCommit` follows here (a commit of this page, still HEAD).
-      const undoable = isMine(p) && p.commits.at(-1)?.sha === p.headSha;
+      const undoable = isMine(p) && p.commits.at(-1)?.sha === p.headSha && !p.commits.at(-1)?.pushed;
       return {
         branch: p.summary.branch,
         files: statusOf(p),
@@ -1128,7 +1188,14 @@ export const createCompanion = ({
         else if (chunks) p.head.set(path, applyHunks(p.head.get(path) ?? null, file.text, chunks));
         else p.head.set(path, file.text ?? { bytes: path, size: file.size });
       }
-      const made = { sha: sha(), parent: p.headSha, message: message.trim(), before };
+      const made = {
+        sha: sha(),
+        parent: p.headSha,
+        message: message.trim(),
+        before,
+        author: identity.name,
+        timeMs: now(),
+      };
       p.commits.push(made);
       p.headSha = made.sha;
       p.messages = [made.message, ...p.messages.filter(m => m !== made.message)].slice(0, 20);
@@ -1204,13 +1271,104 @@ export const createCompanion = ({
       changed = true;
       return {};
     },
+    // ---- push (stage 6a) ----------------------------------------------------------------------------------------
+    'companion.pause': () => {
+      paused = true;
+      tell('companion.paused', null, {});
+      return {};
+    },
+    'git.outgoing': ({ project: id }) => {
+      const p = projectOf(id);
+      if (!isMine(p)) throw error('not-mine', 'the project is read-only (view); this needs a writable one');
+      const t = pushTarget(p);
+      const commits = outgoingOf(p);
+      return {
+        allowed: !!p.allowed,
+        behindAtLastFetch: p.upstream ? 0 : null,
+        branch: t.branch,
+        commits: commits.slice(0, 100),
+        headSha: p.headSha,
+        host: null,
+        more: commits.length > 100,
+        remote: t.remote,
+        setUpstream: !p.upstream,
+        target: t.branch,
+        upstream: p.upstream ?? null,
+      };
+    },
+    'git.push': async ({ project: id, expect }, { id: call, send, cancelled }) => {
+      const head = expect?.headSha;
+      if (typeof head !== 'string' || !/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(head))
+        throw error('invalid-params', 'a commit id is 40 or 64 lowercase hexadecimal characters', { field: 'expect' });
+      if (paused) throw error('paused', 'writing is paused; nothing was pushed');
+      const p = projectOf(id);
+      if (!isMine(p)) throw error('not-mine', 'the project is read-only (view); this needs a writable one');
+      const interval = welcome.limits.minPushIntervalMs ?? 10_000;
+      const since = now() - (pushedAt.get(p.id) ?? -Infinity);
+      if (since < interval)
+        throw error('rate-limited', 'this project pushed a moment ago; push again later', {
+          retryAfterMs: Math.ceil(interval - since),
+        });
+      const t = pushTarget(p);
+      if (expect.headSha !== p.headSha || expect.remote !== t.remote || expect.branch !== t.branch)
+        throw error(
+          'stale-selection',
+          'HEAD, the branch or the remote changed since the page showed the push; nothing was pushed. Read it again',
+          { paths: [] },
+        );
+      const going = outgoingOf(p);
+      const folder = shellWord(p.summary.displayPath);
+      const terminal = `cd ${folder} && git push${p.upstream ? '' : ' --set-upstream'} ${t.remote} ${t.branch}`;
+      if (!p.allowed) {
+        if (confirm === 'not-shown')
+          throw error(
+            'confirmation-unavailable',
+            "the remote's address has characters the window cannot show; push in a terminal",
+            { reason: 'not-shown', command: terminal },
+          );
+        await askPerson(`cd ${folder} && devtab push-allow ${t.remote}`, cancelled);
+        p.allowed = true;
+      }
+      if (cancelled()) throw error('cancelled', 'the push was cancelled before it started; nothing was pushed');
+      pushedAt.set(p.id, now());
+      let seq = 0;
+      const streamed = text => send({ type: 'stream', id: call, seq: seq++, data: { text } });
+      const failure = failing('git.push');
+      const lines = failure?.stream ?? [
+        `To file://~/fx/remote.git\n`,
+        p.upstream
+          ? ` \t${p.headSha.slice(0, 7)}..\trefs/heads/${t.branch}:refs/heads/${t.branch}\n`
+          : `*\trefs/heads/${t.branch}:refs/heads/${t.branch}\t[new branch]\n`,
+        ...(p.upstream ? [] : [`branch '${t.branch}' set up to track '${t.remote}/${t.branch}'.\n`]),
+        'Done\n',
+      ];
+      for (const text of lines) {
+        await wait(failure?.pauseMs ?? 150);
+        if (cancelled()) throw error('cancelled', 'the push was cancelled; nothing was pushed');
+        streamed(text);
+      }
+      if (failure) {
+        if (failure.code === 'push-timeout' || failure.hang) {
+          for (let i = 0; i < 40 && !cancelled(); i++) await wait(100);
+          if (cancelled()) throw error('cancelled', 'the push was cancelled; nothing was pushed');
+        }
+        throw error(failure.code, failure.message ?? 'the push failed; nothing was pushed', failure.data);
+      }
+      const setUpstream = !p.upstream;
+      p.upstream = `${t.remote}/${t.branch}`;
+      p.waiting = [];
+      for (const c of p.commits) c.pushed = true;
+      changed = true;
+      tell('git.changed', p.id, {});
+      return { branch: t.branch, pushed: going.length, remote: t.remote, setUpstream };
+    },
     'git.undoCommit': ({ project: id, headSha }) => {
       const p = projectOf(id);
       if (!isMine(p)) throw error('not-mine', 'the project is read-only (view); this needs a writable one');
       if (headSha !== p.headSha)
         throw error('undo-unavailable', 'HEAD is not the commit the page showed', { reason: 'moved' });
       const last = p.commits.at(-1);
-      if (!last || last.sha !== p.headSha)
+      if (!last || last.sha !== p.headSha || last.pushed)
         throw error('undo-unavailable', 'a remote branch has the commit', { reason: 'pushed' });
       for (const [path, was] of last.before) {
         if (was === null) p.head.delete(path);
@@ -1351,6 +1509,11 @@ export const createCompanion = ({
     /** What the companion's window answers from now on. */
     setConfirm(answer) {
       confirm = answer;
+    },
+    /** The person ran `devtab push-allow` in the project's folder: its pushes go without asking. */
+    allowPush(id = PROJECT) {
+      const p = projects.get(id);
+      if (p) p.allowed = true;
     },
     /** git's name and e-mail (null: none, `identity-missing`). */
     setIdentity(next) {

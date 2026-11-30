@@ -208,6 +208,8 @@ describe('reading', () => {
       'Format amounts with their currency',
     ]);
     expect(await backend.call('git.outgoing', { project: TIDES })).toMatchObject({ upstream: null, setUpstream: true });
+    // No remote: the same refusal as the push, with the command that adds one.
+    expect(await codeOf(backend.call('git.outgoing', { project: GARDEN }))).toBe('push-remote-ambiguous');
   });
 });
 
@@ -403,11 +405,11 @@ describe('writing in memory', () => {
 
   it('a push empties the commits to push, setting the upstream when there was none', async () => {
     const backend = open();
-    const { headSha } = await backend.call('git.status', { project: TIDES });
+    const { headSha } = await backend.call('git.outgoing', { project: TIDES });
     const lines: string[] = [];
     const pushed = await backend.call(
       'git.push',
-      { project: TIDES, expect: { headSha, remote: 'origin', branch: 'lunar-period' } },
+      { project: TIDES, expect: { headSha: headSha!, remote: 'origin', branch: 'lunar-period' } },
       { onStream: l => lines.push(l.text) },
     );
     expect(pushed).toEqual({ pushed: 1, remote: 'origin', branch: 'lunar-period', setUpstream: true });
@@ -506,10 +508,10 @@ describe('the awkward states the controls reach', () => {
   ] as const)('a push that fails: %s', async code => {
     const backend = open();
     backend.controls.failNextPush(code);
-    const { headSha } = await backend.call('git.status', { project: LEDGER });
+    const { headSha } = await backend.call('git.outgoing', { project: LEDGER });
     expect(
       await codeOf(
-        backend.call('git.push', { project: LEDGER, expect: { headSha, remote: 'origin', branch: 'main' } }),
+        backend.call('git.push', { project: LEDGER, expect: { headSha: headSha!, remote: 'origin', branch: 'main' } }),
       ),
     ).toBe(code);
     expect((await backend.call('git.outgoing', { project: LEDGER })).commits).toHaveLength(2);

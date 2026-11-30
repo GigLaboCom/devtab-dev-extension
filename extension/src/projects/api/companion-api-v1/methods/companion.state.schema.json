@@ -88,7 +88,7 @@
           },
           {
             "const": "refused",
-            "description": "The server binary does not match its pin or broke an invariant; it is not run.",
+            "description": "The server broke an invariant of the handshake (its version, its commands, a trust list that is not empty);\nit is not used.",
             "type": "string"
           }
         ]
@@ -131,7 +131,7 @@
         "description": "The setting for open files (`openFile.*`). Companions older than open files do not send it (nor list the\n`openFile.*` methods in `welcome.methods`)."
       },
       "paused": {
-        "description": "Whether writing is paused (always false: this version has no pause).",
+        "description": "Whether writing is paused (`devtab pause`, `companion.pause`): every write then answers `paused`, reads work;\nonly `devtab resume` in a terminal turns writing on again. Kept across restarts of the companion.",
         "type": "boolean"
       },
       "problems": {

@@ -4,6 +4,7 @@ export declare const MAX_TEXT_BYTES: number;
 export declare const METHODS: string[];
 export declare const WRITE_METHODS: string[];
 export declare const HISTORY_METHODS: string[];
+export declare const PUSH_METHODS: string[];
 export declare const OPEN_FILE_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
 export declare const HOSTILE_STRINGS: Record<'name' | 'branch' | 'file' | 'label' | 'line', string>;
@@ -12,7 +13,7 @@ export type Frame = Record<string, unknown>;
 
 export declare const chunked: (frame: Frame, max?: number) => Frame[];
 
-export type Confirm = 'unavailable' | 'yes' | 'no' | 'busy' | 'requests-off' | 'rate-limited';
+export type Confirm = 'unavailable' | 'not-shown' | 'yes' | 'no' | 'busy' | 'requests-off' | 'rate-limited';
 
 export interface ScriptedCompanion {
   welcome: Frame;
@@ -30,6 +31,8 @@ export interface ScriptedCompanion {
     options?: { stream?: string[]; pauseMs?: number; hang?: boolean; message?: string },
   ): void;
   setConfirm(answer: Confirm): void;
+  /** The person ran `devtab push-allow` in the project's folder. */
+  allowPush(project?: string): void;
   setIdentity(identity: { name: string; email: string } | null): void;
   gap(project: string, from: number, to: number, paths?: number): void;
   /** Step O2 (`openFiles: true`): a file opened as «Open With» would, and its one-time token. */
@@ -78,7 +81,7 @@ export declare const createCompanion: (options?: {
   big?: boolean;
   wait?: (ms: number) => Promise<void>;
   maxFrameBytes?: number;
-  methods?: 'all' | 'stage3' | 'stage6';
+  methods?: 'all' | 'stage3' | 'stage6' | 'stage7';
   replay?: boolean;
   confirm?: Confirm;
   identity?: { name: string; email: string } | null;

@@ -339,7 +339,8 @@ describe('committing (row 6.5)', () => {
   });
 
   it('rollback without a Trash: no «delete added» box, one line why; Commit and Push… inactive with why', async () => {
-    make();
+    // A companion of stage 7: no push yet.
+    make({ methods: 'stage7' });
     show({ section: 'projects', project: PROJECT });
     const panel = await commitView();
     expect(within(panel).getByRole('button', { name: 'Commit and Push…' }).getAttribute('title')).toBe(
