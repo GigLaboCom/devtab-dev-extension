@@ -205,7 +205,10 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
       return { text: context === 'restore' ? TEXT.history.restoreNotEncodable(encoding) : E.notEncodable(encoding) };
     }
     case 'not-running':
-      return { text: context === 'push' ? P.interrupted : E.notRunning };
+      // Cut off on its way (the companion stopped): what it asked may or may not be done, and is not repeated.
+      if (data.interrupted === true && context === 'push') return { text: P.interrupted };
+      if (data.interrupted === true && context === 'commit') return { text: TEXT.commitInterrupted };
+      return { text: E.notRunning };
     case 'unsupported-version':
       return { text: E.unsupportedVersion };
     case 'peer-not-allowed':

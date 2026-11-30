@@ -28,7 +28,7 @@ export interface ScriptedCompanion {
     method: string,
     code: string,
     data?: Record<string, unknown>,
-    options?: { stream?: string[]; pauseMs?: number; hang?: boolean; message?: string },
+    options?: { stream?: string[]; pauseMs?: number; hang?: boolean; apply?: boolean; message?: string },
   ): void;
   setConfirm(answer: Confirm): void;
   /** The person ran `devtab push-allow` in the project's folder. */
@@ -92,4 +92,6 @@ export declare const createCompanion: (options?: {
   limits?: Record<string, number>;
   /** A companion of step O2: it also offers `openFile.*` and `page.activity`. */
   openFiles?: boolean;
+  /** On disk as the companion starts: what an earlier process wrote before it stopped. */
+  disk?: { project: string; path: string; text: string }[];
 }) => ScriptedCompanion;

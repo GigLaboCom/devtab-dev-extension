@@ -37,8 +37,12 @@ const COMPANION_STATES: ReadonlySet<ConnectionState> = new Set([
   'paused',
 ]);
 
-/** Whether the page shows the companion's projects in this state; in every other one the stand-in's, or none. */
-export const companionShown = (state: ConnectionState): boolean => COMPANION_STATES.has(state);
+/**
+ * Whether the page shows the companion's projects: in these states, and while it holds on to a companion that stopped
+ * (`held`); otherwise the stand-in's, or none.
+ */
+export const companionShown = (status: Pick<ConnectionStatus, 'state' | 'held'>): boolean =>
+  COMPANION_STATES.has(status.state) || status.held === true;
 
 export interface Connection {
   state: ConnectionState;
@@ -56,6 +60,12 @@ export interface ConnectionStatus extends Connection {
   update?: 'companion' | 'extension';
   /** For `not-running`: when the next try starts (ms since the epoch). */
   retryAt?: number;
+  /**
+   * For `not-running`: the page was connected and the companion stopped (its server failed, D51) — the page keeps what
+   * it showed of the companion (the projects, the open file and its unsaved edits) while it tries again, instead of the
+   * stand-in's; calls fail at once meanwhile.
+   */
+  held?: boolean;
 }
 
 export interface Capabilities {

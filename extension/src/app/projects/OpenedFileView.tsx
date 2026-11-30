@@ -131,6 +131,8 @@ const saveText = (state: SaveState): string => {
       return TEXT.conflictState;
     case 'offline':
       return TEXT.offlineState;
+    case 'interrupted':
+      return TEXT.interruptedState;
     case 'refused':
       return TEXT.refusedShort;
   }
@@ -450,6 +452,7 @@ export const OpenedFileView = ({
   const unsaved =
     saveState.kind === 'pending' ||
     saveState.kind === 'offline' ||
+    saveState.kind === 'interrupted' ||
     saveState.kind === 'refused' ||
     editor.shown?.sides.new.modified === true;
   const saveOffer = open
@@ -578,6 +581,11 @@ export const OpenedFileView = ({
                 )}
               </span>
             </div>
+            {saveState.kind === 'interrupted' && locked === null && view.kind === 'file' && (
+              <p className="kit-projects-refused" role="alert" data-interrupted="">
+                {TEXT.interruptedNotice}
+              </p>
+            )}
             {saveState.kind === 'refused' && locked === null && view.kind === 'file' && (
               <p className="kit-projects-refused" role="alert" data-refused="">
                 {TEXT.refusedState(errorLine(saveState.error, 'save'))}

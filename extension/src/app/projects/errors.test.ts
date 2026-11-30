@@ -90,7 +90,10 @@ describe('errorText', () => {
     expect(push('stale-selection', { paths: [] }).text).toBe(P.stale);
     expect(push('rate-limited', { retryAfterMs: 7_200 }).text).toBe(P.wait(8));
     expect(push('cancelled').text).toBe(P.cancelled);
-    expect(push('not-running').text).toBe(P.interrupted);
+    // Cut off on its way: not known whether it went, not tried again; never sent at all: not connected.
+    expect(push('not-running', { interrupted: true }).text).toBe(P.interrupted);
+    expect(push('not-running').text).toBe(TEXT.errors.notRunning);
+    expect(said('not-running', { interrupted: true }, 'commit').text).toBe(TEXT.commitInterrupted);
     // Nothing the page made up: no command where the companion sent none.
     for (const code of ['push-rejected', 'push-auth-failed', 'push-network', 'push-detached', 'push-timeout'])
       expect(push(code).command).toBeUndefined();

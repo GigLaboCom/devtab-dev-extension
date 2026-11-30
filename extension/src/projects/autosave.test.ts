@@ -8,7 +8,7 @@ const flushPromises = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-const setup = (answers: Array<'ok' | 'conflict' | 'away' | 'refused' | 'encoding' | 'busy'> = []) => {
+const setup = (answers: Array<'ok' | 'conflict' | 'away' | 'refused' | 'encoding' | 'busy' | 'cut' | 'gone'> = []) => {
   let text = 'opened\n';
   const writes: { text: string; baseHash: string; reason: string }[] = [];
   const states: SaveState['kind'][] = [];
@@ -28,6 +28,10 @@ const setup = (answers: Array<'ok' | 'conflict' | 'away' | 'refused' | 'encoding
       if (answer === 'refused') throw new CompanionError('secret-file', 'holds secrets');
       if (answer === 'encoding') throw new CompanionError('not-encodable', 'no', { encoding: 'windows-1252' });
       if (answer === 'busy') throw new CompanionError('rate-limited', 'too soon', { retryAfterMs: 300 });
+      // The connection ended while the write was on its way (whether it reached the disk is not known).
+      if (answer === 'cut') throw new CompanionError('not-running', 'the companion stopped', { interrupted: true });
+      // Not connected: the write never left the page.
+      if (answer === 'gone') throw new CompanionError('not-running', 'the companion is not connected');
       return { hash: `h${writes.length}`, protected: written.includes('hook') ? 'hooks' : null };
     },
     onState: state => states.push(state.kind),
@@ -195,6 +199,89 @@ describe('autosave', () => {
     autosave.dispose();
     vi.advanceTimersByTime(5000);
     await autosave.flush();
+    expect(writes).toEqual([]);
+  });
+
+  it('a write cut off when the companion stops is not written again by itself; the person’s ⌘S writes it', async () => {
+    const { type, writes, autosave } = setup(['cut']);
+    type('a\n');
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(autosave.state.kind).toBe('interrupted');
+    vi.advanceTimersByTime(60_000);
+    await flushPromises();
+    // Typing on keeps the edit and writes nothing; leaving writes nothing either.
+    type('ab\n');
+    vi.advanceTimersByTime(5000);
+    await autosave.flush('auto');
+    expect(writes).toHaveLength(1);
+    expect(autosave.state.kind).toBe('interrupted');
+    await autosave.flush('explicit');
+    expect(writes[1]).toEqual({ text: 'ab\n', baseHash: 'h0', reason: 'explicit' });
+    expect(autosave.state.kind).toBe('saved');
+  });
+
+  it('back after a stop: a cut-off write found not on the disk stays said, one found there is saved, never written again', async () => {
+    const notThere = setup(['cut']);
+    notThere.type('a\n');
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(notThere.autosave.reconcile({ text: 'opened\n', hash: 'h0' }, 'a\n')).toBe('kept');
+    vi.advanceTimersByTime(10_000);
+    await flushPromises();
+    expect(notThere.writes).toHaveLength(1);
+    expect(notThere.autosave.state.kind).toBe('interrupted');
+
+    const there = setup(['cut']);
+    there.type('a\n');
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(there.autosave.reconcile({ text: 'a\n', hash: 'disk-a' }, 'a\n')).toBe('saved');
+    expect(there.autosave.state.kind).toBe('saved');
+    expect(there.autosave.baseHash).toBe('disk-a');
+    vi.advanceTimersByTime(10_000);
+    await flushPromises();
+    expect(there.writes).toHaveLength(1);
+  });
+
+  it('back after a stop: what was typed after a cut-off write that reached the disk is written from the disk’s version', async () => {
+    const { type, writes, autosave } = setup(['cut']);
+    type('a\n');
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    type('ab\n');
+    expect(autosave.reconcile({ text: 'a\n', hash: 'disk-a' }, 'ab\n')).toBe('kept');
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(writes[1]).toEqual({ text: 'ab\n', baseHash: 'disk-a', reason: 'auto' });
+    expect(autosave.state.kind).toBe('saved');
+  });
+
+  it('back after a stop: an edit that never left the page is written; a disk changed under it is a conflict', async () => {
+    const waiting = setup(['gone']);
+    waiting.type('a\n');
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(waiting.autosave.state.kind).toBe('offline');
+    expect(waiting.autosave.reconcile({ text: 'opened\n', hash: 'h0' }, 'a\n')).toBe('kept');
+    await flushPromises();
+    expect(waiting.writes[1]).toEqual({ text: 'a\n', baseHash: 'h0', reason: 'auto' });
+    expect(waiting.autosave.state.kind).toBe('saved');
+
+    const changed = setup(['gone']);
+    changed.type('a\n');
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(changed.autosave.reconcile({ text: 'theirs\n', hash: 'disk-t' }, 'a\n')).toBe('conflict');
+    expect(changed.autosave.state).toEqual({ kind: 'conflict', currentHash: 'disk-t' });
+  });
+
+  it('back after a stop with nothing unsaved: a disk that moved on is taken; one that did not changes nothing', async () => {
+    const { autosave, writes } = setup();
+    expect(autosave.reconcile({ text: 'opened\n', hash: 'h0' }, 'opened\n')).toBe('kept');
+    expect(autosave.reconcile({ text: 'moved\n', hash: 'h9' }, 'opened\n')).toBe('disk');
+    expect(autosave.baseHash).toBe('h9');
+    expect(autosave.savedText).toBe('moved\n');
     expect(writes).toEqual([]);
   });
 });

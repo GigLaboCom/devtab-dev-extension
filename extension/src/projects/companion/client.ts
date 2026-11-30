@@ -2,8 +2,9 @@
  * One connection to the companion (the companion's specification §4.2, §4.4, §4.9): the handshake — `hello` with the
  * API versions the page speaks, answered by `welcome` or by `unsupported-version` —, then calls correlated by the
  * page's own ids, the parts of a streaming call in `seq` order, cancellation, events and long answers joined from
- * their pieces (./chunks.ts). When the port closes every call still waiting fails with `not-running`; opening a new
- * connection is the caller's (../connection.ts).
+ * their pieces (./chunks.ts). When the port closes every call still waiting fails with `not-running` marked
+ * `interrupted` (it was sent; whether it was done is not known); opening a new connection is the caller's
+ * (../connection.ts).
  *
  * A frame that is not in the envelope's shape, a result for no call, a broken chunk: dropped and counted
  * (`malformed`), never thrown into the page.
@@ -135,9 +136,12 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
       if (closed) return;
       closed = true;
       chunks.clear();
+      // The calls still waiting were sent and cut off: whether the companion did what they asked is not known
+      // (`interrupted`), unlike a call made after the end, which never leaves the page.
       const lost = new CompanionError(
         lastWord?.code ?? 'not-running',
         lastWord?.message ?? 'the connection to the companion closed',
+        { interrupted: true },
       );
       for (const call of pending.values()) {
         call.stop?.();

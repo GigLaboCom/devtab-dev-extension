@@ -262,9 +262,10 @@ const Projects = ({
   const [failed, setFailed] = useState<string | null>(null);
   // Which backend the lists came from and how often the connection came back: a change reads everything again.
   const demo = backend.capabilities().demo;
-  // Whether anything stands behind the page's projects now: the demo, or the companion connected. Without the demo,
-  // nothing does before the companion is connected — nothing is asked for and no project is shown.
-  const listed = demo || companionShown(status.state);
+  // Whether anything stands behind the page's projects now: the demo, or the companion connected (or stopped while the
+  // page was connected: it holds on to what it showed). Without the demo, nothing does before the companion is
+  // connected — nothing is asked for and no project is shown.
+  const listed = demo || companionShown(status);
   const [generation, setGeneration] = useState(0);
 
   const reload = useCallback(() => {
@@ -294,10 +295,11 @@ const Projects = ({
     return undo;
   }, [backend]);
 
+  // Not while the page holds on to a companion that stopped: there is nothing to read, and what is shown stays.
   useEffect(() => {
-    if (status.connecting || !listed) return;
+    if (status.connecting || !listed || status.held) return;
     reload();
-  }, [reload, demo, generation, status.connecting, listed]);
+  }, [reload, demo, generation, status.connecting, listed, status.held]);
 
   // A project added or removed, a class or a trusted folder changed — here or in the terminal: the lists again.
   useEffect(

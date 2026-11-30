@@ -12,7 +12,8 @@
 //   and an older companion with every write inactive) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
 //   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
-//   companion without push) and files opened
+//   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
+//   save, a long absence with an unsaved edit, a save that reached the disk) and files opened
 //   from the system (./e2e-projects/openFiles.mjs, D42 step O2: a companion without the methods, the event, the address
 //   and its token, a conflict, read-only reasons, the «Files» group, an expired token, a project's file); the permission
 //   removed → the page closes its port, and a file that arrives waits beside «Connect the companion»; «Connect the
@@ -42,6 +43,7 @@ import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-p
 import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
 import { runCompanionPush } from './e2e-projects/push.mjs';
+import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
 import { runCompanionWrites } from './e2e-projects/writes.mjs';
 
@@ -574,6 +576,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the companion stops and comes back (D51): unsaved edits kept, an interrupted save not repeated --------------
+    await runCompanionReconnect({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- files opened from the system (D42, step O2) -----------------------------------------------------------------
     await runCompanionOpenedFiles({ page, base, check, shoot, sleep, command, logOf, setMode, waitState });

@@ -201,6 +201,42 @@ describe('the connection', () => {
     expect(connection.status().state).toBe('not-running');
   });
 
+  it('a companion that stops and stays away: `not-running` held — what it offered stays known, calls fail at once; back: `ready`', async () => {
+    const { connection, fake, clock, links } = setup();
+    await connection.start();
+    const offered = connection.welcome()!.methods;
+    links.open = fakeCompanion({ mode: 'not-running' }).openLink;
+    fake.ports[0]!.lose();
+    await settle();
+    expect(connection.status().state).toBe('reconnecting');
+    expect(connection.welcome()?.methods).toEqual(offered);
+    for (let tries = 0; connection.status().state === 'reconnecting' && tries < 10; tries++) {
+      clock.fire();
+      await settle();
+    }
+    expect(connection.status()).toMatchObject({ state: 'not-running', held: true });
+    expect(connection.welcome()?.methods).toEqual(offered);
+    const refused = (await connection.client().catch(e => e)) as unknown;
+    expect(isCompanionError(refused, 'not-running')).toBe(true);
+    // Its retry every 5 s keeps the page holding on.
+    expect(clock.fire()).toBe(RETRY_MS);
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'not-running', held: true });
+    links.open = fakeCompanion().openLink;
+    clock.fire();
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(connection.status().held).toBeFalsy();
+  });
+
+  it('a companion not running from the start is not held: nothing was shown of it', async () => {
+    const { connection } = setup({ mode: 'not-running' });
+    await connection.start();
+    expect(connection.status().state).toBe('not-running');
+    expect(connection.status().held).toBeFalsy();
+    expect(connection.welcome()).toBeNull();
+  });
+
   it('the server restarted: `reconnecting` while the list is read again, then `ready`', async () => {
     const { connection, fake, states } = setup();
     await connection.start();

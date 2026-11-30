@@ -43,6 +43,11 @@ export interface Workspace {
   version: number;
   /** The paths the last `files.changed` named, with its number. */
   changed: { paths: string[]; n: number };
+  /**
+   * How often the connection came back (a new `hello` answered, or an older companion's `server.restarted`): each time
+   * every part reads again, the open file included.
+   */
+  generation: number;
   path: string | undefined;
   view: EditorView;
   reveal: Reveal | null;
@@ -172,6 +177,7 @@ export const useWorkspace = (
     status,
     version,
     changed,
+    generation,
     path,
     view,
     reveal,

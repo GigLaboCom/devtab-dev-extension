@@ -203,6 +203,17 @@ describe('calls', () => {
     expect(await codeOf(client.call('projects.list', {}))).toBe('not-running');
   });
 
+  it('a call in flight when the port is lost was cut off (`interrupted`); one made after the loss was never sent', async () => {
+    const { client, port } = await connected();
+    const inFlight = client.call('file.save', { project: 'p', path: 'a', baseHash: 'h', text: 'x' }).catch(e => e);
+    port.reply({ type: 'error', id: null, error: { code: 'not-running', message: 'the companion stopped' } });
+    port.lose();
+    const cut = (await inFlight) as unknown;
+    expect(isCompanionError(cut, 'not-running') && cut.data?.interrupted).toBe(true);
+    const after = (await client.call('file.save', {}).catch(e => e)) as unknown;
+    expect(isCompanionError(after, 'not-running') && after.data?.interrupted).toBeFalsy();
+  });
+
   it('the companion’s last word before it closes is the waiting calls’ error', async () => {
     const { client, port } = await connected();
     const waiting = client.call('projects.list', {});

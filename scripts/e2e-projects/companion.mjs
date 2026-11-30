@@ -20,7 +20,8 @@
 // request word for word, a request asked again with the vector's next answer (the vectors' own sequence).
 // `contentFlag: false` is a companion older than the points' `content` and the full `welcome.limits`: its points carry
 // no `content`, its welcome only `maxRequestBytes` and `maxTextBytes`. `limits` replaces announced limits (a smaller
-// `maxHistoryPage`, say). `send(frame)` gets each frame out, chunked as the supervisor chunks (`maxFrameBytes`).
+// `maxHistoryPage`, say). `disk` — `[{ project, path, text }]` — is on disk as the companion starts (what an earlier
+// process wrote before it stopped). `send(frame)` gets each frame out, chunked as the supervisor chunks (`maxFrameBytes`).
 //
 // Steering what needs a person or the outside world: `confirm` — what the companion's window would answer to a request
 // outside a trusted folder ('unavailable': no window, the command instead; 'yes'; 'no'; 'busy'; 'requests-off';
@@ -271,6 +272,7 @@ export const createCompanion = ({
   contentFlag = true,
   limits: announced = {},
   openFiles = false,
+  disk = [],
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -333,6 +335,7 @@ export const createCompanion = ({
   }
   const hashOf = text => knownHashes.get(text) ?? fnv(text);
 
+  let changedAtStart = false;
   /** The commits the vectors' `git.outgoing` lists from the repository's HEAD down, newest first. */
   function waitingInVectors(head) {
     const listed = vector('git.outgoing.json')?.result?.commits ?? [];
@@ -527,6 +530,14 @@ export const createCompanion = ({
     });
   }
 
+  // What is on disk already as this process starts (what an earlier process of the companion wrote).
+  for (const { project: id, path, text } of disk) {
+    const p = projects.get(id);
+    if (!p) continue;
+    p.files.set(path, { ...(p.files.get(path) ?? {}), text });
+    changedAtStart = true;
+  }
+
   const projectOf = id => {
     const p = projects.get(id);
     if (!p || mode === 'empty' || mode === 'fresh') throw error('not-found', 'no such project');
@@ -599,7 +610,7 @@ export const createCompanion = ({
     return { entries: entries.slice(0, 5000), skippedNames: 0, truncated: entries.length > 5000 };
   };
 
-  let changed = false;
+  let changed = changedAtStart;
   let paused = false;
   const pushedAt = new Map();
   const running = new Map();
@@ -1448,6 +1459,15 @@ export const createCompanion = ({
       }
       // A failure scripted for this method (git.commit and git.push stream their own before they fail).
       const scripted = method === 'git.commit' || method === 'git.push' ? null : failing(method);
+      if (scripted?.hang) {
+        // Never answered, as a call in flight when the companion stops: `apply` does what it asks first (a save that
+        // reached the disk), the answer never leaves.
+        if (scripted.apply && handler)
+          await Promise.resolve(handler(params, { id, send: () => undefined, cancelled: () => false })).catch(
+            () => undefined,
+          );
+        return new Promise(() => undefined);
+      }
       if (scripted)
         return out(send, {
           type: 'error',

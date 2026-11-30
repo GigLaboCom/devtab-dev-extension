@@ -17,14 +17,18 @@
 //                  `open.requested` if the page told `page.activity`), { "changeOpenedOnDisk": { file, text } },
 //                  { "replaceOpened": { file } }, { "openedPoint": { file, label, text, content } } (a copy in an
 //                  opened file's history), { "expireTokens": true },
-//                  { "exit": true } (the port is lost without a word), { "allowPush": true } (the person ran
-//                  `devtab push-allow`)
+//                  { "exit": true } (the port is lost without a word),
+//                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
+//                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
+//                  5 s — and says `not-running` again while the companion is down), { "allowPush": true } (the
+//                  person ran `devtab push-allow`)
+//   down-until     written by `stop`: until when the companion is down (ms since the epoch)
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
 //                  commit, a rollback, a save — a text by its length —, of adding a project and of a push; `install` of
 //                  a `hello`),
 //                  stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
-import { appendFileSync, existsSync, readFileSync, readdirSync, renameSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCompanion } from './companion.mjs';
@@ -56,6 +60,13 @@ const quit = code => {
   log({ event: 'exit', code });
   process.stdout.write('', () => process.exit(code));
 };
+
+/** Until when the companion is down (`stop`); 0: it is up. */
+const downUntil = () =>
+  existsSync(join(DIR, 'down-until')) ? Number(readFileSync(join(DIR, 'down-until'), 'utf8')) : 0;
+const notRunning = message => send({ type: 'error', id: null, error: { code: 'not-running', message } });
+/** The relay's wait for the supervisor's socket after asking launchd to start it. */
+const RELAY_WAIT_MS = 5_000;
 
 let buffer = Buffer.alloc(0);
 process.stdin.on('data', data => {
@@ -90,6 +101,21 @@ process.stdin.on('data', data => {
     // The installation's number a `hello` said (step O3): the e2e checks it is made once and kept.
     const said = frame?.type === 'hello' ? { install: frame.install ?? null } : {};
     log({ event: 'in', type: frame?.type, id: frame?.id, method: frame?.method, ...asked, ...said });
+    // The companion is down: the relay waits for it, then says so and exits — or finds it back and goes on.
+    const down = frame?.type === 'hello' ? downUntil() - Date.now() : 0;
+    if (down > 0) {
+      setTimeout(
+        () => {
+          if (downUntil() > Date.now()) {
+            log({ event: 'down' });
+            notRunning('the companion is not running; run `devtab doctor`');
+            quit(1);
+          } else void companion.handle(frame, send);
+        },
+        Math.min(down, RELAY_WAIT_MS),
+      );
+      continue;
+    }
     void companion.handle(frame, send).then(() => {
       // As the relay does: after its last word about the connection it exits.
       if (frame?.type === 'hello' && options.mode !== undefined && ['not-running', 'version'].includes(options.mode))
@@ -144,6 +170,11 @@ setInterval(() => {
       log({ event: 'emit', name: event, sent: companion.emit(event, project, data, send) });
     }
     if (command.allowPush) companion.allowPush();
+    if (command.stop) {
+      writeFileSync(join(DIR, 'down-until'), String(Date.now() + (command.stop.forMs ?? 0)));
+      notRunning('the companion stopped; run `devtab doctor`');
+      quit(1);
+    }
     if (command.exit) quit(1);
   }
 }, 50);

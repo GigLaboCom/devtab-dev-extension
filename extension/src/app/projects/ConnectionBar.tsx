@@ -73,8 +73,13 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
     case 'not-running':
       body = (
         <>
-          <span>{TEXT.notRunning}</span>
+          <span>{status.held ? TEXT.stopped : TEXT.notRunning}</span>
           <code className="kit-projects-command">{TEXT.notRunningCommand}</code>
+          {status.held && (
+            <span className="kit-projects-part-hint" data-held="">
+              {TEXT.heldWhileAway}
+            </span>
+          )}
           {seconds !== null && <span className="kit-projects-part-hint">{TEXT.retryIn(seconds)}</span>}
           {detail}
           {checkAgain}

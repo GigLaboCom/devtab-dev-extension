@@ -8,14 +8,18 @@
  *   not-installed     Chrome finds no host (no manifest, no program — finding 6), or the host does not allow this
  *                     extension
  *   not-running       the relay could not reach the supervisor (its `not-running` before it exits, finding 7), or the
- *                     supervisor is full: tried again every 5 s by itself
+ *                     supervisor is full: tried again every 5 s by itself. Reached from a lost connection it is `held`:
+ *                     the page keeps the companion's projects, what is open and its unsaved edits (not the demo) and
+ *                     what the companion offered, while every call fails at once
  *   version-mismatch  no API version in common (`unsupported-version`), with which side to update
  *   not-initialised   connected, but set up never: no project, no trusted folder and no environment captured
  *                     (`devtab init` was not run) — the page says to run it
  *   ready-empty       connected; `projects.list` is empty
  *   ready             connected, with projects
- *   reconnecting      the port was lost, or the companion's server restarted: tried again at once, then after a pause;
- *                     the page reads everything again once it is back
+ *   reconnecting      the port was lost — since D51 also when the companion's server fails: the companion ends and
+ *                     comes back — or an older companion said `server.restarted`: tried again at once, then after a
+ *                     pause; the page reads everything again once a new `hello` is answered, as it did for
+ *                     `server.restarted`
  * `paused` is typed but not reached (no companion version pauses its writes yet). `projects.changed` — a project added
  * or removed — reads the list again, so an added first project turns `ready-empty` into `ready`. The permission removed in chrome://extensions → `no-permission`, and the page closes its port
  * itself: Chrome does not close an open one (finding 8).
@@ -59,7 +63,7 @@ export interface CompanionConnection {
   grant(): Promise<boolean>;
   /** The connected client: at once when ready, after the handshake under way, else a `CompanionError`. */
   client(): Promise<CompanionClient>;
-  /** The companion's `welcome` of the current connection. */
+  /** The companion's `welcome` of the current connection — or of the last one, while the page holds on to it. */
   welcome(): Welcome | null;
   /** The events of every connection, the ones after a reconnect included. */
   onEvent(listener: (event: CompanionEventFrame) => void): () => void;
@@ -77,6 +81,8 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   const eventListeners = new Set<(event: CompanionEventFrame) => void>();
   let current: ConnectionStatus = { state: 'no-permission', connecting: true };
   let client: CompanionClient | null = null;
+  // The last companion's welcome: what it offered stays known while the page holds on to it (reconnecting, `held`).
+  let lastWelcome: Welcome | null = null;
   let attempt: Promise<void> | null = null;
   let started: Promise<ConnectionStatus> | null = null;
   let timer: unknown;
@@ -178,11 +184,14 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
           later(() => void connect(), reconnectMs[lost++]!);
           return;
         }
-        set(status);
+        // A companion the page was connected to stopped: the page holds on to what it showed while it tries again.
+        const held = status.state === 'not-running' && (wasLost || current.held === true);
+        set(held ? { ...status, held } : status);
         if (status.state === 'not-running') later(() => void connect(), retryMs);
         return;
       }
       client = next;
+      lastWelcome = next.welcome;
       lost = 0;
       next.onEvent(event => {
         if (event.name === 'server.restarted') void relist(next);
@@ -283,7 +292,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
         return new Promise((resolve, reject) => waiters.push({ resolve, reject }));
       return Promise.reject(new CompanionError('not-running', `the companion is not connected (${current.state})`));
     },
-    welcome: () => client?.welcome ?? null,
+    welcome: () => client?.welcome ?? (current.state === 'reconnecting' || current.held === true ? lastWelcome : null),
     onEvent(listener) {
       eventListeners.add(listener);
       return () => eventListeners.delete(listener);

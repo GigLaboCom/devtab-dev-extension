@@ -23,6 +23,9 @@ export const TEXT = {
   updateCompanion: 'The companion is older than this extension: update the companion.',
   updateExtension: 'This extension is older than the companion: update the extension.',
   reconnecting: 'Reconnecting to the companion…',
+  // The companion stopped while the page was connected (its server failed, D51): what is open stays.
+  stopped: 'The companion stopped and has not started again yet.',
+  heldWhileAway: 'What is open stays as it is, with its unsaved edits, until the companion is back.',
   connected: (version: string) => `Companion ${version}`,
   said: (detail: string) => `It said: ${detail}`,
   // An action the connected companion does not offer yet (its `welcome` does not list the method).
@@ -111,6 +114,9 @@ export const TEXT = {
   pendingState: 'Edited',
   conflictState: 'Not saved: conflict', // spec: «не сохранён: конфликт»
   offlineState: 'Not saved: no connection to the companion', // spec: «не сохранён: нет связи с компаньоном»
+  interruptedState: 'Not saved: the companion stopped',
+  interruptedNotice:
+    'The companion stopped while this file was being saved, so it is not known to be saved. Your edit is kept here and was not written again; save it (⌘S) when the companion is back.',
   refusedState: (text: string) => `Not saved: ${text}`,
   refusedShort: 'Not saved', // spec: «не сохранён»
   // The Save at the head of the editor strip (src/app/editor/EditorStrip.tsx). Working placeholders: the owner writes
@@ -173,6 +179,8 @@ export const TEXT = {
   hookToolMissing: (hook: string, tool: string) => `${hook} did not find ${tool}. Nothing was committed.`,
   hookTimeout: 'A hook ran out of time and was stopped. Nothing was committed.',
   commitCancelled: 'The commit was cancelled. Nothing was committed.',
+  commitInterrupted:
+    'The connection to the companion ended during the commit. Whether it was made is not known: it was not tried again. Look at the changes when the companion is back.',
 
   // Rollback (§6.8).
   rollbackTitle: 'Rollback',

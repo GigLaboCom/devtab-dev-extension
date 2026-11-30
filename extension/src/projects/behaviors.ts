@@ -97,12 +97,13 @@ export interface OpenFilesBehaviors {
 /**
  * One backend for the page that follows the connection: the companion's while it is connected, the stand-in's (the
  * demo) otherwise — or, without a stand-in, the companion's in every state: it lists nothing until it is connected, and
- * the page says why (`companionShown`, ./backend.ts). Its connection members (status, the permission, «Check again»)
+ * the page says why (`companionShown`, ./backend.ts). A companion that stopped while the page was connected stays
+ * behind the page while it is tried again (`held`): what was open, and its unsaved edits, are not swapped for the demo. Its connection members (status, the permission, «Check again»)
  * are always the companion connection's.
  */
 export const chosenBackend = (connection: CompanionConnection, demo?: ProjectBackend): ProjectBackend => {
   const companion = companionBackend(connection);
-  const current = (): ProjectBackend => (!demo || companionShown(connection.status().state) ? companion : demo);
+  const current = (): ProjectBackend => (!demo || companionShown(connection.status()) ? companion : demo);
   return {
     get name() {
       return current().name;

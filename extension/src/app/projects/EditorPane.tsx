@@ -99,6 +99,8 @@ const saveText = (state: SaveState): string => {
       return TEXT.conflictState;
     case 'offline':
       return TEXT.offlineState;
+    case 'interrupted':
+      return TEXT.interruptedState;
     case 'refused':
       // Why — a sentence — goes under the bar (`kit-projects-refused`): the bar keeps the short state.
       return TEXT.refusedShort;
@@ -124,7 +126,7 @@ export const EditorPane = ({
   fileSaver,
   clipboard,
 }: EditorPaneProps): ReactElement => {
-  const { backend, project, path, view, reveal, changed } = workspace;
+  const { backend, project, path, view, reveal, changed, generation } = workspace;
   const [content, setContent] = useState<Content>({ kind: 'none' });
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'saved' });
   const [note, setNote] = useState<string | null>(null);
@@ -159,7 +161,9 @@ export const EditorPane = ({
   const { profiles } = indent;
 
   // The project's own settings (seam ProjectEditorSettings, the edition's): one for the open project, made in an effect
-  // (and let go in its cleanup), read through the backend's `file.read` and told of `files.changed`.
+  // (and let go in its cleanup), read through the backend's `file.read` and told of `files.changed` — and of a
+  // connection that came back (below), as an older companion's `server.restarted` told it.
+  const settingsChanged = useRef<Parameters<ProjectFiles['onChanged']>[0] | null>(null);
   const projectFiles = useMemo<ProjectFiles>(
     () => ({
       read: settingsPath =>
@@ -172,11 +176,17 @@ export const EditorPane = ({
             throw error;
           },
         ),
-      onChanged: listener =>
-        backend.subscribe(project.id, event => {
+      onChanged: listener => {
+        settingsChanged.current = listener;
+        const undo = backend.subscribe(project.id, event => {
           if (event.name === 'files.changed') listener(event.data.more ? 'all' : event.data.paths);
           else if (event.name === 'server.restarted') listener('all');
-        }),
+        });
+        return () => {
+          undo();
+          if (settingsChanged.current === listener) settingsChanged.current = null;
+        };
+      },
     }),
     [backend, project.id],
   );
@@ -423,6 +433,65 @@ export const EditorPane = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, path, key]);
 
+  /** The disk's text of the open file, shown in its place (nothing was unsaved). */
+  const showDisk = useCallback(
+    (target: string, text: string) => {
+      const editorSettings = openIndent({ new: text }, target)?.new;
+      request(id => ({
+        type: 'viewer/show-file',
+        id,
+        request: {
+          path: target,
+          language: languageOf(target),
+          text,
+          readOnly: false,
+          ...(editorSettings && { editor: editorSettings }),
+        },
+      }));
+      setNote(TEXT.updatedFromDisk);
+    },
+    [openIndent, request],
+  );
+
+  // The connection came back — a new `hello` answered after the companion stopped (D51), or an older companion's
+  // `server.restarted`: the project's settings are resolved again and the open file is read again. Unsaved edits are
+  // never replaced by what is read: the autosave's `reconcile` keeps them (written now if they never left the page,
+  // still said if a write of them was cut off) and takes the disk's text only when nothing was unsaved.
+  const seenGeneration = useRef(generation);
+  useEffect(() => {
+    if (generation === seenGeneration.current) return;
+    seenGeneration.current = generation;
+    settingsChanged.current?.('all');
+    if (!path) return;
+    let live = true;
+    const current = autosave.current;
+    if (contentRef.current.kind === 'diff' || (contentRef.current.kind === 'file' && !current)) {
+      // A diff, or a file shown read only: nothing of the person's to keep — shown again as it is now.
+      void load(path, view, () => live);
+      return () => {
+        live = false;
+      };
+    }
+    if (contentRef.current.kind !== 'file' || !current) return;
+    backend.call('file.read', { project: project.id, path }).then(
+      async file => {
+        if (!live || autosave.current !== current) return;
+        const mine = await read('new').catch(() => null);
+        if (!live || autosave.current !== current) return;
+        const outcome = current.reconcile({ text: file.text, hash: file.hash }, mine);
+        if (outcome === 'disk') showDisk(path, file.text);
+        // The disk holds the editor's text: the editor's baseline moves to it, as after a save.
+        if (outcome === 'saved') request(id => ({ type: 'viewer/mark-saved', id, side: 'new', text: file.text }));
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+    // The generation alone: what the file is opened with is followed by the opening itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generation]);
+
   // The open file changed on disk: ours (the hash we wrote) is nothing; another's is taken by itself when nothing waits
   // to be saved, and meets a conflict otherwise.
   useEffect(() => {
@@ -438,20 +507,8 @@ export const EditorPane = ({
         if (!live || autosave.current !== current) return;
         const unsaved = mine === null ? editor.shown?.sides.new.modified === true : mine !== current.savedText;
         if (current.state.kind === 'saved' && !unsaved) {
-          const editorSettings = openIndent({ new: file.text }, path)?.new;
-          request(id => ({
-            type: 'viewer/show-file',
-            id,
-            request: {
-              path,
-              language: languageOf(path),
-              text: file.text,
-              readOnly: false,
-              ...(editorSettings && { editor: editorSettings }),
-            },
-          }));
           current.takeDisk(file.text, file.hash);
-          setNote(TEXT.updatedFromDisk);
+          showDisk(path, file.text);
         } else {
           current.edited();
           void current.flush('auto');
@@ -563,6 +620,7 @@ export const EditorPane = ({
   const unsaved =
     saveState.kind === 'pending' ||
     saveState.kind === 'offline' ||
+    saveState.kind === 'interrupted' ||
     saveState.kind === 'refused' ||
     editor.shown?.sides.new.modified === true;
   const saveOffer =
@@ -686,6 +744,11 @@ export const EditorPane = ({
           )}
         </span>
       </div>
+      {saveState.kind === 'interrupted' && content.kind === 'file' && (
+        <p className="kit-projects-refused" role="alert" data-interrupted="">
+          {TEXT.interruptedNotice}
+        </p>
+      )}
       {saveState.kind === 'refused' && content.kind === 'file' && (
         <p className="kit-projects-refused" role="alert" data-refused="">
           {TEXT.refusedState(errorLine(saveState.error, 'save'))}
