@@ -32,7 +32,7 @@ const ROUTES = [
   { name: 'tools', hash: '#/tools', ready: 'nav' },
   { name: 'compare', hash: '#/compare', ready: 'nav' },
   { name: 'projects', hash: '#/projects', ready: '.kit-projects-group-title' },
-  { name: 'project', hash: '#/projects/p_demo0ledgr', ready: '[role="tree"] [data-path]' },
+  { name: 'project', hash: '#/projects/p_demo0ledgr', ready: '#projects-side' },
   { name: 'history', hash: '#/history', ready: 'nav' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
@@ -125,7 +125,14 @@ export const runLanguagesChecks = async ({ ctx, id, check, shoot, report, sleep 
     await page.setViewportSize(size);
     await page.goto(`${base}${route.hash}`);
     await page.reload();
-    await page.locator(route.ready).first().waitFor({ timeout: 15_000 });
+    await page
+      .locator(route.ready)
+      .first()
+      .waitFor({ timeout: 15_000 })
+      .catch(async e => {
+        if (process.env.LANGUAGES_DEBUG) await page.screenshot({ path: process.env.LANGUAGES_DEBUG });
+        throw new Error(`${route.name} at ${size.width} px: ${route.ready} did not show — ${e.message.split('\n')[0]}`);
+      });
     await sleep(700);
   };
   const measureAll = async code => {
