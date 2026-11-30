@@ -65,7 +65,7 @@
   "emptyFolder": "Pasta vazia",
   "truncated": "Nem todos os itens são exibidos.",
   "markIgnored": "Ignorado",
-  "markSecret": "Segredo: somente leitura",
+  "markSecret": "Segredo: só leitura",
   "markRunsCode": "Executa código",
   "markLinkOutside": "Link para fora do projeto",
 

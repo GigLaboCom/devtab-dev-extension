@@ -63,7 +63,7 @@
   "emptyFolder": "Leerer Ordner",
   "truncated": "Nicht alle Einträge werden angezeigt.",
   "markIgnored": "Ignoriert",
-  "markSecret": "Geheim: schreibgeschützt",
+  "markSecret": "Geheim: nur lesen",
   "markRunsCode": "Führt Code aus",
   "markLinkOutside": "Link außerhalb des Projekts",
 

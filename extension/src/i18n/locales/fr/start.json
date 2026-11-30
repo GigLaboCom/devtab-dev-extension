@@ -60,7 +60,7 @@
     "edit": "Modifier {title}"
   },
   "form": {
-    "add": "Ajouter un raccourci",
+    "add": "Nouveau raccourci",
     "edit": "Modifier {title}",
     "title": "Titre",
     "address": "Adresse",

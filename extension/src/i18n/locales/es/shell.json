@@ -8,10 +8,10 @@
   },
   "toolbar": {
     "breadcrumb": "Ruta de navegación",
-    "find": "Buscar una herramienta o sección…"
+    "find": "Buscar herramienta o sección…"
   },
   "palette": {
-    "title": "Buscar una herramienta o sección",
+    "title": "Buscar herramienta o sección",
     "placeholder": "Busca una herramienta o sección, o pega texto",
     "nothing": "Ninguna sección ni herramienta coincide con {query}.",
     "hint": "{up} {down} para moverte, {enter} para abrir, {escape} para cerrar. Pega texto para abrir la herramienta que lo lee.",

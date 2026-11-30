@@ -295,7 +295,7 @@
       "description": "Uma tecla para cada seção, ferramenta e comando nas páginas desta extensão."
     },
     "find-shortcut": {
-      "title": "Encontrar uma ferramenta ou seção",
+      "title": "Buscar ferramenta ou seção",
       "description": "A tecla que abre esta pesquisa em qualquer lugar: ⌘K ou Ctrl+K de início."
     },
     "shortcuts-reset": {
