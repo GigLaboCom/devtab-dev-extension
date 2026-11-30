@@ -53,3 +53,6 @@ export const OTHER_ALGORITHMS: Record<string, string> = {
 export const FIELD_BYTES: Record<Curve, number> = { 'P-256': 32, 'P-384': 48, 'P-521': 66 };
 
 export const SSH_CURVE: Record<Curve, string> = { 'P-256': 'nistp256', 'P-384': 'nistp384', 'P-521': 'nistp521' };
+
+/** The first Chrome with each algorithm in Web Crypto (what the notes about a browser without it say). */
+export const CHROME_VERSION: Record<'Ed25519' | 'X25519', number> = { Ed25519: 137, X25519: 133 };

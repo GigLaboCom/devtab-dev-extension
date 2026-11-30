@@ -16,11 +16,14 @@ import { generatedDraft, inspectedDraft, readEntry } from './entries';
 import { keysHistory } from './history';
 import { KeyView, Note } from './parts';
 import { keysSettings } from './settings';
+import { WORDS, describeWords, failureWords, noteWords } from './text';
+import { formatNumber } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   ALGORITHM_LABELS,
   ALGORITHMS,
+  CHROME_VERSION,
   completeKey,
-  describe,
   fingerprints,
   generatePair,
   isPrivate,
@@ -31,11 +34,10 @@ import {
   RSA_JWK_ALGS,
   RSA_SIZES,
   supported,
-  UNSUPPORTED,
 } from '@workspace/tool-logic-keys';
 import {
-  AUTO_COPY_REFUSED,
-  announceGenerated,
+  HOST_WORDS,
+  ToolLanguage,
   useAutoCopy,
   useRestore,
   useSavedSettings,
@@ -51,6 +53,8 @@ import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolEmpty, ToolMessage, ToolOptions, ToolPane } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeysSettings } from './settings';
+import type { KeysText } from './text';
+import type { LocaleCode } from '@workspace/i18n/languages';
 import type {
   Algorithm,
   Fingerprints,
@@ -64,14 +68,6 @@ import type {
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-export const EMPTY_GENERATE = 'Choose an algorithm and press Generate. The private key stays in this page.';
-export const EMPTY_INSPECT = 'Paste a public or private key: PEM, JWK, a JWK Set or an OpenSSH line.';
-export const PLACEHOLDER = '-----BEGIN PUBLIC KEY-----, a JWK, or ssh-ed25519 AAAA…';
-export const CANCEL_TITLE = 'The browser finishes the key; it is thrown away.';
-export const STORAGE_FIRST = 'Everything runs in this tab; nothing is sent. Private keys are never kept.';
-export const STORAGE_ON = "Public keys and fingerprints are kept in this browser's history.";
-export const STORAGE_OFF = 'Nothing is kept (history is off).';
-
 type Generated = { key: ReadKey; ms: number; checkint: number; fp: Fingerprints };
 type Busy = { started: number };
 /** The inspected keys of one input, completed by Web Crypto; `of` is the input they belong to. */
@@ -79,16 +75,36 @@ type Completed = { of: string; items: ReadItem[]; checkints: number[] };
 
 const errorName = (error: unknown): string =>
   error && typeof error === 'object' && 'name' in error ? String((error as { name: unknown }).name) : 'Error';
-const seconds = (ms: number): string => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
+/** How long it took: `250 ms`, `1.2 s` (the number in the language's notation). */
+const tookWords = (TEXT: KeysText, locale: LocaleCode, ms: number): string =>
+  ms < 1000
+    ? TEXT.messages.generatedMs(Math.round(ms))
+    : TEXT.messages.generatedSeconds(
+        formatNumber(ms / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale),
+      );
 
-const KidOption = ({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }): ReactElement => (
+const KidOption = ({
+  TEXT,
+  checked,
+  onChange,
+}: {
+  TEXT: KeysText;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}): ReactElement => (
   <div className="flex items-center gap-2">
     <Checkbox id="keys-kid" checked={checked} onCheckedChange={value => onChange(value === true)} />
-    <Label htmlFor="keys-kid">Add kid (RFC 7638 thumbprint)</Label>
+    <Label htmlFor="keys-kid">{TEXT.options.addKid}</Label>
   </div>
 );
 
-const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const KeysBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const HOST_TEXT = useText(HOST_WORDS);
+  const locale = useLocale();
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const saved = useSavedSettings(host, 'keys', keysSettings, initial ? { opening: { mode: 'inspect' } } : {});
   const v = saved.values;
   const { history, recorder, status } = useToolHistory(host, 'keys', keysHistory);
@@ -178,7 +194,7 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     void fingerprints(okKeys[0]!.data).then(fp => {
       if (!live) return;
       firstPrints.current = fp;
-      if (origin.current === 'edit') recorder.change(inspectedDraft(okKeys, fp));
+      if (origin.current === 'edit') recorder.change(inspectedDraft(words.current, okKeys, fp));
     });
     return () => {
       live = false;
@@ -192,10 +208,15 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   const taken = (): void => {
     if (mode === 'generate' && generated)
       void recorder.commit(
-        generatedDraft(generated.key, { algorithm, size: v.size, rsaAlg: v.rsaAlg, addKid: v.addKid }, generated.fp),
+        generatedDraft(
+          TEXT,
+          generated.key,
+          { algorithm, size: v.size, rsaAlg: v.rsaAlg, addKid: v.addKid },
+          generated.fp,
+        ),
       );
     else if (mode === 'inspect' && okKeys.length > 0 && firstPrints.current)
-      void recorder.commit(inspectedDraft(okKeys, firstPrints.current));
+      void recorder.commit(inspectedDraft(TEXT, okKeys, firstPrints.current));
   };
 
   const set = (change: Partial<KeysSettings>): void => {
@@ -210,7 +231,7 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     setFailure(null);
     setRestored(null);
     setShown(false);
-    setAnnouncement('Generating…');
+    setAnnouncement(TEXT.messages.generating);
     const options = { algorithm, size: v.size, rsaAlg: v.rsaAlg };
     try {
       const key = await generatePair(options);
@@ -222,9 +243,9 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       if (ticket.current !== mine) return;
       setGenerated({ key, ms, checkint: newCheckint(), fp });
       setBusy(null);
-      void recorder.commit(generatedDraft(key, { ...options, addKid: v.addKid }, fp));
-      const label = algorithm === 'RSA' ? `RSA ${v.size}-bit` : ALGORITHM_LABELS[algorithm];
-      const text = `New ${label} key pair generated`;
+      void recorder.commit(generatedDraft(TEXT, key, { ...options, addKid: v.addKid }, fp));
+      const label = algorithm === 'RSA' ? TEXT.describe.rsaBits(v.size) : ALGORITHM_LABELS[algorithm];
+      const text = TEXT.messages.newPair(label);
       const forms = publicForms(key.data);
       const form = forms.includes(v.publicForm as PublicForm) ? (v.publicForm as PublicForm) : forms[0]!;
       // The public key, as its Copy copies it — never the private key (§5.8).
@@ -232,19 +253,23 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       else
         void autoCopy
           .afterGenerate(publicText(key, form, v.addKid ? fp.thumbprint : undefined))
-          .then(o => setAnnouncement(announceGenerated(text, o)));
+          .then(o =>
+            setAnnouncement(
+              o === null ? text : o.ok ? TEXT.messages.newPairCopied(label) : TEXT.messages.newPairNotCopied(label),
+            ),
+          );
     } catch (error) {
       if (ticket.current !== mine) return;
       setBusy(null);
       setAnnouncement('');
-      setFailure(`The browser could not generate the key: ${errorName(error)}.`);
+      setFailure(errorName(error));
     }
   };
 
   const cancel = (): void => {
     ticket.current++;
     setBusy(null);
-    setAnnouncement('Cancelled.');
+    setAnnouncement(TEXT.messages.cancelled);
   };
 
   const clearGenerated = (): void => {
@@ -265,16 +290,12 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'newer-schema'
-          ? 'This entry was kept by a newer version of the tool.'
-          : 'This entry could not be opened.',
-      );
+      setRestored(opened.reason === 'newer-schema' ? TEXT.restore.newerSchema : TEXT.restore.failed);
       return;
     }
     const entry = readEntry(opened.entry.kind, opened.payload);
     if (!entry) {
-      setRestored('This entry could not be opened.');
+      setRestored(TEXT.restore.failed);
       return;
     }
     origin.current = 'restore';
@@ -291,20 +312,21 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     setSelected(0);
     setShown(false);
     setInput(entry.publicText);
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}. Only the public key was kept.`);
+    setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
   });
 
   const unsupported = support ? (['Ed25519', 'X25519'] as const).filter(a => !support[a]) : [];
   const elapsed = busy ? Math.max(0, Math.floor((now - busy.started) / 1000)) : 0;
   const errors: string[] = [
-    ...(reading.message ? [reading.message] : []),
+    ...(reading.message ? [failureWords(TEXT, { message: reading.message, reason: reading.reason })] : []),
     ...(items && items.length > 1
-      ? items.flatMap((item, i) => (item.ok ? [] : [`Key ${i + 1}: ${item.message}`]))
+      ? items.flatMap((item, i) => (item.ok ? [] : [TEXT.messages.keyError(i + 1, failureWords(TEXT, item))]))
       : items?.[0] && !items[0].ok
-        ? [items[0].message]
+        ? [failureWords(TEXT, items[0])]
         : []),
   ];
-  const storage = `${STORAGE_FIRST} ${status.gate === 'on' ? STORAGE_ON : STORAGE_OFF}`;
+  const readingNotes = noteWords(TEXT, reading.notes, reading.noteReasons);
+  const storage = `${TEXT.messages.storageFirst} ${status.gate === 'on' ? TEXT.messages.storageOn : TEXT.messages.storageOff}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -313,11 +335,11 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Mode"
+          aria-label={TEXT.options.mode}
           value={mode}
           onValueChange={next => next && set({ mode: next as 'generate' | 'inspect' })}>
-          <ToggleGroupItem value="generate">Generate</ToggleGroupItem>
-          <ToggleGroupItem value="inspect">Inspect</ToggleGroupItem>
+          <ToggleGroupItem value="generate">{TEXT.options.generate}</ToggleGroupItem>
+          <ToggleGroupItem value="inspect">{TEXT.options.inspect}</ToggleGroupItem>
         </ToggleGroup>
       </ToolOptions>
 
@@ -325,7 +347,7 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         <div className="flex flex-col gap-2" data-generate>
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="keys-algorithm">Algorithm</Label>
+              <Label htmlFor="keys-algorithm">{TEXT.options.algorithm}</Label>
               <Select value={algorithm} onValueChange={next => set({ algorithm: next as Algorithm })}>
                 <SelectTrigger id="keys-algorithm" className="w-56">
                   <SelectValue />
@@ -335,7 +357,7 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                     const missing = (a === 'Ed25519' || a === 'X25519') && support !== null && !support[a];
                     return (
                       <SelectItem key={a} value={a} disabled={missing}>
-                        {`${ALGORITHM_LABELS[a]}${missing ? ' — not in this browser' : ''}`}
+                        {missing ? TEXT.options.notInBrowser(ALGORITHM_LABELS[a]) : ALGORITHM_LABELS[a]}
                       </SelectItem>
                     );
                   })}
@@ -345,11 +367,11 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             {algorithm === 'RSA' && (
               <>
                 <div className="flex flex-col gap-1">
-                  <span className="text-sm font-medium">Size</span>
+                  <span className="text-sm font-medium">{TEXT.options.size}</span>
                   <ToggleGroup
                     type="single"
                     variant="segmented"
-                    aria-label="Size"
+                    aria-label={TEXT.options.size}
                     value={String(v.size)}
                     onValueChange={next => next && set({ size: Number(next) as RsaSize })}>
                     {RSA_SIZES.map(s => (
@@ -360,7 +382,7 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                   </ToggleGroup>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <Label htmlFor="keys-rsa-alg">JWK algorithm</Label>
+                  <Label htmlFor="keys-rsa-alg">{TEXT.options.jwkAlgorithm}</Label>
                   <Select value={v.rsaAlg} onValueChange={next => set({ rsaAlg: next as RsaJwkAlg })}>
                     <SelectTrigger id="keys-rsa-alg" className="w-40">
                       <SelectValue />
@@ -378,11 +400,11 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             )}
             {algorithm !== 'X25519' && (
               <div className="flex flex-col gap-1">
-                <Label htmlFor="keys-comment">Comment</Label>
+                <Label htmlFor="keys-comment">{TEXT.options.comment}</Label>
                 <Input
                   id="keys-comment"
                   className="w-56"
-                  placeholder="user@host"
+                  placeholder={TEXT.commentPlaceholder}
                   spellCheck={false}
                   autoComplete="off"
                   maxLength={256}
@@ -393,45 +415,45 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             )}
           </div>
           {unsupported.map(a => (
-            <Note key={a}>{UNSUPPORTED[a]}</Note>
+            <Note key={a}>{TEXT.messages.unsupported(a, CHROME_VERSION[a])}</Note>
           ))}
-          <KidOption checked={v.addKid} onChange={addKid => set({ addKid })} />
+          <KidOption TEXT={TEXT} checked={v.addKid} onChange={addKid => set({ addKid })} />
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => void onGenerate()} disabled={busy !== null} data-generate-button>
-              Generate
+              {TEXT.options.generate}
             </Button>
             <Button variant="ghost" onClick={clearGenerated} disabled={!generated && !busy}>
-              Clear
+              {TEXT.options.clear}
             </Button>
             {busy && (
               <>
                 <span className="text-sm text-muted-foreground" data-busy>
-                  {elapsed > 0 ? `Generating… ${elapsed} s` : 'Generating…'}
+                  {elapsed > 0 ? TEXT.messages.generatingSeconds(elapsed) : TEXT.messages.generating}
                 </span>
-                <Button variant="outline" size="sm" onClick={cancel} title={CANCEL_TITLE}>
-                  Cancel
+                <Button variant="outline" size="sm" onClick={cancel} title={TEXT.options.cancelTitle}>
+                  {TEXT.options.cancel}
                 </Button>
               </>
             )}
           </div>
           {failure && (
             <ToolMessage tone="error" data-failure>
-              {failure}
+              {TEXT.messages.failed(failure)}
             </ToolMessage>
           )}
           {autoCopy.outcome?.ok === false && generated && (
-            <ToolMessage role={undefined}>{AUTO_COPY_REFUSED}</ToolMessage>
+            <ToolMessage role={undefined}>{HOST_TEXT.autoCopy.refused}</ToolMessage>
           )}
-          {!generated && !busy && !failure && <ToolEmpty>{EMPTY_GENERATE}</ToolEmpty>}
+          {!generated && !busy && !failure && <ToolEmpty>{TEXT.messages.emptyGenerate}</ToolEmpty>}
         </div>
       ) : (
         <div className="flex flex-col gap-2" data-inspect>
           <ToolPane
-            label="Key"
+            label={TEXT.panes.key}
             htmlFor="keys-input"
             actions={
               <Button variant="ghost" size="sm" onClick={() => edit('')} disabled={input === ''}>
-                Clear
+                {TEXT.options.clear}
               </Button>
             }>
             <InputField
@@ -440,10 +462,10 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               spellCheck={false}
               autoComplete="off"
               autoCapitalize="off"
-              placeholder={PLACEHOLDER}
+              placeholder={TEXT.panes.placeholder}
               value={input}
               onValueChange={edit}
-              aria-describedby={errors.length + reading.notes.length > 0 ? 'keys-messages' : undefined}
+              aria-describedby={errors.length + readingNotes.length > 0 ? 'keys-messages' : undefined}
             />
             {/* Changes while typing: a polite status, not an alert per keystroke (the recipe). */}
             <div id="keys-messages" className="flex flex-col gap-1">
@@ -452,22 +474,22 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                   {m}
                 </ToolMessage>
               ))}
-              {reading.notes.map(n => (
+              {readingNotes.map(n => (
                 <ToolMessage key={n} tone="note" data-message="note">
                   {n}
                 </ToolMessage>
               ))}
             </div>
           </ToolPane>
-          <KidOption checked={v.addKid} onChange={addKid => set({ addKid })} />
-          {input.trim() === '' && <ToolEmpty>{EMPTY_INSPECT}</ToolEmpty>}
+          <KidOption TEXT={TEXT} checked={v.addKid} onChange={addKid => set({ addKid })} />
+          {input.trim() === '' && <ToolEmpty>{TEXT.messages.emptyInspect}</ToolEmpty>}
           {items && items.length >= 2 && (
             <div className="flex flex-wrap items-center gap-3" data-key-switch>
               <ToggleGroup
                 type="single"
                 variant="segmented"
                 size="sm"
-                aria-label="Shown key"
+                aria-label={TEXT.options.shownKey}
                 value={String(index + 1)}
                 onValueChange={next => {
                   if (!next) return;
@@ -475,12 +497,12 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                   setShown(false);
                 }}>
                 {items.map((_, i) => (
-                  <ToggleGroupItem key={i} value={String(i + 1)} aria-label={`Key ${i + 1}`}>
+                  <ToggleGroupItem key={i} value={String(i + 1)} aria-label={TEXT.options.keyN(i + 1)}>
                     {i + 1}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-              <span className="text-sm text-muted-foreground">{`${items.length} keys`}</span>
+              <span className="text-sm text-muted-foreground">{TEXT.messages.keyCount(items.length)}</span>
             </div>
           )}
         </div>
@@ -489,8 +511,8 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       {shownKey && (
         <KeyView
           keyRead={shownKey}
-          summary={describe(shownKey)}
-          detail={mode === 'generate' && generated ? `Generated in ${seconds(generated.ms)}` : undefined}
+          summary={describeWords(TEXT, shownKey)}
+          detail={mode === 'generate' && generated ? tookWords(TEXT, locale, generated.ms) : undefined}
           fingerprints={shownPrints}
           kid={kid}
           publicForm={v.publicForm as PublicForm}
@@ -514,5 +536,12 @@ const KeysTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const KeysTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <KeysBody {...props} />
+  </ToolLanguage>
+);
 
 export default KeysTool;

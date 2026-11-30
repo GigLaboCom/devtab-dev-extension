@@ -2,6 +2,8 @@
  * The key model and the names of the forms (docs/tools/specs/keys.md §9). A key is its numbers as unsigned big-endian
  * bytes — the JWK members, decoded — whatever form it was read from; every form is written from them.
  */
+import type { KeyReason } from './reasons';
+
 export type Curve = 'P-256' | 'P-384' | 'P-521';
 export type Okp = 'Ed25519' | 'X25519';
 
@@ -42,19 +44,25 @@ export interface ReadKey {
   comment?: string;
   jwk?: JwkMeta;
   notes: string[];
+  /** Why each note says what it says, in the order of `notes` (D55); a key built by hand may have none. */
+  noteReasons?: KeyReason[];
   /** Set by readKeys: the source said it holds a public key next to the private one (it is checked, §5.6). */
   storedPublic?: Uint8Array;
 }
 
-export type ReadItem = { ok: true; key: ReadKey } | { ok: false; message: string };
+export type ReadItem = { ok: true; key: ReadKey } | { ok: false; message: string; reason: KeyReason };
 
 export interface ReadResult {
   /** One per key found (PEM block, set member, line), at most MAX_KEYS. */
   items: ReadItem[];
   /** Nothing readable at all: why. */
   message?: string;
+  /** Why `message` says what it says (D55); present with it. */
+  reason?: KeyReason;
   /** About the input as a whole (`Only the first 20 keys are shown.`, a skipped EC PARAMETERS block). */
   notes: string[];
+  /** Why each note says what it says, in the order of `notes` (D55). */
+  noteReasons?: KeyReason[];
 }
 
 export type PublicForm = 'pem' | 'pkcs1' | 'openssh' | 'jwk';

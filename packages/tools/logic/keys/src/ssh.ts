@@ -6,6 +6,7 @@
  */
 import { concat, equal, fromBigInt, padTo, stripZeros, toBigInt, utf8 } from './bytes';
 import { FIELD_BYTES, SSH_CURVE } from './oids';
+import type { KeyReason } from './reasons';
 import type { Curve, KeyData } from './types';
 
 export class SshReader {
@@ -17,7 +18,7 @@ export class SshReader {
   }
 
   uint32(field: string): number {
-    if (this.left < 4) throw new SshError(`The key data ends inside its "${field}" field (truncated?).`);
+    if (this.left < 4) throw truncatedField(field);
     const b = this.bytes;
     const v = ((b[this.at]! << 24) >>> 0) + (b[this.at + 1]! << 16) + (b[this.at + 2]! << 8) + b[this.at + 3]!;
     this.at += 4;
@@ -26,7 +27,7 @@ export class SshReader {
 
   string(field: string): Uint8Array {
     const n = this.uint32(field);
-    if (n > this.left) throw new SshError(`The key data ends inside its "${field}" field (truncated?).`);
+    if (n > this.left) throw truncatedField(field);
     const out = this.bytes.subarray(this.at, this.at + n);
     this.at += n;
     return out;
@@ -39,21 +40,34 @@ export class SshReader {
   /** An mpint (RFC 4251 §5) that must be positive or zero, in its shortest form; returned without its sign byte. */
   mpint(field: string): Uint8Array {
     const v = this.string(field);
-    if (v.length > 0 && v[0]! >= 0x80) throw new SshError(`The key data's "${field}" is negative.`);
+    if (v.length > 0 && v[0]! >= 0x80)
+      throw new SshError(`The key data's "${field}" is negative.`, { code: 'ssh-negative', field });
     if (v.length > 1 && v[0] === 0 && v[1]! < 0x80)
-      throw new SshError(`The key data's "${field}" has a needless leading zero.`);
+      throw new SshError(`The key data's "${field}" has a needless leading zero.`, { code: 'ssh-leading-zero', field });
     return v.length === 0 ? Uint8Array.of(0) : stripZeros(v);
   }
 
   raw(n: number, field: string): Uint8Array {
-    if (n > this.left) throw new SshError(`The key data ends inside its "${field}" field (truncated?).`);
+    if (n > this.left) throw truncatedField(field);
     const out = this.bytes.subarray(this.at, this.at + n);
     this.at += n;
     return out;
   }
 }
 
-export class SshError extends Error {}
+/** A refusal of SSH key data: the English sentence a person can read as it is, and why it says it (`reason`, D55). */
+export class SshError extends Error {
+  constructor(
+    message: string,
+    readonly reason: KeyReason,
+  ) {
+    super(message);
+  }
+}
+
+function truncatedField(field: string): SshError {
+  return new SshError(`The key data ends inside its "${field}" field (truncated?).`, { code: 'ssh-truncated', field });
+}
 
 const u32 = (n: number): Uint8Array => Uint8Array.of(n >>> 24, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);
 export const sshString = (bytes: Uint8Array | string): Uint8Array => {
@@ -91,13 +105,23 @@ export const sshBlob = (data: KeyData): Uint8Array | null => {
 };
 
 /** What a blob's type string names, for the refusals of §6. */
-const unsupportedType = (type: string): string | null => {
+const unsupportedType = (type: string): SshError | null => {
   if (type === 'ssh-dss')
-    return 'DSA keys are not supported: the tool reads RSA, EC P-256, P-384, P-521, Ed25519 and X25519.';
+    return new SshError('DSA keys are not supported: the tool reads RSA, EC P-256, P-384, P-521, Ed25519 and X25519.', {
+      code: 'algorithm-unsupported',
+      name: 'DSA',
+    });
   if (type.startsWith('sk-'))
-    return 'Security-key (FIDO) keys are not supported: their private part lives on the device.';
-  if (type.includes('-cert-v01@openssh.com')) return 'This is an OpenSSH certificate, not a public key line.';
-  if (type === 'ssh-ed448') return "Ed448 keys are not supported: the browser's Web Crypto has no Ed448.";
+    return new SshError('Security-key (FIDO) keys are not supported: their private part lives on the device.', {
+      code: 'ssh-fido',
+    });
+  if (type.includes('-cert-v01@openssh.com'))
+    return new SshError('This is an OpenSSH certificate, not a public key line.', { code: 'ssh-certificate' });
+  if (type === 'ssh-ed448')
+    return new SshError("Ed448 keys are not supported: the browser's Web Crypto has no Ed448.", {
+      code: 'curve-448',
+      name: 'Ed448',
+    });
   return null;
 };
 
@@ -116,7 +140,11 @@ const curveOfSsh = (name: string): Curve | undefined =>
 const readPublicFields = (type: string, r: SshReader): KeyData => {
   if (type === 'ssh-ed25519') {
     const x = r.string('public key');
-    if (x.length !== 32) throw new SshError(`The key data's Ed25519 public key is ${x.length} bytes; it needs 32.`);
+    if (x.length !== 32)
+      throw new SshError(`The key data's Ed25519 public key is ${x.length} bytes; it needs 32.`, {
+        code: 'ssh-ed25519-size',
+        bytes: x.length,
+      });
     return { type: 'okp', curve: 'Ed25519', x };
   }
   if (type === 'ssh-rsa') {
@@ -125,15 +153,25 @@ const readPublicFields = (type: string, r: SshReader): KeyData => {
     return { type: 'rsa', n, e };
   }
   const curve = curveOfSsh(type.slice('ecdsa-sha2-'.length));
-  if (!curve) throw new SshError(`Unknown key type "${type}".`);
+  if (!curve) throw new SshError(`Unknown key type "${type}".`, { code: 'ssh-unknown-type', type });
   const name = r.text('curve');
-  if (name !== SSH_CURVE[curve]) throw new SshError(`The key data names the curve "${name}", but the type is ${type}.`);
+  if (name !== SSH_CURVE[curve])
+    throw new SshError(`The key data names the curve "${name}", but the type is ${type}.`, {
+      code: 'ssh-curve-name',
+      name,
+      type,
+    });
   const q = r.string('point');
   const size = FIELD_BYTES[curve];
   if (q.length === size + 1 && (q[0] === 2 || q[0] === 3))
-    throw new SshError("The key's point is compressed; only uncompressed points (04…) are read.");
+    throw new SshError("The key's point is compressed; only uncompressed points (04…) are read.", {
+      code: 'compressed-point',
+    });
   if (q.length !== 2 * size + 1 || q[0] !== 4)
-    throw new SshError(`The key data's point is not an uncompressed ${curve} point.`);
+    throw new SshError(`The key data's point is not an uncompressed ${curve} point.`, {
+      code: 'ssh-point-not-uncompressed',
+      curve,
+    });
   return { type: 'ec', curve, x: q.slice(1, 1 + size), y: q.slice(1 + size) };
 };
 
@@ -142,13 +180,21 @@ export const readSshBlob = (blob: Uint8Array, expected?: string): KeyData => {
   const r = new SshReader(blob);
   const type = r.text('type');
   const refused = unsupportedType(type);
-  if (refused) throw new SshError(refused);
-  if (!KNOWN_TYPES.includes(type)) throw new SshError(`Unknown key type "${type}".`);
+  if (refused) throw refused;
+  if (!KNOWN_TYPES.includes(type))
+    throw new SshError(`Unknown key type "${type}".`, { code: 'ssh-unknown-type', type });
   if (expected !== undefined && expected !== type)
-    throw new SshError(`The line says ${expected}, but the key inside is ${type}.`);
+    throw new SshError(`The line says ${expected}, but the key inside is ${type}.`, {
+      code: 'ssh-line-type',
+      expected,
+      type,
+    });
   const data = readPublicFields(type, r);
   if (r.left > 0)
-    throw new SshError(`The key data has ${r.left} ${r.left === 1 ? 'byte' : 'bytes'} after its last field.`);
+    throw new SshError(`The key data has ${r.left} ${r.left === 1 ? 'byte' : 'bytes'} after its last field.`, {
+      code: 'ssh-bytes-after',
+      count: r.left,
+    });
   return data;
 };
 
@@ -199,34 +245,49 @@ export type OpensshFile =
 /** openssh-key-v1 (§5.5): encrypted files are named, not opened; unencrypted ones checked field by field. */
 export const readOpensshPrivate = (bytes: Uint8Array): OpensshFile => {
   if (bytes.length < MAGIC.length || !equal(bytes.subarray(0, MAGIC.length), MAGIC))
-    throw new SshError('The OPENSSH PRIVATE KEY block does not start with "openssh-key-v1".');
+    throw new SshError('The OPENSSH PRIVATE KEY block does not start with "openssh-key-v1".', { code: 'ssh-not-v1' });
   const r = new SshReader(bytes.subarray(MAGIC.length));
   const cipher = r.text('cipher');
   const kdf = r.text('kdf');
   r.string('kdf options');
   if (cipher !== 'none' || kdf !== 'none') return { encrypted: true, cipher, kdf };
   const count = r.uint32('number of keys');
-  if (count !== 1) throw new SshError(`The OpenSSH file holds ${count} keys; the tool reads files with one.`);
+  if (count !== 1)
+    throw new SshError(`The OpenSSH file holds ${count} keys; the tool reads files with one.`, {
+      code: 'ssh-key-count',
+      count,
+    });
   const blob = r.string('public key');
   const section = r.string('private section');
-  if (r.left > 0) throw new SshError(`The OpenSSH file has ${r.left} bytes after its private section.`);
+  if (r.left > 0)
+    throw new SshError(`The OpenSSH file has ${r.left} bytes after its private section.`, {
+      code: 'ssh-after-private',
+      count: r.left,
+    });
   const pub = readSshBlob(blob);
   const s = new SshReader(section);
   const check1 = s.uint32('checkint');
   const check2 = s.uint32('checkint');
   if (check1 !== check2)
-    throw new SshError("The OpenSSH file's two check numbers differ (a damaged or wrongly decrypted file).");
+    throw new SshError("The OpenSSH file's two check numbers differ (a damaged or wrongly decrypted file).", {
+      code: 'ssh-check-differ',
+    });
   const type = s.text('type');
   if (type !== new SshReader(blob).text('type'))
-    throw new SshError(`The OpenSSH file's private part is ${type}, its public part is not.`);
+    throw new SshError(`The OpenSSH file's private part is ${type}, its public part is not.`, {
+      code: 'ssh-private-type',
+      type,
+    });
   let data: KeyData;
   if (type === 'ssh-ed25519') {
     const x = s.string('public key');
     const both = s.string('private key');
     if (x.length !== 32 || both.length !== 64)
-      throw new SshError("The OpenSSH file's Ed25519 key has the wrong length.");
+      throw new SshError("The OpenSSH file's Ed25519 key has the wrong length.", { code: 'ssh-ed25519-length' });
     if (!equal(both.subarray(32), x))
-      throw new SshError('The public key stored with this private key does not belong to it.');
+      throw new SshError('The public key stored with this private key does not belong to it.', {
+        code: 'stored-public-mismatch',
+      });
     data = { type: 'okp', curve: 'Ed25519', x, d: both.slice(0, 32) };
   } else if (type === 'ssh-rsa') {
     const n = s.mpint('n');
@@ -239,19 +300,29 @@ export const readOpensshPrivate = (bytes: Uint8Array): OpensshFile => {
   } else {
     const pubFields = readPublicFields(type, s) as Extract<KeyData, { type: 'ec' }>;
     const d = padTo(s.mpint('d'), FIELD_BYTES[pubFields.curve]);
-    if (!d) throw new SshError(`The OpenSSH file's private scalar is longer than a ${pubFields.curve} scalar.`);
+    if (!d)
+      throw new SshError(`The OpenSSH file's private scalar is longer than a ${pubFields.curve} scalar.`, {
+        code: 'ssh-scalar-longer',
+        curve: pubFields.curve,
+      });
     data = { ...pubFields, d };
   }
   const comment = s.text('comment');
   const pad = s.left;
-  if (pad >= 8) throw new SshError("The OpenSSH file's private section has more padding than one block.");
+  if (pad >= 8)
+    throw new SshError("The OpenSSH file's private section has more padding than one block.", {
+      code: 'ssh-padding-more',
+    });
   const tail = s.raw(pad, 'padding');
   for (let i = 0; i < pad; i++)
-    if (tail[i] !== i + 1) throw new SshError("The OpenSSH file's padding is not 1, 2, 3, ….");
+    if (tail[i] !== i + 1)
+      throw new SshError("The OpenSSH file's padding is not 1, 2, 3, ….", { code: 'ssh-padding-wrong' });
   // The public blob must be the public part of the private section.
   const own = sshBlob(data);
   if (!own || !equal(own, sshBlob(pub)!))
-    throw new SshError('The public key stored with this private key does not belong to it.');
+    throw new SshError('The public key stored with this private key does not belong to it.', {
+      code: 'stored-public-mismatch',
+    });
   return { encrypted: false, data, comment };
 };
 

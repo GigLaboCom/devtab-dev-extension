@@ -7,7 +7,8 @@
 import { bitLength, equal, padTo, parseBase64url, toBigInt } from './bytes';
 import { octetString, oid, sequence, smallInteger } from './der-write';
 import { pkcs8, spki } from './encode';
-import { CURVE_OIDS, FIELD_BYTES, OID } from './oids';
+import { CHROME_VERSION, CURVE_OIDS, FIELD_BYTES, OID } from './oids';
+import type { KeyReason } from './reasons';
 import type { KeyData, ReadItem, ReadKey, RsaKey } from './types';
 
 type Subtle = typeof crypto.subtle;
@@ -21,8 +22,14 @@ const gcd = (a: bigint, b: bigint): bigint => {
   return a;
 };
 
+/** A sentence and why it says what it says (D55). */
+interface Said {
+  message: string;
+  reason: KeyReason;
+}
+
 /** The first way the numbers of an RSA private key do not belong together, or null (§5.6). */
-export const checkRsa = (data: RsaKey): string | null => {
+export const checkRsa = (data: RsaKey): Said | null => {
   const p = data.priv;
   if (!p) return null;
   const [n, e, d, P, Q, dp, dq, qi] = [data.n, data.e, p.d, p.p, p.q, p.dp, p.dq, p.qi].map(toBigInt) as bigint[] as [
@@ -36,29 +43,77 @@ export const checkRsa = (data: RsaKey): string | null => {
     bigint,
   ];
   const head = "The RSA private key's numbers do not belong together: ";
-  if (P < 2n || Q < 2n || n !== P * Q) return `${head}n is not p × q.`;
-  if (dp !== d % (P - 1n)) return `${head}dp is not d mod (p − 1).`;
-  if (dq !== d % (Q - 1n)) return `${head}dq is not d mod (q − 1).`;
-  if ((qi * Q) % P !== 1n) return `${head}qi is not the inverse of q mod p.`;
+  const no = (check: 'n' | 'dp' | 'dq' | 'qi' | 'ed', text: string): Said => ({
+    message: `${head}${text}`,
+    reason: { code: 'rsa-inconsistent', check },
+  });
+  if (P < 2n || Q < 2n || n !== P * Q) return no('n', 'n is not p × q.');
+  if (dp !== d % (P - 1n)) return no('dp', 'dp is not d mod (p − 1).');
+  if (dq !== d % (Q - 1n)) return no('dq', 'dq is not d mod (q − 1).');
+  if ((qi * Q) % P !== 1n) return no('qi', 'qi is not the inverse of q mod p.');
   const lambda = ((P - 1n) * (Q - 1n)) / gcd(P - 1n, Q - 1n);
-  if ((e * d - 1n) % lambda !== 0n) return `${head}e × d is not 1 mod lcm(p − 1, q − 1).`;
+  if ((e * d - 1n) % lambda !== 0n) return no('ed', 'e × d is not 1 mod lcm(p − 1, q − 1).');
   return null;
 };
 
 /** Public notes and refusals of an RSA key's n and e. */
-const rsaPublic = (data: RsaKey): { error?: string; notes: string[] } => {
+const rsaPublic = (data: RsaKey): { error?: Said; notes: string[]; noteReasons: KeyReason[] } => {
   const bits = bitLength(data.n);
   const e = toBigInt(data.e);
+  const none = { notes: [], noteReasons: [] };
   if (bits > MAX_RSA_BITS)
-    return { error: `The RSA modulus is ${bits} bits; the tool reads keys up to ${MAX_RSA_BITS} bits.`, notes: [] };
+    return {
+      error: {
+        message: `The RSA modulus is ${bits} bits; the tool reads keys up to ${MAX_RSA_BITS} bits.`,
+        reason: { code: 'rsa-too-large', bits, max: MAX_RSA_BITS },
+      },
+      ...none,
+    };
   if (bits < 16 || toBigInt(data.n) % 2n === 0n)
-    return { error: 'The RSA modulus is not an RSA modulus (too small or even).', notes: [] };
-  if (e < 3n || e % 2n === 0n) return { error: `The public exponent ${e} cannot belong to an RSA key.`, notes: [] };
+    return {
+      error: {
+        message: 'The RSA modulus is not an RSA modulus (too small or even).',
+        reason: { code: 'rsa-not-modulus' },
+      },
+      ...none,
+    };
+  if (e < 3n || e % 2n === 0n)
+    return {
+      error: {
+        message: `The public exponent ${e} cannot belong to an RSA key.`,
+        reason: { code: 'rsa-exponent', exponent: String(e) },
+      },
+      ...none,
+    };
   const notes: string[] = [];
-  if (bits < 2048) notes.push(WEAK_RSA);
-  if (e !== 65537n) notes.push(`The public exponent is ${e}, not the usual 65537.`);
-  return { notes };
+  const noteReasons: KeyReason[] = [];
+  if (bits < 2048) {
+    notes.push(WEAK_RSA);
+    noteReasons.push({ code: 'rsa-weak' });
+  }
+  if (e !== 65537n) {
+    notes.push(`The public exponent is ${e}, not the usual 65537.`);
+    noteReasons.push({ code: 'rsa-exponent-odd', exponent: String(e) });
+  }
+  return { notes, noteReasons };
 };
+
+const MISMATCHED: Said = { message: MISMATCH, reason: { code: 'stored-public-mismatch' } };
+
+const refused = (error: unknown): { ok: false } & Said => {
+  const name = errorName(error);
+  return {
+    ok: false,
+    message: `The browser's Web Crypto refused this key (${name}).`,
+    reason: { code: 'webcrypto-refused', name },
+  };
+};
+
+const offCurve = (curve: string): { ok: false } & Said => ({
+  ok: false,
+  message: `The public point is not on the ${curve} curve; the key was refused.`,
+  reason: { code: 'point-off-curve', curve },
+});
 
 /** PKCS#8 of an EC private key without its public point: what Web Crypto derives the point from. */
 const ecPrivateOnly = (data: Extract<KeyData, { type: 'ec' }>): Uint8Array =>
@@ -84,22 +139,24 @@ const jwkBytes = (value: unknown): Uint8Array | null => {
 export const completeKey = async (key: ReadKey, subtle: Subtle = crypto.subtle): Promise<ReadItem> => {
   const data = key.data;
   const notes = [...key.notes];
+  const noteReasons = [...(key.noteReasons ?? [])];
   if (data.type === 'rsa') {
     const pub = rsaPublic(data);
-    if (pub.error) return { ok: false, message: pub.error };
+    if (pub.error) return { ok: false, ...pub.error };
     notes.push(...pub.notes);
+    noteReasons.push(...pub.noteReasons);
     if (data.priv) {
       const problem = checkRsa(data);
-      if (problem) return { ok: false, message: problem };
+      if (problem) return { ok: false, ...problem };
       try {
         await subtle.importKey('pkcs8', pkcs8(data).slice(), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, [
           'sign',
         ]);
       } catch (error) {
-        return { ok: false, message: `The browser's Web Crypto refused this key (${errorName(error)}).` };
+        return refused(error);
       }
     }
-    return { ok: true, key: { ...key, notes } };
+    return { ok: true, key: { ...key, notes, noteReasons } };
   }
 
   if (data.type === 'ec') {
@@ -115,7 +172,7 @@ export const completeKey = async (key: ReadKey, subtle: Subtle = crypto.subtle):
         if (!x || !y) throw new Error('no point');
         derived = { x, y };
       } catch (error) {
-        return { ok: false, message: `The browser's Web Crypto refused this key (${errorName(error)}).` };
+        return refused(error);
       }
       if (data.x && data.y) {
         const size = FIELD_BYTES[data.curve];
@@ -124,9 +181,9 @@ export const completeKey = async (key: ReadKey, subtle: Subtle = crypto.subtle):
           try {
             await subtle.importKey('spki', spki(data).slice(), params, false, ['verify']);
           } catch {
-            return { ok: false, message: `The public point is not on the ${data.curve} curve; the key was refused.` };
+            return offCurve(data.curve);
           }
-          return { ok: false, message: MISMATCH };
+          return { ok: false, ...MISMATCHED };
         }
       }
       complete = { ...data, ...derived };
@@ -134,14 +191,14 @@ export const completeKey = async (key: ReadKey, subtle: Subtle = crypto.subtle):
       try {
         await subtle.importKey('spki', spki(data).slice(), params, false, ['verify']);
       } catch {
-        return { ok: false, message: `The public point is not on the ${data.curve} curve; the key was refused.` };
+        return offCurve(data.curve);
       }
     }
-    return { ok: true, key: { ...key, data: complete, notes } };
+    return { ok: true, key: { ...key, data: complete, notes, noteReasons } };
   }
 
   // Ed25519, X25519.
-  if (!data.d) return { ok: true, key: { ...key, notes } };
+  if (!data.d) return { ok: true, key: { ...key, notes, noteReasons } };
   const name = data.curve;
   let derived: Uint8Array | null = null;
   try {
@@ -157,21 +214,23 @@ export const completeKey = async (key: ReadKey, subtle: Subtle = crypto.subtle):
     if (!derived || derived.length !== 32) throw new Error('no public key');
   } catch (error) {
     if (errorName(error) === 'NotSupportedError') {
-      const version = name === 'Ed25519' ? 137 : 133;
+      const version = CHROME_VERSION[name];
       if (!data.x)
         return {
           ok: false,
           message: `This browser has no ${name} in Web Crypto (Chrome ${version} or later), so the public key cannot be derived here.`,
+          reason: { code: 'no-derive', algorithm: name, version },
         };
       notes.push(
         `This browser cannot check that the public key belongs to the private key (no ${name} in Web Crypto).`,
       );
-      return { ok: true, key: { ...key, notes } };
+      noteReasons.push({ code: 'cannot-check', algorithm: name });
+      return { ok: true, key: { ...key, notes, noteReasons } };
     }
-    return { ok: false, message: `The browser's Web Crypto refused this key (${errorName(error)}).` };
+    return refused(error);
   }
-  if (data.x && !equal(data.x, derived)) return { ok: false, message: MISMATCH };
-  return { ok: true, key: { ...key, data: { ...data, x: derived }, notes } };
+  if (data.x && !equal(data.x, derived)) return { ok: false, ...MISMATCHED };
+  return { ok: true, key: { ...key, data: { ...data, x: derived }, notes, noteReasons } };
 };
 
 type KeyUsageList = Parameters<Subtle['importKey']>[4];

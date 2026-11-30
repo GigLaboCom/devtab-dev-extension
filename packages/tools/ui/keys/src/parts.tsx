@@ -4,6 +4,8 @@
  * private key" (Copy and Save work hidden). Every Copy and Save is a person taking a value: `onTaken` (the history's
  * commit, of public material only).
  */
+import { WORDS, noteWords } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   FORM_LABELS,
   fileName,
@@ -27,10 +29,6 @@ import { useMemo } from 'react';
 import type { Fingerprints, PrivateForm, PublicForm, ReadKey } from '@workspace/tool-logic-keys';
 import type { CopyOutcome } from '@workspace/ui/copy-button';
 import type { ReactElement, ReactNode } from 'react';
-
-export const PRIVATE_NOTE =
-  "The private key is only in this page's memory: it goes when you leave the page or press Clear. It is never saved — not in history, not in settings.";
-export const HIDDEN = 'Hidden. Copy and Save work without showing it.';
 
 /** A file from a text: `<a download>` on an object URL, revoked after the click (as json-csv). */
 export const saveText = (text: string, name: string, type: string): void => {
@@ -118,6 +116,7 @@ export const formOf = <F extends string>(available: readonly F[], chosen: F): F 
   available.includes(chosen) ? chosen : available[0]!;
 
 export const KeyView = (props: KeyViewProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const { keyRead: key, fingerprints: fp, kid, checkint, onTaken } = props;
   const pubForms = publicForms(key.data);
   const pubForm = formOf(pubForms, props.publicForm);
@@ -137,15 +136,15 @@ export const KeyView = (props: KeyViewProps): ReactElement => {
           {props.summary}
         </p>
         {props.detail && <p className="m-0 text-sm text-muted-foreground">{props.detail}</p>}
-        {key.notes.map(n => (
+        {noteWords(TEXT, key.notes, key.noteReasons).map(n => (
           <Note key={n}>{n}</Note>
         ))}
       </div>
 
-      <Section title="Public key" data-public>
+      <Section title={TEXT.key.publicKey} data-public>
         <div className="flex flex-wrap items-center gap-2">
           <FormSwitch
-            label="Public key form"
+            label={TEXT.key.publicForm}
             forms={pubForms}
             value={pubForm}
             words={f => FORM_LABELS[f]}
@@ -161,13 +160,13 @@ export const KeyView = (props: KeyViewProps): ReactElement => {
                 saveText(pubText, fileName(key.data, 'public', pubForm), fileType(pubForm));
                 onTaken();
               }}>
-              Save
+              {TEXT.key.save}
             </Button>
           </span>
         </div>
         <ResultField
           id="keys-public"
-          aria-label="Public key"
+          aria-label={TEXT.key.publicKey}
           className="min-h-20 resize-y font-mono text-code break-all"
           spellCheck={false}
           value={pubText}
@@ -175,35 +174,25 @@ export const KeyView = (props: KeyViewProps): ReactElement => {
         />
       </Section>
 
-      <Section title="Fingerprints" data-fingerprints>
+      <Section title={TEXT.key.fingerprints} data-fingerprints>
         <ResultRows>
           {fp?.sha256 !== null && (
-            <ResultRow label="SHA256 (OpenSSH)" value={fp?.sha256 ?? ''} empty="…" copy={{ onCopied: onTaken }} />
+            <ResultRow label={TEXT.sha256} value={fp?.sha256 ?? ''} empty="…" copy={{ onCopied: onTaken }} />
           )}
           {fp?.md5 !== null && (
-            <ResultRow label="MD5 (OpenSSH, legacy)" value={fp?.md5 ?? ''} empty="…" copy={{ onCopied: onTaken }} />
+            <ResultRow label={TEXT.key.md5} value={fp?.md5 ?? ''} empty="…" copy={{ onCopied: onTaken }} />
           )}
-          <ResultRow label="SPKI SHA-256 (hex)" value={fp?.spkiHex ?? ''} empty="…" copy={{ onCopied: onTaken }} />
-          <ResultRow
-            label="SPKI SHA-256 (Base64)"
-            value={fp?.spkiBase64 ?? ''}
-            empty="…"
-            copy={{ onCopied: onTaken }}
-          />
-          <ResultRow
-            label="JWK thumbprint (RFC 7638)"
-            value={fp?.thumbprint ?? ''}
-            empty="…"
-            copy={{ onCopied: onTaken }}
-          />
+          <ResultRow label={TEXT.spkiHex} value={fp?.spkiHex ?? ''} empty="…" copy={{ onCopied: onTaken }} />
+          <ResultRow label={TEXT.spkiBase64} value={fp?.spkiBase64 ?? ''} empty="…" copy={{ onCopied: onTaken }} />
+          <ResultRow label={TEXT.key.thumbprint} value={fp?.thumbprint ?? ''} empty="…" copy={{ onCopied: onTaken }} />
         </ResultRows>
       </Section>
 
       {priv && (
-        <Section title="Private key" data-private>
+        <Section title={TEXT.key.privateKey} data-private>
           <div className="flex flex-wrap items-center gap-2">
             <FormSwitch
-              label="Private key form"
+              label={TEXT.key.privateForm}
               forms={privForms}
               value={privForm}
               words={f => privateFormLabel(key.data, f)}
@@ -214,11 +203,11 @@ export const KeyView = (props: KeyViewProps): ReactElement => {
                 variant="ghost"
                 size="sm"
                 aria-pressed={props.shown}
-                title={props.shown ? 'Hide private key' : 'Show private key'}
+                title={props.shown ? TEXT.key.hidePrivate : TEXT.key.showPrivate}
                 onClick={() => props.onShown(!props.shown)}
                 data-show-private>
                 {props.shown ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
-                Show private key
+                {TEXT.key.showPrivate}
               </Button>
               <CopyButton value={privText} data-copy-private />
               <Button
@@ -226,14 +215,14 @@ export const KeyView = (props: KeyViewProps): ReactElement => {
                 size="sm"
                 data-save-private
                 onClick={() => saveText(privText, fileName(key.data, 'private', privForm), fileType(privForm))}>
-                Save
+                {TEXT.key.save}
               </Button>
             </span>
           </div>
           {props.shown ? (
             <ResultField
               id="keys-private"
-              aria-label="Private key"
+              aria-label={TEXT.key.privateKey}
               className="min-h-32 resize-y font-mono text-code break-all"
               spellCheck={false}
               value={privText}
@@ -241,11 +230,11 @@ export const KeyView = (props: KeyViewProps): ReactElement => {
             />
           ) : (
             <p className="m-0 text-sm text-muted-foreground" data-hidden>
-              {HIDDEN}
+              {TEXT.key.hidden}
             </p>
           )}
           <ToolMessage role={undefined} data-private-note>
-            {PRIVATE_NOTE}
+            {TEXT.key.privateNote}
           </ToolMessage>
         </Section>
       )}

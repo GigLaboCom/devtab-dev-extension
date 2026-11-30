@@ -1,0 +1,241 @@
+{
+  "definition": {
+    "title": "Key Pairs",
+    "summary": "Generate RSA, EC and Ed25519 key pairs; convert keys between PEM, JWK and OpenSSH; fingerprints."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Generated",
+      "inspected": "Inspected"
+    },
+    "records": "Public keys you generated or inspected, with the algorithm, the fingerprint and, for a pair you generated, its settings and comment.",
+    "never": "Private keys, in any form, even with a master password — and the text of a pasted private key."
+  },
+  "options": {
+    "mode": "Mode",
+    "generate": "Generate",
+    "inspect": "Inspect",
+    "algorithm": "Algorithm",
+    "notInBrowser": "{name} — not in this browser",
+    "size": "Size",
+    "jwkAlgorithm": "JWK algorithm",
+    "comment": "Comment",
+    "addKid": "Add kid (RFC 7638 thumbprint)",
+    "clear": "Clear",
+    "cancel": "Cancel",
+    "cancelTitle": "The browser finishes the key; it is thrown away.",
+    "shownKey": "Shown key",
+    "keyN": "Key {n}"
+  },
+  "panes": {
+    "key": "Key",
+    "placeholder": "-----BEGIN PUBLIC KEY-----, a JWK, or ssh-ed25519 AAAA…"
+  },
+  "messages": {
+    "emptyGenerate": "Choose an algorithm and press Generate. The private key stays in this page.",
+    "emptyInspect": "Paste a public or private key: PEM, JWK, a JWK Set or an OpenSSH line.",
+    "generating": "Generating…",
+    "generatingSeconds": "Generating… {seconds} s",
+    "cancelled": "Cancelled.",
+    "newPair": "New {label} key pair generated",
+    "newPairCopied": "New {label} key pair generated and copied",
+    "newPairNotCopied": "New {label} key pair generated, not copied automatically",
+    "failed": "The browser could not generate the key: {name}.",
+    "generatedMs": "Generated in {ms} ms",
+    "generatedSeconds": "Generated in {seconds} s",
+    "keyCount": {
+      "one": "{count} key",
+      "other": "{count} keys"
+    },
+    "keyError": "Key {n}: {message}",
+    "storageFirst": "Everything runs in this tab; nothing is sent. Private keys are never kept.",
+    "storageOn": "Public keys and fingerprints are kept in this browser's history.",
+    "storageOff": "Nothing is kept (history is off).",
+    "unsupported": "{algorithm} needs Chrome {version} or later; this browser has no {algorithm} in Web Crypto."
+  },
+  "key": {
+    "publicKey": "Public key",
+    "privateKey": "Private key",
+    "fingerprints": "Fingerprints",
+    "publicForm": "Public key form",
+    "privateForm": "Private key form",
+    "showPrivate": "Show private key",
+    "hidePrivate": "Hide private key",
+    "save": "Save",
+    "md5": "MD5 (OpenSSH, legacy)",
+    "thumbprint": "JWK thumbprint (RFC 7638)",
+    "hidden": "Hidden. Copy and Save work without showing it.",
+    "privateNote": "The private key is only in this page's memory: it goes when you leave the page or press Clear. It is never saved — not in history, not in settings."
+  },
+  "describe": {
+    "pair": "{label} key pair",
+    "public": "{kind} public key ({source})",
+    "private": "{kind} private key ({source})",
+    "rsaBits": "RSA {bits}-bit",
+    "exponent": "exponent {value}",
+    "kid": "kid {value}",
+    "comment": "comment {value}"
+  },
+  "shapes": {
+    "spki": "a public key (SPKI)",
+    "pkcs8": "a private key (PKCS#8)",
+    "encrypted-pkcs8": "an encrypted private key (PKCS#8)",
+    "pkcs1-public": "an RSA public key (PKCS#1)",
+    "pkcs1-private": "an RSA private key (PKCS#1)",
+    "sec1": "an EC private key (SEC1)",
+    "dsa-private": "a DSA private key",
+    "certificate": "a certificate",
+    "csr": "a certificate request (CSR)",
+    "unknown": "no key this tool knows"
+  },
+  "reasons": {
+    "tooLarge": "The text is larger than 1 MB; keys are much smaller.",
+    "noKey": "No key found. Paste a PEM block (-----BEGIN PUBLIC KEY-----), a JWK, a JWK Set or an OpenSSH public key line.",
+    "certificate": "This is a certificate, not a key. The X.509 Certificate tool reads certificates and shows their public key.",
+    "csr": "This is a certificate request (CSR), not a key.",
+    "pgp": "PGP keys are not supported.",
+    "setEmpty": "The set has no keys.",
+    "setNoPairs": "The set has no key pairs.",
+    "ecParametersSkipped": "The EC PARAMETERS block was skipped: the key names its curve itself.",
+    "sshOptions": "authorized_keys options before the key type are not read; paste the line from the key type on.",
+    "sshNoData": "The line has a key type but no key data.",
+    "sshBadBase64": "The key data is not valid Base64.",
+    "multiPrime": "Multi-prime RSA keys (more than two primes) are not supported.",
+    "spellsOutCurve": "This EC key spells out its curve instead of naming it; only named curves are read (RFC 5480 §2.1.1).",
+    "compressedPoint": "The key's point is compressed; only uncompressed points (04…) are read.",
+    "rsaPss": "RSA-PSS-only keys (id-RSASSA-PSS) are not supported; a plain RSA key (rsaEncryption) is.",
+    "ecNoCurve": "The EC PRIVATE KEY does not name its curve.",
+    "innerTrailingSpki": "The RSA key inside the SPKI has bytes after it.",
+    "innerTrailingPkcs8": "The key inside the PKCS#8 has bytes after it.",
+    "attributesSkipped": "The key's attributes were skipped.",
+    "publicIgnored": "The public key stored in the PKCS#8 was ignored; RSA keys hold it themselves.",
+    "sshFido": "Security-key (FIDO) keys are not supported: their private part lives on the device.",
+    "sshCertificate": "This is an OpenSSH certificate, not a public key line.",
+    "sshNotV1": "The OPENSSH PRIVATE KEY block does not start with \"openssh-key-v1\".",
+    "sshCheckDiffer": "The OpenSSH file's two check numbers differ (a damaged or wrongly decrypted file).",
+    "sshEd25519Length": "The OpenSSH file's Ed25519 key has the wrong length.",
+    "sshPaddingMore": "The OpenSSH file's private section has more padding than one block.",
+    "sshPaddingWrong": "The OpenSSH file's padding is not 1, 2, 3, ….",
+    "storedPublicMismatch": "The public key stored with this private key does not belong to it.",
+    "rsaNotModulus": "The RSA modulus is not an RSA modulus (too small or even).",
+    "rsaWeak": "RSA keys shorter than 2048 bits are considered weak.",
+    "jwkNotObject": "The key is not a JSON object.",
+    "jwkKeyOps": "The JWK's \"key_ops\" is not a list of strings.",
+    "jwkCertificateMembers": "The JWK's certificate members (x5c, x5t, x5u) are not read.",
+    "jwkOct": "This JWK is a shared secret (kty \"oct\"), not a key pair.",
+    "jwkDWithoutCrt": "The JWK has \"d\" but not \"p\", \"q\", \"dp\", \"dq\" and \"qi\"; RSA private keys without them are not read.",
+    "der": "Byte {offset}: {detail}.",
+    "derTruncated": "Byte {offset}: {detail} (truncated key?).",
+    "structure": "Byte {offset}: {detail}",
+    "innerUnreadableSpki": "The RSA key inside the SPKI cannot be read: {inner}",
+    "innerUnreadablePkcs8": "The key inside the PKCS#8 cannot be read: {inner}",
+    "bytesFollow": {
+      "one": "{count} byte follows the key; a key block holds one key.",
+      "other": "{count} bytes follow the key; a key block holds one key."
+    },
+    "bytesFollowIn": {
+      "one": "{count} byte follows the key in the {label} block; a key block holds one key.",
+      "other": "{count} bytes follow the key in the {label} block; a key block holds one key."
+    },
+    "blockEmpty": "The {label} block is empty.",
+    "blockNoEnd": "The {label} block has no END line.",
+    "blockNotKey": "A \"{label}\" block is not a key this tool reads.",
+    "blockEndMismatch": "The {label} block ends with an END line for \"{end}\".",
+    "blockNotBase64": "The {label} block is not valid Base64. Line {line}, column {column}: {detail}.",
+    "blockHolds": "The {label} block holds {found}, not {expected}.",
+    "encryptedPkcs8": "This private key is encrypted with a password (PKCS#8, {scheme}). This tool does not decrypt keys: nothing of it was read.",
+    "encryptedPem": "This {label} is encrypted with a password. This tool does not decrypt keys: nothing of it was read.",
+    "encryptedPemDek": "This {label} is encrypted with a password (DEK-Info: {dek}). This tool does not decrypt keys: nothing of it was read.",
+    "encryptedOpenssh": "This OpenSSH private key is encrypted with a passphrase ({cipher}, {kdf}). This tool does not decrypt keys: nothing of it was read.",
+    "unknownScheme": "unknown scheme",
+    "algorithmUnsupported": "{name} keys are not supported: the tool reads RSA, EC P-256, P-384, P-521, Ed25519 and X25519.",
+    "algorithmOidUnsupported": "Keys of the algorithm {oid} are not supported: the tool reads RSA, EC P-256, P-384, P-521, Ed25519 and X25519.",
+    "curveUnsupported": "The curve {curve} is not supported: Web Crypto has P-256, P-384 and P-521.",
+    "curve448": "{name} keys are not supported: the browser's Web Crypto has no {name}.",
+    "pointNotUncompressed": {
+      "one": "The public point is not an uncompressed {curve} point ({count} bytes).",
+      "other": "The public point is not an uncompressed {curve} point ({count} bytes)."
+    },
+    "sshPointNotUncompressed": "The key data's point is not an uncompressed {curve} point.",
+    "okpPublicSize": {
+      "one": "The {curve} public key is {count} bytes; {curve} needs 32.",
+      "other": "The {curve} public key is {count} bytes; {curve} needs 32."
+    },
+    "okpPrivateSize": {
+      "one": "The {curve} private key is {count} bytes; {curve} needs 32.",
+      "other": "The {curve} private key is {count} bytes; {curve} needs 32."
+    },
+    "ecPrivateSize": {
+      "one": "The EC private key is {count} bytes; {curve} needs {size} (RFC 5915 §3).",
+      "other": "The EC private key is {count} bytes; {curve} needs {size} (RFC 5915 §3)."
+    },
+    "ecCurveMismatch": "The EC key names {inside} inside and {outside} outside.",
+    "sshTruncated": "The key data ends inside its \"{field}\" field (truncated?).",
+    "sshNegative": "The key data's \"{field}\" is negative.",
+    "sshLeadingZero": "The key data's \"{field}\" has a needless leading zero.",
+    "sshEd25519Size": {
+      "one": "The key data's Ed25519 public key is {count} bytes; it needs 32.",
+      "other": "The key data's Ed25519 public key is {count} bytes; it needs 32."
+    },
+    "sshUnknownType": "Unknown key type \"{type}\".",
+    "sshCurveName": "The key data names the curve \"{name}\", but the type is {type}.",
+    "sshLineType": "The line says {expected}, but the key inside is {type}.",
+    "sshBytesAfter": {
+      "one": "The key data has {count} byte after its last field.",
+      "other": "The key data has {count} bytes after its last field."
+    },
+    "sshKeyCount": {
+      "one": "The OpenSSH file holds {count} key; the tool reads files with one.",
+      "other": "The OpenSSH file holds {count} keys; the tool reads files with one."
+    },
+    "sshAfterPrivate": {
+      "one": "The OpenSSH file has {count} bytes after its private section.",
+      "other": "The OpenSSH file has {count} bytes after its private section."
+    },
+    "sshPrivateType": "The OpenSSH file's private part is {type}, its public part is not.",
+    "sshScalarLonger": "The OpenSSH file's private scalar is longer than a {curve} scalar.",
+    "sshBase64Char": "The key data is not valid Base64: position {position}, \"{char}\".",
+    "jwkTwice": "The JWK has \"{name}\" twice.",
+    "jwkMissing": "The JWK has no \"{name}\".",
+    "jwkNotString": "The JWK's \"{name}\" is not a string.",
+    "jwkPadding": "The JWK's \"{name}\" has \"=\" padding; JWK uses Base64url without padding (RFC 7515 §2).",
+    "jwkLength": "The JWK's \"{name}\" has an impossible length for Base64url.",
+    "jwkNotBase64url": "The JWK's \"{name}\" is not Base64url: position {position}, \"{char}\".",
+    "jwkSize": {
+      "one": "The JWK's \"{name}\" is {count} bytes; {what} needs {size}.",
+      "other": "The JWK's \"{name}\" is {count} bytes; {what} needs {size}."
+    },
+    "jwkOkpCurve": "The OKP curve \"{curve}\" is not supported: the tool reads Ed25519 and X25519.",
+    "jwkKty": "The JWK's \"kty\" is \"{kty}\"; the tool reads RSA, EC and OKP keys.",
+    "jsonInvalid": "The JSON is not valid. Line {line}, column {column}: {detail}.",
+    "rsaTooLarge": {
+      "one": "The RSA modulus is {count} bit; the tool reads keys up to {max} bits.",
+      "other": "The RSA modulus is {count} bits; the tool reads keys up to {max} bits."
+    },
+    "rsaExponent": "The public exponent {exponent} cannot belong to an RSA key.",
+    "rsaExponentOdd": "The public exponent is {exponent}, not the usual 65537.",
+    "rsaInconsistentN": "The RSA private key's numbers do not belong together: n is not p × q.",
+    "rsaInconsistentDp": "The RSA private key's numbers do not belong together: dp is not d mod (p − 1).",
+    "rsaInconsistentDq": "The RSA private key's numbers do not belong together: dq is not d mod (q − 1).",
+    "rsaInconsistentQi": "The RSA private key's numbers do not belong together: qi is not the inverse of q mod p.",
+    "rsaInconsistentEd": "The RSA private key's numbers do not belong together: e × d is not 1 mod lcm(p − 1, q − 1).",
+    "webcryptoRefused": "The browser's Web Crypto refused this key ({name}).",
+    "pointOffCurve": "The public point is not on the {curve} curve; the key was refused.",
+    "noDerive": "This browser has no {algorithm} in Web Crypto (Chrome {version} or later), so the public key cannot be derived here.",
+    "cannotCheck": "This browser cannot check that the public key belongs to the private key (no {algorithm} in Web Crypto).",
+    "onlyFirst": {
+      "one": "Only the first {count} key is shown.",
+      "other": "Only the first {count} keys are shown."
+    },
+    "setSecretSkipped": "Key {index} of the set is a shared secret (kty \"oct\") and was skipped."
+  },
+  "restore": {
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}. Only the public key was kept.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "more": "and {count} more"
+  }
+}

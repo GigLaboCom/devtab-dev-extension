@@ -6,6 +6,8 @@
  * another tool.
  */
 export * from './types';
+export { UNKNOWN_SCHEME } from './asn1';
+export type { Shape } from './asn1';
 export { readKeys, MAX_INPUT, MAX_KEYS, NO_KEY, TOO_LARGE, TOO_MANY, CERTIFICATE, CSR } from './read';
 export { completeKey, checkRsa, WEAK_RSA, MISMATCH, MAX_RSA_BITS } from './complete';
 export {
@@ -41,5 +43,8 @@ export {
   newCheckint,
 } from './generate';
 export type { Algorithm, RsaSize, RsaJwkAlg, GenerateOptions } from './generate';
-export { describe, kindWords, publicOnly } from './describe';
+export { CHROME_VERSION } from './oids';
+export { describe, describeParts, kindWords, publicOnly } from './describe';
+export type { KeyDescription, KeySize } from './describe';
+export type { KeyReason } from './reasons';
 export { detectKeys, DETECT_MAX } from './detect';

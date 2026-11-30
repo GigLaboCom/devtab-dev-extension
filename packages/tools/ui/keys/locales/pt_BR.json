@@ -1,0 +1,255 @@
+{
+  "definition": {
+    "title": "Pares de chaves",
+    "summary": "Gera pares de chaves RSA, EC e Ed25519, converte chaves entre PEM, JWK e OpenSSH e calcula impressões digitais."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Gerado",
+      "inspected": "Inspecionado"
+    },
+    "records": "As chaves públicas que você gerou ou inspecionou, com o algoritmo, a impressão digital e, num par gerado, suas configurações e o comentário.",
+    "never": "As chaves privadas, em qualquer forma, mesmo com senha mestra, e o texto de uma chave privada colada."
+  },
+  "options": {
+    "mode": "Modo",
+    "generate": "Gerar",
+    "inspect": "Inspecionar",
+    "algorithm": "Algoritmo",
+    "notInBrowser": "{name}: não está neste navegador",
+    "size": "Tamanho",
+    "jwkAlgorithm": "Algoritmo JWK",
+    "comment": "Comentário",
+    "addKid": "Adicionar kid (impressão digital da RFC 7638)",
+    "clear": "Limpar",
+    "cancel": "Cancelar",
+    "cancelTitle": "O navegador termina a chave; ela é descartada.",
+    "shownKey": "Chave exibida",
+    "keyN": "Chave {n}"
+  },
+  "panes": {
+    "key": "Chave",
+    "placeholder": "-----BEGIN PUBLIC KEY-----, um JWK ou ssh-ed25519 AAAA…"
+  },
+  "messages": {
+    "emptyGenerate": "Escolha um algoritmo e clique em “Gerar”. A chave privada fica nesta página.",
+    "emptyInspect": "Cole uma chave pública ou privada: PEM, JWK, um JWK Set ou uma linha do OpenSSH.",
+    "generating": "Gerando…",
+    "generatingSeconds": "Gerando… {seconds} s",
+    "cancelled": "Cancelado.",
+    "newPair": "Novo par de chaves {label} gerado",
+    "newPairCopied": "Novo par de chaves {label} gerado e copiado",
+    "newPairNotCopied": "Novo par de chaves {label} gerado, não copiado automaticamente",
+    "failed": "O navegador não conseguiu gerar a chave: {name}.",
+    "generatedMs": "Gerado em {ms} ms",
+    "generatedSeconds": "Gerado em {seconds} s",
+    "keyCount": {
+      "one": "{count} chave",
+      "many": "{count} de chaves",
+      "other": "{count} chaves"
+    },
+    "keyError": "Chave {n}: {message}",
+    "storageFirst": "Tudo roda nesta guia; nada é enviado. As chaves privadas nunca são guardadas.",
+    "storageOn": "As chaves públicas e as impressões digitais são guardadas no histórico deste navegador.",
+    "storageOff": "Nada é guardado (o histórico está desativado).",
+    "unsupported": "{algorithm} precisa do Chrome {version} ou posterior; este navegador não tem {algorithm} no Web Crypto."
+  },
+  "key": {
+    "publicKey": "Chave pública",
+    "privateKey": "Chave privada",
+    "fingerprints": "Impressões digitais",
+    "publicForm": "Forma da chave pública",
+    "privateForm": "Forma da chave privada",
+    "showPrivate": "Mostrar chave privada",
+    "hidePrivate": "Ocultar chave privada",
+    "save": "Salvar",
+    "md5": "MD5 (OpenSSH, legado)",
+    "thumbprint": "Impressão digital JWK (RFC 7638)",
+    "hidden": "Oculta. Copiar e Salvar funcionam sem mostrá-la.",
+    "privateNote": "A chave privada fica só na memória desta página: ela some quando você sai da página ou clica em “Limpar”. Nunca é salva, nem no histórico nem nas configurações."
+  },
+  "describe": {
+    "pair": "Par de chaves {label}",
+    "public": "Chave pública {kind} ({source})",
+    "private": "Chave privada {kind} ({source})",
+    "rsaBits": "RSA de {bits} bits",
+    "exponent": "expoente {value}",
+    "kid": "kid {value}",
+    "comment": "comentário {value}"
+  },
+  "shapes": {
+    "spki": "uma chave pública (SPKI)",
+    "pkcs8": "uma chave privada (PKCS#8)",
+    "encrypted-pkcs8": "uma chave privada criptografada (PKCS#8)",
+    "pkcs1-public": "uma chave pública RSA (PKCS#1)",
+    "pkcs1-private": "uma chave privada RSA (PKCS#1)",
+    "sec1": "uma chave privada EC (SEC1)",
+    "dsa-private": "uma chave privada DSA",
+    "certificate": "um certificado",
+    "csr": "uma solicitação de certificado (CSR)",
+    "unknown": "nenhuma chave que esta ferramenta conheça"
+  },
+  "reasons": {
+    "tooLarge": "O texto é maior que 1 MB; as chaves são bem menores.",
+    "noKey": "Nenhuma chave encontrada. Cole um bloco PEM (-----BEGIN PUBLIC KEY-----), um JWK, um JWK Set ou uma linha de chave pública do OpenSSH.",
+    "certificate": "Isto é um certificado, não uma chave. A ferramenta “Certificado X.509” lê certificados e mostra a chave pública deles.",
+    "csr": "Isto é uma solicitação de certificado (CSR), não uma chave.",
+    "pgp": "Chaves PGP não são compatíveis.",
+    "setEmpty": "O conjunto não tem chaves.",
+    "setNoPairs": "O conjunto não tem pares de chaves.",
+    "ecParametersSkipped": "O bloco EC PARAMETERS foi ignorado: a chave nomeia a própria curva.",
+    "sshOptions": "As opções do authorized_keys antes do tipo da chave não são lidas; cole a linha a partir do tipo da chave.",
+    "sshNoData": "A linha tem um tipo de chave, mas não tem dados da chave.",
+    "sshBadBase64": "Os dados da chave não são Base64 válido.",
+    "multiPrime": "Chaves RSA multiprimo (mais de dois primos) não são compatíveis.",
+    "spellsOutCurve": "Esta chave EC descreve a curva em vez de nomeá-la; só curvas nomeadas são lidas (RFC 5480 §2.1.1).",
+    "compressedPoint": "O ponto da chave está comprimido; só pontos não comprimidos (04…) são lidos.",
+    "rsaPss": "Chaves somente RSA-PSS (id-RSASSA-PSS) não são compatíveis; uma chave RSA comum (rsaEncryption) é.",
+    "ecNoCurve": "A EC PRIVATE KEY não nomeia a curva.",
+    "innerTrailingSpki": "A chave RSA dentro do SPKI tem bytes depois dela.",
+    "innerTrailingPkcs8": "A chave dentro do PKCS#8 tem bytes depois dela.",
+    "attributesSkipped": "Os atributos da chave foram ignorados.",
+    "publicIgnored": "A chave pública guardada no PKCS#8 foi ignorada; as chaves RSA a contêm por si mesmas.",
+    "sshFido": "Chaves de segurança (FIDO) não são compatíveis: a parte privada delas fica no dispositivo.",
+    "sshCertificate": "Isto é um certificado do OpenSSH, não uma linha de chave pública.",
+    "sshNotV1": "O bloco OPENSSH PRIVATE KEY não começa com “openssh-key-v1”.",
+    "sshCheckDiffer": "Os dois números de verificação do arquivo do OpenSSH são diferentes (um arquivo danificado ou descriptografado errado).",
+    "sshEd25519Length": "A chave Ed25519 do arquivo do OpenSSH tem o comprimento errado.",
+    "sshPaddingMore": "A seção privada do arquivo do OpenSSH tem mais preenchimento que um bloco.",
+    "sshPaddingWrong": "O preenchimento do arquivo do OpenSSH não é 1, 2, 3, ….",
+    "storedPublicMismatch": "A chave pública guardada com esta chave privada não pertence a ela.",
+    "rsaNotModulus": "O módulo RSA não é um módulo RSA (pequeno demais ou par).",
+    "rsaWeak": "Chaves RSA com menos de 2048 bits são consideradas fracas.",
+    "jwkNotObject": "A chave não é um objeto JSON.",
+    "jwkKeyOps": "“key_ops” do JWK não é uma lista de strings.",
+    "jwkCertificateMembers": "Os membros de certificado do JWK (x5c, x5t, x5u) não são lidos.",
+    "jwkOct": "Este JWK é um segredo compartilhado (kty “oct”), não um par de chaves.",
+    "jwkDWithoutCrt": "O JWK tem “d”, mas não “p”, “q”, “dp”, “dq” e “qi”; chaves privadas RSA sem eles não são lidas.",
+    "der": "Byte {offset}: {detail}.",
+    "derTruncated": "Byte {offset}: {detail} (chave truncada?).",
+    "structure": "Byte {offset}: {detail}",
+    "innerUnreadableSpki": "Não foi possível ler a chave RSA dentro do SPKI: {inner}",
+    "innerUnreadablePkcs8": "Não foi possível ler a chave dentro do PKCS#8: {inner}",
+    "bytesFollow": {
+      "one": "{count} byte segue a chave; um bloco de chave contém uma chave.",
+      "many": "{count} de bytes seguem a chave; um bloco de chave contém uma chave.",
+      "other": "{count} bytes seguem a chave; um bloco de chave contém uma chave."
+    },
+    "bytesFollowIn": {
+      "one": "{count} byte segue a chave no bloco {label}; um bloco de chave contém uma chave.",
+      "many": "{count} de bytes seguem a chave no bloco {label}; um bloco de chave contém uma chave.",
+      "other": "{count} bytes seguem a chave no bloco {label}; um bloco de chave contém uma chave."
+    },
+    "blockEmpty": "O bloco {label} está vazio.",
+    "blockNoEnd": "O bloco {label} não tem linha END.",
+    "blockNotKey": "Um bloco “{label}” não é uma chave que esta ferramenta lê.",
+    "blockEndMismatch": "O bloco {label} termina com uma linha END de “{end}”.",
+    "blockNotBase64": "O bloco {label} não é Base64 válido. Linha {line}, coluna {column}: {detail}.",
+    "blockHolds": "O bloco {label} contém {found}, não {expected}.",
+    "encryptedPkcs8": "Esta chave privada está criptografada com uma senha (PKCS#8, {scheme}). Esta ferramenta não descriptografa chaves: nada dela foi lido.",
+    "encryptedPem": "Este {label} está criptografado com uma senha. Esta ferramenta não descriptografa chaves: nada dele foi lido.",
+    "encryptedPemDek": "Este {label} está criptografado com uma senha (DEK-Info: {dek}). Esta ferramenta não descriptografa chaves: nada dele foi lido.",
+    "encryptedOpenssh": "Esta chave privada do OpenSSH está criptografada com uma frase secreta ({cipher}, {kdf}). Esta ferramenta não descriptografa chaves: nada dela foi lido.",
+    "unknownScheme": "esquema desconhecido",
+    "algorithmUnsupported": "Chaves {name} não são compatíveis: a ferramenta lê RSA, EC P-256, P-384, P-521, Ed25519 e X25519.",
+    "algorithmOidUnsupported": "Chaves do algoritmo {oid} não são compatíveis: a ferramenta lê RSA, EC P-256, P-384, P-521, Ed25519 e X25519.",
+    "curveUnsupported": "A curva {curve} não é compatível: o Web Crypto tem P-256, P-384 e P-521.",
+    "curve448": "Chaves {name} não são compatíveis: o Web Crypto do navegador não tem {name}.",
+    "pointNotUncompressed": {
+      "one": "O ponto público não é um ponto {curve} não comprimido ({count} byte).",
+      "many": "O ponto público não é um ponto {curve} não comprimido ({count} de bytes).",
+      "other": "O ponto público não é um ponto {curve} não comprimido ({count} bytes)."
+    },
+    "sshPointNotUncompressed": "O ponto dos dados da chave não é um ponto {curve} não comprimido.",
+    "okpPublicSize": {
+      "one": "A chave pública {curve} tem {count} byte; {curve} precisa de 32.",
+      "many": "A chave pública {curve} tem {count} de bytes; {curve} precisa de 32.",
+      "other": "A chave pública {curve} tem {count} bytes; {curve} precisa de 32."
+    },
+    "okpPrivateSize": {
+      "one": "A chave privada {curve} tem {count} byte; {curve} precisa de 32.",
+      "many": "A chave privada {curve} tem {count} de bytes; {curve} precisa de 32.",
+      "other": "A chave privada {curve} tem {count} bytes; {curve} precisa de 32."
+    },
+    "ecPrivateSize": {
+      "one": "A chave privada EC tem {count} byte; {curve} precisa de {size} (RFC 5915 §3).",
+      "many": "A chave privada EC tem {count} de bytes; {curve} precisa de {size} (RFC 5915 §3).",
+      "other": "A chave privada EC tem {count} bytes; {curve} precisa de {size} (RFC 5915 §3)."
+    },
+    "ecCurveMismatch": "A chave EC nomeia {inside} por dentro e {outside} por fora.",
+    "sshTruncated": "Os dados da chave terminam dentro do campo “{field}” (truncados?).",
+    "sshNegative": "O campo “{field}” dos dados da chave é negativo.",
+    "sshLeadingZero": "O campo “{field}” dos dados da chave tem um zero à esquerda desnecessário.",
+    "sshEd25519Size": {
+      "one": "A chave pública Ed25519 dos dados da chave tem {count} byte; precisa de 32.",
+      "many": "A chave pública Ed25519 dos dados da chave tem {count} de bytes; precisa de 32.",
+      "other": "A chave pública Ed25519 dos dados da chave tem {count} bytes; precisa de 32."
+    },
+    "sshUnknownType": "Tipo de chave desconhecido “{type}”.",
+    "sshCurveName": "Os dados da chave nomeiam a curva “{name}”, mas o tipo é {type}.",
+    "sshLineType": "A linha diz {expected}, mas a chave dentro dela é {type}.",
+    "sshBytesAfter": {
+      "one": "Os dados da chave têm {count} byte depois do último campo.",
+      "many": "Os dados da chave têm {count} de bytes depois do último campo.",
+      "other": "Os dados da chave têm {count} bytes depois do último campo."
+    },
+    "sshKeyCount": {
+      "one": "O arquivo do OpenSSH contém {count} chave; a ferramenta lê arquivos com uma.",
+      "many": "O arquivo do OpenSSH contém {count} de chaves; a ferramenta lê arquivos com uma.",
+      "other": "O arquivo do OpenSSH contém {count} chaves; a ferramenta lê arquivos com uma."
+    },
+    "sshAfterPrivate": {
+      "one": "O arquivo do OpenSSH tem {count} byte depois da seção privada.",
+      "many": "O arquivo do OpenSSH tem {count} de bytes depois da seção privada.",
+      "other": "O arquivo do OpenSSH tem {count} bytes depois da seção privada."
+    },
+    "sshPrivateType": "A parte privada do arquivo do OpenSSH é {type}, a parte pública não.",
+    "sshScalarLonger": "O escalar privado do arquivo do OpenSSH é mais longo que um escalar {curve}.",
+    "sshBase64Char": "Os dados da chave não são Base64 válido: posição {position}, “{char}”.",
+    "jwkTwice": "O JWK tem “{name}” duas vezes.",
+    "jwkMissing": "O JWK não tem “{name}”.",
+    "jwkNotString": "“{name}” do JWK não é uma string.",
+    "jwkPadding": "“{name}” do JWK tem preenchimento “=”; o JWK usa Base64url sem preenchimento (RFC 7515 §2).",
+    "jwkLength": "“{name}” do JWK tem um comprimento impossível para Base64url.",
+    "jwkNotBase64url": "“{name}” do JWK não é Base64url: posição {position}, “{char}”.",
+    "jwkSize": {
+      "one": "“{name}” do JWK tem {count} byte; {what} precisa de {size}.",
+      "many": "“{name}” do JWK tem {count} de bytes; {what} precisa de {size}.",
+      "other": "“{name}” do JWK tem {count} bytes; {what} precisa de {size}."
+    },
+    "jwkOkpCurve": "A curva OKP “{curve}” não é compatível: a ferramenta lê Ed25519 e X25519.",
+    "jwkKty": "“kty” do JWK é “{kty}”; a ferramenta lê chaves RSA, EC e OKP.",
+    "jsonInvalid": "O JSON não é válido. Linha {line}, coluna {column}: {detail}.",
+    "rsaTooLarge": {
+      "one": "O módulo RSA tem {count} bit; a ferramenta lê chaves de até {max} bits.",
+      "many": "O módulo RSA tem {count} de bits; a ferramenta lê chaves de até {max} bits.",
+      "other": "O módulo RSA tem {count} bits; a ferramenta lê chaves de até {max} bits."
+    },
+    "rsaExponent": "O expoente público {exponent} não pode pertencer a uma chave RSA.",
+    "rsaExponentOdd": "O expoente público é {exponent}, não o usual 65537.",
+    "rsaInconsistentN": "Os números da chave privada RSA não são coerentes entre si: n não é p × q.",
+    "rsaInconsistentDp": "Os números da chave privada RSA não são coerentes entre si: dp não é d mod (p − 1).",
+    "rsaInconsistentDq": "Os números da chave privada RSA não são coerentes entre si: dq não é d mod (q − 1).",
+    "rsaInconsistentQi": "Os números da chave privada RSA não são coerentes entre si: qi não é o inverso de q mod p.",
+    "rsaInconsistentEd": "Os números da chave privada RSA não são coerentes entre si: e × d não é 1 mod mmc(p − 1, q − 1).",
+    "webcryptoRefused": "O Web Crypto do navegador recusou esta chave ({name}).",
+    "pointOffCurve": "O ponto público não está na curva {curve}; a chave foi recusada.",
+    "noDerive": "Este navegador não tem {algorithm} no Web Crypto (Chrome {version} ou posterior), então a chave pública não pode ser derivada aqui.",
+    "cannotCheck": "Este navegador não consegue verificar se a chave pública pertence à privada (sem {algorithm} no Web Crypto).",
+    "onlyFirst": {
+      "one": "Só a primeira chave é exibida.",
+      "many": "Só as primeiras {count} de chaves são exibidas.",
+      "other": "Só as primeiras {count} chaves são exibidas."
+    },
+    "setSecretSkipped": "A chave {index} do conjunto é um segredo compartilhado (kty “oct”) e foi ignorada."
+  },
+  "restore": {
+    "newerSchema": "Esta entrada foi guardada por uma versão mais nova da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberta do histórico: {label}. Só a chave pública foi guardada.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "more": "e mais {count}"
+  }
+}

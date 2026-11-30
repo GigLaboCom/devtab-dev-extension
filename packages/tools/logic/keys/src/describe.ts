@@ -26,23 +26,56 @@ const SOURCE_WORDS: Record<SourceForm, string> = {
 export const kindWords = (data: KeyData): string =>
   data.type === 'rsa' ? `RSA ${bitLength(data.n)}-bit` : data.type === 'ec' ? `EC ${data.curve}` : data.curve;
 
-export const describe = (key: ReadKey): string => {
+/** What kind of key it is: an RSA modulus of this many bits, or an algorithm named as the standards name it. */
+export type KeySize = { type: 'rsa'; bits: number } | { type: 'name'; name: string };
+
+/** The summary line of a key as data (D55): `describe` words it in English, a page in its host's language. */
+export interface KeyDescription {
+  /** A pair this page generated, rather than a key it read. */
+  generated: boolean;
+  size: KeySize;
+  side: 'private' | 'public';
+  /** The form it was read from, named as the standards name it (`SPKI`, `PKCS#8, Base64 DER`, `JWK Set`). */
+  source: string;
+  /** An RSA key's public exponent, in decimal. */
+  exponent?: string;
+  kid?: string;
+  comment?: string;
+}
+
+const sizeWords = (size: KeySize): string => (size.type === 'rsa' ? `RSA ${size.bits}-bit` : size.name);
+
+export const describeParts = (key: ReadKey): KeyDescription => {
   const data = key.data;
-  if (key.source === 'generated') {
-    const label =
-      data.type === 'rsa'
-        ? `RSA ${bitLength(data.n)}-bit`
-        : data.type === 'ec'
-          ? ALGORITHM_LABELS[data.curve]
-          : data.curve;
-    return `${label} key pair`;
-  }
-  const side = isPrivate(data) ? 'private' : 'public';
-  const source = key.source === 'der' ? `${isPrivate(data) ? 'PKCS#8' : 'SPKI'}, Base64 DER` : SOURCE_WORDS[key.source];
-  const parts = [`${kindWords(data)} ${side} key (${source})`];
-  if (data.type === 'rsa') parts.push(`exponent ${toBigInt(data.e)}`);
-  if (key.jwk?.kid !== undefined) parts.push(`kid ${JSON.stringify(key.jwk.kid)}`);
-  if (key.comment) parts.push(`comment ${JSON.stringify(key.comment)}`);
+  const priv = isPrivate(data);
+  if (key.source === 'generated')
+    return {
+      generated: true,
+      size:
+        data.type === 'rsa'
+          ? { type: 'rsa', bits: bitLength(data.n) }
+          : { type: 'name', name: data.type === 'ec' ? ALGORITHM_LABELS[data.curve] : data.curve },
+      side: priv ? 'private' : 'public',
+      source: SOURCE_WORDS.generated,
+    };
+  return {
+    generated: false,
+    size: data.type === 'rsa' ? { type: 'rsa', bits: bitLength(data.n) } : { type: 'name', name: kindWords(data) },
+    side: priv ? 'private' : 'public',
+    source: key.source === 'der' ? `${priv ? 'PKCS#8' : 'SPKI'}, Base64 DER` : SOURCE_WORDS[key.source],
+    ...(data.type === 'rsa' ? { exponent: String(toBigInt(data.e)) } : {}),
+    ...(key.jwk?.kid !== undefined ? { kid: key.jwk.kid } : {}),
+    ...(key.comment ? { comment: key.comment } : {}),
+  };
+};
+
+export const describe = (key: ReadKey): string => {
+  const d = describeParts(key);
+  if (d.generated) return `${sizeWords(d.size)} key pair`;
+  const parts = [`${sizeWords(d.size)} ${d.side} key (${d.source})`];
+  if (d.exponent !== undefined) parts.push(`exponent ${d.exponent}`);
+  if (d.kid !== undefined) parts.push(`kid ${JSON.stringify(d.kid)}`);
+  if (d.comment) parts.push(`comment ${JSON.stringify(d.comment)}`);
   return parts.join(', ');
 };
 

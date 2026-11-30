@@ -2,9 +2,11 @@
  * The Key Pairs tool's history entries (D17; specification §11): a draft holds only public material — the public key
  * text (`publicOnly`: OpenSSH lines stay lines, JWK stays JWK without private members, PEM becomes SPKI PEM, a private
  * key becomes its public key) and the parameters. Built from keys the logic read and completed, never from the input,
- * so a pasted private key cannot reach the history.
+ * so a pasted private key cannot reach the history. The labels are written in the tool's language when recorded.
  */
-import { describe, publicOnly } from '@workspace/tool-logic-keys';
+import { describeWords } from './text';
+import { publicOnly } from '@workspace/tool-logic-keys';
+import type { KeysText } from './text';
 import type { Algorithm, ReadKey, RsaJwkAlg, RsaSize } from '@workspace/tool-logic-keys';
 import type { HistoryDraft } from '@workspace/tools-host';
 
@@ -32,6 +34,7 @@ const fingerprintOf = (fp: { sha256: string | null; spkiBase64: string }): strin
   fp.sha256 ?? `SPKI SHA-256 ${fp.spkiBase64}`;
 
 export const generatedDraft = (
+  TEXT: KeysText,
   key: ReadKey,
   options: { algorithm: Algorithm; size: RsaSize; rsaAlg: RsaJwkAlg; addKid: boolean },
   fp: { sha256: string | null; spkiBase64: string },
@@ -48,12 +51,13 @@ export const generatedDraft = (
   return {
     kind: 'generated',
     payload: payload as unknown as HistoryDraft['payload'],
-    label: `${describe(key)} · ${fingerprint}`,
+    label: `${describeWords(TEXT, key)} · ${fingerprint}`,
     text: `${payload.publicText}\n${fingerprint}`.slice(0, 2000),
   };
 };
 
 export const inspectedDraft = (
+  TEXT: KeysText,
   keys: readonly ReadKey[],
   fp: { sha256: string | null; spkiBase64: string },
 ): HistoryDraft => {
@@ -64,11 +68,11 @@ export const inspectedDraft = (
     fromPrivate: keys.some(k => (k.data.type === 'rsa' ? !!k.data.priv : !!k.data.d)),
     fingerprint,
   };
-  const more = keys.length > 1 ? ` and ${keys.length - 1} more` : '';
+  const more = keys.length > 1 ? ` ${TEXT.entry.more(keys.length - 1)}` : '';
   return {
     kind: 'inspected',
     payload: payload as unknown as HistoryDraft['payload'],
-    label: `${describe(keys[0]!)}${more} · ${fingerprint}`,
+    label: `${describeWords(TEXT, keys[0]!)}${more} · ${fingerprint}`,
     text: `${payload.publicText}\n${fingerprint}`.slice(0, 2000),
   };
 };

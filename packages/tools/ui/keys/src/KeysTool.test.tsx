@@ -5,16 +5,24 @@
  */
 import { definition } from './definition';
 import { detect } from './detect';
-import KeysTool, { EMPTY_GENERATE, EMPTY_INSPECT, STORAGE_FIRST, STORAGE_ON } from './KeysTool';
-import { HIDDEN, PRIVATE_NOTE } from './parts';
+import KeysTool from './KeysTool';
 import { keysSettings } from './settings';
+import { WORDS } from './text';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { AUTO_COPY, AUTO_COPY_REFUSED, memoryHost, unlockedHost } from '@workspace/tools-host';
+import { AUTO_COPY, AUTO_COPY_REFUSED, fixedLocale, memoryHost, unlockedHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateKeyPairSync } from 'node:crypto';
 import type { ToolHost } from '@workspace/tools-host';
 
 const WAIT = { timeout: 4000 };
+// The words the tool says in English, from its catalogue.
+const ENGLISH = WORDS.in('en');
+const EMPTY_GENERATE = ENGLISH.messages.emptyGenerate;
+const EMPTY_INSPECT = ENGLISH.messages.emptyInspect;
+const STORAGE_FIRST = ENGLISH.messages.storageFirst;
+const STORAGE_ON = ENGLISH.messages.storageOn;
+const HIDDEN = ENGLISH.key.hidden;
+const PRIVATE_NOTE = ENGLISH.key.privateNote;
 const pem = (label: string, lines: string[]) =>
   [`-----BEGIN ${label}-----`, ...lines, `-----END ${label}-----`, ''].join('\n');
 // Published test keys, RFC 8410 §10.3 (the private key) and §4 (its public key).
@@ -469,5 +477,20 @@ describe('the Key Pairs tool’s saved parameters (D21, docs/tools/settings.md)'
     await act(async () => host.settings.forTool('keys').reset());
     expect(radio('Generate').getAttribute('data-state')).toBe('on');
     expect(screen.getByLabelText('Algorithm').textContent).toBe('Ed25519');
+  });
+});
+
+describe('the Key Pairs tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels, the summary and the refusals', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<KeysTool host={host} input={ED_SPKI} />);
+    const field = (await screen.findByLabelText('Ключ')) as HTMLTextAreaElement;
+    await waitFor(() => expect(summary()).toBe('Открытый ключ Ed25519 (SPKI)'));
+    fireEvent.change(field, { target: { value: 'hello' } });
+    await waitFor(() =>
+      expect(document.querySelector('[data-message="error"]')!.textContent).toBe(
+        'Ключ не найден. Вставьте блок PEM (-----BEGIN PUBLIC KEY-----), JWK, набор JWK или строку открытого ключа OpenSSH.',
+      ),
+    );
   });
 });

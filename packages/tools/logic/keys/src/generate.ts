@@ -4,6 +4,7 @@
  * from the same writers as in Inspect; the tests compare those writers with Web Crypto's own `spki` and `pkcs8`.
  */
 import { readJwkNode } from './jwk';
+import { CHROME_VERSION } from './oids';
 import { parseJsonTree } from '@workspace/tools-shared/json-scan';
 import { cryptoRandom } from '@workspace/tools-shared/random';
 import type { JwkMeta, ReadKey } from './types';
@@ -97,8 +98,8 @@ export const supported = async (subtle: Subtle = crypto.subtle): Promise<Record<
 };
 
 export const UNSUPPORTED: Record<'Ed25519' | 'X25519', string> = {
-  Ed25519: 'Ed25519 needs Chrome 137 or later; this browser has no Ed25519 in Web Crypto.',
-  X25519: 'X25519 needs Chrome 133 or later; this browser has no X25519 in Web Crypto.',
+  Ed25519: `Ed25519 needs Chrome ${CHROME_VERSION.Ed25519} or later; this browser has no Ed25519 in Web Crypto.`,
+  X25519: `X25519 needs Chrome ${CHROME_VERSION.X25519} or later; this browser has no X25519 in Web Crypto.`,
 };
 
 /**
