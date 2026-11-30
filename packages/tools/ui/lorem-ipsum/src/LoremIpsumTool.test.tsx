@@ -3,9 +3,10 @@ import { draftOf, labelOf, readSettings } from './entries';
 import { loremIpsumHistory } from './history';
 import LoremIpsumTool from './LoremIpsumTool';
 import { loremIpsumSettings } from './settings';
+import { WORDS } from './text';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CLASSIC_SENTENCE } from '@workspace/tool-logic-lorem-ipsum';
-import { AUTO_COPY, AUTO_COPY_REFUSED, memoryHost, memoryToolSettings } from '@workspace/tools-host';
+import { AUTO_COPY, AUTO_COPY_REFUSED, fixedLocale, memoryHost, memoryToolSettings } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -20,6 +21,8 @@ import type {
 } from '@workspace/tools-host';
 
 afterEach(cleanup);
+
+const ENGLISH = WORDS.in('en');
 
 const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
 beforeEach(() => {
@@ -432,8 +435,8 @@ describe('the Lorem Ipsum tool’s history (D17): the settings, in clear, never 
     ])
       expect(readSettings(bad)).toBeNull();
     const s = { unit: 'paragraphs', count: 1, startWithLorem: true, format: 'plain' } as const;
-    expect(readSettings(draftOf(s).payload)).toEqual(s);
-    expect(labelOf(s)).toBe('1 paragraph · Plain text · classic opening');
+    expect(readSettings(draftOf(ENGLISH, s).payload)).toEqual(s);
+    expect(labelOf(ENGLISH, s)).toBe('1 paragraph · Plain text · classic opening');
   });
 
   it('says what the history keeps, by its state', () => {
@@ -615,7 +618,7 @@ describe('the Lorem Ipsum tool’s saved parameters (D21, docs/tools/settings.md
     await host.history
       .forOwner('lorem-ipsum', loremIpsumHistory)
       .session()
-      .commit(draftOf({ unit: 'sentences', count: 7, startWithLorem: false, format: 'plain' }));
+      .commit(draftOf(ENGLISH, { unit: 'sentences', count: 7, startWithLorem: false, format: 'plain' }));
     const [listed] = (await host.history.forOwner('lorem-ipsum', loremIpsumHistory).list()).entries;
     await seed(host, { unit: 'words', count: 40, format: 'html' });
     const opened = render(<LoremIpsumTool host={host} restore={{ id: listed!.id }} />);
@@ -648,8 +651,29 @@ describe('the Lorem Ipsum tool’s sources (§5.2)', () => {
   it('use no Math.random, no console and no debug logger', () => {
     const root = dirname(fileURLToPath(import.meta.url));
     const files = readdirSync(root).filter(f => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
-    expect(files.sort()).toEqual(['LoremIpsumTool.tsx', 'definition.ts', 'entries.ts', 'history.ts', 'settings.ts']);
+    expect(files.sort()).toEqual([
+      'LoremIpsumTool.tsx',
+      'definition.ts',
+      'entries.ts',
+      'history.ts',
+      'settings.ts',
+      'text.ts',
+    ]);
     for (const file of files)
       expect(readFileSync(join(root, file), 'utf8')).not.toMatch(/Math\.random|console\.|createDebug|getRandomValues/);
+  });
+});
+
+describe('the Lorem Ipsum tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the line under the text and the count message; the text stays Latin', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<LoremIpsumTool host={host} />);
+    expect(await screen.findByLabelText('Число')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Абзацы' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Сгенерировать' })).toBeTruthy();
+    expect(result().startsWith(CLASSIC_SENTENCE)).toBe(true);
+    expect(line()).toMatch(/слов.* · .*символ/);
+    fireEvent.change(screen.getByLabelText('Число'), { target: { value: '0' } });
+    expect(document.getElementById('lorem-ipsum-count-error')?.textContent).toBe('Введите целое число от 1 до 100.');
   });
 });

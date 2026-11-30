@@ -1,0 +1,70 @@
+{
+  "definition": {
+    "title": "Lorem Ipsum",
+    "summary": "Génère du texte de remplissage : des mots, des phrases ou des paragraphes."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Généré"
+    },
+    "records": "Les réglages de chaque texte que vous avez généré, modifié ou copié : unité, nombre, début classique et format.",
+    "never": "Le texte lui-même : une entrée s’ouvre avec un nouveau texte créé avec ses réglages."
+  },
+  "options": {
+    "unit": "Unité",
+    "count": "Nombre",
+    "startWithLorem": "Commencer par « Lorem ipsum… »",
+    "format": "Format",
+    "generate": "Générer"
+  },
+  "units": {
+    "words": "Mots",
+    "sentences": "Phrases",
+    "paragraphs": "Paragraphes"
+  },
+  "formats": {
+    "plain": "Texte brut"
+  },
+  "panes": {
+    "result": "Résultat"
+  },
+  "counts": {
+    "words": {
+      "one": "{count} mot",
+      "many": "{count} de mots",
+      "other": "{count} mots"
+    },
+    "sentences": {
+      "one": "{count} phrase",
+      "many": "{count} de phrases",
+      "other": "{count} phrases"
+    },
+    "paragraphs": {
+      "one": "{count} paragraphe",
+      "many": "{count} de paragraphes",
+      "other": "{count} paragraphes"
+    },
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} de caractères",
+      "other": "{count} caractères"
+    }
+  },
+  "messages": {
+    "count": "Saisissez un nombre entier de 1 à {max}.",
+    "randomFailed": "Impossible d’obtenir des nombres aléatoires du navigateur.",
+    "copied": "copié",
+    "notCopied": "non copié automatiquement",
+    "kept": "L’historique conserve les réglages, pas le texte : une entrée s’ouvre avec un nouveau texte.",
+    "keptOff": "Rien n’est conservé : l’historique est désactivé."
+  },
+  "restore": {
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Cette entrée n’a pas pu être ouverte.",
+    "opened": "Ouvert depuis l’historique : {label}. Le texte est nouveau : seuls les réglages ont été conservés."
+  },
+  "entry": {
+    "classicOpening": "début classique",
+    "randomOpening": "début aléatoire"
+  }
+}

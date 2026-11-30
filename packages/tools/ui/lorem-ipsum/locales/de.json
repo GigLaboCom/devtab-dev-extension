@@ -1,0 +1,66 @@
+{
+  "definition": {
+    "title": "Lorem Ipsum",
+    "summary": "Erzeugt Platzhaltertext: Wörter, Sätze oder Absätze."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Erzeugt"
+    },
+    "records": "Die Einstellungen jedes Textes, den Sie erzeugt, geändert oder kopiert haben: Einheit, Anzahl, der klassische Anfang und das Format.",
+    "never": "Den Text selbst: Ein Eintrag öffnet sich mit einem neuen Text, der mit seinen Einstellungen erzeugt wird."
+  },
+  "options": {
+    "unit": "Einheit",
+    "count": "Anzahl",
+    "startWithLorem": "Mit „Lorem ipsum …“ beginnen",
+    "format": "Format",
+    "generate": "Erzeugen"
+  },
+  "units": {
+    "words": "Wörter",
+    "sentences": "Sätze",
+    "paragraphs": "Absätze"
+  },
+  "formats": {
+    "plain": "Nur Text"
+  },
+  "panes": {
+    "result": "Ergebnis"
+  },
+  "counts": {
+    "words": {
+      "one": "{count} Wort",
+      "other": "{count} Wörter"
+    },
+    "sentences": {
+      "one": "{count} Satz",
+      "other": "{count} Sätze"
+    },
+    "paragraphs": {
+      "one": "{count} Absatz",
+      "other": "{count} Absätze"
+    },
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    }
+  },
+  "messages": {
+    "count": "Geben Sie eine ganze Zahl von 1 bis {max} ein.",
+    "randomFailed": "Der Browser hat keine Zufallszahlen geliefert.",
+    "copied": "kopiert",
+    "notCopied": "nicht automatisch kopiert",
+    "kept": "Der Verlauf speichert die Einstellungen, nicht den Text: Ein Eintrag öffnet sich mit einem neuen Text.",
+    "keptOff": "Nichts wird gespeichert: Der Verlauf ist aus."
+  },
+  "restore": {
+    "newerSchema": "Dieser Eintrag wurde von einer neueren Version des Tools gespeichert.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}. Der Text ist neu: Nur die Einstellungen wurden gespeichert."
+  },
+  "entry": {
+    "classicOpening": "klassischer Anfang",
+    "randomOpening": "zufälliger Anfang"
+  }
+}

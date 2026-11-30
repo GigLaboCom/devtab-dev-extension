@@ -1,0 +1,70 @@
+{
+  "definition": {
+    "title": "Lorem Ipsum",
+    "summary": "Gera texto de preenchimento: palavras, frases ou parágrafos."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Gerado"
+    },
+    "records": "As configurações de cada texto que você gerou, alterou ou copiou: unidade, quantidade, o início clássico e o formato.",
+    "never": "O texto em si: uma entrada abre com um texto novo feito com as configurações dela."
+  },
+  "options": {
+    "unit": "Unidade",
+    "count": "Quantidade",
+    "startWithLorem": "Começar com “Lorem ipsum…”",
+    "format": "Formato",
+    "generate": "Gerar"
+  },
+  "units": {
+    "words": "Palavras",
+    "sentences": "Frases",
+    "paragraphs": "Parágrafos"
+  },
+  "formats": {
+    "plain": "Texto simples"
+  },
+  "panes": {
+    "result": "Resultado"
+  },
+  "counts": {
+    "words": {
+      "one": "{count} palavra",
+      "many": "{count} de palavras",
+      "other": "{count} palavras"
+    },
+    "sentences": {
+      "one": "{count} frase",
+      "many": "{count} de frases",
+      "other": "{count} frases"
+    },
+    "paragraphs": {
+      "one": "{count} parágrafo",
+      "many": "{count} de parágrafos",
+      "other": "{count} parágrafos"
+    },
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    }
+  },
+  "messages": {
+    "count": "Digite um número inteiro de 1 a {max}.",
+    "randomFailed": "Não foi possível obter números aleatórios do navegador.",
+    "copied": "copiado",
+    "notCopied": "não copiado automaticamente",
+    "kept": "O histórico guarda as configurações, não o texto: uma entrada abre com um texto novo.",
+    "keptOff": "Nada é guardado: o histórico está desativado."
+  },
+  "restore": {
+    "newerSchema": "Esta entrada foi guardada por uma versão mais nova da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberta do histórico: {label}. O texto é novo: só as configurações foram guardadas."
+  },
+  "entry": {
+    "classicOpening": "início clássico",
+    "randomOpening": "início aleatório"
+  }
+}

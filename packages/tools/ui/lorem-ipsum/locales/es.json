@@ -1,0 +1,70 @@
+{
+  "definition": {
+    "title": "Lorem Ipsum",
+    "summary": "Genera texto de relleno: palabras, oraciones o párrafos."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Generado"
+    },
+    "records": "Los ajustes de cada texto que generaste, cambiaste o copiaste: unidad, cantidad, el comienzo clásico y el formato.",
+    "never": "El texto en sí: una entrada se abre con un texto nuevo hecho con sus ajustes."
+  },
+  "options": {
+    "unit": "Unidad",
+    "count": "Cantidad",
+    "startWithLorem": "Empezar con «Lorem ipsum…»",
+    "format": "Formato",
+    "generate": "Generar"
+  },
+  "units": {
+    "words": "Palabras",
+    "sentences": "Oraciones",
+    "paragraphs": "Párrafos"
+  },
+  "formats": {
+    "plain": "Texto sin formato"
+  },
+  "panes": {
+    "result": "Resultado"
+  },
+  "counts": {
+    "words": {
+      "one": "{count} palabra",
+      "many": "{count} de palabras",
+      "other": "{count} palabras"
+    },
+    "sentences": {
+      "one": "{count} oración",
+      "many": "{count} de oraciones",
+      "other": "{count} oraciones"
+    },
+    "paragraphs": {
+      "one": "{count} párrafo",
+      "many": "{count} de párrafos",
+      "other": "{count} párrafos"
+    },
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    }
+  },
+  "messages": {
+    "count": "Escribe un número entero del 1 al {max}.",
+    "randomFailed": "No se pudieron obtener números aleatorios del navegador.",
+    "copied": "copiado",
+    "notCopied": "no se copió automáticamente",
+    "kept": "El historial guarda los ajustes, no el texto: una entrada se abre con un texto nuevo.",
+    "keptOff": "No se guarda nada: el historial está desactivado."
+  },
+  "restore": {
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierta desde el historial: {label}. El texto es nuevo: solo se guardaron los ajustes."
+  },
+  "entry": {
+    "classicOpening": "comienzo clásico",
+    "randomOpening": "comienzo aleatorio"
+  }
+}
