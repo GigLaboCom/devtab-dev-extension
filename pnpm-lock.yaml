@@ -3190,6 +3190,9 @@ importers:
 
   packages/tools/ui/uuid:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-uuid':
         specifier: workspace:*
         version: link:../../logic/uuid

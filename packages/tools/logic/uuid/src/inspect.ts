@@ -14,9 +14,35 @@ import {
   VERSION_NAMES,
 } from './logic';
 import { formatIsoUtc, formatReadable, relativeTime } from '@workspace/tools-shared/time';
-import type { Parsed } from './logic';
+import type { Parsed, Variant } from './logic';
+
+/** Which row it is, for the interface to word (D55): `label`, `copy`, `note` and the texts of `value` are English. */
+export type RowId =
+  | 'kind'
+  | 'standard'
+  | 'time'
+  | 'random'
+  | 'as-uuid'
+  | 'version'
+  | 'variant'
+  | 'clock-sequence'
+  | 'node'
+  | 'rand-a'
+  | 'rand-b'
+  | 'fields'
+  | 'as-ulid';
+export type NoteId = 'as-ulid' | 'as-uuid' | 'multicast' | 'counter';
+/** What a value that is a phrase says, as data: the words are the interface's. */
+export type ValueWords =
+  | { code: 'nil' }
+  | { code: 'max' }
+  | { code: 'no-version' }
+  | { code: 'version'; version: number; known: boolean }
+  | { code: 'variant'; variant: Variant }
+  | { code: 'fields'; version: number };
 
 export interface InspectRow {
+  id: RowId;
   label: string;
   /** The value; for a time, its ISO form (the lines follow in `lines`). */
   value: string;
@@ -28,6 +54,11 @@ export interface InspectRow {
   copy?: string;
   /** A muted remark under the value. */
   note?: string;
+  noteId?: NoteId;
+  /** What the value says, where it is a phrase. */
+  words?: ValueWords;
+  /** A time row: its instant in Unix milliseconds, for the interface to write the local and relative forms. */
+  epochMs?: number;
 }
 
 export const NIL_TEXT = 'Nil UUID (RFC 9562 §5.9)';
@@ -56,6 +87,8 @@ export interface TimeOptions {
 const timeRow = (epochNs: bigint, epochMs: number, { nowMs, locale, timeZone }: TimeOptions): InspectRow => {
   const local = formatReadable(epochMs, timeZone, locale);
   return {
+    id: 'time',
+    epochMs,
     label: 'Time',
     value: formatIsoUtc(epochNs),
     code: true,
@@ -86,55 +119,93 @@ export const inspectRows = (parsed: Parsed, time: TimeOptions): InspectRow[] => 
     const asUuid = formatUuid(parsed.bytes, 'standard', false);
     const laidOut = parsed.bytes[6]! >> 4 === 7 && parsed.bytes[8]! >> 6 === 2;
     return [
-      { label: 'Kind', value: 'ULID' },
-      { label: 'Standard', value: encodeUlid(parsed.bytes), code: true, copy: 'Copy standard' },
+      { id: 'kind', label: 'Kind', value: 'ULID' },
+      { id: 'standard', label: 'Standard', value: encodeUlid(parsed.bytes), code: true, copy: 'Copy standard' },
       timeRow(BigInt(parsed.timeMs) * 1_000_000n, parsed.timeMs, time),
-      { label: 'Random', value: parsed.random, code: true },
-      { label: 'As UUID', value: asUuid, code: true, copy: 'Copy as UUID', ...(laidOut ? {} : { note: AS_UUID_NOTE }) },
+      { id: 'random', label: 'Random', value: parsed.random, code: true },
+      {
+        id: 'as-uuid',
+        label: 'As UUID',
+        value: asUuid,
+        code: true,
+        copy: 'Copy as UUID',
+        ...(laidOut ? {} : { note: AS_UUID_NOTE, noteId: 'as-uuid' as const }),
+      },
     ];
   }
 
   const rows: InspectRow[] = [
     {
+      id: 'kind',
       label: 'Kind',
       value: parsed.special === 'nil' ? NIL_TEXT : parsed.special === 'max' ? MAX_TEXT : 'UUID',
+      ...(parsed.special ? { words: { code: parsed.special } } : {}),
     },
-    { label: 'Standard', value: formatUuid(parsed.bytes, 'standard', false), code: true, copy: 'Copy standard' },
+    {
+      id: 'standard',
+      label: 'Standard',
+      value: formatUuid(parsed.bytes, 'standard', false),
+      code: true,
+      copy: 'Copy standard',
+    },
   ];
   if (!parsed.special) {
     rows.push(
       {
+        id: 'version',
         label: 'Version',
         value:
           parsed.version === undefined
             ? 'Not defined for this variant'
             : `${parsed.version} — ${VERSION_NAMES[parsed.version] ?? UNKNOWN_VERSION}`,
+        words:
+          parsed.version === undefined
+            ? { code: 'no-version' }
+            : { code: 'version', version: parsed.version, known: parsed.version in VERSION_NAMES },
       },
-      { label: 'Variant', value: VARIANT_NAMES[parsed.variant] },
+      {
+        id: 'variant',
+        label: 'Variant',
+        value: VARIANT_NAMES[parsed.variant],
+        words: { code: 'variant', variant: parsed.variant },
+      },
     );
     const f = parsed.fields;
     if (f.type === 'gregorian') {
       rows.push(
         timeRow((f.time100ns - GREGORIAN_OFFSET) * 100n, gregorianToMs(f.time100ns), time),
-        { label: 'Clock sequence', value: `${f.clockSeq} (0x${f.clockSeq.toString(16)})` },
-        { label: 'Node', value: f.node, code: true, ...(f.multicast ? { note: MULTICAST_NOTE } : {}) },
+        { id: 'clock-sequence', label: 'Clock sequence', value: `${f.clockSeq} (0x${f.clockSeq.toString(16)})` },
+        {
+          id: 'node',
+          label: 'Node',
+          value: f.node,
+          code: true,
+          ...(f.multicast ? { note: MULTICAST_NOTE, noteId: 'multicast' as const } : {}),
+        },
       );
     } else if (f.type === 'unix') {
       rows.push(
         timeRow(BigInt(f.timeMs) * 1_000_000n, f.timeMs, time),
-        { label: 'rand_a', value: f.randA, code: true },
-        { label: 'rand_b', value: f.randB, code: true, note: COUNTER_NOTE },
+        { id: 'rand-a', label: 'rand_a', value: f.randA, code: true },
+        { id: 'rand-b', label: 'rand_b', value: f.randB, code: true, note: COUNTER_NOTE, noteId: 'counter' },
       );
     } else if (parsed.version !== undefined && FIELDS_TEXT[parsed.version]) {
-      rows.push({ label: 'Fields', value: FIELDS_TEXT[parsed.version]! });
+      rows.push({
+        id: 'fields',
+        label: 'Fields',
+        value: FIELDS_TEXT[parsed.version]!,
+        words: { code: 'fields', version: parsed.version },
+      });
     }
   }
   rows.push({
+    id: 'as-ulid',
     label: 'As ULID',
     value: encodeUlid(parsed.bytes),
     code: true,
     copy: 'Copy as ULID',
     note: AS_ULID_NOTE,
+    noteId: 'as-ulid',
   });
   return rows;
 };

@@ -1,0 +1,159 @@
+{
+  "definition": {
+    "title": "UUID / ULID",
+    "summary": "Erzeugt UUIDs (v4, v7, v5, v3) und ULIDs oder untersucht eine: Version, Variante, Zeit."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Erzeugt",
+      "inspect": "Untersucht"
+    },
+    "records": "Die Kennungen, die Sie erzeugt oder untersucht haben, mit Typ und Format, bei UUID v3 und v5 auch Namespace und Name.",
+    "never": "Sonst nichts. Kennungen werden im Klartext gespeichert – ein Master-Passwort verschlüsselt sie nicht."
+  },
+  "generate": {
+    "title": "Erzeugen",
+    "type": "Typ",
+    "count": "Anzahl",
+    "format": "Format",
+    "uppercase": "Großbuchstaben",
+    "namespace": "Namespace",
+    "customNamespace": "Eigener Namespace",
+    "name": "Name",
+    "result": "Ergebnis",
+    "generate": "Generieren",
+    "copy": "Kopieren",
+    "copyAll": "Alles kopieren",
+    "identifiers": "Erzeugte Kennungen",
+    "v3Hint": "UUID v5 ist v3 vorzuziehen (RFC 9562, §5.3)."
+  },
+  "types": {
+    "v4": "UUID v4 (zufällig)",
+    "v7": "UUID v7 (nach Zeit sortiert)",
+    "ulid": "ULID",
+    "v5": "UUID v5 (Name, SHA-1)",
+    "v3": "UUID v3 (Name, MD5)",
+    "nil": "Nil-UUID",
+    "max": "Max-UUID"
+  },
+  "formats": {
+    "standard": "Standard",
+    "noHyphens": "Ohne Bindestriche",
+    "braces": "Geschweifte Klammern",
+    "urn": "URN"
+  },
+  "namespaces": {
+    "custom": "Eigener…"
+  },
+  "errors": {
+    "count": "Die Anzahl muss eine ganze Zahl von 1 bis 1000 sein.",
+    "namespace": "Der Namespace muss eine UUID sein.",
+    "ulidOverflow": "Der Zufallsteil der ULID ist innerhalb einer Millisekunde übergelaufen. Versuchen Sie es erneut.",
+    "clockRange": "Die Uhr liegt außerhalb dessen, was UUID v7 und ULID speichern können."
+  },
+  "announce": {
+    "one": "Neue Kennung erzeugt",
+    "oneCopied": "Neue Kennung erzeugt und kopiert",
+    "oneNotCopied": "Neue Kennung erzeugt, nicht automatisch kopiert",
+    "many": {
+      "one": "{count} neue Kennung erzeugt",
+      "other": "{count} neue Kennungen erzeugt"
+    },
+    "manyCopied": {
+      "one": "{count} neue Kennung erzeugt und kopiert",
+      "other": "{count} neue Kennungen erzeugt und kopiert"
+    },
+    "manyNotCopied": {
+      "one": "{count} neue Kennung erzeugt, nicht automatisch kopiert",
+      "other": "{count} neue Kennungen erzeugt, nicht automatisch kopiert"
+    }
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "nil": "Nil-UUID",
+    "max": "Max-UUID",
+    "emptyName": "(leerer Name)",
+    "identifiers": {
+      "one": "{count} Kennung",
+      "other": "{count} Kennungen"
+    }
+  },
+  "inspect": {
+    "title": "Untersuchen",
+    "paste": "UUID oder ULID einfügen",
+    "inspection": "Untersuchung",
+    "rows": {
+      "kind": "Art",
+      "standard": "Standard",
+      "time": "Zeit",
+      "random": "Zufallsteil",
+      "asUuid": "Als UUID",
+      "version": "Version",
+      "variant": "Variante",
+      "clockSequence": "Clock-Sequenz",
+      "node": "Knoten",
+      "fields": "Felder",
+      "asUlid": "Als ULID"
+    },
+    "copy": {
+      "time": "Zeit kopieren",
+      "standard": "Standardform kopieren",
+      "asUuid": "Als UUID kopieren",
+      "asUlid": "Als ULID kopieren"
+    },
+    "values": {
+      "nil": "Nil-UUID (RFC 9562, §5.9)",
+      "max": "Max-UUID (RFC 9562, §5.10)",
+      "noVersion": "Für diese Variante nicht definiert",
+      "version": "{version} — {name}",
+      "unknownVersion": "Unbekannt (in RFC 9562 nicht definiert)",
+      "versions": {
+        "v1": "Zeitbasiert, gregorianisch",
+        "v2": "DCE Security",
+        "v3": "Namensbasiert (MD5)",
+        "v4": "Zufällig",
+        "v5": "Namensbasiert (SHA-1)",
+        "v6": "Zeitbasiert, gregorianisch, umsortiert",
+        "v7": "Zeitbasiert, Unix",
+        "v8": "Benutzerdefiniert"
+      },
+      "variants": {
+        "ncs": "NCS (reserviert)",
+        "rfc9562": "RFC 9562",
+        "microsoft": "Microsoft (reserviert)",
+        "future": "Für die Zukunft reserviert"
+      },
+      "fields": {
+        "dce": "DCE Security: Die Felder werden nicht dekodiert.",
+        "nameBased": "Namensbasiert: Der Name lässt sich aus der UUID nicht wiederherstellen.",
+        "random": "122 Zufallsbits",
+        "custom": "Eigenes Layout: Nur Version und Variante sind definiert."
+      }
+    },
+    "notes": {
+      "asUlid": "Dieselben 128 Bit in ULID-Schreibweise; die Zeit darin ist nur bei UUID v7 aussagekräftig.",
+      "asUuid": "Diese UUID-Schreibweise hat keine Version nach RFC 9562: Die ULID-Bits sind nicht wie eine UUID angeordnet.",
+      "multicast": "zufälliger Knoten (Multicast-Bit gesetzt, RFC 9562, §6.10)",
+      "counter": "Ein Generator darf in rand_a und rand_b einen Zähler führen (RFC 9562, §6.2)."
+    },
+    "errors": {
+      "onePerLine": "Fügen Sie genau eine UUID oder ULID ein.",
+      "length": {
+        "one": "Keine UUID oder ULID: {count} Zeichen; eine UUID hat 36 mit Bindestrichen oder 32 ohne, eine ULID hat 26.",
+        "other": "Keine UUID oder ULID: {count} Zeichen; eine UUID hat 36 mit Bindestrichen oder 32 ohne, eine ULID hat 26."
+      },
+      "lengthLong": "Keine UUID oder ULID: mehr als 100 Zeichen; eine UUID hat 36 mit Bindestrichen oder 32 ohne, eine ULID hat 26.",
+      "hyphen": "Keine UUID: An Position {position} wird „-“ erwartet.",
+      "notHex": "Keine UUID: „{char}“ an Position {position} ist keine Hexadezimalziffer.",
+      "ulidExcluded": "Keine ULID: „{char}“ an Position {position} wird in ULIDs nicht verwendet (I, L, O und U sind ausgeschlossen).",
+      "ulidCharacter": "Keine ULID: „{char}“ an Position {position} ist kein Crockford-Base32-Zeichen.",
+      "ulidFirst": "Keine ULID: Das erste Zeichen muss 0–7 sein; größere Werte passen nicht in 128 Bit."
+    }
+  }
+}

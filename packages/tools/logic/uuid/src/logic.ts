@@ -259,7 +259,22 @@ export type Parsed =
     }
   | { kind: 'ulid'; bytes: Uint8Array; timeMs: number; random: string };
 
-export type ParseResult = { ok: true; value: Parsed } | { ok: false; message: string; position?: number };
+/**
+ * Why text is not one UUID or ULID, as data: the words are the interface's (D55), `message` stays the English of the
+ * specification. A `char` is the whole code point; a `position` counts from 1, in UTF-16 units of the text as given.
+ */
+export type ParseReason =
+  | { code: 'one-id' }
+  | { code: 'length'; length: number }
+  | { code: 'hyphen'; position: number }
+  | { code: 'not-hex'; char: string; position: number }
+  | { code: 'ulid-excluded'; char: string; position: number }
+  | { code: 'ulid-character'; char: string; position: number }
+  | { code: 'ulid-first'; position: number };
+
+/** `reason` is missing only for empty or blank text, which is no error (`message` is ''). */
+export type ParseResult =
+  { ok: true; value: Parsed } | { ok: false; message: string; position?: number; reason?: ParseReason };
 
 /** Version names of RFC 9562 §4.2 (table 2). */
 export const VERSION_NAMES: Readonly<Record<number, string>> = {
@@ -341,6 +356,7 @@ const charAt = (s: string, i: number): string => String.fromCodePoint(s.codePoin
 
 const lengthError = (n: number): ParseResult => ({
   ok: false,
+  reason: { code: 'length', length: n },
   message: `Not a UUID or ULID: ${n > 100 ? 'more than 100 characters' : n === 1 ? '1 character' : `${n} characters`}; a UUID has 36 with hyphens or 32 without, a ULID has 26.`,
 });
 
@@ -353,7 +369,7 @@ const lengthError = (n: number): ParseResult => ({
 export const parseId = (text: string): ParseResult => {
   const trimmed = text.trim();
   if (trimmed === '') return { ok: false, message: '' };
-  if (/[\r\n]/.test(trimmed)) return { ok: false, message: ONE_ID };
+  if (/[\r\n]/.test(trimmed)) return { ok: false, message: ONE_ID, reason: { code: 'one-id' } };
   let body = trimmed;
   let at = text.length - text.trimStart().length + 1; // position (from 1) of body[0] in the text as given
   if (body.slice(0, 9).toLowerCase() === 'urn:uuid:') {
@@ -371,13 +387,19 @@ export const parseId = (text: string): ParseResult => {
       const c = body[i]!;
       if (hyphens && HYPHENS.has(i)) {
         if (c !== '-')
-          return { ok: false, message: `Not a UUID: expected "-" at position ${at + i}.`, position: at + i };
+          return {
+            ok: false,
+            message: `Not a UUID: expected "-" at position ${at + i}.`,
+            position: at + i,
+            reason: { code: 'hyphen', position: at + i },
+          };
       } else if (!isHex(c)) {
         const shown = charAt(body, i);
         return {
           ok: false,
           message: `Not a UUID: "${shown}" at position ${at + i} is not a hex digit.`,
           position: at + i,
+          reason: { code: 'not-hex', char: shown, position: at + i },
         };
       } else digits += c;
     }
@@ -393,16 +415,23 @@ export const parseId = (text: string): ParseResult => {
       const digit = CROCKFORD.indexOf(c);
       if (digit < 0) {
         const shown = charAt(body, i);
-        const message = 'ILOU'.includes(c)
+        const excluded = 'ILOU'.includes(c);
+        const message = excluded
           ? `Not a ULID: "${shown}" at position ${at + i} is not used in ULIDs (I, L, O and U are excluded).`
           : `Not a ULID: "${shown}" at position ${at + i} is not a Crockford Base32 character.`;
-        return { ok: false, message, position: at + i };
+        return {
+          ok: false,
+          message,
+          position: at + i,
+          reason: { code: excluded ? 'ulid-excluded' : 'ulid-character', char: shown, position: at + i },
+        };
       }
       if (i === 0 && digit > 7)
         return {
           ok: false,
           message: `Not a ULID: the first character must be 0–7; larger values don't fit in 128 bits.`,
           position: at,
+          reason: { code: 'ulid-first', position: at },
         };
       value = (value << 5n) | BigInt(digit);
     }

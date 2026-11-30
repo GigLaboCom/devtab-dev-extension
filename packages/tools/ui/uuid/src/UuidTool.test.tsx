@@ -3,7 +3,7 @@ import { detect } from './detect';
 import { uuidSettings } from './settings';
 import UuidTool from './UuidTool';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { AUTO_COPY, AUTO_COPY_REFUSED, memoryHost } from '@workspace/tools-host';
+import { AUTO_COPY, AUTO_COPY_REFUSED, fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
 
@@ -563,5 +563,29 @@ describe('the UUID / ULID tool’s saved parameters (D21, docs/tools/settings.md
     await act(async () => undefined);
     expect(writeText).not.toHaveBeenCalled();
     expect(await entries(host)).toHaveLength(0);
+  });
+});
+
+describe('the UUID / ULID tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the kit, the logic’s refusals and the inspection', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<UuidTool host={host} />);
+    expect(await screen.findByRole('button', { name: 'Сгенерировать' })).toBeTruthy();
+    expect(screen.getByLabelText('Сгенерированные идентификаторы')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Вставьте UUID или ULID'), { target: { value: '12345' } });
+    expect(screen.getByText(/Это не UUID и не ULID: 5 символов/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Вставьте UUID или ULID'), {
+      target: { value: '017f22e2-79b0-7cc3-98c4-dc0c0c07398f' },
+    });
+    expect(screen.getByText('Время')).toBeTruthy();
+  });
+
+  it('a history label is written in the language of the moment it is recorded', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('de') };
+    render(<UuidTool host={host} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Generieren' }));
+    await act(async () => undefined);
+    const { entries } = await host.history.forOwner('uuid', definition.history!).list({ kinds: ['generate'] });
+    expect(entries[0]!.label).toMatch(/^UUID v4 · /);
   });
 });

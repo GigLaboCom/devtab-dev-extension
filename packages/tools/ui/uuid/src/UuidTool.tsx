@@ -16,13 +16,15 @@
  * person chose last time where the host remembers it, and its first batch is made with them; an opened entry shows its
  * own options for the visit only. How many and the custom namespace keep their text in the page; a valid one is saved.
  */
-import { excerpt, generateLabel, NAMESPACE_LABELS, readGeneratePayload, TYPE_LABELS } from './entries';
+import { excerpt, generateLabel, readGeneratePayload } from './entries';
 import { uuidHistory } from './history';
 import { Inspect } from './Inspect';
 import { uuidSettings } from './settings';
+import { namespaceName, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   canonical,
-  COUNT_ERROR,
+  ClockRangeError,
   createTimeOrderedGenerator,
   encodeUlid,
   formatUuid,
@@ -30,17 +32,17 @@ import {
   kindLabel,
   MAX,
   MAX_NAME,
-  NAMESPACE_ERROR,
   NAMESPACES,
   nameBased,
   namespaceBytes,
   NIL,
   parseCount,
   parseId,
+  UlidOverflowError,
 } from '@workspace/tool-logic-uuid';
 import {
-  AUTO_COPY_REFUSED,
-  announceGenerated,
+  HOST_WORDS,
+  ToolLanguage,
   useAutoCopy,
   useRestore,
   useSavedSettings,
@@ -57,50 +59,83 @@ import { Textarea } from '@workspace/ui/textarea';
 import { ToolMessage, ToolOptions } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GeneratePayload, InspectPayload } from './entries';
+import type { UuidText } from './text';
 import type { GenerateType, NamespaceId, TimeOrderedGenerator, UuidFormat } from '@workspace/tool-logic-uuid';
-import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
+import type { AutoCopyOutcome, HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
 type RandomType = 'v4' | 'v7' | 'ulid';
 type Namespace = NamespaceId | 'custom';
 type Batch = { type: RandomType; bytes: Uint8Array[] };
+/** Why a batch could not be made: kept as data, so a change of the language words it again. */
+type Failure = 'ulid-overflow' | 'clock-range' | { other: string };
 
 const TYPES: GenerateType[] = ['v4', 'v7', 'ulid', 'v5', 'v3', 'nil', 'max'];
-const FORMATS: Array<{ value: UuidFormat; label: string }> = [
-  { value: 'standard', label: 'Standard' },
-  { value: 'no-hyphens', label: 'No hyphens' },
-  { value: 'braces', label: 'Braces' },
-  { value: 'urn', label: 'URN' },
-];
+const FORMATS: UuidFormat[] = ['standard', 'no-hyphens', 'braces', 'urn'];
 const NAMESPACE_IDS: Namespace[] = ['dns', 'url', 'oid', 'x500', 'custom'];
 /** The result field grows with its lines up to this many, then scrolls (§8). */
 const MAX_ROWS = 12;
 
 const isRandom = (type: GenerateType): type is RandomType => type === 'v4' || type === 'v7' || type === 'ulid';
 const isNamed = (type: GenerateType): type is 'v3' | 'v5' => type === 'v3' || type === 'v5';
-const generatedText = (n: number): string =>
-  n === 1 ? 'New identifier generated' : `${n.toLocaleString('en-US')} new identifiers generated`;
 
-const generateDraft = (payload: GeneratePayload): HistoryDraft => ({
+/** The screen reader's one sentence for a generation, with what the automatic copy did (nothing when it is off). */
+const generatedSentence = (TEXT: UuidText, count: number, copy: AutoCopyOutcome | null): string => {
+  const a = TEXT.announce;
+  if (count === 1) return copy === null ? a.one : copy.ok ? a.oneCopied : a.oneNotCopied;
+  return copy === null ? a.many(count) : copy.ok ? a.manyCopied(count) : a.manyNotCopied(count);
+};
+
+const failureOf = (error: unknown): Failure =>
+  error instanceof UlidOverflowError
+    ? 'ulid-overflow'
+    : error instanceof ClockRangeError
+      ? 'clock-range'
+      : { other: error instanceof Error ? error.message : String(error) };
+
+const failureWords = (TEXT: UuidText, failure: Failure): string =>
+  failure === 'ulid-overflow'
+    ? TEXT.errors.ulidOverflow
+    : failure === 'clock-range'
+      ? TEXT.errors.clockRange
+      : failure.other;
+
+const generateDraft = (TEXT: UuidText, payload: GeneratePayload): HistoryDraft => ({
   kind: 'generate',
   payload,
-  label: generateLabel(payload),
+  label: generateLabel(TEXT, payload),
   text: excerpt([payload.name ?? '', ...payload.ids].filter(Boolean).join('\n')),
 });
 
-const inspectDraft = (input: string): HistoryDraft | null => {
+const inspectDraft = (TEXT: UuidText, input: string): HistoryDraft | null => {
   const parsed = parseId(input);
   if (!parsed.ok) return null;
   const payload: InspectPayload = { input };
   return {
     kind: 'inspect',
     payload,
-    label: `${kindLabel(parsed.value)} · ${canonical(parsed.value)}`,
+    label: `${kindWords(TEXT, parsed.value)} · ${canonical(parsed.value)}`,
     text: excerpt(input.trim()),
   };
 };
 
-const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+/** "UUID v7", "UUID", "ULID", "Nil UUID": what an identifier is, in a few words (a History label). */
+const kindWords = (TEXT: UuidText, parsed: Parameters<typeof kindLabel>[0]): string =>
+  parsed.kind === 'ulid'
+    ? 'ULID'
+    : parsed.special === 'nil'
+      ? TEXT.entry.nil
+      : parsed.special === 'max'
+        ? TEXT.entry.max
+        : kindLabel(parsed);
+
+const UuidBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const HOST_TEXT = useText(HOST_WORDS);
+  // Words for the effects and handlers that run later: they read the language of the moment, never record a change
+  // of it.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const generator = useRef<TimeOrderedGenerator | null>(null);
   const saved = useSavedSettings(host, 'uuid', uuidSettings, {
     // The reset control put the options back: the fields' text follows and a new batch is made — not copied, not
@@ -127,7 +162,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     }
   });
   const [named, setNamed] = useState<{ key: string; bytes: Uint8Array } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [inspect, setInspect] = useState(initial ?? '');
   const [restored, setRestored] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -180,7 +215,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   useEffect(() => {
     if (!edited.current || !snapshot) return;
     edited.current = false;
-    recorder.change(generateDraft(JSON.parse(snapshot) as GeneratePayload));
+    recorder.change(generateDraft(words.current, JSON.parse(snapshot) as GeneratePayload));
   }, [snapshot, recorder]);
 
   const generate = (next: GenerateType, n: number | null): Uint8Array[] | null => {
@@ -193,7 +228,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       return bytes;
     } catch (error) {
       setBatch(null);
-      setFailure(error instanceof Error ? error.message : String(error));
+      setFailure(failureOf(error));
       return null;
     }
   };
@@ -208,7 +243,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     saved.set({ type: next });
     setFailure(null);
     const bytes = generate(next, count);
-    if (bytes) setAnnouncement(generatedText(bytes.length));
+    if (bytes) setAnnouncement(generatedSentence(TEXT, bytes.length, null));
   };
 
   const onCount = (text: string): void => {
@@ -217,7 +252,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     const n = parseCount(text);
     if (n !== null) saved.set({ count: n });
     const bytes = generate(type, n);
-    if (bytes) setAnnouncement(generatedText(bytes.length));
+    if (bytes) setAnnouncement(generatedSentence(TEXT, bytes.length, null));
   };
 
   const onGenerate = (): void => {
@@ -226,24 +261,26 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     if (!bytes || !isRandom(type)) return;
     edited.current = false;
     const shown = bytes.map(b => (type === 'ulid' ? encodeUlid(b) : formatUuid(b, format, uppercase)));
-    void recorder.commit(generateDraft(payloadOf(shown)));
-    const generated = generatedText(shown.length);
-    if (!autoCopy.on) setAnnouncement(generated);
+    void recorder.commit(generateDraft(TEXT, payloadOf(shown)));
+    if (!autoCopy.on) setAnnouncement(generatedSentence(TEXT, shown.length, null));
     // The whole batch, as Copy / Copy all copies it; announced once, with what the copy did.
-    else void autoCopy.afterGenerate(shown.join('\n')).then(o => setAnnouncement(announceGenerated(generated, o)));
+    else
+      void autoCopy
+        .afterGenerate(shown.join('\n'))
+        .then(o => setAnnouncement(generatedSentence(words.current, shown.length, o)));
   };
 
   const onInspect = (text: string): void => {
     setInspect(text);
     setRestored(null);
-    const draft = inspectDraft(text);
+    const draft = inspectDraft(TEXT, text);
     if (draft) recorder.change(draft);
   };
 
   // Text handed over from the start page is the first inspection of this visit.
   const handed = useRef(initial);
   useEffect(() => {
-    const draft = handed.current ? inspectDraft(handed.current) : null;
+    const draft = handed.current ? inspectDraft(words.current, handed.current) : null;
     if (draft) recorder.change(draft);
   }, [recorder]);
 
@@ -252,10 +289,10 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -285,7 +322,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         setBatch({ type: p.type, bytes });
       }
     }
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
   });
 
   const random = isRandom(type);
@@ -298,12 +335,12 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <Card>
         <CardHeader>
-          <CardTitle>Generate</CardTitle>
+          <CardTitle>{TEXT.generate.title}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <ToolOptions>
             <Label htmlFor="uuid-type" className="text-muted-foreground">
-              Type
+              {TEXT.generate.type}
             </Label>
             <Select value={type} onValueChange={value => onType(value as GenerateType)}>
               <SelectTrigger id="uuid-type" className="min-w-52">
@@ -312,7 +349,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               <SelectContent>
                 {TYPES.map(t => (
                   <SelectItem key={t} value={t}>
-                    {TYPE_LABELS[t]}
+                    {TEXT.types[t]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -320,7 +357,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             {random && (
               <>
                 <Label htmlFor="uuid-count" className="ml-2 text-muted-foreground">
-                  How many
+                  {TEXT.generate.count}
                 </Label>
                 <Input
                   id="uuid-count"
@@ -339,7 +376,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               </>
             )}
             <Label htmlFor="uuid-format" className="ml-2 text-muted-foreground">
-              Format
+              {TEXT.generate.format}
             </Label>
             <Select
               value={format}
@@ -353,8 +390,8 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               </SelectTrigger>
               <SelectContent>
                 {FORMATS.map(f => (
-                  <SelectItem key={f.value} value={f.value}>
-                    {f.label}
+                  <SelectItem key={f} value={f}>
+                    {f === 'no-hyphens' ? TEXT.formats.noHyphens : TEXT.formats[f]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -370,13 +407,13 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                 }}
               />
               <Label htmlFor="uuid-uppercase" className="font-normal">
-                Uppercase
+                {TEXT.generate.uppercase}
               </Label>
             </div>
           </ToolOptions>
           {random && count === null && (
             <ToolMessage id="uuid-count-error" tone="error" role="status">
-              {COUNT_ERROR}
+              {TEXT.errors.count}
             </ToolMessage>
           )}
 
@@ -384,7 +421,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             <div className="flex flex-col gap-1">
               <ToolOptions>
                 <Label htmlFor="uuid-namespace" className="text-muted-foreground">
-                  Namespace
+                  {TEXT.generate.namespace}
                 </Label>
                 <Select
                   value={namespace}
@@ -398,7 +435,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                   <SelectContent>
                     {NAMESPACE_IDS.map(n => (
                       <SelectItem key={n} value={n}>
-                        {NAMESPACE_LABELS[n]}
+                        {namespaceName(TEXT, n)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -406,7 +443,7 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                 {namespace === 'custom' && (
                   <>
                     <Label htmlFor="uuid-custom" className="ml-2 text-muted-foreground">
-                      Custom namespace
+                      {TEXT.generate.customNamespace}
                     </Label>
                     <Input
                       id="uuid-custom"
@@ -429,11 +466,11 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               </ToolOptions>
               {nsError && (
                 <ToolMessage id="uuid-namespace-error" tone="error" role="status">
-                  {NAMESPACE_ERROR}
+                  {TEXT.errors.namespace}
                 </ToolMessage>
               )}
               <div className="flex flex-col gap-1">
-                <Label htmlFor="uuid-name">Name</Label>
+                <Label htmlFor="uuid-name">{TEXT.generate.name}</Label>
                 <Input
                   id="uuid-name"
                   placeholder="www.example.com"
@@ -452,41 +489,41 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="cn-label">Result</span>
+              <span className="cn-label">{TEXT.generate.result}</span>
               <div className="flex items-center gap-2">
                 {random && (
                   <Button onClick={onGenerate} disabled={count === null}>
-                    Generate
+                    {TEXT.generate.generate}
                   </Button>
                 )}
                 <CopyButton
                   variant="outline"
                   value={result}
-                  label={ids.length > 1 ? 'Copy all' : 'Copy'}
-                  onCopied={() => void recorder.commit(generateDraft(payloadOf(ids)))}
+                  label={ids.length > 1 ? TEXT.generate.copyAll : TEXT.generate.copy}
+                  onCopied={() => void recorder.commit(generateDraft(TEXT, payloadOf(ids)))}
                   outcome={autoCopy.outcome}
                 />
               </div>
             </div>
             <Textarea
-              aria-label="Generated identifiers"
+              aria-label={TEXT.generate.identifiers}
               className="min-h-0 resize-none font-mono text-code field-sizing-fixed"
               rows={Math.max(1, Math.min(ids.length, MAX_ROWS))}
               spellCheck={false}
               readOnly
               value={result}
             />
-            {failure && <ToolMessage tone="error">{failure}</ToolMessage>}
+            {failure && <ToolMessage tone="error">{failureWords(TEXT, failure)}</ToolMessage>}
             {/* Read out within the announcement below, not again here. */}
             {refused && (
               <ToolMessage role={undefined} data-auto-copy="refused">
-                {AUTO_COPY_REFUSED}
+                {HOST_TEXT.autoCopy.refused}
               </ToolMessage>
             )}
             <p className="sr-only" aria-live="polite">
               {announcement}
             </p>
-            {type === 'v3' && <ToolMessage>UUID v5 is preferred over v3 (RFC 9562 §5.3).</ToolMessage>}
+            {type === 'v3' && <ToolMessage>{TEXT.generate.v3Hint}</ToolMessage>}
           </div>
         </CardContent>
       </Card>
@@ -495,5 +532,12 @@ const UuidTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const UuidTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <UuidBody {...props} />
+  </ToolLanguage>
+);
 
 export default UuidTool;

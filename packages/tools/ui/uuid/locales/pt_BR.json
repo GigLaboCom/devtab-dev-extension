@@ -1,0 +1,164 @@
+{
+  "definition": {
+    "title": "UUID / ULID",
+    "summary": "Gera UUIDs (v4, v7, v5, v3) e ULIDs, ou inspeciona um: versão, variante, hora."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Gerado",
+      "inspect": "Inspecionado"
+    },
+    "records": "Os identificadores que você gerou ou inspecionou, com o tipo e o formato e, no UUID v3 e v5, o namespace e o nome.",
+    "never": "Nada além disso. Os identificadores são guardados sem criptografia: uma senha mestra não os criptografa."
+  },
+  "generate": {
+    "title": "Gerar",
+    "type": "Tipo",
+    "count": "Quantos",
+    "format": "Formato",
+    "uppercase": "Maiúsculas",
+    "namespace": "Namespace",
+    "customNamespace": "Namespace próprio",
+    "name": "Nome",
+    "result": "Resultado",
+    "generate": "Gerar",
+    "copy": "Copiar",
+    "copyAll": "Copiar tudo",
+    "identifiers": "Identificadores gerados",
+    "v3Hint": "O UUID v5 é preferível ao v3 (RFC 9562, §5.3)."
+  },
+  "types": {
+    "v4": "UUID v4 (aleatório)",
+    "v7": "UUID v7 (ordenado por hora)",
+    "ulid": "ULID",
+    "v5": "UUID v5 (nome, SHA-1)",
+    "v3": "UUID v3 (nome, MD5)",
+    "nil": "UUID nulo",
+    "max": "UUID máximo"
+  },
+  "formats": {
+    "standard": "Padrão",
+    "noHyphens": "Sem hifens",
+    "braces": "Entre chaves",
+    "urn": "URN"
+  },
+  "namespaces": {
+    "custom": "Próprio…"
+  },
+  "errors": {
+    "count": "Quantos deve ser um número inteiro de 1 a 1000.",
+    "namespace": "O namespace deve ser um UUID.",
+    "ulidOverflow": "A parte aleatória do ULID estourou dentro de um mesmo milissegundo. Tente de novo.",
+    "clockRange": "O relógio está fora do que o UUID v7 e o ULID conseguem guardar."
+  },
+  "announce": {
+    "one": "Novo identificador gerado",
+    "oneCopied": "Novo identificador gerado e copiado",
+    "oneNotCopied": "Novo identificador gerado, não copiado automaticamente",
+    "many": {
+      "one": "{count} novo identificador gerado",
+      "many": "{count} de novos identificadores gerados",
+      "other": "{count} novos identificadores gerados"
+    },
+    "manyCopied": {
+      "one": "{count} novo identificador gerado e copiado",
+      "many": "{count} de novos identificadores gerados e copiados",
+      "other": "{count} novos identificadores gerados e copiados"
+    },
+    "manyNotCopied": {
+      "one": "{count} novo identificador gerado, não copiado automaticamente",
+      "many": "{count} de novos identificadores gerados, não copiados automaticamente",
+      "other": "{count} novos identificadores gerados, não copiados automaticamente"
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "nil": "UUID nulo",
+    "max": "UUID máximo",
+    "emptyName": "(nome vazio)",
+    "identifiers": {
+      "one": "{count} identificador",
+      "many": "{count} de identificadores",
+      "other": "{count} identificadores"
+    }
+  },
+  "inspect": {
+    "title": "Inspecionar",
+    "paste": "Cole um UUID ou ULID",
+    "inspection": "Inspeção",
+    "rows": {
+      "kind": "Tipo",
+      "standard": "Padrão",
+      "time": "Hora",
+      "random": "Parte aleatória",
+      "asUuid": "Como UUID",
+      "version": "Versão",
+      "variant": "Variante",
+      "clockSequence": "Sequência do relógio",
+      "node": "Nó",
+      "fields": "Campos",
+      "asUlid": "Como ULID"
+    },
+    "copy": {
+      "time": "Copiar hora",
+      "standard": "Copiar formato padrão",
+      "asUuid": "Copiar como UUID",
+      "asUlid": "Copiar como ULID"
+    },
+    "values": {
+      "nil": "UUID nulo (RFC 9562, §5.9)",
+      "max": "UUID máximo (RFC 9562, §5.10)",
+      "noVersion": "Não definida para esta variante",
+      "version": "{version} — {name}",
+      "unknownVersion": "Desconhecida (não definida pela RFC 9562)",
+      "versions": {
+        "v1": "Baseada em hora, calendário gregoriano",
+        "v2": "DCE Security",
+        "v3": "Baseada em nome (MD5)",
+        "v4": "Aleatória",
+        "v5": "Baseada em nome (SHA-1)",
+        "v6": "Baseada em hora, calendário gregoriano, reordenada",
+        "v7": "Baseada em hora Unix",
+        "v8": "Personalizada"
+      },
+      "variants": {
+        "ncs": "NCS (reservada)",
+        "rfc9562": "RFC 9562",
+        "microsoft": "Microsoft (reservada)",
+        "future": "Reservada para uso futuro"
+      },
+      "fields": {
+        "dce": "DCE Security: os campos não são decodificados.",
+        "nameBased": "Baseada em nome: o nome não pode ser recuperado a partir do UUID.",
+        "random": "122 bits aleatórios",
+        "custom": "Layout próprio: só a versão e a variante são definidas."
+      }
+    },
+    "notes": {
+      "asUlid": "Os mesmos 128 bits na notação ULID; a hora nela só faz sentido para o UUID v7.",
+      "asUuid": "Esta notação UUID não tem versão da RFC 9562: os bits do ULID não estão dispostos como um UUID.",
+      "multicast": "nó aleatório (bit multicast ativado, RFC 9562, §6.10)",
+      "counter": "Um gerador pode manter um contador em rand_a e rand_b (RFC 9562, §6.2)."
+    },
+    "errors": {
+      "onePerLine": "Cole um único UUID ou ULID.",
+      "length": {
+        "one": "Não é um UUID nem um ULID: {count} caractere; um UUID tem 36 com hifens ou 32 sem, um ULID tem 26.",
+        "many": "Não é um UUID nem um ULID: {count} de caracteres; um UUID tem 36 com hifens ou 32 sem, um ULID tem 26.",
+        "other": "Não é um UUID nem um ULID: {count} caracteres; um UUID tem 36 com hifens ou 32 sem, um ULID tem 26."
+      },
+      "lengthLong": "Não é um UUID nem um ULID: mais de 100 caracteres; um UUID tem 36 com hifens ou 32 sem, um ULID tem 26.",
+      "hyphen": "Não é um UUID: era esperado “-” na posição {position}.",
+      "notHex": "Não é um UUID: “{char}” na posição {position} não é um dígito hexadecimal.",
+      "ulidExcluded": "Não é um ULID: “{char}” na posição {position} não é usado em ULIDs (I, L, O e U são excluídos).",
+      "ulidCharacter": "Não é um ULID: “{char}” na posição {position} não é um caractere Crockford Base32.",
+      "ulidFirst": "Não é um ULID: o primeiro caractere deve ser de 0 a 7; valores maiores não cabem em 128 bits."
+    }
+  }
+}

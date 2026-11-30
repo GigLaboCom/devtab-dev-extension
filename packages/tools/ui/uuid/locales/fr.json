@@ -1,0 +1,164 @@
+{
+  "definition": {
+    "title": "UUID / ULID",
+    "summary": "Générez des UUID (v4, v7, v5, v3) et des ULID, ou inspectez-en un : version, variante, heure."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Généré",
+      "inspect": "Inspecté"
+    },
+    "records": "Les identifiants que vous avez générés ou inspectés, avec le type et le format et, pour UUID v3 et v5, l’espace de noms et le nom.",
+    "never": "Rien d’autre. Les identifiants sont conservés en clair : un mot de passe principal ne les chiffre pas."
+  },
+  "generate": {
+    "title": "Générer",
+    "type": "Type",
+    "count": "Combien",
+    "format": "Format",
+    "uppercase": "Majuscules",
+    "namespace": "Espace de noms",
+    "customNamespace": "Espace de noms personnalisé",
+    "name": "Nom",
+    "result": "Résultat",
+    "generate": "Générer",
+    "copy": "Copier",
+    "copyAll": "Tout copier",
+    "identifiers": "Identifiants générés",
+    "v3Hint": "UUID v5 est préférable à v3 (RFC 9562, §5.3)."
+  },
+  "types": {
+    "v4": "UUID v4 (aléatoire)",
+    "v7": "UUID v7 (ordonné par l’heure)",
+    "ulid": "ULID",
+    "v5": "UUID v5 (nom, SHA-1)",
+    "v3": "UUID v3 (nom, MD5)",
+    "nil": "UUID nul",
+    "max": "UUID max"
+  },
+  "formats": {
+    "standard": "Standard",
+    "noHyphens": "Sans tirets",
+    "braces": "Entre accolades",
+    "urn": "URN"
+  },
+  "namespaces": {
+    "custom": "Personnalisé…"
+  },
+  "errors": {
+    "count": "Combien doit être un nombre entier de 1 à 1000.",
+    "namespace": "L’espace de noms doit être un UUID.",
+    "ulidOverflow": "La partie aléatoire de l’ULID a débordé dans la même milliseconde. Réessayez.",
+    "clockRange": "L’horloge dépasse ce que UUID v7 et ULID peuvent stocker."
+  },
+  "announce": {
+    "one": "Nouvel identifiant généré",
+    "oneCopied": "Nouvel identifiant généré et copié",
+    "oneNotCopied": "Nouvel identifiant généré, non copié automatiquement",
+    "many": {
+      "one": "{count} nouvel identifiant généré",
+      "many": "{count} de nouveaux identifiants générés",
+      "other": "{count} nouveaux identifiants générés"
+    },
+    "manyCopied": {
+      "one": "{count} nouvel identifiant généré et copié",
+      "many": "{count} de nouveaux identifiants générés et copiés",
+      "other": "{count} nouveaux identifiants générés et copiés"
+    },
+    "manyNotCopied": {
+      "one": "{count} nouvel identifiant généré, non copié automatiquement",
+      "many": "{count} de nouveaux identifiants générés, non copiés automatiquement",
+      "other": "{count} nouveaux identifiants générés, non copiés automatiquement"
+    }
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "nil": "UUID nul",
+    "max": "UUID max",
+    "emptyName": "(nom vide)",
+    "identifiers": {
+      "one": "{count} identifiant",
+      "many": "{count} d’identifiants",
+      "other": "{count} identifiants"
+    }
+  },
+  "inspect": {
+    "title": "Inspecter",
+    "paste": "Collez un UUID ou un ULID",
+    "inspection": "Inspection",
+    "rows": {
+      "kind": "Nature",
+      "standard": "Standard",
+      "time": "Heure",
+      "random": "Partie aléatoire",
+      "asUuid": "En UUID",
+      "version": "Version",
+      "variant": "Variante",
+      "clockSequence": "Séquence d’horloge",
+      "node": "Nœud",
+      "fields": "Champs",
+      "asUlid": "En ULID"
+    },
+    "copy": {
+      "time": "Copier l’heure",
+      "standard": "Copier le format standard",
+      "asUuid": "Copier en UUID",
+      "asUlid": "Copier en ULID"
+    },
+    "values": {
+      "nil": "UUID nul (RFC 9562, §5.9)",
+      "max": "UUID max (RFC 9562, §5.10)",
+      "noVersion": "Non définie pour cette variante",
+      "version": "{version} — {name}",
+      "unknownVersion": "Inconnue (non définie par la RFC 9562)",
+      "versions": {
+        "v1": "Basée sur l’heure, calendrier grégorien",
+        "v2": "DCE Security",
+        "v3": "Basée sur le nom (MD5)",
+        "v4": "Aléatoire",
+        "v5": "Basée sur le nom (SHA-1)",
+        "v6": "Basée sur l’heure, calendrier grégorien, réordonnée",
+        "v7": "Basée sur l’heure Unix",
+        "v8": "Personnalisée"
+      },
+      "variants": {
+        "ncs": "NCS (réservée)",
+        "rfc9562": "RFC 9562",
+        "microsoft": "Microsoft (réservée)",
+        "future": "Réservée pour un usage futur"
+      },
+      "fields": {
+        "dce": "DCE Security : les champs ne sont pas décodés.",
+        "nameBased": "Basée sur le nom : le nom ne peut pas être retrouvé à partir de l’UUID.",
+        "random": "122 bits aléatoires",
+        "custom": "Disposition personnalisée : seules la version et la variante sont définies."
+      }
+    },
+    "notes": {
+      "asUlid": "Les mêmes 128 bits en notation ULID ; l’heure qu’elle contient n’a de sens que pour UUID v7.",
+      "asUuid": "Cette notation UUID n’a pas de version RFC 9562 : les bits d’un ULID ne sont pas disposés comme ceux d’un UUID.",
+      "multicast": "nœud aléatoire (bit multicast activé, RFC 9562, §6.10)",
+      "counter": "Un générateur peut tenir un compteur dans rand_a et rand_b (RFC 9562, §6.2)."
+    },
+    "errors": {
+      "onePerLine": "Collez un seul UUID ou ULID.",
+      "length": {
+        "one": "Ce n’est ni un UUID ni un ULID : {count} caractère ; un UUID en compte 36 avec des tirets ou 32 sans, un ULID en compte 26.",
+        "many": "Ce n’est ni un UUID ni un ULID : {count} de caractères ; un UUID en compte 36 avec des tirets ou 32 sans, un ULID en compte 26.",
+        "other": "Ce n’est ni un UUID ni un ULID : {count} caractères ; un UUID en compte 36 avec des tirets ou 32 sans, un ULID en compte 26."
+      },
+      "lengthLong": "Ce n’est ni un UUID ni un ULID : plus de 100 caractères ; un UUID en compte 36 avec des tirets ou 32 sans, un ULID en compte 26.",
+      "hyphen": "Ce n’est pas un UUID : « - » attendu à la position {position}.",
+      "notHex": "Ce n’est pas un UUID : « {char} » à la position {position} n’est pas un chiffre hexadécimal.",
+      "ulidExcluded": "Ce n’est pas un ULID : « {char} » à la position {position} n’est pas utilisé dans les ULID (I, L, O et U sont exclus).",
+      "ulidCharacter": "Ce n’est pas un ULID : « {char} » à la position {position} n’est pas un caractère Crockford Base32.",
+      "ulidFirst": "Ce n’est pas un ULID : le premier caractère doit être compris entre 0 et 7 ; les valeurs plus grandes ne tiennent pas dans 128 bits."
+    }
+  }
+}

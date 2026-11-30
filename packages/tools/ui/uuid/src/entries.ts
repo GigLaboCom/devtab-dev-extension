@@ -2,6 +2,8 @@
  * The UUID / ULID tool's history entries (schema 1 of `uuidHistory`): their payloads, labels for the History list and
  * the reading of a payload back. Loaded with the component, not with the definition.
  */
+import { namespaceName } from './text';
+import type { UuidText } from './text';
 import type { GenerateType, NamespaceId, UuidFormat } from '@workspace/tool-logic-uuid';
 
 /** Payload of schema 1. */
@@ -21,53 +23,32 @@ export type GeneratePayload = {
 
 export type InspectPayload = { input: string };
 
-export const TYPE_LABELS: Readonly<Record<GenerateType, string>> = {
-  v4: 'UUID v4 (random)',
-  v7: 'UUID v7 (time-ordered)',
-  ulid: 'ULID',
-  v5: 'UUID v5 (name, SHA-1)',
-  v3: 'UUID v3 (name, MD5)',
-  nil: 'Nil UUID',
-  max: 'Max UUID',
-};
-
-const SHORT: Readonly<Record<GenerateType, string>> = {
-  v4: 'UUID v4',
-  v7: 'UUID v7',
-  ulid: 'ULID',
-  v5: 'UUID v5',
-  v3: 'UUID v3',
-  nil: 'Nil UUID',
-  max: 'Max UUID',
-};
-
-export const NAMESPACE_LABELS: Readonly<Record<NamespaceId | 'custom', string>> = {
-  dns: 'DNS',
-  url: 'URL',
-  oid: 'OID',
-  x500: 'X.500',
-  custom: 'Custom…',
-};
+/** What a type is called in a History label (the number of identifiers and the rest are worded by `generateLabel`). */
+const shortLabel = (TEXT: UuidText, type: GenerateType): string =>
+  type === 'nil' ? TEXT.entry.nil : type === 'max' ? TEXT.entry.max : type === 'ulid' ? 'ULID' : `UUID ${type}`;
 
 const clip = (text: string, n = 60): string => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
 
-/** "UUID v7 · 5 identifiers", "UUID v5 · DNS · www.example.com", "ULID · 01ARZ3NDEKTSV4RRFFQ69G5FAV". */
-export const generateLabel = (p: GeneratePayload): string => {
-  const parts = [SHORT[p.type]];
+/**
+ * "UUID v7 · 5 identifiers", "UUID v5 · DNS · www.example.com", "ULID · 01ARZ3NDEKTSV4RRFFQ69G5FAV", in the tool's
+ * language when the entry is recorded, kept as it was written.
+ */
+export const generateLabel = (TEXT: UuidText, p: GeneratePayload): string => {
+  const parts = [shortLabel(TEXT, p.type)];
   if (p.type === 'v3' || p.type === 'v5') {
-    parts.push(p.namespace === 'custom' ? clip(p.customNamespace ?? '') : NAMESPACE_LABELS[p.namespace ?? 'dns']);
-    parts.push(p.name === '' || p.name === undefined ? '(empty name)' : clip(p.name));
+    parts.push(p.namespace === 'custom' ? clip(p.customNamespace ?? '') : namespaceName(TEXT, p.namespace ?? 'dns'));
+    parts.push(p.name === '' || p.name === undefined ? TEXT.entry.emptyName : clip(p.name));
   } else if (p.ids.length === 1) parts.push(p.ids[0]!);
-  else parts.push(`${p.ids.length.toLocaleString('en-US')} identifiers`);
+  else parts.push(TEXT.entry.identifiers(p.ids.length));
   return parts.join(' · ');
 };
 
 /** The first characters, for the History list's text search. */
 export const excerpt = (text: string): string => text.slice(0, 2000);
 
-const TYPES = new Set(Object.keys(TYPE_LABELS));
+const TYPES = new Set<string>(['v4', 'v7', 'ulid', 'v5', 'v3', 'nil', 'max']);
 const FORMATS = new Set(['standard', 'no-hyphens', 'braces', 'urn']);
-const NAMESPACE_IDS = new Set(Object.keys(NAMESPACE_LABELS));
+const NAMESPACE_IDS = new Set<string>(['dns', 'url', 'oid', 'x500', 'custom']);
 
 /** A payload read back from History, checked field by field (an older or damaged entry falls back to defaults). */
 export const readGeneratePayload = (value: unknown): GeneratePayload => {

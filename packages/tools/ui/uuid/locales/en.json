@@ -1,0 +1,159 @@
+{
+  "definition": {
+    "title": "UUID / ULID",
+    "summary": "Generate UUIDs (v4, v7, v5, v3) and ULIDs, or inspect one: version, variant, time."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Generated",
+      "inspect": "Inspected"
+    },
+    "records": "The identifiers you generated or inspected, with the type and format, and the namespace and name of UUID v3 and v5.",
+    "never": "Nothing else. Identifiers are kept in clear — a master password does not encrypt them."
+  },
+  "generate": {
+    "title": "Generate",
+    "type": "Type",
+    "count": "How many",
+    "format": "Format",
+    "uppercase": "Uppercase",
+    "namespace": "Namespace",
+    "customNamespace": "Custom namespace",
+    "name": "Name",
+    "result": "Result",
+    "generate": "Generate",
+    "copy": "Copy",
+    "copyAll": "Copy all",
+    "identifiers": "Generated identifiers",
+    "v3Hint": "UUID v5 is preferred over v3 (RFC 9562 §5.3)."
+  },
+  "types": {
+    "v4": "UUID v4 (random)",
+    "v7": "UUID v7 (time-ordered)",
+    "ulid": "ULID",
+    "v5": "UUID v5 (name, SHA-1)",
+    "v3": "UUID v3 (name, MD5)",
+    "nil": "Nil UUID",
+    "max": "Max UUID"
+  },
+  "formats": {
+    "standard": "Standard",
+    "noHyphens": "No hyphens",
+    "braces": "Braces",
+    "urn": "URN"
+  },
+  "namespaces": {
+    "custom": "Custom…"
+  },
+  "errors": {
+    "count": "How many must be a whole number from 1 to 1,000.",
+    "namespace": "Namespace must be a UUID.",
+    "ulidOverflow": "ULID random part overflowed within one millisecond. Try again.",
+    "clockRange": "The clock is beyond what UUID v7 / ULID can store."
+  },
+  "announce": {
+    "one": "New identifier generated",
+    "oneCopied": "New identifier generated and copied",
+    "oneNotCopied": "New identifier generated, not copied automatically",
+    "many": {
+      "one": "{count} new identifier generated",
+      "other": "{count} new identifiers generated"
+    },
+    "manyCopied": {
+      "one": "{count} new identifier generated and copied",
+      "other": "{count} new identifiers generated and copied"
+    },
+    "manyNotCopied": {
+      "one": "{count} new identifier generated, not copied automatically",
+      "other": "{count} new identifiers generated, not copied automatically"
+    }
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "nil": "Nil UUID",
+    "max": "Max UUID",
+    "emptyName": "(empty name)",
+    "identifiers": {
+      "one": "{count} identifier",
+      "other": "{count} identifiers"
+    }
+  },
+  "inspect": {
+    "title": "Inspect",
+    "paste": "Paste a UUID or ULID",
+    "inspection": "Inspection",
+    "rows": {
+      "kind": "Kind",
+      "standard": "Standard",
+      "time": "Time",
+      "random": "Random",
+      "asUuid": "As UUID",
+      "version": "Version",
+      "variant": "Variant",
+      "clockSequence": "Clock sequence",
+      "node": "Node",
+      "fields": "Fields",
+      "asUlid": "As ULID"
+    },
+    "copy": {
+      "time": "Copy time",
+      "standard": "Copy standard",
+      "asUuid": "Copy as UUID",
+      "asUlid": "Copy as ULID"
+    },
+    "values": {
+      "nil": "Nil UUID (RFC 9562 §5.9)",
+      "max": "Max UUID (RFC 9562 §5.10)",
+      "noVersion": "Not defined for this variant",
+      "version": "{version} — {name}",
+      "unknownVersion": "Unknown (not defined by RFC 9562)",
+      "versions": {
+        "v1": "Gregorian time-based",
+        "v2": "DCE Security",
+        "v3": "Name-based (MD5)",
+        "v4": "Random",
+        "v5": "Name-based (SHA-1)",
+        "v6": "Reordered Gregorian time-based",
+        "v7": "Unix time-based",
+        "v8": "Custom"
+      },
+      "variants": {
+        "ncs": "NCS (reserved)",
+        "rfc9562": "RFC 9562",
+        "microsoft": "Microsoft (reserved)",
+        "future": "Reserved for future use"
+      },
+      "fields": {
+        "dce": "DCE Security: fields are not decoded.",
+        "nameBased": "Name-based: the name can't be recovered from the UUID.",
+        "random": "122 random bits",
+        "custom": "Custom layout: only version and variant are defined."
+      }
+    },
+    "notes": {
+      "asUlid": "Same 128 bits in ULID notation; the time in it is meaningful only for UUID v7.",
+      "asUuid": "This UUID notation has no RFC 9562 version: ULID bits are not laid out as a UUID.",
+      "multicast": "random node (multicast bit set, RFC 9562 §6.10)",
+      "counter": "A generator may keep a counter in rand_a and rand_b (RFC 9562 §6.2)."
+    },
+    "errors": {
+      "onePerLine": "Paste one UUID or ULID.",
+      "length": {
+        "one": "Not a UUID or ULID: {count} character; a UUID has 36 with hyphens or 32 without, a ULID has 26.",
+        "other": "Not a UUID or ULID: {count} characters; a UUID has 36 with hyphens or 32 without, a ULID has 26."
+      },
+      "lengthLong": "Not a UUID or ULID: more than 100 characters; a UUID has 36 with hyphens or 32 without, a ULID has 26.",
+      "hyphen": "Not a UUID: expected \"-\" at position {position}.",
+      "notHex": "Not a UUID: \"{char}\" at position {position} is not a hex digit.",
+      "ulidExcluded": "Not a ULID: \"{char}\" at position {position} is not used in ULIDs (I, L, O and U are excluded).",
+      "ulidCharacter": "Not a ULID: \"{char}\" at position {position} is not a Crockford Base32 character.",
+      "ulidFirst": "Not a ULID: the first character must be 0–7; larger values don't fit in 128 bits."
+    }
+  }
+}
