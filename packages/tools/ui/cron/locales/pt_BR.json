@@ -1,0 +1,119 @@
+{
+  "definition": {
+    "title": "Cron",
+    "summary": "Explica uma expressão cron e lista suas próximas execuções."
+  },
+  "history": {
+    "kinds": {
+      "explain": "Explicado"
+    },
+    "records": "As expressões cron que você digitou ou colou, com o dialeto, o fuso horário e o número de execuções exibidas.",
+    "never": "Nada além disso: as próximas execuções são calculadas de novo quando uma entrada é aberta. As entradas são guardadas sem criptografia."
+  },
+  "options": {
+    "expression": "Expressão",
+    "dialect": "Dialeto",
+    "timeZone": "Fuso horário",
+    "runs": "Execuções"
+  },
+  "dialects": {
+    "auto": "Auto",
+    "unix": "Cron Unix (5 campos)",
+    "seconds": "Com segundos (6 campos)",
+    "quartz": "Quartz (6–7 campos)"
+  },
+  "zones": {
+    "yours": "Seu fuso horário",
+    "list": "Fusos horários",
+    "noMatch": "Nenhum fuso horário corresponde."
+  },
+  "readAs": {
+    "line": "Lido como: {text}",
+    "unix": "Cron Unix ({fields} campos)",
+    "seconds": "Cron com segundos ({fields} campos)",
+    "quartz": "Quartz ({fields} campos)",
+    "macro": "Macro do cron Unix: {macro} = {expands}",
+    "macroCommand": "Macro do cron Unix: {macro} = {expands} — o comando depois dela é ignorado",
+    "crontab": "linha de crontab — o comando depois do 5º campo é ignorado"
+  },
+  "buttons": {
+    "copyDescription": "Copiar descrição",
+    "copyRuns": "Copiar execuções"
+  },
+  "description": {
+    "none": "Não há descrição para esta expressão."
+  },
+  "notes": {
+    "or": "Executa quando o dia do mês OU o dia da semana corresponde: o cron faz isso quando os dois campos estão definidos.",
+    "andStar": "Um campo de dia começa com *, então o dia precisa corresponder aos dois campos (regra do cron).",
+    "quartzDowNumbers": "O Quartz numera os dias de 1 = domingo a 7 = sábado.",
+    "secondsDowNumbers": "Números dos dias: 0 e 7 = domingo, como no cron Unix e no Spring."
+  },
+  "runs": {
+    "label": "Próximas execuções em {zone}",
+    "when": "Quando",
+    "local": "Local ({zone})",
+    "in": "Em",
+    "note": "Observação",
+    "now": "agora",
+    "afterGap": "depois de os relógios serem adiantados",
+    "repeated": "hora repetida, segunda passagem",
+    "dst": "Horário de verão: uma tarefa em horário fixo executa uma vez — quando os relógios são adiantados, ou na primeira passagem de uma hora repetida. As outras tarefas seguem o relógio (Vixie cron)."
+  },
+  "noRuns": {
+    "past": "Nenhuma execução a partir de agora: o último ano da expressão é {year}.",
+    "noSuchDay": "Isto nunca executa: nenhum mês selecionado tem o dia {day}.",
+    "neverInYears": "Isto nunca executa: nenhum dia corresponde em {years}, os anos que a expressão permite.",
+    "yearsOne": "{a}",
+    "yearsTwo": "{a} e {b}",
+    "yearsThree": "{a}, {b}, {c}",
+    "yearsRange": {
+      "one": "{count} ano, de {from} a {to}",
+      "many": "{count} anos, de {from} a {to}",
+      "other": "{count} anos, de {from} a {to}"
+    },
+    "never": "Isto nunca executa: nenhum dia corresponde em um ciclo completo de calendário de 400 anos."
+  },
+  "fields": {
+    "second": "segundo",
+    "minute": "minuto",
+    "hour": "hora",
+    "dayOfMonth": "dia do mês",
+    "month": "mês",
+    "dayOfWeek": "dia da semana",
+    "year": "ano"
+  },
+  "errors": {
+    "column": "Coluna {column}: {message}",
+    "tooLong": "A expressão tem mais de {max} caracteres.",
+    "outOfRange": "{text} está fora do intervalo do campo “{field}” ({min}–{max})",
+    "notValid": "“{text}” não é válido no campo “{field}”",
+    "questionDaysOnly": "? só é permitido nos campos “dia do mês” e “dia da semana”",
+    "questionWhole": "? precisa ocupar o campo todo",
+    "emptyItem": "item vazio em uma lista",
+    "manySlashes": "mais de uma / em “{item}”",
+    "badStep": "o passo “{step}” precisa ser um número inteiro a partir de 1",
+    "notARange": "“{item}” não é um intervalo",
+    "backwards": "o intervalo {from}-{to} vai de trás para frente",
+    "domOffset": "{text}: o deslocamento precisa estar entre 0 e 30",
+    "domWhole": "L e W precisam ocupar o campo “dia do mês” todo (L, L-3, LW, 15W)",
+    "dowWhole": "L e # precisam ocupar o campo “dia da semana” todo (5L, FRIL, 1#2)",
+    "dowLAlone": "L sozinho em “dia da semana” é ambíguo: escreva o dia, por exemplo 5L ou FRIL",
+    "weekNumber": "#{week}: o número da semana precisa estar entre 1 e 5",
+    "quartzNeedsQuestion": "O Quartz precisa de ? em “dia do mês” ou em “dia da semana”",
+    "quartzOneQuestion": "O Quartz permite ? em apenas um dos campos “dia do mês” e “dia da semana”",
+    "fieldCount": "Esperava 5, 6 ou 7 campos, encontrou {found}.",
+    "reboot": "@reboot executa uma vez quando o cron inicia; não há agenda para mostrar.",
+    "unknownMacro": "Macro desconhecida {macro}.",
+    "unixCount": "O cron Unix precisa de 5 campos, encontrou {found}.",
+    "secondsCount": "O cron com segundos precisa de 6 campos, encontrou {found}.",
+    "quartzCount": "O Quartz precisa de 6 ou 7 campos, encontrou {found}."
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi guardada por uma versão mais nova da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "openedUnnamed": "Aberto do histórico: uma entrada."
+  }
+}

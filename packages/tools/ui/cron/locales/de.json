@@ -1,0 +1,118 @@
+{
+  "definition": {
+    "title": "Cron",
+    "summary": "Erklärt einen Cron-Ausdruck und listet seine nächsten Ausführungen auf."
+  },
+  "history": {
+    "kinds": {
+      "explain": "Erklärt"
+    },
+    "records": "Die Cron-Ausdrücke, die Sie eingegeben oder eingefügt haben, mit Dialekt, Zeitzone und Anzahl der angezeigten Ausführungen.",
+    "never": "Sonst nichts: Die nächsten Ausführungen werden beim Öffnen eines Eintrags neu berechnet. Einträge werden unverschlüsselt gespeichert."
+  },
+  "options": {
+    "expression": "Ausdruck",
+    "dialect": "Dialekt",
+    "timeZone": "Zeitzone",
+    "runs": "Ausführungen"
+  },
+  "dialects": {
+    "auto": "Auto",
+    "unix": "Unix-Cron (5 Felder)",
+    "seconds": "Mit Sekunden (6 Felder)",
+    "quartz": "Quartz (6–7 Felder)"
+  },
+  "zones": {
+    "yours": "Ihre Zeitzone",
+    "list": "Zeitzonen",
+    "noMatch": "Keine passende Zeitzone."
+  },
+  "readAs": {
+    "line": "Gelesen als: {text}",
+    "unix": "Unix-Cron ({fields} Felder)",
+    "seconds": "Cron mit Sekunden ({fields} Felder)",
+    "quartz": "Quartz ({fields} Felder)",
+    "macro": "Unix-Cron-Makro: {macro} = {expands}",
+    "macroCommand": "Unix-Cron-Makro: {macro} = {expands} — der Befehl danach wird ignoriert",
+    "crontab": "crontab-Zeile — der Befehl nach dem 5. Feld wird ignoriert"
+  },
+  "buttons": {
+    "copyDescription": "Beschreibung kopieren",
+    "copyRuns": "Ausführungen kopieren"
+  },
+  "description": {
+    "none": "Keine Beschreibung für diesen Ausdruck."
+  },
+  "notes": {
+    "or": "Läuft, wenn der Tag des Monats ODER der Wochentag passt: So macht es Cron, wenn beide Felder gesetzt sind.",
+    "andStar": "Ein Tagesfeld beginnt mit *, daher muss ein Tag zu beiden Feldern passen (Regel von Cron).",
+    "quartzDowNumbers": "Quartz nummeriert die Tage von 1 = Sonntag bis 7 = Samstag.",
+    "secondsDowNumbers": "Tagesnummern: 0 und 7 = Sonntag, wie bei Unix-Cron und Spring."
+  },
+  "runs": {
+    "label": "Nächste Ausführungen in {zone}",
+    "when": "Wann",
+    "local": "Lokal ({zone})",
+    "in": "In",
+    "note": "Hinweis",
+    "now": "jetzt",
+    "afterGap": "nachdem die Uhren vorgestellt wurden",
+    "repeated": "wiederholte Stunde, zweiter Durchgang",
+    "dst": "Sommerzeit: Ein Job zu einer festen Uhrzeit läuft einmal — wenn die Uhren vorgestellt werden oder beim ersten Durchgang einer wiederholten Stunde. Andere Jobs folgen der Uhr (Vixie cron)."
+  },
+  "noRuns": {
+    "past": "Keine Ausführungen nach jetzt: Das letzte Jahr im Ausdruck ist {year}.",
+    "noSuchDay": "Das läuft nie: Kein ausgewählter Monat hat den Tag {day}.",
+    "neverInYears": "Das läuft nie: Kein passender Tag in {years}, den Jahren, die der Ausdruck zulässt.",
+    "yearsOne": "{a}",
+    "yearsTwo": "{a} und {b}",
+    "yearsThree": "{a}, {b}, {c}",
+    "yearsRange": {
+      "one": "{count} Jahr von {from} bis {to}",
+      "other": "{count} Jahren von {from} bis {to}"
+    },
+    "never": "Das läuft nie: Kein passender Tag in einem vollen 400-Jahre-Kalenderzyklus."
+  },
+  "fields": {
+    "second": "Sekunde",
+    "minute": "Minute",
+    "hour": "Stunde",
+    "dayOfMonth": "Tag des Monats",
+    "month": "Monat",
+    "dayOfWeek": "Wochentag",
+    "year": "Jahr"
+  },
+  "errors": {
+    "column": "Spalte {column}: {message}",
+    "tooLong": "Der Ausdruck ist länger als {max} Zeichen.",
+    "outOfRange": "{text} liegt außerhalb des Bereichs für das Feld „{field}“ ({min}–{max})",
+    "notValid": "„{text}“ ist im Feld „{field}“ nicht gültig",
+    "questionDaysOnly": "? ist nur in den Feldern „Tag des Monats“ und „Wochentag“ erlaubt",
+    "questionWhole": "? muss das ganze Feld sein",
+    "emptyItem": "leeres Element in einer Liste",
+    "manySlashes": "mehr als ein / in „{item}“",
+    "badStep": "Schritt „{step}“ muss eine ganze Zahl ab 1 sein",
+    "notARange": "„{item}“ ist kein Bereich",
+    "backwards": "Bereich {from}-{to} läuft rückwärts",
+    "domOffset": "{text}: Der Versatz muss zwischen 0 und 30 liegen",
+    "domWhole": "L und W müssen das ganze Feld „Tag des Monats“ sein (L, L-3, LW, 15W)",
+    "dowWhole": "L und # müssen das ganze Feld „Wochentag“ sein (5L, FRIL, 1#2)",
+    "dowLAlone": "L allein im Feld „Wochentag“ ist mehrdeutig: Schreiben Sie den Tag, z. B. 5L oder FRIL",
+    "weekNumber": "#{week}: Die Wochennummer muss zwischen 1 und 5 liegen",
+    "quartzNeedsQuestion": "Quartz braucht ? im Feld „Tag des Monats“ oder „Wochentag“",
+    "quartzOneQuestion": "Quartz erlaubt ? nur in einem der Felder „Tag des Monats“ und „Wochentag“",
+    "fieldCount": "5, 6 oder 7 Felder erwartet, {found} gefunden.",
+    "reboot": "@reboot läuft einmal beim Start von Cron; es gibt keinen Zeitplan, der sich anzeigen ließe.",
+    "unknownMacro": "Unbekanntes Makro {macro}.",
+    "unixCount": "Unix-Cron braucht 5 Felder, {found} gefunden.",
+    "secondsCount": "Cron mit Sekunden braucht 6 Felder, {found} gefunden.",
+    "quartzCount": "Quartz braucht 6 oder 7 Felder, {found} gefunden."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt von einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedUnnamed": "Aus dem Verlauf geöffnet: ein Eintrag."
+  }
+}

@@ -48,6 +48,7 @@ const ROUTES = [
   { name: 'tool/code-format', hash: '#/tools/code-format', ready: '#code-format-input' },
   { name: 'tool/color', hash: '#/tools/color', ready: '#color-input' },
   { name: 'tool/compress', hash: '#/tools/compress', ready: '#compress-input' },
+  { name: 'tool/cron', hash: '#/tools/cron', ready: '#cron-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

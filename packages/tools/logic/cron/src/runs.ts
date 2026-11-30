@@ -219,3 +219,43 @@ export const formatRunWhen = (epochMs: number, zone: string, withSeconds: boolea
   const suffix = zone === 'UTC' ? 'UTC' : formatOffset(zoneOffsetMs(epochMs, zone));
   return `${weekdayName} ${formatYear(w.year)}-${two(w.month)}-${two(w.day)} ${time} ${suffix}`;
 };
+
+/** §5.9 as parts: the weekday (0 = Sunday), the date, the time and the offset, for a host that names the weekday itself. */
+export const runWhenParts = (
+  epochMs: number,
+  zone: string,
+  withSeconds: boolean,
+): { weekday: number; date: string; time: string; suffix: string } => {
+  const w = wallClock(epochMs, zone);
+  return {
+    weekday: (((daysFromCivil(w.year, w.month, w.day) + 4) % 7) + 7) % 7,
+    date: `${formatYear(w.year)}-${two(w.month)}-${two(w.day)}`,
+    time: `${two(w.hour)}:${two(w.minute)}${withSeconds || w.second !== 0 ? `:${two(w.second)}` : ''}`,
+    suffix: zone === 'UTC' ? 'UTC' : formatOffset(zoneOffsetMs(epochMs, zone)),
+  };
+};
+
+const RELATIVE_UNITS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number, number]> = [
+  ['second', SECOND_MS, 60 * SECOND_MS],
+  ['minute', 60 * SECOND_MS, 3600 * SECOND_MS],
+  ['hour', 3600 * SECOND_MS, 86_400 * SECOND_MS],
+  ['day', 86_400 * SECOND_MS, 30 * 86_400 * SECOND_MS],
+  ['month', 30 * 86_400 * SECOND_MS, 365 * 86_400 * SECOND_MS],
+  ['year', 365 * 86_400 * SECOND_MS, Infinity],
+];
+
+/**
+ * The distance to a run as a signed count and a unit, as `relativeTime` counts it (the first unit that fits, floored);
+ * null under a second ("now"). A host words it with `Intl.RelativeTimeFormat` in its own language.
+ */
+export const relativeParts = (
+  tMs: number,
+  nowMs: number,
+): { value: number; unit: Intl.RelativeTimeFormatUnit } | null => {
+  const d = tMs - nowMs;
+  const a = Math.abs(d);
+  if (a < SECOND_MS) return null;
+  const [unit, length] = RELATIVE_UNITS.find(([, , below]) => a < below)!;
+  const value = Math.floor(a / length);
+  return { value: d < 0 ? -value : value, unit };
+};

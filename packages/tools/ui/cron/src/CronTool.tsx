@@ -17,21 +17,19 @@ import { explainDraft, readExplainPayload } from './entries';
 import { cronHistory } from './history';
 import { NextRuns } from './Runs';
 import { cronSettings } from './settings';
+import { WORDS, describeLocale, errorWords, parseFailure, readAsWords } from './text';
 import {
   browserTimeZone,
   describeCron,
-  errorText,
   MAX_INPUT,
-  NO_DESCRIPTION,
-  NOTE_TEXTS,
   parseCron,
-  readAsText,
+  readAsParts,
   resolveTimeZone,
   RUN_COUNTS,
-  TOO_LONG,
   zoneOptions,
 } from '@workspace/tool-logic-cron';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Combobox } from '@workspace/ui/combobox';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Input } from '@workspace/ui/input';
@@ -40,33 +38,40 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ToolMessage, ToolOptions } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ExplainPayload } from './entries';
+import type { CronText, ErrorWhy } from './text';
+import type { LocaleCode } from '@workspace/i18n/languages';
 import type { DialectOption, ParsedCron } from '@workspace/tool-logic-cron';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ComboboxRows } from '@workspace/ui/combobox';
 import type { ReactElement } from 'react';
 
-const DIALECTS: Array<{ value: DialectOption; label: string }> = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'unix', label: 'Unix cron (5 fields)' },
-  { value: 'seconds', label: 'With seconds (6 fields)' },
-  { value: 'quartz', label: 'Quartz (6–7 fields)' },
-];
-const NO_MATCH = 'No time zones match.';
+const DIALECTS: readonly DialectOption[] = ['auto', 'unix', 'seconds', 'quartz'];
 
 type State = { input: string; dialect: DialectOption; zone: string; runs: number };
 
 /** What the field holds: nothing, an error to show, or an expression read. */
 type Reading =
   | { kind: 'empty' }
-  | { kind: 'error'; text: string }
+  | { kind: 'error'; why: ErrorWhy }
   | { kind: 'read'; cron: ParsedCron; readAs: string; description: string | null };
 
-const read = (input: string, dialect: DialectOption): Reading => {
+/** The words an expression is read with: the tool's, and the language's code for the description. */
+interface Words {
+  TEXT: CronText;
+  code: LocaleCode;
+}
+
+const read = (input: string, dialect: DialectOption, { TEXT, code }: Words): Reading => {
   if (input.trim() === '') return { kind: 'empty' };
-  if (input.length > MAX_INPUT) return { kind: 'error', text: TOO_LONG };
+  if (input.length > MAX_INPUT) return { kind: 'error', why: { code: 'too-long', max: MAX_INPUT } };
   const parsed = parseCron(input, dialect);
-  if (!parsed.ok) return { kind: 'error', text: errorText(input, parsed.message, parsed.offset) };
-  return { kind: 'read', cron: parsed.cron, readAs: readAsText(parsed.cron), description: describeCron(parsed.cron) };
+  if (!parsed.ok) return { kind: 'error', why: parseFailure(input, parsed.reason, parsed.offset) };
+  return {
+    kind: 'read',
+    cron: parsed.cron,
+    readAs: readAsWords(TEXT, readAsParts(parsed.cron)),
+    description: describeCron(parsed.cron, describeLocale(code)),
+  };
 };
 
 const draftOf = (state: State, reading: Reading): HistoryDraft | null => {
@@ -82,15 +87,22 @@ const draftOf = (state: State, reading: Reading): HistoryDraft | null => {
   return explainDraft(payload);
 };
 
-const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const CronBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef<Words>({ TEXT, code });
+  words.current = { TEXT, code };
   const [input, setInput] = useState(initial ?? '');
   const saved = useSavedSettings(host, 'cron', cronSettings);
   const { dialect, timeZone: zone, runs } = saved.values;
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   const { history, recorder } = useToolHistory(host, 'cron', cronHistory);
 
   // A few microseconds to a millisecond (cronstrue included): once per change of the field or the dialect.
-  const reading = useMemo(() => read(input, dialect), [input, dialect]);
+  const reading = useMemo(() => read(input, dialect, { TEXT, code }), [input, dialect, TEXT, code]);
   const state: State = { input, dialect, zone, runs };
 
   const edit = (next: Partial<State>): void => {
@@ -101,7 +113,7 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     if (next.zone !== undefined) saved.set({ timeZone: next.zone });
     if (next.runs !== undefined) saved.set({ runs: next.runs as (typeof RUN_COUNTS)[number] });
     setRestored(null);
-    const draft = draftOf(after, read(after.input, after.dialect));
+    const draft = draftOf(after, read(after.input, after.dialect, words.current));
     if (draft) recorder.change(draft);
   };
 
@@ -109,7 +121,7 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   const handed = useRef<State>({ input: initial ?? '', dialect, zone, runs });
   useEffect(() => {
     const first = handed.current;
-    const draft = draftOf(first, read(first.input, first.dialect));
+    const draft = draftOf(first, read(first.input, first.dialect, words.current));
     if (draft) recorder.change(draft);
   }, [recorder]);
 
@@ -120,13 +132,10 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const p = readExplainPayload(opened.payload);
@@ -137,7 +146,7 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       timeZone: (p.timeZone && resolveTimeZone(p.timeZone)) || cronSettings.fields.timeZone.default,
       runs: p.runs as (typeof RUN_COUNTS)[number],
     });
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    setRestored({ kind: 'opened', label: opened.label ?? null });
   });
 
   // The zone picker's rows, with their offsets now (§8): the browser's zone and UTC first.
@@ -145,18 +154,41 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     const options = zoneOptions(Date.now());
     const mine = browserTimeZone();
     const find = (value: string) => options.find(o => o.value === value);
-    const pinned = [{ ...find(mine)!, badge: 'Your time zone' }, ...(mine === 'UTC' ? [] : [find('UTC')!])].filter(
+    const pinned = [{ ...find(mine)!, badge: TEXT.zones.yours }, ...(mine === 'UTC' ? [] : [find('UTC')!])].filter(
       item => item.value !== undefined,
     );
     return { pinned, rest: options };
   };
 
-  const description = reading.kind === 'read' ? (reading.description ?? NO_DESCRIPTION) : '';
+  const description = reading.kind === 'read' ? (reading.description ?? TEXT.description.none) : '';
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
+  const NOTES = {
+    or: TEXT.notes.or,
+    'and-star': TEXT.notes.andStar,
+    'quartz-dow-numbers': TEXT.notes.quartzDowNumbers,
+    'seconds-dow-numbers': TEXT.notes.secondsDowNumbers,
+  } as const;
+  const DIALECT_LABELS = {
+    auto: TEXT.dialects.auto,
+    unix: TEXT.dialects.unix,
+    seconds: TEXT.dialects.seconds,
+    quartz: TEXT.dialects.quartz,
+  } as const;
   return (
     <div className="flex flex-col gap-4">
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
       <div className="flex flex-col gap-1">
-        <Label htmlFor="cron-input">Expression</Label>
+        <Label htmlFor="cron-input">{TEXT.options.expression}</Label>
         <Input
           id="cron-input"
           className="font-mono text-code"
@@ -173,10 +205,10 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         <div id="cron-read-as" role="status" className="flex flex-col">
           {reading.kind === 'error' ? (
             <ToolMessage tone="error" role={undefined}>
-              {reading.text}
+              {errorWords(TEXT, reading.why)}
             </ToolMessage>
           ) : reading.kind === 'read' ? (
-            <ToolMessage role={undefined}>Read as: {reading.readAs}</ToolMessage>
+            <ToolMessage role={undefined}>{TEXT.readAs.line(reading.readAs)}</ToolMessage>
           ) : (
             <ToolMessage role={undefined} />
           )}
@@ -186,7 +218,7 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       <ToolOptions className="items-start">
         <div className="flex items-center gap-2">
           <Label htmlFor="cron-dialect" className="text-muted-foreground">
-            Dialect
+            {TEXT.options.dialect}
           </Label>
           <Select value={dialect} onValueChange={value => edit({ dialect: value as DialectOption })}>
             <SelectTrigger id="cron-dialect" className="min-w-52">
@@ -194,8 +226,8 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             </SelectTrigger>
             <SelectContent>
               {DIALECTS.map(d => (
-                <SelectItem key={d.value} value={d.value}>
-                  {d.label}
+                <SelectItem key={d} value={d}>
+                  {DIALECT_LABELS[d]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -203,7 +235,7 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         </div>
         <div className="ml-2 flex items-center gap-2">
           <Label htmlFor="cron-zone" className="text-muted-foreground">
-            Time zone
+            {TEXT.options.timeZone}
           </Label>
           <Combobox
             id="cron-zone"
@@ -211,13 +243,13 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             value={zone}
             onValueChange={value => edit({ zone: value })}
             items={zoneRows}
-            listLabel="Time zones"
-            empty={NO_MATCH}
+            listLabel={TEXT.zones.list}
+            empty={TEXT.zones.noMatch}
           />
         </div>
         <div className="ml-2 flex items-center gap-2">
           <Label htmlFor="cron-runs" className="text-muted-foreground">
-            Runs
+            {TEXT.options.runs}
           </Label>
           <Select value={String(runs)} onValueChange={value => edit({ runs: Number(value) })}>
             <SelectTrigger id="cron-runs" className="min-w-20">
@@ -239,14 +271,14 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           <p data-description="" className="m-0 min-w-0 text-base text-foreground">
             {description}
           </p>
-          <CopyButton label="Copy description" value={description} onCopied={copied} />
+          <CopyButton label={TEXT.buttons.copyDescription} value={description} onCopied={copied} />
         </div>
         {/* The notes change with the expression: read out politely, once. */}
         <div role="status" className="flex flex-col" data-notes="">
           {reading.kind === 'read' &&
             reading.cron.notes.map(note => (
               <ToolMessage key={note} role={undefined}>
-                {NOTE_TEXTS[note]}
+                {NOTES[note]}
               </ToolMessage>
             ))}
         </div>
@@ -256,5 +288,11 @@ const CronTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     </div>
   );
 };
+
+const CronTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <CronBody {...props} />
+  </ToolLanguage>
+);
 
 export default CronTool;

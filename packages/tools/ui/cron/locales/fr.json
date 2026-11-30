@@ -1,0 +1,119 @@
+{
+  "definition": {
+    "title": "Cron",
+    "summary": "Explique une expression cron et liste ses prochaines exécutions."
+  },
+  "history": {
+    "kinds": {
+      "explain": "Expliqué"
+    },
+    "records": "Les expressions cron que vous avez saisies ou collées, avec le dialecte, le fuseau horaire et le nombre d’exécutions affichées.",
+    "never": "Rien d’autre : les prochaines exécutions sont recalculées à l’ouverture d’une entrée. Les entrées sont conservées en clair."
+  },
+  "options": {
+    "expression": "Expression",
+    "dialect": "Dialecte",
+    "timeZone": "Fuseau horaire",
+    "runs": "Exécutions"
+  },
+  "dialects": {
+    "auto": "Auto",
+    "unix": "Cron Unix (5 champs)",
+    "seconds": "Avec secondes (6 champs)",
+    "quartz": "Quartz (6–7 champs)"
+  },
+  "zones": {
+    "yours": "Votre fuseau horaire",
+    "list": "Fuseaux horaires",
+    "noMatch": "Aucun fuseau horaire ne correspond."
+  },
+  "readAs": {
+    "line": "Lu comme : {text}",
+    "unix": "Cron Unix ({fields} champs)",
+    "seconds": "Cron avec secondes ({fields} champs)",
+    "quartz": "Quartz ({fields} champs)",
+    "macro": "Macro cron Unix : {macro} = {expands}",
+    "macroCommand": "Macro cron Unix : {macro} = {expands} — la commande qui suit est ignorée",
+    "crontab": "ligne crontab — la commande après le 5e champ est ignorée"
+  },
+  "buttons": {
+    "copyDescription": "Copier la description",
+    "copyRuns": "Copier les exécutions"
+  },
+  "description": {
+    "none": "Pas de description pour cette expression."
+  },
+  "notes": {
+    "or": "S’exécute quand le jour du mois OU le jour de la semaine correspond : c’est ce que fait cron quand les deux champs sont renseignés.",
+    "andStar": "Un champ de jour commence par *, donc un jour doit correspondre aux deux champs (règle de cron).",
+    "quartzDowNumbers": "Quartz numérote les jours de 1 = dimanche à 7 = samedi.",
+    "secondsDowNumbers": "Numéros des jours : 0 et 7 = dimanche, comme dans le cron Unix et dans Spring."
+  },
+  "runs": {
+    "label": "Prochaines exécutions en {zone}",
+    "when": "Quand",
+    "local": "Local ({zone})",
+    "in": "Dans",
+    "note": "Note",
+    "now": "maintenant",
+    "afterGap": "après l’avance des horloges",
+    "repeated": "heure répétée, second passage",
+    "dst": "Heure d’été : une tâche à heure fixe s’exécute une fois — quand les horloges avancent, ou au premier passage d’une heure répétée. Les autres tâches suivent l’horloge (Vixie cron)."
+  },
+  "noRuns": {
+    "past": "Aucune exécution à partir de maintenant : la dernière année de l’expression est {year}.",
+    "noSuchDay": "Cela ne s’exécute jamais : aucun mois sélectionné n’a de jour {day}.",
+    "neverInYears": "Cela ne s’exécute jamais : aucun jour ne correspond en {years}, les années que l’expression autorise.",
+    "yearsOne": "{a}",
+    "yearsTwo": "{a} et {b}",
+    "yearsThree": "{a}, {b}, {c}",
+    "yearsRange": {
+      "one": "{count} année, de {from} à {to}",
+      "many": "{count} années, de {from} à {to}",
+      "other": "{count} années, de {from} à {to}"
+    },
+    "never": "Cela ne s’exécute jamais : aucun jour ne correspond dans un cycle complet de 400 ans du calendrier."
+  },
+  "fields": {
+    "second": "seconde",
+    "minute": "minute",
+    "hour": "heure",
+    "dayOfMonth": "jour du mois",
+    "month": "mois",
+    "dayOfWeek": "jour de la semaine",
+    "year": "année"
+  },
+  "errors": {
+    "column": "Colonne {column} : {message}",
+    "tooLong": "L’expression dépasse {max} caractères.",
+    "outOfRange": "{text} est hors de la plage du champ « {field} » ({min}–{max})",
+    "notValid": "« {text} » n’est pas valide dans le champ « {field} »",
+    "questionDaysOnly": "? n’est admis que dans les champs « jour du mois » et « jour de la semaine »",
+    "questionWhole": "? doit occuper tout le champ",
+    "emptyItem": "élément vide dans une liste",
+    "manySlashes": "plus d’un / dans « {item} »",
+    "badStep": "le pas « {step} » doit être un nombre entier à partir de 1",
+    "notARange": "« {item} » n’est pas une plage",
+    "backwards": "la plage {from}-{to} va à rebours",
+    "domOffset": "{text} : le décalage doit être compris entre 0 et 30",
+    "domWhole": "L et W doivent occuper tout le champ « jour du mois » (L, L-3, LW, 15W)",
+    "dowWhole": "L et # doivent occuper tout le champ « jour de la semaine » (5L, FRIL, 1#2)",
+    "dowLAlone": "L seul dans « jour de la semaine » est ambigu : écrivez le jour, par exemple 5L ou FRIL",
+    "weekNumber": "#{week} : le numéro de semaine doit être compris entre 1 et 5",
+    "quartzNeedsQuestion": "Quartz demande ? dans « jour du mois » ou « jour de la semaine »",
+    "quartzOneQuestion": "Quartz n’admet ? que dans un seul des champs « jour du mois » et « jour de la semaine »",
+    "fieldCount": "5, 6 ou 7 champs attendus, {found} trouvés.",
+    "reboot": "@reboot s’exécute une fois au démarrage de cron ; il n’a pas de planning à afficher.",
+    "unknownMacro": "Macro inconnue {macro}.",
+    "unixCount": "Le cron Unix demande 5 champs, {found} trouvés.",
+    "secondsCount": "Cron avec secondes demande 6 champs, {found} trouvés.",
+    "quartzCount": "Quartz demande 6 ou 7 champs, {found} trouvés."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "definition": {
+    "title": "Cron",
+    "summary": "Explain a cron expression and list its next runs."
+  },
+  "history": {
+    "kinds": {
+      "explain": "Explained"
+    },
+    "records": "The cron expressions you typed or pasted, with the dialect, the time zone and the number of runs shown.",
+    "never": "Nothing else: the next runs are worked out again when an entry is opened. Entries are kept in clear."
+  },
+  "options": {
+    "expression": "Expression",
+    "dialect": "Dialect",
+    "timeZone": "Time zone",
+    "runs": "Runs"
+  },
+  "dialects": {
+    "auto": "Auto",
+    "unix": "Unix cron (5 fields)",
+    "seconds": "With seconds (6 fields)",
+    "quartz": "Quartz (6–7 fields)"
+  },
+  "zones": {
+    "yours": "Your time zone",
+    "list": "Time zones",
+    "noMatch": "No time zones match."
+  },
+  "readAs": {
+    "line": "Read as: {text}",
+    "unix": "Unix cron ({fields} fields)",
+    "seconds": "Cron with seconds ({fields} fields)",
+    "quartz": "Quartz ({fields} fields)",
+    "macro": "Unix cron macro: {macro} = {expands}",
+    "macroCommand": "Unix cron macro: {macro} = {expands} — the command after it is ignored",
+    "crontab": "crontab line — the command after the 5th field is ignored"
+  },
+  "buttons": {
+    "copyDescription": "Copy description",
+    "copyRuns": "Copy runs"
+  },
+  "description": {
+    "none": "No description for this expression."
+  },
+  "notes": {
+    "or": "Runs when the day of month OR the day of week matches: cron does this when both fields are set.",
+    "andStar": "One day field starts with *, so a day must match both fields (cron's rule).",
+    "quartzDowNumbers": "Quartz numbers days from 1 = Sunday to 7 = Saturday.",
+    "secondsDowNumbers": "Day numbers: 0 and 7 = Sunday, as in Unix cron and Spring."
+  },
+  "runs": {
+    "label": "Next runs in {zone}",
+    "when": "When",
+    "local": "Local ({zone})",
+    "in": "In",
+    "note": "Note",
+    "now": "now",
+    "afterGap": "after the clocks moved forward",
+    "repeated": "repeated hour, second pass",
+    "dst": "Daylight saving time: a job at a fixed time runs once — when the clocks move forward, or on the first pass of a repeated hour. Other jobs follow the clock (Vixie cron)."
+  },
+  "noRuns": {
+    "past": "No runs after now: the last year in the expression is {year}.",
+    "noSuchDay": "This never runs: no selected month has day {day}.",
+    "neverInYears": "This never runs: no matching day in {years}, the years the expression allows.",
+    "yearsOne": "{a}",
+    "yearsTwo": "{a} and {b}",
+    "yearsThree": "{a}, {b}, {c}",
+    "yearsRange": {
+      "one": "{count} year from {from} to {to}",
+      "other": "{count} years from {from} to {to}"
+    },
+    "never": "This never runs: no matching day in a full 400-year calendar cycle."
+  },
+  "fields": {
+    "second": "second",
+    "minute": "minute",
+    "hour": "hour",
+    "dayOfMonth": "day of month",
+    "month": "month",
+    "dayOfWeek": "day of week",
+    "year": "year"
+  },
+  "errors": {
+    "column": "Column {column}: {message}",
+    "tooLong": "The expression is longer than {max} characters.",
+    "outOfRange": "{text} is out of range for {field} ({min}–{max})",
+    "notValid": "\"{text}\" is not valid in {field}",
+    "questionDaysOnly": "? is allowed only in day of month and day of week",
+    "questionWhole": "? must be the whole field",
+    "emptyItem": "empty item in a list",
+    "manySlashes": "more than one / in \"{item}\"",
+    "badStep": "step \"{step}\" must be a whole number from 1",
+    "notARange": "\"{item}\" is not a range",
+    "backwards": "range {from}-{to} goes backwards",
+    "domOffset": "{text}: the offset must be 0–30",
+    "domWhole": "L and W must be the whole day-of-month field (L, L-3, LW, 15W)",
+    "dowWhole": "L and # must be the whole day-of-week field (5L, FRIL, 1#2)",
+    "dowLAlone": "L alone in day of week is ambiguous: write the day, e.g. 5L or FRIL",
+    "weekNumber": "#{week}: the week number must be 1–5",
+    "quartzNeedsQuestion": "Quartz needs ? in day of month or day of week",
+    "quartzOneQuestion": "Quartz allows ? in only one of day of month and day of week",
+    "fieldCount": "Expected 5, 6 or 7 fields, found {found}.",
+    "reboot": "@reboot runs once when cron starts; it has no schedule to show.",
+    "unknownMacro": "Unknown macro {macro}.",
+    "unixCount": "Unix cron needs 5 fields, found {found}.",
+    "secondsCount": "Cron with seconds needs 6 fields, found {found}.",
+    "quartzCount": "Quartz needs 6 or 7 fields, found {found}."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedUnnamed": "Opened from History: an entry."
+  }
+}
