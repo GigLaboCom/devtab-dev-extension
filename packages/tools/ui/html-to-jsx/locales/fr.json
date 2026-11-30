@@ -1,0 +1,58 @@
+{
+  "definition": {
+    "title": "HTML vers JSX",
+    "summary": "Convertit du balisage HTML ou SVG en JSX pour React."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converti"
+    },
+    "records": "Le HTML que vous avez saisi ou collé, s’il a été enveloppé dans un composant, et le JSX.",
+    "never": "Une entrée vide et une entrée de plus de 4 Mo (l’outil la refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
+  },
+  "options": {
+    "component": "Envelopper dans un composant",
+    "convert": "Convertir",
+    "working": "En cours…"
+  },
+  "status": {
+    "large": "Grande entrée : cliquez sur « Convertir » (Ctrl+Enter).",
+    "tooLarge": "L’entrée dépasse 4 Mo.",
+    "tooDeep": {
+      "one": "L’entrée imbrique les éléments sur plus de {count} niveau.",
+      "many": "L’entrée imbrique les éléments sur plus de {count} de niveaux.",
+      "other": "L’entrée imbrique les éléments sur plus de {count} niveaux."
+    }
+  },
+  "notes": {
+    "document": "Le contenu de <body> a été converti ; <head> et le doctype ont été omis.",
+    "handlers": {
+      "one": "{count} gestionnaire d’événement en ligne est devenu une fonction fléchée avec le même code : vérifiez-le.",
+      "many": "{count} de gestionnaires d’événements en ligne sont devenus des fonctions fléchées avec le même code : vérifiez-les.",
+      "other": "{count} gestionnaires d’événements en ligne sont devenus des fonctions fléchées avec le même code : vérifiez-les."
+    },
+    "unknownEvents": "Attributs d’événement inconnus omis : {names}.",
+    "unreadableHandlers": "Attributs d’événement dont le code n’est pas équilibré omis : {names}.",
+    "unwritable": "Éléments que JSX ne peut pas nommer omis, leur contenu conservé : {names}.",
+    "important": "!important a été retiré des styles en ligne : les objets style de React ne peuvent pas le porter.",
+    "selected": "selected sur <option> est devenu defaultValue sur son <select>.",
+    "script": "Un <script> rendu par React côté client ne s’exécute pas."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} de caractères",
+      "other": "{count} caractères"
+    },
+    "component": "dans un composant",
+    "copied": "copié",
+    "converted": "converti"
+  }
+}

@@ -15,16 +15,17 @@
 import { draftOf, readEntry } from './entries';
 import { htmlToJsxHistory } from './history';
 import { htmlToJsxSettings } from './settings';
+import { WORDS, noteWords } from './text';
 import {
   LIVE_INPUT,
   MAX_INPUT,
   MAX_NESTING,
-  describeNotes,
   htmlToJsx,
   loadAttributeNames,
   nestingDepth,
 } from '@workspace/tool-logic-html-to-jsx';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -36,10 +37,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AttributeNames, JsxResult, ParseHtml } from '@workspace/tool-logic-html-to-jsx';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
-
-const LARGE = 'Large input: press Convert (Ctrl+Enter).';
-const TOO_LARGE = 'Input is larger than 4 MB.';
-const TOO_DEEP = `Input nests elements more than ${MAX_NESTING} levels deep.`;
 
 /** The page's parser, on a whole document (docs/tools/README.md: never a fragment, never `<template>` of the page). */
 const parseHtml: ParseHtml = markup => new DOMParser().parseFromString(markup, 'text/html');
@@ -67,13 +64,20 @@ const useAttributeNames = (needed: boolean): AttributeNames | null => {
   return names;
 };
 
-const HtmlToJsxTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const HtmlToJsxBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   const saved = useSavedSettings(host, 'html-to-jsx', htmlToJsxSettings);
   const { component } = saved.values;
   const [converted, setConverted] = useState<Conversion | null>(null);
   const [working, setWorking] = useState(false);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   const { history, recorder } = useToolHistory(host, 'html-to-jsx', htmlToJsxHistory);
 
   const tooLarge = input.length > MAX_INPUT;
@@ -94,13 +98,14 @@ const HtmlToJsxTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
       ? converted.result
       : null);
   const output = result?.text ?? '';
-  const notes = result ? describeNotes(result.notes) : [];
+  const notes = result ? result.notes.map(note => noteWords(TEXT, locale, note)) : [];
 
   // A person's edit (or text handed over by the host) is recorded once its result is there; opening an entry from
   // History is not an edit.
   const edited = useRef(Boolean(initial));
   useEffect(() => {
-    if (edited.current && live !== null) recorder.change(draftOf(input, component, live));
+    if (edited.current && live !== null) recorder.change(draftOf(words.current, input, component, live));
+    // A change of the language rewords the label but is not an edit: it records nothing.
   }, [recorder, input, component, live]);
 
   const mounted = useRef(true);
@@ -129,25 +134,22 @@ const HtmlToJsxTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
           const made = htmlToJsx(job.input, { component: job.component }, parseHtml, table);
           setConverted({ ...job, result: made });
           setWorking(false);
-          void recorder.commit(draftOf(job.input, job.component, made, 'convert'));
+          void recorder.commit(draftOf(words.current, job.input, job.component, made, 'convert'));
         });
       }, 0),
     );
   };
 
   const copied = (): void => {
-    if (result && input.trim() !== '') void recorder.commit(draftOf(input, component, result, 'copy'));
+    if (result && input.trim() !== '') void recorder.commit(draftOf(words.current, input, component, result, 'copy'));
   };
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const entry = readEntry(opened.payload);
@@ -166,10 +168,21 @@ const HtmlToJsxTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
           ? { input: text, component: entry.component, result: { text: jsx, notes: entry.notes } }
           : null,
       );
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
   const code = 'h-90 resize-y font-mono text-code field-sizing-fixed';
   return (
     <div className="flex flex-col gap-3">
@@ -181,17 +194,17 @@ const HtmlToJsxTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
             onCheckedChange={checked => edit(() => saved.set({ component: checked === true }))}
           />
           <Label htmlFor="html-to-jsx-component" className="font-normal">
-            Wrap in a component
+            {TEXT.options.component}
           </Label>
         </div>
         {large && (
           <Button variant="default" className="ml-auto" disabled={working} onClick={convert}>
-            {working ? 'Working…' : 'Convert'}
+            {working ? TEXT.options.working : TEXT.options.convert}
           </Button>
         )}
       </ToolOptions>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
       <ToolPanes>
         <ToolPane label="HTML" htmlFor="html-to-jsx-input">
           <Textarea
@@ -213,7 +226,13 @@ const HtmlToJsxTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
           />
           {/* Changes while typing: read out politely (status), never as an alert on every keystroke. */}
           <ToolMessage tone={refused ? 'error' : 'note'} role="status" data-part="status">
-            {tooLarge ? TOO_LARGE : tooDeep ? TOO_DEEP : large ? LARGE : ''}
+            {tooLarge
+              ? TEXT.status.tooLarge
+              : tooDeep
+                ? TEXT.status.tooDeep(MAX_NESTING)
+                : large
+                  ? TEXT.status.large
+                  : ''}
           </ToolMessage>
         </ToolPane>
         <ToolPane
@@ -235,5 +254,11 @@ const HtmlToJsxTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
     </div>
   );
 };
+
+const HtmlToJsxTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <HtmlToJsxBody {...props} />
+  </ToolLanguage>
+);
 
 export default HtmlToJsxTool;

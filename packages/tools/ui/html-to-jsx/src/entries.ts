@@ -3,21 +3,17 @@
  * list, the search excerpt and the reading of a payload (docs/tools/history.md §10, row 33).
  */
 import type { HtmlToJsxPayload } from './history';
+import type { HtmlToJsxText } from './text';
 import type { JsxNote, JsxResult } from '@workspace/tool-logic-html-to-jsx';
 import type { HistoryDraft } from '@workspace/tools-host';
 
-const ACTION_LABEL: Record<NonNullable<HtmlToJsxPayload['action']>, string> = {
-  copy: 'copied',
-  convert: 'converted',
-};
-
 /** `HTML → JSX · 1,234 characters · in a component · copied`. */
-export const entryLabel = (payload: HtmlToJsxPayload, length: number): string =>
+export const entryLabel = (TEXT: HtmlToJsxText, payload: HtmlToJsxPayload, length: number): string =>
   [
     'HTML → JSX',
-    `${length.toLocaleString('en-US')} characters`,
-    payload.component ? 'in a component' : '',
-    payload.action ? ACTION_LABEL[payload.action] : '',
+    TEXT.entry.characters(length),
+    payload.component ? TEXT.entry.component : '',
+    payload.action === 'copy' ? TEXT.entry.copied : payload.action === 'convert' ? TEXT.entry.converted : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -28,6 +24,7 @@ export const excerpt = (input: string): string => input.slice(0, 2000);
 const blob = (value: string, type: string): Blob => new Blob([value], { type });
 
 export const draftOf = (
+  TEXT: HtmlToJsxText,
   input: string,
   component: boolean,
   result: JsxResult,
@@ -37,7 +34,7 @@ export const draftOf = (
   return {
     kind: 'convert',
     payload,
-    label: entryLabel(payload, input.length),
+    label: entryLabel(TEXT, payload, input.length),
     text: excerpt(input),
     blobs: { input: blob(input, 'text/html'), output: blob(result.text, 'text/plain') },
   };

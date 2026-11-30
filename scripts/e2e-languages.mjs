@@ -55,6 +55,7 @@ const ROUTES = [
   { name: 'tool/hex-ascii', hash: '#/tools/hex-ascii', ready: '#hex-ascii-input' },
   { name: 'tool/html-entities', hash: '#/tools/html-entities', ready: '#html-entities-input' },
   { name: 'tool/html-preview', hash: '#/tools/html-preview', ready: '#html-preview-input' },
+  { name: 'tool/html-to-jsx', hash: '#/tools/html-to-jsx', ready: '#html-to-jsx-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

@@ -3,7 +3,7 @@ import HtmlToJsxTool from './HtmlToJsxTool';
 import { htmlToJsxSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LIVE_INPUT, MAX_INPUT, loadAttributeNames } from '@workspace/tool-logic-html-to-jsx';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 // docs/tools/specs/html-to-jsx.md §2 (scenarios), §6, §8 (the page, its words), §12 (limits) and the tool's history
@@ -416,5 +416,15 @@ describe('the HTML to JSX tool’s saved parameters (D21, docs/tools/settings.md
     expect(field('HTML').value).toBe('<i>hi</i>');
     expect(output()).toBe('<i>hi</i>\n');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the HTML to JSX tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options and the notes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<HtmlToJsxTool host={host} />);
+    expect(await screen.findByLabelText('Обернуть в компонент')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('HTML'), { target: { value: '<button onclick="go()">x</button>' } });
+    expect(await screen.findByText(/встроенный обработчик события стал стрелочной функцией/)).toBeTruthy();
   });
 });

@@ -2169,6 +2169,9 @@ importers:
 
   packages/tools/ui/html-to-jsx:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-html-to-jsx':
         specifier: workspace:*
         version: link:../../logic/html-to-jsx
