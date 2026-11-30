@@ -1,0 +1,100 @@
+{
+  "definition": {
+    "title": "Hash",
+    "summary": "Hashs MD5, SHA-1 et SHA-2 et HMAC d’un texte ou d’un fichier."
+  },
+  "history": {
+    "kinds": {
+      "text": "Texte",
+      "file": "Fichier"
+    },
+    "records": "Uniquement avec un mot de passe principal, et chiffré : le texte que vous avez haché (ou le nom et la taille d’un fichier), la clé HMAC, les options et les hashs.",
+    "never": "Le contenu d’un fichier. Sans mot de passe principal, ou tant que l’historique est verrouillé, rien du tout."
+  },
+  "options": {
+    "input": "Entrée",
+    "output": "Sortie",
+    "modeText": "Texte",
+    "modeFile": "Fichier",
+    "key": "Clé",
+    "showKey": "Afficher la clé",
+    "hideKey": "Masquer la clé",
+    "keyFormat": "Format de la clé",
+    "keyText": "Texte (UTF-8)"
+  },
+  "panes": {
+    "result": "Résultat",
+    "compare": "Comparer avec"
+  },
+  "placeholders": {
+    "text": "Texte à hacher",
+    "compare": "Collez un hash attendu"
+  },
+  "messages": {
+    "tooLarge": "Le texte dépasse 16 Mo. Utilisez « Fichier » pour les grandes entrées.",
+    "hashing": "Calcul du hash…",
+    "cancelled": "Annulé.",
+    "empty": "Hash d’une entrée vide.",
+    "failedCompute": "Impossible de calculer les hashs.",
+    "failedRead": "Impossible de lire le fichier.",
+    "enterKey": "Saisissez une clé.",
+    "cancel": "Annuler",
+    "progress": "Calcul du hash… {percent} %",
+    "progressWithRate": "Calcul du hash… {percent} % · {rate} · {left}",
+    "trailingNewline": "Le texte se termine par un saut de ligne. Il fait partie des octets hachés.",
+    "edgeSpace": "Le texte commence ou se termine par une espace. Elle fait partie des octets hachés."
+  },
+  "compare": {
+    "matches": "Correspond à {algorithm}.",
+    "noMatch": "Aucun hash ci-dessus ne correspond.",
+    "unparsed": "Ce n’est pas un hash hex ou Base64.",
+    "match": "Correspond"
+  },
+  "notes": {
+    "weak": "MD5 et SHA-1 ne résistent pas aux collisions. Utilisez-les uniquement pour comparer avec des sommes de contrôle existantes.",
+    "keptOff": "Rien de ce que vous hachez ici n’est conservé : l’historique est désactivé pour cet outil.",
+    "keptUnlocked": "Conservé chiffré dans l’historique de ce navigateur : le texte (ou le nom et la taille d’un fichier), la clé et les hashs — jamais le contenu d’un fichier.",
+    "keptLocked": "Rien de ce que vous hachez ici n’est conservé tant que l’historique est verrouillé.",
+    "keptNoPassword": "Rien de ce que vous hachez ici n’est conservé : l’historique de cet outil exige un mot de passe principal (Paramètres → Historique)."
+  },
+  "errors": {
+    "notHex": "Position {position} : « {char} » n’est pas un chiffre hexadécimal.",
+    "hexOdd": "L’hexadécimal exige un nombre pair de chiffres ({digits} trouvés).",
+    "paddingCount": "Position {position} : Base64 se termine par deux « = » au plus.",
+    "paddingMiddle": "Position {position} : « = » ne peut apparaître qu’à la fin.",
+    "notBase64": "Position {position} : « {char} » n’est pas un caractère Base64.",
+    "alphabetMix": "Position {position} : « {char} » appartient à l’alphabet {alphabet}, mais « {first} » a été utilisé avant.",
+    "base64Length": "La longueur Base64 n’est pas valide : un caractère de trop ou manquant.",
+    "alphabets": {
+      "standard": "standard",
+      "urlSafe": "URL-safe"
+    }
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} octet",
+      "many": "{count} octets",
+      "other": "{count} octets"
+    },
+    "kb": "{value} Ko",
+    "mb": "{value} Mo",
+    "rate": "{value} Mo/s",
+    "leftSeconds": "environ {value} s restantes",
+    "leftMinutes": "environ {value} min restantes"
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedFile": "Ouvert depuis l’historique : {label}. Le fichier lui-même n’est pas conservé : choisissez-le de nouveau pour le hacher.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    }
+  }
+}

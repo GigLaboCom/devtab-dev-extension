@@ -29,15 +29,6 @@ export interface HashFilePayload extends HashOptionsPayload {
 
 export type HashPayload = HashTextPayload | HashFilePayload;
 
-const FORMAT: Record<InputFormat, string> = { text: 'Text', hex: 'Hex', base64: 'Base64' };
-
-export const textLabel = (format: InputFormat, text: string, hmac: boolean): string =>
-  [hmac ? 'HMAC' : '', FORMAT[format], `${text.length.toLocaleString('en-US')} characters`].filter(Boolean).join(' · ');
-
-export const fileLabel = (name: string, size: string, hmac: boolean): string =>
-  [hmac ? 'HMAC' : '', 'File', name, size].filter(Boolean).join(' · ');
-
-/** The first characters of the text, for the History list's search (inside the encrypted record). */
 export const excerpt = (text: string): string => text.slice(0, 2000);
 
 export const isInputFormat = (v: unknown): v is InputFormat => v === 'text' || v === 'hex' || v === 'base64';

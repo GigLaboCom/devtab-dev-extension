@@ -40,6 +40,7 @@ const ROUTES = [
   { name: 'tool/uuid', hash: '#/tools/uuid', ready: '#uuid-inspect' },
   { name: 'tool/url', hash: '#/tools/url', ready: '#url-input' },
   { name: 'tool/unix-time', hash: '#/tools/unix-time', ready: '#unix-time-input' },
+  { name: 'tool/hash', hash: '#/tools/hash', ready: '#hash-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

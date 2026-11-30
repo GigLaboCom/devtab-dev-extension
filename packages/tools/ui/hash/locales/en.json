@@ -1,0 +1,98 @@
+{
+  "definition": {
+    "title": "Hash",
+    "summary": "MD5, SHA-1 and SHA-2 hashes and HMAC of text or a file."
+  },
+  "history": {
+    "kinds": {
+      "text": "Text",
+      "file": "File"
+    },
+    "records": "Only with a master password, encrypted: the text you hashed (or a file’s name and size), the HMAC key, the options and the hashes.",
+    "never": "A file’s contents. Without a master password, or while the history is locked, nothing at all."
+  },
+  "options": {
+    "input": "Input",
+    "output": "Output",
+    "modeText": "Text",
+    "modeFile": "File",
+    "key": "Key",
+    "showKey": "Show key",
+    "hideKey": "Hide key",
+    "keyFormat": "Key format",
+    "keyText": "Text (UTF-8)"
+  },
+  "panes": {
+    "result": "Result",
+    "compare": "Compare with"
+  },
+  "placeholders": {
+    "text": "Text to hash",
+    "compare": "Paste an expected hash"
+  },
+  "messages": {
+    "tooLarge": "Text is larger than 16 MB. Use File for large inputs.",
+    "hashing": "Hashing…",
+    "cancelled": "Cancelled.",
+    "empty": "Hash of empty input.",
+    "failedCompute": "The hashes could not be computed.",
+    "failedRead": "Could not read the file.",
+    "enterKey": "Enter a key.",
+    "cancel": "Cancel",
+    "progress": "Hashing… {percent}%",
+    "progressWithRate": "Hashing… {percent}% · {rate} · {left}",
+    "trailingNewline": "The text ends with a line break. It is part of the hashed bytes.",
+    "edgeSpace": "The text starts or ends with a space. It is part of the hashed bytes."
+  },
+  "compare": {
+    "matches": "Matches {algorithm}.",
+    "noMatch": "No hash above matches.",
+    "unparsed": "Not a hex or Base64 hash.",
+    "match": "Matches"
+  },
+  "notes": {
+    "weak": "MD5 and SHA-1 are not collision-resistant. Use them only to compare with existing checksums.",
+    "keptOff": "Nothing you hash here is kept: the history is off for this tool.",
+    "keptUnlocked": "Kept in this browser’s history, encrypted: the text (or a file’s name and size), the key and the hashes — never a file’s contents.",
+    "keptLocked": "Nothing you hash here is kept while the history is locked.",
+    "keptNoPassword": "Nothing you hash here is kept: this tool’s history needs a master password (Settings → History)."
+  },
+  "errors": {
+    "notHex": "Position {position}: “{char}” is not a hex digit.",
+    "hexOdd": "Hex needs an even number of digits ({digits} found).",
+    "paddingCount": "Position {position}: Base64 ends with at most two “=”.",
+    "paddingMiddle": "Position {position}: “=” can only appear at the end.",
+    "notBase64": "Position {position}: “{char}” is not a Base64 character.",
+    "alphabetMix": "Position {position}: “{char}” belongs to the {alphabet} alphabet, but “{first}” was used before.",
+    "base64Length": "Base64 length is not valid: one character too many or missing.",
+    "alphabets": {
+      "standard": "standard",
+      "urlSafe": "URL-safe"
+    }
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kb": "{value} KB",
+    "mb": "{value} MB",
+    "rate": "{value} MB/s",
+    "leftSeconds": "about {value} s left",
+    "leftMinutes": "about {value} min left"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedFile": "Opened from History: {label}. The file itself is not kept: choose it again to hash it.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    }
+  }
+}

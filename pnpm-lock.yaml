@@ -1918,6 +1918,9 @@ importers:
 
   packages/tools/ui/hash:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-hash':
         specifier: workspace:*
         version: link:../../logic/hash
