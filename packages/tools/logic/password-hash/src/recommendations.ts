@@ -45,14 +45,37 @@ export const LIMITS = {
 } as const;
 
 export type ParamField = 'memory' | 'iterations' | 'parallelism' | 'cost' | 'logN' | 'r' | 'p';
+/** Why a field's message says what it says (D55): a code and what fills it, so a page can word it in its host's language. */
+export type FieldReason =
+  | {
+      code: 'range';
+      name: 'memory' | 'iterations' | 'parallelism' | 'cost' | 'logN' | 'blockSize';
+      min: number;
+      max: number;
+    }
+  | { code: 'lanes' }
+  | { code: 'argon2-work'; max: number }
+  | { code: 'scrypt-memory'; needs: number; allows: number }
+  | { code: 'scrypt-work'; max: number };
+
 export interface FieldError {
   field: ParamField;
   message: string;
+  reason: FieldReason;
 }
 
 const whole = (n: number, min: number, max: number): boolean => Number.isInteger(n) && n >= min && n <= max;
 const range = (name: string, min: number, max: number, unit = ''): string =>
   `${name} must be a whole number from ${formatNumber(min)} to ${formatNumber(max)}${unit}.`;
+type RangeName = Extract<FieldReason, { code: 'range' }>['name'];
+const rangeError = (
+  field: ParamField,
+  name: RangeName,
+  label: string,
+  min: number,
+  max: number,
+  unit = '',
+): FieldError => ({ field, message: range(label, min, max, unit), reason: { code: 'range', name, min, max } });
 
 /** Every field that is out of its limits, at once (§6). Fields that are not whole numbers come in as NaN. */
 export const checkParams = (params: Params): FieldError[] => {
@@ -65,44 +88,50 @@ export const checkParams = (params: Params): FieldError[] => {
       const L = LIMITS.argon2;
       const pOk = whole(parallelism, L.parallelism.min, L.parallelism.max);
       if (!whole(memory, L.memory.min, L.memory.max))
-        errors.push({ field: 'memory', message: range('Memory', L.memory.min, L.memory.max, ' KiB') });
+        errors.push(rangeError('memory', 'memory', 'Memory', L.memory.min, L.memory.max, ' KiB'));
       else if (pOk && memory < 8 * parallelism)
-        errors.push({ field: 'memory', message: 'Memory must be at least 8 KiB per lane (8 × parallelism).' });
+        errors.push({
+          field: 'memory',
+          message: 'Memory must be at least 8 KiB per lane (8 × parallelism).',
+          reason: { code: 'lanes' },
+        });
       if (!whole(iterations, L.iterations.min, L.iterations.max))
-        errors.push({ field: 'iterations', message: range('Iterations', L.iterations.min, L.iterations.max) });
+        errors.push(rangeError('iterations', 'iterations', 'Iterations', L.iterations.min, L.iterations.max));
       if (!pOk)
-        errors.push({ field: 'parallelism', message: range('Parallelism', L.parallelism.min, L.parallelism.max) });
+        errors.push(rangeError('parallelism', 'parallelism', 'Parallelism', L.parallelism.min, L.parallelism.max));
       if (errors.length === 0 && memory * iterations > L.work)
         errors.push({
           field: 'iterations',
           message: `This would take too long: memory × iterations must be at most ${formatNumber(L.work)} KiB.`,
+          reason: { code: 'argon2-work', max: L.work },
         });
       break;
     }
     case 'bcrypt': {
       const L = LIMITS.bcrypt.cost;
-      if (!whole(params.cost, L.min, L.max)) errors.push({ field: 'cost', message: range('Cost', L.min, L.max) });
+      if (!whole(params.cost, L.min, L.max)) errors.push(rangeError('cost', 'cost', 'Cost', L.min, L.max));
       break;
     }
     case 'scrypt': {
       const L = LIMITS.scrypt;
       if (!whole(params.logN, L.logN.min, L.logN.max))
-        errors.push({ field: 'logN', message: range('Cost (log2 N)', L.logN.min, L.logN.max) });
-      if (!whole(params.r, L.r.min, L.r.max))
-        errors.push({ field: 'r', message: range('Block size', L.r.min, L.r.max) });
+        errors.push(rangeError('logN', 'logN', 'Cost (log2 N)', L.logN.min, L.logN.max));
+      if (!whole(params.r, L.r.min, L.r.max)) errors.push(rangeError('r', 'blockSize', 'Block size', L.r.min, L.r.max));
       if (!whole(params.p, L.p.min, L.p.max))
-        errors.push({ field: 'p', message: range('Parallelism', L.p.min, L.p.max) });
+        errors.push(rangeError('p', 'parallelism', 'Parallelism', L.p.min, L.p.max));
       if (errors.length === 0) {
         const memory = scryptMemory(params);
         if (memory > L.memory)
           errors.push({
             field: 'r',
             message: `This needs ${formatMemory(memory)} of memory (128 × N × r); the tool allows up to ${formatMemory(L.memory)}.`,
+            reason: { code: 'scrypt-memory', needs: memory, allows: L.memory },
           });
         else if (2 ** params.logN * params.r * params.p > L.work)
           errors.push({
             field: 'p',
             message: `This would take too long: N × r × p must be at most ${formatNumber(L.work)}.`,
+            reason: { code: 'scrypt-work', max: L.work },
           });
       }
       break;
@@ -110,7 +139,7 @@ export const checkParams = (params: Params): FieldError[] => {
     default: {
       const L = LIMITS.pbkdf2.iterations;
       if (!whole(params.iterations, L.min, L.max))
-        errors.push({ field: 'iterations', message: range('Iterations', L.min, L.max) });
+        errors.push(rangeError('iterations', 'iterations', 'Iterations', L.min, L.max));
     }
   }
   return errors;
@@ -119,9 +148,11 @@ export const checkParams = (params: Params): FieldError[] => {
 /** scrypt's memory, 128·N·r bytes (RFC 7914 §6: V is N blocks of 128·r bytes). */
 export const scryptMemory = (p: ScryptParams): number => 128 * 2 ** p.logN * p.r;
 
+/** `algorithm` says which algorithm a warning is about (none for a short salt): with `kind` it is the reason (D55). */
 export type Weakness = {
   kind: 'below' | 'not-for-passwords' | 'supplementary' | 'legacy' | 'short-salt';
   message: string;
+  algorithm?: Algorithm;
 };
 
 /** RFC 9106 §1: Argon2id is the primary variant, Argon2i and Argon2d supplementary (OWASP: Argon2i needs t ≥ 3). */
@@ -175,31 +206,38 @@ export const assess = (params: Params, saltBytes?: number): Weakness[] => {
       if (!argon2Enough(params, ARGON2_ROWS))
         out.push({
           kind: 'below',
+          algorithm: 'argon2id',
           message:
             'Below the OWASP minimum for Argon2id: use at least 19 MiB with 2 iterations (or 46 MiB with 1, 12 MiB with 3, 9 MiB with 4, 7 MiB with 5).',
         });
       break;
     case 'argon2i':
-      out.push({ kind: 'supplementary', message: ARGON2I_NOTE });
+      out.push({ kind: 'supplementary', message: ARGON2I_NOTE, algorithm: 'argon2i' });
       if (!argon2Enough(params, ARGON2_ROWS.slice(2)))
         out.push({
           kind: 'below',
+          algorithm: 'argon2i',
           message:
             'Below the OWASP minimum for Argon2i: use at least 12 MiB with 3 iterations (or 9 MiB with 4, 7 MiB with 5).',
         });
       break;
     case 'argon2d':
-      out.push({ kind: 'not-for-passwords', message: ARGON2D_NOTE });
+      out.push({ kind: 'not-for-passwords', message: ARGON2D_NOTE, algorithm: 'argon2d' });
       break;
     case 'bcrypt':
       if (params.cost < 10)
-        out.push({ kind: 'below', message: 'Below the OWASP minimum for bcrypt: use cost 10 or more.' });
+        out.push({
+          kind: 'below',
+          algorithm: 'bcrypt',
+          message: 'Below the OWASP minimum for bcrypt: use cost 10 or more.',
+        });
       break;
     case 'scrypt': {
       const n = 2 ** params.logN;
       if (!SCRYPT_ROWS.some(([rowN, rowP]) => n * params.r >= rowN * 8 && params.p >= rowP))
         out.push({
           kind: 'below',
+          algorithm: 'scrypt',
           message:
             'Below the OWASP minimum for scrypt: use N = 2^17 with r = 8 and p = 1 (or 2^16 with p = 2, 2^15 with p = 3, 2^14 with p = 5, 2^13 with p = 10).',
         });
@@ -209,6 +247,7 @@ export const assess = (params: Params, saltBytes?: number): Weakness[] => {
       if (params.iterations < 600_000)
         out.push({
           kind: 'below',
+          algorithm: 'pbkdf2-sha256',
           message: 'Below the OWASP minimum for PBKDF2-HMAC-SHA256: use 600,000 iterations or more.',
         });
       break;
@@ -216,12 +255,14 @@ export const assess = (params: Params, saltBytes?: number): Weakness[] => {
       if (params.iterations < 220_000)
         out.push({
           kind: 'below',
+          algorithm: 'pbkdf2-sha512',
           message: 'Below the OWASP minimum for PBKDF2-HMAC-SHA512: use 220,000 iterations or more.',
         });
       break;
     case 'pbkdf2-sha1':
       out.push({
         kind: 'legacy',
+        algorithm: 'pbkdf2-sha1',
         message: 'PBKDF2-HMAC-SHA1 is for old systems only; OWASP asks for 1,400,000 iterations if it must be used.',
       });
   }

@@ -2,8 +2,8 @@
  * The payload of the tool's history records (docs/tools/specs/password-hash.md §11) and the list labels; the password
  * is never part of either. Records are secret kinds: the host writes them only encrypted.
  */
-import { ALGORITHM_NAMES, formatNumber, formatsOf, HASH_ALGORITHMS } from '@workspace/tool-logic-password-hash';
-import type { Algorithm, Format, Params, SaltFormat } from '@workspace/tool-logic-password-hash';
+import { formatsOf, HASH_ALGORITHMS } from '@workspace/tool-logic-password-hash';
+import type { Algorithm, Format, SaltFormat } from '@workspace/tool-logic-password-hash';
 
 export const FIELD_NAMES = ['memory', 'iterations', 'parallelism', 'cost', 'logN', 'r', 'p', 'pbkdf2'] as const;
 export type FieldName = (typeof FIELD_NAMES)[number];
@@ -27,25 +27,6 @@ export interface VerifiedPayload {
   /** Checked with a secret key (the key itself is never recorded). */
   keyed: boolean;
 }
-
-const short = (p: Params): string => {
-  switch (p.algorithm) {
-    case 'argon2id':
-    case 'argon2i':
-    case 'argon2d':
-      return `m=${p.memory}, t=${p.iterations}, p=${p.parallelism}`;
-    case 'bcrypt':
-      return `cost ${p.cost}`;
-    case 'scrypt':
-      return `N=2^${p.logN}, r=${p.r}, p=${p.p}`;
-    default:
-      return `${formatNumber(p.iterations)} iterations`;
-  }
-};
-
-export const hashedLabel = (params: Params): string => `${ALGORITHM_NAMES[params.algorithm]} · ${short(params)}`;
-export const verifiedLabel = (params: Params, match: boolean): string =>
-  `${hashedLabel(params)} · ${match ? 'matches' : 'does not match'}`;
 
 const isString = (v: unknown): v is string => typeof v === 'string';
 

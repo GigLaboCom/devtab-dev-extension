@@ -669,20 +669,35 @@ describe('salts — row 52 and §5.4', () => {
       algorithm: Params['algorithm'] = 'pbkdf2-sha256',
       f = 'pbkdf2-passlib' as const,
     ) => resolveSalt({ mode: 'custom', text, format }, algorithm, f);
-    expect(custom('', 'text')).toEqual({ ok: false, message: 'Enter a salt or choose Random.' });
+    expect(custom('', 'text')).toEqual({
+      ok: false,
+      message: 'Enter a salt or choose Random.',
+      reason: { code: 'enter-salt' },
+    });
     expect(custom('0001020304', 'hex', 'bcrypt', 'bcrypt-2b' as never)).toEqual({
       ok: false,
       message: 'bcrypt needs a salt of exactly 16 bytes; this one is 5 bytes.',
+      reason: { code: 'bcrypt-size', bytes: 5 },
     });
     expect(custom('abcde', 'text', 'argon2id', 'phc' as never)).toEqual({
       ok: false,
       message: 'Argon2 needs a salt of at least 8 bytes; this one is 5 bytes.',
+      reason: { code: 'argon2-size', bytes: 5 },
     });
-    expect(custom('0g', 'hex')).toEqual({ ok: false, message: 'Position 2: "g" is not a hex digit.' });
-    expect(custom('abc', 'hex')).toEqual({ ok: false, message: 'Hex needs an even number of digits (3 found).' });
+    expect(custom('0g', 'hex')).toEqual({
+      ok: false,
+      message: 'Position 2: "g" is not a hex digit.',
+      reason: { code: 'not-hex', position: 2, char: 'g' },
+    });
+    expect(custom('abc', 'hex')).toEqual({
+      ok: false,
+      message: 'Hex needs an even number of digits (3 found).',
+      reason: { code: 'hex-odd', digits: 3 },
+    });
     expect(resolveSalt({ mode: 'custom', text: 'a$b', format: 'text' }, 'pbkdf2-sha256', 'pbkdf2-django')).toEqual({
       ok: false,
       message: 'This format writes the salt as text: use printable ASCII without "$".',
+      reason: { code: 'text-only' },
     });
     expect(resolveSalt({ mode: 'custom', text: 'пароль', format: 'text' }, 'scrypt', 'scrypt-7').ok).toBe(false);
     const short = custom('0001020304050607', 'hex');
@@ -692,8 +707,16 @@ describe('salts — row 52 and §5.4', () => {
       warning: 'Salts shorter than 16 bytes are below the usual recommendation (128 bits).',
     });
     expect(custom('AAECAwQFBgcICQoLDA0ODw==', 'base64')).toEqual({ ok: true, salt: SALT16 });
-    expect(custom('AA!', 'base64')).toEqual({ ok: false, message: 'Position 3: invalid character "!".' });
-    expect(custom('00'.repeat(1025), 'hex')).toEqual({ ok: false, message: 'The salt is longer than 1,024 bytes.' });
+    expect(custom('AA!', 'base64')).toEqual({
+      ok: false,
+      message: 'Position 3: invalid character "!".',
+      reason: { code: 'base64', position: 3, detail: 'invalid character "!"' },
+    });
+    expect(custom('00'.repeat(1025), 'hex')).toEqual({
+      ok: false,
+      message: 'The salt is longer than 1,024 bytes.',
+      reason: { code: 'too-long', max: 1024 },
+    });
   });
 });
 

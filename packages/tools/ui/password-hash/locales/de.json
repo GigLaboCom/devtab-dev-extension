@@ -1,0 +1,275 @@
+{
+  "definition": {
+    "title": "Passwort-Hash",
+    "summary": "Erzeugt und prüft Passwort-Hashes mit bcrypt, Argon2, scrypt und PBKDF2."
+  },
+  "history": {
+    "kinds": {
+      "hashed": "Gehasht",
+      "verified": "Geprüft"
+    },
+    "records": "Die Hashes, die Sie erzeugt oder geprüft haben, mit Algorithmus, Parametern und Format – nur verschlüsselt.",
+    "never": "Das Passwort, nie."
+  },
+  "mode": {
+    "label": "Modus",
+    "hash": "Hashen",
+    "verify": "Prüfen"
+  },
+  "fields": {
+    "password": "Passwort",
+    "showPassword": "Passwort anzeigen",
+    "hidePassword": "Passwort verbergen",
+    "secretKey": "Geheimer Schlüssel (Pepper)",
+    "optional": "Optional",
+    "showSecret": "Geheimen Schlüssel anzeigen",
+    "hideSecret": "Geheimen Schlüssel verbergen",
+    "algorithm": "Algorithmus",
+    "memory": "Speicher (KiB)",
+    "iterations": "Iterationen",
+    "parallelism": "Parallelität",
+    "cost": "Kosten",
+    "costLogN": "Kosten (log2 N)",
+    "blockSize": "Blockgröße (r)",
+    "parallelismP": "Parallelität (p)",
+    "format": "Format",
+    "user": "Benutzer",
+    "salt": "Salt",
+    "saltSource": "Salt-Quelle",
+    "saltRandom": "Zufällig",
+    "saltCustom": "Eigener",
+    "saltFormat": "Salt-Format",
+    "saltText": "Text (UTF-8)",
+    "hash": "Hash",
+    "line": "Zeile"
+  },
+  "formats": {
+    "htpasswd": "htpasswd-Zeile",
+    "phc": "PHC-String"
+  },
+  "buttons": {
+    "useRecommended": "Empfohlene verwenden",
+    "hash": "Hashen",
+    "verify": "Prüfen",
+    "cancel": "Abbrechen",
+    "copyLine": "Zeile kopieren",
+    "copyHash": "Hash kopieren"
+  },
+  "run": {
+    "hashing": "Hashe …",
+    "verifying": "Prüfe …",
+    "hashingFor": "Hashe … {seconds} s",
+    "verifyingFor": "Prüfe … {seconds} s",
+    "ready": "Hash fertig.",
+    "matches": "Stimmt überein.",
+    "noMatch": "Stimmt nicht überein.",
+    "cancelled": "Abgebrochen.",
+    "verdictMatch": "Stimmt überein: Dieses Passwort ergibt diesen Hash.",
+    "verdictNoMatch": "Stimmt nicht überein: Dieses Passwort ergibt einen anderen Hash.",
+    "couldNot": "Der Hash konnte nicht berechnet werden.",
+    "noMemory": "Der Hash konnte nicht berechnet werden: Der Browser hat nicht genug Speicher bereitgestellt.",
+    "start": "Geben Sie ein Passwort ein, wählen Sie den Algorithmus und klicken Sie auf „Hashen“.",
+    "limits": "Dieser Hash liegt außerhalb der Grenzen des Tools: {message}"
+  },
+  "read": {
+    "label": "Aus dem Hash gelesen",
+    "algorithm": "Algorithmus",
+    "format": "Format",
+    "user": "Benutzer",
+    "parameters": "Parameter",
+    "salt": "Salt",
+    "hash": "Hash",
+    "version19": "{name} (Version 19)",
+    "modularCrypt": "Modular crypt",
+    "saltChars": {
+      "one": "{count} Zeichen (Text)",
+      "other": "{count} Zeichen (Text)"
+    },
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    }
+  },
+  "params": {
+    "argon2": "m={memory} KiB ({size}), t={iterations}, p={parallelism}",
+    "bcrypt": {
+      "one": "Kosten {cost} ({count} Runde)",
+      "other": "Kosten {cost} ({count} Runden)"
+    },
+    "scrypt": "N=2^{logN} ({n}), r={r}, p={p} — {size}",
+    "pbkdf2": {
+      "one": "{count} Iteration",
+      "other": "{count} Iterationen"
+    }
+  },
+  "units": {
+    "kib": "{value} KiB",
+    "mib": "{value} MiB",
+    "gib": "{value} GiB"
+  },
+  "cost": {
+    "memory": "Verbraucht {size} Speicher.",
+    "rounds": {
+      "one": "{count} Runde.",
+      "other": "{count} Runden."
+    },
+    "scrypt": "N = {n} · verbraucht {size} Speicher."
+  },
+  "summary": {
+    "argon2": "m={memory} KiB, t={iterations}, p={parallelism}",
+    "bcrypt": "Kosten {cost}",
+    "scrypt": "N=2^{logN}, r={r}, p={p}",
+    "pbkdf2": {
+      "one": "{count} Iteration",
+      "other": "{count} Iterationen"
+    },
+    "saltRandomBytes": {
+      "one": "zufälliger Salt mit {count} Byte",
+      "other": "zufälliger Salt mit {count} Bytes"
+    },
+    "saltRandomChars": {
+      "one": "zufälliger Salt mit {count} Zeichen",
+      "other": "zufälliger Salt mit {count} Zeichen"
+    },
+    "saltOwnBytes": {
+      "one": "Ihr Salt mit {count} Byte",
+      "other": "Ihr Salt mit {count} Bytes"
+    },
+    "saltOwnChars": {
+      "one": "Ihr Salt mit {count} Zeichen",
+      "other": "Ihr Salt mit {count} Zeichen"
+    },
+    "withKey": "mit geheimem Schlüssel",
+    "seconds": "{value} s"
+  },
+  "recommendations": {
+    "argon2id": "Empfohlen: m=65536 KiB, t=3, p=4 (RFC 9106, zweite empfohlene Option). Warnung unter dem Minimum: m=19456 KiB mit t=2 oder eine gleichwertige OWASP-Zeile.",
+    "argon2i": "Empfohlen: m=65536 KiB, t=3, p=4 (RFC 9106). Warnung unter dem Minimum: m=12288 KiB mit t=3 oder eine gleichwertige OWASP-Zeile.",
+    "argon2d": "Für Passwörter empfohlen: keine Parameter – verwenden Sie Argon2id. Für bestehende Systeme beibehalten.",
+    "bcrypt": "Empfohlen: Kosten 12 (der Standard von PHP, Laravel, Python-bcrypt und Ruby-bcrypt). Warnung unter dem Minimum: Kosten 10 (OWASP).",
+    "scrypt": "Empfohlen und Minimum: N=2^17, r=8, p=1 (OWASP).",
+    "pbkdf2-sha256": "Empfohlen und Minimum: 600.000 Iterationen (OWASP).",
+    "pbkdf2-sha512": "Empfohlen und Minimum: 220.000 Iterationen (OWASP).",
+    "pbkdf2-sha1": "Nur für alte Systeme: 1.400.000 Iterationen (OWASP)."
+  },
+  "weaknesses": {
+    "belowArgon2id": "Unter dem OWASP-Minimum für Argon2id: Verwenden Sie mindestens 19 MiB mit 2 Iterationen (oder 46 MiB mit 1, 12 MiB mit 3, 9 MiB mit 4, 7 MiB mit 5).",
+    "belowArgon2i": "Unter dem OWASP-Minimum für Argon2i: Verwenden Sie mindestens 12 MiB mit 3 Iterationen (oder 9 MiB mit 4, 7 MiB mit 5).",
+    "belowBcrypt": "Unter dem OWASP-Minimum für bcrypt: Verwenden Sie Kosten von 10 oder mehr.",
+    "belowScrypt": "Unter dem OWASP-Minimum für scrypt: Verwenden Sie N = 2^17 mit r = 8 und p = 1 (oder 2^16 mit p = 2, 2^15 mit p = 3, 2^14 mit p = 5, 2^13 mit p = 10).",
+    "belowPbkdf2Sha256": "Unter dem OWASP-Minimum für PBKDF2-HMAC-SHA256: Verwenden Sie 600.000 Iterationen oder mehr.",
+    "belowPbkdf2Sha512": "Unter dem OWASP-Minimum für PBKDF2-HMAC-SHA512: Verwenden Sie 220.000 Iterationen oder mehr.",
+    "argon2i": "Argon2i ist eine ergänzende Variante (RFC 9106): Argon2id ist die primäre. Verwenden Sie Argon2i nur, um ein bestehendes System nachzubilden.",
+    "argon2d": "Argon2d ist nicht für das Hashen von Passwörtern gedacht: Sein Speicherzugriff hängt vom Passwort ab (Seitenkanäle). Verwenden Sie Argon2id.",
+    "pbkdf2Sha1": "PBKDF2-HMAC-SHA1 ist nur für alte Systeme; OWASP verlangt 1.400.000 Iterationen, falls es verwendet werden muss.",
+    "shortSalt": "Salts unter 16 Bytes liegen unter der üblichen Empfehlung (128 Bit)."
+  },
+  "errors": {
+    "enterUser": "Geben Sie einen Benutzernamen ein.",
+    "userChars": "Der Benutzername darf weder „:“ noch einen Zeilenumbruch enthalten.",
+    "userLong": "Der Benutzername ist länger als 255 Bytes.",
+    "passwordTooLong": "Das Passwort ist länger als {max} Bytes.",
+    "nulFirst": "bcrypt würde ein leeres Passwort hashen: Es hört am NUL-Zeichen (U+0000) am Anfang auf.",
+    "nulNote": "bcrypt hört am NUL-Zeichen (U+0000) auf zu lesen: Nur der Teil davor zählt.",
+    "longForBcrypt": {
+      "one": "bcrypt verwendet nur die ersten 72 Bytes eines Passworts; dieses hat {count} Byte in UTF-8, der Rest wird ignoriert.",
+      "other": "bcrypt verwendet nur die ersten 72 Bytes eines Passworts; dieses hat {count} Bytes in UTF-8, der Rest wird ignoriert."
+    },
+    "edgeSpace": "Das Passwort beginnt oder endet mit einem Leerzeichen. Es gehört zu den gehashten Bytes.",
+    "secretTooLong": "Der geheime Schlüssel ist länger als {max} Bytes.",
+    "secretNote": "Der geheime Schlüssel ist nicht Teil des Hash-Strings: Zum Prüfen wird derselbe Schlüssel wieder gebraucht.",
+    "secretUnknown": "Der Hash-String sagt nicht, ob ein geheimer Schlüssel (Pepper) verwendet wurde: Mit fehlendem oder falschem Schlüssel stimmt selbst das richtige Passwort nicht überein.",
+    "rangeMemory": "Der Speicher muss eine ganze Zahl von {min} bis {max} KiB sein.",
+    "rangeIterations": "Die Iterationen müssen eine ganze Zahl von {min} bis {max} sein.",
+    "rangeParallelism": "Die Parallelität muss eine ganze Zahl von {min} bis {max} sein.",
+    "rangeCost": "Die Kosten müssen eine ganze Zahl von {min} bis {max} sein.",
+    "rangeLogN": "Die Kosten (log2 N) müssen eine ganze Zahl von {min} bis {max} sein.",
+    "rangeBlockSize": "Die Blockgröße muss eine ganze Zahl von {min} bis {max} sein.",
+    "lanes": "Der Speicher muss mindestens 8 KiB pro Lane betragen (8 × Parallelität).",
+    "argon2Work": "Das würde zu lange dauern: Speicher × Iterationen darf höchstens {max} KiB betragen.",
+    "scryptMemory": "Das braucht {needs} Speicher (128 × N × r); das Tool erlaubt bis zu {allows}.",
+    "scryptWork": "Das würde zu lange dauern: N × r × p darf höchstens {max} betragen.",
+    "enterSalt": "Geben Sie einen Salt ein oder wählen Sie „Zufällig“.",
+    "textOnly": "Dieses Format schreibt den Salt als Text: Verwenden Sie druckbares ASCII ohne „$“.",
+    "notHex": "Position {position}: „{char}“ ist keine Hex-Ziffer.",
+    "hexOdd": "Hex braucht eine gerade Anzahl von Ziffern ({digits} gefunden).",
+    "saltBase64": "Position {position}: {detail}.",
+    "saltTooLong": "Der Salt ist länger als {max} Bytes.",
+    "bcryptSize": {
+      "one": "bcrypt braucht einen Salt von genau 16 Bytes; dieser hat {count} Byte.",
+      "other": "bcrypt braucht einen Salt von genau 16 Bytes; dieser hat {count} Bytes."
+    },
+    "argon2Size": {
+      "one": "Argon2 braucht einen Salt von mindestens 8 Bytes; dieser hat {count} Byte.",
+      "other": "Argon2 braucht einen Salt von mindestens 8 Bytes; dieser hat {count} Bytes."
+    }
+  },
+  "hashErrors": {
+    "empty": "Fügen Sie einen Hash ein und geben Sie das Passwort ein, um es zu prüfen.",
+    "unknown": "Kein Passwort-Hash, den dieses Tool kennt. Es liest bcrypt-, Argon2-, scrypt- und PBKDF2-Strings.",
+    "unsupported": "{name}-Hashes werden nicht unterstützt: Das Tool liest bcrypt, Argon2, scrypt und PBKDF2.",
+    "unsupportedOutdated": "{name}-Hashes werden nicht unterstützt: Es ist ein veraltetes MD5-Verfahren. Das Tool liest bcrypt, Argon2, scrypt und PBKDF2.",
+    "argon2V16": "Argon2 Version 16 (1.0) wird nicht unterstützt: Die Bibliothek berechnet nur Version 19 (1.3).",
+    "argon2KeyId": "Dieser Argon2-Hash verwendet eine Schlüssel-ID oder zugehörige Daten; das Tool nimmt sie nicht an.",
+    "bcrypt2x": "$2x$ kennzeichnet Hashes aus dem fehlerkompatiblen Modus von crypt_blowfish; das Tool berechnet ihn nicht.",
+    "plainDigest": "Das sieht wie ein einfacher {digest}-Digest aus, nicht wie ein Passwort-Hash. Einfache Digests werden im Tool „Hash“ verglichen.",
+    "unreadable": "Das sieht wie ein {kind}-Hash aus, lässt sich aber nicht lesen: {problem}.",
+    "kinds": {
+      "bcrypt": "bcrypt",
+      "argon2": "Argon2",
+      "scrypt": "scrypt",
+      "pbkdf2": "PBKDF2"
+    }
+  },
+  "problems": {
+    "bcryptLength": "er sollte 60 Zeichen lang sein",
+    "bcryptCostDigits": "die Kosten sollten zweistellig sein",
+    "bcryptCostRange": "die Kosten müssen zwischen 4 und 31 liegen",
+    "bcryptAlphabet": "er enthält Zeichen außerhalb des bcrypt-Alphabets",
+    "argon2Version": "die Version sollte v=19 sein",
+    "argon2Params": "die Parameter sollten in dieser Reihenfolge m=…,t=…,p=… lauten",
+    "paramNotPositive": "ein Parameter ist keine positive ganze Zahl",
+    "argon2End": "er sollte auf $Salt$Hash enden",
+    "saltBase64": "der Salt ist kein gültiges Base64",
+    "saltShort": "der Salt ist kürzer als 8 Bytes",
+    "hashBase64": "der Hash ist kein gültiges Base64",
+    "hashShort": "der Hash ist kürzer als 4 Bytes",
+    "scryptShape": "er sollte $scrypt$ln=…,r=…,p=…$Salt$Hash lauten",
+    "scryptParams": "die Parameter sollten ln=…,r=…,p=… lauten",
+    "endHash": "er sollte auf $Hash enden",
+    "settingsShort": "die Einstellungen sind zu kurz",
+    "settingsChars": "die Einstellungen enthalten Zeichen außerhalb von ./0–9A–Za–z",
+    "cryptBase64": "der Hash ist kein gültiges crypt-base64",
+    "scryptDjangoShape": "er sollte scrypt$N$Salt$r$p$Hash lauten",
+    "nPowerOf2": "N muss eine Zweierpotenz sein",
+    "pbkdf2Shape": "er sollte $pbkdf2-…$Iterationen$Salt$Hash lauten",
+    "iterationsNotPositive": "die Iterationen sind keine positive ganze Zahl",
+    "pbkdf2DjangoShape": "er sollte pbkdf2_…$Iterationen$Salt$Hash lauten"
+  },
+  "kept": {
+    "always": "Alles läuft in diesem Tab; nichts wird gesendet. Das Passwort wird nie gespeichert.",
+    "off": "Hashes werden nicht gespeichert (der Verlauf ist aus).",
+    "unlocked": "Die Hashes, die Sie erzeugen oder prüfen, werden verschlüsselt in diesem Browser gespeichert.",
+    "locked": "Hashes werden nicht gespeichert, solange der Verlauf gesperrt ist.",
+    "noPassword": "Hashes werden nicht gespeichert (kein Master-Passwort)."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}. Das Passwort wird nie gespeichert: Geben Sie es erneut ein.",
+    "keyedNote": "Er wurde mit einem geheimen Schlüssel erzeugt, der ebenfalls nie gespeichert wird.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "argon2": "m={memory}, t={iterations}, p={parallelism}",
+    "bcrypt": "Kosten {cost}",
+    "scrypt": "N=2^{logN}, r={r}, p={p}",
+    "pbkdf2": {
+      "one": "{count} Iteration",
+      "other": "{count} Iterationen"
+    },
+    "matches": "stimmt überein",
+    "doesNotMatch": "stimmt nicht überein"
+  }
+}

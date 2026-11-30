@@ -37,7 +37,7 @@ export const runInWorker = (job: PasswordHashRequest, signal?: AbortSignal): Pro
     worker.onerror = event => {
       event.preventDefault();
       stop();
-      resolve({ ok: false, message: COULD_NOT });
+      resolve({ ok: false, message: COULD_NOT, reason: { code: 'could-not' } });
     };
     worker.postMessage(job);
   });

@@ -2729,6 +2729,9 @@ importers:
 
   packages/tools/ui/password-hash:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-password-hash':
         specifier: workspace:*
         version: link:../../logic/password-hash

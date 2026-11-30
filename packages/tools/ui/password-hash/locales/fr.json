@@ -1,0 +1,289 @@
+{
+  "definition": {
+    "title": "Hash de mot de passe",
+    "summary": "Crée et vérifie des hashs de mots de passe bcrypt, Argon2, scrypt et PBKDF2."
+  },
+  "history": {
+    "kinds": {
+      "hashed": "Haché",
+      "verified": "Vérifié"
+    },
+    "records": "Les hashs que vous avez créés ou vérifiés, avec l’algorithme, les paramètres et le format, uniquement chiffrés.",
+    "never": "Le mot de passe, jamais."
+  },
+  "mode": {
+    "label": "Mode",
+    "hash": "Calculer le hash",
+    "verify": "Vérifier"
+  },
+  "fields": {
+    "password": "Mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "secretKey": "Clé secrète (pepper)",
+    "optional": "Facultatif",
+    "showSecret": "Afficher la clé secrète",
+    "hideSecret": "Masquer la clé secrète",
+    "algorithm": "Algorithme",
+    "memory": "Mémoire (Kio)",
+    "iterations": "Itérations",
+    "parallelism": "Parallélisme",
+    "cost": "Coût",
+    "costLogN": "Coût (log2 N)",
+    "blockSize": "Taille de bloc (r)",
+    "parallelismP": "Parallélisme (p)",
+    "format": "Format",
+    "user": "Utilisateur",
+    "salt": "Sel",
+    "saltSource": "Origine du sel",
+    "saltRandom": "Aléatoire",
+    "saltCustom": "Personnalisé",
+    "saltFormat": "Format du sel",
+    "saltText": "Texte (UTF-8)",
+    "hash": "Hash",
+    "line": "Ligne"
+  },
+  "formats": {
+    "htpasswd": "ligne htpasswd",
+    "phc": "chaîne PHC"
+  },
+  "buttons": {
+    "useRecommended": "Utiliser les valeurs recommandées",
+    "hash": "Calculer le hash",
+    "verify": "Vérifier",
+    "cancel": "Annuler",
+    "copyLine": "Copier la ligne",
+    "copyHash": "Copier le hash"
+  },
+  "run": {
+    "hashing": "Calcul du hash…",
+    "verifying": "Vérification…",
+    "hashingFor": "Calcul du hash… {seconds} s",
+    "verifyingFor": "Vérification… {seconds} s",
+    "ready": "Hash prêt.",
+    "matches": "Correspond.",
+    "noMatch": "Ne correspond pas.",
+    "cancelled": "Annulé.",
+    "verdictMatch": "Correspond : ce mot de passe donne ce hash.",
+    "verdictNoMatch": "Ne correspond pas : ce mot de passe donne un autre hash.",
+    "couldNot": "Impossible de calculer le hash.",
+    "noMemory": "Impossible de calculer le hash : le navigateur ne lui a pas donné assez de mémoire.",
+    "start": "Saisissez un mot de passe, choisissez l’algorithme et cliquez sur « Calculer le hash ».",
+    "limits": "Ce hash dépasse les limites de l’outil : {message}"
+  },
+  "read": {
+    "label": "Lu dans le hash",
+    "algorithm": "Algorithme",
+    "format": "Format",
+    "user": "Utilisateur",
+    "parameters": "Paramètres",
+    "salt": "Sel",
+    "hash": "Hash",
+    "version19": "{name} (version 19)",
+    "modularCrypt": "Modular crypt",
+    "saltChars": {
+      "one": "{count} caractère (texte)",
+      "many": "{count} de caractères (texte)",
+      "other": "{count} caractères (texte)"
+    },
+    "bytes": {
+      "one": "{count} octet",
+      "many": "{count} d’octets",
+      "other": "{count} octets"
+    }
+  },
+  "params": {
+    "argon2": "m={memory} Kio ({size}), t={iterations}, p={parallelism}",
+    "bcrypt": {
+      "one": "coût {cost} ({count} tour)",
+      "many": "coût {cost} ({count} de tours)",
+      "other": "coût {cost} ({count} tours)"
+    },
+    "scrypt": "N=2^{logN} ({n}), r={r}, p={p} — {size}",
+    "pbkdf2": {
+      "one": "{count} itération",
+      "many": "{count} d’itérations",
+      "other": "{count} itérations"
+    }
+  },
+  "units": {
+    "kib": "{value} Kio",
+    "mib": "{value} Mio",
+    "gib": "{value} Gio"
+  },
+  "cost": {
+    "memory": "Utilise {size} de mémoire.",
+    "rounds": {
+      "one": "{count} tour.",
+      "many": "{count} de tours.",
+      "other": "{count} tours."
+    },
+    "scrypt": "N = {n} · utilise {size} de mémoire."
+  },
+  "summary": {
+    "argon2": "m={memory} Kio, t={iterations}, p={parallelism}",
+    "bcrypt": "coût {cost}",
+    "scrypt": "N=2^{logN}, r={r}, p={p}",
+    "pbkdf2": {
+      "one": "{count} itération",
+      "many": "{count} d’itérations",
+      "other": "{count} itérations"
+    },
+    "saltRandomBytes": {
+      "one": "sel aléatoire de {count} octet",
+      "many": "sel aléatoire de {count} d’octets",
+      "other": "sel aléatoire de {count} octets"
+    },
+    "saltRandomChars": {
+      "one": "sel aléatoire de {count} caractère",
+      "many": "sel aléatoire de {count} de caractères",
+      "other": "sel aléatoire de {count} caractères"
+    },
+    "saltOwnBytes": {
+      "one": "votre sel de {count} octet",
+      "many": "votre sel de {count} d’octets",
+      "other": "votre sel de {count} octets"
+    },
+    "saltOwnChars": {
+      "one": "votre sel de {count} caractère",
+      "many": "votre sel de {count} de caractères",
+      "other": "votre sel de {count} caractères"
+    },
+    "withKey": "avec une clé secrète",
+    "seconds": "{value} s"
+  },
+  "recommendations": {
+    "argon2id": "Recommandé : m=65536 Kio, t=3, p=4 (RFC 9106, deuxième option recommandée). Avertissement sous le minimum : m=19456 Kio avec t=2 ou une ligne OWASP équivalente.",
+    "argon2i": "Recommandé : m=65536 Kio, t=3, p=4 (RFC 9106). Avertissement sous le minimum : m=12288 Kio avec t=3 ou une ligne OWASP équivalente.",
+    "argon2d": "Recommandé pour les mots de passe : aucun — utilisez Argon2id. Conservé pour les systèmes existants.",
+    "bcrypt": "Recommandé : coût 12 (la valeur par défaut de PHP, Laravel, bcrypt pour Python et bcrypt pour Ruby). Avertissement sous le minimum : coût 10 (OWASP).",
+    "scrypt": "Recommandé et minimum : N=2^17, r=8, p=1 (OWASP).",
+    "pbkdf2-sha256": "Recommandé et minimum : 600 000 itérations (OWASP).",
+    "pbkdf2-sha512": "Recommandé et minimum : 220 000 itérations (OWASP).",
+    "pbkdf2-sha1": "Pour les anciens systèmes uniquement : 1 400 000 itérations (OWASP)."
+  },
+  "weaknesses": {
+    "belowArgon2id": "Sous le minimum OWASP pour Argon2id : utilisez au moins 19 Mio avec 2 itérations (ou 46 Mio avec 1, 12 Mio avec 3, 9 Mio avec 4, 7 Mio avec 5).",
+    "belowArgon2i": "Sous le minimum OWASP pour Argon2i : utilisez au moins 12 Mio avec 3 itérations (ou 9 Mio avec 4, 7 Mio avec 5).",
+    "belowBcrypt": "Sous le minimum OWASP pour bcrypt : utilisez un coût de 10 ou plus.",
+    "belowScrypt": "Sous le minimum OWASP pour scrypt : utilisez N = 2^17 avec r = 8 et p = 1 (ou 2^16 avec p = 2, 2^15 avec p = 3, 2^14 avec p = 5, 2^13 avec p = 10).",
+    "belowPbkdf2Sha256": "Sous le minimum OWASP pour PBKDF2-HMAC-SHA256 : utilisez 600 000 itérations ou plus.",
+    "belowPbkdf2Sha512": "Sous le minimum OWASP pour PBKDF2-HMAC-SHA512 : utilisez 220 000 itérations ou plus.",
+    "argon2i": "Argon2i est une variante complémentaire (RFC 9106) : Argon2id est la variante principale. N’utilisez Argon2i que pour s’aligner sur un système existant.",
+    "argon2d": "Argon2d n’est pas destiné au hachage de mots de passe : ses accès mémoire dépendent du mot de passe (canaux auxiliaires). Utilisez Argon2id.",
+    "pbkdf2Sha1": "PBKDF2-HMAC-SHA1 est réservé aux anciens systèmes ; OWASP demande 1 400 000 itérations s’il faut l’utiliser.",
+    "shortSalt": "Les sels de moins de 16 octets sont sous la recommandation habituelle (128 bits)."
+  },
+  "errors": {
+    "enterUser": "Saisissez un nom d’utilisateur.",
+    "userChars": "Le nom d’utilisateur ne peut contenir ni « : » ni saut de ligne.",
+    "userLong": "Le nom d’utilisateur dépasse 255 octets.",
+    "passwordTooLong": "Le mot de passe dépasse {max} octets.",
+    "nulFirst": "bcrypt hacherait un mot de passe vide : il s’arrête au caractère NUL (U+0000) placé au début.",
+    "nulNote": "bcrypt arrête sa lecture au caractère NUL (U+0000) : seule la partie qui précède compte.",
+    "longForBcrypt": {
+      "one": "bcrypt n’utilise que les 72 premiers octets d’un mot de passe ; celui-ci fait {count} octet en UTF-8, le reste est donc ignoré.",
+      "many": "bcrypt n’utilise que les 72 premiers octets d’un mot de passe ; celui-ci fait {count} d’octets en UTF-8, le reste est donc ignoré.",
+      "other": "bcrypt n’utilise que les 72 premiers octets d’un mot de passe ; celui-ci fait {count} octets en UTF-8, le reste est donc ignoré."
+    },
+    "edgeSpace": "Le mot de passe commence ou se termine par une espace. Elle fait partie des octets hachés.",
+    "secretTooLong": "La clé secrète dépasse {max} octets.",
+    "secretNote": "La clé secrète ne fait pas partie de la chaîne du hash : la vérification demande la même clé.",
+    "secretUnknown": "La chaîne du hash n’indique pas si une clé secrète (pepper) a été utilisée : avec une clé absente ou fausse, même le bon mot de passe ne correspond pas.",
+    "rangeMemory": "La mémoire doit être un nombre entier de {min} à {max} Kio.",
+    "rangeIterations": "Les itérations doivent être un nombre entier de {min} à {max}.",
+    "rangeParallelism": "Le parallélisme doit être un nombre entier de {min} à {max}.",
+    "rangeCost": "Le coût doit être un nombre entier de {min} à {max}.",
+    "rangeLogN": "Le coût (log2 N) doit être un nombre entier de {min} à {max}.",
+    "rangeBlockSize": "La taille de bloc doit être un nombre entier de {min} à {max}.",
+    "lanes": "La mémoire doit être d’au moins 8 Kio par voie (8 × parallélisme).",
+    "argon2Work": "Cela prendrait trop de temps : mémoire × itérations doit valoir au plus {max} Kio.",
+    "scryptMemory": "Cela demande {needs} de mémoire (128 × N × r) ; l’outil en accepte jusqu’à {allows}.",
+    "scryptWork": "Cela prendrait trop de temps : N × r × p doit valoir au plus {max}.",
+    "enterSalt": "Saisissez un sel ou choisissez « Aléatoire ».",
+    "textOnly": "Ce format écrit le sel sous forme de texte : utilisez de l’ASCII imprimable sans « $ ».",
+    "notHex": "Position {position} : « {char} » n’est pas un chiffre hexadécimal.",
+    "hexOdd": "L’hexadécimal demande un nombre pair de chiffres ({digits} trouvés).",
+    "saltBase64": "Position {position} : {detail}.",
+    "saltTooLong": "Le sel dépasse {max} octets.",
+    "bcryptSize": {
+      "one": "bcrypt demande un sel d’exactement 16 octets ; celui-ci fait {count} octet.",
+      "many": "bcrypt demande un sel d’exactement 16 octets ; celui-ci fait {count} d’octets.",
+      "other": "bcrypt demande un sel d’exactement 16 octets ; celui-ci fait {count} octets."
+    },
+    "argon2Size": {
+      "one": "Argon2 demande un sel d’au moins 8 octets ; celui-ci fait {count} octet.",
+      "many": "Argon2 demande un sel d’au moins 8 octets ; celui-ci fait {count} d’octets.",
+      "other": "Argon2 demande un sel d’au moins 8 octets ; celui-ci fait {count} octets."
+    }
+  },
+  "hashErrors": {
+    "empty": "Collez un hash et saisissez le mot de passe pour le vérifier.",
+    "unknown": "Ce n’est pas un hash de mot de passe que cet outil connaît. Il lit les chaînes bcrypt, Argon2, scrypt et PBKDF2.",
+    "unsupported": "Les hashs {name} ne sont pas pris en charge : l’outil lit bcrypt, Argon2, scrypt et PBKDF2.",
+    "unsupportedOutdated": "Les hashs {name} ne sont pas pris en charge : c’est un schéma MD5 obsolète. L’outil lit bcrypt, Argon2, scrypt et PBKDF2.",
+    "argon2V16": "Argon2 version 16 (1.0) n’est pas pris en charge : la bibliothèque ne calcule que la version 19 (1.3).",
+    "argon2KeyId": "Ce hash Argon2 utilise un identifiant de clé ou des données associées ; l’outil ne les accepte pas.",
+    "bcrypt2x": "$2x$ marque les hashs produits par le mode de crypt_blowfish compatible avec le bogue ; l’outil ne le calcule pas.",
+    "plainDigest": "Cela ressemble à une empreinte {digest} simple, pas à un hash de mot de passe. Les empreintes simples se comparent dans l’outil Hash.",
+    "unreadable": "Cela ressemble à un hash {kind}, mais il est illisible : {problem}.",
+    "kinds": {
+      "bcrypt": "bcrypt",
+      "argon2": "Argon2",
+      "scrypt": "scrypt",
+      "pbkdf2": "PBKDF2"
+    }
+  },
+  "problems": {
+    "bcryptLength": "il devrait faire 60 caractères",
+    "bcryptCostDigits": "le coût devrait avoir deux chiffres",
+    "bcryptCostRange": "le coût doit être compris entre 4 et 31",
+    "bcryptAlphabet": "il contient des caractères hors de l’alphabet de bcrypt",
+    "argon2Version": "la version devrait être v=19",
+    "argon2Params": "les paramètres devraient être m=…,t=…,p=… dans cet ordre",
+    "paramNotPositive": "un paramètre n’est pas un nombre entier positif",
+    "argon2End": "il devrait se terminer par $sel$hash",
+    "saltBase64": "le sel n’est pas du Base64 valide",
+    "saltShort": "le sel fait moins de 8 octets",
+    "hashBase64": "le hash n’est pas du Base64 valide",
+    "hashShort": "le hash fait moins de 4 octets",
+    "scryptShape": "il devrait être de la forme $scrypt$ln=…,r=…,p=…$sel$hash",
+    "scryptParams": "les paramètres devraient être ln=…,r=…,p=…",
+    "endHash": "il devrait se terminer par $hash",
+    "settingsShort": "les réglages sont trop courts",
+    "settingsChars": "les réglages utilisent des caractères hors de ./0–9A–Za–z",
+    "cryptBase64": "le hash n’est pas du crypt-base64 valide",
+    "scryptDjangoShape": "il devrait être de la forme scrypt$N$sel$r$p$hash",
+    "nPowerOf2": "N doit être une puissance de 2",
+    "pbkdf2Shape": "il devrait être de la forme $pbkdf2-…$itérations$sel$hash",
+    "iterationsNotPositive": "les itérations ne sont pas un nombre entier positif",
+    "pbkdf2DjangoShape": "il devrait être de la forme pbkdf2_…$itérations$sel$hash"
+  },
+  "kept": {
+    "always": "Tout s’exécute dans cet onglet ; rien n’est envoyé. Le mot de passe n’est jamais conservé.",
+    "off": "Les hashs ne sont pas conservés (l’historique est désactivé).",
+    "unlocked": "Les hashs que vous créez ou vérifiez sont conservés chiffrés dans ce navigateur.",
+    "locked": "Les hashs ne sont pas conservés tant que l’historique est verrouillé.",
+    "noPassword": "Les hashs ne sont pas conservés (pas de mot de passe principal)."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}. Le mot de passe n’est jamais conservé : saisissez-le à nouveau.",
+    "keyedNote": "Il a été créé avec une clé secrète, qui n’est jamais conservée non plus.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "argon2": "m={memory}, t={iterations}, p={parallelism}",
+    "bcrypt": "coût {cost}",
+    "scrypt": "N=2^{logN}, r={r}, p={p}",
+    "pbkdf2": {
+      "one": "{count} itération",
+      "many": "{count} d’itérations",
+      "other": "{count} itérations"
+    },
+    "matches": "correspond",
+    "doesNotMatch": "ne correspond pas"
+  }
+}

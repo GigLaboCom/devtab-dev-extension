@@ -4,7 +4,7 @@ import PasswordHashTool from './PasswordHashTool';
 import { passwordHashSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { parseHash, verifyPassword } from '@workspace/tool-logic-password-hash';
-import { memoryHost, unlockedHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost, unlockedHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   HistoryDraft,
@@ -701,5 +701,16 @@ describe('saved parameters (D21, docs/tools/settings.md)', () => {
     expect(result()).toBe('');
     expect(button('Hash').disabled).toBe(false);
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Password Hash tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels, the cost line and the recommendation', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<PasswordHashTool host={host} />);
+    expect(await screen.findByLabelText('Пароль')).toBeTruthy();
+    expect(screen.getByText('Использует 64 МиБ памяти.')).toBeTruthy();
+    expect(screen.getByText('Введите пароль, выберите алгоритм и нажмите «Хешировать».')).toBeTruthy();
+    expect(document.querySelector('[data-recommendation]')!.textContent).toMatch(/^Рекомендуется: m=65536 КиБ/);
   });
 });

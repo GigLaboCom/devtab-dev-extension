@@ -28,18 +28,51 @@ export const NUL_FIRST = 'bcrypt would hash an empty password: it stops at the N
 export const longForBcrypt = (bytes: number): string =>
   `bcrypt uses only the first 72 bytes of a password; this one is ${formatNumber(bytes)} bytes in UTF-8, so the rest is ignored.`;
 
-/** What is said under the password field (§5.3): an error blocks the work, notes do not. */
-export const passwordNotes = (password: string, algorithm: Algorithm): { error?: string; notes: string[] } => {
-  const notes: string[] = [];
+/** Why a message under the password field says what it says (D55): a code and what fills it. */
+export type PasswordReason =
+  | { code: 'too-long'; max: number }
+  | { code: 'nul-first' | 'nul-note' | 'edge-space' }
+  | { code: 'long-for-bcrypt'; bytes: number };
+
+/** What is said under the password field (§5.3), as reasons: an error blocks the work, notes do not. */
+export const passwordReasons = (
+  password: string,
+  algorithm: Algorithm,
+): { error?: PasswordReason; notes: PasswordReason[] } => {
+  const notes: PasswordReason[] = [];
   const bytes = utf8(password).length;
-  if (bytes > MAX_PASSWORD_BYTES) return { error: PASSWORD_TOO_LONG, notes };
+  if (bytes > MAX_PASSWORD_BYTES) return { error: { code: 'too-long', max: MAX_PASSWORD_BYTES }, notes };
   if (algorithm === 'bcrypt') {
-    if (password.startsWith('\u{0}')) return { error: NUL_FIRST, notes };
-    if (password.includes('\u{0}')) notes.push(NUL_NOTE);
-    if (bytes > BCRYPT_MAX_BYTES) notes.push(longForBcrypt(bytes));
+    if (password.startsWith('\u{0}')) return { error: { code: 'nul-first' }, notes };
+    if (password.includes('\u{0}')) notes.push({ code: 'nul-note' });
+    if (bytes > BCRYPT_MAX_BYTES) notes.push({ code: 'long-for-bcrypt', bytes });
   }
-  if (/^[ \t]|[ \t]$/.test(password)) notes.push(EDGE_SPACE);
+  if (/^[ \t]|[ \t]$/.test(password)) notes.push({ code: 'edge-space' });
   return { notes };
+};
+
+const passwordWords = (reason: PasswordReason): string => {
+  switch (reason.code) {
+    case 'too-long':
+      return PASSWORD_TOO_LONG;
+    case 'nul-first':
+      return NUL_FIRST;
+    case 'nul-note':
+      return NUL_NOTE;
+    case 'long-for-bcrypt':
+      return longForBcrypt(reason.bytes);
+    case 'edge-space':
+      return EDGE_SPACE;
+  }
+};
+
+/** What is said under the password field (§5.3), in English: an error blocks the work, notes do not. */
+export const passwordNotes = (password: string, algorithm: Algorithm): { error?: string; notes: string[] } => {
+  const found = passwordReasons(password, algorithm);
+  return {
+    ...(found.error ? { error: passwordWords(found.error) } : {}),
+    notes: found.notes.map(passwordWords),
+  };
 };
 
 export const MAX_SECRET_BYTES = 1024;
@@ -56,13 +89,23 @@ export const secretError = (secret: string): string | undefined =>
 
 export type SaltFormat = 'text' | 'hex' | 'base64';
 export type SaltInput = { mode: 'random' } | { mode: 'custom'; text: string; format: SaltFormat };
+/** Why a salt was refused (D55): a code and what fills it. */
+export type SaltReason =
+  | { code: 'enter-salt' | 'text-only' }
+  | { code: 'hex-odd'; digits: number }
+  | { code: 'not-hex'; position: number; char: string }
+  | { code: 'base64'; position: number; detail: string }
+  | { code: 'too-long'; max: number }
+  | { code: 'bcrypt-size' | 'argon2-size'; bytes: number };
 export type ResolvedSalt =
-  { ok: true; salt: Uint8Array; text?: string; warning?: string } | { ok: false; message: string };
+  { ok: true; salt: Uint8Array; text?: string; warning?: string } | { ok: false; message: string; reason: SaltReason };
 
 const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
 /** Hex as the Hash tool reads it: whitespace skipped, an optional `0x`, an even number of digits. */
-export const parseHexSalt = (text: string): { ok: true; bytes: Uint8Array } | { ok: false; message: string } => {
+export const parseHexSalt = (
+  text: string,
+): { ok: true; bytes: Uint8Array } | { ok: false; message: string; reason: SaltReason } => {
   let digits = '';
   let i = 0;
   while (i < text.length && /\s/.test(text[i]!)) i++;
@@ -73,11 +116,21 @@ export const parseHexSalt = (text: string): { ok: true; bytes: Uint8Array } | { 
       i += char.length;
       continue;
     }
-    if (!/^[0-9a-fA-F]$/.test(char)) return { ok: false, message: `Position ${i + 1}: "${char}" is not a hex digit.` };
+    if (!/^[0-9a-fA-F]$/.test(char))
+      return {
+        ok: false,
+        message: `Position ${i + 1}: "${char}" is not a hex digit.`,
+        reason: { code: 'not-hex', position: i + 1, char },
+      };
     digits += char;
     i += char.length;
   }
-  if (digits.length % 2) return { ok: false, message: `Hex needs an even number of digits (${digits.length} found).` };
+  if (digits.length % 2)
+    return {
+      ok: false,
+      message: `Hex needs an even number of digits (${digits.length} found).`,
+      reason: { code: 'hex-odd', digits: digits.length },
+    };
   const bytes = new Uint8Array(digits.length / 2);
   for (let k = 0; k < bytes.length; k++) bytes[k] = parseInt(digits.slice(2 * k, 2 * k + 2), 16);
   return { ok: true, bytes };
@@ -111,10 +164,11 @@ export const resolveSalt = (
     source(salt);
     return { ok: true, salt };
   }
-  if (input.text === '') return { ok: false, message: 'Enter a salt or choose Random.' };
+  if (input.text === '')
+    return { ok: false, message: 'Enter a salt or choose Random.', reason: { code: 'enter-salt' } };
   let salt: Uint8Array;
   if (textual) {
-    if (!TEXT_SALT.test(input.text)) return { ok: false, message: TEXT_SALT_ONLY };
+    if (!TEXT_SALT.test(input.text)) return { ok: false, message: TEXT_SALT_ONLY, reason: { code: 'text-only' } };
     salt = utf8(input.text);
   } else if (input.format === 'hex') {
     const parsed = parseHexSalt(input.text);
@@ -122,17 +176,35 @@ export const resolveSalt = (
     salt = parsed.bytes;
   } else if (input.format === 'base64') {
     const parsed = parseBase64(input.text);
-    if (!parsed.ok) return { ok: false, message: `Position ${parsed.error.column}: ${parsed.error.message}.` };
+    if (!parsed.ok)
+      return {
+        ok: false,
+        message: `Position ${parsed.error.column}: ${parsed.error.message}.`,
+        reason: { code: 'base64', position: parsed.error.column, detail: parsed.error.message },
+      };
     salt = parsed.bytes;
   } else salt = utf8(input.text);
-  if (salt.length === 0) return { ok: false, message: 'Enter a salt or choose Random.' };
+  if (salt.length === 0)
+    return { ok: false, message: 'Enter a salt or choose Random.', reason: { code: 'enter-salt' } };
   if (salt.length > MAX_SALT_BYTES)
-    return { ok: false, message: `The salt is longer than ${formatNumber(MAX_SALT_BYTES)} bytes.` };
+    return {
+      ok: false,
+      message: `The salt is longer than ${formatNumber(MAX_SALT_BYTES)} bytes.`,
+      reason: { code: 'too-long', max: MAX_SALT_BYTES },
+    };
   const n = `${formatNumber(salt.length)} byte${salt.length === 1 ? '' : 's'}`;
   if (algorithm === 'bcrypt' && salt.length !== 16)
-    return { ok: false, message: `bcrypt needs a salt of exactly 16 bytes; this one is ${n}.` };
+    return {
+      ok: false,
+      message: `bcrypt needs a salt of exactly 16 bytes; this one is ${n}.`,
+      reason: { code: 'bcrypt-size', bytes: salt.length },
+    };
   if (algorithm.startsWith('argon2') && salt.length < 8)
-    return { ok: false, message: `Argon2 needs a salt of at least 8 bytes; this one is ${n}.` };
+    return {
+      ok: false,
+      message: `Argon2 needs a salt of at least 8 bytes; this one is ${n}.`,
+      reason: { code: 'argon2-size', bytes: salt.length },
+    };
   return {
     ok: true,
     salt,

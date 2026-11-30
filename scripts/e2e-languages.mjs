@@ -47,6 +47,7 @@ const ROUTES = [
   { name: 'tool/regexp', hash: '#/tools/regexp', ready: '#regexp-pattern' },
   { name: 'tool/random-string', hash: '#/tools/random-string', ready: '#random-string-length' },
   { name: 'tool/qr', hash: '#/tools/qr', ready: '#qr-text' },
+  { name: 'tool/password-hash', hash: '#/tools/password-hash', ready: '#password-hash-password' },
   { name: 'tool/subnet', hash: '#/tools/subnet', ready: '#subnet-block' },
   { name: 'tool/string-inspector', hash: '#/tools/string-inspector', ready: '#string-inspector-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
