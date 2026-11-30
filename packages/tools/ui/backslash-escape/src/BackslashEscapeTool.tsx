@@ -17,6 +17,7 @@ import { entryLabel, excerpt, isDialect, isMode, isQuoteOf } from './entries';
 import { backslashEscapeHistory } from './history';
 import { EMPTY, TOO_LARGE, toOutcome } from './outcome';
 import { backslashEscapeSettings } from './settings';
+import { WORDS, noteWords, problemWords } from './text';
 import { runJob } from './work';
 import {
   DIALECTS,
@@ -26,7 +27,8 @@ import {
   SETTLE_MS,
   quotesFor,
 } from '@workspace/tool-logic-backslash-escape';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -37,30 +39,28 @@ import { Textarea } from '@workspace/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BackslashEscapePayload, Mode } from './history';
+import type { BackslashEscapePayload } from './history';
 import type { Outcome } from './outcome';
+import type { BackslashEscapeText } from './text';
 import type { Job } from './work';
 import type { Quote } from '@workspace/tool-logic-backslash-escape';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-/** The quotes as the Quote select shows them, with their names for a screen reader (§8). */
-const QUOTE_NAMES: Record<Quote, string> = { '"': 'Double quote', "'": 'Single quote', '`': 'Backtick' };
-
-const PLACEHOLDER: Record<Mode, string> = {
-  escape: 'Text to escape',
-  unescape: 'Text with \\n, \\" and other escapes',
-};
-
 const plain = (value: string): Blob => new Blob([value], { type: 'text/plain' });
 
-const draftOf = (input: string, outcome: Outcome, action?: 'copy' | 'swap'): HistoryDraft | null => {
+const draftOf = (
+  TEXT: BackslashEscapeText,
+  input: string,
+  outcome: Outcome,
+  action?: 'copy' | 'swap',
+): HistoryDraft | null => {
   if (input === '' || !outcome.payload) return null;
   const payload: BackslashEscapePayload = { ...outcome.payload, ...(action ? { action } : {}) };
   return {
     kind: payload.mode,
     payload,
-    label: entryLabel(payload, input.length),
+    label: entryLabel(TEXT, payload, input.length),
     text: excerpt(input, outcome.output),
     blobs: outcome.output === '' ? { input: plain(input) } : { input: plain(input), output: plain(outcome.output) },
   };
@@ -95,7 +95,8 @@ const useOutcome = (job: Job): { outcome: Outcome; current: boolean } => {
         computed => {
           if (computed) setAnswered({ job, outcome: toOutcome(job, computed) });
         },
-        (error: Error) => setAnswered({ job, outcome: { ...EMPTY, error: `Could not finish: ${error.message}` } }),
+        (error: Error) =>
+          setAnswered({ job, outcome: { ...EMPTY, error: { kind: 'unfinished', message: error.message } } }),
       );
     }, SETTLE_MS);
     return () => clearTimeout(timer);
@@ -110,7 +111,12 @@ const useOutcome = (job: Job): { outcome: Outcome; current: boolean } => {
   return { outcome, current };
 };
 
-const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const BackslashEscapeBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const language = useLocale();
+  // The words are read through a ref by what records, so a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   // Text handed over from the start page was recognised as escaped text (detectBackslashEscape): it is there to be read,
   // as it is (a pasted "…" keeps its quotes), in the dialect the person last chose — for this visit; what is saved stays.
@@ -134,7 +140,7 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
   const edited = useRef(Boolean(initial));
   useEffect(() => {
     if (!edited.current || !current) return;
-    const draft = draftOf(job.input, outcome);
+    const draft = draftOf(words.current, job.input, outcome);
     if (draft) recorder.change(draft);
   }, [recorder, job, outcome, current]);
 
@@ -145,7 +151,7 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
   };
 
   const take = (action: 'copy' | 'swap'): void => {
-    const draft = draftOf(job.input, outcome, action);
+    const draft = draftOf(TEXT, job.input, outcome, action);
     if (draft) void recorder.commit(draft);
   };
 
@@ -161,10 +167,10 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newer
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -181,11 +187,17 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
         nonAscii: p.nonAscii === true,
         withQuotes: p.withQuotes === true,
       });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
   const quotes = quotesFor(dialect);
+  // The quotes as the Quote select shows them, with their names for a screen reader (§8).
+  const quoteNames: Record<Quote, string> = {
+    '"': TEXT.quotes.double,
+    "'": TEXT.quotes.single,
+    '`': TEXT.quotes.backtick,
+  };
   const ready = current && outcome.output !== '';
   const code = 'h-90 resize-y font-mono text-code field-sizing-fixed';
   return (
@@ -194,16 +206,16 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Mode"
+          aria-label={TEXT.options.mode}
           value={mode}
           onValueChange={value => {
             if (isMode(value) && value !== mode) edit(() => saved.set({ mode: value }));
           }}>
-          <ToggleGroupItem value="escape">Escape</ToggleGroupItem>
-          <ToggleGroupItem value="unescape">Unescape</ToggleGroupItem>
+          <ToggleGroupItem value="escape">{TEXT.options.escape}</ToggleGroupItem>
+          <ToggleGroupItem value="unescape">{TEXT.options.unescape}</ToggleGroupItem>
         </ToggleGroup>
         <Label htmlFor="backslash-escape-dialect" className="ml-2 text-muted-foreground">
-          Dialect
+          {TEXT.options.dialect}
         </Label>
         <Select
           value={dialect}
@@ -226,7 +238,7 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
         {mode === 'escape' && quotes.length > 1 && (
           <>
             <Label htmlFor="backslash-escape-quote" className="ml-2 text-muted-foreground">
-              Quote
+              {TEXT.options.quote}
             </Label>
             <Select
               value={quote}
@@ -238,12 +250,12 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
               </SelectTrigger>
               <SelectContent>
                 {quotes.map(q => (
-                  <SelectItem key={q} value={q} textValue={QUOTE_NAMES[q]}>
+                  <SelectItem key={q} value={q} textValue={quoteNames[q]}>
                     {/* The option's name is read from its text (Radix labels it by it): the quote is seen, its name heard. */}
                     <span aria-hidden="true" className="font-mono">
                       {q}
                     </span>
-                    <span className="sr-only">{QUOTE_NAMES[q]}</span>
+                    <span className="sr-only">{quoteNames[q]}</span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -258,7 +270,7 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
               onCheckedChange={checked => edit(() => saved.set({ nonAscii: checked === true }))}
             />
             <Label htmlFor="backslash-escape-non-ascii" className="font-normal">
-              Escape non-ASCII
+              {TEXT.options.nonAscii}
             </Label>
           </div>
         )}
@@ -269,22 +281,22 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
             onCheckedChange={checked => edit(() => saved.set({ withQuotes: checked === true }))}
           />
           <Label htmlFor="backslash-escape-with-quotes" className="font-normal">
-            With quotes
+            {TEXT.options.withQuotes}
           </Label>
         </div>
         <Button variant="outline" className="ml-auto" disabled={!ready} onClick={swap}>
-          Swap
+          {TEXT.options.swap}
         </Button>
       </ToolOptions>
 
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="Input" htmlFor="backslash-escape-input">
+        <ToolPane label={TEXT.panes.input} htmlFor="backslash-escape-input">
           <Textarea
             id="backslash-escape-input"
             className={code}
             spellCheck={false}
-            placeholder={PLACEHOLDER[mode]}
+            placeholder={TEXT.placeholders[mode]}
             value={input}
             onChange={e => {
               const next = e.target.value;
@@ -293,11 +305,11 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
           />
           {/* Changes while typing: colored as an error, read out politely (status), as the recipe says. */}
           <ToolMessage tone="error" role="status" data-part="error">
-            {(current && outcome.error) || ' '}
+            {(current && outcome.error && problemWords(TEXT, language, outcome.error)) || ' '}
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Result"
+          label={TEXT.panes.result}
           htmlFor="backslash-escape-output"
           actions={<CopyButton value={outcome.output} size="sm" disabled={!current} onCopied={() => take('copy')} />}>
           <ResultField id="backslash-escape-output" className={code} spellCheck={false} value={outcome.output} />
@@ -305,8 +317,8 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
             <ToolMessage data-part="note" />
           ) : (
             outcome.notes.map(note => (
-              <ToolMessage key={note} data-part="note">
-                {note}
+              <ToolMessage key={note.kind} data-part="note">
+                {noteWords(TEXT, note)}
               </ToolMessage>
             ))
           )}
@@ -315,5 +327,12 @@ const BackslashEscapeTool = ({ input: initial, host, restore }: ToolProps): Reac
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const BackslashEscapeTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <BackslashEscapeBody {...props} />
+  </ToolLanguage>
+);
 
 export default BackslashEscapeTool;

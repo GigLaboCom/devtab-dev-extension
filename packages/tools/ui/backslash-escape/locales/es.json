@@ -1,0 +1,92 @@
+{
+  "definition": {
+    "title": "Escape de cadenas",
+    "summary": "Escapa texto para un literal de cadena y revierte el escape: JSON, JavaScript, Python, C."
+  },
+  "history": {
+    "kinds": {
+      "escape": "Escapado",
+      "unescape": "Escape revertido"
+    },
+    "records": "El texto que escribiste o pegaste, la dirección, el dialecto, las comillas y las opciones, y el resultado.",
+    "never": "Una entrada de más de 5 MB (la herramienta la rechaza). El texto y el resultado se guardan sin cifrar: una contraseña maestra no los cifra."
+  },
+  "options": {
+    "mode": "Modo",
+    "escape": "Escapar",
+    "unescape": "Revertir escape",
+    "dialect": "Dialecto",
+    "quote": "Comillas",
+    "nonAscii": "Escapar no ASCII",
+    "withQuotes": "Con comillas",
+    "swap": "Intercambiar"
+  },
+  "quotes": {
+    "double": "Comillas dobles",
+    "single": "Comilla simple",
+    "backtick": "Acento grave"
+  },
+  "panes": {
+    "input": "Entrada",
+    "result": "Resultado"
+  },
+  "placeholders": {
+    "escape": "Texto para escapar",
+    "unescape": "Texto con \\n, \\\" y otros escapes"
+  },
+  "messages": {
+    "tooLarge": "La entrada supera los 5 MB. Esta herramienta trabaja con hasta 5 MB.",
+    "invalidUtf8": "Los bytes de los escapes \\x y octales no son UTF-8 válido: se muestran como U+FFFD.",
+    "unfinished": "No se pudo terminar: {message}",
+    "errorAt": "Línea {line}, columna {column}: {message}",
+    "kept": "Se conservan con la barra invertida, como hace Python: {kept}",
+    "keptMore": "Se conservan con la barra invertida, como hace Python: {kept} y {count} más",
+    "surrogate": {
+      "one": "Contiene un sustituto sin pareja ({code}). La mayoría de los programas lo convierten en U+FFFD.",
+      "many": "Contiene {count} sustitutos sin pareja, el primero {code}. La mayoría de los programas los convierten en U+FFFD.",
+      "other": "Contiene {count} sustitutos sin pareja, el primero {code}. La mayoría de los programas los convierten en U+FFFD."
+    }
+  },
+  "errors": {
+    "loneBackslash": "barra invertida suelta al final",
+    "u4": "\\u necesita exactamente 4 dígitos hexadecimales",
+    "x2": "\\x necesita exactamente 2 dígitos hexadecimales",
+    "xAny": "\\x necesita dígitos hexadecimales",
+    "xByte": "el valor de \\x es mayor que FF (un byte)",
+    "octalByte": "el escape octal es mayor que 377 (un byte)",
+    "octalJs": "los escapes octales y \\8, \\9 no se permiten en el modo estricto de JavaScript",
+    "braces": "\\u{…} necesita dígitos hexadecimales y una llave de cierre",
+    "above": "punto de código por encima de 10FFFF",
+    "u8": "\\U necesita exactamente 8 dígitos hexadecimales",
+    "named": "los escapes con nombre \\N{…} no son compatibles",
+    "jsonLineBreak": "una barra invertida antes de un salto de línea no se permite en JSON",
+    "unknownEscape": "escape desconocido \"\\{char}\" en {dialect}.",
+    "unknownEscapeHint": "escape desconocido \"\\{char}\" en {dialect}. Es un escape en {others}.",
+    "notUcn": "{escape} no es un nombre de carácter universal válido",
+    "expectedQuotes": "Se esperaba texto entre comillas: {quotes}"
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newer": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "anEntry": "una entrada"
+  },
+  "entry": {
+    "escape": "Escapar",
+    "unescape": "Revertir escape",
+    "doubleQuotes": "comillas dobles",
+    "singleQuotes": "comillas simples",
+    "backticks": "acentos graves",
+    "nonAscii": "no ASCII",
+    "withQuotes": "con comillas",
+    "errorAt": "error en la línea {line}, columna {column}",
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    },
+    "copied": "copiado",
+    "swapped": "intercambiado"
+  }
+}

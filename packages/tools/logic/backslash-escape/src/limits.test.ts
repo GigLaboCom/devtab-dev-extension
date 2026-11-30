@@ -50,6 +50,7 @@ describe('300,000 backslashes', HEAVY, () => {
       const [odd, oddMs] = timed(() => unescapeString(`${backslashes}\\`, { dialect, withQuotes: false }));
       expect(odd.ok ? null : odd.error).toEqual({
         message: 'lone backslash at the end',
+        reason: { code: 'lone-backslash' },
         offset: 300_000,
         line: 1,
         column: 300_001,

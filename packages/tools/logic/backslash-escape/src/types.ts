@@ -20,8 +20,30 @@ export interface UnescapeOptions {
   withQuotes: boolean;
 }
 
+/** Why an unescape was refused, as data (§5): a host words it in its language; `message` stays the English of the spec. */
+export type UnescapeReason =
+  | {
+      code:
+        | 'lone-backslash'
+        | 'u4'
+        | 'x2'
+        | 'x-any'
+        | 'x-byte'
+        | 'octal-byte'
+        | 'octal-js'
+        | 'braces'
+        | 'above'
+        | 'u8'
+        | 'named'
+        | 'json-line-break';
+    }
+  | { code: 'unknown-escape'; char: string; dialect: Dialect; others: Dialect[] }
+  | { code: 'not-ucn'; escape: string }
+  | { code: 'expected-quotes'; quotes: readonly Quote[] };
+
 export interface EscapeError {
   message: string;
+  reason: UnescapeReason;
   /** UTF-16 offset of the backslash (or of the first non-space character for a quotes error). */
   offset: number;
   line: number;

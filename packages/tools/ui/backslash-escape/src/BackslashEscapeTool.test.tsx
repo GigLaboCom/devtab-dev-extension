@@ -6,7 +6,7 @@ import { detect } from './detect';
 import { backslashEscapeSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LIVE_INPUT, MAX_INPUT, SETTLE_MS } from '@workspace/tool-logic-backslash-escape';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { MAX_SHOWN_CHARS, MAX_SHOWN_LINES } from '@workspace/ui/result-field';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -554,5 +554,16 @@ describe('the String Escape tool’s saved parameters (D21, docs/tools/settings.
     expect(field('Input').value).toBe("é'");
     expect(output()).toBe("é'");
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the String Escape tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options and the refusals of Unescape', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<BackslashEscapeTool host={host} />);
+    expect(await screen.findByText('Диалект')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Снять экранирование' }));
+    type('\\q');
+    expect(errorLine()).toBe('Строка 1, столбец 1: неизвестная последовательность "\\q" в JSON.');
   });
 });
