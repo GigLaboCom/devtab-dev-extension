@@ -12,7 +12,8 @@
  * (seam ParameterStorage, D23: the page asks the store, not the edition) — and says in one line when the storage
  * refused to keep the person's latest choice. Whether the tool copies by itself after Generate and whether its work is
  * recorded follow the host too (`automaticCopying` and the history's gate, both the edition's: D24, D25); the tool is
- * not told which edition it runs in. It speaks the page's language (`locale`, D55), as the frame does.
+ * not told which edition it runs in. It speaks the page's language (`locale`, D55), as the frame does; the titles and
+ * summaries are the tools' own words in that language where a tool has catalogues (src/tools/words.ts).
  */
 import { clearHandoff, peekHandoff } from '../handoff';
 import { clearRestore, peekRestore } from '../history/restoreHandoff';
@@ -27,6 +28,7 @@ import { START_TEXT } from '@src/start/text';
 import { pageLocale } from '@src/tools/locale';
 import { pageNavigation } from '@src/tools/navigation';
 import { TOOLS, componentOf, toolById } from '@src/tools/registry';
+import { toolSummary, toolTitle } from '@src/tools/words';
 import { saveProblemWords, useSaveProblem, useSettingsReset } from '@workspace/tools-host';
 import { ToolPage } from '@workspace/ui/tool-page';
 import { Suspense, use, useEffect, useMemo, useState } from 'react';
@@ -59,8 +61,8 @@ const Overview = ({ unknown }: { unknown?: string }): ReactElement => (
         {TOOLS.map(t => (
           <li key={t.id}>
             <a className="kit-tools-index-item" href={routeHash({ section: 'tools', tool: t.id })}>
-              <span className="kit-tools-index-title">{t.title}</span>
-              <span className="kit-tools-index-summary">{t.summary}</span>
+              <span className="kit-tools-index-title">{toolTitle(t)}</span>
+              <span className="kit-tools-index-summary">{toolSummary(t)}</span>
             </a>
           </li>
         ))}
@@ -104,8 +106,8 @@ const ToolView = ({ tool, history }: { tool: ToolDefinition; history: HistoryHos
   const problem = useSaveProblem(history.toolSettings, tool.id);
   return (
     <ToolPage
-      title={tool.title}
-      summary={tool.summary}
+      title={toolTitle(tool)}
+      summary={toolSummary(tool)}
       onResetSettings={reset}
       settingsNotice={problem && saveProblemWords(getLocale())[problem]}
       history={

@@ -117,6 +117,7 @@ export default config(
             'extension/vite.config.ts',
             'extension/vitest.config.ts',
             'extension/build/toolCatalogue.ts',
+            'extension/build/toolWords.ts',
           ],
         },
         tsconfigRootDir: import.meta.dirname,

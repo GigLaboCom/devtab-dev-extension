@@ -5,6 +5,7 @@
  * an owner. A section that records later (not a tool) is one more entry of kind 'section' here, with its own
  * declaration and the address its entries open at.
  */
+import { toolTitle, translatedDeclaration } from '@src/tools/words';
 import { NOTHING } from '@workspace/tools-shared/history';
 import type { HistoryDeclaration } from '@workspace/tools-shared/history';
 
@@ -24,12 +25,15 @@ export interface Recordable {
   history?: HistoryDeclaration;
 }
 
+/** A tool's title and its declaration's words follow the page's language (src/tools/words.ts): read when drawn. */
 export const historySources = (tools: readonly Recordable[]): readonly HistorySource[] =>
   tools.map(tool => ({
     owner: tool.id,
     kind: 'tool',
-    title: tool.title,
-    declaration: tool.history ?? NOTHING,
+    get title() {
+      return toolTitle(tool);
+    },
+    declaration: tool.history ? translatedDeclaration(tool.id, tool.history) : NOTHING,
     hash: `#/tools/${tool.id}`,
   }));
 

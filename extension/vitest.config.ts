@@ -1,4 +1,5 @@
 import { toolCatalogue } from './build/toolCatalogue';
+import { toolWords } from './build/toolWords';
 import { defineConfig } from 'vitest/config';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
@@ -31,7 +32,7 @@ const licenceKeysForTests = (): Plugin => ({
 export default defineConfig({
   esbuild: { jsx: 'automatic' },
   // The tool catalogue the pages import (build/toolCatalogue.ts), from the same definitions as the build.
-  plugins: [toolCatalogue(resolve(__dirname, '..')), licenceKeysForTests()],
+  plugins: [toolCatalogue(resolve(__dirname, '..')), toolWords(resolve(__dirname, '..')), licenceKeysForTests()],
   resolve: {
     alias: {
       '@src': resolve(__dirname, 'src'),

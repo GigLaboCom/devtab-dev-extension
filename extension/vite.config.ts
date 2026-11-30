@@ -1,5 +1,6 @@
 import { grammarFiles } from './build/highlighter';
 import { toolCatalogue } from './build/toolCatalogue';
+import { toolWords } from './build/toolWords';
 import { parseVariants, ROOT_LINE } from './build/variants';
 import manifest from './manifest.config';
 import product from './product.json';
@@ -213,6 +214,8 @@ export default defineConfig({
     react(),
     // The tools as data for the start page, the palette and the sidebar (build/toolCatalogue.ts): `virtual:tool-catalogue`.
     toolCatalogue(resolve(__dirname, '..')),
+    // The words of the tools' definitions in every language, from their catalogues (build/toolWords.ts, D55).
+    toolWords(resolve(__dirname, '..')),
     crx({ manifest }),
     productName(),
     emitLicences(),
