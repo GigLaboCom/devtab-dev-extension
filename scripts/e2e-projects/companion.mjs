@@ -1446,8 +1446,8 @@ export const createCompanion = ({
         const response = copy(known.response);
         return out(send, { ...response, ...(response.result && { result: asSent(method, response.result) }), id });
       }
-      // A failure scripted for this method (git.commit streams its own before it fails).
-      const scripted = method === 'git.commit' ? null : failing(method);
+      // A failure scripted for this method (git.commit and git.push stream their own before they fail).
+      const scripted = method === 'git.commit' || method === 'git.push' ? null : failing(method);
       if (scripted)
         return out(send, {
           type: 'error',

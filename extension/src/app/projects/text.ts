@@ -183,25 +183,54 @@ export const TEXT = {
   rolledBack: (n: number) => `Rolled back ${n} ${n === 1 ? 'file' : 'files'}.`,
   undoRollback: 'Undo rollback',
 
-  // Push (§6.9).
+  // Push (§6.9). Working placeholders: the owner writes these texts.
   pushTitle: 'Push',
-  pushTarget: (branch: string, target: string) => `${branch} → ${target}`,
-  pushSetsUpstream: 'The upstream will be set.', // spec: «будет установлен upstream»
-  pushNothing: 'Nothing to push.',
   pushRun: 'Push',
-  pushing: 'Pushing…',
-  pushed: (n: number, target: string) => `Pushed ${n} ${n === 1 ? 'commit' : 'commits'} to ${target}.`,
-  pushErrors: {
-    'push-rejected': 'The remote branch has commits this one does not. Pull in the terminal, then push.', // spec: «сделайте pull в терминале»
-    'push-remote-rejected': 'The remote refused the push.',
-    'push-auth-failed': 'Git found no credentials for the remote. Push once in the terminal.',
-    'push-needs-input': 'Git wanted to ask something in a terminal. Push in the terminal.',
-    'push-remote-ambiguous': 'The project has no remote to push to. Push in the terminal.',
-    'push-detached': 'HEAD is detached. Push in the terminal.',
-    'push-timeout': 'The push ran out of time and was stopped.',
-    'push-network': 'The remote could not be reached.',
-  } as Record<string, string>,
-  pushCommand: 'Command:',
+  push: {
+    reading: 'Reading what would be pushed…',
+    target: (branch: string, target: string) => `${branch} → ${target}`,
+    host: (host: string) => `on ${host}`,
+    setsUpstream: 'The upstream will be set.', // spec: «будет установлен upstream»
+    behind: (n: number) =>
+      `At your last fetch the remote branch had ${n} ${n === 1 ? 'commit' : 'commits'} this branch does not.`, // spec: «позади на N … по последнему fetch»
+    firstTime: (remote: string) =>
+      `This is the first push of this project to ${remote}: the companion asks you to allow it first.`,
+    commits: (n: number, more: boolean) =>
+      more ? `More than ${n} commits; the first ${n}:` : `${n} ${n === 1 ? 'commit' : 'commits'}:`,
+    nothing: 'Nothing to push.',
+    pushing: 'Pushing…',
+    output: 'Output of git and the pre-push hook',
+    awaiting: 'Allow the push in the companion’s window.', // spec: «подтверждается в окне супервизора»
+    close: 'Close',
+    pushed: (n: number, target: string) =>
+      n === 0 ? `${target} was already up to date.` : `Pushed ${n} ${n === 1 ? 'commit' : 'commits'} to ${target}.`,
+    upstreamSet: (upstream: string) => `The upstream is now ${upstream}.`,
+    notOffered: 'This companion cannot push yet.',
+    // What a push that did not go says, by the companion's code.
+    rejected: 'The remote branch has commits this branch does not. Pull in the terminal, then push again.', // spec: «сделайте pull в терминале»
+    remoteRejected: 'The remote refused the push: a hook of the server or a protected branch. Its output:',
+    authFailed:
+      'The remote did not accept the credentials of your git (its credential helper or ssh agent). Push once in the terminal to set them up. Nothing was pushed.',
+    needsInput:
+      'Git or ssh wanted to ask something — a user name, a password, a key’s passphrase or a host key. The page never answers those. Push in the terminal:',
+    noRemote: 'The project has no remote to push to. Add one in the terminal:',
+    ambiguous: (remotes: string) =>
+      `The branch has no upstream, and nothing chooses one of the remotes (${remotes}). Set the upstream in the terminal:`,
+    detached: 'HEAD is detached: there is no branch to push.',
+    timeout: (limit: string) => `The push ran longer than ${limit} and was stopped, with everything it started.`,
+    network: 'The remote could not be reached. Nothing was pushed.',
+    hookFailed: (hook: string) => `${hook} stopped the push. Nothing was pushed.`,
+    hookToolMissing: (hook: string, tool: string) => `${hook} did not find ${tool}. Nothing was pushed.`,
+    noWindow: 'Allow pushes of this project to this remote in the terminal, then push again:',
+    notShown:
+      'The remote’s address has characters the companion’s window cannot show plainly, so it does not ask there. Push in the terminal:',
+    declined: 'The push was not allowed in the companion’s window. Nothing was pushed.',
+    stale: 'HEAD, the branch or the remote changed since this window read them. Nothing was pushed; it is read again.',
+    wait: (seconds: number) => `This project pushed a moment ago. Push again in ${seconds} s.`,
+    cancelled: 'The push was cancelled. What is still to push is read again.',
+    interrupted:
+      'The connection to the companion ended during the push. Whether it reached the remote is not known: it was not tried again. Look at the commits to push when the companion is back.',
+  },
 
   // History (§7.5, §7.6).
   historyLabel: 'History',
@@ -323,7 +352,6 @@ export const TEXT = {
   deleteRun: 'Delete',
 
   // Committing (§6.1–§6.8).
-  pushNotOffered: 'This companion cannot push yet.',
   hooksWillRun: (hooks: string) => `Hooks that run: ${hooks}`,
   hooksWereSkipped: (hooks: string) => `Skipped: ${hooks}.`,
   indexKept: (paths: string) => `A different version staged in the terminal stays in the index: ${paths}.`, // spec §6.1 п. 7

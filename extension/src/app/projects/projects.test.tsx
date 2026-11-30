@@ -410,9 +410,9 @@ describe('the Commit window', () => {
     fireEvent.click(await within(panel).findByRole('button', { name: 'Push…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Push' });
     expect(await within(dialog).findByText('Answer 404 with a formatted zero')).toBeTruthy();
-    expect(within(dialog).getByText('main → origin/main')).toBeTruthy();
+    expect(within(dialog).getByText('main → origin/main on git.example.invalid')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
-    expect(await within(dialog).findByText(/Pull in the terminal, then push\./)).toBeTruthy();
+    expect(await within(dialog).findByText(/Pull in the terminal, then push again\./)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
     expect(await within(dialog).findByText('Pushed 2 commits to origin/main.')).toBeTruthy();
   });

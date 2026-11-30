@@ -39,6 +39,63 @@ describe('errorText', () => {
     expect(said('confirmation-unavailable', { command: 'devtab add\u001b[2J' }).command).toBe('devtab add␛[2J');
   });
 
+  it('a push: every refusal of §6.9 its own sentence; the command only where the companion names one', () => {
+    const P = TEXT.push;
+    const push = (code: string, data?: Record<string, unknown>) => said(code, data, 'push');
+    expect(push('push-rejected', { remote: 'origin', branch: 'main' })).toEqual({ text: P.rejected });
+    expect(push('push-remote-rejected', { output: '! [remote rejected] main (protected)\u001b[0m' })).toEqual({
+      text: P.remoteRejected,
+      output: '! [remote rejected] main (protected)',
+    });
+    expect(push('push-auth-failed', { remote: 'origin', output: 'fatal: Authentication failed' })).toEqual({
+      text: P.authFailed,
+      output: 'fatal: Authentication failed',
+    });
+    expect(push('push-needs-input', { command: 'cd ~/fx/repo && git push origin main', output: 'Password:' })).toEqual({
+      text: P.needsInput,
+      command: 'cd ~/fx/repo && git push origin main',
+      output: 'Password:',
+    });
+    expect(push('push-remote-ambiguous', { remotes: ['origin', 'mirror'], command: 'cd ~/r && git push x' })).toEqual({
+      text: P.ambiguous('origin, mirror'),
+      command: 'cd ~/r && git push x',
+    });
+    expect(push('push-remote-ambiguous', { remotes: [], command: 'cd ~/r && git remote add origin URL' }).text).toBe(
+      P.noRemote,
+    );
+    expect(push('push-detached')).toEqual({ text: P.detached });
+    expect(push('push-timeout', { afterMs: 300_000 }).text).toBe(P.timeout('5 minutes'));
+    expect(push('push-network', { output: 'Could not resolve host' })).toEqual({
+      text: P.network,
+      output: 'Could not resolve host',
+    });
+    expect(push('hook-failed', { hook: 'pre-push', exitCode: 1, output: 'secret found' })).toEqual({
+      text: P.hookFailed('pre-push'),
+      output: 'secret found',
+    });
+    expect(push('hook-tool-missing', { hook: 'pre-push', tool: 'gitleaks', pathCapturedAt: null }).text).toContain(
+      P.hookToolMissing('pre-push', 'gitleaks'),
+    );
+    // The first push: the companion's own command to allow it, or — when its window cannot show the address — to push.
+    expect(
+      push('confirmation-unavailable', { reason: 'no-window', command: 'cd ~/r && devtab push-allow origin' }),
+    ).toEqual({
+      text: P.noWindow,
+      command: 'cd ~/r && devtab push-allow origin',
+    });
+    expect(
+      push('confirmation-unavailable', { reason: 'not-shown', command: 'cd ~/r && git push origin main' }),
+    ).toEqual({ text: P.notShown, command: 'cd ~/r && git push origin main' });
+    expect(push('confirmation-declined').text).toBe(P.declined);
+    expect(push('stale-selection', { paths: [] }).text).toBe(P.stale);
+    expect(push('rate-limited', { retryAfterMs: 7_200 }).text).toBe(P.wait(8));
+    expect(push('cancelled').text).toBe(P.cancelled);
+    expect(push('not-running').text).toBe(P.interrupted);
+    // Nothing the page made up: no command where the companion sent none.
+    for (const code of ['push-rejected', 'push-auth-failed', 'push-network', 'push-detached', 'push-timeout'])
+      expect(push(code).command).toBeUndefined();
+  });
+
   it('the write policy: each rule its own sentence', () => {
     const rules = ['git-dir', 'symlink', 'read-only-file', 'git-filter', 'submodule', 'something-new'];
     const texts = rules.map(rule => said('protected-path', { rule }).text);

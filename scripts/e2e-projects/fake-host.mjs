@@ -17,9 +17,11 @@
 //                  `open.requested` if the page told `page.activity`), { "changeOpenedOnDisk": { file, text } },
 //                  { "replaceOpened": { file } }, { "openedPoint": { file, label, text, content } } (a copy in an
 //                  opened file's history), { "expireTokens": true },
-//                  { "exit": true } (the port is lost without a word)
+//                  { "exit": true } (the port is lost without a word), { "allowPush": true } (the person ran
+//                  `devtab push-allow`)
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
-//                  commit, a rollback, a save — a text by its length — and of adding a project; `install` of a `hello`),
+//                  commit, a rollback, a save — a text by its length —, of adding a project and of a push; `install` of
+//                  a `hello`),
 //                  stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
 import { appendFileSync, existsSync, readFileSync, readdirSync, renameSync } from 'node:fs';
@@ -81,6 +83,7 @@ process.stdin.on('data', data => {
       'openFile.save',
       'openFile.restore',
       'page.activity',
+      'git.push',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};
@@ -140,6 +143,7 @@ setInterval(() => {
       const { name: event, project, data } = command.event;
       log({ event: 'emit', name: event, sent: companion.emit(event, project, data, send) });
     }
+    if (command.allowPush) companion.allowPush();
     if (command.exit) quit(1);
   }
 }, 50);

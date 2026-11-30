@@ -6,6 +6,7 @@
  * with what to do, rollback without a Trash, deleting without one. The editor page is played by a fake.
  */
 import { SidePanels } from './SidePanels';
+import { TEXT } from './text';
 import { TRUSTED_ROOT } from '../../../../scripts/e2e-projects/companion.mjs';
 import { ProjectsPage } from '../sections/ProjectsPage';
 import { chosenBackend } from '@src/projects/behaviors';
@@ -350,5 +351,61 @@ describe('committing (row 6.5)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Rollback' });
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
     expect(within(dialog).getByText(/added files stay on disk/)).toBeTruthy();
+  });
+});
+
+describe('pushing (row 6a.3)', () => {
+  const pushDialog = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /^Commit/, pressed: false }));
+    const panel = await screen.findByRole('region', { name: 'Commit' });
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Push…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Push' });
+    await within(dialog).findByText('main → origin/main');
+    return dialog;
+  };
+
+  it('the first push: allowed in the terminal with the companion’s command, then pushed with its output streamed', async () => {
+    make();
+    show({ section: 'projects', project: PROJECT });
+    const dialog = await pushDialog();
+    expect(within(dialog).getByText(TEXT.push.setsUpstream)).toBeTruthy();
+    expect(within(dialog).getByText(TEXT.push.firstTime('origin'))).toBeTruthy();
+    expect(within(dialog).getByText('Second commit')).toBeTruthy();
+    expect(within(dialog).getByText('First commit')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
+    const note = await waitFor(() => {
+      const found = dialog.querySelector('[data-said="confirmation-unavailable"]');
+      if (!found) throw new Error('not said yet');
+      return found as HTMLElement;
+    });
+    expect(note.getAttribute('data-tone')).toBe('info');
+    expect(note.textContent).toContain(TEXT.push.noWindow);
+    expect(note.querySelector('[data-command]')?.textContent).toBe('cd ~/fx/repo && devtab push-allow origin');
+    // The person ran it in the terminal: the push goes.
+    fake.companion.allowPush();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
+    expect(
+      await within(dialog).findByText('Pushed 2 commits to origin/main. The upstream is now origin/main.'),
+    ).toBeTruthy();
+    expect(dialog.querySelector('[data-output]')?.textContent).toContain('[new branch]');
+    expect(sentCalls('git.push').at(-1)).toMatchObject({
+      params: { project: PROJECT, expect: { remote: 'origin', branch: 'main' } },
+    });
+    // Push is gone; Cancel became Close (beside the window's own close button).
+    expect(within(dialog).queryByRole('button', { name: 'Push' })).toBeNull();
+    expect(within(dialog).getAllByRole('button', { name: 'Close' })).toHaveLength(2);
+  });
+
+  it('a companion without push: Commit and Push… inactive with one line, and nothing asked of it', async () => {
+    make({ methods: 'stage7' });
+    show({ section: 'projects', project: PROJECT });
+    fireEvent.click(await screen.findByRole('button', { name: /^Commit/, pressed: false }));
+    const panel = await screen.findByRole('region', { name: 'Commit' });
+    await within(panel).findByRole('group', { name: 'Changes' });
+    expect((within(panel).getByRole('button', { name: 'Commit and Push…' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(panel.querySelector('[data-push-offered="no"]')?.textContent).toBe(TEXT.push.notOffered);
+    expect(within(panel).queryByRole('button', { name: 'Push…' })).toBeNull();
+    expect(sentCalls('git.outgoing')).toEqual([]);
+    expect(sentCalls('git.push')).toEqual([]);
   });
 });

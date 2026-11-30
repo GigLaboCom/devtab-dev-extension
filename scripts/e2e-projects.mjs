@@ -10,7 +10,9 @@
 //   text (З3, S17); the address never triggers an action (F6); then stages 4–6 (./e2e-projects/writes.mjs: trusted
 //   folders, adding, classes, saving, conflicts, the write policy's refusals, committing, its errors, undo, rollback,
 //   and an older companion with every write inactive) and stage 7 (./e2e-projects/history.mjs: the history, restore and
-//   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion) and files opened
+//   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
+//   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
+//   companion without push) and files opened
 //   from the system (./e2e-projects/openFiles.mjs, D42 step O2: a companion without the methods, the event, the address
 //   and its token, a conflict, read-only reasons, the «Files» group, an expired token, a project's file); the permission
 //   removed → the page closes its port, and a file that arrives waits beside «Connect the companion»; «Connect the
@@ -39,6 +41,7 @@ import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
 import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
+import { runCompanionPush } from './e2e-projects/push.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
 import { runCompanionWrites } from './e2e-projects/writes.mjs';
 
@@ -489,8 +492,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       await page.locator('.kit-projects').waitFor({ timeout: 10_000 });
       await sleep(400);
     }
-    // The reads of stage 3 and the two of stages 4–6 that change nothing (the trusted folders, the recent messages).
-    const reads = [...METHODS, 'locations.list', 'git.messages'];
+    // The reads of stage 3, the two of stages 4–6 that change nothing (the trusted folders, the recent messages) and
+    // what a push would send (stage 6a: read with the companion's guarded git, no network).
+    const reads = [...METHODS, 'locations.list', 'git.messages', 'git.outgoing'];
     const methods = [
       ...new Set(
         logOf()
@@ -567,6 +571,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- stage 7: the local history, restore, clearing, «Open in Compare code» (row 7.5) ---------------------------
     await runCompanionHistory({ page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
+    await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- files opened from the system (D42, step O2) -----------------------------------------------------------------
     await runCompanionOpenedFiles({ page, base, check, shoot, sleep, command, logOf, setMode, waitState });

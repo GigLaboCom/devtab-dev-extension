@@ -4,6 +4,9 @@
  * and their chunks (what is checked is committed, from HEAD; the person's index is not touched); the message with its
  * history; «Run Git hooks» when the project has hooks, on again for every commit; the branch, its upstream and the
  * author; Commit and «Commit and Push…». No confirmation before a commit (§6.2): it can be undone while not pushed.
+ * «Commit and Push…» commits and then opens the push window (./PushDialog.tsx); «Push…» opens it while commits wait to
+ * be pushed. A companion that does not push (before stage 6a) shows the action inactive with one line, and is asked
+ * nothing about it.
  * A project that cannot commit (read only, or a companion that does not offer it) shows its changes, their diffs and
  * chunks, and one line saying why there is nothing more: no checkboxes, no message, no buttons that would fail (D35).
  *
@@ -111,7 +114,9 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     Promise.all([
       backend.call('git.identity', { project: project.id }),
       can('git.messages') ? backend.call('git.messages', { project: project.id }) : { messages: [] },
-      can('git.outgoing') ? backend.call('git.outgoing', { project: project.id }) : null,
+      // What waits to be pushed: asked only where a push could go (a writable project, a companion that pushes); a
+      // branch without a remote or a detached HEAD is no failure of the rest.
+      mine && can('git.outgoing') ? backend.call('git.outgoing', { project: project.id }).catch(() => null) : null,
     ]).then(
       ([nextIdentity, nextMessages, nextOutgoing]) => {
         if (!live) return;
@@ -126,7 +131,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     };
     // `can` follows the backend.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend, project.id, version]);
+  }, [backend, project.id, version, mine]);
 
   // New changes are checked as IntelliJ checks its default list: tracked ones on, unversioned ones off; what the
   // person checked or unchecked stays while the file is changed. Nothing is checked where nothing can be committed.
@@ -195,6 +200,8 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     const check = checks.get(f.path);
     return n + (check && check !== 'all' ? check.size : 0);
   }, 0);
+  // Push needs both of its methods: what would go, and the push (a companion before stage 6a offers neither).
+  const pushes = can('git.push') && can('git.outgoing');
   const hooksShown = (state?.hooks ?? []).some(h => h === 'pre-commit' || h === 'commit-msg');
   const canCommit = mine && !busy && checkedFiles.length > 0 && message.trim().length > 0 && !!identity?.email;
   // The last commit may be undone when the companion says so beforehand (`git.status.headUndoable`, stage 7); an older
@@ -617,8 +624,8 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
             </Button>
             <Button
               variant="outline"
-              disabled={!canCommit || !can('git.push')}
-              title={can('git.push') ? undefined : TEXT.pushNotOffered}
+              disabled={!canCommit || !pushes}
+              title={pushes ? undefined : TEXT.push.notOffered}
               onClick={() => void commit(true)}>
               {TEXT.commitAndPush}
             </Button>
@@ -628,6 +635,11 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
               </Button>
             )}
           </div>
+          {!pushes && (
+            <p className="kit-projects-part-hint" data-push-offered="no">
+              {TEXT.push.notOffered}
+            </p>
+          )}
           {(busy || output.length > 0) && (
             <pre
               className="kit-projects-output"
@@ -660,7 +672,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
               {undoReason}
             </p>
           )}
-          {(undoable || rolledBack.length > 0) && (
+          {(undoable || rolledBack.length > 0 || (waitingToPush && pushes)) && (
             <div className="kit-projects-commit-actions">
               {undoable && !busy && (
                 <Button
@@ -676,7 +688,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
                   {TEXT.undoRollback}
                 </Button>
               )}
-              {waitingToPush && can('git.push') && (
+              {waitingToPush && pushes && !busy && (
                 <Button variant="ghost" size="sm" onClick={() => setPushOpen(true)}>
                   {TEXT.pushRun}…
                 </Button>

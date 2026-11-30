@@ -35,7 +35,8 @@ export type ErrorContext =
   | 'capture'
   | 'restore'
   | 'purge'
-  | 'claim';
+  | 'claim'
+  | 'push';
 
 const str = (value: unknown): string | null => (typeof value === 'string' && value.length > 0 ? value : null);
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
@@ -54,7 +55,13 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
   if (!isCompanionError(error)) return { text: TEXT.failed(error instanceof Error ? error.message : String(error)) };
   const data = error.data ?? {};
   const E = TEXT.errors;
+  const P = TEXT.push;
   const command = str(data.command);
+  const output = str(data.output);
+  /** The output of git or a hook that goes with what is said, shown as text. */
+  const withOutput = output ? { output: terminalText(output) } : {};
+  /** The command the companion named for the terminal, shown as it came — never one the page makes up. */
+  const withCommand = command ? { command: printable(command) } : {};
   switch (error.code) {
     case 'invalid-params':
       return { text: E.invalidParams };
@@ -110,6 +117,7 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'exists':
       return { text: E.exists };
     case 'stale-selection': {
+      if (context === 'push') return { text: P.stale };
       const paths = Array.isArray(data.paths) ? data.paths.filter((p): p is string => typeof p === 'string') : [];
       return { text: paths.length ? TEXT.staleSelection : E.staleHead };
     }
@@ -124,18 +132,18 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'identity-missing':
       return { text: TEXT.noIdentity, command: TEXT.noIdentityCommand };
     case 'hook-failed': {
-      const output = str(data.output);
+      if (context === 'push') return { text: P.hookFailed(printable(str(data.hook) ?? 'pre-push')), ...withOutput };
       return {
         text: `${TEXT.hookFailed(printable(str(data.hook) ?? 'A hook'))} ${E.hookFailedNext}`,
         ...(output && { output: terminalText(output) }),
       };
     }
     case 'hook-tool-missing': {
-      const output = str(data.output);
       const captured = num(data.pathCapturedAt);
       const id = project ?? '<project>';
+      const missing = context === 'push' ? P.hookToolMissing : TEXT.hookToolMissing;
       return {
-        text: `${TEXT.hookToolMissing(printable(str(data.hook) ?? 'A hook'), printable(str(data.tool) ?? 'a program'))} ${E.hookToolPath(
+        text: `${missing(printable(str(data.hook) ?? 'A hook'), printable(str(data.tool) ?? 'a program'))} ${E.hookToolPath(
           captured === null ? null : formatTime(captured),
         )}`,
         commands: [`devtab env path-add --project ${id} <folder>`, `devtab doctor --commit ${id}`],
@@ -147,7 +155,6 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'index-locked':
       return { text: E.indexLocked };
     case 'signing-failed': {
-      const output = str(data.output);
       return { text: E.signingFailed, ...(output && { output: terminalText(output) }) };
     }
     case 'undo-unavailable':
@@ -155,30 +162,40 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'operation-in-progress':
       return { text: E.operationInProgress(printable(str(data.operation) ?? 'merge')) };
     case 'confirmation-declined':
-      return { text: E.confirmationDeclined };
-    case 'confirmation-unavailable':
+      return { text: context === 'push' ? P.declined : E.confirmationDeclined };
+    case 'confirmation-unavailable': {
+      const reason = str(data.reason);
       return {
         text:
-          str(data.reason) === 'requests-off'
+          reason === 'requests-off'
             ? E.requestsOff
-            : context === 'purge'
-              ? TEXT.history.purgeNoWindow
-              : E.noWindow,
-        ...(command && { command: printable(command) }),
+            : reason === 'not-shown'
+              ? P.notShown
+              : context === 'purge'
+                ? TEXT.history.purgeNoWindow
+                : context === 'push'
+                  ? P.noWindow
+                  : E.noWindow,
+        ...withCommand,
       };
+    }
     case 'confirmation-busy':
       return { text: E.confirmationBusy };
     case 'rate-limited': {
       const wait = seconds(num(data.retryAfterMs));
       return {
         text:
-          context === 'commit' || context === 'rollback' || context === 'undo' ? E.gitBusy(wait) : E.rateLimited(wait),
+          context === 'push'
+            ? P.wait(wait)
+            : context === 'commit' || context === 'rollback' || context === 'undo'
+              ? E.gitBusy(wait)
+              : E.rateLimited(wait),
       };
     }
     case 'server-restarting':
       return { text: E.serverRestarting };
     case 'cancelled':
-      return { text: context === 'commit' ? TEXT.commitCancelled : E.cancelled };
+      return { text: context === 'commit' ? TEXT.commitCancelled : context === 'push' ? P.cancelled : E.cancelled };
     case 'trash-unavailable':
       return { text: E.trashUnavailable };
     case 'disk-low':
@@ -188,7 +205,7 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
       return { text: context === 'restore' ? TEXT.history.restoreNotEncodable(encoding) : E.notEncodable(encoding) };
     }
     case 'not-running':
-      return { text: E.notRunning };
+      return { text: context === 'push' ? P.interrupted : E.notRunning };
     case 'unsupported-version':
       return { text: E.unsupportedVersion };
     case 'peer-not-allowed':
@@ -202,20 +219,25 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'not-editable':
       return { text: TEXT.openFiles.readOnly[str(data.reason) ?? ''] ?? TEXT.openFiles.notEditable };
     case 'push-rejected':
+      return { text: P.rejected };
     case 'push-remote-rejected':
+      return { text: P.remoteRejected, ...withOutput };
     case 'push-auth-failed':
+      return { text: P.authFailed, ...withOutput };
     case 'push-needs-input':
-    case 'push-remote-ambiguous':
-    case 'push-detached':
-    case 'push-timeout':
-    case 'push-network': {
-      const output = str(data.output);
-      return {
-        text: TEXT.pushErrors[error.code] ?? E.other(error.code),
-        ...(command && { command: printable(command) }),
-        ...(output && { output: terminalText(output) }),
-      };
+      return { text: P.needsInput, ...withCommand, ...withOutput };
+    case 'push-remote-ambiguous': {
+      const remotes = Array.isArray(data.remotes)
+        ? data.remotes.filter((r): r is string => typeof r === 'string').map(printable)
+        : [];
+      return { text: remotes.length ? P.ambiguous(remotes.join(', ')) : P.noRemote, ...withCommand };
     }
+    case 'push-detached':
+      return { text: P.detached };
+    case 'push-timeout':
+      return { text: P.timeout(duration(num(data.afterMs))) };
+    case 'push-network':
+      return { text: P.network, ...withOutput };
     default:
       return { text: E.other(printable(String(error.code))) };
   }
