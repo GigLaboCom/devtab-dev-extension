@@ -450,15 +450,30 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     check('projects: `files.changed` reads the tree again (a new file appears)', true);
 
     // ---- the server restarted ------------------------------------------------------------------------------------------
+    // «reconnecting» lasts as long as the list's answer takes. Answered at once, the page may take it before it draws
+    // the state, and draws «ready» only (the states coalesce, nothing is missed by the page). The host holds the
+    // answer, so the state is seen while the page waits for it, and only then answers.
     await page.evaluate(() => (window.__states = []));
-    command({ event: { name: 'server.restarted', project: null, data: {} } });
-    await page.waitForFunction(() => window.__states.includes('reconnecting'), null, { timeout: 10_000 });
+    const restartedAt = logOf().length;
+    command({ hold: { method: 'projects.list' }, event: { name: 'server.restarted', project: null, data: {} } });
+    await waitState(page, 'reconnecting', 10_000);
+    const heldSince = () =>
+      logOf()
+        .slice(restartedAt)
+        .filter(r => r.event === 'held');
+    for (let i = 0; i < 100 && heldSince().length === 0; i++) await sleep(50);
+    const heldList = heldSince().some(r => r.method === 'projects.list');
+    const treeKept = await tree.locator('[data-path="added-by-event.txt"]').count();
+    command({ release: true });
     await waitState(page, 'ready');
     await tree.locator('[data-path="added-by-event.txt"]').waitFor({ timeout: 10_000 });
+    const listedAgain = logOf()
+      .slice(restartedAt)
+      .filter(r => r.event === 'in' && r.method === 'projects.list').length;
     check(
       'projects: `server.restarted` → reconnecting while it reads again → ready',
-      true,
-      (await statesOf(page)).join(' → '),
+      heldList && treeKept === 1 && listedAgain >= 2,
+      `${(await statesOf(page)).join(' → ')}; the list asked ${listedAgain} time(s), the first one held; the tree kept meanwhile: ${treeKept === 1}`,
     );
 
     // ---- the port lost, won back ------------------------------------------------------------------------------------------

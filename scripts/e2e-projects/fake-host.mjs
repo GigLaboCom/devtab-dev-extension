@@ -21,11 +21,13 @@
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
 //                  5 s — and says `not-running` again while the companion is down), { "allowPush": true } (the
-//                  person ran `devtab push-allow`)
+//                  person ran `devtab push-allow`), { "hold": { "method": m } } (the calls of `m` wait unanswered,
+//                  in order, until { "release": true } answers them: a state the page is in while it waits for an
+//                  answer lasts as long as the check needs to see it; a command holding both runs `hold` first)
 //   down-until     written by `stop`: until when the companion is down (ms since the epoch)
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
 //                  commit, a rollback, a save — a text by its length —, of adding a project and of a push; `install` of
-//                  a `hello`),
+//                  a `hello`), each call held and released,
 //                  stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
 import { appendFileSync, existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -67,6 +69,8 @@ const downUntil = () =>
 const notRunning = message => send({ type: 'error', id: null, error: { code: 'not-running', message } });
 /** The relay's wait for the supervisor's socket after asking launchd to start it. */
 const RELAY_WAIT_MS = 5_000;
+/** Calls held unanswered (`hold`) until `release`: the method, and the frames in the order they came. */
+let holding = null;
 
 let buffer = Buffer.alloc(0);
 process.stdin.on('data', data => {
@@ -101,6 +105,11 @@ process.stdin.on('data', data => {
     // The installation's number a `hello` said (step O3): the e2e checks it is made once and kept.
     const said = frame?.type === 'hello' ? { install: frame.install ?? null } : {};
     log({ event: 'in', type: frame?.type, id: frame?.id, method: frame?.method, ...asked, ...said });
+    if (holding && frame?.type === 'call' && frame.method === holding.method) {
+      holding.frames.push(frame);
+      log({ event: 'held', id: frame.id, method: frame.method });
+      continue;
+    }
     // The companion is down: the relay waits for it, then says so and exits — or finds it back and goes on.
     const down = frame?.type === 'hello' ? downUntil() - Date.now() : 0;
     if (down > 0) {
@@ -141,6 +150,7 @@ setInterval(() => {
     }
     const command = JSON.parse(readFileSync(`${file}.taken-${process.pid}`, 'utf8'));
     log({ event: 'command', command: Object.keys(command) });
+    if (command.hold) holding = { method: command.hold.method, frames: [] };
     if (command.addFile) companion.addFile(command.addFile.project, command.addFile.path, command.addFile.text);
     if (command.changeOnDisk)
       companion.changeOnDisk(command.changeOnDisk.project, command.changeOnDisk.path, command.changeOnDisk.text);
@@ -168,6 +178,14 @@ setInterval(() => {
     if (command.event) {
       const { name: event, project, data } = command.event;
       log({ event: 'emit', name: event, sent: companion.emit(event, project, data, send) });
+    }
+    if (command.release && holding) {
+      const { frames } = holding;
+      holding = null;
+      for (const held of frames) {
+        log({ event: 'released', id: held.id, method: held.method });
+        void companion.handle(held, send);
+      }
     }
     if (command.allowPush) companion.allowPush();
     if (command.stop) {
