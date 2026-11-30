@@ -451,7 +451,7 @@
           },
           {
             "const": "hook-failed",
-            "description": "A hook stopped the commit, or the `pre-push` hook stopped a push; nothing was committed or pushed. `hook` is the hook that most likely failed, `exitCode` git's exit code, `output` the end of the output (at most `limits.maxHookOutputBytes`; for a push with credentials in addresses replaced by `***`).",
+            "description": "A hook stopped the commit, or the `pre-push` hook stopped a push; nothing was committed or pushed. `hook` is the hook that most likely failed, `exitCode` git's exit code, `output` the end of the output (at most `limits.maxHookOutputBytes`), with credentials in addresses replaced by `***` and the home folder written `~`.",
             "type": "string"
           },
           {
@@ -491,7 +491,7 @@
           },
           {
             "const": "push-remote-rejected",
-            "description": "The remote refused the push (a hook of the server, a protected branch), or git failed for a reason no other code names; `output` is the end of git's output with credentials in addresses replaced by `***`.",
+            "description": "The remote refused the push (a hook of the server, a protected branch), or git failed for a reason no other code names; `output` is the end of git's output with credentials in addresses replaced by `***` and the home folder written `~`.",
             "type": "string"
           },
           {
@@ -531,7 +531,7 @@
           },
           {
             "const": "confirmation-unavailable",
-            "description": "The companion cannot show its window (`reason`: `no-window` — no window in this version or no graphical session; `requests-off` — after three declines in ten minutes, until `devtab resume-requests`). `command` is what the person can run in a terminal instead — for the first push of a project to a remote, `devtab push-allow <remote>` in the project's folder.",
+            "description": "The companion cannot show its window (`reason`: `no-window` — no window in this version or no graphical session; `requests-off` — after three declines in ten minutes, until `devtab resume-requests`; `not-shown` — the window cannot show plainly what it would ask about, such as a remote's address with control, invisible or bidirectional characters). `command` is what the person can run in a terminal instead — for the first push of a project to a remote, with any reason, `devtab push-allow <remote>` in the project's folder, which prints the address with such characters written out.",
             "type": "string"
           },
           {
@@ -546,7 +546,7 @@
           },
           {
             "const": "server-restarting",
-            "description": "The server is restarting; retry after the given time.",
+            "description": "The server is starting (a `devtabd` that just started, or one waiting out the pause after earlier failures); retry after the given time. The page is also told `server.restarted` when it is ready.",
             "type": "string"
           },
           {

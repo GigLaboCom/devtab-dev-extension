@@ -682,7 +682,9 @@ export interface ClassResult {
 
 /** `project.state`. */
 export interface ProjectStateResult {
+  /** Commits on HEAD that the upstream's remote-tracking branch does not have; 0 without an upstream. */
   ahead: number;
+  /** Commits on the upstream's remote-tracking branch that HEAD does not have, as of the person's last fetch (the companion never fetches); 0 without an upstream. */
   behind: number;
   branch?: string | null;
   class: ProjectClass;
@@ -696,6 +698,7 @@ export interface ProjectStateResult {
   location?: string | null;
   /** That folder's name. */
   locationName?: string | null;
+  /** The current branch's upstream as git names it (`origin/main`), read from the repository's own config at every call (a push that set it shows at once); null without one or on a detached HEAD. */
   upstream?: string | null;
   via: Via;
 }
@@ -830,7 +833,7 @@ export interface ProjectChanged {
 /** `projects.changed`: a project was added or removed, a class changed, or a trusted folder was added, changed or removed; read `projects.list` and `locations.list` again. No data. */
 export type ProjectsChanged = Record<string, never>;
 
-/** `server.restarted`: a new server is ready; read again what is shown. No data. This companion never sends it: its server runs inside `devtabd`, and a server that fails ends `devtabd`, so the page sees its connection end (`not-running`) and connects again. Kept for pages that listen for it. */
+/** `server.restarted`: a new server is ready; read again what is shown. No data. Sent once, to every page connected at that moment (`project` null), when the server inside a `devtabd` that just started becomes ready: until then that page's reads were answered `server-restarting`. A server that fails ends `devtabd` (the page sees its connection end and connects again); a page that connects after the server is ready gets nothing. */
 export type ServerRestarted = Record<string, never>;
 
 /** Every limit of the API, as `welcome.limits` announces them: the values this companion enforces (the defaults are in `docs/api.md`). */
@@ -1002,7 +1005,7 @@ export interface ContractMethods {
   'git.messages': { params: ProjectParams; result: CommitMessages; stream: never };
   /** What a push of the current branch would send and where: the remote, the branch on it, whether the upstream is set, the outgoing commits (at most 100), whether the person already allowed pushes there. Reads only; no network. Scope: mine. */
   'git.outgoing': { params: ProjectParams; result: Outgoing; stream: never };
-  /** Pushes the current branch to its upstream (or, without one, sets it) with the person's own git and credentials: never forced, never skipping `pre-push`, never tags. The first push of a project to a remote's address waits for the person's permission. Streams git's output with credentials replaced by `***`; cancellable. Scope: mine. */
+  /** Pushes the current branch to its upstream (or, without one, sets it) with the person's own git and credentials: never forced, never skipping `pre-push`, never tags. The first push of a project to a remote's address waits for the person's permission. Streams git's output with credentials replaced by `***` and the home folder written `~`; cancellable. Scope: mine. */
   'git.push': { params: PushParams; result: Pushed; stream: PushOutput };
   /** Brings files back to HEAD, whole, through the write policy and with a "before" copy of each; new files leave the index, and go to the Trash only with `deleteAdded`. Scope: mine. */
   'git.rollback': { params: RollbackParams; result: RolledBack; stream: never };
@@ -1110,7 +1113,7 @@ export interface ContractEvents {
   'project.changed': ProjectChanged;
   /** Sent to every connection (`project` null): a project was added or removed, a class changed, or a trusted folder changed; read `projects.list` and `locations.list` again. */
   'projects.changed': ProjectsChanged;
-  /** Not sent by this companion: its server runs inside `devtabd`, and when the server fails the connection ends (`not-running`); the page connects again and reads again what is shown. Kept for pages that listen for it. */
+  /** Sent once to every connection past `hello` at that moment (`project` null), when the server of a `devtabd` that just started becomes ready: reads answered `server-restarting` until then work now; read again what is shown. A server that fails ends `devtabd` and the connection (`not-running`); a page that connects after the server is ready gets nothing. */
   'server.restarted': ServerRestarted;
 }
 
