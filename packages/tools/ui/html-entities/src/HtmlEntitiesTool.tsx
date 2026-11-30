@@ -11,21 +11,10 @@
  * what the person chose last. A paste from the start page opens Decode and an opened entry shows its own direction and
  * options, both for the visit only. Swap is the person's change of direction, saved like any other.
  */
-import {
-  ENCODED_AGAIN,
-  FORMAT_LABEL,
-  SCOPE_LABEL,
-  TOO_LARGE,
-  entryLabel,
-  excerpt,
-  isFormat,
-  isMode,
-  isScope,
-  keptC1Note,
-  unknownNote,
-} from './entries';
+import { entryLabel, excerpt, isFormat, isMode, isScope, unknownWords } from './entries';
 import { htmlEntitiesHistory } from './history';
 import { htmlEntitiesSettings } from './settings';
+import { WORDS } from './text';
 import {
   LIVE_INPUT,
   MAX_INPUT,
@@ -36,7 +25,8 @@ import {
   loadReferenceTable,
   mayContainNames,
 } from '@workspace/tool-logic-html-entities';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Label } from '@workspace/ui/label';
@@ -47,6 +37,7 @@ import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HtmlEntitiesPayload, Mode } from './history';
+import type { HtmlEntitiesText } from './text';
 import type { EncodeScope, NumericFormat, ReferenceTable } from '@workspace/tool-logic-html-entities';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
@@ -74,31 +65,37 @@ const work = (
   scope: EncodeScope,
   format: NumericFormat,
   table: ReferenceTable | null,
+  TEXT: HtmlEntitiesText,
 ): Outcome => {
-  if (input.length > MAX_INPUT) return { ...EMPTY, error: TOO_LARGE };
+  if (input.length > MAX_INPUT) return { ...EMPTY, error: TEXT.errors.tooLarge };
   if (input === '') return EMPTY;
   const payload = { mode, scope, format };
   if (mode === 'encode') {
     const { text, keptC1 } = encodeHtml(input, { scope, format });
     const notes: string[] = [];
-    if (containsReferences(input, table ?? NO_NAMES)) notes.push(ENCODED_AGAIN);
-    if (keptC1 > 0) notes.push(keptC1Note(keptC1));
+    if (containsReferences(input, table ?? NO_NAMES)) notes.push(TEXT.notes.encodedAgain);
+    if (keptC1 > 0) notes.push(TEXT.notes.keptC1(keptC1));
     return { output: text, error: null, notes, payload };
   }
   if (table === null && needsTable(input)) return EMPTY; // the table arrives within a frame or two
   const { text, unknown } = decodeHtml(input, table ?? NO_NAMES);
-  return { output: text, error: null, notes: unknown.length > 0 ? [unknownNote(unknown)] : [], payload };
+  return { output: text, error: null, notes: unknown.length > 0 ? [unknownWords(TEXT, unknown)] : [], payload };
 };
 
 const plain = (value: string): Blob => new Blob([value], { type: 'text/plain' });
 
-const draftOf = (input: string, outcome: Outcome, action?: 'copy' | 'swap'): HistoryDraft | null => {
+const draftOf = (
+  TEXT: HtmlEntitiesText,
+  input: string,
+  outcome: Outcome,
+  action?: 'copy' | 'swap',
+): HistoryDraft | null => {
   if (input === '' || !outcome.payload) return null;
   const payload: HtmlEntitiesPayload = { ...outcome.payload, ...(action ? { action } : {}) };
   return {
     kind: payload.mode,
     payload,
-    label: entryLabel(payload, input.length),
+    label: entryLabel(TEXT, payload, input.length),
     text: excerpt(input, outcome.output),
     blobs: { input: plain(input), output: plain(outcome.output) },
   };
@@ -135,7 +132,11 @@ const useReferenceTable = (needed: boolean): ReferenceTable | null => {
   return table;
 };
 
-const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const HtmlEntitiesBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   // Text handed over from the start page was recognised as text with references (detect): it is there to be decoded,
   // for this visit; what is saved stays.
@@ -143,21 +144,28 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
     opening: initial ? { mode: 'decode' } : undefined,
   });
   const { mode, scope, format } = saved.values;
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   const { history, recorder } = useToolHistory(host, 'html-entities', htmlEntitiesHistory);
 
   const source = useSettled(input);
   const table = useReferenceTable(needsTable(source));
-  const outcome = useMemo(() => work(source, mode, scope, format, table), [source, mode, scope, format, table]);
+  const outcome = useMemo(
+    () => work(source, mode, scope, format, table, TEXT),
+    [source, mode, scope, format, table, TEXT],
+  );
 
   // A person's edit (or text handed over from the start page) is recorded once its result is there; opening an entry
   // from History is not an edit.
   const edited = useRef(Boolean(initial));
   useEffect(() => {
     if (!edited.current) return;
-    const draft = draftOf(source, outcome);
+    const draft = draftOf(words.current, source, outcome);
     if (draft) recorder.change(draft);
-  }, [recorder, source, outcome]);
+    // A change of the language rewords the result but is not an edit: it records nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recorder, source, mode, scope, format, outcome.output, outcome.error]);
 
   const edit = (apply: () => void): void => {
     edited.current = true;
@@ -166,7 +174,7 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
   };
 
   const take = (action: 'copy' | 'swap'): void => {
-    const draft = draftOf(source, outcome, action);
+    const draft = draftOf(words.current, source, outcome, action);
     if (draft) void recorder.commit(draft);
   };
 
@@ -180,13 +188,10 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const p = (opened.payload ?? {}) as Partial<HtmlEntitiesPayload>;
@@ -199,10 +204,21 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
         scope: isScope(p.scope) ? p.scope : 'special',
         format: isFormat(p.format) ? p.format : 'decimal',
       });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
   const code = 'h-90 resize-y font-mono text-code field-sizing-fixed';
   return (
     <div className="flex flex-col gap-3">
@@ -210,18 +226,18 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Direction"
+          aria-label={TEXT.options.direction}
           value={mode}
           onValueChange={value => {
             if (isMode(value) && value !== mode) edit(() => saved.set({ mode: value }));
           }}>
-          <ToggleGroupItem value="encode">Encode</ToggleGroupItem>
-          <ToggleGroupItem value="decode">Decode</ToggleGroupItem>
+          <ToggleGroupItem value="encode">{TEXT.options.encode}</ToggleGroupItem>
+          <ToggleGroupItem value="decode">{TEXT.options.decode}</ToggleGroupItem>
         </ToggleGroup>
         {mode === 'encode' && (
           <>
             <Label htmlFor="html-entities-scope" className="ml-2 text-muted-foreground">
-              Encode
+              {TEXT.options.scope}
             </Label>
             <Select
               value={scope}
@@ -232,12 +248,12 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="special">{SCOPE_LABEL.special}</SelectItem>
-                <SelectItem value="nonAscii">{SCOPE_LABEL.nonAscii}</SelectItem>
+                <SelectItem value="special">{TEXT.scopes.special}</SelectItem>
+                <SelectItem value="nonAscii">{TEXT.scopes.nonAscii}</SelectItem>
               </SelectContent>
             </Select>
             <Label htmlFor="html-entities-format" className="ml-2 text-muted-foreground">
-              Numbers as
+              {TEXT.options.numbersAs}
             </Label>
             <Select
               value={format}
@@ -249,25 +265,25 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="decimal">{FORMAT_LABEL.decimal}</SelectItem>
-                <SelectItem value="hex">{FORMAT_LABEL.hex}</SelectItem>
+                <SelectItem value="decimal">{TEXT.formats.decimal}</SelectItem>
+                <SelectItem value="hex">{TEXT.formats.hex}</SelectItem>
               </SelectContent>
             </Select>
           </>
         )}
         <Button variant="outline" className="ml-auto" disabled={outcome.output === ''} onClick={swap}>
-          Swap
+          {TEXT.options.swap}
         </Button>
       </ToolOptions>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="Input" htmlFor="html-entities-input">
+        <ToolPane label={TEXT.panes.input} htmlFor="html-entities-input">
           <Textarea
             id="html-entities-input"
             className={code}
             spellCheck={false}
-            placeholder={mode === 'encode' ? 'Text to escape' : 'Text with &amp; and other references'}
+            placeholder={mode === 'encode' ? TEXT.placeholders.encode : TEXT.placeholders.decode}
             value={input}
             onChange={e => {
               const next = e.target.value;
@@ -280,7 +296,7 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Result"
+          label={TEXT.panes.result}
           htmlFor="html-entities-output"
           actions={<CopyButton value={outcome.output} onCopied={() => take('copy')} />}>
           <ResultField id="html-entities-output" className={code} spellCheck={false} value={outcome.output} />
@@ -298,5 +314,11 @@ const HtmlEntitiesTool = ({ input: initial, host, restore }: ToolProps): ReactEl
     </div>
   );
 };
+
+const HtmlEntitiesTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <HtmlEntitiesBody {...props} />
+  </ToolLanguage>
+);
 
 export default HtmlEntitiesTool;

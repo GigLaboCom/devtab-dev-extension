@@ -2077,6 +2077,9 @@ importers:
 
   packages/tools/ui/html-entities:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-html-entities':
         specifier: workspace:*
         version: link:../../logic/html-entities

@@ -1,0 +1,67 @@
+{
+  "definition": {
+    "title": "HTML-Entitäten",
+    "summary": "Maskiert Text für HTML und wandelt Zeichenreferenzen zurück in Text."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Kodiert",
+      "decode": "Dekodiert"
+    },
+    "records": "Der Text, den Sie eingegeben oder eingefügt haben, die Richtung, was Kodieren maskiert und wie es Zahlen schreibt, und das Ergebnis.",
+    "never": "Eine Eingabe über 5 MB (das Tool lehnt sie ab). Was gespeichert wird, liegt im Klartext — ein Master-Passwort verschlüsselt es nicht."
+  },
+  "options": {
+    "direction": "Richtung",
+    "encode": "Kodieren",
+    "decode": "Dekodieren",
+    "scope": "Kodieren",
+    "numbersAs": "Zahlen als",
+    "swap": "Tauschen"
+  },
+  "scopes": {
+    "special": "Nur & < > \" '",
+    "nonAscii": "Auch Nicht-ASCII"
+  },
+  "formats": {
+    "decimal": "Dezimal",
+    "hex": "Hex"
+  },
+  "panes": {
+    "input": "Eingabe",
+    "result": "Ergebnis"
+  },
+  "placeholders": {
+    "encode": "Text zum Maskieren",
+    "decode": "Text mit &amp; und anderen Referenzen"
+  },
+  "errors": {
+    "tooLarge": "Die Eingabe ist größer als 5 MB. Dieses Tool arbeitet mit bis zu 5 MB."
+  },
+  "notes": {
+    "encodedAgain": "Die Eingabe enthält schon HTML-Referenzen. Sie werden erneut kodiert: &amp; wird zu &amp;amp;.",
+    "keptC1": {
+      "one": "{count} C1-Steuerzeichen (U+0080–U+009F) unverändert gelassen: HTML hat dafür keine Referenz.",
+      "other": "{count} C1-Steuerzeichen (U+0080–U+009F) unverändert gelassen: HTML hat dafür keine Referenz."
+    },
+    "unknown": "Nicht erkannt, unverändert gelassen: {names}",
+    "unknownMore": "Nicht erkannt, unverändert gelassen: {names} und {count} weitere."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt von einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedUnnamed": "Aus dem Verlauf geöffnet: ein Eintrag."
+  },
+  "entry": {
+    "encode": "Kodieren",
+    "decode": "Dekodieren",
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "copied": "kopiert",
+    "swapped": "getauscht"
+  }
+}
