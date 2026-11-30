@@ -3,7 +3,7 @@
  * instead. The stand-in of the demo brings it (src/projects/withDemo.ts, seam `StandIn`); a build without the demo has
  * neither. Shown only while the demo's projects are (`demo`); the companion's states have the connection bar.
  */
-import { DEMO_TEXT } from './text';
+import { DEMO_TEXT } from './demoText';
 import type { StandInNoticeProps } from '@src/projects/standIn';
 import type { ReactElement } from 'react';
 

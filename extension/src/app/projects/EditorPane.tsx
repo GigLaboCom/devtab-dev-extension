@@ -364,8 +364,8 @@ export const EditorPane = ({
           setContent({
             kind: 'diff',
             title: TEXT.comparing(
-              `${wanted.a.label} ${formatTime(wanted.a.timeMs)}`,
-              `${wanted.b.label} ${formatTime(wanted.b.timeMs)}`,
+              TEXT.pointName(wanted.a.label, formatTime(wanted.a.timeMs)),
+              TEXT.pointName(wanted.b.label, formatTime(wanted.b.timeMs)),
             ),
           });
         } else {

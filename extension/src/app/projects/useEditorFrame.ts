@@ -6,6 +6,7 @@
  * commands through it (`command`, answered by `viewer/done` or `viewer/error`) and greys its buttons by what the module
  * last said the sides offer (`standing`).
  */
+import { TEXT } from './text';
 import { isFromViewer } from '@src/shared/viewerProtocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DiffShown, EditorStanding, Side } from '@extension/review-wasm';
@@ -88,7 +89,7 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
   const read = useCallback(
     (side: 'old' | 'new') =>
       new Promise<string>((resolve, reject) => {
-        if (!readyRef.current) return reject(new Error('The editor is still loading.'));
+        if (!readyRef.current) return reject(new Error(TEXT.editorLoading));
         const id = ++nextId.current;
         reads.current.set(id, { resolve, reject });
         send({ type: 'viewer/read', id, side });
@@ -99,7 +100,7 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
   const command = useCallback(
     (side: Side, name: ViewerCommand, text?: string) =>
       new Promise<{ copied?: string }>((resolve, reject) => {
-        if (!readyRef.current) return reject(new Error('The editor is still loading.'));
+        if (!readyRef.current) return reject(new Error(TEXT.editorLoading));
         // The keyboard goes where a key would have been pressed: into the frame (its document takes keys only while
         // its window is focused), and there into the side's editor (the editor page focuses it).
         frame.current?.focus();

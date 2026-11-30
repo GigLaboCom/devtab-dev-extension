@@ -54,7 +54,7 @@ export const FileActions = ({ workspace }: { workspace: Workspace }): ReactEleme
         variant="ghost"
         size="icon-sm"
         aria-label={label}
-        title={reason ? `${label} — ${reason}` : label}
+        title={reason ? TEXT.actionWhyNot(label, reason) : label}
         aria-haspopup="dialog"
         disabled={reason !== null}
         onClick={open}>
@@ -82,7 +82,9 @@ export const FileActions = ({ workspace }: { workspace: Workspace }): ReactEleme
           variant="ghost"
           size="icon-sm"
           aria-label={TEXT.deleteFile}
-          title={deleteReason ? `${TEXT.deleteFile} — ${deleteReason}` : trash ? TEXT.deleteFile : TEXT.noTrash}
+          title={
+            deleteReason ? TEXT.actionWhyNot(TEXT.deleteFile, deleteReason) : trash ? TEXT.deleteFile : TEXT.noTrash
+          }
           disabled={deleteReason !== null}
           data-trash={trash ? '' : undefined}
           onClick={() => (trash ? setAsking('delete') : setSaid({ said: { text: TEXT.noTrash }, tone: 'info' }))}>

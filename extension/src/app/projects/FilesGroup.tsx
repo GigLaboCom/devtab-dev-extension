@@ -127,7 +127,7 @@ export const FilesGroup = ({
       <ForgetFileDialog file={asking} onCancel={() => setAsking(null)} onForget={forget} />
       {edition === 'edit' && (
         <p className="kit-projects-part-hint" data-command-hint="">
-          {TEXT.openFiles.commandHint} <code className="kit-projects-command">{TEXT.openFiles.command}</code>
+          {TEXT.openFiles.commandHint} <code className="kit-projects-command">{TEXT.openFileCommand}</code>
         </p>
       )}
     </section>

@@ -138,7 +138,7 @@ export const OpenedFileHistory = ({
       // The current file's side saves back only where the page writes it, and never a secret.
       const save = writable && !current.secret && !kept.secret;
       handToCompare([
-        { text: kept.text, name: `${file.name} (${pointName(point)})` },
+        { text: kept.text, name: TEXT.versionName(file.name, pointName(point)) },
         {
           text: current.text,
           name: file.name,

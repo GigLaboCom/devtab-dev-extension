@@ -15,7 +15,7 @@ const config = await readDefinitions(
   `
   import { parseVariants, writtenChoice } from ${at('extension/build/variants.ts')};
   import { DEMO_IDENTITY, DEMO_PROJECTS, DEMO_REMOTE_HOST } from ${at('extension/src/projects/demo/data.ts')};
-  import { DEMO_TEXT } from ${at('extension/src/app/projects/text.ts')};
+  import { DEMO_TEXT } from ${at('extension/src/app/projects/demoText.ts')};
   const src = ${JSON.stringify(SRC)};
   export default {
     standIn:

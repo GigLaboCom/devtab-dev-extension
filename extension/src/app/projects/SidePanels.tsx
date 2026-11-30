@@ -35,12 +35,36 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 
 const SIDE: readonly { view: SideView; label: string; Icon: LucideIcon }[] = [
-  { view: 'files', label: TEXT.treeLabel, Icon: FilesIcon },
-  { view: 'commit', label: TEXT.commitTitle, Icon: GitCommitHorizontalIcon },
+  {
+    view: 'files',
+    get label() {
+      return TEXT.treeLabel;
+    },
+    Icon: FilesIcon,
+  },
+  {
+    view: 'commit',
+    get label() {
+      return TEXT.commitTitle;
+    },
+    Icon: GitCommitHorizontalIcon,
+  },
 ];
 const BOTTOM: readonly { view: BottomView; label: string; Icon: LucideIcon }[] = [
-  { view: 'history', label: TEXT.historyLabel, Icon: HistoryIcon },
-  { view: 'find', label: TEXT.searchLabel, Icon: TextSearchIcon },
+  {
+    view: 'history',
+    get label() {
+      return TEXT.historyLabel;
+    },
+    Icon: HistoryIcon,
+  },
+  {
+    view: 'find',
+    get label() {
+      return TEXT.searchLabel;
+    },
+    Icon: TextSearchIcon,
+  },
 ];
 
 const switchId = (view: PanelView): string => `projects-switch-${view}`;

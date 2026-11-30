@@ -148,7 +148,7 @@ const PickerBody = ({
             </span>
             {i === current && (
               <kbd className="cn-kbd kit-command-result-enter" aria-hidden="true">
-                Enter
+                {TEXT.keyEnter}
               </kbd>
             )}
           </li>
@@ -165,8 +165,9 @@ const PickerBody = ({
         </p>
       )}
       <p id={hintId} className="kit-palette-hint">
-        <kbd className="cn-kbd">↑</kbd> <kbd className="cn-kbd">↓</kbd> {TEXT.pickerMove},{' '}
-        <kbd className="cn-kbd">Enter</kbd> {TEXT.pickerChoose}, <kbd className="cn-kbd">Esc</kbd> {TEXT.pickerClose}.
+        <kbd className="cn-kbd">{TEXT.keyUp}</kbd> <kbd className="cn-kbd">{TEXT.keyDown}</kbd> {TEXT.pickerMove},{' '}
+        <kbd className="cn-kbd">{TEXT.keyEnter}</kbd> {TEXT.pickerChoose},{' '}
+        <kbd className="cn-kbd">{TEXT.keyEscape}</kbd> {TEXT.pickerClose}.
       </p>
     </>
   );

@@ -22,7 +22,7 @@ import { errorText, toneOf } from './errors';
 import { PushDialog } from './PushDialog';
 import { RollbackDialog } from './RollbackDialog';
 import { SaidNote } from './SaidNote';
-import { TEXT, printable, terminalText } from './text';
+import { TEXT, nameList, printable, terminalText } from './text';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { isCompanionError } from '@src/projects/types';
 import { Button } from '@workspace/ui/button';
@@ -59,7 +59,7 @@ const stateOf = (check: Check | undefined): boolean | 'indeterminate' =>
 const folderOf = (path: string): string => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
 
 const changeLabel = (file: StatusFile): string =>
-  file.change === 'renamed' && file.renamedFrom ? `renamed from ${printable(file.renamedFrom)}` : file.change;
+  TEXT.changeKind(file.change, file.renamedFrom ? printable(file.renamedFrom) : null);
 
 export interface CommitPanelProps {
   workspace: Workspace;
@@ -68,7 +68,7 @@ export interface CommitPanelProps {
 }
 
 /** The paths a result names, shown as text. */
-const pathList = (paths: readonly string[]): string => paths.map(printable).join(', ');
+const pathList = (paths: readonly string[]): string => nameList(paths.map(printable));
 
 export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement => {
   const { backend, project, status, state, version, path: openPath, can } = workspace;
@@ -611,7 +611,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
           )}
           {hooksShown && runHooks && (
             <p className="kit-projects-part-hint" data-hooks="">
-              {TEXT.hooksWillRun((state?.hooks ?? []).map(printable).join(', '))}
+              {TEXT.hooksWillRun(nameList((state?.hooks ?? []).map(printable)))}
             </p>
           )}
           <p className="kit-projects-part-hint">{TEXT.checked(checkedFiles.length, chunkCount)}</p>
@@ -690,7 +690,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
               )}
               {waitingToPush && pushes && !busy && (
                 <Button variant="ghost" size="sm" onClick={() => setPushOpen(true)}>
-                  {TEXT.pushRun}…
+                  {TEXT.pushOpen}
                 </Button>
               )}
             </div>

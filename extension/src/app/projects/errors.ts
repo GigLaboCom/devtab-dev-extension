@@ -8,7 +8,7 @@
  * `Said` is the sentence, and where the person can act: a command to run in Terminal (shown verbatim, copyable), more
  * commands, the output of git or a hook (monospaced).
  */
-import { TEXT, formatSize, formatTime, printable, terminalText } from './text';
+import { TEXT, formatSize, formatTime, nameList, printable, terminalText } from './text';
 import { isCompanionError } from '@src/projects/types';
 
 export interface Said {
@@ -44,10 +44,10 @@ const num = (value: unknown): number | null => (typeof value === 'number' && Num
 const seconds = (ms: number | null): number => Math.max(1, Math.ceil((ms ?? 1000) / 1000));
 
 const duration = (ms: number | null): string => {
-  if (ms === null) return '5 minutes';
+  if (ms === null) return TEXT.durationMinutes(5);
   const minutes = Math.round(ms / 60_000);
-  if (minutes >= 1) return minutes === 1 ? '1 minute' : `${minutes} minutes`;
-  return `${seconds(ms)} s`;
+  if (minutes >= 1) return TEXT.durationMinutes(minutes);
+  return TEXT.durationSeconds(seconds(ms));
 };
 
 /** The page's words for an error of a call. Anything not from the companion is the page's own failure. */
@@ -103,12 +103,12 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'not-mine':
       return { text: E.notMine };
     case 'paused':
-      return { text: E.paused, command: E.pausedCommand };
+      return { text: E.paused, command: TEXT.pausedCommand };
     case 'binary':
       return { text: E.binary };
     case 'too-large': {
       const limit = num(data.limit);
-      return { text: E.tooLarge(limit === null ? '5 MB' : formatSize(limit)) };
+      return { text: E.tooLarge(limit === null ? E.textLimitDefault : formatSize(limit)) };
     }
     case 'too-many-files':
       return { text: E.tooManyFiles(num(data.size) ?? 0, num(data.limit) ?? 2000) };
@@ -124,7 +124,7 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'hunks-unsupported': {
       const reason = str(data.reason) ?? '';
       return {
-        text: E.hunksUnsupported(printable(str(data.path) ?? 'This file'), E.hunkReasons[reason] ?? printable(reason)),
+        text: E.hunksUnsupported(printable(str(data.path) ?? E.thisFile), E.hunkReasons[reason] ?? printable(reason)),
       };
     }
     case 'nothing-selected':
@@ -132,21 +132,22 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'identity-missing':
       return { text: TEXT.noIdentity, command: TEXT.noIdentityCommand };
     case 'hook-failed': {
-      if (context === 'push') return { text: P.hookFailed(printable(str(data.hook) ?? 'pre-push')), ...withOutput };
+      if (context === 'push')
+        return { text: P.hookFailed(printable(str(data.hook) ?? TEXT.prePushHook)), ...withOutput };
       return {
-        text: `${TEXT.hookFailed(printable(str(data.hook) ?? 'A hook'))} ${E.hookFailedNext}`,
+        text: `${TEXT.hookFailed(printable(str(data.hook) ?? E.aHook))} ${E.hookFailedNext}`,
         ...(output && { output: terminalText(output) }),
       };
     }
     case 'hook-tool-missing': {
       const captured = num(data.pathCapturedAt);
-      const id = project ?? '<project>';
+      const id = project ?? TEXT.projectPlaceholder;
       const missing = context === 'push' ? P.hookToolMissing : TEXT.hookToolMissing;
       return {
-        text: `${missing(printable(str(data.hook) ?? 'A hook'), printable(str(data.tool) ?? 'a program'))} ${E.hookToolPath(
+        text: `${missing(printable(str(data.hook) ?? E.aHook), printable(str(data.tool) ?? E.aProgram))} ${E.hookToolPath(
           captured === null ? null : formatTime(captured),
         )}`,
-        commands: [`devtab env path-add --project ${id} <folder>`, `devtab doctor --commit ${id}`],
+        commands: [TEXT.pathAddCommand(id), TEXT.doctorCommitCommand(id)],
         ...(output && { output: terminalText(output) }),
       };
     }
@@ -160,7 +161,7 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'undo-unavailable':
       return { text: E.undoUnavailable[str(data.reason) ?? ''] ?? E.undoUnavailableOther };
     case 'operation-in-progress':
-      return { text: E.operationInProgress(printable(str(data.operation) ?? 'merge')) };
+      return { text: E.operationInProgress(printable(str(data.operation) ?? TEXT.mergeOperation)) };
     case 'confirmation-declined':
       return { text: context === 'push' ? P.declined : E.confirmationDeclined };
     case 'confirmation-unavailable': {
@@ -201,7 +202,7 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'disk-low':
       return { text: E.diskLow(formatSize(num(data.freeBytes) ?? 0), formatSize(num(data.floorBytes) ?? 0)) };
     case 'not-encodable': {
-      const encoding = printable(str(data.encoding) ?? 'its encoding');
+      const encoding = printable(str(data.encoding) ?? E.itsEncoding);
       return { text: context === 'restore' ? TEXT.history.restoreNotEncodable(encoding) : E.notEncodable(encoding) };
     }
     case 'not-running':
@@ -233,7 +234,7 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
       const remotes = Array.isArray(data.remotes)
         ? data.remotes.filter((r): r is string => typeof r === 'string').map(printable)
         : [];
-      return { text: remotes.length ? P.ambiguous(remotes.join(', ')) : P.noRemote, ...withCommand };
+      return { text: remotes.length ? P.ambiguous(nameList(remotes)) : P.noRemote, ...withCommand };
     }
     case 'push-detached':
       return { text: P.detached };

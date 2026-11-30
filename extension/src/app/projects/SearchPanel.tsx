@@ -89,7 +89,7 @@ export const SearchPanel = ({ workspace }: { workspace: Workspace }): ReactEleme
           onChange={e => setPattern(e.target.value)}
         />
         <Toggle size="sm" variant="outline" pressed={regex} onPressedChange={setRegex} aria-label={TEXT.searchRegex}>
-          .*
+          {TEXT.regexGlyph}
         </Toggle>
         <Toggle
           size="sm"
@@ -97,10 +97,10 @@ export const SearchPanel = ({ workspace }: { workspace: Workspace }): ReactEleme
           pressed={matchCase}
           onPressedChange={setMatchCase}
           aria-label={TEXT.searchCase}>
-          Aa
+          {TEXT.caseGlyph}
         </Toggle>
         <Toggle size="sm" variant="outline" pressed={word} onPressedChange={setWord} aria-label={TEXT.searchWord}>
-          W
+          {TEXT.wordGlyph}
         </Toggle>
         <span className="kit-projects-check">
           <Switch id="projects-search-ignored" checked={includeIgnored} onCheckedChange={setIncludeIgnored} />

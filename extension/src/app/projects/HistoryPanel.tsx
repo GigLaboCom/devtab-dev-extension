@@ -218,7 +218,7 @@ export const HistoryPanel = ({ workspace, lastVisit = null }: HistoryPanelProps)
       // The current file's side saves back into the project only where the page may write it.
       const writable = mine && !current.secret && workspace.can('file.save');
       handToCompare([
-        { text: version.text, name: `${baseName(target)} (${named(point)})` },
+        { text: version.text, name: TEXT.versionName(baseName(target), named(point)) },
         {
           text: current.text,
           name: baseName(target),

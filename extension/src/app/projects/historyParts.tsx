@@ -30,7 +30,7 @@ export interface ShownPoint {
 
 /** How a point is named where one line names it: its label and its time. */
 export const pointName = (point: Pick<ShownPoint, 'label' | 'timeMs'>): string =>
-  `${printable(point.label)} ${formatTime(point.timeMs)}`;
+  TEXT.pointName(printable(point.label), formatTime(point.timeMs));
 
 export interface HistoryPointRowProps {
   point: ShownPoint;
