@@ -4,6 +4,7 @@
  * as it changes. Until the host is here the settings that need a licence are left out and no note is said.
  */
 import { settingPlaces } from './catalog';
+import { getLocale } from '../../i18n/text';
 import { isNewTabPage } from '@src/newTab/override';
 import { useEffect, useMemo, useState } from 'react';
 import type { SettingsContext } from './catalog';
@@ -40,6 +41,8 @@ export const useSettingPlaces = (
   }, [history]);
   const [edition, setEdition] = useState(0);
   useEffect(() => host?.onEdition(() => setEdition(n => n + 1)), [host]);
+  // The places' titles are in the page's language: made again when it changes (and the shell draws again).
+  const locale = getLocale();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => settingPlaces(settingsContextOf(host, newTab)), [host, newTab, edition]);
+  return useMemo(() => settingPlaces(settingsContextOf(host, newTab)), [host, newTab, edition, locale]);
 };

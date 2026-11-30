@@ -63,7 +63,8 @@ interface Look {
   readonly action: CardAction;
 }
 const PLAIN: Look = { mark: null, current: false, state: null, action: NONE };
-const CURRENT: Look = { ...PLAIN, mark: cardTexts.currentPlan, current: true };
+/** The current plan's look; its mark read in the page's language when the cards are made. */
+const currentLook = (): Look => ({ ...PLAIN, mark: cardTexts.currentPlan, current: true });
 
 /** The facts of a state that carries a licence. */
 const licenceOf = (state: SourceState): LicenceFacts | undefined => ('licence' in state ? state.licence : undefined);
@@ -87,9 +88,9 @@ export const plansPartView = (
       case 'free':
       case 'revoked':
       case 'invalid':
-        return plan.kind === 'free' ? CURRENT : { ...PLAIN, action: checkout(plan, cardTexts.choose(plan.name)) };
+        return plan.kind === 'free' ? currentLook() : { ...PLAIN, action: checkout(plan, cardTexts.choose(plan.name)) };
       case 'ended':
-        if (plan.kind === 'free') return CURRENT;
+        if (plan.kind === 'free') return currentLook();
         if (!isOwn) return { ...PLAIN, action: checkout(plan, cardTexts.choose(plan.name)) };
         return {
           ...PLAIN,
@@ -104,7 +105,7 @@ export const plansPartView = (
         if (!isOwn)
           return { ...PLAIN, action: manage(switchHref(catalog.manageUrl, plan.id), cardTexts.switchTo(plan.name)) };
         return {
-          ...CURRENT,
+          ...currentLook(),
           state: facts?.renews === false ? cardTexts.cancelled(paidUntil) : cardTexts.renewsOn(paidUntil),
           action: manage(catalog.manageUrl, cardTexts.manage),
         };

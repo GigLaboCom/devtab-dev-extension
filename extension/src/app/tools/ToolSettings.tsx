@@ -6,6 +6,8 @@
  * later over the same entries, without a migration. SettingsPage draws it only in a build that has automatic copying (the
  * edition's, D24): in the free one there is no switch, and what is stored stays as it is.
  */
+import { formatList } from '../../i18n/format';
+import { SETTINGS_TEXT } from '../settings/settingsText';
 import { createDebug } from '@extension/logger';
 import { TOOLS } from '@src/tools/registry';
 import { AUTO_COPY, autoCopyApplies } from '@workspace/tools-host';
@@ -28,19 +30,23 @@ export const ToolSettings = ({ host }: { host: Pick<HistoryHost, 'toolSettings'>
   return (
     <section className="kit-settings-group" aria-labelledby="settings-tools" data-settings="tools">
       <h2 id="settings-tools" className="kit-settings-group-title">
-        Tools
+        {SETTINGS_TEXT.blocks.tools}
       </h2>
       <div className="kit-settings-row" data-setting={AUTO_COPY}>
         <div className="kit-settings-text">
           <Label htmlFor={id} className="kit-settings-label">
-            Copy automatically after generating
+            {SETTINGS_TEXT.tools.autoCopy}
           </Label>
           <span id={`${id}-hint`} className="kit-settings-hint">
-            Pressing Generate also copies the result — all of it for a batch, as Copy all does. Never when a tool or an
-            entry from History opens.
+            {SETTINGS_TEXT.tools.autoCopyHint}
           </span>
           <span className="kit-settings-hint" data-applies>
-            {`Applies to: ${applies.map(t => t.title).join(', ')}.`}
+            {SETTINGS_TEXT.tools.appliesTo(
+              formatList(
+                applies.map(t => t.title),
+                { type: 'unit', style: 'short' },
+              ),
+            )}
           </span>
         </div>
         <div className="kit-settings-controls">

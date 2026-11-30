@@ -1,127 +1,112 @@
 /**
- * The words of the Settings page's frame — its areas (tabs), its search and the area «Projects & Companion» — in one
- * place. Working placeholders: the owner approves these texts (and the titles, descriptions and words of the settings
- * themselves, ./catalog.ts). Plain, calm words; what a page says about Pro is the list of src/proNotice/features.ts.
+ * The words of the Settings page's frame — its areas (tabs), its search, its small blocks, the area «Projects &
+ * Companion», the shortcuts, the tools' setting and the history's — in one place. Working placeholders: the owner
+ * approves these texts (and the titles, descriptions and words of the settings themselves, ./catalog.ts). Plain, calm
+ * words; what a page says about Pro is the list of src/proNotice/features.ts.
+ *
+ * The words are the catalogue `settings` (src/i18n/locales/<code>/settings.json, English the source); this module
+ * names how the messages with parameters are filled (src/i18n/text.ts) and keeps what is never translated — the
+ * `devtab` commands, the keys — out of the catalogue.
  */
+import en from '../../i18n/locales/en/settings.json';
+import { defineArea, textOf } from '../../i18n/text';
+import type { Message } from '../../i18n/text';
 
-export const SETTINGS_TEXT = {
-  title: 'Settings',
-  hint: 'Kept in this browser. What you type into the start page’s field is never stored.',
-  areasLabel: 'Areas of the settings',
+const area = defineArea('settings', en, code => import(`../../i18n/locales/${code}/settings.json`));
 
-  areas: {
-    general: 'General',
-    start: 'Start page',
-    appearance: 'Appearance',
-    editor: 'Editor',
-    shortcuts: 'Shortcuts',
-    projects: 'Projects & Companion',
-    history: 'History & data',
-    plan: 'Plan',
+/** The `devtab` commands the area «Projects & Companion» shows: typed as they are, in every language. */
+export const COMPANION_COMMANDS = {
+  foldersCommand: 'devtab trust <folder>',
+  foldersUndo: 'devtab untrust <folder>',
+  executesToRead: 'devtab files policy --executes read',
+  executesToEdit: 'devtab files policy --executes edit',
+  statusCommand: 'devtab status',
+  environmentCommand: 'devtab env capture',
+  problemsCommand: 'devtab doctor',
+  initCommand: 'devtab init',
+} as const;
+
+export const SETTINGS_TEXT = textOf(area, {
+  language: {
+    /** `language`: the browser's language as the list names it («Deutsch»). */
+    autoNow: (m: Message, language: string) => m({ language }),
   },
 
   search: {
-    label: 'Search settings',
-    placeholder: 'Search settings',
-    results: 'Matching settings',
-    none: (query: string) => `No setting matches “${query}”.`,
-    matches: (word: string) => `matches “${word}”`,
-    hint: 'Up and down to move, Enter to open, Escape to clear.',
+    none: (m: Message, query: string) => m({ query }),
+    matches: (m: Message, word: string) => m({ word }),
   },
 
-  blocks: {
-    newTab: 'New tab',
-    tools: 'Tools',
-    startRows: 'Rows under the field',
-    startRowsIntro: 'In this order. Parts that read your browser ask Chrome first and are off until you allow them.',
-    startOptions: 'The field and the tiles',
-    toolbar: 'Toolbar',
-    editorProjects: 'In a project',
-    yourData: 'Your data',
+  tools: {
+    /** The tools the switch applies to, by their titles. */
+    appliesTo: (m: Message, tools: string) => m({ tools }),
+  },
+  /** A page's own shortcut a user's shortcut may not take, by the action's title. */
+  fixedShortcut: (m: Message, action: string) => m({ action }),
+
+  startPage: {
+    asks: (m: Message, permission: string) => m({ permission }),
+    moveUp: (m: Message, part: string) => m({ part }),
+    moveDown: (m: Message, part: string) => m({ part }),
   },
 
-  editorProjects: {
-    profile: 'A project’s own profile',
-    profileHint: 'Chosen in the indent indicator at a file of the project; the project keeps it.',
-    editorconfig: 'A project’s .editorconfig',
-    editorconfigHint: 'Decides how the project’s files are indented; the indent indicator says when it does.',
+  yourData: {
+    /** `nothingSent`: what is sent, by the build and the licence's state (./proTexts.ts `yourDataTexts`). */
+    never: (m: Message, nothingSent: string) => m({ nothingSent }),
+  },
+
+  shortcuts: {
+    /** `key`: the modifier a shortcut needs in a text field (⌘ or Ctrl). */
+    intro: (m: Message, mac: boolean) => m({ key: mac ? '⌘' : 'Ctrl' }),
+    refusal: {
+      noModifierMac: (m: Message, key: string) => m({ key }),
+      noModifier: (m: Message, key: string) => m({ key }),
+      chrome: (m: Message, key: string) => m({ key }),
+      browser: (m: Message, key: string) => m({ key }),
+      conflict: (m: Message, key: string, action: string) => m({ key, action }),
+    },
+    status: {
+      own: (m: Message, key: string) => m({ key }),
+      cleared: (m: Message, key: string) => m({ key }),
+      blocked: (m: Message, key: string, action: string) => m({ key, action }),
+    },
+    clearLabel: (m: Message, action: string) => m({ action }),
+    resetLabel: (m: Message, action: string) => m({ action }),
+    /** The reset button's tooltip: back to the default key, or to none. */
+    resetTitle: (m: Message, key: string | null) => (key ? m.sub('toDefault', { key }) : m.sub('toNone')),
+  },
+
+  history: {
+    /** A choice of how long entries are kept: a year, or a number of days. */
+    days: (m: Message, n: number) => (n === 365 ? m.at('history.year') : m({ count: n })),
+    /** A choice of the size budget, in MiB: in GB from 1024 on. */
+    budgetSize: (m: Message, mib: number) =>
+      mib >= 1024 ? m.sub('gb', { size: mib / 1024 }) : m.sub('mb', { size: mib }),
+    used: (m: Message, records: number, size: string, blobs: number) =>
+      m({ entries: m.at('history.entries', { count: records }), size, files: m.at('history.files', { count: blobs }) }),
+    keeps: (m: Message, records: string, never: string) => m({ records, never }),
+    keepNothing: (m: Message, tools: string) => m({ tools }),
+    confirm: (m: Message, records: number, size: string) =>
+      m({ entries: m.at('history.entries', { count: records }), size }),
+    deleted: (m: Message, records: number, size: string) =>
+      m({ entries: m.at('history.entries', { count: records }), size }),
   },
 
   companion: {
-    intro:
-      'The companion is set up in Terminal, with the devtab command. Here is what it is set to; to change something, run the command beside it.',
-    connection: 'Connection',
-    connectionLabel: 'The companion’s connection',
-    noPermission: 'Not connected. This browser has not allowed the extension to talk to the companion.',
-    noPermissionExamples:
-      'Not connected. Until it is, Projects shows example projects. This browser has not allowed the extension to talk to the companion.',
-    connecting: 'Connecting…',
-    notInstalled: 'Not connected: the companion is not installed. It runs on macOS only.',
-    notRunning: 'Not connected: the companion is installed but not running.',
-    versionCompanion: 'Not connected: the companion is older than this extension. Update the companion.',
-    versionExtension: 'Not connected: this extension is older than the companion. Update the extension.',
-    reconnecting: 'Reconnecting to the companion…',
-    notInitialised: 'Connected, but the companion is not set up yet.',
-    connected: 'Connected.',
-    connect: 'Connect the companion',
-    checkAgain: 'Check again',
-    asked: 'Chrome asks whether to allow it.',
-    denied: 'Chrome did not allow it.',
-    version: 'Companion',
-    server: 'Its server',
-    permission: 'Permission',
-    permissionGranted: 'Allowed: this extension may talk to the companion on this computer.',
-    permissionMissing: 'Not allowed yet. “Connect the companion” asks Chrome.',
-    revoke: 'Take the permission back',
-    revoked: 'Taken back. The extension no longer talks to the companion.',
-    said: (detail: string) => `It said: ${detail}`,
-
-    ownTitle: 'When a file arrives',
-    ownIntro: 'This page decides these itself, for files the companion sends here.',
-    ownIntroFree: 'This page decides these itself, for files the companion sends here.',
-    reuseTab: 'Open it in this tab',
-    reuseTabHint: 'Off: each file opens in a new tab of its own.',
-    bringForward: 'Bring this window to the front',
-    bringForwardHint: 'When a file arrives while you are elsewhere.',
-
-    decidesTitle: 'Set in the companion',
-    decidesIntro: 'Shown as the companion reports it. Only the command in Terminal changes it; this page never does.',
-    notConnectedIntro:
-      'Connect the companion to see what it is set to. Its settings live in its config.toml and are changed with the devtab command in Terminal; devtab help lists them.',
-    reportsNothing: 'This companion reports none of its settings yet.',
-    copy: 'Copy the command',
-    copied: 'Copied',
-
-    folders: 'Trusted folders',
-    foldersNone: 'None. Projects are added read-only unless you say otherwise.',
-    foldersSome: (n: number) => (n === 1 ? '1 folder' : `${n} folders`),
-    folderLine: (name: string, path: string, mode: 'write' | 'read-only', projects: number) =>
-      `${name} — ${path} · ${mode === 'write' ? 'writable' : 'read only'} · ${projects === 1 ? '1 project' : `${projects} projects`}`,
-    foldersCommand: 'devtab trust <folder>',
-    foldersUndo: 'devtab untrust <folder>',
-    executes: 'Files that run by themselves',
-    executesEdit: 'Writable, marked, with a copy before each write.',
-    executesRead: 'Read only.',
-    executesToRead: 'devtab files policy --executes read',
-    executesToEdit: 'devtab files policy --executes edit',
-    deleting: 'Deleting from the browser',
-    deletingTrash: 'Goes to the Trash.',
-    deletingUnavailable: 'Not possible: this companion has no Trash yet, so nothing is deleted from here.',
-    deletingFixed: 'Not a setting: deleting goes to the Trash or does not happen.',
-    paused: 'Writing',
-    pausedNo: 'Not paused.',
-    pausedYes: 'Paused: the page cannot write until it is resumed.',
-    statusCommand: 'devtab status',
-    environment: 'Environment for git hooks',
-    environmentNone: 'Not captured yet: hooks run with a default PATH.',
-    environmentAt: (when: string, folders: number) =>
-      `Captured ${when}, ${folders === 1 ? '1 folder' : `${folders} folders`} on PATH.`,
-    environmentCommand: 'devtab env capture',
-    problems: 'Problems',
-    problemsCommand: 'devtab doctor',
-    limits: 'Limits',
-    limitText: (bytes: string) => `A file of up to ${bytes} opens in the editor.`,
-    limitOpenFiles: (n: number) => `Up to ${n} files opened from the system at once.`,
-    limitsNote: 'Fixed by this companion version.',
+    version: (m: Message, version: string) => m({ version }),
+    server: (m: Message, server: string) => m({ server }),
+    said: (m: Message, detail: string) => m({ detail }),
+    copy: (m: Message, command: string) => m({ command }),
+    folderLine: (m: Message, name: string, path: string, mode: 'write' | 'read-only', projects: number) =>
+      m({
+        name,
+        path,
+        mode: m.at(`companion.folderMode.${mode}`),
+        projects: m.at('companion.folderProjects', { count: projects }),
+      }),
+    environmentAt: (m: Message, when: string, folders: number) =>
+      m({ when, folders: m.at('companion.foldersSome', { count: folders }) }),
+    limitText: (m: Message, bytes: string) => m({ bytes }),
+    limitOpenFiles: (m: Message, n: number) => m({ n }),
   },
-} as const;
+});

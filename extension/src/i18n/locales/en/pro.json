@@ -1,0 +1,11 @@
+{
+  "historyLine": "History is part of Pro: nothing is kept.",
+  "historySection": "History is part of Pro. Nothing you do in the tools is kept in this version.",
+  "profiles": "Profiles are part of Pro.",
+  "profilesRefusal": "profiles are part of Pro.",
+  "editorconfigIndicator": "Settings from a project’s .editorconfig are part of Pro.",
+  "editorconfigSettings": "A project’s own settings are part of Pro.",
+  "openFiles": "Editing files opened from your computer is part of Pro.",
+  "search": "{title} is part of Pro.",
+  "mark": "Part of Pro"
+}

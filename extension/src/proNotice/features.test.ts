@@ -4,7 +4,7 @@
  * page, and no page says "part of Pro" — or anything like it — outside the list: a place added with words of its own
  * fails here.
  */
-import { PRO_FEATURES, PRO_MARK, proLine, proShows } from './features';
+import { PRO_FEATURES, proLine, proMark, proShows } from './features';
 import { POPOVER_TEXT } from './popoverText';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -75,7 +75,7 @@ describe('the list of Pro places', () => {
     expect(proLine('automaticCopying', 'settings-search', 'Copy automatically after generating')).toBe(
       'Copy automatically after generating is part of Pro.',
     );
-    expect(PRO_MARK).toBe('Part of Pro');
+    expect(proMark()).toBe('Part of Pro');
   });
 
   it('the popover has a title, a sentence about it and one that it is Pro’s for every feature, and nothing more', () => {

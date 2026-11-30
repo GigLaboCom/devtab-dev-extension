@@ -32,11 +32,8 @@ export interface StartPageBlockProps {
 
 type Asking = { part: string; status: 'waiting' | 'refused' } | null;
 
-const NOTES = {
-  waiting: 'Waiting for your answer in Chrome’s prompt…',
-  refused: 'Chrome did not allow it, so this stays off.',
-  removed: 'Chrome’s permission was removed, so this is off. Turn it on to ask again.',
-};
+/** The note under a part while Chrome asks, after it refused, or when its permission was taken away. */
+const NOTES = SETTINGS_TEXT.startPage;
 
 /** Saves the start page's settings (chrome.storage.local); a failure is logged, the page keeps what it shows. */
 export const saveStart = (store: StartStoreDeps, next: StartSettings): void => {
@@ -99,7 +96,7 @@ export const StartPageBlock = ({
           </Label>
           <span id={`${id}-hint`} className="kit-settings-hint">
             {part.description}
-            {part.prompt && ` Chrome asks you to allow “${part.prompt}”.`}
+            {part.prompt && ` ${SETTINGS_TEXT.startPage.asks(part.prompt)}`}
           </span>
           {note && (
             <span className="kit-settings-note" role="status">
@@ -114,7 +111,7 @@ export const StartPageBlock = ({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Move ${part.title} up`}
+                aria-label={SETTINGS_TEXT.startPage.moveUp(part.title)}
                 disabled={position.index === 0}
                 onClick={() => save({ ...settings, order: moveRow(parts, settings, part.id, -1) })}>
                 <ArrowUpIcon aria-hidden="true" />
@@ -123,7 +120,7 @@ export const StartPageBlock = ({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Move ${part.title} down`}
+                aria-label={SETTINGS_TEXT.startPage.moveDown(part.title)}
                 disabled={position.index === position.count - 1}
                 onClick={() => save({ ...settings, order: moveRow(parts, settings, part.id, 1) })}>
                 <ArrowDownIcon aria-hidden="true" />
@@ -167,7 +164,7 @@ export const StartPageBlock = ({
           size="sm"
           disabled={!settings.order.length}
           onClick={() => save({ ...settings, order: [] })}>
-          Reset order
+          {SETTINGS_TEXT.startPage.resetOrder}
         </Button>
       </div>
     </section>

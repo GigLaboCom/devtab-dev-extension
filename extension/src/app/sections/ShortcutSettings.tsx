@@ -8,6 +8,7 @@
  * or a page already has it — is said at once beside the action and is not saved. Saved at once otherwise, in
  * chrome.storage.local; every open page of ours follows without a reload.
  */
+import { SETTINGS_TEXT } from '../settings/settingsText';
 import { keyLabel } from '@src/shared/keyLabels';
 import { defaultFor } from '@src/shortcuts/actions';
 import { refusalOf, withKey } from '@src/shortcuts/bindings';
@@ -28,21 +29,21 @@ export interface ShortcutSettingsProps {
   mac: boolean;
 }
 
+const T = SETTINGS_TEXT.shortcuts;
+
 const sentence = (refusal: Refusal, chord: KeyChord, mac: boolean): string => {
   const label = keyLabel(chord, mac);
   switch (refusal.kind) {
     case 'no-modifier':
-      return `Add ${mac ? '⌘ or ⌥' : 'Ctrl or Alt'}: ${label} alone would type into text fields. Not saved.`;
+      return mac ? T.refusal.noModifierMac(label) : T.refusal.noModifier(label);
     case 'other-modifier':
-      return mac
-        ? '⌃ has no counterpart on Windows and Linux: use ⌘ instead. Not saved.'
-        : 'The Windows key has no counterpart on a Mac: use Ctrl instead. Not saved.';
+      return mac ? T.refusal.otherModifierMac : T.refusal.otherModifier;
     case 'chrome':
-      return `${label} is Chrome’s own: it never reaches a page. Not saved.`;
+      return T.refusal.chrome(label);
     case 'browser':
-      return `${label} is the browser’s or the editor’s (copy, paste, find, zoom, the tab numbers…). Not saved.`;
+      return T.refusal.browser(label);
     case 'conflict':
-      return `${label} is already “${refusal.with}”. Clear that one first, or choose another. Not saved.`;
+      return T.refusal.conflict(label, refusal.with);
   }
 };
 
@@ -64,16 +65,13 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
   return (
     <section className="kit-settings-group" aria-labelledby="settings-shortcuts" data-settings="shortcuts">
       <h2 id="settings-shortcuts" className="kit-settings-group-title">
-        Shortcuts
+        {T.title}
       </h2>
-      <p className="kit-settings-intro kit-settings-hint">
-        They work on this extension’s pages — in the editors too — not in other tabs. In a text field only a shortcut
-        with {mac ? '⌘' : 'Ctrl'} counts. A scratch file’s or a project’s shortcut works where there is one open. Click
-        a field and press the keys; Backspace clears it.
-      </p>
-      {groups.map(group => (
-        <div key={group} role="group" aria-labelledby={`shortcuts-${slug(group)}`}>
-          <h3 id={`shortcuts-${slug(group)}`} className="kit-settings-subtitle">
+      <p className="kit-settings-intro kit-settings-hint">{T.intro(mac)}</p>
+      {groups.map((group, index) => (
+        // The heading's id by the group's place: its title is in the page's language, and may have no Latin letter.
+        <div key={group} role="group" aria-labelledby={`shortcuts-group-${index}`}>
+          <h3 id={`shortcuts-group-${index}`} className="kit-settings-subtitle">
             {group}
           </h3>
           {actions
@@ -87,15 +85,20 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
               const state =
                 stored === null ? 'cleared' : stored ? 'own' : blocked ? 'blocked' : current ? 'default' : 'none';
               const label = fallback && keyLabel(fallback, mac);
-              const status = {
-                default: 'Default',
-                own: label ? `Your key — the default is ${label}` : 'Your key',
-                cleared: label ? `None — you cleared it (the default is ${label})` : 'None — you cleared it',
-                blocked: blocked
-                  ? `Default ${label} is not given: “${actions.find(a => a.id === blocked.by)?.title ?? blocked.by}” has it`
-                  : '',
-                none: '',
-              }[state];
+              const status =
+                state === 'default'
+                  ? T.status.default
+                  : state === 'own'
+                    ? label
+                      ? T.status.own(label)
+                      : T.status.ownNoDefault
+                    : state === 'cleared'
+                      ? label
+                        ? T.status.cleared(label)
+                        : T.status.clearedNoDefault
+                      : state === 'blocked' && blocked
+                        ? T.status.blocked(label ?? '', actions.find(a => a.id === blocked.by)?.title ?? blocked.by)
+                        : '';
               const record = (chord: KeyChord): void => {
                 const refusal = refusalOf(chord, action.id, { actions, bindings, fixed, mac });
                 if (refusal) return note(action.id, sentence(refusal, chord, mac));
@@ -136,8 +139,8 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Clear the shortcut for ${action.title}`}
-                      title="Clear"
+                      aria-label={T.clearLabel(action.title)}
+                      title={T.clear}
                       disabled={!current}
                       onClick={clear}>
                       <XIcon aria-hidden="true" />
@@ -145,8 +148,8 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Reset the shortcut for ${action.title}`}
-                      title={label ? `Back to the default, ${label}` : 'Back to none'}
+                      aria-label={T.resetLabel(action.title)}
+                      title={T.resetTitle(label || null)}
                       disabled={stored === undefined}
                       onClick={reset}>
                       <RotateCcwIcon aria-hidden="true" />
@@ -166,7 +169,7 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
             setNotes({});
             void save({ version: 2, keys: {} });
           }}>
-          Reset all shortcuts
+          {T.resetAll}
         </Button>
       </div>
     </section>

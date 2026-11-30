@@ -1,0 +1,39 @@
+{
+  "card": {
+    "currentPlan": "Current plan",
+    "yourPlan": "Your plan",
+    "renewsOn": "Renews on {paid}.",
+    "cancelled": "Cancelled. Pro stays until {paid}.",
+    "paused": "Paused until the licence is checked.",
+    "endedOn": "Ended on {paid}.",
+    "choose": "Choose {name}",
+    "renew": "Renew {name}",
+    "switchTo": "Switch to {name}",
+    "manage": "Manage subscription",
+    "priceNotShown": "Price not shown",
+    "noSubscription": "Your licence doesn’t need a subscription.",
+    "opensInNewTab": "(opens {siteHost} in a new tab)"
+  },
+  "part": {
+    "listLabel": "Pro plans",
+    "idle": "See the Pro plans and their prices. This downloads the list from {host}; nothing about you is sent.",
+    "seePlans": "See plans",
+    "loading": "Loading plans…",
+    "loadingButton": "Loading…",
+    "updating": "Updating plans…",
+    "stale": "These plans are from {date}. Couldn’t update them, so prices aren’t shown.",
+    "tryAgain": "Try again",
+    "offline": "Couldn’t load the plans. Check your connection and try again.",
+    "server": "Couldn’t load the plans from {host}. Try again later.",
+    "rateLimited": "Too many attempts. Try again after {time}.",
+    "serverBusy": "Couldn’t load the plans: {host} is busy. Try again after {time}.",
+    "worker": "The extension was just updated. Reload this page and try again.",
+    "unsupported": "This version of the extension can’t read the current plans. Update the extension, or see the plans on {siteHost}.",
+    "seePlansOn": "See plans on {siteHost}",
+    "manageOn": "Manage your subscription on {siteHost}."
+  },
+  "period": {
+    "month": "per month",
+    "year": "per year"
+  }
+}

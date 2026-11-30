@@ -16,12 +16,17 @@ import { ShortcutSettings } from '../sections/ShortcutSettings';
 import { ThemePicker } from '../ThemePicker';
 import { ToolSettings } from '../tools/ToolSettings';
 import { compareActions } from '@src/compare/actions';
+import { languageSource } from '@src/i18n';
+import { chooseLanguage } from '@src/i18n/boot';
+import { browserLanguages, LANGUAGE_CHOICES, readChoiceCopy } from '@src/i18n/choice';
+import { IMPLEMENTED_LOCALES } from '@src/i18n/languages';
 import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { isMac } from '@src/shared/keys';
 import { Label } from '@workspace/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { Switch } from '@workspace/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { Shortcuts } from '../shell/useShortcuts';
 import type { PermissionsApi } from '../useStart';
 import type { SettingsBlockId, SettingsFeature } from './catalog';
@@ -30,6 +35,7 @@ import type { ThemePref } from '@extension/theme';
 import type { SourceState } from '@src/edition/source';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { HistoryHost } from '@src/history/behaviors';
+import type { LanguageChoice } from '@src/i18n/choice';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { StartPart } from '@src/start/part';
 import type { NewTabChoice, StartState } from '@src/start/settings';
@@ -64,15 +70,14 @@ export interface BlockContext {
   licence?: SourceState;
 }
 
-/** The pages' own shortcuts a user's shortcut may not take: «Compare code»'s actions (compare/actions.ts). */
-const FIXED = compareActions.flatMap(a =>
-  a.shortcut ? [{ chord: a.shortcut, title: `Compare code: ${a.title}` }] : [],
-);
+/**
+ * The pages' own shortcuts a user's shortcut may not take: «Compare code»'s actions (compare/actions.ts), named in the
+ * page's language when the block is drawn.
+ */
+const fixedShortcuts = () =>
+  compareActions.flatMap(a => (a.shortcut ? [{ chord: a.shortcut, title: SETTINGS_TEXT.fixedShortcut(a.title) }] : []));
 
-const NEW_TAB: Array<{ value: NewTabChoice; label: string }> = [
-  { value: 'start', label: 'Start page' },
-  { value: 'last', label: 'Last opened tool' },
-];
+const NEW_TAB: readonly NewTabChoice[] = ['start', 'last'];
 
 const Group = ({ id, title, children }: { id: string; title: string; children: ReactNode }): ReactElement => (
   <section className="kit-settings-group" aria-labelledby={`settings-${id}`} data-settings={id}>
@@ -83,14 +88,56 @@ const Group = ({ id, title, children }: { id: string; title: string; children: R
   </section>
 );
 
+/** A language as the list names it: in its own language («Deutsch»), whatever the page's. */
+const nameOf = (code: string): string => IMPLEMENTED_LOCALES.find(l => l.code === code)?.name ?? code;
+
+/**
+ * The pages' language (D54, src/i18n): `auto` follows the browser, or one of the implemented languages. This page shows
+ * the choice at once (its root re-renders); pages open elsewhere keep theirs until reloaded.
+ */
+const LanguageBlock = ({ store }: BlockContext): ReactElement => {
+  const [choice, setChoice] = useState<LanguageChoice>(() => readChoiceCopy(store.win) ?? 'auto');
+  const browser = nameOf(languageSource.pick('auto', browserLanguages()));
+  return (
+    <Group id="language" title={SETTINGS_TEXT.blocks.language}>
+      <div className="kit-settings-row" data-setting="language">
+        <div className="kit-settings-text">
+          <span id="settings-language" className="kit-settings-label">
+            {SETTINGS_TEXT.language.label}
+          </span>
+          <span className="kit-settings-hint">{SETTINGS_TEXT.language.hint}</span>
+        </div>
+        <Select
+          value={choice}
+          onValueChange={(value: string) => {
+            const next = value as LanguageChoice;
+            setChoice(next);
+            void chooseLanguage({ area: store.area, win: store.win, root: document.documentElement }, next);
+          }}>
+          <SelectTrigger aria-labelledby="settings-language" className="w-56">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LANGUAGE_CHOICES.map(value => (
+              <SelectItem key={value} value={value} lang={value === 'auto' ? undefined : value.replace('_', '-')}>
+                {value === 'auto' ? SETTINGS_TEXT.language.autoNow(browser) : nameOf(value)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </Group>
+  );
+};
+
 const NewTabBlock = ({ state, store }: BlockContext): ReactElement => (
   <Group id="general" title={SETTINGS_TEXT.blocks.newTab}>
     <div className="kit-settings-row" data-setting="new-tab">
       <div className="kit-settings-text">
         <span id="settings-new-tab" className="kit-settings-label">
-          A new tab opens
+          {SETTINGS_TEXT.newTab.label}
         </span>
-        <span className="kit-settings-hint">The start page, or the tool or section you opened last.</span>
+        <span className="kit-settings-hint">{SETTINGS_TEXT.newTab.hint}</span>
       </div>
       <ToggleGroup
         type="single"
@@ -102,9 +149,9 @@ const NewTabBlock = ({ state, store }: BlockContext): ReactElement => (
           // Radix offers '' when the pressed item is pressed again; one is always chosen.
           if (value) saveStart(store, { ...state.settings, newTab: value as NewTabChoice });
         }}>
-        {NEW_TAB.map(({ value, label }) => (
+        {NEW_TAB.map(value => (
           <ToggleGroupItem key={value} value={value} className="flex-auto">
-            {label}
+            {SETTINGS_TEXT.newTab[value]}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -117,10 +164,10 @@ const ToolbarBlock = ({ shell }: { shell: ShellChoices }): ReactElement => (
     <div className="kit-settings-row" data-setting="breadcrumb">
       <div className="kit-settings-text">
         <Label htmlFor="settings-breadcrumb" className="kit-settings-label">
-          Breadcrumb
+          {SETTINGS_TEXT.toolbar.breadcrumb}
         </Label>
         <span id="settings-breadcrumb-hint" className="kit-settings-hint">
-          Where you are, in the toolbar: “Tools / Base64”. While it shows, it is the page’s title.
+          {SETTINGS_TEXT.toolbar.breadcrumbHint}
         </span>
       </div>
       <div className="kit-settings-controls">
@@ -180,7 +227,7 @@ const AutoCopyNotice = (): ReactElement | null => {
       <div className="kit-settings-row" data-setting="autoCopy" data-pro-excluded="">
         <div className="kit-settings-text">
           <Label htmlFor={id} className="kit-settings-label">
-            Copy automatically after generating
+            {SETTINGS_TEXT.tools.autoCopy}
           </Label>
         </div>
         <div className="kit-settings-controls">
@@ -207,13 +254,8 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
     <Group id="data" title={SETTINGS_TEXT.blocks.yourData}>
       <div className="kit-settings-hint kit-settings-prose" data-setting="your-data">
         <p>
-          Stored in this browser’s extension storage: these settings (the editor’s among them), your start page
-          shortcuts, your keyboard shortcuts, which sidebar groups you opened or closed, and which tools and sections
-          you opened last (for the Tools tiles, “Last opened tool” and the search’s recent places).
-          {features.history &&
-            ' While History is on, the tools keep what you type, paste or open in them, with their results, in this browser’s storage — not in incognito windows, never secrets without a master password — until it is deleted (see History above).'}{' '}
-          Never stored: what you type or paste into the start page’s field or the search. {nothingSent}, which goes to
-          your browser’s search engine; an export goes only into the file you save.
+          {SETTINGS_TEXT.yourData.stored}
+          {features.history && ` ${SETTINGS_TEXT.yourData.history}`} {SETTINGS_TEXT.yourData.never(nothingSent)}
         </p>
         {licence !== undefined && licenceHost !== undefined && <p>{yourDataTexts.plans(licenceHost)}</p>}
         {licence !== undefined && licence.kind !== 'free' && licenceHost !== undefined && (
@@ -229,13 +271,14 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
 
 /** Each block's renderer; null — not drawn here (its settings are still found, with their note). */
 export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) => ReactNode> = {
+  language: context => <LanguageBlock {...context} />,
   'new-tab': context => <NewTabBlock {...context} />,
   // Where the edition has no automatic copying the block is drawn only when the Pro notice draws its place.
   tools: context => (context.features.automaticCopying ? <ToolSettings host={context.history} /> : <AutoCopyNotice />),
   'start-rows': context => <StartPageBlock kind="rows" {...context} />,
   'start-options': context => <StartPageBlock kind="options" {...context} />,
   theme: ({ theme }) => (
-    <section className="kit-settings-group" aria-label="Theme" data-settings="theme">
+    <section className="kit-settings-group" aria-label={SETTINGS_TEXT.blocks.theme} data-settings="theme">
       <div className="kit-settings-theme">
         <ThemePicker pref={theme.pref} onChange={theme.onChange} />
       </div>
@@ -245,7 +288,7 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
   editor: ({ editorSettings }) => (editorSettings ? <EditorSettingsGroup behaviors={editorSettings} /> : null),
   'editor-projects': context => <EditorProjectsBlock {...context} />,
   shortcuts: ({ shortcuts }) =>
-    shortcuts ? <ShortcutSettings shortcuts={shortcuts} fixed={FIXED} mac={isMac()} /> : null,
+    shortcuts ? <ShortcutSettings shortcuts={shortcuts} fixed={fixedShortcuts()} mac={isMac()} /> : null,
   companion: ({ companion }) => (
     <Suspense fallback={null}>
       <CompanionSettings {...(companion && { link: companion })} />

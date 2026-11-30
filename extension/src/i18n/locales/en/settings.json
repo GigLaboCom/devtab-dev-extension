@@ -1,0 +1,367 @@
+{
+  "title": "Settings",
+  "hint": "Kept in this browser. What you type into the start page’s field is never stored.",
+  "areasLabel": "Areas of the settings",
+  "areas": {
+    "general": "General",
+    "start": "Start page",
+    "appearance": "Appearance",
+    "editor": "Editor",
+    "shortcuts": "Shortcuts",
+    "projects": "Projects & Companion",
+    "history": "History & data",
+    "plan": "Plan"
+  },
+  "search": {
+    "label": "Search settings",
+    "placeholder": "Search settings",
+    "results": "Matching settings",
+    "none": "No setting matches “{query}”.",
+    "matches": "matches “{word}”",
+    "hint": "Up and down to move, Enter to open, Escape to clear."
+  },
+  "blocks": {
+    "newTab": "New tab",
+    "tools": "Tools",
+    "startRows": "Rows under the field",
+    "startRowsIntro": "In this order. Parts that read your browser ask Chrome first and are off until you allow them.",
+    "startOptions": "The field and the tiles",
+    "theme": "Theme",
+    "toolbar": "Toolbar",
+    "editorProjects": "In a project",
+    "yourData": "Your data",
+    "language": "Language"
+  },
+  "editorProjects": {
+    "profile": "A project’s own profile",
+    "profileHint": "Chosen in the indent indicator at a file of the project; the project keeps it.",
+    "editorconfig": "A project’s .editorconfig",
+    "editorconfigHint": "Decides how the project’s files are indented; the indent indicator says when it does."
+  },
+  "newTab": {
+    "label": "A new tab opens",
+    "hint": "The start page, or the tool or section you opened last.",
+    "start": "Start page",
+    "last": "Last opened tool"
+  },
+  "toolbar": {
+    "breadcrumb": "Breadcrumb",
+    "breadcrumbHint": "Where you are, in the toolbar: “Tools / Base64”. While it shows, it is the page’s title."
+  },
+  "tools": {
+    "autoCopy": "Copy automatically after generating",
+    "autoCopyHint": "Pressing Generate also copies the result — all of it for a batch, as Copy all does. Never when a tool or an entry from History opens.",
+    "appliesTo": "Applies to: {tools}."
+  },
+  "fixedShortcut": "Compare code: {action}",
+  "startPage": {
+    "waiting": "Waiting for your answer in Chrome’s prompt…",
+    "refused": "Chrome did not allow it, so this stays off.",
+    "removed": "Chrome’s permission was removed, so this is off. Turn it on to ask again.",
+    "asks": "Chrome asks you to allow “{permission}”.",
+    "moveUp": "Move {part} up",
+    "moveDown": "Move {part} down",
+    "resetOrder": "Reset order"
+  },
+  "yourData": {
+    "stored": "Stored in this browser’s extension storage: these settings (the editor’s among them), your start page shortcuts, your keyboard shortcuts, which sidebar groups you opened or closed, and which tools and sections you opened last (for the Tools tiles, “Last opened tool” and the search’s recent places).",
+    "history": "While History is on, the tools keep what you type, paste or open in them, with their results, in this browser’s storage — not in incognito windows, never secrets without a master password — until it is deleted (see History above).",
+    "never": "Never stored: what you type or paste into the start page’s field or the search. {nothingSent}, which goes to your browser’s search engine; an export goes only into the file you save."
+  },
+  "shortcuts": {
+    "title": "Shortcuts",
+    "intro": "They work on this extension’s pages — in the editors too — not in other tabs. In a text field only a shortcut with {key} counts. A scratch file’s or a project’s shortcut works where there is one open. Click a field and press the keys; Backspace clears it.",
+    "refusal": {
+      "noModifierMac": "Add ⌘ or ⌥: {key} alone would type into text fields. Not saved.",
+      "noModifier": "Add Ctrl or Alt: {key} alone would type into text fields. Not saved.",
+      "otherModifierMac": "⌃ has no counterpart on Windows and Linux: use ⌘ instead. Not saved.",
+      "otherModifier": "The Windows key has no counterpart on a Mac: use Ctrl instead. Not saved.",
+      "chrome": "{key} is Chrome’s own: it never reaches a page. Not saved.",
+      "browser": "{key} is the browser’s or the editor’s (copy, paste, find, zoom, the tab numbers…). Not saved.",
+      "conflict": "{key} is already “{action}”. Clear that one first, or choose another. Not saved."
+    },
+    "status": {
+      "default": "Default",
+      "own": "Your key — the default is {key}",
+      "ownNoDefault": "Your key",
+      "cleared": "None — you cleared it (the default is {key})",
+      "clearedNoDefault": "None — you cleared it",
+      "blocked": "Default {key} is not given: “{action}” has it"
+    },
+    "clearLabel": "Clear the shortcut for {action}",
+    "clear": "Clear",
+    "resetLabel": "Reset the shortcut for {action}",
+    "resetTitle": {
+      "toDefault": "Back to the default, {key}",
+      "toNone": "Back to none"
+    },
+    "resetAll": "Reset all shortcuts"
+  },
+  "history": {
+    "title": "History",
+    "intro": "Tools keep what you did in them — inputs, options and results — so you can open it again. It stays in this browser (never sent anywhere) and is deleted after the time you choose. Incognito windows keep nothing.",
+    "on": "Keep a history of my tools",
+    "onHint": "Off: nothing new is kept. What was kept stays until it is deleted.",
+    "retention": "Keep entries for",
+    "retentionHint": "Older entries are deleted by themselves.",
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "year": "1 year",
+    "budget": "Use at most",
+    "budgetSize": {
+      "gb": "{size} GB",
+      "mb": "{size} MB"
+    },
+    "used": "Now: {entries}, {size} ({files}). Over the limit, the oldest entries go first.",
+    "usedUnknown": "Now: unknown.",
+    "entries": {
+      "one": "{count} entry",
+      "other": "{count} entries"
+    },
+    "files": {
+      "one": "{count} file",
+      "other": "{count} files"
+    },
+    "toolsTitle": "What each tool keeps",
+    "keeps": "Keeps: {records} Never: {never}",
+    "keepNothing": "Keep nothing: {tools}.",
+    "open": "Open History",
+    "deleteAll": "Delete everything…",
+    "confirm": "Delete the whole history: {entries} and {size}? This cannot be undone.",
+    "deletePermanently": "Delete permanently",
+    "cancel": "Cancel",
+    "deleted": "Deleted {entries} and {size}."
+  },
+  "companion": {
+    "intro": "The companion is set up in Terminal, with the devtab command. Here is what it is set to; to change something, run the command beside it.",
+    "connection": "Connection",
+    "connectionLabel": "The companion’s connection",
+    "noPermission": "Not connected. This browser has not allowed the extension to talk to the companion.",
+    "noPermissionExamples": "Not connected. Until it is, Projects shows example projects. This browser has not allowed the extension to talk to the companion.",
+    "connecting": "Connecting…",
+    "notInstalled": "Not connected: the companion is not installed. It runs on macOS only.",
+    "notRunning": "Not connected: the companion is installed but not running.",
+    "versionCompanion": "Not connected: the companion is older than this extension. Update the companion.",
+    "versionExtension": "Not connected: this extension is older than the companion. Update the extension.",
+    "reconnecting": "Reconnecting to the companion…",
+    "notInitialised": "Connected, but the companion is not set up yet.",
+    "connected": "Connected.",
+    "connect": "Connect the companion",
+    "checkAgain": "Check again",
+    "asked": "Chrome asks whether to allow it.",
+    "denied": "Chrome did not allow it.",
+    "version": "Companion {version}",
+    "server": "Its server {server}",
+    "permission": "Permission",
+    "permissionGranted": "Allowed: this extension may talk to the companion on this computer.",
+    "permissionMissing": "Not allowed yet. “Connect the companion” asks Chrome.",
+    "revoke": "Take the permission back",
+    "revoked": "Taken back. The extension no longer talks to the companion.",
+    "said": "It said: {detail}",
+    "ownTitle": "When a file arrives",
+    "ownIntro": "This page decides these itself, for files the companion sends here.",
+    "ownIntroFree": "This page decides these itself, for files the companion sends here.",
+    "reuseTab": "Open it in this tab",
+    "reuseTabHint": "Off: each file opens in a new tab of its own.",
+    "bringForward": "Bring this window to the front",
+    "bringForwardHint": "When a file arrives while you are elsewhere.",
+    "decidesTitle": "Set in the companion",
+    "decidesIntro": "Shown as the companion reports it. Only the command in Terminal changes it; this page never does.",
+    "notConnectedIntro": "Connect the companion to see what it is set to. Its settings live in its config.toml and are changed with the devtab command in Terminal; devtab help lists them.",
+    "reportsNothing": "This companion reports none of its settings yet.",
+    "copy": "Copy the command: {command}",
+    "copied": "Copied",
+    "folders": "Trusted folders",
+    "foldersNone": "None. Projects are added read-only unless you say otherwise.",
+    "foldersSome": {
+      "one": "{count} folder",
+      "other": "{count} folders"
+    },
+    "folderLine": "{name} — {path} · {mode} · {projects}",
+    "folderMode": {
+      "write": "writable",
+      "read-only": "read only"
+    },
+    "folderProjects": {
+      "one": "{count} project",
+      "other": "{count} projects"
+    },
+    "executes": "Files that run by themselves",
+    "executesEdit": "Writable, marked, with a copy before each write.",
+    "executesRead": "Read only.",
+    "deleting": "Deleting from the browser",
+    "deletingTrash": "Goes to the Trash.",
+    "deletingUnavailable": "Not possible: this companion has no Trash yet, so nothing is deleted from here.",
+    "deletingFixed": "Not a setting: deleting goes to the Trash or does not happen.",
+    "paused": "Writing",
+    "pausedNo": "Not paused.",
+    "pausedYes": "Paused: the page cannot write until it is resumed.",
+    "environment": "Environment for git hooks",
+    "environmentNone": "Not captured yet: hooks run with a default PATH.",
+    "environmentAt": "Captured {when}, {folders} on PATH.",
+    "problems": "Problems",
+    "limits": "Limits",
+    "limitText": "A file of up to {bytes} opens in the editor.",
+    "limitOpenFiles": "Up to {n} files opened from the system at once.",
+    "limitsNote": "Fixed by this companion version."
+  },
+  "entries": {
+    "new-tab": {
+      "description": "The start page, or the tool or section you opened last."
+    },
+    "auto-copy": {
+      "description": "Generators copy what they make to the clipboard at once."
+    },
+    "start-order": {
+      "description": "Puts the rows of the start page back in their first order."
+    },
+    "theme-mode": {
+      "title": "Theme mode",
+      "description": "System, light or dark. System follows your computer, also when it changes."
+    },
+    "light-theme": {
+      "title": "Light theme",
+      "description": "The theme used while the mode is light."
+    },
+    "dark-theme": {
+      "title": "Dark theme",
+      "description": "The theme used while the mode is dark."
+    },
+    "breadcrumb": {
+      "description": "Where you are, in the toolbar: “Tools / Base64”."
+    },
+    "editor-profiles": {
+      "title": "Profiles",
+      "description": "Named sets of the editor’s settings; one is active."
+    },
+    "indent-style": {
+      "title": "Indent with",
+      "description": "Spaces or tabs: what Tab inserts and what one indent level is."
+    },
+    "indent-size": {
+      "title": "Indent size",
+      "description": "Spaces per level, and how wide a tab is drawn."
+    },
+    "font-size": {
+      "title": "Code font size",
+      "description": "The size of the code in every editor."
+    },
+    "detect-indent": {
+      "title": "Detect indentation from the file",
+      "description": "A file keeps the indentation it already uses."
+    },
+    "soft-wrap": {
+      "title": "Wrap long lines",
+      "description": "Long lines wrap in a single file."
+    },
+    "whitespace": {
+      "title": "Show spaces and tabs",
+      "description": "Spaces as dots, tabs as arrows."
+    },
+    "indent-guides": {
+      "title": "Indent guides",
+      "description": "A thin line at each indent level."
+    },
+    "line-numbers": {
+      "title": "Line numbers",
+      "description": "Numbers beside the lines."
+    },
+    "editor-languages": {
+      "title": "Languages",
+      "description": "Indentation and wrapping of one language, apart from the general values."
+    },
+    "editor-add-language": {
+      "title": "Add a language",
+      "description": "A row of its own for one more language."
+    },
+    "editor-reset": {
+      "title": "Reset editor settings",
+      "description": "Every value of the editor back to its built-in one."
+    },
+    "project-profile": {
+      "description": "Chosen in the indent indicator at a file of the project."
+    },
+    "editorconfig": {
+      "description": "A project’s own file decides how its files are indented."
+    },
+    "shortcuts": {
+      "description": "A key for every section, tool and command on this extension’s pages."
+    },
+    "find-shortcut": {
+      "title": "Find a tool or section",
+      "description": "The key that opens this search everywhere: ⌘K or Ctrl+K at first."
+    },
+    "shortcuts-reset": {
+      "description": "Every key back to its default."
+    },
+    "companion-connection": {
+      "description": "Whether the companion on this computer is connected, and its version."
+    },
+    "companion-permission": {
+      "description": "Whether Chrome lets this extension talk to the companion, and how to take it back."
+    },
+    "open-files-tab": {
+      "description": "A file the companion sends opens in this tab, or in a new one."
+    },
+    "open-files-forward": {
+      "description": "The window comes to the front when a file arrives."
+    },
+    "trusted-folders": {
+      "description": "Folders whose projects are writable when added. Set in Terminal."
+    },
+    "files-that-run": {
+      "description": "Whether files such as ~/.zshrc open writable or read only. Set in Terminal."
+    },
+    "companion-deleting": {
+      "description": "What deleting a file from this page does."
+    },
+    "companion-environment": {
+      "description": "The PATH git and its hooks run with when this page commits. Set in Terminal."
+    },
+    "companion-limits": {
+      "description": "How large a file the companion opens, and how many files it keeps open."
+    },
+    "history-on": {
+      "description": "Tools keep what you did in them, so you can open it again."
+    },
+    "history-retention": {
+      "description": "Older entries are deleted by themselves."
+    },
+    "history-budget": {
+      "description": "How much space the history may take."
+    },
+    "history-tools": {
+      "description": "A switch for each tool’s history."
+    },
+    "master-password": {
+      "title": "Master password",
+      "description": "Lets tools that handle secrets keep them, encrypted on this device."
+    },
+    "history-delete": {
+      "title": "Delete everything",
+      "description": "The whole history, at once, after asking."
+    },
+    "your-data": {
+      "description": "What is stored in this browser, and what is never stored or sent."
+    },
+    "licence": {
+      "title": "Licence key",
+      "description": "The licence in this browser: activate, check, deactivate."
+    },
+    "plans": {
+      "title": "Pro plans",
+      "description": "The plans and their prices."
+    },
+    "language": {
+      "description": "The language of the extension’s pages; the browser’s unless you choose one."
+    }
+  },
+  "language": {
+    "label": "Language of the pages",
+    "hint": "Same as the browser unless you choose one. Pages already open elsewhere change when they are reloaded.",
+    "auto": "Same as the browser",
+    "autoNow": "Same as the browser ({language})"
+  }
+}

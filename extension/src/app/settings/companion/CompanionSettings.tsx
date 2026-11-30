@@ -16,7 +16,7 @@
  */
 import { companionLines } from './lines';
 import { printable } from '../../projects/text';
-import { SETTINGS_TEXT } from '../settingsText';
+import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
 import { Button } from '@workspace/ui/button';
@@ -49,14 +49,7 @@ const CONNECTED: ReadonlySet<ConnectionStatus['state']> = new Set([
 const Command = ({ command }: { command: string }): ReactElement => (
   <span className="kit-settings-command" data-command={command}>
     <code>{command}</code>
-    <CopyButton
-      value={command}
-      icon
-      label={`${T.copy}: ${command}`}
-      resetAfterMs={1500}
-      variant="ghost"
-      size="icon-sm"
-    />
+    <CopyButton value={command} icon label={T.copy(command)} resetAfterMs={1500} variant="ghost" size="icon-sm" />
   </span>
 );
 
@@ -81,7 +74,11 @@ const sentenceOf = (status: ConnectionStatus, examples: boolean): string => {
 
 /** The command that moves a state forward, where there is one. */
 const commandOf = (status: ConnectionStatus): string | null =>
-  status.state === 'not-running' ? 'devtab doctor' : status.state === 'not-initialised' ? 'devtab init' : null;
+  status.state === 'not-running'
+    ? COMPANION_COMMANDS.problemsCommand
+    : status.state === 'not-initialised'
+      ? COMPANION_COMMANDS.initCommand
+      : null;
 
 const Line = ({ line }: { line: CompanionLine }): ReactElement => (
   <div className="kit-settings-row" data-companion-line={line.id}>
@@ -201,8 +198,8 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
             {status.detail && <span className="kit-settings-hint">{T.said(printable(status.detail))}</span>}
             {status.companion && (
               <span className="kit-settings-hint" data-companion-version="">
-                {T.version} {printable(status.companion)}
-                {server && ` · ${T.server} ${printable(server)}`}
+                {T.version(printable(status.companion))}
+                {server && ` · ${T.server(printable(server))}`}
               </span>
             )}
             {asked === 'asking' && <span className="kit-settings-hint">{T.asked}</span>}

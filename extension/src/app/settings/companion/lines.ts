@@ -3,11 +3,13 @@
  * (src/projects/companionReport.ts) as its current value in plain words and the exact `devtab` command that changes it
  * (or shows it, where nothing changes it). A thing it does not report has no line. Pure.
  */
+import { formatDateTime } from '../../../i18n/format';
 import { formatBytes } from '../../history/format';
-import { SETTINGS_TEXT } from '../settingsText';
+import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
 import type { CompanionReport } from '@src/projects/companionReport';
 
 const T = SETTINGS_TEXT.companion;
+const C = COMPANION_COMMANDS;
 
 export type CompanionLineId = 'folders' | 'executes' | 'deleting' | 'paused' | 'environment' | 'problems' | 'limits';
 
@@ -29,7 +31,7 @@ export interface CompanionLine {
   note?: string;
 }
 
-const date = (ms: number): string => new Date(ms).toLocaleDateString('en-US', { dateStyle: 'medium' });
+const date = (ms: number): string => formatDateTime(ms, { dateStyle: 'medium' });
 
 export const companionLines = (report: CompanionReport): CompanionLine[] => {
   const lines: CompanionLine[] = [];
@@ -40,8 +42,8 @@ export const companionLines = (report: CompanionReport): CompanionLine[] => {
       value: report.folders.length ? T.foldersSome(report.folders.length) : T.foldersNone,
       items: report.folders.map(f => T.folderLine(f.name, f.displayPath, f.mode, f.projects)),
       commands: [
-        { command: T.foldersCommand, kind: 'change' },
-        ...(report.folders.length ? [{ command: T.foldersUndo, kind: 'change' as const }] : []),
+        { command: C.foldersCommand, kind: 'change' },
+        ...(report.folders.length ? [{ command: C.foldersUndo, kind: 'change' as const }] : []),
       ],
     });
   if (report.executes)
@@ -49,7 +51,7 @@ export const companionLines = (report: CompanionReport): CompanionLine[] => {
       id: 'executes',
       title: T.executes,
       value: report.executes === 'edit' ? T.executesEdit : T.executesRead,
-      commands: [{ command: report.executes === 'edit' ? T.executesToRead : T.executesToEdit, kind: 'change' }],
+      commands: [{ command: report.executes === 'edit' ? C.executesToRead : C.executesToEdit, kind: 'change' }],
     });
   if (report.deletePolicy)
     lines.push({
@@ -64,7 +66,7 @@ export const companionLines = (report: CompanionReport): CompanionLine[] => {
       id: 'paused',
       title: T.paused,
       value: report.paused ? T.pausedYes : T.pausedNo,
-      commands: [{ command: T.statusCommand, kind: 'show' }],
+      commands: [{ command: C.statusCommand, kind: 'show' }],
     });
   if (report.environment)
     lines.push({
@@ -74,7 +76,7 @@ export const companionLines = (report: CompanionReport): CompanionLine[] => {
         report.environment.capturedAt === null
           ? T.environmentNone
           : T.environmentAt(date(report.environment.capturedAt), report.environment.path.length),
-      commands: [{ command: T.environmentCommand, kind: 'change' }],
+      commands: [{ command: C.environmentCommand, kind: 'change' }],
     });
   if (report.problems?.length)
     lines.push({
@@ -82,7 +84,7 @@ export const companionLines = (report: CompanionReport): CompanionLine[] => {
       title: T.problems,
       value: report.problems[0]!,
       items: report.problems.slice(1),
-      commands: [{ command: T.problemsCommand, kind: 'show' }],
+      commands: [{ command: C.problemsCommand, kind: 'show' }],
     });
   const limits = [
     ...(report.limits.maxTextBytes !== undefined ? [T.limitText(formatBytes(report.limits.maxTextBytes))] : []),

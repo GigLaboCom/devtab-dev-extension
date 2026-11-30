@@ -6,7 +6,7 @@
  */
 import { controlId, fitCount, gapBefore, runStripCommand, standingOf, stripControls, viewChoice } from './strip';
 import { EDITOR_TEXT } from './text';
-import { REFUSED_READ } from '@src/compare/clipboard';
+import { COMPARE_TEXT } from '@src/compare/text';
 import { describe, expect, it, vi } from 'vitest';
 import type { StripPort, StripState } from './strip';
 import type { Clipboard } from '@src/compare/clipboard';
@@ -208,10 +208,10 @@ describe('runStripCommand: the clipboard’s paths', () => {
   it('Paste refused by Chrome: the seam’s sentence, quietly, and nothing reaches the editor; no permission is asked', async () => {
     const p = port();
     const say = vi.fn();
-    const c = clipboard({ refused: REFUSED_READ });
+    const c = clipboard({ refused: COMPARE_TEXT.clipboard.refused });
     await runStripCommand('paste', 'new', p, c, say);
     expect(p.calls).toEqual([]);
-    expect(say).toHaveBeenCalledWith(REFUSED_READ, 'info');
+    expect(say).toHaveBeenCalledWith(COMPARE_TEXT.clipboard.refused, 'info');
     // An empty clipboard: nothing, and nothing said.
     await runStripCommand('paste', 'new', p, clipboard({ text: '' }), say);
     expect(p.calls).toEqual([]);

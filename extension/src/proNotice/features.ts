@@ -14,8 +14,12 @@
  *             Moving a place between them is that one field.
  *
  * Data only: no React. The words the popover alone shows are not here (./popoverText.ts), so a build of the default
- * variant carries none of them. Working texts, as they were before this list: the owner approves them.
+ * variant carries none of them. Working texts, as they were before this list: the owner approves them. The sentences
+ * are the catalogue `pro` (src/i18n/locales/<code>/pro.json), read when a place says them.
  */
+import en from '../i18n/locales/en/pro.json';
+import { defineArea, textOf } from '../i18n/text';
+import type { Message } from '../i18n/text';
 
 /** What the edition in force can leave out, as a page reacts to it. */
 export type ProFeatureId = 'history' | 'automaticCopying' | 'editorProfiles' | 'projectEditorSettings' | 'openFiles';
@@ -33,8 +37,11 @@ export type ProNoticeVariantId = keyof WhenExcluded;
 export type ProShows = WhenExcluded[ProNoticeVariantId];
 
 export interface ProPlace {
-  /** The place's quiet sentence; a function of the setting's title where the place names it; null: none. */
-  readonly line: string | ((title: string) => string) | null;
+  /**
+   * The place's quiet sentence, read in the current language when it is said (of the setting's title where the place
+   * names it); null: none.
+   */
+  readonly line: ((title: string) => string) | null;
   readonly whenExcluded: WhenExcluded;
 }
 
@@ -42,17 +49,23 @@ export interface ProFeature {
   readonly places: Readonly<Record<string, ProPlace>>;
 }
 
-// ---- Working texts: the sentences of the places (unchanged words; the owner approves them) ----------------------------
-const HISTORY_LINE = 'History is part of Pro: nothing is kept.';
-const HISTORY_SECTION = 'History is part of Pro. Nothing you do in the tools is kept in this version.';
-const PROFILES = 'Profiles are part of Pro.';
-const PROFILES_REFUSAL = 'profiles are part of Pro.';
-const EDITORCONFIG_INDICATOR = 'Settings from a project’s .editorconfig are part of Pro.';
-const EDITORCONFIG_SETTINGS = 'A project’s own settings are part of Pro.';
-const OPEN_FILES = 'Editing files opened from your computer is part of Pro.';
-const SEARCH = (title: string): string => `${title} is part of Pro.`;
+// ---- Working texts: the sentences of the places (the catalogue `pro`; unchanged words, the owner approves them) ------
+const area = defineArea('pro', en, code => import(`../i18n/locales/${code}/pro.json`));
+
+const PRO_TEXT = textOf(area, {
+  search: (m: Message, title: string) => m({ title }),
+});
+
+const HISTORY_LINE = (): string => PRO_TEXT.historyLine;
+const HISTORY_SECTION = (): string => PRO_TEXT.historySection;
+const PROFILES = (): string => PRO_TEXT.profiles;
+const PROFILES_REFUSAL = (): string => PRO_TEXT.profilesRefusal;
+const EDITORCONFIG_INDICATOR = (): string => PRO_TEXT.editorconfigIndicator;
+const EDITORCONFIG_SETTINGS = (): string => PRO_TEXT.editorconfigSettings;
+const OPEN_FILES = (): string => PRO_TEXT.openFiles;
+const SEARCH = (title: string): string => PRO_TEXT.search(title);
 /** The quiet mark of a setting the edition leaves out, in the settings search and in the finder. */
-export const PRO_MARK = 'Part of Pro';
+export const proMark = (): string => PRO_TEXT.mark;
 // ---- end of working texts -------------------------------------------------------------------------------------------
 
 /** The sentence and a «Pro» button in the popover variant. */
@@ -139,5 +152,5 @@ export const proShows = <F extends ProFeatureId>(
 /** The place's quiet sentence as plain text (a tooltip, a refusal's reason); '' for a place without one. */
 export const proLine = <F extends ProFeatureId>(feature: F, place: ProPlaceId<F>, title = ''): string => {
   const { line } = placeOf(feature, place);
-  return line === null ? '' : typeof line === 'function' ? line(title) : line;
+  return line === null ? '' : line(title);
 };

@@ -91,11 +91,20 @@ describe('what this page has', () => {
     expect(SETTINGS_AREAS.at(-1)).toBe('plan');
   });
 
-  it('a fixed free build without the New Tab override: no General (nothing in it is drawn), no Plan', () => {
-    expect(areasShown(FREE_FIXED)).toEqual(['start', 'appearance', 'editor', 'shortcuts', 'projects', 'history']);
+  it('a fixed free build without the New Tab override: General holds the language alone, no Plan', () => {
+    expect(areasShown(FREE_FIXED)).toEqual([
+      'general',
+      'start',
+      'appearance',
+      'editor',
+      'shortcuts',
+      'projects',
+      'history',
+    ]);
     // Its settings are still found — those of the edition with their note; the licence's are not there at all.
     const ids = entriesHere(FREE_FIXED).map(e => e.id);
     expect(ids).toContain('auto-copy');
+    expect(ids).toContain('language');
     expect(ids).not.toContain('new-tab');
     expect(ids).not.toContain('licence');
   });

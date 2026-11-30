@@ -101,19 +101,20 @@ const STRETCH: Record<StripCommand, Stretch> = {
   find: 'search',
 };
 
-const LABEL: Record<StripCommand | StripView, string> = {
-  undo: EDITOR_TEXT.stripUndo,
-  redo: EDITOR_TEXT.stripRedo,
-  cut: EDITOR_TEXT.stripCut,
-  copy: EDITOR_TEXT.stripCopy,
-  copyAll: EDITOR_TEXT.stripCopyAll,
-  paste: EDITOR_TEXT.stripPaste,
-  selectAll: EDITOR_TEXT.stripSelectAll,
-  indent: EDITOR_TEXT.stripIndent,
-  outdent: EDITOR_TEXT.stripOutdent,
-  find: EDITOR_TEXT.stripFind,
-  softWrap: EDITOR_TEXT.stripWrap,
-  whitespace: EDITOR_TEXT.stripWhitespace,
+/** Each control's label, read when the strip is drawn (in the page's language). */
+const LABEL: Record<StripCommand | StripView, () => string> = {
+  undo: () => EDITOR_TEXT.stripUndo,
+  redo: () => EDITOR_TEXT.stripRedo,
+  cut: () => EDITOR_TEXT.stripCut,
+  copy: () => EDITOR_TEXT.stripCopy,
+  copyAll: () => EDITOR_TEXT.stripCopyAll,
+  paste: () => EDITOR_TEXT.stripPaste,
+  selectAll: () => EDITOR_TEXT.stripSelectAll,
+  indent: () => EDITOR_TEXT.stripIndent,
+  outdent: () => EDITOR_TEXT.stripOutdent,
+  find: () => EDITOR_TEXT.stripFind,
+  softWrap: () => EDITOR_TEXT.stripWrap,
+  whitespace: () => EDITOR_TEXT.stripWhitespace,
 };
 
 /** A toggle pressed, as the choice over the saved settings it makes (../../editorSettings/resolve.ts `ViewChoice`). */
@@ -183,7 +184,7 @@ export const standingOf = (control: StripControl, state: StripState): ControlSta
     const blocked = control.view === 'softWrap' && state.layout === 'diff';
     return {
       id,
-      label: LABEL[control.view],
+      label: LABEL[control.view](),
       enabled: state.ready && !blocked,
       why: blocked ? EDITOR_TEXT.stripWrapSideBySide : null,
       on: state.view[control.view],
@@ -195,7 +196,7 @@ export const standingOf = (control: StripControl, state: StripState): ControlSta
   const empty = command === 'copyAll' && state.ready && state.standing.empty;
   return {
     id,
-    label: LABEL[command],
+    label: LABEL[command](),
     enabled,
     why: empty ? EDITOR_TEXT.stripCopyAllEmpty : null,
     on: null,

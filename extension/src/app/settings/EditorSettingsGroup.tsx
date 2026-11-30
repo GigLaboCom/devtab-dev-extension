@@ -66,12 +66,13 @@ const refusalReason = (refusal: EditorProfilesRefusal): string =>
 const refusalText = (refusal: EditorProfilesRefusal): string => EDITOR_TEXT.notSaved(refusalReason(refusal));
 
 type SwitchField = 'detectIndent' | 'softWrap' | 'whitespace' | 'indentGuides' | 'lineNumbers';
-const SWITCHES: ReadonlyArray<{ field: SwitchField; label: string; hint: string }> = [
-  { field: 'detectIndent', label: EDITOR_TEXT.detect, hint: EDITOR_TEXT.detectHint },
-  { field: 'softWrap', label: EDITOR_TEXT.softWrap, hint: EDITOR_TEXT.softWrapHint },
-  { field: 'whitespace', label: EDITOR_TEXT.whitespace, hint: EDITOR_TEXT.whitespaceHint },
-  { field: 'indentGuides', label: EDITOR_TEXT.indentGuides, hint: EDITOR_TEXT.indentGuidesHint },
-  { field: 'lineNumbers', label: EDITOR_TEXT.lineNumbers, hint: EDITOR_TEXT.lineNumbersHint },
+/** The switches, with their label and hint read when drawn (in the page's language). */
+const SWITCHES: ReadonlyArray<{ field: SwitchField; label: () => string; hint: () => string }> = [
+  { field: 'detectIndent', label: () => EDITOR_TEXT.detect, hint: () => EDITOR_TEXT.detectHint },
+  { field: 'softWrap', label: () => EDITOR_TEXT.softWrap, hint: () => EDITOR_TEXT.softWrapHint },
+  { field: 'whitespace', label: () => EDITOR_TEXT.whitespace, hint: () => EDITOR_TEXT.whitespaceHint },
+  { field: 'indentGuides', label: () => EDITOR_TEXT.indentGuides, hint: () => EDITOR_TEXT.indentGuidesHint },
+  { field: 'lineNumbers', label: () => EDITOR_TEXT.lineNumbers, hint: () => EDITOR_TEXT.lineNumbersHint },
 ];
 
 export const EditorSettingsGroup = ({ behaviors }: EditorSettingsGroupProps): ReactElement => {
@@ -206,28 +207,32 @@ export const EditorSettingsGroup = ({ behaviors }: EditorSettingsGroupProps): Re
         </Select>
       </div>
 
-      {SWITCHES.map(({ field, label, hint }) => (
-        <div key={field} className="kit-settings-row" data-setting={field}>
-          <div className="kit-settings-text">
-            <Label htmlFor={`editor-${field}`} className="kit-settings-label">
-              {label}
-            </Label>
-            {hint && (
-              <span id={`editor-${field}-hint`} className="kit-settings-hint">
-                {hint}
-              </span>
-            )}
+      {SWITCHES.map(({ field, label: labelText, hint: hintText }) => {
+        const label = labelText();
+        const hint = hintText();
+        return (
+          <div key={field} className="kit-settings-row" data-setting={field}>
+            <div className="kit-settings-text">
+              <Label htmlFor={`editor-${field}`} className="kit-settings-label">
+                {label}
+              </Label>
+              {hint && (
+                <span id={`editor-${field}-hint`} className="kit-settings-hint">
+                  {hint}
+                </span>
+              )}
+            </div>
+            <div className="kit-settings-controls">
+              <Switch
+                id={`editor-${field}`}
+                {...(hint && { 'aria-describedby': `editor-${field}-hint` })}
+                checked={base[field]}
+                onCheckedChange={value => setBase(field, value)}
+              />
+            </div>
           </div>
-          <div className="kit-settings-controls">
-            <Switch
-              id={`editor-${field}`}
-              {...(hint && { 'aria-describedby': `editor-${field}-hint` })}
-              checked={base[field]}
-              onCheckedChange={value => setBase(field, value)}
-            />
-          </div>
-        </div>
-      ))}
+        );
+      })}
 
       <h3 id="editor-languages" className="kit-settings-subtitle">
         {EDITOR_TEXT.languagesTitle}

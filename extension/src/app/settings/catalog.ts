@@ -17,10 +17,12 @@
  * shell's palette reads it, ./blocks.tsx draws it.
  *
  * Titles, descriptions and words below are working placeholders the owner approves (with ./settingsText.ts). A title is
- * the label the page already shows for the setting (a test holds them together).
+ * the label the page already shows for the setting (a test holds them together). Titles and descriptions are words of
+ * the catalogue `settings` (`entries`, or the label's own message), read in the page's language at each read; the
+ * words an entry is found by stay English (search terms, not shown).
  */
 import { SETTINGS_TEXT } from './settingsText';
-import { PRO_MARK } from '../../proNotice/features';
+import { proMark } from '../../proNotice/features';
 import { START_PARTS } from '../../start/parts/index';
 import type { Destination } from '../../shared/destinations';
 import type { StartPart } from '../../start/part';
@@ -57,6 +59,7 @@ export interface SettingsBlockDefinition {
 
 /** The blocks in the order they stand in their tabs. */
 export const SETTINGS_BLOCKS = [
+  { id: 'language', area: 'general' },
   { id: 'new-tab', area: 'general', needs: 'newTab' },
   { id: 'tools', area: 'general', hiddenWithout: 'automaticCopying' },
   { id: 'start-rows', area: 'start' },
@@ -92,366 +95,343 @@ export interface SettingEntry {
   feature?: SettingsFeature;
 }
 
-const part = (p: StartPart): SettingEntry => ({
-  id: `start-${p.id.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`,
-  block: p.kind === 'row' ? 'start-rows' : 'start-options',
-  title: p.title,
-  description: p.description,
-  words: ['start page', p.kind === 'row' ? 'row' : 'field', ...(p.prompt ? ['permission'] : [])],
-  anchor: [`[data-part="${p.id}"]`],
-});
+/** A start page's part as an entry: its title and description read from its definition at each read. */
+const part = (p: StartPart): SettingEntry =>
+  Object.defineProperties(
+    {
+      id: `start-${p.id.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}`,
+      block: p.kind === 'row' ? 'start-rows' : 'start-options',
+      words: ['start page', p.kind === 'row' ? 'row' : 'field', ...(p.prompt ? ['permission'] : [])],
+      anchor: [`[data-part="${p.id}"]`],
+    } as Omit<SettingEntry, 'title' | 'description'> as SettingEntry,
+    {
+      title: { get: () => p.title, enumerable: true },
+      description: { get: () => p.description, enumerable: true },
+    },
+  );
 
-const BEFORE_PARTS: readonly SettingEntry[] = [
-  {
-    id: 'new-tab',
-    block: 'new-tab',
-    title: 'A new tab opens',
-    description: 'The start page, or the tool or section you opened last.',
-    words: ['new tab', 'open', 'start page', 'last opened', 'home'],
-    anchor: ['[data-setting="new-tab"]'],
-  },
-  {
-    id: 'auto-copy',
-    block: 'tools',
-    title: 'Copy automatically after generating',
-    description: 'Generators copy what they make to the clipboard at once.',
-    words: ['copy', 'clipboard', 'generate', 'automatic', 'tools'],
-    anchor: ['[data-settings="tools"]'],
-    feature: 'automaticCopying',
-  },
-];
+/** An entry as the list writes it: its title and description are words of the catalogue `settings`. */
+type EntryDefinition = Omit<SettingEntry, 'title' | 'description'>;
 
-const AFTER_PARTS: readonly SettingEntry[] = [
-  {
-    id: 'start-order',
-    block: 'start-rows',
-    title: 'Reset order',
-    description: 'Puts the rows of the start page back in their first order.',
-    words: ['order', 'rows', 'move', 'start page'],
-    anchor: ['[data-setting="start-order"]'],
-  },
-  {
-    id: 'theme-mode',
-    block: 'theme',
-    title: 'Theme mode',
-    description: 'System, light or dark. System follows your computer, also when it changes.',
-    words: ['theme', 'dark', 'light', 'system', 'colours', 'colors', 'mode'],
-    anchor: ['[aria-label="Theme mode"]'],
-  },
-  {
-    id: 'light-theme',
-    block: 'theme',
-    title: 'Light theme',
-    description: 'The theme used while the mode is light.',
-    words: ['theme', 'light', 'colours', 'colors'],
-    anchor: ['#theme-light'],
-  },
-  {
-    id: 'dark-theme',
-    block: 'theme',
-    title: 'Dark theme',
-    description: 'The theme used while the mode is dark.',
-    words: ['theme', 'dark', 'colours', 'colors', 'night'],
-    anchor: ['#theme-dark'],
-  },
-  {
-    id: 'breadcrumb',
-    block: 'toolbar',
-    title: 'Breadcrumb',
-    description: 'Where you are, in the toolbar: “Tools / Base64”.',
-    words: ['breadcrumb', 'toolbar', 'path', 'title'],
-    anchor: ['[data-setting="breadcrumb"]'],
-  },
-  {
-    id: 'editor-profiles',
-    block: 'editor',
-    title: 'Profiles',
-    description: 'Named sets of the editor’s settings; one is active.',
-    words: ['profile', 'profiles', 'import', 'export', 'editor'],
-    anchor: ['[data-editor-profiles]'],
-    feature: 'editorProfiles',
-  },
-  {
-    id: 'indent-style',
-    block: 'editor',
-    title: 'Indent with',
-    description: 'Spaces or tabs: what Tab inserts and what one indent level is.',
-    words: ['indent', 'indentation', 'tabs', 'spaces', 'editor'],
-    anchor: ['[data-setting="indentStyle"]'],
-  },
-  {
-    id: 'indent-size',
-    block: 'editor',
-    title: 'Indent size',
-    description: 'Spaces per level, and how wide a tab is drawn.',
-    words: ['indent', 'tab width', 'tab size', 'editor'],
-    anchor: ['[data-setting="indentSize"]'],
-  },
-  {
-    id: 'font-size',
-    block: 'editor',
-    title: 'Code font size',
-    description: 'The size of the code in every editor.',
-    words: ['font', 'size', 'text size', 'zoom', 'editor'],
-    anchor: ['[data-setting="fontSize"]'],
-  },
-  {
-    id: 'detect-indent',
-    block: 'editor',
-    title: 'Detect indentation from the file',
-    description: 'A file keeps the indentation it already uses.',
-    words: ['indent', 'detect', 'auto', 'editor'],
-    anchor: ['[data-setting="detectIndent"]'],
-  },
-  {
-    id: 'soft-wrap',
-    block: 'editor',
-    title: 'Wrap long lines',
-    description: 'Long lines wrap in a single file.',
-    words: ['wrap', 'soft wrap', 'word wrap', 'long lines', 'editor'],
-    anchor: ['[data-setting="softWrap"]'],
-  },
-  {
-    id: 'whitespace',
-    block: 'editor',
-    title: 'Show spaces and tabs',
-    description: 'Spaces as dots, tabs as arrows.',
-    words: ['whitespace', 'invisible', 'spaces', 'tabs', 'editor'],
-    anchor: ['[data-setting="whitespace"]'],
-  },
-  {
-    id: 'indent-guides',
-    block: 'editor',
-    title: 'Indent guides',
-    description: 'A thin line at each indent level.',
-    words: ['indent', 'guides', 'lines', 'editor'],
-    anchor: ['[data-setting="indentGuides"]'],
-  },
-  {
-    id: 'line-numbers',
-    block: 'editor',
-    title: 'Line numbers',
-    description: 'Numbers beside the lines.',
-    words: ['line numbers', 'gutter', 'editor'],
-    anchor: ['[data-setting="lineNumbers"]'],
-  },
-  {
-    id: 'editor-languages',
-    block: 'editor',
-    title: 'Languages',
-    description: 'Indentation and wrapping of one language, apart from the general values.',
-    words: ['language', 'per language', 'override', 'python', 'go', 'editor'],
-    anchor: ['#editor-languages', '[role="list"][aria-labelledby="editor-languages"]'],
-  },
-  {
-    id: 'editor-add-language',
-    block: 'editor',
-    title: 'Add a language',
-    description: 'A row of its own for one more language.',
-    words: ['language', 'add', 'editor'],
-    anchor: ['#editor-add-language'],
-  },
-  {
-    id: 'editor-reset',
-    block: 'editor',
-    title: 'Reset editor settings',
-    description: 'Every value of the editor back to its built-in one.',
-    words: ['reset', 'defaults', 'editor'],
-    anchor: ['[data-settings="editor"] > .kit-settings-actions'],
-  },
-  {
-    id: 'project-profile',
-    block: 'editor-projects',
-    title: SETTINGS_TEXT.editorProjects.profile,
-    description: 'Chosen in the indent indicator at a file of the project.',
-    words: ['project', 'profile', 'indent indicator', 'editor'],
-    anchor: ['[data-setting="project-profile"]'],
-    feature: 'editorProfiles',
-  },
-  {
-    id: 'editorconfig',
-    block: 'editor-projects',
-    title: SETTINGS_TEXT.editorProjects.editorconfig,
-    description: 'A project’s own file decides how its files are indented.',
-    words: ['editorconfig', 'project', 'indent', 'editor'],
-    anchor: ['[data-setting="editorconfig"]'],
-    feature: 'projectEditorSettings',
-  },
-  {
-    id: 'shortcuts',
-    block: 'shortcuts',
-    title: 'Shortcuts',
-    description: 'A key for every section, tool and command on this extension’s pages.',
-    words: ['shortcut', 'shortcuts', 'keys', 'keyboard', 'hotkey', 'keybinding'],
-    anchor: ['[data-settings="shortcuts"] > h2', '[data-shortcut]'],
-  },
-  {
-    id: 'find-shortcut',
-    block: 'shortcuts',
-    title: 'Find a tool or section',
-    description: 'The key that opens this search everywhere: ⌘K or Ctrl+K at first.',
-    words: ['palette', 'search', 'find', 'command', 'keys'],
-    anchor: ['[data-shortcut="find"]'],
-  },
-  {
-    id: 'shortcuts-reset',
-    block: 'shortcuts',
-    title: 'Reset all shortcuts',
-    description: 'Every key back to its default.',
-    words: ['reset', 'defaults', 'shortcuts', 'keys'],
-    anchor: ['[data-settings="shortcuts"] > .kit-settings-actions'],
-  },
-  {
-    id: 'companion-connection',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.connection,
-    description: 'Whether the companion on this computer is connected, and its version.',
-    words: ['companion', 'connect', 'devtab', 'native', 'version', 'projects'],
-    anchor: ['[data-setting="companion-connection"]'],
-  },
-  {
-    id: 'companion-permission',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.permission,
-    description: 'Whether Chrome lets this extension talk to the companion, and how to take it back.',
-    words: ['permission', 'native messaging', 'companion', 'revoke', 'allow'],
-    anchor: ['[data-setting="companion-permission"]'],
-  },
-  {
-    id: 'open-files-tab',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.reuseTab,
-    description: 'A file the companion sends opens in this tab, or in a new one.',
-    words: ['open file', 'open with', 'tab', 'companion', 'when a file arrives'],
-    anchor: ['[data-setting="open-files-tab"]'],
-  },
-  {
-    id: 'open-files-forward',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.bringForward,
-    description: 'The window comes to the front when a file arrives.',
-    words: ['open file', 'window', 'focus', 'front', 'when a file arrives'],
-    anchor: ['[data-setting="open-files-forward"]'],
-  },
-  {
-    id: 'trusted-folders',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.folders,
-    description: 'Folders whose projects are writable when added. Set in Terminal.',
-    words: ['trusted', 'folders', 'trust', 'writable', 'companion', 'devtab trust'],
-    anchor: ['[data-companion-line="folders"]', '[data-setting="companion-decides"]'],
-  },
-  {
-    id: 'files-that-run',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.executes,
-    description: 'Whether files such as ~/.zshrc open writable or read only. Set in Terminal.',
-    words: ['executes', 'zshrc', 'dotfiles', 'read only', 'policy', 'companion'],
-    anchor: ['[data-companion-line="executes"]', '[data-setting="companion-decides"]'],
-  },
-  {
-    id: 'companion-deleting',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.deleting,
-    description: 'What deleting a file from this page does.',
-    words: ['delete', 'trash', 'remove', 'companion'],
-    anchor: ['[data-companion-line="deleting"]', '[data-setting="companion-decides"]'],
-  },
-  {
-    id: 'companion-environment',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.environment,
-    description: 'The PATH git and its hooks run with when this page commits. Set in Terminal.',
-    words: ['environment', 'path', 'hooks', 'git', 'commit', 'companion'],
-    anchor: ['[data-companion-line="environment"]', '[data-setting="companion-decides"]'],
-  },
-  {
-    id: 'companion-limits',
-    block: 'companion',
-    title: SETTINGS_TEXT.companion.limits,
-    description: 'How large a file the companion opens, and how many files it keeps open.',
-    words: ['limits', 'size', 'large file', 'companion'],
-    anchor: ['[data-companion-line="limits"]', '[data-setting="companion-decides"]'],
-  },
-  {
-    id: 'history-on',
-    block: 'history',
-    title: 'Keep a history of my tools',
-    description: 'Tools keep what you did in them, so you can open it again.',
-    words: ['history', 'keep', 'record', 'tools'],
-    anchor: ['#settings-history-on', '[data-settings="history"]'],
-    feature: 'history',
-  },
-  {
-    id: 'history-retention',
-    block: 'history',
-    title: 'Keep entries for',
-    description: 'Older entries are deleted by themselves.',
-    words: ['history', 'retention', 'days', 'delete old'],
-    anchor: ['#settings-history-retention', '[data-settings="history"]'],
-    feature: 'history',
-  },
-  {
-    id: 'history-budget',
-    block: 'history',
-    title: 'Use at most',
-    description: 'How much space the history may take.',
-    words: ['history', 'size', 'space', 'storage', 'budget'],
-    anchor: ['#settings-history-budget', '[data-settings="history"]'],
-    feature: 'history',
-  },
-  {
-    id: 'history-tools',
-    block: 'history',
-    title: 'What each tool keeps',
-    description: 'A switch for each tool’s history.',
-    words: ['history', 'tool', 'per tool'],
-    anchor: ['[data-history-owner]', '[data-settings="history"]'],
-    feature: 'history',
-  },
-  {
-    id: 'master-password',
-    block: 'history',
-    title: 'Master password',
-    description: 'Lets tools that handle secrets keep them, encrypted on this device.',
-    words: ['password', 'encrypt', 'lock', 'secrets', 'history'],
-    anchor: ['.kit-history-vault', '[data-settings="history"]'],
-    feature: 'history',
-  },
-  {
-    id: 'history-delete',
-    block: 'history',
-    title: 'Delete everything',
-    description: 'The whole history, at once, after asking.',
-    words: ['delete', 'clear', 'wipe', 'history'],
-    anchor: ['[data-settings="history"] > .kit-settings-actions', '[data-settings="history"]'],
-    feature: 'history',
-  },
-  {
-    id: 'your-data',
-    block: 'your-data',
-    title: SETTINGS_TEXT.blocks.yourData,
-    description: 'What is stored in this browser, and what is never stored or sent.',
-    words: ['privacy', 'data', 'stored', 'storage', 'sent', 'tracking'],
-    anchor: ['[data-setting="your-data"]'],
-  },
-  {
-    id: 'licence',
-    block: 'pro',
-    title: 'Licence key',
-    description: 'The licence in this browser: activate, check, deactivate.',
-    words: ['licence', 'license', 'key', 'pro', 'activate', 'subscription'],
-    anchor: ['[data-setting="licence-key"]', '[data-setting="licence-state"]', '[data-setting="licence-deactivate"]'],
-  },
-  {
-    id: 'plans',
-    block: 'pro',
-    title: 'Pro plans',
-    description: 'The plans and their prices.',
-    words: ['plans', 'price', 'pro', 'buy', 'upgrade', 'subscription'],
-    anchor: ['[data-plans]', '.kit-plans', '[data-settings="pro"]'],
-  },
-];
+/** The catalogue's words of an entry: its description, and its title unless the page's own words name it. */
+const ENTRY_TEXT = SETTINGS_TEXT.entries as unknown as Readonly<
+  Record<string, { readonly title?: string; readonly description: string }>
+>;
+
+/**
+ * Titles that are a label the page already shows from the settings' own words: read from there, so the title and the
+ * label cannot drift apart. Every other entry has its title in the catalogue's `entries`.
+ */
+const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
+  language: () => SETTINGS_TEXT.language.label,
+  'new-tab': () => SETTINGS_TEXT.newTab.label,
+  'auto-copy': () => SETTINGS_TEXT.tools.autoCopy,
+  'start-order': () => SETTINGS_TEXT.startPage.resetOrder,
+  breadcrumb: () => SETTINGS_TEXT.toolbar.breadcrumb,
+  'project-profile': () => SETTINGS_TEXT.editorProjects.profile,
+  editorconfig: () => SETTINGS_TEXT.editorProjects.editorconfig,
+  shortcuts: () => SETTINGS_TEXT.shortcuts.title,
+  'shortcuts-reset': () => SETTINGS_TEXT.shortcuts.resetAll,
+  'companion-connection': () => SETTINGS_TEXT.companion.connection,
+  'companion-permission': () => SETTINGS_TEXT.companion.permission,
+  'open-files-tab': () => SETTINGS_TEXT.companion.reuseTab,
+  'open-files-forward': () => SETTINGS_TEXT.companion.bringForward,
+  'trusted-folders': () => SETTINGS_TEXT.companion.folders,
+  'files-that-run': () => SETTINGS_TEXT.companion.executes,
+  'companion-deleting': () => SETTINGS_TEXT.companion.deleting,
+  'companion-environment': () => SETTINGS_TEXT.companion.environment,
+  'companion-limits': () => SETTINGS_TEXT.companion.limits,
+  'history-on': () => SETTINGS_TEXT.history.on,
+  'history-retention': () => SETTINGS_TEXT.history.retention,
+  'history-budget': () => SETTINGS_TEXT.history.budget,
+  'history-tools': () => SETTINGS_TEXT.history.toolsTitle,
+  'your-data': () => SETTINGS_TEXT.blocks.yourData,
+};
+
+/** An entry whose title and description are read in the page's language at each read (never copied once). */
+const said = (definition: EntryDefinition): SettingEntry =>
+  Object.defineProperties({ ...definition } as SettingEntry, {
+    title: { get: SHOWN_TITLES[definition.id] ?? (() => ENTRY_TEXT[definition.id]!.title!), enumerable: true },
+    description: { get: () => ENTRY_TEXT[definition.id]!.description, enumerable: true },
+  });
+
+const BEFORE_PARTS: readonly SettingEntry[] = (
+  [
+    {
+      id: 'language',
+      block: 'language',
+      words: ['language', 'locale', 'translation', 'english', 'browser'],
+      anchor: ['[data-setting="language"]'],
+    },
+    {
+      id: 'new-tab',
+      block: 'new-tab',
+      words: ['new tab', 'open', 'start page', 'last opened', 'home'],
+      anchor: ['[data-setting="new-tab"]'],
+    },
+    {
+      id: 'auto-copy',
+      block: 'tools',
+      words: ['copy', 'clipboard', 'generate', 'automatic', 'tools'],
+      anchor: ['[data-settings="tools"]'],
+      feature: 'automaticCopying',
+    },
+  ] satisfies readonly EntryDefinition[]
+).map(said);
+
+const AFTER_PARTS: readonly SettingEntry[] = (
+  [
+    {
+      id: 'start-order',
+      block: 'start-rows',
+      words: ['order', 'rows', 'move', 'start page'],
+      anchor: ['[data-setting="start-order"]'],
+    },
+    {
+      id: 'theme-mode',
+      block: 'theme',
+      words: ['theme', 'dark', 'light', 'system', 'colours', 'colors', 'mode'],
+      anchor: ['[data-setting="theme-mode"]'],
+    },
+    {
+      id: 'light-theme',
+      block: 'theme',
+      words: ['theme', 'light', 'colours', 'colors'],
+      anchor: ['#theme-light'],
+    },
+    {
+      id: 'dark-theme',
+      block: 'theme',
+      words: ['theme', 'dark', 'colours', 'colors', 'night'],
+      anchor: ['#theme-dark'],
+    },
+    {
+      id: 'breadcrumb',
+      block: 'toolbar',
+      words: ['breadcrumb', 'toolbar', 'path', 'title'],
+      anchor: ['[data-setting="breadcrumb"]'],
+    },
+    {
+      id: 'editor-profiles',
+      block: 'editor',
+      words: ['profile', 'profiles', 'import', 'export', 'editor'],
+      anchor: ['[data-editor-profiles]'],
+      feature: 'editorProfiles',
+    },
+    {
+      id: 'indent-style',
+      block: 'editor',
+      words: ['indent', 'indentation', 'tabs', 'spaces', 'editor'],
+      anchor: ['[data-setting="indentStyle"]'],
+    },
+    {
+      id: 'indent-size',
+      block: 'editor',
+      words: ['indent', 'tab width', 'tab size', 'editor'],
+      anchor: ['[data-setting="indentSize"]'],
+    },
+    {
+      id: 'font-size',
+      block: 'editor',
+      words: ['font', 'size', 'text size', 'zoom', 'editor'],
+      anchor: ['[data-setting="fontSize"]'],
+    },
+    {
+      id: 'detect-indent',
+      block: 'editor',
+      words: ['indent', 'detect', 'auto', 'editor'],
+      anchor: ['[data-setting="detectIndent"]'],
+    },
+    {
+      id: 'soft-wrap',
+      block: 'editor',
+      words: ['wrap', 'soft wrap', 'word wrap', 'long lines', 'editor'],
+      anchor: ['[data-setting="softWrap"]'],
+    },
+    {
+      id: 'whitespace',
+      block: 'editor',
+      words: ['whitespace', 'invisible', 'spaces', 'tabs', 'editor'],
+      anchor: ['[data-setting="whitespace"]'],
+    },
+    {
+      id: 'indent-guides',
+      block: 'editor',
+      words: ['indent', 'guides', 'lines', 'editor'],
+      anchor: ['[data-setting="indentGuides"]'],
+    },
+    {
+      id: 'line-numbers',
+      block: 'editor',
+      words: ['line numbers', 'gutter', 'editor'],
+      anchor: ['[data-setting="lineNumbers"]'],
+    },
+    {
+      id: 'editor-languages',
+      block: 'editor',
+      words: ['language', 'per language', 'override', 'python', 'go', 'editor'],
+      anchor: ['#editor-languages', '[role="list"][aria-labelledby="editor-languages"]'],
+    },
+    {
+      id: 'editor-add-language',
+      block: 'editor',
+      words: ['language', 'add', 'editor'],
+      anchor: ['#editor-add-language'],
+    },
+    {
+      id: 'editor-reset',
+      block: 'editor',
+      words: ['reset', 'defaults', 'editor'],
+      anchor: ['[data-settings="editor"] > .kit-settings-actions'],
+    },
+    {
+      id: 'project-profile',
+      block: 'editor-projects',
+      words: ['project', 'profile', 'indent indicator', 'editor'],
+      anchor: ['[data-setting="project-profile"]'],
+      feature: 'editorProfiles',
+    },
+    {
+      id: 'editorconfig',
+      block: 'editor-projects',
+      words: ['editorconfig', 'project', 'indent', 'editor'],
+      anchor: ['[data-setting="editorconfig"]'],
+      feature: 'projectEditorSettings',
+    },
+    {
+      id: 'shortcuts',
+      block: 'shortcuts',
+      words: ['shortcut', 'shortcuts', 'keys', 'keyboard', 'hotkey', 'keybinding'],
+      anchor: ['[data-settings="shortcuts"] > h2', '[data-shortcut]'],
+    },
+    {
+      id: 'find-shortcut',
+      block: 'shortcuts',
+      words: ['palette', 'search', 'find', 'command', 'keys'],
+      anchor: ['[data-shortcut="find"]'],
+    },
+    {
+      id: 'shortcuts-reset',
+      block: 'shortcuts',
+      words: ['reset', 'defaults', 'shortcuts', 'keys'],
+      anchor: ['[data-settings="shortcuts"] > .kit-settings-actions'],
+    },
+    {
+      id: 'companion-connection',
+      block: 'companion',
+      words: ['companion', 'connect', 'devtab', 'native', 'version', 'projects'],
+      anchor: ['[data-setting="companion-connection"]'],
+    },
+    {
+      id: 'companion-permission',
+      block: 'companion',
+      words: ['permission', 'native messaging', 'companion', 'revoke', 'allow'],
+      anchor: ['[data-setting="companion-permission"]'],
+    },
+    {
+      id: 'open-files-tab',
+      block: 'companion',
+      words: ['open file', 'open with', 'tab', 'companion', 'when a file arrives'],
+      anchor: ['[data-setting="open-files-tab"]'],
+    },
+    {
+      id: 'open-files-forward',
+      block: 'companion',
+      words: ['open file', 'window', 'focus', 'front', 'when a file arrives'],
+      anchor: ['[data-setting="open-files-forward"]'],
+    },
+    {
+      id: 'trusted-folders',
+      block: 'companion',
+      words: ['trusted', 'folders', 'trust', 'writable', 'companion', 'devtab trust'],
+      anchor: ['[data-companion-line="folders"]', '[data-setting="companion-decides"]'],
+    },
+    {
+      id: 'files-that-run',
+      block: 'companion',
+      words: ['executes', 'zshrc', 'dotfiles', 'read only', 'policy', 'companion'],
+      anchor: ['[data-companion-line="executes"]', '[data-setting="companion-decides"]'],
+    },
+    {
+      id: 'companion-deleting',
+      block: 'companion',
+      words: ['delete', 'trash', 'remove', 'companion'],
+      anchor: ['[data-companion-line="deleting"]', '[data-setting="companion-decides"]'],
+    },
+    {
+      id: 'companion-environment',
+      block: 'companion',
+      words: ['environment', 'path', 'hooks', 'git', 'commit', 'companion'],
+      anchor: ['[data-companion-line="environment"]', '[data-setting="companion-decides"]'],
+    },
+    {
+      id: 'companion-limits',
+      block: 'companion',
+      words: ['limits', 'size', 'large file', 'companion'],
+      anchor: ['[data-companion-line="limits"]', '[data-setting="companion-decides"]'],
+    },
+    {
+      id: 'history-on',
+      block: 'history',
+      words: ['history', 'keep', 'record', 'tools'],
+      anchor: ['#settings-history-on', '[data-settings="history"]'],
+      feature: 'history',
+    },
+    {
+      id: 'history-retention',
+      block: 'history',
+      words: ['history', 'retention', 'days', 'delete old'],
+      anchor: ['#settings-history-retention', '[data-settings="history"]'],
+      feature: 'history',
+    },
+    {
+      id: 'history-budget',
+      block: 'history',
+      words: ['history', 'size', 'space', 'storage', 'budget'],
+      anchor: ['#settings-history-budget', '[data-settings="history"]'],
+      feature: 'history',
+    },
+    {
+      id: 'history-tools',
+      block: 'history',
+      words: ['history', 'tool', 'per tool'],
+      anchor: ['[data-history-owner]', '[data-settings="history"]'],
+      feature: 'history',
+    },
+    {
+      id: 'master-password',
+      block: 'history',
+      words: ['password', 'encrypt', 'lock', 'secrets', 'history'],
+      anchor: ['.kit-history-vault', '[data-settings="history"]'],
+      feature: 'history',
+    },
+    {
+      id: 'history-delete',
+      block: 'history',
+      words: ['delete', 'clear', 'wipe', 'history'],
+      anchor: ['[data-settings="history"] > .kit-settings-actions', '[data-settings="history"]'],
+      feature: 'history',
+    },
+    {
+      id: 'your-data',
+      block: 'your-data',
+      words: ['privacy', 'data', 'stored', 'storage', 'sent', 'tracking'],
+      anchor: ['[data-setting="your-data"]'],
+    },
+    {
+      id: 'licence',
+      block: 'pro',
+      words: ['licence', 'license', 'key', 'pro', 'activate', 'subscription'],
+      anchor: ['[data-setting="licence-key"]', '[data-setting="licence-state"]', '[data-setting="licence-deactivate"]'],
+    },
+    {
+      id: 'plans',
+      block: 'pro',
+      words: ['plans', 'price', 'pro', 'buy', 'upgrade', 'subscription'],
+      anchor: ['[data-plans]', '.kit-plans', '[data-settings="pro"]'],
+    },
+  ] satisfies readonly EntryDefinition[]
+).map(said);
 
 /** Every setting, in the order of the tabs and their blocks: the start page's parts from the parts given. */
 export const settingEntries = (parts: readonly StartPart[] = START_PARTS): readonly SettingEntry[] => {
@@ -533,5 +513,5 @@ export const settingPlaces = (
     keywords: options.describe ? [...entry.words, entry.description] : entry.words,
     hash: entryHash(entry),
     area: areaTitle(areaOf(entry)),
-    ...(excludedHere(entry, context) && { note: PRO_MARK }),
+    ...(excludedHere(entry, context) && { note: proMark() }),
   }));
