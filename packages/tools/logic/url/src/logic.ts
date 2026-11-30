@@ -79,7 +79,11 @@ export const parseUrl = (input: string): ParseResult => {
   const url = platformParse(input);
   if (!url) {
     const hasScheme = SCHEME.test(stripped(input));
-    return { ok: false, message: hasScheme ? NOT_VALID : NOT_ABSOLUTE, reason: hasScheme ? 'not-valid' : 'not-absolute' };
+    return {
+      ok: false,
+      message: hasScheme ? NOT_VALID : NOT_ABSOLUTE,
+      reason: hasScheme ? 'not-valid' : 'not-absolute',
+    };
   }
   const parts = PART_KEYS.map((key): UrlPart => {
     const value = key === 'origin' ? originOf(url) : url[key];

@@ -23,7 +23,7 @@ export const urlLabel = (TEXT: UrlText, p: UrlPayload, input: string, host?: str
   [
     TEXT.options[p.mode],
     p.mode === 'encode'
-      ? ({ component: TEXT.entry.styleComponent, form: TEXT.entry.styleForm, whole: TEXT.entry.styleWhole })[p.style]
+      ? { component: TEXT.entry.styleComponent, form: TEXT.entry.styleForm, whole: TEXT.entry.styleWhole }[p.style]
       : p.mode === 'decode' && p.plusAsSpace
         ? TEXT.entry.plusAsSpace
         : '',

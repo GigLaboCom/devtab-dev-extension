@@ -613,7 +613,11 @@ describe('§12 limits: the functions take any input', () => {
     expect(parseUrl(spaces).ok).toBe(true);
     expect(isBlankUrl(` ${'a'.repeat(1024 * 1024)} `)).toBe(false);
     expect(detectUrl(`${'a'.repeat(65535)}:`)).toBe(false);
-    expect(parseUrl(`${'a'.repeat(1024 * 1024)} b`)).toEqual({ ok: false, message: NOT_ABSOLUTE, reason: 'not-absolute' });
+    expect(parseUrl(`${'a'.repeat(1024 * 1024)} b`)).toEqual({
+      ok: false,
+      message: NOT_ABSOLUTE,
+      reason: 'not-absolute',
+    });
     expect(Date.now() - started).toBeLessThan(5000);
   });
   it('parses a URL with 60,000 parameters and writes their JSON', () => {

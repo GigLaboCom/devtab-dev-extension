@@ -85,7 +85,11 @@ const parse = (input: string): Parsed => {
 };
 
 const styleWords = (TEXT: UrlText, style: UrlStyle): string =>
-  style === 'component' ? TEXT.options.styleComponent : style === 'form' ? TEXT.options.styleForm : TEXT.options.styleWhole;
+  style === 'component'
+    ? TEXT.options.styleComponent
+    : style === 'form'
+      ? TEXT.options.styleForm
+      : TEXT.options.styleWhole;
 
 const noteWords = (TEXT: UrlText, note: Note): string =>
   note === 'invalid-utf8' ? TEXT.messages.invalidUtf8 : TEXT.messages.malformed(note.malformed);
@@ -315,7 +319,10 @@ const UrlBody = ({ input: initial, host, restore }: ToolProps): ReactElement => 
               {coded.tooLarge ? TEXT.messages.tooLarge : null}
             </ToolMessage>
           </ToolPane>
-          <ToolPane label={TEXT.panes.result} htmlFor="url-output" actions={<CopyButton value={result} onCopied={commit} />}>
+          <ToolPane
+            label={TEXT.panes.result}
+            htmlFor="url-output"
+            actions={<CopyButton value={result} onCopied={commit} />}>
             <ResultField
               id="url-output"
               className="h-90 resize-y font-mono text-code field-sizing-fixed"
@@ -348,19 +355,13 @@ const UrlBody = ({ input: initial, host, restore }: ToolProps): ReactElement => 
                 {reasonWords(TEXT, parsed.reason)}
               </ToolMessage>
             ) : (
-              <ToolMessage>
-                {ok?.removedWhitespace ? TEXT.messages.removedWhitespace : null}
-              </ToolMessage>
+              <ToolMessage>{ok?.removedWhitespace ? TEXT.messages.removedWhitespace : null}</ToolMessage>
             )}
           </ToolPane>
           {ok && (
             <>
               <ResultRows>
-                <ResultRow
-                  label={TEXT.parse.normalized}
-                  value={ok.href}
-                  copy={{ icon: false, onCopied: commit }}
-                />
+                <ResultRow label={TEXT.parse.normalized} value={ok.href} copy={{ icon: false, onCopied: commit }} />
               </ResultRows>
               <ResultRows aria-label={TEXT.parse.parts}>
                 {ok.parts.map(part => {
@@ -398,9 +399,7 @@ const UrlBody = ({ input: initial, host, restore }: ToolProps): ReactElement => 
                   <ParamsTable TEXT={TEXT} params={ok.params} />
                 )}
                 {ok.params.length > MAX_PARAM_ROWS && (
-                  <ToolMessage>
-                    {TEXT.parse.showing(MAX_PARAM_ROWS, ok.params.length)}
-                  </ToolMessage>
+                  <ToolMessage>{TEXT.parse.showing(MAX_PARAM_ROWS, ok.params.length)}</ToolMessage>
                 )}
               </ToolPane>
             </>
