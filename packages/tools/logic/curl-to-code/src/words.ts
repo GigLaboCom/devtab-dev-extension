@@ -5,6 +5,7 @@
  * the command is marked (`expansions`). What follows the command — a pipe, `;`, `&`, a redirection, or the next line —
  * is not read; it is returned as `rest`.
  */
+import type { CurlReason } from './types';
 
 export interface Word {
   /** The word's text. Bytes that are not UTF-8 (from $'\xff') are U+FFFD here and kept in `bytes`. */
@@ -17,7 +18,7 @@ export interface Word {
 
 export type Words =
   | { ok: true; words: Word[]; form: 'posix' | 'cmd'; rest: string; expansions: boolean }
-  | { ok: false; message: string; offset: number };
+  | { ok: false; message: string; offset: number; reason: CurlReason };
 
 /**
  * The cmd form (§5 п. 1, narrowed — §15): a word that starts with `^"` (how "Copy as cURL (cmd)" quotes every value),
@@ -286,7 +287,8 @@ const splitPosix = (text: string): Words => {
     }
     if (c === "'") {
       const close = text.indexOf("'", i + 1);
-      if (close < 0) return { ok: false, message: 'unterminated single quote', offset: i };
+      if (close < 0)
+        return { ok: false, message: 'unterminated single quote', offset: i, reason: { code: 'unterminated-single' } };
       word.text(text.slice(i + 1, close), true);
       i = close + 1;
       continue;
@@ -294,7 +296,8 @@ const splitPosix = (text: string): Words => {
     if (c === '$' && text[i + 1] === "'") {
       let close = i + 2;
       while (close < n && text[close] !== "'") close += text[close] === '\\' ? 2 : 1;
-      if (close >= n) return { ok: false, message: "unterminated $'…' string", offset: i };
+      if (close >= n)
+        return { ok: false, message: "unterminated $'…' string", offset: i, reason: { code: 'unterminated-ansi' } };
       word.bytes(ansiC(text, i + 2, close));
       word.text('', true);
       i = close + 1;
@@ -307,7 +310,13 @@ const splitPosix = (text: string): Words => {
       let piece = '';
       let run = j;
       for (;;) {
-        if (j >= n) return { ok: false, message: 'unterminated double quote', offset: open };
+        if (j >= n)
+          return {
+            ok: false,
+            message: 'unterminated double quote',
+            offset: open,
+            reason: { code: 'unterminated-double' },
+          };
         const d = text[j]!;
         if (d === '"') break;
         if (d === '\\') {

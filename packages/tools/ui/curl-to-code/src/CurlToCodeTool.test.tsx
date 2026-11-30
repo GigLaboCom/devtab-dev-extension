@@ -9,7 +9,7 @@ import { draftOf, entryLabel, readPayload } from './entries';
 import { curlToCodeSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TARGETS } from '@workspace/tool-logic-curl-to-code';
-import { memoryHost, unlockedHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost, unlockedHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HistoryFactory, RestoreRequest, ToolHistory } from '@workspace/tools-host';
 
@@ -391,5 +391,16 @@ describe('cURL to Code’s saved parameter: the client (D21, docs/tools/settings
     expect(input().value).toBe('curl https://api.example.com/z');
     expect(output().value).toContain('fetch(');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the cURL to Code tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the fields, the refusals and the hint', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<CurlToCodeTool host={host} />);
+    const field = (await screen.findByLabelText('Команда curl')) as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: "curl 'https://example.com" } });
+    expect(await screen.findByText(/Строка 1, столбец 6: не закрыта одинарная кавычка/)).toBeTruthy();
+    expect(hint()).toMatch(/^Ничего не отправляется/);
   });
 });

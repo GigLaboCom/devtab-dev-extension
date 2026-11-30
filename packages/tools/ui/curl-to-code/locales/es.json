@@ -1,0 +1,86 @@
+{
+  "definition": {
+    "title": "cURL a código",
+    "summary": "Convierte un comando curl en código: fetch, axios, Python, Java, C#, PHP, Go, Rust y más."
+  },
+  "history": {
+    "kinds": {
+      "converted": "Convertido"
+    },
+    "records": "Los comandos que convertiste, con el lenguaje y el código — solo cifrados, con una contraseña maestra.",
+    "never": "Comandos sin una contraseña maestra desbloqueada, y nunca en claro."
+  },
+  "options": {
+    "target": "Destino"
+  },
+  "groups": {
+    "commandLine": "Línea de comandos",
+    "otherLanguages": "Otros lenguajes"
+  },
+  "buttons": {
+    "convert": "Convertir",
+    "working": "Trabajando…"
+  },
+  "panes": {
+    "command": "Comando curl",
+    "code": "Código"
+  },
+  "status": {
+    "large": "Comando grande: pulsa «Convertir» (Ctrl+Intro).",
+    "tooLarge": "El comando supera los 16 MB.",
+    "error": "Línea {line}, columna {column}: {message}",
+    "writerNotLoaded": "El generador de {target} no se cargó: {detail}",
+    "convertStopped": "La conversión se detuvo: {detail}",
+    "workerStopped": "El proceso de trabajo se detuvo."
+  },
+  "hint": {
+    "line": "No se envía nada: el comando se lee en esta pestaña y el código nunca se ejecuta. {kept}",
+    "historyOff": "Los comandos no se guardan (el historial está desactivado).",
+    "unlocked": "Los comandos y el código se guardan cifrados en este navegador.",
+    "locked": "Los comandos no se guardan mientras el historial está bloqueado.",
+    "noPassword": "Los comandos no se guardan (no hay contraseña maestra)."
+  },
+  "credentials": {
+    "note": "El código contiene credenciales del comando. No lo compartas tal cual."
+  },
+  "errors": {
+    "unterminatedSingle": "comilla simple sin cerrar",
+    "unterminatedAnsi": "cadena $'…' sin cerrar",
+    "unterminatedDouble": "comilla doble sin cerrar",
+    "notCurl": "el comando debe empezar por curl",
+    "needsValue": "{option} necesita un valor",
+    "noUrl": "no hay ninguna URL en el comando"
+  },
+  "warnings": {
+    "shellVariables": "Las variables del shell y $(…) no se expanden; quedan en el código tal como están escritas.",
+    "restIgnored": "Solo se convierte el comando curl; lo que va después, «{rest}», se ignora.",
+    "headerFile": "--header {text}: los archivos no se leen; omitido.",
+    "notAHeader": "-H \"{text}\" no es una cabecera (no tiene dos puntos); ignorado.",
+    "headerRemoves": "-H \"{name}:\" elimina una cabecera que curl añade por sí mismo; ignorado.",
+    "urlencodeFile": "--data-urlencode {value}: los archivos no se leen; omitido.",
+    "formNoEquals": "-F \"{text}\" no es un campo de formulario (no tiene =); ignorado.",
+    "formFileField": "-F {text}: los archivos no se leen; este campo se omite.",
+    "formParams": "-F {name}: \";type=\", \";filename=\" y similares no se convierten; omitido.",
+    "formEmptyFile": "-F {name}=@{value}: los archivos no se leen; este campo se omite.",
+    "notTranslated": "{option} no se convierte; ignorado.",
+    "noPassword": "{option} no tiene contraseña: curl la pediría; el código usa una contraseña vacía.",
+    "cookieFile": "{option} {value}: un archivo de cookies no se lee; ignorado.",
+    "maxTime": "--max-time {value} no es un número positivo de segundos; ignorado.",
+    "unknownOption": "Opción desconocida {option}; ignorada.",
+    "manyUrls": "{count} URL: solo se convierte la primera.",
+    "bodyFileLeftOut": "{option} {shown}: los archivos no se leen; esta parte del cuerpo se omite.",
+    "formAndData": "-F junto con -d: curl lo rechaza; se usa el formulario.",
+    "uploadFileLeftOut": "--upload-file {path}: los archivos no se leen; omitido.",
+    "headerOverridden": "{option} se ignora: el comando también define una cabecera {name}, que curl envía en su lugar.",
+    "headerOverriddenAn": "{option} se ignora: el comando también define una cabecera {name}, que curl envía en su lugar.",
+    "contentTypeLeftOut": "-H \"Content-Type: …\" se omite: el cliente escribe el Content-Type propio del formulario con su delimitador.",
+    "userOverridden": "{option} se ignora: el comando también define una cabecera Authorization, que curl envía en su lugar."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "openedUnnamed": "Abierto desde el historial: una entrada."
+  }
+}

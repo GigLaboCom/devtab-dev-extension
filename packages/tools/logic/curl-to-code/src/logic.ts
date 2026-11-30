@@ -8,7 +8,7 @@
 import { parseCurl } from './parse';
 import { splitWords } from './words';
 import { errorAt } from '@workspace/tools-shared/json-scan';
-import type { CodeResult, Generator } from './types';
+import type { CodeResult, Generator, Warning } from './types';
 
 /** Up to this many characters the result follows every change; above it, Convert (§12). */
 export const LIVE_INPUT = 1024 * 1024;
@@ -29,23 +29,30 @@ const CREDENTIAL_HEADERS = new Set(['authorization', 'cookie', 'proxy-authorizat
 
 /** The code of one client (its writer from loadGenerator) for a command. */
 export const curlToCode = (text: string, generator: Generator): CodeResult => {
-  if (text.trim() === '') return { ok: true, text: '', warnings: [], hasCredentials: false };
+  if (text.trim() === '') return { ok: true, text: '', warnings: [], reasons: [], hasCredentials: false };
   const words = splitWords(text);
-  if (!words.ok) return { ok: false, error: errorAt(text, words.message, words.offset) };
-  if (words.words.length === 0) return { ok: true, text: '', warnings: [], hasCredentials: false };
+  if (!words.ok) return { ok: false, error: { ...errorAt(text, words.message, words.offset), reason: words.reason } };
+  if (words.words.length === 0) return { ok: true, text: '', warnings: [], reasons: [], hasCredentials: false };
   const parsed = parseCurl(words.words);
-  if (!parsed.ok) return { ok: false, error: errorAt(text, parsed.message, parsed.offset) };
+  if (!parsed.ok)
+    return { ok: false, error: { ...errorAt(text, parsed.message, parsed.offset), reason: parsed.reason } };
   const code = generator.generate(parsed.request);
-  const warnings = new Set<string>();
-  const add = (w: string): void => void warnings.add(w);
-  if (words.expansions) add(SHELL_VARIABLES);
-  parsed.warnings.forEach(add);
-  if (words.rest !== '') add(`Only the curl command is translated; "${restShown(words.rest)}" after it is ignored.`);
-  code.warnings.forEach(add);
+  // Each warning once, in order, with what it says as data (the writers' own sentences are `text`).
+  const warnings = new Map<string, Warning>();
+  const add = (w: string, reason: Warning = { code: 'text', text: w }): void =>
+    void (warnings.has(w) || warnings.set(w, reason));
+  if (words.expansions) add(SHELL_VARIABLES, { code: 'shell-variables' });
+  parsed.warnings.forEach((w, i) => add(w, parsed.reasons[i]));
+  if (words.rest !== '')
+    add(`Only the curl command is translated; "${restShown(words.rest)}" after it is ignored.`, {
+      code: 'rest-ignored',
+      rest: restShown(words.rest),
+    });
+  code.warnings.forEach(w => add(w));
   const { request } = parsed;
   const hasCredentials =
     request.user !== null || request.headers.some(([name]) => CREDENTIAL_HEADERS.has(name.toLowerCase()));
-  return { ok: true, text: code.text, warnings: [...warnings], hasCredentials };
+  return { ok: true, text: code.text, warnings: [...warnings.keys()], reasons: [...warnings.values()], hasCredentials };
 };
 
 /**

@@ -49,18 +49,64 @@ export interface CurlRequest {
   followRedirects: boolean;
 }
 
+/**
+ * Why a command was refused, as data a host's words are chosen by (the tool translates it; `message` is the English
+ * sentence, for callers that show it as it is): a quote that is not closed, a command that does not start with curl,
+ * an option without its value, no address.
+ */
+export type CurlReason =
+  | { code: 'unterminated-single' }
+  | { code: 'unterminated-ansi' }
+  | { code: 'unterminated-double' }
+  | { code: 'not-curl' }
+  | { code: 'needs-value'; option: string }
+  | { code: 'no-url' };
+
+/**
+ * A warning as data: the ones the command's own reading gives (`file-not-read`, `unknown-option`, …) say what is
+ * wrong and what fills the sentence, so a host can word them; the ones the clients' writers give are sentences of the
+ * code itself — `text`, in English, with the client's own API in them.
+ */
+export type Warning =
+  | { code: 'text'; text: string }
+  | { code: 'shell-variables' }
+  | { code: 'rest-ignored'; rest: string }
+  | { code: 'header-file'; text: string }
+  | { code: 'not-a-header'; text: string }
+  | { code: 'header-removes'; name: string }
+  | { code: 'urlencode-file'; value: string }
+  | { code: 'form-no-equals'; text: string }
+  | { code: 'form-file-field'; text: string }
+  | { code: 'form-params'; name: string }
+  | { code: 'form-empty-file'; name: string; value: string }
+  | { code: 'not-translated'; option: string }
+  | { code: 'no-password'; option: string }
+  | { code: 'cookie-file'; option: string; value: string }
+  | { code: 'max-time'; value: string }
+  | { code: 'unknown-option'; option: string }
+  | { code: 'many-urls'; count: number }
+  | { code: 'body-file-left-out'; option: string; shown: string }
+  | { code: 'form-and-data' }
+  | { code: 'upload-file-left-out'; path: string }
+  | { code: 'header-overridden'; option: string; name: string }
+  | { code: 'content-type-left-out' }
+  | { code: 'user-overridden'; option: string };
+
 export type Parsed =
-  { ok: true; request: CurlRequest; warnings: string[] } | { ok: false; message: string; offset: number };
+  | { ok: true; request: CurlRequest; warnings: string[]; reasons: Warning[] }
+  | { ok: false; message: string; offset: number; reason: CurlReason };
 
 export interface ErrorInfo {
   message: string;
+  reason: CurlReason;
   offset: number;
   line: number;
   column: number;
 }
 
 export type CodeResult =
-  { ok: true; text: string; warnings: string[]; hasCredentials: boolean } | { ok: false; error: ErrorInfo };
+  | { ok: true; text: string; warnings: string[]; reasons: Warning[]; hasCredentials: boolean }
+  | { ok: false; error: ErrorInfo };
 
 /** One client's code for a request. */
 export interface Generated {

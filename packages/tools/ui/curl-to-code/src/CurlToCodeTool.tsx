@@ -19,8 +19,8 @@ import { draftOf, readPayload } from './entries';
 import { curlToCodeHistory } from './history';
 import { createRunner } from './runner';
 import { curlToCodeSettings } from './settings';
+import { WORDS, curlReasonWords, groupWords, warningWords } from './text';
 import {
-  CREDENTIALS_NOTE,
   LIVE_INPUT,
   MAX_INPUT,
   TARGET_GROUPS,
@@ -28,7 +28,8 @@ import {
   isTarget,
   loadGenerator,
 } from '@workspace/tool-logic-curl-to-code';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { InputField } from '@workspace/ui/input-field';
@@ -47,24 +48,23 @@ import {
 import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { CircleAlertIcon, KeyRoundIcon, TriangleAlertIcon } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CurlText } from './text';
 import type { CodeResult, Generator, Target } from '@workspace/tool-logic-curl-to-code';
 import type { RecordingStatus, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const LARGE = 'Large command: press Convert (Ctrl+Enter).';
-const TOO_LARGE = 'Command is larger than 16 MB.';
 // §8 says api.example.com; the build allows only example.com among hosts in shipped code (validate-build.sh, Check 11).
 const PLACEHOLDER = "curl https://example.com/users -H 'Accept: application/json'";
 
 /** What the page says about keeping commands, in the words of the host's history line for secrets (§15). */
-const keptSentence = (status: RecordingStatus): string =>
+const keptSentence = (TEXT: CurlText, status: RecordingStatus): string =>
   status.gate !== 'on'
-    ? 'Commands are not kept (history is off).'
+    ? TEXT.hint.historyOff
     : status.secrets === 'unlocked'
-      ? 'Commands and code are kept encrypted in this browser.'
+      ? TEXT.hint.unlocked
       : status.secrets === 'locked'
-        ? 'Commands are not kept while the history is locked.'
-        : 'Commands are not kept (no master password).';
+        ? TEXT.hint.locked
+        : TEXT.hint.noPassword;
 
 interface Ran {
   text: string;
@@ -72,15 +72,20 @@ interface Ran {
   result: CodeResult;
 }
 
-const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const CurlToCodeBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const [command, setCommand] = useState(initial ?? '');
   const saved = useSavedSettings(host, 'curl-to-code', curlToCodeSettings);
   const { target } = saved.values;
   const [writers, setWriters] = useState<Partial<Record<Target, Generator>>>({});
   const [ran, setRan] = useState<Ran | null>(null);
   const [working, setWorking] = useState<{ text: string; target: Target } | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [message, setMessage] = useState<
+    { kind: 'not-loaded'; target: Target; detail: string } | { kind: 'stopped'; detail: string } | null
+  >(null);
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const { history, recorder, status } = useToolHistory(host, 'curl-to-code', curlToCodeHistory);
 
@@ -98,7 +103,7 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     let current = true;
     loadGenerator(target).then(
       loaded => current && setWriters(w => ({ ...w, [target]: loaded })),
-      (error: unknown) => current && setMessage(`The ${target} writer did not load: ${String(error)}`),
+      (error: unknown) => current && setMessage({ kind: 'not-loaded', target, detail: String(error) }),
     );
     return () => void (current = false);
   }, [target, writer]);
@@ -145,26 +150,23 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
       },
       (error: unknown) => {
         setWorking(null);
-        setMessage(`Convert stopped: ${error instanceof Error ? error.message : String(error)}`);
+        setMessage({ kind: 'stopped', detail: error instanceof Error ? error.message : String(error) });
       },
     );
   }, [large, working, command, target, runner, recorder]);
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const payload = readPayload(opened.payload);
     const blob = opened.blobs.command;
     if (!payload || !blob) {
-      setRestored('This entry could not be opened.');
+      setRestored({ kind: 'refused', reason: 'failed' });
       return;
     }
     void blob.text().then(text => {
@@ -172,7 +174,7 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
       setMessage(null);
       setCommand(text);
       saved.visit({ target: payload.target });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
@@ -187,11 +189,17 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   let state: ReactElement | string = ' ';
   let tone: 'error' | 'note' = 'note';
-  if (message) [state, tone] = [message, 'error'];
-  else if (tooLarge) [state, tone] = [TOO_LARGE, 'error'];
-  else if (!blank && !current && large) state = LARGE;
+  if (message)
+    [state, tone] = [
+      message.kind === 'not-loaded'
+        ? TEXT.status.writerNotLoaded(message.target, message.detail)
+        : TEXT.status.convertStopped(message.detail),
+      'error',
+    ];
+  else if (tooLarge) [state, tone] = [TEXT.status.tooLarge, 'error'];
+  else if (!blank && !current && large) state = TEXT.status.large;
   else if (current && !current.ok) {
-    const { line, column, message: what, offset } = current.error;
+    const { line, column, reason: what, offset } = current.error;
     tone = 'error';
     state = (
       <Button
@@ -201,12 +209,23 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         data-part="error"
         onClick={() => goTo(offset, line)}>
         <CircleAlertIcon aria-hidden="true" />
-        {`Line ${line}, column ${column}: ${what}`}
+        {TEXT.status.error(line, column, curlReasonWords(TEXT, what))}
       </Button>
     );
   }
 
-  const warnings = current?.ok ? current.warnings : [];
+  const warnings = current?.ok ? current.reasons : [];
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
   const credentials = current?.ok === true && current.hasCredentials;
   const area = 'h-90 resize-y font-mono text-code field-sizing-fixed [tab-size:4]';
 
@@ -214,7 +233,7 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     <div className="flex flex-col gap-3">
       <ToolOptions>
         <Label htmlFor="curl-to-code-target" className="text-muted-foreground">
-          Target
+          {TEXT.options.target}
         </Label>
         <Select
           value={target}
@@ -229,7 +248,7 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
               <Fragment key={group.label}>
                 {i > 0 && <SelectSeparator />}
                 <SelectGroup>
-                  <SelectLabel>{group.label}</SelectLabel>
+                  <SelectLabel>{groupWords(TEXT, group.label)}</SelectLabel>
                   {group.targets.map(t => (
                     <SelectItem key={t.value} value={t.value}>
                       {t.label}
@@ -242,14 +261,14 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         </Select>
         {large && (
           <Button className="ml-2" disabled={working !== null} onClick={convert}>
-            {working ? 'Working…' : 'Convert'}
+            {working ? TEXT.buttons.working : TEXT.buttons.convert}
           </Button>
         )}
       </ToolOptions>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="curl command" htmlFor="curl-to-code-input">
+        <ToolPane label={TEXT.panes.command} htmlFor="curl-to-code-input">
           <InputField
             ref={field}
             id="curl-to-code-input"
@@ -273,7 +292,7 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Code"
+          label={TEXT.panes.code}
           htmlFor="curl-to-code-output"
           actions={
             <CopyButton
@@ -291,26 +310,35 @@ const CurlToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             data-client={writer ? target : undefined}
           />
           <ul role="status" className="m-0 flex min-h-5 list-none flex-col gap-1 p-0 text-sm" data-part="warnings">
-            {warnings.map(w => (
-              <li key={w} className="flex items-start gap-1.5" data-part="warning">
-                <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
-                <span>{w}</span>
-              </li>
-            ))}
+            {warnings.map(w => {
+              const text = warningWords(TEXT, w);
+              return (
+                <li key={text} className="flex items-start gap-1.5" data-part="warning">
+                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+                  <span>{text}</span>
+                </li>
+              );
+            })}
             {credentials && (
               <li className="flex items-start gap-1.5 text-muted-foreground" data-part="credentials">
                 <KeyRoundIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                <span>{CREDENTIALS_NOTE}</span>
+                <span>{TEXT.credentials.note}</span>
               </li>
             )}
           </ul>
         </ToolPane>
       </ToolPanes>
       <p className="m-0 text-sm text-muted-foreground" data-hint>
-        {`Nothing is sent: the command is read in this tab and the code is never run. ${keptSentence(status)}`}
+        {TEXT.hint.line(keptSentence(TEXT, status))}
       </p>
     </div>
   );
 };
+
+const CurlToCodeTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <CurlToCodeBody {...props} />
+  </ToolLanguage>
+);
 
 export default CurlToCodeTool;
