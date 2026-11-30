@@ -2,7 +2,7 @@
  * Where a large input is processed (docs/tools/specs/lines.md §12): in a module worker shipped in this package, so
  * sorting 200,000 lines never holds the page; where there are no workers (jsdom tests, a host without them), on the
  * page. A newer job replaces the one under way (the worker is terminated, the next job starts a new one); the replaced
- * job resolves with null. A worker that dies rejects its job with why.
+ * job resolves with null. A worker that dies rejects its job with why (its message may be empty: the page words that).
  */
 import { createShuffleTape, runPipeline } from '@workspace/tool-logic-lines';
 import type { LinesReply, LinesRequest } from './lines.worker';
@@ -70,7 +70,7 @@ const inWorker = (): Compute => {
       pending = null;
       worker?.terminate();
       worker = null;
-      failed?.reject(new Error(event.message || 'The worker stopped.'));
+      failed?.reject(new Error(event.message));
     };
     return created;
   };

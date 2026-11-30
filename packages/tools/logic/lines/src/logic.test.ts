@@ -529,12 +529,14 @@ describe('§10: texts and limits', () => {
     expect(runPipeline(Array(200_001).fill('x').join('\n'), pipe())).toEqual({
       ok: false,
       message: 'Text has 200,001 lines. This tool works with up to 200,000 lines.',
+      reason: { code: 'too-many-lines', lines: 200_001, max: 200_000 },
     });
   });
   it('8 388 609 characters "a" are refused', () => {
     expect(runPipeline('a'.repeat(8_388_609), pipe())).toEqual({
       ok: false,
       message: 'Text is larger than 8 MB. This tool works with up to 8 MB.',
+      reason: { code: 'too-large' },
     });
   });
   // §10 said "a," × 125 000 — that is 125 001 pieces, under the limit; corrected in the specification.
@@ -543,6 +545,7 @@ describe('§10: texts and limits', () => {
     expect(runPipeline(`${'a,'.repeat(249_999)}a`, pipe({ split: comma }))).toEqual({
       ok: false,
       message: 'Split gives 250,000 lines. This tool works with up to 200,000 lines.',
+      reason: { code: 'too-many-split', lines: 250_000, max: 200_000 },
     });
   });
 });
@@ -691,7 +694,11 @@ describe('§5 and §6 beyond §10', () => {
     expect(summaryText(0, 0)).toBe('0 lines in, 0 out');
   });
   it('§6: limits are checked in the order characters, lines, lines after Split', () => {
-    expect(runPipeline('\n'.repeat(8_388_609), pipe())).toEqual({ ok: false, message: TOO_LARGE });
+    expect(runPipeline('\n'.repeat(8_388_609), pipe())).toEqual({
+      ok: false,
+      message: TOO_LARGE,
+      reason: { code: 'too-large' },
+    });
     expect(runPipeline('\n'.repeat(250_000), pipe({ split: comma }))).toMatchObject({
       message: 'Text has 250,000 lines. This tool works with up to 200,000 lines.',
     });

@@ -1,7 +1,7 @@
 /** Payload, label, search text and draft of the Lines tool's history entries (the component's chunk only). */
 import { describeSteps, isShuffling } from './steps';
-import { summaryText } from '@workspace/tool-logic-lines';
 import type { Steps } from './steps';
+import type { LinesText } from './text';
 import type { HistoryDraft } from '@workspace/tools-host';
 
 export const KIND = 'process';
@@ -14,11 +14,12 @@ export type LinesPayload = {
   action?: 'copy' | 'use';
 };
 
-export const entryLabel = (p: LinesPayload): string =>
+/** The history label, in the tool's language at the moment it is recorded. */
+export const entryLabel = (TEXT: LinesText, p: LinesPayload): string =>
   [
-    ...describeSteps(p.steps),
-    summaryText(p.linesIn, p.linesOut),
-    p.action === 'copy' ? 'copied' : p.action === 'use' ? 'used as input' : '',
+    ...describeSteps(TEXT, p.steps),
+    TEXT.messages.summary(p.linesIn, p.linesOut),
+    p.action === 'copy' ? TEXT.entry.copied : p.action === 'use' ? TEXT.entry.usedAsInput : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -39,7 +40,7 @@ export interface Taken {
   tape: Uint8Array<ArrayBuffer> | null;
 }
 
-export const draftOf = (t: Taken, action?: LinesPayload['action']): HistoryDraft | null => {
+export const draftOf = (TEXT: LinesText, t: Taken, action?: LinesPayload['action']): HistoryDraft | null => {
   if (t.input === '') return null;
   const payload: LinesPayload = {
     steps: t.steps,
@@ -52,7 +53,7 @@ export const draftOf = (t: Taken, action?: LinesPayload['action']): HistoryDraft
   return {
     kind: KIND,
     payload: payload as unknown as HistoryDraft['payload'],
-    label: entryLabel(payload),
+    label: entryLabel(TEXT, payload),
     text: excerpt(t.input, t.output),
     blobs,
   };

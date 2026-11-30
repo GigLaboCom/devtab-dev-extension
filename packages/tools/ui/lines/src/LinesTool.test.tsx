@@ -3,9 +3,10 @@ import { draftOf } from './entries';
 import LinesTool from './LinesTool';
 import { linesSettings, TEXT_JSON_MAX } from './settings';
 import { DEFAULT_STEPS, readSteps, toPipeline } from './steps';
+import { WORDS } from './text';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PIPELINE, SETTLE_MS } from '@workspace/tool-logic-lines';
-import { memoryHost, SAVED_PARAMETERS_MAX_CHARS } from '@workspace/tools-host';
+import { fixedLocale, memoryHost, SAVED_PARAMETERS_MAX_CHARS } from '@workspace/tools-host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
 
@@ -546,7 +547,13 @@ describe('the Lines tool’s saved parameters (D21, docs/tools/settings.md)', ()
     await host.history
       .forOwner('lines', definition.history!)
       .session()
-      .commit(draftOf({ input: 'b\nzz\na', steps, output: 'a\nb', linesIn: 3, linesOut: 2, tape: null }, 'copy')!);
+      .commit(
+        draftOf(
+          WORDS.in('en'),
+          { input: 'b\nzz\na', steps, output: 'a\nb', linesIn: 3, linesOut: 2, tape: null },
+          'copy',
+        )!,
+      );
     const entry = (await host.history.forOwner('lines', definition.history!).list({})).entries.find(e =>
       e.label?.endsWith('copied'),
     );
@@ -628,5 +635,21 @@ describe('the Lines tool’s saved parameters (D21, docs/tools/settings.md)', ()
     const host = memoryHost();
     await seed(host, values);
     expect(savedOf(host)).toEqual({ schema: 1, values });
+  });
+});
+
+describe('the Lines tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the steps, the choices, the counters, the summary and the refusal', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<LinesTool host={host} />);
+    const input = (await screen.findByLabelText('Ввод')) as HTMLTextAreaElement;
+    expect(screen.getByRole('checkbox', { name: 'Убрать пустые строки' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Разделять по' }).textContent).toBe('Запятая (,)');
+    fireEvent.change(input, { target: { value: 'b\n\na\nb' } });
+    expect(summary()).toBe('4 строки на входе, 4 на выходе');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Дубликаты' }));
+    expect(counter('Дубликаты')).toBe('удалено: 1');
+    fireEvent.change(input, { target: { value: 'x'.repeat(8_388_609) } });
+    expect(errorLine()).toBe('Текст больше 8 МБ. Этот инструмент работает с текстом до 8 МБ.');
   });
 });

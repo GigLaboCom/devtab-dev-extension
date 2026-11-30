@@ -1,11 +1,12 @@
 /**
  * The steps as the page holds them (docs/tools/specs/lines.md §4, §8): what each control shows, including the choices
  * the logic sees only as their result (Split on `Custom…` with its field, Join with `Custom…`), the defaults of §4, the
- * option lists with their words, the mapping to the logic's Pipeline, and a reader that takes a stored value back
+ * option lists (their words are in ./text), the mapping to the logic's Pipeline, and a reader that takes a stored value back
  * (a history entry) field by field, falling back to the default where a field is missing or not one of the choices.
  * The saved parameters (settings.ts) are the same steps as flat keys: `flatOf` and `stepsOf` go between the two.
  */
 import type { linesSettings } from './settings';
+import type { LinesText } from './text';
 import type {
   BlankMode,
   DuplicateMode,
@@ -50,31 +51,31 @@ export const DEFAULT_STEPS: Steps = {
   join: { enabled: false, with: 'comma-space', custom: '' },
 };
 
-/** The steps in the order they apply (§5.2), with their checkbox words (§8). */
-export const STEP_ORDER: ReadonlyArray<{ id: StepId; label: string }> = [
-  { id: 'split', label: 'Split lines' },
-  { id: 'trim', label: 'Trim' },
-  { id: 'filter', label: 'Filter' },
-  { id: 'blank', label: 'Remove blank lines' },
-  { id: 'duplicates', label: 'Duplicates' },
-  { id: 'order', label: 'Order' },
-  { id: 'affix', label: 'Prefix and suffix' },
-  { id: 'number', label: 'Number lines' },
-  { id: 'join', label: 'Join into one line' },
+/** The steps in the order they apply (§5.2); their checkbox words are `TEXT.steps[id]` (§8). */
+export const STEP_ORDER: readonly StepId[] = [
+  'split',
+  'trim',
+  'filter',
+  'blank',
+  'duplicates',
+  'order',
+  'affix',
+  'number',
+  'join',
 ];
 
+/** One of the choices of a list; its words are `TEXT.choices.<list>[value]` (./text). */
 export interface Choice<T extends string> {
   value: T;
-  label: string;
 }
 
 export const SPLIT_ON: ReadonlyArray<Choice<SplitOn>> = [
-  { value: 'comma', label: 'Comma (,)' },
-  { value: 'semicolon', label: 'Semicolon (;)' },
-  { value: 'tab', label: 'Tab' },
-  { value: 'pipe', label: 'Pipe (|)' },
-  { value: 'whitespace', label: 'Whitespace' },
-  { value: 'custom', label: 'Custom…' },
+  { value: 'comma' },
+  { value: 'semicolon' },
+  { value: 'tab' },
+  { value: 'pipe' },
+  { value: 'whitespace' },
+  { value: 'custom' },
 ];
 const SPLIT_TEXT: Record<Exclude<SplitOn, 'whitespace' | 'custom'>, string> = {
   comma: ',',
@@ -83,79 +84,59 @@ const SPLIT_TEXT: Record<Exclude<SplitOn, 'whitespace' | 'custom'>, string> = {
   pipe: '|',
 };
 
-export const TRIM_WHERE: ReadonlyArray<Choice<TrimMode>> = [
-  { value: 'both', label: 'Both ends' },
-  { value: 'start', label: 'Start' },
-  { value: 'end', label: 'End' },
-];
+export const TRIM_WHERE: ReadonlyArray<Choice<TrimMode>> = [{ value: 'both' }, { value: 'start' }, { value: 'end' }];
 
-export const FILTER_MODES: ReadonlyArray<Choice<FilterMode>> = [
-  { value: 'keep', label: 'Keep lines containing' },
-  { value: 'remove', label: 'Remove lines containing' },
-];
+export const FILTER_MODES: ReadonlyArray<Choice<FilterMode>> = [{ value: 'keep' }, { value: 'remove' }];
 
-export const BLANK_MODES: ReadonlyArray<Choice<BlankMode>> = [
-  { value: 'all', label: 'All' },
-  { value: 'repeated', label: 'Keep one in a row' },
-];
+export const BLANK_MODES: ReadonlyArray<Choice<BlankMode>> = [{ value: 'all' }, { value: 'repeated' }];
 
 export const DUPLICATE_MODES: ReadonlyArray<Choice<DuplicateMode>> = [
-  { value: 'remove', label: 'Remove duplicates' },
-  { value: 'duplicated', label: 'Keep only duplicated' },
-  { value: 'unique', label: 'Keep only unique' },
-  { value: 'count', label: 'Count occurrences' },
+  { value: 'remove' },
+  { value: 'duplicated' },
+  { value: 'unique' },
+  { value: 'count' },
 ];
 
 export const ORDER_KINDS: ReadonlyArray<Choice<OrderKind>> = [
-  { value: 'sort', label: 'Sort' },
-  { value: 'reverse', label: 'Reverse' },
-  { value: 'shuffle', label: 'Shuffle' },
+  { value: 'sort' },
+  { value: 'reverse' },
+  { value: 'shuffle' },
 ];
 
 export const SORT_BY: ReadonlyArray<Choice<SortKind>> = [
-  { value: 'alphabetical', label: 'Alphabetical' },
-  { value: 'natural', label: 'Natural (file2 before file10)' },
-  { value: 'numeric', label: 'Numeric' },
-  { value: 'length', label: 'Length' },
-  { value: 'codepoint', label: 'Code point' },
+  { value: 'alphabetical' },
+  { value: 'natural' },
+  { value: 'numeric' },
+  { value: 'length' },
+  { value: 'codepoint' },
 ];
 
 export type Direction = 'ascending' | 'descending';
-export const DIRECTIONS: ReadonlyArray<Choice<Direction>> = [
-  { value: 'ascending', label: 'Ascending' },
-  { value: 'descending', label: 'Descending' },
-];
+export const DIRECTIONS: ReadonlyArray<Choice<Direction>> = [{ value: 'ascending' }, { value: 'descending' }];
 
 export const NUMBER_FORMATS: ReadonlyArray<Choice<NumberFormat>> = [
-  { value: 'dot', label: '1. item' },
-  { value: 'paren', label: '1) item' },
-  { value: 'colon', label: '1: item' },
-  { value: 'space', label: '1 item' },
-  { value: 'tab', label: '1 [Tab] item' },
+  { value: 'dot' },
+  { value: 'paren' },
+  { value: 'colon' },
+  { value: 'space' },
+  { value: 'tab' },
 ];
 const NUMBER_AFTER: Record<NumberFormat, NumberAfter> = { dot: '. ', paren: ') ', colon: ': ', space: ' ', tab: '\t' };
 
 export type StartAt = '1' | '0';
-export const START_AT: ReadonlyArray<Choice<StartAt>> = [
-  { value: '1', label: 'Start at 1' },
-  { value: '0', label: 'Start at 0' },
-];
+export const START_AT: ReadonlyArray<Choice<StartAt>> = [{ value: '1' }, { value: '0' }];
 
-export const PADDING: ReadonlyArray<Choice<NumberPad>> = [
-  { value: 'none', label: 'No padding' },
-  { value: 'spaces', label: 'Pad with spaces' },
-  { value: 'zeros', label: 'Pad with zeros' },
-];
+export const PADDING: ReadonlyArray<Choice<NumberPad>> = [{ value: 'none' }, { value: 'spaces' }, { value: 'zeros' }];
 
 export const JOIN_WITH: ReadonlyArray<Choice<JoinWith>> = [
-  { value: 'comma-space', label: 'Comma and space' },
-  { value: 'comma', label: 'Comma' },
-  { value: 'semicolon-space', label: 'Semicolon and space' },
-  { value: 'space', label: 'Space' },
-  { value: 'tab', label: 'Tab' },
-  { value: 'pipe', label: 'Pipe' },
-  { value: 'nothing', label: 'Nothing' },
-  { value: 'custom', label: 'Custom…' },
+  { value: 'comma-space' },
+  { value: 'comma' },
+  { value: 'semicolon-space' },
+  { value: 'space' },
+  { value: 'tab' },
+  { value: 'pipe' },
+  { value: 'nothing' },
+  { value: 'custom' },
 ];
 const JOIN_TEXT: Record<Exclude<JoinWith, 'custom'>, string> = {
   'comma-space': ', ',
@@ -208,13 +189,14 @@ export const allOff = (s: Steps): Steps =>
 
 export const isShuffling = (s: Steps): boolean => s.order.enabled && s.order.kind === 'shuffle';
 
-/** Names of the enabled steps, for a history entry's label: "Trim · Duplicates · Sort: Natural". */
-export const describeSteps = (s: Steps): string[] =>
-  STEP_ORDER.filter(({ id }) => s[id].enabled).map(({ id, label }) => {
-    if (id !== 'order') return label;
-    if (s.order.kind !== 'sort') return s.order.kind === 'reverse' ? 'Reverse' : 'Shuffle';
-    const by = SORT_BY.find(c => c.value === s.order.sort)!.label.replace(/ \(.*\)$/, '');
-    return `Sort: ${by}${s.order.descending ? ', descending' : ''}`;
+/** Names of the enabled steps, for a history entry's label: "Trim · Duplicates · Sort: Natural" (in the tool's language). */
+export const describeSteps = (TEXT: LinesText, s: Steps): string[] =>
+  STEP_ORDER.filter(id => s[id].enabled).map(id => {
+    if (id !== 'order') return TEXT.steps[id];
+    if (s.order.kind === 'reverse') return TEXT.entry.reverse;
+    if (s.order.kind === 'shuffle') return TEXT.entry.shuffle;
+    const by = TEXT.entry.sortBy[s.order.sort];
+    return s.order.descending ? TEXT.entry.sortDescending(by) : TEXT.entry.sort(by);
   });
 
 const oneOf = <T extends string | number>(choices: readonly T[], value: unknown, fallback: T): T =>

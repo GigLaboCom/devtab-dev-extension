@@ -127,7 +127,13 @@ export type PipelineResult =
       /** Lines out minus lines in, for each enabled counted step. */
       deltas: Partial<Record<CountedStep, number>>;
     }
-  | { ok: false; message: string }; // the limits of §6, checked in this order: characters, lines, lines after Split
+  | { ok: false; message: string; reason: RefusalReason }; // the limits of §6, checked in this order: characters, lines, lines after Split
+
+/** Why the input was refused (D55): a code and what fills it, so a page can word it in its host's language. */
+export type RefusalReason =
+  | { code: 'too-large' }
+  | { code: 'too-many-lines'; lines: number; max: number }
+  | { code: 'too-many-split'; lines: number; max: number };
 
 const thousands = (n: number): string => n.toLocaleString('en-US');
 
@@ -400,13 +406,23 @@ export const TOO_LARGE = 'Text is larger than 8 MB. This tool works with up to 8
 
 /** §5.2. `source` is used by Shuffle only; the default is bufferedSource(cryptoRandom). */
 export const runPipeline = (text: string, pipeline: Pipeline, source?: RandomSource): PipelineResult => {
-  if (text.length > LIMITS.maxChars) return { ok: false, message: TOO_LARGE };
+  if (text.length > LIMITS.maxChars) return { ok: false, message: TOO_LARGE, reason: { code: 'too-large' } };
   const linesIn = countLines(text);
-  if (linesIn > LIMITS.maxLines) return { ok: false, message: tooManyLines('Text has', linesIn) };
+  if (linesIn > LIMITS.maxLines)
+    return {
+      ok: false,
+      message: tooManyLines('Text has', linesIn),
+      reason: { code: 'too-many-lines', lines: linesIn, max: LIMITS.maxLines },
+    };
   const p = pipeline;
   if (p.split.enabled) {
     const after = countSplit(text, p.split.separator);
-    if (after > LIMITS.maxLines) return { ok: false, message: tooManyLines('Split gives', after) };
+    if (after > LIMITS.maxLines)
+      return {
+        ok: false,
+        message: tooManyLines('Split gives', after),
+        reason: { code: 'too-many-split', lines: after, max: LIMITS.maxLines },
+      };
   }
 
   const split = splitLines(text);
