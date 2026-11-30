@@ -1,0 +1,75 @@
+{
+  "definition": {
+    "title": "Color",
+    "summary": "Convert a CSS colour between hex, rgb, hsl, oklch and more; check contrast."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converted"
+    },
+    "records": "The colour and the background you entered, as typed.",
+    "never": "Nothing else: the formats, the name and the contrast are worked out again when an entry opens."
+  },
+  "panes": {
+    "color": "Color",
+    "contrast": "Contrast"
+  },
+  "options": {
+    "pickColor": "Pick a colour",
+    "pickFromScreen": "Pick from screen",
+    "background": "Background",
+    "pickBackground": "Pick a background colour",
+    "swap": "Swap",
+    "swapLabel": "Swap colour and background"
+  },
+  "table": {
+    "formats": "Formats",
+    "format": "Format",
+    "value": "Value",
+    "copy": "Copy",
+    "name": "Name",
+    "nearest": "≈ {name}"
+  },
+  "checks": {
+    "aaNormal": "AA · normal text",
+    "aaLarge": "AA · large text",
+    "aaaNormal": "AAA · normal text",
+    "aaaLarge": "AAA · large text",
+    "nonText": "UI components and graphics",
+    "pass": "Pass",
+    "fail": "Fail",
+    "list": "WCAG checks"
+  },
+  "swatch": {
+    "none": "No colour",
+    "plain": "Swatch: {hex}",
+    "split": "Swatch: {written} as written, {hex} in sRGB",
+    "asWritten": "As written",
+    "sample": "Sample: text {foreground} on {background}",
+    "normalText": "Normal text",
+    "largeText": "Large text"
+  },
+  "messages": {
+    "gamutP3": "Outside sRGB, inside Display P3. The sRGB formats show the closest colour by CSS Color 4 gamut mapping: {hex}. Browsers clip it instead: {clipped}.",
+    "gamutOut": "Outside sRGB and Display P3. The sRGB formats show the closest colour by CSS Color 4 gamut mapping: {hex}. Browsers clip it instead: {clipped}.",
+    "foregroundBlended": "The text colour is semi-transparent: contrast uses it blended over the background ({color}).",
+    "backgroundBlended": "The background is semi-transparent: contrast uses it over white ({color}).",
+    "readAs": "Read as #{hex}"
+  },
+  "errors": {
+    "notAColour": "Not a CSS colour. Try #ff8800, rgb(255 136 0), hsl(32 100% 50%) or oklch(74% 0.18 56).",
+    "unsupported": "Relative colours, color-mix(), light-dark() and device-cmyk() are not supported.",
+    "tooLong": "The colour is longer than {max} characters.",
+    "pageKeyword": "{keyword} depends on the page; enter a concrete colour."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newer": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "on": "{color} on {background}"
+  }
+}

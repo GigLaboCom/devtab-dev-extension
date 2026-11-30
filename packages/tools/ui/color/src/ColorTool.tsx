@@ -8,9 +8,11 @@
  */
 import { colorDraft, isColorPayload } from './entries';
 import { colorHistory } from './history';
+import { WORDS, gamutWords, parseWords, ratioWords } from './text';
 import { ContrastSample, Swatch } from './swatches';
 import { colorName, contrast, convertColor, parseColor, pickerValue } from '@workspace/tool-logic-color';
-import { useRestore, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Input } from '@workspace/ui/input';
@@ -20,6 +22,7 @@ import { ToolMessage, ToolPane } from '@workspace/ui/tool-page';
 import { CircleCheckIcon, CircleXIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ColorPayload } from './history';
+import type { ColorText } from './text';
 import type { Color, ColorName, Contrast, Formats, ParseColorResult } from '@workspace/tool-logic-color';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
@@ -29,7 +32,8 @@ export const DEFAULT_BACKGROUND = '#ffffff';
 /** What a picker shows for an empty or unreadable field (§5.8). */
 const PICKER_EMPTY = '#000000';
 
-const ROWS: ReadonlyArray<{ key: keyof Formats | 'name'; label: string }> = [
+/** The rows of the table: the notations' own names (never translated); the name's row is worded by the tool. */
+const ROWS: ReadonlyArray<{ key: keyof Formats | 'name'; label: string | null }> = [
   { key: 'hex', label: 'HEX' },
   { key: 'rgb', label: 'RGB' },
   { key: 'hsl', label: 'HSL' },
@@ -39,16 +43,16 @@ const ROWS: ReadonlyArray<{ key: keyof Formats | 'name'; label: string }> = [
   { key: 'oklab', label: 'OKLAB' },
   { key: 'oklch', label: 'OKLCH' },
   { key: 'p3', label: 'Display P3' },
-  { key: 'name', label: 'Name' },
+  { key: 'name', label: null },
 ];
 
-const CHECKS: ReadonlyArray<{ key: keyof Contrast; label: string; threshold: string }> = [
-  { key: 'aaNormal', label: 'AA · normal text', threshold: '4.5:1' },
-  { key: 'aaLarge', label: 'AA · large text', threshold: '3:1' },
-  { key: 'aaaNormal', label: 'AAA · normal text', threshold: '7:1' },
-  { key: 'aaaLarge', label: 'AAA · large text', threshold: '4.5:1' },
-  { key: 'nonText', label: 'UI components and graphics', threshold: '3:1' },
-];
+const CHECKS = [
+  { key: 'aaNormal', threshold: '4.5:1' },
+  { key: 'aaLarge', threshold: '3:1' },
+  { key: 'aaaNormal', threshold: '7:1' },
+  { key: 'aaaLarge', threshold: '4.5:1' },
+  { key: 'nonText', threshold: '3:1' },
+] as const satisfies ReadonlyArray<{ key: keyof Contrast; threshold: string }>;
 
 /** Chrome's screen colour picker (95+); not in every browser, so the button is there only when it is. */
 interface EyeDropperApi {
@@ -58,21 +62,21 @@ type EyeDropperWindow = Window & { EyeDropper?: new () => EyeDropperApi };
 const eyeDropper = (): (new () => EyeDropperApi) | undefined =>
   typeof window === 'undefined' ? undefined : (window as EyeDropperWindow).EyeDropper;
 
-const nameText = (name: ColorName): string => ('exact' in name ? name.exact.join(' / ') : `≈ ${name.nearest}`);
+const nameText = (TEXT: ColorText, name: ColorName): string =>
+  'exact' in name ? name.exact.join(' / ') : TEXT.table.nearest(name.nearest);
 
 /** The words under a field: its error, or how a bare hex was read. */
-const FieldMessage = ({ parsed }: { parsed: ParseColorResult }): ReactElement =>
+const FieldMessage = ({ parsed }: { parsed: ParseColorResult }): ReactElement => {
+  const said = parseWords(useText(WORDS), parsed);
   // Live while typing: read out politely (status), not as an alert on every keystroke (the recipe over §8).
-  !parsed.ok && 'message' in parsed ? (
+  return said?.tone === 'error' ? (
     <ToolMessage tone="error" role="status">
-      {parsed.message}
+      {said.text}
     </ToolMessage>
   ) : (
-    <ToolMessage>{parsed.ok && parsed.note ? parsed.note : null}</ToolMessage>
+    <ToolMessage>{said?.text ?? null}</ToolMessage>
   );
-
-const gamutLine = (f: Formats): string =>
-  `${f.inP3 ? 'Outside sRGB, inside Display P3.' : 'Outside sRGB and Display P3.'} The sRGB formats show the closest colour by CSS Color 4 gamut mapping: ${f.hex}. Browsers clip it instead: ${f.clippedHex}.`;
+};
 
 /** A system colour picker next to a field: `#rrggbb` of the field's colour, or black. */
 const Picker = ({
@@ -94,10 +98,17 @@ const Picker = ({
   />
 );
 
-const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const ColorBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [colorText, setColorText] = useState(initial ?? '');
   const [backgroundText, setBackgroundText] = useState(DEFAULT_BACKGROUND);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   // Every change of a field: a copy button says "Copied" until the next one (§8), even if a value comes back.
   const [version, setVersion] = useState(0);
   const { history, recorder } = useToolHistory(host, 'color', colorHistory);
@@ -114,7 +125,8 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
 
   // What the history keeps of the current state: both fields as typed, once the colour reads.
   const draft = useMemo(
-    (): HistoryDraft | null => (color ? colorDraft({ color: colorText, background: backgroundText }) : null),
+    (): HistoryDraft | null =>
+      color ? colorDraft(words.current, { color: colorText, background: backgroundText }) : null,
     [color, colorText, backgroundText],
   );
   // A snapshot only after a person's edit (handed text counts as one), never after an entry is opened.
@@ -145,13 +157,10 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' ? 'locked' : opened.reason === 'newer-schema' ? 'newer-schema' : 'failed',
+      });
       return;
     }
     const p: ColorPayload = isColorPayload(opened.payload)
@@ -161,31 +170,41 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     setVersion(v => v + 1);
     setColorText(p.color);
     setBackgroundText(p.background);
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    setRestored({ kind: 'opened', label: opened.label ?? null });
   });
 
   const value = (key: keyof Formats | 'name'): string =>
-    !formats || !name ? '' : key === 'name' ? nameText(name) : String(formats[key] ?? '');
+    !formats || !name ? '' : key === 'name' ? nameText(TEXT, name) : String(formats[key] ?? '');
 
   return (
     <div className="flex flex-col gap-4">
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restored && (
+        <ToolMessage data-restored>
+          {restored.kind === 'opened'
+            ? TEXT.restore.opened(restored.label ?? TEXT.restore.anEntry)
+            : restored.reason === 'locked'
+              ? TEXT.restore.locked
+              : restored.reason === 'newer-schema'
+                ? TEXT.restore.newer
+                : TEXT.restore.failed}
+        </ToolMessage>
+      )}
 
-      <ToolPane label="Color" htmlFor="color-input">
+      <ToolPane label={TEXT.panes.color} htmlFor="color-input">
         <div className="flex items-center gap-2">
           <Input
             id="color-input"
             className="flex-1 font-mono text-code"
             spellCheck={false}
             autoComplete="off"
-            placeholder="#ff8800, rgb(…), oklch(…)"
+            placeholder={TEXT.placeholder}
             value={colorText}
             onChange={e => edit({ color: e.target.value })}
           />
-          <Picker label="Pick a colour" color={color} onPick={hex => edit({ color: hex })} />
+          <Picker label={TEXT.options.pickColor} color={color} onPick={hex => edit({ color: hex })} />
           {Dropper && (
             <Button variant="outline" onClick={pickFromScreen}>
-              Pick from screen
+              {TEXT.options.pickFromScreen}
             </Button>
           )}
         </div>
@@ -195,17 +214,17 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
       <div className="flex items-start gap-3">
         <Swatch formats={formats} translucent={color !== null && (color.alpha ?? 1) < 1} />
         <ToolMessage className="flex-1" data-gamut>
-          {formats && !formats.inSrgb ? gamutLine(formats) : null}
+          {formats && !formats.inSrgb ? gamutWords(TEXT, formats) : null}
         </ToolMessage>
       </div>
 
-      <Table aria-label="Formats">
+      <Table aria-label={TEXT.table.formats}>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-28">Format</TableHead>
-            <TableHead>Value</TableHead>
+            <TableHead className="w-28">{TEXT.table.format}</TableHead>
+            <TableHead>{TEXT.table.value}</TableHead>
             <TableHead className="w-24">
-              <span className="sr-only">Copy</span>
+              <span className="sr-only">{TEXT.table.copy}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -217,7 +236,7 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
             return (
               <TableRow key={row.key}>
                 <TableCell id={labelId} className="text-muted-foreground">
-                  {row.label}
+                  {row.label ?? TEXT.table.name}
                 </TableCell>
                 <TableCell className="font-mono text-code break-all" data-format={row.key}>
                   {shown}
@@ -240,9 +259,9 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
         </TableBody>
       </Table>
 
-      <ToolPane label="Contrast">
+      <ToolPane label={TEXT.panes.contrast}>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="color-background">Background</Label>
+          <Label htmlFor="color-background">{TEXT.options.background}</Label>
           <div className="flex items-center gap-2">
             <Input
               id="color-background"
@@ -252,12 +271,12 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
               value={backgroundText}
               onChange={e => edit({ background: e.target.value })}
             />
-            <Picker label="Pick a background colour" color={bg} onPick={hex => edit({ background: hex })} />
+            <Picker label={TEXT.options.pickBackground} color={bg} onPick={hex => edit({ background: hex })} />
             <Button
               variant="outline"
-              aria-label="Swap colour and background"
+              aria-label={TEXT.options.swapLabel}
               onClick={() => edit({ color: backgroundText, background: colorText })}>
-              Swap
+              {TEXT.options.swap}
             </Button>
           </div>
           <FieldMessage parsed={background} />
@@ -267,24 +286,20 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
             <ContrastSample foreground={ratio.foreground} background={ratio.background} />
             <div className="flex min-w-60 flex-1 flex-col gap-2">
               <p className="m-0 text-lg font-semibold tabular-nums" data-ratio>
-                {ratio.shown}
+                {ratioWords(ratio, code)}
               </p>
               {ratio.foregroundBlended && (
-                <ToolMessage>
-                  {`The text colour is semi-transparent: contrast uses it blended over the background (${ratio.foreground}).`}
-                </ToolMessage>
+                <ToolMessage>{TEXT.messages.foregroundBlended(ratio.foreground)}</ToolMessage>
               )}
               {ratio.backgroundBlended && (
-                <ToolMessage>
-                  {`The background is semi-transparent: contrast uses it over white (${ratio.background}).`}
-                </ToolMessage>
+                <ToolMessage>{TEXT.messages.backgroundBlended(ratio.background)}</ToolMessage>
               )}
-              <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="WCAG checks">
+              <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={TEXT.checks.list}>
                 {CHECKS.map(check => {
                   const pass = ratio[check.key] === true;
                   return (
                     <li key={check.key} className="flex items-center gap-3 text-sm" data-check={check.key}>
-                      <span className="flex-1">{check.label}</span>
+                      <span className="flex-1">{TEXT.checks[check.key]}</span>
                       <span className="w-12 text-right text-muted-foreground tabular-nums">{check.threshold}</span>
                       <span className={`flex w-16 items-center gap-1 ${pass ? 'text-success' : 'text-destructive'}`}>
                         {pass ? (
@@ -292,7 +307,7 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
                         ) : (
                           <CircleXIcon aria-hidden="true" className="size-4" />
                         )}
-                        {pass ? 'Pass' : 'Fail'}
+                        {pass ? TEXT.checks.pass : TEXT.checks.fail}
                       </span>
                     </li>
                   );
@@ -305,5 +320,12 @@ const ColorTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const ColorTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <ColorBody {...props} />
+  </ToolLanguage>
+);
 
 export default ColorTool;

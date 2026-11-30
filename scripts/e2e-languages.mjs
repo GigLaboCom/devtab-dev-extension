@@ -46,6 +46,7 @@ const ROUTES = [
   { name: 'tool/base64-image', hash: '#/tools/base64-image', ready: '#base64-image-result' },
   { name: 'tool/case', hash: '#/tools/case', ready: '#case-input' },
   { name: 'tool/code-format', hash: '#/tools/code-format', ready: '#code-format-input' },
+  { name: 'tool/color', hash: '#/tools/color', ready: '#color-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

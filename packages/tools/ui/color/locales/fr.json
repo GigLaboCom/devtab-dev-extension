@@ -1,0 +1,75 @@
+{
+  "definition": {
+    "title": "Couleur",
+    "summary": "Convertit une couleur CSS entre hex, rgb, hsl, oklch et plus encore ; vérifie le contraste."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converti"
+    },
+    "records": "La couleur et l’arrière-plan que vous avez saisis, tels que tapés.",
+    "never": "Rien d’autre : les formats, le nom et le contraste sont recalculés à l’ouverture d’une entrée."
+  },
+  "panes": {
+    "color": "Couleur",
+    "contrast": "Contraste"
+  },
+  "options": {
+    "pickColor": "Choisir une couleur",
+    "pickFromScreen": "Prélever à l’écran",
+    "background": "Arrière-plan",
+    "pickBackground": "Choisir une couleur d’arrière-plan",
+    "swap": "Inverser",
+    "swapLabel": "Inverser la couleur et l’arrière-plan"
+  },
+  "table": {
+    "formats": "Formats",
+    "format": "Format",
+    "value": "Valeur",
+    "copy": "Copier",
+    "name": "Nom",
+    "nearest": "≈ {name}"
+  },
+  "checks": {
+    "aaNormal": "AA · texte normal",
+    "aaLarge": "AA · grand texte",
+    "aaaNormal": "AAA · texte normal",
+    "aaaLarge": "AAA · grand texte",
+    "nonText": "Composants d’interface et graphiques",
+    "pass": "Oui",
+    "fail": "Non",
+    "list": "Vérifications WCAG"
+  },
+  "swatch": {
+    "none": "Aucune couleur",
+    "plain": "Échantillon : {hex}",
+    "split": "Échantillon : {written} tel qu’écrit, {hex} en sRGB",
+    "asWritten": "Tel qu’écrit",
+    "sample": "Exemple : texte {foreground} sur {background}",
+    "normalText": "Texte normal",
+    "largeText": "Grand texte"
+  },
+  "messages": {
+    "gamutP3": "Hors sRGB, dans Display P3. Les formats sRGB montrent la couleur la plus proche selon le mappage de gamut de CSS Color 4 : {hex}. Les navigateurs la tronquent plutôt : {clipped}.",
+    "gamutOut": "Hors sRGB et Display P3. Les formats sRGB montrent la couleur la plus proche selon le mappage de gamut de CSS Color 4 : {hex}. Les navigateurs la tronquent plutôt : {clipped}.",
+    "foregroundBlended": "La couleur du texte est semi-transparente : le contraste la mélange avec l’arrière-plan ({color}).",
+    "backgroundBlended": "L’arrière-plan est semi-transparent : le contraste le pose sur du blanc ({color}).",
+    "readAs": "Lu comme #{hex}"
+  },
+  "errors": {
+    "notAColour": "Ce n’est pas une couleur CSS. Essayez #ff8800, rgb(255 136 0), hsl(32 100% 50%) ou oklch(74% 0.18 56).",
+    "unsupported": "Les couleurs relatives, color-mix(), light-dark() et device-cmyk() ne sont pas prises en charge.",
+    "tooLong": "La couleur dépasse {max} caractères.",
+    "pageKeyword": "{keyword} dépend de la page ; saisissez une couleur concrète."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newer": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "on": "{color} sur {background}"
+  }
+}

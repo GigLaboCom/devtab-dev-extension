@@ -1666,6 +1666,9 @@ importers:
 
   packages/tools/ui/color:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-color':
         specifier: workspace:*
         version: link:../../logic/color

@@ -6,6 +6,8 @@
  * frame, the checkerboard under a translucent colour and the text are theme tokens. These are the only colours of the
  * extension not taken from a token.
  */
+import { WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import { useId } from 'react';
 import type { Formats } from '@workspace/tool-logic-color';
 import type { ReactElement } from 'react';
@@ -40,14 +42,15 @@ const Frame = ({ width, height }: { width: number; height: number }): ReactEleme
  * and the sRGB HEX the formats show, captioned; under a translucent colour, the checkerboard; empty, the frame.
  */
 export const Swatch = ({ formats, translucent }: { formats: Formats | null; translucent: boolean }): ReactElement => {
+  const TEXT = useText(WORDS);
   const checks = useSvgId('swatch-checks');
   const split = formats !== null && !formats.inSrgb;
   const label =
     formats === null
-      ? 'No colour'
+      ? TEXT.swatch.none
       : split
-        ? `Swatch: ${formats.swatch} as written, ${formats.hex} in sRGB`
-        : `Swatch: ${formats.hex}`;
+        ? TEXT.swatch.split(formats.swatch, formats.hex)
+        : TEXT.swatch.plain(formats.hex);
   return (
     <figure className="m-0 flex w-24 shrink-0 flex-col gap-1" data-swatch>
       <svg viewBox="0 0 96 48" width="96" height="48" role="img" aria-label={label}>
@@ -66,7 +69,7 @@ export const Swatch = ({ formats, translucent }: { formats: Formats | null; tran
       </svg>
       {split && (
         <figcaption className="flex justify-between text-xs whitespace-nowrap text-muted-foreground" aria-hidden="true">
-          <span>As written</span>
+          <span>{TEXT.swatch.asWritten}</span>
           <span>sRGB</span>
         </figcaption>
       )}
@@ -85,22 +88,25 @@ export const ContrastSample = ({
 }: {
   foreground: string;
   background: string;
-}): ReactElement => (
-  <svg
-    viewBox="0 0 240 72"
-    width="240"
-    height="72"
-    role="img"
-    aria-label={`Sample: text ${foreground} on ${background}`}
-    className="shrink-0"
-    data-contrast-sample>
-    <rect width="240" height="72" fill={background} data-fill="background" />
-    <text x="12" y="28" fontSize="16" fill={foreground} className="font-sans font-normal" data-fill="text">
-      Normal text
-    </text>
-    <text x="12" y="58" fontSize="24" fill={foreground} className="font-sans font-semibold">
-      Large text
-    </text>
-    <Frame width={240} height={72} />
-  </svg>
-);
+}): ReactElement => {
+  const TEXT = useText(WORDS);
+  return (
+    <svg
+      viewBox="0 0 240 72"
+      width="240"
+      height="72"
+      role="img"
+      aria-label={TEXT.swatch.sample(foreground, background)}
+      className="shrink-0"
+      data-contrast-sample>
+      <rect width="240" height="72" fill={background} data-fill="background" />
+      <text x="12" y="28" fontSize="16" fill={foreground} className="font-sans font-normal" data-fill="text">
+        {TEXT.swatch.normalText}
+      </text>
+      <text x="12" y="58" fontSize="24" fill={foreground} className="font-sans font-semibold">
+        {TEXT.swatch.largeText}
+      </text>
+      <Frame width={240} height={72} />
+    </svg>
+  );
+};

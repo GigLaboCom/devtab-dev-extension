@@ -1,0 +1,75 @@
+{
+  "definition": {
+    "title": "Farbe",
+    "summary": "Wandelt eine CSS-Farbe zwischen Hex, RGB, HSL, OKLCH und mehr um; prüft den Kontrast."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Umgewandelt"
+    },
+    "records": "Die eingegebene Farbe und der Hintergrund, so wie getippt.",
+    "never": "Nichts sonst: Die Formate, der Name und der Kontrast werden beim Öffnen eines Eintrags neu berechnet."
+  },
+  "panes": {
+    "color": "Farbe",
+    "contrast": "Kontrast"
+  },
+  "options": {
+    "pickColor": "Farbe wählen",
+    "pickFromScreen": "Vom Bildschirm aufnehmen",
+    "background": "Hintergrund",
+    "pickBackground": "Hintergrundfarbe wählen",
+    "swap": "Tauschen",
+    "swapLabel": "Farbe und Hintergrund tauschen"
+  },
+  "table": {
+    "formats": "Formate",
+    "format": "Format",
+    "value": "Wert",
+    "copy": "Kopieren",
+    "name": "Name",
+    "nearest": "≈ {name}"
+  },
+  "checks": {
+    "aaNormal": "AA · normaler Text",
+    "aaLarge": "AA · großer Text",
+    "aaaNormal": "AAA · normaler Text",
+    "aaaLarge": "AAA · großer Text",
+    "nonText": "UI-Komponenten und Grafiken",
+    "pass": "Ja",
+    "fail": "Nein",
+    "list": "WCAG-Prüfungen"
+  },
+  "swatch": {
+    "none": "Keine Farbe",
+    "plain": "Farbfeld: {hex}",
+    "split": "Farbfeld: {written} wie angegeben, {hex} in sRGB",
+    "asWritten": "Wie angegeben",
+    "sample": "Beispiel: Text {foreground} auf {background}",
+    "normalText": "Normaler Text",
+    "largeText": "Großer Text"
+  },
+  "messages": {
+    "gamutP3": "Außerhalb von sRGB, innerhalb von Display P3. Die sRGB-Formate zeigen die nächste Farbe nach dem Gamut-Mapping von CSS Color 4: {hex}. Browser beschneiden sie stattdessen: {clipped}.",
+    "gamutOut": "Außerhalb von sRGB und Display P3. Die sRGB-Formate zeigen die nächste Farbe nach dem Gamut-Mapping von CSS Color 4: {hex}. Browser beschneiden sie stattdessen: {clipped}.",
+    "foregroundBlended": "Die Textfarbe ist halbtransparent: Für den Kontrast wird sie mit dem Hintergrund gemischt ({color}).",
+    "backgroundBlended": "Der Hintergrund ist halbtransparent: Für den Kontrast wird er über Weiß gelegt ({color}).",
+    "readAs": "Gelesen als #{hex}"
+  },
+  "errors": {
+    "notAColour": "Keine CSS-Farbe. Versuchen Sie #ff8800, rgb(255 136 0), hsl(32 100% 50%) oder oklch(74% 0.18 56).",
+    "unsupported": "Relative Farben, color-mix(), light-dark() und device-cmyk() werden nicht unterstützt.",
+    "tooLong": "Die Farbe ist länger als {max} Zeichen.",
+    "pageKeyword": "{keyword} hängt von der Seite ab; geben Sie eine konkrete Farbe ein."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newer": "Dieser Eintrag wurde von einer neueren Version des Tools gespeichert.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "on": "{color} auf {background}"
+  }
+}
