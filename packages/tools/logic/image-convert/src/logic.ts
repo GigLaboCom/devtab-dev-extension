@@ -12,6 +12,7 @@ export * from './header';
 export * from './svg';
 export * from './resize';
 export * from './inspect';
+export * from './say';
 export * from './ico';
 export * from './zip';
 export * from './icons';

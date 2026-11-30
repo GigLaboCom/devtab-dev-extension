@@ -18,21 +18,15 @@ import {
   FORMAT_MIME,
   HEAD_BYTES,
   ICO_NAME,
-  JPEG_ALPHA_NOTE,
-  NOT_SQUARE_NOTE,
-  UNDECODABLE,
-  enlargedNote,
   halvingSteps,
   icoDib,
-  icoNote,
-  iconsEnlargedNote,
   inspectHead,
-  notEnlargedNote,
   planSize,
+  sayEnglish,
   writeIco,
   zipParts,
 } from '@workspace/tool-logic-image-convert';
-import type { IconFile, OutputFormat, Rect, ResizeOptions, Size } from '@workspace/tool-logic-image-convert';
+import type { IconFile, OutputFormat, Rect, ResizeOptions, Say, Size } from '@workspace/tool-logic-image-convert';
 
 export interface ConvertOptions {
   format: OutputFormat;
@@ -68,7 +62,8 @@ export interface Converted {
   blob: Blob;
   size: Size;
   source: Size;
-  notes: string[];
+  /** What is said about the file, as data: the page words it. */
+  notes: Say[];
 }
 export interface IconResult {
   name: string;
@@ -79,9 +74,9 @@ export interface IconResult {
 
 export type WorkerReply =
   | ({ id: number; type: 'converted' } & Converted)
-  | { id: number; type: 'icons'; files: IconResult[]; notes: string[] }
+  | { id: number; type: 'icons'; files: IconResult[]; notes: Say[] }
   | { id: number; type: 'zip'; blob: Blob }
-  | { id: number; type: 'failed'; message: string };
+  | { id: number; type: 'failed'; say: Say };
 
 /** The worker's global scope, as much of it as is used here (the package compiles against the page's DOM types). */
 const scope = self as unknown as {
@@ -89,11 +84,17 @@ const scope = self as unknown as {
   postMessage: (reply: WorkerReply) => void;
 };
 
-class Refusal extends Error {}
+class Refusal extends Error {
+  constructor(readonly say: Say) {
+    super(sayEnglish(say));
+  }
+}
+
+const failed = (detail: string): Refusal => new Refusal({ code: 'failed', detail });
 
 const context = (canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D => {
   const g = canvas.getContext('2d');
-  if (!g) throw new Refusal('This browser gave no 2D canvas.');
+  if (!g) throw failed('this browser gave no 2D canvas');
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
   return g;
@@ -150,7 +151,7 @@ const encode = async (canvas: OffscreenCanvas, format: OutputFormat, quality: nu
   const q = format === 'png' ? undefined : format === 'webp' && lossless ? 1 : quality / 100;
   const blob = await canvas.convertToBlob(q === undefined ? { type } : { type, quality: q });
   // Chrome writes PNG for a type it cannot encode (§5.1): say so rather than hand over the wrong format.
-  if (blob.type !== type) throw new Refusal(`This browser cannot write ${format.toUpperCase()}.`);
+  if (blob.type !== type) throw new Refusal({ code: 'cannot-write', format: format.toUpperCase() });
   return blob;
 };
 
@@ -158,7 +159,7 @@ const decode = async (file: Blob): Promise<ImageBitmap> => {
   try {
     return await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw new Refusal(UNDECODABLE);
+    throw new Refusal({ code: 'undecodable' });
   }
 };
 
@@ -167,26 +168,28 @@ const fullRect = (size: Size): Rect => ({ x: 0, y: 0, ...size });
 const convert = async (file: Blob, options: ConvertOptions): Promise<Converted> => {
   const head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer());
   const inspected = inspectHead(head, file.size);
-  if (!inspected.ok) throw new Refusal(inspected.message);
-  if (inspected.type.kind === 'svg') throw new Refusal('An SVG is drawn on the page, not here.');
+  if (!inspected.ok) throw new Refusal(inspected.say);
+  if (inspected.type.kind === 'svg') throw failed('an SVG is drawn on the page, not here');
   const bitmap = await decode(file);
   const source = { width: bitmap.width, height: bitmap.height };
   const plan = planSize(source, options.resize, false);
   if (!plan.ok) {
     bitmap.close();
-    throw new Refusal(plan.message);
+    throw new Refusal(plan.say);
   }
   const jpeg = options.format === 'jpeg';
   const canvas = drawPlanned(bitmap, plan.crop ?? fullRect(source), plan.size, jpeg ? options.background : undefined);
   const blob = await encode(canvas, options.format, options.quality, options.lossless);
   canvas.width = 0;
   const notes = [
-    ...inspected.notes,
-    inspected.facts.icoImages > 1 ? icoNote(inspected.facts.icoImages, source) : null,
-    plan.notEnlarged ? notEnlargedNote(source) : null,
-    plan.enlarged ? enlargedNote(source) : null,
-    jpeg && inspected.facts.mayHaveAlpha ? JPEG_ALPHA_NOTE : null,
-  ].filter((n): n is string => n !== null);
+    ...inspected.says,
+    inspected.facts.icoImages > 1
+      ? ({ code: 'ico-images', images: inspected.facts.icoImages, ...source } as const)
+      : null,
+    plan.notEnlarged ? ({ code: 'not-enlarged', ...source } as const) : null,
+    plan.enlarged ? ({ code: 'enlarged', ...source } as const) : null,
+    jpeg && inspected.facts.mayHaveAlpha ? ({ code: 'jpeg-alpha' } as const) : null,
+  ].filter((n): n is Say => n !== null);
   return { blob, size: plan.size, source, notes };
 };
 
@@ -196,7 +199,7 @@ const encodeDrawn = async (bitmap: ImageBitmap, options: ConvertOptions, mayHave
   const canvas = drawPlanned(bitmap, fullRect(size), size, jpeg ? options.background : undefined);
   const blob = await encode(canvas, options.format, options.quality, options.lossless);
   canvas.width = 0;
-  return { blob, size, source: size, notes: jpeg && mayHaveAlpha ? [JPEG_ALPHA_NOTE] : [] };
+  return { blob, size, source: size, notes: jpeg && mayHaveAlpha ? [{ code: 'jpeg-alpha' }] : [] };
 };
 
 /** The source fitted into a transparent square of `size`, centred (§5.8); the bitmap is not released. */
@@ -216,20 +219,21 @@ const squared = (bitmap: ImageBitmap, size: number): OffscreenCanvas => {
 
 const icons = async (
   request: Extract<WorkerRequest, { type: 'icons' }>,
-): Promise<{ files: IconResult[]; notes: string[] }> => {
+): Promise<{ files: IconResult[]; notes: Say[] }> => {
   const { files, icoSizes, icoImages, background } = request.options;
   const needed = [...new Set([...icoSizes, ...files.map(f => f.size)])].sort((a, b) => a - b);
   const canvases = new Map<number, OffscreenCanvas>();
-  const notes: string[] = [];
+  const notes: Say[] = [];
   if (request.file) {
     const head = new Uint8Array(await request.file.slice(0, HEAD_BYTES).arrayBuffer());
     const inspected = inspectHead(head, request.file.size);
-    if (!inspected.ok) throw new Refusal(inspected.message);
+    if (!inspected.ok) throw new Refusal(inspected.say);
     const bitmap = await decode(request.file);
     const source = { width: bitmap.width, height: bitmap.height };
-    notes.push(...inspected.notes);
-    if (source.width !== source.height) notes.push(NOT_SQUARE_NOTE);
-    if (needed.some(size => size > Math.max(source.width, source.height))) notes.push(iconsEnlargedNote(source));
+    notes.push(...inspected.says);
+    if (source.width !== source.height) notes.push({ code: 'not-square' });
+    if (needed.some(size => size > Math.max(source.width, source.height)))
+      notes.push({ code: 'icons-enlarged', ...source });
     try {
       for (const size of needed) canvases.set(size, squared(bitmap, size));
     } finally {
@@ -244,7 +248,7 @@ const icons = async (
     }
   const canvasOf = (size: number): OffscreenCanvas => {
     const canvas = canvases.get(size);
-    if (!canvas) throw new Refusal(`No ${size} × ${size} image was drawn.`);
+    if (!canvas) throw failed(`no ${size} × ${size} image was drawn`);
     return canvas;
   };
   const pngs = new Map<number, Blob>();
@@ -310,10 +314,10 @@ scope.onmessage = ({ data }) => {
       scope.postMessage({
         id: data.id,
         type: 'failed',
-        message:
+        say:
           error instanceof Refusal
-            ? error.message
-            : `The image could not be converted: ${error instanceof Error ? error.message : String(error)}`,
+            ? error.say
+            : { code: 'failed', detail: error instanceof Error ? error.message : String(error) },
       }),
   );
 };

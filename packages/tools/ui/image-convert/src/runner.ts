@@ -3,7 +3,9 @@
  * loaded from its file in this package; one job at a time. `cancel()` terminates it — the job under way rejects with
  * `Cancelled` — and the next job makes a fresh one. A host without workers gets a refusal in words.
  */
+import { Failure } from './failure';
 import type { ConvertOptions, Converted, IconResult, IconsOptions, WorkerReply, WorkerRequest } from './convert.worker';
+import type { Say } from '@workspace/tool-logic-image-convert';
 
 export class Cancelled extends Error {
   constructor() {
@@ -17,7 +19,7 @@ export interface Runner {
   icons(
     source: { file: Blob } | { bitmaps: Array<{ size: number; bitmap: ImageBitmap }> },
     options: IconsOptions,
-  ): Promise<{ files: IconResult[]; notes: string[] }>;
+  ): Promise<{ files: IconResult[]; notes: Say[] }>;
   zip(files: Array<{ name: string; blob: Blob }>): Promise<Blob>;
   cancel(): void;
 }
@@ -44,7 +46,7 @@ export const createRunner = (): Runner => {
       if (!pending || data.id !== pending.id) return;
       const done = pending;
       pending = null;
-      if (data.type === 'failed') done.reject(new Error(data.message));
+      if (data.type === 'failed') done.reject(new Failure(data.say));
       else done.resolve(data);
     };
     made.onerror = event => {
@@ -53,14 +55,18 @@ export const createRunner = (): Runner => {
       pending = null;
       worker?.terminate();
       worker = null;
-      failed?.reject(new Error(event.message || 'The worker stopped.'));
+      failed?.reject(
+        event.message
+          ? new Failure({ code: 'failed', detail: event.message })
+          : new Failure({ code: 'worker-stopped' }),
+      );
     };
     return made;
   };
 
   const run = (job: Job, transfer: Transferable[] = []): Promise<WorkerReply> => {
     if (pending) stop();
-    if (typeof Worker === 'undefined') return Promise.reject(new Error('This browser cannot run the converter.'));
+    if (typeof Worker === 'undefined') return Promise.reject(new Failure({ code: 'no-worker' }));
     worker ??= start();
     const id = ++serial;
     return new Promise((resolve, reject) => {
@@ -70,7 +76,7 @@ export const createRunner = (): Runner => {
   };
 
   const converted = (reply: WorkerReply): Converted => {
-    if (reply.type !== 'converted') throw new Error('The worker answered something else.');
+    if (reply.type !== 'converted') throw new Failure({ code: 'failed', detail: 'the worker answered something else' });
     return { blob: reply.blob, size: reply.size, source: reply.source, notes: reply.notes };
   };
 
@@ -85,12 +91,12 @@ export const createRunner = (): Runner => {
           : { type: 'icons', bitmaps: source.bitmaps, options },
         'file' in source ? [] : source.bitmaps.map(b => b.bitmap),
       ).then(reply => {
-        if (reply.type !== 'icons') throw new Error('The worker answered something else.');
+        if (reply.type !== 'icons') throw new Failure({ code: 'failed', detail: 'the worker answered something else' });
         return { files: reply.files, notes: reply.notes };
       }),
     zip: files =>
       run({ type: 'zip', files }).then(reply => {
-        if (reply.type !== 'zip') throw new Error('The worker answered something else.');
+        if (reply.type !== 'zip') throw new Failure({ code: 'failed', detail: 'the worker answered something else' });
         return reply.blob;
       }),
     cancel: stop,

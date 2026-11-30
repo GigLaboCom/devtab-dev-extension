@@ -2218,6 +2218,9 @@ importers:
 
   packages/tools/ui/image-convert:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-image-convert':
         specifier: workspace:*
         version: link:../../logic/image-convert

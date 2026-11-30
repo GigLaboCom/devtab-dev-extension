@@ -3,14 +3,9 @@
  * opened entry. Payload schema 1. No pixels and no file names: a file is its type, sizes in pixels and bytes, the
  * result's sizes or the reason it failed (the reasons never name a file).
  */
-import {
-  FORMAT_LABELS,
-  ICON_SET_IDS,
-  ICON_SET_LABELS,
-  ICO_SIZES,
-  count,
-  sizeText,
-} from '@workspace/tool-logic-image-convert';
+import { ratioWords, sizeWords } from './text';
+import { FORMAT_LABELS, ICON_SET_IDS, ICO_SIZES } from '@workspace/tool-logic-image-convert';
+import type { Voice } from './text';
 import type { IconSet, OutputFormat, ResizeOptions, Size } from '@workspace/tool-logic-image-convert';
 import type { HistoryDraft, OpenedEntry } from '@workspace/tools-host';
 
@@ -20,6 +15,7 @@ export interface FileFact {
   size?: Size;
   bytes: number;
   out?: { size: Size; bytes: number };
+  /** The code of what went wrong (`Say.code`), never the sentence. */
   error?: string;
 }
 
@@ -42,44 +38,46 @@ export type Entry =
   | ({ task: 'convert'; files: FileFact[] } & ConvertParameters)
   | ({ task: 'icons'; source: FileFact; made: Array<{ name: string; bytes: number }> } & IconsParameters);
 
-export const formatWithQuality = (p: Pick<ConvertParameters, 'format' | 'quality' | 'lossless'>): string =>
+export const formatWithQuality = (
+  voice: Voice,
+  p: Pick<ConvertParameters, 'format' | 'quality' | 'lossless'>,
+): string =>
   p.format === 'png'
     ? 'PNG'
     : p.format === 'webp' && p.lossless
-      ? 'WebP lossless'
+      ? voice.TEXT.entry.webpLossless
       : `${FORMAT_LABELS[p.format]} ${p.quality}`;
 
-const ratio = (out: number, source: number): string =>
-  source > 0 ? (out / source < 0.01 ? '<1%' : `${Math.round((100 * out) / source)}%`) : '';
-
 /** 'PNG 2,880 × 1,800 → WebP 80 · 1,440 × 900 · 3% of the original'; '3 images → JPEG 85 · 1 failed'. */
-export const convertLabel = (entry: Extract<Entry, { task: 'convert' }>): string => {
-  const target = formatWithQuality(entry);
+export const convertLabel = (voice: Voice, entry: Extract<Entry, { task: 'convert' }>): string => {
+  const { entry: words } = voice.TEXT;
+  const target = formatWithQuality(voice, entry);
   const done = entry.files.filter(f => f.out);
   const failed = entry.files.length - done.length;
   if (entry.files.length === 1) {
     const [file] = entry.files as [FileFact];
-    if (!file.out) return `${file.type ?? 'A file'} → ${target} · failed`;
-    const from = [file.type, file.size ? sizeText(file.size) : null].filter(Boolean).join(' ');
-    return `${from} → ${target} · ${sizeText(file.out.size)} · ${ratio(file.out.bytes, file.bytes)} of the original`;
+    if (!file.out) return `${file.type ?? words.aFile} → ${target} · ${words.failed}`;
+    const from = [file.type, file.size ? sizeWords(voice, file.size) : null].filter(Boolean).join(' ');
+    return `${from} → ${target} · ${sizeWords(voice, file.out.size)} · ${ratioWords(voice, file.out.bytes, file.bytes)}`;
   }
-  return `${count(entry.files.length)} images → ${target}${failed ? ` · ${count(failed)} failed` : ''}`;
+  return `${words.images(entry.files.length)} → ${target}${failed ? ` · ${words.failedCount(failed)}` : ''}`;
 };
 
 /** 'Icons from SVG 24 × 24 · favicon.ico (16, 32, 48), Favicon · 4 files'. */
-export const iconsLabel = (entry: Extract<Entry, { task: 'icons' }>): string => {
+export const iconsLabel = (voice: Voice, entry: Extract<Entry, { task: 'icons' }>): string => {
+  const { entry: words, iconSets } = voice.TEXT;
   const parts = [
     entry.icoSizes.length ? `favicon.ico (${entry.icoSizes.join(', ')})` : null,
-    ...entry.sets.map(s => ICON_SET_LABELS[s]),
+    ...entry.sets.map(s => iconSets[s]),
   ].filter(Boolean);
-  const source = `${entry.source.type ?? 'an image'}${entry.source.size ? ` ${sizeText(entry.source.size)}` : ''}`;
-  return `Icons from ${source} · ${parts.join(', ')} · ${count(entry.made.length)} ${entry.made.length === 1 ? 'file' : 'files'}`;
+  const source = `${entry.source.type ?? words.anImage}${entry.source.size ? ` ${sizeWords(voice, entry.source.size)}` : ''}`;
+  return words.icons(source, parts.join(', '), words.files(entry.made.length));
 };
 
-export const draftOf = (entry: Entry): HistoryDraft => ({
+export const draftOf = (voice: Voice, entry: Entry): HistoryDraft => ({
   kind: entry.task,
   payload: entry as unknown as HistoryDraft['payload'],
-  label: entry.task === 'convert' ? convertLabel(entry) : iconsLabel(entry),
+  label: entry.task === 'convert' ? convertLabel(voice, entry) : iconsLabel(voice, entry),
 });
 
 // ---- Reading an opened entry back: every field checked, anything unknown is no entry.

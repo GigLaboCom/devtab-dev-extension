@@ -1,0 +1,198 @@
+{
+  "definition": {
+    "title": "Convertisseur d’images",
+    "summary": "Convertit des images entre PNG, JPEG et WebP, les redimensionne, matricialise le SVG et crée des fichiers .ico et des jeux d’icônes."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converti",
+      "icons": "Icônes créées"
+    },
+    "records": "Les réglages de chaque conversion ou jeu d’icônes, et le type et la taille des images en pixels et en octets.",
+    "never": "Les images elles-mêmes et le nom des fichiers."
+  },
+  "options": {
+    "task": "Tâche",
+    "convert": "Convertir",
+    "icons": "Icônes",
+    "clear": "Effacer",
+    "format": "Format",
+    "quality": "Qualité",
+    "lossless": "Sans perte",
+    "background": "Arrière-plan",
+    "size": "Taille",
+    "width": "Largeur",
+    "height": "Hauteur",
+    "percentage": "Pourcentage",
+    "fit": "Ajustement",
+    "enlarge": "Autoriser l’agrandissement",
+    "icoImages": "Images de l’ICO",
+    "pngSets": "Jeux PNG",
+    "makeIcons": "Créer les icônes",
+    "cancel": "Annuler",
+    "saveAll": "Tout enregistrer (.zip)",
+    "save": "Enregistrer",
+    "markup": "Balisage"
+  },
+  "sizeModes": {
+    "original": "Taille d’origine",
+    "width": "Largeur",
+    "height": "Hauteur",
+    "both": "Largeur et hauteur",
+    "percent": "Pourcentage"
+  },
+  "fits": {
+    "contain": "Ajuster à l’intérieur",
+    "cover": "Remplir et rogner",
+    "exact": "Étirer"
+  },
+  "icoImageKinds": {
+    "png": "PNG",
+    "bmp": "BMP jusqu’à 48 px, PNG au-delà"
+  },
+  "iconSets": {
+    "favicon": "Favicon",
+    "extension": "Extension",
+    "pwa": "PWA"
+  },
+  "panes": {
+    "images": "Images",
+    "results": "Résultats",
+    "source": "Source",
+    "icons": "Icônes"
+  },
+  "drop": {
+    "imagesLabel": "Déposez des images ici, collez-en une ou",
+    "imagesChoose": "Choisissez des images",
+    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF ou SVG · jusqu’à 20 fichiers de 100 Mpx chacun",
+    "sourceLabel": "Déposez une image ici, collez-la ou",
+    "sourceChoose": "Choisissez une image",
+    "sourceHint": "Une image carrée de 512 px ou plus, ou un SVG, donne les icônes les plus nettes"
+  },
+  "messages": {
+    "onlyFirst": {
+      "one": "Seul le premier fichier est utilisé.",
+      "many": "Seuls les {count} premiers de fichiers sont utilisés.",
+      "other": "Seuls les {count} premiers fichiers sont utilisés."
+    },
+    "nothingToMake": "Choisissez au moins une taille ou un jeu.",
+    "keeping": "Conservé dans l’historique : les réglages, le type et la taille des images — jamais les images ni les noms de fichiers.",
+    "metadata": "Les métadonnées ne sont pas copiées : EXIF (appareil, date et position GPS), commentaires et profils de couleur sont supprimés. Les couleurs sont converties en sRGB.",
+    "staleConvert": "Les réglages ont changé : cliquez sur « Convertir » pour les appliquer.",
+    "staleIcons": "Les réglages ont changé : cliquez sur « Créer les icônes » pour les appliquer.",
+    "pressConvert": "Cliquez sur « Convertir » pour obtenir les résultats.",
+    "resultsHere": "Les résultats apparaissent ici.",
+    "pressMake": "Cliquez sur « Créer les icônes » pour obtenir les fichiers.",
+    "iconsHere": "Les icônes apparaissent ici."
+  },
+  "progress": {
+    "converting": "Conversion de {done} sur {total}…",
+    "making": "Création des icônes…"
+  },
+  "announce": {
+    "converted": {
+      "one": "{count} image convertie.",
+      "many": "{count} d’images converties.",
+      "other": "{count} images converties."
+    },
+    "convertedSome": {
+      "one": "{done} sur {count} image convertie ; {failed} en échec.",
+      "many": "{done} sur {count} d’images converties ; {failed} en échec.",
+      "other": "{done} sur {count} images converties ; {failed} en échec."
+    },
+    "iconsMade": {
+      "one": "{count} fichier d’icônes créé.",
+      "many": "{count} de fichiers d’icônes créés.",
+      "other": "{count} fichiers d’icônes créés."
+    }
+  },
+  "errors": {
+    "whole": "{label} doit être un nombre entier de {min} à {max}."
+  },
+  "aria": {
+    "remove": "Retirer {name}",
+    "preview": "Aperçu de {name}",
+    "save": "Enregistrer {name}"
+  },
+  "units": {
+    "byte": {
+      "one": "{count} octet",
+      "many": "{count} d’octets",
+      "other": "{count} octets"
+    },
+    "kib": "Kio",
+    "mib": "Mio",
+    "gib": "Gio",
+    "valued": "{value} {unit}",
+    "withBinary": "{plain} ({binary})"
+  },
+  "facts": {
+    "percent": "{value} %",
+    "lessThanOne": "<1 %",
+    "ofOriginal": "{ratio} de l’original",
+    "icoImages": {
+      "one": "{count} image ({sizes})",
+      "many": "{count} d’images ({sizes})",
+      "other": "{count} images ({sizes})"
+    }
+  },
+  "restore": {
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}. Les images ne sont pas conservées : choisissez-les de nouveau.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée. Les images ne sont pas conservées : choisissez-les de nouveau."
+  },
+  "entry": {
+    "aFile": "Un fichier",
+    "anImage": "une image",
+    "failed": "en échec",
+    "webpLossless": "WebP sans perte",
+    "images": {
+      "one": "{count} image",
+      "many": "{count} d’images",
+      "other": "{count} images"
+    },
+    "failedCount": "{count} en échec",
+    "files": {
+      "one": "{count} fichier",
+      "many": "{count} de fichiers",
+      "other": "{count} fichiers"
+    },
+    "icons": "Icônes depuis {source} · {parts} · {files}"
+  },
+  "says": {
+    "fileTooLarge": "Le fichier fait {bytes} ({size}). Cet outil lit des images jusqu’à {limit}.",
+    "svgTooLarge": "Le SVG fait {bytes} ({size}). Cet outil lit des SVG jusqu’à {limit}.",
+    "sourceTooManyPixels": "L’image annonce {size} pixels ({megapixels} Mpx), plus que les {limit} Mpx que cet outil décode.",
+    "sizeUnknown": "La taille de l’image n’a pas pu être lue dans son en-tête, elle n’est donc pas décodée.",
+    "undecodable": "L’image n’a pas pu être décodée : le fichier est peut-être endommagé ou tronqué.",
+    "svgUndrawable": "Le SVG n’a pas pu être dessiné : le balisage est peut-être endommagé.",
+    "svgForeignObject": "Ce SVG ne peut pas être matricialisé ici : Chrome ne laisse pas une page lire les pixels dessinés depuis un foreignObject.",
+    "notAnImage": "Ce n’est pas une image que cet outil lit : PNG, JPEG, WebP, GIF, BMP, ICO, AVIF ou SVG.",
+    "notDecodable": "Chrome ne peut pas décoder les images {format} ; cet outil ne les accepte pas.",
+    "animated": "Image animée : seule la première image est convertie.",
+    "depth16": "PNG 16 bits : converti en 8 bits par canal.",
+    "cmyk": "JPEG CMJN : converti en RVB.",
+    "orientation": "Orientation EXIF {orientation} : redressée ; le résultat ne porte aucune orientation.",
+    "icoImages": {
+      "one": "ICO avec {count} image : celle que Chrome décode est utilisée ({size}).",
+      "many": "ICO avec {count} d’images : celle que Chrome décode est utilisée ({size}).",
+      "other": "ICO avec {count} images : celle que Chrome décode est utilisée ({size})."
+    },
+    "svgActive": "Ce SVG contient des scripts ou des références externes. Ils ne s’exécutent pas et ne se chargent pas ici : le SVG est dessiné comme une image.",
+    "svgViewbox": "Ce SVG n’a ni largeur ni hauteur : sa taille propre vient de son viewBox ({size}).",
+    "svgDefault": "Ce SVG n’a pas de taille propre : il est dessiné en 300 × 150, comme le ferait un navigateur. Choisissez une taille pour le dessiner plus grand.",
+    "jpegAlpha": "Le JPEG n’a pas de transparence : les zones transparentes sont remplies avec la couleur d’arrière-plan.",
+    "notSquare": "L’image n’est pas carrée : elle est centrée sur un carré transparent.",
+    "iconsEnlarged": "L’image fait {size} : les icônes plus grandes sont agrandies et paraissent floues.",
+    "notEnlarged": "Non agrandie : l’image fait {size}. Cochez « Autoriser l’agrandissement » pour la faire plus grande.",
+    "enlarged": "Agrandie depuis {size} : l’agrandissement n’ajoute aucun détail.",
+    "tooWide": "Le résultat ferait {size} pixels, plus large ou plus haut que {limit} pixels, le plus grand canevas que Chrome crée.",
+    "tooManyPixels": "Le résultat ferait {size} pixels, plus que les {limit} Mpx que cet outil produit.",
+    "cannotWrite": "Ce navigateur ne peut pas écrire en {format}.",
+    "unreadable": "Ce fichier n’a pas pu être lu.",
+    "noWorker": "Ce navigateur ne peut pas exécuter le convertisseur.",
+    "workerStopped": "Le worker s’est arrêté.",
+    "failed": "L’image n’a pas pu être convertie : {detail}"
+  }
+}

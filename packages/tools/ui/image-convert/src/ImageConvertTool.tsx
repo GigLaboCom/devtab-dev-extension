@@ -12,33 +12,30 @@
 import { draftOf, readEntry } from './entries';
 import { imageConvertHistory } from './history';
 import { runConvert, runIcons } from './jobs';
+import { sayOf } from './failure';
 import { saveBlob } from './page';
 import { NumberField, ResultLine, SourceLine } from './parts';
 import { createRunner, Cancelled } from './runner';
 import { imageConvertSettings } from './settings';
 import { pastedSvg, readSource } from './sources';
-import { KEEPING, NOTHING_TO_MAKE, ONLY_FIRST } from './texts';
+import { WORDS, sayWords, sizeWords } from './text';
 import {
   FORMAT_LABELS,
   ICO_SIZES,
   ICON_SET_IDS,
-  ICON_SET_LABELS,
   MAX_FILES,
   MAX_PERCENT,
   MAX_PX,
   MAX_QUALITY,
-  METADATA_NOTE,
   MIN_PERCENT,
   MIN_PX,
   MIN_QUALITY,
-  JPEG_ALPHA_NOTE,
-  count,
   looksLikeSvgText,
   parseWhole,
-  sizeText,
-  wholeNumberError,
 } from '@workspace/tool-logic-image-convert';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { formatNumber } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -53,24 +50,15 @@ import type { IconResult } from './convert.worker';
 import type { ConvertParameters, IconsParameters } from './entries';
 import type { Result } from './jobs';
 import type { Source } from './sources';
-import type { Fit, IconSet, OutputFormat, SizeMode } from '@workspace/tool-logic-image-convert';
+import type { Voice } from './text';
+import type { Fit, IconSet, OutputFormat, Say, SizeMode } from '@workspace/tool-logic-image-convert';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/bmp,image/x-icon,image/avif,image/svg+xml,.svg,.ico';
 const FORMATS: readonly OutputFormat[] = ['png', 'jpeg', 'webp'];
-const SIZE_MODES: ReadonlyArray<{ value: SizeMode; label: string }> = [
-  { value: 'original', label: 'Original size' },
-  { value: 'width', label: 'Width' },
-  { value: 'height', label: 'Height' },
-  { value: 'both', label: 'Width and height' },
-  { value: 'percent', label: 'Percentage' },
-];
-const FITS: ReadonlyArray<{ value: Fit; label: string }> = [
-  { value: 'contain', label: 'Fit inside' },
-  { value: 'cover', label: 'Fill and crop' },
-  { value: 'exact', label: 'Stretch' },
-];
+const SIZE_MODES: readonly SizeMode[] = ['original', 'width', 'height', 'both', 'percent'];
+const FITS: readonly Fit[] = ['contain', 'cover', 'exact'];
 
 const isEditable = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -78,9 +66,18 @@ const fieldText = (n: number): string => (n > 0 ? String(n) : '');
 
 type Task = 'convert' | 'icons';
 type Working = { done: number; total: number } | null;
-type IconsDone = { files: IconResult[]; notes: string[]; markup: string };
+type IconsDone = { files: IconResult[]; notes: Say[]; markup: string };
+type Restored =
+  { kind: 'refused'; reason: 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null;
 
-const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
+const ImageConvertBody = ({ host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  const voice: Voice = { TEXT, locale };
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+  const num = (n: number): string => formatNumber(n, undefined, locale);
   const { history, recorder, status } = useToolHistory(host, 'image-convert', imageConvertHistory);
   const [texts, setTexts] = useState<Record<'width' | 'height' | 'percent' | 'quality', string> | null>(null);
   const saved = useSavedSettings(host, 'image-convert', imageConvertSettings, { onReset: () => setTexts(null) });
@@ -109,10 +106,10 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
   const [iconSource, setIconSource] = useState<Source | null>(null);
   const [icons, setIcons] = useState<IconsDone | null>(null);
   const [iconsWith, setIconsWith] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Say | null>(null);
   // ---- Both
   const [announcement, setAnnouncement] = useState('');
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<Restored>(null);
   const reads = useRef(0);
 
   // ---- The parameters and their checks (§5.5)
@@ -124,11 +121,16 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
   const needsHeight = v.sizeMode === 'height' || v.sizeMode === 'both';
   const needsQuality = format !== 'png' && !(format === 'webp' && v.lossless);
   const errors = {
-    width: needsWidth && widthN === null ? wholeNumberError('Width', MIN_PX, MAX_PX) : null,
-    height: needsHeight && heightN === null ? wholeNumberError('Height', MIN_PX, MAX_PX) : null,
+    width: needsWidth && widthN === null ? TEXT.errors.whole(TEXT.options.width, num(MIN_PX), num(MAX_PX)) : null,
+    height: needsHeight && heightN === null ? TEXT.errors.whole(TEXT.options.height, num(MIN_PX), num(MAX_PX)) : null,
     percent:
-      v.sizeMode === 'percent' && percentN === null ? wholeNumberError('Percentage', MIN_PERCENT, MAX_PERCENT) : null,
-    quality: needsQuality && qualityN === null ? wholeNumberError('Quality', MIN_QUALITY, MAX_QUALITY) : null,
+      v.sizeMode === 'percent' && percentN === null
+        ? TEXT.errors.whole(TEXT.options.percentage, num(MIN_PERCENT), num(MAX_PERCENT))
+        : null,
+    quality:
+      needsQuality && qualityN === null
+        ? TEXT.errors.whole(TEXT.options.quality, num(MIN_QUALITY), num(MAX_QUALITY))
+        : null,
   };
   const valid = Object.values(errors).every(e => e === null);
   const convertParameters: ConvertParameters = {
@@ -251,12 +253,8 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
     setRanWith(JSON.stringify(parameters));
     const failed = outcome.results.filter(r => r.error).length;
     const n = outcome.results.length;
-    setAnnouncement(
-      failed
-        ? `Converted ${count(n - failed)} of ${count(n)} ${n === 1 ? 'image' : 'images'}; ${count(failed)} failed.`
-        : `Converted ${count(n)} ${n === 1 ? 'image' : 'images'}.`,
-    );
-    void recorder.commit(draftOf(outcome.entry));
+    setAnnouncement(failed ? TEXT.announce.convertedSome(n - failed, n, failed) : TEXT.announce.converted(n));
+    void recorder.commit(draftOf(voiceRef.current, outcome.entry));
   };
 
   // ---- Icons
@@ -273,34 +271,29 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
       if (!outcome) return;
       setIcons({ files: outcome.files, notes: outcome.notes, markup: outcome.markup });
       setIconsWith(JSON.stringify(iconsParameters));
-      setAnnouncement(`Made ${count(outcome.files.length)} icon ${outcome.files.length === 1 ? 'file' : 'files'}.`);
-      void recorder.commit(draftOf(outcome.entry));
+      setAnnouncement(TEXT.announce.iconsMade(outcome.files.length));
+      void recorder.commit(draftOf(voiceRef.current, outcome.entry));
     } catch (error) {
       setWorking(null);
-      if (!(error instanceof Cancelled)) setFailure(error instanceof Error ? error.message : String(error));
+      if (!(error instanceof Cancelled)) setFailure(sayOf(error));
     }
   };
 
   const saveAll = (files: Array<{ name: string; blob: Blob }>, name: string): void => {
     void runner.zip(files).then(
       blob => saveBlob(blob, name),
-      (error: unknown) =>
-        !(error instanceof Cancelled) && setFailure(error instanceof Error ? error.message : String(error)),
+      (error: unknown) => !(error instanceof Cancelled) && setFailure(sayOf(error)),
     );
   };
 
   // ---- Opening an entry of the history: its parameters for this visit; the pictures were never kept.
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'newer-schema'
-          ? 'This entry was kept by a newer version of the tool.'
-          : 'This entry could not be opened.',
-      );
+      setRestored({ kind: 'refused', reason: opened.reason === 'newer-schema' ? 'newer-schema' : 'failed' });
       return;
     }
     const entry = readEntry(opened);
-    if (!entry) return setRestored('This entry could not be opened.');
+    if (!entry) return setRestored({ kind: 'refused', reason: 'failed' });
     stopWork();
     if (entry.task === 'convert') {
       const r = entry.resize;
@@ -331,7 +324,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
         sets: entry.sets,
         background: entry.background,
       });
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}. The images are not kept: choose them again.`);
+    setRestored({ kind: 'opened', label: opened.label ?? null });
   });
 
   const stale =
@@ -343,6 +336,16 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
   const jpegAlpha = task === 'convert' && format === 'jpeg' && sources.some(s => s.mayHaveAlpha && !s.error);
   const hasRaster = sources.some(s => s.svg === null && !s.error);
 
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'newer-schema'
+        ? TEXT.restore.newerSchema
+        : TEXT.restore.failed
+    : null;
+
   const toggleList = (list: readonly string[], item: string, on: boolean): string[] =>
     on ? [...new Set([...list, item])] : list.filter(x => x !== item);
 
@@ -350,11 +353,11 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
     <div className="flex items-center gap-2" role="status">
       <span className="text-sm text-muted-foreground">
         {task === 'convert'
-          ? `Converting ${count(Math.min(working.done + 1, working.total))} of ${count(working.total)}…`
-          : 'Making icons…'}
+          ? TEXT.progress.converting(Math.min(working.done + 1, working.total), working.total)
+          : TEXT.progress.making}
       </span>
       <Button variant="outline" size="sm" onClick={stopWork}>
-        Cancel
+        {TEXT.options.cancel}
       </Button>
     </div>
   );
@@ -365,7 +368,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Task"
+          aria-label={TEXT.options.task}
           value={task}
           onValueChange={value => {
             if ((value === 'convert' || value === 'icons') && value !== task) {
@@ -375,11 +378,11 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
               saved.set({ task: value });
             }
           }}>
-          <ToggleGroupItem value="convert">Convert</ToggleGroupItem>
-          <ToggleGroupItem value="icons">Icons</ToggleGroupItem>
+          <ToggleGroupItem value="convert">{TEXT.options.convert}</ToggleGroupItem>
+          <ToggleGroupItem value="icons">{TEXT.options.icons}</ToggleGroupItem>
         </ToggleGroup>
         <Button variant="outline" className="ml-auto" onClick={clear}>
-          Clear
+          {TEXT.options.clear}
         </Button>
       </ToolOptions>
 
@@ -387,7 +390,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
         <ToolOptions className="flex-wrap" data-part="convert-options">
           <div className="flex items-center gap-2">
             <Label htmlFor="image-convert-format" className="text-muted-foreground">
-              Format
+              {TEXT.options.format}
             </Label>
             <Select
               value={format}
@@ -407,7 +410,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
           {format !== 'png' && (
             <NumberField
               id="image-convert-quality"
-              label="Quality"
+              label={TEXT.options.quality}
               value={needsQuality ? shown.quality : '100'}
               min={MIN_QUALITY}
               max={MAX_QUALITY}
@@ -424,14 +427,14 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
                 onCheckedChange={checked => saved.set({ lossless: checked === true })}
               />
               <Label htmlFor="image-convert-lossless" className="font-normal">
-                Lossless
+                {TEXT.options.lossless}
               </Label>
             </div>
           )}
           {format === 'jpeg' && (
             <div className="flex items-center gap-2">
               <Label htmlFor="image-convert-background" className="text-muted-foreground">
-                Background
+                {TEXT.options.background}
               </Label>
               <input
                 id="image-convert-background"
@@ -444,20 +447,18 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
           )}
           <div className="flex items-center gap-2">
             <Label htmlFor="image-convert-size" className="text-muted-foreground">
-              Size
+              {TEXT.options.size}
             </Label>
             <Select
               value={v.sizeMode}
-              onValueChange={value =>
-                SIZE_MODES.some(m => m.value === value) && saved.set({ sizeMode: value as SizeMode })
-              }>
+              onValueChange={value => SIZE_MODES.some(m => m === value) && saved.set({ sizeMode: value as SizeMode })}>
               <SelectTrigger id="image-convert-size" className="min-w-36">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {SIZE_MODES.map(m => (
-                  <SelectItem key={m.value} value={m.value}>
-                    {m.label}
+                  <SelectItem key={m} value={m}>
+                    {TEXT.sizeModes[m]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -466,7 +467,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
           {needsWidth && (
             <NumberField
               id="image-convert-width"
-              label="Width"
+              label={TEXT.options.width}
               unit="px"
               value={shown.width}
               min={MIN_PX}
@@ -478,7 +479,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
           {needsHeight && (
             <NumberField
               id="image-convert-height"
-              label="Height"
+              label={TEXT.options.height}
               unit="px"
               value={shown.height}
               min={MIN_PX}
@@ -490,7 +491,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
           {v.sizeMode === 'percent' && (
             <NumberField
               id="image-convert-percent"
-              label="Percentage"
+              label={TEXT.options.percentage}
               unit="%"
               value={shown.percent}
               min={MIN_PERCENT}
@@ -502,18 +503,18 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
           {v.sizeMode === 'both' && (
             <div className="flex items-center gap-2">
               <Label htmlFor="image-convert-fit" className="text-muted-foreground">
-                Fit
+                {TEXT.options.fit}
               </Label>
               <Select
                 value={v.fit}
-                onValueChange={value => FITS.some(f => f.value === value) && saved.set({ fit: value as Fit })}>
+                onValueChange={value => FITS.some(f => f === value) && saved.set({ fit: value as Fit })}>
                 <SelectTrigger id="image-convert-fit" className="min-w-32">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {FITS.map(f => (
-                    <SelectItem key={f.value} value={f.value}>
-                      {f.label}
+                    <SelectItem key={f} value={f}>
+                      {TEXT.fits[f]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -528,7 +529,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
                 onCheckedChange={checked => saved.set({ enlarge: checked === true })}
               />
               <Label htmlFor="image-convert-enlarge" className="font-normal">
-                Allow enlarging
+                {TEXT.options.enlarge}
               </Label>
             </div>
           )}
@@ -536,7 +537,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
             className="ml-auto"
             disabled={!valid || working !== null || !sources.some(s => !s.error)}
             onClick={() => void convert()}>
-            Convert
+            {TEXT.options.convert}
           </Button>
         </ToolOptions>
       ) : (
@@ -560,7 +561,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
           </fieldset>
           <div className="flex items-center gap-2">
             <Label htmlFor="image-convert-ico-images" className="text-muted-foreground">
-              ICO images
+              {TEXT.options.icoImages}
             </Label>
             <Select
               value={v.icoImages}
@@ -569,13 +570,13 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="png">PNG</SelectItem>
-                <SelectItem value="bmp">BMP up to 48 px, PNG above</SelectItem>
+                <SelectItem value="png">{TEXT.icoImageKinds.png}</SelectItem>
+                <SelectItem value="bmp">{TEXT.icoImageKinds.bmp}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <fieldset className="m-0 flex items-center gap-3 border-0 p-0">
-            <legend className="float-left mr-1 text-sm text-muted-foreground">PNG sets</legend>
+            <legend className="float-left mr-1 text-sm text-muted-foreground">{TEXT.options.pngSets}</legend>
             {ICON_SET_IDS.map(id => (
               <div key={id} className="flex items-center gap-1.5">
                 <Checkbox
@@ -586,7 +587,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
                   }
                 />
                 <Label htmlFor={`image-convert-set-${id}`} className="font-normal">
-                  {ICON_SET_LABELS[id]}
+                  {TEXT.iconSets[id]}
                 </Label>
               </div>
             ))}
@@ -594,7 +595,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
           {sets.includes('favicon') && (
             <div className="flex items-center gap-2">
               <Label htmlFor="image-convert-icon-background" className="text-muted-foreground">
-                Background
+                {TEXT.options.background}
               </Label>
               <input
                 id="image-convert-icon-background"
@@ -611,7 +612,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
               !iconSource || iconSource.error !== null || working !== null || (!icoSizes.length && !sets.length)
             }
             onClick={() => void makeIcons()}>
-            Make icons
+            {TEXT.options.makeIcons}
           </Button>
         </ToolOptions>
       )}
@@ -628,38 +629,37 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
         )}
         {task === 'icons' && !icoSizes.length && !sets.length && (
           <ToolMessage tone="error" role="status">
-            {NOTHING_TO_MAKE}
+            {TEXT.messages.nothingToMake}
           </ToolMessage>
         )}
       </div>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
       {failure && (
         <ToolMessage tone="error" data-part="failure">
-          {failure}
+          {sayWords(voice, failure)}
         </ToolMessage>
       )}
 
       {task === 'convert' ? (
         <ToolPanes>
-          <ToolPane label="Images">
+          <ToolPane label={TEXT.panes.images}>
             <FileDrop
-              label="Drop images here, paste one, or"
-              choose="Choose images"
+              label={TEXT.drop.imagesLabel}
+              choose={TEXT.drop.imagesChoose}
               accept={ACCEPT}
               multiple
               onFiles={files => latestAdd.current(files)}>
-              <p className="m-0 text-xs text-muted-foreground">
-                PNG, JPEG, WebP, GIF, BMP, ICO, AVIF or SVG · up to 20 files, 100 megapixels each
-              </p>
+              <p className="m-0 text-xs text-muted-foreground">{TEXT.drop.imagesHint}</p>
             </FileDrop>
-            {overflow && <ToolMessage>{ONLY_FIRST}</ToolMessage>}
-            {jpegAlpha && <ToolMessage>{JPEG_ALPHA_NOTE}</ToolMessage>}
+            {overflow && <ToolMessage>{TEXT.messages.onlyFirst(MAX_FILES)}</ToolMessage>}
+            {jpegAlpha && <ToolMessage>{sayWords(voice, { code: 'jpeg-alpha' })}</ToolMessage>}
             {sources.length > 0 && (
-              <ul className="m-0 flex list-none flex-col p-0" aria-label="Images" data-part="sources">
+              <ul className="m-0 flex list-none flex-col p-0" aria-label={TEXT.panes.images} data-part="sources">
                 {sources.map(source => (
                   <SourceLine
                     key={source.id}
+                    voice={voice}
                     source={source}
                     onRemove={() => {
                       if (working) stopWork();
@@ -672,7 +672,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
             )}
           </ToolPane>
           <ToolPane
-            label="Results"
+            label={TEXT.panes.results}
             actions={
               results.filter(r => r.blob).length > 1 && (
                 <Button
@@ -684,22 +684,23 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
                       'images.zip',
                     )
                   }>
-                  Save all (.zip)
+                  {TEXT.options.saveAll}
                 </Button>
               )
             }>
             {progress}
-            {stale && <ToolMessage>The settings changed: press Convert to apply them.</ToolMessage>}
+            {stale && <ToolMessage>{TEXT.messages.staleConvert}</ToolMessage>}
             {results.length > 0 && (
-              <ul className="m-0 flex list-none flex-col p-0" aria-label="Results" data-part="results">
+              <ul className="m-0 flex list-none flex-col p-0" aria-label={TEXT.panes.results} data-part="results">
                 {results.map(result => {
                   const source = sources.find(s => s.id === result.id);
                   return (
                     <ResultLine
                       key={`${result.id}-${result.name}`}
+                      voice={voice}
                       name={result.name}
                       blob={result.blob}
-                      facts={result.size ? `${FORMAT_LABELS[result.format]} · ${sizeText(result.size)}` : ''}
+                      facts={result.size ? `${FORMAT_LABELS[result.format]} · ${sizeWords(voice, result.size)}` : ''}
                       sourceBytes={source?.bytes}
                       notes={result.notes}
                       error={result.error}
@@ -711,60 +712,59 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
             )}
             {!results.length && !working && (
               <p className="m-0 text-sm text-muted-foreground">
-                {anySource ? 'Press Convert to make the results.' : 'The results appear here.'}
+                {anySource ? TEXT.messages.pressConvert : TEXT.messages.resultsHere}
               </p>
             )}
           </ToolPane>
         </ToolPanes>
       ) : (
         <ToolPanes>
-          <ToolPane label="Source">
+          <ToolPane label={TEXT.panes.source}>
             <FileDrop
-              label="Drop an image here, paste it, or"
-              choose="Choose image"
+              label={TEXT.drop.sourceLabel}
+              choose={TEXT.drop.sourceChoose}
               accept={ACCEPT}
               onFiles={files => latestAdd.current(files)}>
-              <p className="m-0 text-xs text-muted-foreground">
-                A square image of 512 px or more, or an SVG, makes the sharpest icons
-              </p>
+              <p className="m-0 text-xs text-muted-foreground">{TEXT.drop.sourceHint}</p>
             </FileDrop>
             {iconSource && (
-              <ul className="m-0 flex list-none flex-col p-0" aria-label="Source" data-part="sources">
-                <SourceLine source={iconSource} />
+              <ul className="m-0 flex list-none flex-col p-0" aria-label={TEXT.panes.source} data-part="sources">
+                <SourceLine voice={voice} source={iconSource} />
               </ul>
             )}
           </ToolPane>
           <ToolPane
-            label="Icons"
+            label={TEXT.panes.icons}
             actions={
               icons &&
               icons.files.length > 1 && (
                 <Button variant="ghost" size="sm" onClick={() => saveAll(icons.files, 'icons.zip')}>
-                  Save all (.zip)
+                  {TEXT.options.saveAll}
                 </Button>
               )
             }>
             {progress}
-            {stale && <ToolMessage>The settings changed: press Make icons to apply them.</ToolMessage>}
+            {stale && <ToolMessage>{TEXT.messages.staleIcons}</ToolMessage>}
             {icons && (
               <>
                 <div className="flex flex-col" role="status" data-part="icon-notes">
-                  {icons.notes.map(note => (
+                  {[...new Set(icons.notes.map(note => sayWords(voice, note)))].map(note => (
                     <ToolMessage key={note} role={undefined}>
                       {note}
                     </ToolMessage>
                   ))}
                 </div>
-                <ul className="m-0 flex list-none flex-col p-0" aria-label="Icons" data-part="results">
+                <ul className="m-0 flex list-none flex-col p-0" aria-label={TEXT.panes.icons} data-part="results">
                   {icons.files.map(file => (
                     <ResultLine
                       key={file.name}
+                      voice={voice}
                       name={file.name}
                       blob={file.blob}
                       facts={
                         file.name.endsWith('.ico')
-                          ? `${count(file.sizes.length)} ${file.sizes.length === 1 ? 'image' : 'images'} (${file.sizes.join(', ')})`
-                          : sizeText({ width: file.sizes[0]!, height: file.sizes[0]! })
+                          ? TEXT.facts.icoImages(file.sizes.length, file.sizes.join(', '))
+                          : sizeWords(voice, { width: file.sizes[0]!, height: file.sizes[0]! })
                       }
                       notes={[]}
                       onSave={() => saveBlob(file.blob, file.name)}
@@ -774,7 +774,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
                 {icons.markup && (
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="image-convert-markup">Markup</Label>
+                      <Label htmlFor="image-convert-markup">{TEXT.options.markup}</Label>
                       <CopyButton value={icons.markup} size="sm" />
                     </div>
                     <ResultField
@@ -789,7 +789,7 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
             )}
             {!icons && !working && (
               <p className="m-0 text-sm text-muted-foreground">
-                {anySource ? 'Press Make icons to make the files.' : 'The icons appear here.'}
+                {anySource ? TEXT.messages.pressMake : TEXT.messages.iconsHere}
               </p>
             )}
           </ToolPane>
@@ -798,12 +798,12 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
 
       {task === 'convert' && (
         <p className="m-0 text-sm text-muted-foreground" data-part="metadata">
-          {METADATA_NOTE}
+          {TEXT.messages.metadata}
         </p>
       )}
       {status.gate === 'on' && anySource && (
         <p className="m-0 text-sm text-muted-foreground" data-part="keeping">
-          {KEEPING}
+          {TEXT.messages.keeping}
         </p>
       )}
       <p className="sr-only" aria-live="polite" data-part="announcement">
@@ -812,5 +812,11 @@ const ImageConvertTool = ({ host, restore }: ToolProps): ReactElement => {
     </div>
   );
 };
+
+const ImageConvertTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <ImageConvertBody {...props} />
+  </ToolLanguage>
+);
 
 export default ImageConvertTool;

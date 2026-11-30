@@ -10,7 +10,7 @@ import ImageConvertTool from './ImageConvertTool';
 import { imageConvertSettings } from './settings';
 import { HUGE_JPEG_HEADER_BASE64, PNG_8X8_BASE64 } from './testing';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConvertOptions } from './convert.worker';
 
@@ -25,9 +25,9 @@ vi.mock('./runner', () => {
       convert: async (_file: Blob, options: ConvertOptions) => {
         calls.push({ kind: 'convert', options });
         if (failNext) {
-          const message = failNext;
           failNext = null;
-          throw new Error(message);
+          const { Failure } = await import('./failure');
+          throw new Failure({ code: 'undecodable' });
         }
         const size =
           options.resize.mode === 'width'
@@ -429,5 +429,15 @@ describe('the Image Converter’s saved parameters (D21, docs/tools/settings.md)
     expect(screen.queryByLabelText('Width')).toBeNull();
     expect(sources()).toBeTruthy();
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Image Converter in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the refusals and the sizes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<ImageConvertTool host={host} />);
+    expect(await screen.findByRole('button', { name: 'Выберите изображения' })).toBeTruthy();
+    expect(screen.getByLabelText('Размер').textContent).toBe('Исходный размер');
+    expect(screen.getByText('Здесь появятся результаты.')).toBeTruthy();
   });
 });

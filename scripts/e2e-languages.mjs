@@ -56,6 +56,7 @@ const ROUTES = [
   { name: 'tool/html-entities', hash: '#/tools/html-entities', ready: '#html-entities-input' },
   { name: 'tool/html-preview', hash: '#/tools/html-preview', ready: '#html-preview-input' },
   { name: 'tool/html-to-jsx', hash: '#/tools/html-to-jsx', ready: '#html-to-jsx-input' },
+  { name: 'tool/image-convert', hash: '#/tools/image-convert', ready: '#image-convert-format' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,
