@@ -192,7 +192,7 @@ const HtmlPreviewBody = ({ input: initial, host, restore }: ToolProps): ReactEle
                 resetKey={checked}
                 disabled={empty}
                 onCopied={() => {
-                  const draft = draftOf(source, width, 'copy');
+                  const draft = draftOf(words.current, source, width, 'copy');
                   if (draft) void recorder.commit(draft);
                 }}
               />

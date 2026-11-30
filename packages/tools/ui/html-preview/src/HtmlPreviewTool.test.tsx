@@ -1,6 +1,5 @@
 import en from '../locales/en.json';
 import { definition } from './definition';
-import en from '../locales/en.json';
 import HtmlPreviewTool from './HtmlPreviewTool';
 import { htmlPreviewSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -123,8 +122,8 @@ describe('the HTML Preview tool', () => {
     expect(screen.getByText('Preview')).toBeTruthy();
     expect(screen.getByLabelText('Width').textContent).toContain('Fit');
     expect(button('Copy HTML').disabled).toBe(true);
-    expect(screen.getByText(HINT)).toBeTruthy();
-    expect(HINT).toBe(
+    expect(screen.getByText(en.hint)).toBeTruthy();
+    expect(en.hint).toBe(
       'Scripts are not run. Images, fonts and external styles are not loaded. Links open in a new tab.',
     );
     await loaded();
