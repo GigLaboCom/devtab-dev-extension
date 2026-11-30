@@ -6,6 +6,7 @@
 import { DECODERS } from './extensions';
 import {
   COULD_NOT_DECODE,
+  COULD_NOT_READ,
   NOT_A_CERTIFICATE,
   TRUNCATED_HINT,
   WARN_ALGORITHMS_DIFFER,
@@ -379,6 +380,6 @@ export const parseCertificate = (der: Uint8Array): ParseResult => {
     return { ok: true, certificate: readCertificate(exact, checked.root) };
   } catch (error) {
     if (error instanceof Failure) return { ok: false, message: derMessage(error.error), offset: error.error.offset };
-    return { ok: false, message: 'This certificate could not be read.' };
+    return { ok: false, message: COULD_NOT_READ };
   }
 };

@@ -41,6 +41,7 @@ const ROUTES = [
   { name: 'tool/url', hash: '#/tools/url', ready: '#url-input' },
   { name: 'tool/unix-time', hash: '#/tools/unix-time', ready: '#unix-time-input' },
   { name: 'tool/yaml-json', hash: '#/tools/yaml-json', ready: '#yaml-json-input' },
+  { name: 'tool/x509', hash: '#/tools/x509', ready: '#x509-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

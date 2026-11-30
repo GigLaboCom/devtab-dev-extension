@@ -1,0 +1,161 @@
+{
+  "definition": {
+    "title": "Certificado X.509",
+    "summary": "Lê um certificado PEM ou DER: nomes, datas, chave, extensões, impressões digitais."
+  },
+  "history": {
+    "kinds": {
+      "read": "Lido"
+    },
+    "records": "Os certificados que você leu, escritos de novo como PEM, com o nome do arquivo aberto.",
+    "never": "Chaves privadas (nunca lidas nem guardadas, mesmo com uma senha mestra) e qualquer outro texto em volta dos certificados."
+  },
+  "panes": {
+    "input": "Entrada",
+    "clear": "Limpar",
+    "dropLabel": "Solte aqui um arquivo de certificado ou",
+    "openFile": "Abrir arquivo",
+    "emptyState": "Cole um certificado ou abra um arquivo .pem, .crt, .cer ou .der.",
+    "hint": "Esta ferramenta lê certificados. Ela não verifica assinaturas, confiança nem revogação."
+  },
+  "messages": {
+    "textTooLarge": "O texto tem mais de 1 MB; certificados são bem menores.",
+    "fileTooLarge": "Este arquivo tem mais de 1 MB; certificados são bem menores.",
+    "atLine": "Linha {line}: {message}"
+  },
+  "reasons": {
+    "noCertificate": "Nenhum certificado encontrado. Cole um bloco PEM (-----BEGIN CERTIFICATE-----) ou DER em Base64, ou abra um arquivo .crt ou .der.",
+    "privateKeyBlock": "Um bloco de chave privada foi ignorado. Esta ferramenta nunca lê chaves privadas; remova-o do campo.",
+    "privateKeyPasted": "Isto é uma chave privada; ela não foi lida. Esta ferramenta nunca lê chaves privadas; remova-a do campo.",
+    "privateKeyFile": "Este arquivo é uma chave privada; ele não foi lido. Esta ferramenta nunca lê chaves privadas.",
+    "csr": "Solicitações de certificado (CSR) não são suportadas.",
+    "trustSettings": "As configurações de confiança do OpenSSL após o certificado não são mostradas.",
+    "derPublicKey": "Isto é uma chave pública (SubjectPublicKeyInfo), não um certificado.",
+    "derCrl": "Isto é uma lista de revogação de certificados (CRL), não um certificado.",
+    "derPkcs7": "Isto é um pacote PKCS#7, que esta ferramenta não abre. Para listar os certificados dele como PEM: openssl pkcs7 -print_certs",
+    "derPkcs12": "Isto é um arquivo PKCS#12 (.p12 / .pfx), que pode conter uma chave privada; ele não foi lido.",
+    "couldNotRead": "Não foi possível ler este certificado.",
+    "onlyFirst": "Apenas os primeiros {count} certificados são mostrados.",
+    "onlyFirstBlocks": "Apenas os primeiros {count} blocos PEM foram lidos.",
+    "extraBytes": {
+      "one": "{count} byte extra após o certificado foi ignorado.",
+      "many": "{count} bytes extras após o certificado foram ignorados.",
+      "other": "{count} bytes extras após o certificado foram ignorados."
+    },
+    "skippedBlock": "Um bloco “{label}” não é um certificado; ele foi ignorado.",
+    "noEndLine": "O bloco {label} não tem linha END.",
+    "emptyBlock": "O bloco {label} está vazio.",
+    "wrongEnd": "O bloco {label} termina com uma linha END de “{end}”.",
+    "notBase64": "O bloco {label} não é Base64 válido. Linha {line}, coluna {column}: {detail}."
+  },
+  "warnings": {
+    "negativeSerial": "O número de série é negativo (a RFC 5280 §4.1.2.2 exige um número positivo).",
+    "longSerial": "O número de série tem mais de 20 bytes (RFC 5280 §4.1.2.2).",
+    "algorithmsDiffer": "Os dois campos do algoritmo de assinatura são diferentes (RFC 5280 §4.1.1.2).",
+    "weakSignature": "Este algoritmo de assinatura não é mais considerado seguro.",
+    "weakRsa": "Chaves RSA com menos de 2048 bits são consideradas fracas.",
+    "extensionsInVersion": "Este certificado v{version} tem extensões; só a v3 pode tê-las (RFC 5280 §4.1.2.9).",
+    "twice": "A extensão {name} aparece duas vezes (RFC 5280 §4.2).",
+    "criticalFalse": "A extensão {name} escreve “critical: false”, um valor padrão que o DER omite.",
+    "malformedString": "O campo “{field}” tem {problem}; eles são mostrados como puderam ser lidos.",
+    "fields": {
+      "subject": "titular",
+      "issuer": "emissor",
+      "directoryName": "nome de diretório",
+      "distributionPoint": "ponto de distribuição"
+    },
+    "problems": {
+      "notUtf8": "bytes que não são UTF-8",
+      "loneSurrogates": "substitutos isolados",
+      "notCodePoints": "valores que não são pontos de código",
+      "outsideAscii": "bytes fora do ASCII",
+      "outsideAlphabet": "caracteres fora do alfabeto {type}"
+    }
+  },
+  "summary": {
+    "label": "Resumo",
+    "selfIssued": "Autoemitido",
+    "caCertificate": "Certificado de CA",
+    "endEntity": "Certificado de entidade final",
+    "issuedBy": "Emitido pelo certificado {number} (os nomes coincidem; assinatura não verificada)",
+    "notIssuedBy": "O próximo certificado não emitiu este (os nomes diferem)."
+  },
+  "validity": {
+    "title": "Validade",
+    "valid": "Válido: expira {when}",
+    "validNoExpiry": "Válido: sem data de expiração",
+    "expired": "Expirou {when}",
+    "notYet": "Ainda não é válido: começa {when}",
+    "notBefore": "Não antes de",
+    "notAfter": "Não depois de",
+    "period": "Período de validade",
+    "days": {
+      "one": "{count} dia",
+      "many": "{count} dias",
+      "other": "{count} dias"
+    },
+    "notRfc5280": "Não é um horário válido segundo a RFC 5280",
+    "noExpiry": "Sem data de expiração (99991231235959Z, RFC 5280 §4.1.2.5)."
+  },
+  "sections": {
+    "subject": "Titular",
+    "issuer": "Emissor",
+    "publicKey": "Chave pública",
+    "extensions": "Extensões",
+    "fingerprints": "Impressões digitais",
+    "details": "Detalhes",
+    "attributes": "Atributos: {title}",
+    "empty": "(vazio)",
+    "copySubject": "Copiar titular",
+    "copyIssuer": "Copiar emissor",
+    "nameOutput": "{title} (RFC 4514)"
+  },
+  "extensions": {
+    "none": "Sem extensões",
+    "entries": {
+      "one": "{count} entrada",
+      "many": "{count} entradas",
+      "other": "{count} entradas"
+    },
+    "critical": "Crítica",
+    "copyValue": "Copiar valor de {name}"
+  },
+  "details": {
+    "version": "Versão",
+    "serial": "Número de série",
+    "copySerial": "Copiar número de série",
+    "signatureAlgorithm": "Algoritmo de assinatura",
+    "signature": "Assinatura",
+    "issuerUniqueId": "ID único do emissor",
+    "subjectUniqueId": "ID único do titular",
+    "copyPem": "Copiar PEM"
+  },
+  "chain": {
+    "label": "Certificado",
+    "certificateN": "Certificado {number}",
+    "count": {
+      "one": "{count} certificado",
+      "many": "{count} certificados",
+      "other": "{count} certificados"
+    }
+  },
+  "sizes": {
+    "bytes": {
+      "one": "{count} byte",
+      "many": "{count} bytes",
+      "other": "{count} bytes"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB"
+  },
+  "restore": {
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "openedFromFile": "Aberto do histórico: {label}. Lido de {name}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "andMore": "{subject} e mais {count}"
+  }
+}

@@ -16,6 +16,7 @@ export const TRUST_SETTINGS = 'OpenSSL trust settings after the certificate are 
 export const NOT_A_CERTIFICATE = 'this is not a certificate (expected a SEQUENCE of three elements)';
 export const TRUNCATED_HINT = ' (truncated certificate?)';
 export const COULD_NOT_DECODE = 'Could not decode this extension.';
+export const COULD_NOT_READ = 'This certificate could not be read.';
 export const NOT_RFC5280_TIME = 'Not a valid RFC 5280 time';
 export const NO_EXPIRY = 'No expiration date (99991231235959Z, RFC 5280 §4.1.2.5).';
 export const POISON = 'This is a precertificate for Certificate Transparency, not a usable certificate.';

@@ -4,6 +4,7 @@
  * other bytes) can reach the history. Reading an entry back gives that PEM text.
  */
 import { toPem } from '@workspace/tool-logic-x509';
+import type { X509Text } from './text';
 import type { Certificate } from '@workspace/tool-logic-x509';
 import type { HistoryDraft } from '@workspace/tools-host';
 
@@ -13,9 +14,11 @@ export interface X509Payload {
   file?: { name: string; size: number };
 }
 
-/** `www.example.com`, `www.example.com and 2 more`. */
-export const labelOf = (certificates: Certificate[]): string =>
-  `${certificates[0]!.subject.display}${certificates.length > 1 ? ` and ${certificates.length - 1} more` : ''}`;
+/** `www.example.com`, `www.example.com and 2 more`: in the tool's language at the moment it is recorded. */
+export const labelOf = (TEXT: X509Text, certificates: Certificate[]): string =>
+  certificates.length > 1
+    ? TEXT.entry.andMore(certificates[0]!.subject.display, certificates.length - 1)
+    : certificates[0]!.subject.display;
 
 /** What History's search finds: the subjects, the issuers and the DNS names. */
 const searchText = (certificates: Certificate[]): string =>
@@ -30,10 +33,14 @@ const searchText = (certificates: Certificate[]): string =>
     .join('\n')
     .slice(0, 2000);
 
-export const draftOf = (certificates: Certificate[], file?: { name: string; size: number }): HistoryDraft => ({
+export const draftOf = (
+  TEXT: X509Text,
+  certificates: Certificate[],
+  file?: { name: string; size: number },
+): HistoryDraft => ({
   kind: 'read',
   payload: { count: certificates.length, ...(file ? { file } : {}) } satisfies X509Payload,
-  label: labelOf(certificates),
+  label: labelOf(TEXT, certificates),
   text: searchText(certificates),
   blobs: { certificates: new Blob([certificates.map(c => toPem(c.der)).join('')], { type: 'application/x-pem-file' }) },
 });

@@ -6,7 +6,7 @@ import { detect } from './detect';
 import { readPayload } from './entries';
 import X509Tool from './X509Tool';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { memoryHost, unlockedHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost, unlockedHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -367,5 +367,18 @@ describe('history (D17)', () => {
       expect(JSON.stringify(opened.payload)).not.toContain(key.body);
       expect(entry.label).toBe('test.example.com');
     }
+  });
+});
+
+describe('the X.509 Certificate tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the field, the messages and the sections of a certificate', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<X509Tool host={host} />);
+    expect(await screen.findByLabelText('Ввод')).toBeTruthy();
+    type('hello');
+    expect(messages()[0]).toMatch(/^Сертификат не найден\./);
+    type(LEAF);
+    expect(section('Subject').querySelector('h4')!.textContent).toBe('Субъект');
+    expect(section('Validity').querySelector('h4')!.textContent).toBe('Срок действия');
   });
 });

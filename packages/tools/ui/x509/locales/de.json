@@ -1,0 +1,156 @@
+{
+  "definition": {
+    "title": "X.509-Zertifikat",
+    "summary": "Liest ein PEM- oder DER-Zertifikat: Namen, Daten, Schlüssel, Erweiterungen, Fingerabdrücke."
+  },
+  "history": {
+    "kinds": {
+      "read": "Gelesen"
+    },
+    "records": "Die Zertifikate, die Sie gelesen haben, erneut als PEM geschrieben, mit dem Namen einer geöffneten Datei.",
+    "never": "Private Schlüssel (werden nie gelesen und nie gespeichert, auch nicht mit einem Master-Passwort) und jeder andere Text um die Zertifikate."
+  },
+  "panes": {
+    "input": "Eingabe",
+    "clear": "Leeren",
+    "dropLabel": "Zertifikatsdatei hierher ziehen oder",
+    "openFile": "Datei öffnen",
+    "emptyState": "Fügen Sie ein Zertifikat ein oder öffnen Sie eine .pem-, .crt-, .cer- oder .der-Datei.",
+    "hint": "Dieses Tool liest Zertifikate. Es prüft weder Signaturen noch Vertrauen oder Sperrung."
+  },
+  "messages": {
+    "textTooLarge": "Der Text ist größer als 1 MB; Zertifikate sind viel kleiner.",
+    "fileTooLarge": "Diese Datei ist größer als 1 MB; Zertifikate sind viel kleiner.",
+    "atLine": "Zeile {line}: {message}"
+  },
+  "reasons": {
+    "noCertificate": "Kein Zertifikat gefunden. Fügen Sie einen PEM-Block (-----BEGIN CERTIFICATE-----) oder Base64-DER ein oder öffnen Sie eine .crt- oder .der-Datei.",
+    "privateKeyBlock": "Ein Block mit einem privaten Schlüssel wurde ignoriert. Dieses Tool liest nie private Schlüssel; entfernen Sie ihn aus dem Feld.",
+    "privateKeyPasted": "Das ist ein privater Schlüssel; er wurde nicht gelesen. Dieses Tool liest nie private Schlüssel; entfernen Sie ihn aus dem Feld.",
+    "privateKeyFile": "Diese Datei ist ein privater Schlüssel; sie wurde nicht gelesen. Dieses Tool liest nie private Schlüssel.",
+    "csr": "Zertifikatsanfragen (CSR) werden nicht unterstützt.",
+    "trustSettings": "OpenSSL-Vertrauenseinstellungen nach dem Zertifikat werden nicht angezeigt.",
+    "derPublicKey": "Das ist ein öffentlicher Schlüssel (SubjectPublicKeyInfo), kein Zertifikat.",
+    "derCrl": "Das ist eine Zertifikatsperrliste (CRL), kein Zertifikat.",
+    "derPkcs7": "Das ist ein PKCS#7-Bündel, das dieses Tool nicht öffnet. So listen Sie seine Zertifikate als PEM auf: openssl pkcs7 -print_certs",
+    "derPkcs12": "Das ist eine PKCS#12-Datei (.p12 / .pfx), die einen privaten Schlüssel enthalten kann; sie wurde nicht gelesen.",
+    "couldNotRead": "Dieses Zertifikat konnte nicht gelesen werden.",
+    "onlyFirst": "Es werden nur die ersten {count} Zertifikate angezeigt.",
+    "onlyFirstBlocks": "Es wurden nur die ersten {count} PEM-Blöcke gelesen.",
+    "extraBytes": {
+      "one": "{count} zusätzliches Byte nach dem Zertifikat wurde ignoriert.",
+      "other": "{count} zusätzliche Bytes nach dem Zertifikat wurden ignoriert."
+    },
+    "skippedBlock": "Ein Block „{label}“ ist kein Zertifikat; er wurde übersprungen.",
+    "noEndLine": "Der Block {label} hat keine END-Zeile.",
+    "emptyBlock": "Der Block {label} ist leer.",
+    "wrongEnd": "Der Block {label} endet mit einer END-Zeile für „{end}“.",
+    "notBase64": "Der Block {label} ist kein gültiges Base64. Zeile {line}, Spalte {column}: {detail}."
+  },
+  "warnings": {
+    "negativeSerial": "Die Seriennummer ist negativ (RFC 5280 §4.1.2.2 verlangt eine positive Zahl).",
+    "longSerial": "Die Seriennummer ist länger als 20 Bytes (RFC 5280 §4.1.2.2).",
+    "algorithmsDiffer": "Die beiden Felder für den Signaturalgorithmus unterscheiden sich (RFC 5280 §4.1.1.2).",
+    "weakSignature": "Dieser Signaturalgorithmus gilt nicht mehr als sicher.",
+    "weakRsa": "RSA-Schlüssel mit weniger als 2048 Bit gelten als schwach.",
+    "extensionsInVersion": "Dieses v{version}-Zertifikat hat Erweiterungen; nur v3 darf sie haben (RFC 5280 §4.1.2.9).",
+    "twice": "Die Erweiterung {name} kommt zweimal vor (RFC 5280 §4.2).",
+    "criticalFalse": "Die Erweiterung {name} schreibt „critical: false“ aus, einen Standardwert, den DER weglässt.",
+    "malformedString": "Im Feld „{field}“ gibt es {problem}; sie werden so angezeigt, wie sie sich lesen ließen.",
+    "fields": {
+      "subject": "Inhaber",
+      "issuer": "Aussteller",
+      "directoryName": "Verzeichnisname",
+      "distributionPoint": "Verteilungspunkt"
+    },
+    "problems": {
+      "notUtf8": "Bytes, die kein UTF-8 sind",
+      "loneSurrogates": "einzelne Surrogate",
+      "notCodePoints": "Werte, die keine Codepunkte sind",
+      "outsideAscii": "Bytes außerhalb von ASCII",
+      "outsideAlphabet": "Zeichen außerhalb des Alphabets {type}"
+    }
+  },
+  "summary": {
+    "label": "Zusammenfassung",
+    "selfIssued": "Selbst ausgestellt",
+    "caCertificate": "CA-Zertifikat",
+    "endEntity": "Endzertifikat",
+    "issuedBy": "Ausgestellt von Zertifikat {number} (Namen stimmen überein; Signatur nicht geprüft)",
+    "notIssuedBy": "Das nächste Zertifikat hat dieses nicht ausgestellt (Namen unterscheiden sich)."
+  },
+  "validity": {
+    "title": "Gültigkeit",
+    "valid": "Gültig: läuft {when} ab",
+    "validNoExpiry": "Gültig: kein Ablaufdatum",
+    "expired": "Abgelaufen {when}",
+    "notYet": "Noch nicht gültig: beginnt {when}",
+    "notBefore": "Nicht vor",
+    "notAfter": "Nicht nach",
+    "period": "Gültigkeitsdauer",
+    "days": {
+      "one": "{count} Tag",
+      "other": "{count} Tage"
+    },
+    "notRfc5280": "Keine gültige Zeit nach RFC 5280",
+    "noExpiry": "Kein Ablaufdatum (99991231235959Z, RFC 5280 §4.1.2.5)."
+  },
+  "sections": {
+    "subject": "Inhaber",
+    "issuer": "Aussteller",
+    "publicKey": "Öffentlicher Schlüssel",
+    "extensions": "Erweiterungen",
+    "fingerprints": "Fingerabdrücke",
+    "details": "Details",
+    "attributes": "Attribute: {title}",
+    "empty": "(leer)",
+    "copySubject": "Inhaber kopieren",
+    "copyIssuer": "Aussteller kopieren",
+    "nameOutput": "{title} (RFC 4514)"
+  },
+  "extensions": {
+    "none": "Keine Erweiterungen",
+    "entries": {
+      "one": "{count} Eintrag",
+      "other": "{count} Einträge"
+    },
+    "critical": "Kritisch",
+    "copyValue": "Wert von {name} kopieren"
+  },
+  "details": {
+    "version": "Version",
+    "serial": "Seriennummer",
+    "copySerial": "Seriennummer kopieren",
+    "signatureAlgorithm": "Signaturalgorithmus",
+    "signature": "Signatur",
+    "issuerUniqueId": "Eindeutige ID des Ausstellers",
+    "subjectUniqueId": "Eindeutige ID des Inhabers",
+    "copyPem": "PEM kopieren"
+  },
+  "chain": {
+    "label": "Zertifikat",
+    "certificateN": "Zertifikat {number}",
+    "count": {
+      "one": "{count} Zertifikat",
+      "other": "{count} Zertifikate"
+    }
+  },
+  "sizes": {
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB"
+  },
+  "restore": {
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedFromFile": "Aus dem Verlauf geöffnet: {label}. Gelesen aus {name}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "andMore": "{subject} und {count} weitere"
+  }
+}

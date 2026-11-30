@@ -12,19 +12,11 @@
 import { draftOf, readPayload } from './entries';
 import { x509History } from './history';
 import { CertificateView } from './parts';
-import {
-  chainLinks,
-  chainText,
-  EMPTY_STATE,
-  FILE_TOO_LARGE,
-  formatSize,
-  HINT,
-  MAX_INPUT_BYTES,
-  PLACEHOLDER,
-  readCertificates,
-  TEXT_TOO_LARGE,
-} from '@workspace/tool-logic-x509';
-import { useRestore, useToolHistory } from '@workspace/tools-host';
+import { chainWords, reasonWords, sizeWords, WORDS } from './text';
+import { dateLocale } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { chainLinks, describeMessage, MAX_INPUT_BYTES, readCertificates } from '@workspace/tool-logic-x509';
+import { ToolLanguage, useRestore, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { FileDrop } from '@workspace/ui/file-drop';
 import { Textarea } from '@workspace/ui/textarea';
@@ -46,7 +38,9 @@ type Origin = 'edit' | 'file' | 'restore';
 
 const NOTHING: Reading = { certificates: [], messages: [] };
 
-const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const X509Body = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = dateLocale(useLocale());
   const [text, setText] = useState(initial ?? '');
   const [file, setFile] = useState<OpenFile | null>(null);
   const [selected, setSelected] = useState(0);
@@ -75,19 +69,22 @@ const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   const links = useMemo(() => chainLinks(certificates), [certificates]);
   const index = Math.min(selected, Math.max(certificates.length - 1, 0));
 
-  // The certificates read are what the history keeps: a person's edit records them by the checkpoint rule.
+  // The certificates read are what the history keeps: a person's edit records them by the checkpoint rule. A change of
+  // the host's language is not an edit: the words are read through a ref, not followed.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const fileOf = (f: OpenFile | null) => (f ? { name: f.name, size: f.size } : undefined);
   useEffect(() => {
     if (certificates.length === 0 || origin.current !== 'edit') return;
-    recorder.change(draftOf(certificates));
+    recorder.change(draftOf(words.current, certificates));
   }, [certificates, recorder]);
   useEffect(() => {
     if (certificates.length === 0 || origin.current !== 'file' || !file) return;
-    void recorder.commit(draftOf(certificates, fileOf(file)));
+    void recorder.commit(draftOf(words.current, certificates, fileOf(file)));
     origin.current = 'edit';
   }, [certificates, recorder, file]);
   const copied = (): void => {
-    if (certificates.length > 0) void recorder.commit(draftOf(certificates, fileOf(file)));
+    if (certificates.length > 0) void recorder.commit(draftOf(TEXT, certificates, fileOf(file)));
   };
 
   const edit = (value: string): void => {
@@ -125,17 +122,13 @@ const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'newer-schema'
-          ? 'This entry was kept by a newer version of the tool.'
-          : 'This entry could not be opened.',
-      );
+      setRestored(opened.reason === 'newer-schema' ? TEXT.restore.newerSchema : TEXT.restore.failed);
       return;
     }
     const payload = readPayload(opened.payload);
     const blob = opened.blobs.certificates;
     if (!payload || !blob) {
-      setRestored('This entry could not be opened.');
+      setRestored(TEXT.restore.failed);
       return;
     }
     void blob.text().then(pem => {
@@ -144,16 +137,22 @@ const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       setFile(null);
       setSelected(0);
       setText(pem);
-      setRestored(
-        `Opened from History: ${opened.label ?? 'an entry'}.${payload.file ? ` It was read from ${payload.file.name}.` : ''}`,
-      );
+      const label = opened.label ?? TEXT.restore.anEntry;
+      setRestored(payload.file ? TEXT.restore.openedFromFile(label, payload.file.name) : TEXT.restore.opened(label));
     });
   });
 
+  // What the logic says under the field comes with its place and its reason; the reader's own diagnosis of the bytes
+  // has none and is shown as it is.
+  const worded = result.messages.map(m => {
+    const { line, reason, text: english } = describeMessage(m.text);
+    const body = reason ? reasonWords(TEXT, reason) : english;
+    return { tone: m.tone, text: line === undefined ? body : TEXT.messages.atLine(line, body) };
+  });
   const messages = [
-    ...(tooLarge ? [{ tone: 'error' as const, text: TEXT_TOO_LARGE }] : []),
-    ...(file && !file.bytes ? [{ tone: 'error' as const, text: FILE_TOO_LARGE }] : []),
-    ...result.messages,
+    ...(tooLarge ? [{ tone: 'error' as const, text: TEXT.messages.textTooLarge }] : []),
+    ...(file && !file.bytes ? [{ tone: 'error' as const, text: TEXT.messages.fileTooLarge }] : []),
+    ...worded,
   ];
   const count = certificates.length;
 
@@ -162,11 +161,11 @@ const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
 
       <ToolPane
-        label="Input"
+        label={TEXT.panes.input}
         htmlFor="x509-input"
         actions={
           <Button variant="ghost" size="sm" onClick={clear} disabled={text === '' && !file}>
-            Clear
+            {TEXT.panes.clear}
           </Button>
         }>
         <Textarea
@@ -175,7 +174,7 @@ const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="off"
-          placeholder={PLACEHOLDER}
+          placeholder={TEXT.placeholder}
           value={text}
           onChange={e => edit(e.target.value)}
           onDragOver={e => {
@@ -186,12 +185,12 @@ const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         />
         <FileDrop
           onFiles={([chosen]) => open(chosen)}
-          label="Drop a certificate file here or"
-          choose="Open file"
+          label={TEXT.panes.dropLabel}
+          choose={TEXT.panes.openFile}
           accept=".pem,.crt,.cer,.der,.cert,.p7b,.txt,application/x-x509-ca-cert,application/pkix-cert">
           {file && (
             <p className="m-0 text-sm text-muted-foreground" data-file>
-              {`${file.name} — ${formatSize(file.size)}`}
+              {`${file.name} — ${sizeWords(TEXT, file.size, locale)}`}
             </p>
           )}
         </FileDrop>
@@ -205,7 +204,7 @@ const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         </div>
       </ToolPane>
 
-      {blank && <ToolEmpty>{EMPTY_STATE}</ToolEmpty>}
+      {blank && <ToolEmpty>{TEXT.panes.emptyState}</ToolEmpty>}
 
       {count >= 2 && (
         <div className="flex flex-wrap items-center gap-3" data-chain-switch>
@@ -213,33 +212,40 @@ const X509Tool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             type="single"
             variant="segmented"
             size="sm"
-            aria-label="Certificate"
+            aria-label={TEXT.chain.label}
             value={String(index + 1)}
             onValueChange={value => value && setSelected(Number(value) - 1)}>
             {certificates.map((_, i) => (
-              <ToggleGroupItem key={i} value={String(i + 1)} aria-label={`Certificate ${i + 1}`}>
+              <ToggleGroupItem key={i} value={String(i + 1)} aria-label={TEXT.chain.certificateN(i + 1)}>
                 {i + 1}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <span className="text-sm text-muted-foreground">{`${count} certificates`}</span>
+          <span className="text-sm text-muted-foreground">{TEXT.chain.count(count)}</span>
         </div>
       )}
 
       {current && (
         <CertificateView
           certificate={current}
-          chain={count >= 2 ? chainText(links, index) : undefined}
-          role={count >= 2 ? (current.ca ? 'CA certificate' : 'End-entity certificate') : undefined}
+          chain={count >= 2 ? chainWords(TEXT, links, index) : undefined}
+          role={count >= 2 ? (current.ca ? TEXT.summary.caCertificate : TEXT.summary.endEntity) : undefined}
           onCopied={copied}
         />
       )}
 
       <p className="m-0 text-sm text-muted-foreground" data-hint>
-        {HINT}
+        {TEXT.panes.hint}
       </p>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const X509Tool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <X509Body {...props} />
+  </ToolLanguage>
+);
 
 export default X509Tool;

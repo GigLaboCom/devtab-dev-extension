@@ -3239,6 +3239,9 @@ importers:
 
   packages/tools/ui/x509:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-x509':
         specifier: workspace:*
         version: link:../../logic/x509

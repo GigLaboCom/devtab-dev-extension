@@ -1,0 +1,156 @@
+{
+  "definition": {
+    "title": "X.509 Certificate",
+    "summary": "Read a PEM or DER certificate: names, dates, key, extensions, fingerprints."
+  },
+  "history": {
+    "kinds": {
+      "read": "Read"
+    },
+    "records": "The certificates you read, written again as PEM, with the name of an opened file.",
+    "never": "Private keys (never read, never kept, even with a master password) and any other text around the certificates."
+  },
+  "panes": {
+    "input": "Input",
+    "clear": "Clear",
+    "dropLabel": "Drop a certificate file here or",
+    "openFile": "Open file",
+    "emptyState": "Paste a certificate or open a .pem, .crt, .cer or .der file.",
+    "hint": "This tool reads certificates. It does not check signatures, trust or revocation."
+  },
+  "messages": {
+    "textTooLarge": "The text is larger than 1 MB; certificates are much smaller.",
+    "fileTooLarge": "This file is larger than 1 MB; certificates are much smaller.",
+    "atLine": "Line {line}: {message}"
+  },
+  "reasons": {
+    "noCertificate": "No certificate found. Paste a PEM block (-----BEGIN CERTIFICATE-----) or Base64 DER, or open a .crt / .der file.",
+    "privateKeyBlock": "A private key block was ignored. This tool never reads private keys; remove it from the field.",
+    "privateKeyPasted": "This is a private key; it was not read. This tool never reads private keys; remove it from the field.",
+    "privateKeyFile": "This file is a private key; it was not read. This tool never reads private keys.",
+    "csr": "Certificate requests (CSR) are not supported.",
+    "trustSettings": "OpenSSL trust settings after the certificate are not shown.",
+    "derPublicKey": "This is a public key (SubjectPublicKeyInfo), not a certificate.",
+    "derCrl": "This is a certificate revocation list (CRL), not a certificate.",
+    "derPkcs7": "This is a PKCS#7 bundle, which this tool does not open. To list its certificates as PEM: openssl pkcs7 -print_certs",
+    "derPkcs12": "This is a PKCS#12 file (.p12 / .pfx), which may hold a private key; it was not read.",
+    "couldNotRead": "This certificate could not be read.",
+    "onlyFirst": "Only the first {count} certificates are shown.",
+    "onlyFirstBlocks": "Only the first {count} PEM blocks were read.",
+    "extraBytes": {
+      "one": "{count} extra byte after the certificate was ignored.",
+      "other": "{count} extra bytes after the certificate were ignored."
+    },
+    "skippedBlock": "A \"{label}\" block is not a certificate; it was skipped.",
+    "noEndLine": "The {label} block has no END line.",
+    "emptyBlock": "The {label} block is empty.",
+    "wrongEnd": "The {label} block ends with an END line for \"{end}\".",
+    "notBase64": "The {label} block is not valid Base64. Line {line}, column {column}: {detail}."
+  },
+  "warnings": {
+    "negativeSerial": "The serial number is negative (RFC 5280 §4.1.2.2 requires a positive number).",
+    "longSerial": "The serial number is longer than 20 bytes (RFC 5280 §4.1.2.2).",
+    "algorithmsDiffer": "The two signature algorithm fields differ (RFC 5280 §4.1.1.2).",
+    "weakSignature": "This signature algorithm is no longer considered secure.",
+    "weakRsa": "RSA keys shorter than 2048 bits are considered weak.",
+    "extensionsInVersion": "This v{version} certificate has extensions; only v3 may have them (RFC 5280 §4.1.2.9).",
+    "twice": "The extension {name} appears twice (RFC 5280 §4.2).",
+    "criticalFalse": "The extension {name} writes out \"critical: false\", a default value DER leaves out.",
+    "malformedString": "The {field} has {problem}; they are shown as they could be read.",
+    "fields": {
+      "subject": "subject",
+      "issuer": "issuer",
+      "directoryName": "directory name",
+      "distributionPoint": "distribution point"
+    },
+    "problems": {
+      "notUtf8": "bytes that are not UTF-8",
+      "loneSurrogates": "lone surrogates",
+      "notCodePoints": "values that are not code points",
+      "outsideAscii": "bytes outside ASCII",
+      "outsideAlphabet": "characters outside the {type} alphabet"
+    }
+  },
+  "summary": {
+    "label": "Summary",
+    "selfIssued": "Self-issued",
+    "caCertificate": "CA certificate",
+    "endEntity": "End-entity certificate",
+    "issuedBy": "Issued by certificate {number} (names match; signature not checked)",
+    "notIssuedBy": "The next certificate did not issue this one (names differ)."
+  },
+  "validity": {
+    "title": "Validity",
+    "valid": "Valid: expires {when}",
+    "validNoExpiry": "Valid: no expiration date",
+    "expired": "Expired {when}",
+    "notYet": "Not valid yet: starts {when}",
+    "notBefore": "Not before",
+    "notAfter": "Not after",
+    "period": "Validity period",
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "notRfc5280": "Not a valid RFC 5280 time",
+    "noExpiry": "No expiration date (99991231235959Z, RFC 5280 §4.1.2.5)."
+  },
+  "sections": {
+    "subject": "Subject",
+    "issuer": "Issuer",
+    "publicKey": "Public key",
+    "extensions": "Extensions",
+    "fingerprints": "Fingerprints",
+    "details": "Details",
+    "attributes": "{title} attributes",
+    "empty": "(empty)",
+    "copySubject": "Copy subject",
+    "copyIssuer": "Copy issuer",
+    "nameOutput": "{title} (RFC 4514)"
+  },
+  "extensions": {
+    "none": "No extensions",
+    "entries": {
+      "one": "{count} entry",
+      "other": "{count} entries"
+    },
+    "critical": "Critical",
+    "copyValue": "Copy {name} value"
+  },
+  "details": {
+    "version": "Version",
+    "serial": "Serial number",
+    "copySerial": "Copy serial number",
+    "signatureAlgorithm": "Signature algorithm",
+    "signature": "Signature",
+    "issuerUniqueId": "Issuer unique ID",
+    "subjectUniqueId": "Subject unique ID",
+    "copyPem": "Copy PEM"
+  },
+  "chain": {
+    "label": "Certificate",
+    "certificateN": "Certificate {number}",
+    "count": {
+      "one": "{count} certificate",
+      "other": "{count} certificates"
+    }
+  },
+  "sizes": {
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB"
+  },
+  "restore": {
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedFromFile": "Opened from History: {label}. It was read from {name}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "andMore": "{subject} and {count} more"
+  }
+}

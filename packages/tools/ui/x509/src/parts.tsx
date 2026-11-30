@@ -4,19 +4,10 @@
  * redraws them only. A state is never told by colour alone: an icon and words go together. Addresses are text, never
  * links — nothing on this page goes to the network.
  */
-import {
-  fingerprints,
-  formatSize,
-  NO_EXPIRY,
-  NO_EXTENSIONS,
-  NOT_RFC5280_TIME,
-  spkiSha256,
-  timeLines,
-  toPem,
-  validityPeriod,
-  validityStatus,
-  validityText,
-} from '@workspace/tool-logic-x509';
+import { sizeWords, validityWords, warningWords, relativeWords, WORDS } from './text';
+import { dateLocale } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { fingerprints, spkiSha256, timeLines, toPem, validityStatus, warningReason } from '@workspace/tool-logic-x509';
 import { useNow } from '@workspace/tools-host';
 import { Card, CardContent, CardHeader, CardTitle } from '@workspace/ui/card';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -39,9 +30,11 @@ const STATUS: Record<ValidityStatus['kind'], { tone: string; icon?: typeof Clock
 
 /** `Valid: expires in 23 years` with its icon; it moves with the clock. None when a date is not RFC 5280's. */
 const StatusLine = ({ certificate }: { certificate: Certificate }): ReactElement | null => {
+  const TEXT = useText(WORDS);
+  const locale = dateLocale(useLocale());
   const now = useNow();
   const status = validityStatus(certificate.notBefore, certificate.notAfter, now);
-  const text = validityText(status, now);
+  const text = validityWords(TEXT, status, now, locale);
   if (text === undefined) return null;
   const { tone, icon: Icon } = STATUS[status.kind];
   return (
@@ -68,27 +61,30 @@ export const Summary = ({
   certificate: Certificate;
   chain?: string;
   role?: string;
-}): ReactElement => (
-  <section aria-label="Summary" className="flex flex-col gap-1" data-summary>
-    <h3 className="m-0 text-lg font-semibold break-all text-foreground" data-subject-display>
-      {certificate.subject.display}
-    </h3>
-    <StatusLine certificate={certificate} />
-    {(certificate.selfIssued || role) && (
-      <p className="m-0 text-sm text-muted-foreground">
-        {[role, certificate.selfIssued ? 'Self-issued' : ''].filter(Boolean).join(' · ')}
-      </p>
-    )}
-    {chain && (
-      <p className="m-0 text-sm text-muted-foreground" data-chain>
-        {chain}
-      </p>
-    )}
-    {certificate.warnings.map(w => (
-      <Warning key={w}>{w}</Warning>
-    ))}
-  </section>
-);
+}): ReactElement => {
+  const TEXT = useText(WORDS);
+  return (
+    <section aria-label={TEXT.summary.label} className="flex flex-col gap-1" data-summary>
+      <h3 className="m-0 text-lg font-semibold break-all text-foreground" data-subject-display>
+        {certificate.subject.display}
+      </h3>
+      <StatusLine certificate={certificate} />
+      {(certificate.selfIssued || role) && (
+        <p className="m-0 text-sm text-muted-foreground">
+          {[role, certificate.selfIssued ? TEXT.summary.selfIssued : ''].filter(Boolean).join(' · ')}
+        </p>
+      )}
+      {chain && (
+        <p className="m-0 text-sm text-muted-foreground" data-chain>
+          {chain}
+        </p>
+      )}
+      {certificate.warnings.map(w => (
+        <Warning key={w}>{warningWords(TEXT, w, warningReason(w))}</Warning>
+      ))}
+    </section>
+  );
+};
 
 const Section = ({ title, children, ...props }: { title: string; children: ReactNode; 'data-section'?: string }) => (
   <Card size="sm" {...props}>
@@ -114,64 +110,84 @@ const Row = ({ term, children }: { term: ReactNode; children: ReactNode }): Reac
 );
 
 /** Subject or Issuer (§5.5): the attributes in the certificate's order, then the RFC 4514 string with Copy. */
-export const NameSection = ({ title, name, onCopied }: { title: string; name: Name; onCopied: OnCopied }) => (
-  <Section title={title} data-section={title}>
-    {name.rdns.length === 0 ? (
-      <p className="m-0 text-sm text-muted-foreground">(empty)</p>
-    ) : (
-      <Rows label={`${title} attributes`}>
-        {name.rdns.flat().map((a, i) => (
-          <Row key={i} term={a.label}>
-            <span className="font-mono text-code break-all select-text">{a.value}</span>
-          </Row>
-        ))}
-      </Rows>
-    )}
-    <ResultRows>
-      <ResultRow
-        label="RFC 4514"
-        value={name.rfc4514}
-        outputLabel={`${title} (RFC 4514)`}
-        copyLabel={`Copy ${title.toLowerCase()}`}
-        copy={{ onCopied }}
-      />
-    </ResultRows>
-  </Section>
-);
+export const NameSection = ({
+  kind,
+  name,
+  onCopied,
+}: {
+  kind: 'subject' | 'issuer';
+  name: Name;
+  onCopied: OnCopied;
+}) => {
+  const TEXT = useText(WORDS);
+  const title = kind === 'subject' ? TEXT.sections.subject : TEXT.sections.issuer;
+  return (
+    <Section title={title} data-section={kind === 'subject' ? 'Subject' : 'Issuer'}>
+      {name.rdns.length === 0 ? (
+        <p className="m-0 text-sm text-muted-foreground">{TEXT.sections.empty}</p>
+      ) : (
+        <Rows label={TEXT.sections.attributes(title)}>
+          {name.rdns.flat().map((a, i) => (
+            <Row key={i} term={a.label}>
+              <span className="font-mono text-code break-all select-text">{a.value}</span>
+            </Row>
+          ))}
+        </Rows>
+      )}
+      <ResultRows>
+        <ResultRow
+          label={TEXT.rfc4514}
+          value={name.rfc4514}
+          outputLabel={TEXT.sections.nameOutput(title)}
+          copyLabel={kind === 'subject' ? TEXT.sections.copySubject : TEXT.sections.copyIssuer}
+          copy={{ onCopied }}
+        />
+      </ResultRows>
+    </Section>
+  );
+};
 
 /** One time in three lines (§5.4): ISO 8601 UTC, local, relative — or as written, when it is not RFC 5280's. */
 const TimeLines = ({ time, now, notAfter }: { time: CertTime; now: number; notAfter?: boolean }): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = dateLocale(useLocale());
   if (!time.date)
     return (
       <span className="flex flex-col">
         <span className="font-mono text-code">{time.raw}</span>
-        <span className="text-sm text-warning">{NOT_RFC5280_TIME}</span>
+        <span className="text-sm text-warning">{TEXT.validity.notRfc5280}</span>
       </span>
     );
-  if (notAfter && time.noExpiry) return <span className="text-sm">{NO_EXPIRY}</span>;
-  const lines = timeLines(time, now)!;
+  if (notAfter && time.noExpiry) return <span className="text-sm">{TEXT.validity.noExpiry}</span>;
+  const lines = timeLines(time, now, undefined, locale)!;
   return (
     <span className="flex flex-col">
       <span className="font-mono text-code">{lines.iso}</span>
       {lines.local && <span className="text-sm">{lines.local}</span>}
-      <span className="text-sm text-muted-foreground">{lines.relative}</span>
+      <span className="text-sm text-muted-foreground">{relativeWords(time.date.getTime(), now, locale)}</span>
     </span>
   );
 };
 
 export const ValiditySection = ({ certificate }: { certificate: Certificate }): ReactElement => {
+  const TEXT = useText(WORDS);
   const now = useNow();
-  const period = validityPeriod(certificate.notBefore, certificate.notAfter);
+  const { notBefore, notAfter } = certificate;
+  // The period in whole days (the logic's `validityPeriod` is the English of the same number).
+  const days =
+    notBefore.date && notAfter.date
+      ? Math.floor((notAfter.date.getTime() - notBefore.date.getTime()) / 86_400_000)
+      : undefined;
   return (
-    <Section title="Validity" data-section="Validity">
-      <Rows label="Validity">
-        <Row term="Not before">
+    <Section title={TEXT.validity.title} data-section="Validity">
+      <Rows label={TEXT.validity.title}>
+        <Row term={TEXT.validity.notBefore}>
           <TimeLines time={certificate.notBefore} now={now} />
         </Row>
-        <Row term="Not after">
+        <Row term={TEXT.validity.notAfter}>
           <TimeLines time={certificate.notAfter} now={now} notAfter />
         </Row>
-        {period && <Row term="Validity period">{period}</Row>}
+        {days !== undefined && <Row term={TEXT.validity.period}>{TEXT.validity.days(days)}</Row>}
       </Rows>
     </Section>
   );
@@ -193,14 +209,15 @@ const useDigest = <T,>(key: Uint8Array, compute: (bytes: Uint8Array) => Promise<
 };
 
 export const PublicKeySection = ({ certificate, onCopied }: { certificate: Certificate; onCopied: OnCopied }) => {
+  const TEXT = useText(WORDS);
   const pin = useDigest(certificate.publicKey.spkiDer, spkiSha256);
   return (
-    <Section title="Public key" data-section="Public key">
+    <Section title={TEXT.sections.publicKey} data-section="Public key">
       <p className="m-0 text-sm font-medium text-foreground" data-key>
         {certificate.publicKey.description}
       </p>
       <ResultRows>
-        <ResultRow label="SPKI SHA-256" value={pin ?? ''} empty="…" copy={{ onCopied }} />
+        <ResultRow label={TEXT.spkiSha256} value={pin ?? ''} empty="…" copy={{ onCopied }} />
       </ResultRows>
     </Section>
   );
@@ -210,6 +227,7 @@ const HEX_SHOWN = 64 * 3 - 1;
 const LONG = 6;
 
 const ExtensionValue = ({ extension, onCopied }: { extension: Extension; onCopied: OnCopied }): ReactElement => {
+  const TEXT = useText(WORDS);
   const value = extension.value;
   if (value.kind === 'text') {
     const list = (
@@ -223,7 +241,9 @@ const ExtensionValue = ({ extension, onCopied }: { extension: Extension; onCopie
     );
     return value.lines.length > LONG ? (
       <details>
-        <summary className="cursor-pointer text-sm text-muted-foreground">{`${value.lines.length} entries`}</summary>
+        <summary className="cursor-pointer text-sm text-muted-foreground">
+          {TEXT.extensions.entries(value.lines.length)}
+        </summary>
         {list}
       </details>
     ) : (
@@ -237,97 +257,105 @@ const ExtensionValue = ({ extension, onCopied }: { extension: Extension; onCopie
       {value.detail && <p className="m-0 text-sm text-muted-foreground">{value.detail}</p>}
       <div className="flex items-start gap-2">
         <span className="min-w-0 font-mono text-code break-all select-text">{shown}</span>
-        <CopyButton icon value={value.hex} label={`Copy ${extension.name} value`} onCopied={onCopied} />
+        <CopyButton icon value={value.hex} label={TEXT.extensions.copyValue(extension.name)} onCopied={onCopied} />
       </div>
     </div>
   );
 };
 
-export const ExtensionsSection = ({ certificate, onCopied }: { certificate: Certificate; onCopied: OnCopied }) => (
-  <Section title="Extensions" data-section="Extensions">
-    {certificate.extensions.length === 0 ? (
-      <p className="m-0 text-sm text-muted-foreground">{NO_EXTENSIONS}</p>
-    ) : (
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {certificate.extensions.map((e, i) => (
-          <li key={i} className="flex flex-col gap-1" data-extension={e.oid}>
-            <span className="flex flex-wrap items-baseline gap-2">
-              <span className="text-sm font-medium text-foreground">{e.name}</span>
-              {e.name !== e.oid && <span className="font-mono text-xs text-muted-foreground">{e.oid}</span>}
-              {e.critical && <span className="text-xs font-semibold text-warning">Critical</span>}
-            </span>
-            <ExtensionValue extension={e} onCopied={onCopied} />
-          </li>
-        ))}
-      </ul>
-    )}
-  </Section>
-);
+export const ExtensionsSection = ({ certificate, onCopied }: { certificate: Certificate; onCopied: OnCopied }) => {
+  const TEXT = useText(WORDS);
+  return (
+    <Section title={TEXT.sections.extensions} data-section="Extensions">
+      {certificate.extensions.length === 0 ? (
+        <p className="m-0 text-sm text-muted-foreground">{TEXT.extensions.none}</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {certificate.extensions.map((e, i) => (
+            <li key={i} className="flex flex-col gap-1" data-extension={e.oid}>
+              <span className="flex flex-wrap items-baseline gap-2">
+                <span className="text-sm font-medium text-foreground">{e.name}</span>
+                {e.name !== e.oid && <span className="font-mono text-xs text-muted-foreground">{e.oid}</span>}
+                {e.critical && <span className="text-xs font-semibold text-warning">{TEXT.extensions.critical}</span>}
+              </span>
+              <ExtensionValue extension={e} onCopied={onCopied} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+};
 
 export const FingerprintsSection = ({ certificate, onCopied }: { certificate: Certificate; onCopied: OnCopied }) => {
+  const TEXT = useText(WORDS);
   const prints = useDigest(certificate.der, fingerprints);
   return (
-    <Section title="Fingerprints" data-section="Fingerprints">
+    <Section title={TEXT.sections.fingerprints} data-section="Fingerprints">
       <ResultRows>
-        <ResultRow label="SHA-256" value={prints?.sha256 ?? ''} empty="…" copy={{ onCopied }} />
-        <ResultRow label="SHA-1" value={prints?.sha1 ?? ''} empty="…" copy={{ onCopied }} />
+        <ResultRow label={TEXT.sha256} value={prints?.sha256 ?? ''} empty="…" copy={{ onCopied }} />
+        <ResultRow label={TEXT.sha1} value={prints?.sha1 ?? ''} empty="…" copy={{ onCopied }} />
       </ResultRows>
     </Section>
   );
 };
 
-export const DetailsSection = ({ certificate, onCopied }: { certificate: Certificate; onCopied: OnCopied }) => (
-  <Section title="Details" data-section="Details">
-    <Rows label="Details">
-      <Row term="Version">{`v${certificate.version}`}</Row>
-      <Row term="Serial number">
-        <span className="flex items-start gap-2">
-          <span className="flex min-w-0 flex-col">
-            <span className="font-mono text-code break-all select-text" data-serial-hex>
-              {certificate.serialHex}
-            </span>
-            {certificate.serialDecimal && (
-              <span className="font-mono text-code break-all text-muted-foreground select-text">
-                {certificate.serialDecimal}
+export const DetailsSection = ({ certificate, onCopied }: { certificate: Certificate; onCopied: OnCopied }) => {
+  const TEXT = useText(WORDS);
+  const locale = dateLocale(useLocale());
+  return (
+    <Section title={TEXT.sections.details} data-section="Details">
+      <Rows label={TEXT.sections.details}>
+        <Row term={TEXT.details.version}>{`v${certificate.version}`}</Row>
+        <Row term={TEXT.details.serial}>
+          <span className="flex items-start gap-2">
+            <span className="flex min-w-0 flex-col">
+              <span className="font-mono text-code break-all select-text" data-serial-hex>
+                {certificate.serialHex}
               </span>
-            )}
+              {certificate.serialDecimal && (
+                <span className="font-mono text-code break-all text-muted-foreground select-text">
+                  {certificate.serialDecimal}
+                </span>
+              )}
+            </span>
+            <CopyButton icon value={certificate.serialHex} label={TEXT.details.copySerial} onCopied={onCopied} />
           </span>
-          <CopyButton icon value={certificate.serialHex} label="Copy serial number" onCopied={onCopied} />
-        </span>
-      </Row>
-      <Row term="Signature algorithm">
-        {certificate.signatureAlgorithm}
-        {certificate.signatureAlgorithm !== certificate.signatureAlgorithmOid && (
-          <span className="ml-2 font-mono text-xs text-muted-foreground">{certificate.signatureAlgorithmOid}</span>
+        </Row>
+        <Row term={TEXT.details.signatureAlgorithm}>
+          {certificate.signatureAlgorithm}
+          {certificate.signatureAlgorithm !== certificate.signatureAlgorithmOid && (
+            <span className="ml-2 font-mono text-xs text-muted-foreground">{certificate.signatureAlgorithmOid}</span>
+          )}
+        </Row>
+        <Row term={TEXT.details.signature}>
+          <details>
+            <summary className="cursor-pointer">{sizeWords(TEXT, certificate.signatureBytes, locale)}</summary>
+            <span className="font-mono text-code break-all select-text">{certificate.signatureHex}</span>
+          </details>
+        </Row>
+        {certificate.issuerUniqueId && (
+          <Row term={TEXT.details.issuerUniqueId}>
+            <span className="font-mono text-code break-all">{certificate.issuerUniqueId}</span>
+          </Row>
         )}
-      </Row>
-      <Row term="Signature">
-        <details>
-          <summary className="cursor-pointer">{formatSize(certificate.signatureBytes)}</summary>
-          <span className="font-mono text-code break-all select-text">{certificate.signatureHex}</span>
-        </details>
-      </Row>
-      {certificate.issuerUniqueId && (
-        <Row term="Issuer unique ID">
-          <span className="font-mono text-code break-all">{certificate.issuerUniqueId}</span>
-        </Row>
-      )}
-      {certificate.subjectUniqueId && (
-        <Row term="Subject unique ID">
-          <span className="font-mono text-code break-all">{certificate.subjectUniqueId}</span>
-        </Row>
-      )}
-    </Rows>
-    <div>
-      <CopyButton
-        value={() => toPem(certificate.der)}
-        resetKey={certificate.der}
-        label="Copy PEM"
-        onCopied={onCopied}
-      />
-    </div>
-  </Section>
-);
+        {certificate.subjectUniqueId && (
+          <Row term={TEXT.details.subjectUniqueId}>
+            <span className="font-mono text-code break-all">{certificate.subjectUniqueId}</span>
+          </Row>
+        )}
+      </Rows>
+      <div>
+        <CopyButton
+          value={() => toPem(certificate.der)}
+          resetKey={certificate.der}
+          label={TEXT.details.copyPem}
+          onCopied={onCopied}
+        />
+      </div>
+    </Section>
+  );
+};
 
 /** The whole certificate: the summary and the sections of §8 item 4. */
 export const CertificateView = ({
@@ -344,8 +372,8 @@ export const CertificateView = ({
   <div className="flex flex-col gap-3" data-certificate>
     <Summary certificate={certificate} chain={chain} role={role} />
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-      <NameSection title="Subject" name={certificate.subject} onCopied={onCopied} />
-      <NameSection title="Issuer" name={certificate.issuer} onCopied={onCopied} />
+      <NameSection kind="subject" name={certificate.subject} onCopied={onCopied} />
+      <NameSection kind="issuer" name={certificate.issuer} onCopied={onCopied} />
       <ValiditySection certificate={certificate} />
       <PublicKeySection certificate={certificate} onCopied={onCopied} />
     </div>
