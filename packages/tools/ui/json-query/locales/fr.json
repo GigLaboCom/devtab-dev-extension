@@ -1,0 +1,167 @@
+{
+  "definition": {
+    "title": "Requête JSON",
+    "summary": "Interroge du JSON avec JSONPath (RFC 9535) : les valeurs qui correspondent et leurs chemins."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Modification",
+      "result": "Résultat"
+    },
+    "records": "Le document JSON et la requête que vous avez saisis ou collés, et chaque résultat copié, avec la requête et le nombre de résultats.",
+    "never": "Un document de plus de 16 Mo (l’outil ne le prend pas) et le texte copié lui-même. Ce qui est conservé l’est en clair tel quel : un mot de passe principal ne le chiffre pas."
+  },
+  "fields": {
+    "query": "Requête",
+    "document": "Document",
+    "results": "Résultats"
+  },
+  "table": {
+    "path": "Chemin",
+    "value": "Valeur",
+    "copy": "Copier"
+  },
+  "hint": "JSONPath tel que le définit la RFC 9535 : $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
+  "running": "Exécution…",
+  "allow": "Autoriser 10 secondes",
+  "count": {
+    "none": "Aucun résultat",
+    "noneLower": "aucun résultat",
+    "results": {
+      "one": "{count} résultat",
+      "many": "{count} de résultats",
+      "other": "{count} résultats"
+    }
+  },
+  "status": {
+    "documentTooLong": "Le document dépasse 16 Mo. Requête JSON travaille jusqu’à 16 Mo.",
+    "staleQueryNone": "La requête contient une erreur. La dernière requête valide, {query}, n’a donné aucun résultat.",
+    "staleQuery": "La requête contient une erreur. Affichage de {results} de la dernière requête valide : {query}",
+    "staleDocumentNone": "Le document contient une erreur. Le dernier document valide n’a donné aucun résultat.",
+    "staleDocument": "Le document contient une erreur. Affichage de {results} du dernier document valide.",
+    "stopped": "Arrêtée après {time} : la requête prend trop de temps sur ce document. Les requêtes de descendants dans un filtre (?@..x) et les motifs comme (a+)+ dans match() ou search() en sont souvent la cause.",
+    "oneSecond": "1 seconde",
+    "seconds": {
+      "one": "{count} seconde",
+      "many": "{count} de secondes",
+      "other": "{count} secondes"
+    },
+    "crashed": "La requête n’a pas pu être exécutée : {message}.",
+    "shownRows": {
+      "one": "Affichage de {shown} sur {count} résultat.",
+      "many": "Affichage de {shown} sur {count} de résultats.",
+      "other": "Affichage de {shown} sur {count} résultats."
+    },
+    "valuesTooLarge": "Les valeurs font ensemble plus de 16 Mo : restreignez la requête pour les copier.",
+    "pathsTooLarge": "Les chemins font ensemble plus de 16 Mo : restreignez la requête pour les copier.",
+    "lonePath": "Un chemin contient un demi-codet isolé (\\ud800) : la RFC 9535 ne peut pas l’écrire, ce chemin n’est donc pas une requête valide.",
+    "documentError": "Ligne {line}, colonne {column} : {message}"
+  },
+  "errors": {
+    "position": "Position {position} : {message}",
+    "tooLong": "La requête dépasse {max} caractères.",
+    "unexpectedEnd": "fin inattendue de la requête : {expected} attendu",
+    "unexpectedChar": "{what} inattendu : {expected} attendu",
+    "unexpectedInvisible": "U+{hex} inattendu (un caractère invisible)",
+    "unexpectedSurrogate": "U+{hex} inattendu (un demi-codet isolé)",
+    "nestedDeep": {
+      "one": "la requête est imbriquée sur plus de {count} niveau",
+      "many": "la requête est imbriquée sur plus de {count} de niveaux",
+      "other": "la requête est imbriquée sur plus de {count} niveaux"
+    },
+    "unterminatedString": "chaîne non terminée : le {quote} de fermeture manque",
+    "escapeHex": "séquence \\u invalide : 4 chiffres hexadécimaux attendus",
+    "escapeLoneSurrogate": "séquence \\u invalide : un demi-codet isolé n’est pas un caractère",
+    "escapeInvalid": "séquence d’échappement invalide \"\\{char}\"",
+    "controlChar": "caractère de contrôle U+{hex} dans une chaîne : écrivez-le {hint}",
+    "digitAfterMinus": "chiffre attendu après \"-\"",
+    "indexInteger": "un indice est un entier : sans partie décimale ni exposant",
+    "leadingZeros": "les zéros en tête ne sont pas autorisés",
+    "minusZero": "-0 n’est pas un indice",
+    "indexRange": "l’indice sort de la plage interopérable −(2^53 − 1) à 2^53 − 1",
+    "digitAfterDot": "chiffre attendu après \".\"",
+    "digitInExponent": "chiffre attendu dans l’exposant",
+    "filterExpected": "expression de filtre attendue après \"?\"",
+    "spacesAfter": "les espaces après la requête ne sont pas autorisés",
+    "spacesBefore": "les espaces avant la requête ne sont pas autorisés",
+    "unknownFunction": "fonction inconnue \"{name}\" : les fonctions sont length, count, match, search et value",
+    "argCount": {
+      "one": "{name}() prend {count} argument, pas {got}",
+      "many": "{name}() prend {count} d’arguments, pas {got}",
+      "other": "{name}() prend {count} arguments, pas {got}"
+    },
+    "argValueLogical": "{name}() prend une valeur, pas une expression logique",
+    "argValueSeveral": "{name}() prend une valeur : cette requête peut sélectionner plusieurs nœuds",
+    "argValueLogicalCall": "{name}() prend une valeur : {call}() donne true ou false",
+    "argQueryLogical": "{name}() prend une requête, pas une expression logique",
+    "argQueryLiteral": "{name}() prend une requête, pas un littéral",
+    "argQueryCall": "{name}() prend une requête, pas un appel de fonction",
+    "literalAlone": "un littéral seul n’est pas un test : comparez-le, ou testez une requête comme @.a",
+    "valueNotTest": "{name}() donne une valeur, pas true ou false : comparez-la, comme dans {example}",
+    "notComparable": "cette requête peut sélectionner plusieurs nœuds, elle ne peut donc pas être comparée : seuls les noms et les indices (@.a, @[0]) peuvent l’être",
+    "logicalCompared": "{name}() donne true ou false : utilisez-la seule, sans comparaison",
+    "literalsLowercase": "les littéraux s’écrivent en minuscules : true, false, null",
+    "spaceBeforeParen": "aucun espace n’est autorisé entre un nom de fonction et \"(\"",
+    "parenMissing": "\"(\" attendu après {word} : c’est une fonction",
+    "useEq": "utilisez == pour comparer",
+    "useAnd": "utilisez && pour « et »",
+    "useOr": "utilisez || pour « ou »",
+    "notComparison": "! s’applique à une requête, une fonction ou une parenthèse, pas à une comparaison : écrivez !(…)",
+    "atOutsideFilter": "@ est le nœud courant, utilisé dans un filtre : une requête commence par $",
+    "dollarStart": "une requête commence par $ (le nœud racine)",
+    "tooManyNodes": "La requête sélectionne plus de 1 000 000 de nœuds. Restreignez-la."
+  },
+  "expected": {
+    "index": "un indice",
+    "selector": "un sélecteur : un nom entre guillemets, *, un indice, une tranche ou un filtre",
+    "commaOrBracket": "\",\" ou \"]\"",
+    "memberAfterDotdot": "un nom de membre, * ou [ après \"..\"",
+    "memberAfterDot": "un nom de membre ou * après \".\"",
+    "segment": "un segment (.nom, [sélecteur] ou ..)",
+    "commaOrParen": "\",\" ou \")\"",
+    "parenClose": "\")\"",
+    "operand": "une requête (@…, $…), un littéral ou un appel de fonction",
+    "compareValue": "une valeur à comparer"
+  },
+  "notes": {
+    "pattern": "Le motif {pattern} de {name}() n’est pas une I-Regexp (RFC 9485) : {reason}, donc {name}() est false pour tous les nœuds.",
+    "bom": "Une marque d’ordre des octets (U+FEFF) au début a été ignorée (RFC 8259 §8.1).",
+    "at": "{key} à la ligne {line}, colonne {column}",
+    "duplicate": "Clé en double {at} : un sélecteur de nom sélectionne tous les membres portant ce nom.",
+    "duplicates": {
+      "one": "{count} clé en double, la première : {at}. Un sélecteur de nom sélectionne tous les membres portant son nom.",
+      "many": "{count} de clés en double, la première : {at}. Un sélecteur de nom sélectionne tous les membres portant son nom.",
+      "other": "{count} clés en double, la première : {at}. Un sélecteur de nom sélectionne tous les membres portant son nom."
+    },
+    "inexact": {
+      "one": "{count} nombre est conservé tel qu’écrit et comparé exactement : JSON.parse en JavaScript le modifierait.",
+      "many": "{count} de nombres sont conservés tels qu’écrits et comparés exactement : JSON.parse en JavaScript les modifierait.",
+      "other": "{count} nombres sont conservés tels qu’écrits et comparés exactement : JSON.parse en JavaScript les modifierait."
+    }
+  },
+  "options": {
+    "copyValues": "Copier les valeurs",
+    "copyPaths": "Copier les chemins",
+    "copyPath": "Copier le chemin {number}",
+    "copyValue": "Copier la valeur {number}"
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  },
+  "entry": {
+    "edit": {
+      "one": "Modification · {count} caractère",
+      "many": "Modification · {count} de caractères",
+      "other": "Modification · {count} caractères"
+    },
+    "error": "erreur",
+    "copiedValues": "valeurs copiées",
+    "copiedPaths": "chemins copiés",
+    "copiedValue": "une valeur copiée",
+    "copiedPath": "un chemin copié"
+  }
+}

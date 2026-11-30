@@ -5,9 +5,8 @@
  * input, no recursion: linear in the text.
  */
 import { DELIMITERS, SAMPLE_RECORDS } from './types';
-import { errorAt } from '@workspace/tools-shared/json-scan';
-import type { CsvRecord, Delimiter } from './types';
-import type { JsonErrorInfo } from '@workspace/tools-shared/json-scan';
+import { fail } from './reason';
+import type { CsvError, CsvRecord, Delimiter } from './types';
 
 const QUOTE = 34;
 const LF = 10;
@@ -25,7 +24,7 @@ export interface ReadRecords {
   starts?: number[][];
 }
 
-export type ReadResult = ReadRecords | { ok: false; error: JsonErrorInfo };
+export type ReadResult = ReadRecords | { ok: false; error: CsvError };
 
 /** The reader of §5 «CSV → JSON: чтение», with the field offsets on request (the place of a header's error). */
 export const readRecords = (
@@ -61,7 +60,7 @@ export const readRecords = (
         let value = '';
         for (;;) {
           const q = text.indexOf('"', from);
-          if (q < 0) return { ok: false, error: errorAt(text, UNCLOSED_QUOTE, open) };
+          if (q < 0) return { ok: false, error: fail(text, UNCLOSED_QUOTE, open, { code: 'unclosed-quote' }) };
           if (text.charCodeAt(q + 1) === QUOTE) {
             value += text.slice(from, q + 1);
             from = q + 2;
@@ -77,7 +76,8 @@ export const readRecords = (
           i++;
           continue;
         }
-        if (i < n && c !== LF && c !== CR) return { ok: false, error: errorAt(text, TEXT_AFTER_QUOTE, i) };
+        if (i < n && c !== LF && c !== CR)
+          return { ok: false, error: fail(text, TEXT_AFTER_QUOTE, i, { code: 'text-after-quote' }) };
       } else {
         const start = i;
         while (i < n) {
@@ -105,7 +105,7 @@ export const readCsv = (
   text: string,
   delimiter: Delimiter,
   maxRecords?: number,
-): { ok: true; records: CsvRecord[] } | { ok: false; error: JsonErrorInfo } => {
+): { ok: true; records: CsvRecord[] } | { ok: false; error: CsvError } => {
   const read = readRecords(text, delimiter, maxRecords);
   return read.ok ? { ok: true, records: read.records } : read;
 };

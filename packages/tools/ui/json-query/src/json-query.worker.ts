@@ -7,7 +7,7 @@
  * from `blob:` or `data:`. An exception inside a job is answered as `{ ok: false, where: 'query', message }`.
  */
 import { documentNotes, readDocument, runQuery } from '@workspace/tool-logic-json-query';
-import type { JobMessage, JobReply, JobResult } from './runner';
+import type { DocumentFacts, JobMessage, JobReply, JobResult } from './runner';
 import type { DocumentResult } from '@workspace/tool-logic-json-query';
 
 /** The worker's global scope, as much of it as is used here (the package compiles against the page's DOM types). */
@@ -16,18 +16,31 @@ const scope = self as unknown as {
   postMessage: (reply: JobReply) => void;
 };
 
-let held: { docId: number; read: DocumentResult; notes: string[] } | null = null;
+let held: { docId: number; read: DocumentResult; notes: string[]; facts?: DocumentFacts } | null = null;
 
 const work = ({ request }: JobMessage): JobResult => {
   if (request.document !== undefined) {
     const read = readDocument(request.document);
-    held = { docId: request.docId, read, notes: read.ok ? documentNotes(read.notes) : [] };
+    held = {
+      docId: request.docId,
+      read,
+      notes: read.ok ? documentNotes(read.notes) : [],
+      ...(read.ok
+        ? {
+            facts: {
+              bom: read.notes.bom,
+              duplicateKeys: read.notes.duplicateKeys,
+              inexactNumbers: read.notes.inexactNumbers,
+            },
+          }
+        : {}),
+    };
   }
   if (!held || held.docId !== request.docId)
     return { ok: false, where: 'query', message: 'the document did not reach the worker' };
   if (!held.read.ok) return { ok: false, where: 'document', error: held.read.error };
   const result = runQuery(request.query, held.read.root);
-  return result.ok ? { ...result, notes: held.notes } : result;
+  return result.ok ? { ...result, notes: held.notes, ...(held.facts ? { facts: held.facts } : {}) } : result;
 };
 
 scope.onmessage = ({ data }) => {

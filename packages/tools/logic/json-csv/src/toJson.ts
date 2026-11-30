@@ -8,8 +8,9 @@
  */
 import { detectDelimiter, readRecords } from './csv';
 import { guarded } from './guard';
-import { JSON_NUMBER, MAX_DEPTH, errorAt, isInexactNumber } from '@workspace/tools-shared/json-scan';
-import type { Converted, ToJsonNotes, ToJsonOptions } from './types';
+import { fail } from './reason';
+import { JSON_NUMBER, MAX_DEPTH, isInexactNumber } from '@workspace/tools-shared/json-scan';
+import type { Converted, CsvReason, ToJsonNotes, ToJsonOptions } from './types';
 import type { Layout } from '@workspace/tools-shared/json-scan';
 
 /** A printer that puts the commas itself: `open`, `key` (a name already in JSON quotes), `value` (JSON text), `close`. */
@@ -235,7 +236,15 @@ const convert = (text: string, options: ToJsonOptions): Converted<ToJsonNotes> =
         'deep' in nested
           ? `column ${quoteName(names[at]!)} nests deeper than ${MAX_DEPTH} levels`
           : `column ${quoteName(names[nested.value]!)} is both a value and the parent of ${quoteName(names[nested.child]!)}`;
-      return { ok: false, error: errorAt(text, message, offset) };
+      const reason: CsvReason =
+        'deep' in nested
+          ? { code: 'nest-deep', name: quoteName(names[at]!), max: MAX_DEPTH }
+          : {
+              code: 'nest-conflict',
+              name: quoteName(names[nested.value]!),
+              child: quoteName(names[nested.child]!),
+            };
+      return { ok: false, error: fail(text, message, offset, reason) };
     }
     steps = nested.steps;
   }
@@ -250,7 +259,11 @@ const convert = (text: string, options: ToJsonOptions): Converted<ToJsonNotes> =
     if (fields.length > width)
       return {
         ok: false,
-        error: errorAt(text, `this row has ${fields.length} fields, the header has ${width}`, offset),
+        error: fail(text, `this row has ${fields.length} fields, the header has ${width}`, offset, {
+          code: 'row-fields',
+          fields: fields.length,
+          width,
+        }),
       };
     if (fields.length < width) notes.shortRows++;
     out.open('{');

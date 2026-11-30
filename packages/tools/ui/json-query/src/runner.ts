@@ -9,7 +9,7 @@
  * and read the document again. A new worker holds nothing.
  */
 import { TIMEOUT_MS } from '@workspace/tool-logic-json-query';
-import type { JsonErrorInfo, RunResult } from '@workspace/tool-logic-json-query';
+import type { JsonErrorInfo, JsonNotes, QueryReason, RunResult } from '@workspace/tool-logic-json-query';
 
 /** As much of a `Worker` as the runner uses — a real one, or a fake in a test. */
 export interface WorkerLike {
@@ -32,11 +32,14 @@ export interface JobMessage {
   request: { docId: number; document?: string; query: string };
 }
 
-/** The run's result, and with a successful one the notes about the document. */
+/** What the page words the notes about a document from: the byte order mark, the duplicate keys, the inexact numbers. */
+export type DocumentFacts = Pick<JsonNotes, 'bom' | 'duplicateKeys' | 'inexactNumbers'>;
+
+/** The run's result, and with a successful one the notes about the document (English, and as data for the page). */
 export type JobResult =
-  | (Extract<RunResult, { ok: true }> & { notes: string[] })
+  | (Extract<RunResult, { ok: true }> & { notes: string[]; facts?: DocumentFacts })
   | { ok: false; where: 'document'; error: JsonErrorInfo }
-  | { ok: false; where: 'query'; message: string };
+  | { ok: false; where: 'query'; message: string; reason?: QueryReason };
 
 export interface JobReply {
   id: number;

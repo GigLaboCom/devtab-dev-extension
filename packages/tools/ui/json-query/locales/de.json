@@ -1,0 +1,159 @@
+{
+  "definition": {
+    "title": "JSON-Abfrage",
+    "summary": "Fragt JSON mit JSONPath (RFC 9535) ab: die passenden Werte und ihre Pfade."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Bearbeitung",
+      "result": "Ergebnis"
+    },
+    "records": "Das JSON-Dokument und die Abfrage, die Sie eingegeben oder eingefügt haben, und jedes kopierte Ergebnis mit der Abfrage und der Anzahl der Ergebnisse.",
+    "never": "Ein Dokument über 16 MB (das Tool nimmt es nicht an) und den kopierten Text selbst. Was gespeichert wird, liegt im Klartext wie geschrieben — ein Master-Passwort verschlüsselt es nicht."
+  },
+  "fields": {
+    "query": "Abfrage",
+    "document": "Dokument",
+    "results": "Ergebnisse"
+  },
+  "table": {
+    "path": "Pfad",
+    "value": "Wert",
+    "copy": "Kopieren"
+  },
+  "hint": "JSONPath, wie RFC 9535 es definiert: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
+  "running": "Läuft …",
+  "allow": "10 Sekunden erlauben",
+  "count": {
+    "none": "Keine Ergebnisse",
+    "noneLower": "keine Ergebnisse",
+    "results": {
+      "one": "{count} Ergebnis",
+      "other": "{count} Ergebnisse"
+    }
+  },
+  "status": {
+    "documentTooLong": "Das Dokument ist länger als 16 MB. Die JSON-Abfrage arbeitet mit bis zu 16 MB.",
+    "staleQueryNone": "Die Abfrage hat einen Fehler. Die letzte gültige Abfrage, {query}, ergab keine Ergebnisse.",
+    "staleQuery": "Die Abfrage hat einen Fehler. Angezeigt: {results} der letzten gültigen Abfrage: {query}",
+    "staleDocumentNone": "Das Dokument hat einen Fehler. Das letzte gültige Dokument ergab keine Ergebnisse.",
+    "staleDocument": "Das Dokument hat einen Fehler. Angezeigt: {results} des letzten gültigen Dokuments.",
+    "stopped": "Nach {time} abgebrochen: Die Abfrage braucht für dieses Dokument zu lange. Häufige Ursachen sind Nachfahren-Abfragen in einem Filter (?@..x) und Muster wie (a+)+ in match() oder search().",
+    "oneSecond": "1 Sekunde",
+    "seconds": {
+      "one": "{count} Sekunde",
+      "other": "{count} Sekunden"
+    },
+    "crashed": "Die Abfrage konnte nicht ausgeführt werden: {message}.",
+    "shownRows": {
+      "one": "{shown} von {count} Ergebnis angezeigt.",
+      "other": "{shown} von {count} Ergebnissen angezeigt."
+    },
+    "valuesTooLarge": "Die Werte sind zusammen länger als 16 MB: Schränken Sie die Abfrage ein, um sie zu kopieren.",
+    "pathsTooLarge": "Die Pfade sind zusammen länger als 16 MB: Schränken Sie die Abfrage ein, um sie zu kopieren.",
+    "lonePath": "Ein Pfad enthält ein einzelnes Surrogat (\\ud800): RFC 9535 kann es nicht schreiben, daher ist dieser Pfad keine gültige Abfrage.",
+    "documentError": "Zeile {line}, Spalte {column}: {message}"
+  },
+  "errors": {
+    "position": "Position {position}: {message}",
+    "tooLong": "Die Abfrage ist länger als {max} Zeichen.",
+    "unexpectedEnd": "unerwartetes Ende der Abfrage: erwartet wurde {expected}",
+    "unexpectedChar": "unerwartet {what}: erwartet wurde {expected}",
+    "unexpectedInvisible": "unerwartetes U+{hex} (ein unsichtbares Zeichen)",
+    "unexpectedSurrogate": "unerwartetes U+{hex} (ein einzelnes Surrogat)",
+    "nestedDeep": {
+      "one": "die Abfrage ist tiefer als {count} Ebene verschachtelt",
+      "other": "die Abfrage ist tiefer als {count} Ebenen verschachtelt"
+    },
+    "unterminatedString": "nicht beendete Zeichenkette: Das schließende {quote} fehlt",
+    "escapeHex": "ungültige \\u-Sequenz: 4 Hexadezimalziffern erwartet",
+    "escapeLoneSurrogate": "ungültige \\u-Sequenz: Ein einzelnes Surrogat ist kein Zeichen",
+    "escapeInvalid": "ungültige Escape-Sequenz \"\\{char}\"",
+    "controlChar": "Steuerzeichen U+{hex} in einer Zeichenkette: Schreiben Sie es als {hint}",
+    "digitAfterMinus": "nach \"-\" wurde eine Ziffer erwartet",
+    "indexInteger": "ein Index ist eine ganze Zahl: ohne Bruchteil und Exponent",
+    "leadingZeros": "führende Nullen sind nicht erlaubt",
+    "minusZero": "-0 ist kein Index",
+    "indexRange": "der Index liegt außerhalb des interoperablen Bereichs −(2^53 − 1) bis 2^53 − 1",
+    "digitAfterDot": "nach \".\" wurde eine Ziffer erwartet",
+    "digitInExponent": "im Exponenten wurde eine Ziffer erwartet",
+    "filterExpected": "nach \"?\" wurde ein Filterausdruck erwartet",
+    "spacesAfter": "Leerzeichen nach der Abfrage sind nicht erlaubt",
+    "spacesBefore": "Leerzeichen vor der Abfrage sind nicht erlaubt",
+    "unknownFunction": "unbekannte Funktion \"{name}\": Es gibt length, count, match, search und value",
+    "argCount": {
+      "one": "{name}() nimmt {count} Argument, nicht {got}",
+      "other": "{name}() nimmt {count} Argumente, nicht {got}"
+    },
+    "argValueLogical": "{name}() nimmt einen Wert, keinen logischen Ausdruck",
+    "argValueSeveral": "{name}() nimmt einen Wert: Diese Abfrage kann mehrere Knoten auswählen",
+    "argValueLogicalCall": "{name}() nimmt einen Wert: {call}() liefert true oder false",
+    "argQueryLogical": "{name}() nimmt eine Abfrage, keinen logischen Ausdruck",
+    "argQueryLiteral": "{name}() nimmt eine Abfrage, kein Literal",
+    "argQueryCall": "{name}() nimmt eine Abfrage, keinen Funktionsaufruf",
+    "literalAlone": "ein Literal allein ist kein Test: Vergleichen Sie es oder testen Sie eine Abfrage wie @.a",
+    "valueNotTest": "{name}() liefert einen Wert, nicht true oder false: Vergleichen Sie ihn, wie in {example}",
+    "notComparable": "diese Abfrage kann mehrere Knoten auswählen und lässt sich daher nicht vergleichen: Nur Namen und Indizes (@.a, @[0]) dürfen verglichen werden",
+    "logicalCompared": "{name}() liefert true oder false: Verwenden Sie es allein, ohne Vergleich",
+    "literalsLowercase": "Literale werden kleingeschrieben: true, false, null",
+    "spaceBeforeParen": "zwischen Funktionsname und \"(\" ist kein Leerzeichen erlaubt",
+    "parenMissing": "nach {word} wurde \"(\" erwartet: Es ist eine Funktion",
+    "useEq": "zum Vergleichen == verwenden",
+    "useAnd": "für \"und\" && verwenden",
+    "useOr": "für \"oder\" || verwenden",
+    "notComparison": "! gilt für eine Abfrage, eine Funktion oder eine Klammer, nicht für einen Vergleich: Schreiben Sie !(…)",
+    "atOutsideFilter": "@ ist der aktuelle Knoten und wird in einem Filter verwendet: Eine Abfrage beginnt mit $",
+    "dollarStart": "eine Abfrage beginnt mit $ (dem Wurzelknoten)",
+    "tooManyNodes": "Die Abfrage wählt mehr als 1.000.000 Knoten aus. Schränken Sie sie ein."
+  },
+  "expected": {
+    "index": "ein Index",
+    "selector": "ein Selektor: ein Name in Anführungszeichen, *, ein Index, ein Ausschnitt oder ein Filter",
+    "commaOrBracket": "\",\" oder \"]\"",
+    "memberAfterDotdot": "ein Mitgliedsname, * oder [ nach \"..\"",
+    "memberAfterDot": "ein Mitgliedsname oder * nach \".\"",
+    "segment": "ein Segment (.name, [Selektor] oder ..)",
+    "commaOrParen": "\",\" oder \")\"",
+    "parenClose": "\")\"",
+    "operand": "eine Abfrage (@…, $…), ein Literal oder ein Funktionsaufruf",
+    "compareValue": "ein Wert zum Vergleichen"
+  },
+  "notes": {
+    "pattern": "Das Muster {pattern} von {name}() ist kein I-Regexp (RFC 9485): {reason}, daher ist {name}() für jeden Knoten false.",
+    "bom": "Eine Byte-Order-Mark (U+FEFF) am Anfang wurde übersprungen (RFC 8259 §8.1).",
+    "at": "{key} in Zeile {line}, Spalte {column}",
+    "duplicate": "Doppelter Schlüssel {at}: Ein Namensselektor wählt jedes Mitglied mit diesem Namen aus.",
+    "duplicates": {
+      "one": "{count} doppelter Schlüssel, der erste: {at}. Ein Namensselektor wählt jedes Mitglied mit seinem Namen aus.",
+      "other": "{count} doppelte Schlüssel, der erste: {at}. Ein Namensselektor wählt jedes Mitglied mit seinem Namen aus."
+    },
+    "inexact": {
+      "one": "{count} Zahl bleibt wie geschrieben erhalten und wird exakt verglichen: JSON.parse in JavaScript würde sie verändern.",
+      "other": "{count} Zahlen bleiben wie geschrieben erhalten und werden exakt verglichen: JSON.parse in JavaScript würde sie verändern."
+    }
+  },
+  "options": {
+    "copyValues": "Werte kopieren",
+    "copyPaths": "Pfade kopieren",
+    "copyPath": "Pfad {number} kopieren",
+    "copyValue": "Wert {number} kopieren"
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt von einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedUnnamed": "Aus dem Verlauf geöffnet: ein Eintrag."
+  },
+  "entry": {
+    "edit": {
+      "one": "Bearbeitung · {count} Zeichen",
+      "other": "Bearbeitung · {count} Zeichen"
+    },
+    "error": "Fehler",
+    "copiedValues": "Werte kopiert",
+    "copiedPaths": "Pfade kopiert",
+    "copiedValue": "einen Wert kopiert",
+    "copiedPath": "einen Pfad kopiert"
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "definition": {
+    "title": "JSON and CSV",
+    "summary": "Turn a JSON array into CSV for a spreadsheet, and CSV back into JSON."
+  },
+  "history": {
+    "kinds": {
+      "to-csv": "JSON → CSV",
+      "to-json": "CSV → JSON"
+    },
+    "records": "The JSON or CSV you typed, pasted or opened, up to 256 Ki characters, with the direction and options, and each result you copied, saved or swapped, with the result.",
+    "never": "A table over 256 Ki characters: nothing of it, not even its options (tables are often personal data). What is kept is in clear — a master password does not encrypt it."
+  },
+  "options": {
+    "direction": "Direction",
+    "delimiter": "Delimiter",
+    "header": "Header row",
+    "swap": "Swap",
+    "openFile": "Open file",
+    "run": "Run",
+    "working": "Working…",
+    "clear": "Clear",
+    "save": "Save",
+    "flatten": "Flatten nested objects",
+    "lineBreaks": "Line breaks",
+    "quoteAll": "Quote all fields",
+    "protect": "Protect from formulas",
+    "bom": "Add BOM (for Excel)",
+    "detectTypes": "Detect types",
+    "emptyCells": "Empty cells",
+    "nest": "Nest dotted headers",
+    "indent": "Indent"
+  },
+  "delimiters": {
+    "auto": "Auto",
+    "comma": "Comma",
+    "semicolon": "Semicolon",
+    "tab": "Tab",
+    "pipe": "Pipe"
+  },
+  "names": {
+    "comma": "comma",
+    "semicolon": "semicolon",
+    "tab": "tab",
+    "pipe": "pipe"
+  },
+  "layouts": {
+    "two": "2 spaces",
+    "four": "4 spaces",
+    "tab": "Tab",
+    "minify": "Minified"
+  },
+  "empties": {
+    "null": "null",
+    "string": "Empty string",
+    "omit": "Leave out"
+  },
+  "status": {
+    "tooLarge": "Input is larger than 32 MB. This tool converts up to 32 MB.",
+    "large": "Large input: press Run (Ctrl+Enter) to convert it.",
+    "notUtf8": "The file is not valid UTF-8 text. Save it from the spreadsheet as \"CSV UTF-8\".",
+    "validJson": "Valid JSON",
+    "validCsv": "Valid CSV: {table}",
+    "errorAt": "Line {line}, column {column}: {message}",
+    "stopped": "The conversion stopped: {detail}"
+  },
+  "units": {
+    "megabytes": "{value} MB"
+  },
+  "summary": {
+    "result": {
+      "one": "Result: {size}, {count} line. Too large to show here.",
+      "other": "Result: {size}, {count} lines. Too large to show here."
+    }
+  },
+  "table": {
+    "rows": {
+      "one": "{count} row",
+      "other": "{count} rows"
+    },
+    "columns": {
+      "one": "{count} column",
+      "other": "{count} columns"
+    },
+    "size": "{rows} × {columns}"
+  },
+  "notes": {
+    "emptyArray": "The JSON array is empty.",
+    "table": "{table}.",
+    "protectedCells": {
+      "one": "{count} cell starts with = + - @ or a tab and was prefixed with ' so spreadsheets show it as text.",
+      "other": "{count} cells start with = + - @ or a tab and were prefixed with ' so spreadsheets show them as text."
+    },
+    "formulaCells": {
+      "one": "{count} cell starts with = + - @ or a tab: a spreadsheet may run it as a formula (turn on \"Protect from formulas\").",
+      "other": "{count} cells start with = + - @ or a tab: a spreadsheet may run them as formulas (turn on \"Protect from formulas\")."
+    },
+    "inexact": {
+      "one": "{count} number is kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change it.",
+      "other": "{count} numbers are kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change them."
+    },
+    "detected": "Detected delimiter: {name}.",
+    "fallback": "No delimiter found: read as comma-separated.",
+    "shortRows": {
+      "one": "{count} row has fewer fields than the header: the missing cells are empty.",
+      "other": "{count} rows have fewer fields than the header: the missing cells are empty."
+    },
+    "renamed": "Renamed columns: {shown}.",
+    "renamedMore": "Renamed columns: {shown} and {count} more.",
+    "emptyName": "empty",
+    "lost": "Not kept by CSV: {parts}.",
+    "lostBlanks": {
+      "one": "{count} empty string or missing key (an empty cell, like null)",
+      "other": "{count} empty strings or missing keys (an empty cell, like null)"
+    },
+    "lostTyped": {
+      "one": "{count} string that looks like a number or true/false (read back as one)",
+      "other": "{count} strings that look like a number or true/false (read back as one)"
+    },
+    "lostJsonText": {
+      "one": "{count} array or object (JSON text in a cell, read back as a string)",
+      "other": "{count} arrays or objects (JSON text in a cell, read back as a string)"
+    },
+    "lostFlattened": "nesting (put back only by \"Nest dotted headers\")",
+    "lostEmptyNames": {
+      "one": "{count} empty key (a column without a name, read back as column_N)",
+      "other": "{count} empty keys (a column without a name, read back as column_N)"
+    }
+  },
+  "kinds": {
+    "object": "an object",
+    "array": "an array",
+    "null": "null",
+    "boolean": "true or false",
+    "string": "a string",
+    "number": "a number"
+  },
+  "reasons": {
+    "unclosedQuote": "unclosed quote: the field never ends",
+    "textAfterQuote": "unexpected text after a closing quote (a quote inside a field must be doubled: \"\")",
+    "tooLong": "the result is longer than the browser can hold in one text",
+    "rootShape": "expected an array of objects, an array of arrays or one object",
+    "mixedKinds": "every item must be of one kind: the first is {first}, this one is {kind}",
+    "duplicateKey": "duplicate key {key}: a row can't have two values for one column",
+    "duplicateColumn": "two values for column {name} in one row (a key with a dot and a nested object?)",
+    "nestDeep": {
+      "one": "column {name} nests deeper than {count} level",
+      "other": "column {name} nests deeper than {count} levels"
+    },
+    "nestConflict": "column {name} is both a value and the parent of {child}",
+    "rowFields": "this row has {fields} fields, the header has {width}"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedUnnamed": "Opened from History: an entry."
+  },
+  "entry": {
+    "errorAt": "error at line {line}, column {column}",
+    "copied": "copied",
+    "saved": "saved",
+    "swapped": "swapped"
+  }
+}

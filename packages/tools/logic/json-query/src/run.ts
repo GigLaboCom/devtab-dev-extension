@@ -6,6 +6,7 @@
  */
 import { evaluate } from './evaluate';
 import { parseQuery } from './parse';
+import type { QueryReason } from './parse';
 import { writePath } from './paths';
 import { previewValue, printValue } from './print';
 import { parseJsonTree } from '@workspace/tools-shared/json-scan';
@@ -53,14 +54,14 @@ export type RunResult =
       lonePath: boolean;
     }
   | { ok: false; where: 'document'; error: JsonErrorInfo }
-  | { ok: false; where: 'query'; message: string };
+  | { ok: false; where: 'query'; message: string; reason?: QueryReason };
 
 /** Runs a query on a document's tree. Throws nothing a person caused: errors are values. */
 export const runQuery = (expression: string, root: JsonNode): RunResult => {
   const parsed = parseQuery(expression);
-  if (!parsed.ok) return { ok: false, where: 'query', message: parsed.error.message };
+  if (!parsed.ok) return { ok: false, where: 'query', message: parsed.error.message, reason: parsed.error.reason };
   const evaluated = evaluate(parsed.query, root);
-  if (!evaluated.ok) return { ok: false, where: 'query', message: evaluated.message };
+  if (!evaluated.ok) return { ok: false, where: 'query', message: evaluated.message, reason: evaluated.reason };
   const nodes = evaluated.nodes;
   const rows: QueryRow[] = [];
   let lonePath = false;

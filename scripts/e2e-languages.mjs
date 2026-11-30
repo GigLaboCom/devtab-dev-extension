@@ -76,6 +76,8 @@ const ROUTES = [
   { name: 'tool/json', hash: '#/tools/json', ready: '#json-input' },
   { name: 'tool/json-to-code', hash: '#/tools/json-to-code', ready: '#json-to-code-input' },
   { name: 'tool/json-schema', hash: '#/tools/json-schema', ready: '#json-schema-schema' },
+  { name: 'tool/json-csv', hash: '#/tools/json-csv', ready: '#json-csv-input' },
+  { name: 'tool/json-query', hash: '#/tools/json-query', ready: '#json-query-query' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

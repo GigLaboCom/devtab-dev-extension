@@ -10,7 +10,7 @@ import JsonCsvTool from './JsonCsvTool';
 import { jsonCsvSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MAX_INPUT } from '@workspace/tool-logic-json-csv';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 afterEach(() => {
@@ -635,5 +635,16 @@ describe('the JSON and CSV tool’s saved parameters (D21, docs/tools/settings.m
     expect(input().value).toBe('[{"a":1,"b":"x"}]');
     expect(output()).toBe(shown('a,b\r\n1,x\r\n'));
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the JSON and CSV tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the status and the notes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<JsonCsvTool host={host} />);
+    expect(await screen.findByLabelText('Разделитель')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('JSON'), { target: { value: '[{"id": 1}, {"id": 2}]' } });
+    expect(await screen.findByText('Верный JSON')).toBeTruthy();
+    expect(await screen.findByText('2 строки × 1 столбец.')).toBeTruthy();
   });
 });

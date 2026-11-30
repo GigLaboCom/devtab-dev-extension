@@ -18,20 +18,19 @@ import { draftOf, isDirection, isLayout, readEntry } from './entries';
 import { jsonCsvHistory } from './history';
 import { createRunner } from './runner';
 import { jsonCsvSettings, nameOfDelimiter, optionsOfSaved, savedOfOptions } from './settings';
+import { WORDS, errorWords, megabytesWords, noteWords, tableWords } from './text';
 import {
   LIVE_INPUT,
   MAX_INPUT,
   SHOW_RESULT_CHARS,
   SHOW_RESULT_LINES,
   decodeTextFile,
-  describeNotes,
-  describeTable,
   detectCsv,
-  formatMegabytes,
   measureText,
   withBom,
 } from '@workspace/tool-logic-json-csv';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -49,32 +48,29 @@ import type { Delimiter, Layout, ToCsvOptions, ToJsonOptions } from '@workspace/
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement, ReactNode } from 'react';
 
-const DELIMITER_ITEMS: Array<{ value: string; delimiter: Delimiter; label: string }> = [
-  { value: 'comma', delimiter: ',', label: 'Comma' },
-  { value: 'semicolon', delimiter: ';', label: 'Semicolon' },
-  { value: 'tab', delimiter: '\t', label: 'Tab' },
-  { value: 'pipe', delimiter: '|', label: 'Pipe' },
+const DELIMITER_ITEMS: Array<{ value: 'comma' | 'semicolon' | 'tab' | 'pipe'; delimiter: Delimiter }> = [
+  { value: 'comma', delimiter: ',' },
+  { value: 'semicolon', delimiter: ';' },
+  { value: 'tab', delimiter: '\t' },
+  { value: 'pipe', delimiter: '|' },
 ];
 const valueOfDelimiter = (d: Delimiter | 'auto'): string =>
   d === 'auto' ? 'auto' : DELIMITER_ITEMS.find(i => i.delimiter === d)!.value;
 const delimiterOfValue = (v: string): Delimiter | 'auto' | null =>
   v === 'auto' ? 'auto' : (DELIMITER_ITEMS.find(i => i.value === v)?.delimiter ?? null);
 
-const LAYOUTS: Array<{ value: Layout; label: string }> = [
-  { value: 2, label: '2 spaces' },
-  { value: 4, label: '4 spaces' },
-  { value: 'tab', label: 'Tab' },
-  { value: 'minify', label: 'Minified' },
+const LAYOUTS: Array<{ value: Layout; key: 'two' | 'four' | 'tab' | 'minify' }> = [
+  { value: 2, key: 'two' },
+  { value: 4, key: 'four' },
+  { value: 'tab', key: 'tab' },
+  { value: 'minify', key: 'minify' },
 ];
-const EMPTY_ITEMS: Array<{ value: ToJsonOptions['empty']; label: string }> = [
-  { value: 'null', label: 'null' },
-  { value: 'string', label: 'Empty string' },
-  { value: 'omit', label: 'Leave out' },
-];
+const EMPTY_ITEMS: ReadonlyArray<ToJsonOptions['empty']> = ['null', 'string', 'omit'];
 
-const TOO_LARGE = 'Input is larger than 32 MB. This tool converts up to 32 MB.';
-const LARGE = 'Large input: press Run (Ctrl+Enter) to convert it.';
-const NOT_UTF8 = 'The file is not valid UTF-8 text. Save it from the spreadsheet as "CSV UTF-8".';
+/** What went wrong opening a file or running, as data: the words come with the language. */
+type Problem = { kind: 'tooLarge' } | { kind: 'notUtf8' } | { kind: 'stopped'; detail: string };
+type Restored =
+  { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null;
 const ACCEPT = '.json,.csv,.tsv,.txt,application/json,text/csv';
 
 /** A text that does not go into the input field (§3): it stays in memory, the card shows its name and size. */
@@ -118,7 +114,12 @@ const Option = ({
   </div>
 );
 
-const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const JsonCsvBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   const [file, setFile] = useState<LoadedFile | null>(null);
   // Text handed over from the start page was recognised as CSV (detectCsv): it is there to become JSON — for the visit.
@@ -128,8 +129,8 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
   const saved = useSavedSettings(host, 'json-csv', jsonCsvSettings, { opening });
   const { direction, header, toCsv: csv, toJson: json } = useMemo(() => optionsOfSaved(saved.values), [saved.values]);
   /** What went wrong opening a file (too large, not UTF-8) or running. */
-  const [message, setMessage] = useState<string | null>(null);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [message, setMessage] = useState<Problem | null>(null);
+  const [restored, setRestored] = useState<Restored>(null);
   /** The last Run's job and what it gave. */
   const [ran, setRan] = useState<{ job: ConvertJob; done: Done } | null>(null);
   const [working, setWorking] = useState<ConvertJob | null>(null);
@@ -183,8 +184,9 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
   const edited = useRef(Boolean(initial));
   useEffect(() => {
     if (!edited.current || !current) return;
-    const draft = draftOf(job, current, kept);
+    const draft = draftOf(words.current, job, current, kept);
     if (draft) recorder.change(draft);
+    // A change of the language rewords the label but is not an edit: it records nothing.
   }, [recorder, job, current, kept]);
 
   const edit = (apply: () => void): void => {
@@ -198,7 +200,7 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
 
   const take = (action: NonNullable<JsonCsvPayload['action']>): void => {
     if (!current) return;
-    const draft = draftOf(job, current, kept, action);
+    const draft = draftOf(words.current, job, current, kept, action);
     if (draft) void recorder.commit(draft);
   };
 
@@ -215,7 +217,7 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
       (error: unknown) => {
         // The worker died (out of memory, a crash): no result and no place, only why.
         setWorking(null);
-        setMessage(`The conversion stopped: ${error instanceof Error ? error.message : String(error)}`);
+        setMessage({ kind: 'stopped', detail: error instanceof Error ? error.message : String(error) });
       },
     );
   }, [large, working, job, runner]);
@@ -233,12 +235,12 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
 
   const openFile = async (picked: File): Promise<void> => {
     if (picked.size > MAX_INPUT) {
-      edit(() => setMessage(TOO_LARGE));
+      edit(() => setMessage({ kind: 'tooLarge' }));
       return;
     }
     const decoded = decodeTextFile(new Uint8Array(await picked.arrayBuffer()));
     if (!decoded.ok) {
-      edit(() => setMessage(NOT_UTF8));
+      edit(() => setMessage({ kind: 'notUtf8' }));
       return;
     }
     const name = picked.name.toLowerCase();
@@ -253,13 +255,10 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const entry = readEntry(opened.entry.kind, opened.payload);
@@ -268,7 +267,7 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
       setMessage(null);
       place(text, 'History entry', measureText(text).bytes);
       saved.visit(savedOfOptions(entry));
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
@@ -285,7 +284,7 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
   const result = current?.result ?? null;
   const output = result?.ok ? result.text : '';
   const fits = !current?.size || fitsField(output, current.size.lines);
-  const notes = result?.ok ? describeNotes(result.notes) : [];
+  const notes = result?.ok ? noteWords(TEXT, result.notes) : [];
   const taken = output !== '';
 
   const swap = (): void => {
@@ -310,18 +309,26 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
 
   let status: ReactElement | string = ' ';
   let tone: 'error' | 'note' | 'success' = 'note';
-  if (message) [status, tone] = [message, 'error'];
+  if (message)
+    [status, tone] = [
+      message.kind === 'tooLarge'
+        ? TEXT.status.tooLarge
+        : message.kind === 'notUtf8'
+          ? TEXT.status.notUtf8
+          : TEXT.status.stopped(message.detail),
+      'error',
+    ];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TOO_LARGE, 'error'];
-  else if (!result) status = LARGE;
+  else if (tooLarge) [status, tone] = [TEXT.status.tooLarge, 'error'];
+  else if (!result) status = TEXT.status.large;
   else if (!result.ok) {
-    const { line, column, message: what, offset } = result.error;
-    const words = `Line ${line}, column ${column}: ${what}`;
+    const { line, column, offset } = result.error;
+    const sentence = TEXT.status.errorAt(line, column, errorWords(TEXT, result.error));
     tone = 'error';
     status = file ? (
       <span className="inline-flex items-center gap-1" data-part="error">
         <CircleAlertIcon aria-hidden="true" className="size-4" />
-        {words}
+        {sentence}
       </span>
     ) : (
       <Button
@@ -331,17 +338,28 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
         data-part="error"
         onClick={() => goTo(offset, line)}>
         <CircleAlertIcon aria-hidden="true" />
-        {words}
+        {sentence}
       </Button>
     );
   } else
     [status, tone] = [
       'protectedCells' in result.notes
-        ? 'Valid JSON'
-        : `Valid CSV: ${describeTable(result.notes.rows, result.notes.columns)}`,
+        ? TEXT.status.validJson
+        : TEXT.status.validCsv(tableWords(TEXT, result.notes.rows, result.notes.columns)),
       'success',
     ];
 
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
   const inputName = toCsv ? 'JSON' : 'CSV';
   const outputName = toCsv ? 'CSV' : 'JSON';
   const delimiter = toCsv ? csv.delimiter : json.delimiter;
@@ -351,13 +369,13 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
       <ToolOptions>
         {large && (
           <Button disabled={working !== null} onClick={run}>
-            {working ? 'Working…' : 'Run'}
+            {working ? TEXT.options.working : TEXT.options.run}
           </Button>
         )}
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Direction"
+          aria-label={TEXT.options.direction}
           value={direction}
           onValueChange={value => {
             if (isDirection(value) && value !== direction) change({ direction: value });
@@ -366,7 +384,7 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
           <ToggleGroupItem value="to-json">CSV → JSON</ToggleGroupItem>
         </ToggleGroup>
         <Label htmlFor="json-csv-delimiter" className="ml-2 text-muted-foreground">
-          Delimiter
+          {TEXT.options.delimiter}
         </Label>
         <Select
           value={valueOfDelimiter(delimiter)}
@@ -380,22 +398,22 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {!toCsv && <SelectItem value="auto">Auto</SelectItem>}
+            {!toCsv && <SelectItem value="auto">{TEXT.delimiters.auto}</SelectItem>}
             {DELIMITER_ITEMS.map(item => (
               <SelectItem key={item.value} value={item.value}>
-                {item.label}
+                {TEXT.delimiters[item.value]}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Option id="json-csv-header" checked={header} onChange={v => change({ header: v })}>
-          Header row
+          {TEXT.options.header}
         </Option>
         <Button variant="outline" className="ml-auto" disabled={!taken || working !== null} onClick={swap}>
-          Swap
+          {TEXT.options.swap}
         </Button>
         <Button variant="outline" onClick={() => picker.current?.click()}>
-          Open file
+          {TEXT.options.openFile}
         </Button>
         <input
           ref={picker}
@@ -416,10 +434,10 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
         {toCsv ? (
           <>
             <Option id="json-csv-flatten" checked={csv.flatten} onChange={v => change({ csvFlatten: v })}>
-              Flatten nested objects
+              {TEXT.options.flatten}
             </Option>
             <Label htmlFor="json-csv-newline" className="ml-2 text-muted-foreground">
-              Line breaks
+              {TEXT.options.lineBreaks}
             </Label>
             <Select
               value={csv.newline}
@@ -435,30 +453,30 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
               </SelectContent>
             </Select>
             <Option id="json-csv-quote-all" checked={csv.quoteAll} onChange={v => change({ csvQuoteAll: v })}>
-              Quote all fields
+              {TEXT.options.quoteAll}
             </Option>
             <Option
               id="json-csv-formulas"
               checked={csv.protectFormulas}
               onChange={v => change({ csvProtectFormulas: v })}>
-              Protect from formulas
+              {TEXT.options.protect}
             </Option>
             <Option id="json-csv-bom" checked={csv.bom} onChange={v => change({ csvBom: v })}>
-              Add BOM (for Excel)
+              {TEXT.options.bom}
             </Option>
           </>
         ) : (
           <>
             <Option id="json-csv-types" checked={json.detectTypes} onChange={v => change({ jsonDetectTypes: v })}>
-              Detect types
+              {TEXT.options.detectTypes}
             </Option>
             <Label htmlFor="json-csv-empty" className="ml-2 text-muted-foreground">
-              Empty cells
+              {TEXT.options.emptyCells}
             </Label>
             <Select
               value={json.empty}
               onValueChange={value => {
-                const next = EMPTY_ITEMS.find(i => i.value === value)?.value;
+                const next = EMPTY_ITEMS.find(i => i === value);
                 if (next) change({ jsonEmpty: next });
               }}>
               <SelectTrigger id="json-csv-empty" className="min-w-28">
@@ -466,17 +484,17 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
               </SelectTrigger>
               <SelectContent>
                 {EMPTY_ITEMS.map(item => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
+                  <SelectItem key={item} value={item}>
+                    {TEXT.empties[item]}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Option id="json-csv-nest" checked={json.nest} onChange={v => change({ jsonNest: v })}>
-              Nest dotted headers
+              {TEXT.options.nest}
             </Option>
             <Label htmlFor="json-csv-indent" className="ml-2 text-muted-foreground">
-              Indent
+              {TEXT.options.indent}
             </Label>
             <Select
               value={String(json.layout)}
@@ -490,7 +508,7 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
               <SelectContent>
                 {LAYOUTS.map(item => (
                   <SelectItem key={String(item.value)} value={String(item.value)}>
-                    {item.label}
+                    {TEXT.layouts[item.key]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -499,16 +517,16 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
         )}
       </ToolOptions>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
       <ToolPanes>
         <ToolPane label={inputName} htmlFor={file ? undefined : 'json-csv-input'}>
           {file ? (
             <div
               className="flex h-90 flex-col items-start justify-center gap-2 rounded-md border border-dashed border-border px-4"
               data-part="file">
-              <p className="m-0 font-mono text-code">{`${file.name} — ${formatMegabytes(file.bytes)}`}</p>
+              <p className="m-0 font-mono text-code">{`${file.name} — ${megabytesWords(TEXT, locale, file.bytes)}`}</p>
               <Button variant="ghost" size="sm" onClick={() => edit(() => setFile(null))}>
-                Clear
+                {TEXT.options.clear}
               </Button>
             </div>
           ) : (
@@ -550,7 +568,7 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
                   save(toCsv && csv.bom ? withBom(output) : output, saveName, saveType);
                   take('save');
                 }}>
-                Save
+                {TEXT.options.save}
               </Button>
             </>
           }>
@@ -558,7 +576,7 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
             <Textarea id="json-csv-output" className={code} spellCheck={false} readOnly value={output} />
           ) : (
             <p className="m-0 text-sm text-muted-foreground" data-part="summary">
-              {`Result: ${formatMegabytes(current!.size!.bytes)}, ${current!.size!.lines.toLocaleString('en-US')} lines. Too large to show here.`}
+              {TEXT.summary.result(megabytesWords(TEXT, locale, current!.size!.bytes), current!.size!.lines)}
             </p>
           )}
           {notes.length === 0 ? (
@@ -575,5 +593,11 @@ const JsonCsvTool = ({ input: initial, host, restore }: ToolProps): ReactElement
     </div>
   );
 };
+
+const JsonCsvTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <JsonCsvBody {...props} />
+  </ToolLanguage>
+);
 
 export default JsonCsvTool;

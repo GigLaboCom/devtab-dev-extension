@@ -5,9 +5,12 @@
  * 2, sliced from the values' text at the moment of the press; a row past the copy limit has no value to copy.
  */
 import { valueOfRow } from '@workspace/tool-logic-json-query';
+import { WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { TableCell, TableRow } from '@workspace/ui/table';
 import { memo, useEffect, useState } from 'react';
+import type { JsonQueryText } from './text';
 import type { QueryRow } from '@workspace/tool-logic-json-query';
 import type { ReactElement } from 'react';
 
@@ -21,11 +24,13 @@ const Row = memo(
     row,
     values,
     onTaken,
+    TEXT,
   }: {
     k: number;
     row: QueryRow;
     values: string;
     onTaken: (action: Taken) => void;
+    TEXT: JsonQueryText;
   }): ReactElement => (
     <TableRow data-row={k}>
       <TableCell className="text-muted-foreground">{k + 1}</TableCell>
@@ -39,14 +44,14 @@ const Row = memo(
         <div className="flex items-center gap-1">
           <CopyButton
             icon
-            label={`Copy path ${k + 1}`}
+            label={TEXT.options.copyPath(String(k + 1))}
             value={row.path}
             resetAfterMs={1500}
             onCopied={() => onTaken('copy-path')}
           />
           <CopyButton
             icon
-            label={`Copy value ${k + 1}`}
+            label={TEXT.options.copyValue(String(k + 1))}
             value={() => valueOfRow(values, row) ?? ''}
             resetKey={row}
             disabled={row.at === null}
@@ -67,6 +72,7 @@ export interface ResultRowsProps {
 }
 
 export const ResultRows = ({ rows, values, onTaken }: ResultRowsProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const [built, setBuilt] = useState({ rows, count: STEP });
   const count = built.rows === rows ? built.count : STEP;
   if (built.rows !== rows) setBuilt({ rows, count: STEP });
@@ -80,7 +86,7 @@ export const ResultRows = ({ rows, values, onTaken }: ResultRowsProps): ReactEle
   return (
     <>
       {rows.slice(0, count).map((row, k) => (
-        <Row key={k} k={k} row={row} values={values} onTaken={onTaken} />
+        <Row key={k} k={k} row={row} values={values} onTaken={onTaken} TEXT={TEXT} />
       ))}
     </>
   );

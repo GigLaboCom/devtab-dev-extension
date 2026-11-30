@@ -6,6 +6,25 @@ import type { JsonErrorInfo, Layout } from '@workspace/tools-shared/json-scan';
 
 export type Delimiter = ',' | ';' | '\t' | '|';
 
+/** What a JSON value is, for the words of an error (a `JsonNode`'s type). */
+export type ValueKind = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
+
+/** Why this tool's own conversion refused a text, as data: a code and what fills it (the page words it). */
+export type CsvReason =
+  | { code: 'unclosed-quote' }
+  | { code: 'text-after-quote' }
+  | { code: 'too-long' }
+  | { code: 'root-shape' }
+  | { code: 'mixed-kinds'; first: ValueKind; kind: ValueKind }
+  | { code: 'duplicate-key'; key: string }
+  | { code: 'duplicate-column'; name: string }
+  | { code: 'nest-deep'; name: string; max: number }
+  | { code: 'nest-conflict'; name: string; child: string }
+  | { code: 'row-fields'; fields: number; width: number };
+
+/** The scanner's error, with this tool's reason when the error is its own (none for JSON that is not JSON). */
+export type CsvError = JsonErrorInfo & { reason?: CsvReason };
+
 export interface CsvRecord {
   /** UTF-16 offset of the record's first character. */
   offset: number;
@@ -72,7 +91,7 @@ export interface ToJsonNotes {
   inexactNumbers: number;
 }
 
-export type Converted<N> = { ok: true; text: string; notes: N } | { ok: false; error: JsonErrorInfo };
+export type Converted<N> = { ok: true; text: string; notes: N } | { ok: false; error: CsvError };
 
 /** Characters of input converted on every change (§12); above it, by Run. */
 export const LIVE_INPUT = 256 * 1024;

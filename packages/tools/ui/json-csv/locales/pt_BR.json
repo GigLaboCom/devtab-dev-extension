@@ -1,0 +1,178 @@
+{
+  "definition": {
+    "title": "JSON e CSV",
+    "summary": "Transforma um array JSON em CSV para uma planilha, e CSV de volta em JSON."
+  },
+  "history": {
+    "kinds": {
+      "to-csv": "JSON → CSV",
+      "to-json": "CSV → JSON"
+    },
+    "records": "O JSON ou CSV que você digitou, colou ou abriu, até 256 Ki caracteres, com a direção e as opções, e cada resultado que você copiou, salvou ou trocou, com o resultado.",
+    "never": "Uma tabela acima de 256 Ki caracteres: nada dela, nem as opções (tabelas costumam ter dados pessoais). O que é guardado fica em claro: uma senha mestra não o criptografa."
+  },
+  "options": {
+    "direction": "Direção",
+    "delimiter": "Delimitador",
+    "header": "Linha de cabeçalho",
+    "swap": "Trocar",
+    "openFile": "Abrir arquivo",
+    "run": "Executar",
+    "working": "Trabalhando…",
+    "clear": "Limpar",
+    "save": "Salvar",
+    "flatten": "Achatar objetos aninhados",
+    "lineBreaks": "Quebras de linha",
+    "quoteAll": "Aspas em todos os campos",
+    "protect": "Proteger contra fórmulas",
+    "bom": "Adicionar BOM (para o Excel)",
+    "detectTypes": "Detectar tipos",
+    "emptyCells": "Células vazias",
+    "nest": "Aninhar cabeçalhos com pontos",
+    "indent": "Recuo"
+  },
+  "delimiters": {
+    "auto": "Auto",
+    "comma": "Vírgula",
+    "semicolon": "Ponto e vírgula",
+    "tab": "Tabulação",
+    "pipe": "Barra vertical"
+  },
+  "names": {
+    "comma": "vírgula",
+    "semicolon": "ponto e vírgula",
+    "tab": "tabulação",
+    "pipe": "barra vertical"
+  },
+  "layouts": {
+    "two": "2 espaços",
+    "four": "4 espaços",
+    "tab": "Tabulação",
+    "minify": "Minificado"
+  },
+  "empties": {
+    "null": "null",
+    "string": "String vazia",
+    "omit": "Omitir"
+  },
+  "status": {
+    "tooLarge": "A entrada tem mais de 32 MB. Esta ferramenta converte até 32 MB.",
+    "large": "Entrada grande: clique em “Executar” (Ctrl+Enter) para convertê-la.",
+    "notUtf8": "O arquivo não é um texto UTF-8 válido. Salve-o na planilha como “CSV UTF-8”.",
+    "validJson": "JSON válido",
+    "validCsv": "CSV válido: {table}",
+    "errorAt": "Linha {line}, coluna {column}: {message}",
+    "stopped": "A conversão parou: {detail}"
+  },
+  "units": {
+    "megabytes": "{value} MB"
+  },
+  "summary": {
+    "result": {
+      "one": "Resultado: {size}, {count} linha. Grande demais para mostrar aqui.",
+      "many": "Resultado: {size}, {count} de linhas. Grande demais para mostrar aqui.",
+      "other": "Resultado: {size}, {count} linhas. Grande demais para mostrar aqui."
+    }
+  },
+  "table": {
+    "rows": {
+      "one": "{count} linha",
+      "many": "{count} de linhas",
+      "other": "{count} linhas"
+    },
+    "columns": {
+      "one": "{count} coluna",
+      "many": "{count} de colunas",
+      "other": "{count} colunas"
+    },
+    "size": "{rows} × {columns}"
+  },
+  "notes": {
+    "emptyArray": "O array JSON está vazio.",
+    "table": "{table}.",
+    "protectedCells": {
+      "one": "{count} célula começa com = + - @ ou uma tabulação e recebeu um ' na frente para que as planilhas a mostrem como texto.",
+      "many": "{count} de células começam com = + - @ ou uma tabulação e receberam um ' na frente para que as planilhas as mostrem como texto.",
+      "other": "{count} células começam com = + - @ ou uma tabulação e receberam um ' na frente para que as planilhas as mostrem como texto."
+    },
+    "formulaCells": {
+      "one": "{count} célula começa com = + - @ ou uma tabulação: uma planilha pode executá-la como fórmula (ative “Proteger contra fórmulas”).",
+      "many": "{count} de células começam com = + - @ ou uma tabulação: uma planilha pode executá-las como fórmulas (ative “Proteger contra fórmulas”).",
+      "other": "{count} células começam com = + - @ ou uma tabulação: uma planilha pode executá-las como fórmulas (ative “Proteger contra fórmulas”)."
+    },
+    "inexact": {
+      "one": "{count} número é mantido como escrito, mas um double não consegue guardá-lo com exatidão (RFC 8259 §6): JSON.parse em JavaScript o alteraria.",
+      "many": "{count} de números são mantidos como escritos, mas um double não consegue guardá-los com exatidão (RFC 8259 §6): JSON.parse em JavaScript os alteraria.",
+      "other": "{count} números são mantidos como escritos, mas um double não consegue guardá-los com exatidão (RFC 8259 §6): JSON.parse em JavaScript os alteraria."
+    },
+    "detected": "Delimitador detectado: {name}.",
+    "fallback": "Nenhum delimitador encontrado: lido como separado por vírgulas.",
+    "shortRows": {
+      "one": "{count} linha tem menos campos que o cabeçalho: as células que faltam ficam vazias.",
+      "many": "{count} de linhas têm menos campos que o cabeçalho: as células que faltam ficam vazias.",
+      "other": "{count} linhas têm menos campos que o cabeçalho: as células que faltam ficam vazias."
+    },
+    "renamed": "Colunas renomeadas: {shown}.",
+    "renamedMore": "Colunas renomeadas: {shown} e mais {count}.",
+    "emptyName": "vazio",
+    "lost": "O CSV não guarda: {parts}.",
+    "lostBlanks": {
+      "one": "{count} string vazia ou chave ausente (uma célula vazia, como null)",
+      "many": "{count} de strings vazias ou chaves ausentes (uma célula vazia, como null)",
+      "other": "{count} strings vazias ou chaves ausentes (uma célula vazia, como null)"
+    },
+    "lostTyped": {
+      "one": "{count} string que parece número ou true/false (lida de volta como tal)",
+      "many": "{count} de strings que parecem número ou true/false (lidas de volta como tal)",
+      "other": "{count} strings que parecem número ou true/false (lidas de volta como tal)"
+    },
+    "lostJsonText": {
+      "one": "{count} array ou objeto (texto JSON em uma célula, lido de volta como string)",
+      "many": "{count} de arrays ou objetos (texto JSON em uma célula, lido de volta como string)",
+      "other": "{count} arrays ou objetos (texto JSON em uma célula, lido de volta como string)"
+    },
+    "lostFlattened": "o aninhamento (só “Aninhar cabeçalhos com pontos” o recupera)",
+    "lostEmptyNames": {
+      "one": "{count} chave vazia (uma coluna sem nome, lida de volta como column_N)",
+      "many": "{count} de chaves vazias (uma coluna sem nome, lida de volta como column_N)",
+      "other": "{count} chaves vazias (uma coluna sem nome, lida de volta como column_N)"
+    }
+  },
+  "kinds": {
+    "object": "um objeto",
+    "array": "um array",
+    "null": "null",
+    "boolean": "true ou false",
+    "string": "uma string",
+    "number": "um número"
+  },
+  "reasons": {
+    "unclosedQuote": "aspas não fechadas: o campo nunca termina",
+    "textAfterQuote": "texto inesperado após aspas de fechamento (aspas dentro de um campo devem ser duplicadas: \"\")",
+    "tooLong": "o resultado é maior do que o navegador consegue guardar em um texto",
+    "rootShape": "era esperado um array de objetos, um array de arrays ou um objeto",
+    "mixedKinds": "todos os itens devem ser do mesmo tipo: o primeiro é {first}, este é {kind}",
+    "duplicateKey": "chave duplicada {key}: uma linha não pode ter dois valores para uma coluna",
+    "duplicateColumn": "dois valores para a coluna {name} em uma linha (uma chave com ponto e um objeto aninhado?)",
+    "nestDeep": {
+      "one": "a coluna {name} aninha mais de {count} nível",
+      "many": "a coluna {name} aninha mais de {count} de níveis",
+      "other": "a coluna {name} aninha mais de {count} níveis"
+    },
+    "nestConflict": "a coluna {name} é ao mesmo tempo um valor e o pai de {child}",
+    "rowFields": "esta linha tem {fields} campos, o cabeçalho tem {width}"
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi guardada por uma versão mais nova da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "openedUnnamed": "Aberto do histórico: uma entrada."
+  },
+  "entry": {
+    "errorAt": "erro na linha {line}, coluna {column}",
+    "copied": "copiado",
+    "saved": "salvo",
+    "swapped": "trocado"
+  }
+}
