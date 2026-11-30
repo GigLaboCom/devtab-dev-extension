@@ -1,0 +1,36 @@
+{
+  "definition": {
+    "title": "Markdown Preview",
+    "summary": "See how Markdown renders. Nothing is loaded and nothing runs."
+  },
+  "history": {
+    "kinds": {
+      "preview": "Previewed"
+    },
+    "records": "The Markdown you typed or pasted, and when you copied its HTML.",
+    "never": "The preview’s HTML (it is drawn again from the Markdown), or a text over 1 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it."
+  },
+  "panes": {
+    "preview": "Preview",
+    "copyHtml": "Copy HTML",
+    "placeholder": "# Paste Markdown here",
+    "empty": "The preview appears here."
+  },
+  "errors": {
+    "tooLarge": "Text is larger than 1 MB. Markdown Preview works with up to 1 MB."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "htmlCopied": "HTML copied"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "definition": {
+    "title": "Vista previa de Markdown",
+    "summary": "Mira cómo se muestra el Markdown. No se carga nada y no se ejecuta nada."
+  },
+  "history": {
+    "kinds": {
+      "preview": "Vista previa"
+    },
+    "records": "El Markdown que escribiste o pegaste, y el momento en que copiaste su HTML.",
+    "never": "El HTML de la vista previa (se vuelve a dibujar a partir del Markdown) ni un texto de más de 1 MB (la herramienta lo rechaza). Lo que se guarda se guarda sin cifrar: una contraseña maestra no lo cifra."
+  },
+  "panes": {
+    "preview": "Vista previa",
+    "copyHtml": "Copiar HTML",
+    "placeholder": "# Pega el Markdown aquí",
+    "empty": "Aquí aparece la vista previa."
+  },
+  "errors": {
+    "tooLarge": "El texto es mayor que 1 MB. La vista previa de Markdown admite hasta 1 MB."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierta desde el historial: {label}.",
+    "anEntry": "una entrada"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    },
+    "htmlCopied": "HTML copiado"
+  }
+}
