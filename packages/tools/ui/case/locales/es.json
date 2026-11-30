@@ -1,0 +1,46 @@
+{
+  "definition": {
+    "title": "Conversor de mayúsculas y formatos",
+    "summary": "Convierte texto e identificadores a camelCase, snake_case, kebab-case y otros formatos."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Convertido"
+    },
+    "records": "El texto que escribiste o pegaste y el formato que copiaste.",
+    "never": "Los resultados convertidos (se calculan de nuevo a partir del texto) y un texto de más de 512 KB (la herramienta lo rechaza)."
+  },
+  "panes": {
+    "text": "Texto"
+  },
+  "placeholders": {
+    "input": "Pega nombres o texto, uno por línea"
+  },
+  "messages": {
+    "hint": "Cada línea se convierte por separado. Las palabras se separan en espacios, signos de puntuación, _ - . / y en los cambios entre mayúsculas y minúsculas.",
+    "tooLarge": "El texto supera los 512 KB. El conversor trabaja con hasta 512 KB.",
+    "cases": "Formatos",
+    "copy": "Copiar {name}",
+    "copied": "Copiado {name}"
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newer": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "anEntry": "una entrada"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    },
+    "lines": {
+      "one": "{count} línea",
+      "many": "{count} líneas",
+      "other": "{count} líneas"
+    },
+    "copiedForm": "copiado {form}"
+  }
+}

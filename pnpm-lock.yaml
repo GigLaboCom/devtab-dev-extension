@@ -1571,6 +1571,9 @@ importers:
 
   packages/tools/ui/case:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-case':
         specifier: workspace:*
         version: link:../../logic/case

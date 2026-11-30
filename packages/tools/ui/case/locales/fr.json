@@ -1,0 +1,46 @@
+{
+  "definition": {
+    "title": "Convertisseur de casse",
+    "summary": "Convertit du texte et des identifiants en camelCase, snake_case, kebab-case et autres formes."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converti"
+    },
+    "records": "Le texte que vous avez saisi ou collé, et la forme que vous avez copiée.",
+    "never": "Les résultats convertis (ils sont recalculés à partir du texte) et un texte de plus de 512 Ko (l’outil le refuse)."
+  },
+  "panes": {
+    "text": "Texte"
+  },
+  "placeholders": {
+    "input": "Collez des noms ou du texte, un par ligne"
+  },
+  "messages": {
+    "hint": "Chaque ligne est convertie séparément. Les mots se séparent aux espaces, à la ponctuation, à _ - . / et aux changements de casse.",
+    "tooLarge": "Le texte dépasse 512 Ko. Le convertisseur de casse traite jusqu’à 512 Ko.",
+    "cases": "Formes",
+    "copy": "Copier {name}",
+    "copied": "{name} copié"
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newer": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    },
+    "lines": {
+      "one": "{count} ligne",
+      "many": "{count} lignes",
+      "other": "{count} lignes"
+    },
+    "copiedForm": "{form} copié"
+  }
+}

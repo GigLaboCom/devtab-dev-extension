@@ -1,0 +1,44 @@
+{
+  "definition": {
+    "title": "Case Converter",
+    "summary": "Convert text and identifiers to camelCase, snake_case, kebab-case and other cases."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converted"
+    },
+    "records": "The text you typed or pasted, and which case you copied.",
+    "never": "The converted results (they are worked out again from the text) and a text over 512 KB (the tool refuses it)."
+  },
+  "panes": {
+    "text": "Text"
+  },
+  "placeholders": {
+    "input": "Paste names or text, one per line"
+  },
+  "messages": {
+    "hint": "Each line is converted on its own. Words split at spaces, punctuation, _ - . / and at case changes.",
+    "tooLarge": "Text is larger than 512 KB. Case Converter works with up to 512 KB.",
+    "cases": "Cases",
+    "copy": "Copy {name}",
+    "copied": "Copied {name}"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newer": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "lines": {
+      "one": "{count} line",
+      "other": "{count} lines"
+    },
+    "copiedForm": "copied {form}"
+  }
+}
