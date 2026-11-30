@@ -214,7 +214,13 @@ describe('§5.3, §6, §10: decoding', () => {
       expect(shared.ok).toBe(false);
       expect(failed(text)).toEqual(shared.ok ? null : shared.error);
     }
-    expect(failed('JVBERi0x!jcK')).toEqual({ message: 'invalid character "!"', offset: 8, line: 1, column: 9 });
+    expect(failed('JVBERi0x!jcK')).toEqual({
+      message: 'invalid character "!"',
+      reason: { code: 'invalid-character', char: '"!"' },
+      offset: 8,
+      line: 1,
+      column: 9,
+    });
     expect(failed('Zm9vY')).toMatchObject({ message: 'one character too many at the end', column: 5 });
     expect(failed('Zg==Zm9v')).toMatchObject({ message: 'misplaced padding "="', column: 3 });
     expect(failed('Zm9v\n😀')).toMatchObject({ message: 'invalid character "😀"', line: 2, column: 1 });
@@ -243,7 +249,7 @@ describe('§5.3, §6, §10: decoding', () => {
   });
 
   it('a data URI’s errors: no comma; Base64 with its place; no place after an escape', () => {
-    expect(failed('data:application/pdf;base64')).toEqual({ message: NO_COMMA });
+    expect(failed('data:application/pdf;base64')).toEqual({ message: NO_COMMA, reason: { code: 'no-comma' } });
     expect(failed('data:application/pdf;base64,JVBERi0x!jcK')).toEqual({
       message: 'invalid character "!"',
       offset: 36,
@@ -251,7 +257,10 @@ describe('§5.3, §6, §10: decoding', () => {
       column: 37,
     });
     expect(failed('data:x/y;base64,AA!%2B')).toMatchObject({ offset: 18 });
-    expect(failed('data:x/y;base64,%2BAA!')).toEqual({ message: 'invalid character "!"' });
+    expect(failed('data:x/y;base64,%2BAA!')).toEqual({
+      message: 'invalid character "!"',
+      reason: { code: 'invalid-character', char: '"!"' },
+    });
   });
 
   it('name and filename parameters, percent-decoded (§5.3 п. 2)', () => {
@@ -269,11 +278,14 @@ describe('§5.3, §6, §10: decoding', () => {
     expect(decoded(`notes\n\n${pem}`.slice(7)).bytes).toEqual(der);
     expect(decoded(`${pem}trailing explanatory text`).bytes).toEqual(der);
     expect(decoded(pem.replace(/\n/g, ' ')).bytes).toEqual(der);
-    expect(failed('-----BEGIN CERTIFICATE-----\nMIIB')).toEqual({ message: pemNoEnd('CERTIFICATE') });
+    expect(failed('-----BEGIN CERTIFICATE-----\nMIIB')).toEqual({
+      message: pemNoEnd('CERTIFICATE'),
+      reason: { code: 'pem-no-end', label: 'CERTIFICATE' },
+    });
     expect(failed('-----BEGIN CERTIFICATE-----\nAAAA\n-----END KEY-----')).toEqual({
       message: pemNoEnd('CERTIFICATE'),
     });
-    expect(failed('-----BEGIN CERTIFICATE\nAAAA')).toEqual({ message: PEM_BEGIN });
+    expect(failed('-----BEGIN CERTIFICATE\nAAAA')).toEqual({ message: PEM_BEGIN, reason: { code: 'pem-begin' } });
     expect(failed('-----BEGIN CERTIFICATE-----\nAA!A\n-----END CERTIFICATE-----')).toEqual({
       message: 'invalid character "!"',
       offset: 30,
@@ -290,7 +302,7 @@ describe('§5.3, §6, §10: decoding', () => {
       'file:///etc/hosts',
       'blob:chrome-extension://x/y',
     ])
-      expect(failed(a)).toEqual({ message: ADDRESS });
+      expect(failed(a)).toEqual({ message: ADDRESS, reason: { code: 'address' } });
   });
 
   it('a decoder takes its input in pieces of any size', () => {
@@ -319,7 +331,16 @@ describe('§5.3, §6, §10: decoding', () => {
     expect(Buffer.concat(out)).toEqual(Buffer.from(data));
     // A two-byte character split by the slices: the error names it whole and places it.
     const bad = await decodeTextBlob(new Blob(['AAAA\nAAé']), () => undefined, { readBytes: 8 });
-    expect(bad).toEqual({ ok: false, error: { message: 'invalid character "é"', offset: 7, line: 2, column: 3 } });
+    expect(bad).toEqual({
+      ok: false,
+      error: {
+        message: 'invalid character "é"',
+        reason: { code: 'invalid-character', char: '"é"' },
+        offset: 7,
+        line: 2,
+        column: 3,
+      },
+    });
   });
 });
 

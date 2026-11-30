@@ -302,9 +302,45 @@ export interface Described {
   type: FileType;
   /** For a data URI (Encode): the recognised MIME, with `;charset=utf-8` for UTF-8 text of a `text/…` type. */
   dataUriType: string;
+  /** The notes in English, one for each of `findings`. */
   notes: string[];
+  /** The same notes as data, for a host that words them in its language. */
+  findings: Finding[];
   recognised: Recognised;
 }
+
+/** What a name or a declared type adds to the bytes, as data: where they disagree (§5.2). */
+export type Finding =
+  | { code: 'name-is'; ext: string; type: FileType }
+  | { code: 'declared-is'; declared: string; type: FileType }
+  | { code: 'name-is-text'; ext: string }
+  | { code: 'declared-is-text'; declared: string }
+  | { code: 'name-not'; ext: string; type: FileType }
+  | { code: 'name-not-text'; ext: string }
+  | { code: 'declared-not'; declared: string; type: FileType }
+  | { code: 'also-zip' };
+
+/** The English note of a finding (§5.2). */
+export const findingNote = (f: Finding): string => {
+  switch (f.code) {
+    case 'name-is':
+      return `The name says .${f.ext}, but the bytes are ${withArticle(f.type.name)}.`;
+    case 'declared-is':
+      return `Declared ${f.declared}, but the bytes are ${withArticle(f.type.name)}.`;
+    case 'name-is-text':
+      return `The name says .${f.ext}, but the bytes are text.`;
+    case 'declared-is-text':
+      return `Declared ${f.declared}, but the bytes are text.`;
+    case 'name-not':
+      return `The name says .${f.ext}, but the bytes are not ${withArticle(f.type.name)}.`;
+    case 'name-not-text':
+      return `The name says .${f.ext}, but the bytes are not text.`;
+    case 'declared-not':
+      return `Declared ${f.declared}, but the bytes are not ${withArticle(f.type.name)}.`;
+    case 'also-zip':
+      return ALSO_ZIP_NOTE;
+  }
+};
 
 /** The extension of a file name, lower case, without the dot; '' for none (and for `.bashrc`). */
 export const extensionOf = (name: string): string => {
@@ -363,7 +399,7 @@ export const describe = (
   recognised: Recognised,
   hints: { fileName?: string | null; declaredMime?: string | null } = {},
 ): Described => {
-  const notes: string[] = [];
+  const findings: Finding[] = [];
   let type = recognised.type;
   const ext = hints.fileName ? extensionOf(hints.fileName) : '';
   const declared = hints.declaredMime ? bareMime(hints.declaredMime) : '';
@@ -376,34 +412,39 @@ export const describe = (
   if (type.id === 'empty') {
     // Nothing to say about an empty file.
   } else if (type.specific) {
-    if (ext && (extType || extNamed) && !type.exts.includes(ext))
-      notes.push(`The name says .${ext}, but the bytes are ${withArticle(type.name)}.`);
+    if (ext && (extType || extNamed) && !type.exts.includes(ext)) findings.push({ code: 'name-is', ext, type });
     const same = bareMime(type.mime) === declared || type.aliases.includes(declared);
     if (declared && declared !== 'application/octet-stream' && !same && !(declared === 'text/plain' && type.text))
-      notes.push(`Declared ${declared}, but the bytes are ${withArticle(type.name)}.`);
+      findings.push({ code: 'declared-is', declared, type });
   } else if (type.id === 'text' || type.id === 'text-utf16') {
     const textual = (extType && extType.text) || (extNamed && extNamed.text);
     if (ext && textual) type = extType ?? byName(extNamed!, true);
-    else if (ext && (extType || extNamed)) notes.push(`The name says .${ext}, but the bytes are text.`);
+    else if (ext && (extType || extNamed)) findings.push({ code: 'name-is-text', ext });
     if (declared && declared !== 'application/octet-stream' && declared !== 'text/plain') {
       if ((declType && declType.text) || (declNamed && declNamed.text)) {
         if (!ext || !textual) type = declType ?? byName(declNamed!, true);
       } else if (declType || declNamed || !declared.startsWith('text/'))
-        notes.push(`Declared ${declared}, but the bytes are text.`);
+        findings.push({ code: 'declared-is-text', declared });
     }
   } else {
     // Unknown bytes.
     if (ext && extNamed && !extNamed.text) type = byName(extNamed, false);
-    else if (ext && extType) notes.push(`The name says .${ext}, but the bytes are not ${withArticle(extType.name)}.`);
-    else if (ext && extNamed) notes.push(`The name says .${ext}, but the bytes are not text.`);
+    else if (ext && extType) findings.push({ code: 'name-not', ext, type: extType });
+    else if (ext && extNamed) findings.push({ code: 'name-not-text', ext });
     if (declared && declared !== 'application/octet-stream' && type.id === 'unknown') {
       if (declNamed && !declNamed.text) type = byName(declNamed, false);
-      else if (declType) notes.push(`Declared ${declared}, but the bytes are not ${withArticle(declType.name)}.`);
+      else if (declType) findings.push({ code: 'declared-not', declared, type: declType });
     }
   }
-  if (recognised.alsoZip) notes.push(ALSO_ZIP_NOTE);
+  if (recognised.alsoZip) findings.push({ code: 'also-zip' });
   const utf8Text = recognised.encoding === 'utf-8';
   const dataUriType =
     utf8Text && type.mime.startsWith('text/') && !type.mime.includes(';') ? `${type.mime};charset=utf-8` : type.mime;
-  return { type, dataUriType, notes, recognised: { ...recognised, encoding: isText ? recognised.encoding : null } };
+  return {
+    type,
+    dataUriType,
+    notes: findings.map(findingNote),
+    findings,
+    recognised: { ...recognised, encoding: isText ? recognised.encoding : null },
+  };
 };

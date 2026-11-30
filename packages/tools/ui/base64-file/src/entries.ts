@@ -4,7 +4,9 @@
  * an entry back. The file is the blob `file`; the payload never holds Base64 or a file's name.
  */
 import { base64FileHistory } from './history';
-import { FILE_TYPES, formatSize } from '@workspace/tool-logic-base64-file';
+import { sizeWords, typeName } from './text';
+import { FILE_TYPES } from '@workspace/tool-logic-base64-file';
+import type { Speech } from './text';
 import type { FileType, InputShape, LineLength, OutputForm, TypeId } from '@workspace/tool-logic-base64-file';
 import type { HistoryDraft, OpenedEntry, RecordingStatus } from '@workspace/tools-host';
 
@@ -25,15 +27,15 @@ export const keepingOf = (recognised: FileType, size: number): Keeping => {
   return recognised.id === 'unknown' ? 'secret' : 'open';
 };
 
-/** What the page says about keeping, true at that moment (§11); null when there is nothing to say. */
-export const keepingNote = (keeping: Keeping, status: RecordingStatus): string | null => {
+/** What the page says about keeping, true at that moment (§11): the words' key in `keeping`; null when nothing is said. */
+export const keepingNote = (
+  keeping: Keeping,
+  status: RecordingStatus,
+): 'privateKey' | 'tooLarge' | 'secretKept' | 'secretNoPassword' | null => {
   if (status.gate !== 'on') return null;
-  if (keeping === 'private-key') return 'Not kept in history: a private key is never kept.';
-  if (keeping === 'too-large') return 'Not kept in history: files over 1 MiB are not kept.';
-  if (keeping === 'secret')
-    return status.secrets === 'unlocked'
-      ? 'Kept encrypted: bytes of an unknown type may be a key.'
-      : 'Not kept in history: bytes of an unknown type are kept only with a master password.';
+  if (keeping === 'private-key') return 'privateKey';
+  if (keeping === 'too-large') return 'tooLarge';
+  if (keeping === 'secret') return status.secrets === 'unlocked' ? 'secretKept' : 'secretNoPassword';
   return null;
 };
 
@@ -56,23 +58,26 @@ export interface Base64FilePayload {
   action?: Action;
 }
 
-const ACTION_LABELS: Readonly<Record<Action, string>> = { chose: 'chosen', copy: 'copied', save: 'saved' };
-
-export const entryLabel = (p: Base64FilePayload, typeName: string): string =>
-  [
-    p.mode === 'encode' ? 'Encode' : 'Decode',
-    typeName,
-    formatSize(p.bytes),
-    p.mode === 'encode' ? (p.form === 'dataUri' ? 'Data URI' : 'Base64') : '',
-    p.mode === 'encode' && p.form !== 'dataUri' && p.alphabet === 'url' ? 'URL-safe' : '',
-    p.mode === 'encode' && p.form !== 'dataUri' && p.lineLength ? `lines of ${p.lineLength}` : '',
-    p.action ? ACTION_LABELS[p.action] : '',
+/** "Encode · PDF document · 1,269 bytes (1.2 KiB) · URL-safe · lines of 76 · chosen", in the tool's language. */
+export const entryLabel = (speech: Speech, p: Base64FilePayload, type: FileType): string => {
+  const e = speech.TEXT.entry;
+  const action: Record<Action, string> = { chose: e.chosen, copy: e.copied, save: e.saved };
+  return [
+    p.mode === 'encode' ? e.encode : e.decode,
+    typeName(speech, type),
+    sizeWords(speech, p.bytes),
+    p.mode === 'encode' ? (p.form === 'dataUri' ? e.dataUri : e.base64) : '',
+    p.mode === 'encode' && p.form !== 'dataUri' && p.alphabet === 'url' ? e.urlSafe : '',
+    p.mode === 'encode' && p.form !== 'dataUri' && p.lineLength ? e.linesOf(p.lineLength) : '',
+    p.action ? action[p.action] : '',
   ]
     .filter(Boolean)
     .join(' · ');
+};
 
 /** What one entry keeps, or null when nothing is (§11). */
 export const draftOf = (
+  speech: Speech,
   file: Blob,
   recognised: FileType,
   shown: FileType,
@@ -84,7 +89,7 @@ export const draftOf = (
   return {
     kind: keeping === 'secret' ? `${payload.mode}-unknown` : payload.mode,
     payload: full as unknown as HistoryDraft['payload'],
-    label: entryLabel(full, shown.name),
+    label: entryLabel(speech, full, shown),
     // A plain Blob of the bytes: a File would carry its name into the store.
     blobs: { file: new Blob([file]) },
   };

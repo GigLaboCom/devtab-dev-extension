@@ -10,10 +10,24 @@
  * (properties.test.ts proves it on generated inputs and piece sizes). Nothing is held but the current piece.
  */
 import { parseBase64 } from '@workspace/tools-shared/base64';
-import type { Base64Error } from '@workspace/tools-shared/base64';
+import type { Base64Error, Base64Reason } from '@workspace/tools-shared/base64';
+
+/**
+ * Why the input was refused, as data a host's words are chosen by (`message` is the English sentence): the shared
+ * reader's reasons (a character outside the alphabets, padding before the end, one character too many), or a fault of
+ * the shape — no comma in a data URI, an address, a PEM block without its BEGIN or END line (`label`).
+ */
+export type InputReason =
+  | Base64Reason
+  | { code: 'no-comma' }
+  | { code: 'address' }
+  | { code: 'pem-begin' }
+  | { code: 'pem-no-end'; label: string };
 
 export interface InputError extends Partial<Pick<Base64Error, 'offset' | 'line' | 'column'>> {
   message: string;
+  /** Absent for what is not an input's fault (a file that could not be read). */
+  reason?: InputReason;
 }
 
 export type InputShape = 'base64' | 'data-uri' | 'pem';
@@ -100,9 +114,12 @@ class Base64Pieces {
     private readonly placeable: (offset: number) => boolean,
   ) {}
 
-  private fail(text: string, local: number, message: string): DecodeStep {
+  private fail(text: string, local: number, message: string, reason: InputReason): DecodeStep {
     const place = this.places.at(text, local);
-    return { ok: false, error: this.placeable(place.offset) ? { message, ...place } : { message } };
+    return {
+      ok: false,
+      error: this.placeable(place.offset) ? { message, reason, ...place } : { message, reason },
+    };
   }
 
   private add(piece: string): void {
@@ -130,9 +147,10 @@ class Base64Pieces {
     }
     const piece = text.slice(0, idx);
     const read = parseBase64(piece);
-    if (!read.ok) return this.fail(piece, read.error.offset, read.error.message);
+    if (!read.ok) return this.fail(piece, read.error.offset, read.error.message, read.error.reason);
     // The shared reader took `=` at the piece's end as padding: here it stands before more Base64.
-    if (read.bytes.length !== (m / 4) * 3) return this.fail(piece, piece.indexOf('='), 'misplaced padding "="');
+    if (read.bytes.length !== (m / 4) * 3)
+      return this.fail(piece, piece.indexOf('='), 'misplaced padding "="', { code: 'misplaced-padding' });
     this.places.advance(piece);
     this.text = text.slice(idx);
     this.count -= m;
@@ -161,7 +179,7 @@ class Base64Pieces {
     this.held = '';
     const text = this.text;
     const read = parseBase64(text);
-    if (!read.ok) return this.fail(text, read.error.offset, read.error.message);
+    if (!read.ok) return this.fail(text, read.error.offset, read.error.message, read.error.reason);
     this.places.advance(text);
     this.text = '';
     this.count = 0;
@@ -339,7 +357,7 @@ export const createInputDecoder = (options: { chunkChars?: number } = {}): Input
       pemTail = all.slice(keep);
       const step = body!.push(all.slice(0, keep));
       if (!last || !step.ok) return step;
-      return merge([step, fail({ message: pemNoEnd(pemLabel) })]);
+      return merge([step, fail({ message: pemNoEnd(pemLabel), reason: { code: 'pem-no-end', label: pemLabel } })]);
     }
     const step = merge([body!.push(all.slice(0, end)), body!.end()]);
     if (!step.ok) return step;
@@ -352,7 +370,8 @@ export const createInputDecoder = (options: { chunkChars?: number } = {}): Input
   const checkEnd = (last: boolean): DecodeStep => {
     const expected = `-----END ${pemLabel}-----`;
     if (pemTail.length >= expected.length || last) {
-      if (!pemTail.startsWith(expected)) return fail({ message: pemNoEnd(pemLabel) });
+      if (!pemTail.startsWith(expected))
+        return fail({ message: pemNoEnd(pemLabel), reason: { code: 'pem-no-end', label: pemLabel } });
       phase = 'done';
       pemTail = '';
     }
@@ -373,7 +392,7 @@ export const createInputDecoder = (options: { chunkChars?: number } = {}): Input
       if (rest.length === 0) return ok();
       // Too short to tell yet whether it is a data URI, a PEM block or an address.
       if (!last && rest.length < SHAPE_CHARS && couldBeShape(rest)) return ok();
-      if (ADDRESS_START.test(rest)) return fail({ message: ADDRESS });
+      if (ADDRESS_START.test(rest)) return fail({ message: ADDRESS, reason: { code: 'address' } });
       if (/^data:/i.test(rest)) {
         places.advance(pending.slice(0, i));
         pending = rest;
@@ -395,7 +414,7 @@ export const createInputDecoder = (options: { chunkChars?: number } = {}): Input
     if (phase === 'meta') {
       const comma = pending.indexOf(',');
       if (comma < 0) {
-        if (last || pending.length > META_MAX_CHARS) return fail({ message: NO_COMMA });
+        if (last || pending.length > META_MAX_CHARS) return fail({ message: NO_COMMA, reason: { code: 'no-comma' } });
         return ok();
       }
       const meta = parseDataUriMeta(pending.slice(5, comma));
@@ -421,12 +440,13 @@ export const createInputDecoder = (options: { chunkChars?: number } = {}): Input
     const close = pending.indexOf('-----', 11);
     const newline = pending.indexOf('\n');
     if (close < 0 || (newline >= 0 && newline < close)) {
-      if (last || newline >= 0 || pending.length > 256) return fail({ message: PEM_BEGIN });
+      if (last || newline >= 0 || pending.length > 256)
+        return fail({ message: PEM_BEGIN, reason: { code: 'pem-begin' } });
       return ok();
     }
     pemLabel = pending.slice(11, close);
     if (!/^[\x21-\x2C\x2E-\x7E](?:[\x20-\x2C\x2E-\x7E]*[\x21-\x2C\x2E-\x7E])?$/.test(pemLabel))
-      return fail({ message: PEM_BEGIN });
+      return fail({ message: PEM_BEGIN, reason: { code: 'pem-begin' } });
     header = { shape: 'pem', base64: true, declaredMime: null, name: null, pemLabel };
     places.advance(pending.slice(0, close + 5));
     body = new Base64Pieces(places, chunk, () => true);

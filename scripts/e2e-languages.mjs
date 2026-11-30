@@ -42,6 +42,7 @@ const ROUTES = [
   { name: 'tool/unix-time', hash: '#/tools/unix-time', ready: '#unix-time-input' },
   { name: 'tool/hash', hash: '#/tools/hash', ready: '#hash-input' },
   { name: 'tool/backslash-escape', hash: '#/tools/backslash-escape', ready: '#backslash-escape-input' },
+  { name: 'tool/base64-file', hash: '#/tools/base64-file', ready: '#base64-file-result' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

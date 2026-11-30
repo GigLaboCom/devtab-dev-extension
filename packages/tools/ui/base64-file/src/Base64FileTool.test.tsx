@@ -4,7 +4,7 @@ import { detect } from './detect';
 import { base64FileSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FIELD_MAX_CHARS, MAX_FILE_BYTES } from '@workspace/tool-logic-base64-file';
-import { memoryHost, unlockedHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost, unlockedHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // A real certificate made by OpenSSL 4.1.0 for CN=example.test (public material), and samples built from signatures.
@@ -629,5 +629,18 @@ describe('saved parameters (D21, docs/tools/settings.md)', () => {
     expect(options()).toEqual({ alphabet: 'Standard', padding: 'true', lineLength: 'No wrapping' });
     mode('Decode');
     expect(field('Base64 or data URI').value).toBe(PDF_B64);
+  });
+});
+
+describe('the Base64 File tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the facts of a file and the refusals of Decode', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<Base64FileTool host={host} />);
+    expect(await screen.findByText('Направление')).toBeTruthy();
+    choose(fileOf(PDF, 'report.pdf', 'application/pdf'));
+    await waitFor(() => expect(fact('Type')).toBe('Документ PDF (application/pdf)'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Декодировать' }));
+    fireEvent.change(field('Base64 или data URI'), { target: { value: 'Zm9v!' } });
+    expect(errorLine()).toBe('Строка 1, столбец 5: недопустимый символ "!"');
   });
 });
