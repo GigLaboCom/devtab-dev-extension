@@ -16,11 +16,13 @@ import { dateCalcHistory } from './history';
 import { differenceView, emptyField, shiftView, zonesView } from './model';
 import { DifferencePart, ShiftPart, ZonesPart } from './Parts';
 import { dateCalcSettings } from './settings';
+import { WORDS } from './text';
 import { browserTimeZone, handOver } from '@workspace/tool-logic-date-calc';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { ToolMessage } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DifferenceState, ShiftState, ZonesState } from './model';
+import type { DifferenceState, ShiftState, Words, ZonesState } from './model';
 import type { HistoryDraft, SettingsValues, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
@@ -51,7 +53,12 @@ const startState = (initial: string | undefined, saved: SettingsValues<typeof da
   return start;
 };
 
-const DateCalcTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const DateCalcBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef<Words>({ TEXT, code });
+  words.current = { TEXT, code };
   const saved = useSavedSettings(host, 'date-calc', dateCalcSettings, {
     // The reset control: the list and the operation back to the defaults; the moments and the duration stay.
     onReset: defaults => {
@@ -63,7 +70,9 @@ const DateCalcTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   const [difference, setDifference] = useState(first.difference);
   const [shift, setShift] = useState(first.shift);
   const [zones, setZones] = useState(first.zones);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   const { history, recorder } = useToolHistory(host, 'date-calc', dateCalcHistory);
 
   const change = (draft: HistoryDraft | null): void => {
@@ -78,26 +87,23 @@ const DateCalcTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   useEffect(() => {
     const s = handed.current;
     if (!initial?.trim()) return;
-    change(differenceDraft(s.difference));
-    change(shiftDraft(s.shift));
-    change(zonesDraft(s.zones));
+    change(differenceDraft(words.current, s.difference));
+    change(shiftDraft(words.current, s.shift));
+    change(zonesDraft(words.current, s.zones));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the text handed over
   }, [recorder]);
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const entry = readEntry(opened.entry.kind, opened.payload, browserTimeZone());
     if (!entry) {
-      setRestored('This entry could not be opened.');
+      setRestored({ kind: 'refused', reason: 'failed' });
       return;
     }
     // The entry's operation or zone list is for this visit: what is saved stays as it was.
@@ -109,26 +115,37 @@ const DateCalcTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
       setZones(entry.state);
       saved.visit({ zones: entry.state.zones });
     }
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    setRestored({ kind: 'opened', label: opened.label ?? null });
   });
 
   // Each part's view only when its own state changes: typing in one part does not recount the others (§12).
-  const differenceShown = useMemo(() => differenceView(difference), [difference]);
-  const shiftShown = useMemo(() => shiftView(shift), [shift]);
-  const zonesShown = useMemo(() => zonesView(zones), [zones]);
+  const differenceShown = useMemo(() => differenceView(difference, { TEXT, code }), [difference, TEXT, code]);
+  const shiftShown = useMemo(() => shiftView(shift, { TEXT, code }), [shift, TEXT, code]);
+  const zonesShown = useMemo(() => zonesView(zones, { TEXT, code }), [zones, TEXT, code]);
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
       <DifferencePart
         state={difference}
         view={differenceShown}
         onChange={next => {
           setDifference(next);
           setRestored(null);
-          change(differenceDraft(next));
+          change(differenceDraft(words.current, next));
         }}
-        onCopied={() => commit(differenceDraft(difference))}
+        onCopied={() => commit(differenceDraft(words.current, difference))}
       />
       <ShiftPart
         state={shift}
@@ -137,9 +154,9 @@ const DateCalcTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           if (next.operation !== shift.operation) saved.set({ operation: next.operation });
           setShift(next);
           setRestored(null);
-          change(shiftDraft(next));
+          change(shiftDraft(words.current, next));
         }}
-        onCopied={() => commit(shiftDraft(shift))}
+        onCopied={() => commit(shiftDraft(words.current, shift))}
       />
       <ZonesPart
         state={zones}
@@ -148,12 +165,18 @@ const DateCalcTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           if (next.zones !== zones.zones) saved.set({ zones: next.zones });
           setZones(next);
           setRestored(null);
-          change(zonesDraft(next));
+          change(zonesDraft(words.current, next));
         }}
-        onCopied={() => commit(zonesDraft(zones))}
+        onCopied={() => commit(zonesDraft(words.current, zones))}
       />
     </div>
   );
 };
+
+const DateCalcTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <DateCalcBody {...props} />
+  </ToolLanguage>
+);
 
 export default DateCalcTool;

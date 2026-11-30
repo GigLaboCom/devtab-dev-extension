@@ -1,0 +1,214 @@
+{
+  "definition": {
+    "title": "Calculadora de fechas",
+    "summary": "Diferencia entre dos momentos, un momento más o menos una duración, un momento en varias zonas horarias."
+  },
+  "history": {
+    "kinds": {
+      "difference": "Diferencia",
+      "shift": "Sumado o restado",
+      "zones": "Zonas horarias"
+    },
+    "records": "Los momentos, duraciones y zonas horarias que escribiste en cada parte, con sus zonas y el resultado en ISO 8601.",
+    "never": "Nada más. Las entradas se guardan sin cifrar — una contraseña maestra no las cifra."
+  },
+  "parts": {
+    "difference": "Diferencia",
+    "shift": "Sumar o restar",
+    "zones": "Zonas horarias"
+  },
+  "fields": {
+    "from": "Desde",
+    "to": "Hasta",
+    "start": "Inicio",
+    "moment": "Momento",
+    "duration": "Duración",
+    "addZone": "Añadir una zona horaria"
+  },
+  "moment": {
+    "placeholder": "2024-03-31T14:30, 2024-03-31 o 1711895400",
+    "zoneOf": "Zona horaria: {label}",
+    "now": "Ahora",
+    "nowOf": "Ahora: {label}",
+    "yourZone": "Tu zona horaria",
+    "zonesList": "Zonas horarias",
+    "noMatch": "Ninguna zona horaria coincide."
+  },
+  "operation": {
+    "label": "Operación",
+    "add": "Sumar",
+    "subtract": "Restar",
+    "placeholder": "1h30m, 90 min, 2 weeks, -3d o P3DT4H"
+  },
+  "table": {
+    "label": "Zonas horarias",
+    "zone": "Zona horaria",
+    "local": "Hora local",
+    "offset": "Desplazamiento",
+    "dst": "Horario de verano",
+    "actions": "Acciones",
+    "empty": "No hay zonas horarias en la lista: añade una arriba.",
+    "copyAll": "Copiar todo",
+    "copyTime": "Copiar la hora en {zone}",
+    "moveUp": "Subir {zone}",
+    "moveDown": "Bajar {zone}",
+    "remove": "Quitar {zone}",
+    "footnote": "Las reglas de las zonas horarias vienen de este navegador. Las fechas muy lejanas siguen las reglas de hoy."
+  },
+  "refusals": {
+    "already": "{zone} ya está en la lista.",
+    "full": "La lista admite hasta {max} zonas horarias."
+  },
+  "rows": {
+    "calendar": "Calendario",
+    "calendarDays": "Días de calendario",
+    "exact": "Exacto",
+    "totalDays": "Total de días",
+    "totalHours": "Total de horas",
+    "totalMinutes": "Total de minutos",
+    "totalSeconds": "Total de segundos",
+    "totalMilliseconds": "Total de milisegundos",
+    "isoCalendar": "ISO 8601, calendario",
+    "isoExact": "ISO 8601, exacto",
+    "result": "Resultado, {zone}",
+    "resultUtc": "Resultado, UTC",
+    "weekday": "Día de la semana",
+    "unixSeconds": "Segundos Unix",
+    "unixMilliseconds": "Milisegundos Unix",
+    "elapsed": "Transcurrido (exacto)"
+  },
+  "copy": {
+    "row": "Copiar {name}",
+    "resultIn": "Copiar el resultado en {zone}",
+    "resultUtc": "Copiar el resultado en UTC",
+    "elapsed": "Copiar el tiempo transcurrido"
+  },
+  "units": {
+    "zero": "0 segundos",
+    "year": {
+      "one": "{n} año",
+      "many": "{n} años",
+      "other": "{n} años"
+    },
+    "month": {
+      "one": "{n} mes",
+      "many": "{n} meses",
+      "other": "{n} meses"
+    },
+    "week": {
+      "one": "{n} semana",
+      "many": "{n} semanas",
+      "other": "{n} semanas"
+    },
+    "day": {
+      "one": "{n} día",
+      "many": "{n} días",
+      "other": "{n} días"
+    },
+    "hour": {
+      "one": "{n} hora",
+      "many": "{n} horas",
+      "other": "{n} horas"
+    },
+    "minute": {
+      "one": "{n} minuto",
+      "many": "{n} minutos",
+      "other": "{n} minutos"
+    },
+    "second": {
+      "one": "{n} segundo",
+      "many": "{n} segundos",
+      "other": "{n} segundos"
+    },
+    "millisecond": {
+      "one": "{n} milisegundo",
+      "many": "{n} milisegundos",
+      "other": "{n} milisegundos"
+    }
+  },
+  "fieldNames": {
+    "years": "los años",
+    "months": "los meses",
+    "weeks": "las semanas",
+    "days": "los días",
+    "hours": "las horas",
+    "minutes": "los minutos",
+    "seconds": "los segundos",
+    "milliseconds": "los milisegundos"
+  },
+  "dst": {
+    "dst": "Horario de verano (+{length})",
+    "standard": "Hora estándar",
+    "none": "Sin horario de verano en {year}"
+  },
+  "says": {
+    "momentTooLong": "Demasiado largo para un momento (más de {max} caracteres).",
+    "digitsTooMany": "{digits} cifras: los microsegundos y nanosegundos no se leen aquí. Unix Time los lee.",
+    "outOfRange": "Fuera de rango: se admiten momentos desde -271821-04-20 hasta +275760-09-13 UTC (±8,64e15 ms).",
+    "resultOutOfRange": "El resultado está fuera de rango: se admiten momentos desde -271821-04-20 hasta +275760-09-13 UTC (±8,64e15 ms).",
+    "slashed": "Las fechas con / o . no se leen: escribe AAAA-MM-DD (YYYY-MM-DD).",
+    "notAMoment": "No es un momento que lea esta herramienta. Escribe 2024-03-31, 2024-03-31T14:30, 2024-03-31T14:30:00Z o una marca de tiempo Unix como 1711895400.",
+    "yearZero": "El año -000000 no está permitido: escribe 0000.",
+    "monthNone": "El mes {text} no existe.",
+    "dayNone": "El día {text} no existe.",
+    "notADate": "{date} no es una fecha: {month} de {year} tiene {days} días.",
+    "hours": "Las horas van de 00 a 23.",
+    "minutes": "Los minutos van de 00 a 59.",
+    "seconds": "Los segundos van de 00 a 59.",
+    "unknownZone": "Zona horaria desconocida «{zone}».",
+    "offsetRange": "El desplazamiento {text} está fuera de rango: los desplazamientos llegan hasta ±23:59.",
+    "finerDropped": "Se descartaron las cifras más finas que 1 milisegundo.",
+    "leapSecond": "El segundo 60 (un segundo intercalar) no tiene hora Unix propia: se lee como el segundo siguiente, como hace POSIX.",
+    "dateHint": "Si es una fecha ({date}), escríbela con guiones.",
+    "yearHint": "Si es un año, escribe {year}-01-01.",
+    "bracketZone": "Se usa la zona entre corchetes: {zone}.",
+    "offsetMismatch": "El desplazamiento {offset} no coincide con {zone} ({real}) en ese momento; se usa el desplazamiento.",
+    "gapMoment": "{clock} no existe en {zone} el {date}: los relojes se adelantaron {shift}. Se lee como {iso}.",
+    "gapResult": "{clock} no existe en {zone} el {date}: los relojes se adelantaron {shift}. El resultado es {iso}.",
+    "overlapMoment": "{clock} ocurre dos veces en {zone} el {date}: los relojes se atrasaron {shift}. Se lee como la primera ({first}); para la segunda, escribe {second}.",
+    "overlapResult": "{clock} ocurre dos veces en {zone} el {date}: los relojes se atrasaron {shift}. El resultado es la primera ({first}); la segunda es {second}.",
+    "readUnixSeconds": {
+      "one": "Se lee como segundos Unix ({digits} cifra): {iso} ({weekday}).",
+      "many": "Se lee como segundos Unix ({digits} cifras): {iso} ({weekday}).",
+      "other": "Se lee como segundos Unix ({digits} cifras): {iso} ({weekday})."
+    },
+    "readUnixMilliseconds": {
+      "one": "Se lee como milisegundos Unix ({digits} cifra): {iso} ({weekday}).",
+      "many": "Se lee como milisegundos Unix ({digits} cifras): {iso} ({weekday}).",
+      "other": "Se lee como milisegundos Unix ({digits} cifras): {iso} ({weekday})."
+    },
+    "readMoment": "Se lee como {iso} ({weekday}).",
+    "durationTooLong": "Demasiado larga para una duración (más de {max} caracteres).",
+    "notADuration": "No es una duración que lea esta herramienta. Escribe 1h30m, 90 min, 2 weeks, -3d o P3DT4H.",
+    "signAtStart": "El signo va solo al principio: -1h30m.",
+    "wholeNumbers": "Los años, meses, semanas y días admiten números enteros: escribe 1 day 12 hours, no 1.5 days.",
+    "finerThanMs": "Más fino que un milisegundo: las duraciones se cuentan en milisegundos enteros.",
+    "mIsMinutes": "m se lee como minutos; los meses son mo.",
+    "isoNeedsNumber": "Una duración ISO 8601 necesita al menos un número: P3D, PT1H30M.",
+    "isoTimeAfterT": "En una duración ISO 8601, las horas, los minutos y los segundos van después de la T: PT1H.",
+    "isoOrder": "Una duración ISO 8601 enumera años, meses, semanas, días, luego T y horas, minutos, segundos, en este orden.",
+    "isoFractionLast": "Solo el último número de una duración ISO 8601 puede tener fracción.",
+    "tooLarge": "Demasiado grande: ningún momento más esta duración queda entre -271821-04-20 y +275760-09-13 UTC.",
+    "unitTwice": "Cada unidad puede aparecer una vez: {field} aparecen dos veces.",
+    "readDuration": "Se lee como {iso} ({words}).",
+    "readDurationMinus": "Se lee como {iso} (menos {words}).",
+    "dayConstrained": "El día {day} no existe en {month} de {year}: se usa el último día, {last}.",
+    "clocksChangedMoments": "{zone} cambió sus relojes entre los dos momentos ({before} en «Desde», {after} en «Hasta»).",
+    "clocksChangedResult": "{zone} cambió sus relojes entre el inicio y el resultado ({before} en el inicio, {after} en el resultado).",
+    "differBy": "Los días de calendario y el tiempo exacto difieren en {length}:",
+    "clockChanges": "Cambios de hora: {list}.",
+    "clockChangesMore": "Cambios de hora: {list} y {count} más.",
+    "toEarlier": "«Hasta» es anterior a «Desde»: las duraciones son negativas.",
+    "zoneOfFrom": "Las unidades de calendario se cuentan en los relojes de {zone}, la zona de «Desde»; «Hasta» es {iso} allí."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "openedUnnamed": "Abierto desde el historial: una entrada."
+  },
+  "entry": {
+    "zones": "{moment} en {zones}"
+  }
+}

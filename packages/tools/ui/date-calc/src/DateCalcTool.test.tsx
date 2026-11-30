@@ -5,7 +5,7 @@ import DateCalcTool from './DateCalcTool';
 import { definition } from './definition';
 import { detect } from './detect';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
 
@@ -533,5 +533,17 @@ describe('the Date Calculator’s saved parameters: the zone list and the operat
     expect([input('Moment').value, input('Duration').value]).toEqual(['2024-03-31T10:30:00Z', 'P1D']);
     expect(within(part('zones')).getByText('2024-03-31T12:30:00+02:00')).toBeTruthy();
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Date Calculator in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the parts, the refusals and the weekday', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<DateCalcTool host={host} />);
+    const from = (await screen.findByLabelText('От')) as HTMLInputElement;
+    fireEvent.change(from, { target: { value: '2024-02-30' } });
+    expect(await screen.findByText(/не дата: в месяце «февраль 2024» всего дней: 29/)).toBeTruthy();
+    fireEvent.change(from, { target: { value: '2024-03-31T14:30:00Z' } });
+    expect(await screen.findByText(/воскресенье/)).toBeTruthy();
   });
 });

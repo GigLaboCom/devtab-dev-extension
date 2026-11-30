@@ -1,0 +1,204 @@
+{
+  "definition": {
+    "title": "Date Calculator",
+    "summary": "Difference between two moments, a moment plus or minus a duration, one moment in many time zones."
+  },
+  "history": {
+    "kinds": {
+      "difference": "Difference",
+      "shift": "Added or subtracted",
+      "zones": "Time zones"
+    },
+    "records": "The moments, durations and time zones you entered in each part, with their zones and the result in ISO 8601.",
+    "never": "Nothing else. Entries are kept in clear — a master password does not encrypt them."
+  },
+  "parts": {
+    "difference": "Difference",
+    "shift": "Add or subtract",
+    "zones": "Time zones"
+  },
+  "fields": {
+    "from": "From",
+    "to": "To",
+    "start": "Start",
+    "moment": "Moment",
+    "duration": "Duration",
+    "addZone": "Add a time zone"
+  },
+  "moment": {
+    "placeholder": "2024-03-31T14:30, 2024-03-31 or 1711895400",
+    "zoneOf": "{label} time zone",
+    "now": "Now",
+    "nowOf": "Now: {label}",
+    "yourZone": "Your time zone",
+    "zonesList": "Time zones",
+    "noMatch": "No time zones match."
+  },
+  "operation": {
+    "label": "Operation",
+    "add": "Add",
+    "subtract": "Subtract",
+    "placeholder": "1h30m, 90 min, 2 weeks, -3d or P3DT4H"
+  },
+  "table": {
+    "label": "Time zones",
+    "zone": "Time zone",
+    "local": "Local time",
+    "offset": "Offset",
+    "dst": "Daylight saving",
+    "actions": "Actions",
+    "empty": "No time zones in the list: add one above.",
+    "copyAll": "Copy all",
+    "copyTime": "Copy time in {zone}",
+    "moveUp": "Move {zone} up",
+    "moveDown": "Move {zone} down",
+    "remove": "Remove {zone}",
+    "footnote": "Time zone rules come from this browser. Dates far in the future follow today's rules."
+  },
+  "refusals": {
+    "already": "{zone} is already in the list.",
+    "full": "The list holds up to {max} time zones."
+  },
+  "rows": {
+    "calendar": "Calendar",
+    "calendarDays": "Calendar days",
+    "exact": "Exact",
+    "totalDays": "Total days",
+    "totalHours": "Total hours",
+    "totalMinutes": "Total minutes",
+    "totalSeconds": "Total seconds",
+    "totalMilliseconds": "Total milliseconds",
+    "isoCalendar": "ISO 8601, calendar",
+    "isoExact": "ISO 8601, exact",
+    "result": "Result, {zone}",
+    "resultUtc": "Result, UTC",
+    "weekday": "Day of week",
+    "unixSeconds": "Unix seconds",
+    "unixMilliseconds": "Unix milliseconds",
+    "elapsed": "Elapsed (exact)"
+  },
+  "copy": {
+    "row": "Copy {name}",
+    "resultIn": "Copy result in {zone}",
+    "resultUtc": "Copy result in UTC",
+    "elapsed": "Copy elapsed time"
+  },
+  "units": {
+    "zero": "0 seconds",
+    "year": {
+      "one": "{n} year",
+      "other": "{n} years"
+    },
+    "month": {
+      "one": "{n} month",
+      "other": "{n} months"
+    },
+    "week": {
+      "one": "{n} week",
+      "other": "{n} weeks"
+    },
+    "day": {
+      "one": "{n} day",
+      "other": "{n} days"
+    },
+    "hour": {
+      "one": "{n} hour",
+      "other": "{n} hours"
+    },
+    "minute": {
+      "one": "{n} minute",
+      "other": "{n} minutes"
+    },
+    "second": {
+      "one": "{n} second",
+      "other": "{n} seconds"
+    },
+    "millisecond": {
+      "one": "{n} millisecond",
+      "other": "{n} milliseconds"
+    }
+  },
+  "fieldNames": {
+    "years": "years",
+    "months": "months",
+    "weeks": "weeks",
+    "days": "days",
+    "hours": "hours",
+    "minutes": "minutes",
+    "seconds": "seconds",
+    "milliseconds": "milliseconds"
+  },
+  "dst": {
+    "dst": "Daylight saving time (+{length})",
+    "standard": "Standard time",
+    "none": "No daylight saving in {year}"
+  },
+  "says": {
+    "momentTooLong": "Too long for a moment (more than {max} characters).",
+    "digitsTooMany": "{digits} digits: microseconds and nanoseconds are not read here. Unix Time reads them.",
+    "outOfRange": "Out of range: moments from -271821-04-20 to +275760-09-13 UTC (±8.64e15 ms) are supported.",
+    "resultOutOfRange": "The result is out of range: moments from -271821-04-20 to +275760-09-13 UTC (±8.64e15 ms) are supported.",
+    "slashed": "Dates with / or . are not read: write YYYY-MM-DD.",
+    "notAMoment": "Not a moment this tool reads. Write 2024-03-31, 2024-03-31T14:30, 2024-03-31T14:30:00Z or a Unix timestamp such as 1711895400.",
+    "yearZero": "Year -000000 is not allowed: write 0000.",
+    "monthNone": "Month {text} does not exist.",
+    "dayNone": "Day {text} does not exist.",
+    "notADate": "{date} is not a date: {month} {year} has {days} days.",
+    "hours": "Hours go from 00 to 23.",
+    "minutes": "Minutes go from 00 to 59.",
+    "seconds": "Seconds go from 00 to 59.",
+    "unknownZone": "Unknown time zone \"{zone}\".",
+    "offsetRange": "Offset {text} is out of range: offsets go up to ±23:59.",
+    "finerDropped": "Digits finer than 1 millisecond were dropped.",
+    "leapSecond": "Second 60 (a leap second) has no Unix time of its own: read as the next second, as POSIX does.",
+    "dateHint": "If this is a date ({date}), write it with dashes.",
+    "yearHint": "If this is a year, write {year}-01-01.",
+    "bracketZone": "The zone in brackets is used: {zone}.",
+    "offsetMismatch": "The offset {offset} does not match {zone} ({real}) at that moment; the offset is used.",
+    "gapMoment": "{clock} does not exist in {zone} on {date}: the clocks moved forward by {shift}. Read as {iso}.",
+    "gapResult": "{clock} does not exist in {zone} on {date}: the clocks moved forward by {shift}. The result is {iso}.",
+    "overlapMoment": "{clock} happens twice in {zone} on {date}: the clocks moved back by {shift}. Read as the first ({first}); for the second, write {second}.",
+    "overlapResult": "{clock} happens twice in {zone} on {date}: the clocks moved back by {shift}. The result is the first ({first}); the second is {second}.",
+    "readUnixSeconds": {
+      "one": "Read as Unix seconds ({digits} digit): {iso} ({weekday}).",
+      "other": "Read as Unix seconds ({digits} digits): {iso} ({weekday})."
+    },
+    "readUnixMilliseconds": {
+      "one": "Read as Unix milliseconds ({digits} digit): {iso} ({weekday}).",
+      "other": "Read as Unix milliseconds ({digits} digits): {iso} ({weekday})."
+    },
+    "readMoment": "Read as {iso} ({weekday}).",
+    "durationTooLong": "Too long for a duration (more than {max} characters).",
+    "notADuration": "Not a duration this tool reads. Write 1h30m, 90 min, 2 weeks, -3d or P3DT4H.",
+    "signAtStart": "A sign goes only at the start: -1h30m.",
+    "wholeNumbers": "Years, months, weeks and days take whole numbers: write 1 day 12 hours, not 1.5 days.",
+    "finerThanMs": "Finer than a millisecond: durations are counted in whole milliseconds.",
+    "mIsMinutes": "m is read as minutes; months are mo.",
+    "isoNeedsNumber": "An ISO 8601 duration needs at least one number: P3D, PT1H30M.",
+    "isoTimeAfterT": "In an ISO 8601 duration, hours, minutes and seconds come after T: PT1H.",
+    "isoOrder": "An ISO 8601 duration lists years, months, weeks, days, then T and hours, minutes, seconds, in this order.",
+    "isoFractionLast": "Only the last number of an ISO 8601 duration may have a fraction.",
+    "tooLarge": "Too large: no moment plus this duration stays within -271821-04-20 to +275760-09-13 UTC.",
+    "unitTwice": "Each unit can appear once: {field} appear twice.",
+    "readDuration": "Read as {iso} ({words}).",
+    "readDurationMinus": "Read as {iso} (minus {words}).",
+    "dayConstrained": "Day {day} does not exist in {month} {year}: the last day, {last}, is used.",
+    "clocksChangedMoments": "{zone} changed its clocks between the two moments ({before} at From, {after} at To).",
+    "clocksChangedResult": "{zone} changed its clocks between Start and the result ({before} at Start, {after} at the result).",
+    "differBy": "Calendar days and exact time differ by {length}:",
+    "clockChanges": "Clock changes: {list}.",
+    "clockChangesMore": "Clock changes: {list} and {count} more.",
+    "toEarlier": "To is earlier than From: the durations are negative.",
+    "zoneOfFrom": "Calendar units are counted on the clocks of {zone}, the zone of From; To is {iso} there."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedUnnamed": "Opened from History: an entry."
+  },
+  "entry": {
+    "zones": "{moment} in {zones}"
+  }
+}

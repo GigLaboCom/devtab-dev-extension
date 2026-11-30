@@ -11,16 +11,18 @@
  */
 import {
   DAY_MS,
+  clockChangesList,
   clockChangesSentence,
   daysInMonth,
   inRange,
   isoIn,
+  lengthOf,
   lengthWords,
   localMs,
   monthName,
   mod,
 } from './clock';
-import { wallNotes } from './moment';
+import { wallNotes, wallSays } from './moment';
 import {
   civilFromDays,
   daysFromCivil,
@@ -31,14 +33,17 @@ import {
 } from '@workspace/tools-shared/time';
 import type { CalendarParts, Duration } from './duration';
 import type { Moment } from './moment';
+import type { Say } from './say';
 
 export type Operation = 'add' | 'subtract';
 
 export type AddResult =
-  { ok: true; epochMs: number; elapsedMs: bigint; notes: string[] } | { ok: false; message: string };
+  | { ok: true; epochMs: number; elapsedMs: bigint; notes: string[]; noteSays: Say[] }
+  | { ok: false; message: string; say: Say };
 
 const OUT_OF_RANGE_RESULT =
   'The result is out of range: moments from -271821-04-20 to +275760-09-13 UTC (±8.64e15 ms) are supported.';
+const TOO_FAR = { ok: false, message: OUT_OF_RANGE_RESULT, say: { code: 'result-out-of-range' } } as const;
 
 const clockText = (msOfDay: number, withSeconds: boolean): string => {
   const s = Math.floor(msOfDay / 1000);
@@ -53,6 +58,27 @@ const changedClocks = (a: number, b: number, zone: string, names: [string, strin
   return `${lead}${zone} changed its clocks between ${names[0] === 'From' ? 'the two moments' : 'Start and the result'} (${before} at ${names[0]}, ${after} at ${names[1]}).${clockChangesSentence(a, b, zone)}`;
 };
 
+/** `changedClocks` as data. */
+const changedClocksSay = (
+  a: number,
+  b: number,
+  zone: string,
+  between: 'moments' | 'result',
+  differBy: number | null,
+): Say => {
+  const found = clockChangesList(a, b, zone);
+  return {
+    code: 'clocks-changed',
+    zone,
+    between,
+    before: formatOffset(zoneOffsetMs(a, zone)),
+    after: formatOffset(zoneOffsetMs(b, zone)),
+    differBy: differBy === null ? null : lengthOf(differBy),
+    changes: found?.changes ?? [],
+    more: found?.more ?? 0,
+  };
+};
+
 /** §5.5: Start plus (or minus) the duration, in Start's zone. */
 export const addDuration = (start: Moment, duration: Duration, operation: Operation): AddResult => {
   const sign = BigInt(duration.sign * (operation === 'subtract' ? -1 : 1));
@@ -63,6 +89,7 @@ export const addDuration = (start: Moment, duration: Duration, operation: Operat
     (duration.hours * 3_600_000n + duration.minutes * 60_000n + duration.seconds * 1000n + duration.milliseconds);
   const { zone } = start;
   const notes: string[] = [];
+  const noteSays: Say[] = [];
   let base = start.epochMs;
 
   if (months !== 0n || days !== 0n) {
@@ -74,33 +101,38 @@ export const addDuration = (start: Moment, duration: Duration, operation: Operat
     const monthIndex = BigInt(year) * 12n + BigInt(month - 1) + months;
     const yearAfter = Number(monthIndex >= 0n ? monthIndex / 12n : -((-monthIndex + 11n) / 12n));
     const monthAfter = Number(monthIndex - BigInt(yearAfter) * 12n) + 1;
-    if (Math.abs(yearAfter) > 300_000) return { ok: false, message: OUT_OF_RANGE_RESULT };
+    if (Math.abs(yearAfter) > 300_000) return TOO_FAR;
     const last = daysInMonth(yearAfter, monthAfter);
     const dayAfter = Math.min(day, last);
-    if (dayAfter !== day)
+    if (dayAfter !== day) {
       notes.push(
         `Day ${day} does not exist in ${monthName(monthAfter)} ${formatYear(yearAfter)}: the last day, ${last}, is used.`,
       );
+      noteSays.push({ code: 'day-constrained', day, month: monthAfter, year: formatYear(yearAfter), last });
+    }
     // Then weeks and days as calendar days (BalanceISODate).
     const dayNumber = daysFromCivil(yearAfter, monthAfter, dayAfter) + Number(days);
-    if (Math.abs(dayNumber) > 100_000_002) return { ok: false, message: OUT_OF_RANGE_RESULT };
+    if (Math.abs(dayNumber) > 100_000_002) return TOO_FAR;
     const wanted = dayNumber * DAY_MS + msOfDay;
     const resolution = wallTimeToEpochMs(wanted, zone);
-    if (!resolution) return { ok: false, message: OUT_OF_RANGE_RESULT };
+    if (!resolution) return TOO_FAR;
     const date = civilFromDays(dayNumber);
     const dateText = `${formatYear(date.year)}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
-    notes.push(...wallNotes(resolution, zone, dateText, clockText(msOfDay, mod(msOfDay, 60_000) !== 0), 'result'));
+    const clock = clockText(msOfDay, mod(msOfDay, 60_000) !== 0);
+    notes.push(...wallNotes(resolution, zone, dateText, clock, 'result'));
+    noteSays.push(...wallSays(resolution, zone, dateText, clock, 'result'));
     base = resolution.epochMs;
   }
 
   const result = BigInt(base) + time;
-  if (result > 8_640_000_000_000_000n || result < -8_640_000_000_000_000n)
-    return { ok: false, message: OUT_OF_RANGE_RESULT };
+  if (result > 8_640_000_000_000_000n || result < -8_640_000_000_000_000n) return TOO_FAR;
   const epochMs = Number(result);
-  if (!inRange(epochMs)) return { ok: false, message: OUT_OF_RANGE_RESULT };
-  if (zoneOffsetMs(start.epochMs, zone) !== zoneOffsetMs(epochMs, zone))
+  if (!inRange(epochMs)) return TOO_FAR;
+  if (zoneOffsetMs(start.epochMs, zone) !== zoneOffsetMs(epochMs, zone)) {
     notes.push(changedClocks(start.epochMs, epochMs, zone, ['Start', 'the result'], ''));
-  return { ok: true, epochMs, elapsedMs: result - BigInt(start.epochMs), notes };
+    noteSays.push(changedClocksSay(start.epochMs, epochMs, zone, 'result', null));
+  }
+  return { ok: true, epochMs, elapsedMs: result - BigInt(start.epochMs), notes, noteSays };
 };
 
 // ---- the difference (§5.6) ----
@@ -113,6 +145,8 @@ export interface DifferenceResult {
   /** The largest unit days. */
   calendarDays: { days: number; timeMs: bigint };
   notes: string[];
+  /** The notes as data, one for each. */
+  noteSays: Say[];
 }
 
 const signOf = (n: bigint | number): -1 | 0 | 1 => (n > 0 ? 1 : n < 0 ? -1 : 0);
@@ -201,6 +235,7 @@ export const difference = (from: Moment, to: Moment): DifferenceResult => {
   const exactMs = BigInt(b) - BigInt(a);
   const sign = signOf(exactMs);
   const notes: string[] = [];
+  const noteSays: Say[] = [];
   if (sign === 0)
     return {
       sign,
@@ -208,15 +243,21 @@ export const difference = (from: Moment, to: Moment): DifferenceResult => {
       calendar: { years: 0, months: 0, days: 0, timeMs: 0n },
       calendarDays: { days: 0, timeMs: 0n },
       notes,
+      noteSays,
     };
   const { startDay, endDay, timeMs } = zonedUntil(a, b, zone);
   const { years, months, days } = dateUntil(startDay, endDay);
   const calendarDays = { days: endDay - startDay, timeMs };
-  if (sign < 0) notes.push('To is earlier than From: the durations are negative.');
-  if (to.zone !== zone)
+  if (sign < 0) {
+    notes.push('To is earlier than From: the durations are negative.');
+    noteSays.push({ code: 'to-earlier' });
+  }
+  if (to.zone !== zone) {
     notes.push(`Calendar units are counted on the clocks of ${zone}, the zone of From; To is ${isoIn(b, zone)} there.`);
+    noteSays.push({ code: 'zone-of-from', zone, iso: isoIn(b, zone) });
+  }
   const delta = exactMs - (BigInt(calendarDays.days) * BigInt(DAY_MS) + timeMs);
-  if (delta !== 0n)
+  if (delta !== 0n) {
     notes.push(
       changedClocks(
         a,
@@ -226,5 +267,7 @@ export const difference = (from: Moment, to: Moment): DifferenceResult => {
         `Calendar days and exact time differ by ${lengthWords(Number(delta))}: `,
       ),
     );
-  return { sign, exactMs, calendar: { years, months, days, timeMs }, calendarDays, notes };
+    noteSays.push(changedClocksSay(a, b, zone, 'moments', Number(delta)));
+  }
+  return { sign, exactMs, calendar: { years, months, days, timeMs }, calendarDays, notes, noteSays };
 };

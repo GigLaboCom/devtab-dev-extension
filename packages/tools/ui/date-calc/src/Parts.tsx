@@ -4,7 +4,9 @@
  * commit of its kind).
  */
 import { addZoneRefusal } from './model';
-import { MomentField, Messages, NO_ZONE_MATCH, zoneRows } from './MomentField';
+import { MomentField, Messages, zoneRows } from './MomentField';
+import { WORDS, sayWords } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import { Button } from '@workspace/ui/button';
 import { Combobox } from '@workspace/ui/combobox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -66,26 +68,29 @@ export const DifferencePart = ({
   view: DifferenceView;
   onChange: (next: DifferenceState) => void;
   onCopied: () => void;
-}): ReactElement => (
-  <Section id="date-calc-difference" title="Difference">
-    <MomentField
-      id="date-calc-from"
-      label="From"
-      value={state.from}
-      result={view.from}
-      onChange={from => onChange({ ...state, from })}
-    />
-    <MomentField
-      id="date-calc-to"
-      label="To"
-      value={state.to}
-      result={view.to}
-      onChange={to => onChange({ ...state, to })}
-    />
-    {view.rows && <Rows rows={view.rows} onCopied={onCopied} />}
-    <Notes notes={view.notes} />
-  </Section>
-);
+}): ReactElement => {
+  const TEXT = useText(WORDS);
+  return (
+    <Section id="date-calc-difference" title={TEXT.parts.difference}>
+      <MomentField
+        id="date-calc-from"
+        label={TEXT.fields.from}
+        value={state.from}
+        result={view.from}
+        onChange={from => onChange({ ...state, from })}
+      />
+      <MomentField
+        id="date-calc-to"
+        label={TEXT.fields.to}
+        value={state.to}
+        result={view.to}
+        onChange={to => onChange({ ...state, to })}
+      />
+      {view.rows && <Rows rows={view.rows} onCopied={onCopied} />}
+      <Notes notes={view.notes} />
+    </Section>
+  );
+};
 
 export const ShiftPart = ({
   state,
@@ -98,35 +103,37 @@ export const ShiftPart = ({
   onChange: (next: ShiftState) => void;
   onCopied: () => void;
 }): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
   const d = view.duration;
   return (
-    <Section id="date-calc-shift" title="Add or subtract">
+    <Section id="date-calc-shift" title={TEXT.parts.shift}>
       <MomentField
         id="date-calc-start"
-        label="Start"
+        label={TEXT.fields.start}
         value={state.start}
         result={view.start}
         onChange={start => onChange({ ...state, start })}
       />
       <div className="flex flex-col gap-1">
-        <Label htmlFor="date-calc-duration">Duration</Label>
+        <Label htmlFor="date-calc-duration">{TEXT.fields.duration}</Label>
         <div className="flex flex-wrap items-center gap-2">
           <ToggleGroup
             type="single"
             variant="segmented"
-            aria-label="Operation"
+            aria-label={TEXT.operation.label}
             value={state.operation}
             onValueChange={value => {
               if ((value === 'add' || value === 'subtract') && value !== state.operation)
                 onChange({ ...state, operation: value as Operation });
             }}>
-            <ToggleGroupItem value="add">Add</ToggleGroupItem>
-            <ToggleGroupItem value="subtract">Subtract</ToggleGroupItem>
+            <ToggleGroupItem value="add">{TEXT.operation.add}</ToggleGroupItem>
+            <ToggleGroupItem value="subtract">{TEXT.operation.subtract}</ToggleGroupItem>
           </ToggleGroup>
           <Input
             id="date-calc-duration"
             className="min-w-64 flex-1 font-mono text-code"
-            placeholder="1h30m, 90 min, 2 weeks, -3d or P3DT4H"
+            placeholder={TEXT.operation.placeholder}
             spellCheck={false}
             autoComplete="off"
             autoCapitalize="off"
@@ -138,8 +145,8 @@ export const ShiftPart = ({
         </div>
         <Messages
           id="date-calc-duration-messages"
-          lines={d.ok && !d.empty ? [d.readAs, ...d.notes] : []}
-          error={d.ok ? undefined : d.message}
+          lines={d.ok && !d.empty ? [d.readSay, ...d.noteSays].map(say => sayWords(TEXT, code, say)) : []}
+          error={d.ok ? undefined : sayWords(TEXT, code, d.say)}
         />
       </div>
       {view.error && (
@@ -166,6 +173,7 @@ export const ZonesPart = ({
   onChange: (next: ZonesState) => void;
   onCopied: () => void;
 }): ReactElement => {
+  const TEXT = useText(WORDS);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [focus, setFocus] = useState<Focus>(null);
   const table = useRef<HTMLDivElement>(null);
@@ -187,7 +195,7 @@ export const ZonesPart = ({
   }, [focus]);
 
   const add = (zone: string): void => {
-    const refused = addZoneRefusal(state.zones, zone);
+    const refused = addZoneRefusal(TEXT, state.zones, zone);
     setRefusal(refused);
     if (!refused) onChange({ ...state, zones: [...state.zones, zone] });
   };
@@ -210,51 +218,51 @@ export const ZonesPart = ({
   };
 
   return (
-    <Section id="date-calc-zones" title="Time zones">
+    <Section id="date-calc-zones" title={TEXT.parts.zones}>
       <MomentField
         id="date-calc-moment"
-        label="Moment"
+        label={TEXT.fields.moment}
         value={state.moment}
         result={view.moment}
         onChange={moment => onChange({ ...state, moment })}
       />
       <div className="flex flex-col gap-1">
-        <Label htmlFor="date-calc-add-zone">Add a time zone</Label>
+        <Label htmlFor="date-calc-add-zone">{TEXT.fields.addZone}</Label>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Combobox
             id="date-calc-add-zone"
             className="w-64 max-w-full"
             value=""
             onValueChange={add}
-            items={() => zoneRows(at)}
-            listLabel="Time zones"
-            empty={NO_ZONE_MATCH}
+            items={() => zoneRows(at, TEXT)}
+            listLabel={TEXT.moment.zonesList}
+            empty={TEXT.moment.noMatch}
             aria-describedby="date-calc-add-zone-messages"
           />
-          <CopyButton label="Copy all" value={view.copyAll} onCopied={onCopied} />
+          <CopyButton label={TEXT.table.copyAll} value={view.copyAll} onCopied={onCopied} />
         </div>
         <Messages id="date-calc-add-zone-messages" lines={refusal ? [refusal] : []} />
       </div>
       <div ref={table}>
         {state.zones.length === 0 ? (
           <ToolMessage role={undefined} data-empty-zones>
-            No time zones in the list: add one above.
+            {TEXT.table.empty}
           </ToolMessage>
         ) : (
-          <Table aria-label="Time zones">
+          <Table aria-label={TEXT.table.label}>
             <TableHeader>
               <TableRow>
-                <TableHead>Time zone</TableHead>
-                <TableHead>Local time</TableHead>
-                <TableHead>Offset</TableHead>
-                <TableHead>Daylight saving</TableHead>
+                <TableHead>{TEXT.table.zone}</TableHead>
+                <TableHead>{TEXT.table.local}</TableHead>
+                <TableHead>{TEXT.table.offset}</TableHead>
+                <TableHead>{TEXT.table.dst}</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{TEXT.table.actions}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {view.rows.map(({ zone, row, dst }, index) => (
+              {view.rows.map(({ zone, row, weekday, dst }, index) => (
                 <TableRow key={zone} data-zone-row={zone}>
                   <TableCell>
                     <div className="font-mono text-code">{zone}</div>
@@ -266,7 +274,7 @@ export const ZonesPart = ({
                         <div className="font-mono text-code" data-local>
                           {row.iso}
                         </div>
-                        <div className="text-sm text-muted-foreground">{row.weekday}</div>
+                        <div className="text-sm text-muted-foreground">{weekday}</div>
                       </>
                     )}
                   </TableCell>
@@ -279,7 +287,7 @@ export const ZonesPart = ({
                       <CopyButton
                         icon
                         size="icon-sm"
-                        label={`Copy time in ${zone}`}
+                        label={TEXT.table.copyTime(zone)}
                         resetAfterMs={2000}
                         value={row?.iso ?? ''}
                         onCopied={onCopied}
@@ -288,7 +296,7 @@ export const ZonesPart = ({
                         variant="ghost"
                         size="icon-sm"
                         data-action="up"
-                        aria-label={`Move ${zone} up`}
+                        aria-label={TEXT.table.moveUp(zone)}
                         disabled={index === 0}
                         onClick={() => move(index, -1)}>
                         <ArrowUpIcon aria-hidden="true" />
@@ -297,7 +305,7 @@ export const ZonesPart = ({
                         variant="ghost"
                         size="icon-sm"
                         data-action="down"
-                        aria-label={`Move ${zone} down`}
+                        aria-label={TEXT.table.moveDown(zone)}
                         disabled={index === state.zones.length - 1}
                         onClick={() => move(index, 1)}>
                         <ArrowDownIcon aria-hidden="true" />
@@ -306,7 +314,7 @@ export const ZonesPart = ({
                         variant="ghost"
                         size="icon-sm"
                         data-action="remove"
-                        aria-label={`Remove ${zone}`}
+                        aria-label={TEXT.table.remove(zone)}
                         onClick={() => remove(index)}>
                         <XIcon aria-hidden="true" />
                       </Button>
@@ -318,9 +326,7 @@ export const ZonesPart = ({
           </Table>
         )}
       </div>
-      <p className="text-sm text-muted-foreground">
-        Time zone rules come from this browser. Dates far in the future follow today&apos;s rules.
-      </p>
+      <p className="text-sm text-muted-foreground">{TEXT.table.footnote}</p>
     </Section>
   );
 };

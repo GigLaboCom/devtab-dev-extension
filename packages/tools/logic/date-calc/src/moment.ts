@@ -8,6 +8,8 @@
 import {
   DAY_MS,
   MAX_INPUT,
+  lengthOf,
+  weekdayIndex,
   OUT_OF_RANGE,
   dateText,
   daysInMonth,
@@ -20,6 +22,7 @@ import {
   two,
   weekdayOfDay,
 } from './clock';
+import type { Say } from './say';
 import {
   formatIsoInZone,
   formatOffset,
@@ -36,8 +39,17 @@ export interface Moment {
 
 export type MomentResult =
   | { ok: true; empty: true }
-  | { ok: true; empty: false; moment: Moment; readAs: string; notes: string[] }
-  | { ok: false; message: string };
+  | {
+      ok: true;
+      empty: false;
+      moment: Moment;
+      readAs: string;
+      notes: string[];
+      /** `readAs` and `notes` as data, one for each. */
+      readSay: Say;
+      noteSays: Say[];
+    }
+  | { ok: false; message: string; say: Say };
 
 export const TOO_LONG_MOMENT = 'Too long for a moment (more than 200 characters).';
 export const FINER_DROPPED = 'Digits finer than 1 millisecond were dropped.';
@@ -51,7 +63,7 @@ export const HOURS = 'Hours go from 00 to 23.';
 export const MINUTES = 'Minutes go from 00 to 59.';
 export const SECONDS = 'Seconds go from 00 to 59.';
 
-const fail = (message: string): MomentResult => ({ ok: false, message });
+const fail = (message: string, say: Say): MomentResult => ({ ok: false, message, say });
 
 const NUMBER = /^([+-]?)(\d+)(?:\.(\d+))?$/;
 const ISO =
@@ -70,6 +82,8 @@ const floorDiv = (a: bigint, b: bigint): bigint => {
   return (a - r) / b;
 };
 
+const weekdayOf = (epochMs: number, zone: string): number => weekdayIndex(Math.floor(localMs(epochMs, zone) / DAY_MS));
+
 const readAsLine = (epochMs: number, zone: string): string =>
   `${isoIn(epochMs, zone)} (${weekdayOfDay(Math.floor(localMs(epochMs, zone) / DAY_MS))})`;
 
@@ -77,26 +91,37 @@ const readAsLine = (epochMs: number, zone: string): string =>
 const readNumber = (sign: string, whole: string, fraction: string | undefined, zone: string): MomentResult => {
   const digits = whole.replace(/^0+(?=\d)/, '').length;
   if (digits >= 15)
-    return fail(`${digits} digits: microseconds and nanoseconds are not read here. Unix Time reads them.`);
+    return fail(`${digits} digits: microseconds and nanoseconds are not read here. Unix Time reads them.`, {
+      code: 'digits-too-many',
+      digits,
+    });
   const unit = digits <= 11 ? 1000n : 1n;
   const frac = fraction ?? '';
   const scale = 10n ** BigInt(frac.length);
   const numerator = (BigInt(whole) * scale + (frac ? BigInt(frac) : 0n)) * unit * (sign === '-' ? -1n : 1n);
   const ms = floorDiv(numerator, scale);
-  if (ms > 8_640_000_000_000_000n || ms < -8_640_000_000_000_000n) return fail(OUT_OF_RANGE);
+  if (ms > 8_640_000_000_000_000n || ms < -8_640_000_000_000_000n) return fail(OUT_OF_RANGE, { code: 'out-of-range' });
   const epochMs = Number(ms);
   const notes: string[] = [];
-  if (numerator % scale !== 0n) notes.push(FINER_DROPPED);
+  const noteSays: Say[] = [];
+  if (numerator % scale !== 0n) {
+    notes.push(FINER_DROPPED);
+    noteSays.push({ code: 'finer-dropped' });
+  }
   if (!sign && !fraction && whole.length === 8) {
     const y = Number(whole.slice(0, 4));
     const m = Number(whole.slice(4, 6));
     const d = Number(whole.slice(6, 8));
-    if (y >= 1900 && y <= 2099 && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m))
-      notes.push(
-        `If this is a date (${whole.slice(0, 4)}-${whole.slice(4, 6)}-${whole.slice(6, 8)}), write it with dashes.`,
-      );
+    if (y >= 1900 && y <= 2099 && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m)) {
+      const date = `${whole.slice(0, 4)}-${whole.slice(4, 6)}-${whole.slice(6, 8)}`;
+      notes.push(`If this is a date (${date}), write it with dashes.`);
+      noteSays.push({ code: 'date-hint', date });
+    }
   }
-  if (!sign && !fraction && whole.length === 4) notes.push(`If this is a year, write ${whole}-01-01.`);
+  if (!sign && !fraction && whole.length === 4) {
+    notes.push(`If this is a year, write ${whole}-01-01.`);
+    noteSays.push({ code: 'year-hint', year: whole });
+  }
   const name = unit === 1000n ? 'seconds' : 'milliseconds';
   return {
     ok: true,
@@ -104,6 +129,14 @@ const readNumber = (sign: string, whole: string, fraction: string | undefined, z
     moment: { epochMs, zone },
     readAs: `Read as Unix ${name} (${digits} digit${digits === 1 ? '' : 's'}): ${readAsLine(epochMs, zone)}.`,
     notes,
+    readSay: {
+      code: 'read-unix',
+      unit: unit === 1000n ? 'seconds' : 'milliseconds',
+      digits,
+      iso: isoIn(epochMs, zone),
+      weekday: weekdayOf(epochMs, zone),
+    },
+    noteSays,
   };
 };
 
@@ -116,6 +149,42 @@ const offsetOf = (text: string): number | null => {
   const m = digits.length > 2 ? Number(digits.slice(2, 4)) : 0;
   if (h > 23 || m > 59) return null;
   return sign * (h * 3600 + m * 60) * 1000;
+};
+
+/** `wallNotes` as data. */
+export const wallSays = (
+  resolution: NonNullable<ReturnType<typeof wallTimeToEpochMs>>,
+  zone: string,
+  date: string,
+  clock: string,
+  part: 'moment' | 'result',
+): Say[] => {
+  if (resolution.kind === 'gap')
+    return [
+      {
+        code: 'gap',
+        clock,
+        zone,
+        date,
+        shift: lengthOf(resolution.shiftMs),
+        part,
+        iso: isoIn(resolution.epochMs, zone),
+      },
+    ];
+  if (resolution.kind === 'overlap')
+    return [
+      {
+        code: 'overlap',
+        clock,
+        zone,
+        date,
+        shift: lengthOf(resolution.shiftMs),
+        part,
+        first: formatOffset(zoneOffsetMs(resolution.epochMs, zone)),
+        second: isoIn(resolution.laterEpochMs, zone),
+      },
+    ];
+  return [];
 };
 
 /** The note of a wall time that fell into a gap or an overlap (§5.2); `verb` is "Read as" or "The result is". */
@@ -150,37 +219,53 @@ export const wallNotes = (
 export const parseMoment = (text: string, zone: string): MomentResult => {
   const t = strip(text);
   if (t === '') return { ok: true, empty: true };
-  if (t.length > MAX_INPUT) return fail(TOO_LONG_MOMENT);
+  if (t.length > MAX_INPUT) return fail(TOO_LONG_MOMENT, { code: 'moment-too-long', max: MAX_INPUT });
 
   const number = NUMBER.exec(t);
   if (number) return readNumber(number[1]!, number[2]!, number[3], zone);
 
   const iso = ISO.exec(t);
-  if (!iso) return fail(SLASHED_DATE.test(t) ? SLASHED : NOT_A_MOMENT);
+  if (!iso)
+    return SLASHED_DATE.test(t) ? fail(SLASHED, { code: 'slashed' }) : fail(NOT_A_MOMENT, { code: 'not-a-moment' });
   const [, yearText, monthText, dayText, hourText, minuteText, secondText, fraction, offsetText, tail] = iso;
-  if (yearText === '-000000') return fail(YEAR_ZERO);
+  if (yearText === '-000000') return fail(YEAR_ZERO, { code: 'year-zero' });
   const year = Number(yearText);
   const month = Number(monthText);
   const day = Number(dayText);
-  if (month < 1 || month > 12) return fail(`Month ${monthText} does not exist.`);
+  if (month < 1 || month > 12)
+    return fail(`Month ${monthText} does not exist.`, { code: 'month-none', text: monthText! });
   if (day < 1 || day > daysInMonth(year, month))
-    return fail(
-      day < 1
-        ? `Day ${dayText} does not exist.`
-        : `${yearText}-${monthText}-${dayText} is not a date: ${monthName(month)} ${yearText} has ${daysInMonth(year, month)} days.`,
-    );
+    return day < 1
+      ? fail(`Day ${dayText} does not exist.`, { code: 'day-none', text: dayText! })
+      : fail(
+          `${yearText}-${monthText}-${dayText} is not a date: ${monthName(month)} ${yearText} has ${daysInMonth(year, month)} days.`,
+          {
+            code: 'not-a-date',
+            date: `${yearText}-${monthText}-${dayText}`,
+            month,
+            year: yearText!,
+            days: daysInMonth(year, month),
+          },
+        );
   const hour = Number(hourText ?? 0);
   const minute = Number(minuteText ?? 0);
   const second = Number(secondText ?? 0);
-  if (hour > 23) return fail(HOURS);
-  if (minute > 59) return fail(MINUTES);
-  if (second > 60) return fail(SECONDS);
+  if (hour > 23) return fail(HOURS, { code: 'hours' });
+  if (minute > 59) return fail(MINUTES, { code: 'minutes' });
+  if (second > 60) return fail(SECONDS, { code: 'seconds' });
 
   const notes: string[] = [];
+  const noteSays: Say[] = [];
   const frac = fraction ?? '';
   const ms = Number(frac.slice(0, 3).padEnd(3, '0'));
-  if (/[1-9]/.test(frac.slice(3))) notes.push(FINER_DROPPED);
-  if (second === 60) notes.push(LEAP_SECOND);
+  if (/[1-9]/.test(frac.slice(3))) {
+    notes.push(FINER_DROPPED);
+    noteSays.push({ code: 'finer-dropped' });
+  }
+  if (second === 60) {
+    notes.push(LEAP_SECOND);
+    noteSays.push({ code: 'leap-second' });
+  }
 
   // RFC 9557 brackets: the first element without "=" names the zone; "!" is dropped; the others are skipped.
   let bracketZone: string | null = null;
@@ -188,45 +273,63 @@ export const parseMoment = (text: string, zone: string): MomentResult => {
     const inner = element.slice(1, -1).replace(/^!/, '');
     if (inner.includes('=')) continue;
     const resolved = resolveTimeZone(inner);
-    if (!resolved) return fail(`Unknown time zone "${inner}".`);
+    if (!resolved) return fail(`Unknown time zone "${inner}".`, { code: 'unknown-zone', zone: inner });
     bracketZone = resolved;
     break;
   }
   const momentZone = bracketZone ?? zone;
-  if (bracketZone && bracketZone !== zone) notes.push(`The zone in brackets is used: ${bracketZone}.`);
+  if (bracketZone && bracketZone !== zone) {
+    notes.push(`The zone in brackets is used: ${bracketZone}.`);
+    noteSays.push({ code: 'bracket-zone', zone: bracketZone });
+  }
 
   const local = localOf(year, month, day, ((hour * 60 + minute) * 60 + second) * 1000 + ms);
   // Far outside the range: no zone can bring it back (offsets stay within a day).
-  if (Math.abs(local) > 8.64e15 + 2 * DAY_MS) return fail(OUT_OF_RANGE);
+  if (Math.abs(local) > 8.64e15 + 2 * DAY_MS) return fail(OUT_OF_RANGE, { code: 'out-of-range' });
 
   let epochMs: number;
   if (offsetText !== undefined) {
     const offset = offsetOf(offsetText);
-    if (offset === null) return fail(`Offset ${offsetText} is out of range: offsets go up to ±23:59.`);
+    if (offset === null)
+      return fail(`Offset ${offsetText} is out of range: offsets go up to ±23:59.`, {
+        code: 'offset-range',
+        text: offsetText,
+      });
     epochMs = local - offset;
-    if (!inRange(epochMs)) return fail(OUT_OF_RANGE);
+    if (!inRange(epochMs)) return fail(OUT_OF_RANGE, { code: 'out-of-range' });
     const numeric = offsetText !== 'Z' && offsetText !== 'z' && offsetText.replace(':', '') !== '-0000';
     if (bracketZone && numeric) {
       const real = zoneOffsetMs(epochMs, bracketZone);
-      if (real !== offset)
+      if (real !== offset) {
         notes.push(
           `The offset ${formatOffset(offset)} does not match ${bracketZone} (${formatOffset(real)}) at that moment; the offset is used.`,
         );
+        noteSays.push({
+          code: 'offset-mismatch',
+          offset: formatOffset(offset),
+          zone: bracketZone,
+          real: formatOffset(real),
+        });
+      }
     }
   } else {
     const resolution = wallTimeToEpochMs(local, momentZone);
-    if (!resolution) return fail(OUT_OF_RANGE);
+    if (!resolution) return fail(OUT_OF_RANGE, { code: 'out-of-range' });
     epochMs = resolution.epochMs;
     const clock = `${two(hour)}:${two(minute)}${secondText !== undefined && second !== 0 ? `:${two(second)}` : ''}`;
-    notes.push(...wallNotes(resolution, momentZone, dateText(Math.floor(local / DAY_MS)), clock, 'moment'));
+    const when = dateText(Math.floor(local / DAY_MS));
+    notes.push(...wallNotes(resolution, momentZone, when, clock, 'moment'));
+    noteSays.push(...wallSays(resolution, momentZone, when, clock, 'moment'));
   }
-  if (!inRange(epochMs)) return fail(OUT_OF_RANGE);
+  if (!inRange(epochMs)) return fail(OUT_OF_RANGE, { code: 'out-of-range' });
   return {
     ok: true,
     empty: false,
     moment: { epochMs, zone: momentZone },
     readAs: `Read as ${readAsLine(epochMs, momentZone)}.`,
     notes,
+    readSay: { code: 'read-moment', iso: isoIn(epochMs, momentZone), weekday: weekdayOf(epochMs, momentZone) },
+    noteSays,
   };
 };
 

@@ -1905,6 +1905,9 @@ importers:
 
   packages/tools/ui/date-calc:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-date-calc':
         specifier: workspace:*
         version: link:../../logic/date-calc
