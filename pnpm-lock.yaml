@@ -1997,6 +1997,9 @@ importers:
 
   packages/tools/ui/hex-ascii:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-hex-ascii':
         specifier: workspace:*
         version: link:../../logic/hex-ascii

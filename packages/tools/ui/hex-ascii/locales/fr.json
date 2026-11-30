@@ -1,0 +1,99 @@
+{
+  "definition": {
+    "title": "Hex et texte",
+    "summary": "Transforme du texte en octets hexadécimaux et inversement : UTF-8, UTF-16 ou ISO-8859-1."
+  },
+  "history": {
+    "kinds": {
+      "to-hex": "Texte → hex",
+      "to-text": "Hex → texte"
+    },
+    "records": "Le texte ou l’hexadécimal que vous avez saisi ou collé, le sens, l’encodage et le format, et le résultat.",
+    "never": "Une entrée au-delà des limites (1 Mo de texte, 5 Mo d’hexadécimal : l’outil la refuse). L’hexadécimal et le texte sont conservés en clair — un mot de passe principal ne les chiffre pas."
+  },
+  "options": {
+    "direction": "Sens",
+    "toHex": "Texte en hex",
+    "toText": "Hex en texte",
+    "encoding": "Encodage",
+    "format": "Format",
+    "uppercase": "Majuscules",
+    "perLine": "Octets par ligne",
+    "noWrapping": "Sans retour à la ligne",
+    "swap": "Inverser"
+  },
+  "formats": {
+    "plain": "Continu",
+    "spaced": "Avec espaces",
+    "colons": "Avec deux-points",
+    "commas": "Avec virgules",
+    "c": "Tableau C",
+    "escaped": "Échappé",
+    "dump": "Dump",
+    "dumpWhat": "décalages et texte"
+  },
+  "panes": {
+    "text": "Texte"
+  },
+  "placeholders": {
+    "text": "Texte à transformer en octets",
+    "hex": "48 65 6c 6c 6f, 0x48 ou \\x48"
+  },
+  "bytes": {
+    "one": "{count} octet",
+    "many": "{count} octets",
+    "other": "{count} octets"
+  },
+  "errors": {
+    "placed": "Ligne {line}, colonne {column} : {message}",
+    "textTooLarge": "Le texte dépasse 1 Mo. « Texte en hex » accepte jusqu’à 1 Mo.",
+    "hexTooLarge": "L’entrée dépasse 5 Mo. « Hex en texte » accepte jusqu’à 5 Mo.",
+    "notHexDigit": "{char} n’est pas un chiffre hexadécimal",
+    "hexOdd": "nombre impair de chiffres hexadécimaux dans « {chunk} »",
+    "escapeEmpty": "\\x sans chiffres hexadécimaux",
+    "prefixEmpty": "0x sans chiffres hexadécimaux",
+    "dump": "ressemble à un dump hexadécimal : les décalages et la colonne de texte ne sont pas acceptés. Collez seulement les octets hexadécimaux (xxd -p les affiche)",
+    "notInLatin1": "{char} n’est pas dans ISO-8859-1"
+  },
+  "notes": {
+    "surrogates": "Les substituts isolés ont été remplacés par U+FFFD (ef bf bd).",
+    "bom": "Commence par une marque d’ordre des octets (U+FEFF).",
+    "invalidUtf8": "UTF-8 non valide à partir de l’octet {at} : les octets non valides sont affichés comme U+FFFD. ISO-8859-1 affiche chaque octet comme un caractère.",
+    "invalidUtf16": "UTF-16 non valide à partir de l’octet {at} (un substitut isolé ou un dernier octet impair) : affiché comme U+FFFD.",
+    "controls": {
+      "one": "Contient {count} caractère de contrôle, affiché sous forme de symbole. « Copier » copie les vrais caractères.",
+      "many": "Contient {count} caractères de contrôle, affichés sous forme de symboles. « Copier » copie les vrais caractères.",
+      "other": "Contient {count} caractères de contrôle, affichés sous forme de symboles. « Copier » copie les vrais caractères."
+    },
+    "controlsC1": {
+      "one": "Contient {count} caractère de contrôle (C1, U+0080–U+009F) : il n’a pas de symbole et reste invisible. « Copier » copie les vrais caractères.",
+      "many": "Contient {count} caractères de contrôle (C1, U+0080–U+009F) : ils n’ont pas de symboles et restent invisibles. « Copier » copie les vrais caractères.",
+      "other": "Contient {count} caractères de contrôle (C1, U+0080–U+009F) : ils n’ont pas de symboles et restent invisibles. « Copier » copie les vrais caractères."
+    },
+    "controlsMixed": {
+      "one": "Contient {count} caractère de contrôle, affiché sous forme de symbole ; C1 (U+0080–U+009F) n’a pas de symboles et reste invisible. « Copier » copie les vrais caractères.",
+      "many": "Contient {count} caractères de contrôle, affichés sous forme de symboles ; C1 (U+0080–U+009F) n’a pas de symboles et reste invisible. « Copier » copie les vrais caractères.",
+      "other": "Contient {count} caractères de contrôle, affichés sous forme de symboles ; C1 (U+0080–U+009F) n’a pas de symboles et reste invisible. « Copier » copie les vrais caractères."
+    }
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  },
+  "entry": {
+    "uppercase": "majuscules",
+    "perLine": "{count} par ligne",
+    "errorAt": "erreur à la ligne {line}, colonne {column}",
+    "notValid": "{encoding} non valide à partir de l’octet {at}",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    },
+    "copied": "copié",
+    "swapped": "inversé"
+  }
+}

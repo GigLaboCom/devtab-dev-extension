@@ -1,8 +1,10 @@
 /** Labels, search text, payload guards and the option lists of the Hex and Text tool (the component's chunk only). */
+import { formatName } from './text';
 import type { BytesPerLine, HexAsciiPayload, Mode } from './history';
+import type { HexAsciiText } from './text';
 import type { OutputFormat, TextEncodingId } from '@workspace/tool-logic-hex-ascii';
 
-/** §8: the Encoding select. */
+/** §8: the Encoding select — the names of the encodings are the standards' own and never translated. */
 export const ENCODINGS: ReadonlyArray<{ value: TextEncodingId; label: string }> = [
   { value: 'utf-8', label: 'UTF-8' },
   { value: 'utf-16le', label: 'UTF-16 LE' },
@@ -10,22 +12,22 @@ export const ENCODINGS: ReadonlyArray<{ value: TextEncodingId; label: string }> 
   { value: 'iso-8859-1', label: 'ISO-8859-1' },
 ];
 
-/** §8: the Format select, with a sample of each. */
-export const FORMATS: ReadonlyArray<{ value: OutputFormat; label: string; short: string }> = [
-  { value: 'plain', label: 'Plain — 48656c', short: 'Plain' },
-  { value: 'spaced', label: 'Spaced — 48 65 6c', short: 'Spaced' },
-  { value: 'colons', label: 'Colons — 48:65:6c', short: 'Colons' },
-  { value: 'commas', label: 'Commas — 48, 65, 6c', short: 'Commas' },
-  { value: 'c', label: 'C array — 0x48, 0x65', short: 'C array' },
-  { value: 'escaped', label: 'Escaped — \\x48\\x65', short: 'Escaped' },
-  { value: 'dump', label: 'Dump — offsets and text', short: 'Dump' },
+/** §8: the Format select's values (their words are the catalogue's: `formatLabel`). */
+export const FORMATS: ReadonlyArray<{ value: OutputFormat }> = [
+  { value: 'plain' },
+  { value: 'spaced' },
+  { value: 'colons' },
+  { value: 'commas' },
+  { value: 'c' },
+  { value: 'escaped' },
+  { value: 'dump' },
 ];
 
-export const BYTES_PER_LINE: ReadonlyArray<{ value: BytesPerLine; label: string }> = [
-  { value: 0, label: 'No wrapping' },
-  { value: 8, label: '8' },
-  { value: 16, label: '16' },
-  { value: 32, label: '32' },
+export const BYTES_PER_LINE: ReadonlyArray<{ value: BytesPerLine }> = [
+  { value: 0 },
+  { value: 8 },
+  { value: 16 },
+  { value: 32 },
 ];
 
 export const isMode = (v: unknown): v is Mode => v === 'to-hex' || v === 'to-text';
@@ -34,22 +36,22 @@ export const isFormat = (v: unknown): v is OutputFormat => FORMATS.some(f => f.v
 export const isBytesPerLine = (v: unknown): v is BytesPerLine => v === 0 || v === 8 || v === 16 || v === 32;
 
 const encodingLabel = (e: TextEncodingId): string => ENCODINGS.find(x => x.value === e)?.label ?? e;
-const formatLabel = (f: OutputFormat): string => FORMATS.find(x => x.value === f)?.short ?? f;
 
-export const entryLabel = (p: HexAsciiPayload, inputLength: number): string =>
+/** "Text to hex · UTF-8 · Plain · 5 bytes": what the History list shows, in the tool's language. */
+export const entryLabel = (TEXT: HexAsciiText, p: HexAsciiPayload, inputLength: number): string =>
   [
-    p.mode === 'to-hex' ? 'Text to hex' : 'Hex to text',
+    p.mode === 'to-hex' ? TEXT.options.toHex : TEXT.options.toText,
     encodingLabel(p.encoding),
-    p.mode === 'to-hex' ? formatLabel(p.format) : '',
-    p.mode === 'to-hex' && p.uppercase ? 'uppercase' : '',
-    p.mode === 'to-hex' && p.format !== 'dump' && p.bytesPerLine ? `${p.bytesPerLine} per line` : '',
-    p.outcome === 'error' && p.error ? `error at line ${p.error.line}, column ${p.error.column}` : '',
-    p.byteCount !== undefined ? `${p.byteCount.toLocaleString('en-US')} ${p.byteCount === 1 ? 'byte' : 'bytes'}` : '',
+    p.mode === 'to-hex' ? formatName(TEXT, p.format) : '',
+    p.mode === 'to-hex' && p.uppercase ? TEXT.entry.uppercase : '',
+    p.mode === 'to-hex' && p.format !== 'dump' && p.bytesPerLine ? TEXT.entry.perLine(p.bytesPerLine) : '',
+    p.outcome === 'error' && p.error ? TEXT.entry.errorAt(p.error.line, p.error.column) : '',
+    p.byteCount !== undefined ? TEXT.bytes(p.byteCount) : '',
     p.firstInvalidByte !== undefined
-      ? `not valid ${p.encoding === 'utf-8' ? 'UTF-8' : 'UTF-16'} from byte ${p.firstInvalidByte.toLocaleString('en-US')}`
+      ? TEXT.entry.notValid(p.encoding === 'utf-8' ? 'UTF-8' : 'UTF-16', p.firstInvalidByte)
       : '',
-    p.outcome === 'error' ? `${inputLength.toLocaleString('en-US')} characters` : '',
-    p.action === 'copy' ? 'copied' : p.action === 'swap' ? 'swapped' : '',
+    p.outcome === 'error' ? TEXT.entry.characters(inputLength) : '',
+    p.action === 'copy' ? TEXT.entry.copied : p.action === 'swap' ? TEXT.entry.swapped : '',
   ]
     .filter(Boolean)
     .join(' · ');

@@ -61,8 +61,12 @@ export const textToBytes = (text: string, encoding: TextEncodingId): TextToBytes
     for (let i = 0; i < n; i++) {
       const c = text.charCodeAt(i);
       if (c > 0xff) {
-        const message = `${shownChar(text.codePointAt(i)!)} is not in ISO-8859-1`;
-        return { ok: false, error: { message, offset: i, ...positionOf(text, i) } };
+        const char = shownChar(text.codePointAt(i)!);
+        const message = `${char} is not in ISO-8859-1`;
+        return {
+          ok: false,
+          error: { message, reason: { code: 'not-in-latin1', char }, offset: i, ...positionOf(text, i) },
+        };
       }
       bytes[i] = c;
     }

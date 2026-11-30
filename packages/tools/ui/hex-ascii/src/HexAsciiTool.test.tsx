@@ -4,7 +4,7 @@ import HexAsciiTool from './HexAsciiTool';
 import { hexAsciiSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LIVE_INPUT, MAX_HEX_INPUT, MAX_TEXT_INPUT, SETTLE_MS } from '@workspace/tool-logic-hex-ascii';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { MAX_SHOWN_CHARS } from '@workspace/ui/result-field';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -579,5 +579,16 @@ describe('the Hex and Text tool’s saved parameters (D21, docs/tools/settings.m
     expect(input().value).toBe('é');
     expect(output()).toBe('c3a9');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Hex and Text tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the refusals and the count', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<HexAsciiTool host={host} />);
+    const text = (await screen.findByLabelText('Текст')) as HTMLTextAreaElement;
+    fireEvent.change(text, { target: { value: 'Hi' } });
+    expect(await screen.findByText('2 байта')).toBeTruthy();
+    expect(screen.getByLabelText('Формат').textContent).toContain('Слитно — 48656c');
   });
 });

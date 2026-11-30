@@ -52,6 +52,7 @@ const ROUTES = [
   { name: 'tool/curl-to-code', hash: '#/tools/curl-to-code', ready: '#curl-to-code-input' },
   { name: 'tool/data-units', hash: '#/tools/data-units', ready: '#data-units-value' },
   { name: 'tool/date-calc', hash: '#/tools/date-calc', ready: '#date-calc-from' },
+  { name: 'tool/hex-ascii', hash: '#/tools/hex-ascii', ready: '#hex-ascii-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,
