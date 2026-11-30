@@ -2587,6 +2587,9 @@ importers:
 
   packages/tools/ui/lorem-ipsum:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-lorem-ipsum':
         specifier: workspace:*
         version: link:../../logic/lorem-ipsum

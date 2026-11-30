@@ -3,32 +3,30 @@
  * reading an entry back. An entry comes from storage and maybe from an older or edited file, so it is checked field by
  * field and against the limits, never trusted.
  */
-import { FORMAT_LABELS, FORMATS, LIMITS, UNITS } from '@workspace/tool-logic-lorem-ipsum';
+import { formatName } from './text';
+import { FORMATS, LIMITS, UNITS } from '@workspace/tool-logic-lorem-ipsum';
 import type { LoremIpsumPayload } from './history';
-import type { LoremSettings, LoremUnit } from '@workspace/tool-logic-lorem-ipsum';
+import type { LoremIpsumText } from './text';
+import type { LoremSettings } from '@workspace/tool-logic-lorem-ipsum';
 import type { HistoryDraft } from '@workspace/tools-host';
 
-const NOUNS: Readonly<Record<LoremUnit, [string, string]>> = {
-  words: ['word', 'words'],
-  sentences: ['sentence', 'sentences'],
-  paragraphs: ['paragraph', 'paragraphs'],
-};
-
-/** The History list's line: `3 paragraphs · Plain text · classic opening`. */
-export const labelOf = (s: LoremSettings): string =>
-  `${s.count.toLocaleString('en-US')} ${NOUNS[s.unit][s.count === 1 ? 0 : 1]} · ${FORMAT_LABELS[s.format]} · ${
-    s.startWithLorem ? 'classic opening' : 'random opening'
-  }`;
+/** The History list's line (`3 paragraphs · Plain text · classic opening`), in the tool's language at the moment it is recorded. */
+export const labelOf = (TEXT: LoremIpsumText, s: LoremSettings): string =>
+  [
+    TEXT.counts[s.unit](s.count),
+    formatName(TEXT, s.format),
+    s.startWithLorem ? TEXT.entry.classicOpening : TEXT.entry.randomOpening,
+  ].join(' · ');
 
 /** The settings of a text as a history draft: no text, no bytes. */
-export const draftOf = (s: LoremSettings): HistoryDraft => {
+export const draftOf = (TEXT: LoremIpsumText, s: LoremSettings): HistoryDraft => {
   const payload: LoremIpsumPayload = {
     unit: s.unit,
     count: s.count,
     startWithLorem: s.startWithLorem,
     format: s.format,
   };
-  return { kind: 'generate', payload, label: labelOf(s) };
+  return { kind: 'generate', payload, label: labelOf(TEXT, s) };
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -25,20 +25,25 @@
 import { draftOf, labelOf, readSettings } from './entries';
 import { loremIpsumHistory } from './history';
 import { loremIpsumSettings } from './settings';
+import { WORDS, formatName, statusWords } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
-  FORMAT_LABELS,
   FORMATS,
-  RANDOM_FAILED,
-  UNIT_LABELS,
+  LIMITS,
   UNITS,
   countForUnit,
-  countMessage,
   createReplaySource,
   generate,
   parseCount,
-  statusLine,
 } from '@workspace/tool-logic-lorem-ipsum';
-import { AUTO_COPY_REFUSED, useAutoCopy, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import {
+  HOST_WORDS,
+  ToolLanguage,
+  useAutoCopy,
+  useRestore,
+  useSavedSettings,
+  useToolHistory,
+} from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -50,6 +55,7 @@ import { ToolMessage, ToolOptions, ToolPane } from '@workspace/ui/tool-page';
 import { cn } from '@workspace/ui/utils';
 import { memo, useRef, useState } from 'react';
 import type { LoremFormat, LoremResult, LoremSettings, LoremUnit } from '@workspace/tool-logic-lorem-ipsum';
+import type { LoremIpsumText } from './text';
 import type { AutoCopyOutcome, RecordingStatus, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
@@ -73,10 +79,8 @@ const settingsOf = (f: Fields): LoremSettings | null => {
 };
 
 /** What the history keeps, said where the text is (the host's line says whether the history is on). */
-const keptSentence = (status: RecordingStatus): string =>
-  status.gate === 'on'
-    ? 'History keeps the settings, not the text: an entry opens with a new text.'
-    : 'Nothing is kept: the history is off.';
+const keptSentence = (TEXT: LoremIpsumText, status: RecordingStatus): string =>
+  status.gate === 'on' ? TEXT.messages.kept : TEXT.messages.keptOff;
 
 /** The result field, rendered again only when its text or format changes: 65,000 characters are costly to touch. */
 const ResultField = memo(({ text, format }: { text: string; format: LoremFormat }) => (
@@ -90,7 +94,9 @@ const ResultField = memo(({ text, format }: { text: string; format: LoremFormat 
 ));
 ResultField.displayName = 'ResultField';
 
-const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
+const LoremIpsumBody = ({ host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const HOST_TEXT = useText(HOST_WORDS);
   const replay = useRef<ReturnType<typeof createReplaySource> | null>(null);
   replay.current ??= createReplaySource();
   const make = (settings: LoremSettings): Shown => {
@@ -146,7 +152,7 @@ const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
     if (!settings) return;
     const made = make(settings);
     setShown(made);
-    if ('result' in made) recorder.change(draftOf(settings));
+    if ('result' in made) recorder.change(draftOf(TEXT, settings));
   };
 
   const onUnit = (value: string): void => {
@@ -164,23 +170,19 @@ const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
     const made = make(settings);
     setShown(made);
     if (!('result' in made)) return;
-    void recorder.commit(draftOf(settings));
+    void recorder.commit(draftOf(TEXT, settings));
     if (autoCopy.on) void autoCopy.afterGenerate(made.result.text).then(setAutoCopied);
   };
 
   const onCopied = (): void => {
-    if ('result' in shown) void recorder.commit(draftOf(shown.settings));
+    if ('result' in shown) void recorder.commit(draftOf(TEXT, shown.settings));
   };
 
   useRestore(history, restore, opened => {
     setAutoCopied(null);
     const settings = opened.ok ? readSettings(opened.payload) : null;
     if (!opened.ok || !settings) {
-      setRestored(
-        !opened.ok && opened.reason === 'newer-schema'
-          ? 'This entry was kept by a newer version of the tool.'
-          : 'This entry could not be opened.',
-      );
+      setRestored(!opened.ok && opened.reason === 'newer-schema' ? TEXT.restore.newerSchema : TEXT.restore.failed);
       return;
     }
     const next = fieldsOf(settings);
@@ -191,9 +193,7 @@ const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
     // The text was never kept: new bytes, a new text with the entry's settings — not recorded, not copied.
     replay.current!.reset();
     setShown(make(settings));
-    setRestored(
-      `Opened from History: ${opened.label ?? labelOf(settings)}. The text is new: only the settings were kept.`,
-    );
+    setRestored(TEXT.restore.opened(opened.label ?? labelOf(TEXT, settings)));
   });
 
   const countValid = parseCount(fields.count, fields.unit) !== null;
@@ -201,22 +201,30 @@ const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
   const copiedNow = autoCopied !== null && autoCopied.text === text ? autoCopied : null;
   const line =
     'result' in shown
-      ? `${statusLine(shown.result)}${copiedNow ? (copiedNow.ok ? ' · copied' : ' · not copied automatically') : ''}`
+      ? [
+          statusWords(TEXT, shown.result),
+          ...(copiedNow ? [copiedNow.ok ? TEXT.messages.copied : TEXT.messages.notCopied] : []),
+        ].join(' · ')
       : '';
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <ToolOptions>
-          <ToggleGroup type="single" variant="segmented" aria-label="Unit" value={fields.unit} onValueChange={onUnit}>
+          <ToggleGroup
+            type="single"
+            variant="segmented"
+            aria-label={TEXT.options.unit}
+            value={fields.unit}
+            onValueChange={onUnit}>
             {UNITS.map(unit => (
               <ToggleGroupItem key={unit} value={unit}>
-                {UNIT_LABELS[unit]}
+                {TEXT.units[unit]}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
           <Label htmlFor="lorem-ipsum-count" className="ml-2">
-            Count
+            {TEXT.options.count}
           </Label>
           <Input
             id="lorem-ipsum-count"
@@ -236,13 +244,13 @@ const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
               onCheckedChange={checked => edit({ startWithLorem: checked === true })}
             />
             <Label htmlFor="lorem-ipsum-start" className="font-normal">
-              Start with &quot;Lorem ipsum…&quot;
+              {TEXT.options.startWithLorem}
             </Label>
           </div>
           <ToggleGroup
             type="single"
             variant="segmented"
-            aria-label="Format"
+            aria-label={TEXT.options.format}
             className="ml-2"
             value={fields.format}
             onValueChange={(value: string) => {
@@ -251,18 +259,18 @@ const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
             }}>
             {FORMATS.map(format => (
               <ToggleGroupItem key={format} value={format}>
-                {FORMAT_LABELS[format]}
+                {formatName(TEXT, format)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
           <Button className="ml-auto" onClick={onGenerate} disabled={!countValid}>
-            Generate
+            {TEXT.options.generate}
           </Button>
         </ToolOptions>
         {/* Changes while typing, so read out politely (the recipe's rule over §8's `alert`). */}
         {!countValid && (
           <ToolMessage id="lorem-ipsum-count-error" tone="error" role="status">
-            {countMessage(fields.unit)}
+            {TEXT.messages.count(LIMITS[fields.unit])}
           </ToolMessage>
         )}
       </div>
@@ -270,12 +278,12 @@ const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
 
       <ToolPane
-        label="Result"
+        label={TEXT.panes.result}
         htmlFor="lorem-ipsum-result"
         actions={<CopyButton value={text} onCopied={onCopied} outcome={copiedNow} />}>
         <ResultField text={text} format={'result' in shown ? shown.settings.format : fields.format} />
         {'failed' in shown ? (
-          <ToolMessage tone="error">{RANDOM_FAILED}</ToolMessage>
+          <ToolMessage tone="error">{TEXT.messages.randomFailed}</ToolMessage>
         ) : (
           <p role="status" className="m-0 text-sm text-muted-foreground" data-status>
             {line}
@@ -284,16 +292,23 @@ const LoremIpsumTool = ({ host, restore }: ToolProps): ReactElement => {
         {/* Said within the line above, not read out again here. */}
         {copiedNow?.ok === false && (
           <ToolMessage role={undefined} data-auto-copy="refused">
-            {AUTO_COPY_REFUSED}
+            {HOST_TEXT.autoCopy.refused}
           </ToolMessage>
         )}
       </ToolPane>
 
       <p className="m-0 text-sm text-muted-foreground" data-hint>
-        {keptSentence(status)}
+        {keptSentence(TEXT, status)}
       </p>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const LoremIpsumTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <LoremIpsumBody {...props} />
+  </ToolLanguage>
+);
 
 export default LoremIpsumTool;

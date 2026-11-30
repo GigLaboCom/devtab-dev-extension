@@ -1,0 +1,66 @@
+{
+  "definition": {
+    "title": "Lorem Ipsum",
+    "summary": "Generate placeholder text: words, sentences or paragraphs."
+  },
+  "history": {
+    "kinds": {
+      "generate": "Generated"
+    },
+    "records": "The settings of each text you generated, changed or copied: unit, count, the classic opening and the format.",
+    "never": "The text itself: an entry opens with a new text made with its settings."
+  },
+  "options": {
+    "unit": "Unit",
+    "count": "Count",
+    "startWithLorem": "Start with \"Lorem ipsum…\"",
+    "format": "Format",
+    "generate": "Generate"
+  },
+  "units": {
+    "words": "Words",
+    "sentences": "Sentences",
+    "paragraphs": "Paragraphs"
+  },
+  "formats": {
+    "plain": "Plain text"
+  },
+  "panes": {
+    "result": "Result"
+  },
+  "counts": {
+    "words": {
+      "one": "{count} word",
+      "other": "{count} words"
+    },
+    "sentences": {
+      "one": "{count} sentence",
+      "other": "{count} sentences"
+    },
+    "paragraphs": {
+      "one": "{count} paragraph",
+      "other": "{count} paragraphs"
+    },
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    }
+  },
+  "messages": {
+    "count": "Enter a whole number from 1 to {max}.",
+    "randomFailed": "Could not get random numbers from the browser.",
+    "copied": "copied",
+    "notCopied": "not copied automatically",
+    "kept": "History keeps the settings, not the text: an entry opens with a new text.",
+    "keptOff": "Nothing is kept: the history is off."
+  },
+  "restore": {
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}. The text is new: only the settings were kept."
+  },
+  "entry": {
+    "classicOpening": "classic opening",
+    "randomOpening": "random opening"
+  }
+}
