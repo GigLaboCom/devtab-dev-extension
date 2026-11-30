@@ -39,6 +39,35 @@ export interface Outputs {
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const SECOND = 1000;
+const STEPS: ReadonlyArray<[Intl.RelativeTimeFormatUnit, number, number]> = [
+  // unit, its length in ms, used below this distance — as the shared `relativeTime` counts
+  ['second', SECOND, 60 * SECOND],
+  ['minute', 60 * SECOND, 3600 * SECOND],
+  ['hour', 3600 * SECOND, 86_400 * SECOND],
+  ['day', 86_400 * SECOND, 30 * 86_400 * SECOND],
+  ['month', 30 * 86_400 * SECOND, 365 * 86_400 * SECOND],
+  ['year', 365 * 86_400 * SECOND, Infinity],
+];
+
+/** "in 30 minutes", "59 seconds ago", "now" in a language: the shared `relativeTime`'s steps, written by `Intl`. */
+const relativeIn = (tMs: number, nowMs: number, locale: string): string => {
+  const d = tMs - nowMs;
+  const a = Math.abs(d);
+  if (a < SECOND) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'second');
+  const [unit, length] = STEPS.find(([, , below]) => a < below)!;
+  const value = Math.floor(a / length);
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'always' }).format(d < 0 ? -value : value, unit);
+};
+
+/** The name of a weekday (0 = Sunday) in a language. */
+export const weekdayName = (weekday: number, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2023, 0, 1 + weekday));
+
+/** The name of a month (1–12) in a language, standing alone. */
+export const monthName = (month: number, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, month - 1, 1));
+
 const two = (n: number): string => String(n).padStart(2, '0');
 
 const floorDiv = (a: bigint, b: bigint): bigint => {
@@ -85,7 +114,10 @@ const isoWeekDate = (c: Civil): string => {
   return `${formatYear(weekYear)}-W${two(week)}-${isoDay}`;
 };
 
-/** Every row of §5.6 for the instant in the zone; locale undefined = the browser's (tests pass 'en-US'). */
+/**
+ * Every row of §5.6 for the instant in the zone; locale undefined = the browser's for the readable form and English for
+ * the day of the week and the relative time (tests pass 'en-US'); a locale writes all three in its language.
+ */
 export const outputs = (epochNs: bigint, timeZone: string, nowMs: number, locale?: string): Outputs => {
   const epochMs = Number(floorDiv(epochNs, 1_000_000n));
   const offset = zoneOffsetMs(epochMs, timeZone);
@@ -103,22 +135,29 @@ export const outputs = (epochNs: bigint, timeZone: string, nowMs: number, locale
     rfc2822: whole ? mailDate(zoned, formatOffset(offset, false)) : mailDate(utc, '+0000'),
     httpDate: mailDate(utc, 'GMT'),
     readable: formatReadable(epochMs, timeZone, locale),
-    dayOfWeek: DAYS[zoned.weekday]!,
+    dayOfWeek: locale ? weekdayName(zoned.weekday, locale) : DAYS[zoned.weekday]!,
     dayOfYear: zoned.days - daysFromCivil(zoned.year, 1, 1) + 1,
     isoWeekDate: isoWeekDate(zoned),
-    relative: relativeTime(epochMs, nowMs),
+    relative: locale ? relativeIn(epochMs, nowMs, locale) : relativeTime(epochMs, nowMs),
   };
 };
 
 /** The line under the zone picker: "UTC+01:00 · Central European Standard Time" at the instant shown. */
-export const zoneSummary = (epochNs: bigint, timeZone: string): string => {
+export const zoneSummary = (epochNs: bigint, timeZone: string, locale?: string): string => {
   const epochMs = Number(floorDiv(epochNs, 1_000_000n));
-  return `UTC${formatOffset(zoneOffsetMs(epochMs, timeZone))} · ${zoneLongName(epochMs, timeZone)}`;
+  const name = locale
+    ? (new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'long' })
+        .formatToParts(epochMs)
+        .find(part => part.type === 'timeZoneName')?.value ?? '')
+    : zoneLongName(epochMs, timeZone);
+  return `UTC${formatOffset(zoneOffsetMs(epochMs, timeZone))} · ${name}`;
 };
 
 /** The Relative row alone (§5.7), for the one part of the page that follows the clock. */
-export const relativeOf = (epochNs: bigint, nowMs: number): string =>
-  relativeTime(Number(floorDiv(epochNs, 1_000_000n)), nowMs);
+export const relativeOf = (epochNs: bigint, nowMs: number, locale?: string): string => {
+  const epochMs = Number(floorDiv(epochNs, 1_000_000n));
+  return locale ? relativeIn(epochMs, nowMs, locale) : relativeTime(epochMs, nowMs);
+};
 
 /** The zone picker's rows (§8): moved to the shared time module when Cron needed the same picker (2026-11-21). */
 export { zoneOptions } from '@workspace/tools-shared/time';

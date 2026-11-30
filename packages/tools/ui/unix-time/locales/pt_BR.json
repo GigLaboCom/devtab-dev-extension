@@ -1,0 +1,141 @@
+{
+  "definition": {
+    "title": "Unix Time",
+    "summary": "Converte um timestamp Unix em data e uma data em timestamp, em qualquer fuso horário."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Convertido"
+    },
+    "records": "Os timestamps e as datas que você digitou, colou ou definiu com Agora, com a unidade, o fuso horário e o instante lido.",
+    "never": "Nada além disso. As entradas são guardadas em texto aberto — uma senha mestra não as criptografa."
+  },
+  "field": {
+    "label": "Timestamp ou data",
+    "placeholder": "1700000000, 1700000000000 ou 2023-11-14T22:13:20Z",
+    "now": "Agora",
+    "clear": "Limpar",
+    "showingNow": "Mostrando a hora atual."
+  },
+  "options": {
+    "unit": "Unidade",
+    "units": {
+      "auto": "Automática",
+      "s": "Segundos",
+      "ms": "Milissegundos",
+      "us": "Microssegundos",
+      "ns": "Nanossegundos"
+    },
+    "timeZone": "Fuso horário",
+    "timeZones": "Fusos horários",
+    "noMatch": "Nenhum fuso horário corresponde.",
+    "yourZone": "Seu fuso horário"
+  },
+  "results": {
+    "label": "Resultado",
+    "years": "Somente para os anos de 1900 a 9999.",
+    "beforeAd": "Não é mostrado para anos anteriores ao ano 1.",
+    "isoZone": "ISO 8601, {zone}",
+    "copyIsoZone": "Copiar ISO 8601 em {zone}",
+    "rows": {
+      "seconds": "Segundos",
+      "milliseconds": "Milissegundos",
+      "microseconds": "Microssegundos",
+      "nanoseconds": "Nanossegundos",
+      "isoUtc": "ISO 8601, UTC",
+      "rfc2822": "RFC 2822",
+      "httpDate": "Data HTTP",
+      "readable": "Legível",
+      "dayOfWeek": "Dia da semana",
+      "dayOfYear": "Dia do ano",
+      "isoWeekDate": "Data de semana ISO",
+      "relative": "Relativo"
+    },
+    "copy": {
+      "seconds": "Copiar segundos",
+      "milliseconds": "Copiar milissegundos",
+      "microseconds": "Copiar microssegundos",
+      "nanoseconds": "Copiar nanossegundos",
+      "isoUtc": "Copiar ISO 8601 em UTC",
+      "rfc2822": "Copiar RFC 2822",
+      "httpDate": "Copiar data HTTP",
+      "readable": "Copiar data legível",
+      "dayOfWeek": "Copiar dia da semana",
+      "dayOfYear": "Copiar dia do ano",
+      "isoWeekDate": "Copiar data de semana ISO",
+      "relative": "Copiar tempo relativo"
+    }
+  },
+  "errors": {
+    "tooLong": "Longo demais para um timestamp ou uma data (mais de 200 caracteres).",
+    "outOfRange": "Fora do intervalo: há suporte para datas de -271821-04-20 a +275760-09-13 UTC (±8,64e15 ms).",
+    "exponent": "A notação exponencial não é lida: escreva todos os dígitos.",
+    "decimalComma": "Use um ponto para a fração decimal.",
+    "notRead": "Não é um timestamp nem uma data que esta ferramenta lê. Tente 1700000000, 2023-11-14T22:13:20Z ou Tue, 14 Nov 2023 22:13:20 GMT.",
+    "notReadSlashed": "Datas com / ou . não são lidas. Escreva a data como AAAA-MM-DD.",
+    "tooManyDigits": "Dígitos demais para um timestamp: {digits}. Nanossegundos têm no máximo 20.",
+    "separators": "Remova os separadores de dígitos: {fixed}.",
+    "writeDashes": "Escreva a data com hifens: {date}.",
+    "writeIso": "Escreva a data e a hora com hifens e dois-pontos: {year}-{month}-{day}T….",
+    "ambiguous": "{text} é ambíguo: {first} ou {second}. Escreva {isoFirst} ou {isoSecond}.",
+    "slashedOrder": "Datas com / ou . não são lidas, a ordem de dia e mês varia entre os países. Escreva {date}.",
+    "month": "O mês {month} não existe.",
+    "notADate": {
+      "one": "{date} não é uma data: {month} de {year} tem {count} dia.",
+      "many": "{date} não é uma data: {month} de {year} tem {count} dias.",
+      "other": "{date} não é uma data: {month} de {year} tem {count} dias."
+    },
+    "hours": "As horas vão de 00 a 23.",
+    "minutes": "Os minutos vão de 00 a 59.",
+    "seconds": "Os segundos vão de 00 a 59.",
+    "yearZero": "O ano -000000 não é permitido: escreva 0000.",
+    "unknownZone": "Fuso horário desconhecido “{zone}”.",
+    "offsetRangeIso": "O deslocamento {offset} está fora do intervalo: os deslocamentos vão até ±23:59.",
+    "offsetRange": "O deslocamento {offset} está fora do intervalo."
+  },
+  "notes": {
+    "readAs": {
+      "one": "Lido como {unit} ({count} dígito).",
+      "many": "Lido como {unit} ({count} dígitos).",
+      "other": "Lido como {unit} ({count} dígitos)."
+    },
+    "units": {
+      "s": "segundos",
+      "ms": "milissegundos",
+      "us": "microssegundos",
+      "ns": "nanossegundos"
+    },
+    "finerDropped": "Dígitos menores que 1 nanossegundo foram descartados.",
+    "ifDate": "Se isto é uma data ({date}), escreva-a com hifens.",
+    "noOffset": "Sem deslocamento no texto: lido como horário de {zone}.",
+    "leapSecond": "O segundo 60 (um segundo bissexto) não tem horário Unix próprio: lido como o segundo seguinte, como faz o POSIX.",
+    "weekday": "O texto diz {written}, mas {date} é {weekday}.",
+    "offsetMismatch": "O deslocamento {offset} não corresponde a {zone} ({zoneOffset}) nesse momento; o deslocamento é usado.",
+    "gap": "{at} não existe em {zone} em {on}: os relógios foram adiantados em {shift}. Mostrando {shown}.",
+    "overlap": "{at} acontece duas vezes em {zone} em {on}: os relógios foram atrasados em {shift}. Mostrando a primeira ({offset}); a segunda é {second}."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} hora",
+      "many": "{count} horas",
+      "other": "{count} horas"
+    },
+    "minutes": {
+      "one": "{count} minuto",
+      "many": "{count} minutos",
+      "other": "{count} minutos"
+    },
+    "seconds": {
+      "one": "{count} segundo",
+      "many": "{count} segundos",
+      "other": "{count} segundos"
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi guardada por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  }
+}

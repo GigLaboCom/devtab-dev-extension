@@ -1,0 +1,141 @@
+{
+  "definition": {
+    "title": "Unix Time",
+    "summary": "Convertit un horodatage Unix en date et une date en horodatage, dans n’importe quel fuseau horaire."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converti"
+    },
+    "records": "Les horodatages et les dates que vous avez saisis, collés ou placés avec Maintenant, avec l’unité, le fuseau horaire et l’instant lu.",
+    "never": "Rien d’autre. Les entrées sont conservées en clair : un mot de passe principal ne les chiffre pas."
+  },
+  "field": {
+    "label": "Horodatage ou date",
+    "placeholder": "1700000000, 1700000000000 ou 2023-11-14T22:13:20Z",
+    "now": "Maintenant",
+    "clear": "Effacer",
+    "showingNow": "L’heure actuelle est affichée."
+  },
+  "options": {
+    "unit": "Unité",
+    "units": {
+      "auto": "Auto",
+      "s": "Secondes",
+      "ms": "Millisecondes",
+      "us": "Microsecondes",
+      "ns": "Nanosecondes"
+    },
+    "timeZone": "Fuseau horaire",
+    "timeZones": "Fuseaux horaires",
+    "noMatch": "Aucun fuseau horaire ne correspond.",
+    "yourZone": "Votre fuseau horaire"
+  },
+  "results": {
+    "label": "Résultat",
+    "years": "Uniquement pour les années 1900 à 9999.",
+    "beforeAd": "Non affiché pour les années avant l’an 1.",
+    "isoZone": "ISO 8601, {zone}",
+    "copyIsoZone": "Copier l’ISO 8601 en {zone}",
+    "rows": {
+      "seconds": "Secondes",
+      "milliseconds": "Millisecondes",
+      "microseconds": "Microsecondes",
+      "nanoseconds": "Nanosecondes",
+      "isoUtc": "ISO 8601, UTC",
+      "rfc2822": "RFC 2822",
+      "httpDate": "Date HTTP",
+      "readable": "Lisible",
+      "dayOfWeek": "Jour de la semaine",
+      "dayOfYear": "Jour de l’année",
+      "isoWeekDate": "Date de semaine ISO",
+      "relative": "Relatif"
+    },
+    "copy": {
+      "seconds": "Copier les secondes",
+      "milliseconds": "Copier les millisecondes",
+      "microseconds": "Copier les microsecondes",
+      "nanoseconds": "Copier les nanosecondes",
+      "isoUtc": "Copier l’ISO 8601 en UTC",
+      "rfc2822": "Copier le RFC 2822",
+      "httpDate": "Copier la date HTTP",
+      "readable": "Copier la date lisible",
+      "dayOfWeek": "Copier le jour de la semaine",
+      "dayOfYear": "Copier le jour de l’année",
+      "isoWeekDate": "Copier la date de semaine ISO",
+      "relative": "Copier le temps relatif"
+    }
+  },
+  "errors": {
+    "tooLong": "Trop long pour un horodatage ou une date (plus de 200 caractères).",
+    "outOfRange": "Hors limites : les dates de -271821-04-20 à +275760-09-13 UTC (±8,64e15 ms) sont prises en charge.",
+    "exponent": "La notation exponentielle n’est pas lue : écrivez tous les chiffres.",
+    "decimalComma": "Utilisez un point pour la partie décimale.",
+    "notRead": "Ce n’est ni un horodatage ni une date que cet outil lit. Essayez 1700000000, 2023-11-14T22:13:20Z ou Tue, 14 Nov 2023 22:13:20 GMT.",
+    "notReadSlashed": "Les dates avec / ou . ne sont pas lues. Écrivez la date sous la forme AAAA-MM-JJ.",
+    "tooManyDigits": "Trop de chiffres pour un horodatage : {digits}. Les nanosecondes en ont au plus 20.",
+    "separators": "Supprimez les séparateurs de chiffres : {fixed}.",
+    "writeDashes": "Écrivez la date avec des tirets : {date}.",
+    "writeIso": "Écrivez la date et l’heure avec des tirets et des deux-points : {year}-{month}-{day}T….",
+    "ambiguous": "{text} est ambigu : {first} ou {second}. Écrivez {isoFirst} ou {isoSecond}.",
+    "slashedOrder": "Les dates avec / ou . ne sont pas lues, l’ordre du jour et du mois diffère selon les pays. Écrivez {date}.",
+    "month": "Le mois {month} n’existe pas.",
+    "notADate": {
+      "one": "{date} n’est pas une date : {month} {year} compte {count} jour.",
+      "many": "{date} n’est pas une date : {month} {year} compte {count} jours.",
+      "other": "{date} n’est pas une date : {month} {year} compte {count} jours."
+    },
+    "hours": "Les heures vont de 00 à 23.",
+    "minutes": "Les minutes vont de 00 à 59.",
+    "seconds": "Les secondes vont de 00 à 59.",
+    "yearZero": "L’année -000000 n’est pas autorisée : écrivez 0000.",
+    "unknownZone": "Fuseau horaire inconnu « {zone} ».",
+    "offsetRangeIso": "Le décalage {offset} est hors limites : les décalages vont jusqu’à ±23:59.",
+    "offsetRange": "Le décalage {offset} est hors limites."
+  },
+  "notes": {
+    "readAs": {
+      "one": "Lu comme des {unit} ({count} chiffre).",
+      "many": "Lu comme des {unit} ({count} chiffres).",
+      "other": "Lu comme des {unit} ({count} chiffres)."
+    },
+    "units": {
+      "s": "secondes",
+      "ms": "millisecondes",
+      "us": "microsecondes",
+      "ns": "nanosecondes"
+    },
+    "finerDropped": "Les chiffres plus fins que 1 nanoseconde ont été ignorés.",
+    "ifDate": "Si c’est une date ({date}), écrivez-la avec des tirets.",
+    "noOffset": "Pas de décalage dans le texte : lu comme l’heure de {zone}.",
+    "leapSecond": "La seconde 60 (une seconde intercalaire) n’a pas d’heure Unix propre : lue comme la seconde suivante, comme le fait POSIX.",
+    "weekday": "Le texte indique {written}, mais le {date} est un {weekday}.",
+    "offsetMismatch": "Le décalage {offset} ne correspond pas à {zone} ({zoneOffset}) à cet instant ; le décalage est utilisé.",
+    "gap": "{at} n’existe pas en {zone} le {on} : les horloges ont avancé de {shift}. Affichage de {shown}.",
+    "overlap": "{at} se produit deux fois en {zone} le {on} : les horloges ont reculé de {shift}. Affichage de la première ({offset}) ; la seconde est {second}."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} heure",
+      "many": "{count} heures",
+      "other": "{count} heures"
+    },
+    "minutes": {
+      "one": "{count} minute",
+      "many": "{count} minutes",
+      "other": "{count} minutes"
+    },
+    "seconds": {
+      "one": "{count} seconde",
+      "many": "{count} secondes",
+      "other": "{count} secondes"
+    }
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  }
+}

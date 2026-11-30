@@ -3110,6 +3110,9 @@ importers:
 
   packages/tools/ui/unix-time:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-unix-time':
         specifier: workspace:*
         version: link:../../logic/unix-time

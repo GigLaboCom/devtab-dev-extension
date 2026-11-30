@@ -1,0 +1,136 @@
+{
+  "definition": {
+    "title": "Unix Time",
+    "summary": "Turn a Unix timestamp into a date and a date into a timestamp, in any time zone."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converted"
+    },
+    "records": "The timestamps and dates you typed, pasted or set with Now, with the unit, the time zone and the instant read.",
+    "never": "Nothing else. Entries are kept in clear — a master password does not encrypt them."
+  },
+  "field": {
+    "label": "Timestamp or date",
+    "placeholder": "1700000000, 1700000000000 or 2023-11-14T22:13:20Z",
+    "now": "Now",
+    "clear": "Clear",
+    "showingNow": "Showing the current time."
+  },
+  "options": {
+    "unit": "Unit",
+    "units": {
+      "auto": "Auto",
+      "s": "Seconds",
+      "ms": "Milliseconds",
+      "us": "Microseconds",
+      "ns": "Nanoseconds"
+    },
+    "timeZone": "Time zone",
+    "timeZones": "Time zones",
+    "noMatch": "No time zones match.",
+    "yourZone": "Your time zone"
+  },
+  "results": {
+    "label": "Result",
+    "years": "Only for years 1900 to 9999.",
+    "beforeAd": "Not shown for years before 1 AD.",
+    "isoZone": "ISO 8601, {zone}",
+    "copyIsoZone": "Copy ISO 8601 in {zone}",
+    "rows": {
+      "seconds": "Seconds",
+      "milliseconds": "Milliseconds",
+      "microseconds": "Microseconds",
+      "nanoseconds": "Nanoseconds",
+      "isoUtc": "ISO 8601, UTC",
+      "rfc2822": "RFC 2822",
+      "httpDate": "HTTP date",
+      "readable": "Readable",
+      "dayOfWeek": "Day of week",
+      "dayOfYear": "Day of year",
+      "isoWeekDate": "ISO week date",
+      "relative": "Relative"
+    },
+    "copy": {
+      "seconds": "Copy seconds",
+      "milliseconds": "Copy milliseconds",
+      "microseconds": "Copy microseconds",
+      "nanoseconds": "Copy nanoseconds",
+      "isoUtc": "Copy ISO 8601 in UTC",
+      "rfc2822": "Copy RFC 2822",
+      "httpDate": "Copy HTTP date",
+      "readable": "Copy readable date",
+      "dayOfWeek": "Copy day of week",
+      "dayOfYear": "Copy day of year",
+      "isoWeekDate": "Copy ISO week date",
+      "relative": "Copy relative time"
+    }
+  },
+  "errors": {
+    "tooLong": "Too long for a timestamp or a date (more than 200 characters).",
+    "outOfRange": "Out of range: dates from -271821-04-20 to +275760-09-13 UTC (±8.64e15 ms) are supported.",
+    "exponent": "Exponent notation is not read: write all the digits.",
+    "decimalComma": "Use a dot for the decimal fraction.",
+    "notRead": "Not a timestamp or a date this tool reads. Try 1700000000, 2023-11-14T22:13:20Z or Tue, 14 Nov 2023 22:13:20 GMT.",
+    "notReadSlashed": "Dates with / or . are not read. Write the date as YYYY-MM-DD.",
+    "tooManyDigits": "Too many digits for a timestamp: {digits}. Nanoseconds have at most 20.",
+    "separators": "Remove the digit separators: {fixed}.",
+    "writeDashes": "Write the date with dashes: {date}.",
+    "writeIso": "Write the date and time with dashes and colons: {year}-{month}-{day}T….",
+    "ambiguous": "{text} is ambiguous: {first} or {second}. Write {isoFirst} or {isoSecond}.",
+    "slashedOrder": "Dates with / or . are not read, the order of day and month differs between countries. Write {date}.",
+    "month": "Month {month} does not exist.",
+    "notADate": {
+      "one": "{date} is not a date: {month} {year} has {count} day.",
+      "other": "{date} is not a date: {month} {year} has {count} days."
+    },
+    "hours": "Hours go from 00 to 23.",
+    "minutes": "Minutes go from 00 to 59.",
+    "seconds": "Seconds go from 00 to 59.",
+    "yearZero": "Year -000000 is not allowed: write 0000.",
+    "unknownZone": "Unknown time zone “{zone}”.",
+    "offsetRangeIso": "Offset {offset} is out of range: offsets go up to ±23:59.",
+    "offsetRange": "Offset {offset} is out of range."
+  },
+  "notes": {
+    "readAs": {
+      "one": "Read as {unit} ({count} digit).",
+      "other": "Read as {unit} ({count} digits)."
+    },
+    "units": {
+      "s": "seconds",
+      "ms": "milliseconds",
+      "us": "microseconds",
+      "ns": "nanoseconds"
+    },
+    "finerDropped": "Digits finer than 1 nanosecond were dropped.",
+    "ifDate": "If this is a date ({date}), write it with dashes.",
+    "noOffset": "No offset in the text: read as {zone} time.",
+    "leapSecond": "Second 60 (a leap second) has no Unix time of its own: read as the next second, as POSIX does.",
+    "weekday": "The text says {written}, but {date} is a {weekday}.",
+    "offsetMismatch": "The offset {offset} does not match {zone} ({zoneOffset}) at that moment; the offset is used.",
+    "gap": "{at} does not exist in {zone} on {on}: the clocks moved forward by {shift}. Showing {shown}.",
+    "overlap": "{at} happens twice in {zone} on {on}: the clocks moved back by {shift}. Showing the first ({offset}); the second is {second}."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} hour",
+      "other": "{count} hours"
+    },
+    "minutes": {
+      "one": "{count} minute",
+      "other": "{count} minutes"
+    },
+    "seconds": {
+      "one": "{count} second",
+      "other": "{count} seconds"
+    }
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  }
+}

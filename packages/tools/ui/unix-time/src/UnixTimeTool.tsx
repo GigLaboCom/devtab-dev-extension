@@ -17,6 +17,9 @@ import { convertDraft, readConvertPayload } from './entries';
 import { unixTimeHistory } from './history';
 import { EmptyResults, FixedResults, LiveResults, LiveZoneLine, ZoneLine } from './Results';
 import { unixTimeSettings } from './settings';
+import { noteWords, reasonWords, WORDS } from './text';
+import { dateLocale } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   browserTimeZone,
   formatIsoUtc,
@@ -26,7 +29,7 @@ import {
   unitApplies,
   zoneOptions,
 } from '@workspace/tool-logic-unix-time';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Combobox } from '@workspace/ui/combobox';
 import { Input } from '@workspace/ui/input';
@@ -40,15 +43,7 @@ import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ComboboxRows } from '@workspace/ui/combobox';
 import type { ReactElement } from 'react';
 
-const UNITS: Array<{ value: UnitOption; label: string }> = [
-  { value: 'auto', label: 'Auto' },
-  { value: 's', label: 'Seconds' },
-  { value: 'ms', label: 'Milliseconds' },
-  { value: 'us', label: 'Microseconds' },
-  { value: 'ns', label: 'Nanoseconds' },
-];
-const SHOWING_NOW = 'Showing the current time.';
-const NO_MATCH = 'No time zones match.';
+const UNITS: UnitOption[] = ['auto', 's', 'ms', 'us', 'ns'];
 
 type State = { input: string; unit: UnitOption; zone: string };
 
@@ -64,7 +59,9 @@ const draftOf = ({ input, unit, zone }: State, parsed: ParsedInput): HistoryDraf
   return convertDraft(payload);
 };
 
-const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const UnixTimeBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = dateLocale(useLocale());
   const field = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState(initial ?? '');
   const saved = useSavedSettings(host, 'unix-time', unixTimeSettings);
@@ -123,10 +120,10 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -134,7 +131,7 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     setInput(p.input);
     // The entry's unit and zone for this visit; what is saved stays as it was.
     saved.visit({ unit: p.unit, timeZone: (p.timeZone && resolveTimeZone(p.timeZone)) || browserTimeZone() });
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
   });
 
   // The zone picker's rows, for the instant shown when it opens (§8): the browser's zone and UTC first.
@@ -143,7 +140,7 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     const options = zoneOptions(at);
     const mine = browserTimeZone();
     const find = (value: string) => options.find(o => o.value === value);
-    const pinned = [{ ...find(mine)!, badge: 'Your time zone' }, ...(mine === 'UTC' ? [] : [find('UTC')!])].filter(
+    const pinned = [{ ...find(mine)!, badge: TEXT.options.yourZone }, ...(mine === 'UTC' ? [] : [find('UTC')!])].filter(
       item => item.value !== undefined,
     );
     return { pinned, rest: options };
@@ -151,29 +148,32 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   const messages = !parsed.ok ? (
     <ToolMessage tone="error" role={undefined}>
-      {parsed.message}
+      {reasonWords(TEXT, parsed.reason, locale)}
     </ToolMessage>
   ) : parsed.empty ? (
-    <ToolMessage role={undefined}>{SHOWING_NOW}</ToolMessage>
+    <ToolMessage role={undefined}>{TEXT.field.showingNow}</ToolMessage>
   ) : (
-    parsed.notes.map(note => (
-      <ToolMessage key={note} role={undefined}>
-        {note}
-      </ToolMessage>
-    ))
+    parsed.noteReasons.map(reason => {
+      const sentence = noteWords(TEXT, reason, locale);
+      return (
+        <ToolMessage key={sentence} role={undefined}>
+          {sentence}
+        </ToolMessage>
+      );
+    })
   );
 
   return (
     <div className="flex flex-col gap-3">
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <div className="flex flex-col gap-1">
-        <Label htmlFor="unix-time-input">Timestamp or date</Label>
+        <Label htmlFor="unix-time-input">{TEXT.field.label}</Label>
         <div className="flex items-center gap-2">
           <Input
             ref={field}
             id="unix-time-input"
             className="flex-1 font-mono text-code"
-            placeholder="1700000000, 1700000000000 or 2023-11-14T22:13:20Z"
+            placeholder={TEXT.field.placeholder}
             spellCheck={false}
             autoComplete="off"
             autoCapitalize="off"
@@ -183,10 +183,10 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
             onChange={e => edit({ input: e.target.value })}
           />
           <Button variant="outline" onClick={now}>
-            Now
+            {TEXT.field.now}
           </Button>
           <Button variant="ghost" onClick={clear} disabled={input === ''}>
-            Clear
+            {TEXT.field.clear}
           </Button>
         </div>
         {/* Changes while typing: read out politely (status), as the recipe says — never an alert per keystroke. */}
@@ -198,7 +198,7 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
       <ToolOptions className="items-start">
         <div className="flex items-center gap-2">
           <Label htmlFor="unix-time-unit" className="text-muted-foreground">
-            Unit
+            {TEXT.options.unit}
           </Label>
           <Select
             value={unit}
@@ -209,8 +209,8 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
             </SelectTrigger>
             <SelectContent>
               {UNITS.map(u => (
-                <SelectItem key={u.value} value={u.value}>
-                  {u.label}
+                <SelectItem key={u} value={u}>
+                  {TEXT.options.units[u]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -218,7 +218,7 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         </div>
         <div className="ml-2 flex items-start gap-2">
           <Label htmlFor="unix-time-zone" className="mt-2 text-muted-foreground">
-            Time zone
+            {TEXT.options.timeZone}
           </Label>
           <div className="flex w-80 max-w-full flex-col gap-1">
             <Combobox
@@ -226,8 +226,8 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
               value={zone}
               onValueChange={value => edit({ zone: value })}
               items={zoneRows}
-              listLabel="Time zones"
-              empty={NO_MATCH}
+              listLabel={TEXT.options.timeZones}
+              empty={TEXT.options.noMatch}
               aria-describedby="unix-time-zone-line"
             />
             {parsed.ok && !parsed.empty ? (
@@ -249,5 +249,12 @@ const UnixTimeTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const UnixTimeTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <UnixTimeBody {...props} />
+  </ToolLanguage>
+);
 
 export default UnixTimeTool;

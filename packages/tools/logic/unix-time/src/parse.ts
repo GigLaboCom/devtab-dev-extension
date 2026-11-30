@@ -41,8 +41,60 @@ export type ParsedInput =
       unit?: Unit;
       /** In display order (§5.2, §5.3, §5.5). */
       notes: string[];
+      /** What each note says, as data, in the same order: a host words it in its own language. */
+      noteReasons: NoteReason[];
     }
-  | { ok: false; message: string };
+  | { ok: false; message: string; reason: ParseReason };
+
+/** Why a text was refused, as data (`message` is the English of the specification, §6): a host words it itself. */
+export type ParseReason =
+  | { code: 'too-long' }
+  | { code: 'out-of-range' }
+  | { code: 'exponent' }
+  | { code: 'decimal-comma' }
+  | { code: 'not-read' }
+  | { code: 'not-read-slashed' }
+  | { code: 'too-many-digits'; digits: number }
+  | { code: 'separators'; fixed: string }
+  | { code: 'write-dashes'; date: string }
+  | { code: 'write-iso'; year: string; month: string; day: string }
+  /** `year` is the four digits written, or the letters YYYY when the text has two. */
+  | { code: 'ambiguous'; text: string; a: number; b: number; year: string }
+  | { code: 'slashed-order'; date: string }
+  | { code: 'month'; month: number }
+  | { code: 'not-a-date'; date: string; month: number; year: string; days: number }
+  | { code: 'hours' }
+  | { code: 'minutes' }
+  | { code: 'seconds' }
+  | { code: 'year-zero' }
+  | { code: 'unknown-zone'; zone: string }
+  | { code: 'offset-range-iso'; offset: string }
+  | { code: 'offset-range'; offset: string };
+
+/** What a note says, as data (the same idea as `ParseReason`); `weekday` is 0 = Sunday. */
+export type NoteReason =
+  | { code: 'read-as'; unit: Unit; digits: number }
+  | { code: 'finer-dropped' }
+  | { code: 'if-date'; date: string }
+  | { code: 'no-offset'; zone: string }
+  | { code: 'leap-second' }
+  | { code: 'weekday'; written: string; date: string; weekday: number }
+  | { code: 'offset-mismatch'; offset: string; zone: string; zoneOffset: string }
+  | { code: 'gap'; at: string; zone: string; on: string; shiftMs: number; shown: string }
+  | { code: 'overlap'; at: string; zone: string; on: string; shiftMs: number; offset: string; second: string };
+
+/** A refusal: its English sentence and its reason. */
+interface Said {
+  message: string;
+  reason: ParseReason;
+}
+/** A note: its English sentence and its reason. */
+interface Noted {
+  message: string;
+  reason: NoteReason;
+}
+const say = (message: string, reason: ParseReason): Said => ({ message, reason });
+const noted = (message: string, reason: NoteReason): Noted => ({ message, reason });
 
 export const UNIT_NS: Readonly<Record<Unit, bigint>> = { s: 1_000_000_000n, ms: 1_000_000n, us: 1000n, ns: 1n };
 export const UNIT_NAMES: Readonly<Record<Unit, string>> = {
@@ -97,7 +149,8 @@ const monthLength = (y: number, m: number): number =>
   m === 2 ? (isLeap(y) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31;
 /** 0 = Sunday (1970-01-01 was a Thursday). */
 const weekday = (y: number, m: number, d: number): number => (((daysFromCivil(y, m, d) + 4) % 7) + 7) % 7;
-const fail = (message: string): ParsedInput => ({ ok: false, message });
+const fail = (said: Said): ParsedInput => ({ ok: false, ...said });
+const OUT: Said = say(OUT_OF_RANGE, { code: 'out-of-range' });
 const inRange = (ns: bigint): boolean => ns <= MAX_EPOCH_NS && ns >= -MAX_EPOCH_NS;
 const floorMs = (ns: bigint): number => {
   const r = ((ns % 1_000_000n) + 1_000_000n) % 1_000_000n;
@@ -119,6 +172,11 @@ export const formatDuration = (ms: number): string => {
     .join(' ');
 };
 
+const splitNotes = (list: readonly Noted[]): { notes: string[]; noteReasons: NoteReason[] } => ({
+  notes: list.map(n => n.message),
+  noteReasons: list.map(n => n.reason),
+});
+
 // ---- numbers (§5.2) ----
 
 const NUMBER = /^([+-]?)(\d+)(?:\.(\d+))?$/;
@@ -128,21 +186,39 @@ const readNumber = (t: string, match: RegExpExecArray, option: UnitOption): Pars
   const integer = whole.replace(/^0+(?=\d)/, '');
   const digits = integer.length;
   const unit = option === 'auto' ? unitByDigits(digits) : option;
-  if (!unit) return fail(`Too many digits for a timestamp: ${digits}. Nanoseconds have at most 20.`);
+  if (!unit)
+    return fail(
+      say(`Too many digits for a timestamp: ${digits}. Nanoseconds have at most 20.`, {
+        code: 'too-many-digits',
+        digits,
+      }),
+    );
   const keep = UNIT_FRACTION[unit];
   let ns = BigInt(integer) * UNIT_NS[unit] + (keep > 0 ? BigInt(fraction.slice(0, keep).padEnd(keep, '0')) : 0n);
   if (sign === '-') ns = -ns;
-  if (!inRange(ns)) return fail(OUT_OF_RANGE);
-  const notes: string[] = [];
-  if (option === 'auto') notes.push(`Read as ${UNIT_NAMES[unit]} (${digits} ${digits === 1 ? 'digit' : 'digits'}).`);
-  if (/[1-9]/.test(fraction.slice(keep))) notes.push(FINER_DROPPED);
+  if (!inRange(ns)) return fail(OUT);
+  const notes: Noted[] = [];
+  if (option === 'auto')
+    notes.push(
+      noted(`Read as ${UNIT_NAMES[unit]} (${digits} ${digits === 1 ? 'digit' : 'digits'}).`, {
+        code: 'read-as',
+        unit,
+        digits,
+      }),
+    );
+  if (/[1-9]/.test(fraction.slice(keep))) notes.push(noted(FINER_DROPPED, { code: 'finer-dropped' }));
   const date = /^(\d{4})(\d{2})(\d{2})$/.exec(t);
   if (date) {
     const [y, m, d] = [Number(date[1]), Number(date[2]), Number(date[3])];
     if (y >= 1900 && y <= 2099 && m >= 1 && m <= 12 && d >= 1 && d <= monthLength(y, m))
-      notes.push(`If this is a date (${date[1]}-${date[2]}-${date[3]}), write it with dashes.`);
+      notes.push(
+        noted(`If this is a date (${date[1]}-${date[2]}-${date[3]}), write it with dashes.`, {
+          code: 'if-date',
+          date: `${date[1]}-${date[2]}-${date[3]}`,
+        }),
+      );
   }
-  return { ok: true, empty: false, epochNs: ns, source: 'number', unit, notes };
+  return { ok: true, empty: false, epochNs: ns, source: 'number', unit, ...splitNotes(notes) };
 };
 
 // ---- what is recognisably wrong (§6) ----
@@ -155,7 +231,7 @@ const YEAR_FIRST = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/;
 const YEAR_LAST = /^(\d{1,2})([/.])(\d{1,2})\2(\d{4}|\d{2})$/;
 const BASIC_ISO = /^(\d{4})(\d{2})(\d{2})[Tt]\d{2}(?:\d{2}(?:\d{2}(?:[.,]\d{1,20})?)?)?(?:[Zz]|[+-]\d{2}(?:\d{2})?)?$/;
 
-const slashed = (t: string, match: RegExpExecArray): string => {
+const slashed = (t: string, match: RegExpExecArray): Said => {
   const [, first = '', , second = '', yearText = ''] = match;
   const a = Number(first);
   const b = Number(second);
@@ -166,23 +242,40 @@ const slashed = (t: string, match: RegExpExecArray): string => {
   const monthFirst = valid(a, b);
   const dayFirst = valid(b, a);
   if (monthFirst && dayFirst && a !== b)
-    return `${t} is ambiguous: ${MONTHS[a - 1]} ${b} or ${MONTHS[b - 1]} ${a}. Write ${Y}-${two(a)}-${two(b)} or ${Y}-${two(b)}-${two(a)}.`;
-  if (!monthFirst && !dayFirst) return NOT_READ_SLASHED;
+    return say(
+      `${t} is ambiguous: ${MONTHS[a - 1]} ${b} or ${MONTHS[b - 1]} ${a}. Write ${Y}-${two(a)}-${two(b)} or ${Y}-${two(b)}-${two(a)}.`,
+      { code: 'ambiguous', text: t, a, b, year: Y },
+    );
+  if (!monthFirst && !dayFirst) return say(NOT_READ_SLASHED, { code: 'not-read-slashed' });
   const [m, d] = monthFirst ? [a, b] : [b, a];
-  return `Dates with / or . are not read, the order of day and month differs between countries. Write ${Y}-${two(m)}-${two(d)}.`;
+  return say(
+    `Dates with / or . are not read, the order of day and month differs between countries. Write ${Y}-${two(m)}-${two(d)}.`,
+    { code: 'slashed-order', date: `${Y}-${two(m)}-${two(d)}` },
+  );
 };
 
-const wrongForm = (t: string): string | null => {
-  if (EXPONENT_FORM.test(t)) return EXPONENT;
-  if (GROUPED.test(t)) return `Remove the digit separators: ${t.replace(SEPARATOR, '')}.`;
-  if (COMMA_FRACTION.test(t)) return DECIMAL_COMMA;
+const wrongForm = (t: string): Said | null => {
+  if (EXPONENT_FORM.test(t)) return say(EXPONENT, { code: 'exponent' });
+  if (GROUPED.test(t)) {
+    const fixed = t.replace(SEPARATOR, '');
+    return say(`Remove the digit separators: ${fixed}.`, { code: 'separators', fixed });
+  }
+  if (COMMA_FRACTION.test(t)) return say(DECIMAL_COMMA, { code: 'decimal-comma' });
   const yearFirst = YEAR_FIRST.exec(t);
-  if (yearFirst)
-    return `Write the date with dashes: ${yearFirst[1]}-${two(Number(yearFirst[2]))}-${two(Number(yearFirst[3]))}.`;
+  if (yearFirst) {
+    const date = `${yearFirst[1]}-${two(Number(yearFirst[2]))}-${two(Number(yearFirst[3]))}`;
+    return say(`Write the date with dashes: ${date}.`, { code: 'write-dashes', date });
+  }
   const yearLast = YEAR_LAST.exec(t);
   if (yearLast) return slashed(t, yearLast);
   const basic = BASIC_ISO.exec(t);
-  if (basic) return `Write the date and time with dashes and colons: ${basic[1]}-${basic[2]}-${basic[3]}T….`;
+  if (basic)
+    return say(`Write the date and time with dashes and colons: ${basic[1]}-${basic[2]}-${basic[3]}T….`, {
+      code: 'write-iso',
+      year: basic[1]!,
+      month: basic[2]!,
+      day: basic[3]!,
+    });
   return null;
 };
 
@@ -206,14 +299,20 @@ interface Written {
 type Offset = { ms: number; text: string; numeric: boolean };
 
 /** Checks of the calendar and the clock; null when the wall time exists on paper. */
-const checkWritten = (w: Written): string | null => {
-  if (w.month < 1 || w.month > 12) return `Month ${w.month} does not exist.`;
+const checkWritten = (w: Written): Said | null => {
+  if (w.month < 1 || w.month > 12) return say(`Month ${w.month} does not exist.`, { code: 'month', month: w.month });
   const length = monthLength(w.year, w.month);
   if (w.day < 1 || w.day > length)
-    return `${w.dateText} is not a date: ${MONTHS[w.month - 1]} ${formatYear(w.year)} has ${length} days.`;
-  if (w.hour > 23) return HOURS;
-  if (w.minute > 59) return MINUTES;
-  if (w.second > 60) return SECONDS;
+    return say(`${w.dateText} is not a date: ${MONTHS[w.month - 1]} ${formatYear(w.year)} has ${length} days.`, {
+      code: 'not-a-date',
+      date: w.dateText,
+      month: w.month,
+      year: formatYear(w.year),
+      days: length,
+    });
+  if (w.hour > 23) return say(HOURS, { code: 'hours' });
+  if (w.minute > 59) return say(MINUTES, { code: 'minutes' });
+  if (w.second > 60) return say(SECONDS, { code: 'seconds' });
   return null;
 };
 
@@ -222,14 +321,24 @@ const transitionNote = (
   zone: string,
   epochNs: bigint,
   resolution: ReturnType<typeof wallTimeToEpochMs>,
-) => {
+): Noted | null => {
   if (!resolution || resolution.kind === 'exact') return null;
   const at = `${two(w.hour)}:${two(w.minute)}`;
   const on = civilDate(w.year, w.month, w.day);
-  if (resolution.kind === 'gap')
-    return `${at} does not exist in ${zone} on ${on}: the clocks moved forward by ${formatDuration(resolution.shiftMs)}. Showing ${formatIsoInZone(epochNs, zone)}.`;
+  if (resolution.kind === 'gap') {
+    const shown = formatIsoInZone(epochNs, zone);
+    return noted(
+      `${at} does not exist in ${zone} on ${on}: the clocks moved forward by ${formatDuration(resolution.shiftMs)}. Showing ${shown}.`,
+      { code: 'gap', at, zone, on, shiftMs: resolution.shiftMs, shown },
+    );
+  }
   const later = BigInt(resolution.laterEpochMs) * 1_000_000n + w.nanos;
-  return `${at} happens twice in ${zone} on ${on}: the clocks moved back by ${formatDuration(resolution.shiftMs)}. Showing the first (${formatOffset(zoneOffsetMs(resolution.epochMs, zone))}); the second is ${formatIsoInZone(later, zone)}.`;
+  const offset = formatOffset(zoneOffsetMs(resolution.epochMs, zone));
+  const second = formatIsoInZone(later, zone);
+  return noted(
+    `${at} happens twice in ${zone} on ${on}: the clocks moved back by ${formatDuration(resolution.shiftMs)}. Showing the first (${offset}); the second is ${second}.`,
+    { code: 'overlap', at, zone, on, shiftMs: resolution.shiftMs, offset, second },
+  );
 };
 
 interface Reading {
@@ -239,47 +348,60 @@ interface Reading {
   /** The zone of RFC 9557 brackets, already resolved. */
   bracketZone?: string;
   /** "The text says Mon, but …" */
-  weekdayNote?: string;
+  weekdayNote?: Noted;
 }
 
 const toInstant = ({ written: w, offset, bracketZone, weekdayNote }: Reading, chosenZone: string): ParsedInput => {
   const problem = checkWritten(w);
   if (problem) return fail(problem);
   const localMs = wallClockAsUtcMs(w);
-  const notes: string[] = [];
+  const notes: Noted[] = [];
   let epochNs: bigint;
-  let transition: string | null = null;
-  let mismatch: string | null = null;
+  let transition: Noted | null = null;
+  let mismatch: Noted | null = null;
   if (offset) {
     epochNs = BigInt(localMs - offset.ms) * 1_000_000n + w.nanos;
-    if (!inRange(epochNs)) return fail(OUT_OF_RANGE);
+    if (!inRange(epochNs)) return fail(OUT);
     if (bracketZone && offset.numeric) {
       const zoneMs = zoneOffsetMs(floorMs(epochNs), bracketZone);
       if (zoneMs !== offset.ms)
-        mismatch = `The offset ${formatOffset(offset.ms)} does not match ${bracketZone} (${formatOffset(zoneMs)}) at that moment; the offset is used.`;
+        mismatch = noted(
+          `The offset ${formatOffset(offset.ms)} does not match ${bracketZone} (${formatOffset(zoneMs)}) at that moment; the offset is used.`,
+          {
+            code: 'offset-mismatch',
+            offset: formatOffset(offset.ms),
+            zone: bracketZone,
+            zoneOffset: formatOffset(zoneMs),
+          },
+        );
     }
   } else {
     const zone = bracketZone ?? chosenZone;
     const resolution = wallTimeToEpochMs(localMs, zone);
-    if (!resolution) return fail(OUT_OF_RANGE);
+    if (!resolution) return fail(OUT);
     epochNs = BigInt(resolution.epochMs) * 1_000_000n + w.nanos;
-    if (!inRange(epochNs)) return fail(OUT_OF_RANGE);
-    if (!bracketZone) notes.push(`No offset in the text: read as ${zone} time.`);
+    if (!inRange(epochNs)) return fail(OUT);
+    if (!bracketZone) notes.push(noted(`No offset in the text: read as ${zone} time.`, { code: 'no-offset', zone }));
     transition = transitionNote(w, zone, epochNs, resolution);
   }
-  if (w.second === 60) notes.push(LEAP_SECOND);
+  if (w.second === 60) notes.push(noted(LEAP_SECOND, { code: 'leap-second' }));
   if (weekdayNote) notes.push(weekdayNote);
   if (mismatch) notes.push(mismatch);
   if (transition) notes.push(transition);
-  return { ok: true, empty: false, epochNs, source: 'date', notes };
+  return { ok: true, empty: false, epochNs, source: 'date', ...splitNotes(notes) };
 };
 
-const checkWeekday = (written: string, index: number, w: Written): string | undefined => {
+const checkWeekday = (written: string, index: number, w: Written): Noted | undefined => {
   if (w.month < 1 || w.month > 12 || w.day < 1 || w.day > monthLength(w.year, w.month)) return undefined;
   const actual = weekday(w.year, w.month, w.day);
   return actual === index
     ? undefined
-    : `The text says ${written}, but ${civilDate(w.year, w.month, w.day)} is a ${DAYS[actual]}.`;
+    : noted(`The text says ${written}, but ${civilDate(w.year, w.month, w.day)} is a ${DAYS[actual]}.`, {
+        code: 'weekday',
+        written,
+        date: civilDate(w.year, w.month, w.day),
+        weekday: actual,
+      });
 };
 
 /** "±hh:mm", "±hhmm", "±hh"; null when out of range (the caller words the error). */
@@ -298,15 +420,15 @@ const fractionNanos = (fraction: string | undefined): bigint =>
 const ISO =
   /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,180}))?)?([Zz]|[+-]\d{2}(?::?\d{2})?)?)?((?:\[[^[\]]{0,180}\])*)$/;
 
-const readIso = (match: RegExpExecArray): Reading | string => {
+const readIso = (match: RegExpExecArray): Reading | Said => {
   const [, yearText = '', mm = '', dd = '', hh, mi, ss, fraction, zone, brackets = ''] = match;
-  if (yearText === '-000000') return 'Year -000000 is not allowed: write 0000.';
+  if (yearText === '-000000') return say('Year -000000 is not allowed: write 0000.', { code: 'year-zero' });
   let bracketZone: string | undefined;
   for (const [, inner = ''] of brackets.matchAll(/\[([^[\]]*)\]/g)) {
     const item = inner.startsWith('!') ? inner.slice(1) : inner;
     if (item.includes('=') || bracketZone) continue;
     const resolved = resolveTimeZone(item);
-    if (!resolved) return `Unknown time zone "${item}".`;
+    if (!resolved) return say(`Unknown time zone "${item}".`, { code: 'unknown-zone', zone: item });
     bracketZone = resolved;
   }
   let offset: Offset | null = null;
@@ -314,7 +436,11 @@ const readIso = (match: RegExpExecArray): Reading | string => {
     if (zone === 'Z' || zone === 'z') offset = { ms: 0, text: zone, numeric: false };
     else {
       const ms = numericOffset(zone);
-      if (ms === null) return `Offset ${zone} is out of range: offsets go up to ±23:59.`;
+      if (ms === null)
+        return say(`Offset ${zone} is out of range: offsets go up to ±23:59.`, {
+          code: 'offset-range-iso',
+          offset: zone,
+        });
       // RFC 3339 §4.3: -00:00 means "the offset is unknown" — UTC, like Z, never a mismatch.
       offset = { ms, text: zone, numeric: !/^-00(?::?00)?$/.test(zone) };
     }
@@ -371,7 +497,7 @@ const writtenOf = (y: number, m: number, d: number, hh: string, mi: string, ss: 
 const RFC_2822 =
   /^(?:([a-z]{3})\s*,\s*)?(\d{1,2})\s+([a-z]{3})\s+(\d{2,4})\s+(\d{2}):(\d{2})(?::(\d{2}))?\s+([+-]\d{4}|[a-z]{1,3})(?:\s*\([^()]{0,100}\))?$/i;
 
-const readMail = (match: RegExpExecArray): Reading | string | null => {
+const readMail = (match: RegExpExecArray): Reading | Said | null => {
   const [, dayName, dd = '', mon = '', yy = '', hh = '', mi = '', ss, zone = ''] = match;
   const month = monthOf(mon);
   const dayIndex = dayName === undefined ? -1 : weekdayOf(dayName, false);
@@ -380,7 +506,7 @@ const readMail = (match: RegExpExecArray): Reading | string | null => {
   let ms: number;
   if (/^[+-]/.test(zone)) {
     const parsed = numericOffset(zone);
-    if (parsed === null) return `Offset ${zone} is out of range.`;
+    if (parsed === null) return say(`Offset ${zone} is out of range.`, { code: 'offset-range', offset: zone });
     ms = parsed;
   } else if (zoneHours === undefined) return null;
   else ms = zoneHours * 3_600_000;
@@ -416,19 +542,19 @@ const readAsctime = (match: RegExpExecArray): Reading | null => {
 const JS_STRING =
   /^([a-z]{3})\s+([a-z]{3})\s+(\d{2})\s+(-?\d{4,6})\s+(\d{2}):(\d{2}):(\d{2})\s+GMT([+-]\d{4})(?:\s*\([^()]{0,100}\))?$/i;
 
-const readJsString = (match: RegExpExecArray): Reading | string | null => {
+const readJsString = (match: RegExpExecArray): Reading | Said | null => {
   const [, dayName = '', mon = '', dd = '', yyyy = '', hh = '', mi = '', ss = '', zone = ''] = match;
   const month = monthOf(mon);
   const dayIndex = weekdayOf(dayName, false);
   if (month === 0 || dayIndex < 0) return null;
   const ms = numericOffset(zone);
-  if (ms === null) return `Offset ${zone} is out of range.`;
+  if (ms === null) return say(`Offset ${zone} is out of range.`, { code: 'offset-range', offset: zone });
   const written = writtenOf(Number(yyyy), month, Number(dd), hh, mi, ss);
   const weekdayNote = checkWeekday(dayName, dayIndex, written);
   return { written, offset: { ms, text: zone, numeric: true }, ...(weekdayNote ? { weekdayNote } : {}) };
 };
 
-const DATE_FORMS: ReadonlyArray<[RegExp, (match: RegExpExecArray) => Reading | string | null]> = [
+const DATE_FORMS: ReadonlyArray<[RegExp, (match: RegExpExecArray) => Reading | Said | null]> = [
   [ISO, readIso],
   [RFC_2822, readMail],
   [RFC_850, readRfc850],
@@ -447,7 +573,7 @@ const unquote = (text: string): string => {
  * or a date in one of the forms of §5.3, tried in order. Errors and notes are the words of §6.
  */
 export const parseInput = (text: string, context: ParseContext): ParsedInput => {
-  if (text.trim().length > MAX_INPUT) return fail(TOO_LONG);
+  if (text.trim().length > MAX_INPUT) return fail(say(TOO_LONG, { code: 'too-long' }));
   const t = unquote(text);
   if (t === '') return { ok: true, empty: true };
   const number = NUMBER.exec(t);
@@ -460,9 +586,9 @@ export const parseInput = (text: string, context: ParseContext): ParsedInput => 
     if (!match) continue;
     const reading = read(match);
     if (reading === null) continue;
-    return typeof reading === 'string' ? fail(reading) : toInstant(reading, zone);
+    return 'reason' in reading ? fail(reading) : toInstant(reading, zone);
   }
-  return fail(NOT_READ);
+  return fail(say(NOT_READ, { code: 'not-read' }));
 };
 
 /** Is the field empty or a number (§5.2) — where `Unit` applies? It is turned off for anything else (§4, §8). */

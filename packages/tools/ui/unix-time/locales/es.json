@@ -1,0 +1,141 @@
+{
+  "definition": {
+    "title": "Unix Time",
+    "summary": "Convierte una marca de tiempo Unix en una fecha y una fecha en una marca de tiempo, en cualquier zona horaria."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Convertido"
+    },
+    "records": "Las marcas de tiempo y fechas que escribiste, pegaste o pusiste con Ahora, con la unidad, la zona horaria y el instante leído.",
+    "never": "Nada más. Las entradas se guardan en claro: una contraseña maestra no las cifra."
+  },
+  "field": {
+    "label": "Marca de tiempo o fecha",
+    "placeholder": "1700000000, 1700000000000 o 2023-11-14T22:13:20Z",
+    "now": "Ahora",
+    "clear": "Borrar",
+    "showingNow": "Se muestra la hora actual."
+  },
+  "options": {
+    "unit": "Unidad",
+    "units": {
+      "auto": "Automática",
+      "s": "Segundos",
+      "ms": "Milisegundos",
+      "us": "Microsegundos",
+      "ns": "Nanosegundos"
+    },
+    "timeZone": "Zona horaria",
+    "timeZones": "Zonas horarias",
+    "noMatch": "Ninguna zona horaria coincide.",
+    "yourZone": "Tu zona horaria"
+  },
+  "results": {
+    "label": "Resultado",
+    "years": "Solo para los años 1900 a 9999.",
+    "beforeAd": "No se muestra para años anteriores al 1 d. C.",
+    "isoZone": "ISO 8601, {zone}",
+    "copyIsoZone": "Copiar ISO 8601 en {zone}",
+    "rows": {
+      "seconds": "Segundos",
+      "milliseconds": "Milisegundos",
+      "microseconds": "Microsegundos",
+      "nanoseconds": "Nanosegundos",
+      "isoUtc": "ISO 8601, UTC",
+      "rfc2822": "RFC 2822",
+      "httpDate": "Fecha HTTP",
+      "readable": "Legible",
+      "dayOfWeek": "Día de la semana",
+      "dayOfYear": "Día del año",
+      "isoWeekDate": "Fecha de semana ISO",
+      "relative": "Relativo"
+    },
+    "copy": {
+      "seconds": "Copiar segundos",
+      "milliseconds": "Copiar milisegundos",
+      "microseconds": "Copiar microsegundos",
+      "nanoseconds": "Copiar nanosegundos",
+      "isoUtc": "Copiar ISO 8601 en UTC",
+      "rfc2822": "Copiar RFC 2822",
+      "httpDate": "Copiar fecha HTTP",
+      "readable": "Copiar fecha legible",
+      "dayOfWeek": "Copiar día de la semana",
+      "dayOfYear": "Copiar día del año",
+      "isoWeekDate": "Copiar fecha de semana ISO",
+      "relative": "Copiar tiempo relativo"
+    }
+  },
+  "errors": {
+    "tooLong": "Demasiado largo para una marca de tiempo o una fecha (más de 200 caracteres).",
+    "outOfRange": "Fuera de rango: se admiten fechas de -271821-04-20 a +275760-09-13 UTC (±8,64e15 ms).",
+    "exponent": "La notación exponencial no se lee: escribe todos los dígitos.",
+    "decimalComma": "Usa un punto para la fracción decimal.",
+    "notRead": "No es una marca de tiempo ni una fecha que lea esta herramienta. Prueba 1700000000, 2023-11-14T22:13:20Z o Tue, 14 Nov 2023 22:13:20 GMT.",
+    "notReadSlashed": "Las fechas con / o . no se leen. Escribe la fecha como AAAA-MM-DD.",
+    "tooManyDigits": "Demasiados dígitos para una marca de tiempo: {digits}. Los nanosegundos tienen como máximo 20.",
+    "separators": "Quita los separadores de dígitos: {fixed}.",
+    "writeDashes": "Escribe la fecha con guiones: {date}.",
+    "writeIso": "Escribe la fecha y la hora con guiones y dos puntos: {year}-{month}-{day}T….",
+    "ambiguous": "{text} es ambiguo: {first} o {second}. Escribe {isoFirst} o {isoSecond}.",
+    "slashedOrder": "Las fechas con / o . no se leen, el orden de día y mes cambia según el país. Escribe {date}.",
+    "month": "El mes {month} no existe.",
+    "notADate": {
+      "one": "{date} no es una fecha: {month} de {year} tiene {count} día.",
+      "many": "{date} no es una fecha: {month} de {year} tiene {count} días.",
+      "other": "{date} no es una fecha: {month} de {year} tiene {count} días."
+    },
+    "hours": "Las horas van de 00 a 23.",
+    "minutes": "Los minutos van de 00 a 59.",
+    "seconds": "Los segundos van de 00 a 59.",
+    "yearZero": "El año -000000 no está permitido: escribe 0000.",
+    "unknownZone": "Zona horaria desconocida «{zone}».",
+    "offsetRangeIso": "El desplazamiento {offset} está fuera de rango: los desplazamientos llegan hasta ±23:59.",
+    "offsetRange": "El desplazamiento {offset} está fuera de rango."
+  },
+  "notes": {
+    "readAs": {
+      "one": "Leído como {unit} ({count} dígito).",
+      "many": "Leído como {unit} ({count} dígitos).",
+      "other": "Leído como {unit} ({count} dígitos)."
+    },
+    "units": {
+      "s": "segundos",
+      "ms": "milisegundos",
+      "us": "microsegundos",
+      "ns": "nanosegundos"
+    },
+    "finerDropped": "Se descartaron los dígitos menores que 1 nanosegundo.",
+    "ifDate": "Si esto es una fecha ({date}), escríbela con guiones.",
+    "noOffset": "El texto no tiene desplazamiento: leído como hora de {zone}.",
+    "leapSecond": "El segundo 60 (un segundo intercalar) no tiene hora Unix propia: leído como el segundo siguiente, como hace POSIX.",
+    "weekday": "El texto dice {written}, pero {date} es {weekday}.",
+    "offsetMismatch": "El desplazamiento {offset} no coincide con {zone} ({zoneOffset}) en ese momento; se usa el desplazamiento.",
+    "gap": "{at} no existe en {zone} el {on}: los relojes se adelantaron {shift}. Se muestra {shown}.",
+    "overlap": "{at} ocurre dos veces en {zone} el {on}: los relojes se atrasaron {shift}. Se muestra la primera ({offset}); la segunda es {second}."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} hora",
+      "many": "{count} horas",
+      "other": "{count} horas"
+    },
+    "minutes": {
+      "one": "{count} minuto",
+      "many": "{count} minutos",
+      "other": "{count} minutos"
+    },
+    "seconds": {
+      "one": "{count} segundo",
+      "many": "{count} segundos",
+      "other": "{count} segundos"
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "anEntry": "una entrada"
+  }
+}

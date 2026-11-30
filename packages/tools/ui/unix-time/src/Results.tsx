@@ -4,10 +4,14 @@
  * show a ticking value: the whole list while the field is empty (`LiveResults`), only the Relative row once it holds
  * an instant (`RelativeRow`), and the zone line under the picker — so the page around them does not render every second.
  */
+import { WORDS } from './text';
+import { dateLocale } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import { outputs, relativeOf, zoneSummary } from '@workspace/tool-logic-unix-time';
 import { useNow } from '@workspace/tools-host';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Fragment, useMemo } from 'react';
+import type { UnixTimeText } from './text';
 import type { Outputs } from '@workspace/tool-logic-unix-time';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -21,26 +25,27 @@ interface Row {
   missing?: string;
 }
 
-const YEARS = 'Only for years 1900 to 9999.';
-
 /** §5.6, in order; the zone's ISO row only when the zone is not UTC. */
-const rowsFor = (zone: string): Row[] => [
-  { key: 'seconds', label: 'Seconds', copy: 'Copy seconds' },
-  { key: 'milliseconds', label: 'Milliseconds', copy: 'Copy milliseconds' },
-  { key: 'microseconds', label: 'Microseconds', copy: 'Copy microseconds' },
-  { key: 'nanoseconds', label: 'Nanoseconds', copy: 'Copy nanoseconds' },
-  { key: 'isoUtc', label: 'ISO 8601, UTC', copy: 'Copy ISO 8601 in UTC' },
-  ...(zone === 'UTC'
-    ? []
-    : [{ key: 'isoZone' as const, label: `ISO 8601, ${zone}`, copy: `Copy ISO 8601 in ${zone}` }]),
-  { key: 'rfc2822', label: 'RFC 2822', copy: 'Copy RFC 2822', missing: YEARS },
-  { key: 'httpDate', label: 'HTTP date', copy: 'Copy HTTP date', missing: YEARS },
-  { key: 'readable', label: 'Readable', copy: 'Copy readable date', missing: 'Not shown for years before 1 AD.' },
-  { key: 'dayOfWeek', label: 'Day of week', copy: 'Copy day of week' },
-  { key: 'dayOfYear', label: 'Day of year', copy: 'Copy day of year' },
-  { key: 'isoWeekDate', label: 'ISO week date', copy: 'Copy ISO week date' },
-  { key: 'relative', label: 'Relative', copy: 'Copy relative time' },
-];
+const rowsFor = (TEXT: UnixTimeText, zone: string): Row[] => {
+  const { rows, copy, years, beforeAd } = TEXT.results;
+  return [
+    { key: 'seconds', label: rows.seconds, copy: copy.seconds },
+    { key: 'milliseconds', label: rows.milliseconds, copy: copy.milliseconds },
+    { key: 'microseconds', label: rows.microseconds, copy: copy.microseconds },
+    { key: 'nanoseconds', label: rows.nanoseconds, copy: copy.nanoseconds },
+    { key: 'isoUtc', label: rows.isoUtc, copy: copy.isoUtc },
+    ...(zone === 'UTC'
+      ? []
+      : [{ key: 'isoZone' as const, label: TEXT.results.isoZone(zone), copy: TEXT.results.copyIsoZone(zone) }]),
+    { key: 'rfc2822', label: rows.rfc2822, copy: copy.rfc2822, missing: years },
+    { key: 'httpDate', label: rows.httpDate, copy: copy.httpDate, missing: years },
+    { key: 'readable', label: rows.readable, copy: copy.readable, missing: beforeAd },
+    { key: 'dayOfWeek', label: rows.dayOfWeek, copy: copy.dayOfWeek },
+    { key: 'dayOfYear', label: rows.dayOfYear, copy: copy.dayOfYear },
+    { key: 'isoWeekDate', label: rows.isoWeekDate, copy: copy.isoWeekDate },
+    { key: 'relative', label: rows.relative, copy: copy.relative },
+  ];
+};
 
 const asValues = (o: Outputs): Values => ({ ...o, dayOfYear: String(o.dayOfYear) });
 
@@ -88,38 +93,43 @@ interface ListProps {
   onCopied?: (text: string) => void;
 }
 
-const ResultList = ({ zone, values, live, relative, onCopied }: ListProps): ReactElement => (
-  <dl
-    aria-label="Result"
-    className="m-0 grid max-w-3xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-    {rowsFor(zone).map(row =>
-      row.key === 'relative' && relative ? (
-        <Fragment key={row.key}>{relative}</Fragment>
-      ) : (
-        <ResultRow
-          key={row.key}
-          row={row}
-          value={values ? values[row.key] : undefined}
-          live={live}
-          onCopied={onCopied}
-        />
-      ),
-    )}
-  </dl>
-);
-
-const RELATIVE = rowsFor('UTC').at(-1)!;
+const ResultList = ({ zone, values, live, relative, onCopied }: ListProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  return (
+    <dl
+      aria-label={TEXT.results.label}
+      className="m-0 grid max-w-3xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+      {rowsFor(TEXT, zone).map(row =>
+        row.key === 'relative' && relative ? (
+          <Fragment key={row.key}>{relative}</Fragment>
+        ) : (
+          <ResultRow
+            key={row.key}
+            row={row}
+            value={values ? values[row.key] : undefined}
+            live={live}
+            onCopied={onCopied}
+          />
+        ),
+      )}
+    </dl>
+  );
+};
 
 /** The Relative row of a fixed instant: the only row that follows the clock. */
 const RelativeRow = ({ epochNs, onCopied }: { epochNs: bigint; onCopied?: (text: string) => void }): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = dateLocale(useLocale());
   const now = useNow();
-  return <ResultRow row={RELATIVE} value={relativeOf(epochNs, now)} onCopied={onCopied} />;
+  const row = rowsFor(TEXT, 'UTC').at(-1)!;
+  return <ResultRow row={row} value={relativeOf(epochNs, now, locale)} onCopied={onCopied} />;
 };
 
 /** The field is empty: every row is the time now, renewed every second. */
 export const LiveResults = ({ zone }: { zone: string }): ReactElement => {
+  const locale = dateLocale(useLocale());
   const now = useNow();
-  const values = useMemo(() => asValues(outputs(BigInt(now) * 1_000_000n, zone, now)), [now, zone]);
+  const values = useMemo(() => asValues(outputs(BigInt(now) * 1_000_000n, zone, now, locale)), [now, zone, locale]);
   return <ResultList zone={zone} values={values} live />;
 };
 
@@ -133,7 +143,8 @@ export const FixedResults = ({
   zone: string;
   onCopied?: (text: string) => void;
 }): ReactElement => {
-  const values = useMemo(() => asValues(outputs(epochNs, zone, 0)), [epochNs, zone]);
+  const locale = dateLocale(useLocale());
+  const values = useMemo(() => asValues(outputs(epochNs, zone, 0, locale)), [epochNs, zone, locale]);
   return (
     <ResultList
       zone={zone}
@@ -150,11 +161,14 @@ export const EmptyResults = ({ zone }: { zone: string }): ReactElement => <Resul
 const ZONE_LINE = 'text-sm text-muted-foreground';
 
 /** Under the zone picker: "UTC+01:00 · Central European Standard Time" for the instant shown. */
-export const ZoneLine = ({ epochNs, zone, id }: { epochNs: bigint; zone: string; id?: string }): ReactElement => (
-  <p id={id} className={ZONE_LINE} data-zone-line>
-    {zoneSummary(epochNs, zone)}
-  </p>
-);
+export const ZoneLine = ({ epochNs, zone, id }: { epochNs: bigint; zone: string; id?: string }): ReactElement => {
+  const locale = dateLocale(useLocale());
+  return (
+    <p id={id} className={ZONE_LINE} data-zone-line>
+      {zoneSummary(epochNs, zone, locale)}
+    </p>
+  );
+};
 
 /** The same for the time now (the offset and the name change at a change of the clocks). */
 export const LiveZoneLine = ({ zone, id }: { zone: string; id?: string }): ReactElement => {

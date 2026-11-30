@@ -8,7 +8,7 @@ import { unixTimeSettings } from './settings';
 import UnixTimeTool from './UnixTimeTool';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as logic from '@workspace/tool-logic-unix-time';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
 
@@ -539,5 +539,18 @@ describe('the Unix Time tool’s saved parameters (D21, docs/tools/settings.md)'
     expect(field().value).toBe('1700000000');
     expect(rows().seconds).toBe('1700000000');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Unix Time tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the field, the refusals, the notes and the rows', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<UnixTimeTool host={host} />);
+    const field = await screen.findByLabelText('Метка времени или дата');
+    fireEvent.change(field, { target: { value: '1e10' } });
+    expect(screen.getByText('Запись с порядком не читается: напишите все цифры.')).toBeTruthy();
+    fireEvent.change(field, { target: { value: '1700000000' } });
+    expect(screen.getByText('Прочитано как секунды (10 цифр).')).toBeTruthy();
+    expect(screen.getByText('День недели')).toBeTruthy();
   });
 });

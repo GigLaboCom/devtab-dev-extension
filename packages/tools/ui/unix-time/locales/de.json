@@ -1,0 +1,136 @@
+{
+  "definition": {
+    "title": "Unix Time",
+    "summary": "Wandelt einen Unix-Zeitstempel in ein Datum um und ein Datum in einen Zeitstempel, in jeder Zeitzone."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Umgewandelt"
+    },
+    "records": "Die Zeitstempel und Daten, die Sie eingegeben, eingefügt oder mit „Jetzt“ gesetzt haben, mit Einheit, Zeitzone und dem gelesenen Zeitpunkt.",
+    "never": "Nichts sonst. Einträge werden unverschlüsselt gespeichert — ein Master-Passwort verschlüsselt sie nicht."
+  },
+  "field": {
+    "label": "Zeitstempel oder Datum",
+    "placeholder": "1700000000, 1700000000000 oder 2023-11-14T22:13:20Z",
+    "now": "Jetzt",
+    "clear": "Leeren",
+    "showingNow": "Die aktuelle Zeit wird angezeigt."
+  },
+  "options": {
+    "unit": "Einheit",
+    "units": {
+      "auto": "Automatisch",
+      "s": "Sekunden",
+      "ms": "Millisekunden",
+      "us": "Mikrosekunden",
+      "ns": "Nanosekunden"
+    },
+    "timeZone": "Zeitzone",
+    "timeZones": "Zeitzonen",
+    "noMatch": "Keine passenden Zeitzonen.",
+    "yourZone": "Ihre Zeitzone"
+  },
+  "results": {
+    "label": "Ergebnis",
+    "years": "Nur für die Jahre 1900 bis 9999.",
+    "beforeAd": "Für Jahre vor 1 n. Chr. nicht angezeigt.",
+    "isoZone": "ISO 8601, {zone}",
+    "copyIsoZone": "ISO 8601 in {zone} kopieren",
+    "rows": {
+      "seconds": "Sekunden",
+      "milliseconds": "Millisekunden",
+      "microseconds": "Mikrosekunden",
+      "nanoseconds": "Nanosekunden",
+      "isoUtc": "ISO 8601, UTC",
+      "rfc2822": "RFC 2822",
+      "httpDate": "HTTP-Datum",
+      "readable": "Lesbar",
+      "dayOfWeek": "Wochentag",
+      "dayOfYear": "Tag des Jahres",
+      "isoWeekDate": "ISO-Wochendatum",
+      "relative": "Relativ"
+    },
+    "copy": {
+      "seconds": "Sekunden kopieren",
+      "milliseconds": "Millisekunden kopieren",
+      "microseconds": "Mikrosekunden kopieren",
+      "nanoseconds": "Nanosekunden kopieren",
+      "isoUtc": "ISO 8601 in UTC kopieren",
+      "rfc2822": "RFC 2822 kopieren",
+      "httpDate": "HTTP-Datum kopieren",
+      "readable": "Lesbares Datum kopieren",
+      "dayOfWeek": "Wochentag kopieren",
+      "dayOfYear": "Tag des Jahres kopieren",
+      "isoWeekDate": "ISO-Wochendatum kopieren",
+      "relative": "Relative Zeit kopieren"
+    }
+  },
+  "errors": {
+    "tooLong": "Zu lang für einen Zeitstempel oder ein Datum (mehr als 200 Zeichen).",
+    "outOfRange": "Außerhalb des Bereichs: Daten von -271821-04-20 bis +275760-09-13 UTC (±8,64e15 ms) werden unterstützt.",
+    "exponent": "Exponentialschreibweise wird nicht gelesen: Schreiben Sie alle Ziffern aus.",
+    "decimalComma": "Verwenden Sie einen Punkt für den Dezimalbruch.",
+    "notRead": "Kein Zeitstempel und kein Datum, das dieses Tool liest. Versuchen Sie 1700000000, 2023-11-14T22:13:20Z oder Tue, 14 Nov 2023 22:13:20 GMT.",
+    "notReadSlashed": "Daten mit / oder . werden nicht gelesen. Schreiben Sie das Datum als JJJJ-MM-TT.",
+    "tooManyDigits": "Zu viele Ziffern für einen Zeitstempel: {digits}. Nanosekunden haben höchstens 20.",
+    "separators": "Entfernen Sie die Tausendertrennzeichen: {fixed}.",
+    "writeDashes": "Schreiben Sie das Datum mit Bindestrichen: {date}.",
+    "writeIso": "Schreiben Sie Datum und Uhrzeit mit Bindestrichen und Doppelpunkten: {year}-{month}-{day}T….",
+    "ambiguous": "{text} ist mehrdeutig: {first} oder {second}. Schreiben Sie {isoFirst} oder {isoSecond}.",
+    "slashedOrder": "Daten mit / oder . werden nicht gelesen, die Reihenfolge von Tag und Monat ist je nach Land verschieden. Schreiben Sie {date}.",
+    "month": "Monat {month} gibt es nicht.",
+    "notADate": {
+      "one": "{date} ist kein Datum: {month} {year} hat {count} Tag.",
+      "other": "{date} ist kein Datum: {month} {year} hat {count} Tage."
+    },
+    "hours": "Stunden gehen von 00 bis 23.",
+    "minutes": "Minuten gehen von 00 bis 59.",
+    "seconds": "Sekunden gehen von 00 bis 59.",
+    "yearZero": "Das Jahr -000000 ist nicht erlaubt: Schreiben Sie 0000.",
+    "unknownZone": "Unbekannte Zeitzone „{zone}“.",
+    "offsetRangeIso": "Der Versatz {offset} liegt außerhalb des Bereichs: Versätze reichen bis ±23:59.",
+    "offsetRange": "Der Versatz {offset} liegt außerhalb des Bereichs."
+  },
+  "notes": {
+    "readAs": {
+      "one": "Gelesen als {unit} ({count} Ziffer).",
+      "other": "Gelesen als {unit} ({count} Ziffern)."
+    },
+    "units": {
+      "s": "Sekunden",
+      "ms": "Millisekunden",
+      "us": "Mikrosekunden",
+      "ns": "Nanosekunden"
+    },
+    "finerDropped": "Ziffern feiner als 1 Nanosekunde wurden verworfen.",
+    "ifDate": "Wenn das ein Datum ist ({date}), schreiben Sie es mit Bindestrichen.",
+    "noOffset": "Kein Versatz im Text: als Zeit in {zone} gelesen.",
+    "leapSecond": "Sekunde 60 (eine Schaltsekunde) hat keine eigene Unix-Zeit: als nächste Sekunde gelesen, wie bei POSIX.",
+    "weekday": "Im Text steht {written}, aber der {date} ist ein {weekday}.",
+    "offsetMismatch": "Der Versatz {offset} passt zu diesem Zeitpunkt nicht zu {zone} ({zoneOffset}); der Versatz wird verwendet.",
+    "gap": "{at} gibt es in {zone} am {on} nicht: Die Uhren wurden um {shift} vorgestellt. Angezeigt wird {shown}.",
+    "overlap": "{at} kommt in {zone} am {on} zweimal vor: Die Uhren wurden um {shift} zurückgestellt. Angezeigt wird die erste ({offset}); die zweite ist {second}."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} Stunde",
+      "other": "{count} Stunden"
+    },
+    "minutes": {
+      "one": "{count} Minute",
+      "other": "{count} Minuten"
+    },
+    "seconds": {
+      "one": "{count} Sekunde",
+      "other": "{count} Sekunden"
+    }
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag wurde von einer neueren Version des Tools gespeichert.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  }
+}
