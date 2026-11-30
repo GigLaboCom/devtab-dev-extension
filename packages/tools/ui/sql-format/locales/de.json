@@ -1,0 +1,103 @@
+{
+  "definition": {
+    "title": "SQL-Formatierer",
+    "summary": "Ordnet SQL-Abfragen zum Lesen: Schlüsselwörter, Einrückung, eine Klausel pro Zeile."
+  },
+  "history": {
+    "kinds": {
+      "format": "Formatiert",
+      "credentials": "Mit Zugangsdaten"
+    },
+    "records": "Das SQL, das Sie eingegeben, eingefügt oder geöffnet haben, der Dialekt und die Optionen sowie das formatierte Ergebnis. Eine Abfrage mit einem Passwort oder geheimen Schlüssel (IDENTIFIED BY, PASSWORD …) wird nur verschlüsselt gespeichert, mit einem Master-Passwort.",
+    "never": "Eine Eingabe über 2 MB (das Tool lehnt sie ab). Eine Abfrage mit einem Passwort oder geheimen Schlüssel, wenn kein Master-Passwort gesetzt oder der Verlauf gesperrt ist. Andere Daten in Abfragen werden so gespeichert, wie sie eingegeben wurden."
+  },
+  "options": {
+    "dialect": "Dialekt",
+    "keywordCase": "Schreibweise der Schlüsselwörter",
+    "indent": "Einrückung",
+    "layout": "Layout",
+    "run": "Ausführen",
+    "cancel": "Abbrechen",
+    "openFile": "Datei öffnen",
+    "save": "Speichern"
+  },
+  "dialects": {
+    "standard": "Standard-SQL"
+  },
+  "keywordCases": {
+    "upper": "GROSS",
+    "lower": "klein",
+    "preserve": "Beibehalten"
+  },
+  "indents": {
+    "spaces": {
+      "one": "{count} Leerzeichen",
+      "other": "{count} Leerzeichen"
+    },
+    "tab": "Tab"
+  },
+  "layouts": {
+    "standard": "Standard",
+    "tabularLeft": "Tabellarisch links",
+    "tabularRight": "Tabellarisch rechts"
+  },
+  "panes": {
+    "formatted": "Formatiert",
+    "notChecked": "Das Formatieren prüft nicht, ob die Abfrage gültig ist.",
+    "summary": {
+      "one": "Ergebnis: {size}, {count} Zeile. Zu groß, um es hier anzuzeigen.",
+      "other": "Ergebnis: {size}, {count} Zeilen. Zu groß, um es hier anzuzeigen."
+    }
+  },
+  "sizes": {
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    },
+    "kilobytes": "{value} KB",
+    "megabytes": "{value} MB"
+  },
+  "messages": {
+    "tooLarge": "Die Eingabe ist größer als 2 MB. Dieses Tool formatiert bis zu 2 MB.",
+    "large": "Große Eingabe: Drücken Sie „Ausführen“ (Ctrl+Enter), um sie zu formatieren.",
+    "timedOut": {
+      "one": "Das Formatieren hat länger als {count} Sekunde gedauert und wurde abgebrochen.",
+      "other": "Das Formatieren hat länger als {count} Sekunden gedauert und wurde abgebrochen."
+    },
+    "stopped": "Der Formatierer wurde angehalten: {message}",
+    "loading": "Der {dialect}-Formatierer wird geladen …",
+    "formatting": "Wird formatiert …",
+    "notUtf8": "Die Datei ist kein gültiger UTF-8-Text."
+  },
+  "errors": {
+    "at": "Zeile {line}, Spalte {column}: {text}",
+    "unexpected": "unerwartetes Zeichen „{text}“",
+    "endsTooEarly": "die Abfrage endet zu früh (eine nicht geschlossene Klammer oder CASE?)",
+    "tooDeep": "die Abfrage ist zu tief verschachtelt, um sie zu formatieren",
+    "unclosedComment": "nicht geschlossener Kommentar: /* ohne */",
+    "nestedTooDeep": {
+      "one": "Klammern sind tiefer als {count} Ebene verschachtelt: Der Formatierer würde zu lange brauchen",
+      "other": "Klammern sind tiefer als {count} Ebenen verschachtelt: Der Formatierer würde zu lange brauchen"
+    },
+    "changed": "der Formatierer würde die Abfrage hier ändern, deshalb wird nichts angezeigt",
+    "dialectHint": ". Standard-SQL kennt diese Syntax nicht; versuchen Sie {dialects}."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "error": "Fehler",
+    "errorAt": "Fehler in Zeile {line}, Spalte {column}",
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "copied": "kopiert",
+    "saved": "gespeichert",
+    "ran": "ausgeführt"
+  }
+}

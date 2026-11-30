@@ -1,5 +1,7 @@
 /** Payload, labels, search text and guards of the tool's history entries (the component's chunk only). */
-import { DIALECT_LABELS, holdsCredentials } from '@workspace/tool-logic-sql-format';
+import { dialectName, indentName, layoutName } from './text';
+import { holdsCredentials } from '@workspace/tool-logic-sql-format';
+import type { SqlFormatText } from './text';
 import type {
   KeywordCase,
   SqlDialect,
@@ -19,19 +21,6 @@ export type SqlFormatPayload = {
   error?: { message: string; line?: number; column?: number };
   action?: 'copy' | 'save' | 'run';
 };
-
-export const KEYWORD_CASE_LABELS: Record<KeywordCase, string> = {
-  upper: 'UPPER',
-  lower: 'lower',
-  preserve: 'Preserve',
-};
-export const INDENT_LABELS: Record<string, string> = { 2: '2 spaces', 4: '4 spaces', tab: 'Tab' };
-export const LAYOUT_LABELS: Record<SqlLayout, string> = {
-  standard: 'Standard',
-  tabularLeft: 'Tabular left',
-  tabularRight: 'Tabular right',
-};
-const ACTION_LABELS = { copy: 'copied', save: 'saved', run: 'ran' } as const;
 
 /** The secret kind when the query holds a password or a secret key by its own syntax (history.ts). */
 export const kindOf = (input: string): 'format' | 'credentials' => (holdsCredentials(input) ? 'credentials' : 'format');
@@ -57,20 +46,20 @@ export const payloadOf = (
   ...(action ? { action } : {}),
 });
 
-/** `PostgreSQL · UPPER · 2 spaces · Tabular left · error at line 1, column 15 · 1,234 characters · copied`. */
-export const entryLabel = (p: SqlFormatPayload, inputLength: number): string =>
+/** `PostgreSQL · UPPER · 2 spaces · Tabular left · error at line 1, column 15 · 1,234 characters · copied`, in the tool's language. */
+export const entryLabel = (TEXT: SqlFormatText, p: SqlFormatPayload, inputLength: number): string =>
   [
-    DIALECT_LABELS[p.dialect],
-    KEYWORD_CASE_LABELS[p.keywordCase],
-    INDENT_LABELS[String(p.indent)],
-    p.layout === 'standard' ? '' : LAYOUT_LABELS[p.layout],
+    dialectName(TEXT, p.dialect),
+    TEXT.keywordCases[p.keywordCase],
+    indentName(TEXT, p.indent),
+    p.layout === 'standard' ? '' : layoutName(TEXT, p.layout),
     p.outcome === 'error'
       ? p.error?.line !== undefined
-        ? `error at line ${p.error.line}, column ${p.error.column}`
-        : 'error'
+        ? TEXT.entry.errorAt(p.error.line, p.error.column ?? 0)
+        : TEXT.entry.error
       : '',
-    `${inputLength.toLocaleString('en-US')} characters`,
-    p.action ? ACTION_LABELS[p.action] : '',
+    TEXT.entry.characters(inputLength),
+    p.action ? TEXT.entry[p.action === 'copy' ? 'copied' : p.action === 'save' ? 'saved' : 'ran'] : '',
   ]
     .filter(Boolean)
     .join(' · ');

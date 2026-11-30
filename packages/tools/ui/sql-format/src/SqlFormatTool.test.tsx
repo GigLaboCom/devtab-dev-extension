@@ -12,7 +12,7 @@ import { sqlFormatSettings } from './settings';
 import SqlFormatTool from './SqlFormatTool';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DIALECTS, DIALECT_LABELS, LIVE_INPUT, MAX_INPUT } from '@workspace/tool-logic-sql-format';
-import { memoryHost, unlockedHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost, unlockedHost } from '@workspace/tools-host';
 import * as library from 'sql-formatter';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkerLike } from './runner';
@@ -619,5 +619,17 @@ describe('the SQL Formatter’s saved parameters (D21, docs/tools/settings.md)',
     expect(input().value).toBe('select a from t');
     await formatted(lines('SELECT', '  a', 'FROM', '  t'));
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the SQL Formatter in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the errors and the notes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    const { start } = pageWorkers();
+    render(<SqlFormatTool host={host} startWorker={start} />);
+    expect(await screen.findByLabelText('Диалект')).toBeTruthy();
+    type('select a)');
+    await waitFor(() => expect(status()).toBe('Строка 1, столбец 9: неожиданный фрагмент «)»'));
+    expect(note()).toBe('Форматирование не проверяет, что запрос корректен.');
   });
 });

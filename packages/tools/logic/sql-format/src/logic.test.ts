@@ -143,10 +143,22 @@ describe('mapLibraryError (§5 п. 8)', () => {
         'Parse error: Unexpected "::date fro" at line 1 column 15.\nThis likely happens…',
         'postgresql',
       ),
-    ).toEqual({ message: 'unexpected "::date fro"', offset: 14, line: 1, column: 15 });
+    ).toEqual({
+      message: 'unexpected "::date fro"',
+      reason: { code: 'unexpected', text: '::date fro' },
+      offset: 14,
+      line: 1,
+      column: 15,
+    });
     expect(
       mapLibraryError('# c\nselect 1', 'Parse error: Unexpected "# c\nselect" at line 1 column 1.', 'sqlite'),
-    ).toEqual({ message: 'unexpected "# c"', offset: 0, line: 1, column: 1 });
+    ).toEqual({
+      message: 'unexpected "# c"',
+      reason: { code: 'unexpected', text: '# c' },
+      offset: 0,
+      line: 1,
+      column: 1,
+    });
   });
 
   it('parser errors: «EOF» is a query that ends too early, any other token is unexpected', () => {
@@ -158,12 +170,14 @@ describe('mapLibraryError (§5 п. 8)', () => {
       ),
     ).toEqual({
       message: 'the query ends too early (an unclosed parenthesis or CASE?)',
+      reason: { code: 'ends-too-early' },
       offset: 16,
       line: 1,
       column: 17,
     });
     expect(mapLibraryError('select a)', 'Parse error at token: ) at line 1 column 9\n…', 'trino')).toEqual({
       message: 'unexpected ")"',
+      reason: { code: 'unexpected', text: ')' },
       offset: 8,
       line: 1,
       column: 9,
@@ -186,12 +200,14 @@ describe('mapLibraryError (§5 п. 8)', () => {
   it('a stack overflow of the parser: nested too deeply, without a place (§15)', () => {
     expect(mapLibraryError('select ((((1))))', 'Maximum call stack size exceeded', 'sql')).toEqual({
       message: 'the query is nested too deeply to lay out',
+      reason: { code: 'too-deep' },
     });
   });
 
   it('other messages: the first line as it is, without a place', () => {
     expect(mapLibraryError('x', 'Parse error: Invalid SQL\nmore', 'mysql')).toEqual({
       message: 'Parse error: Invalid SQL',
+      reason: { code: 'library', text: 'Parse error: Invalid SQL' },
     });
     expect(describeError({ message: 'Parse error: Invalid SQL' })).toBe('Parse error: Invalid SQL');
   });
@@ -200,6 +216,7 @@ describe('mapLibraryError (§5 п. 8)', () => {
     // The library's "line 2 column 3" in `a\r\nbc)`: its line 1 is `a\r`, so column 3 of line 2 is the `)`.
     expect(mapLibraryError('a\r\nbc)', 'Parse error at token: ) at line 2 column 3', 'mysql')).toEqual({
       message: 'unexpected ")"',
+      reason: { code: 'unexpected', text: ')' },
       offset: 5,
       line: 2,
       column: 3,

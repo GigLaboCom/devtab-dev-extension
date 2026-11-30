@@ -1,0 +1,109 @@
+{
+  "definition": {
+    "title": "Formateur SQL",
+    "summary": "Met en forme les requêtes SQL pour la lecture : mots-clés, indentation, une clause par ligne."
+  },
+  "history": {
+    "kinds": {
+      "format": "Formaté",
+      "credentials": "Avec identifiants"
+    },
+    "records": "Le SQL que vous avez saisi, collé ou ouvert, le dialecte et les options, ainsi que le résultat formaté. Une requête contenant un mot de passe ou une clé secrète (IDENTIFIED BY, PASSWORD …) n’est conservée que chiffrée, avec un mot de passe principal.",
+    "never": "Une entrée de plus de 2 Mo (l’outil la refuse). Une requête contenant un mot de passe ou une clé secrète quand aucun mot de passe principal n’est défini ou que l’historique est verrouillé. Les autres données des requêtes sont conservées telles que saisies."
+  },
+  "options": {
+    "dialect": "Dialecte",
+    "keywordCase": "Casse des mots-clés",
+    "indent": "Indentation",
+    "layout": "Disposition",
+    "run": "Exécuter",
+    "cancel": "Annuler",
+    "openFile": "Ouvrir un fichier",
+    "save": "Enregistrer"
+  },
+  "dialects": {
+    "standard": "SQL standard"
+  },
+  "keywordCases": {
+    "upper": "MAJUSCULES",
+    "lower": "minuscules",
+    "preserve": "Conserver"
+  },
+  "indents": {
+    "spaces": {
+      "one": "{count} espace",
+      "many": "{count} espaces",
+      "other": "{count} espaces"
+    },
+    "tab": "Tabulation"
+  },
+  "layouts": {
+    "standard": "Standard",
+    "tabularLeft": "Tabulaire, gauche",
+    "tabularRight": "Tabulaire, droite"
+  },
+  "panes": {
+    "formatted": "Formaté",
+    "notChecked": "La mise en forme ne vérifie pas que la requête est valide.",
+    "summary": {
+      "one": "Résultat : {size}, {count} ligne. Trop volumineux pour être affiché ici.",
+      "many": "Résultat : {size}, {count} lignes. Trop volumineux pour être affiché ici.",
+      "other": "Résultat : {size}, {count} lignes. Trop volumineux pour être affiché ici."
+    }
+  },
+  "sizes": {
+    "bytes": {
+      "one": "{count} octet",
+      "many": "{count} octets",
+      "other": "{count} octets"
+    },
+    "kilobytes": "{value} Ko",
+    "megabytes": "{value} Mo"
+  },
+  "messages": {
+    "tooLarge": "L’entrée dépasse 2 Mo. Cet outil formate jusqu’à 2 Mo.",
+    "large": "Entrée volumineuse : appuyez sur « Exécuter » (Ctrl+Enter) pour la formater.",
+    "timedOut": {
+      "one": "Le formatage a pris plus de {count} seconde et a été arrêté.",
+      "many": "Le formatage a pris plus de {count} secondes et a été arrêté.",
+      "other": "Le formatage a pris plus de {count} secondes et a été arrêté."
+    },
+    "stopped": "Le formateur s’est arrêté : {message}",
+    "loading": "Chargement du formateur {dialect}…",
+    "formatting": "Formatage en cours…",
+    "notUtf8": "Le fichier n’est pas un texte UTF-8 valide."
+  },
+  "errors": {
+    "at": "Ligne {line}, colonne {column} : {text}",
+    "unexpected": "« {text} » inattendu",
+    "endsTooEarly": "la requête se termine trop tôt (une parenthèse ou un CASE non fermé ?)",
+    "tooDeep": "la requête est imbriquée trop profondément pour être mise en forme",
+    "unclosedComment": "commentaire non fermé : /* sans */",
+    "nestedTooDeep": {
+      "one": "les parenthèses sont imbriquées sur plus de {count} niveau : le formateur serait trop long",
+      "many": "les parenthèses sont imbriquées sur plus de {count} niveaux : le formateur serait trop long",
+      "other": "les parenthèses sont imbriquées sur plus de {count} niveaux : le formateur serait trop long"
+    },
+    "changed": "le formateur modifierait la requête ici, donc rien n’est affiché",
+    "dialectHint": ". Le SQL standard n’a pas cette syntaxe ; essayez {dialects}."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "error": "erreur",
+    "errorAt": "erreur à la ligne {line}, colonne {column}",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    },
+    "copied": "copié",
+    "saved": "enregistré",
+    "ran": "exécuté"
+  }
+}

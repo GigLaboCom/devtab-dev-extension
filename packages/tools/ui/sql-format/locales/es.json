@@ -1,0 +1,109 @@
+{
+  "definition": {
+    "title": "Formateador de SQL",
+    "summary": "Ordena las consultas SQL para leerlas: palabras clave, sangría, una cláusula por línea."
+  },
+  "history": {
+    "kinds": {
+      "format": "Formateado",
+      "credentials": "Con credenciales"
+    },
+    "records": "El SQL que escribiste, pegaste o abriste, el dialecto y las opciones, y el resultado formateado. Una consulta con una contraseña o una clave secreta (IDENTIFIED BY, PASSWORD …) se guarda solo cifrada, con una contraseña maestra.",
+    "never": "Una entrada de más de 2 MB (la herramienta la rechaza). Una consulta con una contraseña o una clave secreta cuando no hay contraseña maestra o el historial está bloqueado. Los demás datos de las consultas se guardan tal como se escribieron."
+  },
+  "options": {
+    "dialect": "Dialecto",
+    "keywordCase": "Mayúsculas de palabras clave",
+    "indent": "Sangría",
+    "layout": "Diseño",
+    "run": "Ejecutar",
+    "cancel": "Cancelar",
+    "openFile": "Abrir archivo",
+    "save": "Guardar"
+  },
+  "dialects": {
+    "standard": "SQL estándar"
+  },
+  "keywordCases": {
+    "upper": "MAYÚSC.",
+    "lower": "minúsc.",
+    "preserve": "Conservar"
+  },
+  "indents": {
+    "spaces": {
+      "one": "{count} espacio",
+      "many": "{count} espacios",
+      "other": "{count} espacios"
+    },
+    "tab": "Tabulación"
+  },
+  "layouts": {
+    "standard": "Estándar",
+    "tabularLeft": "Tabular, izquierda",
+    "tabularRight": "Tabular, derecha"
+  },
+  "panes": {
+    "formatted": "Formateado",
+    "notChecked": "Formatear no comprueba que la consulta sea válida.",
+    "summary": {
+      "one": "Resultado: {size}, {count} línea. Demasiado grande para mostrarlo aquí.",
+      "many": "Resultado: {size}, {count} líneas. Demasiado grande para mostrarlo aquí.",
+      "other": "Resultado: {size}, {count} líneas. Demasiado grande para mostrarlo aquí."
+    }
+  },
+  "sizes": {
+    "bytes": {
+      "one": "{count} byte",
+      "many": "{count} bytes",
+      "other": "{count} bytes"
+    },
+    "kilobytes": "{value} KB",
+    "megabytes": "{value} MB"
+  },
+  "messages": {
+    "tooLarge": "La entrada supera 2 MB. Esta herramienta formatea hasta 2 MB.",
+    "large": "Entrada grande: pulsa «Ejecutar» (Ctrl+Enter) para formatearla.",
+    "timedOut": {
+      "one": "El formateo tardó más de {count} segundo y se detuvo.",
+      "many": "El formateo tardó más de {count} segundos y se detuvo.",
+      "other": "El formateo tardó más de {count} segundos y se detuvo."
+    },
+    "stopped": "El formateador se detuvo: {message}",
+    "loading": "Cargando el formateador de {dialect}…",
+    "formatting": "Formateando…",
+    "notUtf8": "El archivo no es texto UTF-8 válido."
+  },
+  "errors": {
+    "at": "Línea {line}, columna {column}: {text}",
+    "unexpected": "«{text}» inesperado",
+    "endsTooEarly": "la consulta termina demasiado pronto (¿un paréntesis o CASE sin cerrar?)",
+    "tooDeep": "la consulta está demasiado anidada para formatearla",
+    "unclosedComment": "comentario sin cerrar: /* sin */",
+    "nestedTooDeep": {
+      "one": "los paréntesis se anidan a más de {count} nivel de profundidad: el formateador tardaría demasiado",
+      "many": "los paréntesis se anidan a más de {count} niveles de profundidad: el formateador tardaría demasiado",
+      "other": "los paréntesis se anidan a más de {count} niveles de profundidad: el formateador tardaría demasiado"
+    },
+    "changed": "el formateador cambiaría la consulta aquí, así que no se muestra nada",
+    "dialectHint": ". El SQL estándar no tiene esta sintaxis; prueba {dialects}."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "anEntry": "una entrada"
+  },
+  "entry": {
+    "error": "error",
+    "errorAt": "error en la línea {line}, columna {column}",
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    },
+    "copied": "copiado",
+    "saved": "guardado",
+    "ran": "ejecutado"
+  }
+}

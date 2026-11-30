@@ -122,9 +122,14 @@ const CHANGED = 'the formatter would change the query here, so nothing is shown'
 export const formatSql = (text: string, options: SqlOptions, dialect: DialectOptions): SqlResult => {
   if (text.trim() === '') return { ok: true, text: '' };
   const unclosed = findUnclosedComment(text, options.dialect);
-  if (unclosed !== null) return { ok: false, error: errorAt(text, UNCLOSED_COMMENT, unclosed) };
+  if (unclosed !== null)
+    return { ok: false, error: { ...errorAt(text, UNCLOSED_COMMENT, unclosed), reason: { code: 'unclosed-comment' } } };
   const deep = bracketsDeeperThan(text, options.dialect, MAX_NESTING);
-  if (deep !== null) return { ok: false, error: errorAt(text, NESTED_TOO_DEEP, deep) };
+  if (deep !== null)
+    return {
+      ok: false,
+      error: { ...errorAt(text, NESTED_TOO_DEEP, deep), reason: { code: 'nested-too-deep', max: MAX_NESTING } },
+    };
 
   const { guarded, placeholders } = guardComments(text, options.dialect);
   let printed: string;
@@ -138,11 +143,12 @@ export const formatSql = (text: string, options: SqlOptions, dialect: DialectOpt
   for (let k = placeholders.length - 1; k >= 0; k--) {
     const tag = guarded.slice(placeholders[k]!.at, placeholders[k]!.at + placeholders[k]!.length);
     const found = result.lastIndexOf(tag);
-    if (found === -1) return { ok: false, error: { message: CHANGED } };
+    if (found === -1) return { ok: false, error: { message: CHANGED, reason: { code: 'changed' } } };
     result = result.slice(0, found) + placeholders[k]!.comment + result.slice(found + tag.length);
   }
 
   const changed = firstChange(text, result, options.dialect, options.keywordCase === 'preserve');
-  if (changed !== null) return { ok: false, error: errorAt(text, CHANGED, changed) };
+  if (changed !== null)
+    return { ok: false, error: { ...errorAt(text, CHANGED, changed), reason: { code: 'changed' } } };
   return { ok: true, text: result };
 };

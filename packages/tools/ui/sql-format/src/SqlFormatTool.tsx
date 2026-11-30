@@ -10,15 +10,16 @@
  * The four options are saved parameters (settings.ts; docs/tools/settings.md): the tool opens with what the person chose
  * last; an opened entry shows its own options for the visit only. A paste and an opened file bring only the text.
  */
-import { entryLabel, excerpt, INDENT_LABELS, KEYWORD_CASE_LABELS, kindOf, LAYOUT_LABELS, payloadOf } from './entries';
+import { entryLabel, excerpt, kindOf, payloadOf } from './entries';
 import { sqlFormatHistory } from './history';
 import { SqlRunner } from './runner';
 import { sqlFormatSettings } from './settings';
+import { dialectName, errorWords, indentName, layoutName, sizeWords, WORDS } from './text';
 import { startSqlWorker } from './workers';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   DEFAULT_OPTIONS,
   DIALECTS,
-  DIALECT_LABELS,
   LIVE_INPUT,
   MAX_INPUT,
   SETTLE_MS,
@@ -26,13 +27,12 @@ import {
   SHOW_RESULT_LINES,
   TIME_LIMIT_MS,
   decodeTextFile,
-  describeError,
   isDialect,
   isIndent,
   isKeywordCase,
   isLayout,
 } from '@workspace/tool-logic-sql-format';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Label } from '@workspace/ui/label';
@@ -43,15 +43,12 @@ import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/too
 import { CircleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SqlFormatPayload } from './entries';
+import type { SqlFormatText } from './text';
 import type { WorkerLike } from './runner';
 import type { SqlDialect, SqlIndent, SqlLayout, SqlOptions, SqlResult } from '@workspace/tool-logic-sql-format';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const TOO_LARGE = 'Input is larger than 2 MB. This tool formats up to 2 MB.';
-const LARGE = 'Large input: press Run (Ctrl+Enter) to format it.';
-const NOT_CHECKED = "Formatting doesn't check that the query is valid.";
-const TIMED_OUT = `Formatting took longer than ${TIME_LIMIT_MS / 1000} seconds and was stopped.`;
 const ACCEPT = '.sql,text/plain';
 const INDENTS: SqlIndent[] = [2, 4, 'tab'];
 const LAYOUTS: SqlLayout[] = ['standard', 'tabularLeft', 'tabularRight'];
@@ -72,16 +69,9 @@ const lineCount = (text: string): number => {
   return lines;
 };
 
-const formatSize = (bytes: number): string =>
-  bytes < 1024
-    ? `${bytes} bytes`
-    : bytes < 1024 * 1024
-      ? `${(bytes / 1024).toFixed(1)} KB`
-      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-
 const sqlBlob = (value: string): Blob => new Blob([value], { type: 'application/sql' });
 
-const draftOf = (done: Done, action?: SqlFormatPayload['action']): HistoryDraft | null => {
+const draftOf = (TEXT: SqlFormatText, done: Done, action?: SqlFormatPayload['action']): HistoryDraft | null => {
   const { job, result } = done;
   if (job.text.trim() === '') return null;
   const payload = payloadOf(job.options, result, action);
@@ -89,7 +79,7 @@ const draftOf = (done: Done, action?: SqlFormatPayload['action']): HistoryDraft 
   return {
     kind: kindOf(job.text),
     payload,
-    label: entryLabel(payload, job.text.length),
+    label: entryLabel(TEXT, payload, job.text.length),
     text: excerpt(job.text, output),
     blobs: output === '' ? { input: sqlBlob(job.text) } : { input: sqlBlob(job.text), output: sqlBlob(output) },
   };
@@ -110,12 +100,17 @@ export interface SqlFormatToolProps extends ToolProps {
   startWorker?: (dialect: SqlDialect) => WorkerLike;
 }
 
-const SqlFormatTool = ({
+const SqlFormatBody = ({
   input: initial,
   host,
   restore,
   startWorker = startSqlWorker,
 }: SqlFormatToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   const saved = useSavedSettings(host, 'sql-format', sqlFormatSettings);
   const { dialect, keywordCase, indent: chosenIndent, layout } = saved.values;
@@ -161,7 +156,11 @@ const SqlFormatTool = ({
           setDone({ job: next, result: outcome.result });
         } else {
           setDone(null);
-          setMessage(outcome.kind === 'timeout' ? TIMED_OUT : `The formatter stopped: ${outcome.message}`);
+          setMessage(
+            outcome.kind === 'timeout'
+              ? words.current.messages.timedOut(TIME_LIMIT_MS / 1000)
+              : words.current.messages.stopped(outcome.message),
+          );
         }
       });
     },
@@ -216,8 +215,8 @@ const SqlFormatTool = ({
     () =>
       fits
         ? ''
-        : `Result: ${formatSize(new TextEncoder().encode(output).length)}, ${lineCount(output).toLocaleString('en-US')} lines. Too large to show here.`,
-    [fits, output],
+        : TEXT.panes.summary(sizeWords(TEXT, new TextEncoder().encode(output).length, locale), lineCount(output)),
+    [fits, output, TEXT, locale],
   );
 
   // A person's edit (or text handed over from the start page) is recorded once its result is there; a Run at once.
@@ -226,12 +225,12 @@ const SqlFormatTool = ({
     if (!done) return;
     if (ran.current === done.job) {
       ran.current = null;
-      const draft = draftOf(done, 'run');
+      const draft = draftOf(words.current, done, 'run');
       if (draft) void recorder.commit(draft);
       return;
     }
     if (!edited.current) return;
-    const draft = draftOf(done);
+    const draft = draftOf(words.current, done);
     if (draft) recorder.change(draft);
   }, [recorder, done]);
 
@@ -253,23 +252,23 @@ const SqlFormatTool = ({
 
   const take = (action: 'copy' | 'save'): void => {
     if (!current || !done) return;
-    const draft = draftOf(done, action);
+    const draft = draftOf(TEXT, done, action);
     if (draft) void recorder.commit(draft);
   };
 
   const openFile = async (file: File): Promise<void> => {
     // UTF-8 takes up to 3 bytes for a character of the BMP: a larger file cannot fit the limit in characters.
     if (file.size > MAX_INPUT * 3) {
-      edit(() => setMessage(TOO_LARGE));
+      edit(() => setMessage(TEXT.messages.tooLarge));
       return;
     }
     const decoded = decodeTextFile(new Uint8Array(await file.arrayBuffer()));
     if (!decoded.ok) {
-      edit(() => setMessage(decoded.message));
+      edit(() => setMessage(TEXT.messages.notUtf8));
       return;
     }
     if (decoded.text.length > MAX_INPUT) {
-      edit(() => setMessage(TOO_LARGE));
+      edit(() => setMessage(TEXT.messages.tooLarge));
       return;
     }
     edit(() => {
@@ -283,10 +282,10 @@ const SqlFormatTool = ({
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -306,7 +305,7 @@ const SqlFormatTool = ({
         layout,
       });
       runOnce.current = true;
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -322,10 +321,10 @@ const SqlFormatTool = ({
   const pending = latest.current !== null && runner.busy;
   if (message) [status, tone] = [message, 'error'];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TOO_LARGE, 'error'];
-  else if (loading && (pending || working)) status = `Loading the ${DIALECT_LABELS[loading]} formatter…`;
-  else if (working) status = 'Formatting…';
-  else if (large && !current) status = LARGE;
+  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge, 'error'];
+  else if (loading && (pending || working)) status = TEXT.messages.loading(dialectName(TEXT, loading));
+  else if (working) status = TEXT.messages.formatting;
+  else if (large && !current) status = TEXT.messages.large;
   else if (shown && !shown.ok) {
     tone = 'error';
     const error = shown.error;
@@ -338,10 +337,10 @@ const SqlFormatTool = ({
           data-part="error"
           onClick={() => goTo(error.offset)}>
           <CircleAlertIcon aria-hidden="true" />
-          {describeError(error)}
+          {errorWords(TEXT, error)}
         </Button>
       ) : (
-        describeError(error)
+        errorWords(TEXT, error)
       );
   }
 
@@ -352,7 +351,7 @@ const SqlFormatTool = ({
     <div className="flex flex-col gap-3">
       <ToolOptions>
         <Label htmlFor="sql-format-dialect" className="text-muted-foreground">
-          Dialect
+          {TEXT.options.dialect}
         </Label>
         <Select
           value={options.dialect}
@@ -365,13 +364,13 @@ const SqlFormatTool = ({
           <SelectContent>
             {DIALECTS.map(d => (
               <SelectItem key={d} value={d}>
-                {DIALECT_LABELS[d]}
+                {dialectName(TEXT, d)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <span id="sql-format-case-label" className="cn-label ml-2 text-muted-foreground">
-          Keyword case
+          {TEXT.options.keywordCase}
         </span>
         <ToggleGroup
           type="single"
@@ -383,12 +382,12 @@ const SqlFormatTool = ({
           }}>
           {(['upper', 'lower', 'preserve'] as const).map(c => (
             <ToggleGroupItem key={c} value={c}>
-              {KEYWORD_CASE_LABELS[c]}
+              {TEXT.keywordCases[c]}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         <Label htmlFor="sql-format-indent" className="ml-2 text-muted-foreground">
-          Indent
+          {TEXT.options.indent}
         </Label>
         <Select
           value={String(options.indent)}
@@ -402,13 +401,13 @@ const SqlFormatTool = ({
           <SelectContent>
             {INDENTS.map(i => (
               <SelectItem key={String(i)} value={String(i)} disabled={i === 'tab' && tabular}>
-                {INDENT_LABELS[String(i)]}
+                {indentName(TEXT, i)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Label htmlFor="sql-format-layout" className="ml-2 text-muted-foreground">
-          Layout
+          {TEXT.options.layout}
         </Label>
         <Select
           value={options.layout}
@@ -421,7 +420,7 @@ const SqlFormatTool = ({
           <SelectContent>
             {LAYOUTS.map(l => (
               <SelectItem key={l} value={l}>
-                {LAYOUT_LABELS[l]}
+                {layoutName(TEXT, l)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -434,7 +433,7 @@ const SqlFormatTool = ({
               focusCancel.current = true;
               run();
             }}>
-            Run
+            {TEXT.options.run}
           </Button>
         )}
         {working && (
@@ -449,11 +448,11 @@ const SqlFormatTool = ({
                 cancel();
               }
             }}>
-            Cancel
+            {TEXT.options.cancel}
           </Button>
         )}
         <Button variant="outline" className="ml-auto" onClick={() => picker.current?.click()}>
-          Open file
+          {TEXT.options.openFile}
         </Button>
         <input
           ref={picker}
@@ -472,13 +471,13 @@ const SqlFormatTool = ({
 
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="SQL" htmlFor="sql-format-input">
+        <ToolPane label={TEXT.sql} htmlFor="sql-format-input">
           <Textarea
             ref={field}
             id="sql-format-input"
             className={code}
             spellCheck={false}
-            placeholder="select id, name from users where active = 1"
+            placeholder={TEXT.placeholder}
             value={input}
             onChange={e => {
               const next = e.target.value;
@@ -500,7 +499,7 @@ const SqlFormatTool = ({
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Formatted"
+          label={TEXT.panes.formatted}
           htmlFor={fits ? 'sql-format-output' : undefined}
           actions={
             <>
@@ -513,7 +512,7 @@ const SqlFormatTool = ({
                   save(output);
                   take('save');
                 }}>
-                Save
+                {TEXT.options.save}
               </Button>
             </>
           }>
@@ -525,12 +524,19 @@ const SqlFormatTool = ({
             </p>
           )}
           <ToolMessage role={undefined} data-part="note">
-            {NOT_CHECKED}
+            {TEXT.panes.notChecked}
           </ToolMessage>
         </ToolPane>
       </ToolPanes>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const SqlFormatTool = (props: SqlFormatToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <SqlFormatBody {...props} />
+  </ToolLanguage>
+);
 
 export default SqlFormatTool;

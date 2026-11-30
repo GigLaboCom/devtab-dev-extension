@@ -34,8 +34,18 @@ export interface SqlOptions {
   layout: SqlLayout;
 }
 
+/**
+ * Why an error says what it says (D55): a code and what fills it, so a page can word it in its host's language. `hint`
+ * is the list of dialects to try (`dialectsToTry`); `message` stays the English.
+ */
+export type SqlReason =
+  | { code: 'unexpected' | 'library'; text: string; hint?: string }
+  | { code: 'ends-too-early'; hint?: string }
+  | { code: 'too-deep' | 'unclosed-comment' | 'changed' }
+  | { code: 'nested-too-deep'; max: number };
+
 /** An error with its place in the input, or one the library gave without a place (§5 п. 8). */
-export type SqlError = JsonErrorInfo | { message: string };
+export type SqlError = (JsonErrorInfo | { message: string }) & { reason?: SqlReason };
 
 export type SqlResult = { ok: true; text: string } | { ok: false; error: SqlError };
 
@@ -192,31 +202,51 @@ const codeOf = (text: string): string => {
   return code + text.slice(at);
 };
 
-/** §5 п. 9: `. Standard SQL doesn't have this syntax; try …` — only for Standard SQL and a sign of another syntax. */
-export const dialectHint = (text: string, dialect: SqlDialect): string => {
-  if (dialect !== 'sql') return '';
+/** §5 п. 9: the dialects to try (`MySQL, MariaDB, …`) — only for Standard SQL and a sign of another syntax. */
+export const dialectsToTry = (text: string, dialect: SqlDialect): string | null => {
+  if (dialect !== 'sql') return null;
   const code = codeOf(text);
   const found = HINTS.find(([sign]) => sign.test(code));
-  return found ? `. Standard SQL doesn't have this syntax; try ${found[1]}.` : '';
+  return found ? found[1] : null;
+};
+
+/** §5 п. 9: `. Standard SQL doesn't have this syntax; try …` — only for Standard SQL and a sign of another syntax. */
+export const dialectHint = (text: string, dialect: SqlDialect): string => {
+  const dialects = dialectsToTry(text, dialect);
+  return dialects ? `. Standard SQL doesn't have this syntax; try ${dialects}.` : '';
 };
 
 /** §5 п. 8–9: a library error message to our text and place (the place is the input's, `positionOf` of json-scan). */
 export const mapLibraryError = (text: string, message: string, dialect: SqlDialect): SqlError => {
-  const hint = dialectHint(text, dialect);
-  const at = (line: string, column: string, what: (offset: number) => string): JsonErrorInfo => {
+  const dialects = dialectsToTry(text, dialect);
+  const hint = dialects ? `. Standard SQL doesn't have this syntax; try ${dialects}.` : '';
+  const hinted = dialects ? { hint: dialects } : {};
+  const at = (
+    line: string,
+    column: string,
+    what: (offset: number) => { message: string; reason: SqlReason },
+  ): JsonErrorInfo & { reason: SqlReason } => {
     const offset = offsetOf(text, Number(line), Number(column));
-    return { message: what(offset) + hint, offset, ...positionOf(text, offset) };
+    const { message: said, reason } = what(offset);
+    return { message: said + hint, reason, offset, ...positionOf(text, offset) };
   };
+  const unexpected = (piece: string): { message: string; reason: SqlReason } => ({
+    message: `unexpected "${piece}"`,
+    reason: { code: 'unexpected', text: piece, ...hinted },
+  });
   const lexer = LEXER_ERROR.exec(message);
-  if (lexer) return at(lexer[1]!, lexer[2]!, offset => `unexpected "${pieceAt(text, offset)}"`);
+  if (lexer) return at(lexer[1]!, lexer[2]!, offset => unexpected(pieceAt(text, offset)));
   const parser = PARSER_ERROR.exec(message);
   if (parser)
     return at(parser[2]!, parser[3]!, () =>
-      parser[1] === '«EOF»' ? ENDS_TOO_EARLY : `unexpected "${tokenText(parser[1]!)}"`,
+      parser[1] === '«EOF»'
+        ? { message: ENDS_TOO_EARLY, reason: { code: 'ends-too-early', ...hinted } }
+        : unexpected(tokenText(parser[1]!)),
     );
   // §15: the parser recurses; thousands of nested parentheses or CASEs run out of stack.
-  if (/^Maximum call stack size exceeded/.test(message)) return { message: TOO_DEEP };
-  return { message: (message.split('\n')[0] ?? '') + hint };
+  if (/^Maximum call stack size exceeded/.test(message)) return { message: TOO_DEEP, reason: { code: 'too-deep' } };
+  const first = message.split('\n')[0] ?? '';
+  return { message: first + hint, reason: { code: 'library', text: first, ...hinted } };
 };
 
 /** `Line L, column C: message`, or the message alone when it has no place. */

@@ -2895,6 +2895,9 @@ importers:
 
   packages/tools/ui/sql-format:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-sql-format':
         specifier: workspace:*
         version: link:../../logic/sql-format

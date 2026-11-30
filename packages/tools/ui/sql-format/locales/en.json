@@ -1,0 +1,103 @@
+{
+  "definition": {
+    "title": "SQL Formatter",
+    "summary": "Lay out SQL queries for reading: keywords, indentation, one clause per line."
+  },
+  "history": {
+    "kinds": {
+      "format": "Formatted",
+      "credentials": "With credentials"
+    },
+    "records": "The SQL you typed, pasted or opened, the dialect and options, and the formatted result. A query with a password or secret key in it (IDENTIFIED BY, PASSWORD …) is kept only encrypted, with a master password.",
+    "never": "An input over 2 MB (the tool refuses it). A query with a password or secret key when no master password is set or the history is locked. Other data in queries is kept as typed."
+  },
+  "options": {
+    "dialect": "Dialect",
+    "keywordCase": "Keyword case",
+    "indent": "Indent",
+    "layout": "Layout",
+    "run": "Run",
+    "cancel": "Cancel",
+    "openFile": "Open file",
+    "save": "Save"
+  },
+  "dialects": {
+    "standard": "Standard SQL"
+  },
+  "keywordCases": {
+    "upper": "UPPER",
+    "lower": "lower",
+    "preserve": "Preserve"
+  },
+  "indents": {
+    "spaces": {
+      "one": "{count} space",
+      "other": "{count} spaces"
+    },
+    "tab": "Tab"
+  },
+  "layouts": {
+    "standard": "Standard",
+    "tabularLeft": "Tabular left",
+    "tabularRight": "Tabular right"
+  },
+  "panes": {
+    "formatted": "Formatted",
+    "notChecked": "Formatting doesn't check that the query is valid.",
+    "summary": {
+      "one": "Result: {size}, {count} line. Too large to show here.",
+      "other": "Result: {size}, {count} lines. Too large to show here."
+    }
+  },
+  "sizes": {
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kilobytes": "{value} KB",
+    "megabytes": "{value} MB"
+  },
+  "messages": {
+    "tooLarge": "Input is larger than 2 MB. This tool formats up to 2 MB.",
+    "large": "Large input: press Run (Ctrl+Enter) to format it.",
+    "timedOut": {
+      "one": "Formatting took longer than {count} second and was stopped.",
+      "other": "Formatting took longer than {count} seconds and was stopped."
+    },
+    "stopped": "The formatter stopped: {message}",
+    "loading": "Loading the {dialect} formatter…",
+    "formatting": "Formatting…",
+    "notUtf8": "The file is not valid UTF-8 text."
+  },
+  "errors": {
+    "at": "Line {line}, column {column}: {text}",
+    "unexpected": "unexpected \"{text}\"",
+    "endsTooEarly": "the query ends too early (an unclosed parenthesis or CASE?)",
+    "tooDeep": "the query is nested too deeply to lay out",
+    "unclosedComment": "unclosed comment: /* without */",
+    "nestedTooDeep": {
+      "one": "brackets nest more than {count} level deep: the formatter would take too long",
+      "other": "brackets nest more than {count} levels deep: the formatter would take too long"
+    },
+    "changed": "the formatter would change the query here, so nothing is shown",
+    "dialectHint": ". Standard SQL doesn't have this syntax; try {dialects}."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "error": "error",
+    "errorAt": "error at line {line}, column {column}",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "copied": "copied",
+    "saved": "saved",
+    "ran": "ran"
+  }
+}
