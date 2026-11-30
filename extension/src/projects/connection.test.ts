@@ -356,6 +356,26 @@ describe('the companion’s backend', () => {
     expect(fake.ports[0]!.sent.some(f => (f as { method?: string }).method === 'file.save')).toBe(false);
   });
 
+  it('a read answered `server-restarting` (a companion started again, its server not ready) is asked again; a write is not', async () => {
+    const { connection, fake } = setup();
+    const backend = companionBackend(connection);
+    await backend.connect();
+    // Off the vectors' word-for-word answers, so the scripted failure is the one answered.
+    fake.companion.addFile('p_abcdefgh23', 'added.txt', 'new\n');
+    fake.companion.failNext('tree.list', 'server-restarting', { retryAfterMs: 120 });
+    const listing = await backend.call('tree.list', { project: 'p_abcdefgh23', path: '' });
+    expect(listing.entries.length).toBeGreaterThan(0);
+    const sent = (method: string) =>
+      fake.ports[0]!.sent.filter(f => (f as { method?: string }).method === method).length;
+    expect(sent('tree.list')).toBe(2);
+    fake.companion.failNext('file.save', 'server-restarting', { retryAfterMs: 120 });
+    const refused = await backend
+      .call('file.save', { project: 'p_abcdefgh23', path: 'src/new.txt', baseHash: 'h', text: 't' })
+      .catch((e: unknown) => e);
+    expect(isCompanionError(refused, 'server-restarting')).toBe(true);
+    expect(sent('file.save')).toBe(1);
+  });
+
   it('gives the history’s page the companion announces (`maxHistoryPage`); none when an older one does not', async () => {
     const announced = setup();
     const backend = companionBackend(announced.connection);

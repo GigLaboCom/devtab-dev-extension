@@ -6,12 +6,58 @@
  *
  * The page subscribes to a project's events through `events.subscribe`; the subscriptions are said again to a new
  * connection after a reconnect, since the companion forgets them with the old one.
+ *
+ * A companion started again after its server failed (D51) answers at once but holds its server back for a moment
+ * (a pause that grows with failures in a row), answering `server-restarting {retryAfterMs}` meanwhile, and says
+ * nothing when the server is ready. What the page reads right after the new `hello` would fail then; so a read —
+ * never a write — is asked again after the time the companion names, for at most `SERVER_WAIT_MS` in all.
  */
-import { CompanionError } from '../types';
+import { CompanionError, isCompanionError } from '../types';
 import type { CallOptions, Capabilities, ConnectionState, ProjectBackend } from '../backend';
 import type { CompanionConnection } from '../connection';
 import type { CompanionEvent, Method, Params, ProjectId, Result } from '../types';
 import type { CompanionClient } from './client';
+
+/** How long, in all, a read waits for a companion whose server is starting again. */
+export const SERVER_WAIT_MS = 30_000;
+
+/** Methods that only read: asked again while the companion's server starts again. */
+const READS: ReadonlySet<string> = new Set([
+  'companion.state',
+  'projects.list',
+  'project.state',
+  'locations.list',
+  'tree.list',
+  'file.read',
+  'files.find',
+  'search.start',
+  'git.status',
+  'git.identity',
+  'git.messages',
+  'git.outgoing',
+  'diff.sides',
+  'git.hunks',
+  'history.file',
+  'history.project',
+  'history.content',
+  'openFile.pending',
+  'openFile.list',
+  'openFile.read',
+  'openFile.history',
+  'openFile.historyContent',
+]);
+
+/** Waits `ms`, or less when the signal aborts. */
+const pause = (ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise(resolve => {
+    const done = (): void => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener('abort', done, { once: true });
+  });
 
 export const companionBackend = (connection: CompanionConnection): ProjectBackend => {
   const listeners = new Map<ProjectId | null, Set<(event: CompanionEvent) => void>>();
@@ -64,10 +110,26 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
         });
       if (method === 'events.subscribe') subscribed.add((params as { project: ProjectId }).project);
       if (method === 'events.unsubscribe') subscribed.delete((params as { project: ProjectId }).project);
-      return (await client.call(method, params, {
-        ...(options.signal && { signal: options.signal }),
-        ...(options.onStream && { onStream: options.onStream as (part: unknown) => void }),
-      })) as Result<M>;
+      const ask = (on: CompanionClient): Promise<Result<M>> =>
+        on.call(method, params, {
+          ...(options.signal && { signal: options.signal }),
+          ...(options.onStream && { onStream: options.onStream as (part: unknown) => void }),
+        }) as Promise<Result<M>>;
+      let waited = 0;
+      for (let on = client; ; on = await connection.client()) {
+        try {
+          return await ask(on);
+        } catch (error) {
+          if (!READS.has(method) || !isCompanionError(error, 'server-restarting') || options.signal?.aborted)
+            throw error;
+          const asked = error.data?.retryAfterMs;
+          const ms = Math.min(Math.max(typeof asked === 'number' ? asked : 1000, 100), 5000);
+          if (waited + ms > SERVER_WAIT_MS) throw error;
+          waited += ms;
+          await pause(ms, options.signal);
+          if (options.signal?.aborted) throw new CompanionError('cancelled', 'the call was cancelled');
+        }
+      }
     },
     subscribe(project, onEvent) {
       const set = listeners.get(project) ?? new Set();
