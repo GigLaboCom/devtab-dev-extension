@@ -10,6 +10,7 @@ import {
   MODULE_PX,
   QUIET_ZONES,
 } from '@workspace/tool-logic-qr';
+import type { QrText } from './text';
 import type { Level, ModulePx, QuietZone, WifiDetails, WifiSecurity } from '@workspace/tool-logic-qr';
 import type { HistoryDraft } from '@workspace/tools-host';
 
@@ -31,28 +32,28 @@ export interface ReadPayload {
   hex?: string;
 }
 
-const short = (text: string, n = 60): string => {
+const short = (TEXT: QrText, text: string, n = 60): string => {
   const line = text.replace(/\s+/g, ' ').trim();
-  return line.length > n ? `${line.slice(0, n - 1)}…` : line || '(spaces)';
+  return line.length > n ? `${line.slice(0, n - 1)}…` : line || TEXT.entry.spaces;
 };
 
 /** The first characters of the text, for the History list's search (inside the encrypted record for a secret). */
 const excerpt = (text: string): string => text.slice(0, 2000);
 
-export const madeDraft = (payload: MadePayload, encoded: string, secret: boolean): HistoryDraft => ({
+export const madeDraft = (TEXT: QrText, payload: MadePayload, encoded: string, secret: boolean): HistoryDraft => ({
   kind: secret ? 'made-secret' : 'made',
   payload: { ...payload } as unknown as HistoryDraft['payload'],
   label:
     payload.content === 'wifi'
-      ? `Wi-Fi · ${short(payload.wifi.ssid, 40)} · level ${payload.level}`
-      : `${short(payload.text)} · level ${payload.level}`,
+      ? TEXT.entry.wifi(short(TEXT, payload.wifi.ssid, 40), payload.level)
+      : TEXT.entry.text(short(TEXT, payload.text), payload.level),
   text: excerpt(encoded),
 });
 
-export const readDraft = (payload: ReadPayload, secret: boolean): HistoryDraft => ({
+export const readDraft = (TEXT: QrText, payload: ReadPayload, secret: boolean): HistoryDraft => ({
   kind: secret ? 'read-secret' : 'read',
   payload: { ...payload },
-  label: `Read · ${short(payload.text)}`,
+  label: TEXT.entry.read(short(TEXT, payload.text)),
   text: excerpt(payload.text),
 });
 

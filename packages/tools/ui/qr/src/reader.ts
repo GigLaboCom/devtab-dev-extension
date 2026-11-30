@@ -26,8 +26,12 @@ export const READ_MESSAGES = {
     'A QR code was found, but its contents could not be read: it is damaged or uses a mode this reader lacks (Kanji).',
 } as const;
 
+/** Why an image could not be read: a key of `READ_MESSAGES`, so a page can word it in its host's language (D55). */
+export type ReadProblem = keyof typeof READ_MESSAGES;
+
 export type ReadOutcome =
-  { ok: true; result: ReadResult; width: number; height: number; ms: number } | { ok: false; message: string };
+  | { ok: true; result: ReadResult; width: number; height: number; ms: number }
+  | { ok: false; message: string; problem?: ReadProblem };
 
 export interface ReadImageOptions {
   /** The image, fitted into the preview's square, as soon as it is decoded. */
@@ -40,8 +44,13 @@ export interface ReadImageOptions {
 const abortError = (): DOMException => new DOMException('The operation was aborted.', 'AbortError');
 
 /** The file's first check (§5.6 step 1): a message, or null when it may be read. */
-export const fileProblem = (file: File): string | null =>
-  !file.type.startsWith('image/') ? READ_MESSAGES.notImage : file.size > MAX_FILE_BYTES ? READ_MESSAGES.tooLarge : null;
+export const fileIssue = (file: File): ReadProblem | null =>
+  !file.type.startsWith('image/') ? 'notImage' : file.size > MAX_FILE_BYTES ? 'tooLarge' : null;
+
+export const fileProblem = (file: File): string | null => {
+  const issue = fileIssue(file);
+  return issue && READ_MESSAGES[issue];
+};
 
 /** An SVG drawn on a canvas through an `<img>`, its long side between 1,024 and 4,096 px (it is vector: scale is free). */
 const drawSvg = async (file: File): Promise<ImageBitmap> => {
@@ -72,14 +81,14 @@ export const readImage = async (
   file: File,
   { onPreview, signal, scale = 1 }: ReadImageOptions = {},
 ): Promise<ReadOutcome> => {
-  const problem = fileProblem(file);
-  if (problem) return { ok: false, message: problem };
+  const issue = fileIssue(file);
+  if (issue) return { ok: false, message: READ_MESSAGES[issue], problem: issue };
   let source: Blob | ImageBitmap = file;
   if (file.type === 'image/svg+xml')
     try {
       source = await drawSvg(file);
     } catch {
-      return { ok: false, message: READ_MESSAGES.svg };
+      return { ok: false, message: READ_MESSAGES.svg, problem: 'svg' };
     }
   if (signal?.aborted) throw abortError();
   return new Promise<ReadOutcome>((resolve, reject) => {
@@ -102,12 +111,12 @@ export const readImage = async (
       }
       stop();
       if (data.type === 'done') resolve({ ok: true, result: data.result, ...size, ms: data.ms });
-      else resolve({ ok: false, message: READ_MESSAGES.open });
+      else resolve({ ok: false, message: READ_MESSAGES.open, problem: 'open' });
     };
     worker.onerror = event => {
       event.preventDefault();
       stop();
-      resolve({ ok: false, message: READ_MESSAGES.open });
+      resolve({ ok: false, message: READ_MESSAGES.open, problem: 'open' });
     };
     const request: ReadRequest = { source, preview: Math.round(PREVIEW_SIDE * scale) };
     worker.postMessage(request, source instanceof ImageBitmap ? [source] : []);

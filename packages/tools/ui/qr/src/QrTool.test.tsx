@@ -11,7 +11,7 @@ import QrTool from './QrTool';
 import { qrSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { svgFile } from '@workspace/tool-logic-qr';
-import { memoryHost, unlockedHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost, unlockedHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ReaderModule from './reader';
 import type { ReadOutcome } from './reader';
@@ -760,5 +760,21 @@ describe('the QR Code tool’s saved parameters (D21, docs/tools/settings.md)', 
     expect(field('Text').value).toBe('https://example.com/');
     await waitFor(() => expect(info()).toMatch(/level M/));
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the QR Code tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels, the information line and the refusal', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<QrTool host={host} />);
+    expect(await screen.findByLabelText('Режим')).toBeTruthy();
+    type('Текст', 'https://example.com/');
+    await waitFor(() => expect(info()).toBe('Версия 2 · 25 × 25 модулей · уровень M · 20 байт (байтовый режим)'));
+    type('Текст', 'a'.repeat(2900));
+    expect(
+      await screen.findByText(
+        'Слишком длинный для QR-кода: 2\u00a0900 байт; уровень M вмещает до 2\u00a0331 байт в байтовом режиме.',
+      ),
+    ).toBeTruthy();
   });
 });

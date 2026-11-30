@@ -4,17 +4,17 @@
  */
 import { copyPng, downloadBlob, pngBlob, svgBlob } from './image';
 import { QrCode } from './QrCode';
+import { buildWords, infoWords, securityName, wifiNoteWords, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   endsWithSpace,
-  infoLine,
-  LEVEL_LABELS,
   LEVELS,
   MODULE_PX,
   PASSWORD_MASK,
   QUIET_ZONES,
   SECURITY_OPTIONS,
   STANDARD_QUIET,
-  wifiNotes,
+  wifiNoteReasons,
   wifiString,
 } from '@workspace/tool-logic-qr';
 import { Button } from '@workspace/ui/button';
@@ -54,9 +54,6 @@ export interface MakeViewProps {
   onAction: () => void;
 }
 
-const QUIET_NOTE = 'ISO/IEC 18004 asks for a quiet zone of 4 modules; some scanners fail with less.';
-const SPACE_NOTE = 'The text ends with a space or line break; it is encoded too.';
-
 const Option = <T extends string | number>({
   id,
   label,
@@ -95,6 +92,7 @@ const Option = <T extends string | number>({
 );
 
 export const MakeView = (props: MakeViewProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const { content, text, wifi, level, quiet, px, encoded, built, kept } = props;
   const [showPassword, setShowPassword] = useState(false);
   /** Copy image's outcome, for the code it copied: "Copied" or the error until the next change (§8). */
@@ -102,7 +100,7 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
   const ready = built !== 'pending' && built.ok ? built : null;
   const key = `${encoded}\u0000${level}\u0000${quiet}\u0000${px}`;
   const copiedNow = copied?.key === key ? copied : null;
-  const message = built !== 'pending' && !built.ok && 'message' in built ? built.message : null;
+  const message = built !== 'pending' && !built.ok && 'message' in built ? buildWords(TEXT, built) : null;
   const setWifi = (patch: Partial<WifiDetails>) => props.onWifi({ ...wifi, ...patch });
   // The string under the form shows the password only when asked to (the code and Copy text hold the real one).
   const shownWifi = wifiString(showPassword || wifi.password === '' ? wifi : { ...wifi, password: PASSWORD_MASK });
@@ -129,7 +127,7 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
           {message}
         </ToolMessage>
       ) : content === 'text' && endsWithSpace(text) ? (
-        <ToolMessage>{SPACE_NOTE}</ToolMessage>
+        <ToolMessage>{TEXT.make.spaceNote}</ToolMessage>
       ) : (
         <ToolMessage />
       )}
@@ -143,23 +141,25 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
           type="single"
           variant="segmented"
           size="sm"
-          aria-label="Content"
+          aria-label={TEXT.make.content}
           value={content}
           onValueChange={value => value && props.onContent(value as Content)}>
-          <ToggleGroupItem value="text">Text</ToggleGroupItem>
-          <ToggleGroupItem value="wifi">Wi-Fi</ToggleGroupItem>
+          <ToggleGroupItem value="text">{TEXT.make.text}</ToggleGroupItem>
+          <ToggleGroupItem value="wifi">{TEXT.wifi}</ToggleGroupItem>
         </ToggleGroup>
       </ToolOptions>
 
       <ToolPanes>
-        <ToolPane label={content === 'text' ? 'Text' : 'Wi-Fi'} {...(content === 'text' ? { htmlFor: 'qr-text' } : {})}>
+        <ToolPane
+          label={content === 'text' ? TEXT.make.text : TEXT.wifi}
+          {...(content === 'text' ? { htmlFor: 'qr-text' } : {})}>
           {content === 'text' ? (
             <>
               <Textarea
                 id="qr-text"
                 className="h-40 resize-y font-mono text-code field-sizing-fixed"
                 spellCheck={false}
-                placeholder="https://example.com/ or any text"
+                placeholder={TEXT.make.textPlaceholder}
                 value={text}
                 onChange={e => props.onText(e.target.value)}
               />
@@ -173,7 +173,7 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
           ) : (
             <div className="flex flex-col gap-3" data-wifi-form>
               <div className="flex flex-col gap-1">
-                <Label htmlFor="qr-ssid">Network name</Label>
+                <Label htmlFor="qr-ssid">{TEXT.make.networkName}</Label>
                 <Input
                   id="qr-ssid"
                   spellCheck={false}
@@ -182,11 +182,11 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
                   onChange={e => setWifi({ ssid: e.target.value })}
                 />
                 <div data-field="ssid">
-                  {wifi.ssid === '' ? <ToolMessage>Enter the network name.</ToolMessage> : <ToolMessage />}
+                  {wifi.ssid === '' ? <ToolMessage>{TEXT.make.enterName}</ToolMessage> : <ToolMessage />}
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <Label htmlFor="qr-security">Security</Label>
+                <Label htmlFor="qr-security">{TEXT.make.security}</Label>
                 <Select value={wifi.security} onValueChange={v => setWifi({ security: v as WifiSecurity })}>
                   <SelectTrigger id="qr-security" className="w-56 max-w-full">
                     <SelectValue />
@@ -194,14 +194,14 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
                   <SelectContent>
                     {SECURITY_OPTIONS.map(o => (
                       <SelectItem key={o.value} value={o.value}>
-                        {o.label}
+                        {securityName(TEXT, o.value)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="flex flex-col gap-1">
-                <Label htmlFor="qr-password">Password</Label>
+                <Label htmlFor="qr-password">{TEXT.make.password}</Label>
                 <div className="flex items-center gap-2">
                   <Input
                     id="qr-password"
@@ -221,25 +221,25 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
                     disabled={wifi.security === 'none'}
                     onClick={() => setShowPassword(s => !s)}>
                     {showPassword ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
-                    {showPassword ? 'Hide' : 'Show'}
+                    {showPassword ? TEXT.make.hide : TEXT.make.show}
                   </Button>
                 </div>
                 <div data-field="password">
-                  {wifiNotes(wifi).map(n => (
-                    <ToolMessage key={n}>{n}</ToolMessage>
+                  {wifiNoteReasons(wifi).map(n => (
+                    <ToolMessage key={n.code}>{wifiNoteWords(TEXT, n)}</ToolMessage>
                   ))}
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Checkbox id="qr-hidden" checked={wifi.hidden} onCheckedChange={c => setWifi({ hidden: c === true })} />
                 <Label htmlFor="qr-hidden" className="font-normal">
-                  Hidden network
+                  {TEXT.make.hiddenNetwork}
                 </Label>
               </div>
               {wifi.ssid !== '' && (
                 <output
                   className="font-mono text-code break-all text-muted-foreground"
-                  aria-label="Wi-Fi string"
+                  aria-label={TEXT.make.wifiString}
                   aria-live="off"
                   data-wifi-string>
                   {shownWifi}
@@ -256,29 +256,29 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
           <ToolOptions className="mt-2">
             <Option
               id="qr-level"
-              label="Error correction"
+              label={TEXT.make.errorCorrection}
               value={level}
-              items={LEVELS.map(l => ({ value: l, label: LEVEL_LABELS[l] }))}
+              items={LEVELS.map(l => ({ value: l, label: TEXT.levels[l] }))}
               onChange={props.onLevel}
             />
             <Option
               id="qr-quiet"
-              label="Quiet zone"
+              label={TEXT.make.quietZone}
               value={quiet}
-              items={QUIET_ZONES.map(q => ({ value: q, label: `${q} ${q === 1 ? 'module' : 'modules'}` }))}
+              items={QUIET_ZONES.map(q => ({ value: q, label: TEXT.quietZones(q) }))}
               onChange={props.onQuiet}
             />
             <Option
               id="qr-px"
-              label="PNG size"
+              label={TEXT.make.pngSize}
               value={px}
-              items={MODULE_PX.map(p => ({ value: p, label: `${p} px per module` }))}
+              items={MODULE_PX.map(p => ({ value: p, label: TEXT.make.pxPerModule(p) }))}
               onChange={props.onPx}
             />
           </ToolOptions>
         </ToolPane>
 
-        <ToolPane label="QR code">
+        <ToolPane label={TEXT.make.qrCode}>
           <div className="flex flex-col items-start gap-2">
             {ready ? (
               <QrCode modules={ready.modules} quiet={quiet} />
@@ -286,23 +286,19 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
               <div
                 className="flex size-64 shrink-0 items-center justify-center rounded-md border border-dashed border-border p-4 text-center text-sm text-muted-foreground"
                 data-qr-empty>
-                {encoded === ''
-                  ? content === 'text'
-                    ? 'Enter text to make a QR code.'
-                    : 'Enter Wi-Fi details to make a QR code.'
-                  : ''}
+                {encoded === '' ? (content === 'text' ? TEXT.make.enterText : TEXT.make.enterWifi) : ''}
               </div>
             )}
             <p className="m-0 text-sm text-muted-foreground" role="status" data-info>
-              {ready ? infoLine(ready, level) : ''}
+              {ready ? infoWords(TEXT, ready, level) : ''}
             </p>
-            {ready && quiet < STANDARD_QUIET && <ToolMessage data-quiet-note>{QUIET_NOTE}</ToolMessage>}
+            {ready && quiet < STANDARD_QUIET && <ToolMessage data-quiet-note>{TEXT.make.quietNote}</ToolMessage>}
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" disabled={!ready} onClick={() => download('svg')}>
-                Download SVG
+                {TEXT.make.downloadSvg}
               </Button>
               <Button type="button" variant="outline" size="sm" disabled={!ready} onClick={() => download('png')}>
-                Download PNG
+                {TEXT.make.downloadPng}
               </Button>
               <Button
                 type="button"
@@ -312,13 +308,18 @@ export const MakeView = (props: MakeViewProps): ReactElement => {
                 data-copy-image
                 data-copied={copiedNow?.ok || undefined}
                 onClick={copyImage}>
-                {copiedNow?.ok ? 'Copied' : 'Copy image'}
+                {copiedNow?.ok ? TEXT.make.copied : TEXT.make.copyImage}
               </Button>
-              <CopyButton variant="outline" label="Copy text" value={ready ? encoded : ''} onCopied={props.onAction} />
+              <CopyButton
+                variant="outline"
+                label={TEXT.make.copyText}
+                value={ready ? encoded : ''}
+                onCopied={props.onAction}
+              />
             </div>
             {copiedNow && !copiedNow.ok && (
               <ToolMessage tone="error" data-copy-error>
-                Could not copy the image.
+                {TEXT.make.copyFailed}
               </ToolMessage>
             )}
           </div>

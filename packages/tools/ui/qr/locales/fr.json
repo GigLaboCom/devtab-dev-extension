@@ -1,0 +1,152 @@
+{
+  "definition": {
+    "title": "Code QR",
+    "summary": "Crée un code QR à partir d’un texte ou de données Wi-Fi, ou en lit un depuis une image."
+  },
+  "history": {
+    "kinds": {
+      "made": "Créé",
+      "made-secret": "Créé : Wi-Fi ou clé à usage unique",
+      "read": "Lu",
+      "read-secret": "Lu : Wi-Fi ou clé à usage unique"
+    },
+    "records": "Le texte dont vous avez fait un code, avec le niveau, la zone de silence et la taille du PNG, et le texte lu depuis une image. Les données Wi-Fi et les clés de mot de passe à usage unique uniquement chiffrées, avec un mot de passe principal.",
+    "never": "Les images que vous lui donnez et les fichiers image du code (ils sont recréés à partir du texte). Les données Wi-Fi et les clés de mot de passe à usage unique sans mot de passe principal ou tant que l’historique est verrouillé."
+  },
+  "mode": {
+    "label": "Mode",
+    "generate": "Créer",
+    "read": "Lire"
+  },
+  "make": {
+    "content": "Contenu",
+    "text": "Texte",
+    "textPlaceholder": "https://example.com/ ou n’importe quel texte",
+    "qrCode": "Code QR",
+    "enterText": "Saisissez un texte pour créer un code QR.",
+    "enterWifi": "Saisissez les informations Wi-Fi pour créer un code QR.",
+    "networkName": "Nom du réseau",
+    "enterName": "Saisissez le nom du réseau.",
+    "security": "Sécurité",
+    "password": "Mot de passe",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "hiddenNetwork": "Réseau masqué",
+    "wifiString": "Chaîne Wi-Fi",
+    "errorCorrection": "Correction d’erreurs",
+    "quietZone": "Zone de silence",
+    "pngSize": "Taille du PNG",
+    "pxPerModule": "{px} px par module",
+    "downloadSvg": "Télécharger le SVG",
+    "downloadPng": "Télécharger le PNG",
+    "copyImage": "Copier l’image",
+    "copied": "Copié",
+    "copyText": "Copier le texte",
+    "copyFailed": "Impossible de copier l’image.",
+    "quietNote": "La norme ISO/IEC 18004 demande une zone de silence de 4 modules ; certains lecteurs échouent avec moins.",
+    "spaceNote": "Le texte se termine par une espace ou un saut de ligne ; il est encodé aussi."
+  },
+  "securities": {
+    "none": "Aucune"
+  },
+  "levels": {
+    "L": "L — 7 %",
+    "M": "M — 15 %",
+    "Q": "Q — 25 %",
+    "H": "H — 30 %"
+  },
+  "quietZones": {
+    "one": "{count} module",
+    "many": "{count} de modules",
+    "other": "{count} modules"
+  },
+  "info": {
+    "version": "Version {version}",
+    "modules": {
+      "one": "{count} × {count} module",
+      "many": "{count} × {count} de modules",
+      "other": "{count} × {count} modules"
+    },
+    "level": "niveau {level}",
+    "bytes": {
+      "one": "{count} octet",
+      "many": "{count} d’octets",
+      "other": "{count} octets"
+    },
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} de caractères",
+      "other": "{count} caractères"
+    },
+    "numeric": "mode numérique",
+    "alphanumeric": "mode alphanumérique",
+    "byte": "mode octet"
+  },
+  "errors": {
+    "tooLongNumeric": "Trop long pour un code QR : {units} ; le niveau {level} admet jusqu’à {limit} en mode numérique.",
+    "tooLongAlphanumeric": "Trop long pour un code QR : {units} ; le niveau {level} admet jusqu’à {limit} en mode alphanumérique.",
+    "tooLongByte": "Trop long pour un code QR : {units} ; le niveau {level} admet jusqu’à {limit} en mode octet."
+  },
+  "notes": {
+    "noPassword": "Pas de mot de passe : choisissez « Aucune » si le réseau est ouvert.",
+    "wpaRawKey": "64 chiffres hexadécimaux : les téléphones les utilisent comme clé brute du réseau, pas comme phrase secrète.",
+    "wpaLength": "Une phrase secrète WPA compte de 8 à 63 caractères ; les téléphones peuvent refuser de se connecter avec celle-ci.",
+    "wepHex": "{digits} chiffres hexadécimaux : les téléphones les utilisent comme clé WEP en hex."
+  },
+  "read": {
+    "drop": "Déposez une image ici, collez-la ou choisissez un fichier.",
+    "choose": "Choisir une image",
+    "image": "Image",
+    "imagePreview": "Aperçu de l’image",
+    "content": "Contenu",
+    "reading": "Lecture…",
+    "found": {
+      "one": "Code QR trouvé : {count} caractère.",
+      "many": "Code QR trouvé : {count} de caractères.",
+      "other": "Code QR trouvé : {count} caractères."
+    },
+    "several": {
+      "one": "Cette image contient {count} code QR ; le premier trouvé est affiché.",
+      "many": "Cette image contient {count} de codes QR ; le premier trouvé est affiché.",
+      "other": "Cette image contient {count} codes QR ; le premier trouvé est affiché."
+    },
+    "linkNote": "Les liens sont affichés comme du texte et ne sont jamais ouverts.",
+    "hexNote": "Certains octets de ce code ne sont pas du texte dans son encodage : ils sont affichés ci-dessus à raison d’un caractère par octet (ISO-8859-1), et exactement en hex ci-dessous.",
+    "bytesHex": "Octets (hex)",
+    "copyHex": "Copier le hex",
+    "wifiDetails": "Détails Wi-Fi",
+    "network": "Réseau",
+    "security": "Sécurité",
+    "password": "Mot de passe",
+    "hidden": "Masqué",
+    "yes": "oui",
+    "no": "non"
+  },
+  "problems": {
+    "notImage": "Ce fichier n’est pas une image.",
+    "tooLarge": "L’image dépasse 50 Mo.",
+    "open": "Impossible d’ouvrir cette image.",
+    "svg": "Les images SVG ne peuvent pas être lues ici ; utilisez un PNG ou une capture d’écran.",
+    "notFound": "Aucun code QR trouvé. Essayez une image plus nette ou plus grande, ou recadrez-la sur le code.",
+    "unreadable": "Un code QR a été trouvé, mais son contenu n’a pas pu être lu : il est endommagé ou utilise un mode que ce lecteur ne gère pas (Kanji)."
+  },
+  "kept": {
+    "unlocked": "Conservé chiffré dans l’historique de ce navigateur.",
+    "locked": "Non conservé tant que l’historique est verrouillé.",
+    "noPassword": "Non conservé : les données Wi-Fi et les clés de mot de passe à usage unique nécessitent un mot de passe principal (Paramètres → Historique)."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedRead": "Ouvert depuis l’historique : {label}. L’image elle-même n’est pas conservée.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "wifi": "Wi-Fi · {name} · niveau {level}",
+    "text": "{text} · niveau {level}",
+    "read": "Lecture · {text}",
+    "spaces": "(espaces)"
+  }
+}

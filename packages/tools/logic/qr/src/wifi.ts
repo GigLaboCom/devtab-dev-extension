@@ -26,6 +26,10 @@ export interface ParsedWifi {
   hidden: boolean;
 }
 
+/** Why a note under the password says what it says (D55). */
+export type WifiNoteReason =
+  { code: 'no-password' | 'wpa-raw-key' | 'wpa-length' } | { code: 'wep-hex'; digits: number };
+
 export const SECURITY_OPTIONS: ReadonlyArray<{ value: WifiSecurity; label: string }> = [
   { value: 'wpa', label: 'WPA/WPA2/WPA3' },
   { value: 'wep', label: 'WEP' },
@@ -102,22 +106,34 @@ const HEX = /^[0-9A-Fa-f]+$/;
  * hexadecimal digits of a key's length as the raw key — WPA: 64 digits (a passphrase has 8 to 63 characters); WEP: 10,
  * 26 or 58 digits — and a WPA password outside 8–63 characters is refused when joining.
  */
-export const wifiNotes = ({ password, security }: WifiDetails): string[] => {
+export const wifiNoteReasons = ({ password, security }: WifiDetails): WifiNoteReason[] => {
   if (security === 'none') return [];
-  if (password === '') return ['No password: choose None if the network is open.'];
+  if (password === '') return [{ code: 'no-password' }];
   const hex = HEX.test(password);
   if (security === 'wpa') {
-    if (hex && password.length === 64)
-      return ['64 hexadecimal digits: phones use them as the network’s raw key, not as a passphrase.'];
+    if (hex && password.length === 64) return [{ code: 'wpa-raw-key' }];
     const length = [...password].length;
-    if (length < 8 || length > 63)
-      return ['A WPA passphrase has 8 to 63 characters; phones may refuse to join with this one.'];
+    if (length < 8 || length > 63) return [{ code: 'wpa-length' }];
     return [];
   }
-  if (hex && [10, 26, 58].includes(password.length))
-    return [`${password.length} hexadecimal digits: phones use them as the WEP key in hex.`];
+  if (hex && [10, 26, 58].includes(password.length)) return [{ code: 'wep-hex', digits: password.length }];
   return [];
 };
+
+/** The same notes in English, for whoever shows them as they are. */
+export const wifiNotes = (details: WifiDetails): string[] =>
+  wifiNoteReasons(details).map(note => {
+    switch (note.code) {
+      case 'no-password':
+        return 'No password: choose None if the network is open.';
+      case 'wpa-raw-key':
+        return '64 hexadecimal digits: phones use them as the network’s raw key, not as a passphrase.';
+      case 'wpa-length':
+        return 'A WPA passphrase has 8 to 63 characters; phones may refuse to join with this one.';
+      case 'wep-hex':
+        return `${note.digits} hexadecimal digits: phones use them as the WEP key in hex.`;
+    }
+  });
 
 /** Shown instead of a password until the person asks to see it. */
 export const PASSWORD_MASK = '••••••••';

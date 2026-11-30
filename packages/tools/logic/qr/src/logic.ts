@@ -53,7 +53,7 @@ export type BuildResult =
       /** Bytes in byte mode, characters otherwise. */
       units: number;
     }
-  | { ok: false; message: string }
+  | { ok: false; message: string; reason?: BuildReason }
   | { ok: false; empty: true };
 export type BuiltQr = Extract<BuildResult, { ok: true }>;
 
@@ -93,6 +93,9 @@ const count = (n: number): string => n.toLocaleString('en-US');
 const unitWord = (mode: Mode, n: number): string =>
   mode === 'byte' ? (n === 1 ? 'byte' : 'bytes') : n === 1 ? 'character' : 'characters';
 
+/** Why a text does not fit (D55): what fills the sentence, so a page can word it in its host's language. */
+export type BuildReason = { code: 'too-long'; units: number; mode: Mode; level: Level; limit: number };
+
 /** §5.2: `Too long for a QR code: 2,332 bytes; level M holds up to 2,331 bytes in byte mode.` */
 export const tooLongMessage = (units: number, mode: Mode, level: Level): string => {
   const limit = CAPACITY[mode][level];
@@ -103,11 +106,19 @@ export const tooLongMessage = (units: number, mode: Mode, level: Level): string 
 export const capacityCheck = (
   text: string,
   level: Level,
-): { mode: Mode; units: number; fits: boolean; message?: string } => {
+): { mode: Mode; units: number; fits: boolean; message?: string; reason?: BuildReason } => {
   const mode = modeOf(text);
   const units = unitsOf(text, mode);
   const fits = units <= CAPACITY[mode][level];
-  return fits ? { mode, units, fits } : { mode, units, fits, message: tooLongMessage(units, mode, level) };
+  return fits
+    ? { mode, units, fits }
+    : {
+        mode,
+        units,
+        fits,
+        message: tooLongMessage(units, mode, level),
+        reason: { code: 'too-long', units, mode, level, limit: CAPACITY[mode][level] },
+      };
 };
 
 /**

@@ -131,6 +131,7 @@ describe('§10: making a code', () => {
         expect(buildQr(sample[mode].repeat(limit + 1), level), `${mode} ${level} + 1`).toEqual({
           ok: false,
           message: tooLongMessage(limit + 1, mode, level),
+          reason: { code: 'too-long', units: limit + 1, mode, level, limit },
         });
       }
   });

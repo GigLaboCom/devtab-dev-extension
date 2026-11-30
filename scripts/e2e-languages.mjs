@@ -46,6 +46,7 @@ const ROUTES = [
   { name: 'tool/sql-format', hash: '#/tools/sql-format', ready: '#sql-format-input' },
   { name: 'tool/regexp', hash: '#/tools/regexp', ready: '#regexp-pattern' },
   { name: 'tool/random-string', hash: '#/tools/random-string', ready: '#random-string-length' },
+  { name: 'tool/qr', hash: '#/tools/qr', ready: '#qr-text' },
   { name: 'tool/subnet', hash: '#/tools/subnet', ready: '#subnet-block' },
   { name: 'tool/string-inspector', hash: '#/tools/string-inspector', ready: '#string-inspector-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({

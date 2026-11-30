@@ -18,11 +18,13 @@
 import { madeDraft, readDraft, readMade, readRead } from './entries';
 import { qrHistory } from './history';
 import { MakeView } from './MakeView';
-import { fileProblem, PREVIEW_SIDE, READ_MESSAGES, readImage } from './reader';
+import { fileIssue, PREVIEW_SIDE, readImage } from './reader';
 import { ReadView } from './ReadView';
 import { qrSettings } from './settings';
+import { keptWords, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import { capacityCheck, EMPTY_WIFI, hexBytes, secretContent, wifiString } from '@workspace/tool-logic-qr';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions } from '@workspace/ui/tool-page';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -30,26 +32,20 @@ import type { MadePayload, ReadPayload } from './entries';
 import type * as MakerModule from './maker';
 import type { ReadState } from './ReadView';
 import type { BuildResult, WifiDetails } from '@workspace/tool-logic-qr';
-import type { RecordingStatus, ToolProps } from '@workspace/tools-host';
+import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
 type Half = 'generate' | 'read';
 export type Content = 'text' | 'wifi';
 type Maker = typeof MakerModule;
 
-/** What the history does with secrets now, said under the Wi-Fi form and under a secret code read. */
-export const keptLine = (status: RecordingStatus): string | null =>
-  status.gate !== 'on'
-    ? null
-    : status.secrets === 'unlocked'
-      ? 'Kept in this browser’s history, encrypted.'
-      : status.secrets === 'locked'
-        ? 'Not kept while the history is locked.'
-        : 'Not kept: Wi-Fi details and one-time password keys need a master password (Settings → History).';
-
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 
-const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const QrBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   // A text handed over is there to become a code: Generate · Text for the visit.
   const saved = useSavedSettings(host, 'qr', qrSettings, {
     opening: initial ? { mode: 'generate', content: 'text' } : undefined,
@@ -84,13 +80,13 @@ const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
   const built: BuildResult | 'pending' = useMemo(() => {
     if (encoded === '') return { ok: false, empty: true };
     const check = capacityCheck(encoded, level);
-    if (!check.fits) return { ok: false, message: check.message! };
+    if (!check.fits) return { ok: false, message: check.message!, reason: check.reason! };
     return maker ? maker.buildQr(encoded, level) : 'pending';
   }, [encoded, level, maker]);
 
   const payload = (): MadePayload =>
     content === 'wifi' ? { content, wifi, level, quiet, px } : { content, text, level, quiet, px };
-  const draft = () => madeDraft(payload(), encoded, secretContent(encoded) !== null);
+  const draft = () => madeDraft(words.current, payload(), encoded, secretContent(encoded) !== null);
   const latestDraft = useRef(draft);
   latestDraft.current = draft;
 
@@ -135,10 +131,10 @@ const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
       setRead(next);
       setReads(n => n + 1);
     };
-    const problem = fileProblem(file);
+    const problem = fileIssue(file);
     if (problem) {
       reading.current = null;
-      finish({ state: 'failed', message: problem, preview: false });
+      finish({ state: 'failed', problem, preview: false });
       return;
     }
     const controller = new AbortController();
@@ -159,25 +155,25 @@ const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
         if (!outcome.ok)
           return finish(r => ({
             state: 'failed',
-            message: outcome.message,
+            problem: outcome.problem ?? 'open',
             preview: r.state !== 'empty' && r.preview === true,
           }));
         const { result } = outcome;
         if (!result.ok)
           return finish({
             state: 'failed',
-            message: result.located ? READ_MESSAGES.unreadable : READ_MESSAGES.notFound,
+            problem: result.located ? 'unreadable' : 'notFound',
             preview: true,
           });
         const hex = result.bytes ? hexBytes(result.bytes) : null;
         finish({ state: 'done', text: result.text, count: result.count, hex, preview: true });
         const kept: ReadPayload = { text: result.text, count: result.count, ...(hex ? { hex } : {}) };
-        void recorder.commit(readDraft(kept, secretContent(result.text) !== null));
+        void recorder.commit(readDraft(words.current, kept, secretContent(result.text) !== null));
       },
       error => {
         if (isAbort(error) || reading.current !== controller) return;
         reading.current = null;
-        finish({ state: 'failed', message: READ_MESSAGES.open, preview: false });
+        finish({ state: 'failed', problem: 'open', preview: false });
       },
     );
   };
@@ -207,15 +203,15 @@ const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
     edited.current = false;
-    const label = opened.label ?? 'an entry';
+    const label = opened.label ?? TEXT.restore.anEntry;
     if (opened.entry.kind === 'read' || opened.entry.kind === 'read-secret') {
       const p = readRead(opened.payload);
       reading.current?.abort();
@@ -223,14 +219,14 @@ const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
       clearPreview();
       saved.visit({ mode: 'read' });
       setRead({ state: 'done', text: p.text, count: p.count, hex: p.hex ?? null, preview: false });
-      setRestored(`Opened from History: ${label}. The image itself is not kept.`);
+      setRestored(TEXT.restore.openedRead(label));
       return;
     }
     const p = readMade(opened.payload);
     saved.visit({ mode: 'generate', content: p.content, level: p.level, quiet: p.quiet, px: p.px });
     if (p.content === 'wifi') setWifi(p.wifi);
     else setText(p.text);
-    setRestored(`Opened from History: ${label}.`);
+    setRestored(TEXT.restore.opened(label));
   });
 
   const secretRead = read.state === 'done' && secretContent(read.text) !== null;
@@ -242,11 +238,11 @@ const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
           type="single"
           variant="segmented"
           size="sm"
-          aria-label="Mode"
+          aria-label={TEXT.mode.label}
           value={half}
           onValueChange={value => value && saved.set({ mode: value as Half })}>
-          <ToggleGroupItem value="generate">Generate</ToggleGroupItem>
-          <ToggleGroupItem value="read">Read</ToggleGroupItem>
+          <ToggleGroupItem value="generate">{TEXT.mode.generate}</ToggleGroupItem>
+          <ToggleGroupItem value="read">{TEXT.mode.read}</ToggleGroupItem>
         </ToggleGroup>
       </ToolOptions>
 
@@ -262,7 +258,7 @@ const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
           px={px}
           encoded={encoded}
           built={built}
-          kept={content === 'wifi' || secretContent(encoded) ? keptLine(status) : null}
+          kept={content === 'wifi' || secretContent(encoded) ? keptWords(TEXT, status) : null}
           onContent={next => edit(() => saved.set({ content: next }))}
           onText={next => edit(() => setText(next))}
           onWifi={next => edit(() => setWifi(next))}
@@ -278,16 +274,23 @@ const QrTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
         serial={reads}
         preview={preview}
         previewSide={PREVIEW_SIDE}
-        kept={secretRead ? keptLine(status) : null}
+        kept={secretRead ? keptWords(TEXT, status) : null}
         onFile={readFile}
         onCopied={() => {
           if (read.state !== 'done') return;
           const kept: ReadPayload = { text: read.text, count: read.count, ...(read.hex ? { hex: read.hex } : {}) };
-          void recorder.commit(readDraft(kept, secretContent(read.text) !== null));
+          void recorder.commit(readDraft(TEXT, kept, secretContent(read.text) !== null));
         }}
       />
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const QrTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <QrBody {...props} />
+  </ToolLanguage>
+);
 
 export default QrTool;

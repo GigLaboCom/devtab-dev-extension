@@ -1,0 +1,146 @@
+{
+  "definition": {
+    "title": "QR-Code",
+    "summary": "Erzeugt einen QR-Code aus Text oder Wi-Fi-Daten oder liest einen aus einem Bild."
+  },
+  "history": {
+    "kinds": {
+      "made": "Erzeugt",
+      "made-secret": "Erzeugt: Wi-Fi oder Einmalschlüssel",
+      "read": "Gelesen",
+      "read-secret": "Gelesen: Wi-Fi oder Einmalschlüssel"
+    },
+    "records": "Der Text, aus dem Sie einen Code erzeugt haben, mit Stufe, Ruhezone und PNG-Größe, und der aus einem Bild gelesene Text. Wi-Fi-Daten und Schlüssel für Einmalpasswörter nur verschlüsselt, mit einem Master-Passwort.",
+    "never": "Die Bilder, die Sie übergeben, und die Bilddateien des Codes (sie werden aus dem Text neu erzeugt). Wi-Fi-Daten und Schlüssel für Einmalpasswörter ohne Master-Passwort oder solange der Verlauf gesperrt ist."
+  },
+  "mode": {
+    "label": "Modus",
+    "generate": "Erzeugen",
+    "read": "Lesen"
+  },
+  "make": {
+    "content": "Inhalt",
+    "text": "Text",
+    "textPlaceholder": "https://example.com/ oder beliebiger Text",
+    "qrCode": "QR-Code",
+    "enterText": "Geben Sie einen Text ein, um einen QR-Code zu erzeugen.",
+    "enterWifi": "Geben Sie die Wi-Fi-Daten ein, um einen QR-Code zu erzeugen.",
+    "networkName": "Netzwerkname",
+    "enterName": "Geben Sie den Netzwerknamen ein.",
+    "security": "Sicherheit",
+    "password": "Passwort",
+    "show": "Anzeigen",
+    "hide": "Verbergen",
+    "hiddenNetwork": "Verstecktes Netzwerk",
+    "wifiString": "Wi-Fi-String",
+    "errorCorrection": "Fehlerkorrektur",
+    "quietZone": "Ruhezone",
+    "pngSize": "PNG-Größe",
+    "pxPerModule": "{px} px pro Modul",
+    "downloadSvg": "SVG herunterladen",
+    "downloadPng": "PNG herunterladen",
+    "copyImage": "Bild kopieren",
+    "copied": "Kopiert",
+    "copyText": "Text kopieren",
+    "copyFailed": "Das Bild konnte nicht kopiert werden.",
+    "quietNote": "ISO/IEC 18004 verlangt eine Ruhezone von 4 Modulen; manche Scanner scheitern mit weniger.",
+    "spaceNote": "Der Text endet mit einem Leerzeichen oder Zeilenumbruch; er wird mit kodiert."
+  },
+  "securities": {
+    "none": "Keine"
+  },
+  "levels": {
+    "L": "L — 7 %",
+    "M": "M — 15 %",
+    "Q": "Q — 25 %",
+    "H": "H — 30 %"
+  },
+  "quietZones": {
+    "one": "{count} Modul",
+    "other": "{count} Module"
+  },
+  "info": {
+    "version": "Version {version}",
+    "modules": {
+      "one": "{count} × {count} Modul",
+      "other": "{count} × {count} Module"
+    },
+    "level": "Stufe {level}",
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    },
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "numeric": "Zahlenmodus",
+    "alphanumeric": "alphanumerischer Modus",
+    "byte": "Byte-Modus"
+  },
+  "errors": {
+    "tooLongNumeric": "Zu lang für einen QR-Code: {units}; Stufe {level} fasst bis zu {limit} im Zahlenmodus.",
+    "tooLongAlphanumeric": "Zu lang für einen QR-Code: {units}; Stufe {level} fasst bis zu {limit} im alphanumerischen Modus.",
+    "tooLongByte": "Zu lang für einen QR-Code: {units}; Stufe {level} fasst bis zu {limit} im Byte-Modus."
+  },
+  "notes": {
+    "noPassword": "Kein Passwort: Wählen Sie „Keine“, wenn das Netzwerk offen ist.",
+    "wpaRawKey": "64 Hexadezimalziffern: Telefone verwenden sie als Rohschlüssel des Netzwerks, nicht als Passphrase.",
+    "wpaLength": "Eine WPA-Passphrase hat 8 bis 63 Zeichen; Telefone verweigern mit dieser eventuell die Verbindung.",
+    "wepHex": "{digits} Hexadezimalziffern: Telefone verwenden sie als WEP-Schlüssel in Hex."
+  },
+  "read": {
+    "drop": "Ziehen Sie ein Bild hierher, fügen Sie es ein oder wählen Sie eine Datei.",
+    "choose": "Bild auswählen",
+    "image": "Bild",
+    "imagePreview": "Bildvorschau",
+    "content": "Inhalt",
+    "reading": "Wird gelesen …",
+    "found": {
+      "one": "QR-Code gefunden: {count} Zeichen.",
+      "other": "QR-Code gefunden: {count} Zeichen."
+    },
+    "several": {
+      "one": "Dieses Bild enthält {count} QR-Code; der erste gefundene wird angezeigt.",
+      "other": "Dieses Bild enthält {count} QR-Codes; der erste gefundene wird angezeigt."
+    },
+    "linkNote": "Links werden als Text angezeigt und nie geöffnet.",
+    "hexNote": "Einige Bytes dieses Codes sind in seiner Kodierung kein Text: Oben werden sie als ein Zeichen pro Byte (ISO-8859-1) angezeigt, unten genau als Hex.",
+    "bytesHex": "Bytes (Hex)",
+    "copyHex": "Hex kopieren",
+    "wifiDetails": "Wi-Fi-Daten",
+    "network": "Netzwerk",
+    "security": "Sicherheit",
+    "password": "Passwort",
+    "hidden": "Versteckt",
+    "yes": "ja",
+    "no": "nein"
+  },
+  "problems": {
+    "notImage": "Diese Datei ist kein Bild.",
+    "tooLarge": "Das Bild ist größer als 50 MB.",
+    "open": "Dieses Bild konnte nicht geöffnet werden.",
+    "svg": "SVG-Bilder können hier nicht gelesen werden; verwenden Sie ein PNG oder einen Screenshot.",
+    "notFound": "Kein QR-Code gefunden. Versuchen Sie ein schärferes oder größeres Bild oder schneiden Sie es auf den Code zu.",
+    "unreadable": "Ein QR-Code wurde gefunden, aber sein Inhalt ließ sich nicht lesen: Er ist beschädigt oder nutzt einen Modus, den dieser Leser nicht kennt (Kanji)."
+  },
+  "kept": {
+    "unlocked": "Verschlüsselt im Verlauf dieses Browsers gespeichert.",
+    "locked": "Wird nicht gespeichert, solange der Verlauf gesperrt ist.",
+    "noPassword": "Wird nicht gespeichert: Wi-Fi-Daten und Schlüssel für Einmalpasswörter brauchen ein Master-Passwort (Einstellungen → Verlauf)."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedRead": "Aus dem Verlauf geöffnet: {label}. Das Bild selbst wird nicht gespeichert.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "wifi": "Wi-Fi · {name} · Stufe {level}",
+    "text": "{text} · Stufe {level}",
+    "read": "Gelesen · {text}",
+    "spaces": "(Leerzeichen)"
+  }
+}

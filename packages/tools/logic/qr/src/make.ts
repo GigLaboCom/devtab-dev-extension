@@ -14,7 +14,7 @@ const ECC = { L: 'low', M: 'medium', Q: 'quartile', H: 'high' } as const;
 export const buildQr = (text: string, level: Level): BuildResult => {
   if (text === '') return { ok: false, empty: true };
   const check = capacityCheck(text, level);
-  if (!check.fits) return { ok: false, message: check.message! };
+  if (!check.fits) return { ok: false, message: check.message!, reason: check.reason! };
   // The capacities above are the library's own limits (§10 checks all twelve), so it does not throw here.
   const raw = encodeQR(text, 'raw', { ecc: ECC[level], border: 1 });
   const modules = raw.slice(1, -1).map(row => row.slice(1, -1));
