@@ -5,7 +5,7 @@
  * The pattern (at most 10,000 characters) and the flags are in the payload; the test text and the replacement — any
  * length — are blobs (`text`, `replacement`), deduplicated by content.
  */
-import { formatCount } from '@workspace/tool-logic-regexp';
+import type { RegexpText } from './text';
 import type { HistoryDraft } from '@workspace/tools-host';
 
 /** Payload of schema 1 (a type, not an interface: it must be a JSON value). */
@@ -30,29 +30,28 @@ export interface RegexpState {
 
 const LABEL_PATTERN = 60;
 
-/** `/(\d{4})-(\d{2})/g · 2 matches` — the pattern as a literal, cut, and the outcome. */
-export const label = (p: RegexpPayload): string => {
+/** `/(\d{4})-(\d{2})/g · 2 matches` — the pattern as a literal, cut, and the outcome, in the tool's language. */
+export const label = (TEXT: RegexpText, p: RegexpPayload): string => {
   const body = p.pattern.length > LABEL_PATTERN ? `${p.pattern.slice(0, LABEL_PATTERN - 1)}…` : p.pattern;
   const o = p.outcome;
   const outcome =
     o === undefined
       ? ''
       : 'error' in o
-        ? 'error'
+        ? TEXT.entry.error
         : 'stopped' in o
-          ? 'stopped'
+          ? TEXT.entry.stopped
           : o.truncated
-            ? `${formatCount(o.matches)}+ matches`
-            : o.matches === 1
-              ? '1 match'
-              : `${formatCount(o.matches)} matches`;
-  return [`/${body}/${p.flags}`, p.replace ? 'replace' : '', outcome].filter(Boolean).join(' · ');
+            ? TEXT.entry.matchesMore(o.matches)
+            : TEXT.entry.matches(o.matches);
+  return [`/${body}/${p.flags}`, p.replace ? TEXT.entry.replace : '', outcome].filter(Boolean).join(' · ');
 };
 
 /** What the History list searches: the pattern and the start of the text. */
 export const excerpt = (s: RegexpState): string => `${s.pattern}\n${s.text}`.slice(0, 2000);
 
 export const draft = (
+  TEXT: RegexpText,
   s: RegexpState,
   outcome?: RegexpPayload['outcome'],
   action?: RegexpPayload['action'],
@@ -67,7 +66,7 @@ export const draft = (
   return {
     kind: s.replace ? 'replace' : 'match',
     payload,
-    label: label(payload),
+    label: label(TEXT, payload),
     text: excerpt(s),
     blobs: {
       text: new Blob([s.text], { type: 'text/plain' }),

@@ -1,0 +1,122 @@
+{
+  "definition": {
+    "title": "RegExp",
+    "summary": "Teste une expression régulière JavaScript : correspondances, groupes et remplacement."
+  },
+  "history": {
+    "kinds": {
+      "match": "Recherché",
+      "replace": "Remplacé"
+    },
+    "records": "Le motif, les drapeaux, le texte de test et le remplacement, et le nombre de correspondances obtenues.",
+    "never": "Un texte de test de plus de 1 000 000 de caractères. Conservé en clair : un mot de passe principal ne le chiffre pas."
+  },
+  "panes": {
+    "pattern": "Motif",
+    "testText": "Texte de test",
+    "matchesInText": "Correspondances dans le texte",
+    "matches": "Correspondances",
+    "groups": "Groupes",
+    "replaceWith": "Remplacer par",
+    "result": "Résultat",
+    "textPlaceholder": "Collez le texte à parcourir"
+  },
+  "options": {
+    "flags": "Drapeaux",
+    "replace": "Remplacer",
+    "keepAsPasted": "Garder tel que collé",
+    "allowLong": {
+      "one": "Autoriser {count} seconde",
+      "many": "Autoriser {count} secondes",
+      "other": "Autoriser {count} secondes"
+    },
+    "copyRegex": "Copier la regex",
+    "copyMatches": "Copier les correspondances",
+    "copyResult": "Copier le résultat"
+  },
+  "flags": {
+    "g": "global",
+    "i": "ignorer la casse",
+    "m": "multiligne",
+    "s": "dotAll",
+    "u": "unicode",
+    "v": "unicodeSets",
+    "y": "sticky"
+  },
+  "table": {
+    "lineCol": "Lig:Col",
+    "range": "Plage",
+    "text": "Texte",
+    "name": "Nom",
+    "noMatch": "aucune correspondance",
+    "matchNumber": "Correspondance {number}",
+    "matchAt": "Correspondance {number} : {where}",
+    "emptyMatchAt": "Correspondance vide : {where}",
+    "where": "ligne {line}, colonne {column}"
+  },
+  "hints": {
+    "pattern": "Expressions régulières JavaScript, telles que ce navigateur les exécute.",
+    "pasted": "Collé comme littéral : le motif et les drapeaux ont été séparés.",
+    "property": "Sans u ni v, \\p{…} n’est pas une propriété Unicode : elle correspond à la lettre p et aux accolades.",
+    "splitsPair": "La limite d’une correspondance coupe un caractère formé de deux unités UTF-16. Activez u ou v pour faire correspondre des caractères entiers.",
+    "replace": "$1 ou $<name> : un groupe ; $& : la correspondance ; $$ : un signe dollar. \\n n’est pas un saut de ligne ici : appuyez sur Enter.",
+    "running": "Exécution…"
+  },
+  "status": {
+    "noMatches": "Aucune correspondance",
+    "matches": {
+      "one": "{count} correspondance",
+      "many": "{count} correspondances",
+      "other": "{count} correspondances"
+    },
+    "truncated": "{max}+ correspondances (les {max} premières sont affichées)",
+    "rows": {
+      "one": "Affichage de {shown} sur {count} correspondance.",
+      "many": "Affichage de {shown} sur {count} correspondances.",
+      "other": "Affichage de {shown} sur {count} correspondances."
+    },
+    "rowsMore": {
+      "one": "Affichage de {shown} sur {count}+ correspondance.",
+      "many": "Affichage de {shown} sur {count}+ correspondances.",
+      "other": "Affichage de {shown} sur {count}+ correspondances."
+    }
+  },
+  "messages": {
+    "textTooLong": "Le texte dépasse 1 000 000 de caractères. RegExp traite jusqu’à 1 000 000 de caractères.",
+    "resultTooLarge": "Le résultat dépasserait 5 000 000 de caractères.",
+    "stopped": {
+      "one": "Arrêté après {count} seconde : le motif met trop de temps sur ce texte. Les quantificateurs imbriqués comme (a+)+ en sont souvent la cause (retour sur trace catastrophique).",
+      "many": "Arrêté après {count} secondes : le motif met trop de temps sur ce texte. Les quantificateurs imbriqués comme (a+)+ en sont souvent la cause (retour sur trace catastrophique).",
+      "other": "Arrêté après {count} secondes : le motif met trop de temps sur ce texte. Les quantificateurs imbriqués comme (a+)+ en sont souvent la cause (retour sur trace catastrophique)."
+    },
+    "crashed": "L’expression régulière n’a pas pu être exécutée : {message}."
+  },
+  "errors": {
+    "patternTooLong": "Le motif dépasse 10 000 caractères.",
+    "unknownFlag": "drapeau inconnu « {flag} »",
+    "flagRepeated": "un drapeau est répété",
+    "uAndV": "les drapeaux u et v ne peuvent pas être utilisés ensemble"
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "replace": "remplacement",
+    "error": "erreur",
+    "stopped": "arrêté",
+    "matches": {
+      "one": "{count} correspondance",
+      "many": "{count} correspondances",
+      "other": "{count} correspondances"
+    },
+    "matchesMore": {
+      "one": "{count}+ correspondance",
+      "many": "{count}+ correspondances",
+      "other": "{count}+ correspondances"
+    }
+  }
+}

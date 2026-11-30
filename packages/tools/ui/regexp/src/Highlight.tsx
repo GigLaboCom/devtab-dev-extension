@@ -9,6 +9,8 @@
  * than one chunk (measured in scripts/e2e-tools/regexp.mjs). Each chunk is memoised: selecting a match re-renders
  * only the chunks holding the old and the new selection.
  */
+import { WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Match, Segment } from '@workspace/tool-logic-regexp';
 import type { ReactElement } from 'react';
@@ -28,36 +30,39 @@ interface ChunkProps {
   selected: number;
 }
 
-const Chunk = memo(({ text, segments, matches, selected }: ChunkProps): ReactElement => (
-  <>
-    {segments.map(s => {
-      // Plain text is a text node, not an element: half the nodes of a text with many matches.
-      if (s.kind === 'plain') return text.slice(s.start, s.end);
-      const m = matches[s.match]!;
-      const where = `line ${m.line}, column ${m.column}`;
-      const ring = s.match === selected ? ' ring-2 ring-ring' : '';
-      if (s.kind === 'empty')
+const Chunk = memo(({ text, segments, matches, selected }: ChunkProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  return (
+    <>
+      {segments.map(s => {
+        // Plain text is a text node, not an element: half the nodes of a text with many matches.
+        if (s.kind === 'plain') return text.slice(s.start, s.end);
+        const m = matches[s.match]!;
+        const where = TEXT.table.where(m.line, m.column);
+        const ring = s.match === selected ? ' ring-2 ring-ring' : '';
+        if (s.kind === 'empty')
+          return (
+            <mark
+              key={`m${s.match}`}
+              data-match={s.match}
+              title={TEXT.table.matchAt(s.match + 1, where)}
+              aria-label={TEXT.table.emptyMatchAt(where)}
+              className={`inline-block h-[1lh] w-0.5 cursor-pointer align-bottom bg-primary${ring}`}
+            />
+          );
         return (
           <mark
             key={`m${s.match}`}
             data-match={s.match}
-            title={`Match ${s.match + 1}: ${where}`}
-            aria-label={`Empty match at ${where}`}
-            className={`inline-block h-[1lh] w-0.5 cursor-pointer align-bottom bg-primary${ring}`}
-          />
+            title={TEXT.table.matchAt(s.match + 1, where)}
+            className={`cursor-pointer rounded-sm text-inherit ${SHADES[s.match % 2]}${ring}`}>
+            {text.slice(s.start, s.end)}
+          </mark>
         );
-      return (
-        <mark
-          key={`m${s.match}`}
-          data-match={s.match}
-          title={`Match ${s.match + 1}: ${where}`}
-          className={`cursor-pointer rounded-sm text-inherit ${SHADES[s.match % 2]}${ring}`}>
-          {text.slice(s.start, s.end)}
-        </mark>
-      );
-    })}
-  </>
-));
+      })}
+    </>
+  );
+});
 Chunk.displayName = 'Chunk';
 
 export interface HighlightProps {

@@ -30,8 +30,16 @@ export interface GroupInfo {
 
 export type Note = 'property-escape-without-u';
 
+/**
+ * Why a message of the tool says what it says (D55): a code and what fills it, so a page can word it in its host's
+ * language. The engine's own message for a pattern it refuses has no reason: it is shown as the engine wrote it.
+ */
+export type RegexpReason =
+  { code: 'pattern-too-long' | 'flag-repeated' | 'u-and-v' } | { code: 'unknown-flag'; flag: string };
+
 export type CompileResult =
-  { ok: true; flags: string; literal: string; groups: GroupInfo[]; notes: Note[] } | { ok: false; message: string };
+  | { ok: true; flags: string; literal: string; groups: GroupInfo[]; notes: Note[] }
+  | { ok: false; message: string; reason?: RegexpReason };
 
 /** Every flag ECMAScript knows, in the order `RegExp.prototype.flags` gives them (ECMA-262, get RegExp.prototype.flags). */
 const CANONICAL = 'dgimsuvy';
@@ -39,14 +47,18 @@ const CANONICAL = 'dgimsuvy';
 export const PATTERN_TOO_LONG = 'The pattern is longer than 10,000 characters.';
 
 /** Canonical order (dgimsuvy), no repeats, refuses u+v and unknown letters. */
-export const normalizeFlags = (flags: string): { ok: true; flags: string } | { ok: false; message: string } => {
+export const normalizeFlags = (
+  flags: string,
+): { ok: true; flags: string } | { ok: false; message: string; reason: RegexpReason } => {
   const seen = new Set<string>();
   for (const flag of flags) {
-    if (!CANONICAL.includes(flag)) return { ok: false, message: `unknown flag "${flag}"` };
-    if (seen.has(flag)) return { ok: false, message: 'a flag is repeated' };
+    if (!CANONICAL.includes(flag))
+      return { ok: false, message: `unknown flag "${flag}"`, reason: { code: 'unknown-flag', flag } };
+    if (seen.has(flag)) return { ok: false, message: 'a flag is repeated', reason: { code: 'flag-repeated' } };
     seen.add(flag);
   }
-  if (seen.has('u') && seen.has('v')) return { ok: false, message: 'flags u and v cannot be used together' };
+  if (seen.has('u') && seen.has('v'))
+    return { ok: false, message: 'flags u and v cannot be used together', reason: { code: 'u-and-v' } };
   return { ok: true, flags: [...CANONICAL].filter(f => seen.has(f)).join('') };
 };
 
@@ -143,10 +155,10 @@ interface Compiled {
   notes: Note[];
 }
 
-const compile = (pattern: string, flags: string): Compiled | { message: string } => {
-  if (pattern.length > MAX_PATTERN) return { message: PATTERN_TOO_LONG };
+const compile = (pattern: string, flags: string): Compiled | { message: string; reason?: RegexpReason } => {
+  if (pattern.length > MAX_PATTERN) return { message: PATTERN_TOO_LONG, reason: { code: 'pattern-too-long' } };
   const normal = normalizeFlags(flags);
-  if (!normal.ok) return { message: normal.message };
+  if (!normal.ok) return { message: normal.message, reason: normal.reason };
   const own = normal.flags.replace('d', '');
   const engineFlags = withIndices(own);
   let re: RegExp;
@@ -171,7 +183,7 @@ const compile = (pattern: string, flags: string): Compiled | { message: string }
 /** §5 п. 6–11. Does not run the expression. */
 export const compileRegexp = (pattern: string, flags: string): CompileResult => {
   const c = compile(pattern, flags);
-  if (!('re' in c)) return { ok: false, message: c.message };
+  if (!('re' in c)) return { ok: false, message: c.message, ...(c.reason ? { reason: c.reason } : {}) };
   return { ok: true, flags: c.flags, literal: c.literal, groups: c.groups, notes: c.notes };
 };
 
@@ -217,7 +229,7 @@ export type RunResult =
       replaced: string | null;
       replacedTooLarge: boolean;
     }
-  | { ok: false; message: string };
+  | { ok: false; message: string; reason?: RegexpReason };
 
 const isHigh = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
 const isLow = (code: number): boolean => code >= 0xdc00 && code <= 0xdfff;
@@ -257,7 +269,7 @@ const eachMatch = (text: string, re: RegExp, visit: (m: RegExpExecArray) => bool
 /** What the worker runs. May take unbounded time on a bad pattern: never on the main thread. */
 export const runRegexp = (request: RunRequest): RunResult => {
   const c = compile(request.pattern, request.flags);
-  if (!('re' in c)) return { ok: false, message: c.message };
+  if (!('re' in c)) return { ok: false, message: c.message, ...(c.reason ? { reason: c.reason } : {}) };
   const { text } = request;
   const matches: Match[] = [];
   let truncated = false;

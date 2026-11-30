@@ -3,6 +3,8 @@
  * match. Like the highlights (Highlight.tsx), they are not built at once: 200 with the render, 200 more per animation
  * frame; a chosen row not built yet is built at once. Each row is memoised, so selecting re-renders two rows.
  */
+import { WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import { MAX_TABLE_ROWS, showMatchText } from '@workspace/tool-logic-regexp';
 import { TableCell, TableRow } from '@workspace/ui/table';
 import { memo, useEffect, useState } from 'react';
@@ -12,27 +14,30 @@ import type { ReactElement } from 'react';
 const STEP = 200;
 
 const MatchRow = memo(
-  ({ m, selected, onSelect }: { m: Match; selected: boolean; onSelect: (match: number) => void }): ReactElement => (
-    <TableRow data-row={m.index} data-state={selected ? 'selected' : undefined} className="relative">
-      <TableCell>
-        <button
-          type="button"
-          aria-label={`Match ${m.index + 1}`}
-          aria-pressed={selected}
-          className="cursor-pointer rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={() => onSelect(m.index)}>
-          {m.index + 1}
-        </button>
-      </TableCell>
-      <TableCell>
-        {m.line}:{m.column}
-      </TableCell>
-      <TableCell>
-        {m.start}–{m.end}
-      </TableCell>
-      <TableCell className="break-all">{showMatchText(m.text)}</TableCell>
-    </TableRow>
-  ),
+  ({ m, selected, onSelect }: { m: Match; selected: boolean; onSelect: (match: number) => void }): ReactElement => {
+    const TEXT = useText(WORDS);
+    return (
+      <TableRow data-row={m.index} data-state={selected ? 'selected' : undefined} className="relative">
+        <TableCell>
+          <button
+            type="button"
+            aria-label={TEXT.table.matchNumber(m.index + 1)}
+            aria-pressed={selected}
+            className="cursor-pointer rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => onSelect(m.index)}>
+            {m.index + 1}
+          </button>
+        </TableCell>
+        <TableCell>
+          {m.line}:{m.column}
+        </TableCell>
+        <TableCell>
+          {m.start}–{m.end}
+        </TableCell>
+        <TableCell className="break-all">{showMatchText(m.text)}</TableCell>
+      </TableRow>
+    );
+  },
 );
 MatchRow.displayName = 'MatchRow';
 

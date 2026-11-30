@@ -44,6 +44,7 @@ const ROUTES = [
   { name: 'tool/x509', hash: '#/tools/x509', ready: '#x509-input' },
   { name: 'tool/svg-to-css', hash: '#/tools/svg-to-css', ready: '#svg-to-css-input' },
   { name: 'tool/sql-format', hash: '#/tools/sql-format', ready: '#sql-format-input' },
+  { name: 'tool/regexp', hash: '#/tools/regexp', ready: '#regexp-pattern' },
   { name: 'tool/subnet', hash: '#/tools/subnet', ready: '#subnet-block' },
   { name: 'tool/string-inspector', hash: '#/tools/string-inspector', ready: '#string-inspector-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({

@@ -25,16 +25,15 @@ import { MatchRows } from './MatchRows';
 import { RegexpRunner } from './runner';
 import { regexpSettings } from './settings';
 import { startRegexpWorker } from './startWorker';
+import { flagWordsOf, reasonWords, statusWords, WORDS } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   compileRegexp,
   DEBOUNCE_MS,
-  FLAG_NAMES,
-  flagWords,
-  formatCount,
   LONG_TIMEOUT_MS,
+  MAX_MATCHES,
   MAX_TABLE_ROWS,
   MAX_TEXT,
-  matchCountText,
   normalizeFlags,
   segments as cut,
   showMatchText,
@@ -43,7 +42,7 @@ import {
   toggleFlag,
   UI_FLAGS,
 } from '@workspace/tool-logic-regexp';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -63,20 +62,6 @@ type Ok = Extract<RunResult, { ok: true }>;
 
 /** After this long without an answer the status line says `Running…` (§5 п. 27). */
 const SLOW_MS = 300;
-
-export const TEXTS = {
-  hint: 'JavaScript regular expressions, as this browser runs them.',
-  pasted: 'Pasted as a literal: the pattern and the flags were split.',
-  property: 'Without u or v, \\p{…} is not a Unicode property: it matches the letter p and the braces.',
-  splitsPair: 'A match boundary splits a character made of two UTF-16 units. Turn on u or v to match whole characters.',
-  textTooLong: 'The text is longer than 1,000,000 characters. RegExp works with up to 1,000,000.',
-  resultTooLarge: 'The result would be longer than 5,000,000 characters.',
-  replaceHint: '$1 or $<name>: a group; $&: the match; $$: a dollar sign. \\n is not a line break here: press Enter.',
-  running: 'Running…',
-  stopped: (ms: number) =>
-    `Stopped after ${ms === TIMEOUT_MS ? '1 second' : `${ms / 1000} seconds`}: the pattern takes too long on this text. Nested quantifiers such as (a+)+ often cause this (catastrophic backtracking).`,
-  crashed: (message: string) => `The regular expression could not be run: ${message.replace(/\.$/, '')}.`,
-} as const;
 
 /** What the page shows of the last run that answered. */
 type Shown =
@@ -98,7 +83,12 @@ const reveal = (box: HTMLElement | null, child: HTMLElement | null | undefined):
     box.scrollTop += inner.top - outer.top - (outer.height - inner.height) / 2;
 };
 
-const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const RegexpBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [pattern, setPattern] = useState('');
   const saved = useSavedSettings(host, 'regexp', regexpSettings);
   const { flags, replace } = saved.values;
@@ -160,7 +150,7 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
           setSelected(s => (s < result.matches.length ? s : 0));
           summary = { matches: result.matches.length, truncated: result.truncated };
         }
-        if (edited.current && summary) recorder.change(draft(latest.current, summary));
+        if (edited.current && summary) recorder.change(draft(words.current, latest.current, summary));
       });
     }, DEBOUNCE_MS);
     return () => {
@@ -187,7 +177,7 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
     edited.current = true;
     if (s.pattern !== '' && s.text.length <= MAX_TEXT) {
       const c = s.pattern === pattern && s.flags === flags ? compiled : compileRegexp(s.pattern, s.flags);
-      recorder.change(draft(s, c && !c.ok ? { error: c.message } : undefined));
+      recorder.change(draft(TEXT, s, c && !c.ok ? { error: c.message } : undefined));
     }
   };
 
@@ -225,10 +215,10 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -253,7 +243,7 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
         setPasted(null);
         setAllowLong(false);
         setSelected(0);
-        setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+        setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
       },
     );
   });
@@ -263,7 +253,7 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
     if (s.pattern === '' || s.text.length > MAX_TEXT) return;
     const outcome =
       shown.kind === 'result' ? { matches: shown.result.matches.length, truncated: shown.result.truncated } : undefined;
-    void recorder.commit(draft(s, outcome, action));
+    void recorder.commit(draft(TEXT, s, outcome, action));
   };
 
   const result = shown.kind === 'result' && request ? shown : null;
@@ -279,17 +269,21 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
   }, [selected, result]);
 
   const notes: string[] = [];
-  if (pasted) notes.push(TEXTS.pasted);
-  if (compiled?.ok && compiled.notes.includes('property-escape-without-u')) notes.push(TEXTS.property);
+  if (pasted) notes.push(TEXT.hints.pasted);
+  if (compiled?.ok && compiled.notes.includes('property-escape-without-u')) notes.push(TEXT.hints.property);
 
   const status =
-    shown.kind === 'stopped' && request ? null : result ? matchCountText(matches.length, result.result.truncated) : '';
+    shown.kind === 'stopped' && request
+      ? null
+      : result
+        ? statusWords(TEXT, matches.length, result.result.truncated, MAX_MATCHES)
+        : '';
 
   return (
     <div className="flex flex-col gap-3">
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
 
-      <ToolPane label="Pattern" htmlFor="regexp-pattern">
+      <ToolPane label={TEXT.panes.pattern} htmlFor="regexp-pattern">
         {/* The button right of the field, and after it from the keyboard (§8). */}
         <div className="flex items-center gap-2">
           <Input
@@ -297,20 +291,20 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
             className="flex-1 font-mono text-code"
             spellCheck={false}
             autoComplete="off"
-            placeholder="\d{4}-\d{2}-\d{2}"
+            placeholder={TEXT.patternPlaceholder}
             value={pattern}
             onChange={e => editPattern(e.target.value)}
             onPaste={pastePattern}
             aria-describedby="regexp-pattern-hint regexp-pattern-message"
           />
           <CopyButton
-            label="Copy regex"
+            label={TEXT.options.copyRegex}
             value={compiled?.ok ? compiled.literal : ''}
             onCopied={() => commit('copy-regex')}
           />
         </div>
         <p id="regexp-pattern-hint" className="m-0 text-sm text-muted-foreground">
-          {TEXTS.hint}
+          {TEXT.hints.pattern}
         </p>
         {/* Live while typing: read out politely (status), not as an alert on every keystroke (the recipe, §5). */}
         <ToolMessage
@@ -318,12 +312,12 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
           tone={compiled && !compiled.ok ? 'error' : 'note'}
           role="status"
           data-field="pattern">
-          {compiled && !compiled.ok ? compiled.message : notes.join(' ') || ' '}
+          {compiled && !compiled.ok ? reasonWords(TEXT, compiled) : notes.join(' ') || ' '}
         </ToolMessage>
         {pasted && (
           <div>
             <Button variant="outline" size="sm" onClick={keepAsPasted}>
-              Keep as pasted
+              {TEXT.options.keepAsPasted}
             </Button>
           </div>
         )}
@@ -331,7 +325,7 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
 
       <div className="flex flex-wrap items-center gap-2">
         <span id="regexp-flags-label" className="cn-label">
-          Flags
+          {TEXT.options.flags}
         </span>
         <ToggleGroup
           type="multiple"
@@ -344,7 +338,7 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
             <ToggleGroupItem
               key={f}
               value={f}
-              aria-label={FLAG_NAMES[f]}
+              aria-label={TEXT.flags[f]}
               // Pressed flags in the primary colour, stronger than the kit's pressed toggle (accent, which since
               // 2026-11-21 shows on the outline variant too): a choice of this tool, kept until the owner picks one.
               className="font-mono data-on:bg-primary data-on:text-primary-foreground">
@@ -353,46 +347,46 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
           ))}
         </ToggleGroup>
         <span className="text-sm text-muted-foreground" data-flags>
-          {flagWords(flags)}
+          {flagWordsOf(TEXT, locale, flags, UI_FLAGS)}
         </span>
       </div>
 
       {shown.kind === 'stopped' && request ? (
         <div className="flex flex-wrap items-center gap-2" data-stopped>
-          <ToolMessage tone="error">{TEXTS.stopped(shown.ms)}</ToolMessage>
+          <ToolMessage tone="error">{TEXT.messages.stopped(shown.ms / 1000)}</ToolMessage>
           {!allowLong && (
             <Button variant="outline" size="sm" onClick={() => setAllowLong(true)}>
-              Allow 10 seconds
+              {TEXT.options.allowLong(LONG_TIMEOUT_MS / 1000)}
             </Button>
           )}
-          {slow && <span className="text-sm text-muted-foreground">{TEXTS.running}</span>}
+          {slow && <span className="text-sm text-muted-foreground">{TEXT.hints.running}</span>}
         </div>
       ) : shown.kind === 'failed' && request ? (
         <ToolMessage tone="error" data-failed>
-          {TEXTS.crashed(shown.message)}
+          {TEXT.messages.crashed(shown.message.replace(/\.$/, ''))}
         </ToolMessage>
       ) : (
         <p role="status" className="m-0 flex min-h-5 items-center gap-2 text-sm" data-status>
           <span>{status}</span>
-          {slow && <span className="text-muted-foreground">{TEXTS.running}</span>}
+          {slow && <span className="text-muted-foreground">{TEXT.hints.running}</span>}
         </p>
       )}
 
       <ToolPanes>
-        <ToolPane label="Test text" htmlFor="regexp-text">
+        <ToolPane label={TEXT.panes.testText} htmlFor="regexp-text">
           <Textarea
             id="regexp-text"
             className="h-90 resize-y font-mono text-code field-sizing-fixed [tab-size:4]"
             spellCheck={false}
-            placeholder="Paste the text to search"
+            placeholder={TEXT.panes.textPlaceholder}
             value={text}
             onChange={e => edit({ text: e.target.value })}
           />
           <ToolMessage tone={textTooLong ? 'error' : 'note'} role="status" data-field="text">
-            {textTooLong ? TEXTS.textTooLong : ' '}
+            {textTooLong ? TEXT.messages.textTooLong : ' '}
           </ToolMessage>
         </ToolPane>
-        <ToolPane label="Matches in text">
+        <ToolPane label={TEXT.panes.matchesInText}>
           <Highlight
             text={result ? result.text : text}
             segments={segs}
@@ -401,23 +395,25 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
             onSelect={setSelected}
           />
           <ToolMessage role="status" data-field="matches">
-            {result?.result.splitsPair ? TEXTS.splitsPair : ' '}
+            {result?.result.splitsPair ? TEXT.hints.splitsPair : ' '}
           </ToolMessage>
         </ToolPane>
       </ToolPanes>
 
       <ToolPane
-        label="Matches"
-        actions={<CopyButton label="Copy matches" value={copyMatches} onCopied={() => commit('copy-matches')} />}>
+        label={TEXT.panes.matches}
+        actions={
+          <CopyButton label={TEXT.options.copyMatches} value={copyMatches} onCopied={() => commit('copy-matches')} />
+        }>
         {matches.length > 0 && (
           <div ref={tableBox} className="max-h-80 overflow-y-auto">
-            <Table aria-label="Matches">
+            <Table aria-label={TEXT.panes.matches}>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-14">#</TableHead>
-                  <TableHead className="w-24">Line:Col</TableHead>
-                  <TableHead className="w-32">Range</TableHead>
-                  <TableHead>Text</TableHead>
+                  <TableHead className="w-24">{TEXT.table.lineCol}</TableHead>
+                  <TableHead className="w-32">{TEXT.table.range}</TableHead>
+                  <TableHead>{TEXT.table.text}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="font-mono text-code">
@@ -428,21 +424,20 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
         )}
         {matches.length > MAX_TABLE_ROWS && (
           <ToolMessage data-field="rows">
-            Showing {formatCount(MAX_TABLE_ROWS)} of {formatCount(matches.length)}
-            {result?.result.truncated ? '+' : ''} matches.
+            {(result?.result.truncated ? TEXT.status.rowsMore : TEXT.status.rows)(MAX_TABLE_ROWS, matches.length)}
           </ToolMessage>
         )}
       </ToolPane>
 
       {groups.length > 0 && current && (
-        <ToolPane label="Groups">
-          <Table aria-label="Groups">
+        <ToolPane label={TEXT.panes.groups}>
+          <Table aria-label={TEXT.panes.groups}>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-14">#</TableHead>
-                <TableHead className="w-32">Name</TableHead>
-                <TableHead className="w-32">Range</TableHead>
-                <TableHead>Text</TableHead>
+                <TableHead className="w-32">{TEXT.table.name}</TableHead>
+                <TableHead className="w-32">{TEXT.table.range}</TableHead>
+                <TableHead>{TEXT.table.text}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="font-mono text-code">
@@ -452,7 +447,7 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                   <TableCell>{g.name ?? '—'}</TableCell>
                   <TableCell>{range(g.start, g.end)}</TableCell>
                   <TableCell className={g.text === null ? 'break-all text-muted-foreground' : 'break-all'}>
-                    {g.text === null ? 'no match' : showMatchText(g.text)}
+                    {g.text === null ? TEXT.table.noMatch : showMatchText(g.text)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -464,32 +459,32 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
       <div className="flex items-center gap-2">
         <Checkbox id="regexp-replace" checked={replace} onCheckedChange={c => edit({ replace: c === true })} />
         <Label htmlFor="regexp-replace" className="font-normal">
-          Replace
+          {TEXT.options.replace}
         </Label>
       </div>
       {replace && (
         <ToolPanes layout="stacked">
-          <ToolPane label="Replace with" htmlFor="regexp-replacement">
+          <ToolPane label={TEXT.panes.replaceWith} htmlFor="regexp-replacement">
             <Textarea
               id="regexp-replacement"
               rows={2}
               className="resize-y font-mono text-code field-sizing-fixed"
               spellCheck={false}
-              placeholder="$1, $<name>, $&"
+              placeholder={TEXT.replacementPlaceholder}
               value={replacement}
               onChange={e => edit({ replacement: e.target.value })}
               aria-describedby="regexp-replacement-hint"
             />
             <p id="regexp-replacement-hint" className="m-0 text-sm text-muted-foreground">
-              {TEXTS.replaceHint}
+              {TEXT.hints.replace}
             </p>
           </ToolPane>
           <ToolPane
-            label="Result"
+            label={TEXT.panes.result}
             htmlFor="regexp-result"
             actions={
               <CopyButton
-                label="Copy result"
+                label={TEXT.options.copyResult}
                 value={result?.result.replaced ?? ''}
                 onCopied={() => commit('copy-result')}
               />
@@ -502,7 +497,7 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
               value={result?.result.replaced ?? ''}
             />
             <ToolMessage tone={result?.result.replacedTooLarge ? 'error' : 'note'} role="status" data-field="result">
-              {result?.result.replacedTooLarge ? TEXTS.resultTooLarge : ' '}
+              {result?.result.replacedTooLarge ? TEXT.messages.resultTooLarge : ' '}
             </ToolMessage>
           </ToolPane>
         </ToolPanes>
@@ -510,5 +505,12 @@ const RegexpTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const RegexpTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <RegexpBody {...props} />
+  </ToolLanguage>
+);
 
 export default RegexpTool;

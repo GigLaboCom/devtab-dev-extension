@@ -1,14 +1,17 @@
 import { definition } from './definition';
 import { draft } from './entries';
-import RegexpTool, { TEXTS } from './RegexpTool';
+import RegexpTool from './RegexpTool';
+import { WORDS } from './text';
 import { RegexpRunner } from './runner';
 import { regexpSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { runRegexp } from '@workspace/tool-logic-regexp';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobMessage } from './runner';
 import type { ToolHost } from '@workspace/tools-host';
+
+const TEXT = WORDS.in('en');
 
 // jsdom has no Worker: a fake one runs the logic's runRegexp off the test's stack (as the real worker does off the
 // page's thread), or never answers (a pattern that backtracks for ever), or fails.
@@ -102,7 +105,7 @@ describe('the RegExp tool, rendered with no host', () => {
     expect(status()).toBe('');
     for (const name of ['Copy regex', 'Copy matches'])
       expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(TEXTS.hint)).toBeTruthy();
+    expect(screen.getByText(TEXT.hints.pattern)).toBeTruthy();
     expect(field('Pattern').getAttribute('placeholder')).toBe('\\d{4}-\\d{2}-\\d{2}');
     expect(field('Test text').getAttribute('placeholder')).toBe('Paste the text to search');
     expect(field('Pattern').getAttribute('spellcheck')).toBe('false');
@@ -145,7 +148,7 @@ describe('the RegExp tool, rendered with no host', () => {
     expect(screen.queryByLabelText('Replace with')).toBeNull();
     fireEvent.click(screen.getByLabelText('Replace'));
     expect(field('Replace with').getAttribute('placeholder')).toBe('$1, $<name>, $&');
-    expect(screen.getByText(TEXTS.replaceHint)).toBeTruthy();
+    expect(screen.getByText(TEXT.hints.replace)).toBeTruthy();
     type('Replace with', '$3.$2.$1');
     await waitFor(() => expect(field('Result').value).toBe('from 19.11.2026 to 01.12.2026'));
     fireEvent.click(screen.getByRole('button', { name: 'Copy result' }));
@@ -178,7 +181,7 @@ describe('the RegExp tool, rendered with no host', () => {
       'true',
       'false',
     ]);
-    expect(message('pattern')).toBe(TEXTS.pasted);
+    expect(message('pattern')).toBe(TEXT.hints.pasted);
     fireEvent.click(screen.getByRole('button', { name: 'Keep as pasted' }));
     expect(field('Pattern').value).toBe('/^\\s*#.*$/gm');
     expect(document.querySelector('[data-flags]')?.textContent).toBe('global, ignore case');
@@ -188,7 +191,7 @@ describe('the RegExp tool, rendered with no host', () => {
     // The note goes with the next change of the pattern; a paste into part of the field is a plain paste.
     type('Pattern', '');
     fireEvent.paste(field('Pattern'), { clipboardData: { getData: () => '/a+/g' } });
-    expect(message('pattern')).toBe(TEXTS.pasted);
+    expect(message('pattern')).toBe(TEXT.hints.pasted);
     type('Pattern', 'a+x');
     expect(message('pattern')).toBe('');
     const input = field('Pattern') as HTMLInputElement;
@@ -209,11 +212,11 @@ describe('the RegExp tool, rendered with no host', () => {
     type('Test text', `${'a'.repeat(40)}b`);
     await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
     expect(run.mock.calls[0]![1]).toBe(1_000);
-    await waitFor(() => expect(screen.getByText(TEXTS.stopped(1_000))).toBeTruthy(), { timeout: 2_500 });
-    expect(TEXTS.stopped(1_000)).toBe(
+    await waitFor(() => expect(screen.getByText(TEXT.messages.stopped(1))).toBeTruthy(), { timeout: 2_500 });
+    expect(TEXT.messages.stopped(1)).toBe(
       'Stopped after 1 second: the pattern takes too long on this text. Nested quantifiers such as (a+)+ often cause this (catastrophic backtracking).',
     );
-    expect(screen.getByText(TEXTS.stopped(1_000)).getAttribute('role')).toBe('alert');
+    expect(screen.getByText(TEXT.messages.stopped(1)).getAttribute('role')).toBe('alert');
     expect(workers[0]!.terminated).toBe(true);
     expect(marks()).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Allow 10 seconds' }));
@@ -226,7 +229,7 @@ describe('the RegExp tool, rendered with no host', () => {
     await until('1 match');
     expect(run.mock.calls[2]![1]).toBe(1_000);
     expect(workers[1]!.terminated).toBe(true);
-    expect(screen.queryByText(TEXTS.stopped(1_000))).toBeNull();
+    expect(screen.queryByText(TEXT.messages.stopped(1))).toBeNull();
   });
 
   it('a new edit cancels the run in flight at once', async () => {
@@ -246,7 +249,7 @@ describe('the RegExp tool, rendered with no host', () => {
     await until('2 matches');
     mode = 'slow';
     type('Test text', 'a a a');
-    await waitFor(() => expect(status()).toBe(`2 matches${TEXTS.running}`), { timeout: 1_000 });
+    await waitFor(() => expect(status()).toBe(`2 matches${TEXT.hints.running}`), { timeout: 1_000 });
     expect(marks()).toHaveLength(2);
     await until('3 matches');
     expect(status()).toBe('3 matches');
@@ -265,7 +268,7 @@ describe('the RegExp tool, rendered with no host', () => {
     type('Pattern', '.');
     type('Test text', '😀');
     await until('2 matches');
-    expect(message('matches')).toBe(TEXTS.splitsPair);
+    expect(message('matches')).toBe(TEXT.hints.splitsPair);
     expect(rows('Matches').map(r => r[3])).toEqual(['"\\ud83d"', '"\\ude00"']);
     fireEvent.click(flag('unicode'));
     await until('1 match');
@@ -322,7 +325,7 @@ describe('the RegExp tool, rendered with no host', () => {
     type('Pattern', '\\p{L}');
     type('Test text', 'p{L} x');
     await until('1 match');
-    expect(message('pattern')).toBe(TEXTS.property);
+    expect(message('pattern')).toBe(TEXT.hints.property);
     fireEvent.click(flag('unicode'));
     expect(message('pattern')).toBe('');
     // Now a Unicode property: the letters p, L and x.
@@ -333,7 +336,7 @@ describe('the RegExp tool, rendered with no host', () => {
     render(<RegexpTool />);
     type('Pattern', 'a');
     type('Test text', 'a'.repeat(1_000_001));
-    expect(message('text')).toBe(TEXTS.textTooLong);
+    expect(message('text')).toBe(TEXT.messages.textTooLong);
     await new Promise(r => setTimeout(r, 250));
     expect(workers).toHaveLength(0);
     expect(status()).toBe('');
@@ -485,7 +488,12 @@ describe('the RegExp tool’s saved parameters (D21, docs/tools/settings.md)', (
 
     const recorder = host.history.forOwner('regexp', definition.history!).session();
     await recorder.commit(
-      draft({ pattern: 'b+', flags: 'sy', text: 'abbc', replace: false, replacement: '' }, undefined, 'copy-regex'),
+      draft(
+        TEXT,
+        { pattern: 'b+', flags: 'sy', text: 'abbc', replace: false, replacement: '' },
+        undefined,
+        'copy-regex',
+      ),
     );
     const [entry] = (await host.history.forOwner('regexp', definition.history!).list({})).entries;
     const opened = render(<RegexpTool host={host} restore={{ id: entry!.id }} />);
@@ -515,5 +523,17 @@ describe('the RegExp tool’s saved parameters (D21, docs/tools/settings.md)', (
     expect(field('Test text').value).toBe('aA');
     await until('1 match');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the RegExp tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels, the flags and the status', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<RegexpTool host={host} />);
+    expect(await screen.findByLabelText('Шаблон')).toBeTruthy();
+    type('Шаблон', 'a');
+    type('Текст для проверки', 'aa');
+    await until('2 совпадения');
+    expect(document.querySelector('[data-flags]')!.textContent).toBe('глобальный');
   });
 });

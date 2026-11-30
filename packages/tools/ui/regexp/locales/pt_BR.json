@@ -1,0 +1,122 @@
+{
+  "definition": {
+    "title": "RegExp",
+    "summary": "Testa uma expressão regular JavaScript: correspondências, grupos e substituição."
+  },
+  "history": {
+    "kinds": {
+      "match": "Pesquisado",
+      "replace": "Substituído"
+    },
+    "records": "O padrão, as flags, o texto de teste e a substituição, e quantas correspondências eles deram.",
+    "never": "Um texto de teste com mais de 1.000.000 de caracteres. Guardado em texto claro: uma senha mestra não o criptografa."
+  },
+  "panes": {
+    "pattern": "Padrão",
+    "testText": "Texto de teste",
+    "matchesInText": "Correspondências no texto",
+    "matches": "Correspondências",
+    "groups": "Grupos",
+    "replaceWith": "Substituir por",
+    "result": "Resultado",
+    "textPlaceholder": "Cole o texto a pesquisar"
+  },
+  "options": {
+    "flags": "Flags",
+    "replace": "Substituir",
+    "keepAsPasted": "Manter como colado",
+    "allowLong": {
+      "one": "Permitir {count} segundo",
+      "many": "Permitir {count} segundos",
+      "other": "Permitir {count} segundos"
+    },
+    "copyRegex": "Copiar regex",
+    "copyMatches": "Copiar correspondências",
+    "copyResult": "Copiar resultado"
+  },
+  "flags": {
+    "g": "global",
+    "i": "ignorar maiúsculas e minúsculas",
+    "m": "multilinha",
+    "s": "dotAll",
+    "u": "unicode",
+    "v": "unicodeSets",
+    "y": "sticky"
+  },
+  "table": {
+    "lineCol": "Lin:Col",
+    "range": "Intervalo",
+    "text": "Texto",
+    "name": "Nome",
+    "noMatch": "sem correspondência",
+    "matchNumber": "Correspondência {number}",
+    "matchAt": "Correspondência {number}: {where}",
+    "emptyMatchAt": "Correspondência vazia em {where}",
+    "where": "linha {line}, coluna {column}"
+  },
+  "hints": {
+    "pattern": "Expressões regulares do JavaScript, como este navegador as executa.",
+    "pasted": "Colado como literal: o padrão e as flags foram separados.",
+    "property": "Sem u ou v, \\p{…} não é uma propriedade Unicode: corresponde à letra p e às chaves.",
+    "splitsPair": "O limite de uma correspondência divide um caractere formado por duas unidades UTF-16. Ative u ou v para corresponder a caracteres inteiros.",
+    "replace": "$1 ou $<name>: um grupo; $&: a correspondência; $$: um cifrão. \\n não é uma quebra de linha aqui: pressione Enter.",
+    "running": "Executando…"
+  },
+  "status": {
+    "noMatches": "Nenhuma correspondência",
+    "matches": {
+      "one": "{count} correspondência",
+      "many": "{count} correspondências",
+      "other": "{count} correspondências"
+    },
+    "truncated": "{max}+ correspondências (as primeiras {max} são exibidas)",
+    "rows": {
+      "one": "Mostrando {shown} de {count} correspondência.",
+      "many": "Mostrando {shown} de {count} correspondências.",
+      "other": "Mostrando {shown} de {count} correspondências."
+    },
+    "rowsMore": {
+      "one": "Mostrando {shown} de {count}+ correspondência.",
+      "many": "Mostrando {shown} de {count}+ correspondências.",
+      "other": "Mostrando {shown} de {count}+ correspondências."
+    }
+  },
+  "messages": {
+    "textTooLong": "O texto tem mais de 1.000.000 de caracteres. O RegExp trabalha com até 1.000.000.",
+    "resultTooLarge": "O resultado teria mais de 5.000.000 de caracteres.",
+    "stopped": {
+      "one": "Interrompido após {count} segundo: o padrão demora demais neste texto. Quantificadores aninhados como (a+)+ costumam causar isso (backtracking catastrófico).",
+      "many": "Interrompido após {count} segundos: o padrão demora demais neste texto. Quantificadores aninhados como (a+)+ costumam causar isso (backtracking catastrófico).",
+      "other": "Interrompido após {count} segundos: o padrão demora demais neste texto. Quantificadores aninhados como (a+)+ costumam causar isso (backtracking catastrófico)."
+    },
+    "crashed": "Não foi possível executar a expressão regular: {message}."
+  },
+  "errors": {
+    "patternTooLong": "O padrão tem mais de 10.000 caracteres.",
+    "unknownFlag": "flag desconhecida “{flag}”",
+    "flagRepeated": "uma flag está repetida",
+    "uAndV": "as flags u e v não podem ser usadas juntas"
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "replace": "substituição",
+    "error": "erro",
+    "stopped": "interrompido",
+    "matches": {
+      "one": "{count} correspondência",
+      "many": "{count} correspondências",
+      "other": "{count} correspondências"
+    },
+    "matchesMore": {
+      "one": "{count}+ correspondência",
+      "many": "{count}+ correspondências",
+      "other": "{count}+ correspondências"
+    }
+  }
+}

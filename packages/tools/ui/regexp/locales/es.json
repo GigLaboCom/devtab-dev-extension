@@ -1,0 +1,122 @@
+{
+  "definition": {
+    "title": "RegExp",
+    "summary": "Prueba una expresión regular de JavaScript: coincidencias, grupos y reemplazo."
+  },
+  "history": {
+    "kinds": {
+      "match": "Buscado",
+      "replace": "Reemplazado"
+    },
+    "records": "El patrón, los indicadores, el texto de prueba y el reemplazo, y cuántas coincidencias dieron.",
+    "never": "Un texto de prueba de más de 1.000.000 de caracteres. Se guarda en claro: una contraseña maestra no lo cifra."
+  },
+  "panes": {
+    "pattern": "Patrón",
+    "testText": "Texto de prueba",
+    "matchesInText": "Coincidencias en el texto",
+    "matches": "Coincidencias",
+    "groups": "Grupos",
+    "replaceWith": "Reemplazar con",
+    "result": "Resultado",
+    "textPlaceholder": "Pega el texto en el que buscar"
+  },
+  "options": {
+    "flags": "Indicadores",
+    "replace": "Reemplazar",
+    "keepAsPasted": "Mantener como se pegó",
+    "allowLong": {
+      "one": "Permitir {count} segundo",
+      "many": "Permitir {count} segundos",
+      "other": "Permitir {count} segundos"
+    },
+    "copyRegex": "Copiar regex",
+    "copyMatches": "Copiar coincidencias",
+    "copyResult": "Copiar resultado"
+  },
+  "flags": {
+    "g": "global",
+    "i": "ignorar mayúsculas",
+    "m": "multilínea",
+    "s": "dotAll",
+    "u": "unicode",
+    "v": "unicodeSets",
+    "y": "sticky"
+  },
+  "table": {
+    "lineCol": "Lín:Col",
+    "range": "Rango",
+    "text": "Texto",
+    "name": "Nombre",
+    "noMatch": "sin coincidencia",
+    "matchNumber": "Coincidencia {number}",
+    "matchAt": "Coincidencia {number}: {where}",
+    "emptyMatchAt": "Coincidencia vacía en {where}",
+    "where": "línea {line}, columna {column}"
+  },
+  "hints": {
+    "pattern": "Expresiones regulares de JavaScript, tal como las ejecuta este navegador.",
+    "pasted": "Pegado como literal: el patrón y los indicadores se separaron.",
+    "property": "Sin u ni v, \\p{…} no es una propiedad Unicode: coincide con la letra p y las llaves.",
+    "splitsPair": "El límite de una coincidencia divide un carácter formado por dos unidades UTF-16. Activa u o v para coincidir con caracteres completos.",
+    "replace": "$1 o $<name>: un grupo; $&: la coincidencia; $$: un signo de dólar. \\n no es un salto de línea aquí: pulsa Enter.",
+    "running": "Ejecutando…"
+  },
+  "status": {
+    "noMatches": "Sin coincidencias",
+    "matches": {
+      "one": "{count} coincidencia",
+      "many": "{count} coincidencias",
+      "other": "{count} coincidencias"
+    },
+    "truncated": "{max}+ coincidencias (se muestran las primeras {max})",
+    "rows": {
+      "one": "Mostrando {shown} de {count} coincidencia.",
+      "many": "Mostrando {shown} de {count} coincidencias.",
+      "other": "Mostrando {shown} de {count} coincidencias."
+    },
+    "rowsMore": {
+      "one": "Mostrando {shown} de {count}+ coincidencia.",
+      "many": "Mostrando {shown} de {count}+ coincidencias.",
+      "other": "Mostrando {shown} de {count}+ coincidencias."
+    }
+  },
+  "messages": {
+    "textTooLong": "El texto tiene más de 1.000.000 de caracteres. RegExp trabaja con hasta 1.000.000.",
+    "resultTooLarge": "El resultado tendría más de 5.000.000 de caracteres.",
+    "stopped": {
+      "one": "Detenido tras {count} segundo: el patrón tarda demasiado con este texto. Los cuantificadores anidados como (a+)+ suelen causarlo (retroceso catastrófico).",
+      "many": "Detenido tras {count} segundos: el patrón tarda demasiado con este texto. Los cuantificadores anidados como (a+)+ suelen causarlo (retroceso catastrófico).",
+      "other": "Detenido tras {count} segundos: el patrón tarda demasiado con este texto. Los cuantificadores anidados como (a+)+ suelen causarlo (retroceso catastrófico)."
+    },
+    "crashed": "No se pudo ejecutar la expresión regular: {message}."
+  },
+  "errors": {
+    "patternTooLong": "El patrón tiene más de 10.000 caracteres.",
+    "unknownFlag": "indicador desconocido «{flag}»",
+    "flagRepeated": "un indicador está repetido",
+    "uAndV": "los indicadores u y v no se pueden usar juntos"
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "anEntry": "una entrada"
+  },
+  "entry": {
+    "replace": "reemplazo",
+    "error": "error",
+    "stopped": "detenido",
+    "matches": {
+      "one": "{count} coincidencia",
+      "many": "{count} coincidencias",
+      "other": "{count} coincidencias"
+    },
+    "matchesMore": {
+      "one": "{count}+ coincidencia",
+      "many": "{count}+ coincidencias",
+      "other": "{count}+ coincidencias"
+    }
+  }
+}

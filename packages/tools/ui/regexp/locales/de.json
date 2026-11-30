@@ -1,0 +1,115 @@
+{
+  "definition": {
+    "title": "RegExp",
+    "summary": "Testet einen regulären JavaScript-Ausdruck: Treffer, Gruppen und Ersetzung."
+  },
+  "history": {
+    "kinds": {
+      "match": "Abgeglichen",
+      "replace": "Ersetzt"
+    },
+    "records": "Das Muster, die Flags, der Testtext und die Ersetzung sowie die Anzahl der Treffer.",
+    "never": "Ein Testtext über 1.000.000 Zeichen. Wird unverschlüsselt gespeichert: Ein Master-Passwort verschlüsselt ihn nicht."
+  },
+  "panes": {
+    "pattern": "Muster",
+    "testText": "Testtext",
+    "matchesInText": "Treffer im Text",
+    "matches": "Treffer",
+    "groups": "Gruppen",
+    "replaceWith": "Ersetzen durch",
+    "result": "Ergebnis",
+    "textPlaceholder": "Fügen Sie den zu durchsuchenden Text ein"
+  },
+  "options": {
+    "flags": "Flags",
+    "replace": "Ersetzen",
+    "keepAsPasted": "So belassen, wie eingefügt",
+    "allowLong": {
+      "one": "{count} Sekunde erlauben",
+      "other": "{count} Sekunden erlauben"
+    },
+    "copyRegex": "Regex kopieren",
+    "copyMatches": "Treffer kopieren",
+    "copyResult": "Ergebnis kopieren"
+  },
+  "flags": {
+    "g": "global",
+    "i": "Groß-/Kleinschreibung ignorieren",
+    "m": "mehrzeilig",
+    "s": "dotAll",
+    "u": "Unicode",
+    "v": "unicodeSets",
+    "y": "sticky"
+  },
+  "table": {
+    "lineCol": "Zeile:Sp.",
+    "range": "Bereich",
+    "text": "Text",
+    "name": "Name",
+    "noMatch": "kein Treffer",
+    "matchNumber": "Treffer {number}",
+    "matchAt": "Treffer {number}: {where}",
+    "emptyMatchAt": "Leerer Treffer in {where}",
+    "where": "Zeile {line}, Spalte {column}"
+  },
+  "hints": {
+    "pattern": "Reguläre JavaScript-Ausdrücke, so wie dieser Browser sie ausführt.",
+    "pasted": "Als Literal eingefügt: Muster und Flags wurden getrennt.",
+    "property": "Ohne u oder v ist \\p{…} keine Unicode-Eigenschaft: Es passt auf den Buchstaben p und die geschweiften Klammern.",
+    "splitsPair": "Eine Trefferkante teilt ein Zeichen aus zwei UTF-16-Einheiten. Schalten Sie u oder v ein, um ganze Zeichen zu finden.",
+    "replace": "$1 oder $<name>: eine Gruppe; $&: der Treffer; $$: ein Dollarzeichen. \\n ist hier kein Zeilenumbruch: Drücken Sie Enter.",
+    "running": "Läuft …"
+  },
+  "status": {
+    "noMatches": "Keine Treffer",
+    "matches": {
+      "one": "{count} Treffer",
+      "other": "{count} Treffer"
+    },
+    "truncated": "{max}+ Treffer (die ersten {max} werden angezeigt)",
+    "rows": {
+      "one": "{shown} von {count} Treffer angezeigt.",
+      "other": "{shown} von {count} Treffern angezeigt."
+    },
+    "rowsMore": {
+      "one": "{shown} von {count}+ Treffer angezeigt.",
+      "other": "{shown} von {count}+ Treffern angezeigt."
+    }
+  },
+  "messages": {
+    "textTooLong": "Der Text ist länger als 1.000.000 Zeichen. RegExp verarbeitet bis zu 1.000.000 Zeichen.",
+    "resultTooLarge": "Das Ergebnis wäre länger als 5.000.000 Zeichen.",
+    "stopped": {
+      "one": "Nach {count} Sekunde abgebrochen: Das Muster braucht für diesen Text zu lange. Verschachtelte Quantifizierer wie (a+)+ sind oft die Ursache (katastrophales Backtracking).",
+      "other": "Nach {count} Sekunden abgebrochen: Das Muster braucht für diesen Text zu lange. Verschachtelte Quantifizierer wie (a+)+ sind oft die Ursache (katastrophales Backtracking)."
+    },
+    "crashed": "Der reguläre Ausdruck konnte nicht ausgeführt werden: {message}."
+  },
+  "errors": {
+    "patternTooLong": "Das Muster ist länger als 10.000 Zeichen.",
+    "unknownFlag": "unbekanntes Flag „{flag}“",
+    "flagRepeated": "ein Flag ist doppelt angegeben",
+    "uAndV": "die Flags u und v können nicht zusammen verwendet werden"
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "replace": "ersetzen",
+    "error": "Fehler",
+    "stopped": "abgebrochen",
+    "matches": {
+      "one": "{count} Treffer",
+      "other": "{count} Treffer"
+    },
+    "matchesMore": {
+      "one": "{count}+ Treffer",
+      "other": "{count}+ Treffer"
+    }
+  }
+}

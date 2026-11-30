@@ -2855,6 +2855,9 @@ importers:
 
   packages/tools/ui/regexp:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-regexp':
         specifier: workspace:*
         version: link:../../logic/regexp

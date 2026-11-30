@@ -1,0 +1,115 @@
+{
+  "definition": {
+    "title": "RegExp",
+    "summary": "Test a JavaScript regular expression: matches, groups and replacement."
+  },
+  "history": {
+    "kinds": {
+      "match": "Matched",
+      "replace": "Replaced"
+    },
+    "records": "The pattern, flags, test text and replacement, and how many matches they gave.",
+    "never": "A test text over 1,000,000 characters. Kept in clear: a master password does not encrypt it."
+  },
+  "panes": {
+    "pattern": "Pattern",
+    "testText": "Test text",
+    "matchesInText": "Matches in text",
+    "matches": "Matches",
+    "groups": "Groups",
+    "replaceWith": "Replace with",
+    "result": "Result",
+    "textPlaceholder": "Paste the text to search"
+  },
+  "options": {
+    "flags": "Flags",
+    "replace": "Replace",
+    "keepAsPasted": "Keep as pasted",
+    "allowLong": {
+      "one": "Allow {count} second",
+      "other": "Allow {count} seconds"
+    },
+    "copyRegex": "Copy regex",
+    "copyMatches": "Copy matches",
+    "copyResult": "Copy result"
+  },
+  "flags": {
+    "g": "global",
+    "i": "ignore case",
+    "m": "multiline",
+    "s": "dotAll",
+    "u": "unicode",
+    "v": "unicodeSets",
+    "y": "sticky"
+  },
+  "table": {
+    "lineCol": "Line:Col",
+    "range": "Range",
+    "text": "Text",
+    "name": "Name",
+    "noMatch": "no match",
+    "matchNumber": "Match {number}",
+    "matchAt": "Match {number}: {where}",
+    "emptyMatchAt": "Empty match at {where}",
+    "where": "line {line}, column {column}"
+  },
+  "hints": {
+    "pattern": "JavaScript regular expressions, as this browser runs them.",
+    "pasted": "Pasted as a literal: the pattern and the flags were split.",
+    "property": "Without u or v, \\p{…} is not a Unicode property: it matches the letter p and the braces.",
+    "splitsPair": "A match boundary splits a character made of two UTF-16 units. Turn on u or v to match whole characters.",
+    "replace": "$1 or $<name>: a group; $&: the match; $$: a dollar sign. \\n is not a line break here: press Enter.",
+    "running": "Running…"
+  },
+  "status": {
+    "noMatches": "No matches",
+    "matches": {
+      "one": "{count} match",
+      "other": "{count} matches"
+    },
+    "truncated": "{max}+ matches (the first {max} are shown)",
+    "rows": {
+      "one": "Showing {shown} of {count} match.",
+      "other": "Showing {shown} of {count} matches."
+    },
+    "rowsMore": {
+      "one": "Showing {shown} of {count}+ match.",
+      "other": "Showing {shown} of {count}+ matches."
+    }
+  },
+  "messages": {
+    "textTooLong": "The text is longer than 1,000,000 characters. RegExp works with up to 1,000,000.",
+    "resultTooLarge": "The result would be longer than 5,000,000 characters.",
+    "stopped": {
+      "one": "Stopped after {count} second: the pattern takes too long on this text. Nested quantifiers such as (a+)+ often cause this (catastrophic backtracking).",
+      "other": "Stopped after {count} seconds: the pattern takes too long on this text. Nested quantifiers such as (a+)+ often cause this (catastrophic backtracking)."
+    },
+    "crashed": "The regular expression could not be run: {message}."
+  },
+  "errors": {
+    "patternTooLong": "The pattern is longer than 10,000 characters.",
+    "unknownFlag": "unknown flag \"{flag}\"",
+    "flagRepeated": "a flag is repeated",
+    "uAndV": "flags u and v cannot be used together"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "replace": "replace",
+    "error": "error",
+    "stopped": "stopped",
+    "matches": {
+      "one": "{count} match",
+      "other": "{count} matches"
+    },
+    "matchesMore": {
+      "one": "{count}+ match",
+      "other": "{count}+ matches"
+    }
+  }
+}
