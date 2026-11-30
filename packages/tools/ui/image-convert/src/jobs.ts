@@ -4,20 +4,14 @@
  * when the runner is cancelled (Cancel, Clear, the other task, leaving the page).
  */
 import { drawSvg, drawSvgSquare, loadSvg } from './page';
+import { sayOf } from './failure';
 import { Cancelled } from './runner';
-import {
-  NOT_SQUARE_NOTE,
-  iconFiles,
-  iconMarkup,
-  outputName,
-  planSize,
-  uniqueNames,
-} from '@workspace/tool-logic-image-convert';
+import { iconFiles, iconMarkup, outputName, planSize, uniqueNames } from '@workspace/tool-logic-image-convert';
 import type { ConvertOptions, IconResult } from './convert.worker';
 import type { ConvertParameters, Entry, FileFact, IconsParameters } from './entries';
 import type { Runner } from './runner';
 import type { Source } from './sources';
-import type { OutputFormat, Size } from '@workspace/tool-logic-image-convert';
+import type { OutputFormat, Say, Size } from '@workspace/tool-logic-image-convert';
 
 export interface Result {
   /** The source's id. */
@@ -26,8 +20,9 @@ export interface Result {
   format: OutputFormat;
   blob: Blob | null;
   size: Size | null;
-  notes: string[];
-  error: string | null;
+  /** What is said under the result and why it failed, as data: the page words it. */
+  notes: Say[];
+  error: Say | null;
 }
 
 const factOf = (source: Source, result?: Result): FileFact => ({
@@ -35,17 +30,15 @@ const factOf = (source: Source, result?: Result): FileFact => ({
   ...(source.size ? { size: source.size } : {}),
   bytes: source.bytes,
   ...(result?.blob && result.size ? { out: { size: result.size, bytes: result.blob.size } } : {}),
-  ...(source.error || result?.error ? { error: (source.error ?? result?.error)! } : {}),
+  ...(source.error || result?.error ? { error: (source.error ?? result?.error)!.code } : {}),
 });
-
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** One file: an SVG drawn here at the planned size and encoded there; a raster decoded, resized, encoded there. */
 const convertOne = async (runner: Runner, source: Source, options: ConvertOptions, name: string): Promise<Result> => {
   if (source.svg !== null && source.size) {
     const plan = planSize(source.size, options.resize, true);
     if (!plan.ok)
-      return { id: source.id, name, format: options.format, blob: null, size: null, notes: [], error: plan.message };
+      return { id: source.id, name, format: options.format, blob: null, size: null, notes: [], error: plan.say };
     const image = await loadSvg(source.svg);
     const bitmap = drawSvg(image, source.size, plan.size, plan.crop);
     const done = await runner.encode(bitmap, options, true);
@@ -87,7 +80,7 @@ export const runConvert = async (
         blob: null,
         size: null,
         notes: [],
-        error: message(error),
+        error: sayOf(error),
       };
     }
     results.push(result);
@@ -104,7 +97,7 @@ export const runConvert = async (
 
 export interface IconsOutcome {
   files: IconResult[];
-  notes: string[];
+  notes: Say[];
   markup: string;
   entry: Entry;
 }
@@ -122,14 +115,18 @@ export const runIcons = async (
     background: parameters.background,
   };
   try {
-    let outcome: { files: IconResult[]; notes: string[] };
+    let outcome: { files: IconResult[]; notes: Say[] };
     if (source.svg !== null && source.size) {
       const own = source.size;
       const image = await loadSvg(source.svg);
       const sizes = [...new Set([...parameters.icoSizes, ...files.map(f => f.size)])];
       const bitmaps = sizes.map(size => ({ size, bitmap: drawSvgSquare(image, own, size) }));
       outcome = await runner.icons({ bitmaps }, options);
-      outcome.notes = [...source.notes, ...(own.width !== own.height ? [NOT_SQUARE_NOTE] : []), ...outcome.notes];
+      outcome.notes = [
+        ...source.notes,
+        ...(own.width !== own.height ? [{ code: 'not-square' } as const] : []),
+        ...outcome.notes,
+      ];
     } else outcome = await runner.icons({ file: source.file }, options);
     const markup = iconMarkup(parameters.icoSizes, parameters.sets);
     const entry: Entry = {

@@ -1,0 +1,94 @@
+{
+  "definition": {
+    "title": "Hex and Text",
+    "summary": "Turn text into hex bytes and back: UTF-8, UTF-16 or ISO-8859-1."
+  },
+  "history": {
+    "kinds": {
+      "to-hex": "Text → hex",
+      "to-text": "Hex → text"
+    },
+    "records": "The text or hex you typed or pasted, the direction, encoding and format, and the result.",
+    "never": "An input over the limits (1 MB of text, 5 MB of hex: the tool refuses it). Hex and text are kept in clear — a master password does not encrypt them."
+  },
+  "options": {
+    "direction": "Direction",
+    "toHex": "Text to hex",
+    "toText": "Hex to text",
+    "encoding": "Encoding",
+    "format": "Format",
+    "uppercase": "Uppercase",
+    "perLine": "Bytes per line",
+    "noWrapping": "No wrapping",
+    "swap": "Swap"
+  },
+  "formats": {
+    "plain": "Plain",
+    "spaced": "Spaced",
+    "colons": "Colons",
+    "commas": "Commas",
+    "c": "C array",
+    "escaped": "Escaped",
+    "dump": "Dump",
+    "dumpWhat": "offsets and text"
+  },
+  "panes": {
+    "text": "Text"
+  },
+  "placeholders": {
+    "text": "Text to turn into bytes",
+    "hex": "48 65 6c 6c 6f, 0x48 or \\x48"
+  },
+  "bytes": {
+    "one": "{count} byte",
+    "other": "{count} bytes"
+  },
+  "errors": {
+    "placed": "Line {line}, column {column}: {message}",
+    "textTooLarge": "Text is larger than 1 MB. Text to hex works with up to 1 MB.",
+    "hexTooLarge": "Input is larger than 5 MB. Hex to text works with up to 5 MB.",
+    "notHexDigit": "{char} is not a hex digit",
+    "hexOdd": "odd number of hex digits in \"{chunk}\"",
+    "escapeEmpty": "\\x without hex digits",
+    "prefixEmpty": "0x without hex digits",
+    "dump": "looks like a hex dump: offsets and the text column are not accepted. Paste only the hex bytes (xxd -p prints them)",
+    "notInLatin1": "{char} is not in ISO-8859-1"
+  },
+  "notes": {
+    "surrogates": "Unpaired surrogates were replaced with U+FFFD (ef bf bd).",
+    "bom": "Starts with a byte order mark (U+FEFF).",
+    "invalidUtf8": "Not valid UTF-8 from byte {at}: invalid bytes are shown as U+FFFD. ISO-8859-1 shows every byte as one character.",
+    "invalidUtf16": "Not valid UTF-16 from byte {at} (an unpaired surrogate or an odd last byte): shown as U+FFFD.",
+    "controls": {
+      "one": "Contains {count} control character, shown as a symbol. Copy copies the real characters.",
+      "other": "Contains {count} control characters, shown as symbols. Copy copies the real characters."
+    },
+    "controlsC1": {
+      "one": "Contains {count} control character (C1, U+0080–U+009F): they have no symbols and stay invisible. Copy copies the real characters.",
+      "other": "Contains {count} control characters (C1, U+0080–U+009F): they have no symbols and stay invisible. Copy copies the real characters."
+    },
+    "controlsMixed": {
+      "one": "Contains {count} control character, shown as symbols; C1 (U+0080–U+009F) has no symbols and stays invisible. Copy copies the real characters.",
+      "other": "Contains {count} control characters, shown as symbols; C1 (U+0080–U+009F) has no symbols and stays invisible. Copy copies the real characters."
+    }
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedUnnamed": "Opened from History: an entry."
+  },
+  "entry": {
+    "uppercase": "uppercase",
+    "perLine": "{count} per line",
+    "errorAt": "error at line {line}, column {column}",
+    "notValid": "not valid {encoding} from byte {at}",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "copied": "copied",
+    "swapped": "swapped"
+  }
+}

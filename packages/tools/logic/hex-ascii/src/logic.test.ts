@@ -71,11 +71,11 @@ describe('§10, Text to hex', () => {
     expect(hex('é', {}, 'iso-8859-1')).toBe(Buffer.from('é', 'latin1').toString('hex'));
   });
   it('row 11: € / a😀 in ISO-8859-1 — an error at offset 0 / 1', () => {
-    expect(textToBytes('€', 'iso-8859-1')).toEqual({
+    expect(textToBytes('€', 'iso-8859-1')).toMatchObject({
       ok: false,
       error: { message: '"€" is not in ISO-8859-1', offset: 0, line: 1, column: 1 },
     });
-    expect(textToBytes('a😀', 'iso-8859-1')).toEqual({
+    expect(textToBytes('a😀', 'iso-8859-1')).toMatchObject({
       ok: false,
       error: { message: '"😀" is not in ISO-8859-1', offset: 1, line: 1, column: 2 },
     });
@@ -190,11 +190,21 @@ describe('§10, Hex to text', () => {
     expect(showControls(r.text)).toBe('␍\n');
   });
   it('row 36: 48 6 / 486 — an odd number of digits at the start of the chunk', () => {
-    expect(parseError('48 6')).toEqual({ message: 'odd number of hex digits in "6"', offset: 3, line: 1, column: 4 });
-    expect(parseError('486')).toEqual({ message: 'odd number of hex digits in "486"', offset: 0, line: 1, column: 1 });
+    expect(parseError('48 6')).toMatchObject({
+      message: 'odd number of hex digits in "6"',
+      offset: 3,
+      line: 1,
+      column: 4,
+    });
+    expect(parseError('486')).toMatchObject({
+      message: 'odd number of hex digits in "486"',
+      offset: 0,
+      line: 1,
+      column: 1,
+    });
   });
   it('row 37: 48 zz', () =>
-    expect(parseError('48 zz')).toEqual({ message: '"z" is not a hex digit', offset: 3, line: 1, column: 4 }));
+    expect(parseError('48 zz')).toMatchObject({ message: '"z" is not a hex digit', offset: 3, line: 1, column: 4 }));
   it('row 38: 0x / \\x / \\x4', () => {
     expect(parseError('0x')).toMatchObject({ message: '0x without hex digits', offset: 0 });
     expect(parseError('\\x')).toMatchObject({ message: '\\x without hex digits', offset: 0 });
@@ -205,7 +215,7 @@ describe('§10, Hex to text', () => {
     expect(parseError('%48')).toMatchObject({ message: '"%" is not a hex digit', offset: 0 });
   });
   it('row 40: the output of hexdump -C is refused', () =>
-    expect(parseError('00000000  48 65 6c 6c 6f 0a                                 |Hello.|')).toEqual({
+    expect(parseError('00000000  48 65 6c 6c 6f 0a                                 |Hello.|')).toMatchObject({
       message: DUMP_MESSAGE,
       offset: 0,
       line: 1,
@@ -240,7 +250,7 @@ describe('§2 scenarios and §6 texts, word for word', () => {
     );
   });
   it('§2.6: a typo — Line 1, column 5', () =>
-    expect(parseError('48 6g')).toEqual({ message: '"g" is not a hex digit', offset: 4, line: 1, column: 5 }));
+    expect(parseError('48 6g')).toMatchObject({ message: '"g" is not a hex digit', offset: 4, line: 1, column: 5 }));
   it('§2.7, §6: control characters — the note', () => {
     const r = decode('00 07 0d 0a 41');
     expect(showControls(r.text)).toBe('␀␇␍\nA');

@@ -9,6 +9,7 @@ import { orientedSize, readHeader } from './header';
 import { MAX_FILE_BYTES, MAX_SOURCE_PIXELS, MAX_SVG_BYTES } from './limits';
 import { sniffImage } from './sniff';
 import { svgActiveContent, svgHasForeignObject, svgSize } from './svg';
+import type { Say } from './say';
 import type { HeaderFacts, ImageType, Size } from './types';
 
 export const fileTooLarge = (bytes: number): string =>
@@ -51,8 +52,10 @@ export type Inspected =
       /** The size the picture shows at (after EXIF orientation); for an SVG, its own size (§5.6). */
       size: Size;
       notes: string[];
+      /** The notes as data (`sayEnglish` words them), in the same order. */
+      says: Say[];
     }
-  | { ok: false; message: string; type?: ImageType };
+  | { ok: false; message: string; say: Say; type?: ImageType };
 
 /** The notes a raster's header facts give (§5.9), in the page's order. ICO's needs the decoded size: the worker adds it. */
 export const headerNotes = (facts: HeaderFacts): string[] =>
@@ -63,33 +66,63 @@ export const headerNotes = (facts: HeaderFacts): string[] =>
     facts.orientation > 1 ? orientationNote(facts.orientation) : null,
   ].filter((n): n is string => n !== null);
 
+/** The same notes as data. */
+export const headerSays = (facts: HeaderFacts): Say[] => {
+  const says: Array<Say | null> = [
+    facts.animated ? { code: 'animated' } : null,
+    facts.bitDepth16 ? { code: 'depth-16' } : null,
+    facts.cmyk ? { code: 'cmyk' } : null,
+    facts.orientation > 1 ? { code: 'orientation', orientation: facts.orientation } : null,
+  ];
+  return says.filter((n): n is Say => n !== null);
+};
+
 /** A raster file from its first bytes and its length; an SVG answers with its type only (inspectSvg reads its text). */
 export const inspectHead = (head: Uint8Array, fileBytes: number): Inspected => {
-  if (fileBytes > MAX_FILE_BYTES) return { ok: false, message: fileTooLarge(fileBytes) };
+  if (fileBytes > MAX_FILE_BYTES)
+    return { ok: false, message: fileTooLarge(fileBytes), say: { code: 'file-too-large', bytes: fileBytes } };
   const sniffed = sniffImage(head);
-  if (!sniffed.ok) return { ok: false, message: sniffed.message };
+  if (!sniffed.ok) return { ok: false, message: sniffed.message, say: sniffed.say };
   const { type } = sniffed;
   const facts = readHeader(head, type.kind);
   if (type.kind === 'svg') {
-    if (fileBytes > MAX_SVG_BYTES) return { ok: false, message: svgTooLarge(fileBytes), type };
-    return { ok: true, type, facts, size: { width: 0, height: 0 }, notes: [] };
+    if (fileBytes > MAX_SVG_BYTES)
+      return { ok: false, message: svgTooLarge(fileBytes), say: { code: 'svg-too-large', bytes: fileBytes }, type };
+    return { ok: true, type, facts, size: { width: 0, height: 0 }, notes: [], says: [] };
   }
-  if (!facts.size) return { ok: false, message: SIZE_UNKNOWN, type };
+  if (!facts.size) return { ok: false, message: SIZE_UNKNOWN, say: { code: 'size-unknown' }, type };
   if (facts.size.width * facts.size.height > MAX_SOURCE_PIXELS)
-    return { ok: false, message: tooManySourcePixels(facts.size), type };
-  return { ok: true, type, facts, size: orientedSize(facts.size, facts.orientation), notes: headerNotes(facts) };
+    return {
+      ok: false,
+      message: tooManySourcePixels(facts.size),
+      say: { code: 'source-too-many-pixels', ...facts.size },
+      type,
+    };
+  return {
+    ok: true,
+    type,
+    facts,
+    size: orientedSize(facts.size, facts.orientation),
+    notes: headerNotes(facts),
+    says: headerSays(facts),
+  };
 };
 
 /** An SVG's text: its own size and its notes, or why it cannot be rasterised (§5.6). */
 export const inspectSvg = (
   text: string,
-): { ok: true; size: Size; notes: string[] } | { ok: false; message: string } => {
-  if (svgHasForeignObject(text)) return { ok: false, message: SVG_FOREIGN_OBJECT };
+): { ok: true; size: Size; notes: string[]; says: Say[] } | { ok: false; message: string; say: Say } => {
+  if (svgHasForeignObject(text)) return { ok: false, message: SVG_FOREIGN_OBJECT, say: { code: 'svg-foreign-object' } };
   const own = svgSize(text);
   const notes = [
     own.source === 'viewBox' ? svgViewBoxNote(own.size) : null,
     own.source === 'default' ? SVG_DEFAULT_NOTE : null,
     svgActiveContent(text) ? SVG_ACTIVE_NOTE : null,
   ].filter((n): n is string => n !== null);
-  return { ok: true, size: own.size, notes };
+  const says: Say[] = [
+    own.source === 'viewBox' ? { code: 'svg-viewbox', ...own.size } : null,
+    own.source === 'default' ? { code: 'svg-default' } : null,
+    svgActiveContent(text) ? { code: 'svg-active' } : null,
+  ].filter((n): n is Say => n !== null);
+  return { ok: true, size: own.size, notes, says };
 };

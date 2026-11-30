@@ -5,7 +5,7 @@
  */
 import { differenceView, shiftView, zonesView } from './model';
 import { MAX_ZONES, resolveTimeZone } from '@workspace/tool-logic-date-calc';
-import type { DifferenceState, Field, ShiftState, ZonesState } from './model';
+import type { DifferenceState, Field, ShiftState, Words, ZonesState } from './model';
 import type { HistoryDraft } from '@workspace/tools-host';
 
 const clip = (text: string, n = 40): string => {
@@ -14,8 +14,8 @@ const clip = (text: string, n = 40): string => {
 };
 
 /** "2024-03-01 → 2024-04-01 · P1M · PT743H"; null while the part has no result. */
-export const differenceDraft = (s: DifferenceState): HistoryDraft | null => {
-  const view = differenceView(s);
+export const differenceDraft = (w: Words, s: DifferenceState): HistoryDraft | null => {
+  const view = differenceView(s, w);
   if (!view.rows) return null;
   return {
     kind: 'difference',
@@ -26,8 +26,8 @@ export const differenceDraft = (s: DifferenceState): HistoryDraft | null => {
 };
 
 /** "2024-01-31T10:00:00Z + P1M → 2024-02-29T10:00:00+00:00". */
-export const shiftDraft = (s: ShiftState): HistoryDraft | null => {
-  const view = shiftView(s);
+export const shiftDraft = (w: Words, s: ShiftState): HistoryDraft | null => {
+  const view = shiftView(s, w);
   if (!view.rows) return null;
   const op = s.operation === 'add' ? '+' : '−';
   return {
@@ -39,13 +39,13 @@ export const shiftDraft = (s: ShiftState): HistoryDraft | null => {
 };
 
 /** "2024-03-31T10:30:00Z in Europe/Berlin, UTC, Asia/Tokyo". */
-export const zonesDraft = (s: ZonesState): HistoryDraft | null => {
-  const view = zonesView(s);
+export const zonesDraft = (w: Words, s: ZonesState): HistoryDraft | null => {
+  const view = zonesView(s, w);
   if (!view.copyAll) return null;
   return {
     kind: 'zones',
     payload: { moment: s.moment, zones: s.zones },
-    label: `${clip(s.moment.text)} in ${clip(s.zones.join(', '), 120)}`,
+    label: w.TEXT.entry.zones(clip(s.moment.text), clip(s.zones.join(', '), 120)),
     text: `${s.moment.text}\n${s.zones.join('\n')}`.slice(0, 2000),
   };
 };

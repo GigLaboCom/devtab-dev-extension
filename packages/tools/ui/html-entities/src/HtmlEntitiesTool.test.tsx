@@ -4,7 +4,7 @@ import HtmlEntitiesTool from './HtmlEntitiesTool';
 import { htmlEntitiesSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LIVE_INPUT, MAX_INPUT, SETTLE_MS, loadReferenceTable } from '@workspace/tool-logic-html-entities';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { MAX_SHOWN_CHARS } from '@workspace/ui/result-field';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -470,5 +470,15 @@ describe('the HTML Entities tool’s saved parameters (D21, docs/tools/settings.
     expect(field('Input').value).toBe('<é>');
     expect(output()).toBe('&lt;é&gt;');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the HTML Entities tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options and the placeholder', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<HtmlEntitiesTool host={host} />);
+    const input = (await screen.findByLabelText('Ввод')) as HTMLTextAreaElement;
+    expect(input.placeholder).toBe('Текст для экранирования');
+    expect(screen.getByRole('radio', { name: 'Декодировать' })).toBeTruthy();
   });
 });

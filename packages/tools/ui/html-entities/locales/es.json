@@ -1,0 +1,69 @@
+{
+  "definition": {
+    "title": "Entidades HTML",
+    "summary": "Escapa texto para HTML y decodifica las referencias de caracteres de vuelta a texto."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Codificado",
+      "decode": "Decodificado"
+    },
+    "records": "El texto que escribiste o pegaste, la dirección, qué escapa Codificar y cómo escribe los números, y el resultado.",
+    "never": "Una entrada de más de 5 MB (la herramienta la rechaza). Lo que se guarda queda en claro: una contraseña maestra no lo cifra."
+  },
+  "options": {
+    "direction": "Dirección",
+    "encode": "Codificar",
+    "decode": "Decodificar",
+    "scope": "Codificar",
+    "numbersAs": "Números como",
+    "swap": "Intercambiar"
+  },
+  "scopes": {
+    "special": "Solo & < > \" '",
+    "nonAscii": "También no ASCII"
+  },
+  "formats": {
+    "decimal": "Decimal",
+    "hex": "Hex"
+  },
+  "panes": {
+    "input": "Entrada",
+    "result": "Resultado"
+  },
+  "placeholders": {
+    "encode": "Texto para escapar",
+    "decode": "Texto con &amp; y otras referencias"
+  },
+  "errors": {
+    "tooLarge": "La entrada es mayor de 5 MB. Esta herramienta funciona con hasta 5 MB."
+  },
+  "notes": {
+    "encodedAgain": "La entrada ya contiene referencias HTML. Se codifican de nuevo: &amp; pasa a ser &amp;amp;.",
+    "keptC1": {
+      "one": "{count} carácter de control C1 (U+0080–U+009F) se deja tal cual: HTML no tiene referencia para él.",
+      "many": "{count} de caracteres de control C1 (U+0080–U+009F) se dejan tal cual: HTML no tiene referencia para ellos.",
+      "other": "{count} caracteres de control C1 (U+0080–U+009F) se dejan tal cual: HTML no tiene referencia para ellos."
+    },
+    "unknown": "No reconocido, se deja tal cual: {names}",
+    "unknownMore": "No reconocido, se deja tal cual: {names} y {count} más."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "openedUnnamed": "Abierto desde el historial: una entrada."
+  },
+  "entry": {
+    "encode": "Codificar",
+    "decode": "Decodificar",
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    },
+    "copied": "copiado",
+    "swapped": "intercambiado"
+  }
+}

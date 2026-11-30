@@ -2,5 +2,5 @@
 export * from './logic';
 export * from './messages';
 export { DUMP_MESSAGE, parseHex, positionOf } from './parse';
-export type { HexError, ParseHexResult } from './parse';
+export type { HexError, HexReason, ParseHexResult } from './parse';
 export { MAX_DETECT, detectHex } from './detect';

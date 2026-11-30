@@ -25,25 +25,20 @@ import {
 } from './entries';
 import { hexAsciiHistory } from './history';
 import { hexAsciiSettings } from './settings';
+import { WORDS, controlsWords, formatLabel, invalidWords, placedWords } from './text';
 import {
-  BOM_NOTE,
-  HEX_TOO_LARGE,
   LIVE_INPUT,
   MAX_HEX_INPUT,
   MAX_TEXT_INPUT,
   SETTLE_MS,
-  SURROGATES_NOTE,
-  TEXT_TOO_LARGE,
-  bytesLabel,
   bytesToText,
-  controlsNote,
   formatBytes,
-  invalidNote,
   parseHex,
   showControls,
   textToBytes,
 } from '@workspace/tool-logic-hex-ascii';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -55,6 +50,7 @@ import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BytesPerLine, HexAsciiPayload, Mode } from './history';
+import type { HexAsciiText } from './text';
 import type { HexError, OutputFormat, TextEncodingId } from '@workspace/tool-logic-hex-ascii';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
@@ -83,17 +79,16 @@ interface Outcome {
 
 const EMPTY: Outcome = { output: '', shown: '', error: null, byteCount: 0, notes: [], payload: null };
 
-const placed = (e: HexError): string => `Line ${e.line}, column ${e.column}: ${e.message}`;
 const limitOf = (mode: Mode): number => (mode === 'to-hex' ? MAX_TEXT_INPUT : MAX_HEX_INPUT);
 
-const work = (input: string, mode: Mode, options: Options): Outcome => {
+const work = (input: string, mode: Mode, options: Options, TEXT: HexAsciiText): Outcome => {
   if (input.length > limitOf(mode))
-    return { ...EMPTY, byteCount: null, error: mode === 'to-hex' ? TEXT_TOO_LARGE : HEX_TOO_LARGE };
+    return { ...EMPTY, byteCount: null, error: mode === 'to-hex' ? TEXT.errors.textTooLarge : TEXT.errors.hexTooLarge };
   const base = { mode, ...options };
   const failed = (e: HexError): Outcome => ({
     ...EMPTY,
     byteCount: null,
-    error: placed(e),
+    error: placedWords(TEXT, e),
     payload: { ...base, outcome: 'error', error: { message: e.message, line: e.line, column: e.column } },
   });
   const recorded = input === '' ? null : base;
@@ -106,7 +101,7 @@ const work = (input: string, mode: Mode, options: Options): Outcome => {
       shown: output,
       error: null,
       byteCount: r.bytes.length,
-      notes: r.replacedSurrogates ? [SURROGATES_NOTE] : [],
+      notes: r.replacedSurrogates ? [TEXT.notes.surrogates] : [],
       payload: recorded && { ...recorded, outcome: 'ok', byteCount: r.bytes.length },
     };
   }
@@ -114,9 +109,9 @@ const work = (input: string, mode: Mode, options: Options): Outcome => {
   if (!parsed.ok) return failed(parsed.error);
   const t = bytesToText(parsed.bytes, options.encoding);
   const notes = [
-    t.firstInvalidByte === null ? '' : invalidNote(options.encoding, t.firstInvalidByte),
-    t.bom ? BOM_NOTE : '',
-    t.controlCount > 0 ? controlsNote(t.controlCount, t.c1Count) : '',
+    t.firstInvalidByte === null ? '' : invalidWords(TEXT, options.encoding, t.firstInvalidByte),
+    t.bom ? TEXT.notes.bom : '',
+    t.controlCount > 0 ? controlsWords(TEXT, t.controlCount, t.c1Count) : '',
   ].filter(Boolean);
   return {
     output: t.text,
@@ -135,13 +130,18 @@ const work = (input: string, mode: Mode, options: Options): Outcome => {
 
 const plain = (value: string): Blob => new Blob([value], { type: 'text/plain' });
 
-const draftOf = (input: string, outcome: Outcome, action?: 'copy' | 'swap'): HistoryDraft | null => {
+const draftOf = (
+  TEXT: HexAsciiText,
+  input: string,
+  outcome: Outcome,
+  action?: 'copy' | 'swap',
+): HistoryDraft | null => {
   if (input === '' || !outcome.payload) return null;
   const payload: HexAsciiPayload = { ...outcome.payload, ...(action ? { action } : {}) };
   return {
     kind: payload.mode,
     payload,
-    label: entryLabel(payload, input.length),
+    label: entryLabel(TEXT, payload, input.length),
     text: excerpt(input, outcome.output),
     blobs: outcome.output === '' ? { input: plain(input) } : { input: plain(input), output: plain(outcome.output) },
   };
@@ -163,7 +163,11 @@ const useSettled = (input: string, limit: number): string => {
   return now ? input : settled;
 };
 
-const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const HexAsciiBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   // Text handed over from the start page was recognised as hex of text (detectHex): it is there to be read, for this
   // visit; what is saved stays.
@@ -171,13 +175,15 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     opening: initial ? { mode: 'to-text' } : undefined,
   });
   const { mode, encoding, format, uppercase, bytesPerLine } = saved.values;
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   const { history, recorder } = useToolHistory(host, 'hex-ascii', hexAsciiHistory);
 
   const source = useSettled(input, limitOf(mode));
   const outcome = useMemo(
-    () => work(source, mode, { encoding, format, uppercase, bytesPerLine }),
-    [source, mode, encoding, format, uppercase, bytesPerLine],
+    () => work(source, mode, { encoding, format, uppercase, bytesPerLine }, TEXT),
+    [source, mode, encoding, format, uppercase, bytesPerLine, TEXT],
   );
 
   // A person's edit (or text handed over from the start page) is recorded once its result is there; opening an entry
@@ -185,9 +191,11 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   const edited = useRef(Boolean(initial));
   useEffect(() => {
     if (!edited.current) return;
-    const draft = draftOf(source, outcome);
+    const draft = draftOf(words.current, source, outcome);
     if (draft) recorder.change(draft);
-  }, [recorder, source, outcome]);
+    // A change of the language rewords the result but is not an edit: it records nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recorder, source, mode, encoding, format, uppercase, bytesPerLine, outcome.output, outcome.error]);
 
   const edit = (apply: () => void): void => {
     edited.current = true;
@@ -196,7 +204,7 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   };
 
   const take = (action: 'copy' | 'swap'): void => {
-    const draft = draftOf(source, outcome, action);
+    const draft = draftOf(words.current, source, outcome, action);
     if (draft) void recorder.commit(draft);
   };
 
@@ -211,13 +219,10 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const p = (opened.payload ?? {}) as Partial<HexAsciiPayload>;
@@ -232,33 +237,44 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         uppercase: p.uppercase === true,
         bytesPerLine: isBytesPerLine(p.bytesPerLine) ? p.bytesPerLine : 0,
       });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
   const toHex = mode === 'to-hex';
   const count = (
     <ToolMessage role="status" data-part="bytes">
-      {outcome.byteCount === null ? ' ' : bytesLabel(outcome.byteCount)}
+      {outcome.byteCount === null ? ' ' : TEXT.bytes(outcome.byteCount)}
     </ToolMessage>
   );
   const code = 'h-90 resize-y font-mono text-code field-sizing-fixed';
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
   return (
     <div className="flex flex-col gap-3">
       <ToolOptions>
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Direction"
+          aria-label={TEXT.options.direction}
           value={mode}
           onValueChange={value => {
             if (isMode(value) && value !== mode) edit(() => saved.set({ mode: value }));
           }}>
-          <ToggleGroupItem value="to-hex">Text to hex</ToggleGroupItem>
-          <ToggleGroupItem value="to-text">Hex to text</ToggleGroupItem>
+          <ToggleGroupItem value="to-hex">{TEXT.options.toHex}</ToggleGroupItem>
+          <ToggleGroupItem value="to-text">{TEXT.options.toText}</ToggleGroupItem>
         </ToggleGroup>
         <Label htmlFor="hex-ascii-encoding" className="ml-2 text-muted-foreground">
-          Encoding
+          {TEXT.options.encoding}
         </Label>
         <Select
           value={encoding}
@@ -279,7 +295,7 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         {toHex && (
           <>
             <Label htmlFor="hex-ascii-format" className="ml-2 text-muted-foreground">
-              Format
+              {TEXT.options.format}
             </Label>
             <Select
               value={format}
@@ -292,7 +308,7 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
               <SelectContent>
                 {FORMATS.map(f => (
                   <SelectItem key={f.value} value={f.value}>
-                    {f.label}
+                    {formatLabel(TEXT, f.value)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -304,11 +320,11 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
                 onCheckedChange={checked => edit(() => saved.set({ uppercase: checked === true }))}
               />
               <Label htmlFor="hex-ascii-uppercase" className="font-normal">
-                Uppercase
+                {TEXT.options.uppercase}
               </Label>
             </div>
             <Label htmlFor="hex-ascii-per-line" className="ml-2 text-muted-foreground">
-              Bytes per line
+              {TEXT.options.perLine}
             </Label>
             <Select
               value={String(bytesPerLine)}
@@ -323,7 +339,7 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
               <SelectContent>
                 {BYTES_PER_LINE.map(b => (
                   <SelectItem key={b.value} value={String(b.value)}>
-                    {b.label}
+                    {b.value === 0 ? TEXT.options.noWrapping : String(b.value)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -331,18 +347,18 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           </>
         )}
         <Button variant="outline" className="ml-auto" disabled={!swappable} onClick={swap}>
-          Swap
+          {TEXT.options.swap}
         </Button>
       </ToolOptions>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label={toHex ? 'Text' : 'Hex'} htmlFor="hex-ascii-input">
+        <ToolPane label={toHex ? TEXT.panes.text : 'Hex'} htmlFor="hex-ascii-input">
           <Textarea
             id="hex-ascii-input"
             className={code}
             spellCheck={false}
-            placeholder={toHex ? 'Text to turn into bytes' : '48 65 6c 6c 6f, 0x48 or \\x48'}
+            placeholder={toHex ? TEXT.placeholders.text : TEXT.placeholders.hex}
             value={input}
             onChange={e => {
               const next = e.target.value;
@@ -356,7 +372,7 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           {!toHex && count}
         </ToolPane>
         <ToolPane
-          label={toHex ? 'Hex' : 'Text'}
+          label={toHex ? 'Hex' : TEXT.panes.text}
           htmlFor="hex-ascii-output"
           actions={<CopyButton value={outcome.output} onCopied={() => take('copy')} />}>
           {/* The dump's columns line up only unwrapped: it scrolls sideways instead. */}
@@ -382,5 +398,11 @@ const HexAsciiTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     </div>
   );
 };
+
+const HexAsciiTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <HexAsciiBody {...props} />
+  </ToolLanguage>
+);
 
 export default HexAsciiTool;

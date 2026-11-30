@@ -3,7 +3,7 @@
  * long name, and whether daylight saving is in effect. Intl does not say the last one; it is read from the offsets:
  * above the lowest offset of the year (24 probes, the 1st and the 16th of every month at 00:00 UTC) is daylight saving.
  */
-import { DAY_MS, isoIn, lengthWords, localMs, weekdayOfDay } from './clock';
+import { DAY_MS, isoIn, lengthWords, localMs, weekdayIndex, weekdayOfDay } from './clock';
 import {
   MAX_EPOCH_MS,
   civilFromDays,
@@ -23,6 +23,8 @@ export interface ZoneRow {
   /** "2024-03-31T19:30:00+09:00". */
   iso: string;
   weekday: string;
+  /** 0 = Sunday … 6 = Saturday: a host names the weekday itself. */
+  weekdayIndex: number;
   /** "UTC+09:00". */
   offset: string;
   dst: Dst;
@@ -69,6 +71,7 @@ export const zoneRow = (epochMs: number, zone: string): ZoneRow => ({
   zone,
   iso: isoIn(epochMs, zone),
   weekday: weekdayOfDay(Math.floor(localMs(epochMs, zone) / DAY_MS)),
+  weekdayIndex: weekdayIndex(Math.floor(localMs(epochMs, zone) / DAY_MS)),
   offset: `UTC${formatOffset(zoneOffsetMs(epochMs, zone))}`,
   dst: dstAt(epochMs, zone),
   longName: zoneLongName(epochMs, zone),

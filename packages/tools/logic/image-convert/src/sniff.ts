@@ -69,10 +69,11 @@ export const sniffImage = (b: Uint8Array): SniffResult => {
     if (AVIF_BRANDS.has(major!)) return { ok: true, type: IMAGE_TYPES.avif };
     if ((major === 'mif1' || major === 'msf1') && brands.some(x => AVIF_BRANDS.has(x)))
       return { ok: true, type: IMAGE_TYPES.avif };
-    if (HEIF_BRANDS.has(major!)) return { ok: false, message: notDecodable('HEIC') };
+    if (HEIF_BRANDS.has(major!))
+      return { ok: false, message: notDecodable('HEIC'), say: { code: 'not-decodable', format: 'HEIC' } };
   }
   if (starts(b, 0, [0x49, 0x49, 0x2a, 0x00]) || starts(b, 0, [0x4d, 0x4d, 0x00, 0x2a]))
-    return { ok: false, message: notDecodable('TIFF') };
+    return { ok: false, message: notDecodable('TIFF'), say: { code: 'not-decodable', format: 'TIFF' } };
   if (svgHead(b)) return { ok: true, type: IMAGE_TYPES.svg };
-  return { ok: false, message: NOT_AN_IMAGE };
+  return { ok: false, message: NOT_AN_IMAGE, say: { code: 'not-an-image' } };
 };

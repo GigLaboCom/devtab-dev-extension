@@ -5,8 +5,21 @@
  * anchored at its start with fixed-length parts.
  */
 
+/**
+ * Why a text was refused, as data a host's words are chosen by (the tool translates it; `message` is the English
+ * sentence, for callers that show it as it is): `char` names a character — quoted, or its code point when invisible.
+ */
+export type HexReason =
+  | { code: 'not-hex-digit'; char: string }
+  | { code: 'hex-odd'; chunk: string }
+  | { code: 'escape-empty' }
+  | { code: 'prefix-empty' }
+  | { code: 'dump' }
+  | { code: 'not-in-latin1'; char: string };
+
 export interface HexError {
   message: string;
+  reason: HexReason;
   /** UTF-16 offset into the input. */
   offset: number;
   /** 1-based line, for people (`\n` ends a line). */
@@ -31,9 +44,9 @@ export const positionOf = (text: string, offset: number): { line: number; column
   return { line, column: offset - lineStart + 1 };
 };
 
-const fail = (text: string, message: string, offset: number): ParseHexResult => ({
+const fail = (text: string, said: { message: string; reason: HexReason }, offset: number): ParseHexResult => ({
   ok: false,
-  error: { message, offset, ...positionOf(text, offset) },
+  error: { ...said, offset, ...positionOf(text, offset) },
 });
 
 /** JavaScript `\s` (WHATWG WhiteSpace and LineTerminator, U+00A0 and U+FEFF included). */
@@ -72,11 +85,11 @@ export const hexValue = (c: number): number =>
 const INVISIBLE = /^[\p{Cc}\p{Cf}\p{Cs}\u0085]$/u;
 
 /** `"g" is not a hex digit`, or `U+200B is not a hex digit` for a character nobody could see. */
-const notADigit = (text: string, at: number): string => {
+const notADigit = (text: string, at: number): { message: string; reason: HexReason } => {
   const cp = text.codePointAt(at)!;
   const ch = String.fromCodePoint(cp);
   const shown = INVISIBLE.test(ch) ? `U+${cp.toString(16).toUpperCase().padStart(4, '0')}` : `"${ch}"`;
-  return `${shown} is not a hex digit`;
+  return { message: `${shown} is not a hex digit`, reason: { code: 'not-hex-digit', char: shown } };
 };
 
 /** xxd: eight hex digits and ": " at the start of the line. */
@@ -116,11 +129,14 @@ const readDigits = (
   out: Uint8Array,
   at: number,
   shown: number,
-): { at: number } | { message: string; offset: number } => {
-  for (let i = from; i < to; i++)
-    if (hexValue(text.charCodeAt(i)) < 0) return { message: notADigit(text, i), offset: i };
+): { at: number } | { message: string; reason: HexReason; offset: number } => {
+  for (let i = from; i < to; i++) if (hexValue(text.charCodeAt(i)) < 0) return { ...notADigit(text, i), offset: i };
   if ((to - from) % 2 !== 0)
-    return { message: `odd number of hex digits in "${text.slice(shown, to)}"`, offset: shown };
+    return {
+      message: `odd number of hex digits in "${text.slice(shown, to)}"`,
+      reason: { code: 'hex-odd', chunk: text.slice(shown, to) },
+      offset: shown,
+    };
   for (let i = from; i < to; i += 2) out[at++] = (hexValue(text.charCodeAt(i)) << 4) | hexValue(text.charCodeAt(i + 1));
   return { at };
 };
@@ -128,7 +144,7 @@ const readDigits = (
 /** Hex in any of the tool's forms, mixed (§5 «Hex → байты»); the first problem in reading order is the error. */
 export const parseHex = (text: string): ParseHexResult => {
   const dump = dumpStart(text);
-  if (dump !== -1) return fail(text, DUMP_MESSAGE, dump);
+  if (dump !== -1) return fail(text, { message: DUMP_MESSAGE, reason: { code: 'dump' } }, dump);
   const out = new Uint8Array(text.length >> 1);
   let at = 0;
   let i = 0;
@@ -154,9 +170,9 @@ export const parseHex = (text: string): ParseHexResult => {
         if (c !== 0x5c || j + 1 >= end || (x !== 0x78 && x !== 0x58)) return fail(text, notADigit(text, j), j);
         let k = j + 2;
         while (k < end && text.charCodeAt(k) !== 0x5c) k++;
-        if (k === j + 2) return fail(text, '\\x without hex digits', j);
+        if (k === j + 2) return fail(text, { message: '\\x without hex digits', reason: { code: 'escape-empty' } }, j);
         const read = readDigits(text, j + 2, k, out, at, j);
-        if ('message' in read) return fail(text, read.message, read.offset);
+        if ('message' in read) return fail(text, read, read.offset);
         at = read.at;
         j = k;
       }
@@ -166,9 +182,10 @@ export const parseHex = (text: string): ParseHexResult => {
       end - start >= 2 &&
       text.charCodeAt(start) === 0x30 &&
       (text.charCodeAt(start + 1) === 0x78 || text.charCodeAt(start + 1) === 0x58);
-    if (prefixed && end - start === 2) return fail(text, '0x without hex digits', start);
+    if (prefixed && end - start === 2)
+      return fail(text, { message: '0x without hex digits', reason: { code: 'prefix-empty' } }, start);
     const read = readDigits(text, prefixed ? start + 2 : start, end, out, at, start);
-    if ('message' in read) return fail(text, read.message, read.offset);
+    if ('message' in read) return fail(text, read, read.offset);
     at = read.at;
   }
   return { ok: true, bytes: out.slice(0, at) };

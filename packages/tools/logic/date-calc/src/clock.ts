@@ -13,6 +13,8 @@ import {
   zoneOffsetMs,
 } from '@workspace/tools-shared/time';
 
+import type { Length } from './say';
+
 export const DAY_MS = 86_400_000;
 export const MAX_INPUT = 200;
 
@@ -54,6 +56,9 @@ export const monthName = (month: number): string => MONTHS[month - 1]!;
 /** The wall clock of a moment in a zone, written as UTC milliseconds: the instant plus the zone's offset then. */
 export const localMs = (epochMs: number, zone: string): number => epochMs + zoneOffsetMs(epochMs, zone);
 
+/** 0 = Sunday … 6 = Saturday of an epoch day (day 0 = 1970-01-01, a Thursday): a host names the weekday itself. */
+export const weekdayIndex = (epochDay: number): number => mod(epochDay + 4, 7);
+
 /** Day 0 = 1970-01-01, a Thursday. */
 export const weekdayOfDay = (epochDay: number): string => WEEKDAYS[mod(epochDay + 4, 7)]!;
 
@@ -86,6 +91,14 @@ export const lengthWords = (ms: number): string => {
     .map(([n, unit]) => `${n} ${unit}${n === 1 ? '' : 's'}`)
     .join(' ');
   return words || `${Math.abs(ms)} milliseconds`;
+};
+
+/** `lengthWords` as data: hours, minutes and seconds, or the milliseconds when it is under a second. */
+export const lengthOf = (ms: number): Length => {
+  const total = Math.round(Math.abs(ms) / 1000);
+  return total > 0
+    ? { hours: Math.floor(total / 3600), minutes: Math.floor(total / 60) % 60, seconds: total % 60 }
+    : { ms: Math.abs(ms) };
 };
 
 /** One change of a zone's offset: `atMs` is the first millisecond with the new offset. */
@@ -154,6 +167,13 @@ export const clockChangesSentence = (a: number, b: number, zone: string): string
   const listed = changes.slice(0, MAX_LISTED).map(clockChangeText).join('; ');
   const more = changes.length > MAX_LISTED ? ` and ${changes.length - MAX_LISTED} more` : '';
   return ` Clock changes: ${listed}${more}.`;
+};
+
+/** The changes between two moments as lines (at most five) and how many more there were; null when not scanned or none. */
+export const clockChangesList = (a: number, b: number, zone: string): { changes: string[]; more: number } | null => {
+  const changes = clockChanges(a, b, zone);
+  if (!changes || changes.length === 0) return null;
+  return { changes: changes.slice(0, MAX_LISTED).map(clockChangeText), more: Math.max(0, changes.length - MAX_LISTED) };
 };
 
 /** A local date and time from its parts as UTC milliseconds (days_from_civil, so any year of the range works). */

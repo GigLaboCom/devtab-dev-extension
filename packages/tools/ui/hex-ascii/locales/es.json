@@ -1,0 +1,99 @@
+{
+  "definition": {
+    "title": "Hex y texto",
+    "summary": "Convierte texto en bytes hex y viceversa: UTF-8, UTF-16 o ISO-8859-1."
+  },
+  "history": {
+    "kinds": {
+      "to-hex": "Texto → hex",
+      "to-text": "Hex → texto"
+    },
+    "records": "El texto o el hex que escribiste o pegaste, la dirección, la codificación y el formato, y el resultado.",
+    "never": "Una entrada por encima de los límites (1 MB de texto, 5 MB de hex: la herramienta la rechaza). El hex y el texto se guardan sin cifrar — una contraseña maestra no los cifra."
+  },
+  "options": {
+    "direction": "Dirección",
+    "toHex": "Texto a hex",
+    "toText": "Hex a texto",
+    "encoding": "Codificación",
+    "format": "Formato",
+    "uppercase": "Mayúsculas",
+    "perLine": "Bytes por línea",
+    "noWrapping": "Sin saltos",
+    "swap": "Intercambiar"
+  },
+  "formats": {
+    "plain": "Seguido",
+    "spaced": "Con espacios",
+    "colons": "Con dos puntos",
+    "commas": "Con comas",
+    "c": "Array de C",
+    "escaped": "Con escape",
+    "dump": "Volcado",
+    "dumpWhat": "desplazamientos y texto"
+  },
+  "panes": {
+    "text": "Texto"
+  },
+  "placeholders": {
+    "text": "Texto que convertir en bytes",
+    "hex": "48 65 6c 6c 6f, 0x48 o \\x48"
+  },
+  "bytes": {
+    "one": "{count} byte",
+    "many": "{count} bytes",
+    "other": "{count} bytes"
+  },
+  "errors": {
+    "placed": "Línea {line}, columna {column}: {message}",
+    "textTooLarge": "El texto supera 1 MB. «Texto a hex» admite hasta 1 MB.",
+    "hexTooLarge": "La entrada supera 5 MB. «Hex a texto» admite hasta 5 MB.",
+    "notHexDigit": "{char} no es un dígito hexadecimal",
+    "hexOdd": "número impar de dígitos hexadecimales en «{chunk}»",
+    "escapeEmpty": "\\x sin dígitos hexadecimales",
+    "prefixEmpty": "0x sin dígitos hexadecimales",
+    "dump": "parece un volcado hex: no se aceptan los desplazamientos ni la columna de texto. Pega solo los bytes hex (xxd -p los imprime)",
+    "notInLatin1": "{char} no está en ISO-8859-1"
+  },
+  "notes": {
+    "surrogates": "Los sustitutos sin pareja se reemplazaron por U+FFFD (ef bf bd).",
+    "bom": "Empieza con una marca de orden de bytes (U+FEFF).",
+    "invalidUtf8": "UTF-8 no válido desde el byte {at}: los bytes no válidos se muestran como U+FFFD. ISO-8859-1 muestra cada byte como un carácter.",
+    "invalidUtf16": "UTF-16 no válido desde el byte {at} (un sustituto sin pareja o un último byte impar): se muestra como U+FFFD.",
+    "controls": {
+      "one": "Contiene {count} carácter de control, mostrado como símbolo. «Copiar» copia los caracteres reales.",
+      "many": "Contiene {count} caracteres de control, mostrados como símbolos. «Copiar» copia los caracteres reales.",
+      "other": "Contiene {count} caracteres de control, mostrados como símbolos. «Copiar» copia los caracteres reales."
+    },
+    "controlsC1": {
+      "one": "Contiene {count} carácter de control (C1, U+0080–U+009F): no tiene símbolo y sigue invisible. «Copiar» copia los caracteres reales.",
+      "many": "Contiene {count} caracteres de control (C1, U+0080–U+009F): no tienen símbolos y siguen invisibles. «Copiar» copia los caracteres reales.",
+      "other": "Contiene {count} caracteres de control (C1, U+0080–U+009F): no tienen símbolos y siguen invisibles. «Copiar» copia los caracteres reales."
+    },
+    "controlsMixed": {
+      "one": "Contiene {count} carácter de control, mostrado como símbolo; C1 (U+0080–U+009F) no tiene símbolos y sigue invisible. «Copiar» copia los caracteres reales.",
+      "many": "Contiene {count} caracteres de control, mostrados como símbolos; C1 (U+0080–U+009F) no tiene símbolos y sigue invisible. «Copiar» copia los caracteres reales.",
+      "other": "Contiene {count} caracteres de control, mostrados como símbolos; C1 (U+0080–U+009F) no tiene símbolos y sigue invisible. «Copiar» copia los caracteres reales."
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "openedUnnamed": "Abierto desde el historial: una entrada."
+  },
+  "entry": {
+    "uppercase": "mayúsculas",
+    "perLine": "{count} por línea",
+    "errorAt": "error en la línea {line}, columna {column}",
+    "notValid": "{encoding} no válido desde el byte {at}",
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    },
+    "copied": "copiado",
+    "swapped": "intercambiado"
+  }
+}

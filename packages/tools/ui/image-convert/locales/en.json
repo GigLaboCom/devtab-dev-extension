@@ -1,0 +1,189 @@
+{
+  "definition": {
+    "title": "Image Converter",
+    "summary": "Convert images between PNG, JPEG and WebP, resize them, rasterise SVG, and make .ico files and icon sets."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converted",
+      "icons": "Icons made"
+    },
+    "records": "The settings of each conversion or icon set, and the images’ types and sizes in pixels and bytes.",
+    "never": "The pictures themselves and the files’ names."
+  },
+  "options": {
+    "task": "Task",
+    "convert": "Convert",
+    "icons": "Icons",
+    "clear": "Clear",
+    "format": "Format",
+    "quality": "Quality",
+    "lossless": "Lossless",
+    "background": "Background",
+    "size": "Size",
+    "width": "Width",
+    "height": "Height",
+    "percentage": "Percentage",
+    "fit": "Fit",
+    "enlarge": "Allow enlarging",
+    "icoImages": "ICO images",
+    "pngSets": "PNG sets",
+    "makeIcons": "Make icons",
+    "cancel": "Cancel",
+    "saveAll": "Save all (.zip)",
+    "save": "Save",
+    "markup": "Markup"
+  },
+  "sizeModes": {
+    "original": "Original size",
+    "width": "Width",
+    "height": "Height",
+    "both": "Width and height",
+    "percent": "Percentage"
+  },
+  "fits": {
+    "contain": "Fit inside",
+    "cover": "Fill and crop",
+    "exact": "Stretch"
+  },
+  "icoImageKinds": {
+    "png": "PNG",
+    "bmp": "BMP up to 48 px, PNG above"
+  },
+  "iconSets": {
+    "favicon": "Favicon",
+    "extension": "Extension",
+    "pwa": "PWA"
+  },
+  "panes": {
+    "images": "Images",
+    "results": "Results",
+    "source": "Source",
+    "icons": "Icons"
+  },
+  "drop": {
+    "imagesLabel": "Drop images here, paste one, or",
+    "imagesChoose": "Choose images",
+    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF or SVG · up to 20 files, 100 megapixels each",
+    "sourceLabel": "Drop an image here, paste it, or",
+    "sourceChoose": "Choose image",
+    "sourceHint": "A square image of 512 px or more, or an SVG, makes the sharpest icons"
+  },
+  "messages": {
+    "onlyFirst": {
+      "one": "Only the first {count} file is used.",
+      "other": "Only the first {count} files are used."
+    },
+    "nothingToMake": "Choose at least one size or set.",
+    "keeping": "Kept in the history: the settings and the images’ types and sizes — never the pictures or file names.",
+    "metadata": "Metadata is not copied: EXIF (camera, date and GPS location), comments and colour profiles are dropped. Colours are converted to sRGB.",
+    "staleConvert": "The settings changed: press Convert to apply them.",
+    "staleIcons": "The settings changed: press Make icons to apply them.",
+    "pressConvert": "Press Convert to make the results.",
+    "resultsHere": "The results appear here.",
+    "pressMake": "Press Make icons to make the files.",
+    "iconsHere": "The icons appear here."
+  },
+  "progress": {
+    "converting": "Converting {done} of {total}…",
+    "making": "Making icons…"
+  },
+  "announce": {
+    "converted": {
+      "one": "Converted {count} image.",
+      "other": "Converted {count} images."
+    },
+    "convertedSome": {
+      "one": "Converted {done} of {count} image; {failed} failed.",
+      "other": "Converted {done} of {count} images; {failed} failed."
+    },
+    "iconsMade": {
+      "one": "Made {count} icon file.",
+      "other": "Made {count} icon files."
+    }
+  },
+  "errors": {
+    "whole": "{label} must be a whole number from {min} to {max}."
+  },
+  "aria": {
+    "remove": "Remove {name}",
+    "preview": "Preview of {name}",
+    "save": "Save {name}"
+  },
+  "units": {
+    "byte": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kib": "KiB",
+    "mib": "MiB",
+    "gib": "GiB",
+    "valued": "{value} {unit}",
+    "withBinary": "{plain} ({binary})"
+  },
+  "facts": {
+    "percent": "{value}%",
+    "lessThanOne": "<1%",
+    "ofOriginal": "{ratio} of the original",
+    "icoImages": {
+      "one": "{count} image ({sizes})",
+      "other": "{count} images ({sizes})"
+    }
+  },
+  "restore": {
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}. The images are not kept: choose them again.",
+    "openedUnnamed": "Opened from History: an entry. The images are not kept: choose them again."
+  },
+  "entry": {
+    "aFile": "A file",
+    "anImage": "an image",
+    "failed": "failed",
+    "webpLossless": "WebP lossless",
+    "images": {
+      "one": "{count} image",
+      "other": "{count} images"
+    },
+    "failedCount": "{count} failed",
+    "files": {
+      "one": "{count} file",
+      "other": "{count} files"
+    },
+    "icons": "Icons from {source} · {parts} · {files}"
+  },
+  "says": {
+    "fileTooLarge": "The file is {bytes} ({size}). This tool reads images up to {limit}.",
+    "svgTooLarge": "The SVG is {bytes} ({size}). This tool reads SVG up to {limit}.",
+    "sourceTooManyPixels": "The image says it is {size} pixels ({megapixels} megapixels), more than the {limit} megapixels this tool decodes.",
+    "sizeUnknown": "The image’s size could not be read from its header, so it is not decoded.",
+    "undecodable": "The image could not be decoded: the file may be damaged or truncated.",
+    "svgUndrawable": "The SVG could not be drawn: the markup may be damaged.",
+    "svgForeignObject": "This SVG cannot be rasterised here: Chrome does not let a page read pixels drawn from a foreignObject.",
+    "notAnImage": "Not an image this tool reads: PNG, JPEG, WebP, GIF, BMP, ICO, AVIF or SVG.",
+    "notDecodable": "{format} images cannot be decoded by Chrome; this tool does not accept them.",
+    "animated": "Animated image: only the first frame is converted.",
+    "depth16": "16-bit PNG: converted to 8 bits per channel.",
+    "cmyk": "CMYK JPEG: converted to RGB.",
+    "orientation": "EXIF orientation {orientation}: turned upright; the result carries no orientation.",
+    "icoImages": {
+      "one": "ICO with {count} image: the one Chrome decodes is used ({size}).",
+      "other": "ICO with {count} images: the one Chrome decodes is used ({size})."
+    },
+    "svgActive": "This SVG contains scripts or external references. They do not run or load here: the SVG is drawn as an image.",
+    "svgViewbox": "This SVG has no width and height: its own size comes from its viewBox ({size}).",
+    "svgDefault": "This SVG has no size of its own: it is drawn at 300 × 150, as a browser would. Choose a size to draw it larger.",
+    "jpegAlpha": "JPEG has no transparency: transparent areas are filled with the background colour.",
+    "notSquare": "The image is not square: it is centred on a transparent square.",
+    "iconsEnlarged": "The image is {size}: icons larger than it are enlarged and look soft.",
+    "notEnlarged": "Not enlarged: the image is {size}. Tick “Allow enlarging” to make it larger.",
+    "enlarged": "Enlarged from {size}: enlarging adds no detail.",
+    "tooWide": "The result would be {size} pixels, wider or taller than {limit} pixels, the largest canvas Chrome makes.",
+    "tooManyPixels": "The result would be {size} pixels, more than the {limit} megapixels this tool makes.",
+    "cannotWrite": "This browser cannot write {format}.",
+    "unreadable": "This file could not be read.",
+    "noWorker": "This browser cannot run the converter.",
+    "workerStopped": "The worker stopped.",
+    "failed": "The image could not be converted: {detail}"
+  }
+}

@@ -3,7 +3,10 @@
  * payload and label of each kind, and reading a payload back field by field (a damaged entry falls back to defaults).
  * Loaded with the component.
  */
+import { durationWords, numberWords } from './text';
 import { DIGITS, div, parseValue, ratio, showNumber, solveTransfer } from '@workspace/tool-logic-data-units';
+import type { DataUnitsText } from './text';
+import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Digits, Reading, Solve, TransferFields } from '@workspace/tool-logic-data-units';
 import type { HistoryDraft } from '@workspace/tools-host';
 
@@ -12,6 +15,12 @@ const clip = (text: string, n = 40): string => {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 };
 
+/** The words a history entry is written in: the tool's, in the language of the moment, and the language's code. */
+export interface EntryWords {
+  TEXT: DataUnitsText;
+  code: LocaleCode;
+}
+
 export interface ConvertState {
   value: string;
   reading: Reading;
@@ -19,17 +28,27 @@ export interface ConvertState {
 }
 
 /** "250 MB = 250,000,000 bytes · decimal"; null while the value does not read. */
-export const convertDraft = (s: ConvertState): HistoryDraft | null => {
+export const convertDraft = ({ TEXT, code }: EntryWords, s: ConvertState): HistoryDraft | null => {
   const parsed = parseValue(s.value, s.reading, s.digits);
   if (!parsed?.ok) return null;
   const { value } = parsed;
-  const amount = showNumber(div(value.bits, ratio(value.unit?.base === 'bit' ? 1n : 8n)), 'exact');
-  const words = `${value.unit?.base === 'bit' ? 'bits' : 'bytes'}${value.rate ? ' per second' : ''}`;
-  const tail = value.unit?.system === 'ambiguous' ? ` · ${s.reading}` : '';
+  const amount = numberWords(showNumber(div(value.bits, ratio(value.unit?.base === 'bit' ? 1n : 8n)), 'exact'), code);
+  const bits = value.unit?.base === 'bit';
+  const units = bits
+    ? value.rate
+      ? TEXT.units.bitsPerSecond
+      : TEXT.units.bits
+    : value.rate
+      ? TEXT.units.bytesPerSecond
+      : TEXT.units.bytes;
+  const reading = s.reading === 'decimal' ? TEXT.reading.decimal : TEXT.reading.binary;
   return {
     kind: 'convert',
     payload: { value: s.value, reading: s.reading, digits: s.digits },
-    label: `${clip(s.value)} = ${amount.text} ${words}${tail}`,
+    label:
+      value.unit?.system === 'ambiguous'
+        ? TEXT.entry.convertReading(clip(s.value), amount, units, reading)
+        : TEXT.entry.convert(clip(s.value), amount, units),
     text: s.value.slice(0, 2000),
   };
 };
@@ -40,18 +59,23 @@ export interface TransferState extends TransferFields {
 }
 
 /** "4.7 GB at 100 Mbps → 6 minutes 16 seconds"; null while there is no answer. */
-export const transferDraft = (s: TransferState): HistoryDraft | null => {
+export const transferDraft = ({ TEXT, code }: EntryWords, s: TransferState): HistoryDraft | null => {
   const answer = solveTransfer(s, s.reading, s.digits);
   const result = answer.result;
   if (!result) return null;
   const { reading, digits, ...fields } = s;
-  const at = s.overhead.trim() ? ` (${clip(s.overhead, 8).replace(/\s*%$/, '')} % overhead)` : '';
+  const at = s.overhead.trim() ? ` ${TEXT.entry.overhead(clip(s.overhead, 8).replace(/\s*%$/, ''))}` : '';
   const label =
     result.kind === 'time'
-      ? `${clip(s.size)} at ${clip(s.rate)}${at} → ${result.words}`
+      ? TEXT.entry.transferTime(clip(s.size), clip(s.rate), at, durationWords(TEXT, code, result.parts))
       : s.solve === 'rate'
-        ? `${clip(s.size)} in ${clip(s.time)} → ${showNumber(result.bits, 6).text} bit/s`
-        : `${clip(s.rate)}${at} for ${clip(s.time)} → ${showNumber(div(result.bits, ratio(8n)), 6).text} bytes`;
+        ? TEXT.entry.transferRate(clip(s.size), clip(s.time), numberWords(showNumber(result.bits, 6), code))
+        : TEXT.entry.transferSize(
+            clip(s.rate),
+            at,
+            clip(s.time),
+            numberWords(showNumber(div(result.bits, ratio(8n)), 6), code),
+          );
   return {
     kind: 'transfer',
     payload: { ...fields, reading, digits },

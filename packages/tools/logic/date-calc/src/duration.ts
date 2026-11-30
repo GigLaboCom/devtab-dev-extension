@@ -5,6 +5,7 @@
  * nothing is balanced: `90 min` is ninety minutes. Also the writing of durations in words and in ISO 8601.
  */
 import { MAX_INPUT } from './clock';
+import type { Say, WordParts } from './say';
 
 export interface Duration {
   sign: 1 | -1;
@@ -20,8 +21,17 @@ export interface Duration {
 
 export type DurationResult =
   | { ok: true; empty: true }
-  | { ok: true; empty: false; duration: Duration; readAs: string; notes: string[] }
-  | { ok: false; message: string };
+  | {
+      ok: true;
+      empty: false;
+      duration: Duration;
+      readAs: string;
+      notes: string[];
+      /** `readAs` and `notes` as data, one for each. */
+      readSay: Say;
+      noteSays: Say[];
+    }
+  | { ok: false; message: string; say: Say };
 
 type Field = Exclude<keyof Duration, 'sign'>;
 const FIELDS: readonly Field[] = ['years', 'months', 'weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds'];
@@ -95,7 +105,30 @@ const UNITS: Readonly<Record<string, Field>> = {
   milliseconds: 'milliseconds',
 };
 
-const fail = (message: string): DurationResult => ({ ok: false, message });
+/** A refusal: the English sentence and what it says as data. */
+interface Refusal {
+  message: string;
+  say: Say;
+}
+
+/** What each of the fixed sentences says as data. */
+const SAYS = new Map<string, Say>([
+  [TOO_LONG_DURATION, { code: 'duration-too-long', max: MAX_INPUT }],
+  [NOT_A_DURATION, { code: 'not-a-duration' }],
+  [SIGN_AT_START, { code: 'sign-at-start' }],
+  [WHOLE_NUMBERS, { code: 'whole-numbers' }],
+  [FINER_THAN_MS, { code: 'finer-than-ms' }],
+  [M_IS_MINUTES, { code: 'm-is-minutes' }],
+  [ISO_NEEDS_NUMBER, { code: 'iso-needs-number' }],
+  [ISO_TIME_AFTER_T, { code: 'iso-time-after-t' }],
+  [ISO_ORDER, { code: 'iso-order' }],
+  [ISO_FRACTION_LAST, { code: 'iso-fraction-last' }],
+  [TOO_LARGE, { code: 'too-large' }],
+]);
+
+const known = (message: string): Refusal => ({ message, say: SAYS.get(message)! });
+
+const fail = (refusal: Refusal): DurationResult => ({ ok: false, message: refusal.message, say: refusal.say });
 const zero = (): Duration => ({
   sign: 1,
   years: 0n,
@@ -130,13 +163,14 @@ const addTime = (d: Duration, field: Field, whole: string, fraction: string): bo
 
 const timeMs = (d: Duration): bigint => d.hours * 3_600_000n + d.minutes * 60_000n + d.seconds * 1000n + d.milliseconds;
 
-const sizeCheck = (d: Duration): string | null => {
-  for (const [field, limit] of Object.entries(LIMITS) as Array<[Field, bigint]>) if (d[field] > limit) return TOO_LARGE;
-  return timeMs(d) > MAX_TIME_MS ? TOO_LARGE : null;
+const sizeCheck = (d: Duration): Refusal | null => {
+  for (const [field, limit] of Object.entries(LIMITS) as Array<[Field, bigint]>)
+    if (d[field] > limit) return known(TOO_LARGE);
+  return timeMs(d) > MAX_TIME_MS ? known(TOO_LARGE) : null;
 };
 
 /** ISO 8601: [sign] P [nY] [nM] [nW] [nD] [T [nH] [nM] [nS]], letters of any case, a fraction only on the last time field. */
-const parseIso = (body: string, d: Duration): string | null => {
+const parseIso = (body: string, d: Duration): Refusal | null => {
   let i = 1; // after P
   let inTime = false;
   let sawTime = false;
@@ -146,44 +180,44 @@ const parseIso = (body: string, d: Duration): string | null => {
   while (i < body.length) {
     const c = body[i]!;
     if (c === 'T' || c === 't') {
-      if (inTime) return ISO_ORDER;
+      if (inTime) return known(ISO_ORDER);
       inTime = true;
       i++;
       continue;
     }
     const number = /^(\d+)(?:[.,](\d{1,9}))?/.exec(body.slice(i));
-    if (!number) return NOT_A_DURATION;
+    if (!number) return known(NOT_A_DURATION);
     i += number[0].length;
     const letter = body[i]?.toUpperCase();
     i++;
     let index: number;
     if (!inTime) {
       index = { Y: 0, M: 1, W: 2, D: 3 }[letter as 'Y'] ?? -1;
-      if (letter === 'H' || letter === 'S') return ISO_TIME_AFTER_T;
+      if (letter === 'H' || letter === 'S') return known(ISO_TIME_AFTER_T);
     } else {
       index = { H: 4, M: 5, S: 6 }[letter as 'H'] ?? -1;
-      if (letter === 'Y' || letter === 'W' || letter === 'D') return ISO_ORDER;
+      if (letter === 'Y' || letter === 'W' || letter === 'D') return known(ISO_ORDER);
     }
-    if (index < 0) return NOT_A_DURATION;
-    if (index <= last) return ISO_ORDER;
-    if (fractionSeen) return ISO_FRACTION_LAST;
+    if (index < 0) return known(NOT_A_DURATION);
+    if (index <= last) return known(ISO_ORDER);
+    if (fractionSeen) return known(ISO_FRACTION_LAST);
     const field = FIELDS[index]!;
     const fraction = number[2] ?? '';
-    if (fraction && index < 4) return WHOLE_NUMBERS;
+    if (fraction && index < 4) return known(WHOLE_NUMBERS);
     if (fraction) fractionSeen = true;
-    if (!addTime(d, field, number[1]!, fraction)) return FINER_THAN_MS;
+    if (!addTime(d, field, number[1]!, fraction)) return known(FINER_THAN_MS);
     last = index;
     count++;
     if (inTime) sawTime = true;
   }
-  if (count === 0 || (inTime && !sawTime)) return ISO_NEEDS_NUMBER;
+  if (count === 0 || (inTime && !sawTime)) return known(ISO_NEEDS_NUMBER);
   return null;
 };
 
 const PART = /^(\d+)(?:\.(\d+))?\s*([a-z]+)/;
 
 /** As people write them: parts of a number and a unit, in any order, each unit once, one sign at the start. */
-const parseHuman = (body: string, d: Duration, notes: string[]): string | null => {
+const parseHuman = (body: string, d: Duration, notes: string[]): Refusal | null => {
   const seen = new Set<Field>();
   let usedM = false;
   let rest = body;
@@ -192,19 +226,20 @@ const parseHuman = (body: string, d: Duration, notes: string[]): string | null =
     if (!first) {
       const sep = /^(?:\s*,\s*|\s+and\s+|\s+)/.exec(rest);
       if (sep) rest = rest.slice(sep[0].length);
-      else if (!/^\d/.test(rest)) return /^[+-]/.test(rest) ? SIGN_AT_START : NOT_A_DURATION;
-      if (/^[+-]/.test(rest)) return SIGN_AT_START;
+      else if (!/^\d/.test(rest)) return known(/^[+-]/.test(rest) ? SIGN_AT_START : NOT_A_DURATION);
+      if (/^[+-]/.test(rest)) return known(SIGN_AT_START);
     }
     const part = PART.exec(rest);
-    if (!part) return NOT_A_DURATION;
+    if (!part) return known(NOT_A_DURATION);
     const field = UNITS[part[3]!];
-    if (!field) return NOT_A_DURATION;
-    if (seen.has(field)) return `Each unit can appear once: ${field} appear twice.`;
+    if (!field) return known(NOT_A_DURATION);
+    if (seen.has(field))
+      return { message: `Each unit can appear once: ${field} appear twice.`, say: { code: 'unit-twice', field } };
     seen.add(field);
     if (part[3] === 'm') usedM = true;
     const fraction = part[2] ?? '';
-    if (fraction && !FIELD_MS[field]) return WHOLE_NUMBERS;
-    if (!addTime(d, field, part[1]!, fraction)) return FINER_THAN_MS;
+    if (fraction && !FIELD_MS[field]) return known(WHOLE_NUMBERS);
+    if (!addTime(d, field, part[1]!, fraction)) return known(FINER_THAN_MS);
     rest = rest.slice(part[0].length);
     first = false;
   }
@@ -216,7 +251,7 @@ const parseHuman = (body: string, d: Duration, notes: string[]): string | null =
 export const parseDuration = (text: string): DurationResult => {
   const t = text.trim();
   if (t === '') return { ok: true, empty: true };
-  if (t.length > MAX_INPUT) return fail(TOO_LONG_DURATION);
+  if (t.length > MAX_INPUT) return fail(known(TOO_LONG_DURATION));
   const signed = /^([+-])\s*/.exec(t);
   const body = signed ? t.slice(signed[0].length) : t;
   const d = zero();
@@ -234,6 +269,8 @@ export const parseDuration = (text: string): DurationResult => {
     duration: d,
     readAs: `Read as ${iso} (${d.sign < 0 && !isZero(d) ? `minus ${words}` : words}).`,
     notes,
+    readSay: { code: 'read-duration', iso, minus: d.sign < 0 && !isZero(d), parts: partsOf(d) },
+    noteSays: notes.map(note => SAYS.get(note)!),
   };
 };
 
@@ -250,16 +287,7 @@ const secondsText = (totalMs: bigint): string => {
   return ms === 0n ? String(s) : `${s}.${String(ms).padStart(3, '0').replace(/0+$/, '')}`;
 };
 
-interface Parts {
-  years?: bigint;
-  months?: bigint;
-  weeks?: bigint;
-  days?: bigint;
-  hours?: bigint;
-  minutes?: bigint;
-  /** Seconds and milliseconds, as milliseconds. */
-  secondsMs?: bigint;
-}
+type Parts = WordParts;
 
 /** Magnitudes in words: "1 month, 2 days, 7.008 seconds"; "0 seconds" when all are zero. */
 const words = (p: Parts): string => {
@@ -382,3 +410,15 @@ export const total = (ms: bigint, unit: TotalUnit): { text: string; value: strin
   const value = `${sign}${whole}${frac ? `.${frac}` : ''}`;
   return { text: exact ? value : `≈${value}`, value, exact };
 };
+
+/** The calendar part of a difference as parts and a sign, for a host that words the units itself. */
+export const calendarWordParts = (p: CalendarParts): { parts: WordParts; negative: boolean } => ({
+  parts: calendarParts(p),
+  negative: negativeCalendar(p),
+});
+
+/** An exact time as parts (days of 24 hours first) and a sign. */
+export const exactWordParts = (ms: bigint): { parts: WordParts; negative: boolean } => ({
+  parts: exactParts(ms, true),
+  negative: ms < 0n,
+});

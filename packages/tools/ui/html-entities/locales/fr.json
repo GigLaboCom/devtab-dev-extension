@@ -1,0 +1,69 @@
+{
+  "definition": {
+    "title": "Entités HTML",
+    "summary": "Échappe un texte pour HTML et décode les références de caractères en texte."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Encodé",
+      "decode": "Décodé"
+    },
+    "records": "Le texte que vous avez saisi ou collé, le sens, ce que l’encodage échappe et comment il écrit les nombres, et le résultat.",
+    "never": "Une entrée de plus de 5 Mo (l’outil la refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
+  },
+  "options": {
+    "direction": "Sens",
+    "encode": "Encoder",
+    "decode": "Décoder",
+    "scope": "Encoder",
+    "numbersAs": "Nombres en",
+    "swap": "Inverser"
+  },
+  "scopes": {
+    "special": "Seulement & < > \" '",
+    "nonAscii": "Aussi non-ASCII"
+  },
+  "formats": {
+    "decimal": "Décimal",
+    "hex": "Hex"
+  },
+  "panes": {
+    "input": "Entrée",
+    "result": "Résultat"
+  },
+  "placeholders": {
+    "encode": "Texte à échapper",
+    "decode": "Texte avec &amp; et d’autres références"
+  },
+  "errors": {
+    "tooLarge": "L’entrée dépasse 5 Mo. Cet outil travaille jusqu’à 5 Mo."
+  },
+  "notes": {
+    "encodedAgain": "L’entrée contient déjà des références HTML. Elles sont encodées de nouveau : &amp; devient &amp;amp;.",
+    "keptC1": {
+      "one": "{count} caractère de contrôle C1 (U+0080–U+009F) laissé tel quel : HTML n’a pas de référence pour lui.",
+      "many": "{count} de caractères de contrôle C1 (U+0080–U+009F) laissés tels quels : HTML n’a pas de référence pour eux.",
+      "other": "{count} caractères de contrôle C1 (U+0080–U+009F) laissés tels quels : HTML n’a pas de référence pour eux."
+    },
+    "unknown": "Non reconnu, laissé tel quel : {names}",
+    "unknownMore": "Non reconnu, laissé tel quel : {names} et {count} de plus."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  },
+  "entry": {
+    "encode": "Encoder",
+    "decode": "Décoder",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} de caractères",
+      "other": "{count} caractères"
+    },
+    "copied": "copié",
+    "swapped": "inversé"
+  }
+}

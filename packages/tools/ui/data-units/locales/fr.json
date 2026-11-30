@@ -1,0 +1,254 @@
+{
+  "definition": {
+    "title": "Unités de données",
+    "summary": "Octets, Ko et Kio, Mo et Mio, bits et octets, Mbps et Mo/s, et la durée d’un transfert — exacts."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converti",
+      "transfer": "Durée de transfert"
+    },
+    "records": "Les valeurs que vous avez converties, et les tailles, débits, durées et surcoûts avec lesquels vous avez calculé un transfert, avec la lecture de KB, MB, GB.",
+    "never": "Rien d’autre : les résultats sont recalculés. Les entrées sont conservées en clair — un mot de passe principal ne les chiffre pas."
+  },
+  "options": {
+    "task": "Tâche",
+    "reading": "Lire KB, MB, GB comme",
+    "digits": "Chiffres",
+    "solve": "Calculer"
+  },
+  "tasks": {
+    "convert": "Convertir",
+    "transfer": "Durée de transfert",
+    "suffixes": "Suffixes des configurations"
+  },
+  "readings": {
+    "decimal": "Décimal (1000)",
+    "binary": "Binaire (1024)"
+  },
+  "digits": {
+    "exact": "Exact",
+    "significant": "{count} significatifs"
+  },
+  "solves": {
+    "time": "Durée",
+    "rate": "Débit",
+    "size": "Taille"
+  },
+  "fields": {
+    "value": "Valeur",
+    "size": "Taille",
+    "rate": "Débit",
+    "time": "Durée",
+    "overhead": "Surcoût"
+  },
+  "placeholders": {
+    "value": "1.5 GiB, 250 MB, 4096 ou 100 Mbps",
+    "time": "1 h 30 min ou 1:30:00"
+  },
+  "hints": {
+    "value": "Une taille (1.5 GiB, 250 MB, 8 Mbit) ou un débit (100 Mbps, 12.5 MB/s). Un nombre seul, ce sont des octets ; b est un bit, B un octet.",
+    "overhead": "Part du débit perdue en surcoût du protocole (en-têtes, retransmissions) ; laissez vide si vous ne la connaissez pas."
+  },
+  "units": {
+    "bytes": "octets",
+    "bits": "bits",
+    "bytesPerSecond": "octets par seconde",
+    "bitsPerSecond": "bits par seconde"
+  },
+  "sections": {
+    "bytes": "Octets",
+    "bits": "Bits",
+    "bytesPerSecond": "Octets par seconde",
+    "bitsPerSecond": "Bits par seconde",
+    "baseUnit": "{title} : unité de base",
+    "decimalBytes": "Décimal (SI) · 1 kB = 1 000 B",
+    "decimalBits": "Décimal (SI) · 1 kbit = 1 000 bits",
+    "binaryBytes": "Binaire (CEI) · 1 KiB = 1 024 B · Windows les écrit KB, MB, GB",
+    "binaryBits": "Binaire (CEI) · 1 Kibit = 1 024 bits"
+  },
+  "rows": {
+    "time": "Durée",
+    "seconds": "Secondes",
+    "exact": "Exact",
+    "effective": "Débit effectif",
+    "exactSeconds": "{value} secondes",
+    "exactBitRate": "{value} bit/s",
+    "rateNeeded": "Débit nécessaire",
+    "sizeMoved": "Taille transférée"
+  },
+  "copy": {
+    "row": "Copier {name}"
+  },
+  "durations": {
+    "zero": "0 seconde",
+    "subsecond": "{shown} secondes",
+    "subsecondUnder": "{shown} secondes (moins d’une milliseconde)",
+    "days": {
+      "one": "{count} jour",
+      "many": "{count} jours",
+      "other": "{count} jours"
+    },
+    "hours": {
+      "one": "{count} heure",
+      "many": "{count} heures",
+      "other": "{count} heures"
+    },
+    "minutes": {
+      "one": "{count} minute",
+      "many": "{count} minutes",
+      "other": "{count} minutes"
+    },
+    "seconds": {
+      "one": "{count} seconde",
+      "many": "{count} secondes",
+      "other": "{count} secondes"
+    },
+    "about": {
+      "one": "(environ {years} an)",
+      "many": "(environ {years} ans)",
+      "other": "(environ {years} ans)"
+    }
+  },
+  "suffixes": {
+    "intro": "Comment les programmes lisent les suffixes de taille, d’après la documentation de chacun (lue le {date}). La même lettre veut dire des choses différentes : K vaut 1024 dans GNU dd, k vaut 1000 dans Redis, m est un millième d’octet dans Kubernetes.",
+    "label": "Suffixes des configurations",
+    "program": "Programme",
+    "writes": "S’écrit",
+    "means": "Signifie",
+    "source": "Source",
+    "rows": {
+      "gnuDd": {
+        "program": "GNU coreutils dd",
+        "means": "c = 1, w = 2, b = 512 octets ; kB = 1 000, MB = 1 000² ; K = KiB = 1 024, M = 1 024² … jusqu’à R et Q"
+      },
+      "gnuLs": {
+        "program": "GNU ls -h, du -h, df -h",
+        "writes": "K, M, G … ; avec --si : kB, MB …",
+        "means": "-h : puissances de 1 024 (M = 1 048 576 octets) ; --si : puissances de 1 000"
+      },
+      "macDd": {
+        "program": "macOS (BSD) dd",
+        "means": "512 ; 1 024 ; 1 048 576 ; 1 073 741 824 ; 1 024⁴ ; 1 024⁵ ; la taille d’un entier"
+      },
+      "macLs": {
+        "program": "macOS ls -lh, du -h ; du --si",
+        "means": "ls -h : base 2 ; du -h : puissances de 1 024 ; du --si : puissances de 1 000"
+      },
+      "kubernetes": {
+        "program": "Kubernetes (mémoire)",
+        "means": "puissances de 1 000 ; puissances de 1 024 ; m est un millième d’octet (400m = 0,4 octet)"
+      },
+      "jvm": {
+        "program": "JVM -Xmx, -Xms",
+        "writes": "k ou K, m ou M, g ou G",
+        "means": "1 024, 1 024², 1 024³ : -Xmx83886080, -Xmx81920k et -Xmx80m sont équivalents"
+      },
+      "postgres": {
+        "program": "PostgreSQL (paramètres mémoire)",
+        "means": "le multiplicateur est 1 024, pas 1 000 : ici kB vaut 1 024 octets"
+      },
+      "redis": {
+        "program": "Redis (redis.conf)",
+        "writes": "1k, 1kb, 1m, 1mb, 1g, 1gb, quelle que soit la casse",
+        "means": "k = 1 000, kb = 1 024 ; m = 1 000 000, mb = 1 024² ; g = 1 000³, gb = 1 024³"
+      },
+      "systemd": {
+        "program": "systemd (MemoryMax= et autres)",
+        "means": "base 1 024"
+      }
+    }
+  },
+  "notes": {
+    "commaThousands": "« {body} » est lu comme {whole} (virgule comme séparateur des milliers). Si vous vouliez dire {half}, écrivez {half}.",
+    "pointDecimal": "« {body} » est lu comme {half} (point comme séparateur décimal). Si vous vouliez dire {whole}, écrivez {whole}.",
+    "noUnit": "Pas d’unité : lu comme des octets.",
+    "timeNoUnit": "Pas d’unité : lu comme des secondes.",
+    "lowercaseB": "« {written} » est lu comme {bits} : un b minuscule est un bit. Pour {bytes}, écrivez {symbol}.",
+    "bitsName": "{prefix}bits",
+    "bytesName": "{prefix}octets"
+  },
+  "prefixes": {
+    "kilo": "kilo",
+    "mega": "méga",
+    "giga": "giga",
+    "tera": "téra",
+    "peta": "péta",
+    "exa": "exa",
+    "zetta": "zetta",
+    "yotta": "yotta",
+    "ronna": "ronna",
+    "quetta": "quetta",
+    "kibi": "kibi",
+    "mebi": "mébi",
+    "gibi": "gibi",
+    "tebi": "tébi",
+    "pebi": "pébi",
+    "exbi": "exbi",
+    "zebi": "zébi",
+    "yobi": "yobi",
+    "robi": "robi",
+    "quebi": "québi"
+  },
+  "reading": {
+    "decimal": "décimale",
+    "binary": "binaire",
+    "siSource": "SI",
+    "jedecSource": "JEDEC, Windows",
+    "lineDecimal": "{unit} est lu en lecture {reading} : 1 {unit} = {one} {words} ({source}). En lecture {otherReading} ({otherSource}), {number} {unit} font {other} {words}.",
+    "lineBinary": "{unit} est lu en lecture {reading} ({source}) : 1 {unit} = {one} {words}. En lecture {otherReading} ({otherSource}), {number} {unit} font {other} {words}."
+  },
+  "errors": {
+    "column": "Colonne {column} : {message}",
+    "charQuoted": "« {char} »",
+    "charInvisible": "{code} (un caractère invisible)",
+    "tooLong": "La valeur dépasse {max} caractères.",
+    "negative": "Une taille ou un débit n’est jamais négatif.",
+    "sign": "Écrivez le nombre sans signe.",
+    "noNumber": "Saisissez un nombre avant l’unité, comme dans 1 MB.",
+    "leadingMark": "Écrivez un chiffre avant le séparateur décimal : 0.5.",
+    "trailingMark": "Écrivez un chiffre après le séparateur décimal, ou supprimez-le.",
+    "oneDecimal": "Un nombre n’a qu’un séparateur décimal.",
+    "mixedGroups": "Utilisez un seul type de séparateur de groupes de chiffres.",
+    "groupsAfterMark": "Les groupes de chiffres se placent avant le séparateur décimal.",
+    "underscore": "« _ » se place entre deux chiffres.",
+    "groupDigits": "Un groupe de chiffres en compte 3, comme dans {sample}.",
+    "exponentRange": "L’exposant va de -{max} à {max} ; celui-ci est {value}.",
+    "unexpectedStart": "Caractère inattendu {char} : commencez par un nombre, comme dans 1.5 GiB.",
+    "unexpectedInUnit": "Caractère inattendu {char} dans l’unité.",
+    "unexpectedAfterUnit": "Caractère inattendu {char} après l’unité.",
+    "prefixOnly": "« {written} » seul est un préfixe, pas une unité : écrivez {a}, {b} ou {c}. « Suffixes des configurations » montre comment les programmes le lisent.",
+    "perOther": "Les débits sont par seconde : écrivez {stem}/s.",
+    "unknownUnit": "Unité inconnue « {written} ». Tailles : B, kB, KiB, MB, MiB … QB, bit, Mbit ; débits : Mbps, MB/s, MiB/s.",
+    "timeTooLong": "La durée dépasse {max} caractères.",
+    "timeNegative": "Une durée n’est jamais négative.",
+    "timeNoNumber": "Saisissez un nombre avant l’unité, comme dans 1 h 30 min.",
+    "clock": "Écrivez h:mm:ss (0:01:30), ou 1 min 30 s.",
+    "clockRange": "Les minutes et les secondes de h:mm:ss vont de 00 à 59.",
+    "unitAfter": "Écrivez une unité après chaque nombre : 1 h 30 min.",
+    "unexpectedDuration": "Caractère inattendu {char} : écrivez une durée comme 1 h 30 min.",
+    "unknownTimeUnit": "Unité de temps inconnue « {word} » : utilisez d, h, min, s ou ms (1 h 30 min), ou h:mm:ss.",
+    "twice": "« {word} » apparaît deux fois.",
+    "overhead": "Le surcoût est un pourcentage de 0 à moins de 100.",
+    "sizeIsRate": "C’est un débit : « Taille » attend une taille, comme dans 4.7 GB.",
+    "rateIsSize": "C’est une taille : « Débit » attend un débit, comme dans 100 Mbps ou 12.5 MB/s.",
+    "rateNoUnit": "Écrivez le débit avec son unité, comme dans 100 Mbps ou 12.5 MB/s.",
+    "zeroRate": "Avec un débit de 0, le transfert ne se termine jamais : saisissez un débit supérieur à 0.",
+    "zeroTime": "Aucun débit ne déplace de données en 0 seconde : saisissez une durée supérieure à 0."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  },
+  "entry": {
+    "convert": "{value} = {amount} {units}",
+    "convertReading": "{value} = {amount} {units} · {reading}",
+    "transferTime": "{size} à {rate}{overhead} → {words}",
+    "transferRate": "{size} en {time} → {rate} bit/s",
+    "transferSize": "{rate}{overhead} pendant {time} → {size} octets",
+    "overhead": "({percent} % de surcoût)"
+  }
+}

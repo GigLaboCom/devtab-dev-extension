@@ -1,0 +1,83 @@
+{
+  "definition": {
+    "title": "Aperçu HTML",
+    "summary": "Affiche le HTML collé avec ses styles. Les scripts ne s’exécutent jamais et rien n’est chargé."
+  },
+  "history": {
+    "kinds": {
+      "preview": "Prévisualisé"
+    },
+    "records": "Le HTML que vous avez saisi ou collé, la largeur choisie et le moment où vous avez copié le HTML vérifié.",
+    "never": "Ce que l’aperçu a montré (il est redessiné à partir du HTML) ou un texte de plus de 1 Mo (l’outil le refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
+  },
+  "options": {
+    "width": "Largeur",
+    "fit": "Ajuster",
+    "copy": "Copier le HTML"
+  },
+  "panes": {
+    "preview": "Aperçu",
+    "frame": "Aperçu HTML"
+  },
+  "placeholders": {
+    "html": "<p>Collez le HTML ici</p>"
+  },
+  "hint": "Les scripts ne sont pas exécutés. Les images, les polices et les styles externes ne sont pas chargés. Les liens s’ouvrent dans un nouvel onglet.",
+  "errors": {
+    "tooLarge": "Le HTML dépasse 1 Mo. L’aperçu HTML travaille jusqu’à 1 Mo.",
+    "tooDeep": "Le HTML imbrique les éléments sur plus de 512 niveaux. L’aperçu HTML travaille jusqu’à 512 niveaux."
+  },
+  "removed": {
+    "line": "Non affiché : {list}.",
+    "scripts": {
+      "one": "{count} script",
+      "many": "{count} de scripts",
+      "other": "{count} scripts"
+    },
+    "handlers": {
+      "one": "{count} gestionnaire d’événement",
+      "many": "{count} de gestionnaires d’événements",
+      "other": "{count} gestionnaires d’événements"
+    },
+    "images": {
+      "one": "{count} image",
+      "many": "{count} d’images",
+      "other": "{count} images"
+    },
+    "stylesheets": {
+      "one": "{count} feuille de style externe",
+      "many": "{count} de feuilles de style externes",
+      "other": "{count} feuilles de style externes"
+    },
+    "frames": {
+      "one": "{count} cadre ou objet intégré",
+      "many": "{count} de cadres ou d’objets intégrés",
+      "other": "{count} cadres ou objets intégrés"
+    },
+    "media": {
+      "one": "{count} source multimédia",
+      "many": "{count} de sources multimédias",
+      "other": "{count} sources multimédias"
+    },
+    "links": {
+      "one": "{count} lien qui ne s’ouvrirait pas",
+      "many": "{count} de liens qui ne s’ouvriraient pas",
+      "other": "{count} liens qui ne s’ouvriraient pas"
+    }
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} de caractères",
+      "other": "{count} caractères"
+    },
+    "copied": "HTML copié"
+  }
+}

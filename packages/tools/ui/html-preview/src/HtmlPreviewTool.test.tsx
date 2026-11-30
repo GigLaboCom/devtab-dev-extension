@@ -1,5 +1,5 @@
+import en from '../locales/en.json';
 import { definition } from './definition';
-import { HINT } from './entries';
 import HtmlPreviewTool from './HtmlPreviewTool';
 import { htmlPreviewSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -11,7 +11,7 @@ import {
   MAX_INPUT,
   SETTLE_MS,
 } from '@workspace/tool-logic-html-preview';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { FRAME_SANDBOX as KIT_SANDBOX, frameSource } from '@workspace/ui/framed-document';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -122,8 +122,8 @@ describe('the HTML Preview tool', () => {
     expect(screen.getByText('Preview')).toBeTruthy();
     expect(screen.getByLabelText('Width').textContent).toContain('Fit');
     expect(button('Copy HTML').disabled).toBe(true);
-    expect(screen.getByText(HINT)).toBeTruthy();
-    expect(HINT).toBe(
+    expect(screen.getByText(en.hint)).toBeTruthy();
+    expect(en.hint).toBe(
       'Scripts are not run. Images, fonts and external styles are not loaded. Links open in a new tab.',
     );
     await loaded();
@@ -493,5 +493,16 @@ describe('the HTML Preview tool’s saved parameters (D21, docs/tools/settings.m
     expect(frame().style.width).toBe('');
     expect(field().value).toBe('<p>Kept</p>');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the HTML Preview tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels and the line of what is not shown', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<HtmlPreviewTool host={host} />);
+    const html = (await screen.findByLabelText('HTML')) as HTMLTextAreaElement;
+    expect(html.placeholder).toBe('<p>Вставьте HTML сюда</p>');
+    fireEvent.change(html, { target: { value: '<script>1</script><img src="a.png"><img src="b.png">' } });
+    expect(await screen.findByText('Не показано: 1 скрипт, 2 изображения.')).toBeTruthy();
   });
 });

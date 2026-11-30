@@ -5,6 +5,7 @@
 export * from './ratio';
 export * from './units';
 export * from './parse';
+export * from './reasons';
 export * from './transfer';
 export * from './suffixes';
 export * from './detect';

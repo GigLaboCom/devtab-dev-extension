@@ -9,7 +9,7 @@
  * - Saving is the `base64-file` way: a temporary `<a download>` on an object URL of an `application/octet-stream`
  *   Blob, clicked in the press and revoked at once — a download, never a page or an image; no permission.
  */
-import { SVG_FOREIGN_OBJECT, SVG_UNDRAWABLE } from '@workspace/tool-logic-image-convert';
+import { Failure } from './failure';
 import type { Rect, Size } from '@workspace/tool-logic-image-convert';
 
 /** The SVG decoded as an image; the object URL lives only while it loads. */
@@ -21,7 +21,7 @@ export const loadSvg = async (text: string): Promise<HTMLImageElement> => {
     await image.decode();
     return image;
   } catch {
-    throw new Error(SVG_UNDRAWABLE);
+    throw new Failure({ code: 'svg-undrawable' });
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -32,14 +32,14 @@ const readable = (canvas: OffscreenCanvas, g: OffscreenCanvasRenderingContext2D)
     g.getImageData(0, 0, 1, 1);
   } catch {
     canvas.width = 0;
-    throw new Error(SVG_FOREIGN_OBJECT);
+    throw new Failure({ code: 'svg-foreign-object' });
   }
   return canvas.transferToImageBitmap();
 };
 
 const context = (canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D => {
   const g = canvas.getContext('2d');
-  if (!g) throw new Error('This browser gave no 2D canvas.');
+  if (!g) throw new Failure({ code: 'failed', detail: 'this browser gave no 2D canvas' });
   g.imageSmoothingQuality = 'high';
   return g;
 };

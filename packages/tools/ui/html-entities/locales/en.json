@@ -1,0 +1,67 @@
+{
+  "definition": {
+    "title": "HTML Entities",
+    "summary": "Escape text for HTML and decode character references back to text."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Encoded",
+      "decode": "Decoded"
+    },
+    "records": "The text you typed or pasted, the direction, what Encode escapes and how it writes numbers, and the result.",
+    "never": "An input over 5 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it."
+  },
+  "options": {
+    "direction": "Direction",
+    "encode": "Encode",
+    "decode": "Decode",
+    "scope": "Encode",
+    "numbersAs": "Numbers as",
+    "swap": "Swap"
+  },
+  "scopes": {
+    "special": "Only & < > \" '",
+    "nonAscii": "Also non-ASCII"
+  },
+  "formats": {
+    "decimal": "Decimal",
+    "hex": "Hex"
+  },
+  "panes": {
+    "input": "Input",
+    "result": "Result"
+  },
+  "placeholders": {
+    "encode": "Text to escape",
+    "decode": "Text with &amp; and other references"
+  },
+  "errors": {
+    "tooLarge": "Input is larger than 5 MB. This tool works with up to 5 MB."
+  },
+  "notes": {
+    "encodedAgain": "The input already contains HTML references. They are encoded again: &amp; becomes &amp;amp;.",
+    "keptC1": {
+      "one": "{count} C1 control character (U+0080–U+009F) left as is: HTML has no reference for it.",
+      "other": "{count} C1 control characters (U+0080–U+009F) left as is: HTML has no reference for them."
+    },
+    "unknown": "Not recognised, left as is: {names}",
+    "unknownMore": "Not recognised, left as is: {names} and {count} more."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedUnnamed": "Opened from History: an entry."
+  },
+  "entry": {
+    "encode": "Encode",
+    "decode": "Decode",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "copied": "copied",
+    "swapped": "swapped"
+  }
+}

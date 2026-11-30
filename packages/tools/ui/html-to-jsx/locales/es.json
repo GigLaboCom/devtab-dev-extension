@@ -1,0 +1,58 @@
+{
+  "definition": {
+    "title": "HTML a JSX",
+    "summary": "Convierte marcado HTML o SVG en JSX para React."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Convertido"
+    },
+    "records": "El HTML que escribiste o pegaste, si se envolvió en un componente, y el JSX.",
+    "never": "Una entrada vacía y una entrada de más de 4 MB (la herramienta la rechaza). Lo que se guarda queda en claro: una contraseña maestra no lo cifra."
+  },
+  "options": {
+    "component": "Envolver en un componente",
+    "convert": "Convertir",
+    "working": "Trabajando…"
+  },
+  "status": {
+    "large": "Entrada grande: pulsa «Convertir» (Ctrl+Enter).",
+    "tooLarge": "La entrada pesa más de 4 MB.",
+    "tooDeep": {
+      "one": "La entrada anida elementos a más de {count} nivel.",
+      "many": "La entrada anida elementos a más de {count} de niveles.",
+      "other": "La entrada anida elementos a más de {count} niveles."
+    }
+  },
+  "notes": {
+    "document": "Se convirtió el contenido de <body>; <head> y el doctype se omitieron.",
+    "handlers": {
+      "one": "{count} controlador de eventos en línea pasó a ser una función flecha con el mismo código: revísalo.",
+      "many": "{count} de controladores de eventos en línea pasaron a ser funciones flecha con el mismo código: revísalos.",
+      "other": "{count} controladores de eventos en línea pasaron a ser funciones flecha con el mismo código: revísalos."
+    },
+    "unknownEvents": "Atributos de evento desconocidos omitidos: {names}.",
+    "unreadableHandlers": "Atributos de evento cuyo código no está equilibrado omitidos: {names}.",
+    "unwritable": "Elementos que JSX no puede nombrar omitidos, con su contenido conservado: {names}.",
+    "important": "Se quitó !important de los estilos en línea: los objetos style de React no pueden llevarlo.",
+    "selected": "selected en <option> pasó a ser defaultValue en su <select>.",
+    "script": "Un <script> que React renderiza en el cliente no se ejecuta."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "openedUnnamed": "Abierto desde el historial: una entrada."
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    },
+    "component": "en un componente",
+    "copied": "copiado",
+    "converted": "convertido"
+  }
+}

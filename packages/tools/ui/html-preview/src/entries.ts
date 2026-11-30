@@ -1,21 +1,16 @@
 /**
- * The HTML Preview tool's texts and history helpers (the component's chunk only): the words of
- * docs/tools/specs/html-preview.md §6 and §8, the widths of §4, the history label, search text and payload guard.
+ * The HTML Preview tool's history helpers (the component's chunk only): the words are in ./text; the widths of §4, the history label, search text and payload guard.
  */
 import type { HtmlPreviewPayload } from './history';
-
-export const TOO_LARGE = 'HTML is larger than 1 MB. HTML Preview works with up to 1 MB.';
-export const TOO_DEEP = 'HTML nests elements more than 512 levels deep. HTML Preview works with up to 512 levels.';
-export const PLACEHOLDER = '<p>Paste HTML here</p>';
-export const HINT = 'Scripts are not run. Images, fonts and external styles are not loaded. Links open in a new tab.';
+import type { HtmlPreviewText } from './text';
 
 export type Width = HtmlPreviewPayload['width'];
-/** §4: the widths offered, in this order, with their labels. */
-export const WIDTHS: ReadonlyArray<{ value: Width; label: string }> = [
-  { value: 'fit', label: 'Fit' },
-  { value: '375', label: '375 px' },
-  { value: '768', label: '768 px' },
-  { value: '1024', label: '1024 px' },
+/** §4: the widths offered, in this order; the label is `Fit` in the tool's language or `375 px` (see ./text). */
+export const WIDTHS: ReadonlyArray<{ value: Width }> = [
+  { value: 'fit' },
+  { value: '375' },
+  { value: '768' },
+  { value: '1024' },
 ];
 export const isWidth = (value: unknown): value is Width => WIDTHS.some(w => w.value === value);
 
@@ -30,14 +25,14 @@ const words = (markup: string): string =>
     .trim();
 
 /** History's label: the document's title or its first words (up to 60), the size, `HTML copied` for a commit. */
-export const entryLabel = (input: string, payload: HtmlPreviewPayload): string => {
+export const entryLabel = (TEXT: HtmlPreviewText, input: string, payload: HtmlPreviewPayload): string => {
   const start = input.slice(0, 2000);
   const title = /<title\b[^>]*>([^<]{1,200})<\/title>/i.exec(start)?.[1];
   const line = words(title ?? start);
   return [
     line.length > 60 ? `${line.slice(0, 59)}…` : line,
-    `${input.length.toLocaleString('en-US')} ${input.length === 1 ? 'character' : 'characters'}`,
-    payload.action === 'copy' ? 'HTML copied' : '',
+    TEXT.entry.characters(input.length),
+    payload.action === 'copy' ? TEXT.entry.copied : '',
   ]
     .filter(Boolean)
     .join(' · ');

@@ -1,4 +1,5 @@
 /** The shapes the Image Converter's logic works with (docs/tools/specs/image-convert.md §9). */
+import type { Say } from './say';
 
 /** What a file's first bytes say it is. */
 export type ImageKind = 'png' | 'jpeg' | 'gif' | 'webp' | 'bmp' | 'ico' | 'avif' | 'svg';
@@ -26,7 +27,7 @@ export interface ImageType {
   ext: string;
 }
 
-export type SniffResult = { ok: true; type: ImageType } | { ok: false; message: string };
+export type SniffResult = { ok: true; type: ImageType } | { ok: false; message: string; say: Say };
 
 /** What a file's header says without decoding it (§5.2). */
 export interface HeaderFacts {

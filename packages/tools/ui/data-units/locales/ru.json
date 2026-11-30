@@ -1,0 +1,259 @@
+{
+  "definition": {
+    "title": "Единицы данных",
+    "summary": "Байты, КБ и КиБ, МБ и МиБ, биты и байты, Mbps и МБ/с и время передачи — точно."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Преобразовано",
+      "transfer": "Время передачи"
+    },
+    "records": "Преобразованные значения, а также размеры, скорости, время и накладные расходы, по которым вы считали передачу, и то, как читались KB, MB, GB.",
+    "never": "Больше ничего: результаты считаются заново. Записи хранятся в открытом виде — мастер-пароль их не шифрует."
+  },
+  "options": {
+    "task": "Задача",
+    "reading": "Читать KB, MB, GB как",
+    "digits": "Знаки",
+    "solve": "Найти"
+  },
+  "tasks": {
+    "convert": "Преобразование",
+    "transfer": "Время передачи",
+    "suffixes": "Суффиксы в конфигах"
+  },
+  "readings": {
+    "decimal": "Десятичные (1000)",
+    "binary": "Двоичные (1024)"
+  },
+  "digits": {
+    "exact": "Точно",
+    "significant": "{count} значащих"
+  },
+  "solves": {
+    "time": "Время",
+    "rate": "Скорость",
+    "size": "Размер"
+  },
+  "fields": {
+    "value": "Значение",
+    "size": "Размер",
+    "rate": "Скорость",
+    "time": "Время",
+    "overhead": "Накладные расходы"
+  },
+  "placeholders": {
+    "value": "1.5 GiB, 250 MB, 4096 или 100 Mbps",
+    "time": "1 h 30 min или 1:30:00"
+  },
+  "hints": {
+    "value": "Размер (1.5 GiB, 250 MB, 8 Mbit) или скорость (100 Mbps, 12.5 MB/s). Число без единицы — это байты; b — бит, B — байт.",
+    "overhead": "Доля скорости, теряемая на служебные данные протокола (заголовки, повторные передачи); оставьте пустым, если не знаете."
+  },
+  "units": {
+    "bytes": "байт",
+    "bits": "бит",
+    "bytesPerSecond": "байт в секунду",
+    "bitsPerSecond": "бит в секунду"
+  },
+  "sections": {
+    "bytes": "Байты",
+    "bits": "Биты",
+    "bytesPerSecond": "Байты в секунду",
+    "bitsPerSecond": "Биты в секунду",
+    "baseUnit": "{title}: основная единица",
+    "decimalBytes": "Десятичные (СИ) · 1 kB = 1 000 B",
+    "decimalBits": "Десятичные (СИ) · 1 kbit = 1 000 бит",
+    "binaryBytes": "Двоичные (МЭК) · 1 KiB = 1 024 B · Windows пишет их как KB, MB, GB",
+    "binaryBits": "Двоичные (МЭК) · 1 Kibit = 1 024 бит"
+  },
+  "rows": {
+    "time": "Время",
+    "seconds": "Секунды",
+    "exact": "Точно",
+    "effective": "Эффективная скорость",
+    "exactSeconds": "{value} секунд",
+    "exactBitRate": "{value} бит/с",
+    "rateNeeded": "Нужная скорость",
+    "sizeMoved": "Передано"
+  },
+  "copy": {
+    "row": "Копировать: {name}"
+  },
+  "durations": {
+    "zero": "0 секунд",
+    "subsecond": "{shown} секунды",
+    "subsecondUnder": "{shown} секунды (меньше миллисекунды)",
+    "days": {
+      "one": "{count} день",
+      "few": "{count} дня",
+      "many": "{count} дней",
+      "other": "{count} дня"
+    },
+    "hours": {
+      "one": "{count} час",
+      "few": "{count} часа",
+      "many": "{count} часов",
+      "other": "{count} часа"
+    },
+    "minutes": {
+      "one": "{count} минута",
+      "few": "{count} минуты",
+      "many": "{count} минут",
+      "other": "{count} минуты"
+    },
+    "seconds": {
+      "one": "{count} секунда",
+      "few": "{count} секунды",
+      "many": "{count} секунд",
+      "other": "{count} секунды"
+    },
+    "about": {
+      "one": "(около {years} года)",
+      "few": "(около {years} лет)",
+      "many": "(около {years} лет)",
+      "other": "(около {years} года)"
+    }
+  },
+  "suffixes": {
+    "intro": "Как программы читают суффиксы размера — по документации каждой программы (прочитано {date}). Одна и та же буква значит разное: K — это 1024 в GNU dd, k — это 1000 в Redis, m — это тысячная доля байта в Kubernetes.",
+    "label": "Суффиксы в конфигах",
+    "program": "Программа",
+    "writes": "Пишется",
+    "means": "Значит",
+    "source": "Источник",
+    "rows": {
+      "gnuDd": {
+        "program": "GNU coreutils dd",
+        "means": "c = 1, w = 2, b = 512 байт; kB = 1 000, MB = 1 000²; K = KiB = 1 024, M = 1 024² … до R и Q"
+      },
+      "gnuLs": {
+        "program": "GNU ls -h, du -h, df -h",
+        "writes": "K, M, G …; с --si: kB, MB …",
+        "means": "-h: степени 1 024 (M = 1 048 576 байт); --si: степени 1 000"
+      },
+      "macDd": {
+        "program": "macOS (BSD) dd",
+        "means": "512; 1 024; 1 048 576; 1 073 741 824; 1 024⁴; 1 024⁵; размер целого числа"
+      },
+      "macLs": {
+        "program": "macOS ls -lh, du -h; du --si",
+        "means": "ls -h: основание 2; du -h: степени 1 024; du --si: степени 1 000"
+      },
+      "kubernetes": {
+        "program": "Kubernetes (память)",
+        "means": "степени 1 000; степени 1 024; m — тысячная доля байта (400m = 0,4 байта)"
+      },
+      "jvm": {
+        "program": "JVM -Xmx, -Xms",
+        "writes": "k или K, m или M, g или G",
+        "means": "1 024, 1 024², 1 024³: -Xmx83886080, -Xmx81920k и -Xmx80m — одно и то же"
+      },
+      "postgres": {
+        "program": "PostgreSQL (параметры памяти)",
+        "means": "множитель — 1 024, а не 1 000: здесь kB — это 1 024 байта"
+      },
+      "redis": {
+        "program": "Redis (redis.conf)",
+        "writes": "1k, 1kb, 1m, 1mb, 1g, 1gb, в любом регистре",
+        "means": "k = 1 000, kb = 1 024; m = 1 000 000, mb = 1 024²; g = 1 000³, gb = 1 024³"
+      },
+      "systemd": {
+        "program": "systemd (MemoryMax= и другие)",
+        "means": "основание 1 024"
+      }
+    }
+  },
+  "notes": {
+    "commaThousands": "«{body}» читается как {whole} (запятая — разделитель тысяч). Если вы имели в виду {half}, напишите {half}.",
+    "pointDecimal": "«{body}» читается как {half} (точка — десятичный знак). Если вы имели в виду {whole}, напишите {whole}.",
+    "noUnit": "Единицы нет: читается как байты.",
+    "timeNoUnit": "Единицы нет: читается как секунды.",
+    "lowercaseB": "«{written}» читается как {bits}: строчная b — это бит. Для {bytes} пишите {symbol}.",
+    "bitsName": "{prefix}биты",
+    "bytesName": "{prefix}байты"
+  },
+  "prefixes": {
+    "kilo": "кило",
+    "mega": "мега",
+    "giga": "гига",
+    "tera": "тера",
+    "peta": "пета",
+    "exa": "экса",
+    "zetta": "зетта",
+    "yotta": "йотта",
+    "ronna": "ронна",
+    "quetta": "кветта",
+    "kibi": "киби",
+    "mebi": "меби",
+    "gibi": "гиби",
+    "tebi": "теби",
+    "pebi": "пеби",
+    "exbi": "эксби",
+    "zebi": "зеби",
+    "yobi": "йоби",
+    "robi": "роби",
+    "quebi": "квеби"
+  },
+  "reading": {
+    "decimal": "десятичная",
+    "binary": "двоичная",
+    "siSource": "СИ",
+    "jedecSource": "JEDEC, Windows",
+    "lineDecimal": "{unit} читается как {reading}: 1 {unit} = {one} {words} ({source}). Как {otherReading} ({otherSource}), {number} {unit} — это {other} {words}.",
+    "lineBinary": "{unit} читается как {reading} ({source}): 1 {unit} = {one} {words}. Как {otherReading} ({otherSource}), {number} {unit} — это {other} {words}."
+  },
+  "errors": {
+    "column": "Столбец {column}: {message}",
+    "charQuoted": "«{char}»",
+    "charInvisible": "{code} (невидимый символ)",
+    "tooLong": "Значение длиннее {max} символов.",
+    "negative": "Размер или скорость не бывают отрицательными.",
+    "sign": "Пишите число без знака.",
+    "noNumber": "Перед единицей введите число, как в 1 MB.",
+    "leadingMark": "Перед десятичным знаком нужна цифра: 0.5.",
+    "trailingMark": "После десятичного знака нужна цифра; или уберите его.",
+    "oneDecimal": "В числе один десятичный знак.",
+    "mixedGroups": "Используйте один вид разделителя групп цифр.",
+    "groupsAfterMark": "Группы цифр стоят перед десятичным знаком.",
+    "underscore": "«_» стоит между двумя цифрами.",
+    "groupDigits": "В группе три цифры, как в {sample}.",
+    "exponentRange": "Порядок — от -{max} до {max}; здесь {value}.",
+    "unexpectedStart": "Неожиданный символ {char}: начните с числа, как в 1.5 GiB.",
+    "unexpectedInUnit": "Неожиданный символ {char} в единице.",
+    "unexpectedAfterUnit": "Неожиданный символ {char} после единицы.",
+    "prefixOnly": "«{written}» — это приставка, а не единица: напишите {a}, {b} или {c}. Во вкладке «Суффиксы в конфигах» видно, как программы её читают.",
+    "perOther": "Скорость задаётся «в секунду»: напишите {stem}/s.",
+    "unknownUnit": "Неизвестная единица «{written}». Размеры: B, kB, KiB, MB, MiB … QB, bit, Mbit; скорости: Mbps, MB/s, MiB/s.",
+    "timeTooLong": "Время длиннее {max} символов.",
+    "timeNegative": "Время не бывает отрицательным.",
+    "timeNoNumber": "Перед единицей введите число, как в 1 h 30 min.",
+    "clock": "Пишите h:mm:ss (0:01:30) или 1 min 30 s.",
+    "clockRange": "Минуты и секунды в h:mm:ss — от 00 до 59.",
+    "unitAfter": "После каждого числа напишите единицу: 1 h 30 min.",
+    "unexpectedDuration": "Неожиданный символ {char}: напишите длительность, например 1 h 30 min.",
+    "unknownTimeUnit": "Неизвестная единица времени «{word}»: используйте d, h, min, s или ms (1 h 30 min) либо h:mm:ss.",
+    "twice": "«{word}» встречается дважды.",
+    "overhead": "Накладные расходы — процент от 0 до 100 (не включая 100).",
+    "sizeIsRate": "Это скорость: в «Размер» пишут размер, как в 4.7 GB.",
+    "rateIsSize": "Это размер: в «Скорость» пишут скорость, как в 100 Mbps или 12.5 MB/s.",
+    "rateNoUnit": "Пишите скорость с единицей, как в 100 Mbps или 12.5 MB/s.",
+    "zeroRate": "При скорости 0 передача никогда не закончится: введите скорость больше 0.",
+    "zeroTime": "За 0 секунд никакая скорость не передаст данные: введите время больше 0."
+  },
+  "restore": {
+    "locked": "Эта запись зашифрована: чтобы открыть её, разблокируйте историю.",
+    "newerSchema": "Эту запись сохранила более новая версия инструмента.",
+    "failed": "Не удалось открыть эту запись.",
+    "opened": "Открыто из истории: {label}.",
+    "openedUnnamed": "Открыто из истории: запись."
+  },
+  "entry": {
+    "convert": "{value} = {amount} {units}",
+    "convertReading": "{value} = {amount} {units} · {reading}",
+    "transferTime": "{size} при {rate}{overhead} → {words}",
+    "transferRate": "{size} за {time} → {rate} бит/с",
+    "transferSize": "{rate}{overhead} в течение {time} → {size} байт",
+    "overhead": "({percent} % накладных расходов)"
+  }
+}

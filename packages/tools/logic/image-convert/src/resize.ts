@@ -8,6 +8,7 @@
  */
 import { count, sizeText } from './format';
 import { MAX_OUTPUT_PIXELS, MAX_SIDE } from './limits';
+import type { Say } from './say';
 import type { Rect, Size } from './types';
 
 export type SizeMode = 'original' | 'width' | 'height' | 'both' | 'percent';
@@ -33,7 +34,7 @@ export type SizePlan =
       /** The plan would have enlarged the raster and was held at its size. */
       notEnlarged: boolean;
     }
-  | { ok: false; message: string };
+  | { ok: false; message: string; say: Say };
 
 const whole = (n: number): number => Math.max(1, Math.round(n));
 
@@ -98,8 +99,10 @@ export const planSize = (source: Size, options: ResizeOptions, vector: boolean):
     ({ size, crop } = held(source, options));
     notEnlarged = true;
   }
-  if (size.width > MAX_SIDE || size.height > MAX_SIDE) return { ok: false, message: tooWide(size) };
-  if (size.width * size.height > MAX_OUTPUT_PIXELS) return { ok: false, message: tooManyPixels(size) };
+  if (size.width > MAX_SIDE || size.height > MAX_SIDE)
+    return { ok: false, message: tooWide(size), say: { code: 'too-wide', ...size } };
+  if (size.width * size.height > MAX_OUTPUT_PIXELS)
+    return { ok: false, message: tooManyPixels(size), say: { code: 'too-many-pixels', ...size } };
   return { ok: true, size, crop, enlarged, notEnlarged };
 };
 

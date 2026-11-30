@@ -1859,6 +1859,9 @@ importers:
 
   packages/tools/ui/data-units:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-data-units':
         specifier: workspace:*
         version: link:../../logic/data-units
@@ -1902,6 +1905,9 @@ importers:
 
   packages/tools/ui/date-calc:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-date-calc':
         specifier: workspace:*
         version: link:../../logic/date-calc
@@ -1991,6 +1997,9 @@ importers:
 
   packages/tools/ui/hex-ascii:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-hex-ascii':
         specifier: workspace:*
         version: link:../../logic/hex-ascii
@@ -2068,6 +2077,9 @@ importers:
 
   packages/tools/ui/html-entities:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-html-entities':
         specifier: workspace:*
         version: link:../../logic/html-entities
@@ -2111,6 +2123,9 @@ importers:
 
   packages/tools/ui/html-preview:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-html-preview':
         specifier: workspace:*
         version: link:../../logic/html-preview
@@ -2154,6 +2169,9 @@ importers:
 
   packages/tools/ui/html-to-jsx:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-html-to-jsx':
         specifier: workspace:*
         version: link:../../logic/html-to-jsx
@@ -2200,6 +2218,9 @@ importers:
 
   packages/tools/ui/image-convert:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-image-convert':
         specifier: workspace:*
         version: link:../../logic/image-convert
