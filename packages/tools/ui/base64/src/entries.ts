@@ -1,23 +1,32 @@
-/** Labels, search text and payload guards of the Base64 tool's history entries (the component's chunk only). */
+/**
+ * Labels, search text and payload guards of the Base64 tool's history entries (the component's chunk only). A label is
+ * written in the tool's language when the entry is recorded and kept as it was written.
+ */
 import type { Base64Payload, LineLength, Mode } from './history';
+import type { Base64Text } from './text';
 import type { Base64Alphabet } from '@workspace/tool-logic-base64';
 
-const ALPHABET_LABEL: Record<Base64Alphabet, string> = { standard: 'Standard', url: 'URL-safe' };
+const alphabetLabel = (TEXT: Base64Text, alphabet: Base64Alphabet): string =>
+  alphabet === 'url' ? TEXT.options.urlSafe : TEXT.options.standard;
 
-export const entryLabel = (p: Base64Payload, inputLength: number): string =>
+export const entryLabel = (TEXT: Base64Text, p: Base64Payload, inputLength: number): string =>
   [
-    p.mode === 'encode' ? 'Encode' : 'Decode',
-    p.mode === 'encode' ? ALPHABET_LABEL[p.alphabet] : '',
-    p.mode === 'encode' && p.padding !== (p.alphabet === 'standard') ? (p.padding ? 'padding' : 'no padding') : '',
-    p.mode === 'encode' && p.lineLength ? `lines of ${p.lineLength}` : '',
-    p.outcome === 'hex' ? 'not UTF-8, shown as hex' : '',
+    p.mode === 'encode' ? TEXT.entry.encode : TEXT.entry.decode,
+    p.mode === 'encode' ? alphabetLabel(TEXT, p.alphabet) : '',
+    p.mode === 'encode' && p.padding !== (p.alphabet === 'standard')
+      ? p.padding
+        ? TEXT.entry.padding
+        : TEXT.entry.noPadding
+      : '',
+    p.mode === 'encode' && p.lineLength ? TEXT.entry.linesOf(p.lineLength) : '',
+    p.outcome === 'hex' ? TEXT.entry.hex : '',
     p.outcome === 'error'
       ? p.error?.line === undefined
-        ? 'data URL'
-        : `error at line ${p.error.line}, column ${p.error.column}`
+        ? TEXT.entry.dataUrl
+        : TEXT.entry.errorAt(p.error.line, p.error.column ?? 0)
       : '',
-    `${inputLength.toLocaleString('en-US')} characters`,
-    p.action === 'copy' ? 'copied' : p.action === 'swap' ? 'swapped' : '',
+    TEXT.entry.characters(inputLength),
+    p.action === 'copy' ? TEXT.entry.copied : p.action === 'swap' ? TEXT.entry.swapped : '',
   ]
     .filter(Boolean)
     .join(' · ');

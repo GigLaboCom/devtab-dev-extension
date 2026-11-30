@@ -7,12 +7,19 @@
 import { strictUtf8 } from './detect';
 import { bytesToBase64, parseBase64 } from '@workspace/tools-shared/base64';
 import { bytesToHex } from '@workspace/tools-shared/hex';
-import type { Base64Alphabet, Base64Options } from '@workspace/tools-shared/base64';
+import type { Base64Alphabet, Base64Options, Base64Reason } from '@workspace/tools-shared/base64';
 
 export type { Base64Alphabet, Base64Options } from '@workspace/tools-shared/base64';
 
+export type { Base64Reason } from '@workspace/tools-shared/base64';
+
+/** Why decoding refused: the shared reader's reasons, and a data URL (which belongs to Base64 Image). */
+export type DecodeReason = Base64Reason | { code: 'data-url' };
+
 export interface DecodeError {
+  /** The English sentence; a host's words come from `reason`. */
   message: string;
+  reason: DecodeReason;
   /** Absent when the error has no place (data URL). */
   offset?: number;
   line?: number;
@@ -46,7 +53,7 @@ const DATA_URL = /^[\t\n\f\r ]*data:/i;
 
 /** The data URL check (§5 «Декодирование», step 8), parseBase64, then UTF-8 or the hex view (steps 6–7). */
 export const decodeText = (input: string): DecodeResult => {
-  if (DATA_URL.test(input)) return { ok: false, error: { message: DATA_URL_MESSAGE } };
+  if (DATA_URL.test(input)) return { ok: false, error: { message: DATA_URL_MESSAGE, reason: { code: 'data-url' } } };
   const parsed = parseBase64(input);
   if (!parsed.ok) return { ok: false, error: parsed.error };
   const text = strictUtf8(parsed.bytes);

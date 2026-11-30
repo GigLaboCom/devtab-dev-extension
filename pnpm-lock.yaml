@@ -1433,6 +1433,9 @@ importers:
 
   packages/tools/ui/base64:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-base64':
         specifier: workspace:*
         version: link:../../logic/base64

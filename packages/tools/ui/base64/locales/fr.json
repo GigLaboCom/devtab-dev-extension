@@ -1,0 +1,73 @@
+{
+  "definition": {
+    "title": "Base64",
+    "summary": "Encodez du texte en Base64 et décodez-le, alphabet standard ou adapté aux URL."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Encodé",
+      "decode": "Décodé"
+    },
+    "records": "Le texte ou le Base64 que vous avez saisi ou collé, le sens, l’alphabet, le remplissage, la longueur de ligne et le résultat.",
+    "never": "Une entrée de plus de 5 Mo (l’outil la refuse). Le Base64 et ce qu’il donne une fois décodé sont conservés en clair : un mot de passe principal ne les chiffre pas."
+  },
+  "options": {
+    "direction": "Sens",
+    "encode": "Encoder",
+    "decode": "Décoder",
+    "alphabet": "Alphabet",
+    "standard": "Standard",
+    "urlSafe": "Adapté aux URL",
+    "padding": "Remplissage",
+    "lineLength": "Longueur de ligne",
+    "noWrapping": "Sans retour à la ligne",
+    "accepts": "Accepte les alphabets standard et adapté aux URL, avec ou sans remplissage.",
+    "swap": "Inverser"
+  },
+  "panes": {
+    "input": "Entrée",
+    "result": "Résultat",
+    "toEncode": "Texte à encoder",
+    "toDecode": "Base64 à décoder"
+  },
+  "messages": {
+    "tooLarge": "L’entrée dépasse 5 Mo. Cet outil accepte jusqu’à 5 Mo.",
+    "notUtf8": {
+      "one": "Pas du texte UTF-8 : {count} octet affiché en hexadécimal.",
+      "many": "Pas du texte UTF-8 : {count} octets affichés en hexadécimal.",
+      "other": "Pas du texte UTF-8 : {count} octets affichés en hexadécimal."
+    },
+    "bom": "Commence par une marque d’ordre des octets (U+FEFF).",
+    "at": "Ligne {line}, colonne {column} : {message}"
+  },
+  "errors": {
+    "invalidCharacter": "caractère non valide {char}",
+    "misplacedPadding": "remplissage « = » mal placé",
+    "oneTooMany": "un caractère de trop à la fin",
+    "dataUrl": "C’est une URL de données. Ouvrez-la dans Base64 Image."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "encode": "Encoder",
+    "decode": "Décoder",
+    "padding": "avec remplissage",
+    "noPadding": "sans remplissage",
+    "linesOf": "lignes de {length}",
+    "hex": "pas UTF-8, affiché en hexadécimal",
+    "dataUrl": "URL de données",
+    "errorAt": "erreur ligne {line}, colonne {column}",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    },
+    "copied": "copié",
+    "swapped": "inversé"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "definition": {
+    "title": "Base64",
+    "summary": "Encode text to Base64 and decode it back, standard or URL-safe."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Encoded",
+      "decode": "Decoded"
+    },
+    "records": "The text or Base64 you typed or pasted, the direction, alphabet, padding and line length, and the result.",
+    "never": "An input over 5 MB (the tool refuses it). Base64 and what it decodes to are kept in clear — a master password does not encrypt them."
+  },
+  "options": {
+    "direction": "Direction",
+    "encode": "Encode",
+    "decode": "Decode",
+    "alphabet": "Alphabet",
+    "standard": "Standard",
+    "urlSafe": "URL-safe",
+    "padding": "Padding",
+    "lineLength": "Line length",
+    "noWrapping": "No wrapping",
+    "accepts": "Accepts standard and URL-safe alphabets, with or without padding.",
+    "swap": "Swap"
+  },
+  "panes": {
+    "input": "Input",
+    "result": "Result",
+    "toEncode": "Text to encode",
+    "toDecode": "Base64 to decode"
+  },
+  "messages": {
+    "tooLarge": "Input is larger than 5 MB. This tool works with up to 5 MB.",
+    "notUtf8": {
+      "one": "Not UTF-8 text: showing {count} byte as hex.",
+      "other": "Not UTF-8 text: showing {count} bytes as hex."
+    },
+    "bom": "Starts with a byte order mark (U+FEFF).",
+    "at": "Line {line}, column {column}: {message}"
+  },
+  "errors": {
+    "invalidCharacter": "invalid character {char}",
+    "misplacedPadding": "misplaced padding \"=\"",
+    "oneTooMany": "one character too many at the end",
+    "dataUrl": "This is a data URL. Open it in Base64 Image."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "encode": "Encode",
+    "decode": "Decode",
+    "padding": "padding",
+    "noPadding": "no padding",
+    "linesOf": "lines of {length}",
+    "hex": "not UTF-8, shown as hex",
+    "dataUrl": "data URL",
+    "errorAt": "error at line {line}, column {column}",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "copied": "copied",
+    "swapped": "swapped"
+  }
+}

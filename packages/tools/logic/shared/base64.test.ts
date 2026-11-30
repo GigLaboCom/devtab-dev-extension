@@ -90,7 +90,12 @@ describe('parseBase64 (base64.md §5 «Декодирование», §10)', () 
     ['Zm9v\n😀', 'invalid character "😀"', 5, 2, 1],
     ['Zm9v YmFy', 'invalid character U+00A0', 4, 1, 5],
   ])('%j: %s at offset %i (line %i, column %i)', (input, message, offset, line, column) => {
-    expect(errorOf(input)).toEqual({ message, offset, line, column });
+    expect(errorOf(input)).toMatchObject({ message, offset, line, column });
+    // The same refusal as data, for a host's words: the reason's code and, for a character, how it is named.
+    const reason = errorOf(input).reason;
+    if (message.startsWith('invalid character '))
+      expect(reason).toEqual({ code: 'invalid-character', char: message.slice(18) });
+    else expect(reason.code).toBe(message.startsWith('misplaced') ? 'misplaced-padding' : 'one-too-many');
   });
 
   it('round-trips every byte value in both alphabets, padded or not', () => {
@@ -110,7 +115,8 @@ describe('parseBase64: a lone surrogate (base64.md §15)', () => {
     ['Zm9v\uDFFF', 'invalid character U+DFFF', 4],
     ['\uDBFFZm9v', 'invalid character U+DBFF', 0],
   ])('%j: %s, not in quotes', (input, message, offset) => {
-    expect(errorOf(input)).toEqual({ message, offset, line: 1, column: offset + 1 });
+    expect(errorOf(input)).toMatchObject({ message, offset, line: 1, column: offset + 1 });
+    expect(errorOf(input).reason).toEqual({ code: 'invalid-character', char: message.slice(18) });
   });
 
   it('a surrogate pair is still one character in quotes', () => {
@@ -173,7 +179,16 @@ const oraclePosition = (input: string, offset: number) => {
 const oracleParse = (input: string): ParseBase64Result => {
   const fail = (offset: number, message: string): ParseBase64Result => ({
     ok: false,
-    error: { message, offset, ...oraclePosition(input, offset) },
+    error: {
+      message,
+      reason: message.startsWith('invalid character ')
+        ? { code: 'invalid-character', char: message.slice('invalid character '.length) }
+        : message.startsWith('misplaced')
+          ? { code: 'misplaced-padding' }
+          : { code: 'one-too-many' },
+      offset,
+      ...oraclePosition(input, offset),
+    },
   });
   const chars: string[] = [];
   const offsets: number[] = [];

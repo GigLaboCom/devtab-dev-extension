@@ -5,7 +5,7 @@ import { base64History } from './history';
 import { base64Settings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LIVE_INPUT, MAX_INPUT, SETTLE_MS } from '@workspace/tool-logic-base64';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost, memoryLocale } from '@workspace/tools-host';
 import { MAX_SHOWN_CHARS } from '@workspace/ui/result-field';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -432,3 +432,55 @@ describe('the Base64 tool’s saved parameters (D21, docs/tools/settings.md)', (
 
 const entriesOfHost = async (host: ReturnType<typeof memoryHost>) =>
   (await host.history.forOwner('base64', base64History).list({})).entries;
+
+describe('the Base64 tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('with no language from the host, English: the tool works anywhere without one', () => {
+    render(<Base64Tool host={memoryHost()} />);
+    expect(screen.getByRole('radio', { name: 'Encode' })).toBeTruthy();
+    expect(button('Copy')).toBeTruthy();
+  });
+
+  it('the host’s language reaches the tool, the kit’s words and the logic’s refusals', async () => {
+    render(<Base64Tool host={{ ...memoryHost(), locale: fixedLocale('ru') }} />);
+    const encode = await screen.findByRole('radio', { name: 'Закодировать' });
+    expect(encode.getAttribute('aria-checked')).toBe('true');
+    expect(field('Ввод').placeholder).toBe('Текст для кодирования');
+    expect(button('Копировать').disabled).toBe(true);
+    expect(button('Поменять').disabled).toBe(true);
+    expect(screen.getByLabelText('Длина строки').textContent).toContain('Без переноса');
+    fireEvent.click(screen.getByRole('radio', { name: 'Декодировать' }));
+    fireEvent.change(field('Ввод'), { target: { value: 'Zm9v!' } });
+    expect(errorLine()).toBe('Строка 1, столбец 5: недопустимый символ "!"');
+    fireEvent.change(field('Ввод'), { target: { value: '/w==' } });
+    expect(notes()).toEqual(['Это не текст в UTF-8: показан 1 байт в шестнадцатеричном виде.']);
+  });
+
+  it('follows a change of the host’s language without losing what was typed; two tools may differ', async () => {
+    const locale = memoryLocale('en');
+    render(<Base64Tool host={{ ...memoryHost(), locale }} />);
+    type('hello');
+    act(() => locale.set('de'));
+    expect(await screen.findByRole('radio', { name: 'Kodieren' })).toBeTruthy();
+    expect(field('Eingabe').value).toBe('hello');
+    cleanup();
+    render(
+      <>
+        <Base64Tool host={{ ...memoryHost(), locale: fixedLocale('de') }} />
+        <Base64Tool host={{ ...memoryHost(), locale: fixedLocale('fr') }} />
+      </>,
+    );
+    expect(await screen.findByRole('radio', { name: 'Kodieren' })).toBeTruthy();
+    expect(await screen.findByRole('radio', { name: 'Encoder' })).toBeTruthy();
+  });
+
+  it('a history label is written in the language of the moment it is recorded', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('de') };
+    const { unmount } = render(<Base64Tool host={host} />);
+    fireEvent.change(await screen.findByLabelText('Eingabe'), { target: { value: 'hello!' } });
+    unmount();
+    await waitFor(async () => {
+      const [entry] = (await host.history.forOwner('base64', definition.history!).list({})).entries;
+      expect(entry?.label).toBe('Kodieren · Standard · 6 Zeichen');
+    });
+  });
+});

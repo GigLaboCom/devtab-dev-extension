@@ -9,12 +9,17 @@
  * The direction and the options are saved parameters (settings.ts; docs/tools/settings.md): the tool opens with what
  * the person chose last time where the host remembers it; a paste opens Decode and an opened entry shows its own
  * options, both for the visit only. Swap is the person's change of direction, saved like any other.
+ *
+ * Its words are in the language its host hands it (`ToolHost.locale`, D55; none: English): the root puts it into the
+ * context, and the body and the kit's components read their words from there (./text.ts).
  */
 import { entryLabel, excerpt, isAlphabet, isLineLength, isMode } from './entries';
 import { base64History } from './history';
 import { base64Settings } from './settings';
+import { reasonWords, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import { LIVE_INPUT, MAX_INPUT, SETTLE_MS, decodeText, defaultPadding, encodeText } from '@workspace/tool-logic-base64';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -26,17 +31,13 @@ import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Base64Payload, LineLength, Mode } from './history';
+import type { Base64Text } from './text';
 import type { Base64Options } from '@workspace/tool-logic-base64';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const LINE_LENGTHS: Array<{ value: LineLength; label: string }> = [
-  { value: 0, label: 'No wrapping' },
-  { value: 64, label: '64' },
-  { value: 76, label: '76' },
-];
-
-const TOO_LARGE = 'Input is larger than 5 MB. This tool works with up to 5 MB.';
+/** The line lengths offered; 0 is named in the tool's language when drawn. */
+const LINE_LENGTHS: readonly LineLength[] = [0, 64, 76];
 
 interface Outcome {
   output: string;
@@ -52,11 +53,8 @@ interface Outcome {
 
 const EMPTY: Outcome = { output: '', error: null, notes: [], swappable: false, payload: null };
 
-const bytesNote = (n: number): string =>
-  `Not UTF-8 text: showing ${n.toLocaleString('en-US')} ${n === 1 ? 'byte' : 'bytes'} as hex.`;
-
-const work = (input: string, mode: Mode, options: Base64Options): Outcome => {
-  if (input.length > MAX_INPUT) return { ...EMPTY, error: TOO_LARGE };
+const work = (TEXT: Base64Text, input: string, mode: Mode, options: Base64Options): Outcome => {
+  if (input.length > MAX_INPUT) return { ...EMPTY, error: TEXT.messages.tooLarge };
   if (mode === 'encode') {
     const output = encodeText(input, options);
     return {
@@ -70,11 +68,12 @@ const work = (input: string, mode: Mode, options: Base64Options): Outcome => {
   const base = { mode, ...options };
   const result = decodeText(input);
   if (!result.ok) {
-    const { message, line, column } = result.error;
+    const { message, reason, line, column } = result.error;
     const placed = line !== undefined && column !== undefined;
+    const words = reasonWords(TEXT, reason);
     return {
       ...EMPTY,
-      error: placed ? `Line ${line}, column ${column}: ${message}` : message,
+      error: placed ? TEXT.messages.at(line, column, words) : words,
       payload: { ...base, outcome: 'error', error: placed ? { message, line, column } : { message } },
     };
   }
@@ -82,14 +81,14 @@ const work = (input: string, mode: Mode, options: Base64Options): Outcome => {
     return {
       output: result.text,
       error: null,
-      notes: [bytesNote(result.byteCount)],
+      notes: [TEXT.messages.notUtf8(result.byteCount)],
       swappable: false,
       payload: { ...base, outcome: 'hex', byteCount: result.byteCount },
     };
   return {
     output: result.text,
     error: null,
-    notes: result.bom ? ['Starts with a byte order mark (U+FEFF).'] : [],
+    notes: result.bom ? [TEXT.messages.bom] : [],
     swappable: result.text !== '',
     payload: { ...base, outcome: 'text' },
   };
@@ -97,13 +96,13 @@ const work = (input: string, mode: Mode, options: Base64Options): Outcome => {
 
 const plain = (value: string): Blob => new Blob([value], { type: 'text/plain' });
 
-const draftOf = (input: string, outcome: Outcome, action?: 'copy' | 'swap'): HistoryDraft | null => {
+const draftOf = (TEXT: Base64Text, input: string, outcome: Outcome, action?: 'copy' | 'swap'): HistoryDraft | null => {
   if (input === '' || !outcome.payload) return null;
   const payload: Base64Payload = { ...outcome.payload, ...(action ? { action } : {}) };
   return {
     kind: payload.mode,
     payload,
-    label: entryLabel(payload, input.length),
+    label: entryLabel(TEXT, payload, input.length),
     text: excerpt(input, outcome.output),
     blobs: outcome.output === '' ? { input: plain(input) } : { input: plain(input), output: plain(outcome.output) },
   };
@@ -124,7 +123,8 @@ const useSettled = (input: string): string => {
   return input.length <= LIVE_INPUT || input.length > MAX_INPUT ? input : settled;
 };
 
-const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const Base64Body = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const [input, setInput] = useState(initial ?? '');
   // Text handed over from the start page was recognised as Base64 (detectBase64): it is there to be decoded.
   const saved = useSavedSettings(host, 'base64', base64Settings, { opening: initial ? { mode: 'decode' } : undefined });
@@ -134,18 +134,20 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
 
   const source = useSettled(input);
   const outcome = useMemo(
-    () => work(source, mode, { alphabet, padding, lineLength }),
-    [source, mode, alphabet, padding, lineLength],
+    () => work(TEXT, source, mode, { alphabet, padding, lineLength }),
+    [TEXT, source, mode, alphabet, padding, lineLength],
   );
 
   // A person's edit (or text handed over from the start page) is recorded once its result is there; opening an entry
-  // from History is not an edit.
+  // from History is not an edit, and neither is a change of the host's language (the words are read, not followed).
   const edited = useRef(Boolean(initial));
+  const shown = useRef({ TEXT, outcome });
+  shown.current = { TEXT, outcome };
   useEffect(() => {
     if (!edited.current) return;
-    const draft = draftOf(source, outcome);
+    const draft = draftOf(shown.current.TEXT, source, shown.current.outcome);
     if (draft) recorder.change(draft);
-  }, [recorder, source, outcome]);
+  }, [recorder, source, mode, alphabet, padding, lineLength]);
 
   const edit = (apply: () => void): void => {
     edited.current = true;
@@ -154,7 +156,7 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
   };
 
   const take = (action: 'copy' | 'swap'): void => {
-    const draft = draftOf(source, outcome, action);
+    const draft = draftOf(TEXT, source, outcome, action);
     if (draft) void recorder.commit(draft);
   };
 
@@ -170,10 +172,10 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -189,7 +191,7 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
           typeof p.padding === 'boolean' ? p.padding : defaultPadding(isAlphabet(p.alphabet) ? p.alphabet : 'standard'),
         lineLength: isLineLength(p.lineLength) ? p.lineLength : 0,
       });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -200,18 +202,18 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Direction"
+          aria-label={TEXT.options.direction}
           value={mode}
           onValueChange={value => {
             if (isMode(value) && value !== mode) edit(() => saved.set({ mode: value }));
           }}>
-          <ToggleGroupItem value="encode">Encode</ToggleGroupItem>
-          <ToggleGroupItem value="decode">Decode</ToggleGroupItem>
+          <ToggleGroupItem value="encode">{TEXT.options.encode}</ToggleGroupItem>
+          <ToggleGroupItem value="decode">{TEXT.options.decode}</ToggleGroupItem>
         </ToggleGroup>
         {mode === 'encode' ? (
           <>
             <Label htmlFor="base64-alphabet" className="ml-2 text-muted-foreground">
-              Alphabet
+              {TEXT.options.alphabet}
             </Label>
             <Select
               value={alphabet}
@@ -224,8 +226,8 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="standard">Standard</SelectItem>
-                <SelectItem value="url">URL-safe</SelectItem>
+                <SelectItem value="standard">{TEXT.options.standard}</SelectItem>
+                <SelectItem value="url">{TEXT.options.urlSafe}</SelectItem>
               </SelectContent>
             </Select>
             <div className="ml-2 flex items-center gap-2">
@@ -235,11 +237,11 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                 onCheckedChange={checked => edit(() => saved.set({ padding: checked === true }))}
               />
               <Label htmlFor="base64-padding" className="font-normal">
-                Padding
+                {TEXT.options.padding}
               </Label>
             </div>
             <Label htmlFor="base64-line-length" className="ml-2 text-muted-foreground">
-              Line length
+              {TEXT.options.lineLength}
             </Label>
             <Select
               value={String(lineLength)}
@@ -251,32 +253,30 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {LINE_LENGTHS.map(l => (
-                  <SelectItem key={l.value} value={String(l.value)}>
-                    {l.label}
+                {LINE_LENGTHS.map(length => (
+                  <SelectItem key={length} value={String(length)}>
+                    {length === 0 ? TEXT.options.noWrapping : String(length)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </>
         ) : (
-          <p className="m-0 ml-2 text-sm text-muted-foreground">
-            Accepts standard and URL-safe alphabets, with or without padding.
-          </p>
+          <p className="m-0 ml-2 text-sm text-muted-foreground">{TEXT.options.accepts}</p>
         )}
         <Button variant="outline" className="ml-auto" disabled={!outcome.swappable} onClick={swap}>
-          Swap
+          {TEXT.options.swap}
         </Button>
       </ToolOptions>
 
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="Input" htmlFor="base64-input">
+        <ToolPane label={TEXT.panes.input} htmlFor="base64-input">
           <Textarea
             id="base64-input"
             className={code}
             spellCheck={false}
-            placeholder={mode === 'encode' ? 'Text to encode' : 'Base64 to decode'}
+            placeholder={mode === 'encode' ? TEXT.panes.toEncode : TEXT.panes.toDecode}
             value={input}
             onChange={e => {
               const next = e.target.value;
@@ -289,7 +289,7 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Result"
+          label={TEXT.panes.result}
           htmlFor="base64-output"
           actions={<CopyButton value={outcome.output} onCopied={() => take('copy')} />}>
           <ResultField id="base64-output" className={code} spellCheck={false} value={outcome.output} />
@@ -307,5 +307,12 @@ const Base64Tool = ({ input: initial, host, restore }: ToolProps): ReactElement 
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const Base64Tool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <Base64Body {...props} />
+  </ToolLanguage>
+);
 
 export default Base64Tool;

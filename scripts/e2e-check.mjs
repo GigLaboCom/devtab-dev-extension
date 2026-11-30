@@ -68,7 +68,7 @@
 //   pnpm test:e2e [-- <dist>] [--shots=<dir>] [--json=<file>] [--only=<step or tool>,…] [--skip=<step>,…]
 //   --only  run only these after the extension has loaded: a tool's id (its module of scripts/e2e-tools/, e.g.
 //           `--only=jwt`), or a step — start, own-page, toolbar, compare (2–2c), tools (3: every tool and the JSON
-//           controls), shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, history. The console-error check runs over what
+//           controls), shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, tool-languages, history. The console-error check runs over what
 //           ran.
 //   --skip  leave these steps out (e.g. `--skip=tools`: every step but the tools' own checks).
 //   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects step, n times in a row (1 by
@@ -101,7 +101,7 @@ import { runKeysChecks } from './e2e-keys.mjs';
 import { runEditorSettingsChecks } from './e2e-editor-settings.mjs';
 import { runEditorStripChecks } from './e2e-editor-strip.mjs';
 import { runGrammarChecks } from './e2e-grammars.mjs';
-import { runLanguagesChecks } from './e2e-languages.mjs';
+import { runLanguagesChecks, runToolLanguageChecks } from './e2e-languages.mjs';
 
 /* global document, window, addEventListener, chrome, createImageBitmap, OffscreenCanvas, getComputedStyle, location -- page.evaluate callbacks run in the pages */
 
@@ -1162,6 +1162,7 @@ try {
   // The pages in every implemented language: the choice, the switch without a reload, the layout against English
   // (scripts/e2e-languages.mjs).
   if (want('languages')) await runLanguagesChecks({ ctx, id, check, shoot, report, sleep });
+  if (want('languages') || want('tool-languages')) await runToolLanguageChecks({ ctx, id, check, shoot, sleep });
   await noteErrors('languages');
 
   // 8. The tool history (scripts/e2e-history.mjs). Last: allowing incognito there reloads the extension.

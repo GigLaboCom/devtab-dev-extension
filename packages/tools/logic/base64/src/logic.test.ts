@@ -108,11 +108,14 @@ describe('decode (§10)', () => {
     ['Zm9v\n😀', 'invalid character "😀"', 5, 2, 1],
     ['Zm9v\u00A0YmFy', 'invalid character U+00A0', 4, 1, 5],
   ])('%j: %s at offset %i (line %i, column %i)', (input, message, offset, line, column) => {
-    expect(error(input)).toEqual({ message, offset, line, column });
+    expect(error(input)).toMatchObject({ message, offset, line, column });
   });
 
   it('a data URL is an error with no place', () => {
-    expect(error('data:image/png;base64,iVBO')).toEqual({ message: 'This is a data URL. Open it in Base64 Image.' });
+    expect(error('data:image/png;base64,iVBO')).toEqual({
+      message: 'This is a data URL. Open it in Base64 Image.',
+      reason: { code: 'data-url' },
+    });
   });
 
   it('only whitespace is empty text, no error', () => {
@@ -176,10 +179,20 @@ describe('what §5 and §6 state beyond §10', () => {
   });
 
   it('§5 decoding 1: other whitespace and invisible characters are invalid, named by code point', () => {
-    expect(error('Zm9v\u000BYmFy')).toEqual({ message: 'invalid character U+000B', offset: 4, line: 1, column: 5 });
-    expect(error('Zm9v\u200BYmFy')).toEqual({ message: 'invalid character U+200B', offset: 4, line: 1, column: 5 });
-    expect(error('Zm9v\u0000')).toEqual({ message: 'invalid character U+0000', offset: 4, line: 1, column: 5 });
-    expect(error('\u3000Zm9v')).toEqual({ message: 'invalid character U+3000', offset: 0, line: 1, column: 1 });
+    expect(error('Zm9v\u000BYmFy')).toMatchObject({
+      message: 'invalid character U+000B',
+      offset: 4,
+      line: 1,
+      column: 5,
+    });
+    expect(error('Zm9v\u200BYmFy')).toMatchObject({
+      message: 'invalid character U+200B',
+      offset: 4,
+      line: 1,
+      column: 5,
+    });
+    expect(error('Zm9v\u0000')).toMatchObject({ message: 'invalid character U+0000', offset: 4, line: 1, column: 5 });
+    expect(error('\u3000Zm9v')).toMatchObject({ message: 'invalid character U+3000', offset: 0, line: 1, column: 1 });
   });
 
   it('§5 decoding 4: the alphabets may be mixed, "+" and "-" are 62, "/" and "_" are 63', () => {
@@ -196,8 +209,18 @@ describe('what §5 and §6 state beyond §10', () => {
   });
 
   it('§5 decoding 3: the place of the extra character counts whitespace before it', () => {
-    expect(error('Zm9v Y')).toEqual({ message: 'one character too many at the end', offset: 5, line: 1, column: 6 });
-    expect(error('Zm9v\r\nY')).toEqual({ message: 'one character too many at the end', offset: 6, line: 2, column: 1 });
+    expect(error('Zm9v Y')).toMatchObject({
+      message: 'one character too many at the end',
+      offset: 5,
+      line: 1,
+      column: 6,
+    });
+    expect(error('Zm9v\r\nY')).toMatchObject({
+      message: 'one character too many at the end',
+      offset: 6,
+      line: 2,
+      column: 1,
+    });
   });
 
   it('§5 decoding 4 before 3: an invalid character is named even when the length leaves one over', () => {
@@ -207,13 +230,13 @@ describe('what §5 and §6 state beyond §10', () => {
 
   it('§5 decoding 2: one or two "=" come off only when the length divides by 4', () => {
     expect(error('Zm9vYg=').message).toBe('misplaced padding "="');
-    expect(error('Zm9vY===')).toEqual({ message: 'misplaced padding "="', offset: 5, line: 1, column: 6 });
+    expect(error('Zm9vY===')).toMatchObject({ message: 'misplaced padding "="', offset: 5, line: 1, column: 6 });
     expect(text('Zm9vYg= =')).toBe('foob');
   });
 
   it('§5 decoding 8: "data:" after leading whitespace, in any case, is the data URL error', () => {
-    expect(error(' \n DATA:text/plain;base64,aGk=')).toEqual({ message: DATA_URL_MESSAGE });
-    expect(error('Data:,hi')).toEqual({ message: DATA_URL_MESSAGE });
+    expect(error(' \n DATA:text/plain;base64,aGk=')).toMatchObject({ message: DATA_URL_MESSAGE });
+    expect(error('Data:,hi')).toMatchObject({ message: DATA_URL_MESSAGE });
     expect(error('Zm9vdata:').message).toBe('invalid character ":"');
   });
 

@@ -1,0 +1,73 @@
+{
+  "definition": {
+    "title": "Base64",
+    "summary": "Codifique texto em Base64 e decodifique de volta, padrão ou seguro para URL."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Codificado",
+      "decode": "Decodificado"
+    },
+    "records": "O texto ou Base64 que você digitou ou colou, a direção, o alfabeto, o preenchimento, o comprimento da linha e o resultado.",
+    "never": "Uma entrada acima de 5 MB (a ferramenta a recusa). O Base64 e o que ele decodifica são guardados sem criptografia: a senha mestra não os criptografa."
+  },
+  "options": {
+    "direction": "Direção",
+    "encode": "Codificar",
+    "decode": "Decodificar",
+    "alphabet": "Alfabeto",
+    "standard": "Padrão",
+    "urlSafe": "Seguro para URL",
+    "padding": "Preenchimento",
+    "lineLength": "Comprimento da linha",
+    "noWrapping": "Sem quebra",
+    "accepts": "Aceita os alfabetos padrão e seguro para URL, com ou sem preenchimento.",
+    "swap": "Trocar"
+  },
+  "panes": {
+    "input": "Entrada",
+    "result": "Resultado",
+    "toEncode": "Texto para codificar",
+    "toDecode": "Base64 para decodificar"
+  },
+  "messages": {
+    "tooLarge": "A entrada tem mais de 5 MB. Esta ferramenta trabalha com até 5 MB.",
+    "notUtf8": {
+      "one": "Não é texto UTF-8: mostrando {count} byte em hexadecimal.",
+      "many": "Não é texto UTF-8: mostrando {count} bytes em hexadecimal.",
+      "other": "Não é texto UTF-8: mostrando {count} bytes em hexadecimal."
+    },
+    "bom": "Começa com uma marca de ordem de bytes (U+FEFF).",
+    "at": "Linha {line}, coluna {column}: {message}"
+  },
+  "errors": {
+    "invalidCharacter": "caractere inválido {char}",
+    "misplacedPadding": "preenchimento “=” fora do lugar",
+    "oneTooMany": "um caractere a mais no final",
+    "dataUrl": "Isto é uma URL de dados. Abra-a no Base64 Image."
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "encode": "Codificar",
+    "decode": "Decodificar",
+    "padding": "com preenchimento",
+    "noPadding": "sem preenchimento",
+    "linesOf": "linhas de {length}",
+    "hex": "não é UTF-8, mostrado em hexadecimal",
+    "dataUrl": "URL de dados",
+    "errorAt": "erro na linha {line}, coluna {column}",
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    },
+    "copied": "copiado",
+    "swapped": "trocado"
+  }
+}

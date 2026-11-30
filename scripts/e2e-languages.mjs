@@ -7,7 +7,7 @@
 // translation's fault). The longest language — the most characters over all its catalogues — is named in the report.
 // Run by scripts/e2e-check.mjs (step `languages`); screenshots of each language go where --shots says.
 
-/* global document, getComputedStyle, chrome -- page.evaluate callbacks run in the pages */
+/* global document, getComputedStyle, chrome, window -- page.evaluate callbacks run in the pages */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,6 +34,8 @@ const ROUTES = [
   { name: 'projects', hash: '#/projects', ready: '.kit-projects-group-title' },
   { name: 'project', hash: '#/projects/p_demo0ledgr', ready: '#projects-side' },
   { name: 'history', hash: '#/history', ready: 'nav' },
+  // A tool with catalogues of its own (@workspace/i18n, D55): its options and panes must fit too.
+  { name: 'tool/base64', hash: '#/tools/base64', ready: '#base64-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,
@@ -218,6 +220,82 @@ export const runLanguagesChecks = async ({ ctx, id, check, shoot, report, sleep 
       JSON.stringify(back),
     );
     check('languages: no page error on the way', errors.length === 0, errors.join(' | '));
+  } finally {
+    await page.evaluate(async () => {
+      localStorage.removeItem('language-cache');
+      await chrome.storage.local.remove('language');
+    });
+    await page.close();
+  }
+};
+
+/**
+ * A tool's words follow the language its host hands it (D55: the extension hands the page's): Deutsch chosen
+ * in Settings → General → Language with the real control, then the Base64 tool opened on the same page without a reload
+ * — its options, its panes, the kit's Copy and a refusal of its logic in German; back to «Same as the browser», English
+ * again. Run by scripts/e2e-check.mjs (step `tool-languages`, also part of `languages`).
+ */
+export const runToolLanguageChecks = async ({ ctx, id, check, shoot, sleep }) => {
+  const base = `chrome-extension://${id}/src/app/index.html`;
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  const words = () =>
+    page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      radios: [...document.querySelectorAll('[role="radio"]')].map(r => r.innerText.trim()),
+      panes: [...document.querySelectorAll('[data-slot="tool-pane"] label')].map(l => l.innerText.trim()),
+      copy: document.querySelector('[data-slot="copy-button"]')?.innerText.trim() ?? null,
+      error: document.querySelector('[data-part="error"]')?.innerText.trim() ?? null,
+    }));
+  const decodeTypo = async () => {
+    await page.locator('[role="radio"]').nth(1).click();
+    await page.locator('#base64-input').fill('Zm9v!');
+    await sleep(200);
+  };
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${base}#/settings/general`);
+    await page.locator('[data-setting="language"]').getByRole('combobox').waitFor({ timeout: 15_000 });
+    const origin = await page.evaluate(() => performance.timeOrigin);
+    await page.locator('[data-setting="language"]').getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Deutsch' }).click();
+    await page.waitForFunction(() => document.documentElement.lang === 'de', null, { timeout: 5_000 });
+    await page.evaluate(() => {
+      window.location.hash = '#/tools/base64';
+    });
+    await page.locator('#base64-input').waitFor({ timeout: 15_000 });
+    await decodeTypo();
+    const de = await words();
+    const sameDocument = (await page.evaluate(() => performance.timeOrigin)) === origin;
+    await shoot(page, 'languages-de-tool-base64.png');
+    check(
+      'tool-languages: Deutsch chosen in Settings reaches the Base64 tool on the same page — options, panes, the kit’s Copy, a refusal',
+      sameDocument &&
+        de.radios.join('|') === 'Kodieren|Dekodieren' &&
+        de.panes.join('|') === 'Eingabe|Ergebnis' &&
+        de.copy === 'Kopieren' &&
+        de.error === 'Zeile 1, Spalte 5: ungültiges Zeichen "!"',
+      JSON.stringify({ ...de, sameDocument }),
+    );
+
+    await page.goto(`${base}#/settings/general`);
+    await page.locator('[data-setting="language"]').getByRole('combobox').click();
+    await page.getByRole('option').first().click();
+    await page.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 5_000 });
+    await page.goto(`${base}#/tools/base64`);
+    await page.locator('#base64-input').waitFor({ timeout: 15_000 });
+    await decodeTypo();
+    const en = await words();
+    check(
+      'tool-languages: «Same as the browser» — the Base64 tool in English again',
+      en.radios.join('|') === 'Encode|Decode' &&
+        en.panes.join('|') === 'Input|Result' &&
+        en.copy === 'Copy' &&
+        en.error === 'Line 1, column 5: invalid character "!"',
+      JSON.stringify(en),
+    );
+    check('tool-languages: no page error on the way', errors.length === 0, errors.join(' | '));
   } finally {
     await page.evaluate(async () => {
       localStorage.removeItem('language-cache');

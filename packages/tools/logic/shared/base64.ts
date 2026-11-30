@@ -23,8 +23,17 @@ export interface Base64Options {
   lineLength: 0 | 64 | 76;
 }
 
+/**
+ * Why the input was refused, as data a host's words are chosen by (the tool translates it; `message` is the English
+ * sentence, for callers that show it as it is): a character outside both alphabets (`char`: how it is named — quoted, or
+ * its code point when invisible), padding before the end, or one character too many at the end.
+ */
+export type Base64Reason =
+  { code: 'invalid-character'; char: string } | { code: 'misplaced-padding' } | { code: 'one-too-many' };
+
 export interface Base64Error {
   message: string;
+  reason: Base64Reason;
   /** UTF-16 offset in the input. */
   offset: number;
   /** 1-based, for people. */
@@ -276,9 +285,20 @@ const positionOf = (text: string, offset: number): { line: number; column: numbe
   return { line, column: offset - lineStart + 1 };
 };
 
-const failure = (text: string, offset: number, message: string): ParseBase64Result => ({
+const MESSAGES: { [C in Base64Reason['code']]: (r: Extract<Base64Reason, { code: C }>) => string } = {
+  'invalid-character': r => `invalid character ${r.char}`,
+  'misplaced-padding': () => 'misplaced padding "="',
+  'one-too-many': () => 'one character too many at the end',
+};
+
+const failure = (text: string, offset: number, reason: Base64Reason): ParseBase64Result => ({
   ok: false,
-  error: { message, offset, ...positionOf(text, offset) },
+  error: {
+    message: (MESSAGES[reason.code] as (r: Base64Reason) => string)(reason),
+    reason,
+    offset,
+    ...positionOf(text, offset),
+  },
 });
 
 /** Steps 1–5 of «Декодирование»: whitespace, padding, both alphabets, the place of an error. */
@@ -313,9 +333,13 @@ const locateError = (text: string): ParseBase64Result => {
   for (let i = 0; i < length; i++) {
     const char = chars[i]!;
     if (VALUE.has(char)) continue;
-    return failure(text, offsets[i]!, char === '=' ? 'misplaced padding "="' : `invalid character ${describe(char)}`);
+    return failure(
+      text,
+      offsets[i]!,
+      char === '=' ? { code: 'misplaced-padding' } : { code: 'invalid-character', char: describe(char) },
+    );
   }
-  if (length % 4 === 1) return failure(text, offsets[length - 1]!, 'one character too many at the end');
+  if (length % 4 === 1) return failure(text, offsets[length - 1]!, { code: 'one-too-many' });
 
   // Six bits a character; the bits left over at the end are not checked (RFC 4648 §3.5, as WHATWG and atob).
   const bytes = new Uint8Array(Math.floor((length * 6) / 8));
