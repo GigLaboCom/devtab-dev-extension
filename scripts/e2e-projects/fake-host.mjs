@@ -7,7 +7,7 @@
 // Steered through a folder (DEVTAB_FAKE_HOST_DIR, set by the wrapper the e2e writes):
 //   mode.json      read at start: { "mode": "normal" | "empty" | "fresh" | "version" | "not-running", "hostile", "big",
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
-//                  "openFiles" }
+//                  "openFiles", "disk", "opened" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },

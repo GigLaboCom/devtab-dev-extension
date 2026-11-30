@@ -15,7 +15,9 @@
 //   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
 //   save, a long absence with an unsaved edit, a save that reached the disk) and files opened
 //   from the system (./e2e-projects/openFiles.mjs, D42 step O2: a companion without the methods, the event, the address
-//   and its token, a conflict, read-only reasons, the «Files» group, an expired token, a project's file); the permission
+//   and its token, a conflict, read-only reasons, the «Files» group, an expired token, a project's file) and such a file
+//   when the companion stops and comes back (./e2e-projects/reconnectOpened.mjs: a cut-off save on the disk or not, an
+//   edit made meanwhile, the disk changed, the file forgotten or replaced meanwhile); the permission
 //   removed → the page closes its port, and a file that arrives waits beside «Connect the companion»; «Connect the
 //   companion» → connected again; then the free build's opened file (read only, «Copy to a scratch») and its own
 //   installation's number; then a build without the demo (./e2e-projects/noDemo.mjs): no notice and no project in each
@@ -44,6 +46,7 @@ import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } fro
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
 import { runCompanionPush } from './e2e-projects/push.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
+import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
 import { runCompanionWrites } from './e2e-projects/writes.mjs';
 
@@ -582,6 +585,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- files opened from the system (D42, step O2) -----------------------------------------------------------------
     await runCompanionOpenedFiles({ page, base, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- a file opened from the system when the companion stops and comes back (D42, D51) ------------------------------
+    await runOpenedFileReconnect({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- the permission removed: the page closes its port ------------------------------------------------------------------
     const live = logOf()

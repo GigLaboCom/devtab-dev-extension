@@ -94,4 +94,6 @@ export declare const createCompanion: (options?: {
   openFiles?: boolean;
   /** On disk as the companion starts: what an earlier process wrote before it stopped. */
   disk?: { project: string; path: string; text: string }[];
+  /** Files opened from the system in the companion's list as it starts (it keeps the list across its restarts). */
+  opened?: OfferedFile[];
 }) => ScriptedCompanion;

@@ -42,7 +42,9 @@
 // `requestOpen(token, send)` sends `open.requested` (only after the page told `page.activity`), `changeOpenedOnDisk(file,
 // text)` is someone else's edit, `replaceOpened(file)` replaces it (read only from then on), `openedPoint(file, spec)`
 // adds a copy to its history (`content: false`: noted without its text), `expireTokens()` lets the waiting tokens run
-// out.
+// out. `opened` — `[spec]` as `offerFile` takes it — is the companion's list of open files as it starts: the companion
+// keeps it across its restarts, so a process started after another one stopped knows the same files (with the text
+// on disk now, the mode and the reason the rules give them now).
 //
 // `installs` is what each `hello` said in `install` (step O3), oldest first: the number as the companion would keep it,
 // or null — none sent, or not in the contract's shape (the companion ignores such a one).
@@ -273,6 +275,7 @@ export const createCompanion = ({
   limits: announced = {},
   openFiles = false,
   disk = [],
+  opened: openedAtStart = [],
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -1396,6 +1399,7 @@ export const createCompanion = ({
   // Files opened from the system (step O2): answered only where `openFiles` announces them.
   const opened = openFileMethods({ error, hashOf, now });
   Object.assign(methods, opened.methods);
+  for (const spec of openedAtStart) opened.offer({ ...spec, claimed: true });
 
   const out = (send, frame) => {
     for (const piece of chunked(frame, maxFrameBytes)) send(piece);
