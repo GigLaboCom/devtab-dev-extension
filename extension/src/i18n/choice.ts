@@ -7,7 +7,7 @@
  * The choice is `auto` (follow the browser) or the code of an implemented language. The composition root that picks the
  * source is ./index.ts.
  */
-import { IMPLEMENTED_LOCALE_CODES, isImplemented } from './languages';
+import { isImplemented } from './languages';
 import type { LocaleCode } from './languages';
 
 /** What the person chose in Settings → General → Language. */
@@ -30,11 +30,8 @@ export interface LanguageSource {
 export const normalizeChoice = (value: unknown): LanguageChoice =>
   typeof value === 'string' && isImplemented(value) ? value : DEFAULT_LANGUAGE_CHOICE;
 
-/** Every value the setting offers, `auto` first. */
-export const LANGUAGE_CHOICES: readonly LanguageChoice[] = ['auto', ...IMPLEMENTED_LOCALE_CODES];
-
-type Area = Pick<chrome.storage.StorageArea, 'get' | 'set'>;
-type Win = Pick<Window, 'localStorage'>;
+export type Area = Pick<chrome.storage.StorageArea, 'get' | 'set'>;
+export type Win = Pick<Window, 'localStorage'>;
 
 /** The copy, or null when there is none (the first run, or a page without localStorage). */
 export const readChoiceCopy = (win: Win): LanguageChoice | null => {
@@ -46,7 +43,7 @@ export const readChoiceCopy = (win: Win): LanguageChoice | null => {
   }
 };
 
-const writeCopy = (win: Win, choice: LanguageChoice): void => {
+export const writeCopy = (win: Win, choice: LanguageChoice): void => {
   try {
     win.localStorage.setItem(LANGUAGE_CACHE_KEY, choice);
   } catch {
@@ -58,12 +55,6 @@ export const loadChoice = async (area: Area, win: Win): Promise<LanguageChoice> 
   const choice = normalizeChoice((await area.get(LANGUAGE_KEY))[LANGUAGE_KEY]);
   writeCopy(win, choice);
   return choice;
-};
-
-export const saveChoice = async (area: Area, win: Win, choice: LanguageChoice): Promise<void> => {
-  const normalized = normalizeChoice(choice);
-  writeCopy(win, normalized);
-  await area.set({ [LANGUAGE_KEY]: normalized });
 };
 
 /** The browser's languages, in its order: what the person set in Chrome, then Chrome's own language. */

@@ -1,7 +1,7 @@
 # The pages' languages
 
 Every word the extension's pages show lives in a catalogue here, one per part ("area") and language. The pages are
-built for every locale Chrome knows (`SUPPORTED_LANGUAGES` in `languages.ts`, 55 of them); the ones with catalogues are
+built for every locale Chrome knows (`SUPPORTED_LANGUAGES` in `names.ts`, 55 of them); the ones with catalogues are
 `IMPLEMENTED_LOCALE_CODES` — today en, ru, de, es, fr, pt_BR. English is the source: every other catalogue mirrors its
 keys. The translations are working ones, made from working English texts that the owner has not approved yet.
 
@@ -15,7 +15,7 @@ keys. The translations are working ones, made from working English texts that th
 | How a part reads its words                                      | `text.ts` (`defineArea`, `textOf`), a part's own text module (`app/projects/text.ts`, …)         |
 | Numbers, dates, lists                                           | `format.ts` (`Intl`, the current language)                                                       |
 | How a page picks its language (seam `LanguageSource`)           | `choice.ts`, `browserLanguage.ts` (default), `sourceOnly.ts`, root `index.ts`                    |
-| Picking it before the first render, the person's choice         | `boot.ts`; the setting is Settings → General → Language                                          |
+| Picking it before the first render, the person's choice         | `boot.ts`; the choice — `choose.ts`, drawn in Settings → General → Language                      |
 | The checks                                                      | `locales.test.ts` (keys, parameters, plural forms of every catalogue), `manifestLocales.test.ts` |
 
 ## How a page picks its language
@@ -46,7 +46,7 @@ needs it — the start page does not grow with the number of languages.
 
 1. `locales/it/`: a copy of every `locales/en/*.json`, translated — the same keys, the same `{parameters}`, the plural
    categories Italian needs (`one`, `many`, `other`). Terms by the glossary of the developer documents (`glossary.md`).
-2. `languages.ts`: `'it'` in `IMPLEMENTED_LOCALE_CODES`, `it: 'Italiano'` in `LOCALE_NATIVE_NAMES`.
+2. `languages.ts`: `'it'` in `IMPLEMENTED_LOCALE_CODES`; `names.ts`: `it: 'Italiano'` in `LOCALE_NATIVE_NAMES`.
 3. `extension/public/_locales/it/messages.json`: `extensionName` (`DevTab.Dev`, never translated) and
    `extensionDescription` (at most 132 characters).
 4. Run the tests of this folder (`pnpm --filter extension exec vitest run src/i18n`) and the layout check in the new
@@ -58,7 +58,7 @@ No other code changes: the setting lists the language, the loaders find its file
 
 - every catalogue of every language has exactly the keys of English, the same `{parameters}` in each message, and the
   plural forms its language needs; no message is empty;
-- a message with parameters is never read as a plain string (the text module refuses to load);
+- a message with parameters is never read as a plain string (a text module with one refuses to load in development and in the tests — `textModules.test.ts` loads every one);
 - the store description is at most 132 characters and the name is the product's in every `_locales`;
 - the layout check (`scripts/e2e-languages.mjs`) opens the pages in the longest language and fails on a page that
   scrolls sideways or a control whose words do not fit.

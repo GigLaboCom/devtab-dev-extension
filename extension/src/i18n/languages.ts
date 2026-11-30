@@ -3,69 +3,11 @@
  * of them from the first day) and the ones that have catalogues (./locales/<code>/). A language is added by its
  * catalogues and one line in `IMPLEMENTED_LOCALE_CODES`; no other code changes (./README.md).
  *
- * Plain data and pure functions: no `chrome`, no DOM — the build, the scripts and the tests read this file too.
+ * Every Chrome locale and the names the setting shows are ./names.ts (a page that never lists the languages — the
+ * toolbar's popup — does not carry them). Plain data and pure functions: no `chrome`, no DOM — the build, the scripts
+ * and the tests read this file too.
  */
-
-/** Every locale Chrome accepts in `_locales` (https://developer.chrome.com/docs/extensions/reference/api/i18n). */
-export const SUPPORTED_LANGUAGES = {
-  ar: 'Arabic',
-  am: 'Amharic',
-  bg: 'Bulgarian',
-  bn: 'Bengali',
-  ca: 'Catalan',
-  cs: 'Czech',
-  da: 'Danish',
-  de: 'German',
-  el: 'Greek',
-  en: 'English',
-  en_AU: 'English (Australia)',
-  en_GB: 'English (Great Britain)',
-  en_US: 'English (USA)',
-  es: 'Spanish',
-  es_419: 'Spanish (Latin America and Caribbean)',
-  et: 'Estonian',
-  fa: 'Persian',
-  fi: 'Finnish',
-  fil: 'Filipino',
-  fr: 'French',
-  gu: 'Gujarati',
-  he: 'Hebrew',
-  hi: 'Hindi',
-  hr: 'Croatian',
-  hu: 'Hungarian',
-  id: 'Indonesian',
-  it: 'Italian',
-  ja: 'Japanese',
-  kn: 'Kannada',
-  ko: 'Korean',
-  lt: 'Lithuanian',
-  lv: 'Latvian',
-  ml: 'Malayalam',
-  mr: 'Marathi',
-  ms: 'Malay',
-  nl: 'Dutch',
-  no: 'Norwegian',
-  pl: 'Polish',
-  pt_BR: 'Portuguese (Brazil)',
-  pt_PT: 'Portuguese (Portugal)',
-  ro: 'Romanian',
-  ru: 'Russian',
-  sk: 'Slovak',
-  sl: 'Slovenian',
-  sr: 'Serbian',
-  sv: 'Swedish',
-  sw: 'Swahili',
-  ta: 'Tamil',
-  te: 'Telugu',
-  th: 'Thai',
-  tr: 'Turkish',
-  uk: 'Ukrainian',
-  vi: 'Vietnamese',
-  zh_CN: 'Chinese (China)',
-  zh_TW: 'Chinese (Taiwan)',
-} as const;
-
-export type SupportedLocaleCode = keyof typeof SUPPORTED_LANGUAGES;
+import type { SupportedLocaleCode } from './names';
 
 /**
  * The locales with catalogues, English first (the source every other catalogue mirrors). The first six — the main
@@ -84,24 +26,6 @@ export type LocaleCode = (typeof IMPLEMENTED_LOCALE_CODES)[number];
 
 /** The source language: every key exists in it, and a message missing elsewhere is read from it. */
 export const SOURCE_LOCALE: LocaleCode = 'en';
-
-/** How each language names itself — what the «Language» setting lists. */
-export const LOCALE_NATIVE_NAMES: Readonly<Partial<Record<SupportedLocaleCode, string>>> = {
-  en: 'English',
-  ru: 'Русский',
-  de: 'Deutsch',
-  es: 'Español',
-  fr: 'Français',
-  pt_BR: 'Português (Brasil)',
-};
-
-/** The implemented locales with the name the setting shows (the native one, or Chrome's English one without it). */
-export const IMPLEMENTED_LOCALES: readonly { code: LocaleCode; name: string }[] = IMPLEMENTED_LOCALE_CODES.map(
-  code => ({
-    code,
-    name: LOCALE_NATIVE_NAMES[code] ?? SUPPORTED_LANGUAGES[code],
-  }),
-);
 
 /** Languages written right to left: the page gets `dir="rtl"` (none of them is implemented yet). */
 const RTL_LANGUAGES = ['ar', 'he', 'fa'];

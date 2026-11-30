@@ -2,12 +2,11 @@ import {
   browserLocale,
   fallbackChain,
   IMPLEMENTED_LOCALE_CODES,
-  IMPLEMENTED_LOCALES,
   matchLocale,
   normalizeLocale,
-  SUPPORTED_LANGUAGES,
   toBcp47,
 } from './languages';
+import { IMPLEMENTED_LOCALES, SUPPORTED_LANGUAGES } from './names';
 import { describe, expect, it } from 'vitest';
 
 describe('the languages', () => {

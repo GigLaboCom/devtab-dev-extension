@@ -256,6 +256,12 @@ export const textOf = <
   return out as TextOf<C, T> & F;
 };
 
+/**
+ * The checks of a text module's shape run in development and in the tests (every text module is loaded there), not in
+ * the shipped pages: a mistake fails a test instead of a person's page, and the pages do not carry the checks' words.
+ */
+const CHECKED: boolean = import.meta.env?.DEV ?? false;
+
 const build = (
   area: Area<Catalogue>,
   en: Catalogue,
@@ -263,10 +269,12 @@ const build = (
   prefix: string,
   fixed: Readonly<Record<string, unknown>> = {},
 ): object => {
-  for (const key of Object.keys(templates ?? {}))
-    if (!(key in en)) throw new Error(`${area.name}: a template for ${prefix}${key}, which the catalogue lacks`);
-  for (const key of Object.keys(fixed))
-    if (key in en) throw new Error(`${area.name}: ${key} is both fixed and in the catalogue`);
+  if (CHECKED) {
+    for (const key of Object.keys(templates ?? {}))
+      if (!(key in en)) throw new Error(`${area.name}: a template for ${prefix}${key}, which the catalogue lacks`);
+    for (const key of Object.keys(fixed))
+      if (key in en) throw new Error(`${area.name}: ${key} is both fixed and in the catalogue`);
+  }
   const out: Record<string, unknown> = { ...fixed };
   for (const [key, value] of Object.entries(en)) {
     const path = `${prefix}${key}`;
@@ -279,7 +287,7 @@ const build = (
       out[key] = (...args: unknown[]) => template(m, ...args);
     } else if (typeof value === 'string') {
       // A message with parameters read as a plain string would show its `{name}`: it needs a template.
-      if (new RegExp(PARAMETER.source).test(value))
+      if (CHECKED && new RegExp(PARAMETER.source).test(value))
         throw new Error(`${area.name}: ${path} takes parameters but has no template`);
       Object.defineProperty(out, key, { get: () => area.t(path), enumerable: true });
     } else if (isPlural(value)) {

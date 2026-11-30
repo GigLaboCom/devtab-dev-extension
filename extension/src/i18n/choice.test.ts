@@ -1,13 +1,7 @@
-import { chooseLanguage, startLanguage } from './boot';
+import { startLanguage } from './boot';
 import { browserLanguage } from './browserLanguage';
-import {
-  LANGUAGE_CACHE_KEY,
-  LANGUAGE_CHOICES,
-  LANGUAGE_KEY,
-  loadChoice,
-  normalizeChoice,
-  readChoiceCopy,
-} from './choice';
+import { LANGUAGE_CACHE_KEY, LANGUAGE_KEY, loadChoice, normalizeChoice, readChoiceCopy } from './choice';
+import { chooseLanguage, LANGUAGE_CHOICES } from './choose';
 import { sourceOnly } from './sourceOnly';
 import { getLocale, setLocale } from './text';
 import { afterEach, describe, expect, it } from 'vitest';
