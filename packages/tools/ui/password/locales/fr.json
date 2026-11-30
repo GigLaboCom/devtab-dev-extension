@@ -1,0 +1,143 @@
+{
+  "definition": {
+    "title": "Générateur de mots de passe",
+    "summary": "Générez des mots de passe et des phrases de passe robustes. Conservés uniquement chiffrés, avec un mot de passe principal."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Généré"
+    },
+    "records": "Les mots de passe et phrases de passe que vous avez générés ou copiés, avec leurs paramètres — uniquement chiffrés, avec un mot de passe principal défini et l’historique déverrouillé.",
+    "never": "Les mots de passe générés sans mot de passe principal ou tant que l’historique est verrouillé, et jamais en clair."
+  },
+  "mode": {
+    "label": "Mode",
+    "chars": "Caractères aléatoires",
+    "words": "Mots"
+  },
+  "result": {
+    "generate": "Générer",
+    "copyAll": "Tout copier",
+    "password": "Mot de passe généré",
+    "passwordN": "Mot de passe généré {n}",
+    "copyN": "Copier le mot de passe {n}"
+  },
+  "announce": {
+    "one": "Nouveau mot de passe généré",
+    "oneCopied": "Nouveau mot de passe généré et copié",
+    "oneNotCopied": "Nouveau mot de passe généré, non copié automatiquement",
+    "many": {
+      "one": "{count} nouveau mot de passe généré",
+      "many": "{count} de nouveaux mots de passe générés",
+      "other": "{count} nouveaux mots de passe générés"
+    },
+    "manyCopied": {
+      "one": "{count} nouveau mot de passe généré et copié",
+      "many": "{count} de nouveaux mots de passe générés et copiés",
+      "other": "{count} nouveaux mots de passe générés et copiés"
+    },
+    "manyNotCopied": {
+      "one": "{count} nouveau mot de passe généré, non copié automatiquement",
+      "many": "{count} de nouveaux mots de passe générés, non copiés automatiquement",
+      "other": "{count} nouveaux mots de passe générés, non copiés automatiquement"
+    }
+  },
+  "strength": {
+    "line": {
+      "one": "{count} bit d’entropie ({basis})",
+      "many": "{count} de bits d’entropie ({basis})",
+      "other": "{count} bits d’entropie ({basis})"
+    },
+    "chars": {
+      "one": "{count} caractère parmi un jeu de {size}",
+      "many": "{count} de caractères parmi un jeu de {size}",
+      "other": "{count} caractères parmi un jeu de {size}"
+    },
+    "charsEverySet": {
+      "one": "{count} caractère parmi un jeu de {size}, au moins un de chaque jeu choisi",
+      "many": "{count} de caractères parmi un jeu de {size}, au moins un de chaque jeu choisi",
+      "other": "{count} caractères parmi un jeu de {size}, au moins un de chaque jeu choisi"
+    },
+    "words": {
+      "one": "{count} mot parmi une liste de {size}",
+      "many": "{count} de mots parmi une liste de {size}",
+      "other": "{count} mots parmi une liste de {size}"
+    },
+    "note": "Entropie de ces paramètres, pas d’un mot de passe isolé : il faut jusqu’à 2^{bits} essais à qui connaît les paramètres."
+  },
+  "options": {
+    "length": "Longueur",
+    "upper": "Majuscules (A–Z)",
+    "lower": "Minuscules (a–z)",
+    "digits": "Chiffres (0–9)",
+    "symbols": "Symboles",
+    "symbolsToUse": "Symboles à utiliser",
+    "resetSymbols": "Réinitialiser",
+    "avoidLookAlike": "Éviter les caractères qui se ressemblent (0 O 1 I l |)",
+    "words": "Mots",
+    "separator": "Séparateur",
+    "hyphen": "Trait d’union (-)",
+    "space": "Espace",
+    "period": "Point (.)",
+    "underscore": "Tiret bas (_)",
+    "capitalize": "Mots avec majuscule initiale",
+    "wordList": "Liste de mots : EFF Large Wordlist (CC BY).",
+    "count": "Combien"
+  },
+  "errors": {
+    "length": "La longueur doit être un nombre entier de {min} à {max}.",
+    "words": "Le nombre de mots doit être un nombre entier de {min} à {max}.",
+    "count": "« Combien » doit être un nombre entier de {min} à {max}.",
+    "symbolsEmpty": "Ajoutez au moins un symbole ou désactivez Symboles.",
+    "symbolsInvalid": "Seule la ponctuation ASCII est permise ici. Retirez « {char} ».",
+    "symbolsLookAlike": "Tous les symboles sont exclus car ils se ressemblent. Ajoutez-en d’autres ou désactivez Éviter les caractères qui se ressemblent.",
+    "sets": "Choisissez au moins un jeu de caractères.",
+    "random": "Impossible d’obtenir des nombres aléatoires du navigateur.",
+    "generation": "Impossible de générer un mot de passe avec ces paramètres. Essayez une longueur plus grande.",
+    "wordList": "Impossible de charger la liste de mots."
+  },
+  "hint": {
+    "made": "Les mots de passe sont créés dans cet onglet avec le générateur aléatoire cryptographique du navigateur. Ils ne sont envoyés nulle part.",
+    "keptOff": "Les mots de passe générés ne sont pas conservés (l’historique est désactivé).",
+    "keptUnlocked": "Les mots de passe générés sont conservés chiffrés dans ce navigateur.",
+    "keptLocked": "Les mots de passe générés ne sont pas conservés tant que l’historique est verrouillé.",
+    "keptNoPassword": "Les mots de passe générés ne sont pas conservés (pas de mot de passe principal).",
+    "clipboard": "Les mots de passe copiés restent dans le presse-papiers jusqu’à ce que vous copiiez autre chose."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "password": "Mot de passe",
+    "passwords": {
+      "one": "{count} mot de passe",
+      "many": "{count} de mots de passe",
+      "other": "{count} mots de passe"
+    },
+    "passphrase": "Phrase de passe",
+    "passphrases": {
+      "one": "{count} phrase de passe",
+      "many": "{count} de phrases de passe",
+      "other": "{count} phrases de passe"
+    },
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} de caractères",
+      "other": "{count} caractères"
+    },
+    "words": {
+      "one": "{count} mot",
+      "many": "{count} de mots",
+      "other": "{count} mots"
+    },
+    "bits": {
+      "one": "{count} bit",
+      "many": "{count} de bits",
+      "other": "{count} bits"
+    }
+  }
+}

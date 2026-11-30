@@ -3,7 +3,7 @@ import PasswordTool from './PasswordTool';
 import { readPayload } from './payload';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_SYMBOLS, LOOK_ALIKE } from '@workspace/tool-logic-password';
-import { AUTO_COPY, AUTO_COPY_REFUSED, memoryHost, memoryToolSettings } from '@workspace/tools-host';
+import { AUTO_COPY, AUTO_COPY_REFUSED, fixedLocale, memoryHost, memoryToolSettings } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -632,5 +632,32 @@ describe('the Password Generator’s saved parameters (D21, docs/tools/settings.
     expect([field('Length'), field('How many')]).toEqual(['20', '1']);
     expect(password()).toHaveLength(20);
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Password Generator in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the strength, the hint, the kit and the logic’s refusals', async () => {
+    const { host } = spyHost();
+    render(<PasswordTool host={{ ...host, locale: fixedLocale('ru') }} />);
+    expect(await screen.findByRole('button', { name: 'Сгенерировать' })).toBeTruthy();
+    expect(screen.getByLabelText('Сгенерированный пароль').textContent).toHaveLength(20);
+    expect(strengthText()).toBe(
+      '130 бит энтропии (20 символов, набор из 94, хотя бы по одному из каждого выбранного набора)',
+    );
+    expect(hint()).toContain('Сгенерированные пароли хранятся в этом браузере в зашифрованном виде.');
+    expect(button('Копировать')).toBeTruthy();
+    type('Длина', '3');
+    expect(screen.getByText('Длина — целое число от 4 до 128.')).toBeTruthy();
+    type('Длина', '20');
+    type('Какие спецсимволы использовать', 'é');
+    expect(screen.getByText('Здесь можно использовать только знаки препинания ASCII. Уберите «é».')).toBeTruthy();
+  });
+
+  it('a history label is written in the language of the moment it is recorded', async () => {
+    const { host, commits } = spyHost();
+    render(<PasswordTool host={{ ...host, locale: fixedLocale('de') }} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Generieren' }));
+    await settle();
+    expect(commits.at(-1)?.label).toBe('Passwort · 20 Zeichen · 130 Bit');
   });
 });

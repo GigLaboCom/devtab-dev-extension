@@ -10,6 +10,7 @@ import {
   parseWholeNumber,
 } from '@workspace/tool-logic-password';
 import type { PasswordPayload } from './history';
+import type { PasswordText } from './text';
 import type { CharSet, Separator, Settings } from '@workspace/tool-logic-password';
 
 export type Mode = Settings['mode'];
@@ -123,11 +124,20 @@ export const readPayload = (payload: unknown): PasswordPayload | null => {
   return null;
 };
 
-/** The History list's line for an entry (inside the encryption, like the rest of a secret entry). No password in it. */
-export const generatedLabel = (settings: Settings, entropyBits: number): string => {
+/**
+ * The History list's line for an entry (inside the encryption, like the rest of a secret entry), in the tool's language
+ * when it is recorded, kept as it was written. No password in it.
+ */
+export const generatedLabel = (TEXT: PasswordText, settings: Settings, entropyBits: number): string => {
   const what =
     settings.mode === 'chars'
-      ? `${settings.count > 1 ? `${settings.count} passwords` : 'Password'} · ${settings.chars.length} characters`
-      : `${settings.count > 1 ? `${settings.count} passphrases` : 'Passphrase'} · ${settings.words.words} words`;
-  return `${what} · ${Math.floor(entropyBits)} bits`;
+      ? [
+          settings.count > 1 ? TEXT.entry.passwords(settings.count) : TEXT.entry.password,
+          TEXT.entry.characters(settings.chars.length),
+        ]
+      : [
+          settings.count > 1 ? TEXT.entry.passphrases(settings.count) : TEXT.entry.passphrase,
+          TEXT.entry.words(settings.words.words),
+        ];
+  return [...what, TEXT.entry.bits(Math.floor(entropyBits))].join(' · ');
 };

@@ -1,0 +1,131 @@
+{
+  "definition": {
+    "title": "Password Generator",
+    "summary": "Generate strong passwords and passphrases. Kept only encrypted, with a master password."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Generated"
+    },
+    "records": "The passwords and passphrases you generated or copied, with their settings — only encrypted, with a master password set and the history unlocked.",
+    "never": "Generated passwords without a master password or while the history is locked, and never in clear."
+  },
+  "mode": {
+    "label": "Mode",
+    "chars": "Random characters",
+    "words": "Words"
+  },
+  "result": {
+    "generate": "Generate",
+    "copyAll": "Copy all",
+    "password": "Generated password",
+    "passwordN": "Generated password {n}",
+    "copyN": "Copy password {n}"
+  },
+  "announce": {
+    "one": "New password generated",
+    "oneCopied": "New password generated and copied",
+    "oneNotCopied": "New password generated, not copied automatically",
+    "many": {
+      "one": "{count} new password generated",
+      "other": "{count} new passwords generated"
+    },
+    "manyCopied": {
+      "one": "{count} new password generated and copied",
+      "other": "{count} new passwords generated and copied"
+    },
+    "manyNotCopied": {
+      "one": "{count} new password generated, not copied automatically",
+      "other": "{count} new passwords generated, not copied automatically"
+    }
+  },
+  "strength": {
+    "line": {
+      "one": "{count} bit of entropy ({basis})",
+      "other": "{count} bits of entropy ({basis})"
+    },
+    "chars": {
+      "one": "{count} character from a set of {size}",
+      "other": "{count} characters from a set of {size}"
+    },
+    "charsEverySet": {
+      "one": "{count} character from a set of {size}, at least one of each chosen set",
+      "other": "{count} characters from a set of {size}, at least one of each chosen set"
+    },
+    "words": {
+      "one": "{count} word from a list of {size}",
+      "other": "{count} words from a list of {size}"
+    },
+    "note": "Entropy of these settings, not of a single password: someone who knows the settings needs up to 2^{bits} guesses."
+  },
+  "options": {
+    "length": "Length",
+    "upper": "Uppercase (A–Z)",
+    "lower": "Lowercase (a–z)",
+    "digits": "Digits (0–9)",
+    "symbols": "Symbols",
+    "symbolsToUse": "Symbols to use",
+    "resetSymbols": "Reset",
+    "avoidLookAlike": "Avoid look-alike characters (0 O 1 I l |)",
+    "words": "Words",
+    "separator": "Separator",
+    "hyphen": "Hyphen (-)",
+    "space": "Space",
+    "period": "Period (.)",
+    "underscore": "Underscore (_)",
+    "capitalize": "Capitalize words",
+    "wordList": "Word list: EFF Large Wordlist (CC BY).",
+    "count": "How many"
+  },
+  "errors": {
+    "length": "Length must be a whole number from {min} to {max}.",
+    "words": "Words must be a whole number from {min} to {max}.",
+    "count": "How many must be a whole number from {min} to {max}.",
+    "symbolsEmpty": "Add at least one symbol or turn Symbols off.",
+    "symbolsInvalid": "Only ASCII punctuation can be used here. Remove \"{char}\".",
+    "symbolsLookAlike": "All symbols are excluded as look-alikes. Add others or turn Avoid look-alike characters off.",
+    "sets": "Choose at least one character set.",
+    "random": "Could not get random numbers from the browser.",
+    "generation": "Could not generate a password with these settings. Try a longer length.",
+    "wordList": "Could not load the word list."
+  },
+  "hint": {
+    "made": "Passwords are made in this tab with the browser's cryptographic random generator. They are not sent anywhere.",
+    "keptOff": "Generated passwords are not kept (history is off).",
+    "keptUnlocked": "Generated passwords are kept encrypted in this browser.",
+    "keptLocked": "Generated passwords are not kept while the history is locked.",
+    "keptNoPassword": "Generated passwords are not kept (no master password).",
+    "clipboard": "Copied passwords stay in the clipboard until you copy something else."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "password": "Password",
+    "passwords": {
+      "one": "{count} password",
+      "other": "{count} passwords"
+    },
+    "passphrase": "Passphrase",
+    "passphrases": {
+      "one": "{count} passphrase",
+      "other": "{count} passphrases"
+    },
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "words": {
+      "one": "{count} word",
+      "other": "{count} words"
+    },
+    "bits": {
+      "one": "{count} bit",
+      "other": "{count} bits"
+    }
+  }
+}

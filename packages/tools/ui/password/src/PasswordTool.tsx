@@ -17,23 +17,28 @@
  * How passwords are made is a saved parameter (settings.ts; docs/tools/settings.md): the page opens with what the person
  * chose last time where the host remembers it, and makes its first passwords with it; an opened entry shows its own
  * settings for the visit without changing what is saved; the host's reset makes new passwords with the defaults.
+ *
+ * Its words are in the language its host hands it (`ToolHost.locale`, D55; none: English): the root puts it into the
+ * context, and the body and the kit's components read their words from there (./text.ts). The logic's refusals and
+ * the strength come as data and are worded in that language.
  */
 import { passwordHistory } from './history';
 import { DEFAULT_FIELDS, fieldsOf, generatedLabel, readPayload, settingsOf } from './payload';
 import { fieldsFromSaved, passwordSettings, savedOf } from './settings';
+import { reasonWords, strengthWords, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   CHAR_SETS,
   DEFAULT_SYMBOLS,
   LIMITS,
+  MESSAGES,
   generate,
   loadWordList,
   strength,
-  strengthLine,
-  strengthNote,
 } from '@workspace/tool-logic-password';
 import {
-  AUTO_COPY_REFUSED,
-  announceGenerated,
+  HOST_WORDS,
+  ToolLanguage,
   useAutoCopy,
   useRestore,
   useSavedSettings,
@@ -51,46 +56,50 @@ import { ToolMessage, ToolOptions } from '@workspace/ui/tool-page';
 import { useEffect, useRef, useState } from 'react';
 import type { PasswordPayload } from './history';
 import type { Fields, Mode } from './payload';
-import type { CharSet, FieldError, Generated, Separator, Settings } from '@workspace/tool-logic-password';
-import type { HistoryDraft, RecordingStatus, ToolProps } from '@workspace/tools-host';
+import type { PasswordText } from './text';
+import type { FieldError, Generated, Separator, Settings } from '@workspace/tool-logic-password';
+import type { AutoCopyOutcome, HistoryDraft, RecordingStatus, ToolProps } from '@workspace/tools-host';
 import type { ReactElement, ReactNode } from 'react';
 
-const SET_LABELS: Record<CharSet, string> = {
-  upper: 'Uppercase (A–Z)',
-  lower: 'Lowercase (a–z)',
-  digits: 'Digits (0–9)',
-  symbols: 'Symbols',
-};
-
-const SEPARATOR_LABELS: Record<Separator, string> = {
-  '-': 'Hyphen (-)',
-  ' ': 'Space',
-  '.': 'Period (.)',
-  _: 'Underscore (_)',
+/** The separators offered, in their order, with the key of each one's name in the catalogue. */
+const SEPARATOR_NAMES: Record<Separator, 'hyphen' | 'space' | 'period' | 'underscore'> = {
+  '-': 'hyphen',
+  ' ': 'space',
+  '.': 'period',
+  _: 'underscore',
 };
 
 const LIST_FAILED: Generated = {
   ok: false,
-  errors: [{ field: 'generation', message: 'Could not load the word list.' }],
+  errors: [{ field: 'generation', message: MESSAGES.wordList, reason: { code: 'word-list' } }],
 };
 
 /**
  * What the hint says about keeping the passwords, in the words of the host's history line for secrets (§8 said "not
  * stored" before D17; now that depends on the history and its master password).
  */
-const keptSentence = (status: RecordingStatus): string =>
+const keptSentence = (TEXT: PasswordText, status: RecordingStatus): string =>
   status.gate !== 'on'
-    ? 'Generated passwords are not kept (history is off).'
+    ? TEXT.hint.keptOff
     : status.secrets === 'unlocked'
-      ? 'Generated passwords are kept encrypted in this browser.'
+      ? TEXT.hint.keptUnlocked
       : status.secrets === 'locked'
-        ? 'Generated passwords are not kept while the history is locked.'
-        : 'Generated passwords are not kept (no master password).';
+        ? TEXT.hint.keptLocked
+        : TEXT.hint.keptNoPassword;
+
+/** The screen reader's one sentence for a generation, with what the automatic copy did (nothing when it is off). */
+const generatedSentence = (TEXT: PasswordText, count: number, copy: AutoCopyOutcome | null): string => {
+  const a = TEXT.announce;
+  if (count === 1) return copy === null ? a.one : copy.ok ? a.oneCopied : a.oneNotCopied;
+  return copy === null ? a.many(count) : copy.ok ? a.manyCopied(count) : a.manyNotCopied(count);
+};
 
 /** What made the passwords: the page opening (nothing recorded or said), a person's edit, or Generate. */
 type Origin = 'open' | 'edit' | 'generate';
 
-const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
+const PasswordBody = ({ host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const HOST_TEXT = useText(HOST_WORDS);
   // The reset control (the host's): new passwords with the defaults, as after any change of the settings.
   const saved = useSavedSettings(host, 'password', passwordSettings, {
     onReset: () => apply({ ...DEFAULT_FIELDS }, 'edit'),
@@ -125,7 +134,7 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
     return {
       kind: 'generated',
       payload: payload as unknown as HistoryDraft['payload'],
-      label: generatedLabel(settings, g.entropyBits),
+      label: generatedLabel(TEXT, settings, g.entropyBits),
     };
   };
 
@@ -133,17 +142,17 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
   const shown = (next: Fields, g: Generated, origin: Origin): void => {
     setResult(g);
     if (!g.ok || origin === 'open') return;
-    const generated = g.values.length === 1 ? 'New password generated' : `${g.values.length} new passwords generated`;
+    const count = g.values.length;
     const draft = draftOf(settingsOf(next), g);
     if (origin !== 'generate') {
-      setAnnouncement(generated);
+      setAnnouncement(generatedSentence(TEXT, count, null));
       recorder.change(draft);
       return;
     }
     void recorder.commit(draft);
-    if (!autoCopy.on) setAnnouncement(generated);
+    if (!autoCopy.on) setAnnouncement(generatedSentence(TEXT, count, null));
     // What Copy / Copy all copies; announced once, with what the copy did.
-    else void autoCopy.afterGenerate(g.values.join('\n')).then(o => setAnnouncement(announceGenerated(generated, o)));
+    else void autoCopy.afterGenerate(g.values.join('\n')).then(o => setAnnouncement(generatedSentence(TEXT, count, o)));
   };
 
   const apply = (next: Fields, origin: Origin): void => {
@@ -190,30 +199,39 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
     const entry = readPayload(opened.payload);
     const checked = entry && strength(entry.settings);
     if (!entry || !checked?.ok || entry.values.length !== entry.settings.count) {
-      setRestored('This entry could not be opened.');
+      setRestored(TEXT.restore.failed);
       return;
     }
     const next = fieldsOf(entry.settings, latest.current);
     latest.current = next;
     setFields(next);
     // The passwords as they were, not new ones: opening an entry generates and records nothing.
-    setResult({ ok: true, values: entry.values, entropyBits: checked.entropyBits, summary: checked.summary });
+    setResult({
+      ok: true,
+      values: entry.values,
+      entropyBits: checked.entropyBits,
+      summary: checked.summary,
+      basis: checked.basis,
+    });
     if (next.mode === 'words') void needWordList().catch(() => undefined);
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
   });
 
   const errors = result && !result.ok ? result.errors : [];
-  const errorOf = (field: FieldError['field']): string | undefined => errors.find(e => e.field === field)?.message;
+  const errorOf = (field: FieldError['field']): string | undefined => {
+    const error = errors.find(e => e.field === field);
+    return error && reasonWords(TEXT, error.reason);
+  };
   const values = result?.ok ? result.values : [];
   const ready = result?.ok === true;
   const enabledSets = CHAR_SETS.filter(s => fields.sets[s]).length;
@@ -259,7 +277,7 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
 
   const generateButton = (
     <Button onClick={() => apply(latest.current, 'generate')} disabled={!ready}>
-      Generate
+      {TEXT.result.generate}
     </Button>
   );
 
@@ -269,17 +287,17 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Mode"
+          aria-label={TEXT.mode.label}
           value={fields.mode}
           onValueChange={(value: string) => {
             if (value === 'chars' || value === 'words') edit({ mode: value satisfies Mode });
           }}>
           {/* Sized by their words: the segmented look gives both segments one width, too narrow for the longer. */}
           <ToggleGroupItem value="chars" className="flex-auto">
-            Random characters
+            {TEXT.mode.chars}
           </ToggleGroupItem>
           <ToggleGroupItem value="words" className="flex-auto">
-            Words
+            {TEXT.mode.words}
           </ToggleGroupItem>
         </ToggleGroup>
       </ToolOptions>
@@ -291,7 +309,7 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <CopyButton
-              label="Copy all"
+              label={TEXT.result.copyAll}
               variant="outline"
               value={values.join('\n')}
               onCopied={copied}
@@ -305,8 +323,8 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
                 key={i}
                 label={String(i + 1)}
                 value={value}
-                outputLabel={`Generated password ${i + 1}`}
-                copyLabel={`Copy password ${i + 1}`}
+                outputLabel={TEXT.result.passwordN(i + 1)}
+                copyLabel={TEXT.result.copyN(i + 1)}
                 copy={{ onCopied: copied }}
               />
             ))}
@@ -314,13 +332,13 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
         </div>
       ) : fields.count !== '1' && !ready ? (
         <div className="flex items-center gap-2">
-          <CopyButton label="Copy all" variant="outline" value="" />
+          <CopyButton label={TEXT.result.copyAll} variant="outline" value="" />
           {generateButton}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <output
-            aria-label="Generated password"
+            aria-label={TEXT.result.password}
             className="kit-result-row-value min-h-5 min-w-0"
             data-empty={values.length === 0 || undefined}>
             {values[0] ?? ''}
@@ -333,16 +351,16 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
       {/* Read out within the announcement below, not again here. */}
       {refused && (
         <ToolMessage role={undefined} data-auto-copy="refused">
-          {AUTO_COPY_REFUSED}
+          {HOST_TEXT.autoCopy.refused}
         </ToolMessage>
       )}
 
       {result?.ok && (
         <div className="flex flex-col gap-0.5">
           <p className="m-0 text-sm text-foreground" data-strength>
-            {strengthLine(result.entropyBits, result.summary)}
+            {strengthWords(TEXT, result.entropyBits, result.basis)}
           </p>
-          <p className="m-0 text-xs text-muted-foreground">{strengthNote(result.entropyBits)}</p>
+          <p className="m-0 text-xs text-muted-foreground">{TEXT.strength.note(Math.floor(result.entropyBits))}</p>
         </div>
       )}
       {/* Says that passwords were made, never what they are: reading one aloud would leak it (§8). */}
@@ -355,7 +373,7 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
           <div className="flex flex-col gap-1">
             {numberField(
               'password-length',
-              'Length',
+              TEXT.options.length,
               fields.length,
               LIMITS.length,
               length => edit({ length }),
@@ -376,13 +394,13 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
                     {...described('password-sets-error', errorOf('sets'))}
                   />
                   <Label htmlFor={`password-set-${set}`} className="font-normal">
-                    {SET_LABELS[set]}
+                    {TEXT.options[set]}
                   </Label>
                 </div>
               ))}
               <div className="flex items-center gap-1">
                 <Input
-                  aria-label="Symbols to use"
+                  aria-label={TEXT.options.symbolsToUse}
                   className="w-80 font-mono text-code"
                   spellCheck={false}
                   autoComplete="off"
@@ -398,7 +416,7 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
                   size="sm"
                   disabled={!fields.sets.symbols || fields.symbols === DEFAULT_SYMBOLS}
                   onClick={() => edit({ symbols: DEFAULT_SYMBOLS })}>
-                  Reset
+                  {TEXT.options.resetSymbols}
                 </Button>
               </div>
             </div>
@@ -412,7 +430,7 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
               onCheckedChange={checked => edit({ avoidLookAlike: checked === true })}
             />
             <Label htmlFor="password-look-alike" className="font-normal">
-              Avoid look-alike characters (0 O 1 I l |)
+              {TEXT.options.avoidLookAlike}
             </Label>
           </div>
         </div>
@@ -422,22 +440,22 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {numberField(
                 'password-words',
-                'Words',
+                TEXT.options.words,
                 fields.words,
                 LIMITS.words,
                 words => edit({ words }),
                 errorOf('words'),
               )}
               <div className="flex items-center gap-2">
-                <Label htmlFor="password-separator">Separator</Label>
+                <Label htmlFor="password-separator">{TEXT.options.separator}</Label>
                 <Select value={fields.separator} onValueChange={value => edit({ separator: value as Separator })}>
                   <SelectTrigger id="password-separator" className="min-w-36">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {(Object.keys(SEPARATOR_LABELS) as Separator[]).map(sep => (
+                    {(Object.keys(SEPARATOR_NAMES) as Separator[]).map(sep => (
                       <SelectItem key={sep} value={sep}>
-                        {SEPARATOR_LABELS[sep]}
+                        {TEXT.options[SEPARATOR_NAMES[sep]]}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -450,20 +468,20 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
                   onCheckedChange={checked => edit({ capitalize: checked === true })}
                 />
                 <Label htmlFor="password-capitalize" className="font-normal">
-                  Capitalize words
+                  {TEXT.options.capitalize}
                 </Label>
               </div>
             </div>
             {fieldError('password-words-error', errorOf('words'))}
           </div>
-          <p className="m-0 text-sm text-muted-foreground">Word list: EFF Large Wordlist (CC BY).</p>
+          <p className="m-0 text-sm text-muted-foreground">{TEXT.options.wordList}</p>
         </div>
       )}
 
       <div className="flex flex-col gap-1">
         {numberField(
           'password-count',
-          'How many',
+          TEXT.options.count,
           fields.count,
           LIMITS.count,
           count => edit({ count }),
@@ -473,10 +491,17 @@ const PasswordTool = ({ host, restore }: ToolProps): ReactElement => {
       </div>
 
       <p className="m-0 text-sm text-muted-foreground" data-hint>
-        {`Passwords are made in this tab with the browser's cryptographic random generator. They are not sent anywhere. ${keptSentence(status)} Copied passwords stay in the clipboard until you copy something else.`}
+        {[TEXT.hint.made, keptSentence(TEXT, status), TEXT.hint.clipboard].join(' ')}
       </p>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const PasswordTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <PasswordBody {...props} />
+  </ToolLanguage>
+);
 
 export default PasswordTool;

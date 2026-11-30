@@ -4,6 +4,11 @@
  * chrome, no logging. The only randomness is the `source` parameter — `cryptoRandom` of @workspace/tools-shared/random
  * by default — and every index comes from its `randomIndex` (rejection sampling, no modulo bias). The tool has no
  * `detect` (§7): it takes no input.
+ *
+ * The logic does not translate: a problem comes with its `reason` as data (`{ code: 'length', min: 4, max: 128 }`) and
+ * the strength with its `basis`, so the tool's component picks the words in its host's language (D55). `message`,
+ * `summary`, `strengthLine` and `strengthNote` stay the English of the specification, for whoever shows them as they
+ * are.
  */
 import { bufferedSource, cryptoRandom, log2BigInt, randomIndex } from '@workspace/tools-shared/random';
 import type { RandomSource } from '@workspace/tools-shared/random';
@@ -48,11 +53,34 @@ export interface WordOptions {
 export type Settings =
   { mode: 'chars'; chars: CharOptions; count: number } | { mode: 'words'; words: WordOptions; count: number };
 
+/** Why a setting or a generation was refused, as data: the component words it in its language. */
+export type PasswordReason =
+  /** A number field outside its limits (or not a whole number). */
+  | { code: 'length' | 'words' | 'count'; min: number; max: number }
+  | { code: 'symbols-empty' }
+  /** A character of the Symbols field that is not ASCII punctuation, whole (an emoji too). */
+  | { code: 'symbols-invalid'; char: string }
+  | { code: 'symbols-look-alike' }
+  | { code: 'sets' }
+  | { code: 'random' }
+  | { code: 'generation' }
+  /** `loadWordList` failed: the page could not load the word list. */
+  | { code: 'word-list' };
+
 export type FieldError = {
   /** 'random' and 'generation' are not tied to a field: shown above the result. */
   field: 'length' | 'symbols' | 'sets' | 'words' | 'count' | 'random' | 'generation';
+  /** The English of §6. */
   message: string;
+  reason: PasswordReason;
 };
+
+/** Where the entropy comes from (the text in brackets of §8), as data. */
+export type StrengthBasis =
+  /** `length` characters from a set of `setSize`; `everySet`: at least one of each chosen set (more than one set). */
+  | { kind: 'chars'; length: number; setSize: number; everySet: boolean }
+  /** `words` words from a list of `listSize`. */
+  | { kind: 'words'; words: number; listSize: number };
 
 /** The texts of §6, word for word. */
 export const MESSAGES = {
@@ -65,7 +93,14 @@ export const MESSAGES = {
   sets: 'Choose at least one character set.',
   random: 'Could not get random numbers from the browser.',
   generation: 'Could not generate a password with these settings. Try a longer length.',
+  wordList: 'Could not load the word list.',
 } as const;
+
+const limitError = (field: 'length' | 'words' | 'count'): FieldError => ({
+  field,
+  message: MESSAGES[field],
+  reason: { code: field, ...LIMITS[field] },
+});
 
 export const DEFAULT_CHAR_OPTIONS: CharOptions = {
   length: 20,
@@ -93,12 +128,19 @@ export const parseWholeNumber = (text: string): number => (/^\d+$/.test(text.tri
 
 /** The Symbols field as a set: only the 32 characters of §5.3, repeats dropped (the first stays), in typed order. */
 const symbolSet = (typed: string): { ok: true; set: string } | { ok: false; error: FieldError } => {
-  if (typed === '') return { ok: false, error: { field: 'symbols', message: MESSAGES.symbolsEmpty } };
+  if (typed === '')
+    return {
+      ok: false,
+      error: { field: 'symbols', message: MESSAGES.symbolsEmpty, reason: { code: 'symbols-empty' } },
+    };
   let set = '';
   // By code point, so an emoji is reported whole, not as half of a surrogate pair.
   for (const char of typed) {
     if (!DEFAULT_SYMBOLS.includes(char))
-      return { ok: false, error: { field: 'symbols', message: MESSAGES.symbolsInvalid(char) } };
+      return {
+        ok: false,
+        error: { field: 'symbols', message: MESSAGES.symbolsInvalid(char), reason: { code: 'symbols-invalid', char } },
+      };
     if (!set.includes(char)) set += char;
   }
   return { ok: true, set };
@@ -115,11 +157,16 @@ export const charSets = (options: CharOptions): { ok: true; sets: string[] } | {
       const typed = symbolSet(options.symbols);
       if (!typed.ok) return typed;
       const kept = strip(typed.set);
-      if (kept === '') return { ok: false, error: { field: 'symbols', message: MESSAGES.symbolsLookAlike } };
+      if (kept === '')
+        return {
+          ok: false,
+          error: { field: 'symbols', message: MESSAGES.symbolsLookAlike, reason: { code: 'symbols-look-alike' } },
+        };
       sets.push(kept);
     } else sets.push(strip(BASE_SETS[name]));
   }
-  if (sets.length === 0) return { ok: false, error: { field: 'sets', message: MESSAGES.sets } };
+  if (sets.length === 0)
+    return { ok: false, error: { field: 'sets', message: MESSAGES.sets, reason: { code: 'sets' } } };
   return { ok: true, sets };
 };
 
@@ -162,12 +209,13 @@ export const wordEntropy = (options: WordOptions): number =>
   within(options.words, LIMITS.words) ? options.words * Math.log2(WORD_LIST_SIZE) : NaN;
 
 export type Generated =
-  /** summary: the text in brackets (§8). */
-  | { ok: true; values: string[]; entropyBits: number; summary: string }
+  /** summary: the text in brackets (§8), in English; basis: the same as data. */
+  | { ok: true; values: string[]; entropyBits: number; summary: string; basis: StrengthBasis }
   /** Every invalid field at once. */
   | { ok: false; errors: FieldError[] };
 
-export type Strength = { ok: true; entropyBits: number; summary: string } | { ok: false; errors: FieldError[] };
+export type Strength =
+  { ok: true; entropyBits: number; summary: string; basis: StrengthBasis } | { ok: false; errors: FieldError[] };
 
 const plural = (n: number, one: string, many: string): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
@@ -177,11 +225,11 @@ const plural = (n: number, one: string, many: string): string => `${n.toLocaleSt
  */
 export const strength = (settings: Settings): Strength => {
   const errors: FieldError[] = [];
-  let ok: { entropyBits: number; summary: string } | undefined;
+  let ok: { entropyBits: number; summary: string; basis: StrengthBasis } | undefined;
   if (settings.mode === 'chars') {
     const { chars } = settings;
     const lengthOk = within(chars.length, LIMITS.length);
-    if (!lengthOk) errors.push({ field: 'length', message: MESSAGES.length });
+    if (!lengthOk) errors.push(limitError('length'));
     const found = charSets(chars);
     if (!found.ok) errors.push(found.error);
     if (lengthOk && found.ok) {
@@ -191,18 +239,20 @@ export const strength = (settings: Settings): Strength => {
         summary:
           `${plural(chars.length, 'character', 'characters')} from a set of ${size.toLocaleString('en-US')}` +
           (found.sets.length > 1 ? ', at least one of each chosen set' : ''),
+        basis: { kind: 'chars', length: chars.length, setSize: size, everySet: found.sets.length > 1 },
       };
     }
   } else {
     const { words } = settings;
-    if (!within(words.words, LIMITS.words)) errors.push({ field: 'words', message: MESSAGES.words });
+    if (!within(words.words, LIMITS.words)) errors.push(limitError('words'));
     else
       ok = {
         entropyBits: wordEntropy(words),
         summary: `${plural(words.words, 'word', 'words')} from a list of ${WORD_LIST_SIZE.toLocaleString('en-US')}`,
+        basis: { kind: 'words', words: words.words, listSize: WORD_LIST_SIZE },
       };
   }
-  if (!within(settings.count, LIMITS.count)) errors.push({ field: 'count', message: MESSAGES.count });
+  if (!within(settings.count, LIMITS.count)) errors.push(limitError('count'));
   return errors.length > 0 || !ok ? { ok: false, errors } : { ok: true, ...ok };
 };
 
@@ -246,14 +296,18 @@ export const generate = (
       if (!found.ok) return { ok: false, errors: [found.error] };
       for (let i = 0; i < settings.count; i++) {
         const value = charPassword(found.sets, settings.chars.length, buffered);
-        if (value === undefined) return { ok: false, errors: [{ field: 'generation', message: MESSAGES.generation }] };
+        if (value === undefined)
+          return {
+            ok: false,
+            errors: [{ field: 'generation', message: MESSAGES.generation, reason: { code: 'generation' } }],
+          };
         values.push(value);
       }
     } else for (let i = 0; i < settings.count; i++) values.push(passphrase(words!, settings.words, buffered));
   } catch {
-    return { ok: false, errors: [{ field: 'random', message: MESSAGES.random }] };
+    return { ok: false, errors: [{ field: 'random', message: MESSAGES.random, reason: { code: 'random' } }] };
   }
-  return { ok: true, values, entropyBits: checked.entropyBits, summary: checked.summary };
+  return { ok: true, values, entropyBits: checked.entropyBits, summary: checked.summary, basis: checked.basis };
 };
 
 /** The strength line of §8: the entropy rounded down, so it never overstates, and where it comes from. */

@@ -1,0 +1,143 @@
+{
+  "definition": {
+    "title": "Gerador de senhas",
+    "summary": "Gere senhas e frases secretas fortes. Guardadas só criptografadas, com uma senha mestra."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Gerado"
+    },
+    "records": "As senhas e frases secretas que você gerou ou copiou, com suas configurações — só criptografadas, com uma senha mestra definida e o histórico desbloqueado.",
+    "never": "Senhas geradas sem senha mestra ou enquanto o histórico está bloqueado, e nunca sem criptografia."
+  },
+  "mode": {
+    "label": "Modo",
+    "chars": "Caracteres aleatórios",
+    "words": "Palavras"
+  },
+  "result": {
+    "generate": "Gerar",
+    "copyAll": "Copiar tudo",
+    "password": "Senha gerada",
+    "passwordN": "Senha gerada {n}",
+    "copyN": "Copiar senha {n}"
+  },
+  "announce": {
+    "one": "Nova senha gerada",
+    "oneCopied": "Nova senha gerada e copiada",
+    "oneNotCopied": "Nova senha gerada, não copiada automaticamente",
+    "many": {
+      "one": "{count} nova senha gerada",
+      "many": "{count} de novas senhas geradas",
+      "other": "{count} novas senhas geradas"
+    },
+    "manyCopied": {
+      "one": "{count} nova senha gerada e copiada",
+      "many": "{count} de novas senhas geradas e copiadas",
+      "other": "{count} novas senhas geradas e copiadas"
+    },
+    "manyNotCopied": {
+      "one": "{count} nova senha gerada, não copiada automaticamente",
+      "many": "{count} de novas senhas geradas, não copiadas automaticamente",
+      "other": "{count} novas senhas geradas, não copiadas automaticamente"
+    }
+  },
+  "strength": {
+    "line": {
+      "one": "{count} bit de entropia ({basis})",
+      "many": "{count} de bits de entropia ({basis})",
+      "other": "{count} bits de entropia ({basis})"
+    },
+    "chars": {
+      "one": "{count} caractere de um conjunto de {size}",
+      "many": "{count} de caracteres de um conjunto de {size}",
+      "other": "{count} caracteres de um conjunto de {size}"
+    },
+    "charsEverySet": {
+      "one": "{count} caractere de um conjunto de {size}, pelo menos um de cada conjunto escolhido",
+      "many": "{count} de caracteres de um conjunto de {size}, pelo menos um de cada conjunto escolhido",
+      "other": "{count} caracteres de um conjunto de {size}, pelo menos um de cada conjunto escolhido"
+    },
+    "words": {
+      "one": "{count} palavra de uma lista de {size}",
+      "many": "{count} de palavras de uma lista de {size}",
+      "other": "{count} palavras de uma lista de {size}"
+    },
+    "note": "Entropia destas configurações, não de uma senha isolada: quem conhece as configurações precisa de até 2^{bits} tentativas."
+  },
+  "options": {
+    "length": "Comprimento",
+    "upper": "Maiúsculas (A–Z)",
+    "lower": "Minúsculas (a–z)",
+    "digits": "Dígitos (0–9)",
+    "symbols": "Símbolos",
+    "symbolsToUse": "Símbolos a usar",
+    "resetSymbols": "Redefinir",
+    "avoidLookAlike": "Evitar caracteres parecidos (0 O 1 I l |)",
+    "words": "Palavras",
+    "separator": "Separador",
+    "hyphen": "Hífen (-)",
+    "space": "Espaço",
+    "period": "Ponto (.)",
+    "underscore": "Sublinhado (_)",
+    "capitalize": "Palavras com inicial maiúscula",
+    "wordList": "Lista de palavras: EFF Large Wordlist (CC BY).",
+    "count": "Quantas"
+  },
+  "errors": {
+    "length": "O comprimento deve ser um número inteiro de {min} a {max}.",
+    "words": "O número de palavras deve ser um número inteiro de {min} a {max}.",
+    "count": "“Quantas” deve ser um número inteiro de {min} a {max}.",
+    "symbolsEmpty": "Adicione pelo menos um símbolo ou desative Símbolos.",
+    "symbolsInvalid": "Só é possível usar pontuação ASCII aqui. Remova “{char}”.",
+    "symbolsLookAlike": "Todos os símbolos foram excluídos por serem parecidos. Adicione outros ou desative Evitar caracteres parecidos.",
+    "sets": "Escolha pelo menos um conjunto de caracteres.",
+    "random": "Não foi possível obter números aleatórios do navegador.",
+    "generation": "Não foi possível gerar uma senha com estas configurações. Tente um comprimento maior.",
+    "wordList": "Não foi possível carregar a lista de palavras."
+  },
+  "hint": {
+    "made": "As senhas são criadas nesta guia com o gerador aleatório criptográfico do navegador. Elas não são enviadas a lugar nenhum.",
+    "keptOff": "As senhas geradas não são guardadas (o histórico está desativado).",
+    "keptUnlocked": "As senhas geradas são guardadas criptografadas neste navegador.",
+    "keptLocked": "As senhas geradas não são guardadas enquanto o histórico está bloqueado.",
+    "keptNoPassword": "As senhas geradas não são guardadas (sem senha mestra).",
+    "clipboard": "As senhas copiadas ficam na área de transferência até você copiar outra coisa."
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "password": "Senha",
+    "passwords": {
+      "one": "{count} senha",
+      "many": "{count} de senhas",
+      "other": "{count} senhas"
+    },
+    "passphrase": "Frase secreta",
+    "passphrases": {
+      "one": "{count} frase secreta",
+      "many": "{count} de frases secretas",
+      "other": "{count} frases secretas"
+    },
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    },
+    "words": {
+      "one": "{count} palavra",
+      "many": "{count} de palavras",
+      "other": "{count} palavras"
+    },
+    "bits": {
+      "one": "{count} bit",
+      "many": "{count} de bits",
+      "other": "{count} bits"
+    }
+  }
+}

@@ -2686,6 +2686,9 @@ importers:
 
   packages/tools/ui/password:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-password':
         specifier: workspace:*
         version: link:../../logic/password

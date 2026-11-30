@@ -1,0 +1,131 @@
+{
+  "definition": {
+    "title": "Passwortgenerator",
+    "summary": "Erzeugt starke Passwörter und Passphrasen. Nur verschlüsselt gespeichert, mit einem Master-Passwort."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Erzeugt"
+    },
+    "records": "Die Passwörter und Passphrasen, die Sie erzeugt oder kopiert haben, mit ihren Einstellungen – nur verschlüsselt, wenn ein Master-Passwort festgelegt und der Verlauf entsperrt ist.",
+    "never": "Erzeugte Passwörter ohne Master-Passwort oder solange der Verlauf gesperrt ist, und nie im Klartext."
+  },
+  "mode": {
+    "label": "Modus",
+    "chars": "Zufällige Zeichen",
+    "words": "Wörter"
+  },
+  "result": {
+    "generate": "Generieren",
+    "copyAll": "Alles kopieren",
+    "password": "Erzeugtes Passwort",
+    "passwordN": "Erzeugtes Passwort {n}",
+    "copyN": "Passwort {n} kopieren"
+  },
+  "announce": {
+    "one": "Neues Passwort erzeugt",
+    "oneCopied": "Neues Passwort erzeugt und kopiert",
+    "oneNotCopied": "Neues Passwort erzeugt, nicht automatisch kopiert",
+    "many": {
+      "one": "{count} neues Passwort erzeugt",
+      "other": "{count} neue Passwörter erzeugt"
+    },
+    "manyCopied": {
+      "one": "{count} neues Passwort erzeugt und kopiert",
+      "other": "{count} neue Passwörter erzeugt und kopiert"
+    },
+    "manyNotCopied": {
+      "one": "{count} neues Passwort erzeugt, nicht automatisch kopiert",
+      "other": "{count} neue Passwörter erzeugt, nicht automatisch kopiert"
+    }
+  },
+  "strength": {
+    "line": {
+      "one": "{count} Bit Entropie ({basis})",
+      "other": "{count} Bit Entropie ({basis})"
+    },
+    "chars": {
+      "one": "{count} Zeichen aus einem Satz von {size}",
+      "other": "{count} Zeichen aus einem Satz von {size}"
+    },
+    "charsEverySet": {
+      "one": "{count} Zeichen aus einem Satz von {size}, mindestens eines aus jedem gewählten Satz",
+      "other": "{count} Zeichen aus einem Satz von {size}, mindestens eines aus jedem gewählten Satz"
+    },
+    "words": {
+      "one": "{count} Wort aus einer Liste von {size}",
+      "other": "{count} Wörter aus einer Liste von {size}"
+    },
+    "note": "Entropie dieser Einstellungen, nicht eines einzelnen Passworts: Wer die Einstellungen kennt, braucht bis zu 2^{bits} Versuche."
+  },
+  "options": {
+    "length": "Länge",
+    "upper": "Großbuchstaben (A–Z)",
+    "lower": "Kleinbuchstaben (a–z)",
+    "digits": "Ziffern (0–9)",
+    "symbols": "Sonderzeichen",
+    "symbolsToUse": "Zu verwendende Sonderzeichen",
+    "resetSymbols": "Zurücksetzen",
+    "avoidLookAlike": "Ähnlich aussehende Zeichen vermeiden (0 O 1 I l |)",
+    "words": "Wörter",
+    "separator": "Trennzeichen",
+    "hyphen": "Bindestrich (-)",
+    "space": "Leerzeichen",
+    "period": "Punkt (.)",
+    "underscore": "Unterstrich (_)",
+    "capitalize": "Wörter großschreiben",
+    "wordList": "Wortliste: EFF Large Wordlist (CC BY).",
+    "count": "Anzahl"
+  },
+  "errors": {
+    "length": "Die Länge muss eine ganze Zahl von {min} bis {max} sein.",
+    "words": "Die Anzahl der Wörter muss eine ganze Zahl von {min} bis {max} sein.",
+    "count": "„Anzahl“ muss eine ganze Zahl von {min} bis {max} sein.",
+    "symbolsEmpty": "Fügen Sie mindestens ein Sonderzeichen hinzu oder schalten Sie „Sonderzeichen“ aus.",
+    "symbolsInvalid": "Hier sind nur ASCII-Satzzeichen erlaubt. Entfernen Sie „{char}“.",
+    "symbolsLookAlike": "Alle Sonderzeichen sind als ähnlich aussehend ausgeschlossen. Fügen Sie andere hinzu oder schalten Sie „Ähnlich aussehende Zeichen vermeiden“ aus.",
+    "sets": "Wählen Sie mindestens einen Zeichensatz.",
+    "random": "Der Browser hat keine Zufallszahlen geliefert.",
+    "generation": "Mit diesen Einstellungen konnte kein Passwort erzeugt werden. Versuchen Sie eine größere Länge.",
+    "wordList": "Die Wortliste konnte nicht geladen werden."
+  },
+  "hint": {
+    "made": "Passwörter werden in diesem Tab mit dem kryptografischen Zufallsgenerator des Browsers erzeugt. Sie werden nirgendwohin gesendet.",
+    "keptOff": "Erzeugte Passwörter werden nicht gespeichert (der Verlauf ist aus).",
+    "keptUnlocked": "Erzeugte Passwörter werden verschlüsselt in diesem Browser gespeichert.",
+    "keptLocked": "Erzeugte Passwörter werden nicht gespeichert, solange der Verlauf gesperrt ist.",
+    "keptNoPassword": "Erzeugte Passwörter werden nicht gespeichert (kein Master-Passwort).",
+    "clipboard": "Kopierte Passwörter bleiben in der Zwischenablage, bis Sie etwas anderes kopieren."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "password": "Passwort",
+    "passwords": {
+      "one": "{count} Passwort",
+      "other": "{count} Passwörter"
+    },
+    "passphrase": "Passphrase",
+    "passphrases": {
+      "one": "{count} Passphrase",
+      "other": "{count} Passphrasen"
+    },
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "words": {
+      "one": "{count} Wort",
+      "other": "{count} Wörter"
+    },
+    "bits": {
+      "one": "{count} Bit",
+      "other": "{count} Bit"
+    }
+  }
+}

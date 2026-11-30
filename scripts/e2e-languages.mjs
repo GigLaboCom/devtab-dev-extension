@@ -34,8 +34,9 @@ const ROUTES = [
   { name: 'projects', hash: '#/projects', ready: '.kit-projects-group-title' },
   { name: 'project', hash: '#/projects/p_demo0ledgr', ready: '#projects-side' },
   { name: 'history', hash: '#/history', ready: 'nav' },
-  // A tool with catalogues of its own (@workspace/i18n, D55): its options and panes must fit too.
+  // Tools with catalogues of their own (@workspace/i18n, D55): their options and panes must fit too.
   { name: 'tool/base64', hash: '#/tools/base64', ready: '#base64-input' },
+  { name: 'tool/password', hash: '#/tools/password', ready: '#password-count' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

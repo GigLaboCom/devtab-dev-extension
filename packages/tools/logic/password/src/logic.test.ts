@@ -163,25 +163,41 @@ describe('§10: entropy', () => {
 describe('§10: errors', () => {
   it('row 18: length 3', () => {
     expect(errorsOf(generate(charSettings({ length: 3 })))).toEqual([
-      { field: 'length', message: 'Length must be a whole number from 4 to 128.' },
+      {
+        field: 'length',
+        message: 'Length must be a whole number from 4 to 128.',
+        reason: { code: 'length', min: 4, max: 128 },
+      },
     ]);
   });
 
   it('row 19: Symbols on, the field empty', () => {
     expect(errorsOf(generate(charSettings({ symbols: '' })))).toEqual([
-      { field: 'symbols', message: 'Add at least one symbol or turn Symbols off.' },
+      {
+        field: 'symbols',
+        message: 'Add at least one symbol or turn Symbols off.',
+        reason: { code: 'symbols-empty' },
+      },
     ]);
   });
 
   it('row 20: Symbols "é!"', () => {
     expect(errorsOf(generate(charSettings({ symbols: 'é!' })))).toEqual([
-      { field: 'symbols', message: 'Only ASCII punctuation can be used here. Remove "é".' },
+      {
+        field: 'symbols',
+        message: 'Only ASCII punctuation can be used here. Remove "é".',
+        reason: { code: 'symbols-invalid', char: 'é' },
+      },
     ]);
   });
 
   it('row 21: Symbols "🙂" — the emoji whole, not half a surrogate pair', () => {
     expect(errorsOf(generate(charSettings({ symbols: '🙂' })))).toEqual([
-      { field: 'symbols', message: 'Only ASCII punctuation can be used here. Remove "🙂".' },
+      {
+        field: 'symbols',
+        message: 'Only ASCII punctuation can be used here. Remove "🙂".',
+        reason: { code: 'symbols-invalid', char: '🙂' },
+      },
     ]);
   });
 
@@ -197,6 +213,7 @@ describe('§10: errors', () => {
       {
         field: 'symbols',
         message: 'All symbols are excluded as look-alikes. Add others or turn Avoid look-alike characters off.',
+        reason: { code: 'symbols-look-alike' },
       },
     ]);
   });
@@ -204,14 +221,22 @@ describe('§10: errors', () => {
   it('row 24: every set off', () => {
     const none = { upper: false, lower: false, digits: false, symbols: false };
     expect(errorsOf(generate(charSettings({ sets: none })))).toEqual([
-      { field: 'sets', message: 'Choose at least one character set.' },
+      { field: 'sets', message: 'Choose at least one character set.', reason: { code: 'sets' } },
     ]);
   });
 
   it('row 25: words 21 and count 0 at once — both errors', () => {
     expect(errorsOf(generate(wordSettings({ words: 21 }, 0), EFF_LARGE_WORDLIST))).toEqual([
-      { field: 'words', message: 'Words must be a whole number from 3 to 20.' },
-      { field: 'count', message: 'How many must be a whole number from 1 to 20.' },
+      {
+        field: 'words',
+        message: 'Words must be a whole number from 3 to 20.',
+        reason: { code: 'words', min: 3, max: 20 },
+      },
+      {
+        field: 'count',
+        message: 'How many must be a whole number from 1 to 20.',
+        reason: { code: 'count', min: 1, max: 20 },
+      },
     ]);
   });
 
@@ -220,7 +245,11 @@ describe('§10: errors', () => {
       throw new Error('QuotaExceededError');
     };
     expect(errorsOf(generate(DEFAULT_SETTINGS, undefined, throwing))).toEqual([
-      { field: 'random', message: 'Could not get random numbers from the browser.' },
+      {
+        field: 'random',
+        message: 'Could not get random numbers from the browser.',
+        reason: { code: 'random' },
+      },
     ]);
   });
 
@@ -232,7 +261,11 @@ describe('§10: errors', () => {
       zeros(bytes);
     };
     expect(errorsOf(generate(charSettings({ length: 4 }), undefined, counting))).toEqual([
-      { field: 'generation', message: 'Could not generate a password with these settings. Try a longer length.' },
+      {
+        field: 'generation',
+        message: 'Could not generate a password with these settings. Try a longer length.',
+        reason: { code: 'generation' },
+      },
     ]);
     // 10,000 candidates of 4 characters, 4 bytes each, read through the 4,096-byte buffer.
     expect(MAX_REJECTED).toBe(10_000);
@@ -451,6 +484,7 @@ describe('§5.5 and §8: strength', () => {
       '130 bits of entropy (20 characters from a set of 94, at least one of each chosen set)',
     );
     expect(s.ok && s.entropyBits).toBeLessThan(20 * Math.log2(94));
+    expect(s.ok && s.basis).toEqual({ kind: 'chars', length: 20, setSize: 94, everySet: true });
     expect(strengthNote(130.93)).toBe(
       'Entropy of these settings, not of a single password: someone who knows the settings needs up to 2^130 guesses.',
     );
@@ -472,6 +506,8 @@ describe('§5.5 and §8: strength', () => {
     expect(words.ok && strengthLine(words.entropyBits, words.summary)).toBe(
       '77 bits of entropy (6 words from a list of 7,776)',
     );
+    expect(digits.ok && digits.basis).toEqual({ kind: 'chars', length: 6, setSize: 10, everySet: false });
+    expect(words.ok && words.basis).toEqual({ kind: 'words', words: 6, listSize: 7776 });
   });
 
   it('§6: length 4 — 22 bits; length 128 — 838 bits', () => {
@@ -541,7 +577,11 @@ describe('§3 and §6: number fields', () => {
   it('Length "", 3, 129, 12.5, -4 — the same message', () => {
     for (const length of [NaN, 3, 129, 12.5, -4])
       expect(errorsOf(generate(charSettings({ length })))).toEqual([
-        { field: 'length', message: 'Length must be a whole number from 4 to 128.' },
+        {
+          field: 'length',
+          message: 'Length must be a whole number from 4 to 128.',
+          reason: { code: 'length', min: 4, max: 128 },
+        },
       ]);
   });
 
@@ -550,7 +590,11 @@ describe('§3 and §6: number fields', () => {
       expect(errorsOf(generate(wordSettings({ words }), EFF_LARGE_WORDLIST))[0]!.field).toBe('words');
     for (const count of [0, 21, NaN])
       expect(errorsOf(generate(charSettings({}, count)))).toEqual([
-        { field: 'count', message: 'How many must be a whole number from 1 to 20.' },
+        {
+          field: 'count',
+          message: 'How many must be a whole number from 1 to 20.',
+          reason: { code: 'count', min: 1, max: 20 },
+        },
       ]);
   });
 
