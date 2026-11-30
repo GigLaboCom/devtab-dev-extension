@@ -3,15 +3,18 @@ import { App } from './App';
 import { whenEditionKnown } from './editionWait';
 import { parseRoute } from './route';
 import { sayOpened } from '@src/edition/opened';
+import { startLanguage } from '@src/i18n/boot';
+import { getLocale, onLocaleChange } from '@src/i18n/text';
 import { startBehaviors } from '@src/start/behaviors';
 import { switchedOn } from '@src/start/part';
 import { initialState } from '@src/start/store';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { AppDeps } from './App';
 import type { PlansChoice } from './settings/PlansPart';
 import type { PermissionsApi } from './useStart';
 import type { HistoryHost } from '@src/history/behaviors';
+import type { ReactElement } from 'react';
 
 // The tool history's composition root (src/history/behaviors.ts), the edition's (src/edition/index.ts) and the tools'
 // definitions load with the shell, never with the start page. The host is built once the source knows the edition in
@@ -73,8 +76,25 @@ const deps: AppDeps = {
   plans: loadPlans,
 };
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App deps={deps} />
-  </StrictMode>,
-);
+/**
+ * The page in its language: drawn again from the root when this page changes it (Settings → General → Language) — the
+ * settings route only; pages open elsewhere keep theirs until reloaded (src/i18n/boot.ts).
+ */
+const InLanguage = (): ReactElement => {
+  const [locale, setLocale] = useState(getLocale());
+  useEffect(() => onLocaleChange(setLocale), []);
+  return <App key={locale} deps={deps} />;
+};
+
+// The language is known, and the start page's words in it are loaded, before the first render (English: at once —
+// its words come with the code; another language: one small chunk per part on the route).
+const languageDeps = { area: chrome.storage.local, win: window, root: document.documentElement };
+startLanguage(languageDeps)
+  .catch(() => undefined)
+  .then(() =>
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <InLanguage />
+      </StrictMode>,
+    ),
+  );
