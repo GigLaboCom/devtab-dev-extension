@@ -33,7 +33,7 @@
 // Push (stage 6a): the repository's branch goes to `origin` (no upstream yet: the push sets it), with the commits the
 // vectors list as waiting and the ones the page made; the remote is a folder, never a network. The first push asks
 // the person as `confirm` says — with 'unavailable' the command `devtab push-allow` instead, with 'not-shown' the
-// window cannot show the remote's address and the push goes to the terminal — and `allowPush()` is the person running
+// window cannot show the remote's address and the same command allows it in the terminal — and `allowPush()` is the person running
 // `devtab push-allow`. `failNext('git.push', code, data, { stream, hang })` fails the next push after its output; one
 // push per project in `limits.minPushIntervalMs`.
 //
@@ -1332,15 +1332,15 @@ export const createCompanion = ({
         );
       const going = outgoingOf(p);
       const folder = shellWord(p.summary.displayPath);
-      const terminal = `cd ${folder} && git push${p.upstream ? '' : ' --set-upstream'} ${t.remote} ${t.branch}`;
       if (!p.allowed) {
+        const allow = `cd ${folder} && devtab push-allow ${t.remote}`;
         if (confirm === 'not-shown')
           throw error(
             'confirmation-unavailable',
-            "the remote's address has characters the window cannot show; push in a terminal",
-            { reason: 'not-shown', command: terminal },
+            "the remote's address has characters the window cannot show; allow the push in a terminal, where devtab push-allow writes them out",
+            { reason: 'not-shown', command: allow },
           );
-        await askPerson(`cd ${folder} && devtab push-allow ${t.remote}`, cancelled);
+        await askPerson(allow, cancelled);
         p.allowed = true;
       }
       if (cancelled()) throw error('cancelled', 'the push was cancelled before it started; nothing was pushed');

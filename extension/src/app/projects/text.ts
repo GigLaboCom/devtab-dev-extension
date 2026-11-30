@@ -231,7 +231,7 @@ export const TEXT = {
     hookToolMissing: (hook: string, tool: string) => `${hook} did not find ${tool}. Nothing was pushed.`,
     noWindow: 'Allow pushes of this project to this remote in the terminal, then push again:',
     notShown:
-      'The remote’s address has characters the companion’s window cannot show plainly, so it does not ask there. Push in the terminal:',
+      'The remote’s address has characters the companion’s window cannot show plainly, so it does not ask there. Allow the push in the terminal, where the address is written out, then push again:',
     declined: 'The push was not allowed in the companion’s window. Nothing was pushed.',
     stale: 'HEAD, the branch or the remote changed since this window read them. Nothing was pushed; it is read again.',
     wait: (seconds: number) => `This project pushed a moment ago. Push again in ${seconds} s.`,

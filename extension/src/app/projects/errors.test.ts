@@ -84,8 +84,8 @@ describe('errorText', () => {
       command: 'cd ~/r && devtab push-allow origin',
     });
     expect(
-      push('confirmation-unavailable', { reason: 'not-shown', command: 'cd ~/r && git push origin main' }),
-    ).toEqual({ text: P.notShown, command: 'cd ~/r && git push origin main' });
+      push('confirmation-unavailable', { reason: 'not-shown', command: 'cd ~/r && devtab push-allow origin' }),
+    ).toEqual({ text: P.notShown, command: 'cd ~/r && devtab push-allow origin' });
     expect(push('confirmation-declined').text).toBe(P.declined);
     expect(push('stale-selection', { paths: [] }).text).toBe(P.stale);
     expect(push('rate-limited', { retryAfterMs: 7_200 }).text).toBe(P.wait(8));

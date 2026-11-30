@@ -143,14 +143,13 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
   );
   await shots('push-allow-command');
 
-  // ---- the window cannot show the remote's address: push in the terminal, the companion's command ---------------------
+  // ---- the window cannot show the remote's address: allow it in the terminal, the companion's command ----------------
   command({ confirm: 'not-shown' });
   await settle();
   const notShown = await pushAndSay('confirmation-unavailable');
   check(
     'push: the companion’s window cannot show the address (`not-shown`) — the page says so and shows only the companion’s command',
-    notShown.text.includes('cannot show plainly') &&
-      notShown.command === 'cd ~/fx/repo && git push --set-upstream origin main',
+    notShown.text.includes('cannot show plainly') && notShown.command === 'cd ~/fx/repo && devtab push-allow origin',
     JSON.stringify(notShown),
   );
 
