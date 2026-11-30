@@ -8,8 +8,8 @@
  * how the messages with parameters are filled (src/i18n/text.ts). The strip's texts are WORKING PLACEHOLDERS — plain
  * words; a greyed button's tooltip says why only where the reason is worth saying.
  */
-import en from '../../i18n/locales/en/editor.json';
 import { formatList } from '../../i18n/format';
+import en from '../../i18n/locales/en/editor.json';
 import { defineArea, textOf } from '../../i18n/text';
 import type { IndentStyle } from '../../editorSettings/model';
 import type { Source } from '../../editorSettings/resolve';
