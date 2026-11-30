@@ -2630,6 +2630,9 @@ importers:
       '@workspace/dna':
         specifier: workspace:*
         version: link:../../../dna
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-markdown-preview':
         specifier: workspace:*
         version: link:../../logic/markdown-preview

@@ -4,7 +4,7 @@ import previewCss from './preview.css?raw';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { lintCss } from '@workspace/dna/lint';
 import { LIVE_INPUT, MAX_INPUT, SETTLE_MS } from '@workspace/tool-logic-markdown-preview';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { FRAME_POLICY, FRAME_SANDBOX, frameSource } from '@workspace/ui/framed-document';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -290,5 +290,20 @@ describe('the Markdown Preview tool’s history', () => {
     await settle();
     unmount();
     await waitFor(async () => expect(await entriesOf(host)).toHaveLength(1));
+  });
+});
+
+describe('the Markdown Preview tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the panes, the refusal and the empty preview', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<MarkdownPreviewTool host={host} />);
+    const input = (await screen.findByLabelText('Markdown')) as HTMLTextAreaElement;
+    expect(input.placeholder).toBe('# Вставьте Markdown сюда');
+    expect(screen.getByTitle('Предпросмотр')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Копировать HTML' })).toBeTruthy();
+    await loaded();
+    expect(body().textContent).toBe('Здесь появится предпросмотр.');
+    fireEvent.change(input, { target: { value: 'x'.repeat(MAX_INPUT + 1) } });
+    expect(errorLine()).toBe('Текст больше 1 МБ. Предпросмотр Markdown работает с текстом до 1 МБ.');
   });
 });

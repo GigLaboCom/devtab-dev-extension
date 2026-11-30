@@ -61,6 +61,7 @@ const ROUTES = [
   { name: 'tool/number-base', hash: '#/tools/number-base', ready: '#number-base-decimal' },
   { name: 'tool/subnet', hash: '#/tools/subnet', ready: '#subnet-block' },
   { name: 'tool/string-inspector', hash: '#/tools/string-inspector', ready: '#string-inspector-input' },
+  { name: 'tool/markdown-preview', hash: '#/tools/markdown-preview', ready: '#markdown-preview-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

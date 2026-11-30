@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@workspace/dna": "workspace:*",
+    "@workspace/i18n": "workspace:*",
     "@workspace/tool-logic-markdown-preview": "workspace:*",
     "@workspace/tools-host": "workspace:*",
     "@workspace/ui": "workspace:*",
