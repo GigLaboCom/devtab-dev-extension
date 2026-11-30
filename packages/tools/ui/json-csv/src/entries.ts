@@ -3,9 +3,11 @@
  * search excerpt, the size above which nothing is recorded, and the reading of a payload back into options (what is
  * missing or not understood falls back to the tool's defaults).
  */
-import { DELIMITER_NAMES, LIVE_INPUT, describeTable } from '@workspace/tool-logic-json-csv';
+import { tableWords } from './text';
+import { LIVE_INPUT } from '@workspace/tool-logic-json-csv';
 import type { ConvertJob, Done } from './conversion';
 import type { Direction, JsonCsvOptionsPayload, JsonCsvPayload } from './history';
+import type { JsonCsvText } from './text';
 import type { Delimiter, Layout } from '@workspace/tool-logic-json-csv';
 import type { HistoryDraft } from '@workspace/tools-host';
 
@@ -24,25 +26,22 @@ export const DEFAULT_OPTIONS: JsonCsvOptionsPayload = {
   toJson: { delimiter: 'auto', detectTypes: true, empty: 'null', nest: false, layout: 2 },
 };
 
-const ACTION_LABEL: Record<NonNullable<JsonCsvPayload['action']>, string> = {
-  copy: 'copied',
-  save: 'saved',
-  swap: 'swapped',
-};
+const NAME_OF = { ',': 'comma', ';': 'semicolon', '\t': 'tab', '|': 'pipe' } as const;
+const ACTION_KEY = { copy: 'copied', save: 'saved', swap: 'swapped' } as const;
 
 /** `JSON → CSV · semicolon · 2 rows × 3 columns · copied`, `CSV → JSON · error at line 2, column 1`. */
-export const entryLabel = (p: JsonCsvPayload): string => {
+export const entryLabel = (TEXT: JsonCsvText, p: JsonCsvPayload): string => {
   const toCsv = p.direction === 'to-csv';
   const delimiter = toCsv ? p.toCsv.delimiter : p.toJson.delimiter;
   return [
     toCsv ? 'JSON → CSV' : 'CSV → JSON',
-    delimiter === 'auto' ? '' : DELIMITER_NAMES[delimiter],
+    delimiter === 'auto' ? '' : TEXT.names[NAME_OF[delimiter]],
     p.outcome === 'ok' && p.rows !== undefined && p.columns !== undefined
-      ? describeTable(p.rows, p.columns)
+      ? tableWords(TEXT, p.rows, p.columns)
       : p.error
-        ? `error at line ${p.error.line}, column ${p.error.column}`
+        ? TEXT.entry.errorAt(p.error.line, p.error.column)
         : '',
-    p.action ? ACTION_LABEL[p.action] : '',
+    p.action ? TEXT.entry[ACTION_KEY[p.action]] : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -56,6 +55,7 @@ const JSON_TYPE = 'application/json';
 
 /** A draft for a job and its result, or null when nothing is to be recorded (blank, or over RECORD_LIMIT). */
 export const draftOf = (
+  TEXT: JsonCsvText,
   job: ConvertJob,
   done: Done,
   options: JsonCsvOptionsPayload,
@@ -79,7 +79,7 @@ export const draftOf = (
   return {
     kind: job.direction,
     payload,
-    label: entryLabel(payload),
+    label: entryLabel(TEXT, payload),
     text: excerpt(job.text),
     blobs: result.ok && result.text !== '' ? { input, output: new Blob([result.text], { type: outType }) } : { input },
   };

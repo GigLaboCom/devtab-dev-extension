@@ -1,0 +1,178 @@
+{
+  "definition": {
+    "title": "JSON et CSV",
+    "summary": "Transforme un tableau JSON en CSV pour un tableur, et le CSV en JSON."
+  },
+  "history": {
+    "kinds": {
+      "to-csv": "JSON → CSV",
+      "to-json": "CSV → JSON"
+    },
+    "records": "Le JSON ou CSV que vous avez saisi, collé ou ouvert, jusqu’à 256 Ki caractères, avec le sens et les options, et chaque résultat que vous avez copié, enregistré ou inversé, avec le résultat.",
+    "never": "Un tableau de plus de 256 Ki caractères : rien de lui, pas même ses options (les tableaux contiennent souvent des données personnelles). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
+  },
+  "options": {
+    "direction": "Sens",
+    "delimiter": "Séparateur",
+    "header": "Ligne d’en-tête",
+    "swap": "Inverser",
+    "openFile": "Ouvrir un fichier",
+    "run": "Lancer",
+    "working": "En cours…",
+    "clear": "Effacer",
+    "save": "Enregistrer",
+    "flatten": "Aplatir les objets imbriqués",
+    "lineBreaks": "Sauts de ligne",
+    "quoteAll": "Guillemets sur tous les champs",
+    "protect": "Protéger des formules",
+    "bom": "Ajouter un BOM (pour Excel)",
+    "detectTypes": "Détecter les types",
+    "emptyCells": "Cellules vides",
+    "nest": "Imbriquer les en-têtes à points",
+    "indent": "Indentation"
+  },
+  "delimiters": {
+    "auto": "Auto",
+    "comma": "Virgule",
+    "semicolon": "Point-virgule",
+    "tab": "Tabulation",
+    "pipe": "Barre verticale"
+  },
+  "names": {
+    "comma": "virgule",
+    "semicolon": "point-virgule",
+    "tab": "tabulation",
+    "pipe": "barre verticale"
+  },
+  "layouts": {
+    "two": "2 espaces",
+    "four": "4 espaces",
+    "tab": "Tabulation",
+    "minify": "Minifié"
+  },
+  "empties": {
+    "null": "null",
+    "string": "Chaîne vide",
+    "omit": "Omettre"
+  },
+  "status": {
+    "tooLarge": "L’entrée dépasse 32 Mo. Cet outil convertit jusqu’à 32 Mo.",
+    "large": "Grande entrée : cliquez sur « Lancer » (Ctrl+Enter) pour la convertir.",
+    "notUtf8": "Le fichier n’est pas un texte UTF-8 valide. Enregistrez-le depuis le tableur en « CSV UTF-8 ».",
+    "validJson": "JSON valide",
+    "validCsv": "CSV valide : {table}",
+    "errorAt": "Ligne {line}, colonne {column} : {message}",
+    "stopped": "La conversion s’est arrêtée : {detail}"
+  },
+  "units": {
+    "megabytes": "{value} Mo"
+  },
+  "summary": {
+    "result": {
+      "one": "Résultat : {size}, {count} ligne. Trop grand pour être affiché ici.",
+      "many": "Résultat : {size}, {count} de lignes. Trop grand pour être affiché ici.",
+      "other": "Résultat : {size}, {count} lignes. Trop grand pour être affiché ici."
+    }
+  },
+  "table": {
+    "rows": {
+      "one": "{count} ligne",
+      "many": "{count} de lignes",
+      "other": "{count} lignes"
+    },
+    "columns": {
+      "one": "{count} colonne",
+      "many": "{count} de colonnes",
+      "other": "{count} colonnes"
+    },
+    "size": "{rows} × {columns}"
+  },
+  "notes": {
+    "emptyArray": "Le tableau JSON est vide.",
+    "table": "{table}.",
+    "protectedCells": {
+      "one": "{count} cellule commence par = + - @ ou une tabulation et a reçu un ' devant pour que les tableurs l’affichent comme du texte.",
+      "many": "{count} de cellules commencent par = + - @ ou une tabulation et ont reçu un ' devant pour que les tableurs les affichent comme du texte.",
+      "other": "{count} cellules commencent par = + - @ ou une tabulation et ont reçu un ' devant pour que les tableurs les affichent comme du texte."
+    },
+    "formulaCells": {
+      "one": "{count} cellule commence par = + - @ ou une tabulation : un tableur peut l’exécuter comme une formule (activez « Protéger des formules »).",
+      "many": "{count} de cellules commencent par = + - @ ou une tabulation : un tableur peut les exécuter comme des formules (activez « Protéger des formules »).",
+      "other": "{count} cellules commencent par = + - @ ou une tabulation : un tableur peut les exécuter comme des formules (activez « Protéger des formules »)."
+    },
+    "inexact": {
+      "one": "{count} nombre est conservé tel qu’écrit mais un double ne peut pas le contenir exactement (RFC 8259 §6) : JSON.parse en JavaScript le modifierait.",
+      "many": "{count} de nombres sont conservés tels qu’écrits mais un double ne peut pas les contenir exactement (RFC 8259 §6) : JSON.parse en JavaScript les modifierait.",
+      "other": "{count} nombres sont conservés tels qu’écrits mais un double ne peut pas les contenir exactement (RFC 8259 §6) : JSON.parse en JavaScript les modifierait."
+    },
+    "detected": "Séparateur détecté : {name}.",
+    "fallback": "Aucun séparateur trouvé : lu comme séparé par des virgules.",
+    "shortRows": {
+      "one": "{count} ligne a moins de champs que l’en-tête : les cellules manquantes sont vides.",
+      "many": "{count} de lignes ont moins de champs que l’en-tête : les cellules manquantes sont vides.",
+      "other": "{count} lignes ont moins de champs que l’en-tête : les cellules manquantes sont vides."
+    },
+    "renamed": "Colonnes renommées : {shown}.",
+    "renamedMore": "Colonnes renommées : {shown} et {count} de plus.",
+    "emptyName": "vide",
+    "lost": "Non conservé par le CSV : {parts}.",
+    "lostBlanks": {
+      "one": "{count} chaîne vide ou clé absente (une cellule vide, comme null)",
+      "many": "{count} de chaînes vides ou clés absentes (une cellule vide, comme null)",
+      "other": "{count} chaînes vides ou clés absentes (une cellule vide, comme null)"
+    },
+    "lostTyped": {
+      "one": "{count} chaîne qui ressemble à un nombre ou à true/false (relue comme tel)",
+      "many": "{count} de chaînes qui ressemblent à un nombre ou à true/false (relues comme tels)",
+      "other": "{count} chaînes qui ressemblent à un nombre ou à true/false (relues comme tels)"
+    },
+    "lostJsonText": {
+      "one": "{count} tableau ou objet (texte JSON dans une cellule, relu comme une chaîne)",
+      "many": "{count} de tableaux ou objets (texte JSON dans une cellule, relu comme une chaîne)",
+      "other": "{count} tableaux ou objets (texte JSON dans une cellule, relu comme une chaîne)"
+    },
+    "lostFlattened": "l’imbrication (rétablie seulement par « Imbriquer les en-têtes à points »)",
+    "lostEmptyNames": {
+      "one": "{count} clé vide (une colonne sans nom, relue comme column_N)",
+      "many": "{count} de clés vides (une colonne sans nom, relue comme column_N)",
+      "other": "{count} clés vides (une colonne sans nom, relue comme column_N)"
+    }
+  },
+  "kinds": {
+    "object": "un objet",
+    "array": "un tableau",
+    "null": "null",
+    "boolean": "true ou false",
+    "string": "une chaîne",
+    "number": "un nombre"
+  },
+  "reasons": {
+    "unclosedQuote": "guillemet non fermé : le champ ne se termine jamais",
+    "textAfterQuote": "texte inattendu après un guillemet fermant (un guillemet dans un champ doit être doublé : \"\")",
+    "tooLong": "le résultat est plus long que ce que le navigateur peut contenir dans un texte",
+    "rootShape": "un tableau d’objets, un tableau de tableaux ou un objet était attendu",
+    "mixedKinds": "tous les éléments doivent être du même genre : le premier est {first}, celui-ci est {kind}",
+    "duplicateKey": "clé en double {key} : une ligne ne peut pas avoir deux valeurs pour une colonne",
+    "duplicateColumn": "deux valeurs pour la colonne {name} dans une ligne (une clé avec un point et un objet imbriqué ?)",
+    "nestDeep": {
+      "one": "la colonne {name} s’imbrique sur plus de {count} niveau",
+      "many": "la colonne {name} s’imbrique sur plus de {count} de niveaux",
+      "other": "la colonne {name} s’imbrique sur plus de {count} niveaux"
+    },
+    "nestConflict": "la colonne {name} est à la fois une valeur et le parent de {child}",
+    "rowFields": "cette ligne a {fields} champs, l’en-tête en a {width}"
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  },
+  "entry": {
+    "errorAt": "erreur à la ligne {line}, colonne {column}",
+    "copied": "copié",
+    "saved": "enregistré",
+    "swapped": "inversé"
+  }
+}

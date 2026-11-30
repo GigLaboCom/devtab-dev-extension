@@ -2307,6 +2307,9 @@ importers:
 
   packages/tools/ui/json-csv:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-json-csv':
         specifier: workspace:*
         version: link:../../logic/json-csv

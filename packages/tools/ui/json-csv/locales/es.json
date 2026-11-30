@@ -1,0 +1,178 @@
+{
+  "definition": {
+    "title": "JSON y CSV",
+    "summary": "Convierte un array JSON en CSV para una hoja de cálculo, y CSV de vuelta en JSON."
+  },
+  "history": {
+    "kinds": {
+      "to-csv": "JSON → CSV",
+      "to-json": "CSV → JSON"
+    },
+    "records": "El JSON o CSV que escribiste, pegaste o abriste, hasta 256 Ki caracteres, con la dirección y las opciones, y cada resultado que copiaste, guardaste o intercambiaste, con el resultado.",
+    "never": "Una tabla de más de 256 Ki caracteres: nada de ella, ni siquiera sus opciones (las tablas suelen contener datos personales). Lo que se guarda queda en claro: una contraseña maestra no lo cifra."
+  },
+  "options": {
+    "direction": "Dirección",
+    "delimiter": "Delimitador",
+    "header": "Fila de encabezado",
+    "swap": "Intercambiar",
+    "openFile": "Abrir archivo",
+    "run": "Ejecutar",
+    "working": "Trabajando…",
+    "clear": "Borrar",
+    "save": "Guardar",
+    "flatten": "Aplanar objetos anidados",
+    "lineBreaks": "Saltos de línea",
+    "quoteAll": "Entrecomillar todos los campos",
+    "protect": "Proteger de fórmulas",
+    "bom": "Añadir BOM (para Excel)",
+    "detectTypes": "Detectar tipos",
+    "emptyCells": "Celdas vacías",
+    "nest": "Anidar encabezados con puntos",
+    "indent": "Sangría"
+  },
+  "delimiters": {
+    "auto": "Auto",
+    "comma": "Coma",
+    "semicolon": "Punto y coma",
+    "tab": "Tabulación",
+    "pipe": "Barra vertical"
+  },
+  "names": {
+    "comma": "coma",
+    "semicolon": "punto y coma",
+    "tab": "tabulación",
+    "pipe": "barra vertical"
+  },
+  "layouts": {
+    "two": "2 espacios",
+    "four": "4 espacios",
+    "tab": "Tabulación",
+    "minify": "Minificado"
+  },
+  "empties": {
+    "null": "null",
+    "string": "Cadena vacía",
+    "omit": "Omitir"
+  },
+  "status": {
+    "tooLarge": "La entrada pesa más de 32 MB. Esta herramienta convierte hasta 32 MB.",
+    "large": "Entrada grande: pulsa «Ejecutar» (Ctrl+Enter) para convertirla.",
+    "notUtf8": "El archivo no es texto UTF-8 válido. Guárdalo desde la hoja de cálculo como «CSV UTF-8».",
+    "validJson": "JSON válido",
+    "validCsv": "CSV válido: {table}",
+    "errorAt": "Línea {line}, columna {column}: {message}",
+    "stopped": "La conversión se detuvo: {detail}"
+  },
+  "units": {
+    "megabytes": "{value} MB"
+  },
+  "summary": {
+    "result": {
+      "one": "Resultado: {size}, {count} línea. Demasiado grande para mostrarlo aquí.",
+      "many": "Resultado: {size}, {count} de líneas. Demasiado grande para mostrarlo aquí.",
+      "other": "Resultado: {size}, {count} líneas. Demasiado grande para mostrarlo aquí."
+    }
+  },
+  "table": {
+    "rows": {
+      "one": "{count} fila",
+      "many": "{count} de filas",
+      "other": "{count} filas"
+    },
+    "columns": {
+      "one": "{count} columna",
+      "many": "{count} de columnas",
+      "other": "{count} columnas"
+    },
+    "size": "{rows} × {columns}"
+  },
+  "notes": {
+    "emptyArray": "El array JSON está vacío.",
+    "table": "{table}.",
+    "protectedCells": {
+      "one": "{count} celda empieza por = + - @ o un tabulador y se le antepuso ' para que las hojas de cálculo la muestren como texto.",
+      "many": "{count} de celdas empiezan por = + - @ o un tabulador y se les antepuso ' para que las hojas de cálculo las muestren como texto.",
+      "other": "{count} celdas empiezan por = + - @ o un tabulador y se les antepuso ' para que las hojas de cálculo las muestren como texto."
+    },
+    "formulaCells": {
+      "one": "{count} celda empieza por = + - @ o un tabulador: una hoja de cálculo puede ejecutarla como fórmula (activa «Proteger de fórmulas»).",
+      "many": "{count} de celdas empiezan por = + - @ o un tabulador: una hoja de cálculo puede ejecutarlas como fórmulas (activa «Proteger de fórmulas»).",
+      "other": "{count} celdas empiezan por = + - @ o un tabulador: una hoja de cálculo puede ejecutarlas como fórmulas (activa «Proteger de fórmulas»)."
+    },
+    "inexact": {
+      "one": "{count} número se conserva tal como está escrito, pero un double no puede representarlo con exactitud (RFC 8259 §6): JSON.parse en JavaScript lo cambiaría.",
+      "many": "{count} de números se conservan tal como están escritos, pero un double no puede representarlos con exactitud (RFC 8259 §6): JSON.parse en JavaScript los cambiaría.",
+      "other": "{count} números se conservan tal como están escritos, pero un double no puede representarlos con exactitud (RFC 8259 §6): JSON.parse en JavaScript los cambiaría."
+    },
+    "detected": "Delimitador detectado: {name}.",
+    "fallback": "No se encontró delimitador: leído como separado por comas.",
+    "shortRows": {
+      "one": "{count} fila tiene menos campos que el encabezado: las celdas que faltan quedan vacías.",
+      "many": "{count} de filas tienen menos campos que el encabezado: las celdas que faltan quedan vacías.",
+      "other": "{count} filas tienen menos campos que el encabezado: las celdas que faltan quedan vacías."
+    },
+    "renamed": "Columnas renombradas: {shown}.",
+    "renamedMore": "Columnas renombradas: {shown} y {count} más.",
+    "emptyName": "vacío",
+    "lost": "CSV no conserva: {parts}.",
+    "lostBlanks": {
+      "one": "{count} cadena vacía o clave ausente (una celda vacía, como null)",
+      "many": "{count} de cadenas vacías o claves ausentes (una celda vacía, como null)",
+      "other": "{count} cadenas vacías o claves ausentes (una celda vacía, como null)"
+    },
+    "lostTyped": {
+      "one": "{count} cadena que parece un número o true/false (se lee de vuelta como tal)",
+      "many": "{count} de cadenas que parecen un número o true/false (se leen de vuelta como tales)",
+      "other": "{count} cadenas que parecen un número o true/false (se leen de vuelta como tales)"
+    },
+    "lostJsonText": {
+      "one": "{count} array u objeto (texto JSON en una celda, se lee de vuelta como cadena)",
+      "many": "{count} de arrays u objetos (texto JSON en una celda, se lee de vuelta como cadena)",
+      "other": "{count} arrays u objetos (texto JSON en una celda, se lee de vuelta como cadena)"
+    },
+    "lostFlattened": "el anidamiento (solo lo devuelve «Anidar encabezados con puntos»)",
+    "lostEmptyNames": {
+      "one": "{count} clave vacía (una columna sin nombre, se lee de vuelta como column_N)",
+      "many": "{count} de claves vacías (una columna sin nombre, se lee de vuelta como column_N)",
+      "other": "{count} claves vacías (una columna sin nombre, se lee de vuelta como column_N)"
+    }
+  },
+  "kinds": {
+    "object": "un objeto",
+    "array": "un array",
+    "null": "null",
+    "boolean": "true o false",
+    "string": "una cadena",
+    "number": "un número"
+  },
+  "reasons": {
+    "unclosedQuote": "comilla sin cerrar: el campo no termina nunca",
+    "textAfterQuote": "texto inesperado tras una comilla de cierre (una comilla dentro de un campo debe duplicarse: \"\")",
+    "tooLong": "el resultado es más largo de lo que el navegador puede guardar en un texto",
+    "rootShape": "se esperaba un array de objetos, un array de arrays o un objeto",
+    "mixedKinds": "todos los elementos deben ser del mismo tipo: el primero es {first}, este es {kind}",
+    "duplicateKey": "clave duplicada {key}: una fila no puede tener dos valores para una columna",
+    "duplicateColumn": "dos valores para la columna {name} en una fila (¿una clave con punto y un objeto anidado?)",
+    "nestDeep": {
+      "one": "la columna {name} se anida a más de {count} nivel",
+      "many": "la columna {name} se anida a más de {count} de niveles",
+      "other": "la columna {name} se anida a más de {count} niveles"
+    },
+    "nestConflict": "la columna {name} es a la vez un valor y el padre de {child}",
+    "rowFields": "esta fila tiene {fields} campos y el encabezado {width}"
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "openedUnnamed": "Abierto desde el historial: una entrada."
+  },
+  "entry": {
+    "errorAt": "error en la línea {line}, columna {column}",
+    "copied": "copiado",
+    "saved": "guardado",
+    "swapped": "intercambiado"
+  }
+}

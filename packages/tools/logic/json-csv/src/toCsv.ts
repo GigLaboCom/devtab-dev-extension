@@ -7,7 +7,8 @@
  */
 import { fieldWriter, looksLikeFormula } from './csv';
 import { guarded } from './guard';
-import { JSON_NUMBER, errorAt, parseJsonTree } from '@workspace/tools-shared/json-scan';
+import { fail } from './reason';
+import { JSON_NUMBER, parseJsonTree } from '@workspace/tools-shared/json-scan';
 import type { Converted, CsvLosses, ToCsvNotes, ToCsvOptions } from './types';
 import type { JsonNode } from '@workspace/tools-shared/json-scan';
 
@@ -92,7 +93,7 @@ const convert = (text: string, options: ToCsvOptions): Converted<ToCsvNotes> => 
   let items: JsonNode[];
   if (tree.type === 'object') items = [tree];
   else if (tree.type === 'array') items = tree.items;
-  else return { ok: false, error: errorAt(text, ROOT_SHAPE, tree.offset) };
+  else return { ok: false, error: fail(text, ROOT_SHAPE, tree.offset, { code: 'root-shape' }) };
   if (items.length === 0) {
     notes.emptyArray = true;
     return { ok: true, text: '', notes };
@@ -102,10 +103,11 @@ const convert = (text: string, options: ToCsvOptions): Converted<ToCsvNotes> => 
     if (shapeOf(item) !== shape)
       return {
         ok: false,
-        error: errorAt(
+        error: fail(
           text,
           `every item must be of one kind: the first is ${kindName(items[0]!)}, this one is ${kindName(item)}`,
           item.offset,
+          { code: 'mixed-kinds', first: items[0]!.type, kind: item.type },
         ),
       };
 
@@ -171,10 +173,11 @@ const convert = (text: string, options: ToCsvOptions): Converted<ToCsvNotes> => 
         if (repeated?.has(entry.offset))
           return {
             ok: false,
-            error: errorAt(
+            error: fail(
               text,
               `duplicate key ${JSON.stringify(entry.key)}: a row can't have two values for one column`,
               entry.offset,
+              { code: 'duplicate-key', key: JSON.stringify(entry.key) },
             ),
           };
         const name = top.prefix + entry.key;
@@ -192,10 +195,11 @@ const convert = (text: string, options: ToCsvOptions): Converted<ToCsvNotes> => 
         } else if (written[column] === row)
           return {
             ok: false,
-            error: errorAt(
+            error: fail(
               text,
               `two values for column ${JSON.stringify(name)} in one row (a key with a dot and a nested object?)`,
               entry.offset,
+              { code: 'duplicate-column', name: JSON.stringify(name) },
             ),
           };
         written[column] = row;

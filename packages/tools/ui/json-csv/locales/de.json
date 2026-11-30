@@ -1,0 +1,166 @@
+{
+  "definition": {
+    "title": "JSON und CSV",
+    "summary": "Wandelt ein JSON-Array in CSV für eine Tabellenkalkulation um und CSV zurück in JSON."
+  },
+  "history": {
+    "kinds": {
+      "to-csv": "JSON → CSV",
+      "to-json": "CSV → JSON"
+    },
+    "records": "Das JSON oder CSV, das Sie eingegeben, eingefügt oder geöffnet haben, bis 256 Ki Zeichen, mit Richtung und Optionen, sowie jedes Ergebnis, das Sie kopiert, gespeichert oder getauscht haben, mit dem Ergebnis.",
+    "never": "Eine Tabelle über 256 Ki Zeichen: nichts davon, nicht einmal ihre Optionen (Tabellen enthalten oft personenbezogene Daten). Was gespeichert wird, liegt im Klartext — ein Master-Passwort verschlüsselt es nicht."
+  },
+  "options": {
+    "direction": "Richtung",
+    "delimiter": "Trennzeichen",
+    "header": "Kopfzeile",
+    "swap": "Tauschen",
+    "openFile": "Datei öffnen",
+    "run": "Ausführen",
+    "working": "Läuft …",
+    "clear": "Leeren",
+    "save": "Speichern",
+    "flatten": "Verschachtelte Objekte auflösen",
+    "lineBreaks": "Zeilenumbrüche",
+    "quoteAll": "Alle Felder in Anführungszeichen",
+    "protect": "Vor Formeln schützen",
+    "bom": "BOM hinzufügen (für Excel)",
+    "detectTypes": "Typen erkennen",
+    "emptyCells": "Leere Zellen",
+    "nest": "Kopfzeilen mit Punkten verschachteln",
+    "indent": "Einrückung"
+  },
+  "delimiters": {
+    "auto": "Auto",
+    "comma": "Komma",
+    "semicolon": "Semikolon",
+    "tab": "Tabulator",
+    "pipe": "senkrechter Strich"
+  },
+  "names": {
+    "comma": "Komma",
+    "semicolon": "Semikolon",
+    "tab": "Tabulator",
+    "pipe": "senkrechter Strich"
+  },
+  "layouts": {
+    "two": "2 Leerzeichen",
+    "four": "4 Leerzeichen",
+    "tab": "Tabulator",
+    "minify": "Minimiert"
+  },
+  "empties": {
+    "null": "null",
+    "string": "Leerer String",
+    "omit": "Weglassen"
+  },
+  "status": {
+    "tooLarge": "Die Eingabe ist größer als 32 MB. Dieses Tool wandelt bis zu 32 MB um.",
+    "large": "Große Eingabe: Klicken Sie auf „Ausführen“ (Ctrl+Enter), um sie umzuwandeln.",
+    "notUtf8": "Die Datei ist kein gültiger UTF-8-Text. Speichern Sie sie in der Tabellenkalkulation als „CSV UTF-8“.",
+    "validJson": "Gültiges JSON",
+    "validCsv": "Gültiges CSV: {table}",
+    "errorAt": "Zeile {line}, Spalte {column}: {message}",
+    "stopped": "Die Umwandlung wurde abgebrochen: {detail}"
+  },
+  "units": {
+    "megabytes": "{value} MB"
+  },
+  "summary": {
+    "result": {
+      "one": "Ergebnis: {size}, {count} Zeile. Zu groß, um es hier anzuzeigen.",
+      "other": "Ergebnis: {size}, {count} Zeilen. Zu groß, um es hier anzuzeigen."
+    }
+  },
+  "table": {
+    "rows": {
+      "one": "{count} Zeile",
+      "other": "{count} Zeilen"
+    },
+    "columns": {
+      "one": "{count} Spalte",
+      "other": "{count} Spalten"
+    },
+    "size": "{rows} × {columns}"
+  },
+  "notes": {
+    "emptyArray": "Das JSON-Array ist leer.",
+    "table": "{table}.",
+    "protectedCells": {
+      "one": "{count} Zelle beginnt mit = + - @ oder einem Tabulator und erhielt ein ' davor, damit Tabellenkalkulationen sie als Text anzeigen.",
+      "other": "{count} Zellen beginnen mit = + - @ oder einem Tabulator und erhielten ein ' davor, damit Tabellenkalkulationen sie als Text anzeigen."
+    },
+    "formulaCells": {
+      "one": "{count} Zelle beginnt mit = + - @ oder einem Tabulator: Eine Tabellenkalkulation kann sie als Formel ausführen („Vor Formeln schützen“ einschalten).",
+      "other": "{count} Zellen beginnen mit = + - @ oder einem Tabulator: Eine Tabellenkalkulation kann sie als Formeln ausführen („Vor Formeln schützen“ einschalten)."
+    },
+    "inexact": {
+      "one": "{count} Zahl bleibt wie geschrieben erhalten, lässt sich aber nicht exakt als double halten (RFC 8259 §6): JSON.parse in JavaScript würde sie verändern.",
+      "other": "{count} Zahlen bleiben wie geschrieben erhalten, lassen sich aber nicht exakt als double halten (RFC 8259 §6): JSON.parse in JavaScript würde sie verändern."
+    },
+    "detected": "Erkanntes Trennzeichen: {name}.",
+    "fallback": "Kein Trennzeichen gefunden: als kommagetrennt gelesen.",
+    "shortRows": {
+      "one": "{count} Zeile hat weniger Felder als die Kopfzeile: Die fehlenden Zellen sind leer.",
+      "other": "{count} Zeilen haben weniger Felder als die Kopfzeile: Die fehlenden Zellen sind leer."
+    },
+    "renamed": "Umbenannte Spalten: {shown}.",
+    "renamedMore": "Umbenannte Spalten: {shown} und {count} weitere.",
+    "emptyName": "leer",
+    "lost": "CSV behält nicht: {parts}.",
+    "lostBlanks": {
+      "one": "{count} leerer String oder fehlender Schlüssel (eine leere Zelle, wie null)",
+      "other": "{count} leere Strings oder fehlende Schlüssel (eine leere Zelle, wie null)"
+    },
+    "lostTyped": {
+      "one": "{count} String, der wie eine Zahl oder true/false aussieht (wird als solche zurückgelesen)",
+      "other": "{count} Strings, die wie eine Zahl oder true/false aussehen (werden als solche zurückgelesen)"
+    },
+    "lostJsonText": {
+      "one": "{count} Array oder Objekt (JSON-Text in einer Zelle, wird als String zurückgelesen)",
+      "other": "{count} Arrays oder Objekte (JSON-Text in einer Zelle, wird als String zurückgelesen)"
+    },
+    "lostFlattened": "Verschachtelung (nur „Kopfzeilen mit Punkten verschachteln“ stellt sie wieder her)",
+    "lostEmptyNames": {
+      "one": "{count} leerer Schlüssel (eine Spalte ohne Namen, wird als column_N zurückgelesen)",
+      "other": "{count} leere Schlüssel (eine Spalte ohne Namen, wird als column_N zurückgelesen)"
+    }
+  },
+  "kinds": {
+    "object": "ein Objekt",
+    "array": "ein Array",
+    "null": "null",
+    "boolean": "true oder false",
+    "string": "ein String",
+    "number": "eine Zahl"
+  },
+  "reasons": {
+    "unclosedQuote": "nicht geschlossenes Anführungszeichen: Das Feld endet nie",
+    "textAfterQuote": "unerwarteter Text nach einem schließenden Anführungszeichen (ein Anführungszeichen im Feld muss verdoppelt werden: \"\")",
+    "tooLong": "das Ergebnis ist länger, als der Browser in einem Text halten kann",
+    "rootShape": "erwartet wurde ein Array von Objekten, ein Array von Arrays oder ein Objekt",
+    "mixedKinds": "alle Einträge müssen von einer Art sein: Der erste ist {first}, dieser ist {kind}",
+    "duplicateKey": "doppelter Schlüssel {key}: Eine Zeile kann nicht zwei Werte für eine Spalte haben",
+    "duplicateColumn": "zwei Werte für Spalte {name} in einer Zeile (ein Schlüssel mit Punkt und ein verschachteltes Objekt?)",
+    "nestDeep": {
+      "one": "Spalte {name} ist tiefer als {count} Ebene verschachtelt",
+      "other": "Spalte {name} ist tiefer als {count} Ebenen verschachtelt"
+    },
+    "nestConflict": "Spalte {name} ist zugleich ein Wert und der Elternteil von {child}",
+    "rowFields": "diese Zeile hat {fields} Felder, die Kopfzeile {width}"
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt von einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedUnnamed": "Aus dem Verlauf geöffnet: ein Eintrag."
+  },
+  "entry": {
+    "errorAt": "Fehler in Zeile {line}, Spalte {column}",
+    "copied": "kopiert",
+    "saved": "gespeichert",
+    "swapped": "getauscht"
+  }
+}
