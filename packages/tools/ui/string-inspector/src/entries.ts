@@ -4,6 +4,7 @@
  * History list never shows the inspected text, which may be a secret, nor its invisible or bidirectional characters,
  * which would reorder the list's own line.
  */
+import type { StringInspectorText } from './text';
 import type { Inspection } from '@workspace/tool-logic-string-inspector';
 import type { HistoryDraft } from '@workspace/tools-host';
 
@@ -18,18 +19,16 @@ export type InspectPayload = {
   copied?: Copied;
 };
 
-const number = (n: number): string => n.toLocaleString('en-US');
-const plural = (n: number, one: string, many: string): string => `${number(n)} ${n === 1 ? one : many}`;
-
 export const isCopied = (v: unknown): v is Copied => v === 'summary' || v === 'table';
 
 /** The History list's line: `10 characters · 19 UTF-8 bytes · 1 invisible · copied summary`. */
-export const entryLabel = (p: InspectPayload): string =>
+/** The history label, in the tool's language at the moment it is recorded. */
+export const entryLabel = (TEXT: StringInspectorText, p: InspectPayload): string =>
   [
-    plural(p.graphemes, 'character', 'characters'),
-    plural(p.utf8Bytes, 'UTF-8 byte', 'UTF-8 bytes'),
-    p.invisible > 0 ? `${number(p.invisible)} invisible` : '',
-    p.copied ? `copied ${p.copied}` : '',
+    TEXT.entry.characters(p.graphemes),
+    TEXT.entry.utf8Bytes(p.utf8Bytes),
+    p.invisible > 0 ? TEXT.entry.invisible(p.invisible) : '',
+    p.copied === 'summary' ? TEXT.entry.copiedSummary : p.copied === 'table' ? TEXT.entry.copiedTable : '',
   ]
     .filter(Boolean)
     .join(' \u{B7} ');
@@ -37,7 +36,12 @@ export const entryLabel = (p: InspectPayload): string =>
 const plain = (value: string): Blob => new Blob([value], { type: 'text/plain' });
 
 /** The record of a text and what was found in it (null: nothing to record — an empty text). */
-export const draftOf = (text: string, inspection: Inspection, copied?: Copied): HistoryDraft | null => {
+export const draftOf = (
+  TEXT: StringInspectorText,
+  text: string,
+  inspection: Inspection,
+  copied?: Copied,
+): HistoryDraft | null => {
   if (text === '') return null;
   const { summary, warnings } = inspection;
   const payload: InspectPayload = {
@@ -50,7 +54,7 @@ export const draftOf = (text: string, inspection: Inspection, copied?: Copied): 
   return {
     kind: 'inspect',
     payload,
-    label: entryLabel(payload),
+    label: entryLabel(TEXT, payload),
     text: text.slice(0, 2000),
     blobs: { input: plain(text) },
   };

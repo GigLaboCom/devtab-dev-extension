@@ -2941,6 +2941,9 @@ importers:
 
   packages/tools/ui/string-inspector:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-string-inspector':
         specifier: workspace:*
         version: link:../../logic/string-inspector

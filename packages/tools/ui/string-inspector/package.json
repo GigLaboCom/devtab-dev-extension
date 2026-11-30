@@ -15,6 +15,7 @@
     "clean:turbo": "rm -rf .turbo"
   },
   "dependencies": {
+    "@workspace/i18n": "workspace:*",
     "@workspace/tool-logic-string-inspector": "workspace:*",
     "@workspace/tools-host": "workspace:*",
     "@workspace/ui": "workspace:*",

@@ -15,6 +15,9 @@ import { draftOf, isCopied } from './entries';
 import { stringInspectorHistory } from './history';
 import { CharacterTable, FormsLine, SectionHead, SummaryGrid, VisibleText, WarningList } from './parts';
 import { createRunner } from './runner';
+import { summaryLines, tableColumns, unicodeWords, WORDS } from './text';
+import { formatNumber } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT,
   MAX_INPUT,
@@ -23,14 +26,12 @@ import {
   SETTLE_MS,
   inspect,
   loadNames,
+  rowCells,
   rows as rowsOf,
-  summaryText,
-  tableTsv,
   unicodeVersion,
   visibleParts,
-  warningLines,
 } from '@workspace/tool-logic-string-inspector';
-import { useRestore, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useToolHistory } from '@workspace/tools-host';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Textarea } from '@workspace/ui/textarea';
 import { ToolMessage, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
@@ -41,8 +42,6 @@ import type { Inspection, NameTable } from '@workspace/tool-logic-string-inspect
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const PLACEHOLDER = 'Paste a string to inspect';
-const TOO_LARGE = 'Text is larger than 1 MB. String Inspector works with up to 1 MB.';
 const EMPTY = inspect('');
 const UNICODE = unicodeVersion();
 
@@ -117,7 +116,10 @@ const useNames = (): NameTable | null => {
   return names;
 };
 
-const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const StringInspectorBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  const format = (n: number): string => formatNumber(n, undefined, locale);
   const [input, setInput] = useState(initial ?? '');
   const [restored, setRestored] = useState<string | null>(null);
   const { history, recorder } = useToolHistory(host, 'string-inspector', stringInspectorHistory);
@@ -129,18 +131,19 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
   const { of, inspection } = useInspection(source);
   const pending = of !== source;
   const { summary, warnings, forms } = inspection;
-  const lines = useMemo(() => warningLines(warnings), [warnings]);
   // The start of the text, on the page: cheap at any size (the segmenter is read only as far as the limit).
   const parts = useMemo(() => (names ? visibleParts(of, MAX_VISIBLE, names) : []), [of, names]);
   const table = useMemo(() => (names ? rowsOf(of, MAX_ROWS, names) : []), [of, names]);
   const empty = of === '';
 
   // A person's edit (or text handed over by another place) is recorded once its results are there; opening an entry
-  // from History is not an edit.
+  // from History is not an edit, and neither is a change of the host's language (the words are read, not followed).
   const edited = useRef(Boolean(initial));
+  const words = useRef(TEXT);
+  words.current = TEXT;
   useEffect(() => {
     if (!edited.current || pending) return;
-    const draft = draftOf(of, inspection);
+    const draft = draftOf(words.current, of, inspection);
     if (draft) recorder.change(draft);
   }, [recorder, of, inspection, pending]);
 
@@ -151,7 +154,7 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
   };
 
   const onCopied = (copied: Copied): void => {
-    const draft = draftOf(of, inspection, copied);
+    const draft = draftOf(TEXT, of, inspection, copied);
     if (draft) void recorder.commit(draft);
   };
 
@@ -159,10 +162,10 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -170,8 +173,14 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
     void (opened.blobs.input?.text() ?? Promise.resolve('')).then(text => {
       edited.current = false;
       setInput(text);
-      const label = opened.label ?? (isCopied(p.copied) ? `copied ${p.copied}` : 'an entry');
-      setRestored(`Opened from History: ${label}.`);
+      const label =
+        opened.label ??
+        (isCopied(p.copied)
+          ? p.copied === 'summary'
+            ? TEXT.entry.copiedSummary
+            : TEXT.entry.copiedTable
+          : TEXT.restore.anEntry);
+      setRestored(TEXT.restore.opened(label));
     });
   });
 
@@ -179,18 +188,18 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
     <div className="flex flex-col gap-4">
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolPanes layout="stacked">
-        <ToolPane label="Text" htmlFor="string-inspector-input">
+        <ToolPane label={TEXT.panes.text} htmlFor="string-inspector-input">
           <Textarea
             id="string-inspector-input"
             className="h-36 resize-y field-sizing-fixed"
             spellCheck={false}
-            placeholder={PLACEHOLDER}
+            placeholder={TEXT.panes.placeholder}
             value={input}
             onChange={e => edit(e.target.value)}
           />
           {/* The refusal, and while a large text is counted a note: both change while typing (status). */}
           <ToolMessage tone={tooLarge ? 'error' : 'note'} role="status" data-part="input-message">
-            {tooLarge ? TOO_LARGE : pending ? 'Counting\u{2026}' : undefined}
+            {tooLarge ? TEXT.panes.tooLarge : pending ? TEXT.panes.counting : undefined}
           </ToolMessage>
         </ToolPane>
       </ToolPanes>
@@ -203,12 +212,12 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
             className="kit-tool-pane">
             <SectionHead
               id="string-inspector-summary"
-              title="Summary"
+              title={TEXT.panes.summary}
               actions={
                 <CopyButton
-                  value={() => summaryText(summary)}
+                  value={() => summaryLines(TEXT, format, summary)}
                   resetKey={of}
-                  label="Copy summary"
+                  label={TEXT.panes.copySummary}
                   variant="ghost"
                   size="sm"
                   disabled={empty}
@@ -219,15 +228,15 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
             <SummaryGrid summary={summary} />
             {!empty && <FormsLine forms={forms} />}
             <p className="m-0 text-xs text-muted-foreground" data-part="unicode">
-              {`Counted with this browser\u{2019}s Unicode data (${UNICODE}).`}
+              {TEXT.panes.unicode(unicodeWords(TEXT, UNICODE))}
             </p>
           </section>
 
-          {!empty && <WarningList warnings={warnings} lines={lines} />}
+          {!empty && <WarningList warnings={warnings} />}
 
           {!empty && names && (
             <section aria-labelledby="string-inspector-visible" className="kit-tool-pane">
-              <SectionHead id="string-inspector-visible" title="Visible text" />
+              <SectionHead id="string-inspector-visible" title={TEXT.panes.visible} />
               <VisibleText parts={parts} codePoints={summary.codePoints} />
             </section>
           )}
@@ -236,12 +245,12 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
             <section aria-labelledby="string-inspector-table" className="kit-tool-pane">
               <SectionHead
                 id="string-inspector-table"
-                title="Characters"
+                title={TEXT.panes.characters}
                 actions={
                   <CopyButton
-                    value={() => tableTsv(table)}
+                    value={() => [tableColumns(TEXT), ...table.map(rowCells)].map(cells => cells.join('\t')).join('\n')}
                     resetKey={table}
-                    label="Copy table"
+                    label={TEXT.panes.copyTable}
                     variant="ghost"
                     size="sm"
                     onCopied={() => onCopied('table')}
@@ -256,5 +265,12 @@ const StringInspectorTool = ({ input: initial, host, restore }: ToolProps): Reac
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const StringInspectorTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <StringInspectorBody {...props} />
+  </ToolLanguage>
+);
 
 export default StringInspectorTool;

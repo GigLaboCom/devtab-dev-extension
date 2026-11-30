@@ -1,0 +1,131 @@
+{
+  "definition": {
+    "title": "Inspetor de strings",
+    "summary": "Conta caracteres, bytes e palavras e revela caracteres invisíveis e parecidos com outros."
+  },
+  "history": {
+    "kinds": {
+      "inspect": "Inspecionado"
+    },
+    "records": "O texto que você digitou ou colou, e se você copiou o resumo ou a tabela.",
+    "never": "As contagens, os avisos e a tabela (eles são calculados de novo a partir do texto) e um texto com mais de 1 MB (a ferramenta o recusa)."
+  },
+  "panes": {
+    "text": "Texto",
+    "placeholder": "Cole uma string para inspecionar",
+    "tooLarge": "O texto tem mais de 1 MB. O Inspetor de strings trabalha com até 1 MB.",
+    "counting": "Contando…",
+    "summary": "Resumo",
+    "copySummary": "Copiar resumo",
+    "visible": "Texto visível",
+    "visibleRegion": "O texto com os caracteres invisíveis marcados",
+    "characters": "Caracteres",
+    "tableRegion": "Caracteres, uma linha por ponto de código",
+    "copyTable": "Copiar tabela",
+    "warnings": "Avisos",
+    "unicode": "Contado com os dados Unicode deste navegador ({version}).",
+    "versionLater": "{version} ou mais recente",
+    "versionOlder": "anterior à {version}"
+  },
+  "summary": {
+    "graphemes": "Caracteres",
+    "codePoints": "Pontos de código",
+    "utf16Units": "Unidades de código UTF-16",
+    "utf8Bytes": "Bytes UTF-8",
+    "utf16Bytes": "Bytes UTF-16",
+    "words": "Palavras",
+    "lines": "Linhas",
+    "normalization": "Normalização",
+    "nfcAndNfd": "NFC e NFD",
+    "neither": "Nenhuma",
+    "notChecked": "Não verificada"
+  },
+  "forms": {
+    "notChecked": "Normalização não verificada: o texto tem uma sequência com mais de {max} marcas combinantes.",
+    "changes": "{form} o altera: {points}, {bytes}",
+    "leaves": "{form} o deixa como está",
+    "separator": "; ",
+    "codePoints": {
+      "one": "{count} ponto de código",
+      "many": "{count} pontos de código",
+      "other": "{count} pontos de código"
+    },
+    "utf8Bytes": {
+      "one": "{count} byte UTF-8",
+      "many": "{count} bytes UTF-8",
+      "other": "{count} bytes UTF-8"
+    }
+  },
+  "warnings": {
+    "invisible": {
+      "one": "{count} caractere invisível: {list}.",
+      "many": "{count} caracteres invisíveis: {list}.",
+      "other": "{count} caracteres invisíveis: {list}."
+    },
+    "bidi": "Controles bidirecionais ({list}) podem mudar a ordem em que o texto é exibido.",
+    "mixed": {
+      "one": "Escritas misturadas em {count} palavra:",
+      "many": "Escritas misturadas em {count} palavras:",
+      "other": "Escritas misturadas em {count} palavras:"
+    },
+    "lookalikes": {
+      "one": "{count} caractere parece ASCII: {list}.",
+      "many": "{count} caracteres parecem ASCII: {list}.",
+      "other": "{count} caracteres parecem ASCII: {list}."
+    },
+    "loneSurrogates": {
+      "one": "{count} substituto isolado: não é Unicode válido. O UTF-8 conta cada um como U+FFFD (3 bytes).",
+      "many": "{count} substitutos isolados: não são Unicode válido. O UTF-8 conta cada um como U+FFFD (3 bytes).",
+      "other": "{count} substitutos isolados: não são Unicode válido. O UTF-8 conta cada um como U+FFFD (3 bytes)."
+    },
+    "unusual": {
+      "one": "{count} ponto de código é de uso privado, não atribuído ou um não caractere: {list}.",
+      "many": "{count} pontos de código são de uso privado, não atribuídos ou não caracteres: {list}.",
+      "other": "{count} pontos de código são de uso privado, não atribuídos ou não caracteres: {list}."
+    },
+    "andMore": {
+      "one": "{shown} e mais {count} tipo",
+      "many": "{shown} e mais {count} tipos",
+      "other": "{shown} e mais {count} tipos"
+    }
+  },
+  "limits": {
+    "shown": {
+      "one": "Mostrando os primeiros {shown} de {count} ponto de código.",
+      "many": "Mostrando os primeiros {shown} de {count} pontos de código.",
+      "other": "Mostrando os primeiros {shown} de {count} pontos de código."
+    }
+  },
+  "table": {
+    "index": "N.º",
+    "char": "Caractere",
+    "codePoint": "Ponto de código",
+    "name": "Nome",
+    "category": "Categoria",
+    "script": "Escrita",
+    "escape": "Escape",
+    "looksLike": "parece {char}"
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    },
+    "utf8Bytes": {
+      "one": "{count} byte UTF-8",
+      "many": "{count} bytes UTF-8",
+      "other": "{count} bytes UTF-8"
+    },
+    "invisible": "{count} invisíveis",
+    "copiedSummary": "resumo copiado",
+    "copiedTable": "tabela copiada"
+  }
+}

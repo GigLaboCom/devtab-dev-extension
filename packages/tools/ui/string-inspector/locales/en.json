@@ -1,0 +1,120 @@
+{
+  "definition": {
+    "title": "String Inspector",
+    "summary": "Count characters, bytes and words, and reveal invisible and look-alike characters."
+  },
+  "history": {
+    "kinds": {
+      "inspect": "Inspected"
+    },
+    "records": "The text you typed or pasted, and whether you copied the summary or the table.",
+    "never": "The counts, warnings and table (they are worked out again from the text) and a text over 1 MB (the tool refuses it)."
+  },
+  "panes": {
+    "text": "Text",
+    "placeholder": "Paste a string to inspect",
+    "tooLarge": "Text is larger than 1 MB. String Inspector works with up to 1 MB.",
+    "counting": "Counting…",
+    "summary": "Summary",
+    "copySummary": "Copy summary",
+    "visible": "Visible text",
+    "visibleRegion": "The text with its invisible characters marked",
+    "characters": "Characters",
+    "tableRegion": "Characters, one row per code point",
+    "copyTable": "Copy table",
+    "warnings": "Warnings",
+    "unicode": "Counted with this browser’s Unicode data ({version}).",
+    "versionLater": "{version} or later",
+    "versionOlder": "older than {version}"
+  },
+  "summary": {
+    "graphemes": "Characters",
+    "codePoints": "Code points",
+    "utf16Units": "UTF-16 code units",
+    "utf8Bytes": "UTF-8 bytes",
+    "utf16Bytes": "UTF-16 bytes",
+    "words": "Words",
+    "lines": "Lines",
+    "normalization": "Normalization",
+    "nfcAndNfd": "NFC and NFD",
+    "neither": "Neither",
+    "notChecked": "Not checked"
+  },
+  "forms": {
+    "notChecked": "Normalization not checked: the text has a run of more than {max} combining marks.",
+    "changes": "{form} changes it: {points}, {bytes}",
+    "leaves": "{form} leaves it as it is",
+    "separator": "; ",
+    "codePoints": {
+      "one": "{count} code point",
+      "other": "{count} code points"
+    },
+    "utf8Bytes": {
+      "one": "{count} UTF-8 byte",
+      "other": "{count} UTF-8 bytes"
+    }
+  },
+  "warnings": {
+    "invisible": {
+      "one": "{count} invisible character: {list}.",
+      "other": "{count} invisible characters: {list}."
+    },
+    "bidi": "Bidirectional controls ({list}) can change the order in which text is displayed.",
+    "mixed": {
+      "one": "Mixed scripts in {count} word:",
+      "other": "Mixed scripts in {count} words:"
+    },
+    "lookalikes": {
+      "one": "{count} character looks like ASCII: {list}.",
+      "other": "{count} characters look like ASCII: {list}."
+    },
+    "loneSurrogates": {
+      "one": "{count} lone surrogate: not valid Unicode. UTF-8 counts each as U+FFFD (3 bytes).",
+      "other": "{count} lone surrogates: not valid Unicode. UTF-8 counts each as U+FFFD (3 bytes)."
+    },
+    "unusual": {
+      "one": "{count} code point is private-use, unassigned or noncharacters: {list}.",
+      "other": "{count} code points are private-use, unassigned or noncharacters: {list}."
+    },
+    "andMore": {
+      "one": "{shown} and {count} more kind",
+      "other": "{shown} and {count} more kinds"
+    }
+  },
+  "limits": {
+    "shown": {
+      "one": "Showing the first {shown} of {count} code point.",
+      "other": "Showing the first {shown} of {count} code points."
+    }
+  },
+  "table": {
+    "index": "#",
+    "char": "Char",
+    "codePoint": "Code point",
+    "name": "Name",
+    "category": "Category",
+    "script": "Script",
+    "escape": "Escape",
+    "looksLike": "looks like {char}"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "utf8Bytes": {
+      "one": "{count} UTF-8 byte",
+      "other": "{count} UTF-8 bytes"
+    },
+    "invisible": "{count} invisible",
+    "copiedSummary": "copied summary",
+    "copiedTable": "copied table"
+  }
+}

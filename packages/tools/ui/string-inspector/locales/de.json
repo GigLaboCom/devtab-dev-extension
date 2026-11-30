@@ -1,0 +1,120 @@
+{
+  "definition": {
+    "title": "String-Inspektor",
+    "summary": "Zählt Zeichen, Bytes und Wörter und macht unsichtbare und ähnlich aussehende Zeichen sichtbar."
+  },
+  "history": {
+    "kinds": {
+      "inspect": "Untersucht"
+    },
+    "records": "Der Text, den Sie eingegeben oder eingefügt haben, und ob Sie die Zusammenfassung oder die Tabelle kopiert haben.",
+    "never": "Die Zählwerte, Warnungen und die Tabelle (sie werden aus dem Text neu berechnet) und ein Text über 1 MB (das Tool lehnt ihn ab)."
+  },
+  "panes": {
+    "text": "Text",
+    "placeholder": "Fügen Sie eine zu untersuchende Zeichenfolge ein",
+    "tooLarge": "Der Text ist größer als 1 MB. Der String-Inspektor verarbeitet bis zu 1 MB.",
+    "counting": "Wird gezählt …",
+    "summary": "Zusammenfassung",
+    "copySummary": "Zusammenfassung kopieren",
+    "visible": "Sichtbarer Text",
+    "visibleRegion": "Der Text mit markierten unsichtbaren Zeichen",
+    "characters": "Zeichen",
+    "tableRegion": "Zeichen, eine Zeile pro Codepunkt",
+    "copyTable": "Tabelle kopieren",
+    "warnings": "Warnungen",
+    "unicode": "Gezählt mit den Unicode-Daten dieses Browsers ({version}).",
+    "versionLater": "{version} oder neuer",
+    "versionOlder": "älter als {version}"
+  },
+  "summary": {
+    "graphemes": "Zeichen",
+    "codePoints": "Codepunkte",
+    "utf16Units": "UTF-16-Codeeinheiten",
+    "utf8Bytes": "UTF-8-Bytes",
+    "utf16Bytes": "UTF-16-Bytes",
+    "words": "Wörter",
+    "lines": "Zeilen",
+    "normalization": "Normalisierung",
+    "nfcAndNfd": "NFC und NFD",
+    "neither": "Keine von beiden",
+    "notChecked": "Nicht geprüft"
+  },
+  "forms": {
+    "notChecked": "Normalisierung nicht geprüft: Der Text hat eine Folge von mehr als {max} kombinierenden Zeichen.",
+    "changes": "{form} verändert ihn: {points}, {bytes}",
+    "leaves": "{form} lässt ihn unverändert",
+    "separator": "; ",
+    "codePoints": {
+      "one": "{count} Codepunkt",
+      "other": "{count} Codepunkte"
+    },
+    "utf8Bytes": {
+      "one": "{count} UTF-8-Byte",
+      "other": "{count} UTF-8-Bytes"
+    }
+  },
+  "warnings": {
+    "invisible": {
+      "one": "{count} unsichtbares Zeichen: {list}.",
+      "other": "{count} unsichtbare Zeichen: {list}."
+    },
+    "bidi": "Bidirektionale Steuerzeichen ({list}) können die Reihenfolge ändern, in der Text angezeigt wird.",
+    "mixed": {
+      "one": "Gemischte Schriften in {count} Wort:",
+      "other": "Gemischte Schriften in {count} Wörtern:"
+    },
+    "lookalikes": {
+      "one": "{count} Zeichen sieht aus wie ASCII: {list}.",
+      "other": "{count} Zeichen sehen aus wie ASCII: {list}."
+    },
+    "loneSurrogates": {
+      "one": "{count} einzelnes Surrogat: kein gültiges Unicode. UTF-8 zählt jedes als U+FFFD (3 Bytes).",
+      "other": "{count} einzelne Surrogate: kein gültiges Unicode. UTF-8 zählt jedes als U+FFFD (3 Bytes)."
+    },
+    "unusual": {
+      "one": "{count} Codepunkt ist privat, nicht zugewiesen oder ein Nichtzeichen: {list}.",
+      "other": "{count} Codepunkte sind privat, nicht zugewiesen oder Nichtzeichen: {list}."
+    },
+    "andMore": {
+      "one": "{shown} und {count} weitere Art",
+      "other": "{shown} und {count} weitere Arten"
+    }
+  },
+  "limits": {
+    "shown": {
+      "one": "Angezeigt werden die ersten {shown} von {count} Codepunkt.",
+      "other": "Angezeigt werden die ersten {shown} von {count} Codepunkten."
+    }
+  },
+  "table": {
+    "index": "Nr.",
+    "char": "Zeichen",
+    "codePoint": "Codepunkt",
+    "name": "Name",
+    "category": "Kategorie",
+    "script": "Schrift",
+    "escape": "Escape",
+    "looksLike": "sieht aus wie {char}"
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "utf8Bytes": {
+      "one": "{count} UTF-8-Byte",
+      "other": "{count} UTF-8-Bytes"
+    },
+    "invisible": "{count} unsichtbar",
+    "copiedSummary": "Zusammenfassung kopiert",
+    "copiedTable": "Tabelle kopiert"
+  }
+}

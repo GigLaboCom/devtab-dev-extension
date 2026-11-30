@@ -14,7 +14,7 @@ import {
   summaryText,
   tableTsv,
 } from '@workspace/tool-logic-string-inspector';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let writeText: ReturnType<typeof vi.fn<(text: string) => Promise<void>>>;
@@ -385,5 +385,17 @@ describe('the String Inspector\u{2019}s history', () => {
     unmount();
     await act(async () => undefined);
     expect(await entriesOf(host)).toHaveLength(0);
+  });
+});
+
+describe('the String Inspector in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the summary, the warnings and the table', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<StringInspectorTool host={host} />);
+    expect(await screen.findByLabelText('Текст')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Текст'), { target: { value: 'a\u{200B}b' } });
+    await waitFor(() => expect(value('codePoints')).toBe('3'));
+    expect(document.querySelector('[data-summary="codePoints"] dt')!.textContent).toBe('Кодовые точки');
+    expect(warningTexts()[0]).toMatch(/^Невидимых символов: 1 — /);
   });
 });
