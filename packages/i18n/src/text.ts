@@ -14,9 +14,10 @@
  * names in `templates` — so a component still writes `TEXT.title` and `TEXT.retryIn(5)`, and never holds a string.
  *
  * The current language is the page's (`setLocale`): the extension's own parts read it. A package that is not the
- * page's — a tool, the kit — reads its words in the language its host hands it (D55): `wordsOf(area, templates)` makes
- * the same text object for any language (`.in(code)`), and `./react` puts the language into a React context so the
- * package's components read `useText(words)` without carrying the language around.
+ * page's — a tool, the kit — reads its words in the language its host hands it (D55): `wordsOf(area, templates)`
+ * (./words.ts) makes the same text object for any language (`.in(code)`), and ./react.tsx puts the language into a React
+ * context so the package's components read `useText(words)` without carrying the language around. Those two are
+ * modules of their own: a page that reads only its own language (the toolbar's popup) does not carry them.
  *
  * No React and no `chrome` here: the build and the scripts read the parts' text modules in Node.
  */
@@ -65,7 +66,8 @@ export const onLocaleChange = (listener: (code: LocaleCode) => void): (() => voi
 export type AreaLoader = (code: LocaleCode) => Promise<{ default: unknown }>;
 
 class AreaCatalogues {
-  private readonly loaded = new Map<LocaleCode, Catalogue>();
+  /** The languages loaded so far (./words.ts reads it: whether an area answers without waiting). */
+  readonly loaded = new Map<LocaleCode, Catalogue>();
   private readonly loading = new Map<LocaleCode, Promise<void>>();
 
   constructor(
@@ -95,11 +97,6 @@ class AreaCatalogues {
     ).then(() => undefined);
   }
 
-  /** Whether `code` and its fallbacks are loaded: the area answers in `code` without waiting. */
-  isLoaded(code: LocaleCode): boolean {
-    return fallbackChain(code).every(c => this.loaded.has(c));
-  }
-
   /** The value at `path` in the first catalogue of the chain that has it (English has every key). */
   find(path: string, code: LocaleCode = current): string | PluralForms | undefined {
     for (const c of fallbackChain(code)) {
@@ -120,6 +117,9 @@ const at = (catalogue: Catalogue | undefined, path: string): unknown => {
 };
 
 const areas: AreaCatalogues[] = [];
+
+/** The areas registered so far: for ./words.ts, not for a part. */
+export const registeredAreas = (): readonly { readonly loaded: ReadonlyMap<LocaleCode, Catalogue> }[] => areas;
 
 /** One area's catalogues: what a part's text module makes and reads its words from. */
 export interface Area<C extends Catalogue> {
@@ -156,12 +156,6 @@ export const defineArea = <C extends Catalogue>(name: string, en: C, load: AreaL
 export const whenTextReady = (code: string = current): Promise<void> => {
   const wanted = asLocale(code);
   return Promise.all(areas.map(a => a.prepare(wanted))).then(() => undefined);
-};
-
-/** Whether every area registered so far can answer in `code` without waiting. */
-export const isTextReady = (code: string): boolean => {
-  const wanted = asLocale(code);
-  return areas.every(a => a.isLoaded(wanted));
 };
 
 /** A language as the engine reads it: an implemented one, anything else (or nothing) English. */
@@ -289,45 +283,6 @@ export const textOf = <
   return out as TextOf<C, T> & F;
 };
 
-/** The words of an area in any language: `.in(code)` is `textOf`'s object fixed to that language (D55). */
-export interface Words<W> {
-  readonly area: string;
-  /** The text object in `code` (an unknown code: English); one object per language, made when first asked. */
-  in(code: string): W;
-}
-
-/**
- * The words of a package that is not the page's — a tool, the kit (D55): the same text object as `textOf`, but in the
- * language a caller names rather than the page's, so two tools on one page may speak two languages. A component reads
- * it through `useText(words)` (`@workspace/i18n/react`), in the language its host put into the context; code outside
- * a component takes the object as an argument.
- *
- *   const area = defineArea('tool-base64', en, code => import(`../locales/${code}.json`));
- *   export const WORDS = wordsOf(area, { restore: { opened: (m: Message, label: string) => m({ label }) } });
- *   const TEXT = useText(WORDS);   // TEXT.options.encode, TEXT.restore.opened(label)
- */
-export const wordsOf = <
-  C extends Catalogue,
-  const T extends Templates = Record<never, never>,
-  const F extends Readonly<Record<string, unknown>> = Record<never, never>,
->(
-  area: Area<C>,
-  templates?: T,
-  fixed?: F,
-): Words<TextOf<C, T> & F> => {
-  const made = new Map<LocaleCode, TextOf<C, T> & F>();
-  return {
-    area: area.name,
-    in: code => {
-      const wanted = asLocale(code);
-      let words = made.get(wanted);
-      if (!words)
-        made.set(wanted, (words = build(area, area.en, templates, '', fixed, () => wanted) as TextOf<C, T> & F));
-      return words;
-    },
-  };
-};
-
 /**
  * The checks of a text module's shape run in development and in the tests (every text module is loaded there), not in
  * the shipped pages: a mistake fails a test instead of a person's page, and the pages do not carry the checks' words.
@@ -335,7 +290,8 @@ export const wordsOf = <
 // Typed here, not by Vite's types: the package is type-checked by every package that imports it.
 const CHECKED: boolean = (import.meta as { env?: { DEV?: boolean } }).env?.DEV ?? false;
 
-const build = (
+/** The text object of `en`'s shape read in `locale()` — `textOf`'s and ./words.ts's (not for a part). */
+export const build = (
   area: Area<Catalogue>,
   en: Catalogue,
   templates: Templates | undefined,

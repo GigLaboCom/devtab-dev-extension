@@ -6,7 +6,8 @@
  */
 import en from '../../locales/en.json';
 import { useText } from '@workspace/i18n/react';
-import { defineArea, wordsOf } from '@workspace/i18n/text';
+import { defineArea } from '@workspace/i18n/text';
+import { wordsOf } from '@workspace/i18n/words';
 import type { Message } from '@workspace/i18n/text';
 
 const area = defineArea('kit', en, code => import(`../../locales/${code}.json`));

@@ -10,7 +10,8 @@
  * stays English data.
  */
 import en from '../locales/en.json';
-import { defineArea, wordsOf } from '@workspace/i18n/text';
+import { defineArea } from '@workspace/i18n/text';
+import { wordsOf } from '@workspace/i18n/words';
 import type { Message } from '@workspace/i18n/text';
 import type { PasswordReason, StrengthBasis } from '@workspace/tool-logic-password';
 

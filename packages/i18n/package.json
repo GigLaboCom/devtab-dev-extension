@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./text": "./src/text.ts",
+    "./words": "./src/words.ts",
     "./languages": "./src/languages.ts",
     "./names": "./src/names.ts",
     "./format": "./src/format.ts",

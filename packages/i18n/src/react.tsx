@@ -14,10 +14,11 @@
  * never waits here.
  */
 import { SOURCE_LOCALE } from './languages';
-import { asLocale, isTextReady, whenTextReady } from './text';
+import { asLocale, whenTextReady } from './text';
+import { isTextReady } from './words';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { LocaleCode } from './languages';
-import type { Words } from './text';
+import type { Words } from './words';
 import type { ReactNode } from 'react';
 
 const LocaleContext = createContext<LocaleCode>(SOURCE_LOCALE);

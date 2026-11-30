@@ -1,15 +1,5 @@
-import {
-  defineArea,
-  fill,
-  getLocale,
-  isPlural,
-  isTextReady,
-  onLocaleChange,
-  setLocale,
-  textOf,
-  whenTextReady,
-  wordsOf,
-} from './text';
+import { defineArea, fill, getLocale, isPlural, onLocaleChange, setLocale, textOf, whenTextReady } from './text';
+import { isTextReady, wordsOf } from './words';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Message } from './text';
 

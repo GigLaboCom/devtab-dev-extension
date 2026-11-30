@@ -8,7 +8,8 @@
  * declaration) for a host that lists the tool in another language; the definition itself stays English data.
  */
 import en from '../locales/en.json';
-import { defineArea, wordsOf } from '@workspace/i18n/text';
+import { defineArea } from '@workspace/i18n/text';
+import { wordsOf } from '@workspace/i18n/words';
 import type { Message } from '@workspace/i18n/text';
 import type { DecodeReason } from '@workspace/tool-logic-base64';
 

@@ -5,7 +5,8 @@
  * with `HOST_WORDS.in(code)`.
  */
 import en from '../locales/en.json';
-import { defineArea, wordsOf } from '@workspace/i18n/text';
+import { defineArea } from '@workspace/i18n/text';
+import { wordsOf } from '@workspace/i18n/words';
 
 const area = defineArea('tools-host', en, code => import(`../locales/${code}.json`));
 
