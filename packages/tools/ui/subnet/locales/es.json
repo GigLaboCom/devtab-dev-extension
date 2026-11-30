@@ -1,0 +1,248 @@
+{
+  "definition": {
+    "title": "Calculadora de subredes",
+    "summary": "Bloques CIDR IPv4 e IPv6: máscaras, rangos, número de hosts; asociar, dividir y resumir."
+  },
+  "history": {
+    "kinds": {
+      "explain": "Explicado",
+      "split": "Dividido",
+      "match": "Asociado",
+      "summarize": "Resumido"
+    },
+    "records": "El bloque que explicaste o dividiste (con la forma de dividirlo) y las listas de direcciones y bloques que asociaste o resumiste, con el resultado.",
+    "never": "Una lista de más de 8 MB o 500 000 entradas (la herramienta no la acepta) y el propio texto copiado. Se guarda en claro: una contraseña maestra no lo cifra."
+  },
+  "tasks": {
+    "label": "Tarea",
+    "explain": "Explicar",
+    "match": "Asociar",
+    "split": "Dividir",
+    "summarize": "Resumir"
+  },
+  "fields": {
+    "block": "Bloque",
+    "blockPlaceholder": "10.0.12.5/22 o 2001:db8::/48",
+    "blockHint": "Un bloque CIDR (10.0.12.0/22), una dirección con máscara de red (10.0.12.0 255.255.252.0) o con máscara wildcard (10.0.12.0 0.0.3.255), o una sola dirección.",
+    "summarizeRange": "Resumir este rango",
+    "splitBy": "Dividir por",
+    "byPrefix": "Longitud del prefijo",
+    "byCount": "Número de subredes",
+    "newPrefix": "Nueva longitud del prefijo",
+    "count": "Cantidad",
+    "addresses": "Direcciones",
+    "blocks": "Bloques",
+    "list": "Bloques y rangos",
+    "listHint": "Uno por línea o separados por comas: bloques CIDR, direcciones con máscaras, direcciones sueltas, rangos a - b. El texto después de # se omite.",
+    "summary": "Resumen"
+  },
+  "messages": {
+    "columnAt": "Columna {column}: {message}",
+    "rangeNotBlock": "Un rango no es un solo bloque: «Resumir» da sus bloques.",
+    "working": "Trabajando…",
+    "matchFailed": "No se pudieron asociar las listas: {reason}.",
+    "summarizeFailed": "No se pudo resumir la lista: {reason}.",
+    "copyLimit": "Se pueden copiar hasta {max} subredes; esta división tiene {total}."
+  },
+  "split": {
+    "askPrefix": "Introduce una longitud de prefijo de {from} a {to}.",
+    "askCount": "Introduce un número de subredes de 1 a {max}.",
+    "prefixNotNumber": "Escribe la longitud del prefijo como un número entero.",
+    "countNotNumber": "Escribe el número de subredes como un número entero.",
+    "prefixTooLong": "La longitud de un prefijo IPv{family} va de 0 a {bits}; aquí es {value}.",
+    "prefixTooShort": "/{prefix} es mayor que el bloque /{block}: elige de {block} a {bits}.",
+    "countTooSmall": "Elige al menos 1 subred.",
+    "countTooBig": {
+      "one": "Un /{prefix} tiene {size} dirección: no se puede dividir en {subnets} subredes.",
+      "many": "Un /{prefix} tiene {size} direcciones: no se puede dividir en {subnets} subredes.",
+      "other": "Un /{prefix} tiene {size} direcciones: no se puede dividir en {subnets} subredes."
+    },
+    "subnets": {
+      "one": "{n} subred",
+      "many": "{n} subredes",
+      "other": "{n} subredes"
+    },
+    "addresses": {
+      "one": "{n} dirección",
+      "many": "{n} direcciones",
+      "other": "{n} direcciones"
+    },
+    "usableHosts": {
+      "one": "{n} host utilizable",
+      "many": "{n} hosts utilizables",
+      "other": "{n} hosts utilizables"
+    },
+    "line": "{subnets} /{prefix} · {addresses} cada una · {hosts} cada una",
+    "asked": "{asked} pedidas: /{prefix} da {subnets} de {addresses}",
+    "askedExact": "{text}.",
+    "askedSpare": "{text} ({spare} de sobra).",
+    "copySubnets": "Copiar subredes",
+    "copyTable": "Copiar tabla"
+  },
+  "match": {
+    "copyTable": "Copiar tabla",
+    "copyInside": "Copiar las incluidas",
+    "copyOutside": "Copiar las no incluidas",
+    "noneOne": "La dirección no está en ningún bloque.",
+    "none": "Ninguna dirección está en un bloque.",
+    "some": {
+      "one": "{inside} de {total} dirección está en un bloque.",
+      "many": "{inside} de {total} direcciones están en un bloque.",
+      "other": "{inside} de {total} direcciones están en un bloque."
+    }
+  },
+  "summarize": {
+    "copyAll": "Copiar todo",
+    "entries": {
+      "one": "{n} entrada",
+      "many": "{n} entradas",
+      "other": "{n} entradas"
+    },
+    "blocks": {
+      "one": "{n} bloque",
+      "many": "{n} bloques",
+      "other": "{n} bloques"
+    },
+    "addresses": {
+      "one": "{n} dirección",
+      "many": "{n} direcciones",
+      "other": "{n} direcciones"
+    },
+    "bothFamilies": "{v4} direcciones IPv4 y {v6} direcciones IPv6",
+    "status": "{entries} → {blocks} · {addresses}",
+    "skipped": {
+      "one": "{n} línea no se pudo leer y no está en el resultado.",
+      "many": "{n} líneas no se pudieron leer y no están en el resultado.",
+      "other": "{n} líneas no se pudieron leer y no están en el resultado."
+    }
+  },
+  "lists": {
+    "tooLong": "La lista supera los 8 MB.",
+    "tooMany": "La lista tiene más de 500 000 entradas.",
+    "error": "Línea {line}: {message}",
+    "errorMore": {
+      "one": "Línea {line}: {message} (y {count} línea más que no se pudo leer)",
+      "many": "Línea {line}: {message} (y {count} líneas más que no se pudieron leer)",
+      "other": "Línea {line}: {message} (y {count} líneas más que no se pudieron leer)"
+    },
+    "note": "Línea {line}: {text}.",
+    "noteMore": {
+      "one": "Línea {line}: {text} (y {count} línea más como esta).",
+      "many": "Línea {line}: {text} (y {count} líneas más como esta).",
+      "other": "Línea {line}: {text} (y {count} líneas más como esta)."
+    },
+    "hostBits": "hay bits de host activados, leído como {block}"
+  },
+  "tables": {
+    "subnets": "Subredes",
+    "matches": "Coincidencias",
+    "index": "N.º",
+    "subnet": "Subred",
+    "first": "Primera dirección",
+    "last": "Última dirección",
+    "address": "Dirección",
+    "block": "Bloque",
+    "inBlocks": "En bloques"
+  },
+  "pager": {
+    "subnets": "Subredes",
+    "addresses": "Direcciones",
+    "range": "{noun} {from}–{to} de {total}",
+    "first": "Primera",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "last": "Última"
+  },
+  "rows": {
+    "details": "Detalles del bloque",
+    "network": "Red",
+    "netmask": "Máscara de red",
+    "wildcard": "Máscara wildcard",
+    "prefix": "Longitud del prefijo",
+    "first": "Primera dirección",
+    "last": "Última dirección",
+    "broadcast": "Broadcast",
+    "hosts": "Hosts utilizables",
+    "hostCount": "Número de hosts utilizables",
+    "addresses": "Direcciones",
+    "networks64": "Redes /64",
+    "address": "Dirección",
+    "zone": "Zona",
+    "binary": "Binario",
+    "canonical": "Canónica",
+    "expanded": "Expandida",
+    "integer": "Entero",
+    "hex": "Hexadecimal",
+    "reverse": "Nombre DNS inverso",
+    "embedded": "IPv4 incrustada",
+    "kind": "Tipo"
+  },
+  "rowCopy": {
+    "network": "Copiar red",
+    "netmask": "Copiar máscara de red",
+    "wildcard": "Copiar máscara wildcard",
+    "prefix": "Copiar longitud del prefijo",
+    "first": "Copiar primera dirección",
+    "last": "Copiar última dirección",
+    "broadcast": "Copiar broadcast",
+    "hosts": "Copiar hosts utilizables",
+    "hostCount": "Copiar número de hosts utilizables",
+    "addresses": "Copiar direcciones",
+    "networks64": "Copiar redes /64",
+    "address": "Copiar dirección",
+    "zone": "Copiar zona",
+    "binary": "Copiar binario",
+    "canonical": "Copiar forma canónica",
+    "expanded": "Copiar forma expandida",
+    "integer": "Copiar entero",
+    "hex": "Copiar hexadecimal",
+    "reverse": "Copiar nombre DNS inverso",
+    "embedded": "Copiar IPv4 incrustada",
+    "kind": "Copiar tipo"
+  },
+  "explain": {
+    "allHost": "Los {bits} bits son del host.",
+    "allNetwork": "Los {bits} bits son de la red.",
+    "split": "Los primeros {prefix} bits son de la red, los últimos {host} del host.",
+    "noBroadcast31": "Ninguna: un /31 no tiene dirección de broadcast (RFC 3021).",
+    "noBroadcast32": "Ninguna: un /32 es una sola dirección.",
+    "reverseNote": "Solo el nombre: no se consulta nada.",
+    "hostsOne": "La única dirección.",
+    "hostsPointToPoint4": "Ambas direcciones: un /31 es un enlace punto a punto (RFC 3021).",
+    "hostsPointToPoint6": "Ambas direcciones: un /127 es un enlace punto a punto (RFC 6164).",
+    "hostsAllBut4": "Todas menos la dirección de red y la de broadcast.",
+    "hostsAllBut6": "Todas menos la primera, la dirección anycast Subnet-Router (RFC 4291 §2.6.1). IPv6 no tiene broadcast."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "anEntry": "una entrada"
+  },
+  "entry": {
+    "split": "{network} dividida en /{prefix} · {subnets}",
+    "match": "{addresses} asociadas con {blocks} · {inside} incluidas",
+    "summarize": "{entries} resumidas → {blocks}",
+    "addresses": {
+      "one": "{n} dirección",
+      "many": "{n} direcciones",
+      "other": "{n} direcciones"
+    },
+    "blocks": {
+      "one": "{n} bloque",
+      "many": "{n} bloques",
+      "other": "{n} bloques"
+    },
+    "entries": {
+      "one": "{n} entrada",
+      "many": "{n} entradas",
+      "other": "{n} entradas"
+    },
+    "subnets": {
+      "one": "{n} subred",
+      "many": "{n} subredes",
+      "other": "{n} subredes"
+    }
+  }
+}

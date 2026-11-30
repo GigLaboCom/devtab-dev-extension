@@ -5,10 +5,10 @@
 import { formatAddress } from './address';
 import { formatBlock, formatRange, rangeOf } from './block';
 import { groupDigits } from './explain';
-import { addressOf, listErrorText, listNoteText, parseList } from './list';
+import { addressOf, LIST_TOO_LONG, listErrorText, listNoteText, parseList } from './list';
 import { matchAddresses } from './match';
 import { summarize } from './summarize';
-import type { Range } from './block';
+import type { NoteKind, Range } from './block';
 import type { ParsedList } from './list';
 
 /** Up to this many entries and characters a list is computed on the page at each edit; above, in the worker. */
@@ -37,13 +37,25 @@ export interface ListReport {
   /** The list is over the limits. */
   tooLong?: string;
   entries: number;
+  /**
+   * The same as data, for a page that words them in its host's language (D55): the first error with its line and the
+   * lines that could not be read besides it; one item per note kind; which refusal `tooLong` is. The English
+   * `error`, `notes` and `tooLong` stay as they were.
+   */
+  first?: { line: number; message: string };
+  moreLines: number;
+  noteItems: { line: number; kind: NoteKind; text: string; count: number }[];
+  tooLongKind?: 'chars' | 'entries';
 }
 
 const report = (list: ParsedList): ListReport => ({
   error: listErrorText(list.errors),
   notes: list.notes.map(listNoteText),
-  ...(list.tooLong ? { tooLong: list.tooLong } : {}),
+  ...(list.tooLong ? { tooLong: list.tooLong, tooLongKind: list.tooLong === LIST_TOO_LONG ? 'chars' : 'entries' } : {}),
   entries: list.items.length,
+  ...(list.errors[0] ? { first: { line: list.errors[0].line, message: list.errors[0].error.message } } : {}),
+  moreLines: list.errors.length ? new Set(list.errors.map(e => e.line)).size - 1 : 0,
+  noteItems: list.notes.map(n => ({ line: n.line, kind: n.note.kind, text: n.note.text, count: n.count })),
 });
 
 export interface MatchTableRow {
@@ -104,6 +116,8 @@ export const matchCopyText = (rows: readonly MatchTableRow[], what: MatchCopy): 
 
 export interface SummarizeResult {
   list: ListReport;
+  /** How many addresses the blocks come to, by family (the English `status` says it in words). */
+  addresses: { v4: bigint; v6: bigint };
   /** The blocks, one per line. */
   text: string;
   blocks: number;
@@ -125,6 +139,7 @@ export const runSummarize = (text: string): SummarizeResult => {
   const addresses = v4 && v6 ? `${groupDigits(v4)} IPv4 and ${groupDigits(v6)} IPv6 addresses` : count(v4 || v6);
   return {
     list: report(list),
+    addresses: { v4, v6 },
     text: lines.join('\n'),
     blocks: lines.length,
     status: entries

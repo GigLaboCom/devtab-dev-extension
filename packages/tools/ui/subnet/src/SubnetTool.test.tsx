@@ -6,9 +6,10 @@ import { detect } from './detect';
 import { splitDraft } from './entries';
 import { subnetSettings } from './settings';
 import SubnetTool from './SubnetTool';
+import { WORDS } from './text';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { runMatch, runSummarize } from '@workspace/tool-logic-subnet';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobMessage, JobReply } from './runner';
 import type { ToolHost } from '@workspace/tools-host';
@@ -440,7 +441,13 @@ describe('saved parameters (D21, docs/tools/settings.md)', () => {
       .forOwner('subnet', definition.history!)
       .session()
       .commit(
-        splitDraft({ block: '10.0.0.0/24', by: 'prefix', prefix: '26', count: '', subnets: '4' }, '10.0.0.0/24', 26),
+        splitDraft(
+          WORDS.in('en'),
+          'en',
+          { block: '10.0.0.0/24', by: 'prefix', prefix: '26', count: '', subnets: '4' },
+          '10.0.0.0/24',
+          26,
+        ),
       );
     const [entry] = await entries(host);
     await seed(host, { task: 'match', by: 'count' });
@@ -483,5 +490,17 @@ describe('saved parameters (D21, docs/tools/settings.md)', () => {
     expect(savedOf(host)).toEqual({ schema: 1, values: { task: 'split', by: 'count' } });
     await act(async () => host.settings!.forTool('subnet').reset());
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Subnet Calculator in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the task switch, the field, the rows and the split’s refusals', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<SubnetTool host={host} />);
+    expect(await screen.findByLabelText('Блок')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Разбор' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Блок'), { target: { value: '10.0.12.5/22' } });
+    expect(screen.getByRole('button', { name: 'Копировать маску сети' })).toBeTruthy();
+    expect(screen.getByText('Все, кроме адресов сети и широковещательного.')).toBeTruthy();
   });
 });

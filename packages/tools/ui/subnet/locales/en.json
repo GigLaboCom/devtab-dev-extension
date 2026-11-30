@@ -1,0 +1,233 @@
+{
+  "definition": {
+    "title": "Subnet Calculator",
+    "summary": "IPv4 and IPv6 CIDR blocks: masks, ranges, host counts; match, split and summarize."
+  },
+  "history": {
+    "kinds": {
+      "explain": "Explained",
+      "split": "Split",
+      "match": "Matched",
+      "summarize": "Summarized"
+    },
+    "records": "The block you explained or split (with how it was split), and the lists of addresses and blocks you matched or summarized, with the outcome.",
+    "never": "A list over 8 MB or 500,000 entries (the tool does not take it), and the copied text itself. Kept in clear — a master password does not encrypt it."
+  },
+  "tasks": {
+    "label": "Task",
+    "explain": "Explain",
+    "match": "Match",
+    "split": "Split",
+    "summarize": "Summarize"
+  },
+  "fields": {
+    "block": "Block",
+    "blockPlaceholder": "10.0.12.5/22 or 2001:db8::/48",
+    "blockHint": "A CIDR block (10.0.12.0/22), an address with a netmask (10.0.12.0 255.255.252.0) or a wildcard mask (10.0.12.0 0.0.3.255), or one address.",
+    "summarizeRange": "Summarize this range",
+    "splitBy": "Split by",
+    "byPrefix": "Prefix length",
+    "byCount": "Number of subnets",
+    "newPrefix": "New prefix length",
+    "count": "Count",
+    "addresses": "Addresses",
+    "blocks": "Blocks",
+    "list": "Blocks and ranges",
+    "listHint": "One per line or comma-separated: CIDR blocks, addresses with masks, single addresses, ranges a - b. Text after # is skipped.",
+    "summary": "Summary"
+  },
+  "messages": {
+    "columnAt": "Column {column}: {message}",
+    "rangeNotBlock": "A range is not one block: Summarize gives its blocks.",
+    "working": "Working…",
+    "matchFailed": "The lists could not be matched: {reason}.",
+    "summarizeFailed": "The list could not be summarized: {reason}.",
+    "copyLimit": "Copying takes up to {max} subnets; this split has {total}."
+  },
+  "split": {
+    "askPrefix": "Enter a prefix length from {from} to {to}.",
+    "askCount": "Enter a number of subnets from 1 to {max}.",
+    "prefixNotNumber": "Write the prefix length as a whole number.",
+    "countNotNumber": "Write the number of subnets as a whole number.",
+    "prefixTooLong": "An IPv{family} prefix length is 0 to {bits}; this is {value}.",
+    "prefixTooShort": "A /{prefix} is larger than the block /{block}: choose {block} to {bits}.",
+    "countTooSmall": "Choose at least 1 subnet.",
+    "countTooBig": {
+      "one": "A /{prefix} has {size} address: it cannot be split into {subnets} subnets.",
+      "other": "A /{prefix} has {size} addresses: it cannot be split into {subnets} subnets."
+    },
+    "subnets": {
+      "one": "{n} subnet",
+      "other": "{n} subnets"
+    },
+    "addresses": {
+      "one": "{n} address",
+      "other": "{n} addresses"
+    },
+    "usableHosts": {
+      "one": "{n} usable host",
+      "other": "{n} usable hosts"
+    },
+    "line": "{subnets} /{prefix} · {addresses} each · {hosts} each",
+    "asked": "{asked} asked: /{prefix} gives {subnets} of {addresses}",
+    "askedExact": "{text}.",
+    "askedSpare": "{text} ({spare} spare).",
+    "copySubnets": "Copy subnets",
+    "copyTable": "Copy table"
+  },
+  "match": {
+    "copyTable": "Copy table",
+    "copyInside": "Copy inside",
+    "copyOutside": "Copy outside",
+    "noneOne": "The address is in no block.",
+    "none": "No address is in a block.",
+    "some": {
+      "one": "{inside} of {total} address is in a block.",
+      "other": "{inside} of {total} addresses are in a block."
+    }
+  },
+  "summarize": {
+    "copyAll": "Copy all",
+    "entries": {
+      "one": "{n} entry",
+      "other": "{n} entries"
+    },
+    "blocks": {
+      "one": "{n} block",
+      "other": "{n} blocks"
+    },
+    "addresses": {
+      "one": "{n} address",
+      "other": "{n} addresses"
+    },
+    "bothFamilies": "{v4} IPv4 and {v6} IPv6 addresses",
+    "status": "{entries} → {blocks} · {addresses}",
+    "skipped": {
+      "one": "{n} line could not be read and is not in the result.",
+      "other": "{n} lines could not be read and are not in the result."
+    }
+  },
+  "lists": {
+    "tooLong": "The list is longer than 8 MB.",
+    "tooMany": "The list has more than 500,000 entries.",
+    "error": "Line {line}: {message}",
+    "errorMore": {
+      "one": "Line {line}: {message} (and {count} more line that could not be read)",
+      "other": "Line {line}: {message} (and {count} more lines that could not be read)"
+    },
+    "note": "Line {line}: {text}.",
+    "noteMore": {
+      "one": "Line {line}: {text} (and {count} more line like it).",
+      "other": "Line {line}: {text} (and {count} more lines like it)."
+    },
+    "hostBits": "host bits are set, read as {block}"
+  },
+  "tables": {
+    "subnets": "Subnets",
+    "matches": "Matches",
+    "index": "#",
+    "subnet": "Subnet",
+    "first": "First address",
+    "last": "Last address",
+    "address": "Address",
+    "block": "Block",
+    "inBlocks": "In blocks"
+  },
+  "pager": {
+    "subnets": "Subnets",
+    "addresses": "Addresses",
+    "range": "{noun} {from}–{to} of {total}",
+    "first": "First",
+    "previous": "Previous",
+    "next": "Next",
+    "last": "Last"
+  },
+  "rows": {
+    "details": "Block details",
+    "network": "Network",
+    "netmask": "Netmask",
+    "wildcard": "Wildcard mask",
+    "prefix": "Prefix length",
+    "first": "First address",
+    "last": "Last address",
+    "broadcast": "Broadcast",
+    "hosts": "Usable hosts",
+    "hostCount": "Usable host count",
+    "addresses": "Addresses",
+    "networks64": "/64 networks",
+    "address": "Address",
+    "zone": "Zone",
+    "binary": "Binary",
+    "canonical": "Canonical",
+    "expanded": "Expanded",
+    "integer": "Integer",
+    "hex": "Hex",
+    "reverse": "Reverse DNS name",
+    "embedded": "Embedded IPv4",
+    "kind": "Kind"
+  },
+  "rowCopy": {
+    "network": "Copy network",
+    "netmask": "Copy netmask",
+    "wildcard": "Copy wildcard mask",
+    "prefix": "Copy prefix length",
+    "first": "Copy first address",
+    "last": "Copy last address",
+    "broadcast": "Copy broadcast",
+    "hosts": "Copy usable hosts",
+    "hostCount": "Copy usable host count",
+    "addresses": "Copy addresses",
+    "networks64": "Copy /64 networks",
+    "address": "Copy address",
+    "zone": "Copy zone",
+    "binary": "Copy binary",
+    "canonical": "Copy canonical",
+    "expanded": "Copy expanded",
+    "integer": "Copy integer",
+    "hex": "Copy hex",
+    "reverse": "Copy reverse DNS name",
+    "embedded": "Copy embedded IPv4",
+    "kind": "Copy kind"
+  },
+  "explain": {
+    "allHost": "All {bits} bits are the host.",
+    "allNetwork": "All {bits} bits are the network.",
+    "split": "The first {prefix} bits are the network, the last {host} the host.",
+    "noBroadcast31": "None: a /31 has no broadcast address (RFC 3021).",
+    "noBroadcast32": "None: a /32 is one address.",
+    "reverseNote": "The name only: nothing is looked up.",
+    "hostsOne": "The one address.",
+    "hostsPointToPoint4": "Both addresses: a /31 is a point-to-point link (RFC 3021).",
+    "hostsPointToPoint6": "Both addresses: a /127 is a point-to-point link (RFC 6164).",
+    "hostsAllBut4": "All but the network and broadcast addresses.",
+    "hostsAllBut6": "All but the first, the Subnet-Router anycast address (RFC 4291 §2.6.1). IPv6 has no broadcast."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "split": "Split {network} into /{prefix} · {subnets}",
+    "match": "Match {addresses} against {blocks} · {inside} inside",
+    "summarize": "Summarize {entries} → {blocks}",
+    "addresses": {
+      "one": "{n} address",
+      "other": "{n} addresses"
+    },
+    "blocks": {
+      "one": "{n} block",
+      "other": "{n} blocks"
+    },
+    "entries": {
+      "one": "{n} entry",
+      "other": "{n} entries"
+    },
+    "subnets": {
+      "one": "{n} subnet",
+      "other": "{n} subnets"
+    }
+  }
+}

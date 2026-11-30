@@ -9,6 +9,10 @@ import type { Entry, Note } from './block';
 export const MAX_LIST_CHARS = 8 * 1024 * 1024;
 export const MAX_ENTRIES = 500_000;
 
+/** The two refusals of a list, in English; a page that words them itself tells them by these. */
+export const LIST_TOO_LONG = 'The list is longer than 8 MB.';
+export const LIST_TOO_MANY = 'The list has more than 500,000 entries.';
+
 export interface ListItem {
   /** The line of the field, from 1. */
   line: number;
@@ -32,8 +36,7 @@ export interface ParsedList {
 
 /** Reads a list: blocks, addresses and ranges (`addresses: true` — addresses only, as the Addresses field wants). */
 export const parseList = (text: string, options: { addresses?: boolean } = {}): ParsedList => {
-  if (text.length > MAX_LIST_CHARS)
-    return { items: [], errors: [], notes: [], tooLong: 'The list is longer than 8 MB.' };
+  if (text.length > MAX_LIST_CHARS) return { items: [], errors: [], notes: [], tooLong: LIST_TOO_LONG };
   const items: ListItem[] = [];
   const errors: ListError[] = [];
   const notes = new Map<string, { line: number; note: Note; count: number }>();
@@ -54,7 +57,7 @@ export const parseList = (text: string, options: { addresses?: boolean } = {}): 
       const piece = content.slice(from, comma);
       if (piece.trim() !== '') {
         if (items.length + errors.length >= MAX_ENTRIES)
-          return { items: [], errors: [], notes: [], tooLong: 'The list has more than 500,000 entries.' };
+          return { items: [], errors: [], notes: [], tooLong: LIST_TOO_MANY };
         const read = parseEntry(piece, from);
         if (!read.ok) errors.push({ line, error: read.error });
         else if (options.addresses && !(read.entry.kind === 'block' && read.entry.fromAddress)) {

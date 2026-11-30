@@ -2984,6 +2984,9 @@ importers:
 
   packages/tools/ui/subnet:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-subnet':
         specifier: workspace:*
         version: link:../../logic/subnet

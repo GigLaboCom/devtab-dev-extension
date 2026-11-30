@@ -43,6 +43,7 @@ const ROUTES = [
   { name: 'tool/yaml-json', hash: '#/tools/yaml-json', ready: '#yaml-json-input' },
   { name: 'tool/x509', hash: '#/tools/x509', ready: '#x509-input' },
   { name: 'tool/svg-to-css', hash: '#/tools/svg-to-css', ready: '#svg-to-css-input' },
+  { name: 'tool/subnet', hash: '#/tools/subnet', ready: '#subnet-block' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

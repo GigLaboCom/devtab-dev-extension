@@ -17,26 +17,26 @@ import { ExplainRows } from './ExplainRows';
 import { subnetHistory } from './history';
 import { Pager } from './Pager';
 import { subnetSettings } from './settings';
+import { numberIn, plural, WORDS } from './text';
 import { useListAnswer, useRunner } from './useListAnswer';
+import { dateLocale } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   BITS,
   blockSize,
   detectedTask,
   explain,
   formatBlock,
-  groupDigits,
   matchCopyText,
-  matchStatus,
   MAX_COPY_ROWS,
   PAGE_ROWS,
   parseEntry,
   planSplit,
-  skippedText,
   splitRows,
-  splitSummary,
   splitText,
+  usableHosts,
 } from '@workspace/tool-logic-subnet';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Input } from '@workspace/ui/input';
@@ -48,20 +48,27 @@ import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/too
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Task } from './entries';
 import type { ListJob } from './runner';
-import type { Block, Entry, MatchCopy, SplitPlan, TextError } from '@workspace/tool-logic-subnet';
+import type { SubnetText } from './text';
+import type {
+  Block,
+  Entry,
+  ListReport,
+  MatchCopy,
+  SplitPlan,
+  SummarizeResult,
+  TextError,
+} from '@workspace/tool-logic-subnet';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const TASKS: { id: Task; label: string }[] = [
-  { id: 'explain', label: 'Explain' },
-  { id: 'match', label: 'Match' },
-  { id: 'split', label: 'Split' },
-  { id: 'summarize', label: 'Summarize' },
-];
+/** The tasks in the order the switch lists them; each is named by `TEXT.tasks[…]`. */
+const TASKS: readonly Task[] = ['explain', 'match', 'split', 'summarize'];
 
-const isTask = (v: string): v is Task => TASKS.some(t => t.id === v);
+const isTask = (v: string): v is Task => (TASKS as readonly string[]).includes(v);
 
-const errorLine = (e: TextError): string => (e.start < 0 ? e.message : `Column ${e.start + 1}: ${e.message}`);
+/** The logic's diagnosis of a text, with the column in the tool's language (the diagnosis itself is the logic's English). */
+const errorLine = (TEXT: SubnetText, e: TextError): string =>
+  e.start < 0 ? e.message : TEXT.messages.columnAt(e.start + 1, e.message);
 
 type SplitBy = 'prefix' | 'count';
 
@@ -71,25 +78,87 @@ type PlanState =
   | { kind: 'error'; message: string }
   | { kind: 'plan'; plan: Extract<SplitPlan, { ok: true }> };
 
-/** What the Split parameter says for this block (§6: empty — a prompt, not a number — an error). */
-const planOf = (block: Block | null, by: SplitBy, prefix: string, count: string): PlanState => {
+/**
+ * What the Split parameter says for this block (§6: empty — a prompt, not a number — an error). A split the logic
+ * refuses is worded here from the block and what was asked (the logic's `message` is its English).
+ */
+const planOf = (
+  TEXT: SubnetText,
+  locale: string,
+  block: Block | null,
+  by: SplitBy,
+  prefix: string,
+  count: string,
+): PlanState => {
   if (!block) return { kind: 'none' };
   const bits = BITS[block.family];
   if (by === 'prefix') {
     const text = prefix.trim().replace(/^\//, '');
-    if (text === '') return { kind: 'ask', message: `Enter a prefix length from ${block.prefix} to ${bits}.` };
-    if (!/^[0-9]{1,4}$/.test(text)) return { kind: 'error', message: 'Write the prefix length as a whole number.' };
+    if (text === '') return { kind: 'ask', message: TEXT.split.askPrefix(block.prefix, bits) };
+    if (!/^[0-9]{1,4}$/.test(text)) return { kind: 'error', message: TEXT.split.prefixNotNumber };
     let n = 0;
     for (const d of text) n = n * 10 + (d.charCodeAt(0) - 48);
     const plan = planSplit(block, { by: 'prefix', prefix: n });
-    return plan.ok ? { kind: 'plan', plan } : { kind: 'error', message: plan.message };
+    if (plan.ok) return { kind: 'plan', plan };
+    return {
+      kind: 'error',
+      message:
+        n > bits
+          ? TEXT.split.prefixTooLong(block.family, bits, String(n))
+          : TEXT.split.prefixTooShort(n, block.prefix, bits),
+    };
   }
   const text = count.trim();
-  if (text === '')
-    return { kind: 'ask', message: `Enter a number of subnets from 1 to ${groupDigits(blockSize(block))}.` };
-  if (!/^[0-9]{1,40}$/.test(text)) return { kind: 'error', message: 'Write the number of subnets as a whole number.' };
-  const plan = planSplit(block, { by: 'count', count: BigInt(text) });
-  return plan.ok ? { kind: 'plan', plan } : { kind: 'error', message: plan.message };
+  const size = blockSize(block);
+  if (text === '') return { kind: 'ask', message: TEXT.split.askCount(numberIn(locale, size)) };
+  if (!/^[0-9]{1,40}$/.test(text)) return { kind: 'error', message: TEXT.split.countNotNumber };
+  const asked = BigInt(text);
+  const plan = planSplit(block, { by: 'count', count: asked });
+  if (plan.ok) return { kind: 'plan', plan };
+  return {
+    kind: 'error',
+    message:
+      asked < 1n
+        ? TEXT.split.countTooSmall
+        : TEXT.split.countTooBig(Number(size), block.prefix, numberIn(locale, size), numberIn(locale, asked)),
+  };
+};
+
+/** The line under a split: `4 subnets /26 · 64 addresses each · 62 usable hosts each` and the count that was asked. */
+const splitWords = (TEXT: SubnetText, locale: string, block: Block, plan: Extract<SplitPlan, { ok: true }>): string => {
+  const sub: Block = { family: block.family, network: block.network, prefix: plan.prefix };
+  const size = blockSize(sub);
+  const hosts = usableHosts(sub).count;
+  const subnets = (n: bigint): string => plural(TEXT.split.subnets, locale, n);
+  const addresses = plural(TEXT.split.addresses, locale, size);
+  const line = TEXT.split.line(
+    subnets(plan.count),
+    plan.prefix,
+    addresses,
+    plural(TEXT.split.usableHosts, locale, hosts),
+  );
+  if (plan.asked === undefined) return line;
+  const spare = plan.count - plan.asked;
+  const asked = TEXT.split.asked(subnets(plan.asked), plan.prefix, subnets(plan.count), addresses);
+  return spare === 0n ? TEXT.split.askedExact(asked) : TEXT.split.askedSpare(asked, numberIn(locale, spare));
+};
+
+/** `3 of 4 addresses are in a block.` and its two edge cases. */
+const matchWords = (TEXT: SubnetText, inside: number, total: number): string =>
+  inside === 0 ? (total === 1 ? TEXT.match.noneOne : TEXT.match.none) : TEXT.match.some(inside, total);
+
+/** `4 entries → 2 blocks · 1,280 addresses`, or both families. */
+const summaryWords = (TEXT: SubnetText, locale: string, result: SummarizeResult): string => {
+  const { v4, v6 } = result.addresses;
+  const addresses =
+    v4 && v6
+      ? TEXT.summarize.bothFamilies(numberIn(locale, v4), numberIn(locale, v6))
+      : plural(TEXT.summarize.addresses, locale, v4 || v6);
+  return TEXT.summarize.status(
+    plural(TEXT.summarize.entries, locale, result.list.entries),
+    plural(TEXT.summarize.blocks, locale, result.blocks),
+    addresses,
+  );
 };
 
 const readBlock = (
@@ -98,16 +167,14 @@ const readBlock = (
   if (!text.trim()) return { entry: null, error: null, range: false };
   const read = parseEntry(text);
   if (!read.ok) return { entry: null, error: read.error, range: false };
-  if (read.entry.kind === 'range')
-    return {
-      entry: null,
-      error: { message: 'A range is not one block: Summarize gives its blocks.', start: -1, end: -1 },
-      range: true,
-    };
+  // A range is not one block: the page says so in its own words and offers Summarize.
+  if (read.entry.kind === 'range') return { entry: null, error: null, range: true };
   return { entry: read.entry, error: null, range: false };
 };
 
-const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const SubnetBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = dateLocale(useLocale());
   const handed = initial?.trim() ? initial : '';
   const saved = useSavedSettings(host, 'subnet', subnetSettings, {
     // A paste opens Summarize (several blocks) or Explain for this visit; what is saved stays as it was.
@@ -127,8 +194,8 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
   const block = useMemo(() => readBlock(blockText), [blockText]);
   const explanation = useMemo(() => (block.entry ? explain(block.entry) : null), [block.entry]);
   const planState = useMemo(
-    () => planOf(block.entry?.block ?? null, by, prefixText, countText),
-    [block.entry, by, prefixText, countText],
+    () => planOf(TEXT, locale, block.entry?.block ?? null, by, prefixText, countText),
+    [TEXT, locale, block.entry, by, prefixText, countText],
   );
   const plan = planState.kind === 'plan' ? planState.plan : null;
   const [page, setPage] = useState<{ plan: typeof plan; from: bigint }>({ plan: null, from: 0n });
@@ -163,6 +230,8 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
   const splitNow = () =>
     plan && block.entry
       ? splitDraft(
+          TEXT,
+          locale,
           { block: blockText, by, prefix: prefixText, count: countText, subnets: plan.count.toString() },
           formatBlock(block.entry.block),
           plan.prefix,
@@ -170,7 +239,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
       : null;
   const matchNow = () =>
     match && match.rows.length
-      ? matchDraft(addressesText, blocksText, {
+      ? matchDraft(TEXT, locale, addressesText, blocksText, {
           addresses: match.rows.length,
           blocks: match.blocks.entries,
           inside: match.inside,
@@ -178,7 +247,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
       : null;
   const summarizeNow = () =>
     summary && summary.blocks
-      ? summarizeDraft(listText, { entries: summary.list.entries, blocks: summary.blocks })
+      ? summarizeDraft(TEXT, locale, listText, { entries: summary.list.entries, blocks: summary.blocks })
       : null;
   const draftNow = () =>
     task === 'explain' ? explainNow() : task === 'split' ? splitNow() : task === 'match' ? matchNow() : summarizeNow();
@@ -208,10 +277,10 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -223,7 +292,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
     if (r.prefix !== undefined) setPrefixText(r.prefix);
     if (r.count !== undefined) setCountText(r.count);
     const text = (name: string): Promise<string> => opened.blobs[name]?.text() ?? Promise.resolve('');
-    const done = (): void => setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    const done = (): void => setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     if (r.task === 'match')
       void Promise.all([text('addresses'), text('blocks')]).then(([a, b]) => {
         setAddressesText(a);
@@ -240,28 +309,32 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
 
   const blockField = (
     <div className="flex flex-col gap-1">
-      <Label htmlFor="subnet-block">Block</Label>
+      <Label htmlFor="subnet-block">{TEXT.fields.block}</Label>
       <Input
         id="subnet-block"
         className="font-mono text-code"
-        placeholder="10.0.12.5/22 or 2001:db8::/48"
+        placeholder={TEXT.fields.blockPlaceholder}
         spellCheck={false}
         autoComplete="off"
         autoCapitalize="off"
-        aria-invalid={block.error ? true : undefined}
+        aria-invalid={block.error || block.range ? true : undefined}
         aria-describedby="subnet-block-hint subnet-block-message"
         value={blockText}
         onChange={e => edit(() => setBlockText(e.target.value))}
       />
       <p id="subnet-block-hint" className="text-muted-foreground">
-        A CIDR block (10.0.12.0/22), an address with a netmask (10.0.12.0 255.255.252.0) or a wildcard mask (10.0.12.0
-        0.0.3.255), or one address.
+        {TEXT.fields.blockHint}
       </p>
       {/* Changes while typing: read out politely (status), never an alert per keystroke. */}
       <div id="subnet-block-message" role="status" data-field="block" className="flex flex-col gap-1">
         {block.error && (
           <ToolMessage tone="error" role={undefined}>
-            {errorLine(block.error)}
+            {errorLine(TEXT, block.error)}
+          </ToolMessage>
+        )}
+        {block.range && (
+          <ToolMessage tone="error" role={undefined}>
+            {TEXT.messages.rangeNotBlock}
           </ToolMessage>
         )}
         {block.range && (
@@ -275,7 +348,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                   saved.set({ task: 'summarize' });
                 })
               }>
-              Summarize this range
+              {TEXT.fields.summarizeRange}
             </Button>
           </div>
         )}
@@ -307,7 +380,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Task"
+          aria-label={TEXT.tasks.label}
           value={task}
           onValueChange={v => {
             if (isTask(v) && v !== task) {
@@ -315,9 +388,9 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
               saved.set({ task: v });
             }
           }}>
-          {TASKS.map(t => (
-            <ToggleGroupItem key={t.id} value={t.id}>
-              {t.label}
+          {TASKS.map(id => (
+            <ToggleGroupItem key={id} value={id}>
+              {TEXT.tasks[id]}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -335,7 +408,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
           {blockField}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground" id="subnet-split-by">
-              Split by
+              {TEXT.fields.splitBy}
             </span>
             <ToggleGroup
               type="single"
@@ -345,13 +418,13 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
               onValueChange={v => {
                 if ((v === 'prefix' || v === 'count') && v !== by) edit(() => saved.set({ by: v }));
               }}>
-              <ToggleGroupItem value="prefix">Prefix length</ToggleGroupItem>
-              <ToggleGroupItem value="count">Number of subnets</ToggleGroupItem>
+              <ToggleGroupItem value="prefix">{TEXT.fields.byPrefix}</ToggleGroupItem>
+              <ToggleGroupItem value="count">{TEXT.fields.byCount}</ToggleGroupItem>
             </ToggleGroup>
             {by === 'prefix' ? (
               <>
                 <Label htmlFor="subnet-prefix" className="ml-2">
-                  New prefix length
+                  {TEXT.fields.newPrefix}
                 </Label>
                 <Input
                   id="subnet-prefix"
@@ -371,7 +444,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
             ) : (
               <>
                 <Label htmlFor="subnet-count" className="ml-2">
-                  Count
+                  {TEXT.fields.count}
                 </Label>
                 <Input
                   id="subnet-count"
@@ -379,7 +452,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                   inputMode="numeric"
                   spellCheck={false}
                   autoComplete="off"
-                  placeholder="4"
+                  placeholder={TEXT.placeholderCount}
                   aria-invalid={planState.kind === 'error' || undefined}
                   aria-describedby="subnet-split-message"
                   value={countText}
@@ -395,13 +468,13 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
               </ToolMessage>
             )}
             {planState.kind === 'ask' && <ToolMessage role={undefined}>{planState.message}</ToolMessage>}
-            {plan && block.entry && <p data-status="split">{splitSummary(block.entry.block, plan)}</p>}
+            {plan && block.entry && <p data-status="split">{splitWords(TEXT, locale, block.entry.block, plan)}</p>}
           </div>
           {plan && block.entry && (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-1">
                 <CopyButton
-                  label="Copy subnets"
+                  label={TEXT.split.copySubnets}
                   value={splitCopy(false)}
                   resetKey={plan}
                   disabled={!copyable}
@@ -410,7 +483,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                   onCopied={copied}
                 />
                 <CopyButton
-                  label="Copy table"
+                  label={TEXT.split.copyTable}
                   value={splitCopy(true)}
                   resetKey={plan}
                   disabled={!copyable}
@@ -421,16 +494,16 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
               </div>
               {!copyable && (
                 <ToolMessage data-copy-limit>
-                  Copying takes up to {groupDigits(BigInt(MAX_COPY_ROWS))} subnets; this split has {groupDigits(total)}.
+                  {TEXT.messages.copyLimit(numberIn(locale, MAX_COPY_ROWS), numberIn(locale, total))}
                 </ToolMessage>
               )}
-              <Table aria-label="Subnets">
+              <Table aria-label={TEXT.tables.subnets}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>#</TableHead>
-                    <TableHead>Subnet</TableHead>
-                    <TableHead>First address</TableHead>
-                    <TableHead>Last address</TableHead>
+                    <TableHead>{TEXT.tables.index}</TableHead>
+                    <TableHead>{TEXT.tables.subnet}</TableHead>
+                    <TableHead>{TEXT.tables.first}</TableHead>
+                    <TableHead>{TEXT.tables.last}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -438,7 +511,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                     rows={rows}
                     render={r => (
                       <TableRow key={r.index.toString()}>
-                        <TableCell className="text-muted-foreground">{groupDigits(r.index + 1n)}</TableCell>
+                        <TableCell className="text-muted-foreground">{numberIn(locale, r.index + 1n)}</TableCell>
                         <TableCell className="font-mono text-code break-all">{r.subnet}</TableCell>
                         <TableCell className="font-mono text-code break-all">{r.first}</TableCell>
                         <TableCell className="font-mono text-code break-all">{r.last}</TableCell>
@@ -448,7 +521,7 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                 </TableBody>
               </Table>
               <Pager
-                noun="Subnets"
+                noun={TEXT.pager.subnets}
                 from={from}
                 size={BigInt(PAGE_ROWS)}
                 total={total}
@@ -462,23 +535,23 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
       {task === 'match' && (
         <div className="flex flex-col gap-4" data-task="match">
           <ToolPanes>
-            <ToolPane label="Addresses" htmlFor="subnet-addresses">
+            <ToolPane label={TEXT.fields.addresses} htmlFor="subnet-addresses">
               <Textarea
                 id="subnet-addresses"
                 className="h-48 resize-y font-mono text-code field-sizing-fixed"
                 spellCheck={false}
-                placeholder={'10.0.12.77\n192.168.1.10\n2001:db8::1'}
+                placeholder={TEXT.placeholderAddresses}
                 value={addressesText}
                 onChange={e => edit(() => setAddressesText(e.target.value))}
               />
               <ListMessages report={match?.addresses} field="addresses" />
             </ToolPane>
-            <ToolPane label="Blocks" htmlFor="subnet-blocks">
+            <ToolPane label={TEXT.fields.blocks} htmlFor="subnet-blocks">
               <Textarea
                 id="subnet-blocks"
                 className="h-48 resize-y font-mono text-code field-sizing-fixed"
                 spellCheck={false}
-                placeholder={'10.0.0.0/8\n10.0.12.0/22\n192.168.0.10 - 192.168.0.20'}
+                placeholder={TEXT.placeholderBlocks}
                 value={blocksText}
                 onChange={e => edit(() => setBlocksText(e.target.value))}
               />
@@ -487,12 +560,12 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
           </ToolPanes>
           <div role="status" className="flex items-center gap-2">
             {match && match.rows.length > 0 && (
-              <span data-status="match">{matchStatus(match.inside, match.rows.length)}</span>
+              <span data-status="match">{matchWords(TEXT, match.inside, match.rows.length)}</span>
             )}
-            {listState.working && matchJob && <span className="text-muted-foreground">Working…</span>}
+            {listState.working && matchJob && <span className="text-muted-foreground">{TEXT.messages.working}</span>}
             {listState.crash && matchJob && (
               <ToolMessage tone="error" role={undefined}>
-                The lists could not be matched: {listState.crash}.
+                {TEXT.messages.matchFailed(listState.crash)}
               </ToolMessage>
             )}
           </div>
@@ -501,9 +574,9 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
               <div className="flex flex-wrap items-center gap-1">
                 {(
                   [
-                    ['table', 'Copy table', match.rows.length > 0],
-                    ['inside', 'Copy inside', match.inside > 0],
-                    ['outside', 'Copy outside', match.inside < match.rows.length],
+                    ['table', TEXT.match.copyTable, match.rows.length > 0],
+                    ['inside', TEXT.match.copyInside, match.inside > 0],
+                    ['outside', TEXT.match.copyOutside, match.inside < match.rows.length],
                   ] as const
                 ).map(([what, label, enabled]) => (
                   <CopyButton
@@ -518,13 +591,13 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                   />
                 ))}
               </div>
-              <Table aria-label="Matches">
+              <Table aria-label={TEXT.tables.matches}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>#</TableHead>
-                    <TableHead>Address</TableHead>
-                    <TableHead>Block</TableHead>
-                    <TableHead>In blocks</TableHead>
+                    <TableHead>{TEXT.tables.index}</TableHead>
+                    <TableHead>{TEXT.tables.address}</TableHead>
+                    <TableHead>{TEXT.tables.block}</TableHead>
+                    <TableHead>{TEXT.tables.inBlocks}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -533,18 +606,18 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
                     render={(r, k) => (
                       <TableRow key={k}>
                         <TableCell className="text-muted-foreground">
-                          {groupDigits(matchFrom + BigInt(k) + 1n)}
+                          {numberIn(locale, matchFrom + BigInt(k) + 1n)}
                         </TableCell>
                         <TableCell className="font-mono text-code break-all">{r.address}</TableCell>
                         <TableCell className="font-mono text-code break-all">{r.block ?? '—'}</TableCell>
-                        <TableCell>{groupDigits(BigInt(r.count))}</TableCell>
+                        <TableCell>{numberIn(locale, r.count)}</TableCell>
                       </TableRow>
                     )}
                   />
                 </TableBody>
               </Table>
               <Pager
-                noun="Addresses"
+                noun={TEXT.pager.addresses}
                 from={matchFrom}
                 size={BigInt(PAGE_ROWS)}
                 total={BigInt(match.rows.length)}
@@ -558,36 +631,39 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
       {task === 'summarize' && (
         <div className="flex flex-col gap-4" data-task="summarize">
           <ToolPanes>
-            <ToolPane label="Blocks and ranges" htmlFor="subnet-list">
+            <ToolPane label={TEXT.fields.list} htmlFor="subnet-list">
               <Textarea
                 id="subnet-list"
                 className="h-90 resize-y font-mono text-code field-sizing-fixed"
                 spellCheck={false}
-                placeholder={'10.0.0.0/24\n10.0.1.0/24\n192.168.0.5 - 192.168.0.20'}
+                placeholder={TEXT.placeholderList}
                 aria-describedby="subnet-list-hint"
                 value={listText}
                 onChange={e => edit(() => setListText(e.target.value))}
               />
               <p id="subnet-list-hint" className="text-muted-foreground">
-                One per line or comma-separated: CIDR blocks, addresses with masks, single addresses, ranges a - b. Text
-                after # is skipped.
+                {TEXT.fields.listHint}
               </p>
               <ListMessages report={summary?.list} field="list" />
             </ToolPane>
             <ToolPane
-              label="Summary"
+              label={TEXT.fields.summary}
               htmlFor="subnet-summary"
               actions={
                 <CopyButton
-                  label={summary && summary.blocks > 1 ? 'Copy all' : 'Copy'}
+                  label={summary && summary.blocks > 1 ? TEXT.summarize.copyAll : undefined}
                   value={summary?.text ?? ''}
                   disabled={!summary?.text || !summarizeJob}
                   onCopied={copied}
                 />
               }>
               <div role="status" className="flex min-h-6 items-center gap-2">
-                {summarizeJob && summary?.status && <span data-status="summarize">{summary.status}</span>}
-                {listState.working && summarizeJob && <span className="text-muted-foreground">Working…</span>}
+                {summarizeJob && summary?.status && (
+                  <span data-status="summarize">{summaryWords(TEXT, locale, summary)}</span>
+                )}
+                {listState.working && summarizeJob && (
+                  <span className="text-muted-foreground">{TEXT.messages.working}</span>
+                )}
               </div>
               <Textarea
                 id="subnet-summary"
@@ -599,12 +675,12 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
               <div role="status">
                 {summarizeJob && summary && summary.skipped > 0 && (
                   <ToolMessage role={undefined} data-skipped>
-                    {skippedText(summary.skipped)}
+                    {TEXT.summarize.skipped(summary.skipped, numberIn(locale, summary.skipped))}
                   </ToolMessage>
                 )}
                 {listState.crash && summarizeJob && (
                   <ToolMessage tone="error" role={undefined}>
-                    The list could not be summarized: {listState.crash}.
+                    {TEXT.messages.summarizeFailed(listState.crash)}
                   </ToolMessage>
                 )}
               </div>
@@ -616,31 +692,52 @@ const SubnetTool = ({ input: initial, host, restore }: ToolProps): ReactElement 
   );
 };
 
-/** A list's first error and notes, or why it is not read (§6), under its field. */
-const ListMessages = ({
-  report,
-  field,
-}: {
-  report: { error: string; notes: string[]; tooLong?: string } | undefined;
-  field: string;
-}): ReactElement => (
-  <div role="status" data-field={field} className="flex flex-col gap-1">
-    {report?.tooLong && (
-      <ToolMessage tone="error" role={undefined}>
-        {report.tooLong}
-      </ToolMessage>
-    )}
-    {report?.error && (
-      <ToolMessage tone="error" role={undefined}>
-        {report.error}
-      </ToolMessage>
-    )}
-    {report?.notes.map(n => (
-      <ToolMessage key={n} role={undefined}>
-        {n}
-      </ToolMessage>
-    ))}
-  </div>
+/**
+ * A list's first error and notes, or why it is not read (§6), under its field: the frames (`Line 3: …`, `(and 2 more
+ * lines …)`) are the tool's language's, the diagnosis of an entry and the text of a note are the logic's English.
+ */
+const ListMessages = ({ report, field }: { report: ListReport | undefined; field: string }): ReactElement => {
+  const TEXT = useText(WORDS);
+  const error = report?.first
+    ? report.moreLines > 0
+      ? TEXT.lists.errorMore(report.first.line, report.first.message, report.moreLines)
+      : TEXT.lists.error(report.first.line, report.first.message)
+    : '';
+  const notes = (report?.noteItems ?? []).map(n => {
+    // A note about host bits carries its block in its text; the rest of the notes are said as they were written.
+    const block = /in the block (\S+)\.$/.exec(n.text)?.[1] ?? '';
+    const text = n.kind === 'host-bits' ? TEXT.lists.hostBits(block) : n.text.replace(/\.$/, '');
+    return {
+      key: `${n.kind}-${n.line}`,
+      text: n.count > 1 ? TEXT.lists.noteMore(n.line, text, n.count - 1) : TEXT.lists.note(n.line, text),
+    };
+  });
+  return (
+    <div role="status" data-field={field} className="flex flex-col gap-1">
+      {report?.tooLong && (
+        <ToolMessage tone="error" role={undefined}>
+          {report.tooLongKind === 'entries' ? TEXT.lists.tooMany : TEXT.lists.tooLong}
+        </ToolMessage>
+      )}
+      {error && (
+        <ToolMessage tone="error" role={undefined}>
+          {error}
+        </ToolMessage>
+      )}
+      {notes.map(n => (
+        <ToolMessage key={n.key} role={undefined}>
+          {n.text}
+        </ToolMessage>
+      ))}
+    </div>
+  );
+};
+
+/** The tool's root: its words in the language its host hands it. */
+const SubnetTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <SubnetBody {...props} />
+  </ToolLanguage>
 );
 
 export default SubnetTool;
