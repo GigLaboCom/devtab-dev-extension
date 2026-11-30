@@ -1,0 +1,8 @@
+{
+  "extends": "@extension/tsconfig/app",
+  "compilerOptions": {
+    // Plain code for any page and for Node (the build, the scripts, the tests): no `chrome` types.
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,24 @@
+{
+  "copy": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "notCopied": "Not copied",
+    "copyName": "Copy {name}"
+  },
+  "toolPage": {
+    "resetSettings": "Reset settings",
+    "settingsReset": "Settings reset to defaults."
+  },
+  "shown": {
+    "characters": {
+      "one": "Showing the first {shown} of {count} character.",
+      "other": "Showing the first {shown} of {count} characters."
+    },
+    "lines": {
+      "one": "Showing the first {shown} of {count} line.",
+      "other": "Showing the first {shown} of {count} lines."
+    },
+    "copyTakesAll": "Copy copies all.",
+    "copyAndSaveTakeAll": "Copy and Save take all."
+  }
+}

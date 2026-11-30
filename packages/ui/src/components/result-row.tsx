@@ -14,6 +14,7 @@
  * input it is derived from — a tool announces what it means to, once, in its own words.
  */
 import { CopyButton } from './copy-button';
+import { useKitText } from '../lib/text';
 import { cn } from '../lib/utils';
 import type { CopyButtonProps } from './copy-button';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
@@ -27,7 +28,7 @@ export interface ResultRowProps extends Omit<ComponentProps<'div'>, 'children'> 
   value: string;
   /** The output's accessible name; default: `label` when it is a string. */
   outputLabel?: string;
-  /** The copy button's accessible name; default: `Copy <label>`. */
+  /** The copy button's accessible name; default: `Copy <label>` (in the language of the context). */
   copyLabel?: string;
   /** Shown instead of an empty value (muted); default: nothing. */
   empty?: ReactNode;
@@ -49,6 +50,7 @@ export const ResultRow = ({
   className,
   ...props
 }: ResultRowProps): ReactElement => {
+  const kit = useKitText();
   const name = outputLabel ?? (typeof label === 'string' ? label : undefined);
   return (
     <div data-slot="result-row" className={cn('kit-result-row', className)} {...props}>
@@ -66,7 +68,12 @@ export const ResultRow = ({
       {value === '' ? (
         <span />
       ) : (
-        <CopyButton icon value={value} label={copyLabel ?? (name ? `Copy ${name}` : 'Copy')} {...copy} />
+        <CopyButton
+          icon
+          value={value}
+          label={copyLabel ?? (name ? kit.copy.copyName(name) : kit.copy.copy)}
+          {...copy}
+        />
       )}
       {extraBelow && extra !== undefined && <span className="kit-result-row-extra">{extra}</span>}
     </div>

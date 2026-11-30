@@ -1,0 +1,24 @@
+{
+  "copy": {
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "notCopied": "Nicht kopiert",
+    "copyName": "{name} kopieren"
+  },
+  "toolPage": {
+    "resetSettings": "Einstellungen zurücksetzen",
+    "settingsReset": "Einstellungen auf die Standardwerte zurückgesetzt."
+  },
+  "shown": {
+    "characters": {
+      "one": "Angezeigt werden die ersten {shown} von {count} Zeichen.",
+      "other": "Angezeigt werden die ersten {shown} von {count} Zeichen."
+    },
+    "lines": {
+      "one": "Angezeigt werden die ersten {shown} von {count} Zeile.",
+      "other": "Angezeigt werden die ersten {shown} von {count} Zeilen."
+    },
+    "copyTakesAll": "„Kopieren“ kopiert alles.",
+    "copyAndSaveTakeAll": "„Kopieren“ und „Speichern“ nehmen alles."
+  }
+}

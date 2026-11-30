@@ -1,0 +1,26 @@
+{
+  "copy": {
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "notCopied": "Não copiado",
+    "copyName": "Copiar {name}"
+  },
+  "toolPage": {
+    "resetSettings": "Redefinir configurações",
+    "settingsReset": "Configurações redefinidas para o padrão."
+  },
+  "shown": {
+    "characters": {
+      "one": "Mostrando os primeiros {shown} de {count} caractere.",
+      "many": "Mostrando os primeiros {shown} de {count} de caracteres.",
+      "other": "Mostrando os primeiros {shown} de {count} caracteres."
+    },
+    "lines": {
+      "one": "Mostrando as primeiras {shown} de {count} linha.",
+      "many": "Mostrando as primeiras {shown} de {count} de linhas.",
+      "other": "Mostrando as primeiras {shown} de {count} linhas."
+    },
+    "copyTakesAll": "Copiar copia tudo.",
+    "copyAndSaveTakeAll": "Copiar e Salvar levam tudo."
+  }
+}

@@ -20,6 +20,7 @@
     "@extension/review-wasm": "workspace:*",
     "@extension/theme": "workspace:*",
     "@workspace/dna": "workspace:*",
+    "@workspace/i18n": "workspace:*",
     "@workspace/tools-host": "workspace:*",
     "@workspace/tools-shared": "workspace:*",
     "@workspace/ui": "workspace:*",

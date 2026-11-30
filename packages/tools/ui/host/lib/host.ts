@@ -7,6 +7,7 @@ import {
   noCipher,
   passwordCipher,
 } from '@workspace/tools-shared/history';
+import type { ToolLocale } from './locale';
 import type { ToolNavigation } from './navigation';
 import type { ToolSettings, ToolSettingsStore } from './settings';
 import type { HistoryDeclaration, HistoryFactory, PasswordVault } from '@workspace/tools-shared/history';
@@ -34,6 +35,12 @@ export interface ToolHost {
    * the host has it (a host with no editions: tests, `memoryHost`).
    */
   automaticCopying?: boolean;
+  /**
+   * The language the tool speaks (locale.tsx, D55): the host's to decide — the language now and a notice when it
+   * changes. The tool's root puts it into the context its components and the kit's read their words from. Absent:
+   * English.
+   */
+  locale?: ToolLocale;
 }
 
 /** A host's request to open an entry of the tool's history in the tool (a new object each time it asks). */

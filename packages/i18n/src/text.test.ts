@@ -1,4 +1,15 @@
-import { defineArea, fill, getLocale, isPlural, onLocaleChange, setLocale, textOf, whenTextReady } from './text';
+import {
+  defineArea,
+  fill,
+  getLocale,
+  isPlural,
+  isTextReady,
+  onLocaleChange,
+  setLocale,
+  textOf,
+  whenTextReady,
+  wordsOf,
+} from './text';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Message } from './text';
 
@@ -88,6 +99,30 @@ describe('a text object', () => {
   it('refuses a template for a key the catalogue lacks, and a message with parameters but no template', () => {
     expect(() => textOf(area, { nope: (m: Message) => m() })).toThrow(/nope/);
     expect(() => textOf(area)).toThrow(/retryIn takes parameters/);
+  });
+});
+
+describe('the words of a package that is not the page’s (D55: wordsOf)', () => {
+  const WORDS = wordsOf(area, {
+    retryIn: (m: Message, seconds: number) => m({ seconds }),
+    group: { named: (m: Message, name: string) => m({ name }) },
+    variant: (m: Message, which: 'a' | 'b', x: string) => m.sub(which, { x }),
+  });
+
+  it('reads the language it is asked for, whatever the page’s; an unknown code is English', async () => {
+    await whenTextReady('ru');
+    expect(isTextReady('ru')).toBe(true);
+    expect(getLocale()).toBe('en');
+    const ru = WORDS.in('ru');
+    expect(ru.title).toBe('Проекты');
+    expect(ru.retryIn(5)).toBe('Новая попытка через 5 с.');
+    expect(ru.projects(1234)).toBe('1 234 проекта');
+    expect(ru.group.named('Аня')).toBe('Привет, Аня');
+    expect(ru.variant('b', '1')).toBe('B 1');
+    expect(WORDS.in('en').title).toBe('Projects');
+    expect(WORDS.in('xx').title).toBe('Projects');
+    expect(TEXT.title).toBe('Projects');
+    expect(WORDS.in('ru')).toBe(ru);
   });
 });
 

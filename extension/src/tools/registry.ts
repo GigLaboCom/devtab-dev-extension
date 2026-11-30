@@ -10,6 +10,7 @@
  * budget: validate-build.sh Check 15), so each is small; a tool's component is a chunk of its own, loaded when opened.
  * src/tools/shape.test.ts holds every tool package to this shape.
  */
+import { whenTextReady } from '@src/i18n/text';
 import { lazy } from 'react';
 import type { ToolDefinition, ToolProps } from '@workspace/tools-host';
 import type { ComponentType, LazyExoticComponent } from 'react';
@@ -36,9 +37,23 @@ export const toolById = (id: string | undefined): ToolDefinition | undefined => 
 
 const components = new Map<string, LazyExoticComponent<ComponentType<ToolProps>>>();
 
-/** The tool's component, loaded on first render (one lazy component per tool, so React keeps its state). */
+/**
+ * The tool's component, loaded on first render (one lazy component per tool, so React keeps its state). A tool with
+ * catalogues registers its area when its chunk runs (@workspace/i18n, the engine the pages share); the component is
+ * shown once that area — and the kit's — has the page's language, the one this host hands every tool
+ * (`ToolHost.locale`: src/tools/locale.ts), so the tool's root never waits for its words.
+ */
 export const componentOf = (tool: ToolDefinition): LazyExoticComponent<ComponentType<ToolProps>> => {
   let component = components.get(tool.id);
-  if (!component) components.set(tool.id, (component = lazy(tool.load)));
+  if (!component)
+    components.set(
+      tool.id,
+      (component = lazy(() =>
+        tool.load().then(async m => {
+          await whenTextReady();
+          return m;
+        }),
+      )),
+    );
   return component;
 };

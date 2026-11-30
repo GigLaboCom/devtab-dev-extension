@@ -33,6 +33,13 @@
  *
  *   const went = await navigationOf(host).go({ part: 'compare' }, { replace: true, payload: { texts } });
  *
+ * The language is the fourth (locale.tsx, D55): the host decides what language the tool speaks and hands it with a notice
+ * of its change; the tool's root puts it into the context of @workspace/i18n, where the tool's components and the kit's
+ * read their words. A host that hands none gets English.
+ *
+ *   const Base64Tool = (props: ToolProps) => <ToolLanguage host={props.host}><Base64Body {...props} /></ToolLanguage>;
+ *   const TEXT = useText(WORDS);                        // inside: the tool's words in the host's language
+ *
  * Every definition states its `output` (`ToolOutput`): whether it makes values on request and what one generation
  * copies — the capability automatic copying is offered by. A tool that recognises pasted text exports `detect`
  * (`ToolDetect`) from a module of its own (`./detect`), which a host loads only when it needs it.
@@ -50,6 +57,9 @@ export type {
   ToolProps,
   ToolShortcut,
 } from './host';
+export { fixedLocale, memoryLocale, ToolLanguage, useToolLocale } from './locale';
+export type { ToolLocale } from './locale';
+export { HOST_WORDS } from './text';
 export { memoryParameterStorage, noParameterStorage } from './parameterStorage';
 export type { ParameterEntry, ParameterStorage, ParameterWatcher, ParameterWrite, Revision } from './parameterStorage';
 export {
@@ -87,6 +97,7 @@ export {
   readSaved,
   sameParameter,
   SAVE_PROBLEM_TEXT,
+  saveProblemWords,
   setting,
   useSaveProblem,
   useSavedSettings,

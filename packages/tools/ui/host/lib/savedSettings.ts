@@ -32,6 +32,7 @@
  * that moment, so each changed field keeps its last value.
  */
 import { memoryToolSettings } from './settings';
+import { HOST_WORDS } from './text';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ToolHost } from './host';
 import type {
@@ -302,11 +303,11 @@ export const useSettingsReset = (settings: ToolSettings | undefined, toolId: str
  * reason. Both are true whatever the storage is: the changes are held in the page and sent again with the next change,
  * on leaving the page, and when the storage reports the tool; the line goes away when a write is taken.
  */
-export const SAVE_PROBLEM_TEXT: Readonly<Record<SaveProblem, string>> = {
-  failed: 'Settings could not be saved. They stay as you set them until this page is closed.',
-  unavailable:
-    'Settings are not saved yet: storage is unavailable. They stay as you set them until this page is closed.',
-};
+export const SAVE_PROBLEM_TEXT: Readonly<Record<SaveProblem, string>> = HOST_WORDS.in('en').saveProblem;
+
+/** The same words in `code` (a host's page in its language, D55; an unknown code: English). */
+export const saveProblemWords = (code: string): Readonly<Record<SaveProblem, string>> =>
+  HOST_WORDS.in(code).saveProblem;
 
 /**
  * For a host's tool page: why the storage does not hold the tool's latest changes, while it refuses them — to be said

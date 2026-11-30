@@ -1,0 +1,9 @@
+{
+  "autoCopy": {
+    "refused": "Nicht automatisch kopiert: Der Browser hat es nicht erlaubt. Verwenden Sie die Schaltfläche „Kopieren“."
+  },
+  "saveProblem": {
+    "failed": "Die Einstellungen konnten nicht gespeichert werden. Sie bleiben so, wie Sie sie festgelegt haben, bis diese Seite geschlossen wird.",
+    "unavailable": "Die Einstellungen werden noch nicht gespeichert: Der Speicher ist nicht verfügbar. Sie bleiben so, wie Sie sie festgelegt haben, bis diese Seite geschlossen wird."
+  }
+}

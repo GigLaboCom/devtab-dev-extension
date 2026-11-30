@@ -18,7 +18,9 @@
  */
 import { Textarea } from './textarea';
 import { ToolMessage } from './tool-page';
+import { KIT_WORDS, useKitText } from '../lib/text';
 import { useEffect, useMemo, useState } from 'react';
+import type { KitText } from '../lib/text';
 import type { ClipboardEvent, ComponentProps, ReactElement } from 'react';
 
 /** Characters a field shows of a text; a longer text is shown by its start. */
@@ -66,17 +68,18 @@ export const shownPart = (text: string, maxChars = MAX_SHOWN_CHARS, maxLines = M
   return { text: text.slice(0, end), cut: { by: 'characters', shown: end, total: text.length } };
 };
 
-const COUNT = new Intl.NumberFormat('en-US');
-
-/** "Showing the first 1,048,576 of 5,242,880 characters." — the one wording of a cut, inputs and results alike. */
-export const shownWords = (cut: ShownCut): string =>
-  `Showing the first ${COUNT.format(cut.shown)} of ${COUNT.format(cut.total)} ${cut.by}.`;
+/**
+ * "Showing the first 1,048,576 of 5,242,880 characters." — the one wording of a cut, inputs and results alike; in the
+ * kit's words of a language (`kit`: `useKitText()` in a component; absent: English).
+ */
+export const shownWords = (cut: ShownCut, kit: KitText = KIT_WORDS.in('en')): string =>
+  cut.by === 'lines' ? kit.shown.lines(cut.shown, cut.total) : kit.shown.characters(cut.shown, cut.total);
 
 /** How long the polite region keeps the words it announced. */
 const ANNOUNCED_MS = 5000;
 
-export const COPY_TAKES_ALL = 'Copy copies all.';
-export const COPY_AND_SAVE_TAKE_ALL = 'Copy and Save take all.';
+export const COPY_TAKES_ALL: string = KIT_WORDS.in('en').shown.copyTakesAll;
+export const COPY_AND_SAVE_TAKE_ALL: string = KIT_WORDS.in('en').shown.copyAndSaveTakeAll;
 
 /**
  * The line under a field that shows part of its text: visible and current (`children` when the line holds a control,
@@ -128,6 +131,7 @@ export const ResultField = ({
   onCopy,
   ...props
 }: ResultFieldProps): ReactElement => {
+  const kit = useKitText();
   const part = useMemo(() => shownPart(value, maxChars, maxLines), [value, maxChars, maxLines]);
   const { cut } = part;
   // Copying all that is shown copies all there is.
@@ -150,7 +154,7 @@ export const ResultField = ({
       />
       {cut && (
         <ShownLine
-          words={`${shownWords(cut)} ${saves ? COPY_AND_SAVE_TAKE_ALL : COPY_TAKES_ALL}`}
+          words={`${shownWords(cut, kit)} ${saves ? kit.shown.copyAndSaveTakeAll : kit.shown.copyTakesAll}`}
           by={cut.by}
           data-part="result-limit"
         />

@@ -1,0 +1,9 @@
+{
+  "autoCopy": {
+    "refused": "Not copied automatically: the browser did not allow it. Use the Copy button."
+  },
+  "saveProblem": {
+    "failed": "Settings could not be saved. They stay as you set them until this page is closed.",
+    "unavailable": "Settings are not saved yet: storage is unavailable. They stay as you set them until this page is closed."
+  }
+}

@@ -12,7 +12,7 @@
  * (seam ParameterStorage, D23: the page asks the store, not the edition) — and says in one line when the storage
  * refused to keep the person's latest choice. Whether the tool copies by itself after Generate and whether its work is
  * recorded follow the host too (`automaticCopying` and the history's gate, both the edition's: D24, D25); the tool is
- * not told which edition it runs in.
+ * not told which edition it runs in. It speaks the page's language (`locale`, D55), as the frame does.
  */
 import { clearHandoff, peekHandoff } from '../handoff';
 import { clearRestore, peekRestore } from '../history/restoreHandoff';
@@ -22,10 +22,12 @@ import { SHELL_TEXT } from '../shell/text';
 import { richText } from '../start/richText';
 import { useHostEdition } from '../useHostEdition';
 import { sourceOf } from '@src/history/sources';
+import { getLocale } from '@src/i18n/text';
 import { START_TEXT } from '@src/start/text';
+import { pageLocale } from '@src/tools/locale';
 import { pageNavigation } from '@src/tools/navigation';
 import { TOOLS, componentOf, toolById } from '@src/tools/registry';
-import { SAVE_PROBLEM_TEXT, useSaveProblem, useSettingsReset } from '@workspace/tools-host';
+import { saveProblemWords, useSaveProblem, useSettingsReset } from '@workspace/tools-host';
 import { ToolPage } from '@workspace/ui/tool-page';
 import { Suspense, use, useEffect, useMemo, useState } from 'react';
 import type { HistoryHost } from '@src/history/behaviors';
@@ -87,6 +89,7 @@ const ToolView = ({ tool, history }: { tool: ToolDefinition; history: HistoryHos
       settings: history.toolSettings,
       navigation: pageNavigation(window),
       automaticCopying,
+      locale: pageLocale,
     }),
     [history, automaticCopying],
   );
@@ -104,7 +107,7 @@ const ToolView = ({ tool, history }: { tool: ToolDefinition; history: HistoryHos
       title={tool.title}
       summary={tool.summary}
       onResetSettings={reset}
-      settingsNotice={problem && SAVE_PROBLEM_TEXT[problem]}
+      settingsNotice={problem && saveProblemWords(getLocale())[problem]}
       history={
         source && <ToolHistoryPanel host={history} source={source} onOpen={id => setRestore({ owner: tool.id, id })} />
       }>

@@ -1,0 +1,9 @@
+{
+  "autoCopy": {
+    "refused": "Non copié automatiquement : le navigateur ne l’a pas permis. Utilisez le bouton « Copier »."
+  },
+  "saveProblem": {
+    "failed": "Impossible d’enregistrer les paramètres. Ils restent tels que vous les avez définis jusqu’à la fermeture de cette page.",
+    "unavailable": "Les paramètres ne sont pas encore enregistrés : le stockage n’est pas disponible. Ils restent tels que vous les avez définis jusqu’à la fermeture de cette page."
+  }
+}

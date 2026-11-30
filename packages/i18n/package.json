@@ -1,0 +1,37 @@
+{
+  "name": "@workspace/i18n",
+  "version": "0.1.0",
+  "description": "The pages' languages as an engine any package may use (D54, D14): the implemented languages and the fallbacks, a part's catalogue (an area) with its English shipped with the code and every other language a chunk loaded on demand, the text object a component reads (textOf), numbers, dates and lists in the current language, and the catalogue checks every package with catalogues runs. The page's language is the extension's to set (setLocale); a package that is not the page's — a tool, the kit — reads its words in the language its host hands it (D55): wordsOf for any language, and ./react, the one module with React, puts the language into a context its components read (useText); with none, English. No chrome, no DOM.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./text": "./src/text.ts",
+    "./languages": "./src/languages.ts",
+    "./names": "./src/names.ts",
+    "./format": "./src/format.ts",
+    "./catalogue-contract": "./src/catalogueContract.ts",
+    "./react": "./src/react.tsx"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "clean:turbo": "rm -rf .turbo"
+  },
+  "peerDependencies": {
+    "react": "^19.2.8"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@extension/tsconfig": "workspace:*",
+    "@types/node": "^22.20.1",
+    "@types/react": "^19.2.18",
+    "react": "^19.2.8",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.10"
+  }
+}

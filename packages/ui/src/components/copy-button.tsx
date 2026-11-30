@@ -18,6 +18,7 @@
  * so in its own line).
  */
 import { Button } from './button';
+import { useKitText } from '../lib/text';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
@@ -25,7 +26,7 @@ import type { ComponentProps, ReactElement } from 'react';
 export interface CopyButtonProps extends Omit<ComponentProps<typeof Button>, 'value' | 'onClick' | 'onError'> {
   /** What to copy, or how to get it when pressed. */
   value: string | (() => string);
-  /** The button's words (default "Copy"), or the icon button's accessible name ("Copy SHA-256"). */
+  /** The button's words (default "Copy", in the language of the context), or the icon button's accessible name ("Copy SHA-256"). */
   label?: string;
   /** An icon button with `label` as its aria-label. */
   icon?: boolean;
@@ -52,7 +53,7 @@ const writeClipboard = (text: string): Promise<void> => navigator.clipboard.writ
 
 export const CopyButton = ({
   value,
-  label = 'Copy',
+  label,
   icon = false,
   resetAfterMs,
   resetKey,
@@ -65,6 +66,7 @@ export const CopyButton = ({
   size,
   ...props
 }: CopyButtonProps): ReactElement => {
+  const kit = useKitText();
   const shown = typeof value === 'string' ? value : undefined;
   // What the result is now: the value itself, or the key of a function value.
   const current = typeof value === 'string' ? value : resetKey;
@@ -105,7 +107,8 @@ export const CopyButton = ({
     );
   };
 
-  const words = outcome === 'copied' ? 'Copied' : outcome === 'failed' ? 'Not copied' : label;
+  const words =
+    outcome === 'copied' ? kit.copy.copied : outcome === 'failed' ? kit.copy.notCopied : (label ?? kit.copy.copy);
   return (
     <Button
       type="button"

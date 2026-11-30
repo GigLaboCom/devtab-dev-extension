@@ -16,6 +16,7 @@
  * is left as it is. The tool needs no branch for it: it already copies only while `on`.
  */
 import { defaultToolHost } from './host';
+import { HOST_WORDS } from './text';
 import { useToolSettings } from './useToolSettings';
 import { useRef, useState } from 'react';
 import type { ToolDescription, ToolHost } from './host';
@@ -29,8 +30,11 @@ export const autoCopyApplies = (tool: Pick<ToolDescription, 'output'>): boolean 
 /** What an automatic copy did. */
 export type AutoCopyOutcome = { text: string; ok: true } | { text: string; ok: false; error: string };
 
-/** The line a tool shows when the browser refused the automatic copy. */
-export const AUTO_COPY_REFUSED = 'Not copied automatically: the browser did not allow it. Use the Copy button.';
+/**
+ * The line a tool shows when the browser refused the automatic copy, in English; a tool inside its root reads it in its
+ * host's language: `useText(HOST_WORDS).autoCopy.refused` (text.ts).
+ */
+export const AUTO_COPY_REFUSED: string = HOST_WORDS.in('en').autoCopy.refused;
 
 /** The screen reader's one announcement of a generation, with what the automatic copy did (nothing when off). */
 export const announceGenerated = (generated: string, outcome: AutoCopyOutcome | null): string =>

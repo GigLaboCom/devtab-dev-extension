@@ -1,0 +1,9 @@
+{
+  "autoCopy": {
+    "refused": "Não copiado automaticamente: o navegador não permitiu. Use o botão “Copiar”."
+  },
+  "saveProblem": {
+    "failed": "Não foi possível salvar as configurações. Elas continuam como você definiu até esta página ser fechada.",
+    "unavailable": "As configurações ainda não são salvas: o armazenamento não está disponível. Elas continuam como você definiu até esta página ser fechada."
+  }
+}

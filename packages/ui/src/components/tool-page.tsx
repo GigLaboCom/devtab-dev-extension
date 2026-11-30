@@ -25,13 +25,14 @@
  */
 import { Button } from './button';
 import { Label } from './label';
+import { KIT_WORDS, useKitText } from '../lib/text';
 import { cn } from '../lib/utils';
 import { RotateCcwIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 
-/** What the reset control says when it was pressed. */
-export const SETTINGS_RESET = 'Settings reset to defaults.';
+/** What the reset control says when it was pressed (in English; the frame says it in the language of the context). */
+export const SETTINGS_RESET: string = KIT_WORDS.in('en').toolPage.settingsReset;
 
 export interface ToolPageProps extends Omit<ComponentProps<'section'>, 'title'> {
   title: ReactNode;
@@ -63,6 +64,7 @@ export const ToolPage = ({
 }: ToolPageProps): ReactElement => {
   const Heading = `h${level}` as const;
   const heading = useRef<HTMLHeadingElement>(null);
+  const kit = useKitText();
   const [said, setSaid] = useState('');
   // Offered again (a new difference): the next reset is read out again.
   const offered = onResetSettings !== undefined;
@@ -84,11 +86,11 @@ export const ToolPage = ({
               data-part="reset-settings"
               onClick={() => {
                 onResetSettings();
-                setSaid(SETTINGS_RESET);
+                setSaid(kit.toolPage.settingsReset);
                 heading.current?.focus();
               }}>
               <RotateCcwIcon aria-hidden="true" />
-              Reset settings
+              {kit.toolPage.resetSettings}
             </Button>
           )}
         </div>

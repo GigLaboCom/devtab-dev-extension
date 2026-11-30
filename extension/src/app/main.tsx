@@ -8,6 +8,7 @@ import { getLocale, onLocaleChange } from '@src/i18n/text';
 import { startBehaviors } from '@src/start/behaviors';
 import { switchedOn } from '@src/start/part';
 import { initialState } from '@src/start/store';
+import { InLocale } from '@workspace/i18n/react';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { AppDeps } from './App';
@@ -83,7 +84,12 @@ const deps: AppDeps = {
 const InLanguage = (): ReactElement => {
   const [locale, setLocale] = useState(getLocale());
   useEffect(() => onLocaleChange(setLocale), []);
-  return <App key={locale} deps={deps} />;
+  // The kit's components (@workspace/ui) read their words from this context (D55): the page's language here too.
+  return (
+    <InLocale key={locale} locale={locale}>
+      <App deps={deps} />
+    </InLocale>
+  );
 };
 
 // The language is known, and the start page's words in it are loaded, before the first render (English: at once —
