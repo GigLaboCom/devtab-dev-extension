@@ -5,15 +5,15 @@
  */
 import {
   DEFAULTS,
-  ENCODING_LABELS,
   ENCODING_ORDER,
-  PRESET_LABELS,
   PRESET_ORDER,
   encodeBytes,
   fitsSettings,
   parseWholeNumber,
 } from '@workspace/tool-logic-random-string';
+import { generatedLabel } from './text';
 import type { RandomStringPayload } from './history';
+import type { RandomStringText } from './text';
 import type { Encoding, Generated, Mode, Preset, Settings } from '@workspace/tool-logic-random-string';
 import type { HistoryDraft, OpenedEntry } from '@workspace/tools-host';
 
@@ -70,28 +70,14 @@ export const fieldsOf = (settings: Settings, base: Fields): Fields =>
 
 type Made = Extract<Generated, { ok: true }>;
 
-const thousands = (n: number): string => n.toLocaleString('en-US');
-
-/** The History list's line for an entry (inside the encryption, like the rest of a secret entry). No string in it. */
-export const generatedLabel = (settings: Settings, bits: number): string => {
-  const what = settings.count === 1 ? 'String' : `${thousands(settings.count)} strings`;
-  const shape =
-    settings.mode === 'chars'
-      ? `${thousands(settings.length)} characters · ${
-          settings.preset === 'custom' ? 'Custom alphabet' : PRESET_LABELS[settings.preset]
-        }`
-      : `${thousands(settings.bytes)} bytes · ${ENCODING_LABELS[settings.encoding]}`;
-  return `${what} · ${shape} · ${thousands(bits)} bits`;
-};
-
 /** A batch as a history draft: the settings in the payload, the strings (or the raw bytes) as a blob. */
-export const draftOf = (settings: Settings, made: Made, bits: number): HistoryDraft => {
+export const draftOf = (TEXT: RandomStringText, settings: Settings, made: Made, bits: number): HistoryDraft => {
   const payload: RandomStringPayload = { settings };
   return {
     kind: 'generated',
     // Plain JSON (numbers and strings); TypeScript does not take the logic's union type for a JSON object.
     payload: payload as unknown as HistoryDraft['payload'],
-    label: generatedLabel(settings, bits),
+    label: generatedLabel(TEXT, settings, bits),
     blobs:
       settings.mode === 'bytes' && made.bytes
         ? { bytes: new Blob([made.bytes.slice()], { type: 'application/octet-stream' }) }

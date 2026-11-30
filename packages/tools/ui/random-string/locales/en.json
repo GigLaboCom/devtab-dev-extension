@@ -1,0 +1,119 @@
+{
+  "definition": {
+    "title": "Random String",
+    "summary": "Random strings and bytes for tokens, keys and test data."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Generated"
+    },
+    "records": "The strings and bytes you generated or copied, with their settings — only encrypted, with a master password set and the history unlocked.",
+    "never": "Generated strings without a master password or while the history is locked, a batch over 1 MiB, and nothing in clear."
+  },
+  "mode": {
+    "label": "Mode",
+    "characters": "Characters",
+    "bytes": "Bytes"
+  },
+  "options": {
+    "alphabet": "Alphabet",
+    "customAlphabet": "Custom alphabet",
+    "customPlaceholder": "e.g. ACGT",
+    "length": "Length",
+    "bytes": "Bytes",
+    "encoding": "Encoding",
+    "count": "How many"
+  },
+  "presets": {
+    "alnum": "Letters and digits",
+    "lower-digits": "Lowercase letters and digits",
+    "letters": "Letters",
+    "digits": "Digits",
+    "hex": "Hex, lowercase",
+    "HEX": "Hex, uppercase",
+    "base64url": "Base64url alphabet",
+    "crockford": "Crockford Base32",
+    "custom": "Custom"
+  },
+  "encodings": {
+    "hex": "Hex (lowercase)",
+    "HEX": "Hex (uppercase)"
+  },
+  "result": {
+    "generate": "Generate",
+    "generating": "Generating…",
+    "copy": "Copy",
+    "copyAll": "Copy all",
+    "strings": "Generated strings",
+    "string": "Generated string",
+    "stringN": "Generated string {n}",
+    "copyN": "Copy string {n}"
+  },
+  "entropy": {
+    "one": "{count} bit of entropy per string",
+    "other": "{count} bits of entropy per string"
+  },
+  "announce": {
+    "generated": {
+      "one": "{count} string generated",
+      "other": "{count} strings generated"
+    },
+    "copied": {
+      "one": "{count} string generated and copied",
+      "other": "{count} strings generated and copied"
+    },
+    "notCopied": {
+      "one": "{count} string generated, not copied automatically",
+      "other": "{count} strings generated, not copied automatically"
+    }
+  },
+  "errors": {
+    "length": "Length must be a whole number from 1 to {max}.",
+    "bytes": "Bytes must be a whole number from 1 to {max}.",
+    "count": "How many must be a whole number from 1 to {max}.",
+    "totalChars": "Too much at once: length × how many must be at most {max}.",
+    "totalBytes": "Too much at once: bytes × how many must be at most {max}.",
+    "customEmpty": "Type the characters to use.",
+    "customTwo": "The alphabet needs at least 2 different characters.",
+    "customSpace": "Remove spaces and line breaks from the alphabet.",
+    "customMany": "The alphabet can have at most {max} characters.",
+    "customHalf": "Remove {symbol} from the alphabet: it is not a whole character.",
+    "customJoins": "Remove {symbol} from the alphabet: it joins the character next to it.",
+    "quoted": "\"{text}\"",
+    "random": "Could not get random numbers from the browser."
+  },
+  "hint": {
+    "made": "Made in this tab with the browser's cryptographic random generator.",
+    "keptOff": "Generated strings are not kept (history is off).",
+    "keptUnlocked": "Generated strings are kept encrypted in this browser.",
+    "keptLocked": "Generated strings are not kept while the history is locked.",
+    "keptNoPassword": "Generated strings are not kept (no master password)."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "string": "String",
+    "strings": {
+      "one": "{count} string",
+      "other": "{count} strings"
+    },
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "customAlphabet": "Custom alphabet",
+    "bits": {
+      "one": "{count} bit",
+      "other": "{count} bits"
+    }
+  }
+}

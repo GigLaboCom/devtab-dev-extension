@@ -1,0 +1,127 @@
+{
+  "definition": {
+    "title": "Cadena aleatoria",
+    "summary": "Cadenas y bytes aleatorios para tokens, claves y datos de prueba."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Generado"
+    },
+    "records": "Las cadenas y los bytes que generaste o copiaste, con su configuración, solo cifrados, con una contraseña maestra establecida y el historial desbloqueado.",
+    "never": "Las cadenas generadas sin contraseña maestra o mientras el historial está bloqueado, un lote de más de 1 MiB, y nunca sin cifrar."
+  },
+  "mode": {
+    "label": "Modo",
+    "characters": "Caracteres",
+    "bytes": "Bytes"
+  },
+  "options": {
+    "alphabet": "Alfabeto",
+    "customAlphabet": "Alfabeto personalizado",
+    "customPlaceholder": "p. ej. ACGT",
+    "length": "Longitud",
+    "bytes": "Bytes",
+    "encoding": "Codificación",
+    "count": "Cuántas"
+  },
+  "presets": {
+    "alnum": "Letras y dígitos",
+    "lower-digits": "Letras minúsculas y dígitos",
+    "letters": "Letras",
+    "digits": "Dígitos",
+    "hex": "Hex, minúsculas",
+    "HEX": "Hex, mayúsculas",
+    "base64url": "Alfabeto Base64url",
+    "crockford": "Crockford Base32",
+    "custom": "Personalizado"
+  },
+  "encodings": {
+    "hex": "Hex (minúsculas)",
+    "HEX": "Hex (mayúsculas)"
+  },
+  "result": {
+    "generate": "Generar",
+    "generating": "Generando…",
+    "copy": "Copiar",
+    "copyAll": "Copiar todo",
+    "strings": "Cadenas generadas",
+    "string": "Cadena generada",
+    "stringN": "Cadena generada {n}",
+    "copyN": "Copiar cadena {n}"
+  },
+  "entropy": {
+    "one": "{count} bit de entropía por cadena",
+    "many": "{count} de bits de entropía por cadena",
+    "other": "{count} bits de entropía por cadena"
+  },
+  "announce": {
+    "generated": {
+      "one": "{count} cadena generada",
+      "many": "{count} de cadenas generadas",
+      "other": "{count} cadenas generadas"
+    },
+    "copied": {
+      "one": "{count} cadena generada y copiada",
+      "many": "{count} de cadenas generadas y copiadas",
+      "other": "{count} cadenas generadas y copiadas"
+    },
+    "notCopied": {
+      "one": "{count} cadena generada, no copiada automáticamente",
+      "many": "{count} de cadenas generadas, no copiadas automáticamente",
+      "other": "{count} cadenas generadas, no copiadas automáticamente"
+    }
+  },
+  "errors": {
+    "length": "La longitud debe ser un número entero de 1 a {max}.",
+    "bytes": "«Bytes» debe ser un número entero de 1 a {max}.",
+    "count": "«Cuántas» debe ser un número entero de 1 a {max}.",
+    "totalChars": "Demasiado a la vez: longitud × cuántas debe ser como máximo {max}.",
+    "totalBytes": "Demasiado a la vez: bytes × cuántas debe ser como máximo {max}.",
+    "customEmpty": "Escribe los caracteres que usar.",
+    "customTwo": "El alfabeto necesita al menos 2 caracteres distintos.",
+    "customSpace": "Quita los espacios y los saltos de línea del alfabeto.",
+    "customMany": "El alfabeto puede tener como máximo {max} caracteres.",
+    "customHalf": "Quita {symbol} del alfabeto: no es un carácter completo.",
+    "customJoins": "Quita {symbol} del alfabeto: se une al carácter contiguo.",
+    "quoted": "«{text}»",
+    "random": "No se pudieron obtener números aleatorios del navegador."
+  },
+  "hint": {
+    "made": "Creadas en esta pestaña con el generador aleatorio criptográfico del navegador.",
+    "keptOff": "Las cadenas generadas no se guardan (el historial está desactivado).",
+    "keptUnlocked": "Las cadenas generadas se guardan cifradas en este navegador.",
+    "keptLocked": "Las cadenas generadas no se guardan mientras el historial está bloqueado.",
+    "keptNoPassword": "Las cadenas generadas no se guardan (no hay contraseña maestra)."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "anEntry": "una entrada"
+  },
+  "entry": {
+    "string": "Cadena",
+    "strings": {
+      "one": "{count} cadena",
+      "many": "{count} de cadenas",
+      "other": "{count} cadenas"
+    },
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    },
+    "bytes": {
+      "one": "{count} byte",
+      "many": "{count} de bytes",
+      "other": "{count} bytes"
+    },
+    "customAlphabet": "Alfabeto personalizado",
+    "bits": {
+      "one": "{count} bit",
+      "many": "{count} de bits",
+      "other": "{count} bits"
+    }
+  }
+}

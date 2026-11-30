@@ -1,0 +1,127 @@
+{
+  "definition": {
+    "title": "Chaîne aléatoire",
+    "summary": "Chaînes et octets aléatoires pour jetons, clés et données de test."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Généré"
+    },
+    "records": "Les chaînes et les octets que vous avez générés ou copiés, avec leurs paramètres — uniquement chiffrés, avec un mot de passe principal défini et l’historique déverrouillé.",
+    "never": "Les chaînes générées sans mot de passe principal ou tant que l’historique est verrouillé, un lot de plus de 1 Mio, et jamais en clair."
+  },
+  "mode": {
+    "label": "Mode",
+    "characters": "Caractères",
+    "bytes": "Octets"
+  },
+  "options": {
+    "alphabet": "Alphabet",
+    "customAlphabet": "Alphabet personnalisé",
+    "customPlaceholder": "p. ex. ACGT",
+    "length": "Longueur",
+    "bytes": "Octets",
+    "encoding": "Encodage",
+    "count": "Combien"
+  },
+  "presets": {
+    "alnum": "Lettres et chiffres",
+    "lower-digits": "Lettres minuscules et chiffres",
+    "letters": "Lettres",
+    "digits": "Chiffres",
+    "hex": "Hex, minuscules",
+    "HEX": "Hex, majuscules",
+    "base64url": "Alphabet Base64url",
+    "crockford": "Crockford Base32",
+    "custom": "Personnalisé"
+  },
+  "encodings": {
+    "hex": "Hex (minuscules)",
+    "HEX": "Hex (majuscules)"
+  },
+  "result": {
+    "generate": "Générer",
+    "generating": "Génération…",
+    "copy": "Copier",
+    "copyAll": "Tout copier",
+    "strings": "Chaînes générées",
+    "string": "Chaîne générée",
+    "stringN": "Chaîne générée {n}",
+    "copyN": "Copier la chaîne {n}"
+  },
+  "entropy": {
+    "one": "{count} bit d’entropie par chaîne",
+    "many": "{count} de bits d’entropie par chaîne",
+    "other": "{count} bits d’entropie par chaîne"
+  },
+  "announce": {
+    "generated": {
+      "one": "{count} chaîne générée",
+      "many": "{count} de chaînes générées",
+      "other": "{count} chaînes générées"
+    },
+    "copied": {
+      "one": "{count} chaîne générée et copiée",
+      "many": "{count} de chaînes générées et copiées",
+      "other": "{count} chaînes générées et copiées"
+    },
+    "notCopied": {
+      "one": "{count} chaîne générée, non copiée automatiquement",
+      "many": "{count} de chaînes générées, non copiées automatiquement",
+      "other": "{count} chaînes générées, non copiées automatiquement"
+    }
+  },
+  "errors": {
+    "length": "La longueur doit être un nombre entier de 1 à {max}.",
+    "bytes": "« Octets » doit être un nombre entier de 1 à {max}.",
+    "count": "« Combien » doit être un nombre entier de 1 à {max}.",
+    "totalChars": "Trop à la fois : longueur × combien doit être au plus {max}.",
+    "totalBytes": "Trop à la fois : octets × combien doit être au plus {max}.",
+    "customEmpty": "Saisissez les caractères à utiliser.",
+    "customTwo": "L’alphabet doit contenir au moins 2 caractères différents.",
+    "customSpace": "Retirez les espaces et les sauts de ligne de l’alphabet.",
+    "customMany": "L’alphabet peut contenir au plus {max} caractères.",
+    "customHalf": "Retirez {symbol} de l’alphabet : ce n’est pas un caractère entier.",
+    "customJoins": "Retirez {symbol} de l’alphabet : il se joint au caractère voisin.",
+    "quoted": "« {text} »",
+    "random": "Impossible d’obtenir des nombres aléatoires du navigateur."
+  },
+  "hint": {
+    "made": "Créées dans cet onglet avec le générateur aléatoire cryptographique du navigateur.",
+    "keptOff": "Les chaînes générées ne sont pas conservées (l’historique est désactivé).",
+    "keptUnlocked": "Les chaînes générées sont conservées chiffrées dans ce navigateur.",
+    "keptLocked": "Les chaînes générées ne sont pas conservées tant que l’historique est verrouillé.",
+    "keptNoPassword": "Les chaînes générées ne sont pas conservées (pas de mot de passe principal)."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "string": "Chaîne",
+    "strings": {
+      "one": "{count} chaîne",
+      "many": "{count} de chaînes",
+      "other": "{count} chaînes"
+    },
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} de caractères",
+      "other": "{count} caractères"
+    },
+    "bytes": {
+      "one": "{count} octet",
+      "many": "{count} d’octets",
+      "other": "{count} octets"
+    },
+    "customAlphabet": "Alphabet personnalisé",
+    "bits": {
+      "one": "{count} bit",
+      "many": "{count} de bits",
+      "other": "{count} bits"
+    }
+  }
+}

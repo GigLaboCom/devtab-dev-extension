@@ -4,7 +4,14 @@ import { randomStringHistory } from './history';
 import RandomStringTool from './RandomStringTool';
 import { randomStringSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { AUTO_COPY, AUTO_COPY_REFUSED, memoryHost, memoryToolSettings, unlockedHost } from '@workspace/tools-host';
+import {
+  AUTO_COPY,
+  AUTO_COPY_REFUSED,
+  fixedLocale,
+  memoryHost,
+  memoryToolSettings,
+  unlockedHost,
+} from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -804,5 +811,19 @@ describe('the Random String tool’s saved parameters (D21, docs/tools/settings.
     expect(commits).toHaveLength(0);
     expect(writeText).not.toHaveBeenCalled();
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Random String tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels, the entropy line and the errors', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<RandomStringTool host={host} />);
+    expect(await screen.findByLabelText('Длина')).toBeTruthy();
+    expect(entropy()).toBe('190 бит энтропии на строку');
+    type('Длина', '0');
+    await settle();
+    expect(document.querySelector('#random-string-length-error')!.textContent).toBe(
+      'Длина — целое число от 1 до 1\u00a0024.',
+    );
   });
 });

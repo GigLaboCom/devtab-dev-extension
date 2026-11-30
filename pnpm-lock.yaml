@@ -2815,6 +2815,9 @@ importers:
 
   packages/tools/ui/random-string:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-random-string':
         specifier: workspace:*
         version: link:../../logic/random-string

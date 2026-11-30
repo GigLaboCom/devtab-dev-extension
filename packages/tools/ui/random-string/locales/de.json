@@ -1,0 +1,119 @@
+{
+  "definition": {
+    "title": "Zufalls-String",
+    "summary": "Zufällige Strings und Bytes für Tokens, Schlüssel und Testdaten."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Erzeugt"
+    },
+    "records": "Die Strings und Bytes, die Sie erzeugt oder kopiert haben, mit ihren Einstellungen – nur verschlüsselt, wenn ein Master-Passwort festgelegt und der Verlauf entsperrt ist.",
+    "never": "Erzeugte Strings ohne Master-Passwort oder solange der Verlauf gesperrt ist, ein Stapel über 1 MiB und nie im Klartext."
+  },
+  "mode": {
+    "label": "Modus",
+    "characters": "Zeichen",
+    "bytes": "Bytes"
+  },
+  "options": {
+    "alphabet": "Alphabet",
+    "customAlphabet": "Eigenes Alphabet",
+    "customPlaceholder": "z. B. ACGT",
+    "length": "Länge",
+    "bytes": "Bytes",
+    "encoding": "Kodierung",
+    "count": "Anzahl"
+  },
+  "presets": {
+    "alnum": "Buchstaben und Ziffern",
+    "lower-digits": "Kleinbuchstaben und Ziffern",
+    "letters": "Buchstaben",
+    "digits": "Ziffern",
+    "hex": "Hex, klein",
+    "HEX": "Hex, groß",
+    "base64url": "Base64url-Alphabet",
+    "crockford": "Crockford Base32",
+    "custom": "Benutzerdefiniert"
+  },
+  "encodings": {
+    "hex": "Hex (klein)",
+    "HEX": "Hex (groß)"
+  },
+  "result": {
+    "generate": "Generieren",
+    "generating": "Wird generiert …",
+    "copy": "Kopieren",
+    "copyAll": "Alles kopieren",
+    "strings": "Erzeugte Strings",
+    "string": "Erzeugter String",
+    "stringN": "Erzeugter String {n}",
+    "copyN": "String {n} kopieren"
+  },
+  "entropy": {
+    "one": "{count} Bit Entropie pro String",
+    "other": "{count} Bit Entropie pro String"
+  },
+  "announce": {
+    "generated": {
+      "one": "{count} String erzeugt",
+      "other": "{count} Strings erzeugt"
+    },
+    "copied": {
+      "one": "{count} String erzeugt und kopiert",
+      "other": "{count} Strings erzeugt und kopiert"
+    },
+    "notCopied": {
+      "one": "{count} String erzeugt, nicht automatisch kopiert",
+      "other": "{count} Strings erzeugt, nicht automatisch kopiert"
+    }
+  },
+  "errors": {
+    "length": "Die Länge muss eine ganze Zahl von 1 bis {max} sein.",
+    "bytes": "„Bytes“ muss eine ganze Zahl von 1 bis {max} sein.",
+    "count": "„Anzahl“ muss eine ganze Zahl von 1 bis {max} sein.",
+    "totalChars": "Zu viel auf einmal: Länge × Anzahl darf höchstens {max} betragen.",
+    "totalBytes": "Zu viel auf einmal: Bytes × Anzahl darf höchstens {max} betragen.",
+    "customEmpty": "Geben Sie die zu verwendenden Zeichen ein.",
+    "customTwo": "Das Alphabet braucht mindestens 2 verschiedene Zeichen.",
+    "customSpace": "Entfernen Sie Leerzeichen und Zeilenumbrüche aus dem Alphabet.",
+    "customMany": "Das Alphabet darf höchstens {max} Zeichen enthalten.",
+    "customHalf": "Entfernen Sie {symbol} aus dem Alphabet: Es ist kein ganzes Zeichen.",
+    "customJoins": "Entfernen Sie {symbol} aus dem Alphabet: Es verbindet sich mit dem Nachbarzeichen.",
+    "quoted": "„{text}“",
+    "random": "Der Browser hat keine Zufallszahlen geliefert."
+  },
+  "hint": {
+    "made": "In diesem Tab mit dem kryptografischen Zufallsgenerator des Browsers erzeugt.",
+    "keptOff": "Erzeugte Strings werden nicht gespeichert (der Verlauf ist aus).",
+    "keptUnlocked": "Erzeugte Strings werden verschlüsselt in diesem Browser gespeichert.",
+    "keptLocked": "Erzeugte Strings werden nicht gespeichert, solange der Verlauf gesperrt ist.",
+    "keptNoPassword": "Erzeugte Strings werden nicht gespeichert (kein Master-Passwort)."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "string": "String",
+    "strings": {
+      "one": "{count} String",
+      "other": "{count} Strings"
+    },
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    },
+    "customAlphabet": "Eigenes Alphabet",
+    "bits": {
+      "one": "{count} Bit",
+      "other": "{count} Bit"
+    }
+  }
+}

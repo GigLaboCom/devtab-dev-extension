@@ -183,7 +183,11 @@ describe('§10: entropy and the alphabet', () => {
 describe('§10: errors and limits', () => {
   it('row 16: length 1,000 × 1,001 — the error total', () => {
     expect(errorsOf(generate(chars({ length: 1000, count: 1001 })))).toEqual([
-      { field: 'total', message: 'Too much at once: length × how many must be at most 1,000,000.' },
+      {
+        field: 'total',
+        message: 'Too much at once: length × how many must be at most 1,000,000.',
+        reason: { code: 'total-chars', max: 1_000_000 },
+      },
     ]);
   });
 
@@ -195,8 +199,16 @@ describe('§10: errors and limits', () => {
 
   it('row 18: length 0 and How many 10,001 — two errors, length and count', () => {
     expect(errorsOf(generate(chars({ length: 0, count: 10_001 })))).toEqual([
-      { field: 'length', message: 'Length must be a whole number from 1 to 1,024.' },
-      { field: 'count', message: 'How many must be a whole number from 1 to 10,000.' },
+      {
+        field: 'length',
+        message: 'Length must be a whole number from 1 to 1,024.',
+        reason: { code: 'length', max: 1024 },
+      },
+      {
+        field: 'count',
+        message: 'How many must be a whole number from 1 to 10,000.',
+        reason: { code: 'count', max: 10_000 },
+      },
     ]);
   });
 
@@ -231,9 +243,15 @@ describe('§10: errors and limits', () => {
       throw new DOMException('quota', 'QuotaExceededError');
     };
     expect(errorsOf(generate(chars({ count: 10 }), throwing))).toEqual([
-      { field: 'random', message: 'Could not get random numbers from the browser.' },
+      {
+        field: 'random',
+        message: 'Could not get random numbers from the browser.',
+        reason: { code: 'random' },
+      },
     ]);
-    expect(errorsOf(generate(bytes(), throwing))).toEqual([{ field: 'random', message: MESSAGES.random }]);
+    expect(errorsOf(generate(bytes(), throwing))).toEqual([
+      { field: 'random', message: MESSAGES.random, reason: { code: 'random' } },
+    ]);
   });
 
   it('row 22: 100 generations write nothing to the console', () => {
@@ -379,8 +397,8 @@ describe('§3 and §6: the custom alphabet', () => {
   it('a preset ignores the custom field; the custom field is checked only with Custom', () => {
     expect(ok(generate(chars({ preset: 'digits', custom: 'a b', length: 4 }))).values[0]).toMatch(/^\d{4}$/);
     expect(errorsOf(generate(chars({ preset: 'custom', custom: '', length: 0 })))).toEqual([
-      { field: 'custom', message: MESSAGES.customEmpty },
-      { field: 'length', message: MESSAGES.length },
+      { field: 'custom', message: MESSAGES.customEmpty, reason: { code: 'custom-empty' } },
+      { field: 'length', message: MESSAGES.length, reason: { code: 'length', max: 1024 } },
     ]);
   });
 
@@ -405,7 +423,9 @@ describe('§3 and §6: numbers and limits', () => {
 
   it('Length empty, 0, 1,025, 2.5 — one message; 1 and 1,024 are fine', () => {
     for (const length of [NaN, 0, 1025, 2.5])
-      expect(errorsOf(generate(chars({ length })))).toEqual([{ field: 'length', message: MESSAGES.length }]);
+      expect(errorsOf(generate(chars({ length })))).toEqual([
+        { field: 'length', message: MESSAGES.length, reason: { code: 'length', max: 1024 } },
+      ]);
     expect(ok(generate(chars({ length: 1 }))).values[0]).toHaveLength(1);
     expect(ok(generate(chars({ length: 1024 }))).values[0]).toHaveLength(1024);
   });
@@ -413,17 +433,26 @@ describe('§3 and §6: numbers and limits', () => {
   it('Bytes empty, 0, 1,025 — its message; How many empty, 0, 10,001 — its message', () => {
     for (const n of [NaN, 0, 1025])
       expect(errorsOf(generate(bytes({ bytes: n })))).toEqual([
-        { field: 'bytes', message: 'Bytes must be a whole number from 1 to 1,024.' },
+        {
+          field: 'bytes',
+          message: 'Bytes must be a whole number from 1 to 1,024.',
+          reason: { code: 'bytes', max: 1024 },
+        },
       ]);
     for (const count of [NaN, 0, 10_001]) {
-      expect(errorsOf(generate(chars({ count })))).toEqual([{ field: 'count', message: MESSAGES.count }]);
-      expect(errorsOf(generate(bytes({ count })))).toEqual([{ field: 'count', message: MESSAGES.count }]);
+      const expected = [{ field: 'count', message: MESSAGES.count, reason: { code: 'count', max: 10_000 } }];
+      expect(errorsOf(generate(chars({ count })))).toEqual(expected);
+      expect(errorsOf(generate(bytes({ count })))).toEqual(expected);
     }
   });
 
   it('bytes × how many over 1,000,000 — its own sentence; exactly 1,000,000 is made', () => {
     expect(errorsOf(generate(bytes({ bytes: 1000, count: 1001 })))).toEqual([
-      { field: 'total', message: 'Too much at once: bytes × how many must be at most 1,000,000.' },
+      {
+        field: 'total',
+        message: 'Too much at once: bytes × how many must be at most 1,000,000.',
+        reason: { code: 'total-bytes', max: 1_000_000 },
+      },
     ]);
     const g = ok(generate(bytes({ bytes: 100, count: 10_000 })));
     expect(g.values).toHaveLength(10_000);

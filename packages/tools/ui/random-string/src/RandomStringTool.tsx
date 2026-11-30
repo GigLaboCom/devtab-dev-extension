@@ -24,23 +24,21 @@
 import { draftOf, fieldsOf, readEntry, settingsOf } from './entries';
 import { randomStringHistory } from './history';
 import { fieldsFromSaved, randomStringSettings, savedOf } from './settings';
+import { encodingName, fieldWords, generatedWords, keptWords, presetName, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
-  ENCODING_LABELS,
   ENCODING_ORDER,
   LIMITS,
   LIVE_TOTAL,
-  PRESET_LABELS,
   PRESET_ORDER,
   SETTLE_MS,
   check,
-  entropyLine,
   generate,
-  generatedLine,
   wholeBits,
 } from '@workspace/tool-logic-random-string';
 import {
-  AUTO_COPY_REFUSED,
-  announceGenerated,
+  HOST_WORDS,
+  ToolLanguage,
   useAutoCopy,
   useRestore,
   useSavedSettings,
@@ -58,24 +56,12 @@ import { ToolMessage, ToolOptions } from '@workspace/ui/tool-page';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Fields } from './entries';
 import type { Encoding, FieldError, Generated, Preset, Settings } from '@workspace/tool-logic-random-string';
-import type { RecordingStatus, ToolProps } from '@workspace/tools-host';
+import type { ToolProps } from '@workspace/tools-host';
+import type { RandomStringText } from './text';
 import type { ReactElement, ReactNode } from 'react';
 
 /** Up to this many strings each is a row with its own copy button; more are one field (docs/tools/README.md). */
 const MAX_ROWS = 20;
-
-/**
- * What the hint says about keeping the strings, in the words of the host's history line for secrets (§8 said "Nothing
- * is stored." before D17; now that depends on the history and its master password).
- */
-const keptSentence = (status: RecordingStatus): string =>
-  status.gate !== 'on'
-    ? 'Generated strings are not kept (history is off).'
-    : status.secrets === 'unlocked'
-      ? 'Generated strings are kept encrypted in this browser.'
-      : status.secrets === 'locked'
-        ? 'Generated strings are not kept while the history is locked.'
-        : 'Generated strings are not kept (no master password).';
 
 type Made = Extract<Generated, { ok: true }>;
 /** What the page shows: a batch and the settings it was made with, or why there is none. */
@@ -89,9 +75,9 @@ const WHOLE: Readonly<Record<Fields['mode'], ReadonlyArray<keyof Fields>>> = {
 };
 
 /** The large batch's field, rendered again only when its text changes: a megabyte in a text area is costly to touch. */
-const BatchField = memo(({ text }: { text: string }) => (
+const BatchField = memo(({ text, label }: { text: string; label: string }) => (
   <Textarea
-    aria-label="Generated strings"
+    aria-label={label}
     className="h-90 resize-y font-mono text-code field-sizing-fixed"
     spellCheck={false}
     readOnly
@@ -111,7 +97,12 @@ const makeShown = (settings: Settings): Shown => {
   return made.ok ? { settings, made, bits: wholeBits(settings) } : { errors: made.errors };
 };
 
-const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
+const RandomStringBody = ({ host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const HOST_TEXT = useText(HOST_WORDS);
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef<RandomStringText>(TEXT);
+  words.current = TEXT;
   const saved = useSavedSettings(host, 'random-string', randomStringSettings, {
     // The reset control put the settings back: the form follows and a new batch is made — not recorded, not copied.
     onReset: defaults => {
@@ -165,8 +156,9 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
       setPending(false);
       setShown(result);
       if (!('made' in result) || origin === 'open' || origin === 'reset') return;
-      const generated = generatedLine(result.made.values.length);
-      const draft = draftOf(nextSettings, result.made, result.bits);
+      const count = result.made.values.length;
+      const generated = generatedWords(words.current, count, null);
+      const draft = draftOf(words.current, nextSettings, result.made, result.bits);
       if (origin === 'edit') {
         setAnnouncement(generated);
         recorder.change(draft);
@@ -179,7 +171,7 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
       else
         void autoCopy
           .afterGenerate(result.made.values.join('\n'))
-          .then(o => setAnnouncement(announceGenerated(generated, o)));
+          .then(o => setAnnouncement(generatedWords(words.current, count, o)));
     };
     if (nextChecked.total <= LIVE_TOTAL) {
       make();
@@ -219,7 +211,7 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
   };
 
   const copied = (): void => {
-    if ('made' in shown && !pending) void recorder.commit(draftOf(shown.settings, shown.made, shown.bits));
+    if ('made' in shown && !pending) void recorder.commit(draftOf(TEXT, shown.settings, shown.made, shown.bits));
   };
 
   useRestore(history, restore, opened => {
@@ -229,10 +221,10 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -240,7 +232,7 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
       entry => {
         if (request.current !== mine) return;
         if (!entry) {
-          setRestored('This entry could not be opened.');
+          setRestored(TEXT.restore.failed);
           return;
         }
         const next = fieldsOf(entry.settings, latest.current);
@@ -267,10 +259,10 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
           },
           bits: wholeBits(entry.settings),
         });
-        setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+        setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
       },
       () => {
-        if (request.current === mine) setRestored('This entry could not be opened.');
+        if (request.current === mine) setRestored(TEXT.restore.failed);
       },
     );
   });
@@ -278,7 +270,10 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
   const values = useMemo(() => ('made' in shown ? shown.made.values : []), [shown]);
   const text = useMemo(() => values.join('\n'), [values]);
   const errors = 'errors' in shown ? shown.errors : checked.ok ? [] : checked.errors;
-  const errorOf = (field: FieldError['field']): string | undefined => errors.find(e => e.field === field)?.message;
+  const errorOf = (field: FieldError['field']): string | undefined => {
+    const found = errors.find(e => e.field === field);
+    return found && fieldWords(TEXT, found);
+  };
   const ready = values.length > 0 && !pending;
   const many = values.length > 1 || (values.length === 0 && fields.count.trim() !== '1');
   const refused = autoCopy.outcome?.ok === false && autoCopy.outcome.text === text;
@@ -330,13 +325,13 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Mode"
+          aria-label={TEXT.mode.label}
           value={fields.mode}
           onValueChange={(value: string) => {
             if (value === 'chars' || value === 'bytes') edit({ mode: value });
           }}>
-          <ToggleGroupItem value="chars">Characters</ToggleGroupItem>
-          <ToggleGroupItem value="bytes">Bytes</ToggleGroupItem>
+          <ToggleGroupItem value="chars">{TEXT.mode.characters}</ToggleGroupItem>
+          <ToggleGroupItem value="bytes">{TEXT.mode.bytes}</ToggleGroupItem>
         </ToggleGroup>
       </ToolOptions>
 
@@ -345,7 +340,7 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
       {fields.mode === 'chars' ? (
         <div className="flex flex-col gap-2" data-options="chars">
           <div className="flex items-center gap-2">
-            <Label htmlFor="random-string-alphabet">Alphabet</Label>
+            <Label htmlFor="random-string-alphabet">{TEXT.options.alphabet}</Label>
             <Select value={fields.preset} onValueChange={value => edit({ preset: value as Preset })}>
               <SelectTrigger id="random-string-alphabet" className="min-w-60">
                 <SelectValue />
@@ -353,7 +348,7 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
               <SelectContent>
                 {PRESET_ORDER.map(preset => (
                   <SelectItem key={preset} value={preset}>
-                    {PRESET_LABELS[preset]}
+                    {presetName(TEXT, preset)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -362,11 +357,11 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
           {fields.preset === 'custom' && (
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
-                <Label htmlFor="random-string-custom">Custom alphabet</Label>
+                <Label htmlFor="random-string-custom">{TEXT.options.customAlphabet}</Label>
                 <Input
                   id="random-string-custom"
                   className="w-80 max-w-full font-mono text-code"
-                  placeholder="e.g. ACGT"
+                  placeholder={TEXT.options.customPlaceholder}
                   spellCheck={false}
                   autoComplete="off"
                   autoCapitalize="off"
@@ -381,7 +376,7 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
           )}
           {numberField(
             'random-string-length',
-            'Length',
+            TEXT.options.length,
             fields.length,
             LIMITS.length,
             length => edit({ length }),
@@ -392,14 +387,14 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
         <div className="flex flex-col gap-2" data-options="bytes">
           {numberField(
             'random-string-bytes',
-            'Bytes',
+            TEXT.options.bytes,
             fields.bytes,
             LIMITS.bytes,
             n => edit({ bytes: n }),
             errorOf('bytes'),
           )}
           <div className="flex items-center gap-2">
-            <Label htmlFor="random-string-encoding">Encoding</Label>
+            <Label htmlFor="random-string-encoding">{TEXT.options.encoding}</Label>
             <Select value={fields.encoding} onValueChange={value => edit({ encoding: value as Encoding })}>
               <SelectTrigger id="random-string-encoding" className="min-w-44">
                 <SelectValue />
@@ -407,7 +402,7 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
               <SelectContent>
                 {ENCODING_ORDER.map(encoding => (
                   <SelectItem key={encoding} value={encoding}>
-                    {ENCODING_LABELS[encoding]}
+                    {encodingName(TEXT, encoding)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -416,15 +411,22 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
         </div>
       )}
 
-      {numberField('random-string-count', 'How many', fields.count, LIMITS.count, count => edit({ count }), countError)}
+      {numberField(
+        'random-string-count',
+        TEXT.options.count,
+        fields.count,
+        LIMITS.count,
+        count => edit({ count }),
+        countError,
+      )}
 
       <div className="flex items-center gap-2">
         <Button onClick={onGenerate} disabled={!checked.ok || pending}>
-          {pending ? 'Generating…' : 'Generate'}
+          {pending ? TEXT.result.generating : TEXT.result.generate}
         </Button>
         <CopyButton
           variant="outline"
-          label={many ? 'Copy all' : 'Copy'}
+          label={many ? TEXT.result.copyAll : TEXT.result.copy}
           value={ready ? text : ''}
           onCopied={copied}
           outcome={autoCopy.outcome}
@@ -434,27 +436,27 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
 
       {checked.ok && (
         <p className="m-0 text-sm text-foreground" data-entropy>
-          {entropyLine(bits)}
+          {TEXT.entropy(bits)}
         </p>
       )}
 
       {values.length > MAX_ROWS ? (
-        <BatchField text={text} />
+        <BatchField text={text} label={TEXT.result.strings} />
       ) : values.length > 1 ? (
-        <ResultRows role="group" aria-label="Generated strings" className="max-w-full">
+        <ResultRows role="group" aria-label={TEXT.result.strings} className="max-w-full">
           {values.map((value, i) => (
             <ResultRow
               key={i}
               label={String(i + 1)}
               value={value}
-              outputLabel={`Generated string ${i + 1}`}
-              copyLabel={`Copy string ${i + 1}`}
+              outputLabel={TEXT.result.stringN(i + 1)}
+              copyLabel={TEXT.result.copyN(i + 1)}
               copy={{ onCopied: copied, disabled: pending }}
             />
           ))}
         </ResultRows>
       ) : values.length === 1 ? (
-        <output aria-label="Generated string" aria-live="off" className="kit-result-row-value min-h-5 min-w-0">
+        <output aria-label={TEXT.result.string} aria-live="off" className="kit-result-row-value min-h-5 min-w-0">
           {values[0]}
         </output>
       ) : null}
@@ -462,7 +464,7 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
       {/* Read out within the announcement below, not again here. */}
       {refused && (
         <ToolMessage role={undefined} data-auto-copy="refused">
-          {AUTO_COPY_REFUSED}
+          {HOST_TEXT.autoCopy.refused}
         </ToolMessage>
       )}
       {/* Says that strings were made and how many, never what they are: they are tokens and keys (§8). */}
@@ -471,10 +473,17 @@ const RandomStringTool = ({ host, restore }: ToolProps): ReactElement => {
       </p>
 
       <p className="m-0 text-sm text-muted-foreground" data-hint>
-        {`Made in this tab with the browser's cryptographic random generator. ${keptSentence(status)}`}
+        {[TEXT.hint.made, keptWords(TEXT, status)].join(' ')}
       </p>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const RandomStringTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <RandomStringBody {...props} />
+  </ToolLanguage>
+);
 
 export default RandomStringTool;

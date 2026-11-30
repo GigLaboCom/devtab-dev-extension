@@ -105,18 +105,37 @@ export const DEFAULTS = {
   count: number;
 };
 
+/**
+ * Why a field's message says what it says (D55): a code and what fills it, so a page can word it in its host's
+ * language. `codes` is how a symbol that cannot be shown is named (`U+0301`); without it the symbol itself is shown.
+ */
+export type FieldReason =
+  | { code: 'length' | 'bytes' | 'count' | 'total-chars' | 'total-bytes' | 'custom-many'; max: number }
+  | { code: 'custom-empty' | 'custom-two' | 'custom-space' | 'random' }
+  | { code: 'custom-half' | 'custom-joins'; symbol: string; codes?: string };
+
 export type FieldError = {
   field: 'custom' | 'length' | 'bytes' | 'count' | 'total' | 'random';
   message: string;
+  reason: FieldReason;
 };
 
 const thousands = (n: number): string => n.toLocaleString('en-US');
 
 /** A character of the alphabet named in a message: invisible and combining ones by their code points. */
-const named = (symbol: string): string =>
+/** The code points of a symbol that cannot be shown as it is (a mark, a control), or undefined. */
+const codesOf = (symbol: string): string | undefined =>
   /[\p{M}\p{C}]/u.test(symbol)
     ? [...symbol].map(c => `U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`).join(' ')
-    : `"${symbol}"`;
+    : undefined;
+
+const named = (symbol: string): string => codesOf(symbol) ?? `"${symbol}"`;
+
+/** What fills `customHalf` and `customJoins`: the symbol, and its code points when it cannot be shown. */
+const symbolReason = (symbol: string): { symbol: string; codes?: string } => {
+  const codes = codesOf(symbol);
+  return codes === undefined ? { symbol } : { symbol, codes };
+};
 
 /** The texts of §6, word for word (and the few this implementation adds, §15 of the specification). */
 export const MESSAGES = {
@@ -180,20 +199,26 @@ const standsAlone = (symbol: string): boolean =>
  * Multilingual Plane (two UTF-16 units) is one character.
  */
 export const parseAlphabet = (text: string): { ok: true; symbols: string[] } | { ok: false; error: FieldError } => {
-  const fail = (message: string) => ({ ok: false as const, error: { field: 'custom' as const, message } });
-  if (text === '') return fail(MESSAGES.customEmpty);
-  if (/\s/u.test(text)) return fail(MESSAGES.customSpace);
+  const fail = (message: string, reason: FieldReason) => ({
+    ok: false as const,
+    error: { field: 'custom' as const, message, reason },
+  });
+  if (text === '') return fail(MESSAGES.customEmpty, { code: 'custom-empty' });
+  if (/\s/u.test(text)) return fail(MESSAGES.customSpace, { code: 'custom-space' });
   const seen = new Set<string>();
   const symbols: string[] = [];
   for (const symbol of graphemes(text)) {
     if (seen.has(symbol)) continue;
-    if (/\p{Cs}/u.test(symbol)) return fail(MESSAGES.customHalf(symbol));
-    if (!standsAlone(symbol)) return fail(MESSAGES.customJoins(symbol));
+    if (/\p{Cs}/u.test(symbol))
+      return fail(MESSAGES.customHalf(symbol), { code: 'custom-half', ...symbolReason(symbol) });
+    if (!standsAlone(symbol))
+      return fail(MESSAGES.customJoins(symbol), { code: 'custom-joins', ...symbolReason(symbol) });
     seen.add(symbol);
     symbols.push(symbol);
-    if (symbols.length > LIMITS.alphabet) return fail(MESSAGES.customMany);
+    if (symbols.length > LIMITS.alphabet)
+      return fail(MESSAGES.customMany, { code: 'custom-many', max: LIMITS.alphabet });
   }
-  if (symbols.length < 2) return fail(MESSAGES.customTwo);
+  if (symbols.length < 2) return fail(MESSAGES.customTwo, { code: 'custom-two' });
   return { ok: true, symbols };
 };
 
@@ -248,10 +273,17 @@ export const check = (settings: Settings): Checked => {
     const alphabet = alphabetOf(settings.preset, settings.custom);
     if (!alphabet.ok) errors.push(alphabet.error);
     const lengthOk = within(settings.length, LIMITS.length);
-    if (!lengthOk) errors.push({ field: 'length', message: MESSAGES.length });
-    if (!countOk) errors.push({ field: 'count', message: MESSAGES.count });
+    if (!lengthOk)
+      errors.push({ field: 'length', message: MESSAGES.length, reason: { code: 'length', max: LIMITS.length } });
+    if (!countOk)
+      errors.push({ field: 'count', message: MESSAGES.count, reason: { code: 'count', max: LIMITS.count } });
     const total = settings.length * settings.count;
-    if (lengthOk && countOk && total > LIMITS.total) errors.push({ field: 'total', message: MESSAGES.totalChars });
+    if (lengthOk && countOk && total > LIMITS.total)
+      errors.push({
+        field: 'total',
+        message: MESSAGES.totalChars,
+        reason: { code: 'total-chars', max: LIMITS.total },
+      });
     if (errors.length > 0 || !alphabet.ok) return { ok: false, errors };
     return {
       ok: true,
@@ -261,10 +293,15 @@ export const check = (settings: Settings): Checked => {
     };
   }
   const bytesOk = within(settings.bytes, LIMITS.bytes);
-  if (!bytesOk) errors.push({ field: 'bytes', message: MESSAGES.bytes });
-  if (!countOk) errors.push({ field: 'count', message: MESSAGES.count });
+  if (!bytesOk) errors.push({ field: 'bytes', message: MESSAGES.bytes, reason: { code: 'bytes', max: LIMITS.bytes } });
+  if (!countOk) errors.push({ field: 'count', message: MESSAGES.count, reason: { code: 'count', max: LIMITS.count } });
   const total = settings.bytes * settings.count;
-  if (bytesOk && countOk && total > LIMITS.total) errors.push({ field: 'total', message: MESSAGES.totalBytes });
+  if (bytesOk && countOk && total > LIMITS.total)
+    errors.push({
+      field: 'total',
+      message: MESSAGES.totalBytes,
+      reason: { code: 'total-bytes', max: LIMITS.total },
+    });
   if (errors.length > 0) return { ok: false, errors };
   return { ok: true, entropyBits: 8 * settings.bytes, symbols: null, total };
 };
@@ -315,7 +352,7 @@ export const generate = (settings: Settings, source: RandomSource = cryptoRandom
       values[s] = encodeBytes(all.subarray(s * settings.bytes, (s + 1) * settings.bytes), settings.encoding);
     return { ok: true, values, entropyBits: checked.entropyBits, bytes: all };
   } catch {
-    return { ok: false, errors: [{ field: 'random', message: MESSAGES.random }] };
+    return { ok: false, errors: [{ field: 'random', message: MESSAGES.random, reason: { code: 'random' } }] };
   }
 };
 

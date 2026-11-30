@@ -1,0 +1,127 @@
+{
+  "definition": {
+    "title": "String aleatória",
+    "summary": "Strings e bytes aleatórios para tokens, chaves e dados de teste."
+  },
+  "history": {
+    "kinds": {
+      "generated": "Gerado"
+    },
+    "records": "As strings e os bytes que você gerou ou copiou, com suas configurações — só criptografados, com uma senha mestra definida e o histórico desbloqueado.",
+    "never": "Strings geradas sem senha mestra ou enquanto o histórico está bloqueado, um lote acima de 1 MiB, e nunca sem criptografia."
+  },
+  "mode": {
+    "label": "Modo",
+    "characters": "Caracteres",
+    "bytes": "Bytes"
+  },
+  "options": {
+    "alphabet": "Alfabeto",
+    "customAlphabet": "Alfabeto personalizado",
+    "customPlaceholder": "ex.: ACGT",
+    "length": "Comprimento",
+    "bytes": "Bytes",
+    "encoding": "Codificação",
+    "count": "Quantas"
+  },
+  "presets": {
+    "alnum": "Letras e dígitos",
+    "lower-digits": "Letras minúsculas e dígitos",
+    "letters": "Letras",
+    "digits": "Dígitos",
+    "hex": "Hex, minúsculas",
+    "HEX": "Hex, maiúsculas",
+    "base64url": "Alfabeto Base64url",
+    "crockford": "Crockford Base32",
+    "custom": "Personalizado"
+  },
+  "encodings": {
+    "hex": "Hex (minúsculas)",
+    "HEX": "Hex (maiúsculas)"
+  },
+  "result": {
+    "generate": "Gerar",
+    "generating": "Gerando…",
+    "copy": "Copiar",
+    "copyAll": "Copiar tudo",
+    "strings": "Strings geradas",
+    "string": "String gerada",
+    "stringN": "String gerada {n}",
+    "copyN": "Copiar string {n}"
+  },
+  "entropy": {
+    "one": "{count} bit de entropia por string",
+    "many": "{count} de bits de entropia por string",
+    "other": "{count} bits de entropia por string"
+  },
+  "announce": {
+    "generated": {
+      "one": "{count} string gerada",
+      "many": "{count} de strings geradas",
+      "other": "{count} strings geradas"
+    },
+    "copied": {
+      "one": "{count} string gerada e copiada",
+      "many": "{count} de strings geradas e copiadas",
+      "other": "{count} strings geradas e copiadas"
+    },
+    "notCopied": {
+      "one": "{count} string gerada, não copiada automaticamente",
+      "many": "{count} de strings geradas, não copiadas automaticamente",
+      "other": "{count} strings geradas, não copiadas automaticamente"
+    }
+  },
+  "errors": {
+    "length": "O comprimento deve ser um número inteiro de 1 a {max}.",
+    "bytes": "“Bytes” deve ser um número inteiro de 1 a {max}.",
+    "count": "“Quantas” deve ser um número inteiro de 1 a {max}.",
+    "totalChars": "Demais de uma vez: comprimento × quantas deve ser no máximo {max}.",
+    "totalBytes": "Demais de uma vez: bytes × quantas deve ser no máximo {max}.",
+    "customEmpty": "Digite os caracteres a usar.",
+    "customTwo": "O alfabeto precisa de pelo menos 2 caracteres diferentes.",
+    "customSpace": "Remova espaços e quebras de linha do alfabeto.",
+    "customMany": "O alfabeto pode ter no máximo {max} caracteres.",
+    "customHalf": "Remova {symbol} do alfabeto: não é um caractere inteiro.",
+    "customJoins": "Remova {symbol} do alfabeto: ele se junta ao caractere vizinho.",
+    "quoted": "“{text}”",
+    "random": "Não foi possível obter números aleatórios do navegador."
+  },
+  "hint": {
+    "made": "Criadas nesta guia com o gerador aleatório criptográfico do navegador.",
+    "keptOff": "As strings geradas não são guardadas (o histórico está desativado).",
+    "keptUnlocked": "As strings geradas são guardadas criptografadas neste navegador.",
+    "keptLocked": "As strings geradas não são guardadas enquanto o histórico está bloqueado.",
+    "keptNoPassword": "As strings geradas não são guardadas (sem senha mestra)."
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "string": "String",
+    "strings": {
+      "one": "{count} string",
+      "many": "{count} de strings",
+      "other": "{count} strings"
+    },
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    },
+    "bytes": {
+      "one": "{count} byte",
+      "many": "{count} de bytes",
+      "other": "{count} bytes"
+    },
+    "customAlphabet": "Alfabeto personalizado",
+    "bits": {
+      "one": "{count} bit",
+      "many": "{count} de bits",
+      "other": "{count} bits"
+    }
+  }
+}
