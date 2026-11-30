@@ -1,5 +1,6 @@
 /** Payload, label, search text and guards of the tool's history entries (the component's chunk only). */
 import { DEFAULT_SETTINGS, LANGUAGES, LANGUAGE_LABELS } from '@workspace/tool-logic-code-format';
+import type { CodeFormatText } from './text';
 import type { CodeLanguage, FormatSettings } from '@workspace/tool-logic-code-format';
 
 export type Choice = 'auto' | CodeLanguage;
@@ -19,22 +20,24 @@ export type CodeFormatPayload = {
   action?: 'run' | 'copy' | 'save';
 };
 
-const INDENT_LABEL: Record<string, string> = { 2: '2 spaces', 4: '4 spaces', tab: 'Tab' };
-
-export const entryLabel = (p: CodeFormatPayload, inputLength: number): string =>
-  [
-    p.choice === 'auto' ? `${LANGUAGE_LABELS[p.language]} (Auto)` : LANGUAGE_LABELS[p.language],
-    INDENT_LABEL[String(p.settings.indent)] ?? '',
+/** "JavaScript (Auto) · 2 spaces · 120 characters · copied", in the tool's language. */
+export const entryLabel = (TEXT: CodeFormatText, p: CodeFormatPayload, inputLength: number): string => {
+  const indent: Record<string, string> = { 2: TEXT.options.spaces2, 4: TEXT.options.spaces4, tab: TEXT.options.tab };
+  const action = { run: TEXT.entry.run, copy: TEXT.entry.copied, save: TEXT.entry.saved };
+  return [
+    p.choice === 'auto' ? TEXT.entry.autoOf(LANGUAGE_LABELS[p.language]) : LANGUAGE_LABELS[p.language],
+    indent[String(p.settings.indent)] ?? '',
     p.outcome === 'error' && p.error
-      ? p.error.line !== undefined
-        ? `error at line ${p.error.line}, column ${p.error.column}`
-        : 'error'
+      ? p.error.line !== undefined && p.error.column !== undefined
+        ? TEXT.entry.errorAt(p.error.line, p.error.column)
+        : TEXT.entry.error
       : '',
-    `${inputLength.toLocaleString('en-US')} characters`,
-    p.action === 'run' ? 'run' : p.action === 'copy' ? 'copied' : p.action === 'save' ? 'saved' : '',
+    TEXT.entry.characters(inputLength),
+    p.action ? action[p.action] : '',
   ]
     .filter(Boolean)
     .join(' · ');
+};
 
 /** What History's text search looks in: the start of the code and of the result. */
 export const excerpt = (input: string, output: string): string =>

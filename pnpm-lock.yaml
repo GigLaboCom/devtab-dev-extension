@@ -1614,6 +1614,9 @@ importers:
 
   packages/tools/ui/code-format:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-code-format':
         specifier: workspace:*
         version: link:../../logic/code-format

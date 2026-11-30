@@ -1,0 +1,101 @@
+{
+  "definition": {
+    "title": "Formateur de code",
+    "summary": "Met en forme JavaScript, TypeScript, CSS, SCSS, LESS, HTML, XML, Markdown et YAML."
+  },
+  "history": {
+    "kinds": {
+      "format": "Formaté"
+    },
+    "records": "Le code que vous avez saisi, collé ou ouvert, son langage, les options et le résultat formaté.",
+    "never": "Le code au-delà de la limite du langage (l’outil le refuse). Le code est conservé en clair, tel qu’il est écrit, secrets compris : un mot de passe principal ne le chiffre pas."
+  },
+  "options": {
+    "language": "Langage",
+    "auto": "Auto",
+    "autoOf": "Auto ({language})",
+    "indent": "Indentation",
+    "spaces2": "2 espaces",
+    "spaces4": "4 espaces",
+    "tab": "Tabulation",
+    "lineWidth": "Largeur de ligne",
+    "run": "Exécuter",
+    "cancel": "Annuler",
+    "openFile": "Ouvrir un fichier",
+    "semicolons": "Points-virgules",
+    "quotes": "Guillemets",
+    "quoteDouble": "Doubles",
+    "quoteSingle": "Simples",
+    "trailingCommas": "Virgules finales",
+    "trailingAll": "Toutes",
+    "trailingEs5": "ES5",
+    "trailingNone": "Aucune",
+    "whitespace": "Espaces",
+    "whitespaceCss": "CSS",
+    "whitespaceStrict": "Strict",
+    "whitespaceIgnore": "Ignorer",
+    "proseWrap": "Retour à la ligne du texte",
+    "wrapPreserve": "Conserver",
+    "wrapAlways": "Toujours",
+    "wrapNever": "Jamais"
+  },
+  "panes": {
+    "code": "Code",
+    "formatted": "Formaté"
+  },
+  "placeholders": {
+    "input": "Collez du code : JavaScript, CSS, HTML, XML…"
+  },
+  "buttons": {
+    "save": "Enregistrer"
+  },
+  "status": {
+    "undetected": "Choisissez un langage : ce texte ne ressemble à aucun d’eux.",
+    "tooLarge": "L’entrée dépasse {size}. Le formatage traite jusqu’à {size} de {language}.",
+    "large": "Entrée volumineuse : appuyez sur « Exécuter » (Ctrl+Entrée) pour la formater.",
+    "loading": "Chargement du formateur {language}…",
+    "formatting": "Formatage…",
+    "timedOut": "Le formatage a duré plus de {seconds} secondes et a été arrêté.",
+    "stopped": "Le formateur s’est arrêté : {reason}",
+    "noWorkers": "Cette page ne peut pas démarrer le formateur : les workers n’y sont pas disponibles.",
+    "tooDeep": "Le code est imbriqué trop profondément pour être formaté.",
+    "resultTooLarge": "Le résultat dépasserait 64 Mo.",
+    "notUtf8": "Le fichier n’est pas un texte UTF-8 valide.",
+    "errorAt": "Ligne {line}, colonne {column} : {message}",
+    "summary": {
+      "one": "Résultat : {size}, {count} ligne. Trop volumineux pour être affiché ici.",
+      "many": "Résultat : {size}, {count} lignes. Trop volumineux pour être affiché ici.",
+      "other": "Résultat : {size}, {count} lignes. Trop volumineux pour être affiché ici."
+    },
+    "htmlNote": "Le code dans <script> et <style> qui ne peut pas être analysé est laissé tel quel."
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} octet",
+      "many": "{count} octets",
+      "other": "{count} octets"
+    },
+    "kb": "{value} Ko",
+    "mb": "{value} Mo"
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newer": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "autoOf": "{language} (auto)",
+    "error": "erreur",
+    "errorAt": "erreur ligne {line}, colonne {column}",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    },
+    "run": "exécuté",
+    "copied": "copié",
+    "saved": "enregistré"
+  }
+}

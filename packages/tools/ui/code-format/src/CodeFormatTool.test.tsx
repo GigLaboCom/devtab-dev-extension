@@ -17,7 +17,7 @@ import {
   formatWithPrettier,
   formatXml,
 } from '@workspace/tool-logic-code-format';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import * as babel from 'prettier/plugins/babel';
 import * as estree from 'prettier/plugins/estree';
 import * as html from 'prettier/plugins/html';
@@ -657,5 +657,16 @@ describe('the Code Formatter’s saved parameters (D21, docs/tools/settings.md)'
     expect(input().value).toBe('let a="b"');
     await result('let a = "b";\n');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Code Formatter in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options and the words under the code', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<CodeFormatTool host={host} />);
+    expect(await screen.findByText('Ширина строки')).toBeTruthy();
+    expect(screen.getByLabelText('Код')).toBe(input());
+    type('let a="b"');
+    await waitFor(() => expect(screen.getByLabelText('Язык').textContent).toBe('Авто (JavaScript)'), WAIT);
   });
 });

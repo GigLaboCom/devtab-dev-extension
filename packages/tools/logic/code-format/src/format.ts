@@ -88,7 +88,9 @@ export const formatXml = (Parser: SaxParserClass, text: string, indent: Indent):
   }
   // Line ends of the result are `\n` (§3), also inside content kept as written; the places above are the input's own.
   const printed = printXml(text.replace(/\r\n?/g, '\n'), indent);
-  return printed === null ? { ok: false, error: { message: RESULT_TOO_LARGE_MESSAGE } } : { ok: true, text: printed };
+  return printed === null
+    ? { ok: false, error: { message: RESULT_TOO_LARGE_MESSAGE, reason: 'result-too-large' } }
+    : { ok: true, text: printed };
 };
 
 /** `JavaScript · 12 lines`: what a formatted text is, for a status or a history label. */

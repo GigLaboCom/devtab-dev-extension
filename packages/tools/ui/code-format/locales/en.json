@@ -1,0 +1,98 @@
+{
+  "definition": {
+    "title": "Code Formatter",
+    "summary": "Format JavaScript, TypeScript, CSS, SCSS, LESS, HTML, XML, Markdown and YAML."
+  },
+  "history": {
+    "kinds": {
+      "format": "Formatted"
+    },
+    "records": "The code you typed, pasted or opened, its language, the options and the formatted result.",
+    "never": "Code over the language’s limit (the tool refuses it). Code is kept in clear as written, secrets in it included — a master password does not encrypt it."
+  },
+  "options": {
+    "language": "Language",
+    "auto": "Auto",
+    "autoOf": "Auto ({language})",
+    "indent": "Indent",
+    "spaces2": "2 spaces",
+    "spaces4": "4 spaces",
+    "tab": "Tab",
+    "lineWidth": "Line width",
+    "run": "Run",
+    "cancel": "Cancel",
+    "openFile": "Open file",
+    "semicolons": "Semicolons",
+    "quotes": "Quotes",
+    "quoteDouble": "Double",
+    "quoteSingle": "Single",
+    "trailingCommas": "Trailing commas",
+    "trailingAll": "All",
+    "trailingEs5": "ES5",
+    "trailingNone": "None",
+    "whitespace": "Whitespace",
+    "whitespaceCss": "CSS",
+    "whitespaceStrict": "Strict",
+    "whitespaceIgnore": "Ignore",
+    "proseWrap": "Prose wrap",
+    "wrapPreserve": "Preserve",
+    "wrapAlways": "Always",
+    "wrapNever": "Never"
+  },
+  "panes": {
+    "code": "Code",
+    "formatted": "Formatted"
+  },
+  "placeholders": {
+    "input": "Paste code: JavaScript, CSS, HTML, XML…"
+  },
+  "buttons": {
+    "save": "Save"
+  },
+  "status": {
+    "undetected": "Choose a language: this text doesn't look like any of them.",
+    "tooLarge": "Input is larger than {size}. Formatting works with up to {size} of {language}.",
+    "large": "Large input: press Run (Ctrl+Enter) to format it.",
+    "loading": "Loading the {language} formatter…",
+    "formatting": "Formatting…",
+    "timedOut": "Formatting took longer than {seconds} seconds and was stopped.",
+    "stopped": "The formatter stopped: {reason}",
+    "noWorkers": "This page cannot start the formatter: workers are not available here.",
+    "tooDeep": "The code is nested too deeply to format.",
+    "resultTooLarge": "The result would be larger than 64 MB.",
+    "notUtf8": "The file is not valid UTF-8 text.",
+    "errorAt": "Line {line}, column {column}: {message}",
+    "summary": {
+      "one": "Result: {size}, {count} line. Too large to show here.",
+      "other": "Result: {size}, {count} lines. Too large to show here."
+    },
+    "htmlNote": "Code inside <script> and <style> that doesn't parse is left as it is."
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kb": "{value} KB",
+    "mb": "{value} MB"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newer": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "autoOf": "{language} (Auto)",
+    "error": "error",
+    "errorAt": "error at line {line}, column {column}",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "run": "run",
+    "copied": "copied",
+    "saved": "saved"
+  }
+}
