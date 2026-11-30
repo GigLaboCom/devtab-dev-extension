@@ -7,12 +7,13 @@
  */
 import { isObject } from './decode';
 import { jwkKind, kindWords, parseKey } from './key';
-import { ALGORITHMS, errorName, importParams, mismatch, UNAVAILABLE, verifyParams } from './verify';
+import { ALGORITHMS, errorName, importParams, mismatch, UNAVAILABLE, unavailableReason, verifyParams } from './verify';
 import { bytesToBase64, parseBase64 } from '@workspace/tools-shared/base64';
 import { children, isContext, isUniversal, readOid, readTlv, UNIVERSAL } from '@workspace/tools-shared/der';
 import { parseJsonTree, scanJson } from '@workspace/tools-shared/json-scan';
 import type { Jwk, SecretFormat } from './key';
-import type { Algorithm, KeyKind } from './verify';
+import type { JwtReason } from './reasons';
+import type { Algorithm, KeyKind, Said } from './verify';
 import type { Tlv } from '@workspace/tools-shared/der';
 
 export type SigningKeyInput =
@@ -27,8 +28,10 @@ export interface SignRequest {
 }
 
 export type SignResult =
-  | { ok: true; token: string; alg: string; notes: string[] }
-  | { ok: false; field: 'header' | 'payload' | 'key'; message: string };
+  // noteReasons: why each note says what it says (D55), in the order of `notes`; present when there are notes
+  | { ok: true; token: string; alg: string; notes: string[]; noteReasons?: JwtReason[] }
+  // reason: why `message` says what it says (D55)
+  | { ok: false; field: 'header' | 'payload' | 'key'; message: string; reason: JwtReason };
 
 /** The algorithms the tool signs with: those it verifies (§5.3). */
 export const SIGNING_ALGORITHMS = [
@@ -80,20 +83,30 @@ const part = (
   text: string,
   field: 'header' | 'payload',
   compact: boolean,
-):
-  | { ok: true; text: string; tree: ReturnType<typeof parseJsonTree> & { ok: true } }
-  | { ok: false; message: string } => {
+): { ok: true; text: string; tree: ReturnType<typeof parseJsonTree> & { ok: true } } | ({ ok: false } & Said) => {
   const words = field === 'header' ? 'header' : 'payload';
   const tree = parseJsonTree(text);
   if (!tree.ok)
     return {
       ok: false,
       message: `The ${words} is not JSON. Line ${tree.error.line}, column ${tree.error.column}: ${tree.error.message}.`,
+      reason: {
+        code: 'sign-not-json',
+        field,
+        line: tree.error.line,
+        column: tree.error.column,
+        detail: tree.error.message,
+      },
     };
   if (field === 'header' && tree.tree.type !== 'object')
-    return { ok: false, message: 'The header must be a JSON object.' };
+    return { ok: false, message: 'The header must be a JSON object.', reason: { code: 'sign-header-not-object' } };
   const repeated = tree.notes.duplicateKeys[0];
-  if (repeated) return { ok: false, message: `The ${words} has "${repeated.key}" twice.` };
+  if (repeated)
+    return {
+      ok: false,
+      message: `The ${words} has "${repeated.key}" twice.`,
+      reason: { code: 'sign-twice', field, key: repeated.key },
+    };
   return { ok: true, text: compact ? compactJson(text) : text, tree };
 };
 
@@ -191,41 +204,52 @@ type PrivateKey =
 const BEGIN = /^-----BEGIN ([A-Z0-9 ]{1,60})-----/;
 
 /** The private key text (§16): PEM PKCS#8 / PKCS#1 / SEC1 or a JWK with "d"; a sentence when it is not one. */
-export const readPrivateKey = (input: string): PrivateKey | string => {
+export const readPrivateKey = (input: string): PrivateKey | Said => {
   const text = input.trim();
-  if (text === '') return '';
+  const needPrivate: Said = { message: NEED_PRIVATE, reason: { code: 'need-private' } };
+  const publicNotPrivate: Said = { message: PUBLIC_NOT_PRIVATE, reason: { code: 'public-not-private' } };
+  if (text === '') return needPrivate;
   if (text.startsWith('{')) {
     let value: unknown;
     try {
       value = JSON.parse(text);
     } catch {
-      return 'The JWK is not a JSON object.';
+      return { message: 'The JWK is not a JSON object.', reason: { code: 'jwk-not-object' } };
     }
-    if (!isObject(value)) return 'The JWK is not a JSON object.';
+    if (!isObject(value)) return { message: 'The JWK is not a JSON object.', reason: { code: 'jwk-not-object' } };
     const jwk = value as Jwk;
-    if (typeof jwk.kty !== 'string') return 'The JWK has no "kty".';
-    if (jwk.kty === 'oct') return 'This JWK is a shared secret; RS, PS, ES and EdDSA sign with a private key.';
-    if (typeof jwk.d !== 'string') return PUBLIC_NOT_PRIVATE;
+    if (typeof jwk.kty !== 'string') return { message: 'The JWK has no "kty".', reason: { code: 'jwk-no-kty' } };
+    if (jwk.kty === 'oct')
+      return {
+        message: 'This JWK is a shared secret; RS, PS, ES and EdDSA sign with a private key.',
+        reason: { code: 'jwk-secret-for-private' },
+      };
+    if (typeof jwk.d !== 'string') return publicNotPrivate;
     return { format: 'jwk', jwk, kind: jwkKind(jwk) as KeyKind };
   }
   const begin = BEGIN.exec(text);
-  if (!begin) return NEED_PRIVATE;
+  if (!begin) return needPrivate;
   const label = begin[1]!;
-  if (label === 'PUBLIC KEY' || label === 'RSA PUBLIC KEY' || label === 'CERTIFICATE') return PUBLIC_NOT_PRIVATE;
+  if (label === 'PUBLIC KEY' || label === 'RSA PUBLIC KEY' || label === 'CERTIFICATE') return publicNotPrivate;
   if (label === 'ENCRYPTED PRIVATE KEY' || label === 'OPENSSH PRIVATE KEY' || /Proc-Type:\s*4,ENCRYPTED/i.test(text))
-    return NOT_THIS_FORM;
-  if (!['PRIVATE KEY', 'RSA PRIVATE KEY', 'EC PRIVATE KEY'].includes(label)) return NEED_PRIVATE;
+    return { message: NOT_THIS_FORM, reason: { code: 'not-this-form' } };
+  if (!['PRIVATE KEY', 'RSA PRIVATE KEY', 'EC PRIVATE KEY'].includes(label)) return needPrivate;
   const end = text.indexOf(`-----END ${label}-----`);
-  if (end < 0) return 'The PEM block has no END line.';
+  if (end < 0) return { message: 'The PEM block has no END line.', reason: { code: 'pem-no-end' } };
   const body = parseBase64(text.slice(begin[0].length, end));
-  if (!body.ok || body.bytes.length === 0) return 'The PEM block is not valid Base64.';
+  if (!body.ok || body.bytes.length === 0)
+    return { message: 'The PEM block is not valid Base64.', reason: { code: 'pem-not-base64' } };
   const der =
     label === 'PRIVATE KEY'
       ? new Uint8Array(body.bytes)
       : label === 'RSA PRIVATE KEY'
         ? pkcs8OfPkcs1(body.bytes)
         : pkcs8OfSec1(body.bytes);
-  if (!der) return 'The EC PRIVATE KEY could not be read (it must name its curve).';
+  if (!der)
+    return {
+      message: 'The EC PRIVATE KEY could not be read (it must name its curve).',
+      reason: { code: 'ec-unreadable' },
+    };
   return { format: 'pkcs8', der, kind: pkcs8Kind(der) };
 };
 
@@ -243,61 +267,96 @@ const privateJwk = (jwk: Jwk): Record<string, unknown> => {
 const HASH_BYTES = { 'SHA-256': 32, 'SHA-384': 48, 'SHA-512': 64 } as const;
 
 /** The header's `alg`, as the person wrote it (the tool never rewrites it), or why it cannot sign. */
-const algOf = (tree: ReturnType<typeof parseJsonTree> & { ok: true }): { alg: string; a: Algorithm } | string => {
-  if (tree.tree.type !== 'object') return 'The header must be a JSON object.';
+const algOf = (tree: ReturnType<typeof parseJsonTree> & { ok: true }): { alg: string; a: Algorithm } | Said => {
+  if (tree.tree.type !== 'object')
+    return { message: 'The header must be a JSON object.', reason: { code: 'sign-header-not-object' } };
   const entry = tree.tree.entries.find(e => e.key === 'alg');
-  if (!entry) return 'The header has no "alg".';
-  if (entry.value.type !== 'string') return 'The header\'s "alg" is not a string.';
+  if (!entry) return { message: 'The header has no "alg".', reason: { code: 'sign-no-alg' } };
+  if (entry.value.type !== 'string')
+    return { message: 'The header\'s "alg" is not a string.', reason: { code: 'sign-alg-not-string' } };
   const alg = entry.value.value;
-  if (alg === 'none') return NONE_REFUSED;
+  if (alg === 'none') return { message: NONE_REFUSED, reason: { code: 'none-refused' } };
   const a = Object.hasOwn(ALGORITHMS, alg) ? ALGORITHMS[alg] : undefined;
-  if (!a) return UNAVAILABLE[alg] ?? `Algorithm ${JSON.stringify(alg)} is not supported for signing.`;
+  if (!a)
+    return UNAVAILABLE[alg]
+      ? { message: UNAVAILABLE[alg], reason: unavailableReason(alg) }
+      : {
+          message: `Algorithm ${JSON.stringify(alg)} is not supported for signing.`,
+          reason: { code: 'alg-not-signable', alg },
+        };
   return { alg, a };
 };
 
 /** Signs the header and payload with the key (§16): `crypto.subtle.sign` only. */
 export const signToken = async (request: SignRequest): Promise<SignResult> => {
   const header = part(request.header, 'header', request.compact);
-  if (!header.ok) return { ok: false, field: 'header', message: header.message };
+  if (!header.ok) return { ok: false, field: 'header', message: header.message, reason: header.reason };
   const which = algOf(header.tree);
-  if (typeof which === 'string') return { ok: false, field: 'header', message: which };
+  if ('message' in which) return { ok: false, field: 'header', message: which.message, reason: which.reason };
   const { alg, a } = which;
   let payloadText: string;
   if (request.compact) {
     const payload = part(request.payload, 'payload', true);
     if (!payload.ok)
-      return { ok: false, field: 'payload', message: `${payload.message} Turn off Compact JSON to sign it as text.` };
+      return {
+        ok: false,
+        field: 'payload',
+        message: `${payload.message} Turn off Compact JSON to sign it as text.`,
+        reason: { code: 'turn-off-compact', inner: payload.reason },
+      };
     payloadText = payload.text;
   } else payloadText = request.payload;
 
   const notes: string[] = [];
+  const noteReasons: JwtReason[] = [];
   let cryptoKey: Awaited<ReturnType<typeof crypto.subtle.importKey>>;
   const params = importParams(a);
   if (a.family === 'HS') {
     if (request.key.kind !== 'secret')
-      return { ok: false, field: 'key', message: `${alg} signs with a shared secret, not a private key.` };
+      return {
+        ok: false,
+        field: 'key',
+        message: `${alg} signs with a shared secret, not a private key.`,
+        reason: { code: 'sign-needs-secret', alg },
+      };
     const parsed = parseKey({ kind: 'secret', text: request.key.text, format: request.key.format });
-    if (!parsed.ok) return { ok: false, field: 'key', message: parsed.message || 'Enter the secret to sign with.' };
+    const enter = { message: 'Enter the secret to sign with.', reason: { code: 'enter-secret' } } as const;
+    if (!parsed.ok)
+      return {
+        ok: false,
+        field: 'key',
+        ...(parsed.message && parsed.reason ? { message: parsed.message, reason: parsed.reason } : enter),
+      };
     const secret = parsed.candidates[0]!;
-    if (secret.type !== 'secret') return { ok: false, field: 'key', message: 'Enter the secret to sign with.' };
+    if (secret.type !== 'secret') return { ok: false, field: 'key', ...enter };
     const need = HASH_BYTES[a.hash!];
-    if (secret.bytes.length < need)
+    if (secret.bytes.length < need) {
       notes.push(`The secret is shorter than ${need * 8} bits. RFC 7518 §3.2 requires at least the hash size.`);
+      noteReasons.push({ code: 'short-secret', bits: need * 8 });
+    }
     cryptoKey = await crypto.subtle.importKey('raw', secret.bytes.slice(), params, false, ['sign']);
   } else {
     if (request.key.kind !== 'private')
-      return { ok: false, field: 'key', message: `${alg} signs with a private key, not a shared secret.` };
+      return {
+        ok: false,
+        field: 'key',
+        message: `${alg} signs with a private key, not a shared secret.`,
+        reason: { code: 'sign-needs-private', alg },
+      };
     const key = readPrivateKey(request.key.text);
-    if (typeof key === 'string') return { ok: false, field: 'key', message: key || NEED_PRIVATE };
+    if ('message' in key) return { ok: false, field: 'key', message: key.message, reason: key.reason };
     const wrong = mismatch(alg, a, key.kind);
-    if (wrong) return { ok: false, field: 'key', message: wrong };
-    if (key.kind.type === 'RSA' && key.kind.bits > 0 && key.kind.bits < 2048)
+    if (wrong) return { ok: false, field: 'key', message: wrong.message, reason: wrong.reason };
+    if (key.kind.type === 'RSA' && key.kind.bits > 0 && key.kind.bits < 2048) {
       notes.push('The RSA key is shorter than 2048 bits (RFC 7518 §3.3).');
+      noteReasons.push({ code: 'short-rsa' });
+    }
     if (key.format === 'jwk' && key.jwk.alg !== undefined && key.jwk.alg !== alg)
       return {
         ok: false,
         field: 'key',
         message: `The key is meant for ${String(key.jwk.alg)}; the header says ${alg}.`,
+        reason: { code: 'key-alg-mismatch-header', keyAlg: String(key.jwk.alg), alg },
       };
     try {
       cryptoKey =
@@ -311,18 +370,26 @@ export const signToken = async (request: SignRequest): Promise<SignResult> => {
           ok: false,
           field: 'key',
           message: 'This browser has no Ed25519 support (Chrome 137 or later is needed).',
+          reason: { code: 'sign-no-ed25519' },
         };
       const words = kindWords(key.kind as never);
       return {
         ok: false,
         field: 'key',
         message: `The browser could not read this key${words ? ` (${words})` : ''}: ${name}.`,
+        reason: { code: 'sign-cannot-read-key', name, ...(words ? { kind: words } : {}) },
       };
     }
   }
   const signingInput = `${b64url(enc.encode(header.text))}.${b64url(enc.encode(payloadText))}`;
   const signature = new Uint8Array(await crypto.subtle.sign(verifyParams(a), cryptoKey, enc.encode(signingInput)));
-  return { ok: true, token: `${signingInput}.${b64url(signature)}`, alg, notes };
+  return {
+    ok: true,
+    token: `${signingInput}.${b64url(signature)}`,
+    alg,
+    notes,
+    ...(noteReasons.length > 0 ? { noteReasons } : {}),
+  };
 };
 
 /** The header text with its `alg` set (the algorithm list writes it; everything else stays as typed). */

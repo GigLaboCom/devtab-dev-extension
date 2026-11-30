@@ -7,7 +7,9 @@
  * from the tool, and a change goes back to it.
  */
 import { signedDraft } from './payload';
-import { SIGNING_ALGORITHMS, algorithmName, headerAlg, signToken, withAlg } from '@workspace/tool-logic-jwt';
+import { WORDS, algorithmWords, failureWords, noteWords, secretFormats } from './text';
+import { useText } from '@workspace/i18n/react';
+import { SIGNING_ALGORITHMS, algorithmParts, headerAlg, signToken, withAlg } from '@workspace/tool-logic-jwt';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -20,6 +22,7 @@ import { ToolMessage, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { SecretFormat, SignResult } from '@workspace/tool-logic-jwt';
+import type { JwtText } from './text';
 import type { HistoryRecorder, RecordingStatus } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
@@ -41,22 +44,15 @@ export interface SignOptions {
   format: SecretFormat;
 }
 
-const FORMATS: Array<{ value: SecretFormat; label: string }> = [
-  { value: 'text', label: 'Text (UTF-8)' },
-  { value: 'base64', label: 'Base64' },
-  { value: 'hex', label: 'Hex' },
-  { value: 'jwk', label: 'JWK' },
-];
-
 /** What the line under the page says about keeping, by the history's state now. */
-const signedKept = (status: RecordingStatus): string =>
+const signedKept = (TEXT: JwtText, status: RecordingStatus): string =>
   status.gate !== 'on'
-    ? 'Signed tokens are not kept (history is off).'
+    ? TEXT.messages.signedKeptOff
     : status.secrets === 'unlocked'
-      ? 'Signed tokens are kept encrypted in this browser.'
+      ? TEXT.messages.signedKeptUnlocked
       : status.secrets === 'locked'
-        ? 'Signed tokens are not kept while the history is locked.'
-        : 'Signed tokens are not kept (no master password).';
+        ? TEXT.messages.signedKeptLocked
+        : TEXT.messages.signedKeptNoPassword;
 
 export const SignView = ({
   seed,
@@ -74,6 +70,10 @@ export const SignView = ({
   status: RecordingStatus;
   onDecode: (token: string, secret?: { text: string; format: SecretFormat }) => void;
 }): ReactElement => {
+  const TEXT = useText(WORDS);
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [header, setHeader] = useState(seed.header);
   const [payload, setPayload] = useState(seed.payload);
   const [secret, setSecret] = useState(seed.secret ?? '');
@@ -96,7 +96,7 @@ export const SignView = ({
       setResult(r);
       // An edit that signs is recorded by the checkpoint rule: header, payload and token — never the key.
       if (r.ok && edited.current)
-        recorder.change(signedDraft({ header, payload, compact, alg: r.alg, token: r.token }));
+        recorder.change(signedDraft(words.current, { header, payload, compact, alg: r.alg, token: r.token }));
     });
     return () => {
       live = false;
@@ -109,16 +109,16 @@ export const SignView = ({
   };
   const signed = result?.ok ? result : null;
   const error = (field: 'header' | 'payload' | 'key') =>
-    result && !result.ok && result.field === field && result.message ? result.message : '';
+    result && !result.ok && result.field === field && result.message ? failureWords(TEXT, result) : '';
 
   return (
     <div className="flex flex-col gap-3" data-sign>
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <Label htmlFor="jwt-sign-alg">Algorithm</Label>
+          <Label htmlFor="jwt-sign-alg">{TEXT.options.algorithm}</Label>
           <Select value={listed ?? ''} onValueChange={next => edit(() => setHeader(h => withAlg(h, next)))}>
             <SelectTrigger id="jwt-sign-alg" className="min-w-36">
-              <SelectValue placeholder="From the header" />
+              <SelectValue placeholder={TEXT.options.fromHeader} />
             </SelectTrigger>
             <SelectContent>
               {SIGNING_ALGORITHMS.map(a => (
@@ -135,17 +135,17 @@ export const SignView = ({
             checked={compact}
             onCheckedChange={v => edit(() => onOptions({ compact: v === true }))}
           />
-          <Label htmlFor="jwt-sign-compact">Compact JSON</Label>
+          <Label htmlFor="jwt-sign-compact">{TEXT.options.compact}</Label>
         </div>
         {listed && (
           <p className="m-0 pb-2 text-sm text-muted-foreground" data-sign-algorithm>
-            {algorithmName(listed)}
+            {algorithmWords(TEXT, algorithmParts(listed))}
           </p>
         )}
       </div>
 
       <ToolPanes className="max-md:grid-cols-1">
-        <ToolPane label="Header" htmlFor="jwt-sign-header">
+        <ToolPane label={TEXT.options.header} htmlFor="jwt-sign-header">
           <Textarea
             id="jwt-sign-header"
             className="min-h-28 resize-y font-mono text-code"
@@ -163,7 +163,7 @@ export const SignView = ({
             </ToolMessage>
           )}
         </ToolPane>
-        <ToolPane label="Payload" htmlFor="jwt-sign-payload">
+        <ToolPane label={TEXT.options.payload} htmlFor="jwt-sign-payload">
           <Textarea
             id="jwt-sign-payload"
             className="min-h-28 resize-y font-mono text-code"
@@ -185,7 +185,7 @@ export const SignView = ({
 
       {hmac ? (
         <div className="flex flex-wrap items-center gap-2" data-sign-key="secret">
-          <Label htmlFor="jwt-sign-secret">Signing secret</Label>
+          <Label htmlFor="jwt-sign-secret">{TEXT.options.signingSecret}</Label>
           <Input
             id="jwt-sign-secret"
             className="w-96 max-w-full font-mono text-code"
@@ -202,21 +202,21 @@ export const SignView = ({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Show signing secret"
-            title={showSecret ? 'Hide signing secret' : 'Show signing secret'}
+            aria-label={TEXT.options.showSigningSecret}
+            title={showSecret ? TEXT.options.hideSigningSecret : TEXT.options.showSigningSecret}
             aria-pressed={showSecret}
             onClick={() => setShowSecret(s => !s)}>
             {showSecret ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
           </Button>
           <Label htmlFor="jwt-sign-secret-format" className="ml-2 text-muted-foreground">
-            Secret format
+            {TEXT.options.secretFormat}
           </Label>
           <Select value={format} onValueChange={value => edit(() => onOptions({ format: value as SecretFormat }))}>
             <SelectTrigger id="jwt-sign-secret-format" className="min-w-36">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {FORMATS.map(f => (
+              {secretFormats(TEXT).map(f => (
                 <SelectItem key={f.value} value={f.value}>
                   {f.label}
                 </SelectItem>
@@ -226,14 +226,14 @@ export const SignView = ({
         </div>
       ) : (
         <div className="flex flex-col gap-1" data-sign-key="private">
-          <Label htmlFor="jwt-sign-private">Private key</Label>
+          <Label htmlFor="jwt-sign-private">{TEXT.options.privateKey}</Label>
           <Textarea
             id="jwt-sign-private"
             className="max-h-60 min-h-20 resize-y font-mono text-code break-all"
             spellCheck={false}
             autoComplete="off"
             autoCapitalize="off"
-            placeholder='-----BEGIN PRIVATE KEY----- …, RSA PRIVATE KEY, EC PRIVATE KEY or a JWK with "d"'
+            placeholder={TEXT.placeholders.privateKey}
             value={privateKey}
             onChange={e => {
               const value = e.target.value;
@@ -247,12 +247,12 @@ export const SignView = ({
           {error('key')}
         </ToolMessage>
       )}
-      {signed?.notes.map(n => (
+      {noteWords(TEXT, signed?.notes ?? [], signed?.noteReasons).map(n => (
         <ToolMessage key={n}>{n}</ToolMessage>
       ))}
 
       <ToolPane
-        label="Signed token"
+        label={TEXT.options.signedToken}
         htmlFor="jwt-signed"
         actions={
           <span className="flex gap-1">
@@ -261,7 +261,9 @@ export const SignView = ({
               data-copy-signed
               onCopied={() => {
                 if (signed)
-                  void recorder.commit(signedDraft({ header, payload, compact, alg: signed.alg, token: signed.token }));
+                  void recorder.commit(
+                    signedDraft(TEXT, { header, payload, compact, alg: signed.alg, token: signed.token }),
+                  );
               }}
             />
             <Button
@@ -270,7 +272,7 @@ export const SignView = ({
               disabled={!signed}
               data-decode-signed
               onClick={() => signed && onDecode(signed.token, hmac ? { text: secret, format } : undefined)}>
-              Decode it
+              {TEXT.options.decodeIt}
             </Button>
           </span>
         }>
@@ -279,12 +281,12 @@ export const SignView = ({
           className="min-h-20 resize-y font-mono text-code break-all"
           spellCheck={false}
           value={signed?.token ?? ''}
-          placeholder="The token appears here once the header, the payload and the key are right."
+          placeholder={TEXT.placeholders.signed}
         />
       </ToolPane>
 
       <p className="m-0 text-sm text-muted-foreground" data-sign-hint>
-        {`Nothing is sent: tokens are signed in this tab, and the signing key is never kept. ${signedKept(status)}`}
+        {TEXT.messages.signHint(signedKept(TEXT, status))}
       </p>
     </div>
   );

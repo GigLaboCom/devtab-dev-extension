@@ -2458,6 +2458,9 @@ importers:
 
   packages/tools/ui/jwt:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-jwt':
         specifier: workspace:*
         version: link:../../logic/jwt

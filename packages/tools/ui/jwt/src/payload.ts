@@ -3,6 +3,7 @@
  * record holds the token as typed, what the tool made of it, and — kind `checked` — the key field as typed. Both kinds
  * are secret (history.ts): the whole record is sealed, label included, so the label may name the algorithm and the result.
  */
+import type { JwtText } from './text';
 import type { SecretFormat, Verification } from '@workspace/tool-logic-jwt';
 import type { HistoryDraft } from '@workspace/tools-host';
 
@@ -20,22 +21,28 @@ export type JwtPayload = {
 
 const FORMATS: readonly SecretFormat[] = ['text', 'base64', 'hex', 'jwk'];
 
-const STATE_WORDS: Record<Verification['state'], string> = {
-  'no-key': 'signature not verified',
-  valid: 'signature verified',
-  invalid: 'signature does not match',
-  'cannot-verify': 'cannot verify',
-  unsecured: 'unsecured',
-};
+/** The states a record can hold, as words of the label (the catalogue's `entry` group). */
+const STATES: readonly Verification['state'][] = ['no-key', 'valid', 'invalid', 'cannot-verify', 'unsecured'];
 
-/** "HS256 · signature verified"; a JWE: "JWE · dir". */
-export const entryLabel = (p: JwtPayload): string =>
-  p.kind === 'jwe' ? `JWE · ${p.alg ?? 'no alg'}` : `${p.alg ?? 'No alg'} · ${STATE_WORDS[p.signature]}`;
+const stateWords = (TEXT: JwtText, state: Verification['state']): string =>
+  ({
+    'no-key': TEXT.entry.unverified,
+    valid: TEXT.entry.verified,
+    invalid: TEXT.entry.mismatch,
+    'cannot-verify': TEXT.entry.cannotVerify,
+    unsecured: TEXT.entry.unsecured,
+  })[state];
 
-export const draftOf = (p: JwtPayload): HistoryDraft => ({
+/** "HS256 · signature verified"; a JWE: "JWE · dir" — in the tool's language at the moment it is recorded. */
+export const entryLabel = (TEXT: JwtText, p: JwtPayload): string =>
+  p.kind === 'jwe'
+    ? `JWE · ${p.alg ?? TEXT.entry.noAlgLower}`
+    : `${p.alg ?? TEXT.entry.noAlg} · ${stateWords(TEXT, p.signature)}`;
+
+export const draftOf = (TEXT: JwtText, p: JwtPayload): HistoryDraft => ({
   kind: p.key ? 'checked' : 'decoded',
   payload: p as unknown as HistoryDraft['payload'],
-  label: entryLabel(p),
+  label: entryLabel(TEXT, p),
 });
 
 /** A payload of schema 1 read back, or undefined when it is not one. */
@@ -44,7 +51,7 @@ export const readPayload = (value: unknown): JwtPayload | undefined => {
   const p = value as Record<string, unknown>;
   if (typeof p.token !== 'string' || (p.kind !== 'jws' && p.kind !== 'jwe')) return undefined;
   if (p.alg !== undefined && typeof p.alg !== 'string') return undefined;
-  if (typeof p.signature !== 'string' || !(p.signature in STATE_WORDS)) return undefined;
+  if (typeof p.signature !== 'string' || !STATES.includes(p.signature as Verification['state'])) return undefined;
   const k = p.key as Record<string, unknown> | undefined;
   let key: KeyField | undefined;
   if (k !== undefined) {
@@ -73,10 +80,10 @@ export type SignedPayload = {
   token: string;
 };
 
-export const signedDraft = (p: Omit<SignedPayload, 'mode'>): HistoryDraft => ({
+export const signedDraft = (TEXT: JwtText, p: Omit<SignedPayload, 'mode'>): HistoryDraft => ({
   kind: 'signed',
   payload: { mode: 'sign', ...p } as unknown as HistoryDraft['payload'],
-  label: `${p.alg} · signed`,
+  label: `${p.alg} · ${TEXT.entry.signed}`,
 });
 
 export const readSignedPayload = (value: unknown): SignedPayload | undefined => {

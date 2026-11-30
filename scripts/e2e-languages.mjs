@@ -65,6 +65,7 @@ const ROUTES = [
   { name: 'tool/lorem-ipsum', hash: '#/tools/lorem-ipsum', ready: '#lorem-ipsum-count' },
   { name: 'tool/lines', hash: '#/tools/lines', ready: '#lines-input' },
   { name: 'tool/keys', hash: '#/tools/keys', ready: '#keys-algorithm' },
+  { name: 'tool/jwt', hash: '#/tools/jwt', ready: '#jwt-token' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

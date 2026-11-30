@@ -5,6 +5,7 @@
  */
 import { decodeBase64url, strictUtf8 } from './base64url';
 import { bytesToHex } from '@workspace/tools-shared/hex';
+import type { JwtReason } from './reasons';
 
 /** The largest token the tool decodes (§6, §12): 1 MiB of text. The component checks it before decoding. */
 export const MAX_TOKEN = 1024 * 1024;
@@ -14,14 +15,18 @@ export const TOO_LARGE = 'The token is larger than 1 MB. This tool decodes token
 export type Part =
   // display: pretty JSON with numbers as in the source; raw: the value whose numbers keep that source (JSON.rawJSON)
   | { ok: true; json: unknown; display: string; raw: unknown }
-  | { ok: false; text?: string; hex?: string; message: string };
+  | { ok: false; text?: string; hex?: string; message: string; reason: JwtReason };
 
 export type Decoded = {
   kind: 'jws' | 'jwe';
   /** Notes under the token field: what preparation removed, padding warnings, the JWE message. */
   notes: string[];
+  /** Why each note says what it says (D55), in the order of `notes`. */
+  noteReasons: JwtReason[];
   /** Notes about the header: a nested token (`cty: JWT`), a key or key URL carried in the header. */
   headerNotes: string[];
+  /** Why each header note says what it says (D55), in the order of `headerNotes`. */
+  headerNoteReasons: JwtReason[];
   header: Part;
   /** Absent for a JWE. */
   payload?: Part;
@@ -33,7 +38,9 @@ export type Decoded = {
 };
 
 export type DecodeResult =
-  { ok: true; token: Decoded } | { ok: false; message: string; segment?: number; position?: number };
+  | { ok: true; token: Decoded }
+  // reason: absent when there is nothing to say (an empty field, message '')
+  | { ok: false; message: string; segment?: number; position?: number; reason?: JwtReason };
 
 export const PARTS_MESSAGE = (n: number): string =>
   `A JWT has 3 parts separated by dots (5 for an encrypted token). This has ${n}.`;
@@ -68,6 +75,10 @@ export const prepareToken = (input: string): PreparedToken => {
   const whitespace = LINE_BREAK.test(text) ? 'line breaks' : 'spaces';
   return { text: text.replace(ASCII_SPACES, ''), bearer, whitespace };
 };
+
+/** Why the note of §5.1 step 3 says what it says (D55); undefined when nothing was taken away. */
+export const preparationReason = ({ bearer, whitespace }: PreparedToken): JwtReason | undefined =>
+  bearer || whitespace ? { code: 'removed', bearer, ...(whitespace ? { whitespace } : {}) } : undefined;
 
 /** The note of §5.1 step 3 for what `prepareToken` took away; undefined when nothing was. */
 export const preparationNote = ({ bearer, whitespace }: PreparedToken): string | undefined =>
@@ -105,22 +116,33 @@ const hex = (bytes: Uint8Array): string => bytesToHex(bytes, { format: 'spaced' 
 
 const decodeHeader = (bytes: Uint8Array): Part => {
   const text = strictUtf8(bytes);
-  if (text === null) return { ok: false, hex: hex(bytes), message: 'The header is not UTF-8 text.' };
+  if (text === null)
+    return {
+      ok: false,
+      hex: hex(bytes),
+      message: 'The header is not UTF-8 text.',
+      reason: { code: 'header-not-utf8' },
+    };
   const parsed = parseJson(text);
-  if (!parsed) return { ok: false, text, message: 'The header is not JSON.' };
-  if (!isObject(parsed.json)) return { ok: false, text, message: 'The header must be a JSON object.' };
+  if (!parsed) return { ok: false, text, message: 'The header is not JSON.', reason: { code: 'header-not-json' } };
+  if (!isObject(parsed.json))
+    return { ok: false, text, message: 'The header must be a JSON object.', reason: { code: 'header-not-object' } };
   return { ok: true, json: parsed.json, raw: parsed.raw, display: JSON.stringify(parsed.raw, null, 2) };
 };
 
 const decodePayload = (bytes: Uint8Array): Part => {
   const text = strictUtf8(bytes);
-  if (text === null) return { ok: false, hex: hex(bytes), message: PAYLOAD_NOT_TEXT };
+  if (text === null)
+    return { ok: false, hex: hex(bytes), message: PAYLOAD_NOT_TEXT, reason: { code: 'payload-not-text' } };
   const parsed = parseJson(text);
-  if (!parsed || !isObject(parsed.json)) return { ok: false, text, message: PAYLOAD_NOT_OBJECT };
+  if (!parsed || !isObject(parsed.json))
+    return { ok: false, text, message: PAYLOAD_NOT_OBJECT, reason: { code: 'payload-not-object' } };
   return { ok: true, json: parsed.json, raw: parsed.raw, display: JSON.stringify(parsed.raw, null, 2) };
 };
 
-type Segment = { ok: true; bytes: Uint8Array; padded: boolean } | { ok: false; message: string; position?: number };
+type Segment =
+  | { ok: true; bytes: Uint8Array; padded: boolean }
+  | { ok: false; message: string; position?: number; reason: JwtReason };
 
 /** One part (§5.1 step 5): base64url, `=` padding tolerated at the end, `+` and `/` named as standard Base64. */
 const decodeSegment = (segment: string, n: number): Segment => {
@@ -134,16 +156,35 @@ const decodeSegment = (segment: string, n: number): Segment => {
     if (ok) continue;
     const char = String.fromCodePoint(body.codePointAt(i)!);
     const at = `Segment ${n}, position ${i + 1}: `;
-    const message =
-      char === '+' || char === '/'
-        ? `${at}"${char}" is not used in Base64url. This looks like standard Base64.`
-        : char === '='
-          ? `${at}"=" may only end a segment.`
-          : `${at}${JSON.stringify(char)} is not a Base64url character.`;
-    return { ok: false, message, position: i + 1 };
+    const position = i + 1;
+    if (char === '+' || char === '/')
+      return {
+        ok: false,
+        message: `${at}"${char}" is not used in Base64url. This looks like standard Base64.`,
+        position,
+        reason: { code: 'segment-standard-base64', segment: n, position, char },
+      };
+    if (char === '=')
+      return {
+        ok: false,
+        message: `${at}"=" may only end a segment.`,
+        position,
+        reason: { code: 'segment-padding', segment: n, position },
+      };
+    return {
+      ok: false,
+      message: `${at}${JSON.stringify(char)} is not a Base64url character.`,
+      position,
+      reason: { code: 'segment-char', segment: n, position, char },
+    };
   }
   const bytes = decodeBase64url(body);
-  if (!bytes) return { ok: false, message: `Segment ${n} has an impossible length for Base64url.` };
+  if (!bytes)
+    return {
+      ok: false,
+      message: `Segment ${n} has an impossible length for Base64url.`,
+      reason: { code: 'segment-length', segment: n },
+    };
   return { ok: true, bytes, padded: end < segment.length };
 };
 
@@ -152,16 +193,25 @@ export const decodeToken = (input: string): DecodeResult => {
   const prepared = prepareToken(input);
   if (prepared.text === '') return { ok: false, message: '' };
   const parts = prepared.text.split('.');
-  if (parts.length !== 3 && parts.length !== 5) return { ok: false, message: PARTS_MESSAGE(parts.length) };
+  if (parts.length !== 3 && parts.length !== 5)
+    return { ok: false, message: PARTS_MESSAGE(parts.length), reason: { code: 'parts', count: parts.length } };
 
   const notes: string[] = [];
+  const noteReasons: JwtReason[] = [];
   const note = preparationNote(prepared);
-  if (note) notes.push(note);
+  const noteReason = preparationReason(prepared);
+  if (note && noteReason) {
+    notes.push(note);
+    noteReasons.push(noteReason);
+  }
   const segments: Uint8Array[] = [];
   for (let i = 0; i < parts.length; i++) {
     const s = decodeSegment(parts[i]!, i + 1);
-    if (!s.ok) return { ok: false, message: s.message, segment: i + 1, position: s.position };
-    if (s.padded) notes.push(`Segment ${i + 1} has "=" padding, which JWT doesn't use (RFC 7515 §2).`);
+    if (!s.ok) return { ok: false, message: s.message, segment: i + 1, position: s.position, reason: s.reason };
+    if (s.padded) {
+      notes.push(`Segment ${i + 1} has "=" padding, which JWT doesn't use (RFC 7515 §2).`);
+      noteReasons.push({ code: 'segment-padded', segment: i + 1 });
+    }
     segments.push(s.bytes);
   }
 
@@ -169,19 +219,32 @@ export const decodeToken = (input: string): DecodeResult => {
   const fields = header.ok ? (header.json as Record<string, unknown>) : {};
   const alg = typeof fields.alg === 'string' ? fields.alg : undefined;
   const headerNotes: string[] = [];
-  if (typeof fields.cty === 'string' && fields.cty.toUpperCase() === 'JWT') headerNotes.push(NESTED_NOTE);
-  if (['jwk', 'x5c', 'jku', 'x5u'].some(name => name in fields)) headerNotes.push(HEADER_KEY_NOTE);
+  const headerNoteReasons: JwtReason[] = [];
+  if (typeof fields.cty === 'string' && fields.cty.toUpperCase() === 'JWT') {
+    headerNotes.push(NESTED_NOTE);
+    headerNoteReasons.push({ code: 'nested' });
+  }
+  if (['jwk', 'x5c', 'jku', 'x5u'].some(name => name in fields)) {
+    headerNotes.push(HEADER_KEY_NOTE);
+    headerNoteReasons.push({ code: 'header-key' });
+  }
 
   if (parts.length === 5) {
     notes.push(JWE_MESSAGE);
-    return { ok: true, token: { kind: 'jwe', notes, headerNotes, header, signingInput: parts[0]!, alg } };
+    noteReasons.push({ code: 'jwe' });
+    return {
+      ok: true,
+      token: { kind: 'jwe', notes, noteReasons, headerNotes, headerNoteReasons, header, signingInput: parts[0]!, alg },
+    };
   }
   return {
     ok: true,
     token: {
       kind: 'jws',
       notes,
+      noteReasons,
       headerNotes,
+      headerNoteReasons,
       header,
       payload: decodePayload(segments[1]!),
       signature: { text: parts[2]!, bytes: segments[2]! },

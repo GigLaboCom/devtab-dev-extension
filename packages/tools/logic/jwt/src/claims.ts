@@ -5,6 +5,7 @@
  */
 import { isObject } from './decode';
 import { formatIsoUtc, formatReadable, relativeTime } from '@workspace/tools-shared/time';
+import type { JwtReason } from './reasons';
 
 /** 9999-12-31T23:59:59Z and 0001-01-01T00:00:00Z in seconds: a NumericDate outside is "Out of range" (§5.6). */
 export const MAX_NUMERIC_DATE = 253_402_300_799;
@@ -97,17 +98,26 @@ export const timeStatusText = ({ status }: { status: TimeStatus }, nowMs: number
 };
 export const ISSUED_IN_FUTURE = 'Issued in the future';
 
-/** The three lines of a time claim (§5.6): ISO 8601 UTC, the local time, the relative time; or why there are none. */
+/**
+ * The three lines of a time claim (§5.6): ISO 8601 UTC, the local time (in `locale`, the browser's when absent), the
+ * relative time; or why there are none (`reason`: the data a page words in its own language).
+ */
 export const timeLines = (
   claim: ClaimTime,
   nowMs: number,
   timeZone?: string,
-): { iso: string; local: string | null; relative: string } | { message: string; hint?: string } => {
+  locale?: string,
+): { iso: string; local: string | null; relative: string } | { message: string; hint?: string; reason: JwtReason } => {
   if (!claim.date) {
-    if (typeof claim.value !== 'number' || !Number.isFinite(claim.value)) return { message: NOT_NUMERIC_DATE };
+    if (typeof claim.value !== 'number' || !Number.isFinite(claim.value))
+      return { message: NOT_NUMERIC_DATE, reason: { code: 'not-numeric-date' } };
     return claim.millisecondsHint
-      ? { message: OUT_OF_RANGE, hint: `Looks like milliseconds: ${isoOf(claim.millisecondsHint)}` }
-      : { message: OUT_OF_RANGE };
+      ? {
+          message: OUT_OF_RANGE,
+          hint: `Looks like milliseconds: ${isoOf(claim.millisecondsHint)}`,
+          reason: { code: 'out-of-range', millisecondsIso: isoOf(claim.millisecondsHint) },
+        }
+      : { message: OUT_OF_RANGE, reason: { code: 'out-of-range' } };
   }
   const ms = claim.date.getTime();
   const past = ms <= nowMs;
@@ -118,7 +128,7 @@ export const timeLines = (
       : claim.name === 'nbf'
         ? `${past ? 'started' : 'starts'} ${rel}`
         : `issued ${rel}`;
-  return { iso: isoOf(claim.date), local: formatReadable(ms, timeZone), relative: phrase };
+  return { iso: isoOf(claim.date), local: formatReadable(ms, timeZone, locale), relative: phrase };
 };
 
 /** "2025-11-19T13:00:00Z", milliseconds only when they are not zero (formatIsoUtc: the shortest exact fraction). */

@@ -18,17 +18,18 @@ import { Caption, ClaimsTable, PartView, SignatureStatus, TimeStatusLine, partTe
 import { draftOf, readPayload, readSignedPayload } from './payload';
 import { jwtSettings } from './settings';
 import { DEFAULT_SEED, SignView } from './SignView';
+import { WORDS, algorithmWords, descriptionWords, failureWords, noteWords, secretFormats } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   MAX_TOKEN,
-  TOO_LARGE,
-  algorithmName,
+  algorithmParts,
   decodeToken,
   keyFieldOf,
   parseKey,
   verificationWithoutCrypto,
   verifyToken,
 } from '@workspace/tool-logic-jwt';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Input } from '@workspace/ui/input';
@@ -42,33 +43,31 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Shown } from './parts';
 import type { JwtPayload, KeyField } from './payload';
 import type { SignOptions, SignSeed } from './SignView';
+import type { JwtText } from './text';
 import type { Decoded, ParsedKey, SecretFormat, Verification } from '@workspace/tool-logic-jwt';
 import type { RecordingStatus, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
-
-const FORMATS: Array<{ value: SecretFormat; label: string }> = [
-  { value: 'text', label: 'Text (UTF-8)' },
-  { value: 'base64', label: 'Base64' },
-  { value: 'hex', label: 'Hex' },
-  { value: 'jwk', label: 'JWK' },
-];
 
 /**
  * What the hint says about keeping tokens and keys, in the words of the host's history line for secrets (§8 said
  * "Nothing is sent or stored" before D17; now that depends on the history and its master password).
  */
-const keptSentence = (status: RecordingStatus): string =>
+const keptSentence = (TEXT: JwtText, status: RecordingStatus): string =>
   status.gate !== 'on'
-    ? 'They are not kept (history is off).'
+    ? TEXT.messages.keptOff
     : status.secrets === 'unlocked'
-      ? 'They are kept encrypted in this browser.'
+      ? TEXT.messages.keptUnlocked
       : status.secrets === 'locked'
-        ? 'They are not kept while the history is locked.'
-        : 'They are not kept (no master password).';
+        ? TEXT.messages.keptLocked
+        : TEXT.messages.keptNoPassword;
 
 type Origin = 'edit' | 'restore';
 
-const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const JwtBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [token, setToken] = useState(initial ?? '');
   const [secret, setSecret] = useState('');
   const [publicKey, setPublicKey] = useState('');
@@ -145,7 +144,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
   useEffect(() => {
     if (!verification || verification.state === 'checking' || origin.current !== 'edit') return;
     const payload = latestPayload.current(verification);
-    if (payload) recorder.change(draftOf(payload));
+    if (payload) recorder.change(draftOf(words.current, payload));
   }, [verification, recorder]);
 
   const edit = (apply: () => void): void => {
@@ -156,7 +155,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
   const copied = (): void => {
     if (!verification || verification.state === 'checking') return;
     const payload = payloadNow(verification);
-    if (payload) void recorder.commit(draftOf(payload));
+    if (payload) void recorder.commit(draftOf(TEXT, payload));
   };
   const clear = (): void =>
     edit(() => {
@@ -169,10 +168,10 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -183,12 +182,12 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
       // The entry's Compact JSON for this visit; what is saved stays as it was.
       saved.visit({ compact: signedEntry.compact });
       setMode('sign');
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}. The signing key is never kept: enter it again.`);
+      setRestored(TEXT.restore.openedSigned(opened.label ?? TEXT.restore.anEntry));
       return;
     }
     const entry = readPayload(opened.payload);
     if (!entry) {
-      setRestored('This entry could not be opened.');
+      setRestored(TEXT.restore.failed);
       return;
     }
     origin.current = 'restore';
@@ -199,11 +198,11 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
       saved.visit({ secretFormat: entry.key.format });
     } else setSecret('');
     setPublicKey(entry.key?.field === 'public' ? entry.key.text : '');
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
   });
 
-  const tokenError = tooLarge ? TOO_LARGE : result && !result.ok ? result.message : '';
-  const keyError = parsedKey && !parsedKey.ok && parsedKey.message !== '' ? parsedKey.message : '';
+  const tokenError = tooLarge ? TEXT.messages.tooLarge : result && !result.ok ? failureWords(TEXT, result) : '';
+  const keyError = parsedKey && !parsedKey.ok && parsedKey.message !== '' ? failureWords(TEXT, parsedKey) : '';
   const verified = verification?.state === 'valid';
   const header = decoded?.header;
   const payload = decoded?.payload;
@@ -240,15 +239,15 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
     <ToggleGroup
       type="single"
       variant="segmented"
-      aria-label="Mode"
+      aria-label={TEXT.options.mode}
       value={mode}
       onValueChange={next => {
         if (!next) return;
         setRestored(null);
         setMode(next as 'decode' | 'sign');
       }}>
-      <ToggleGroupItem value="decode">Decode</ToggleGroupItem>
-      <ToggleGroupItem value="sign">Sign</ToggleGroupItem>
+      <ToggleGroupItem value="decode">{TEXT.options.decode}</ToggleGroupItem>
+      <ToggleGroupItem value="sign">{TEXT.options.sign}</ToggleGroupItem>
     </ToggleGroup>
   );
 
@@ -275,7 +274,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
       <div>{modeSwitch}</div>
 
       <ToolPane
-        label="Token"
+        label={TEXT.options.token}
         htmlFor="jwt-token"
         actions={
           <Button
@@ -283,7 +282,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
             size="sm"
             onClick={clear}
             disabled={token === '' && secret === '' && publicKey === ''}>
-            Clear
+            {TEXT.options.clear}
           </Button>
         }>
         <Textarea
@@ -292,7 +291,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="off"
-          placeholder="Paste a JWT: eyJ…"
+          placeholder={TEXT.placeholders.token}
           value={token}
           onChange={e => {
             const value = e.target.value;
@@ -306,14 +305,14 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
             {tokenError}
           </ToolMessage>
         )}
-        {decoded?.notes.map(note => (
+        {noteWords(TEXT, decoded?.notes ?? [], decoded?.noteReasons).map(note => (
           <ToolMessage key={note} data-note>
             {note}
           </ToolMessage>
         ))}
       </ToolPane>
 
-      {blank && <ToolEmpty>Paste a token to decode it. Add a key to verify its signature.</ToolEmpty>}
+      {blank && <ToolEmpty>{TEXT.messages.empty}</ToolEmpty>}
 
       {decoded && verification && (
         <>
@@ -322,7 +321,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
           {keyField === 'secret' && (
             <div className="flex flex-col gap-1" data-key="secret">
               <div className="flex flex-wrap items-center gap-2">
-                <Label htmlFor="jwt-secret">Secret</Label>
+                <Label htmlFor="jwt-secret">{TEXT.options.secret}</Label>
                 <Input
                   id="jwt-secret"
                   className="w-96 max-w-full font-mono text-code"
@@ -340,14 +339,14 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="Show secret"
-                  title={showSecret ? 'Hide secret' : 'Show secret'}
+                  aria-label={TEXT.options.showSecret}
+                  title={showSecret ? TEXT.options.hideSecret : TEXT.options.showSecret}
                   aria-pressed={showSecret}
                   onClick={() => setShowSecret(s => !s)}>
                   {showSecret ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
                 </Button>
                 <Label htmlFor="jwt-secret-format" className="ml-2 text-muted-foreground">
-                  Secret format
+                  {TEXT.options.secretFormat}
                 </Label>
                 <Select
                   value={format}
@@ -356,7 +355,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {FORMATS.map(f => (
+                    {secretFormats(TEXT).map(f => (
                       <SelectItem key={f.value} value={f.value}>
                         {f.label}
                       </SelectItem>
@@ -369,14 +368,14 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
           )}
           {keyField === 'public' && (
             <div className="flex flex-col gap-1" data-key="public">
-              <Label htmlFor="jwt-public-key">Public key</Label>
+              <Label htmlFor="jwt-public-key">{TEXT.options.publicKey}</Label>
               <Textarea
                 id="jwt-public-key"
                 className="max-h-60 min-h-20 resize-y font-mono text-code break-all"
                 spellCheck={false}
                 autoComplete="off"
                 autoCapitalize="off"
-                placeholder="-----BEGIN PUBLIC KEY----- …, a certificate, a JWK or a JWKS"
+                placeholder={TEXT.placeholders.publicKey}
                 value={publicKey}
                 onChange={e => {
                   const value = e.target.value;
@@ -391,37 +390,46 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
           {payload?.ok && <TimeStatusLine payload={payload.json} />}
 
           <ToolPanes className="max-md:grid-cols-1" layout={decoded.kind === 'jwe' ? 'stacked' : 'columns'}>
-            <ToolPane label="Header" actions={<CopyButton value={header ? partText(header) : ''} onCopied={copied} />}>
+            <ToolPane
+              label={TEXT.options.header}
+              actions={<CopyButton value={header ? partText(header) : ''} onCopied={copied} />}>
               <Caption verified={verified} />
-              {header && <PartView part={header} label="Header" error />}
+              {header && <PartView part={header} label={TEXT.options.header} which="Header" error />}
               {alg !== undefined && (
                 <p className="m-0 text-sm text-muted-foreground" data-algorithm>
-                  {`Algorithm: ${alg} — ${algorithmName(alg) ?? 'not supported'}`}
+                  {TEXT.messages.algorithmLine(
+                    alg,
+                    algorithmWords(TEXT, algorithmParts(alg)) ?? TEXT.messages.notSupported,
+                  )}
                 </p>
               )}
-              {decoded.headerNotes.map(note => (
+              {noteWords(TEXT, decoded.headerNotes, decoded.headerNoteReasons).map(note => (
                 <ToolMessage key={note}>{note}</ToolMessage>
               ))}
             </ToolPane>
             {payload && (
-              <ToolPane label="Payload" actions={<CopyButton value={partText(payload)} onCopied={copied} />}>
+              <ToolPane
+                label={TEXT.options.payload}
+                actions={<CopyButton value={partText(payload)} onCopied={copied} />}>
                 <Caption verified={verified} />
-                <PartView part={payload} label="Payload" error={false} />
+                <PartView part={payload} label={TEXT.options.payload} which="Payload" error={false} />
                 {payload.ok && <ClaimsTable json={payload.json} raw={payload.raw} />}
               </ToolPane>
             )}
           </ToolPanes>
 
           {decoded.signature && (
-            <ToolPane label="Signature" actions={<CopyButton value={decoded.signature.text} onCopied={copied} />}>
+            <ToolPane
+              label={TEXT.options.signature}
+              actions={<CopyButton value={decoded.signature.text} onCopied={copied} />}>
               <output
-                aria-label="Signature"
+                aria-label={TEXT.options.signature}
                 className="kit-result-row-value min-h-5"
                 data-empty={decoded.signature.text === '' || undefined}>
-                {decoded.signature.text === '' ? 'empty' : decoded.signature.text}
+                {decoded.signature.text === '' ? TEXT.messages.emptySignature : decoded.signature.text}
               </output>
               <span className="text-sm text-muted-foreground" data-signature-bytes>
-                {decoded.signature.bytes.length === 1 ? '1 byte' : `${decoded.signature.bytes.length} bytes`}
+                {TEXT.messages.signatureBytes(decoded.signature.bytes.length)}
               </span>
             </ToolPane>
           )}
@@ -429,7 +437,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
           {decoded.kind === 'jws' && header?.ok && (
             <div>
               <Button variant="outline" size="sm" onClick={editAndSign} data-edit-sign>
-                Edit and sign
+                {TEXT.options.editAndSign}
               </Button>
             </div>
           )}
@@ -438,7 +446,7 @@ const JwtTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
 
       {!blank && (
         <p className="m-0 text-sm text-muted-foreground" data-hint>
-          {`Nothing is sent: tokens and keys are decoded and checked in this tab. ${keptSentence(status)}`}
+          {TEXT.messages.hint(keptSentence(TEXT, status))}
         </p>
       )}
     </div>
@@ -453,6 +461,7 @@ const signOptions = (change: Partial<SignOptions>) => ({
 
 /** Under the key field: why it cannot be read, or what it is and what to know about it (§8). */
 const KeyMessages = ({ parsed, error }: { parsed: ParsedKey | undefined; error: string }): ReactElement | null => {
+  const TEXT = useText(WORDS);
   if (error)
     return (
       <ToolMessage tone="error" role="status" id="jwt-key-error">
@@ -462,12 +471,19 @@ const KeyMessages = ({ parsed, error }: { parsed: ParsedKey | undefined; error: 
   if (!parsed?.ok) return null;
   return (
     <>
-      <ToolMessage data-key-description>{parsed.description}</ToolMessage>
-      {parsed.warnings.map(w => (
+      <ToolMessage data-key-description>{descriptionWords(TEXT, parsed.descriptionData)}</ToolMessage>
+      {noteWords(TEXT, parsed.warnings, parsed.warningReasons).map(w => (
         <ToolMessage key={w}>{w}</ToolMessage>
       ))}
     </>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const JwtTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <JwtBody {...props} />
+  </ToolLanguage>
+);
 
 export default JwtTool;

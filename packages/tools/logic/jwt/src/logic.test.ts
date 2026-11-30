@@ -119,6 +119,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
       ok: false,
       text: 'Example of Ed25519 signing',
       message: PAYLOAD_NOT_OBJECT,
+      reason: { code: 'payload-not-object' },
     });
   });
 
@@ -151,6 +152,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
     expect(await verify(T2, secret(SECRET))).toEqual({
       state: 'valid',
       warnings: ['The secret is shorter than 512 bits. RFC 7518 §3.2 requires at least the hash size.'],
+      warningReasons: [{ code: 'short-secret', bits: 512 }],
     });
   });
 
@@ -158,6 +160,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
     expect(await verify(T9, secret('short-secret-16b'))).toEqual({
       state: 'valid',
       warnings: ['The secret is shorter than 256 bits. RFC 7518 §3.2 requires at least the hash size.'],
+      warningReasons: [{ code: 'short-secret', bits: 256 }],
     });
   });
 
@@ -208,6 +211,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
     expect(await verify(T_ES256, pub(CA_SPKI))).toEqual({
       state: 'cannot-verify',
       reason: 'The token uses ES256 (EC), but the key is RSA.',
+      cause: { code: 'key-wrong-type', uses: 'ES256 (EC)', key: { type: 'RSA' } },
     });
   });
 
@@ -216,6 +220,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
     expect(await verify(T_ES256_DER, pub(LEAF_CERT))).toEqual({
       state: 'invalid',
       reason: 'The signature is DER-encoded; JWS needs raw r‖s (RFC 7518 §3.4).',
+      cause: { code: 'signature-der' },
       warnings: [],
     });
   });
@@ -226,6 +231,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
       state: 'valid',
       warnings: [],
       key: 'RSA 2048-bit public key, JWK kid "a" from the set',
+      keyUsed: { kind: 'public', what: { type: 'RSA', bits: 2048 }, source: 'jwk', kid: 'a' },
     });
   });
 
@@ -234,6 +240,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
     expect(await verify(T_RS256, pub(set))).toEqual({
       state: 'cannot-verify',
       reason: 'The set has 2 suitable keys and the token has no kid.',
+      cause: { code: 'many-keys', count: 2 },
     });
   });
 
@@ -241,6 +248,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
     expect(await verify(T_RS256, pub(jwk(CA_JWK, { alg: 'RS384' })))).toEqual({
       state: 'cannot-verify',
       reason: 'The key is meant for RS384; the token says RS256.',
+      cause: { code: 'key-alg-mismatch', keyAlg: 'RS384', alg: 'RS256' },
     });
   });
 
@@ -248,12 +256,18 @@ describe('§10: verification (WebCrypto in Node)', () => {
     expect(await verify(T_RS256, pub(jwk(CA_JWK, { use: 'enc' })))).toEqual({
       state: 'cannot-verify',
       reason: 'The key is not meant for verifying signatures.',
+      cause: { code: 'key-not-for-signing' },
     });
   });
 
   it('27: a private key PEM — refused, never used', async () => {
     const pem = '-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIA==\n-----END PRIVATE KEY-----';
-    expect(parseKey(pub(pem))).toEqual({ ok: false, message: PRIVATE_KEY, private: true });
+    expect(parseKey(pub(pem))).toEqual({
+      ok: false,
+      message: PRIVATE_KEY,
+      reason: { code: 'private-key' },
+      private: true,
+    });
     expect(await verify(T_RS256, pub(pem))).toEqual({ state: 'no-key' });
   });
 
@@ -263,6 +277,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
       warnings: [
         'This looks like a public key. HS256 uses a shared secret; using a public key as an HMAC secret is a known attack (algorithm confusion).',
       ],
+      warningReasons: [{ code: 'looks-public', alg: 'HS256' }],
     });
   });
 
@@ -279,6 +294,7 @@ describe('§10: verification (WebCrypto in Node)', () => {
     expect(await verify(T6, secret(SECRET))).toEqual({
       state: 'cannot-verify',
       reason: "the header lists critical parameters this tool doesn't support: exp.",
+      cause: { code: 'crit-unsupported', names: ['exp'] },
     });
   });
 });
@@ -292,6 +308,7 @@ describe('§10: decoding and times', () => {
     expect(timeLines(exp!, 0)).toEqual({
       message: 'Out of range',
       hint: 'Looks like milliseconds: 2025-11-19T13:00:00Z',
+      reason: { code: 'out-of-range', millisecondsIso: '2025-11-19T13:00:00Z' },
     });
   });
 
@@ -340,6 +357,7 @@ describe('§10: decoding and times', () => {
     expect(decodeToken('abc')).toEqual({
       ok: false,
       message: 'A JWT has 3 parts separated by dots (5 for an encrypted token). This has 1.',
+      reason: { code: 'parts', count: 1 },
     });
     expect(decodeToken('a.b')).toMatchObject({ ok: false, message: expect.stringMatching(/ This has 2\.$/) });
     expect(decodeToken('eyJh+bGciOiJIUzI1NiJ9.e30.')).toEqual({
@@ -347,23 +365,32 @@ describe('§10: decoding and times', () => {
       message: 'Segment 1, position 5: "+" is not used in Base64url. This looks like standard Base64.',
       segment: 1,
       position: 5,
+      reason: { code: 'segment-standard-base64', segment: 1, position: 5, char: '+' },
     });
     expect(decodeToken('eyJhb.e30.')).toEqual({
       ok: false,
       message: 'Segment 1 has an impossible length for Base64url.',
       segment: 1,
+      reason: { code: 'segment-length', segment: 1 },
     });
     expect(decoded('bm90IGpzb24.e30.').header).toEqual({
       ok: false,
       text: 'not json',
       message: 'The header is not JSON.',
+      reason: { code: 'header-not-json' },
     });
     expect(decoded('WzFd.e30.').header).toEqual({
       ok: false,
       text: '[1]',
       message: 'The header must be a JSON object.',
+      reason: { code: 'header-not-object' },
     });
-    expect(decoded('_w.e30.').header).toEqual({ ok: false, hex: 'ff', message: 'The header is not UTF-8 text.' });
+    expect(decoded('_w.e30.').header).toEqual({
+      ok: false,
+      hex: 'ff',
+      message: 'The header is not UTF-8 text.',
+      reason: { code: 'header-not-utf8' },
+    });
   });
 
   it('39: T1 at 12:30 — valid until 13:00, exp "in 30 minutes"', () => {
@@ -421,6 +448,7 @@ describe('§10: decoding and times', () => {
     expect(await verify(RFC8037_A4, pub(RFC8037_A4_JWK))).toEqual({
       state: 'cannot-verify',
       reason: 'this browser has no Ed25519 support (Chrome 137 or later is needed).',
+      cause: { code: 'no-ed25519' },
     });
   });
 });
@@ -472,6 +500,7 @@ describe('§5.2 header and payload', () => {
       ok: false,
       hex: 'ff fe',
       message: PAYLOAD_NOT_TEXT,
+      reason: { code: 'payload-not-text' },
     });
   });
 
@@ -480,6 +509,7 @@ describe('§5.2 header and payload', () => {
       ok: false,
       text: '[1]',
       message: PAYLOAD_NOT_OBJECT,
+      reason: { code: 'payload-not-object' },
     });
   });
 
@@ -489,6 +519,7 @@ describe('§5.2 header and payload', () => {
     expect(await verify(withHeader(T1, '{"alg":"hs256"}'), secret(SECRET))).toEqual({
       state: 'cannot-verify',
       reason: 'algorithm "hs256" is not supported.',
+      cause: { code: 'alg-unsupported', alg: 'hs256' },
     });
   });
 
@@ -516,6 +547,7 @@ describe('§5.3 and §6: what cannot be verified', () => {
     expect(await verify('bm90IGpzb24.e30.', secret(SECRET))).toEqual({
       state: 'cannot-verify',
       reason: 'the header is not a JSON object.',
+      cause: { code: 'header-not-json-object' },
     });
   });
 
@@ -528,6 +560,7 @@ describe('§5.3 and §6: what cannot be verified', () => {
     expect(await verify(`${h}.${p}.AAAA`, pub(LEAF_CERT))).toEqual({
       state: 'invalid',
       reason: 'The signature is 3 bytes; ES256 needs 64.',
+      cause: { code: 'signature-length', alg: 'ES256', bytes: 3, size: 64 },
       warnings: [],
     });
   });
@@ -539,14 +572,17 @@ describe('§5.3 and §6: what cannot be verified', () => {
     expect(await verify(T_ES256, pub(pem))).toEqual({
       state: 'cannot-verify',
       reason: 'ES256 needs a P-256 key; this key is P-384.',
+      cause: { code: 'key-wrong-curve', alg: 'ES256', curve: 'P-256', keyCurve: 'P-384' },
     });
     expect(await verify(T_RS256, pub(LEAF_JWK))).toEqual({
       state: 'cannot-verify',
       reason: 'The token uses RS256 (RSA), but the key is EC P-256.',
+      cause: { code: 'key-wrong-type', uses: 'RS256 (RSA)', key: { type: 'EC', curve: 'P-256' } },
     });
     expect(await verify(RFC8037_A4, pub(CA_SPKI))).toEqual({
       state: 'cannot-verify',
       reason: 'The token uses EdDSA (Ed25519), but the key is RSA.',
+      cause: { code: 'key-wrong-type', uses: 'EdDSA (Ed25519)', key: { type: 'RSA' } },
     });
   });
 
@@ -554,10 +590,12 @@ describe('§5.3 and §6: what cannot be verified', () => {
     expect(await verify(RFC8037_A4, pub('{"kty":"OKP","crv":"Ed448","x":"AA"}'))).toEqual({
       state: 'cannot-verify',
       reason: 'The token uses EdDSA (Ed25519), but the key is Ed448.',
+      cause: { code: 'key-wrong-type', uses: 'EdDSA (Ed25519)', key: { type: 'Ed448' } },
     });
     expect(await verify(T_RS256, pub(`{"keys":[${LEAF_JWK}]}`))).toEqual({
       state: 'cannot-verify',
       reason: 'The set has no key for RS256.',
+      cause: { code: 'no-key-for-alg', alg: 'RS256' },
     });
   });
 
@@ -565,10 +603,12 @@ describe('§5.3 and §6: what cannot be verified', () => {
     expect(await verify(T1, pub(CA_SPKI))).toEqual({
       state: 'cannot-verify',
       reason: 'HS256 needs a shared secret, not a public key.',
+      cause: { code: 'needs-secret', alg: 'HS256' },
     });
     expect(await verify(T_RS256, secret(SECRET))).toEqual({
       state: 'cannot-verify',
       reason: 'RS256 needs a public key, not a shared secret.',
+      cause: { code: 'needs-public', alg: 'RS256' },
     });
   });
 
@@ -578,6 +618,7 @@ describe('§5.3 and §6: what cannot be verified', () => {
     expect(await verify(T_RS256, pub(pem))).toEqual({
       state: 'cannot-verify',
       reason: 'the browser could not read this key (DataError).',
+      cause: { code: 'cannot-read-key', name: 'DataError' },
     });
   });
 });
@@ -586,16 +627,26 @@ describe('§5.4 keys', () => {
   it('secrets: empty is no key; Hex errors name the position; formats skip outer spaces except Text', () => {
     expect(parseKey(secret(''))).toEqual({ ok: false, message: '' });
     expect(parseKey(secret('  ', 'base64'))).toEqual({ ok: false, message: '' });
-    expect(parseKey(secret('zz', 'hex'))).toEqual({ ok: false, message: 'Position 1: "z" is not a hex digit.' });
+    expect(parseKey(secret('zz', 'hex'))).toEqual({
+      ok: false,
+      message: 'Position 1: "z" is not a hex digit.',
+      reason: { code: 'hex-digit', position: 1, char: 'z' },
+    });
     expect(parseKey(secret('0a 0b c', 'hex'))).toEqual({
       ok: false,
       message: 'The hex secret has an odd number of digits.',
+      reason: { code: 'hex-odd' },
     });
     expect(parseKey(secret(' 00 01 ', 'hex'))).toMatchObject({ ok: true, description: '2-byte secret (16 bits)' });
-    expect(parseKey(secret('ab!c', 'base64'))).toEqual({ ok: false, message: 'Position 3: invalid character "!".' });
+    expect(parseKey(secret('ab!c', 'base64'))).toEqual({
+      ok: false,
+      message: 'Position 3: invalid character "!".',
+      reason: { code: 'secret-base64', position: 3, detail: 'invalid character "!"' },
+    });
     expect(parseKey(secret('{"kty":"RSA"}', 'jwk'))).toEqual({
       ok: false,
       message: 'A secret JWK needs "kty": "oct" and "k".',
+      reason: { code: 'jwk-secret-members' },
     });
     expect(parseKey(secret(' ', 'text'))).toMatchObject({ ok: true, description: '1-byte secret (8 bits)' });
   });
@@ -621,18 +672,25 @@ describe('§5.4 keys', () => {
     expect(parseKey(pub('-----BEGIN PUBLIC KEY-----\nMFkw'))).toEqual({
       ok: false,
       message: 'The PEM block has no END line.',
+      reason: { code: 'pem-no-end' },
     });
     expect(parseKey(pub('-----BEGIN PUBLIC KEY-----\nM!!w\n-----END PUBLIC KEY-----'))).toEqual({
       ok: false,
       message: 'The PEM block is not valid Base64.',
+      reason: { code: 'pem-not-base64' },
     });
     expect(parseKey(pub('-----BEGIN CERTIFICATE REQUEST-----\nMA==\n-----END CERTIFICATE REQUEST-----'))).toEqual({
       ok: false,
       message: 'Unsupported PEM block "CERTIFICATE REQUEST". Paste a PUBLIC KEY, RSA PUBLIC KEY or CERTIFICATE.',
+      reason: { code: 'unsupported-pem', label: 'CERTIFICATE REQUEST' },
     });
     for (const label of ['RSA PRIVATE KEY', 'EC PRIVATE KEY', 'ENCRYPTED PRIVATE KEY', 'OPENSSH PRIVATE KEY'])
       expect(parseKey(pub(`-----BEGIN ${label}-----\nAAAA`))).toMatchObject({ private: true, message: PRIVATE_KEY });
-    expect(parseKey(pub('hello'))).toEqual({ ok: false, message: 'Paste a PEM key, a certificate, a JWK or a JWKS.' });
+    expect(parseKey(pub('hello'))).toEqual({
+      ok: false,
+      message: 'Paste a PEM key, a certificate, a JWK or a JWKS.',
+      reason: { code: 'paste-a-key' },
+    });
   });
 
   it('a JWK with any private member is refused, alone or in a set', () => {
@@ -648,10 +706,12 @@ describe('§5.4 keys', () => {
     expect(await verify(withHeader(T_RS256, '{"alg":"RS256","kid":"A"}'), pub(set))).toEqual({
       state: 'cannot-verify',
       reason: 'No key with kid "A" in the set.',
+      cause: { code: 'no-kid', kid: 'A' },
     });
     expect(await verify(T_RS256, pub(jwk(CA_JWK, { key_ops: ['encrypt'] })))).toEqual({
       state: 'cannot-verify',
       reason: 'The key is not meant for verifying signatures.',
+      cause: { code: 'key-not-for-signing' },
     });
     expect((await verify(T_RS256, pub(jwk(CA_JWK, { key_ops: ['verify'], use: 'sig', alg: 'RS256' })))).state).toBe(
       'valid',
@@ -678,6 +738,7 @@ describe('§5.4 keys', () => {
     expect(await verify(token, pub(jwkText))).toEqual({
       state: 'valid',
       warnings: ['The RSA key is shorter than 2048 bits (RFC 7518 §3.3).'],
+      warningReasons: [{ code: 'short-rsa' }],
     });
   });
 
@@ -712,8 +773,8 @@ describe('§5.6, §5.8 claims', () => {
   it('a NumericDate as a string or null: not a NumericDate, and no time status', () => {
     const claims = timeClaims({ exp: '1763557200', nbf: null });
     expect(claims.map(c => timeLines(c, 0))).toEqual([
-      { message: 'Not a NumericDate (RFC 7519 §2)' },
-      { message: 'Not a NumericDate (RFC 7519 §2)' },
+      { message: 'Not a NumericDate (RFC 7519 §2)', reason: { code: 'not-numeric-date' } },
+      { message: 'Not a NumericDate (RFC 7519 §2)', reason: { code: 'not-numeric-date' } },
     ]);
     const status = timeStatus(claims, 0);
     expect(status.status).toEqual({ kind: 'unknown' });

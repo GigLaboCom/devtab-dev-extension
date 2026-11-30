@@ -4,7 +4,7 @@ import JwtTool from './JwtTool';
 import { readPayload } from './payload';
 import { jwtSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JwtPayload } from './payload';
 import type {
@@ -547,5 +547,17 @@ describe('the JWT tool’s saved parameters (D21, docs/tools/settings.md)', () =
     expect(compact()).toBe('true');
     expect(format()).toBe('Text (UTF-8)');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the JWT tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels, the verdict and the registered claims', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<JwtTool host={host} input={T1} />);
+    expect(await screen.findByLabelText('Токен')).toBeTruthy();
+    expect(document.querySelector('[data-signature-title]')!.textContent).toBe('Подпись не проверена');
+    expect(screen.getByText('Субъект')).toBeTruthy();
+    expect(screen.getByText('Не ранее')).toBeTruthy();
+    expect(screen.getByText('Декодировано, не проверено', { selector: 'p' })).toBeTruthy();
   });
 });
