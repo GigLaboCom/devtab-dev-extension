@@ -2,7 +2,10 @@
  * The tool's history entries (the component's chunk only): the payload of schema 1, its label, the draft a commit or a
  * snapshot writes, and reading an entry back. The input is the blob `input`; the payload never holds the result.
  */
-import { MAX_KEPT_INPUT, sizesLine } from '@workspace/tool-logic-compress';
+import { sizesWords } from './text';
+import { MAX_KEPT_INPUT } from '@workspace/tool-logic-compress';
+import type { LocaleCode } from '@workspace/i18n/languages';
+import type { CompressText } from './text';
 import type {
   CompressInput,
   DecompressInput,
@@ -34,7 +37,6 @@ export interface CompressPayload {
   action?: Action;
 }
 
-const ACTIONS: Readonly<Record<Action, string>> = { chose: 'chosen', copy: 'copied', save: 'saved' };
 const SHORT: Readonly<Record<Format, string>> = {
   gzip: 'gzip',
   zlib: 'zlib',
@@ -43,17 +45,32 @@ const SHORT: Readonly<Record<Format, string>> = {
   brotli: 'brotli',
 };
 
-export const entryLabel = (p: CompressPayload): string => {
+/** The words a history entry is written in: the tool's, in the language of the moment, and the language's code. */
+export interface EntryWords {
+  TEXT: CompressText;
+  code: LocaleCode;
+}
+
+export const entryLabel = ({ TEXT, code }: EntryWords, p: CompressPayload): string => {
+  const actions: Readonly<Record<Action, string>> = {
+    chose: TEXT.entry.chosen,
+    copy: TEXT.entry.copied,
+    save: TEXT.entry.saved,
+  };
   const format = p.format === 'auto' ? (p.recognised ? SHORT[p.recognised] : 'auto') : SHORT[p.format];
   const level =
     p.direction === 'compress' && p.level !== undefined && (p.format === 'zstd' || p.format === 'brotli')
       ? ` ${p.level}`
       : '';
   return [
-    p.direction === 'decompress' ? 'Decompress' : 'Compress',
+    p.direction === 'decompress' ? TEXT.entry.decompress : TEXT.entry.compress,
     `${format}${level}`,
-    p.outputBytes !== undefined ? sizesLine(p.inputBytes, p.outputBytes, p.direction) : p.error ? 'failed' : '',
-    p.action ? ACTIONS[p.action] : '',
+    p.outputBytes !== undefined
+      ? sizesWords(TEXT, code, p.inputBytes, p.outputBytes, p.direction)
+      : p.error
+        ? TEXT.entry.failed
+        : '',
+    p.action ? actions[p.action] : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -61,6 +78,7 @@ export const entryLabel = (p: CompressPayload): string => {
 
 /** What one entry keeps, or null when nothing is kept (no input, or one over MAX_KEPT_INPUT). */
 export const draftOf = (
+  words: EntryWords,
   payload: CompressPayload,
   input: { text: string } | { bytes: Blob } | null,
 ): HistoryDraft | null => {
@@ -70,7 +88,7 @@ export const draftOf = (
   return {
     kind: payload.direction,
     payload: payload as unknown as HistoryDraft['payload'],
-    label: entryLabel(payload),
+    label: entryLabel(words, payload),
     ...('text' in input ? { text: input.text.slice(0, 2000) } : {}),
     blobs: { input: blob },
   };

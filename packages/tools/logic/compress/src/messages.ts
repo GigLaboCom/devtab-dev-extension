@@ -2,6 +2,48 @@
 import { formatCount, formatRatio, formatShortSize } from './sizes';
 import type { Format } from './formats';
 
+/**
+ * Why a run or a read was refused, as data a host's words are chosen by (the tool translates it; `message` is the
+ * English sentence, for callers that show it as it is): the same refusals as the messages below, with what fills them.
+ * `damaged.detail` is the browser's own English wording and stays as it is.
+ */
+export type Why =
+  | { code: 'file-empty' }
+  | { code: 'not-recognised' }
+  | { code: 'not-gzip' }
+  | { code: 'gzip-method'; method: number }
+  | { code: 'gzip-flags'; flags: number }
+  | { code: 'gzip-header-cut' }
+  | { code: 'not-zlib'; cmf: number; flg: number }
+  | { code: 'zlib-dictionary'; id: number }
+  | { code: 'truncated' }
+  | { code: 'gzip-crc' }
+  | { code: 'gzip-length' }
+  | { code: 'zlib-adler' }
+  | { code: 'damaged'; detail: string }
+  | { code: 'invalid-deflate' }
+  | { code: 'junk-after-end' }
+  | { code: 'not-zstd' }
+  | { code: 'zstd-truncated' }
+  | { code: 'zstd-checksum' }
+  | { code: 'zstd-window' }
+  | { code: 'zstd-damaged'; name: string }
+  | { code: 'brotli-truncated' }
+  | { code: 'not-brotli'; name: string }
+  | { code: 'read-failed' }
+  | { code: 'cancelled' }
+  | { code: 'brotli-too-large' }
+  | { code: 'brotli-encoder-broke' }
+  | { code: 'library-failed'; format: 'zstd' | 'brotli'; side: 'decoder' | 'encoder' }
+  | { code: 'stopped'; limit: number; input: number };
+
+/** Why a hex text was refused: the character named (quoted, or its code point when invisible), or the chunk. */
+export type HexWhy =
+  | { code: 'not-hex-digit'; char: string }
+  | { code: 'hex-odd'; chunk: string }
+  | { code: 'hex-escape-empty' }
+  | { code: 'hex-prefix-empty' };
+
 /** `Line L, column C: message` — as base64 and hex-ascii place their errors. */
 export const placed = (e: { message: string; line: number; column: number }): string =>
   `Line ${e.line}, column ${e.column}: ${e.message}`;

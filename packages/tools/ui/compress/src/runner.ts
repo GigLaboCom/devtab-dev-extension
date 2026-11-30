@@ -54,7 +54,7 @@ export interface Work {
 
 export type WorkResult =
   | { type: 'done'; outcome: RunOutcome; collected: Collected | null }
-  | { type: 'failure'; message: string }
+  | { type: 'failure'; message: string; why?: 'not-saved' | 'worker-stopped' }
   /** Superseded by a newer job, or stopped by `replace` / `cancel`. */
   | { type: 'dropped' };
 
@@ -106,7 +106,7 @@ export const createRunner = (): Runner => {
       if (!current || data.id !== current.id) return;
       if (data.type === 'progress') current.onProgress?.(data.read, data.total);
       else if (data.type === 'done') finish({ type: 'done', outcome: data.outcome, collected: data.collected });
-      else finish({ type: 'failure', message: data.message });
+      else finish({ type: 'failure', message: data.message, ...(data.why ? { why: data.why } : {}) });
     };
     if (typeof Worker === 'undefined') {
       // One task for the page to show that it is working, then the work on the page.
@@ -123,7 +123,11 @@ export const createRunner = (): Runner => {
         event.preventDefault();
         kill(work.family);
         if (current?.family === work.family)
-          finish({ type: 'failure', message: event.message || 'The worker stopped.' });
+          finish({
+            type: 'failure',
+            message: event.message || 'The worker stopped.',
+            ...(event.message ? {} : { why: 'worker-stopped' as const }),
+          });
       };
       workers.set(work.family, worker);
     }

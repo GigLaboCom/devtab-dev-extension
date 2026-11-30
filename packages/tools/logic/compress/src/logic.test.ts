@@ -371,11 +371,14 @@ describe('§6 errors and edge cases', () => {
     });
     expect(parseInput('1f 8g', 'hex')).toMatchObject({
       ok: false,
-      error: { message: 'Line 1, column 5: "g" is not a hex digit' },
+      error: { message: 'Line 1, column 5: "g" is not a hex digit', reason: { code: 'not-hex-digit', char: '"g"' } },
     });
     expect(parseInput('1f8', 'hex')).toMatchObject({
       ok: false,
-      error: { message: 'Line 1, column 1: odd number of hex digits in "1f8"' },
+      error: {
+        message: 'Line 1, column 1: odd number of hex digits in "1f8"',
+        reason: { code: 'hex-odd', chunk: '1f8' },
+      },
     });
     expect(parseInput('H4sIAAAAAAAAA8tIzcnJBwCGphA2BQAAAA==', 'hex')).toMatchObject({
       ok: false,
@@ -391,11 +394,13 @@ describe('§6 errors and edge cases', () => {
     expect(readGzipHeader(new Uint8Array([0x1f, 0x8b, 9, 0, 0, 0, 0, 0, 0, 3]))).toEqual({
       ok: false,
       message: gzipMethod(9),
+      why: { code: 'gzip-method', method: 9 },
     });
     expect(gzipMethod(9)).toBe('This gzip member uses compression method 9; only deflate (8) exists.');
     expect(readGzipHeader(new Uint8Array([0x1f, 0x8b, 8, 0x20, 0, 0, 0, 0, 0, 3]))).toEqual({
       ok: false,
       message: gzipFlags(0x20),
+      why: { code: 'gzip-flags', flags: 0x20 },
     });
     expect(gzipFlags(0x20)).toBe('The gzip header has reserved flag bits set (FLG 0x20): the data is damaged.');
     expect(failure((await work(auto, HELLO_GZ.slice(0, 5))).outcome)).toBe(GZIP_HEADER_CUT);
@@ -441,7 +446,12 @@ describe('§6 errors and edge cases', () => {
     const controller = new AbortController();
     controller.abort();
     const { outcome } = await work(auto, HELLO_GZ, { signal: controller.signal });
-    expect(outcome).toMatchObject({ ok: false, reason: 'cancelled', message: 'Cancelled.' });
+    expect(outcome).toMatchObject({
+      ok: false,
+      reason: 'cancelled',
+      message: 'Cancelled.',
+      why: { code: 'cancelled' },
+    });
   });
 
   it('hints under the Text field', () => {

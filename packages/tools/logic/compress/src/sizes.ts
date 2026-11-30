@@ -38,3 +38,22 @@ export const sizesLine = (from: number, to: number, direction: 'decompress' | 'c
   const ratio = direction === 'decompress' ? formatRatio(to, from) : formatRatio(from, to);
   return `${formatShortSize(from)} → ${formatShortSize(to)}${ratio ? ` · ratio ${ratio}` : ''}`;
 };
+
+/** A size as a number and a unit (base 1 024, as `formatShortSize` counts): a host words the unit in its own language. */
+export const sizeParts = (bytes: number): { value: number; unit: 'byte' | (typeof UNITS)[number] } => {
+  if (bytes < 1024) return { value: bytes, unit: 'byte' };
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < UNITS.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return { value, unit: UNITS[unit]! };
+};
+
+/** The compression ratio as a number: whole above 100 (floored), else with two decimals; null for empty compressed data. */
+export const ratioParts = (original: number, compressed: number): { value: number; whole: boolean } | null => {
+  if (compressed <= 0) return null;
+  const r = original / compressed;
+  return r >= 100 ? { value: Math.floor(r), whole: true } : { value: r, whole: false };
+};

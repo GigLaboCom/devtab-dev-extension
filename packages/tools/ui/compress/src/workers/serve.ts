@@ -74,6 +74,7 @@ export const handle = async (request: WorkRequest, codecs: Codecs, post: (reply:
       id,
       type: 'failure',
       message: target.kind === 'file' ? NOT_SAVED : error instanceof Error ? error.message : String(error),
+      ...(target.kind === 'file' ? { why: 'not-saved' as const } : {}),
     });
   }
 };

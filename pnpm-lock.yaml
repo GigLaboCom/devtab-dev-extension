@@ -1718,6 +1718,9 @@ importers:
       '@tootallnate/zstd-wasm':
         specifier: 0.1.0
         version: 0.1.0
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-compress':
         specifier: workspace:*
         version: link:../../logic/compress

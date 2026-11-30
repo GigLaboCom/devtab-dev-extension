@@ -48,6 +48,7 @@ import {
   zlibDictionary,
   zstdDamaged,
 } from './messages';
+import type { Why } from './messages';
 import type { BrotliCompress, WasmSource } from './codecs';
 import type { Direction, Format, FormatChoice } from './formats';
 import type { GzipHeader } from './gzipHeader';
@@ -134,6 +135,8 @@ export type RunOutcome =
       ok: false;
       reason: 'error' | 'limit' | 'cancelled';
       message: string;
+      /** The refusal as data, for a host that words it in its own language. */
+      why: Why;
       inputBytes: number;
       outputBytes: number;
       format?: Format;
@@ -143,7 +146,17 @@ export type RunOutcome =
 const FEED = 16 * 1024;
 
 class ReadFailed extends Error {}
-class Failure extends Error {}
+class Failure extends Error {
+  constructor(
+    message: string,
+    readonly why: Why,
+  ) {
+    super(message);
+  }
+}
+
+const TRUNC: Why = { code: 'truncated' };
+const DEFLATE: Why = { code: 'invalid-deflate' };
 class LimitReached extends Error {}
 class Cancelled extends Error {}
 class Junk extends Error {}
@@ -156,11 +169,15 @@ const browserError = (error: unknown, format: Format): Error => {
   if (error instanceof Cancelled || error instanceof ReadFailed || error instanceof LibraryError) return error;
   const m = error.message;
   if (/junk found/i.test(m)) return new Junk();
-  if (/truncated/i.test(m)) return new Failure(TRUNCATED);
-  if (/incorrect data check/i.test(m)) return new Failure(format === 'gzip' ? GZIP_CRC : ZLIB_ADLER);
-  if (/incorrect length check/i.test(m)) return new Failure(GZIP_LENGTH);
-  if (/incorrect header check/i.test(m) && format === 'gzip') return new Failure(NOT_GZIP);
-  return new Failure(damaged(m.replace(BROWSER_PREFIX, '') || 'unknown error'));
+  if (/truncated/i.test(m)) return new Failure(TRUNCATED, TRUNC);
+  if (/incorrect data check/i.test(m))
+    return format === 'gzip'
+      ? new Failure(GZIP_CRC, { code: 'gzip-crc' })
+      : new Failure(ZLIB_ADLER, { code: 'zlib-adler' });
+  if (/incorrect length check/i.test(m)) return new Failure(GZIP_LENGTH, { code: 'gzip-length' });
+  if (/incorrect header check/i.test(m) && format === 'gzip') return new Failure(NOT_GZIP, { code: 'not-gzip' });
+  const detail = m.replace(BROWSER_PREFIX, '') || 'unknown error';
+  return new Failure(damaged(detail), { code: 'damaged', detail });
 };
 
 /** Does `compressed` decompress, by the reference brotli decoder, to exactly `original`? */
@@ -273,11 +290,11 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
 
   try {
     if (job.direction === 'decompress') {
-      if (total === 0) throw new Failure(EMPTY_FILE);
+      if (total === 0) throw new Failure(EMPTY_FILE, { code: 'file-empty' });
       let recognised = false;
       if (!format) {
         format = recogniseFormat(await head(0, 4)) ?? undefined;
-        if (!format) throw new Failure(NOT_RECOGNISED);
+        if (!format) throw new Failure(NOT_RECOGNISED, { code: 'not-recognised' });
         recognised = true;
       }
       const done = (extra: Partial<Extract<RunOutcome, { ok: true }>> = {}): RunOutcome => ({
@@ -292,7 +309,7 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
       if (format === 'gzip') {
         const first = await head(0, 1 << 20);
         const read = readGzipHeader(first, total <= first.length);
-        if (read.ok === false) throw new Failure(read.message);
+        if (read.ok === false) throw new Failure(read.message, read.why);
         const header = read.ok === true ? read.header : undefined;
         try {
           await browser('gzip', 0, total, emit);
@@ -313,16 +330,17 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
             break;
           }
           const member = readGzipHeader(bytes, total - at <= bytes.length);
-          if (member.ok !== true) throw new Failure(member.ok === false ? member.message : TRUNCATED);
+          if (member.ok !== true)
+            throw member.ok === false ? new Failure(member.message, member.why) : new Failure(TRUNCATED, TRUNC);
           const scan = await scanDeflateEnd((o, l) => source.read(o, l), at + member.header.length, total, piece);
           if (!scan.ok) {
-            if (scan.reason === 'truncated') throw new Failure(TRUNCATED);
+            if (scan.reason === 'truncated') throw new Failure(TRUNCATED, TRUNC);
             // Let the browser name the damage.
             await browser('gzip', at, total, emit);
-            throw new Failure(damaged('invalid deflate data'));
+            throw new Failure(damaged('invalid deflate data'), DEFLATE);
           }
           const end = scan.end + 8;
-          if (end > total) throw new Failure(TRUNCATED);
+          if (end > total) throw new Failure(TRUNCATED, TRUNC);
           await browser('gzip', at, end, emit);
           members++;
           at = end;
@@ -335,11 +353,13 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
         const kind = format === 'zlib' ? 'deflate' : 'deflate-raw';
         if (format === 'zlib') {
           const h = await head(0, 6);
-          if (h.length >= 2 && !isZlibHeader(h[0]!, h[1]!)) throw new Failure(notZlib(h[0]!, h[1]!));
-          if (h.length >= 2 && h[1]! & 0x20)
-            throw new Failure(
-              h.length >= 6 ? zlibDictionary(((h[2]! << 24) | (h[3]! << 16) | (h[4]! << 8) | h[5]!) >>> 0) : TRUNCATED,
-            );
+          if (h.length >= 2 && !isZlibHeader(h[0]!, h[1]!))
+            throw new Failure(notZlib(h[0]!, h[1]!), { code: 'not-zlib', cmf: h[0]!, flg: h[1]! });
+          if (h.length >= 2 && h[1]! & 0x20) {
+            if (h.length < 6) throw new Failure(TRUNCATED, TRUNC);
+            const id = ((h[2]! << 24) | (h[3]! << 16) | (h[4]! << 8) | h[5]!) >>> 0;
+            throw new Failure(zlibDictionary(id), { code: 'zlib-dictionary', id });
+          }
         }
         try {
           await browser(kind, 0, total, emit);
@@ -350,15 +370,23 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
         await reset();
         const start = format === 'zlib' ? 2 : 0;
         const scan = await scanDeflateEnd((o, l) => source.read(o, l), start, total, piece);
-        if (!scan.ok) throw new Failure(scan.reason === 'truncated' ? TRUNCATED : damaged('invalid deflate data'));
+        if (!scan.ok)
+          throw scan.reason === 'truncated'
+            ? new Failure(TRUNCATED, TRUNC)
+            : new Failure(damaged('invalid deflate data'), DEFLATE);
         const end = scan.end + (format === 'zlib' ? 4 : 0);
-        if (end > total) throw new Failure(TRUNCATED);
+        if (end > total) throw new Failure(TRUNCATED, TRUNC);
         await browser(kind, 0, end, emit);
         return done({ trailing: { at: end, bytes: total - end } });
       }
 
       if (format === 'zstd') {
-        if (!options.codecs.zstd) throw new Failure(libraryFailed('zstd', 'decoder'));
+        if (!options.codecs.zstd)
+          throw new Failure(libraryFailed('zstd', 'decoder'), {
+            code: 'library-failed',
+            format: 'zstd',
+            side: 'decoder',
+          });
         const dec = await createZstdDecoder(options.codecs.zstd);
         try {
           let lastRet = -1;
@@ -376,11 +404,11 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
                 if (error === 'prefix_unknown') {
                   if (frames > 0 && frameEnd !== null)
                     return done({ trailing: { at: frameEnd, bytes: total - frameEnd } });
-                  throw new Failure(NOT_ZSTD);
+                  throw new Failure(NOT_ZSTD, { code: 'not-zstd' });
                 }
-                if (error === 'checksum_wrong') throw new Failure(ZSTD_CHECKSUM);
-                if (error === 'frameParameter_windowTooLarge') throw new Failure(ZSTD_WINDOW);
-                throw new Failure(zstdDamaged(error));
+                if (error === 'checksum_wrong') throw new Failure(ZSTD_CHECKSUM, { code: 'zstd-checksum' });
+                if (error === 'frameParameter_windowTooLarge') throw new Failure(ZSTD_WINDOW, { code: 'zstd-window' });
+                throw new Failure(zstdDamaged(error), { code: 'zstd-damaged', name: error });
               }
               await emit(step.out);
               lastRet = step.ret;
@@ -396,7 +424,9 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
           if (lastRet !== 0) {
             if (frameEnd !== null && !startsFrame(await head(frameEnd, 4)))
               return done({ trailing: { at: frameEnd, bytes: total - frameEnd } });
-            throw new Failure(frames === 0 && !startsFrame(await head(0, 4)) ? NOT_ZSTD : ZSTD_TRUNCATED);
+            throw frames === 0 && !startsFrame(await head(0, 4))
+              ? new Failure(NOT_ZSTD, { code: 'not-zstd' })
+              : new Failure(ZSTD_TRUNCATED, { code: 'zstd-truncated' });
           }
           return done();
         } finally {
@@ -405,7 +435,12 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
       }
 
       // brotli
-      if (!options.codecs.brotliDecoder) throw new Failure(libraryFailed('brotli', 'decoder'));
+      if (!options.codecs.brotliDecoder)
+        throw new Failure(libraryFailed('brotli', 'decoder'), {
+          code: 'library-failed',
+          format: 'brotli',
+          side: 'decoder',
+        });
       const dec = await createBrotliDecoder(options.codecs.brotliDecoder);
       try {
         let end: number | null = null;
@@ -415,7 +450,8 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
           dec.setInput(chunk);
           for (;;) {
             const step = dec.step();
-            if (step.ret === BROTLI_ERROR) throw new Failure(notBrotli(dec.errorName()));
+            if (step.ret === BROTLI_ERROR)
+              throw new Failure(notBrotli(dec.errorName()), { code: 'not-brotli', name: dec.errorName() });
             await emit(step.out);
             if (step.ret === BROTLI_SUCCESS) {
               end = at + step.consumed;
@@ -426,7 +462,7 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
           at += chunk.length;
           progress(at);
         }
-        if (end === null) throw new Failure(BROTLI_TRUNCATED);
+        if (end === null) throw new Failure(BROTLI_TRUNCATED, { code: 'brotli-truncated' });
         return done(end < total ? { trailing: { at: end, bytes: total - end } } : {});
       } finally {
         dec.dispose();
@@ -455,14 +491,19 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
       return done();
     }
     if (target === 'zstd') {
-      if (!options.codecs.zstd) throw new Failure(libraryFailed('zstd', 'encoder'));
+      if (!options.codecs.zstd)
+        throw new Failure(libraryFailed('zstd', 'encoder'), {
+          code: 'library-failed',
+          format: 'zstd',
+          side: 'encoder',
+        });
       const enc = await createZstdEncoder(options.codecs.zstd, job.level ?? 3);
       try {
         const drive = async (end: boolean): Promise<void> => {
           for (;;) {
             const step = enc.step(end);
             const error = enc.error(step.ret);
-            if (error) throw new Failure(zstdDamaged(error));
+            if (error) throw new Failure(zstdDamaged(error), { code: 'zstd-damaged', name: error });
             await emit(step.out);
             if (end ? step.ret === 0 : step.drained && !step.full) return;
           }
@@ -483,8 +524,13 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
       }
     }
     // brotli: the encoder takes the whole input.
-    if (total > BROTLI_COMPRESS_MAX) throw new Failure(BROTLI_TOO_LARGE);
-    if (!options.codecs.brotliCompress) throw new Failure(libraryFailed('brotli', 'encoder'));
+    if (total > BROTLI_COMPRESS_MAX) throw new Failure(BROTLI_TOO_LARGE, { code: 'brotli-too-large' });
+    if (!options.codecs.brotliCompress)
+      throw new Failure(libraryFailed('brotli', 'encoder'), {
+        code: 'library-failed',
+        format: 'brotli',
+        side: 'encoder',
+      });
     const all = new Uint8Array(total);
     for (let at = 0; at < total;) {
       check();
@@ -502,23 +548,42 @@ export const run = async (job: Job, source: ByteSource, sink: Sink, options: Run
     try {
       compressed = await options.codecs.brotliCompress(all, job.level ?? 11);
     } catch {
-      throw new Failure(libraryFailed('brotli', 'encoder'));
+      throw new Failure(libraryFailed('brotli', 'encoder'), {
+        code: 'library-failed',
+        format: 'brotli',
+        side: 'encoder',
+      });
     }
     // The library's output is checked by the reference decoder before anyone sees it: some inputs and qualities make
     // it write a stream that does not decompress to the input (§5.9, §15).
     if (options.codecs.brotliDecoder && !(await brotliRoundTrips(options.codecs.brotliDecoder, compressed, all)))
-      throw new Failure(BROTLI_ENCODER_BROKE);
+      throw new Failure(BROTLI_ENCODER_BROKE, { code: 'brotli-encoder-broke' });
     await emit(compressed);
     return done();
   } catch (error) {
     const base = { inputBytes: inputRead, outputBytes, ...(format ? { format } : {}) };
     if (error instanceof LimitReached)
-      return { ok: false, reason: 'limit', message: stoppedAt(limit, inputRead || total), ...base };
-    if (error instanceof Cancelled) return { ok: false, reason: 'cancelled', message: CANCELLED, ...base };
-    if (error instanceof ReadFailed) return { ok: false, reason: 'error', message: READ_FAILED, ...base };
+      return {
+        ok: false,
+        reason: 'limit',
+        message: stoppedAt(limit, inputRead || total),
+        why: { code: 'stopped', limit, input: inputRead || total },
+        ...base,
+      };
+    if (error instanceof Cancelled)
+      return { ok: false, reason: 'cancelled', message: CANCELLED, why: { code: 'cancelled' }, ...base };
+    if (error instanceof ReadFailed)
+      return { ok: false, reason: 'error', message: READ_FAILED, why: { code: 'read-failed' }, ...base };
     if (error instanceof Failure || error instanceof LibraryError)
-      return { ok: false, reason: 'error', message: error.message, ...base };
-    if (error instanceof Junk) return { ok: false, reason: 'error', message: damaged('junk after the end'), ...base };
+      return { ok: false, reason: 'error', message: error.message, why: error.why, ...base };
+    if (error instanceof Junk)
+      return {
+        ok: false,
+        reason: 'error',
+        message: damaged('junk after the end'),
+        why: { code: 'junk-after-end' },
+        ...base,
+      };
     throw error;
   }
 };

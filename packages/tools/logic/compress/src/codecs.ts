@@ -11,6 +11,7 @@
  * from the package's file in Node's tests.
  */
 import { libraryFailed } from './messages';
+import type { Why } from './messages';
 
 /** The module's bytes. (The logic compiles without the DOM library, which is where WebAssembly's types live.) */
 export type WasmBytes = ArrayBuffer | ArrayBufferView;
@@ -39,7 +40,7 @@ interface ModuleExports {
 const modules = new WeakMap<WasmSource, Promise<unknown>>();
 
 /** Compiles a module once per source (the compiled module is reused; every stream gets its own instance). */
-const instantiate = async (source: WasmSource, what: string): Promise<ModuleExports> => {
+const instantiate = async (source: WasmSource, failure: LibraryError): Promise<ModuleExports> => {
   try {
     let compiled = modules.get(source);
     if (!compiled) {
@@ -50,11 +51,22 @@ const instantiate = async (source: WasmSource, what: string): Promise<ModuleExpo
     const instance = await WebAssembly.instantiate((await compiled) as CompiledModule, {});
     return instance.exports as unknown as ModuleExports;
   } catch {
-    throw new LibraryError(what);
+    throw failure;
   }
 };
 
-export class LibraryError extends Error {}
+export class LibraryError extends Error {
+  constructor(
+    message: string,
+    readonly why: Why,
+  ) {
+    super(message);
+  }
+}
+
+/** The refusal of a library that could not be loaded or started, as an error with its reason. */
+const library = (format: 'zstd' | 'brotli', side: 'decoder' | 'encoder'): LibraryError =>
+  new LibraryError(libraryFailed(format, side), { code: 'library-failed', format, side });
 
 /** One step of a stream: the bytes it produced (a copy), what it returned, and whether its input is used up. */
 export interface Step {
@@ -180,28 +192,27 @@ const cString = (ex: ModuleExports, ptr: number): string => {
 };
 
 export const createZstdDecoder = async (source: WasmSource): Promise<ZstdDecoder> => {
-  const ex = await instantiate(source, libraryFailed('zstd', 'decoder'));
+  const ex = await instantiate(source, library('zstd', 'decoder'));
   const f = (n: string) => ex[n] as Fn;
   const ctx = f('dctx_new')();
   const outCap = f('dstream_out_size')();
   const inPtr = f('zstd_malloc')(IN_CAP);
   const outPtr = f('zstd_malloc')(outCap);
   const bufPtr = f('zstd_malloc')(JSBUF);
-  if (!ctx || !inPtr || !outPtr || !bufPtr) throw new LibraryError(libraryFailed('zstd', 'decoder'));
+  if (!ctx || !inPtr || !outPtr || !bufPtr) throw library('zstd', 'decoder');
   return new ZstdDecoder(ex, ctx, inPtr, IN_CAP, outPtr, outCap, bufPtr);
 };
 
 export const createZstdEncoder = async (source: WasmSource, level: number): Promise<ZstdEncoder> => {
-  const ex = await instantiate(source, libraryFailed('zstd', 'encoder'));
+  const ex = await instantiate(source, library('zstd', 'encoder'));
   const f = (n: string) => ex[n] as Fn;
   const ctx = f('cctx_new')();
-  if (!ctx || f('is_error')(f('cctx_set_level')(ctx, level)) !== 0)
-    throw new LibraryError(libraryFailed('zstd', 'encoder'));
+  if (!ctx || f('is_error')(f('cctx_set_level')(ctx, level)) !== 0) throw library('zstd', 'encoder');
   const outCap = f('cstream_out_size')();
   const inPtr = f('zstd_malloc')(IN_CAP);
   const outPtr = f('zstd_malloc')(outCap);
   const bufPtr = f('zstd_malloc')(JSBUF);
-  if (!inPtr || !outPtr || !bufPtr) throw new LibraryError(libraryFailed('zstd', 'encoder'));
+  if (!inPtr || !outPtr || !bufPtr) throw library('zstd', 'encoder');
   return new ZstdEncoder(ex, ctx, inPtr, IN_CAP, outPtr, outCap, bufPtr);
 };
 
@@ -228,14 +239,14 @@ export class BrotliDecoder extends WasmStream {
 }
 
 export const createBrotliDecoder = async (source: WasmSource): Promise<BrotliDecoder> => {
-  const ex = await instantiate(source, libraryFailed('brotli', 'decoder'));
+  const ex = await instantiate(source, library('brotli', 'decoder'));
   const f = (n: string) => ex[n] as Fn;
   const ctx = f('dctx_new')();
   const outCap = 64 * 1024;
   const inPtr = f('brotli_malloc')(IN_CAP);
   const outPtr = f('brotli_malloc')(outCap);
   const bufPtr = f('brotli_malloc')(JSBUF);
-  if (!ctx || !inPtr || !outPtr || !bufPtr) throw new LibraryError(libraryFailed('brotli', 'decoder'));
+  if (!ctx || !inPtr || !outPtr || !bufPtr) throw library('brotli', 'decoder');
   return new BrotliDecoder(ex, ctx, inPtr, IN_CAP, outPtr, outCap, bufPtr);
 };
 

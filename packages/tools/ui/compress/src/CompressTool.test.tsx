@@ -4,7 +4,7 @@ import { detect } from './detect';
 import { pageCodecs } from './runner';
 import { compressSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { gzipSync } from 'node:zlib';
 
@@ -395,5 +395,15 @@ describe('saved parameters (D21, docs/tools/settings.md)', () => {
     typeIn('hello');
     await waitFor(() => expect(result()).toBe('KLUv/QBYKQAAaGVsbG8='), WAIT);
     expect(load).toHaveBeenCalledWith('zstd');
+  });
+});
+
+describe('the Compress / Decompress tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the controls, the refusals and the notes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<CompressTool host={host} />);
+    expect(await screen.findByRole('radio', { name: 'Распаковать' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Ввод'), { target: { value: 'H4sI!' } });
+    expect(await screen.findByText(/Строка 1, столбец 5: недопустимый символ/)).toBeTruthy();
   });
 });

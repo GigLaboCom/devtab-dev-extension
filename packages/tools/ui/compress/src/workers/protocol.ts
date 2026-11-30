@@ -19,4 +19,4 @@ export interface WorkRequest {
 export type WorkReply =
   | { id: number; type: 'progress'; read: number; total: number }
   | { id: number; type: 'done'; outcome: RunOutcome; collected: Collected | null }
-  | { id: number; type: 'failure'; message: string };
+  | { id: number; type: 'failure'; message: string; why?: 'not-saved' | 'worker-stopped' };

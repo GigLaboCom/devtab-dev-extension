@@ -1,0 +1,180 @@
+{
+  "definition": {
+    "title": "Compress / Decompress",
+    "summary": "Decompress gzip, zlib, deflate, zstd or brotli from Base64, hex or a file, and compress text or files."
+  },
+  "history": {
+    "kinds": {
+      "decompress": "Decompressed",
+      "compress": "Compressed"
+    },
+    "records": "What you decompressed or compressed (up to 1 MiB), the format, the options and the sizes.",
+    "never": "An input over 1 MiB, a file’s name, and the result (it is made again from the input)."
+  },
+  "options": {
+    "direction": "Direction",
+    "decompress": "Decompress",
+    "compress": "Compress",
+    "format": "Format",
+    "level": "Level",
+    "quality": "Quality",
+    "keepName": "Keep the file’s name and time",
+    "clear": "Clear",
+    "inputEncoding": "Input encoding",
+    "view": "View"
+  },
+  "panes": {
+    "input": "Input",
+    "result": "Result"
+  },
+  "inputs": {
+    "text": "Text",
+    "file": "File"
+  },
+  "formats": {
+    "auto": "Auto — from the first bytes",
+    "deflateRaw": "Raw deflate"
+  },
+  "placeholders": {
+    "text": "Text to compress"
+  },
+  "buttons": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "decompressAgain": "Decompress again"
+  },
+  "progress": {
+    "saving": "Saving… {percent}",
+    "decompressing": "Decompressing… {percent}",
+    "compressing": "Compressing… {percent}"
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kb": "{value} KB",
+    "mb": "{value} MB",
+    "gb": "{value} GB",
+    "tb": "{value} TB",
+    "gib": "{value} GiB",
+    "exact": "{short} ({exact})",
+    "ratio": "{value} : 1",
+    "line": "{from} → {to}",
+    "lineWithRatio": "{from} → {to} · ratio {ratio}"
+  },
+  "facts": {
+    "file": "{name} — {size}",
+    "recognised": "{format} (recognised by {signature}) · {sizes}",
+    "plain": "{format} · {sizes}",
+    "zlibHeader": "its zlib header"
+  },
+  "header": {
+    "label": "gzip header",
+    "name": "Name",
+    "modified": "Modified",
+    "notSet": "not set",
+    "comment": "Comment",
+    "os": "Operating system",
+    "macos": "macOS (19, written by zlib)",
+    "unknownOs": "unknown ({os})",
+    "extraFlags": "Extra flags",
+    "maximum": "maximum compression (2)",
+    "fastest": "fastest (4)",
+    "extraField": "Extra field",
+    "headerCrc": "Header CRC",
+    "present": "present"
+  },
+  "notes": {
+    "bom": "Starts with a byte order mark (U+FEFF).",
+    "notUtf8": "Not text: not valid UTF-8 from byte {byte}.",
+    "nulByte": "Not text: a NUL byte at byte {byte}.",
+    "controls": {
+      "one": "1 control character, shown as a symbol. Copy copies the real characters.",
+      "other": "Contains {count} control characters, shown as symbols. Copy copies the real characters."
+    },
+    "gzipTrailing": {
+      "one": "After the end of the gzip data: 1 byte at byte {at} is not gzip and was ignored.",
+      "other": "After the end of the gzip data: {count} bytes at byte {at} are not gzip and were ignored."
+    },
+    "streamTrailing": {
+      "one": "After the end of the compressed stream: 1 byte at byte {at} was ignored.",
+      "other": "After the end of the compressed stream: {count} bytes at byte {at} were ignored."
+    },
+    "gzipMembers": {
+      "one": "{count} gzip member, decompressed one after another (as gunzip does).",
+      "other": "{count} gzip members, decompressed one after another (as gunzip does)."
+    },
+    "alsoCompressed": "The result is {format} data too.",
+    "trailingNewline": "The text ends with a line break. It is part of the compressed bytes.",
+    "edgeSpace": "The text starts or ends with a space. It is part of the compressed bytes.",
+    "notKept": "This input is over 1 MiB: it is not kept in the history.",
+    "tooLarge": "The result is {size}: too large to show here. Save it as a file.",
+    "preview": "First {size}:",
+    "savedAs": "Saved as {name}."
+  },
+  "hints": {
+    "base64": "This looks like Base64: choose Base64.",
+    "hex": "This looks like hex: choose Hex."
+  },
+  "errors": {
+    "placed": "Line {line}, column {column}: {message}",
+    "invalidCharacter": "invalid character {char}",
+    "misplacedPadding": "misplaced padding \"=\"",
+    "oneTooMany": "one character too many at the end",
+    "notHexDigit": "{char} is not a hex digit",
+    "hexOdd": "odd number of hex digits in \"{chunk}\"",
+    "hexEscapeEmpty": "\\x without hex digits",
+    "hexPrefixEmpty": "0x without hex digits",
+    "textTooLarge": "Input is larger than 16 MB. Use File for large inputs.",
+    "fileEmpty": "The file is empty: there is nothing to decompress.",
+    "notRecognised": "The format is not recognised: the data does not start like gzip (1f 8b), zlib (78 9c, 78 da, …) or zstd (28 b5 2f fd). Raw deflate and brotli have no signature: choose the format.",
+    "notGzip": "This is not gzip data: it does not start with 1f 8b.",
+    "gzipMethod": "This gzip member uses compression method {method}; only deflate (8) exists.",
+    "gzipFlags": "The gzip header has reserved flag bits set (FLG {flags}): the data is damaged.",
+    "gzipHeaderCut": "The data ends inside the gzip header.",
+    "notZlib": "This is not zlib data: the header check fails (CMF {cmf}, FLG {flg}).",
+    "zlibDictionary": "This zlib stream needs a preset dictionary (id {id}), which is not part of the data.",
+    "truncated": "The data ends before the end of the compressed stream: it was cut off.",
+    "gzipCrc": "The CRC-32 in the gzip trailer does not match the data: the data is damaged.",
+    "gzipLength": "The length in the gzip trailer does not match the data: the data is damaged.",
+    "zlibAdler": "The Adler-32 checksum at the end does not match the data: the data is damaged.",
+    "damaged": "The compressed data is damaged: {detail}.",
+    "invalidDeflate": "The compressed data is damaged: invalid deflate data.",
+    "junkAfterEnd": "The compressed data is damaged: junk after the end.",
+    "notZstd": "This is not zstd data: it does not start with 28 b5 2f fd.",
+    "zstdTruncated": "The data ends before the end of the zstd frame: it was cut off.",
+    "zstdChecksum": "The checksum of the zstd frame does not match the data: the data is damaged.",
+    "zstdWindow": "This zstd frame needs a window over 128 MiB; the tool, like zstd without --memory, refuses it.",
+    "zstdDamaged": "The zstd data is damaged ({name}).",
+    "brotliTruncated": "The data ends before the end of the brotli stream: it was cut off.",
+    "notBrotli": "This is not valid brotli data ({name}).",
+    "readFailed": "Could not read the file.",
+    "cancelled": "Cancelled.",
+    "brotliTooLarge": "Brotli compression works with up to 16 MiB: the encoder needs the whole input in memory.",
+    "brotliEncoderBroke": "The brotli encoder failed on this input: its output did not decompress back to the input, so it is not shown. Try another quality.",
+    "libraryZstdDecoder": "The zstd decoder could not be loaded.",
+    "libraryZstdEncoder": "The zstd encoder could not be loaded.",
+    "libraryBrotliDecoder": "The brotli decoder could not be loaded.",
+    "libraryBrotliEncoder": "The brotli encoder could not be loaded.",
+    "stopped": "Stopped at {limit} of output from {input} of input (ratio over {ratio}): the tool decompresses at most {limit}. This may be a decompression bomb.",
+    "saveNeedsFiles": "Saving a result over 64 MiB needs a browser that can write files.",
+    "notSaved": "Not saved: the file could not be written.",
+    "workerStopped": "The worker stopped."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedUnnamed": "Opened from History: an entry."
+  },
+  "entry": {
+    "decompress": "Decompress",
+    "compress": "Compress",
+    "failed": "failed",
+    "chosen": "chosen",
+    "copied": "copied",
+    "saved": "saved"
+  }
+}
