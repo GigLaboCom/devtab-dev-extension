@@ -18,8 +18,10 @@ import { editDraft, readEntry, resultDraft } from './entries';
 import { jsonToCodeHistory } from './history';
 import { createRunner } from './runner';
 import { jsonToCodeSettings } from './settings';
-import { LANGUAGES, LIVE_INPUT, MAX_INPUT, describeNotes, jsonToCode } from '@workspace/tool-logic-json-to-code';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { noteWords, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
+import { LANGUAGES, LIVE_INPUT, MAX_INPUT, jsonToCode } from '@workspace/tool-logic-json-to-code';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -38,9 +40,6 @@ import type { CodeOptions, CodeResult, Language } from '@workspace/tool-logic-js
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const TOO_LARGE = 'Input is larger than 16 MB; paste a smaller sample.';
-const LARGE = 'Large input: press Generate (Ctrl+Enter).';
-
 const sameJob = (a: GenerateJob, b: GenerateJob): boolean =>
   a.text === b.text &&
   a.options.language === b.options.language &&
@@ -50,7 +49,8 @@ const sameJob = (a: GenerateJob, b: GenerateJob): boolean =>
 
 const isLanguage = (value: string): value is Language => LANGUAGES.some(l => l.value === value);
 
-const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const JsonToCodeBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const [input, setInput] = useState(initial ?? '');
   const saved = useSavedSettings(host, 'json-to-code', jsonToCodeSettings);
   const { language, declaration, exportTypes } = saved.values;
@@ -62,6 +62,10 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   const [working, setWorking] = useState<GenerateJob | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const { history, recorder } = useToolHistory(host, 'json-to-code', jsonToCodeHistory);
+
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
 
   const runner = useMemo(() => createRunner(), []);
   useEffect(() => () => runner.dispose(), [runner]);
@@ -95,7 +99,7 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   // A person's edit — or a text handed over by the host — is an edit snapshot; opening an entry is not.
   const edited = useRef(Boolean(initial));
   useEffect(() => {
-    if (edited.current && !blank && !tooLarge) recorder.change(editDraft(job.text, kept));
+    if (edited.current && !blank && !tooLarge) recorder.change(editDraft(words.current, job.text, kept));
   }, [recorder, job, kept, blank, tooLarge]);
 
   const edit = (apply: () => void): void => {
@@ -106,7 +110,7 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   };
 
   const take = (action: JsonToCodeResultPayload['action']): void => {
-    if (result && !blank && !tooLarge) void recorder.commit(resultDraft(job.text, kept, action, result));
+    if (result && !blank && !tooLarge) void recorder.commit(resultDraft(TEXT, job.text, kept, action, result));
   };
 
   const generate = useCallback((): void => {
@@ -118,12 +122,13 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         if (!done) return;
         setRan({ job: next, result: done });
         setWorking(null);
-        void recorder.commit(resultDraft(next.text, next.options, 'generate', done));
+        void recorder.commit(resultDraft(words.current, next.text, next.options, 'generate', done));
       },
       (error: unknown) => {
         // The worker died (out of memory, a crash): no result and no place, only why.
         setWorking(null);
-        setMessage(`Generate stopped: ${error instanceof Error ? error.message : String(error)}`);
+        const why = error instanceof Error ? error.message : String(error);
+        setMessage(why === '' ? words.current.messages.stoppedPlain : words.current.messages.stopped(why));
       },
     );
   }, [large, working, job, runner, recorder]);
@@ -132,10 +137,10 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -147,7 +152,7 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
       setRootName(entry.rootName);
       // The entry's options for this visit; what is saved stays as it was.
       saved.visit({ language: entry.language, declaration: entry.declaration, exportTypes: entry.exportTypes });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -162,14 +167,14 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   };
 
   const output = result?.ok ? result.text : '';
-  const notes = result?.ok ? describeNotes(result.notes) : [];
+  const notes = result?.ok ? noteWords(TEXT, result.notes) : [];
 
   let status: ReactElement | string = ' ';
   let tone: 'error' | 'note' = 'note';
   if (message) [status, tone] = [message, 'error'];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TOO_LARGE, 'error'];
-  else if (!result) status = LARGE;
+  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge, 'error'];
+  else if (!result) status = TEXT.messages.large;
   else if (!result.ok) {
     const { line, column, message: what, offset } = result.error;
     tone = 'error';
@@ -181,7 +186,7 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         data-part="error"
         onClick={() => goTo(offset, line)}>
         <CircleAlertIcon aria-hidden="true" />
-        {`Line ${line}, column ${column}: ${what}`}
+        {TEXT.messages.errorAt(line, column, what)}
       </Button>
     );
   }
@@ -191,7 +196,7 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     <div className="flex flex-col gap-3">
       <ToolOptions>
         <Label htmlFor="json-to-code-language" className="text-muted-foreground">
-          Language
+          {TEXT.options.language}
         </Label>
         <Select
           value={language}
@@ -210,14 +215,14 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           </SelectContent>
         </Select>
         <Label htmlFor="json-to-code-root" className="ml-2 text-muted-foreground">
-          Root type
+          {TEXT.options.rootType}
         </Label>
         <Input
           id="json-to-code-root"
           className="w-40 font-mono"
           spellCheck={false}
           autoComplete="off"
-          placeholder="Root"
+          placeholder={TEXT.defaultRoot}
           value={rootName}
           onChange={e => {
             const next = e.target.value;
@@ -227,7 +232,7 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         {language === 'typescript' && (
           <>
             <span id="json-to-code-declaration" className="cn-label ml-2 text-muted-foreground">
-              Declaration
+              {TEXT.options.declaration}
             </span>
             <ToggleGroup
               type="single"
@@ -238,8 +243,8 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 if ((value === 'interface' || value === 'type') && value !== declaration)
                   edit(() => saved.set({ declaration: value }));
               }}>
-              <ToggleGroupItem value="interface">interface</ToggleGroupItem>
-              <ToggleGroupItem value="type">type</ToggleGroupItem>
+              <ToggleGroupItem value="interface">{TEXT.interface}</ToggleGroupItem>
+              <ToggleGroupItem value="type">{TEXT.type}</ToggleGroupItem>
             </ToggleGroup>
             <div className="ml-2 flex items-center gap-2">
               <Checkbox
@@ -248,27 +253,27 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 onCheckedChange={checked => edit(() => saved.set({ exportTypes: checked === true }))}
               />
               <Label htmlFor="json-to-code-export" className="font-normal">
-                Export
+                {TEXT.options.export}
               </Label>
             </div>
           </>
         )}
         {large && (
           <Button className="ml-2" disabled={working !== null} onClick={generate}>
-            {working ? 'Working…' : 'Generate'}
+            {working ? TEXT.options.working : TEXT.options.generate}
           </Button>
         )}
       </ToolOptions>
 
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="JSON sample" htmlFor="json-to-code-input">
+        <ToolPane label={TEXT.panes.sample} htmlFor="json-to-code-input">
           <InputField
             ref={field}
             id="json-to-code-input"
             className={code}
             spellCheck={false}
-            placeholder='{"id": 1, "name": "Ann"}'
+            placeholder={TEXT.sampleJson}
             value={input}
             onValueChange={next => edit(() => setInput(next))}
             onKeyDown={e => {
@@ -284,7 +289,7 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Result"
+          label={TEXT.panes.result}
           htmlFor="json-to-code-output"
           actions={<CopyButton value={output} onCopied={() => take('copy')} />}>
           <ResultField id="json-to-code-output" className={code} spellCheck={false} value={output} />
@@ -304,5 +309,12 @@ const JsonToCodeTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const JsonToCodeTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <JsonToCodeBody {...props} />
+  </ToolLanguage>
+);
 
 export default JsonToCodeTool;

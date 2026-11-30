@@ -4,30 +4,31 @@
  */
 import { DEFAULT_OPTIONS, LANGUAGES } from '@workspace/tool-logic-json-to-code';
 import type { JsonToCodeOptionsPayload, JsonToCodeResultPayload } from './history';
+import type { JsonToCodeText } from './text';
 import type { CodeResult, Language } from '@workspace/tool-logic-json-to-code';
 import type { HistoryDraft } from '@workspace/tools-host';
 
 export const languageLabel = (language: Language): string =>
   LANGUAGES.find(l => l.value === language)?.label ?? language;
 
-const ACTION_LABEL: Record<JsonToCodeResultPayload['action'], string> = { copy: 'copied', generate: 'generated' };
+const ACTION_WORD = { copy: 'copied', generate: 'generated' } as const;
 
 /** The root's name as typed, or the default. */
-const rootLabel = (rootName: string): string => rootName.trim() || 'Root';
+const rootLabel = (TEXT: JsonToCodeText, rootName: string): string => rootName.trim() || TEXT.defaultRoot;
 
-/** `TypeScript · Root · copied`, `Go · UserProfile · error at line 3, column 1 · generated`. */
-export const resultLabel = (p: JsonToCodeResultPayload): string =>
+/** `TypeScript · Root · copied`, `Go · UserProfile · error at line 3, column 1 · generated`, in the tool's language. */
+export const resultLabel = (TEXT: JsonToCodeText, p: JsonToCodeResultPayload): string =>
   [
     languageLabel(p.language),
-    rootLabel(p.rootName),
-    p.ok ? '' : `error at line ${p.error?.line}, column ${p.error?.column}`,
-    ACTION_LABEL[p.action],
+    rootLabel(TEXT, p.rootName),
+    p.ok ? '' : TEXT.entry.errorAt(p.error?.line ?? 0, p.error?.column ?? 0),
+    TEXT.entry[ACTION_WORD[p.action]],
   ]
     .filter(Boolean)
     .join(' · ');
 
-export const editLabel = (language: Language, length: number): string =>
-  `Edit · ${languageLabel(language)} · ${length.toLocaleString('en-US')} characters`;
+export const editLabel = (TEXT: JsonToCodeText, language: Language, length: number): string =>
+  [TEXT.entry.edit, languageLabel(language), TEXT.entry.characters(length)].join(' · ');
 
 /** The first characters of the sample, for the History list's text search. */
 export const excerpt = (text: string): string => text.slice(0, 2000);
@@ -35,15 +36,16 @@ export const excerpt = (text: string): string => text.slice(0, 2000);
 const json = (value: string): Blob => new Blob([value], { type: 'application/json' });
 const plain = (value: string): Blob => new Blob([value], { type: 'text/plain' });
 
-export const editDraft = (text: string, options: JsonToCodeOptionsPayload): HistoryDraft => ({
+export const editDraft = (TEXT: JsonToCodeText, text: string, options: JsonToCodeOptionsPayload): HistoryDraft => ({
   kind: 'edit',
   payload: { ...options },
-  label: editLabel(options.language, text.length),
+  label: editLabel(TEXT, options.language, text.length),
   text: excerpt(text),
   blobs: { input: json(text) },
 });
 
 export const resultDraft = (
+  TEXT: JsonToCodeText,
   text: string,
   options: JsonToCodeOptionsPayload,
   action: JsonToCodeResultPayload['action'],
@@ -60,7 +62,7 @@ export const resultDraft = (
   return {
     kind: 'result',
     payload,
-    label: resultLabel(payload),
+    label: resultLabel(TEXT, payload),
     text: excerpt(text),
     blobs: result.ok ? { input: json(text), output: plain(result.text) } : { input: json(text) },
   };

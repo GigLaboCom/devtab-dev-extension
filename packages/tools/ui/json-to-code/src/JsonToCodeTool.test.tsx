@@ -9,7 +9,7 @@ import JsonToCodeTool from './JsonToCodeTool';
 import { jsonToCodeSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LIVE_INPUT, MAX_INPUT } from '@workspace/tool-logic-json-to-code';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 afterEach(() => {
@@ -400,5 +400,20 @@ describe('the JSON to Code tool’s saved parameters (D21, docs/tools/settings.m
     expect(root().value).toBe('Event');
     expect(output()).toBe('export interface Event {\n  id: number;\n}\n');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the JSON to Code tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the status and the notes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<JsonToCodeTool host={host} />);
+    expect(await screen.findByText('Корневой тип')).toBeTruthy();
+    expect(screen.getByText('Объявление')).toBeTruthy();
+    type('{"a":1}\n{"a":2,"b":3}');
+    expect(notes()[0]).toBe('Объединено 2 образца: ключи, которых нет в некоторых из них, необязательны.');
+    type('{"a":1,"a":2}');
+    expect(notes()[0]).toMatch(/^Повторяющийся ключ "a" в строке 1, столбце \d+: /);
+    type('{');
+    expect(status()).toMatch(/^Строка 1, столбец /);
   });
 });

@@ -75,7 +75,7 @@ export const jsonToCode = (text: string, options: CodeOptions): CodeResult => {
 };
 
 /** A key in a note: 40 characters at most, then `…`. */
-const shortKey = (key: string): string => {
+export const shortKey = (key: string): string => {
   const chars = [...key];
   return chars.length > 40 ? `${chars.slice(0, 40).join('')}…` : key;
 };

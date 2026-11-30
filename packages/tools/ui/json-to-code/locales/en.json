@@ -1,0 +1,61 @@
+{
+  "definition": {
+    "title": "JSON to Code",
+    "summary": "Generate TypeScript, Go, Rust or Python types from a JSON sample."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Edit",
+      "result": "Result"
+    },
+    "records": "The JSON sample you typed or pasted with the language and options, and each result you copied or generated, with the result.",
+    "never": "A sample over 16 MiB (the tool does not take it). Samples are kept in clear as written — a master password does not encrypt them."
+  },
+  "options": {
+    "language": "Language",
+    "rootType": "Root type",
+    "declaration": "Declaration",
+    "export": "Export",
+    "generate": "Generate",
+    "working": "Working…"
+  },
+  "panes": {
+    "sample": "JSON sample",
+    "result": "Result"
+  },
+  "messages": {
+    "tooLarge": "Input is larger than 16 MB; paste a smaller sample.",
+    "large": "Large input: press Generate (Ctrl+Enter).",
+    "stopped": "Generate stopped: {reason}",
+    "stoppedPlain": "Generate stopped.",
+    "errorAt": "Line {line}, column {column}: {message}"
+  },
+  "notes": {
+    "samples": {
+      "one": "{count} sample merged: keys missing from some of them are optional.",
+      "other": "{count} samples merged: keys missing from some of them are optional."
+    },
+    "duplicateKey": "Duplicate key \"{key}\" at line {line}, column {column}: the type follows its last value, as JSON.parse does.",
+    "duplicateKeys": {
+      "one": "{count} duplicate key, the first: \"{key}\" at line {line}, column {column}: the type follows its last value, as JSON.parse does.",
+      "other": "{count} duplicate keys, the first: \"{key}\" at line {line}, column {column}: the type follows its last value, as JSON.parse does."
+    }
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "edit": "Edit",
+    "errorAt": "error at line {line}, column {column}",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "copied": "copied",
+    "generated": "generated"
+  }
+}

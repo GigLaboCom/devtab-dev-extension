@@ -62,7 +62,7 @@ const inWorker = (): Runner => {
       pending = null;
       worker?.terminate();
       worker = null;
-      failed?.reject(new Error(event.message || 'The worker stopped.'));
+      failed?.reject(new Error(event.message));
     };
     return created;
   };

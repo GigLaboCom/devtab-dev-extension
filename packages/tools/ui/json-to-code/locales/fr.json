@@ -1,0 +1,64 @@
+{
+  "definition": {
+    "title": "JSON en code",
+    "summary": "Génère des types TypeScript, Go, Rust ou Python à partir d’un exemple JSON."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Modification",
+      "result": "Résultat"
+    },
+    "records": "L’exemple JSON que vous avez saisi ou collé, avec le langage et les options, ainsi que chaque résultat copié ou généré, avec le résultat.",
+    "never": "Un exemple de plus de 16 Mio (l’outil ne l’accepte pas). Les exemples sont conservés en clair tels qu’écrits : un mot de passe principal ne les chiffre pas."
+  },
+  "options": {
+    "language": "Langage",
+    "rootType": "Type racine",
+    "declaration": "Déclaration",
+    "export": "Exporter",
+    "generate": "Générer",
+    "working": "Traitement…"
+  },
+  "panes": {
+    "sample": "Exemple JSON",
+    "result": "Résultat"
+  },
+  "messages": {
+    "tooLarge": "L’entrée dépasse 16 Mo ; collez un exemple plus petit.",
+    "large": "Entrée volumineuse : appuyez sur « Générer » (Ctrl+Enter).",
+    "stopped": "La génération s’est arrêtée : {reason}",
+    "stoppedPlain": "La génération s’est arrêtée.",
+    "errorAt": "Ligne {line}, colonne {column} : {message}"
+  },
+  "notes": {
+    "samples": {
+      "one": "{count} exemple fusionné : les clés absentes de certains d’entre eux sont facultatives.",
+      "many": "{count} exemples fusionnés : les clés absentes de certains d’entre eux sont facultatives.",
+      "other": "{count} exemples fusionnés : les clés absentes de certains d’entre eux sont facultatives."
+    },
+    "duplicateKey": "Clé en double \"{key}\" à la ligne {line}, colonne {column} : le type suit sa dernière valeur, comme le fait JSON.parse.",
+    "duplicateKeys": {
+      "one": "{count} clé en double, la première : \"{key}\" à la ligne {line}, colonne {column} : le type suit sa dernière valeur, comme le fait JSON.parse.",
+      "many": "{count} clés en double, la première : \"{key}\" à la ligne {line}, colonne {column} : le type suit leur dernière valeur, comme le fait JSON.parse.",
+      "other": "{count} clés en double, la première : \"{key}\" à la ligne {line}, colonne {column} : le type suit leur dernière valeur, comme le fait JSON.parse."
+    }
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "edit": "Modification",
+    "errorAt": "erreur à la ligne {line}, colonne {column}",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    },
+    "copied": "copié",
+    "generated": "généré"
+  }
+}
