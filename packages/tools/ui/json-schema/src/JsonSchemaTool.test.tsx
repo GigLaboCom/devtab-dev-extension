@@ -1,11 +1,14 @@
 import { definition } from './definition';
-import JsonSchemaTool, { TEXTS } from './JsonSchemaTool';
+import JsonSchemaTool from './JsonSchemaTool';
 import { jsonSchemaSettings } from './settings';
+import { WORDS } from './text';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { runInference, Session } from '@workspace/tool-logic-json-schema';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobMessage, JobReply } from './runner';
+
+const TEXT = WORDS.in('en');
 
 // jsdom has no Worker: a fake one does what json-schema.worker.ts does (a Session that keeps the last schema and
 // document, runInference) off the test's stack, or never answers (a check that runs for ever), or fails.
@@ -151,7 +154,7 @@ describe('Validate', () => {
       ),
     );
     type('Document', '{"port": 8080}');
-    await until(TEXTS.valid);
+    await until(TEXT.messages.valid);
     expect(screen.queryByRole('table', { name: 'Violations' })).toBeNull();
   });
 
@@ -163,7 +166,7 @@ describe('Validate', () => {
     expect(rows('Schema problems')[0]?.[2]).toBe(
       'The reference https://example.com/schemas/address.json could not be resolved: schemas are never fetched. Add it under Referenced schemas with "$id": "https://example.com/schemas/address.json".',
     );
-    expect(message('problems')).toBe(TEXTS.problemsPlain(1));
+    expect(message('problems')).toBe(TEXT.messages.problemsPlain(1));
     expect(status()).toBe('');
     fireEvent.click(button('Add a referenced schema'));
     type(
@@ -181,7 +184,7 @@ describe('Validate', () => {
     render(<JsonSchemaTool />);
     type('Schema', '{\n  "type": "strnig"\n}');
     type('Document', '1');
-    await waitFor(() => expect(message('problems')).toBe(TEXTS.problems(1, 'draft 2020-12')));
+    await waitFor(() => expect(message('problems')).toBe(TEXT.messages.problems(1, 'draft 2020-12')));
     expect(rows('Schema problems')).toEqual([
       [
         '1',
@@ -202,7 +205,7 @@ describe('Validate', () => {
     render(<JsonSchemaTool />);
     type('Schema', '{"multipleOf": 0.1}');
     type('Document', '0.3');
-    await until(TEXTS.valid);
+    await until(TEXT.messages.valid);
     type('Schema', '{"maximum": 12345678901234567890}');
     type('Document', '12345678901234567891');
     await until('1 violation');
@@ -223,13 +226,13 @@ describe('Validate', () => {
     render(<JsonSchemaTool />);
     type('Schema', '{"type": "integer", "format": "email"}');
     type('Document', '1.0');
-    await until(TEXTS.valid);
+    await until(TEXT.messages.valid);
     await choose('Draft without $schema', 'Draft 4');
     await until('1 violation');
     expect(message('schema')).toBe('Draft 4 (no $schema: the draft chosen above).');
     type('Schema', '{"format": "email"}');
     type('Document', '"no-at"');
-    await until(TEXTS.valid);
+    await until(TEXT.messages.valid);
     fireEvent.click(screen.getByLabelText('Check formats'));
     await until('1 violation');
     expect(rows()[0]?.[2]).toBe('Is not a valid email address (format "email").');
@@ -241,13 +244,13 @@ describe('Validate', () => {
     type('Document', '1');
     await until('1 violation');
     type('Document', '{"a":');
-    await until(TEXTS.staleDocument);
+    await until(TEXT.messages.staleDocument);
     expect(message('document')).toBe('Line 1, column 6: unexpected end of input, expected a value');
     expect(screen.getByRole('table', { name: 'Violations' })).toBeTruthy();
     type('Document', '1');
     await until('1 violation');
     type('Schema', '{"type": ');
-    await until(TEXTS.staleSchema);
+    await until(TEXT.messages.staleSchema);
   });
 
   it('a loop in the schema is said in words', async () => {
@@ -271,13 +274,13 @@ describe('Validate', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1_200);
       });
-      expect(document.querySelector('[data-stopped]')?.textContent).toContain(TEXTS.stopped(1_000));
+      expect(document.querySelector('[data-stopped]')?.textContent).toContain(TEXT.messages.stopped(1_000));
       expect(workers[0]?.terminated).toBe(true);
       fireEvent.click(button('Allow 10 seconds'));
       await act(async () => {
         await vi.advanceTimersByTimeAsync(10_200);
       });
-      expect(document.querySelector('[data-stopped]')?.textContent).toContain(TEXTS.stopped(10_000));
+      expect(document.querySelector('[data-stopped]')?.textContent).toContain(TEXT.messages.stopped(10_000));
       expect(screen.queryByRole('button', { name: 'Allow 10 seconds' })).toBeNull();
     } finally {
       vi.useRealTimers();
@@ -300,7 +303,7 @@ describe('Validate', () => {
     type('Document', '1');
     await until('1 violation');
     type('Document', '"a"');
-    await until(TEXTS.valid);
+    await until(TEXT.messages.valid);
     const last = workers[0]!.messages.at(-1)!;
     expect(last.kind === 'validate' && last.request.schema).toBeUndefined();
     expect(last.kind === 'validate' && last.request.document).toBe('"a"');
@@ -311,7 +314,7 @@ describe('Validate', () => {
     type('Schema', '{"items": {"type": "string"}}');
     type('Document', `[${Array.from({ length: 1_500 }, () => '0').join(',')}]`);
     await until('1,500 violations');
-    expect(message('violations')).toBe(TEXTS.shownRows(1_500));
+    expect(message('violations')).toBe(TEXT.messages.shownRows(1_500));
     await waitFor(() => expect(rows().length).toBe(1_000), { timeout: 20_000 });
     fireEvent.click(button('Copy violations'));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
@@ -510,5 +513,18 @@ describe('the JSON Schema tool’s saved parameters (D21, docs/tools/settings.md
     await act(async () => host.settings.forTool('json-schema').reset());
     expect(shows()).toEqual({ task: 'validate', draft: '2020-12', formats: 'unchecked' });
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the JSON Schema tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the status and the sentence of a violation', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<JsonSchemaTool host={host} />);
+    expect(await screen.findByText('Схемы по ссылкам')).toBeTruthy();
+    type('Схема', SCHEMA);
+    type('Документ', DOC);
+    await until('1 нарушение');
+    expect(rows('Нарушения')[0]![2]).toBe('Ожидается целое число, получено строка "8080".');
+    expect(rows('Нарушения')[0]![1]).toContain('строка 3, столбец 11');
   });
 });

@@ -7,6 +7,7 @@ import { pointerOf } from './pointer';
 import { Evaluator, SchemaLoop, TooDeep, Unresolved } from './validate';
 import { positionsIn } from '@workspace/tools-shared/json-scan';
 import type { Compiled } from './compile';
+import type { Reason } from './reason';
 import type { RawViolation } from './validate';
 import type { JsonNode } from '@workspace/tools-shared/json-scan';
 
@@ -19,6 +20,8 @@ export interface Violation {
   absoluteKeywordLocation: string;
   keyword: string;
   message: string;
+  /** Why the message says what it says, as data (D55). */
+  reason: Reason;
   /** UTF-16 offset in the document; line and column are 1-based (the scanner's). */
   offset: number;
   line: number;
@@ -37,7 +40,8 @@ export interface CheckOptions {
 }
 
 export type CheckResult =
-  { ok: true; valid: boolean; violations: Violation[]; truncated: boolean } | { ok: false; message: string };
+  | { ok: true; valid: boolean; violations: Violation[]; truncated: boolean }
+  | { ok: false; message: string; reason: Reason };
 
 export const checkDocument = (
   compiled: Compiled,
@@ -55,10 +59,17 @@ export const checkDocument = (
       return {
         ok: false,
         message: `The schema refers to itself in a loop at #${info?.pointer ?? ''}: it never moves into the document.`,
+        reason: { code: 'schema-loop', pointer: info?.pointer ?? '' },
       };
     }
-    if (e instanceof TooDeep || e instanceof RangeError) return { ok: false, message: TOO_DEEP };
-    if (e instanceof Unresolved) return { ok: false, message: `The reference ${e.uri} could not be resolved.` };
+    if (e instanceof TooDeep || e instanceof RangeError)
+      return { ok: false, message: TOO_DEEP, reason: { code: 'document-too-deep' } };
+    if (e instanceof Unresolved)
+      return {
+        ok: false,
+        message: `The reference ${e.uri} could not be resolved.`,
+        reason: { code: 'unresolved-ref', uri: e.uri },
+      };
     throw e;
   }
   const at = text ? positionsIn(text) : () => ({ line: 0, column: 0 });
@@ -70,6 +81,7 @@ export const checkDocument = (
       absoluteKeywordLocation: evaluator.absoluteLocation(v),
       keyword: v.keyword,
       message: v.message,
+      reason: v.reason,
       offset: v.offset,
       line,
       column,

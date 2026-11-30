@@ -419,6 +419,7 @@ describe('§5 п. 6: repeated keys', () => {
     expect(reply.document).toEqual({
       state: 'ok',
       notes: ['Duplicate key "id" at line 1, column 11: every value is checked.'],
+      noteReasons: [{ code: 'document-duplicate-key', key: 'id', line: 1, column: 11 }],
     });
   });
 
@@ -498,6 +499,7 @@ describe('§5 п. 7–13: references, never fetched; loops', () => {
     ).toEqual({
       ok: false,
       message: 'The schema refers to itself in a loop at #: it never moves into the document.',
+      reason: { code: 'schema-loop', pointer: '' },
     });
   });
 
@@ -512,6 +514,7 @@ describe('§5 п. 7–13: references, never fetched; loops', () => {
     ).toEqual({
       ok: false,
       message: TOO_DEEP,
+      reason: { code: 'document-too-deep' },
     });
     const bad = '['.repeat(500) + '1' + ']'.repeat(500);
     const r = check('{"type":"array","items":{"$ref":"#"}}', bad);

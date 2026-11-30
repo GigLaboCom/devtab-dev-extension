@@ -148,7 +148,7 @@ export class SchemaRunner {
       if (worker !== this.worker) return;
       this.stop();
       const pending = this.settle();
-      pending?.resolve({ kind: 'crashed', message: event.message || 'the worker stopped' });
+      pending?.resolve({ kind: 'crashed', message: event.message ?? '' });
     };
     this.worker = worker;
     this.heldSchema = null;

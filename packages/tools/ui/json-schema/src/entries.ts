@@ -3,8 +3,8 @@
  * and the reading of an opened entry back into the page's fields. Kept out of history.ts, which every host page that
  * lists the tools loads.
  */
-import { violationCount } from '@workspace/tool-logic-json-schema';
 import type { DraftId, InferPayload, ResultPayload, ValidatePayload } from './history';
+import type { JsonSchemaText } from './text';
 import type { HistoryDraft } from '@workspace/tools-host';
 
 export interface ValidateState {
@@ -26,18 +26,15 @@ export interface InferState {
 const DRAFT_IDS: readonly DraftId[] = ['2020-12', '2019-09', 'draft-07', 'draft-06', 'draft-04'];
 const isDraftId = (v: unknown): v is DraftId => DRAFT_IDS.includes(v as DraftId);
 
-const chars = (n: number): string => `${n.toLocaleString('en-US')} characters`;
-
-const outcomeLabel = (o: ValidatePayload['outcome'], length: number): string => {
-  if (!o) return chars(length);
-  if ('error' in o) return 'error';
-  if ('problems' in o)
-    return `schema has ${o.problems === 1 ? '1 problem' : `${o.problems.toLocaleString('en-US')} problems`}`;
-  return o.valid ? 'valid' : violationCount(o.count);
+const outcomeLabel = (TEXT: JsonSchemaText, o: ValidatePayload['outcome'], length: number): string => {
+  if (!o) return TEXT.counts.characters(length);
+  if ('error' in o) return TEXT.entry.error;
+  if ('problems' in o) return TEXT.entry.schemaHas(o.problems);
+  return o.valid ? TEXT.entry.valid : TEXT.counts.violations(o.count);
 };
 
-const samplesLabel = (n: number | undefined, length: number): string =>
-  n === undefined ? chars(length) : n === 1 ? '1 sample' : `${n.toLocaleString('en-US')} samples`;
+const samplesLabel = (TEXT: JsonSchemaText, n: number | undefined, length: number): string =>
+  n === undefined ? TEXT.counts.characters(length) : TEXT.counts.samples(n);
 
 const json = (text: string): Blob => new Blob([text], { type: 'application/json' });
 
@@ -49,7 +46,11 @@ const validateBlobs = (s: ValidateState): Record<string, Blob> => {
 
 const validateText = (s: ValidateState): string => `${s.schema}\n${s.document}`.slice(0, 2000);
 
-export const validateDraft = (s: ValidateState, outcome?: ValidatePayload['outcome']): HistoryDraft => {
+export const validateDraft = (
+  TEXT: JsonSchemaText,
+  s: ValidateState,
+  outcome?: ValidatePayload['outcome'],
+): HistoryDraft => {
   const payload: ValidatePayload = {
     draft: s.draft,
     formats: s.formats,
@@ -59,13 +60,13 @@ export const validateDraft = (s: ValidateState, outcome?: ValidatePayload['outco
   return {
     kind: 'validate',
     payload,
-    label: `Validate · ${outcomeLabel(outcome, s.schema.length + s.document.length)}`,
+    label: `${TEXT.entry.validate} · ${outcomeLabel(TEXT, outcome, s.schema.length + s.document.length)}`,
     text: validateText(s),
     blobs: validateBlobs(s),
   };
 };
 
-export const inferDraft = (s: InferState, samples?: number): HistoryDraft => {
+export const inferDraft = (TEXT: JsonSchemaText, s: InferState, samples?: number): HistoryDraft => {
   const payload: InferPayload = {
     draft: s.draft,
     enums: s.enums,
@@ -76,13 +77,14 @@ export const inferDraft = (s: InferState, samples?: number): HistoryDraft => {
   return {
     kind: 'infer',
     payload,
-    label: `Generate schema · ${samplesLabel(samples, s.samples.length)}`,
+    label: `${TEXT.entry.generateSchema} · ${samplesLabel(TEXT, samples, s.samples.length)}`,
     text: s.samples.slice(0, 2000),
     blobs: { samples: json(s.samples) },
   };
 };
 
 export const copiedValidation = (
+  TEXT: JsonSchemaText,
   s: ValidateState,
   action: 'copy-violations' | 'copy-problems',
   count: number,
@@ -100,14 +102,15 @@ export const copiedValidation = (
     payload,
     label:
       action === 'copy-violations'
-        ? `Copied violations · ${violationCount(count)}`
-        : `Copied problems · ${count === 1 ? '1 problem' : `${count.toLocaleString('en-US')} problems`}`,
+        ? `${TEXT.entry.copiedViolations} · ${TEXT.counts.violations(count)}`
+        : `${TEXT.entry.copiedProblems} · ${TEXT.counts.problems(count)}`,
     text: validateText(s),
     blobs: validateBlobs(s),
   };
 };
 
 export const takenSchema = (
+  TEXT: JsonSchemaText,
   s: InferState,
   action: 'copy-schema' | 'validate-with-it',
   samples: number,
@@ -124,7 +127,7 @@ export const takenSchema = (
   return {
     kind: 'result',
     payload,
-    label: `${action === 'copy-schema' ? 'Copied schema' : 'Validate with it'} · ${samplesLabel(samples, s.samples.length)}`,
+    label: `${action === 'copy-schema' ? TEXT.entry.copiedSchema : TEXT.entry.validateWithIt} · ${samplesLabel(TEXT, samples, s.samples.length)}`,
     text: s.samples.slice(0, 2000),
     blobs: { samples: json(s.samples) },
   };

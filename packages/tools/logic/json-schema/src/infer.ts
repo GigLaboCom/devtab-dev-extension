@@ -9,6 +9,7 @@ import { isIntegerValue } from './decimal';
 import { DRAFT_URI, draftRank } from './drafts';
 import { checkFormat } from './formats';
 import type { Draft } from './drafts';
+import type { Reason } from './reason';
 import type { JsonNode } from '@workspace/tools-shared/json-scan';
 
 export interface InferOptions {
@@ -24,6 +25,8 @@ export interface Inference {
   schema: string;
   samples: number;
   notes: string[];
+  /** Why each of the `notes` says what it says, in the same order (D55). */
+  noteReasons: Reason[];
 }
 
 /** A string position with more distinct values than this gets no `enum`. */
@@ -129,6 +132,7 @@ export const inferSchema = (samples: readonly JsonNode[], options: InferOptions)
     }
   }
   const notes: string[] = [];
+  const noteReasons: Reason[] = [];
   let wideEnums = 0;
   const toSchema = (shape: Shape): Ordered => {
     const out = new Ordered();
@@ -168,12 +172,18 @@ export const inferSchema = (samples: readonly JsonNode[], options: InferOptions)
   const schema = new Ordered();
   schema.set('$schema', DRAFT_URI[options.draft]);
   for (const [k, v] of toSchema(root).pairs) schema.set(k, v);
-  if (samples.length > 1)
+  if (samples.length > 1) {
     notes.push(`${samples.length} samples merged: properties missing from some samples are not required.`);
-  else notes.push('1 sample.');
-  if (wideEnums > 0)
+    noteReasons.push({ code: 'samples-merged', count: samples.length });
+  } else {
+    notes.push('1 sample.');
+    noteReasons.push({ code: 'one-sample' });
+  }
+  if (wideEnums > 0) {
     notes.push(
       `Enums: ${wideEnums === 1 ? '1 position has' : `${wideEnums} positions have`} more than ${MAX_ENUM} values and got no enum.`,
     );
-  return { schema: print(schema), samples: samples.length, notes };
+    noteReasons.push({ code: 'wide-enums', count: wideEnums, max: MAX_ENUM });
+  }
+  return { schema: print(schema), samples: samples.length, notes, noteReasons };
 };

@@ -8,5 +8,6 @@ export * from './formats';
 export * from './infer';
 export * from './messages';
 export * from './notes';
+export type * from './reason';
 export * from './run';
 export type { JsonErrorInfo } from '@workspace/tools-shared/json-scan';

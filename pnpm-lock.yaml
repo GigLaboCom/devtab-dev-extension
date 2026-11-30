@@ -2396,6 +2396,9 @@ importers:
 
   packages/tools/ui/json-schema:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-json-schema':
         specifier: workspace:*
         version: link:../../logic/json-schema

@@ -2,6 +2,7 @@
  * The sentences of the violations (docs/tools/specs/json-schema.md §6) and the text Copy violations gives. A value in
  * a sentence is shown as written in the document: a string in its quotes, cut at 40 characters with `…`.
  */
+import type { Got } from './reason';
 import type { JsonNode } from '@workspace/tools-shared/json-scan';
 
 const CUT = 40;
@@ -26,6 +27,21 @@ export const got = (node: JsonNode): string => {
       return String(node.value);
     case 'null':
       return 'null';
+  }
+};
+
+/** The data `got` words in English (D55): a page words it in its host's language. */
+export const gotOf = (node: JsonNode): Got => {
+  switch (node.type) {
+    case 'object':
+    case 'array':
+    case 'null':
+      return { kind: node.type };
+    case 'string':
+    case 'number':
+      return { kind: node.type, text: cutRaw(node.raw) };
+    case 'boolean':
+      return { kind: 'boolean', text: String(node.value) };
   }
 };
 

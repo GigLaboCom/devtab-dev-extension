@@ -6,13 +6,14 @@
  * the schema's text; what does not is a note.
  */
 import { draftName, draftOfUri } from './drafts';
-import { got } from './messages';
+import { got, gotOf } from './messages';
 import { pointerOf } from './pointer';
 import { builtInMeta, member, metaSchemaOf, newIndex, resolveIn, walkSchema } from './registry';
 import { DEFAULT_BASE, resolveUri, showUri, splitFragment } from './uri';
 import { Evaluator, SchemaLoop, TooDeep, Unresolved } from './validate';
 import { parseJsonTree } from '@workspace/tools-shared/json-scan';
 import type { Draft } from './drafts';
+import type { Reason } from './reason';
 import type { Index } from './registry';
 import type { RawViolation } from './validate';
 import type { DuplicateKey, JsonErrorInfo, JsonNode } from '@workspace/tools-shared/json-scan';
@@ -27,6 +28,8 @@ export interface SchemaProblem {
   /** For a meta-schema violation: the place in the meta-schema; otherwise ''. */
   keywordLocation: string;
   message: string;
+  /** Why the message says what it says, as data (D55). */
+  reason: Reason;
   causes?: SchemaProblem[];
 }
 
@@ -35,6 +38,8 @@ export interface ReferencedStatus {
   id: string | null;
   error: JsonErrorInfo | null;
   note: string | null;
+  /** Why the note says what it says, as data (D55); set with `note`. */
+  noteReason?: Reason;
 }
 
 export interface Compiled {
@@ -49,7 +54,12 @@ export interface CompiledSchemas {
   compiled: Compiled;
   problems: SchemaProblem[];
   notes: string[];
+  /** Why each of the `notes` says what it says, in the same order (D55). */
+  noteReasons: Reason[];
   referenced: ReferencedStatus[];
+  /** The draft the schema is read as, and where that came from (what `draftLine` says in words). */
+  draft: Draft;
+  draftFrom: 'schema' | 'fallback' | 'meta';
   /** The line under the schema: `Draft 2020-12 (from $schema).` */
   draftLine: string;
 }
@@ -68,12 +78,19 @@ const REF_KEYS = ['$ref', '$dynamicRef', '$recursiveRef'] as const;
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-const problem = (source: string, offset: number, message: string, instanceLocation = ''): SchemaProblem => ({
+const problem = (
+  source: string,
+  offset: number,
+  message: string,
+  reason: Reason,
+  instanceLocation = '',
+): SchemaProblem => ({
   source,
   offset,
   instanceLocation,
   keywordLocation: '',
   message,
+  reason,
 });
 
 const toProblem = (v: RawViolation, evaluator: Evaluator): SchemaProblem => ({
@@ -82,6 +99,7 @@ const toProblem = (v: RawViolation, evaluator: Evaluator): SchemaProblem => ({
   instanceLocation: pointerOf(v.ip),
   keywordLocation: evaluator.absoluteLocation(v),
   message: v.message,
+  reason: v.reason,
   ...(v.causes ? { causes: v.causes.map(c => toProblem(c, evaluator)) } : {}),
 });
 
@@ -95,16 +113,23 @@ export const compileParsed = (
 ): CompiledSchemas => {
   const problems: SchemaProblem[] = [];
   const notes: string[] = [];
+  const noteReasons: Reason[] = [];
   for (const d of duplicateKeys)
     problems.push(
       problem(
         'schema',
         d.offset,
         `Duplicate key ${JSON.stringify(d.key)} at line ${d.line}, column ${d.column}: a schema keyword must appear once.`,
+        { code: 'schema-duplicate-key', key: d.key, line: d.line, column: d.column },
       ),
     );
   if (root.type !== 'object' && root.type !== 'boolean')
-    problems.push(problem('schema', root.offset, `A schema is an object or true or false, not ${got(root)}.`));
+    problems.push(
+      problem('schema', root.offset, `A schema is an object or true or false, not ${got(root)}.`, {
+        code: 'not-a-schema',
+        got: gotOf(root),
+      }),
+    );
 
   const index = newIndex();
   const { index: metaIndex } = builtInMeta();
@@ -126,7 +151,12 @@ export const compileParsed = (
         uri = splitFragment(resolveUri(idNode.value, DEFAULT_BASE)).base;
     }
     if (uri === null) {
-      referenced.push({ id: null, error: null, note: 'This schema has no "$id": a reference cannot find it.' });
+      referenced.push({
+        id: null,
+        error: null,
+        note: 'This schema has no "$id": a reference cannot find it.',
+        noteReason: { code: 'no-id' },
+      });
       return;
     }
     if (byId.has(uri)) {
@@ -134,6 +164,7 @@ export const compileParsed = (
         id: uri,
         error: null,
         note: `Two referenced schemas have the "$id" ${showUri(uri)}: the first one is used.`,
+        noteReason: { code: 'same-id', id: showUri(uri) },
       });
       return;
     }
@@ -149,13 +180,18 @@ export const compileParsed = (
   }
   const indexes = [index, metaIndex];
 
-  if (walked.unknownSchema !== null)
+  if (walked.unknownSchema !== null) {
     notes.push(
       `The $schema ${walked.unknownSchema} is neither a draft this tool knows nor a referenced schema: the schema is read as ${draftName(fallback)}, the draft chosen above.`,
     );
+    noteReasons.push({ code: 'unknown-schema', schema: walked.unknownSchema, draft: draftName(fallback) });
+  }
   for (const v of walked.unknownVocabularies)
     problems.push(
-      problem('schema', root.offset, `The meta-schema requires the vocabulary ${v}, which this tool does not know.`),
+      problem('schema', root.offset, `The meta-schema requires the vocabulary ${v}, which this tool does not know.`, {
+        code: 'unknown-vocabulary',
+        vocabulary: v,
+      }),
     );
 
   // References and patterns, statically, over every schema node of the main and referenced schemas.
@@ -174,6 +210,7 @@ export const compileParsed = (
         source,
         p.offset,
         `The pattern ${JSON.stringify(p.value)} is not a valid regular expression: ${reason.replace(/\.$/, '')}.`,
+        { code: 'invalid-pattern', pattern: p.value, why: reason.replace(/\.$/, '') },
         at,
       ),
     );
@@ -195,6 +232,9 @@ export const compileParsed = (
           r.missing === 'place'
             ? `The reference ${ref.value} points to nothing in the schema.`
             : `The reference ${showUri(uri)} could not be resolved: schemas are never fetched. Add it under Referenced schemas with "$id": ${JSON.stringify(showUri(base))}.`,
+          r.missing === 'place'
+            ? { code: 'ref-no-place', ref: ref.value }
+            : { code: 'ref-unresolved', uri: showUri(uri), id: showUri(base) },
           `${info.pointer}/${key}`,
         ),
       );
@@ -230,7 +270,9 @@ export const compileParsed = (
       if (!(e instanceof SchemaLoop || e instanceof TooDeep || e instanceof Unresolved || e instanceof RangeError))
         throw e;
       problems.push(
-        problem('schema', root.offset, 'The schema could not be checked against its meta-schema: it nests too deep.'),
+        problem('schema', root.offset, 'The schema could not be checked against its meta-schema: it nests too deep.', {
+          code: 'meta-too-deep',
+        }),
       );
     }
   }
@@ -247,7 +289,10 @@ export const compileParsed = (
     compiled: { root, draft: walked.draft, draftFrom: walked.from, indexes },
     problems,
     notes,
+    noteReasons,
     referenced,
+    draft: walked.draft,
+    draftFrom: walked.from,
     draftLine,
   };
 };

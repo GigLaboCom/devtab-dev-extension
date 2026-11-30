@@ -7,13 +7,14 @@ import { checkDocument } from './check';
 import { compileSchemas } from './compile';
 import { inferSchema } from './infer';
 import { placeName, violationsText } from './messages';
-import { documentNotes } from './notes';
+import { documentNoteList } from './notes';
 import { showUri } from './uri';
 import { parseJsonTree, parseJsonValues, positionsIn } from '@workspace/tools-shared/json-scan';
 import type { Violation } from './check';
 import type { CompileResult, SchemaProblem } from './compile';
 import type { Draft } from './drafts';
 import type { InferOptions } from './infer';
+import type { Reason } from './reason';
 import type { JsonErrorInfo, JsonTreeResult } from '@workspace/tools-shared/json-scan';
 
 export const MAX_DOCUMENT = 16 * 1024 * 1024;
@@ -48,6 +49,8 @@ export interface ReferencedRow {
   id: string | null;
   error: JsonErrorInfo | null;
   note: string | null;
+  /** Why the note says what it says, as data (D55); set with `note`. */
+  noteReason?: Reason;
 }
 
 export type SchemaState =
@@ -56,18 +59,25 @@ export type SchemaState =
   | {
       state: 'ok';
       draftLine: string;
+      /** The draft the schema is read as and where that came from: what `draftLine` says in words (D55). */
+      draft: Draft;
+      draftFrom: 'schema' | 'fallback' | 'meta';
       notes: string[];
+      /** Why each of the `notes` says what it says, in the same order (D55). */
+      noteReasons: Reason[];
       problems: PlacedProblem[];
       problemsText: string;
       referenced: ReferencedRow[];
     };
 
 export type DocumentState =
-  { state: 'empty' } | { state: 'error'; error: JsonErrorInfo } | { state: 'ok'; notes: string[] };
+  | { state: 'empty' }
+  | { state: 'error'; error: JsonErrorInfo }
+  | { state: 'ok'; notes: string[]; noteReasons: Reason[] };
 
 export type Outcome =
   | { kind: 'checked'; valid: boolean; count: number; rows: Violation[]; text: string; truncated: boolean }
-  | { kind: 'stopped'; message: string };
+  | { kind: 'stopped'; message: string; reason: Reason };
 
 export interface ValidationReply {
   schema: SchemaState;
@@ -102,10 +112,11 @@ export class Session {
       this.documentRead = blank(request.document) ? null : parseJsonTree(request.document);
     }
     const read = this.documentRead;
+    const noted = read?.ok ? documentNoteList(read.notes) : [];
     const document: DocumentState = !read
       ? { state: 'empty' }
       : read.ok
-        ? { state: 'ok', notes: documentNotes(read.notes) }
+        ? { state: 'ok', notes: noted.map(n => n.message), noteReasons: noted.map(n => n.reason) }
         : { state: 'error', error: read.error };
     const compiled = this.compiled;
     let outcome: Outcome | null = null;
@@ -124,7 +135,7 @@ export class Session {
             text: violationsText(r.violations),
             truncated: r.truncated,
           }
-        : { kind: 'stopped', message: r.message };
+        : { kind: 'stopped', message: r.message, reason: r.reason };
     }
     return { schema: this.schemaState, document, outcome };
   }
@@ -162,7 +173,10 @@ export class Session {
     this.schemaState = {
       state: 'ok',
       draftLine: result.draftLine,
+      draft: result.draft,
+      draftFrom: result.draftFrom,
       notes: result.notes,
+      noteReasons: result.noteReasons,
       problems,
       problemsText: violationsText(problems.map(p => ({ ...p, keywordLocation: p.keywordLocation || '—' }))),
       referenced: result.referenced.map((r, i) =>
@@ -177,14 +191,14 @@ export class Session {
 export type InferenceReply =
   | { state: 'empty' }
   | { state: 'error'; error: JsonErrorInfo }
-  | { state: 'ok'; schema: string; samples: number; notes: string[] };
+  | { state: 'ok'; schema: string; samples: number; notes: string[]; noteReasons: Reason[] };
 
 export const runInference = (samples: string, options: InferOptions): InferenceReply => {
   if (blank(samples)) return { state: 'empty' };
   const read = parseJsonValues(samples, { allowComments: true });
   if (!read.ok) return { state: 'error', error: read.error };
   const r = inferSchema(read.values, options);
-  return { state: 'ok', schema: r.schema, samples: r.samples, notes: r.notes };
+  return { state: 'ok', schema: r.schema, samples: r.samples, notes: r.notes, noteReasons: r.noteReasons };
 };
 
 /** For a Where cell: `(root)` or the pointer. */

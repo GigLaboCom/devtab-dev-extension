@@ -75,6 +75,7 @@ const ROUTES = [
   { name: 'tool/jwt', hash: '#/tools/jwt', ready: '#jwt-token' },
   { name: 'tool/json', hash: '#/tools/json', ready: '#json-input' },
   { name: 'tool/json-to-code', hash: '#/tools/json-to-code', ready: '#json-to-code-input' },
+  { name: 'tool/json-schema', hash: '#/tools/json-schema', ready: '#json-schema-schema' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

@@ -1,0 +1,273 @@
+{
+  "definition": {
+    "title": "JSON Schema",
+    "summary": "Validate JSON against a JSON Schema and see every violation in place, or generate a schema from samples."
+  },
+  "history": {
+    "kinds": {
+      "validate": "Validation",
+      "infer": "Generated schema",
+      "result": "Copied"
+    },
+    "records": "The schema, the document and the referenced schemas you validated, the samples you generated a schema from, the options, and each result you copied.",
+    "never": "Inputs over the size limits (the tool does not take them) and the copied text itself. Kept in clear as written — a master password does not encrypt it."
+  },
+  "options": {
+    "task": "Task",
+    "validate": "Validate",
+    "generateSchema": "Generate schema",
+    "draftWithoutSchema": "Draft without $schema",
+    "checkFormats": "Check formats",
+    "draft": "Draft",
+    "enums": "Enums",
+    "formats": "Formats",
+    "noAdditional": "No additional properties",
+    "allowLong": "Allow 10 seconds",
+    "validateWithIt": "Validate with it",
+    "addReferenced": "Add a referenced schema"
+  },
+  "panes": {
+    "schema": "Schema",
+    "document": "Document",
+    "samples": "Samples",
+    "problems": "Schema problems",
+    "violations": "Violations",
+    "referenced": "Referenced schemas",
+    "referencedN": "Referenced schema {n}",
+    "removeReferenced": "Remove referenced schema {n}",
+    "copyProblems": "Copy problems",
+    "copyViolations": "Copy violations"
+  },
+  "table": {
+    "where": "Where",
+    "problem": "Problem",
+    "metaSchema": "Meta-schema",
+    "schema": "Schema"
+  },
+  "place": {
+    "root": "(root)",
+    "lineColumn": "line {line}, column {column}",
+    "goTo": "Go to {place}, line {line}, column {column}"
+  },
+  "counts": {
+    "violations": {
+      "one": "{count} violation",
+      "other": "{count} violations"
+    },
+    "problems": {
+      "one": "{count} problem",
+      "other": "{count} problems"
+    },
+    "samples": {
+      "one": "{count} sample",
+      "other": "{count} samples"
+    },
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    }
+  },
+  "messages": {
+    "running": "Running…",
+    "valid": "The document is valid.",
+    "stopped": {
+      "one": "Stopped after {count} second: validation takes too long. A pattern such as (a+)+ in the schema often causes this.",
+      "other": "Stopped after {count} seconds: validation takes too long. A pattern such as (a+)+ in the schema often causes this."
+    },
+    "stoppedInfer": {
+      "one": "Stopped after {count} second: generating the schema takes too long on these samples.",
+      "other": "Stopped after {count} seconds: generating the schema takes too long on these samples."
+    },
+    "crashed": "Validation could not be run: {message}.",
+    "crashedPlain": "Validation could not be run.",
+    "documentTooLong": "The document is longer than {size} MB. JSON Schema works with up to {size} MB.",
+    "samplesTooLong": "The samples are longer than {size} MB. JSON Schema works with up to {size} MB.",
+    "schemaTooLong": "The schema is longer than {size} MB. JSON Schema works with schemas up to {size} MB.",
+    "staleSchema": "The schema has an error. Showing the result of the last valid schema.",
+    "staleDocument": "The document has an error. Showing the result of the last valid document.",
+    "problems": {
+      "one": "The schema has {count} problem: checked against the {draft} meta-schema. The document is checked once the schema is valid.",
+      "other": "The schema has {count} problems: checked against the {draft} meta-schema. The document is checked once the schema is valid."
+    },
+    "problemsPlain": {
+      "one": "The schema has {count} problem. The document is checked once the schema is valid.",
+      "other": "The schema has {count} problems. The document is checked once the schema is valid."
+    },
+    "shownRows": {
+      "one": "Showing {max} of {count} violation. Copy violations copies all.",
+      "other": "Showing {max} of {count} violations. Copy violations copies all."
+    },
+    "truncated": {
+      "one": "More than {count} violation: the first {count} are listed and copied.",
+      "other": "More than {count} violations: the first {count} are listed and copied."
+    },
+    "referencedHint": "References to other files are never fetched. Paste each referenced schema here, with its \"$id\".",
+    "foundBy": "Found by \"$id\": {id}",
+    "errorAt": "Line {line}, column {column}: {message}"
+  },
+  "draftLine": {
+    "fromSchema": "{name} (from $schema).",
+    "fromMeta": "{name} (from the meta-schema that $schema names).",
+    "fromFallback": "{name} (no $schema: the draft chosen above)."
+  },
+  "types": {
+    "string": "a string",
+    "integer": "an integer",
+    "number": "a number",
+    "object": "an object",
+    "array": "an array",
+    "boolean": "a boolean",
+    "or": "{head} or {last}"
+  },
+  "got": {
+    "object": "an object",
+    "array": "an array",
+    "string": "the string {text}"
+  },
+  "formats": {
+    "date-time": "date and time",
+    "date": "date",
+    "time": "time",
+    "duration": "duration",
+    "email": "email address",
+    "idn-email": "internationalized email address",
+    "hostname": "host name",
+    "idn-hostname": "internationalized host name",
+    "ipv4": "IPv4 address",
+    "ipv6": "IPv6 address",
+    "uri": "URI",
+    "uri-reference": "URI reference",
+    "iri": "IRI",
+    "iri-reference": "IRI reference",
+    "uri-template": "URI template",
+    "json-pointer": "JSON Pointer",
+    "relative-json-pointer": "relative JSON Pointer",
+    "regex": "regular expression",
+    "uuid": "UUID"
+  },
+  "reasons": {
+    "schemaFalse": "No value is allowed here: the schema is false.",
+    "format": "Is not a valid {name} (format {format}).",
+    "type": "Expected {types}, got {got}.",
+    "enum": "Must be one of: {values}.",
+    "enumMore": "Must be one of: {values} … and {count} more.",
+    "const": "Must be exactly {value}.",
+    "multipleOf": "Must be a multiple of {limit}, got {got}.",
+    "maximum": "Must be at most {limit}, got {got}.",
+    "exclusiveMaximum": "Must be less than {limit}, got {got}.",
+    "minimum": "Must be at least {limit}, got {got}.",
+    "exclusiveMinimum": "Must be greater than {limit}, got {got}.",
+    "minLength": {
+      "one": "Must be at least {limit} character long, got {got}.",
+      "other": "Must be at least {limit} characters long, got {got}."
+    },
+    "maxLength": {
+      "one": "Must be at most {limit} character long, got {got}.",
+      "other": "Must be at most {limit} characters long, got {got}."
+    },
+    "pattern": "Must match the pattern {pattern}.",
+    "minItems": {
+      "one": "Must have at least {limit} item, got {got}.",
+      "other": "Must have at least {limit} items, got {got}."
+    },
+    "maxItems": {
+      "one": "Must have at most {limit} item, got {got}.",
+      "other": "Must have at most {limit} items, got {got}."
+    },
+    "uniqueItems": "Items {first} and {second} are equal: every item must be different.",
+    "minProperties": {
+      "one": "Must have at least {limit} property, got {got}.",
+      "other": "Must have at least {limit} properties, got {got}."
+    },
+    "maxProperties": {
+      "one": "Must have at most {limit} property, got {got}.",
+      "other": "Must have at most {limit} properties, got {got}."
+    },
+    "required": "Missing required property {name}.",
+    "dependentRequired": "Property {name} is required when {trigger} is present.",
+    "oneOfMany": "Must match exactly one schema in oneOf; it matches {count}: {matched}.",
+    "anyOfNone": {
+      "one": "Must match at least one schema in anyOf; it matches none of the {count}.",
+      "other": "Must match at least one schema in anyOf; it matches none of the {count}."
+    },
+    "oneOfNone": {
+      "one": "Must match exactly one schema in oneOf; it matches none of the {count}.",
+      "other": "Must match exactly one schema in oneOf; it matches none of the {count}."
+    },
+    "not": "Must not match the schema in not.",
+    "additionalProperties": "Property {name} is not allowed: additionalProperties is false.",
+    "propertyName": "Property name {name}: {message}",
+    "itemNotAllowed": {
+      "one": "Item {index} is not allowed: the array may hold {allowed} item here.",
+      "other": "Item {index} is not allowed: the array may hold {allowed} items here."
+    },
+    "minContains": {
+      "one": "Must contain at least {limit} item that matches the contains schema, got {got}.",
+      "other": "Must contain at least {limit} items that match the contains schema, got {got}."
+    },
+    "maxContains": {
+      "one": "Must contain at most {limit} item that matches the contains schema, got {got}.",
+      "other": "Must contain at most {limit} items that match the contains schema, got {got}."
+    },
+    "containsNone": {
+      "one": "Must contain an item that matches the contains schema; none of the {count} does.",
+      "other": "Must contain an item that matches the contains schema; none of the {count} does."
+    },
+    "unevaluatedItem": "Item {index} is not allowed: no keyword evaluates it and unevaluatedItems is false.",
+    "unevaluatedProperty": "Property {name} is not allowed: no keyword evaluates it and unevaluatedProperties is false.",
+    "schemaDuplicateKey": "Duplicate key {key} at line {line}, column {column}: a schema keyword must appear once.",
+    "notASchema": "A schema is an object or true or false, not {got}.",
+    "unknownVocabulary": "The meta-schema requires the vocabulary {vocabulary}, which this tool does not know.",
+    "invalidPattern": "The pattern {pattern} is not a valid regular expression: {why}.",
+    "refNoPlace": "The reference {ref} points to nothing in the schema.",
+    "refUnresolved": "The reference {uri} could not be resolved: schemas are never fetched. Add it under Referenced schemas with \"$id\": {id}.",
+    "metaTooDeep": "The schema could not be checked against its meta-schema: it nests too deep.",
+    "schemaLoop": "The schema refers to itself in a loop at #{pointer}: it never moves into the document.",
+    "documentTooDeep": "The document nests too deep for this schema: checking it would recurse past what the browser allows. Flatten the document or the schema.",
+    "unresolvedRef": "The reference {uri} could not be resolved."
+  },
+  "notes": {
+    "unknownSchema": "The $schema {schema} is neither a draft this tool knows nor a referenced schema: the schema is read as {draft}, the draft chosen above.",
+    "noId": "This schema has no \"$id\": a reference cannot find it.",
+    "sameId": "Two referenced schemas have the \"$id\" {id}: the first one is used.",
+    "documentDuplicateKey": "Duplicate key {key} at line {line}, column {column}: every value is checked.",
+    "documentDuplicateKeys": {
+      "one": "{count} duplicate key, the first: {key} at line {line}, column {column}. Every value is checked.",
+      "other": "{count} duplicate keys, the first: {key} at line {line}, column {column}. Every value is checked."
+    },
+    "inexactNumbers": {
+      "one": "{count} number is kept as written and compared exactly: JSON.parse in JavaScript would change it.",
+      "other": "{count} numbers are kept as written and compared exactly: JSON.parse in JavaScript would change them."
+    },
+    "samplesMerged": {
+      "one": "{count} sample merged: properties missing from some samples are not required.",
+      "other": "{count} samples merged: properties missing from some samples are not required."
+    },
+    "oneSample": "1 sample.",
+    "wideEnums": {
+      "one": "Enums: {count} position has more than {max} values and got no enum.",
+      "other": "Enums: {count} positions have more than {max} values and got no enum."
+    }
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "validate": "Validate",
+    "generateSchema": "Generate schema",
+    "error": "error",
+    "valid": "valid",
+    "schemaHas": {
+      "one": "schema has {count} problem",
+      "other": "schema has {count} problems"
+    },
+    "copiedViolations": "Copied violations",
+    "copiedProblems": "Copied problems",
+    "copiedSchema": "Copied schema",
+    "validateWithIt": "Validate with it"
+  }
+}

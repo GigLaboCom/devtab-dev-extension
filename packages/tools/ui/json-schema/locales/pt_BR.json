@@ -1,0 +1,300 @@
+{
+  "definition": {
+    "title": "JSON Schema",
+    "summary": "Valida JSON com um JSON Schema e mostra cada violação no lugar, ou gera um esquema a partir de exemplos."
+  },
+  "history": {
+    "kinds": {
+      "validate": "Validação",
+      "infer": "Esquema gerado",
+      "result": "Copiado"
+    },
+    "records": "O esquema, o documento e os esquemas referenciados que você validou, os exemplos a partir dos quais você gerou um esquema, as opções e cada resultado que você copiou.",
+    "never": "Entradas acima dos limites de tamanho (a ferramenta não as aceita) e o próprio texto copiado. Guardado em claro, como foi escrito — uma senha mestra não o criptografa."
+  },
+  "options": {
+    "task": "Tarefa",
+    "validate": "Validar",
+    "generateSchema": "Gerar esquema",
+    "draftWithoutSchema": "Draft sem $schema",
+    "checkFormats": "Verificar formatos",
+    "draft": "Draft",
+    "enums": "Enums",
+    "formats": "Formatos",
+    "noAdditional": "Sem propriedades adicionais",
+    "allowLong": "Permitir 10 segundos",
+    "validateWithIt": "Validar com ele",
+    "addReferenced": "Adicionar um esquema referenciado"
+  },
+  "panes": {
+    "schema": "Esquema",
+    "document": "Documento",
+    "samples": "Exemplos",
+    "problems": "Problemas do esquema",
+    "violations": "Violações",
+    "referenced": "Esquemas referenciados",
+    "referencedN": "Esquema referenciado {n}",
+    "removeReferenced": "Remover o esquema referenciado {n}",
+    "copyProblems": "Copiar problemas",
+    "copyViolations": "Copiar violações"
+  },
+  "table": {
+    "where": "Onde",
+    "problem": "Problema",
+    "metaSchema": "Metaesquema",
+    "schema": "Esquema"
+  },
+  "place": {
+    "root": "(raiz)",
+    "lineColumn": "linha {line}, coluna {column}",
+    "goTo": "Ir para {place}, linha {line}, coluna {column}"
+  },
+  "counts": {
+    "violations": {
+      "one": "{count} violação",
+      "many": "{count} violações",
+      "other": "{count} violações"
+    },
+    "problems": {
+      "one": "{count} problema",
+      "many": "{count} problemas",
+      "other": "{count} problemas"
+    },
+    "samples": {
+      "one": "{count} exemplo",
+      "many": "{count} exemplos",
+      "other": "{count} exemplos"
+    },
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    }
+  },
+  "messages": {
+    "running": "Executando…",
+    "valid": "O documento é válido.",
+    "stopped": {
+      "one": "Interrompido após {count} segundo: a validação demora demais. Um padrão como (a+)+ no esquema costuma ser a causa.",
+      "many": "Interrompido após {count} segundos: a validação demora demais. Um padrão como (a+)+ no esquema costuma ser a causa.",
+      "other": "Interrompido após {count} segundos: a validação demora demais. Um padrão como (a+)+ no esquema costuma ser a causa."
+    },
+    "stoppedInfer": {
+      "one": "Interrompido após {count} segundo: gerar o esquema demora demais com estes exemplos.",
+      "many": "Interrompido após {count} segundos: gerar o esquema demora demais com estes exemplos.",
+      "other": "Interrompido após {count} segundos: gerar o esquema demora demais com estes exemplos."
+    },
+    "crashed": "Não foi possível executar a validação: {message}.",
+    "crashedPlain": "Não foi possível executar a validação.",
+    "documentTooLong": "O documento tem mais de {size} MB. O JSON Schema funciona com até {size} MB.",
+    "samplesTooLong": "Os exemplos têm mais de {size} MB. O JSON Schema funciona com até {size} MB.",
+    "schemaTooLong": "O esquema tem mais de {size} MB. O JSON Schema funciona com esquemas de até {size} MB.",
+    "staleSchema": "O esquema tem um erro. Mostrando o resultado do último esquema válido.",
+    "staleDocument": "O documento tem um erro. Mostrando o resultado do último documento válido.",
+    "problems": {
+      "one": "O esquema tem {count} problema: verificado contra o metaesquema de {draft}. O documento é verificado quando o esquema for válido.",
+      "many": "O esquema tem {count} problemas: verificado contra o metaesquema de {draft}. O documento é verificado quando o esquema for válido.",
+      "other": "O esquema tem {count} problemas: verificado contra o metaesquema de {draft}. O documento é verificado quando o esquema for válido."
+    },
+    "problemsPlain": {
+      "one": "O esquema tem {count} problema. O documento é verificado quando o esquema for válido.",
+      "many": "O esquema tem {count} problemas. O documento é verificado quando o esquema for válido.",
+      "other": "O esquema tem {count} problemas. O documento é verificado quando o esquema for válido."
+    },
+    "shownRows": {
+      "one": "Mostrando {max} de {count} violação. “Copiar violações” copia todas.",
+      "many": "Mostrando {max} de {count} violações. “Copiar violações” copia todas.",
+      "other": "Mostrando {max} de {count} violações. “Copiar violações” copia todas."
+    },
+    "truncated": {
+      "one": "Mais de {count} violação: as primeiras {count} são listadas e copiadas.",
+      "many": "Mais de {count} violações: as primeiras {count} são listadas e copiadas.",
+      "other": "Mais de {count} violações: as primeiras {count} são listadas e copiadas."
+    },
+    "referencedHint": "Referências a outros arquivos nunca são buscadas. Cole aqui cada esquema referenciado, com o seu \"$id\".",
+    "foundBy": "Encontrado por \"$id\": {id}",
+    "errorAt": "Linha {line}, coluna {column}: {message}"
+  },
+  "draftLine": {
+    "fromSchema": "{name} (de $schema).",
+    "fromMeta": "{name} (do metaesquema que $schema nomeia).",
+    "fromFallback": "{name} (sem $schema: o draft escolhido acima)."
+  },
+  "types": {
+    "string": "uma string",
+    "integer": "um inteiro",
+    "number": "um número",
+    "object": "um objeto",
+    "array": "um array",
+    "boolean": "um booleano",
+    "or": "{head} ou {last}"
+  },
+  "got": {
+    "object": "um objeto",
+    "array": "um array",
+    "string": "a string {text}"
+  },
+  "formats": {
+    "date-time": "data e hora",
+    "date": "data",
+    "time": "hora",
+    "duration": "duração",
+    "email": "endereço de e-mail",
+    "idn-email": "endereço de e-mail internacionalizado",
+    "hostname": "nome de host",
+    "idn-hostname": "nome de host internacionalizado",
+    "ipv4": "endereço IPv4",
+    "ipv6": "endereço IPv6",
+    "uri": "URI",
+    "uri-reference": "referência URI",
+    "iri": "IRI",
+    "iri-reference": "referência IRI",
+    "uri-template": "modelo de URI",
+    "json-pointer": "JSON Pointer",
+    "relative-json-pointer": "JSON Pointer relativo",
+    "regex": "expressão regular",
+    "uuid": "UUID"
+  },
+  "reasons": {
+    "schemaFalse": "Nenhum valor é permitido aqui: o esquema é false.",
+    "format": "Não é um valor válido para o formato “{name}” (format {format}).",
+    "type": "Esperado {types}, recebido {got}.",
+    "enum": "Deve ser um de: {values}.",
+    "enumMore": "Deve ser um de: {values} … e mais {count}.",
+    "const": "Deve ser exatamente {value}.",
+    "multipleOf": "Deve ser múltiplo de {limit}, recebido {got}.",
+    "maximum": "Deve ser no máximo {limit}, recebido {got}.",
+    "exclusiveMaximum": "Deve ser menor que {limit}, recebido {got}.",
+    "minimum": "Deve ser no mínimo {limit}, recebido {got}.",
+    "exclusiveMinimum": "Deve ser maior que {limit}, recebido {got}.",
+    "minLength": {
+      "one": "Deve ter pelo menos {limit} caractere, recebido {got}.",
+      "many": "Deve ter pelo menos {limit} caracteres, recebido {got}.",
+      "other": "Deve ter pelo menos {limit} caracteres, recebido {got}."
+    },
+    "maxLength": {
+      "one": "Deve ter no máximo {limit} caractere, recebido {got}.",
+      "many": "Deve ter no máximo {limit} caracteres, recebido {got}.",
+      "other": "Deve ter no máximo {limit} caracteres, recebido {got}."
+    },
+    "pattern": "Deve corresponder ao padrão {pattern}.",
+    "minItems": {
+      "one": "Deve ter pelo menos {limit} item, recebido {got}.",
+      "many": "Deve ter pelo menos {limit} itens, recebido {got}.",
+      "other": "Deve ter pelo menos {limit} itens, recebido {got}."
+    },
+    "maxItems": {
+      "one": "Deve ter no máximo {limit} item, recebido {got}.",
+      "many": "Deve ter no máximo {limit} itens, recebido {got}.",
+      "other": "Deve ter no máximo {limit} itens, recebido {got}."
+    },
+    "uniqueItems": "Os itens {first} e {second} são iguais: todos os itens devem ser diferentes.",
+    "minProperties": {
+      "one": "Deve ter pelo menos {limit} propriedade, recebido {got}.",
+      "many": "Deve ter pelo menos {limit} propriedades, recebido {got}.",
+      "other": "Deve ter pelo menos {limit} propriedades, recebido {got}."
+    },
+    "maxProperties": {
+      "one": "Deve ter no máximo {limit} propriedade, recebido {got}.",
+      "many": "Deve ter no máximo {limit} propriedades, recebido {got}.",
+      "other": "Deve ter no máximo {limit} propriedades, recebido {got}."
+    },
+    "required": "Falta a propriedade obrigatória {name}.",
+    "dependentRequired": "A propriedade {name} é obrigatória quando {trigger} está presente.",
+    "oneOfMany": "Deve corresponder a exatamente um esquema de oneOf; corresponde a {count}: {matched}.",
+    "anyOfNone": {
+      "one": "Deve corresponder a pelo menos um esquema de anyOf; não corresponde a nenhum dos {count}.",
+      "many": "Deve corresponder a pelo menos um esquema de anyOf; não corresponde a nenhum dos {count}.",
+      "other": "Deve corresponder a pelo menos um esquema de anyOf; não corresponde a nenhum dos {count}."
+    },
+    "oneOfNone": {
+      "one": "Deve corresponder a exatamente um esquema de oneOf; não corresponde a nenhum dos {count}.",
+      "many": "Deve corresponder a exatamente um esquema de oneOf; não corresponde a nenhum dos {count}.",
+      "other": "Deve corresponder a exatamente um esquema de oneOf; não corresponde a nenhum dos {count}."
+    },
+    "not": "Não deve corresponder ao esquema de not.",
+    "additionalProperties": "A propriedade {name} não é permitida: additionalProperties é false.",
+    "propertyName": "Nome da propriedade {name}: {message}",
+    "itemNotAllowed": {
+      "one": "O item {index} não é permitido: o array pode conter {allowed} item aqui.",
+      "many": "O item {index} não é permitido: o array pode conter {allowed} itens aqui.",
+      "other": "O item {index} não é permitido: o array pode conter {allowed} itens aqui."
+    },
+    "minContains": {
+      "one": "Deve conter pelo menos {limit} item que corresponda ao esquema de contains, recebido {got}.",
+      "many": "Deve conter pelo menos {limit} itens que correspondam ao esquema de contains, recebido {got}.",
+      "other": "Deve conter pelo menos {limit} itens que correspondam ao esquema de contains, recebido {got}."
+    },
+    "maxContains": {
+      "one": "Deve conter no máximo {limit} item que corresponda ao esquema de contains, recebido {got}.",
+      "many": "Deve conter no máximo {limit} itens que correspondam ao esquema de contains, recebido {got}.",
+      "other": "Deve conter no máximo {limit} itens que correspondam ao esquema de contains, recebido {got}."
+    },
+    "containsNone": {
+      "one": "Deve conter um item que corresponda ao esquema de contains; nenhum dos {count} corresponde.",
+      "many": "Deve conter um item que corresponda ao esquema de contains; nenhum dos {count} corresponde.",
+      "other": "Deve conter um item que corresponda ao esquema de contains; nenhum dos {count} corresponde."
+    },
+    "unevaluatedItem": "O item {index} não é permitido: nenhuma palavra-chave o avalia e unevaluatedItems é false.",
+    "unevaluatedProperty": "A propriedade {name} não é permitida: nenhuma palavra-chave a avalia e unevaluatedProperties é false.",
+    "schemaDuplicateKey": "Chave duplicada {key} na linha {line}, coluna {column}: uma palavra-chave do esquema deve aparecer uma só vez.",
+    "notASchema": "Um esquema é um objeto, true ou false, não {got}.",
+    "unknownVocabulary": "O metaesquema exige o vocabulário {vocabulary}, que esta ferramenta não conhece.",
+    "invalidPattern": "O padrão {pattern} não é uma expressão regular válida: {why}.",
+    "refNoPlace": "A referência {ref} não aponta para nada no esquema.",
+    "refUnresolved": "Não foi possível resolver a referência {uri}: esquemas nunca são buscados. Adicione-o em “Esquemas referenciados” com \"$id\": {id}.",
+    "metaTooDeep": "Não foi possível verificar o esquema contra o metaesquema: ele está aninhado fundo demais.",
+    "schemaLoop": "O esquema se refere a si mesmo em um laço em #{pointer}: ele nunca avança para dentro do documento.",
+    "documentTooDeep": "O documento está aninhado fundo demais para este esquema: verificá-lo exigiria uma recursão além do que o navegador permite. Simplifique o documento ou o esquema.",
+    "unresolvedRef": "Não foi possível resolver a referência {uri}."
+  },
+  "notes": {
+    "unknownSchema": "O $schema {schema} não é um draft que esta ferramenta conheça nem um esquema referenciado: o esquema é lido como {draft}, o draft escolhido acima.",
+    "noId": "Este esquema não tem \"$id\": uma referência não consegue encontrá-lo.",
+    "sameId": "Dois esquemas referenciados têm o \"$id\" {id}: o primeiro é usado.",
+    "documentDuplicateKey": "Chave duplicada {key} na linha {line}, coluna {column}: cada valor é verificado.",
+    "documentDuplicateKeys": {
+      "one": "{count} chave duplicada, a primeira: {key} na linha {line}, coluna {column}. Cada valor é verificado.",
+      "many": "{count} chaves duplicadas, a primeira: {key} na linha {line}, coluna {column}. Cada valor é verificado.",
+      "other": "{count} chaves duplicadas, a primeira: {key} na linha {line}, coluna {column}. Cada valor é verificado."
+    },
+    "inexactNumbers": {
+      "one": "{count} número é mantido como foi escrito e comparado com exatidão: o JSON.parse do JavaScript o alteraria.",
+      "many": "{count} números são mantidos como foram escritos e comparados com exatidão: o JSON.parse do JavaScript os alteraria.",
+      "other": "{count} números são mantidos como foram escritos e comparados com exatidão: o JSON.parse do JavaScript os alteraria."
+    },
+    "samplesMerged": {
+      "one": "{count} exemplo mesclado: as propriedades ausentes em alguns exemplos não são obrigatórias.",
+      "many": "{count} exemplos mesclados: as propriedades ausentes em alguns exemplos não são obrigatórias.",
+      "other": "{count} exemplos mesclados: as propriedades ausentes em alguns exemplos não são obrigatórias."
+    },
+    "oneSample": "1 exemplo.",
+    "wideEnums": {
+      "one": "Enums: {count} posição tem mais de {max} valores e ficou sem enum.",
+      "many": "Enums: {count} posições têm mais de {max} valores e ficaram sem enum.",
+      "other": "Enums: {count} posições têm mais de {max} valores e ficaram sem enum."
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "validate": "Validação",
+    "generateSchema": "Gerar esquema",
+    "error": "erro",
+    "valid": "válido",
+    "schemaHas": {
+      "one": "esquema com {count} problema",
+      "many": "esquema com {count} problemas",
+      "other": "esquema com {count} problemas"
+    },
+    "copiedViolations": "Violações copiadas",
+    "copiedProblems": "Problemas copiados",
+    "copiedSchema": "Esquema copiado",
+    "validateWithIt": "Validar com ele"
+  }
+}

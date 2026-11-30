@@ -1,0 +1,273 @@
+{
+  "definition": {
+    "title": "JSON Schema",
+    "summary": "Validiert JSON gegen ein JSON Schema und zeigt jeden Verstoß an Ort und Stelle oder erzeugt ein Schema aus Beispielen."
+  },
+  "history": {
+    "kinds": {
+      "validate": "Validierung",
+      "infer": "Erzeugtes Schema",
+      "result": "Kopiert"
+    },
+    "records": "Das Schema, das Dokument und die referenzierten Schemas, die Sie validiert haben, die Beispiele, aus denen Sie ein Schema erzeugt haben, die Optionen und jedes kopierte Ergebnis.",
+    "never": "Eingaben über den Größengrenzen (das Tool nimmt sie nicht an) und der kopierte Text selbst. Wird unverschlüsselt so gespeichert, wie er geschrieben ist — ein Master-Passwort verschlüsselt ihn nicht."
+  },
+  "options": {
+    "task": "Aufgabe",
+    "validate": "Validieren",
+    "generateSchema": "Schema erzeugen",
+    "draftWithoutSchema": "Draft ohne $schema",
+    "checkFormats": "Formate prüfen",
+    "draft": "Draft",
+    "enums": "Enums",
+    "formats": "Formate",
+    "noAdditional": "Keine zusätzlichen Eigenschaften",
+    "allowLong": "10 Sekunden erlauben",
+    "validateWithIt": "Damit validieren",
+    "addReferenced": "Referenziertes Schema hinzufügen"
+  },
+  "panes": {
+    "schema": "Schema",
+    "document": "Dokument",
+    "samples": "Beispiele",
+    "problems": "Schemaprobleme",
+    "violations": "Verstöße",
+    "referenced": "Referenzierte Schemas",
+    "referencedN": "Referenziertes Schema {n}",
+    "removeReferenced": "Referenziertes Schema {n} entfernen",
+    "copyProblems": "Probleme kopieren",
+    "copyViolations": "Verstöße kopieren"
+  },
+  "table": {
+    "where": "Wo",
+    "problem": "Problem",
+    "metaSchema": "Metaschema",
+    "schema": "Schema"
+  },
+  "place": {
+    "root": "(Wurzel)",
+    "lineColumn": "Zeile {line}, Spalte {column}",
+    "goTo": "Zu {place}, Zeile {line}, Spalte {column} springen"
+  },
+  "counts": {
+    "violations": {
+      "one": "{count} Verstoß",
+      "other": "{count} Verstöße"
+    },
+    "problems": {
+      "one": "{count} Problem",
+      "other": "{count} Probleme"
+    },
+    "samples": {
+      "one": "{count} Beispiel",
+      "other": "{count} Beispiele"
+    },
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    }
+  },
+  "messages": {
+    "running": "Läuft …",
+    "valid": "Das Dokument ist gültig.",
+    "stopped": {
+      "one": "Nach {count} Sekunde angehalten: Die Validierung dauert zu lange. Ein Muster wie (a+)+ im Schema ist oft die Ursache.",
+      "other": "Nach {count} Sekunden angehalten: Die Validierung dauert zu lange. Ein Muster wie (a+)+ im Schema ist oft die Ursache."
+    },
+    "stoppedInfer": {
+      "one": "Nach {count} Sekunde angehalten: Das Erzeugen des Schemas dauert bei diesen Beispielen zu lange.",
+      "other": "Nach {count} Sekunden angehalten: Das Erzeugen des Schemas dauert bei diesen Beispielen zu lange."
+    },
+    "crashed": "Die Validierung konnte nicht ausgeführt werden: {message}.",
+    "crashedPlain": "Die Validierung konnte nicht ausgeführt werden.",
+    "documentTooLong": "Das Dokument ist länger als {size} MB. JSON Schema verarbeitet bis zu {size} MB.",
+    "samplesTooLong": "Die Beispiele sind länger als {size} MB. JSON Schema verarbeitet bis zu {size} MB.",
+    "schemaTooLong": "Das Schema ist länger als {size} MB. JSON Schema verarbeitet Schemas bis zu {size} MB.",
+    "staleSchema": "Das Schema enthält einen Fehler. Angezeigt wird das Ergebnis des letzten gültigen Schemas.",
+    "staleDocument": "Das Dokument enthält einen Fehler. Angezeigt wird das Ergebnis des letzten gültigen Dokuments.",
+    "problems": {
+      "one": "Das Schema hat {count} Problem: geprüft gegen das Metaschema von {draft}. Das Dokument wird geprüft, sobald das Schema gültig ist.",
+      "other": "Das Schema hat {count} Probleme: geprüft gegen das Metaschema von {draft}. Das Dokument wird geprüft, sobald das Schema gültig ist."
+    },
+    "problemsPlain": {
+      "one": "Das Schema hat {count} Problem. Das Dokument wird geprüft, sobald das Schema gültig ist.",
+      "other": "Das Schema hat {count} Probleme. Das Dokument wird geprüft, sobald das Schema gültig ist."
+    },
+    "shownRows": {
+      "one": "Angezeigt werden {max} von {count} Verstoß. „Verstöße kopieren“ kopiert alle.",
+      "other": "Angezeigt werden {max} von {count} Verstößen. „Verstöße kopieren“ kopiert alle."
+    },
+    "truncated": {
+      "one": "Mehr als {count} Verstoß: Die ersten {count} werden aufgelistet und kopiert.",
+      "other": "Mehr als {count} Verstöße: Die ersten {count} werden aufgelistet und kopiert."
+    },
+    "referencedHint": "Verweise auf andere Dateien werden nie abgerufen. Fügen Sie jedes referenzierte Schema hier ein, mit seiner \"$id\".",
+    "foundBy": "Gefunden über \"$id\": {id}",
+    "errorAt": "Zeile {line}, Spalte {column}: {message}"
+  },
+  "draftLine": {
+    "fromSchema": "{name} (aus $schema).",
+    "fromMeta": "{name} (aus dem Metaschema, das $schema nennt).",
+    "fromFallback": "{name} (kein $schema: der oben gewählte Draft)."
+  },
+  "types": {
+    "string": "ein String",
+    "integer": "eine ganze Zahl",
+    "number": "eine Zahl",
+    "object": "ein Objekt",
+    "array": "ein Array",
+    "boolean": "ein boolescher Wert",
+    "or": "{head} oder {last}"
+  },
+  "got": {
+    "object": "ein Objekt",
+    "array": "ein Array",
+    "string": "der String {text}"
+  },
+  "formats": {
+    "date-time": "Datum und Uhrzeit",
+    "date": "Datum",
+    "time": "Uhrzeit",
+    "duration": "Dauer",
+    "email": "E-Mail-Adresse",
+    "idn-email": "internationalisierte E-Mail-Adresse",
+    "hostname": "Hostname",
+    "idn-hostname": "internationalisierter Hostname",
+    "ipv4": "IPv4-Adresse",
+    "ipv6": "IPv6-Adresse",
+    "uri": "URI",
+    "uri-reference": "URI-Referenz",
+    "iri": "IRI",
+    "iri-reference": "IRI-Referenz",
+    "uri-template": "URI-Template",
+    "json-pointer": "JSON Pointer",
+    "relative-json-pointer": "relativer JSON Pointer",
+    "regex": "regulärer Ausdruck",
+    "uuid": "UUID"
+  },
+  "reasons": {
+    "schemaFalse": "Hier ist kein Wert erlaubt: Das Schema ist false.",
+    "format": "Kein gültiger Wert für das Format „{name}“ (format {format}).",
+    "type": "Erwartet wurde {types}, erhalten wurde {got}.",
+    "enum": "Muss einer der folgenden Werte sein: {values}.",
+    "enumMore": "Muss einer der folgenden Werte sein: {values} … und {count} weitere.",
+    "const": "Muss genau {value} sein.",
+    "multipleOf": "Muss ein Vielfaches von {limit} sein, erhalten: {got}.",
+    "maximum": "Darf höchstens {limit} sein, erhalten: {got}.",
+    "exclusiveMaximum": "Muss kleiner als {limit} sein, erhalten: {got}.",
+    "minimum": "Muss mindestens {limit} sein, erhalten: {got}.",
+    "exclusiveMinimum": "Muss größer als {limit} sein, erhalten: {got}.",
+    "minLength": {
+      "one": "Muss mindestens {limit} Zeichen lang sein, erhalten: {got}.",
+      "other": "Muss mindestens {limit} Zeichen lang sein, erhalten: {got}."
+    },
+    "maxLength": {
+      "one": "Darf höchstens {limit} Zeichen lang sein, erhalten: {got}.",
+      "other": "Darf höchstens {limit} Zeichen lang sein, erhalten: {got}."
+    },
+    "pattern": "Muss dem Muster {pattern} entsprechen.",
+    "minItems": {
+      "one": "Muss mindestens {limit} Element enthalten, erhalten: {got}.",
+      "other": "Muss mindestens {limit} Elemente enthalten, erhalten: {got}."
+    },
+    "maxItems": {
+      "one": "Darf höchstens {limit} Element enthalten, erhalten: {got}.",
+      "other": "Darf höchstens {limit} Elemente enthalten, erhalten: {got}."
+    },
+    "uniqueItems": "Die Elemente {first} und {second} sind gleich: Jedes Element muss sich unterscheiden.",
+    "minProperties": {
+      "one": "Muss mindestens {limit} Eigenschaft haben, erhalten: {got}.",
+      "other": "Muss mindestens {limit} Eigenschaften haben, erhalten: {got}."
+    },
+    "maxProperties": {
+      "one": "Darf höchstens {limit} Eigenschaft haben, erhalten: {got}.",
+      "other": "Darf höchstens {limit} Eigenschaften haben, erhalten: {got}."
+    },
+    "required": "Die erforderliche Eigenschaft {name} fehlt.",
+    "dependentRequired": "Die Eigenschaft {name} ist erforderlich, wenn {trigger} vorhanden ist.",
+    "oneOfMany": "Muss genau zu einem Schema in oneOf passen; es passt zu {count}: {matched}.",
+    "anyOfNone": {
+      "one": "Muss zu mindestens einem Schema in anyOf passen; es passt zu keinem der {count}.",
+      "other": "Muss zu mindestens einem Schema in anyOf passen; es passt zu keinem der {count}."
+    },
+    "oneOfNone": {
+      "one": "Muss genau zu einem Schema in oneOf passen; es passt zu keinem der {count}.",
+      "other": "Muss genau zu einem Schema in oneOf passen; es passt zu keinem der {count}."
+    },
+    "not": "Darf nicht zum Schema in not passen.",
+    "additionalProperties": "Die Eigenschaft {name} ist nicht erlaubt: additionalProperties ist false.",
+    "propertyName": "Eigenschaftsname {name}: {message}",
+    "itemNotAllowed": {
+      "one": "Das Element {index} ist nicht erlaubt: Das Array darf hier {allowed} Element enthalten.",
+      "other": "Das Element {index} ist nicht erlaubt: Das Array darf hier {allowed} Elemente enthalten."
+    },
+    "minContains": {
+      "one": "Muss mindestens {limit} Element enthalten, das zum Schema in contains passt, erhalten: {got}.",
+      "other": "Muss mindestens {limit} Elemente enthalten, die zum Schema in contains passen, erhalten: {got}."
+    },
+    "maxContains": {
+      "one": "Darf höchstens {limit} Element enthalten, das zum Schema in contains passt, erhalten: {got}.",
+      "other": "Darf höchstens {limit} Elemente enthalten, die zum Schema in contains passen, erhalten: {got}."
+    },
+    "containsNone": {
+      "one": "Muss ein Element enthalten, das zum Schema in contains passt; keines der {count} tut das.",
+      "other": "Muss ein Element enthalten, das zum Schema in contains passt; keines der {count} tut das."
+    },
+    "unevaluatedItem": "Das Element {index} ist nicht erlaubt: Kein Schlüsselwort wertet es aus und unevaluatedItems ist false.",
+    "unevaluatedProperty": "Die Eigenschaft {name} ist nicht erlaubt: Kein Schlüsselwort wertet sie aus und unevaluatedProperties ist false.",
+    "schemaDuplicateKey": "Doppelter Schlüssel {key} in Zeile {line}, Spalte {column}: Ein Schema-Schlüsselwort darf nur einmal vorkommen.",
+    "notASchema": "Ein Schema ist ein Objekt oder true oder false, nicht {got}.",
+    "unknownVocabulary": "Das Metaschema verlangt das Vokabular {vocabulary}, das dieses Tool nicht kennt.",
+    "invalidPattern": "Das Muster {pattern} ist kein gültiger regulärer Ausdruck: {why}.",
+    "refNoPlace": "Der Verweis {ref} zeigt auf nichts im Schema.",
+    "refUnresolved": "Der Verweis {uri} konnte nicht aufgelöst werden: Schemas werden nie abgerufen. Fügen Sie es unter „Referenzierte Schemas“ mit \"$id\" hinzu: {id}.",
+    "metaTooDeep": "Das Schema konnte nicht gegen sein Metaschema geprüft werden: Es ist zu tief verschachtelt.",
+    "schemaLoop": "Das Schema verweist bei #{pointer} in einer Schleife auf sich selbst: Es geht nie in das Dokument hinein.",
+    "documentTooDeep": "Das Dokument ist für dieses Schema zu tief verschachtelt: Die Prüfung würde tiefer rekursieren, als der Browser erlaubt. Vereinfachen Sie das Dokument oder das Schema.",
+    "unresolvedRef": "Der Verweis {uri} konnte nicht aufgelöst werden."
+  },
+  "notes": {
+    "unknownSchema": "Das $schema {schema} ist weder ein Draft, den dieses Tool kennt, noch ein referenziertes Schema: Das Schema wird als {draft} gelesen, den oben gewählten Draft.",
+    "noId": "Dieses Schema hat kein \"$id\": Ein Verweis kann es nicht finden.",
+    "sameId": "Zwei referenzierte Schemas haben dasselbe \"$id\" {id}: Das erste wird verwendet.",
+    "documentDuplicateKey": "Doppelter Schlüssel {key} in Zeile {line}, Spalte {column}: Jeder Wert wird geprüft.",
+    "documentDuplicateKeys": {
+      "one": "{count} doppelter Schlüssel, der erste: {key} in Zeile {line}, Spalte {column}. Jeder Wert wird geprüft.",
+      "other": "{count} doppelte Schlüssel, der erste: {key} in Zeile {line}, Spalte {column}. Jeder Wert wird geprüft."
+    },
+    "inexactNumbers": {
+      "one": "{count} Zahl bleibt so erhalten, wie sie geschrieben wurde, und wird exakt verglichen: JSON.parse in JavaScript würde sie ändern.",
+      "other": "{count} Zahlen bleiben so erhalten, wie sie geschrieben wurden, und werden exakt verglichen: JSON.parse in JavaScript würde sie ändern."
+    },
+    "samplesMerged": {
+      "one": "{count} Beispiel zusammengeführt: Eigenschaften, die in einigen Beispielen fehlen, sind nicht erforderlich.",
+      "other": "{count} Beispiele zusammengeführt: Eigenschaften, die in einigen Beispielen fehlen, sind nicht erforderlich."
+    },
+    "oneSample": "1 Beispiel.",
+    "wideEnums": {
+      "one": "Enums: {count} Position hat mehr als {max} Werte und hat kein Enum erhalten.",
+      "other": "Enums: {count} Positionen haben mehr als {max} Werte und haben kein Enum erhalten."
+    }
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "validate": "Validierung",
+    "generateSchema": "Schema erzeugen",
+    "error": "Fehler",
+    "valid": "gültig",
+    "schemaHas": {
+      "one": "Schema hat {count} Problem",
+      "other": "Schema hat {count} Probleme"
+    },
+    "copiedViolations": "Verstöße kopiert",
+    "copiedProblems": "Probleme kopiert",
+    "copiedSchema": "Schema kopiert",
+    "validateWithIt": "Damit validiert"
+  }
+}

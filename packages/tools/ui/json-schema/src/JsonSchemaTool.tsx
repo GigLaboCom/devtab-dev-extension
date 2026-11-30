@@ -17,22 +17,23 @@ import { jsonSchemaHistory } from './history';
 import { SchemaRunner } from './runner';
 import { jsonSchemaSettings } from './settings';
 import { startJsonSchemaWorker } from './startWorker';
+import { draftLineWords, reasonWords, WORDS } from './text';
 import { ViolationRows } from './ViolationRows';
+import { useText } from '@workspace/i18n/react';
 import {
   DEBOUNCE_MS,
   detectJsonSchema,
   draftLabel,
+  draftName,
   DRAFTS,
   LONG_TIMEOUT_MS,
   MAX_DOCUMENT,
   MAX_REFERENCED,
   MAX_ROWS,
   MAX_SCHEMA,
-  MAX_VIOLATIONS,
   TIMEOUT_MS,
-  violationCount,
 } from '@workspace/tool-logic-json-schema';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -49,38 +50,21 @@ import type { InferState, ValidateState } from './entries';
 import type { DraftId, ValidatePayload } from './history';
 import type { Job, RunOutcome } from './runner';
 import type { GoTo, Placed } from './ViolationRows';
-import type { InferenceReply, JsonErrorInfo, Outcome, ValidationReply } from '@workspace/tool-logic-json-schema';
+import type {
+  InferenceReply,
+  JsonErrorInfo,
+  Outcome,
+  Reason,
+  ValidationReply,
+} from '@workspace/tool-logic-json-schema';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
 /** After this long without an answer the status line says `Running…` (§5 п. 40). */
 const SLOW_MS = 300;
 
-const mb = (n: number): string => `${n / 1024 / 1024} MB`;
-const problemCount = (n: number): string => (n === 1 ? '1 problem' : `${n.toLocaleString('en-US')} problems`);
-const seconds = (ms: number): string => (ms === TIMEOUT_MS ? '1 second' : `${ms / 1000} seconds`);
-
-export const TEXTS = {
-  running: 'Running…',
-  valid: 'The document is valid.',
-  stopped: (ms: number) =>
-    `Stopped after ${seconds(ms)}: validation takes too long. A pattern such as (a+)+ in the schema often causes this.`,
-  stoppedInfer: (ms: number) => `Stopped after ${seconds(ms)}: generating the schema takes too long on these samples.`,
-  crashed: (message: string) => `Validation could not be run: ${message.replace(/\.$/, '')}.`,
-  documentTooLong: `The document is longer than ${mb(MAX_DOCUMENT)}. JSON Schema works with up to ${mb(MAX_DOCUMENT)}.`,
-  samplesTooLong: `The samples are longer than ${mb(MAX_DOCUMENT)}. JSON Schema works with up to ${mb(MAX_DOCUMENT)}.`,
-  schemaTooLong: `The schema is longer than ${mb(MAX_SCHEMA)}. JSON Schema works with schemas up to ${mb(MAX_SCHEMA)}.`,
-  staleSchema: 'The schema has an error. Showing the result of the last valid schema.',
-  staleDocument: 'The document has an error. Showing the result of the last valid document.',
-  problems: (n: number, draft: string) =>
-    `The schema has ${problemCount(n)}: checked against the ${draft} meta-schema. The document is checked once the schema is valid.`,
-  problemsPlain: (n: number) => `The schema has ${problemCount(n)}. The document is checked once the schema is valid.`,
-  shownRows: (n: number) =>
-    `Showing ${MAX_ROWS.toLocaleString('en-US')} of ${n.toLocaleString('en-US')} violations. Copy violations copies all.`,
-  truncated: `More than ${MAX_VIOLATIONS.toLocaleString('en-US')} violations: the first ${MAX_VIOLATIONS.toLocaleString('en-US')} are listed and copied.`,
-  referencedHint: 'References to other files are never fetched. Paste each referenced schema here, with its "$id".',
-  foundBy: (id: string) => `Found by "$id": ${id}`,
-} as const;
+/** A size limit in megabytes, as the messages quote it. */
+const megabytes = (n: number): number => n / 1024 / 1024;
 
 type ValidateShown =
   | { kind: 'none' }
@@ -108,17 +92,21 @@ const caretTo = (el: HTMLTextAreaElement | null | undefined, offset: number, lin
   el.scrollTop = Math.max(0, (line - 1) * height - el.clientHeight / 3);
 };
 
-const ErrorLink = ({ error, onGo, part }: { error: JsonErrorInfo; onGo: () => void; part: string }): ReactElement => (
-  <Button
-    variant="link"
-    size="sm"
-    className="h-auto p-0 text-left whitespace-normal text-destructive"
-    data-part={part}
-    onClick={onGo}>
-    <CircleAlertIcon aria-hidden="true" />
-    {`Line ${error.line}, column ${error.column}: ${error.message}`}
-  </Button>
-);
+/** A diagnosis of the shared JSON scanner is shown as it came; the place around it is the tool's words. */
+const ErrorLink = ({ error, onGo, part }: { error: JsonErrorInfo; onGo: () => void; part: string }): ReactElement => {
+  const TEXT = useText(WORDS);
+  return (
+    <Button
+      variant="link"
+      size="sm"
+      className="h-auto p-0 text-left whitespace-normal text-destructive"
+      data-part={part}
+      onClick={onGo}>
+      <CircleAlertIcon aria-hidden="true" />
+      {TEXT.messages.errorAt(error.line, error.column, error.message)}
+    </Button>
+  );
+};
 
 const DraftSelect = ({
   id,
@@ -176,7 +164,8 @@ const Option = ({
 
 const CODE = 'h-72 resize-y font-mono text-code field-sizing-fixed [tab-size:4]';
 
-const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const JsonSchemaBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const [detected] = useState(() => initial !== undefined && detectJsonSchema(initial));
   const saved = useSavedSettings(host, 'json-schema', jsonSchemaSettings, {
     opening: initial !== undefined ? { task: 'validate' } : undefined,
@@ -198,6 +187,9 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   const iState: InferState = { samples, draft: inferDraft, enums, formats: inferFormats, closed };
   const latest = useRef({ v: vState, i: iState });
   latest.current = { v: vState, i: iState };
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   /** The person changed something since the page opened or an entry was restored: answers refresh the snapshot. */
   const edited = useRef(initial !== undefined);
   const schemaField = useRef<HTMLTextAreaElement>(null);
@@ -298,14 +290,15 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             summary = { problems: reply.schema.problems.length };
           else if (reply.schema.state === 'error') summary = { error: reply.schema.error.message };
           else if (reply.document.state === 'error') summary = { error: reply.document.error.message };
-          if (edited.current) recorder.change(validateDraft(latest.current.v, summary));
+          if (edited.current) recorder.change(validateDraft(words.current, latest.current.v, summary));
         } else {
           if (outcome.kind === 'timeout') return setIShown({ kind: 'stopped', ms: limit });
           if (outcome.kind === 'crashed') return setIShown({ kind: 'failed', message: outcome.message });
           if (outcome.result.kind !== 'infer') return;
           const reply = outcome.result.reply;
           setIShown({ kind: 'reply', reply, key: job.key });
-          if (edited.current && reply.state === 'ok') recorder.change(inferEntry(latest.current.i, reply.samples));
+          if (edited.current && reply.state === 'ok')
+            recorder.change(inferEntry(words.current, latest.current.i, reply.samples));
         }
       });
     }, DEBOUNCE_MS);
@@ -327,7 +320,7 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     const s = { ...latest.current.v, ...next };
     latest.current.v = s;
     if ((!blank(s.schema) || !blank(s.document)) && s.schema.length <= MAX_SCHEMA && s.document.length <= MAX_DOCUMENT)
-      recorder.change(validateDraft(s));
+      recorder.change(validateDraft(TEXT, s));
   };
   const editInfer = (next: Partial<InferState>): void => {
     if (next.samples !== undefined) setSamples(next.samples);
@@ -336,7 +329,7 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     edited.current = true;
     const s = { ...latest.current.i, ...next };
     latest.current.i = s;
-    if (!blank(s.samples) && s.samples.length <= MAX_DOCUMENT) recorder.change(inferEntry(s));
+    if (!blank(s.samples) && s.samples.length <= MAX_DOCUMENT) recorder.change(inferEntry(TEXT, s));
   };
   /** A person's change of an option: saved (D21), and the next answer refreshes the snapshot. */
   const setOption = (values: Parameters<typeof saved.set>[0]): void => {
@@ -350,10 +343,10 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -373,7 +366,7 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         saved.visit({ task: 'infer', inferDraft: s.draft, enums: s.enums, inferFormats: s.formats, closed: s.closed });
       }
       setAllowLong(false);
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -392,12 +385,14 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   let status = '';
   if (reply && bothFilled) {
-    if (schemaError && shownOutcome) status = TEXTS.staleSchema;
-    else if (documentError && shownOutcome) status = TEXTS.staleDocument;
-    else if (outcome?.kind === 'checked') status = outcome.valid ? TEXTS.valid : violationCount(outcome.count);
+    if (schemaError && shownOutcome) status = TEXT.messages.staleSchema;
+    else if (documentError && shownOutcome) status = TEXT.messages.staleDocument;
+    else if (outcome?.kind === 'checked')
+      status = outcome.valid ? TEXT.messages.valid : TEXT.counts.violations(outcome.count);
   }
   const checked = shownOutcome?.kind === 'checked' ? shownOutcome : null;
-  const refusal = !schemaError && !documentError && outcome?.kind === 'stopped' ? outcome.message : null;
+  const refusal =
+    !schemaError && !documentError && outcome?.kind === 'stopped' ? reasonWords(TEXT, outcome.reason) : null;
 
   const goToDocument: GoTo = useCallback((p: Placed) => caretTo(documentField.current, p.offset, p.line), []);
   const goToSchema: GoTo = useCallback((p: Placed) => {
@@ -408,7 +403,7 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   const commitValidation = (action: 'copy-violations' | 'copy-problems', count: number): void => {
     const s = latest.current.v;
     if (blank(s.schema) || s.schema.length > MAX_SCHEMA || s.document.length > MAX_DOCUMENT) return;
-    void recorder.commit(copiedValidation(s, action, count));
+    void recorder.commit(copiedValidation(TEXT, s, action, count));
   };
 
   // ——— Generate schema ———
@@ -419,14 +414,15 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   const validateWithIt = (): void => {
     if (!inferred) return;
-    void recorder.commit(takenSchema(latest.current.i, 'validate-with-it', inferred.samples));
+    void recorder.commit(takenSchema(TEXT, latest.current.i, 'validate-with-it', inferred.samples));
     setOption({ task: 'validate' });
     editValidate({ schema: inferred.schema });
   };
 
-  const running = slow ? <span className="text-sm text-muted-foreground">{TEXTS.running}</span> : null;
+  const running = slow ? <span className="text-sm text-muted-foreground">{TEXT.messages.running}</span> : null;
   const shown = task === 'validate' ? vShown : iShown;
-  const metaDraft = schemaOk?.draftLine.replace(/ \(.*$/, '').replace(/^Draft/, 'draft') ?? '';
+  const metaDraft = schemaOk ? draftName(schemaOk.draft) : '';
+  const reasons = (list: readonly Reason[]): string[] => list.map(r => reasonWords(TEXT, r));
 
   return (
     <div className="flex flex-col gap-3">
@@ -434,25 +430,25 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Task"
+          aria-label={TEXT.options.task}
           value={task}
           onValueChange={value => {
             if ((value === 'validate' || value === 'infer') && value !== task) setOption({ task: value });
           }}>
-          <ToggleGroupItem value="validate">Validate</ToggleGroupItem>
-          <ToggleGroupItem value="infer">Generate schema</ToggleGroupItem>
+          <ToggleGroupItem value="validate">{TEXT.options.validate}</ToggleGroupItem>
+          <ToggleGroupItem value="infer">{TEXT.options.generateSchema}</ToggleGroupItem>
         </ToggleGroup>
         {task === 'validate' ? (
           <>
             <DraftSelect
               id="json-schema-draft"
-              label="Draft without $schema"
+              label={TEXT.options.draftWithoutSchema}
               value={draft}
               onChange={d => setOption({ draft: d })}
             />
             <Option
               id="json-schema-formats"
-              label="Check formats"
+              label={TEXT.options.checkFormats}
               value={formats}
               onChange={on => setOption({ formats: on })}
             />
@@ -461,20 +457,25 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           <>
             <DraftSelect
               id="json-schema-infer-draft"
-              label="Draft"
+              label={TEXT.options.draft}
               value={inferDraft}
               onChange={d => setOption({ inferDraft: d })}
             />
-            <Option id="json-schema-enums" label="Enums" value={enums} onChange={on => setOption({ enums: on })} />
+            <Option
+              id="json-schema-enums"
+              label={TEXT.options.enums}
+              value={enums}
+              onChange={on => setOption({ enums: on })}
+            />
             <Option
               id="json-schema-infer-formats"
-              label="Formats"
+              label={TEXT.options.formats}
               value={inferFormats}
               onChange={on => setOption({ inferFormats: on })}
             />
             <Option
               id="json-schema-closed"
-              label="No additional properties"
+              label={TEXT.options.noAdditional}
               value={closed}
               onChange={on => setOption({ closed: on })}
             />
@@ -487,19 +488,19 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
       {task === 'validate' ? (
         <>
           <ToolPanes>
-            <ToolPane label="Schema" htmlFor="json-schema-schema">
+            <ToolPane label={TEXT.panes.schema} htmlFor="json-schema-schema">
               <InputField
                 ref={schemaField}
                 id="json-schema-schema"
                 className={CODE}
                 spellCheck={false}
-                placeholder='{"type": "object", "properties": {"port": {"type": "integer"}}, "required": ["port"]}'
+                placeholder={TEXT.sampleSchema}
                 value={schema}
                 onValueChange={next => editValidate({ schema: next })}
               />
               <ToolMessage tone={schemaTooLong || schemaError ? 'error' : 'note'} role="status" data-field="schema">
                 {schemaTooLong ? (
-                  TEXTS.schemaTooLong
+                  TEXT.messages.schemaTooLong(megabytes(MAX_SCHEMA))
                 ) : schemaError ? (
                   <ErrorLink
                     error={schemaError}
@@ -507,19 +508,22 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                     onGo={() => caretTo(schemaField.current, schemaError.offset, schemaError.line)}
                   />
                 ) : schemaOk && !blank(schema) ? (
-                  [schemaOk.draftLine, ...schemaOk.notes].join(' ')
+                  [
+                    draftLineWords(TEXT, draftName(schemaOk.draft), schemaOk.draftFrom),
+                    ...reasons(schemaOk.noteReasons),
+                  ].join(' ')
                 ) : (
                   ' '
                 )}
               </ToolMessage>
             </ToolPane>
-            <ToolPane label="Document" htmlFor="json-schema-document">
+            <ToolPane label={TEXT.panes.document} htmlFor="json-schema-document">
               <InputField
                 ref={documentField}
                 id="json-schema-document"
                 className={CODE}
                 spellCheck={false}
-                placeholder='{"port": 8080}'
+                placeholder={TEXT.sampleDocument}
                 value={document}
                 onValueChange={next => editValidate({ document: next })}
               />
@@ -528,7 +532,7 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 role="status"
                 data-field="document">
                 {documentTooLong ? (
-                  TEXTS.documentTooLong
+                  TEXT.messages.documentTooLong(megabytes(MAX_DOCUMENT))
                 ) : documentError ? (
                   <ErrorLink
                     error={documentError}
@@ -536,7 +540,7 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                     onGo={() => caretTo(documentField.current, documentError.offset, documentError.line)}
                   />
                 ) : documentState?.state === 'ok' ? (
-                  documentState.notes.join(' ') || ' '
+                  reasons(documentState.noteReasons).join(' ') || ' '
                 ) : (
                   ' '
                 )}
@@ -546,28 +550,28 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
           {problems.length > 0 && (
             <ToolPane
-              label="Schema problems"
+              label={TEXT.panes.problems}
               data-part="problems"
               actions={
                 <CopyButton
-                  label="Copy problems"
+                  label={TEXT.panes.copyProblems}
                   value={schemaOk?.problemsText ?? ''}
                   onCopied={() => commitValidation('copy-problems', problems.length)}
                 />
               }>
               <ToolMessage tone="error" role="status" data-field="problems">
                 {problems.some(p => p.keywordLocation)
-                  ? TEXTS.problems(problems.length, metaDraft)
-                  : TEXTS.problemsPlain(problems.length)}
+                  ? TEXT.messages.problems(problems.length, metaDraft)
+                  : TEXT.messages.problemsPlain(problems.length)}
               </ToolMessage>
               <div className="max-h-72 overflow-y-auto">
-                <Table aria-label="Schema problems">
+                <Table aria-label={TEXT.panes.problems}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12">#</TableHead>
-                      <TableHead>Where</TableHead>
-                      <TableHead>Problem</TableHead>
-                      <TableHead>Meta-schema</TableHead>
+                      <TableHead className="w-12">{TEXT.numberSign}</TableHead>
+                      <TableHead>{TEXT.table.where}</TableHead>
+                      <TableHead>{TEXT.table.problem}</TableHead>
+                      <TableHead>{TEXT.table.metaSchema}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -578,20 +582,20 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             </ToolPane>
           )}
 
-          <section aria-label="Referenced schemas" className="flex flex-col gap-2" data-part="referenced">
-            <span className="cn-label">Referenced schemas</span>
-            <p className="m-0 text-sm text-muted-foreground">{TEXTS.referencedHint}</p>
+          <section aria-label={TEXT.panes.referenced} className="flex flex-col gap-2" data-part="referenced">
+            <span className="cn-label">{TEXT.panes.referenced}</span>
+            <p className="m-0 text-sm text-muted-foreground">{TEXT.messages.referencedHint}</p>
             {referenced.map((text, n) => {
               const row = freshSchema ? schemaOk?.referenced[n] : undefined;
               const tooLong = text.length > MAX_SCHEMA;
               return (
                 <div key={n} className="flex flex-col gap-1" data-referenced={n}>
                   <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor={`json-schema-referenced-${n}`}>{`Referenced schema ${n + 1}`}</Label>
+                    <Label htmlFor={`json-schema-referenced-${n}`}>{TEXT.panes.referencedN(n + 1)}</Label>
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Remove referenced schema ${n + 1}`}
+                      aria-label={TEXT.panes.removeReferenced(n + 1)}
                       onClick={() => {
                         referencedFields.current.splice(n, 1);
                         editValidate({ referenced: referenced.filter((_, i) => i !== n) });
@@ -606,7 +610,7 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                     id={`json-schema-referenced-${n}`}
                     className="h-40 resize-y font-mono text-code field-sizing-fixed [tab-size:4]"
                     spellCheck={false}
-                    placeholder='{"$id": "https://example.com/schemas/address.json", "type": "object"}'
+                    placeholder={TEXT.sampleReferenced}
                     value={text}
                     onValueChange={next => editValidate({ referenced: referenced.map((t, i) => (i === n ? next : t)) })}
                   />
@@ -615,15 +619,19 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                     role="status"
                     data-field={`referenced-${n}`}>
                     {tooLong ? (
-                      TEXTS.schemaTooLong
+                      TEXT.messages.schemaTooLong(megabytes(MAX_SCHEMA))
                     ) : row?.error ? (
                       <ErrorLink
                         error={row.error}
                         part="referenced-error"
                         onGo={() => caretTo(referencedFields.current[n], row.error!.offset, row.error!.line)}
                       />
+                    ) : row?.noteReason ? (
+                      reasonWords(TEXT, row.noteReason)
+                    ) : row?.id ? (
+                      TEXT.messages.foundBy(row.id)
                     ) : (
-                      (row?.note ?? (row?.id ? TEXTS.foundBy(row.id) : ' '))
+                      ' '
                     )}
                   </ToolMessage>
                 </div>
@@ -640,26 +648,26 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                   requestAnimationFrame(() => referencedFields.current[n]?.focus());
                 }}>
                 <PlusIcon aria-hidden="true" />
-                Add a referenced schema
+                {TEXT.options.addReferenced}
               </Button>
             </div>
           </section>
         </>
       ) : (
         <ToolPanes>
-          <ToolPane label="Samples" htmlFor="json-schema-samples">
+          <ToolPane label={TEXT.panes.samples} htmlFor="json-schema-samples">
             <InputField
               ref={samplesField}
               id="json-schema-samples"
               className={CODE}
               spellCheck={false}
-              placeholder='{"id": 1, "name": "Ann", "tags": ["a"]}'
+              placeholder={TEXT.sampleSamples}
               value={samples}
               onValueChange={next => editInfer({ samples: next })}
             />
             <ToolMessage tone={samplesTooLong || samplesError ? 'error' : 'note'} role="status" data-field="samples">
               {samplesTooLong ? (
-                TEXTS.samplesTooLong
+                TEXT.messages.samplesTooLong(megabytes(MAX_DOCUMENT))
               ) : samplesError ? (
                 <ErrorLink
                   error={samplesError}
@@ -672,24 +680,25 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             </ToolMessage>
           </ToolPane>
           <ToolPane
-            label="Schema"
+            label={TEXT.panes.schema}
             htmlFor="json-schema-inferred"
             actions={
               <>
                 <CopyButton
                   value={inferred?.schema ?? ''}
                   onCopied={() => {
-                    if (inferred) void recorder.commit(takenSchema(latest.current.i, 'copy-schema', inferred.samples));
+                    if (inferred)
+                      void recorder.commit(takenSchema(TEXT, latest.current.i, 'copy-schema', inferred.samples));
                   }}
                 />
                 <Button variant="ghost" size="sm" disabled={!inferred} onClick={validateWithIt}>
-                  Validate with it
+                  {TEXT.options.validateWithIt}
                 </Button>
               </>
             }>
             <ResultField id="json-schema-inferred" className={CODE} spellCheck={false} value={inferred?.schema ?? ''} />
             <ToolMessage role="status" data-field="inferred">
-              {inferred?.notes.join(' ') || ' '}
+              {reasons(inferred?.noteReasons ?? []).join(' ') || ' '}
             </ToolMessage>
           </ToolPane>
         </ToolPanes>
@@ -698,18 +707,18 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
       {shown.kind === 'stopped' && job ? (
         <div className="flex flex-wrap items-center gap-2" data-stopped>
           <ToolMessage tone="error">
-            {task === 'validate' ? TEXTS.stopped(shown.ms) : TEXTS.stoppedInfer(shown.ms)}
+            {task === 'validate' ? TEXT.messages.stopped(shown.ms) : TEXT.messages.stoppedInfer(shown.ms)}
           </ToolMessage>
           {!allowLong && (
             <Button variant="outline" size="sm" onClick={() => setAllowLong(true)}>
-              Allow 10 seconds
+              {TEXT.options.allowLong}
             </Button>
           )}
           {running}
         </div>
       ) : shown.kind === 'failed' && job ? (
         <ToolMessage tone="error" data-failed>
-          {TEXTS.crashed(shown.message)}
+          {shown.message === '' ? TEXT.messages.crashedPlain : TEXT.messages.crashed(shown.message.replace(/\.$/, ''))}
         </ToolMessage>
       ) : task === 'validate' && refusal ? (
         <ToolMessage tone="error" data-refused>
@@ -726,23 +735,23 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
       {task === 'validate' && checked && checked.count > 0 && (
         <ToolPane
-          label="Violations"
+          label={TEXT.panes.violations}
           data-part="violations"
           actions={
             <CopyButton
-              label="Copy violations"
+              label={TEXT.panes.copyViolations}
               value={checked.text}
               onCopied={() => commitValidation('copy-violations', checked.count)}
             />
           }>
           <div className="max-h-120 overflow-y-auto">
-            <Table aria-label="Violations">
+            <Table aria-label={TEXT.panes.violations}>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Where</TableHead>
-                  <TableHead>Problem</TableHead>
-                  <TableHead>Schema</TableHead>
+                  <TableHead className="w-12">{TEXT.numberSign}</TableHead>
+                  <TableHead>{TEXT.table.where}</TableHead>
+                  <TableHead>{TEXT.table.problem}</TableHead>
+                  <TableHead>{TEXT.table.schema}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -751,7 +760,10 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             </Table>
           </div>
           <ToolMessage role="status" data-field="violations">
-            {[checked.count > MAX_ROWS ? TEXTS.shownRows(checked.count) : '', checked.truncated ? TEXTS.truncated : '']
+            {[
+              checked.count > MAX_ROWS ? TEXT.messages.shownRows(checked.count) : '',
+              checked.truncated ? TEXT.messages.truncated() : '',
+            ]
               .filter(Boolean)
               .join(' ') || ' '}
           </ToolMessage>
@@ -760,5 +772,12 @@ const JsonSchemaTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const JsonSchemaTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <JsonSchemaBody {...props} />
+  </ToolLanguage>
+);
 
 export default JsonSchemaTool;

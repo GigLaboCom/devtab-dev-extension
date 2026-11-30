@@ -13,12 +13,13 @@ import { compareDecimal, isIntegerValue, isMultipleOf, toDecimal } from './decim
 import { draftRank } from './drafts';
 import { canonical, jsonEqual } from './equal';
 import { checkFormat, FORMAT_NAMES } from './formats';
-import { got, plural, typeList, written } from './messages';
+import { got, gotOf, plural, typeList, written } from './messages';
 import { pointerOf, step } from './pointer';
 import { member, resolveIn } from './registry';
 import { resolveUri, showUri, splitFragment } from './uri';
 import type { Draft } from './drafts';
 import type { Path } from './pointer';
+import type { Reason } from './reason';
 import type { Index, NodeInfo, Vocabulary } from './registry';
 import type { JsonNode } from '@workspace/tools-shared/json-scan';
 
@@ -29,6 +30,8 @@ export interface RawViolation {
   schema: JsonNode;
   keyword: string;
   message: string;
+  /** Why the message says what it says, as data (D55). */
+  reason: Reason;
   offset: number;
   causes?: RawViolation[];
 }
@@ -171,6 +174,7 @@ export class Evaluator {
         schema,
         keyword: 'false',
         message: 'No value is allowed here: the schema is false.',
+        reason: { code: 'schema-false' },
         offset: inst.offset,
       });
       return r;
@@ -297,10 +301,11 @@ export class Evaluator {
     const fail = (
       keyword: string,
       message: string,
+      reason: Reason,
       offset = inst.offset,
       where: Path | null = ip,
       path = at(keyword),
-    ): void => this.add(res, collect, { ip: where, kp: path, schema, keyword, message, offset });
+    ): void => this.add(res, collect, { ip: where, kp: path, schema, keyword, message, reason, offset });
     const stop = (): boolean => !res.valid && !collect;
 
     // References first: up to draft 7 a `$ref` is the whole schema.
@@ -339,7 +344,11 @@ export class Evaluator {
     if (format?.type === 'string' && inst.type === 'string' && (has('format') || has('format-assertion'))) {
       const assert = this.options.formats || (vocab !== null && vocab.has('format-assertion'));
       if (assert && checkFormat(format.value, inst.value, info.draft) === false)
-        fail('format', `Is not a valid ${FORMAT_NAMES[format.value] ?? format.value} (format ${quote(format.value)}).`);
+        fail(
+          'format',
+          `Is not a valid ${FORMAT_NAMES[format.value] ?? format.value} (format ${quote(format.value)}).`,
+          { code: 'format', format: format.value },
+        );
       if (stop()) return res;
     }
 
@@ -363,7 +372,7 @@ export class Evaluator {
     kp: Path | null,
     collect: boolean,
     res: Res,
-    fail: (keyword: string, message: string, offset?: number, where?: Path | null, path?: Path) => void,
+    fail: (keyword: string, message: string, reason: Reason, offset?: number, where?: Path | null, path?: Path) => void,
   ): void {
     void collect;
     void kp;
@@ -381,17 +390,24 @@ export class Evaluator {
             ? type.items.flatMap(t => (t.type === 'string' ? [t.value] : []))
             : [];
       if (types.length > 0 && !types.some(t => this.matchesType(t, inst, draft)))
-        fail('type', `Expected ${typeList(types)}, got ${got(inst)}.`);
+        fail('type', `Expected ${typeList(types)}, got ${got(inst)}.`, { code: 'type', types, got: gotOf(inst) });
     }
     const en = get('enum');
     if (en?.type === 'array' && !en.items.some(v => jsonEqual(v, inst))) {
       const shown = en.items.slice(0, 10).map(v => written(text, v, 60));
       const more = en.items.length > 10 ? ` … and ${en.items.length - 10} more` : '';
-      fail('enum', `Must be one of: ${shown.join(', ')}${more}.`);
+      fail('enum', `Must be one of: ${shown.join(', ')}${more}.`, {
+        code: 'enum',
+        values: shown,
+        more: Math.max(0, en.items.length - 10),
+      });
     }
     if (rank >= 6) {
       const c = get('const');
-      if (c && !jsonEqual(c, inst)) fail('const', `Must be exactly ${written(text, c, 60)}.`);
+      if (c && !jsonEqual(c, inst)) {
+        const value = written(text, c, 60);
+        fail('const', `Must be exactly ${value}.`, { code: 'const', value });
+      }
     }
 
     if (inst.type === 'number') {
@@ -402,35 +418,62 @@ export class Evaluator {
       };
       const mult = num('multipleOf');
       if (mult && compareDecimal(toDecimal(mult.raw), toDecimal('0')) > 0 && !isMultipleOf(value, toDecimal(mult.raw)))
-        fail('multipleOf', `Must be a multiple of ${mult.raw}, got ${got(inst)}.`);
+        fail('multipleOf', `Must be a multiple of ${mult.raw}, got ${got(inst)}.`, {
+          code: 'multiple-of',
+          limit: mult.raw,
+          got: gotOf(inst),
+        });
       const max = num('maximum');
       const min = num('minimum');
+      const bound = (
+        code: 'maximum' | 'exclusive-maximum' | 'minimum' | 'exclusive-minimum',
+        limit: string,
+      ): Reason => ({ code, limit, got: gotOf(inst) });
       if (rank === 4) {
         const exMax = get('exclusiveMaximum');
         const exMin = get('exclusiveMinimum');
         if (max) {
           const c = compareDecimal(value, toDecimal(max.raw));
           if (exMax?.type === 'boolean' && exMax.value) {
-            if (c >= 0) fail('exclusiveMaximum', `Must be less than ${max.raw}, got ${got(inst)}.`);
-          } else if (c > 0) fail('maximum', `Must be at most ${max.raw}, got ${got(inst)}.`);
+            if (c >= 0)
+              fail(
+                'exclusiveMaximum',
+                `Must be less than ${max.raw}, got ${got(inst)}.`,
+                bound('exclusive-maximum', max.raw),
+              );
+          } else if (c > 0) fail('maximum', `Must be at most ${max.raw}, got ${got(inst)}.`, bound('maximum', max.raw));
         }
         if (min) {
           const c = compareDecimal(value, toDecimal(min.raw));
           if (exMin?.type === 'boolean' && exMin.value) {
-            if (c <= 0) fail('exclusiveMinimum', `Must be greater than ${min.raw}, got ${got(inst)}.`);
-          } else if (c < 0) fail('minimum', `Must be at least ${min.raw}, got ${got(inst)}.`);
+            if (c <= 0)
+              fail(
+                'exclusiveMinimum',
+                `Must be greater than ${min.raw}, got ${got(inst)}.`,
+                bound('exclusive-minimum', min.raw),
+              );
+          } else if (c < 0)
+            fail('minimum', `Must be at least ${min.raw}, got ${got(inst)}.`, bound('minimum', min.raw));
         }
       } else {
         if (max && compareDecimal(value, toDecimal(max.raw)) > 0)
-          fail('maximum', `Must be at most ${max.raw}, got ${got(inst)}.`);
+          fail('maximum', `Must be at most ${max.raw}, got ${got(inst)}.`, bound('maximum', max.raw));
         if (min && compareDecimal(value, toDecimal(min.raw)) < 0)
-          fail('minimum', `Must be at least ${min.raw}, got ${got(inst)}.`);
+          fail('minimum', `Must be at least ${min.raw}, got ${got(inst)}.`, bound('minimum', min.raw));
         const exMax = num('exclusiveMaximum');
         const exMin = num('exclusiveMinimum');
         if (exMax && compareDecimal(value, toDecimal(exMax.raw)) >= 0)
-          fail('exclusiveMaximum', `Must be less than ${exMax.raw}, got ${got(inst)}.`);
+          fail(
+            'exclusiveMaximum',
+            `Must be less than ${exMax.raw}, got ${got(inst)}.`,
+            bound('exclusive-maximum', exMax.raw),
+          );
         if (exMin && compareDecimal(value, toDecimal(exMin.raw)) <= 0)
-          fail('exclusiveMinimum', `Must be greater than ${exMin.raw}, got ${got(inst)}.`);
+          fail(
+            'exclusiveMinimum',
+            `Must be greater than ${exMin.raw}, got ${got(inst)}.`,
+            bound('exclusive-minimum', exMin.raw),
+          );
       }
     }
 
@@ -449,14 +492,23 @@ export class Evaluator {
       if (minL || maxL) {
         const k = BigInt(codePoints(inst.value));
         if (minL && k < minL.value)
-          fail('minLength', `Must be at least ${plural(minL.raw, 'character', 'characters')} long, got ${k}.`);
+          fail('minLength', `Must be at least ${plural(minL.raw, 'character', 'characters')} long, got ${k}.`, {
+            code: 'min-length',
+            limit: minL.raw,
+            got: String(k),
+          });
         if (maxL && k > maxL.value)
-          fail('maxLength', `Must be at most ${plural(maxL.raw, 'character', 'characters')} long, got ${k}.`);
+          fail('maxLength', `Must be at most ${plural(maxL.raw, 'character', 'characters')} long, got ${k}.`, {
+            code: 'max-length',
+            limit: maxL.raw,
+            got: String(k),
+          });
       }
       const pattern = get('pattern');
       if (pattern?.type === 'string') {
         const re = this.regex(pattern.value);
-        if (re && !re.test(inst.value)) fail('pattern', `Must match the pattern ${pattern.value}.`);
+        if (re && !re.test(inst.value))
+          fail('pattern', `Must match the pattern ${pattern.value}.`, { code: 'pattern', pattern: pattern.value });
       }
     }
 
@@ -465,8 +517,17 @@ export class Evaluator {
       const minI = limit('minItems');
       const maxI = limit('maxItems');
       if (minI && n < minI.value)
-        fail('minItems', `Must have at least ${plural(minI.raw, 'item', 'items')}, got ${n}.`);
-      if (maxI && n > maxI.value) fail('maxItems', `Must have at most ${plural(maxI.raw, 'item', 'items')}, got ${n}.`);
+        fail('minItems', `Must have at least ${plural(minI.raw, 'item', 'items')}, got ${n}.`, {
+          code: 'min-items',
+          limit: minI.raw,
+          got: String(n),
+        });
+      if (maxI && n > maxI.value)
+        fail('maxItems', `Must have at most ${plural(maxI.raw, 'item', 'items')}, got ${n}.`, {
+          code: 'max-items',
+          limit: maxI.raw,
+          got: String(n),
+        });
       const unique = get('uniqueItems');
       if (unique?.type === 'boolean' && unique.value) {
         const first = new Map<string, number>();
@@ -478,6 +539,7 @@ export class Evaluator {
             fail(
               'uniqueItems',
               `Items ${i} and ${j} are equal: every item must be different.`,
+              { code: 'unique-items', first: i, second: j },
               item.offset,
               step(ip, j),
             );
@@ -491,14 +553,22 @@ export class Evaluator {
       const maxP = limit('maxProperties');
       const count = BigInt(names.size);
       if (minP && count < minP.value)
-        fail('minProperties', `Must have at least ${plural(minP.raw, 'property', 'properties')}, got ${count}.`);
+        fail('minProperties', `Must have at least ${plural(minP.raw, 'property', 'properties')}, got ${count}.`, {
+          code: 'min-properties',
+          limit: minP.raw,
+          got: String(count),
+        });
       if (maxP && count > maxP.value)
-        fail('maxProperties', `Must have at most ${plural(maxP.raw, 'property', 'properties')}, got ${count}.`);
+        fail('maxProperties', `Must have at most ${plural(maxP.raw, 'property', 'properties')}, got ${count}.`, {
+          code: 'max-properties',
+          limit: maxP.raw,
+          got: String(count),
+        });
       const required = get('required');
       if (required?.type === 'array')
         for (const r of required.items)
           if (r.type === 'string' && !names.has(r.value))
-            fail('required', `Missing required property ${quote(r.value)}.`);
+            fail('required', `Missing required property ${quote(r.value)}.`, { code: 'required', name: r.value });
       const depReq = rank >= 2019 ? get('dependentRequired') : undefined;
       const deps = get('dependencies');
       for (const [node, keyword] of [
@@ -516,6 +586,7 @@ export class Evaluator {
                 schema,
                 keyword,
                 message: `Property ${quote(r.value)} is required when ${quote(d.key)} is present.`,
+                reason: { code: 'dependent-required', name: r.value, trigger: d.key },
                 offset: inst.entries.find(e => e.key === d.key)!.offset,
               });
         }
@@ -531,7 +602,7 @@ export class Evaluator {
     kp: Path | null,
     collect: boolean,
     res: Res,
-    fail: (keyword: string, message: string) => void,
+    fail: (keyword: string, message: string, reason: Reason) => void,
   ): void {
     const rank = draftRank(info.draft);
     const get = (k: string): JsonNode | undefined => member(schema, k);
@@ -559,7 +630,11 @@ export class Evaluator {
         return;
       }
       if (keyword === 'oneOf' && matched.length > 1) {
-        fail('oneOf', `Must match exactly one schema in oneOf; it matches ${matched.length}: ${matched.join(', ')}.`);
+        fail('oneOf', `Must match exactly one schema in oneOf; it matches ${matched.length}: ${matched.join(', ')}.`, {
+          code: 'one-of-many',
+          count: matched.length,
+          matched,
+        });
         continue;
       }
       // Nothing matched: the branches again, collecting why (a bounded number of causes).
@@ -575,13 +650,23 @@ export class Evaluator {
         keyword === 'anyOf'
           ? `Must match at least one schema in anyOf; it matches none of the ${list.items.length}.`
           : `Must match exactly one schema in oneOf; it matches none of the ${list.items.length}.`;
-      this.add(res, collect, { ip, kp: step(kp, keyword), schema, keyword, message, offset: inst.offset, causes });
+      const reason: Reason = { code: keyword === 'anyOf' ? 'any-of-none' : 'one-of-none', count: list.items.length };
+      this.add(res, collect, {
+        ip,
+        kp: step(kp, keyword),
+        schema,
+        keyword,
+        message,
+        reason,
+        offset: inst.offset,
+        causes,
+      });
     }
     if (!res.valid && !collect) return;
 
     const not = get('not');
     if (not && this.evaluate(not, inst, ip, step(kp, 'not'), false).valid)
-      fail('not', 'Must not match the schema in not.');
+      fail('not', 'Must not match the schema in not.', { code: 'not' });
     if (!res.valid && !collect) return;
 
     if (rank >= 7) {
@@ -667,6 +752,7 @@ export class Evaluator {
             schema,
             keyword: 'additionalProperties',
             message: `Property ${quote(e.key)} is not allowed: additionalProperties is false.`,
+            reason: { code: 'additional-properties', name: e.key },
             offset: e.offset,
           });
         else this.mergeChild(res, this.evaluate(additional, e.value, iPath, step(kp, 'additionalProperties'), collect));
@@ -691,6 +777,7 @@ export class Evaluator {
             ...v,
             ip: step(ip, e.key),
             message: `Property name ${quote(e.key)}: ${v.message}`,
+            reason: { code: 'property-name', name: e.key, inner: v.reason },
             offset: e.offset,
           });
       }
@@ -705,7 +792,7 @@ export class Evaluator {
     kp: Path | null,
     collect: boolean,
     res: Res,
-    fail: (keyword: string, message: string, offset?: number, where?: Path | null, path?: Path) => void,
+    fail: (keyword: string, message: string, reason: Reason, offset?: number, where?: Path | null, path?: Path) => void,
   ): void {
     const rank = draftRank(info.draft);
     const get = (k: string): JsonNode | undefined => member(schema, k);
@@ -714,6 +801,7 @@ export class Evaluator {
       fail(
         keyword,
         `Item ${i} is not allowed: the array may hold ${plural(n, 'item', 'items')} here.`,
+        { code: 'item-not-allowed', index: i, allowed: n },
         items[i]!.offset,
         step(ip, i),
       );
@@ -778,9 +866,13 @@ export class Evaluator {
           fail(
             'minContains',
             `Must contain at least ${plural(minC.raw, 'item that matches', 'items that match')} the contains schema, got ${k}.`,
+            { code: 'min-contains', limit: minC.raw, got: String(k) },
           );
         else
-          fail('contains', `Must contain an item that matches the contains schema; none of the ${items.length} does.`);
+          fail('contains', `Must contain an item that matches the contains schema; none of the ${items.length} does.`, {
+            code: 'contains-none',
+            count: items.length,
+          });
       }
       if (maxC?.type === 'number') {
         const max = toDecimal(maxC.raw);
@@ -788,6 +880,7 @@ export class Evaluator {
           fail(
             'maxContains',
             `Must contain at most ${plural(maxC.raw, 'item that matches', 'items that match')} the contains schema, got ${k}.`,
+            { code: 'max-contains', limit: maxC.raw, got: String(k) },
           );
       }
       if (rank === 2020) {
@@ -822,6 +915,7 @@ export class Evaluator {
               schema,
               keyword: 'unevaluatedItems',
               message: `Item ${i} is not allowed: no keyword evaluates it and unevaluatedItems is false.`,
+              reason: { code: 'unevaluated-item', index: i },
               offset: inst.items[i]!.offset,
             });
           else
@@ -844,6 +938,7 @@ export class Evaluator {
               schema,
               keyword: 'unevaluatedProperties',
               message: `Property ${quote(e.key)} is not allowed: no keyword evaluates it and unevaluatedProperties is false.`,
+              reason: { code: 'unevaluated-property', name: e.key },
               offset: e.offset,
             });
           else
