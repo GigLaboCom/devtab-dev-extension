@@ -2,7 +2,7 @@ import ColorTool from './ColorTool';
 import { definition } from './definition';
 import { detect } from './detect';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 afterEach(() => {
@@ -246,5 +246,17 @@ describe('the Color tool’s history', () => {
     await act(async () => undefined);
     const history = host.history.forOwner('color', definition.history!);
     expect((await history.list()).entries).toHaveLength(0);
+  });
+});
+
+describe('the Color tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the fields, the refusals and the checks', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<ColorTool host={host} />);
+    expect(await screen.findByLabelText('Выбрать цвет')).toBeTruthy();
+    type('Цвет', 'not a colour');
+    expect(screen.getByText(/Это не цвет CSS/)).toBeTruthy();
+    type('Цвет', '#000000');
+    expect(await screen.findByLabelText('Проверки WCAG')).toBeTruthy();
   });
 });

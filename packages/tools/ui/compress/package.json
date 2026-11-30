@@ -15,6 +15,7 @@
     "clean:turbo": "rm -rf .turbo"
   },
   "dependencies": {
+    "@workspace/i18n": "workspace:*",
     "@tootallnate/brotli-wasm": "0.1.0",
     "@tootallnate/zstd-wasm": "0.1.0",
     "@workspace/tool-logic-compress": "workspace:*",

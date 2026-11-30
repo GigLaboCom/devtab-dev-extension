@@ -19,52 +19,40 @@ import { createRunner, familyOf } from './runner';
 import { canWriteFiles, downloadBytes, pickFile, writeBytes } from './save';
 import { compressSettings } from './settings';
 import {
-  BOM_NOTE,
+  WORDS,
+  factsWords,
+  formatWords,
+  headerWords,
+  nestedWords,
+  reasonWords,
+  shortSizeWords,
+  sizeWords,
+} from './text';
+import {
   BROTLI_QUALITIES,
-  EDGE_SPACE,
-  FORMAT_LABELS,
   LIVE_INPUT,
   MAX_KEPT_INPUT,
   MAX_TEXT_INPUT,
-  NOT_KEPT,
-  NOT_RECOGNISED,
-  NOT_SAVED,
   PREVIEW_BYTES,
   PROGRESS_AFTER_MS,
-  SAVE_NEEDS_FILES,
   SETTLE_MS,
   SHOW_LIMITS,
-  SIGNATURES,
-  TEXT_TOO_LARGE,
-  TRAILING_NEWLINE,
   ZSTD_LEVELS,
-  HEX_HINT,
-  alsoCompressed,
   base64View,
   encodeOutput,
   hexView,
   compressedName,
-  controlsNote,
   countControls,
   decompressedName,
-  formatSize,
-  gzipMembers,
-  gzipTrailing,
-  headerRows,
   hexInsteadOfBase64,
-  notUtf8,
-  nulByte,
   parseInput,
-  previewLabel,
   recogniseFormat,
   showControls,
-  sizesLine,
-  streamTrailing,
   textBytes,
   textHints,
-  tooLargeToShow,
 } from '@workspace/tool-logic-compress';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -76,6 +64,7 @@ import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, CompressPayload } from './entries';
+import type { CompressText, Reason } from './text';
 import type { Work } from './runner';
 import type {
   Collected,
@@ -93,43 +82,42 @@ import type { ReactElement } from 'react';
 
 const DECOMPRESS_FORMATS: readonly FormatChoice[] = ['auto', 'gzip', 'zlib', 'deflate-raw', 'zstd', 'brotli'];
 const COMPRESS_FORMATS: readonly Format[] = ['gzip', 'zlib', 'deflate-raw', 'zstd', 'brotli'];
-const DECOMPRESS_INPUTS: ReadonlyArray<[DecompressInput, string]> = [
-  ['base64', 'Base64'],
-  ['hex', 'Hex'],
-  ['file', 'File'],
-];
-const COMPRESS_INPUTS: ReadonlyArray<[CompressInput, string]> = [
-  ['text', 'Text'],
-  ['hex', 'Hex'],
-  ['base64', 'Base64'],
-  ['file', 'File'],
-];
-const VIEWS: ReadonlyArray<[ResultView, string]> = [
-  ['text', 'Text'],
-  ['hex', 'Hex'],
-  ['base64', 'Base64'],
-];
-const ENCODINGS: ReadonlyArray<[OutputEncoding, string]> = [
-  ['base64', 'Base64'],
-  ['base64url', 'Base64 URL-safe'],
-  ['hex', 'Hex'],
-];
+const DECOMPRESS_INPUTS: readonly DecompressInput[] = ['base64', 'hex', 'file'];
+const COMPRESS_INPUTS: readonly CompressInput[] = ['text', 'hex', 'base64', 'file'];
+const VIEWS: readonly ResultView[] = ['text', 'hex', 'base64'];
+const ENCODINGS: readonly OutputEncoding[] = ['base64', 'base64url', 'hex'];
+
+/** The names of the encodings are the standards' own and never translated; Text and File are the tool's words. */
+const encodingName = (TEXT: CompressText, value: string): string =>
+  value === 'text'
+    ? TEXT.inputs.text
+    : value === 'file'
+      ? TEXT.inputs.file
+      : value === 'hex'
+        ? 'Hex'
+        : value === 'base64url'
+          ? 'Base64 URL-safe'
+          : 'Base64';
+
+/** A sample of what to type: never translated (the Text field's is a word). */
 const PLACEHOLDERS: Readonly<Record<string, string>> = {
   base64: 'H4sIAAAAAAAA/…',
   hex: '1f 8b 08 00 …',
-  text: 'Text to compress',
 };
 const CODE = 'h-72 resize-y font-mono text-code field-sizing-fixed';
 const DECODER = new TextDecoder('utf-8', { ignoreBOM: true });
 const HEXISH = /^[\s0-9a-fA-F]+$/;
 
 type Prepared =
-  { ok: true; bytes: Uint8Array } | { ok: true; file: File } | { ok: false; message: string; hint?: string } | null;
+  | { ok: true; bytes: Uint8Array }
+  | { ok: true; file: File }
+  | { ok: false; reason: Reason; hint?: 'base64' | 'hex' }
+  | null;
 
 type Shown =
   | { kind: 'none' }
   | { kind: 'done'; outcome: Extract<RunOutcome, { ok: true }>; collected: Collected; recognised: boolean }
-  | { kind: 'failed'; outcome: Extract<RunOutcome, { ok: false }> | null; message: string; hint?: string };
+  | { kind: 'failed'; outcome: Extract<RunOutcome, { ok: false }> | null; reason: Reason; hint?: 'base64' | 'hex' };
 
 /** The field's text the result follows: live when small, SETTLE_MS after the last edit when large. */
 const useSettled = (text: string): string => {
@@ -145,7 +133,12 @@ const useSettled = (text: string): string => {
 
 const percent = (read: number, total: number): string => `${total > 0 ? Math.floor((read / total) * 100) : 100}%`;
 
-const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const CompressBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef({ TEXT, code });
+  words.current = { TEXT, code };
   // Text handed over from the start page was recognised as compressed data (detectCompress): it opens Decompress, Auto,
   // in Base64 or hex — for this visit; what is saved stays.
   const saved = useSavedSettings(host, 'compress', compressSettings, {
@@ -164,8 +157,12 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   const [working, setWorking] = useState<{ read: number; total: number; visible: boolean; saving: boolean } | null>(
     null,
   );
-  const [saveNote, setSaveNote] = useState<string | null>(null);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [saveNote, setSaveNote] = useState<{ kind: 'saved'; name: string } | { kind: 'reason'; reason: Reason } | null>(
+    null,
+  );
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   const { history, recorder } = useToolHistory(host, 'compress', compressHistory);
   const runner = useMemo(() => createRunner(), []);
   useEffect(() => () => runner.dispose(), [runner]);
@@ -185,12 +182,16 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   const prepared: Prepared = useMemo(() => {
     if (kind === 'file') return file ? { ok: true, file } : null;
-    if (settled.length > MAX_TEXT_INPUT) return { ok: false, message: TEXT_TOO_LARGE };
+    if (settled.length > MAX_TEXT_INPUT) return { ok: false, reason: { code: 'text-too-large' } };
     if (settled === '') return null;
     if (kind === 'text') return { ok: true, bytes: textBytes(settled) };
     const parsed = parseInput(settled, kind);
     if (parsed.ok) return parsed.bytes.length ? { ok: true, bytes: parsed.bytes } : null;
-    return { ok: false, message: parsed.error.message, ...(parsed.hint ? { hint: parsed.hint } : {}) };
+    return {
+      ok: false,
+      reason: { code: 'placed', line: parsed.error.line, column: parsed.error.column, reason: parsed.error.reason },
+      ...(parsed.hint ? { hint: kind === 'base64' ? ('hex' as const) : ('base64' as const) } : {}),
+    };
   }, [kind, file, settled]);
 
   // ---- The work: whenever the input or an option changes.
@@ -204,7 +205,7 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           ? {
               kind: 'failed',
               outcome: null,
-              message: prepared.message,
+              reason: prepared.reason,
               ...(prepared.hint ? { hint: prepared.hint } : {}),
             }
           : { kind: 'none' },
@@ -229,16 +230,14 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         const found = recogniseFormat(head);
         if (!found) {
           const hint =
-            !('file' in prepared) && dKind === 'base64' && hexInsteadOfBase64(settled) ? HEX_HINT : undefined;
+            !('file' in prepared) && dKind === 'base64' && hexInsteadOfBase64(settled) ? ('hex' as const) : undefined;
           runner.cancel();
           setWorking(null);
           setShown({
             kind: 'failed',
             outcome: null,
-            message:
-              'file' in prepared && prepared.file.size === 0
-                ? 'The file is empty: there is nothing to decompress.'
-                : NOT_RECOGNISED,
+            reason:
+              'file' in prepared && prepared.file.size === 0 ? { code: 'file-empty' } : { code: 'not-recognised' },
             ...(hint ? { hint } : {}),
           });
           return;
@@ -272,10 +271,15 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
       const result = await (typing ? runner.submit(work, onProgress) : runner.replace(work, onProgress));
       if (!live || result.type === 'dropped') return;
       setWorking(null);
-      if (result.type === 'failure') return setShown({ kind: 'failed', outcome: null, message: result.message });
+      if (result.type === 'failure')
+        return setShown({
+          kind: 'failed',
+          outcome: null,
+          reason: result.why ? { code: result.why } : { code: 'other', message: result.message },
+        });
       const { outcome, collected } = result;
       if (outcome.ok && collected) setShown({ kind: 'done', outcome, collected, recognised });
-      else if (!outcome.ok) setShown({ kind: 'failed', outcome, message: outcome.message });
+      else if (!outcome.ok) setShown({ kind: 'failed', outcome, reason: outcome.why });
     })();
     return () => {
       live = false;
@@ -332,13 +336,13 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     view: decompressing ? effectiveView : encoding,
     inputBytes: prepared && prepared.ok ? ('file' in prepared ? prepared.file.size : prepared.bytes.length) : 0,
     ...(done ? { outputBytes: done.outcome.outputBytes } : {}),
-    ...(shown.kind === 'failed' ? { error: shown.message } : {}),
+    ...(shown.kind === 'failed' ? { error: reasonWords(words.current.TEXT, words.current.code, shown.reason) } : {}),
     ...(action ? { action } : {}),
   });
   const inputForHistory = (): { text: string } | { bytes: Blob } | null =>
     kind === 'file' ? (file ? { bytes: new Blob([file]) } : null) : text ? { text } : null;
   const commit = (action: Action): void => {
-    const draft = draftOf(payloadOf(action), inputForHistory());
+    const draft = draftOf(words.current, payloadOf(action), inputForHistory());
     if (draft) void recorder.commit(draft);
   };
   useEffect(() => {
@@ -348,7 +352,7 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
       commit('chose');
       return;
     }
-    const draft = draftOf(payloadOf(), inputForHistory());
+    const draft = draftOf(words.current, payloadOf(), inputForHistory());
     if (draft) recorder.change(draft);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
@@ -392,17 +396,14 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   // ---- Opening an entry of the history
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const entry = readEntry(opened);
-    if (!entry) return setRestored('This entry could not be opened.');
+    if (!entry) return setRestored({ kind: 'refused', reason: 'failed' });
     void (entry.input === 'file' ? Promise.resolve('') : entry.blob.text()).then(content => {
       edited.current = false;
       // The entry's direction and the parameters it carries, for this visit; what is saved stays as it was. The other
@@ -412,7 +413,7 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           direction: 'decompress',
           dFormat: entry.format,
           dInput: entry.input as DecompressInput,
-          view: VIEWS.some(([v]) => v === entry.view) ? (entry.view as ResultView) : 'auto',
+          view: VIEWS.some(v => v === entry.view) ? (entry.view as ResultView) : 'auto',
         });
         if (entry.input === 'file') setDFile(new File([entry.blob], 'input.bin'));
         else setDText(content);
@@ -429,12 +430,12 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
             : {}),
           keepName: entry.keepName,
           cInput: entry.input as CompressInput,
-          ...(ENCODINGS.some(([e]) => e === entry.view) ? { encoding: entry.view as OutputEncoding } : {}),
+          ...(ENCODINGS.some(e => e === entry.view) ? { encoding: entry.view as OutputEncoding } : {}),
         });
         if (entry.input === 'file') setCFile(new File([entry.blob], 'input.bin'));
         else setCText(content);
       }
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
@@ -458,17 +459,20 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           );
           setWorking(null);
           if (result.type !== 'done' || !result.outcome.ok)
-            return setSaveNote(result.type === 'done' && !result.outcome.ok ? result.outcome.message : NOT_SAVED);
+            return setSaveNote({
+              kind: 'reason',
+              reason: result.type === 'done' && !result.outcome.ok ? result.outcome.why : { code: 'not-saved' },
+            });
         }
-        setSaveNote(`Saved as ${handle.name}.`);
+        setSaveNote({ kind: 'saved', name: handle.name });
         commit('save');
       } else if (collected.bytes) {
         downloadBytes(collected.bytes, saveName);
         commit('save');
-      } else setSaveNote(SAVE_NEEDS_FILES);
+      } else setSaveNote({ kind: 'reason', reason: { code: 'save-needs-files' } });
     } catch {
       setWorking(null);
-      setSaveNote(NOT_SAVED);
+      setSaveNote({ kind: 'reason', reason: { code: 'not-saved' } });
     }
   };
 
@@ -497,26 +501,55 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   // ---- Notes and facts
   const notes: string[] = [];
   if (done && decompressing && verdict) {
-    if (verdict.bom) notes.push(BOM_NOTE);
+    const n = TEXT.notes;
+    if (verdict.bom) notes.push(n.bom);
     if (!verdict.text)
-      notes.push(verdict.firstInvalid !== null ? notUtf8(verdict.firstInvalid) : nulByte(verdict.firstNul!));
-    if (effectiveView === 'text' && rendered.controls) notes.push(controlsNote(rendered.controls));
+      notes.push(verdict.firstInvalid !== null ? n.notUtf8(verdict.firstInvalid) : n.nulByte(verdict.firstNul!));
+    if (effectiveView === 'text' && rendered.controls) notes.push(n.controls(rendered.controls));
     const t = done.outcome.trailing;
     if (t && t.bytes > 0)
-      notes.push(done.outcome.format === 'gzip' ? gzipTrailing(t.bytes, t.at + 1) : streamTrailing(t.bytes, t.at + 1));
-    if ((done.outcome.members ?? 1) > 1) notes.push(gzipMembers(done.outcome.members!));
+      notes.push(
+        done.outcome.format === 'gzip' ? n.gzipTrailing(t.bytes, t.at + 1) : n.streamTrailing(t.bytes, t.at + 1),
+      );
+    if ((done.outcome.members ?? 1) > 1) notes.push(n.gzipMembers(done.outcome.members!));
   }
   const nested = done && decompressing && collected ? recogniseFormat(collected.head.subarray(0, 4)) : null;
-  if (nested) notes.push(alsoCompressed(nested));
+  if (nested) notes.push(nestedWords(TEXT, nested));
   const hints = kind === 'text' ? textHints(text) : [];
   const failed = shown.kind === 'failed' ? shown : null;
   const stopped = failed?.outcome?.reason === 'limit';
   const facts = done
-    ? `${FORMAT_LABELS[done.outcome.format]}${done.recognised && SIGNATURES[done.outcome.format] ? ` (recognised by ${SIGNATURES[done.outcome.format]})` : ''} · ${sizesLine(done.outcome.inputBytes, done.outcome.outputBytes, direction)}`
+    ? factsWords(
+        TEXT,
+        code,
+        done.outcome.format,
+        done.recognised,
+        done.outcome.inputBytes,
+        done.outcome.outputBytes,
+        direction,
+      )
     : '';
+  const failureText = failed ? reasonWords(TEXT, code, failed.reason) : '';
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
+  const saveText = saveNote
+    ? saveNote.kind === 'saved'
+      ? TEXT.notes.savedAs(saveNote.name)
+      : reasonWords(TEXT, code, saveNote.reason)
+    : null;
 
   const formats = decompressing ? DECOMPRESS_FORMATS : COMPRESS_FORMATS;
   const inputs = decompressing ? DECOMPRESS_INPUTS : COMPRESS_INPUTS;
+  const hintText = failed?.hint === 'hex' ? TEXT.hints.hex : failed?.hint === 'base64' ? TEXT.hints.base64 : null;
 
   return (
     <div className="flex flex-col gap-3" data-direction={direction}>
@@ -524,17 +557,17 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Direction"
+          aria-label={TEXT.options.direction}
           value={direction}
           onValueChange={value => {
             if ((value === 'decompress' || value === 'compress') && value !== direction)
               edit(() => saved.set({ direction: value }));
           }}>
-          <ToggleGroupItem value="decompress">Decompress</ToggleGroupItem>
-          <ToggleGroupItem value="compress">Compress</ToggleGroupItem>
+          <ToggleGroupItem value="decompress">{TEXT.options.decompress}</ToggleGroupItem>
+          <ToggleGroupItem value="compress">{TEXT.options.compress}</ToggleGroupItem>
         </ToggleGroup>
         <Label htmlFor="compress-format" className="ml-2 text-muted-foreground">
-          Format
+          {TEXT.options.format}
         </Label>
         <Select
           value={format}
@@ -548,7 +581,7 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           <SelectContent>
             {formats.map(f => (
               <SelectItem key={f} value={f}>
-                {FORMAT_LABELS[f]}
+                {formatWords(TEXT, f)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -556,7 +589,7 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         {!decompressing && (cFormat === 'zstd' || cFormat === 'brotli') && (
           <>
             <Label htmlFor="compress-level" className="ml-2 text-muted-foreground">
-              {cFormat === 'zstd' ? 'Level' : 'Quality'}
+              {cFormat === 'zstd' ? TEXT.options.level : TEXT.options.quality}
             </Label>
             <Select
               value={String(cFormat === 'zstd' ? zstdLevel : brotliQuality)}
@@ -585,25 +618,25 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
               checked={keepName}
               onCheckedChange={c => edit(() => saved.set({ keepName: c === true }))}
             />
-            <Label htmlFor="compress-keep-name">Keep the file’s name and time</Label>
+            <Label htmlFor="compress-keep-name">{TEXT.options.keepName}</Label>
           </div>
         )}
         <Button variant="outline" className="ml-auto" onClick={clear}>
-          Clear
+          {TEXT.options.clear}
         </Button>
       </ToolOptions>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
 
       <ToolPanes>
         <ToolPane
-          label="Input"
+          label={TEXT.panes.input}
           htmlFor={kind === 'file' ? undefined : 'compress-input'}
           actions={
             <ToggleGroup
               type="single"
               variant="segmented"
-              aria-label="Input encoding"
+              aria-label={TEXT.options.inputEncoding}
               value={kind}
               onValueChange={value => {
                 if (!value || value === kind) return;
@@ -611,9 +644,9 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
                   saved.set(decompressing ? { dInput: value as DecompressInput } : { cInput: value as CompressInput }),
                 );
               }}>
-              {inputs.map(([value, label]) => (
+              {inputs.map(value => (
                 <ToggleGroupItem key={value} value={value}>
-                  {label}
+                  {encodingName(TEXT, value)}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
@@ -622,7 +655,7 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
             <FileDrop className="grow" onFiles={files => latestTake.current(files[0])}>
               {file && (
                 <p className="m-0 font-mono text-code" data-part="file">
-                  {file.name} — {formatSize(file.size)}
+                  {TEXT.facts.file(file.name, sizeWords(TEXT, code, file.size))}
                 </p>
               )}
             </FileDrop>
@@ -631,7 +664,7 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
               id="compress-input"
               className={CODE}
               spellCheck={false}
-              placeholder={PLACEHOLDERS[kind]}
+              placeholder={kind === 'text' ? TEXT.placeholders.text : PLACEHOLDERS[kind]}
               value={text}
               onChange={event => {
                 const next = event.target.value;
@@ -641,19 +674,24 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           )}
           {/* Changes while typing: coloured as an error, read out politely (status), as the recipe says. */}
           <ToolMessage tone="error" role="status" data-part="error">
-            {failed && !stopped ? failed.message : ' '}
+            {failed && !stopped ? failureText : ' '}
           </ToolMessage>
           <div className="flex flex-col" role="status" data-part="hints">
-            {failed?.hint && <ToolMessage role={undefined}>{failed.hint}</ToolMessage>}
-            {hints.includes('trailing-newline') && <ToolMessage role={undefined}>{TRAILING_NEWLINE}</ToolMessage>}
-            {hints.includes('edge-space') && <ToolMessage role={undefined}>{EDGE_SPACE}</ToolMessage>}
-            {notKept && <ToolMessage role={undefined}>{NOT_KEPT}</ToolMessage>}
+            {hintText && <ToolMessage role={undefined}>{hintText}</ToolMessage>}
+            {hints.includes('trailing-newline') && (
+              <ToolMessage role={undefined}>{TEXT.notes.trailingNewline}</ToolMessage>
+            )}
+            {hints.includes('edge-space') && <ToolMessage role={undefined}>{TEXT.notes.edgeSpace}</ToolMessage>}
+            {notKept && <ToolMessage role={undefined}>{TEXT.notes.notKept}</ToolMessage>}
           </div>
           {working?.visible && (
             <div className="flex items-center gap-2" data-part="progress">
               <p className="m-0 text-sm text-muted-foreground" role="status">
-                {working.saving ? 'Saving…' : decompressing ? 'Decompressing…' : 'Compressing…'}{' '}
-                {percent(working.read, working.total)}
+                {working.saving
+                  ? TEXT.progress.saving(percent(working.read, working.total))
+                  : decompressing
+                    ? TEXT.progress.decompressing(percent(working.read, working.total))
+                    : TEXT.progress.compressing(percent(working.read, working.total))}
               </p>
               <Button
                 variant="outline"
@@ -662,36 +700,36 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
                   edit(() => {
                     runner.cancel();
                     setWorking(null);
-                    setShown({ kind: 'failed', outcome: null, message: 'Cancelled.' });
+                    setShown({ kind: 'failed', outcome: null, reason: { code: 'cancelled' } });
                   })
                 }>
-                Cancel
+                {TEXT.buttons.cancel}
               </Button>
             </div>
           )}
         </ToolPane>
 
         <ToolPane
-          label="Result"
+          label={TEXT.panes.result}
           htmlFor="compress-result"
           actions={
             <>
               <ToggleGroup
                 type="single"
                 variant="segmented"
-                aria-label="View"
+                aria-label={TEXT.options.view}
                 value={decompressing ? effectiveView : encoding}
                 onValueChange={value => {
                   if (!value) return;
                   if (decompressing) saved.set({ view: value as ResultView });
                   else saved.set({ encoding: value as OutputEncoding });
                 }}>
-                {(decompressing ? VIEWS : ENCODINGS).map(([value, label]) => (
+                {(decompressing ? VIEWS : ENCODINGS).map(value => (
                   <ToggleGroupItem
                     key={value}
                     value={value}
                     disabled={decompressing && value === 'text' && Boolean(done) && !isText}>
-                    {label}
+                    {encodingName(TEXT, value)}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
@@ -702,14 +740,14 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
                 onCopied={() => commit('copy')}
               />
               <Button variant="ghost" size="sm" disabled={!done} onClick={() => void save()}>
-                Save
+                {TEXT.buttons.save}
               </Button>
             </>
           }>
           {done && !showable && (
             <ToolMessage role={undefined} data-part="too-large">
-              {tooLargeToShow(done.outcome.outputBytes)}{' '}
-              {previewLabel(Math.min(PREVIEW_BYTES, done.outcome.outputBytes))}
+              {TEXT.notes.tooLarge(shortSizeWords(TEXT, code, done.outcome.outputBytes))}{' '}
+              {TEXT.notes.preview(shortSizeWords(TEXT, code, Math.min(PREVIEW_BYTES, done.outcome.outputBytes)))}
             </ToolMessage>
           )}
           <Textarea
@@ -726,12 +764,12 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
                 {note}
               </ToolMessage>
             ))}
-            {saveNote && <ToolMessage role={undefined}>{saveNote}</ToolMessage>}
+            {saveText && <ToolMessage role={undefined}>{saveText}</ToolMessage>}
           </div>
           {nested && collected?.bytes && (
             <div>
               <Button variant="outline" size="sm" onClick={decompressAgain}>
-                Decompress again
+                {TEXT.buttons.decompressAgain}
               </Button>
             </div>
           )}
@@ -744,15 +782,15 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         </ToolMessage>
         {stopped && (
           <ToolMessage tone="error" role="status" data-part="stopped">
-            {failed!.message}
+            {failureText}
           </ToolMessage>
         )}
         {header && (
           <dl
             className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm"
-            aria-label="gzip header"
+            aria-label={TEXT.header.label}
             data-part="header">
-            {headerRows(header).map(row => (
+            {headerWords(TEXT, header).map(row => (
               <div key={row.label} className="contents">
                 <dt className="text-muted-foreground">{row.label}</dt>
                 <dd className="m-0 font-mono text-code break-all">{row.value}</dd>
@@ -764,5 +802,11 @@ const CompressTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     </div>
   );
 };
+
+const CompressTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <CompressBody {...props} />
+  </ToolLanguage>
+);
 
 export default CompressTool;

@@ -66,3 +66,19 @@ export const runsText = (runs: readonly Run[], zone: string): string =>
 /** §6: "Column N: …" — N counts characters (code points) from 1 in the input as typed; no place, no prefix. */
 export const errorText = (input: string, message: string, offset?: number): string =>
   offset === undefined ? message : `Column ${[...input.slice(0, offset)].length + 1}: ${message}`;
+
+/** §6, as a number: the column (from 1, in characters) an error at `offset` points to. */
+export const columnOf = (input: string, offset: number): number => [...input.slice(0, offset)].length + 1;
+
+/** §5.1 as data: how the expression was read, for a host that words it in its own language. */
+export type ReadAsParts =
+  | { kind: 'macro'; macro: string; expands: string; crontabLine: boolean }
+  | { kind: 'crontab' }
+  | { kind: 'dialect'; dialect: ParsedCron['dialect']; fields: number };
+
+export const readAsParts = (cron: ParsedCron): ReadAsParts => {
+  const { macro, crontabLine, fields } = cron.readAs;
+  if (macro) return { kind: 'macro', macro, expands: MACROS[macro]!, crontabLine };
+  if (crontabLine) return { kind: 'crontab' };
+  return { kind: 'dialect', dialect: cron.dialect, fields };
+};

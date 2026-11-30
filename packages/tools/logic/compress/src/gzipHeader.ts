@@ -3,6 +3,7 @@
  * stream; written when Compress keeps a file's name and time (docs/tools/specs/compress.md §5.4, §5.5).
  */
 import { GZIP_HEADER_CUT, NOT_GZIP, gzipFlags, gzipMethod } from './messages';
+import type { Why } from './messages';
 import { formatIsoUtc } from '@workspace/tools-shared/time';
 
 export interface GzipHeader {
@@ -20,7 +21,7 @@ export interface GzipHeader {
   length: number;
 }
 
-export type HeaderResult = { ok: true; header: GzipHeader } | { ok: false; message: string } | { ok: 'more' };
+export type HeaderResult = { ok: true; header: GzipHeader } | { ok: false; message: string; why: Why } | { ok: 'more' };
 
 const FHCRC = 2;
 const FEXTRA = 4;
@@ -43,14 +44,17 @@ export const fieldText = (bytes: Uint8Array): string => {
  * an incomplete header is the error of §6.
  */
 export const readGzipHeader = (bytes: Uint8Array, final = true): HeaderResult => {
-  const cut: HeaderResult = final ? { ok: false, message: GZIP_HEADER_CUT } : { ok: 'more' };
-  if (bytes.length >= 1 && bytes[0] !== 0x1f) return { ok: false, message: NOT_GZIP };
-  if (bytes.length >= 2 && bytes[1] !== 0x8b) return { ok: false, message: NOT_GZIP };
-  if (bytes.length < 10) return bytes.length < 2 && final ? { ok: false, message: NOT_GZIP } : cut;
+  const cut: HeaderResult = final
+    ? { ok: false, message: GZIP_HEADER_CUT, why: { code: 'gzip-header-cut' } }
+    : { ok: 'more' };
+  if (bytes.length >= 1 && bytes[0] !== 0x1f) return { ok: false, message: NOT_GZIP, why: { code: 'not-gzip' } };
+  if (bytes.length >= 2 && bytes[1] !== 0x8b) return { ok: false, message: NOT_GZIP, why: { code: 'not-gzip' } };
+  if (bytes.length < 10)
+    return bytes.length < 2 && final ? { ok: false, message: NOT_GZIP, why: { code: 'not-gzip' } } : cut;
   const cm = bytes[2]!;
   const flg = bytes[3]!;
-  if (cm !== 8) return { ok: false, message: gzipMethod(cm) };
-  if (flg & 0xe0) return { ok: false, message: gzipFlags(flg) };
+  if (cm !== 8) return { ok: false, message: gzipMethod(cm), why: { code: 'gzip-method', method: cm } };
+  if (flg & 0xe0) return { ok: false, message: gzipFlags(flg), why: { code: 'gzip-flags', flags: flg } };
   const header: GzipHeader = {
     mtime: (bytes[4]! | (bytes[5]! << 8) | (bytes[6]! << 16) | (bytes[7]! << 24)) >>> 0,
     xfl: bytes[8]!,
@@ -156,3 +160,41 @@ export const gzipHeaderBytes = (keep?: { name: string; mtime: number }): Uint8Ar
   if (keep) out.set(name, 10);
   return out;
 };
+
+/** The operating system byte as a name and a number, for a host that words «macOS», «unknown» in its own language. */
+export const osParts = (
+  os: number,
+): { kind: 'macos' } | { kind: 'named'; name: string; os: number } | { kind: 'unknown'; os: number } =>
+  os === 19 ? { kind: 'macos' } : OS_NAMES[os] ? { kind: 'named', name: OS_NAMES[os]!, os } : { kind: 'unknown', os };
+
+/** §5.5 as data: the fields the page shows, in order, for a host that words the labels and the values itself. */
+export interface HeaderFields {
+  name?: string;
+  /** ISO 8601 in UTC, or null when the time is not set. */
+  modified: string | null;
+  comment?: string;
+  os: ReturnType<typeof osParts>;
+  /** Absent when 0. */
+  extraFlags?: { kind: 'maximum' } | { kind: 'fastest' } | { kind: 'number'; value: number };
+  extraBytes?: number;
+  headerCrc: boolean;
+}
+
+export const headerFields = (h: GzipHeader): HeaderFields => ({
+  ...(h.name !== undefined ? { name: showField(h.name) } : {}),
+  modified: h.mtime === 0 ? null : formatIsoUtc(BigInt(h.mtime) * 1_000_000_000n),
+  ...(h.comment !== undefined ? { comment: showField(h.comment) } : {}),
+  os: osParts(h.os),
+  ...(h.xfl !== 0
+    ? {
+        extraFlags:
+          h.xfl === 2
+            ? { kind: 'maximum' as const }
+            : h.xfl === 4
+              ? { kind: 'fastest' as const }
+              : { kind: 'number' as const, value: h.xfl },
+      }
+    : {}),
+  ...(h.extraBytes !== undefined ? { extraBytes: h.extraBytes } : {}),
+  headerCrc: h.headerCrc,
+});

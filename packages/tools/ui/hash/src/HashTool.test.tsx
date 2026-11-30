@@ -2,7 +2,7 @@ import { definition } from './definition';
 import HashTool from './HashTool';
 import { hashSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createHash, webcrypto } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -505,5 +505,16 @@ describe('the Hash tool’s saved parameters (D21, docs/tools/settings.md)', () 
     expect(keyFormat()).toBe('Text (UTF-8)');
     press('File');
     expect(screen.queryByText(/abc\.txt/)).toBeNull();
+  });
+});
+
+describe('the Hash tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the refusals of Hex and the notes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<HashTool host={host} />);
+    expect(await screen.findByText('Вывод')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Hex' }));
+    fireEvent.change(screen.getByPlaceholderText('00 ff 10 …'), { target: { value: '0g' } });
+    expect(screen.getByText('Позиция 2: «g» — не шестнадцатеричная цифра.')).toBeTruthy();
   });
 });

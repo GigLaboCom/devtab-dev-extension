@@ -12,7 +12,7 @@ import { IMAGE_TYPES, sniffImage } from './sniff';
 import { svgHasActiveContent } from './svg';
 import { bytesToBase64 } from '@workspace/tools-shared/base64';
 import type { InputError, InputShape } from './input';
-import type { ImageMime, ImageType } from './sniff';
+import type { ImageMime, ImageType, SniffReason } from './sniff';
 import type { Dimensions } from './svg';
 
 export type OutputForm = 'dataUri' | 'base64' | 'img' | 'css';
@@ -85,7 +85,7 @@ export const formatOutput = (
 /** For Encode: a file's bytes, recognised by their content. */
 export const describeImage = (
   bytes: Uint8Array,
-): { ok: true; image: DecodedImage } | { ok: false; message: string } => {
+): { ok: true; image: DecodedImage } | { ok: false; message: string; reason: SniffReason } => {
   const sniffed = sniffImage(bytes);
   if (!sniffed.ok) return sniffed;
   const { type } = sniffed;
@@ -104,7 +104,7 @@ export const describeImage = (
 /** For Encode, the whole of it: the file's bytes recognised, and their padded standard Base64 (§5 «Формы вывода»: B). */
 export const encodeImage = (
   bytes: Uint8Array,
-): { ok: true; image: DecodedImage; base64: string } | { ok: false; message: string } => {
+): { ok: true; image: DecodedImage; base64: string } | { ok: false; message: string; reason: SniffReason } => {
   const described = describeImage(bytes);
   return described.ok ? { ...described, base64: bytesToBase64(bytes) } : described;
 };
@@ -117,10 +117,19 @@ export const toDataUri = (image: Pick<DecodedImage, 'bytes' | 'type'>): string =
  * Whether a preview may decode an image of this size (§15, the limit the measurements set): a header may claim any size
  * — a 1 KB PNG can say 50,000 × 50,000 — and decoding it would ask for gigabytes. Null: it may.
  */
-export const previewRefusal = (dimensions: Dimensions | null): string | null =>
-  dimensions && dimensions.width * dimensions.height > MAX_PREVIEW_PIXELS
-    ? `No preview: the image says it is ${count(dimensions.width)} × ${count(dimensions.height)} pixels, more than the ${count(MAX_PREVIEW_PIXELS / 1_000_000)} megapixels a preview may decode.`
+export const previewRefused = (dimensions: Dimensions | null): Dimensions | null =>
+  dimensions && dimensions.width * dimensions.height > MAX_PREVIEW_PIXELS ? dimensions : null;
+
+/** The megapixels a preview may decode (the limit `previewRefused` and its words state). */
+export const MAX_PREVIEW_MEGAPIXELS = MAX_PREVIEW_PIXELS / 1_000_000;
+
+/** `previewRefused` in English: the words of a refusal for a host that shows them as they are. */
+export const previewRefusal = (dimensions: Dimensions | null): string | null => {
+  const refused = previewRefused(dimensions);
+  return refused
+    ? `No preview: the image says it is ${count(refused.width)} × ${count(refused.height)} pixels, more than the ${count(MAX_PREVIEW_MEGAPIXELS)} megapixels a preview may decode.`
     : null;
+};
 
 /** For Decode: a data: URI or bare Base64 (or either inside `url(…)` / `<img src>`); image null for an empty input. */
 export const decodeImageInput = (text: string): DecodeImageResult => {
@@ -128,7 +137,7 @@ export const decodeImageInput = (text: string): DecodeImageResult => {
   if (!parsed.ok) return parsed;
   if (parsed.bytes.length === 0) return { ok: true, image: null, shape: parsed.shape };
   const described = describeImage(parsed.bytes);
-  if (!described.ok) return { ok: false, error: { message: described.message } };
+  if (!described.ok) return { ok: false, error: { message: described.message, reason: described.reason } };
   return { ok: true, image: { ...described.image, declaredMime: parsed.declaredMime }, shape: parsed.shape };
 };
 
@@ -149,9 +158,17 @@ const ALIASES: Readonly<Record<string, ImageMime>> = {
 
 /** §5 step 5: 'Declared image/png, but the bytes are JPEG.' when a declared type is not the recognised one. */
 export const declaredMismatch = (image: Pick<DecodedImage, 'declaredMime' | 'type'>): string | null => {
+  const found = declaredMismatchOf(image);
+  return found ? `Declared ${found.declared}, but the bytes are ${found.type.name}.` : null;
+};
+
+/** The same as data: the type that was declared and the type the bytes are, or null when they agree. */
+export const declaredMismatchOf = (
+  image: Pick<DecodedImage, 'declaredMime' | 'type'>,
+): { declared: string; type: ImageType } | null => {
   const declared = image.declaredMime;
   if (declared === null || (ALIASES[declared] ?? declared) === image.type.mime) return null;
-  return `Declared ${declared}, but the bytes are ${image.type.name}.`;
+  return { declared, type: image.type };
 };
 
 /** The type of a MIME string the tool recognises (a history entry's), or null. */

@@ -11,9 +11,13 @@
  * 14 Mi characters — and by the shared `parseBase64` otherwise, which finds and places the error.
  */
 import { parseBase64 } from '@workspace/tools-shared/base64';
-import type { Base64Error, ParseBase64Result } from '@workspace/tools-shared/base64';
+import type { SniffReason } from './sniff';
+import type { Base64Error, Base64Reason, ParseBase64Result } from '@workspace/tools-shared/base64';
 
-export type InputError = Pick<Base64Error, 'message'> & Partial<Base64Error>;
+/** Why the input was refused, as data a host's words are chosen by (`message` is the English sentence). */
+export type InputReason = Base64Reason | { code: 'no-comma' } | { code: 'no-src' } | { code: 'address' } | SniffReason;
+
+export type InputError = Pick<Base64Error, 'message'> & Partial<Omit<Base64Error, 'reason'>> & { reason?: InputReason };
 
 export type ParsedInput =
   { ok: true; bytes: Uint8Array; declaredMime: string | null; shape: InputShape } | { ok: false; error: InputError };
@@ -92,10 +96,15 @@ const isomorphicDecode = (bytes: Uint8Array): string => {
 /** A Base64 error at `offset` of the whole input, or without a place. */
 const failure = (input: string, error: Base64Error, base: number | null): ParsedInput =>
   base === null
-    ? { ok: false, error: { message: error.message } }
+    ? { ok: false, error: { message: error.message, reason: error.reason } }
     : {
         ok: false,
-        error: { message: error.message, offset: base + error.offset, ...placeOf(input, base + error.offset) },
+        error: {
+          message: error.message,
+          reason: error.reason,
+          offset: base + error.offset,
+          ...placeOf(input, base + error.offset),
+        },
       };
 
 /** The value a CSS `url(…)` holds (quoted or not), and where it starts; null when the text is not one. */
@@ -131,7 +140,7 @@ const ADDRESS_START = /^(?:https?:|ftp:|file:|blob:|chrome-extension:)/i;
 /** A data: URI at `at` of the input, by the Fetch standard's «data: URL processor» (§5 step 2). */
 const dataUri = (input: string, uri: string, at: number, shape: InputShape): ParsedInput => {
   const comma = uri.indexOf(',');
-  if (comma < 0) return { ok: false, error: { message: NO_COMMA } };
+  if (comma < 0) return { ok: false, error: { message: NO_COMMA, reason: { code: 'no-comma' } } };
   // Tabs and line breaks in the type are dropped (the URL standard); the type is stripped of white space at its ends.
   let meta = uri
     .slice(5, comma)
@@ -167,7 +176,7 @@ export const parseImageInput = (input: string): ParsedInput => {
   let shape: InputShape = 'base64';
   if (/^<img[\s>/]/i.test(value)) {
     const src = srcValue(input.slice(0, end), start);
-    if (!src) return { ok: false, error: { message: NO_SRC } };
+    if (!src) return { ok: false, error: { message: NO_SRC, reason: { code: 'no-src' } } };
     ({ value, at } = src);
     shape = 'img';
   } else {
@@ -182,10 +191,12 @@ export const parseImageInput = (input: string): ParsedInput => {
   value = value.trim();
   at += lead;
 
-  if (ADDRESS_START.test(value)) return { ok: false, error: { message: ADDRESS } };
+  if (ADDRESS_START.test(value)) return { ok: false, error: { message: ADDRESS, reason: { code: 'address' } } };
   if (/^data:/i.test(value)) return dataUri(input, value, at, shape === 'base64' ? 'data-uri' : shape);
   const parsed = decodeBase64(value);
   if (!parsed.ok)
-    return value.startsWith('//') ? { ok: false, error: { message: ADDRESS } } : failure(input, parsed.error, at);
+    return value.startsWith('//')
+      ? { ok: false, error: { message: ADDRESS, reason: { code: 'address' } } }
+      : failure(input, parsed.error, at);
   return { ok: true, bytes: parsed.bytes, declaredMime: null, shape };
 };

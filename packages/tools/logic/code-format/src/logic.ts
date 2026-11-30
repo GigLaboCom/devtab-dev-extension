@@ -32,7 +32,9 @@ export interface PlacedError {
   line: number;
   column: number;
 }
-export type FormatError = PlacedError | { message: string };
+/** Why a failure is ours rather than a parser's, as data: a host words it in its language (`message` is the English). */
+export type FormatReason = 'too-deep' | 'result-too-large';
+export type FormatError = PlacedError | { message: string; reason?: FormatReason };
 export type FormatResult = { ok: true; text: string } | { ok: false; error: FormatError };
 
 export const LANGUAGES: readonly CodeLanguage[] = [
@@ -253,9 +255,10 @@ export interface PrettierErrorLike {
  * place — the message alone. A stack that ran out (deeply nested code) is said in words.
  */
 export const mapPrettierError = (text: string, error: PrettierErrorLike): FormatError => {
-  if (/invalid string length/i.test(error.message)) return { message: RESULT_TOO_LARGE_MESSAGE };
+  if (/invalid string length/i.test(error.message))
+    return { message: RESULT_TOO_LARGE_MESSAGE, reason: 'result-too-large' };
   if (error.name === 'RangeError' || /call stack size exceeded|too much recursion/i.test(error.message))
-    return { message: TOO_DEEP_MESSAGE };
+    return { message: TOO_DEEP_MESSAGE, reason: 'too-deep' };
   const message = (String(error.message).split('\n')[0] ?? '')
     .replace(/ \(\d+:\d+\)$/, '')
     .replace(/ For more info see \S+$/, '')
@@ -313,11 +316,13 @@ export const languageOfFile = (name: string): CodeLanguage | null => {
 };
 
 /** A file's text: strict UTF-8 (a byte-order mark is dropped); anything else is refused (§3). */
-export const decodeTextFile = (bytes: Uint8Array): { ok: true; text: string } | { ok: false; message: string } => {
+export const decodeTextFile = (
+  bytes: Uint8Array,
+): { ok: true; text: string } | { ok: false; message: string; reason: 'not-utf8' } => {
   try {
     return { ok: true, text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
   } catch {
-    return { ok: false, message: NOT_UTF8_MESSAGE };
+    return { ok: false, message: NOT_UTF8_MESSAGE, reason: 'not-utf8' };
   }
 };
 

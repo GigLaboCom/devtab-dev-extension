@@ -12,25 +12,24 @@
  * what the person chose last time where the host remembers it; text handed over opens in Text and an opened entry shows
  * its own options, both for the visit only. The key and the expected hash are never saved.
  */
-import { excerpt, fileLabel, isInputFormat, isOutputFormat, textLabel } from './entries';
+import { excerpt, isInputFormat, isOutputFormat } from './entries';
 import { hashFile } from './fileHash';
 import { hashHistory } from './history';
 import { hashSettings } from './settings';
+import { fileLabel, leftWords, rateWords, reasonWords, sizeWords, textLabel, WORDS } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   ALGORITHMS,
   compareExpected,
   DEBOUNCE_MS,
   decodeInput,
   formatDigest,
-  formatRate,
-  formatRemaining,
-  formatSize,
   hashAll,
   LIVE_BYTES,
   MAX_INPUT_BYTES,
   textHints,
 } from '@workspace/tool-logic-hash';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { FileDrop } from '@workspace/ui/file-drop';
@@ -44,43 +43,34 @@ import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/too
 import { CheckIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HashFilePayload, HashOptionsPayload, HashPayload, HashTextPayload } from './entries';
+import type { HashText } from './text';
 import type { Algorithm, Decoded, Digests, InputFormat, OutputFormat } from '@workspace/tool-logic-hash';
 import type { HistoryDraft, RecordingStatus, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
 type Mode = InputFormat | 'file';
 
-const MODES: Array<{ value: Mode; label: string }> = [
-  { value: 'text', label: 'Text' },
-  { value: 'hex', label: 'Hex' },
-  { value: 'base64', label: 'Base64' },
-  { value: 'file', label: 'File' },
-];
+const MODES: Mode[] = ['text', 'hex', 'base64', 'file'];
+// Formats are standards' names (hex, HEX, Base64): the same in every language.
 const OUTPUTS: Array<{ value: OutputFormat; label: string }> = [
   { value: 'hex', label: 'hex' },
   { value: 'HEX', label: 'HEX' },
   { value: 'base64', label: 'Base64' },
 ];
-const KEY_FORMATS: Array<{ value: InputFormat; label: string }> = [
-  { value: 'text', label: 'Text (UTF-8)' },
-  { value: 'hex', label: 'Hex' },
-  { value: 'base64', label: 'Base64' },
-];
-const PLACEHOLDER: Record<InputFormat, string> = { text: 'Text to hash', hex: '00 ff 10 …', base64: 'SGVsbG8=' };
-const PANE: Record<Mode, string> = { text: 'Text', hex: 'Hex', base64: 'Base64', file: 'File' };
-const HINTS = {
-  'trailing-newline': 'The text ends with a line break. It is part of the hashed bytes.',
-  'edge-space': 'The text starts or ends with a space. It is part of the hashed bytes.',
-} as const;
+const KEY_FORMATS: InputFormat[] = ['text', 'hex', 'base64'];
+const PLACEHOLDER = { hex: '00 ff 10 …', base64: 'SGVsbG8=' };
+
+const modeWords = (TEXT: HashText, mode: Mode): string =>
+  mode === 'text' ? TEXT.options.modeText : mode === 'file' ? TEXT.options.modeFile : mode === 'hex' ? 'Hex' : 'Base64';
 
 /** Where the digests are. */
 type Run =
   | { state: 'idle' }
   | { state: 'waiting' }
-  | { state: 'hashing'; percent: number; rate?: string; left?: string }
+  | { state: 'hashing'; percent: number; rate?: number; left?: number }
   | { state: 'done'; digests: Partial<Digests> }
   | { state: 'cancelled' }
-  | { state: 'failed'; message: string };
+  | { state: 'failed'; reason: 'compute' | 'read' };
 
 const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 const hexDigests = (digests: Partial<Digests>): Partial<Record<Algorithm, string>> =>
@@ -95,16 +85,21 @@ const fromHex = (digests: Partial<Record<Algorithm, string>> | undefined): Parti
 };
 
 /** What the history keeps of this tool now, said plainly (D17: the specification's "nothing is stored" predates it). */
-const keptLine = (status: RecordingStatus): string =>
+const keptLine = (TEXT: HashText, status: RecordingStatus): string =>
   status.gate !== 'on'
-    ? 'Nothing you hash here is kept: the history is off for this tool.'
+    ? TEXT.notes.keptOff
     : status.secrets === 'unlocked'
-      ? 'Kept in this browser’s history, encrypted: the text (or a file’s name and size), the key and the hashes — never a file’s contents.'
+      ? TEXT.notes.keptUnlocked
       : status.secrets === 'locked'
-        ? 'Nothing you hash here is kept while the history is locked.'
-        : 'Nothing you hash here is kept: this tool’s history needs a master password (Settings → History).';
+        ? TEXT.notes.keptLocked
+        : TEXT.notes.keptNoPassword;
 
-const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const HashBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
+  // Words for the effects that run later: they read the language of the moment, never record a change of it.
+  const words = useRef({ TEXT, code });
+  words.current = { TEXT, code };
   const saved = useSavedSettings(host, 'hash', hashSettings, {
     // Text handed over is text to hash, whatever was saved: Text for this visit.
     opening: initial ? { inputFormat: 'text' } : undefined,
@@ -150,7 +145,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     const start = () =>
       hashAll(decoded.bytes, { ...(keyBytes ? { key: keyBytes } : {}), signal: controller.signal }).then(
         digests => settle({ state: 'done', digests }),
-        error => !isAbort(error) && settle({ state: 'failed', message: 'The hashes could not be computed.' }),
+        error => !isAbort(error) && settle({ state: 'failed', reason: 'compute' }),
       );
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (decoded.bytes.length <= LIVE_BYTES) void start();
@@ -196,12 +191,12 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           settle({
             state: 'hashing',
             percent,
-            ...(rate > 0 ? { rate: formatRate(rate), left: formatRemaining(((1 - fraction) * file.size) / rate) } : {}),
+            ...(rate > 0 ? { rate, left: ((1 - fraction) * file.size) / rate } : {}),
           });
         },
       }).then(
         digests => settle({ state: 'done', digests }),
-        error => !isAbort(error) && settle({ state: 'failed', message: 'Could not read the file.' }),
+        error => !isAbort(error) && settle({ state: 'failed', reason: 'read' }),
       );
     };
     const timer = newFile ? undefined : setTimeout(start, DEBOUNCE_MS);
@@ -222,6 +217,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     [expected, digests],
   );
   const nameOf = (a: Algorithm): string => (hmac ? `HMAC-${a}` : a);
+  const sizeOf = (bytes: number): string => sizeWords(TEXT, code, bytes);
 
   // History: a person's edit once its digests are there — a text as a `change`, a newly chosen file as a `commit` (choosing
   // it is the action), later edits of that file's options (key, output, comparison) as a `change`. The host keeps them only encrypted (hashHistory).
@@ -233,6 +229,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   useEffect(() => {
     if (!edited.current || !digests) return;
     const s = current.current;
+    const w = words.current;
     const options: HashOptionsPayload = {
       output: s.output,
       hmac: s.hmac,
@@ -250,7 +247,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       const draft: HistoryDraft = {
         kind: 'file',
         payload: { ...payload },
-        label: fileLabel(s.file.name, formatSize(s.file.size), s.hmac),
+        label: fileLabel(w.TEXT, s.file.name, sizeWords(w.TEXT, w.code, s.file.size), s.hmac),
       };
       if (committed.current === s.file) recorder.change(draft);
       else {
@@ -262,7 +259,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       recorder.change({
         kind: 'text',
         payload: { ...payload },
-        label: textLabel(s.mode, s.text, s.hmac),
+        label: textLabel(w.TEXT, s.mode, s.text.length, s.hmac),
         text: excerpt(s.text),
         blobs: { input: new Blob([s.text], { type: 'text/plain' }) },
       });
@@ -288,10 +285,10 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -306,14 +303,14 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     };
     setKey(typeof p.key === 'string' ? p.key : '');
     setExpected(typeof p.compare === 'string' ? p.compare : '');
-    const label = opened.label ?? 'an entry';
+    const label = opened.label ?? TEXT.restore.anEntry;
     if (p.input === 'file' && p.file) {
       const kept = p.file;
       saved.visit({ ...options, inputFormat: 'file' });
       setFile(null);
       setRestoredFile(kept);
       setRun({ state: 'done', digests: fromHex(p.digests) });
-      setRestored(`Opened from History: ${label}. The file itself is not kept: choose it again to hash it.`);
+      setRestored(TEXT.restore.openedFile(label));
       return;
     }
     void (opened.blobs.input?.text() ?? Promise.resolve('')).then(source => {
@@ -321,7 +318,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       setFile(null);
       setRestoredFile(null);
       setText(source);
-      setRestored(`Opened from History: ${label}.`);
+      setRestored(TEXT.restore.opened(label));
     });
   });
 
@@ -336,18 +333,18 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   const shownFile = file ? { name: file.name, size: file.size } : restoredFile;
   const summary =
     comparison.kind === 'match'
-      ? { tone: 'success' as const, text: `Matches ${nameOf(comparison.algorithm)}.` }
+      ? { tone: 'success' as const, text: TEXT.compare.matches(nameOf(comparison.algorithm)) }
       : comparison.kind === 'no-match'
-        ? { tone: 'note' as const, text: 'No hash above matches.' }
+        ? { tone: 'note' as const, text: TEXT.compare.noMatch }
         : comparison.kind === 'unparsed'
-          ? { tone: 'error' as const, text: 'Not a hex or Base64 hash.' }
+          ? { tone: 'error' as const, text: TEXT.compare.unparsed }
           : null;
 
   return (
     <div className="flex flex-col gap-3">
       <ToolOptions>
         <span id="hash-mode-label" className="text-muted-foreground text-sm">
-          Input
+          {TEXT.options.input}
         </span>
         <ToggleGroup
           type="single"
@@ -357,13 +354,13 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           value={mode}
           onValueChange={value => value && chooseMode(value as Mode)}>
           {MODES.map(m => (
-            <ToggleGroupItem key={m.value} value={m.value}>
-              {m.label}
+            <ToggleGroupItem key={m} value={m}>
+              {modeWords(TEXT, m)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         <span id="hash-output-label" className="text-muted-foreground ml-2 text-sm">
-          Output
+          {TEXT.options.output}
         </span>
         <ToggleGroup
           type="single"
@@ -389,7 +386,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       {hmac && (
         <div className="flex flex-col gap-1">
           <ToolOptions>
-            <Label htmlFor="hash-key">Key</Label>
+            <Label htmlFor="hash-key">{TEXT.options.key}</Label>
             <Input
               id="hash-key"
               className="w-80 max-w-full font-mono"
@@ -403,14 +400,14 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               type="button"
               variant="ghost"
               size="icon"
-              aria-label="Show key"
-              title={showKey ? 'Hide key' : 'Show key'}
+              aria-label={TEXT.options.showKey}
+              title={showKey ? TEXT.options.hideKey : TEXT.options.showKey}
               aria-pressed={showKey}
               onClick={() => setShowKey(s => !s)}>
               {showKey ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
             </Button>
             <Label htmlFor="hash-key-format" className="ml-2 text-muted-foreground">
-              Key format
+              {TEXT.options.keyFormat}
             </Label>
             <Select value={keyFormat} onValueChange={v => edit(() => saved.set({ keyFormat: v as InputFormat }))}>
               <SelectTrigger id="hash-key-format" className="min-w-32">
@@ -418,8 +415,8 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               </SelectTrigger>
               <SelectContent>
                 {KEY_FORMATS.map(f => (
-                  <SelectItem key={f.value} value={f.value}>
-                    {f.label}
+                  <SelectItem key={f} value={f}>
+                    {f === 'text' ? TEXT.options.keyText : modeWords(TEXT, f)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -427,7 +424,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           </ToolOptions>
           {keyDecoded && !keyDecoded.ok && (
             <ToolMessage tone="error" role="status" data-field="key">
-              {keyDecoded.message}
+              {reasonWords(TEXT, keyDecoded.reason)}
             </ToolMessage>
           )}
         </div>
@@ -436,7 +433,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
 
       <ToolPanes layout="stacked">
-        <ToolPane label={PANE[mode]} {...(mode === 'file' ? {} : { htmlFor: 'hash-input' })}>
+        <ToolPane label={modeWords(TEXT, mode)} {...(mode === 'file' ? {} : { htmlFor: 'hash-input' })}>
           {mode === 'file' ? (
             <FileDrop
               onFiles={([next]) =>
@@ -448,15 +445,22 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               }>
               {shownFile && (
                 <span className="text-foreground" data-file>
-                  {shownFile.name} — {formatSize(shownFile.size)}
+                  {shownFile.name} — {sizeOf(shownFile.size)}
                 </span>
               )}
               {run.state === 'hashing' && (
                 <span className="flex items-center gap-2" role="status">
-                  <span
-                    data-progress>{`Hashing… ${run.percent}%${run.rate ? ` · ${run.rate} · ${run.left}` : ''}`}</span>
+                  <span data-progress>
+                    {run.rate !== undefined && run.left !== undefined
+                      ? TEXT.messages.progressWithRate(
+                          run.percent,
+                          rateWords(TEXT, code, run.rate),
+                          leftWords(TEXT, code, run.left),
+                        )
+                      : TEXT.messages.progress(run.percent)}
+                  </span>
                   <Button type="button" variant="outline" size="sm" onClick={cancelRun}>
-                    Cancel
+                    {TEXT.messages.cancel}
                   </Button>
                 </span>
               )}
@@ -466,7 +470,7 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               id="hash-input"
               className="h-40 resize-y font-mono text-code field-sizing-fixed"
               spellCheck={false}
-              placeholder={PLACEHOLDER[mode]}
+              placeholder={mode === 'text' ? TEXT.placeholders.text : PLACEHOLDER[mode]}
               value={text}
               onChange={e => edit(() => setText(e.target.value))}
             />
@@ -474,29 +478,37 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           <div data-field="input">
             {decoded && !decoded.ok ? (
               <ToolMessage tone="error" role="status">
-                {decoded.message}
+                {reasonWords(TEXT, decoded.reason)}
               </ToolMessage>
             ) : tooLarge ? (
               <ToolMessage tone="error" role="status">
-                Text is larger than 16 MB. Use File for large inputs.
+                {TEXT.messages.tooLarge}
               </ToolMessage>
             ) : run.state === 'failed' || run.state === 'cancelled' ? (
               <ToolMessage tone={run.state === 'failed' ? 'error' : 'note'}>
-                {run.state === 'failed' ? run.message : 'Cancelled.'}
+                {run.state === 'failed'
+                  ? run.reason === 'read'
+                    ? TEXT.messages.failedRead
+                    : TEXT.messages.failedCompute
+                  : TEXT.messages.cancelled}
               </ToolMessage>
             ) : run.state === 'waiting' && mode !== 'file' ? (
-              <ToolMessage>Hashing…</ToolMessage>
+              <ToolMessage>{TEXT.messages.hashing}</ToolMessage>
             ) : decoded?.ok && decoded.bytes.length === 0 ? (
-              <ToolMessage>Hash of empty input.</ToolMessage>
+              <ToolMessage>{TEXT.messages.empty}</ToolMessage>
             ) : hints.length ? (
-              hints.map(h => <ToolMessage key={h}>{HINTS[h]}</ToolMessage>)
+              hints.map(h => (
+                <ToolMessage key={h}>
+                  {h === 'trailing-newline' ? TEXT.messages.trailingNewline : TEXT.messages.edgeSpace}
+                </ToolMessage>
+              ))
             ) : (
               <ToolMessage />
             )}
           </div>
         </ToolPane>
 
-        <ToolPane label="Result">
+        <ToolPane label={TEXT.panes.result}>
           <ResultRows>
             {ALGORITHMS.map(a => {
               const matched = comparison.kind === 'match' && comparison.algorithm === a;
@@ -505,13 +517,13 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                   key={a}
                   label={nameOf(a)}
                   value={digests?.[a] ? formatDigest(digests[a], output) : ''}
-                  {...(keyMissing ? { empty: 'Enter a key.' } : {})}
+                  {...(keyMissing ? { empty: TEXT.messages.enterKey } : {})}
                   data-match={matched || undefined}
                   extra={
                     matched ? (
                       <span className="text-success flex items-center gap-1 text-sm">
                         <CheckIcon aria-hidden="true" className="size-4" />
-                        Matches
+                        {TEXT.compare.match}
                       </span>
                     ) : undefined
                   }
@@ -521,11 +533,11 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           </ResultRows>
         </ToolPane>
 
-        <ToolPane label="Compare with" htmlFor="hash-compare">
+        <ToolPane label={TEXT.panes.compare} htmlFor="hash-compare">
           <Input
             id="hash-compare"
             className="font-mono"
-            placeholder="Paste an expected hash"
+            placeholder={TEXT.placeholders.compare}
             autoComplete="off"
             spellCheck={false}
             value={expected}
@@ -537,14 +549,19 @@ const HashTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         </ToolPane>
       </ToolPanes>
 
-      <p className="text-muted-foreground m-0 text-sm">
-        MD5 and SHA-1 are not collision-resistant. Use them only to compare with existing checksums.
-      </p>
+      <p className="text-muted-foreground m-0 text-sm">{TEXT.notes.weak}</p>
       <p className="text-muted-foreground m-0 text-sm" data-kept>
-        {keptLine(status)}
+        {keptLine(TEXT, status)}
       </p>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const HashTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <HashBody {...props} />
+  </ToolLanguage>
+);
 
 export default HashTool;

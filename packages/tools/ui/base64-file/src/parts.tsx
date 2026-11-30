@@ -7,12 +7,15 @@
 import { Button } from '@workspace/ui/button';
 import type { ReactElement } from 'react';
 
-export const Facts = ({ rows, label }: { rows: ReadonlyArray<[string, string]>; label: string }): ReactElement => (
+/** A fact: its stable key (`data-fact`, English), its label in the host's language, its value. */
+export type Fact = readonly [key: string, label: string, value: string];
+
+export const Facts = ({ rows, label }: { rows: readonly Fact[]; label: string }): ReactElement => (
   <dl className="m-0 flex flex-col gap-1 text-sm" aria-label={label} data-facts>
-    {rows.map(([name, value]) => (
-      <div key={name} className="flex gap-3">
+    {rows.map(([key, name, value]) => (
+      <div key={key} className="flex gap-3">
         <dt className="w-28 shrink-0 text-muted-foreground">{name}</dt>
-        <dd className="m-0 min-w-0 break-all font-mono text-code" data-fact={name}>
+        <dd className="m-0 min-w-0 break-all font-mono text-code" data-fact={key}>
           {value}
         </dd>
       </div>
@@ -20,21 +23,26 @@ export const Facts = ({ rows, label }: { rows: ReadonlyArray<[string, string]>; 
   </dl>
 );
 
+/** The line of a long job: `words` is the line without a percent, `withPercent` the line with one (the host's language). */
 export const Working = ({
-  verb,
+  words,
+  withPercent,
+  cancel,
   progress,
   onCancel,
 }: {
-  verb: string;
+  words: string;
+  withPercent: (percent: number) => string;
+  cancel: string;
   progress: { done: number; total: number } | null;
   onCancel: () => void;
 }): ReactElement => (
   <div className="flex items-center gap-3" data-part="working">
     <p className="m-0 text-sm text-muted-foreground" role="status">
-      {progress && progress.total > 0 ? `${verb}… ${Math.floor((progress.done / progress.total) * 100)}%` : `${verb}…`}
+      {progress && progress.total > 0 ? withPercent(Math.floor((progress.done / progress.total) * 100)) : words}
     </p>
     <Button variant="outline" size="sm" onClick={onCancel}>
-      Cancel
+      {cancel}
     </Button>
   </div>
 );

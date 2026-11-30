@@ -148,6 +148,7 @@ describe('§10 Unescape', () => {
     for (const dialect of DIALECTS)
       expect(error('abc\\', dialect)).toEqual({
         message: 'lone backslash at the end',
+        reason: { code: 'lone-backslash' },
         offset: 3,
         line: 1,
         column: 4,

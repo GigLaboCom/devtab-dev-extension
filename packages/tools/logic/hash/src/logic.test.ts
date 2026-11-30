@@ -176,22 +176,25 @@ describe('§10 examples', () => {
   });
 
   it('18: the messages of §6, word for word, with their positions', () => {
-    expect(decodeInput('abc', 'hex')).toEqual({ ok: false, message: 'Hex needs an even number of digits (3 found).' });
-    expect(decodeInput('0g', 'hex')).toEqual({
+    expect(decodeInput('abc', 'hex')).toMatchObject({
+      ok: false,
+      message: 'Hex needs an even number of digits (3 found).',
+    });
+    expect(decodeInput('0g', 'hex')).toMatchObject({
       ok: false,
       message: 'Position 2: "g" is not a hex digit.',
       position: 1,
     });
-    expect(decodeInput('YW=Jj', 'base64')).toEqual({
+    expect(decodeInput('YW=Jj', 'base64')).toMatchObject({
       ok: false,
       message: 'Position 3: "=" can only appear at the end.',
       position: 2,
     });
-    expect(decodeInput('YWJjZ', 'base64')).toEqual({
+    expect(decodeInput('YWJjZ', 'base64')).toMatchObject({
       ok: false,
       message: 'Base64 length is not valid: one character too many or missing.',
     });
-    expect(decodeInput('a+b_', 'base64')).toEqual({
+    expect(decodeInput('a+b_', 'base64')).toMatchObject({
       ok: false,
       message: 'Position 4: "_" belongs to the URL-safe alphabet, but "+" was used before.',
       position: 3,
@@ -443,7 +446,7 @@ describe('§5.4 Base64', () => {
   });
 
   it('refuses mixed alphabets, either way round, at the first character of the other one', () => {
-    expect(decodeInput('ab-c/', 'base64')).toEqual({
+    expect(decodeInput('ab-c/', 'base64')).toMatchObject({
       ok: false,
       message: 'Position 5: "/" belongs to the standard alphabet, but "-" was used before.',
       position: 4,
@@ -452,12 +455,12 @@ describe('§5.4 Base64', () => {
 
   it('refuses = before the end, more than two =, and a character of neither alphabet', () => {
     expect(decodeInput('=YWJj', 'base64')).toMatchObject({ message: 'Position 1: "=" can only appear at the end.' });
-    expect(decodeInput('YQ===', 'base64')).toEqual({
+    expect(decodeInput('YQ===', 'base64')).toMatchObject({
       ok: false,
       message: 'Position 5: Base64 ends with at most two "=".',
       position: 4,
     });
-    expect(decodeInput('YW!j', 'base64')).toEqual({
+    expect(decodeInput('YW!j', 'base64')).toMatchObject({
       ok: false,
       message: 'Position 3: "!" is not a Base64 character.',
       position: 2,
@@ -529,5 +532,16 @@ describe('§8 sizes and §12 limits', () => {
     expect(formatSize(256 * 1024 * 1024)).toBe('256 MB');
     expect(formatSize(5 * 1024 * 1024 * 1024)).toBe('5,120 MB');
     expect(formatSize(MAX_INPUT_BYTES)).toBe('16 MB');
+  });
+});
+
+describe('the reasons of a refusal, as data', () => {
+  it('say what a host needs to word the refusal itself', () => {
+    expect(decodeInput('0g', 'hex')).toMatchObject({ reason: { code: 'not-hex', position: 2, char: 'g' } });
+    expect(decodeInput('abc', 'hex')).toMatchObject({ reason: { code: 'hex-odd', digits: 3 } });
+    expect(decodeInput('ab-c/', 'base64')).toMatchObject({
+      reason: { code: 'alphabet-mix', position: 5, char: '/', alphabet: 'standard', first: '-' },
+    });
+    expect(decodeInput('YWJjZ', 'base64')).toMatchObject({ reason: { code: 'base64-length' } });
   });
 });

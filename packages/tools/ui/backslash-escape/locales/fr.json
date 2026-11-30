@@ -1,0 +1,92 @@
+{
+  "definition": {
+    "title": "Échappement de chaînes",
+    "summary": "Échappe un texte pour un littéral de chaîne et annule l’échappement : JSON, JavaScript, Python, C."
+  },
+  "history": {
+    "kinds": {
+      "escape": "Échappé",
+      "unescape": "Échappement annulé"
+    },
+    "records": "Le texte que vous avez saisi ou collé, le sens, le dialecte, les guillemets et les options, ainsi que le résultat.",
+    "never": "Une entrée de plus de 5 Mo (l’outil la refuse). Le texte et le résultat sont conservés en clair : un mot de passe principal ne les chiffre pas."
+  },
+  "options": {
+    "mode": "Mode",
+    "escape": "Échapper",
+    "unescape": "Annuler l’échappement",
+    "dialect": "Dialecte",
+    "quote": "Guillemets",
+    "nonAscii": "Échapper le non-ASCII",
+    "withQuotes": "Avec guillemets",
+    "swap": "Inverser"
+  },
+  "quotes": {
+    "double": "Guillemet double",
+    "single": "Guillemet simple",
+    "backtick": "Accent grave"
+  },
+  "panes": {
+    "input": "Entrée",
+    "result": "Résultat"
+  },
+  "placeholders": {
+    "escape": "Texte à échapper",
+    "unescape": "Texte avec \\n, \\\" et d’autres séquences d’échappement"
+  },
+  "messages": {
+    "tooLarge": "L’entrée dépasse 5 Mo. Cet outil traite jusqu’à 5 Mo.",
+    "invalidUtf8": "Les octets issus des séquences \\x et octales ne sont pas de l’UTF-8 valide : affichés comme U+FFFD.",
+    "unfinished": "Impossible de terminer : {message}",
+    "errorAt": "Ligne {line}, colonne {column} : {message}",
+    "kept": "Conservées avec l’antislash, comme le fait Python : {kept}",
+    "keptMore": "Conservées avec l’antislash, comme le fait Python : {kept} et {count} de plus",
+    "surrogate": {
+      "one": "Contient un substitut isolé ({code}). La plupart des programmes le transforment en U+FFFD.",
+      "many": "Contient {count} substituts isolés, le premier étant {code}. La plupart des programmes les transforment en U+FFFD.",
+      "other": "Contient {count} substituts isolés, le premier étant {code}. La plupart des programmes les transforment en U+FFFD."
+    }
+  },
+  "errors": {
+    "loneBackslash": "antislash isolé à la fin",
+    "u4": "\\u exige exactement 4 chiffres hexadécimaux",
+    "x2": "\\x exige exactement 2 chiffres hexadécimaux",
+    "xAny": "\\x exige des chiffres hexadécimaux",
+    "xByte": "la valeur de \\x dépasse FF (un octet)",
+    "octalByte": "la séquence octale dépasse 377 (un octet)",
+    "octalJs": "les séquences octales ainsi que \\8 et \\9 sont interdites en mode strict de JavaScript",
+    "braces": "\\u{…} exige des chiffres hexadécimaux et une accolade fermante",
+    "above": "point de code supérieur à 10FFFF",
+    "u8": "\\U exige exactement 8 chiffres hexadécimaux",
+    "named": "les séquences nommées \\N{…} ne sont pas prises en charge",
+    "jsonLineBreak": "un antislash avant un saut de ligne n’est pas autorisé en JSON",
+    "unknownEscape": "séquence d’échappement inconnue \"\\{char}\" en {dialect}.",
+    "unknownEscapeHint": "séquence d’échappement inconnue \"\\{char}\" en {dialect}. C’est une séquence d’échappement en {others}.",
+    "notUcn": "{escape} n’est pas un nom de caractère universel valide",
+    "expectedQuotes": "Texte attendu entre guillemets : {quotes}"
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newer": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "escape": "Échappement",
+    "unescape": "Annulation de l’échappement",
+    "doubleQuotes": "guillemets doubles",
+    "singleQuotes": "guillemets simples",
+    "backticks": "accents graves",
+    "nonAscii": "non-ASCII",
+    "withQuotes": "avec guillemets",
+    "errorAt": "erreur ligne {line}, colonne {column}",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    },
+    "copied": "copié",
+    "swapped": "inversé"
+  }
+}

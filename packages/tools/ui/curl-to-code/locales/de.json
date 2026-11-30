@@ -1,0 +1,86 @@
+{
+  "definition": {
+    "title": "cURL zu Code",
+    "summary": "Wandelt einen curl-Befehl in Code um: fetch, axios, Python, Java, C#, PHP, Go, Rust und mehr."
+  },
+  "history": {
+    "kinds": {
+      "converted": "Umgewandelt"
+    },
+    "records": "Umgewandelte Befehle mit Sprache und Code — nur verschlüsselt, mit einem Master-Passwort.",
+    "never": "Befehle ohne entsperrtes Master-Passwort, und nie im Klartext."
+  },
+  "options": {
+    "target": "Ziel"
+  },
+  "groups": {
+    "commandLine": "Kommandozeile",
+    "otherLanguages": "Weitere Sprachen"
+  },
+  "buttons": {
+    "convert": "Umwandeln",
+    "working": "Läuft…"
+  },
+  "panes": {
+    "command": "curl-Befehl",
+    "code": "Code"
+  },
+  "status": {
+    "large": "Großer Befehl: Drücken Sie „Umwandeln“ (Strg+Eingabe).",
+    "tooLarge": "Der Befehl ist größer als 16 MB.",
+    "error": "Zeile {line}, Spalte {column}: {message}",
+    "writerNotLoaded": "Der Generator für {target} wurde nicht geladen: {detail}",
+    "convertStopped": "Umwandlung angehalten: {detail}",
+    "workerStopped": "Der Worker wurde angehalten."
+  },
+  "hint": {
+    "line": "Es wird nichts gesendet: Der Befehl wird in diesem Tab gelesen und der Code nie ausgeführt. {kept}",
+    "historyOff": "Befehle werden nicht gespeichert (der Verlauf ist aus).",
+    "unlocked": "Befehle und Code werden verschlüsselt in diesem Browser gespeichert.",
+    "locked": "Solange der Verlauf gesperrt ist, werden Befehle nicht gespeichert.",
+    "noPassword": "Befehle werden nicht gespeichert (kein Master-Passwort)."
+  },
+  "credentials": {
+    "note": "Der Code enthält Zugangsdaten aus dem Befehl. Geben Sie ihn nicht unverändert weiter."
+  },
+  "errors": {
+    "unterminatedSingle": "nicht geschlossenes einfaches Anführungszeichen",
+    "unterminatedAnsi": "nicht geschlossene $'…'-Zeichenfolge",
+    "unterminatedDouble": "nicht geschlossenes doppeltes Anführungszeichen",
+    "notCurl": "der Befehl muss mit curl beginnen",
+    "needsValue": "{option} braucht einen Wert",
+    "noUrl": "keine URL im Befehl"
+  },
+  "warnings": {
+    "shellVariables": "Shell-Variablen und $(…) werden nicht aufgelöst; sie bleiben im Code, wie sie geschrieben sind.",
+    "restIgnored": "Nur der curl-Befehl wird umgewandelt; „{rest}“ danach wird ignoriert.",
+    "headerFile": "--header {text}: Dateien werden nicht gelesen; weggelassen.",
+    "notAHeader": "-H \"{text}\" ist kein Header (kein Doppelpunkt); ignoriert.",
+    "headerRemoves": "-H \"{name}:\" entfernt einen Header, den curl selbst hinzufügt; ignoriert.",
+    "urlencodeFile": "--data-urlencode {value}: Dateien werden nicht gelesen; weggelassen.",
+    "formNoEquals": "-F \"{text}\" ist kein Formularfeld (kein =); ignoriert.",
+    "formFileField": "-F {text}: Dateien werden nicht gelesen; dieses Feld wird weggelassen.",
+    "formParams": "-F {name}: \";type=\", \";filename=\" und Ähnliches werden nicht umgewandelt; weggelassen.",
+    "formEmptyFile": "-F {name}=@{value}: Dateien werden nicht gelesen; dieses Feld wird weggelassen.",
+    "notTranslated": "{option} wird nicht umgewandelt; ignoriert.",
+    "noPassword": "{option} hat kein Passwort: curl würde danach fragen; der Code verwendet ein leeres Passwort.",
+    "cookieFile": "{option} {value}: Eine Cookie-Datei wird nicht gelesen; ignoriert.",
+    "maxTime": "--max-time {value} ist keine positive Zahl von Sekunden; ignoriert.",
+    "unknownOption": "Unbekannte Option {option}; ignoriert.",
+    "manyUrls": "{count} URLs: Nur die erste wird umgewandelt.",
+    "bodyFileLeftOut": "{option} {shown}: Dateien werden nicht gelesen; dieser Teil des Bodys wird weggelassen.",
+    "formAndData": "-F zusammen mit -d: curl lehnt das ab; das Formular wird verwendet.",
+    "uploadFileLeftOut": "--upload-file {path}: Dateien werden nicht gelesen; weggelassen.",
+    "headerOverridden": "{option} wird ignoriert: Der Befehl setzt auch einen {name}-Header, den curl stattdessen sendet.",
+    "headerOverriddenAn": "{option} wird ignoriert: Der Befehl setzt auch einen {name}-Header, den curl stattdessen sendet.",
+    "contentTypeLeftOut": "-H \"Content-Type: …\" wird weggelassen: Der Client schreibt den eigenen Content-Type des Formulars mit seiner Grenze.",
+    "userOverridden": "{option} wird ignoriert: Der Befehl setzt auch einen Authorization-Header, den curl stattdessen sendet."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt von einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedUnnamed": "Aus dem Verlauf geöffnet: ein Eintrag."
+  }
+}

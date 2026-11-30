@@ -50,9 +50,40 @@ export interface ParsedCron {
   notes: CronNote[];
 }
 
+/** The fields of an expression, by name, for a host that words them in its own language. */
+export type FieldName = 'second' | 'minute' | 'hour' | 'day-of-month' | 'month' | 'day-of-week' | 'year';
+
+/**
+ * Why an expression was refused, as data a host's words are chosen by (the tool translates it; `message` is the English
+ * sentence, for callers that show it as it is): what is wrong and what fills the sentence.
+ */
+export type CronReason =
+  | { code: 'out-of-range'; text: string; field: FieldName; min: number; max: number }
+  | { code: 'not-valid'; text: string; field: FieldName }
+  | { code: 'question-days-only' }
+  | { code: 'question-whole' }
+  | { code: 'empty-item' }
+  | { code: 'many-slashes'; item: string }
+  | { code: 'bad-step'; step: string }
+  | { code: 'not-a-range'; item: string }
+  | { code: 'backwards'; from: string; to: string }
+  | { code: 'dom-offset'; text: string }
+  | { code: 'dom-whole' }
+  | { code: 'dow-whole' }
+  | { code: 'dow-l-alone' }
+  | { code: 'week-number'; week: string }
+  | { code: 'quartz-needs-question' }
+  | { code: 'quartz-one-question' }
+  | { code: 'field-count'; found: number }
+  | { code: 'reboot' }
+  | { code: 'unknown-macro'; macro: string }
+  | { code: 'unix-count'; found: number }
+  | { code: 'seconds-count'; found: number }
+  | { code: 'quartz-count'; found: number };
+
 export type ParseResult =
   | { ok: true; cron: ParsedCron }
-  | { ok: false; message: string; /** 0-based in the original input. */ offset?: number };
+  | { ok: false; message: string; reason: CronReason; /** 0-based in the original input. */ offset?: number };
 
 /** §5.1: the macros cron knows, as five Unix fields. */
 export const MACROS: Readonly<Record<string, string>> = {
@@ -76,7 +107,8 @@ interface Token {
 class CronError extends Error {
   constructor(
     message: string,
-    readonly offset?: number,
+    readonly offset: number | undefined,
+    readonly reason: CronReason,
   ) {
     super(message);
   }
@@ -108,6 +140,7 @@ const trimmed = (input: string): { text: string; start: number } => {
 
 interface FieldSpec {
   name: string;
+  key: FieldName;
   min: number;
   max: number;
   names?: readonly string[];
@@ -115,14 +148,14 @@ interface FieldSpec {
   nameBase?: number;
 }
 
-const SECOND: FieldSpec = { name: 'second', min: 0, max: 59 };
-const MINUTE: FieldSpec = { name: 'minute', min: 0, max: 59 };
-const HOUR: FieldSpec = { name: 'hour', min: 0, max: 23 };
-const DOM: FieldSpec = { name: 'day of month', min: 1, max: 31 };
-const MONTH: FieldSpec = { name: 'month', min: 1, max: 12, names: MONTHS, nameBase: 1 };
-const DOW_UNIX: FieldSpec = { name: 'day of week', min: 0, max: 7, names: DAYS, nameBase: 0 };
-const DOW_QUARTZ: FieldSpec = { name: 'day of week', min: 1, max: 7, names: DAYS, nameBase: 1 };
-const YEAR: FieldSpec = { name: 'year', min: 1970, max: 2099 };
+const SECOND: FieldSpec = { name: 'second', key: 'second', min: 0, max: 59 };
+const MINUTE: FieldSpec = { name: 'minute', key: 'minute', min: 0, max: 59 };
+const HOUR: FieldSpec = { name: 'hour', key: 'hour', min: 0, max: 23 };
+const DOM: FieldSpec = { name: 'day of month', key: 'day-of-month', min: 1, max: 31 };
+const MONTH: FieldSpec = { name: 'month', key: 'month', min: 1, max: 12, names: MONTHS, nameBase: 1 };
+const DOW_UNIX: FieldSpec = { name: 'day of week', key: 'day-of-week', min: 0, max: 7, names: DAYS, nameBase: 0 };
+const DOW_QUARTZ: FieldSpec = { name: 'day of week', key: 'day-of-week', min: 1, max: 7, names: DAYS, nameBase: 1 };
+const YEAR: FieldSpec = { name: 'year', key: 'year', min: 1970, max: 2099 };
 
 const DIGITS = /^\d+$/;
 const QUESTION_ONLY_IN_DAYS = '? is allowed only in day of month and day of week';
@@ -134,13 +167,19 @@ const value = (text: string, offset: number, spec: FieldSpec): number => {
   if (DIGITS.test(text)) {
     const n = Number(text);
     if (n < spec.min || n > spec.max)
-      throw new CronError(`${text} is out of range for ${spec.name} (${spec.min}–${spec.max})`, offset);
+      throw new CronError(`${text} is out of range for ${spec.name} (${spec.min}–${spec.max})`, offset, {
+        code: 'out-of-range',
+        text,
+        field: spec.key,
+        min: spec.min,
+        max: spec.max,
+      });
     return n;
   }
   const index = spec.names ? spec.names.indexOf(text.toUpperCase()) : -1;
   if (index >= 0) return index + spec.nameBase!;
-  if (text === '?') throw new CronError(QUESTION_ONLY_IN_DAYS, offset);
-  throw new CronError(`"${text}" is not valid in ${spec.name}`, offset);
+  if (text === '?') throw new CronError(QUESTION_ONLY_IN_DAYS, offset, { code: 'question-days-only' });
+  throw new CronError(`"${text}" is not valid in ${spec.name}`, offset, { code: 'not-valid', text, field: spec.key });
 };
 
 /** §5.2: `*`, `a`, `a-b`, a step after `*`, `a-b` or `a` (`a/n` runs to the end of the field), joined by commas. */
@@ -151,16 +190,23 @@ const list = (text: string, offset: number, spec: FieldSpec, day: boolean): Set<
     const comma = text.indexOf(',', start);
     const item = text.slice(start, comma < 0 ? text.length : comma);
     const at = offset + start;
-    if (item === '') throw new CronError('empty item in a list', at);
-    if (item === '?') throw new CronError(day ? '? must be the whole field' : QUESTION_ONLY_IN_DAYS, at);
+    if (item === '') throw new CronError('empty item in a list', at, { code: 'empty-item' });
+    if (item === '?')
+      throw day
+        ? new CronError('? must be the whole field', at, { code: 'question-whole' })
+        : new CronError(QUESTION_ONLY_IN_DAYS, at, { code: 'question-days-only' });
     const slash = item.indexOf('/');
-    if (slash >= 0 && item.indexOf('/', slash + 1) >= 0) throw new CronError(`more than one / in "${item}"`, at);
+    if (slash >= 0 && item.indexOf('/', slash + 1) >= 0)
+      throw new CronError(`more than one / in "${item}"`, at, { code: 'many-slashes', item });
     const base = slash >= 0 ? item.slice(0, slash) : item;
     let step = 1;
     if (slash >= 0) {
       const stepText = item.slice(slash + 1);
       if (!DIGITS.test(stepText) || Number(stepText) < 1)
-        throw new CronError(`step "${stepText}" must be a whole number from 1`, at + slash + 1);
+        throw new CronError(`step "${stepText}" must be a whole number from 1`, at + slash + 1, {
+          code: 'bad-step',
+          step: stepText,
+        });
       step = Number(stepText);
     }
     let lo: number;
@@ -172,12 +218,17 @@ const list = (text: string, offset: number, spec: FieldSpec, day: boolean): Set<
       const dash = base.indexOf('-');
       const a = base.slice(0, dash);
       const b = base.slice(dash + 1);
-      if (a === '' || b === '' || b.includes('-')) throw new CronError(`"${item}" is not a range`, at);
+      if (a === '' || b === '' || b.includes('-'))
+        throw new CronError(`"${item}" is not a range`, at, { code: 'not-a-range', item });
       lo = value(a, at, spec);
       hi = value(b, at + dash + 1, spec);
-      if (lo > hi) throw new CronError(`range ${a}-${b} goes backwards`, at);
+      if (lo > hi) throw new CronError(`range ${a}-${b} goes backwards`, at, { code: 'backwards', from: a, to: b });
     } else if (base === '') {
-      throw new CronError(`"${item}" is not valid in ${spec.name}`, at);
+      throw new CronError(`"${item}" is not valid in ${spec.name}`, at, {
+        code: 'not-valid',
+        text: item,
+        field: spec.key,
+      });
     } else {
       lo = value(base, at, spec);
       hi = slash >= 0 ? spec.max : lo;
@@ -207,11 +258,11 @@ const dayOfMonth = (token: Token): DomSpec => {
   if (upper === 'LW') return { kind: 'lastWeekday' };
   if (/^L-\d{1,9}$/.test(upper)) {
     const n = Number(upper.slice(2));
-    if (n > 30) throw new CronError(`${text}: the offset must be 0–30`, offset);
+    if (n > 30) throw new CronError(`${text}: the offset must be 0–30`, offset, { code: 'dom-offset', text });
     return { kind: 'last', offset: n };
   }
   if (/^\d{1,9}W$/.test(upper)) return { kind: 'nearestWeekday', day: value(text.slice(0, -1), offset, DOM) };
-  throw new CronError(DOM_WHOLE, offset);
+  throw new CronError(DOM_WHOLE, offset, { code: 'dom-whole' });
 };
 
 /** §5.2: day of week — a list, `?`, or one of nL, n#k as the whole field; always 0 = Sunday … 6 = Saturday. */
@@ -221,19 +272,27 @@ const dayOfWeek = (token: Token, dialect: Dialect): DowSpec => {
   const spec = dialect === 'quartz' ? DOW_QUARTZ : DOW_UNIX;
   const day = (n: number): number => (dialect === 'quartz' ? n - 1 : n % 7);
   if (upper === '?') return { kind: 'set', days: range(0, 6) };
-  if (upper === 'L') throw new CronError('L alone in day of week is ambiguous: write the day, e.g. 5L or FRIL', offset);
+  if (upper === 'L')
+    throw new CronError('L alone in day of week is ambiguous: write the day, e.g. 5L or FRIL', offset, {
+      code: 'dow-l-alone',
+    });
   const hash = upper.indexOf('#');
   if (hash >= 0) {
-    if (/[,/\-L]/.test(upper)) throw new CronError(DOW_WHOLE, offset);
+    if (/[,/\-L]/.test(upper)) throw new CronError(DOW_WHOLE, offset, { code: 'dow-whole' });
     const k = text.slice(hash + 1);
-    if (k.includes('#')) throw new CronError(`"${text}" is not valid in day of week`, offset);
+    if (k.includes('#'))
+      throw new CronError(`"${text}" is not valid in day of week`, offset, {
+        code: 'not-valid',
+        text,
+        field: 'day-of-week',
+      });
     const d = day(value(text.slice(0, hash), offset, spec));
     if (!DIGITS.test(k) || Number(k) < 1 || Number(k) > 5)
-      throw new CronError(`#${k}: the week number must be 1–5`, offset + hash);
+      throw new CronError(`#${k}: the week number must be 1–5`, offset + hash, { code: 'week-number', week: k });
     return { kind: 'nth', day: d, n: Number(k) };
   }
   if (upper.includes('L')) {
-    if (!upper.endsWith('L') || /[,/-]/.test(upper)) throw new CronError(DOW_WHOLE, offset);
+    if (!upper.endsWith('L') || /[,/-]/.test(upper)) throw new CronError(DOW_WHOLE, offset, { code: 'dow-whole' });
     return { kind: 'last', day: day(value(text.slice(0, -1), offset, spec)) };
   }
   const days = new Set<number>();
@@ -262,9 +321,14 @@ const readFields = (tokens: readonly Token[], dialect: Dialect, readAs: ParsedCr
   if (dialect === 'quartz') {
     const domAsk = domText === '?';
     const dowAsk = dowText === '?';
-    if (!domAsk && !dowAsk) throw new CronError('Quartz needs ? in day of month or day of week', dom!.offset);
+    if (!domAsk && !dowAsk)
+      throw new CronError('Quartz needs ? in day of month or day of week', dom!.offset, {
+        code: 'quartz-needs-question',
+      });
     if (domAsk && dowAsk)
-      throw new CronError('Quartz allows ? in only one of day of month and day of week', dow!.offset);
+      throw new CronError('Quartz allows ? in only one of day of month and day of week', dow!.offset, {
+        code: 'quartz-one-question',
+      });
     dayRule = dowAsk ? 'dom' : 'dow';
   } else {
     const restricted = (t: string): boolean => !startsWithStar(t) && t !== '?';
@@ -308,8 +372,8 @@ const attempt = (read: () => ParsedCron): ParseResult => {
   } catch (error) {
     if (error instanceof CronError)
       return error.offset === undefined
-        ? { ok: false, message: error.message }
-        : { ok: false, message: error.message, offset: error.offset };
+        ? { ok: false, message: error.message, reason: error.reason }
+        : { ok: false, message: error.message, reason: error.reason, offset: error.offset };
     throw error;
   }
 };
@@ -325,14 +389,23 @@ const crontabLine = (tokens: readonly Token[]): ParseResult | null => {
   return five.ok ? five : null;
 };
 
-const fieldCount = (n: number): ParseResult => ({ ok: false, message: `Expected 5, 6 or 7 fields, found ${n}.` });
+const fieldCount = (n: number): ParseResult => ({
+  ok: false,
+  message: `Expected 5, 6 or 7 fields, found ${n}.`,
+  reason: { code: 'field-count', found: n },
+});
 
 const macro = (tokens: readonly Token[], whole: string): ParseResult => {
   const name = tokens[0]!.text.toLowerCase();
   if (name === '@reboot')
-    return { ok: false, message: '@reboot runs once when cron starts; it has no schedule to show.' };
+    return {
+      ok: false,
+      message: '@reboot runs once when cron starts; it has no schedule to show.',
+      reason: { code: 'reboot' },
+    };
   const fields = MACROS[name];
-  if (!fields) return { ok: false, message: `Unknown macro ${whole}.` };
+  if (!fields)
+    return { ok: false, message: `Unknown macro ${whole}.`, reason: { code: 'unknown-macro', macro: whole } };
   // A crontab line may start with a macro: what follows it is the command.
   const expanded = splitFields(fields).map(t => ({ text: t.text, offset: tokens[0]!.offset }));
   return attempt(() => readFields(expanded, 'unix', { macro: name, crontabLine: tokens.length > 1, fields: 5 }));
@@ -352,12 +425,26 @@ export const parseCron = (input: string, dialect: DialectOption): ParseResult =>
 
   if (dialect === 'unix') {
     if (n === 5) return read('unix');
-    return crontabLine(tokens) ?? { ok: false, message: `Unix cron needs 5 fields, found ${n}.` };
+    return (
+      crontabLine(tokens) ?? {
+        ok: false,
+        message: `Unix cron needs 5 fields, found ${n}.`,
+        reason: { code: 'unix-count', found: n },
+      }
+    );
   }
   if (dialect === 'seconds')
-    return n === 6 ? read('seconds') : { ok: false, message: `Cron with seconds needs 6 fields, found ${n}.` };
+    return n === 6
+      ? read('seconds')
+      : {
+          ok: false,
+          message: `Cron with seconds needs 6 fields, found ${n}.`,
+          reason: { code: 'seconds-count', found: n },
+        };
   if (dialect === 'quartz')
-    return n === 6 || n === 7 ? read('quartz') : { ok: false, message: `Quartz needs 6 or 7 fields, found ${n}.` };
+    return n === 6 || n === 7
+      ? read('quartz')
+      : { ok: false, message: `Quartz needs 6 or 7 fields, found ${n}.`, reason: { code: 'quartz-count', found: n } };
 
   if (n === 5) return read('unix');
   if (n === 6 || n === 7) {

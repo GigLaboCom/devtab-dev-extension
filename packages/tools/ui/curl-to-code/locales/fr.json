@@ -1,0 +1,86 @@
+{
+  "definition": {
+    "title": "cURL en code",
+    "summary": "Transforme une commande curl en code : fetch, axios, Python, Java, C#, PHP, Go, Rust et plus."
+  },
+  "history": {
+    "kinds": {
+      "converted": "Converti"
+    },
+    "records": "Les commandes que vous avez converties, avec le langage et le code — uniquement chiffrées, avec un mot de passe principal.",
+    "never": "Les commandes sans mot de passe principal déverrouillé, et jamais en clair."
+  },
+  "options": {
+    "target": "Cible"
+  },
+  "groups": {
+    "commandLine": "Ligne de commande",
+    "otherLanguages": "Autres langages"
+  },
+  "buttons": {
+    "convert": "Convertir",
+    "working": "En cours…"
+  },
+  "panes": {
+    "command": "Commande curl",
+    "code": "Code"
+  },
+  "status": {
+    "large": "Commande volumineuse : appuyez sur « Convertir » (Ctrl+Entrée).",
+    "tooLarge": "La commande dépasse 16 Mo.",
+    "error": "Ligne {line}, colonne {column} : {message}",
+    "writerNotLoaded": "Le générateur pour {target} n’a pas été chargé : {detail}",
+    "convertStopped": "Conversion interrompue : {detail}",
+    "workerStopped": "Le processus de travail s’est arrêté."
+  },
+  "hint": {
+    "line": "Rien n’est envoyé : la commande est lue dans cet onglet et le code n’est jamais exécuté. {kept}",
+    "historyOff": "Les commandes ne sont pas conservées (l’historique est désactivé).",
+    "unlocked": "Les commandes et le code sont conservés chiffrés dans ce navigateur.",
+    "locked": "Les commandes ne sont pas conservées tant que l’historique est verrouillé.",
+    "noPassword": "Les commandes ne sont pas conservées (pas de mot de passe principal)."
+  },
+  "credentials": {
+    "note": "Le code contient des identifiants de la commande. Ne le partagez pas tel quel."
+  },
+  "errors": {
+    "unterminatedSingle": "apostrophe non fermée",
+    "unterminatedAnsi": "chaîne $'…' non fermée",
+    "unterminatedDouble": "guillemet double non fermé",
+    "notCurl": "la commande doit commencer par curl",
+    "needsValue": "{option} demande une valeur",
+    "noUrl": "aucune URL dans la commande"
+  },
+  "warnings": {
+    "shellVariables": "Les variables du shell et $(…) ne sont pas développées ; elles restent dans le code telles qu’elles sont écrites.",
+    "restIgnored": "Seule la commande curl est convertie ; « {rest} » après elle est ignoré.",
+    "headerFile": "--header {text} : les fichiers ne sont pas lus ; omis.",
+    "notAHeader": "-H \"{text}\" n’est pas un en-tête (pas de deux-points) ; ignoré.",
+    "headerRemoves": "-H \"{name}:\" supprime un en-tête que curl ajoute lui-même ; ignoré.",
+    "urlencodeFile": "--data-urlencode {value} : les fichiers ne sont pas lus ; omis.",
+    "formNoEquals": "-F \"{text}\" n’est pas un champ de formulaire (pas de =) ; ignoré.",
+    "formFileField": "-F {text} : les fichiers ne sont pas lus ; ce champ est omis.",
+    "formParams": "-F {name} : \";type=\", \";filename=\" et similaires ne sont pas convertis ; omis.",
+    "formEmptyFile": "-F {name}=@{value} : les fichiers ne sont pas lus ; ce champ est omis.",
+    "notTranslated": "{option} n’est pas converti ; ignoré.",
+    "noPassword": "{option} n’a pas de mot de passe : curl en demanderait un ; le code utilise un mot de passe vide.",
+    "cookieFile": "{option} {value} : un fichier de cookies n’est pas lu ; ignoré.",
+    "maxTime": "--max-time {value} n’est pas un nombre positif de secondes ; ignoré.",
+    "unknownOption": "Option inconnue {option} ; ignorée.",
+    "manyUrls": "{count} URL : seule la première est convertie.",
+    "bodyFileLeftOut": "{option} {shown} : les fichiers ne sont pas lus ; cette partie du corps est omise.",
+    "formAndData": "-F avec -d : curl refuse cela ; le formulaire est utilisé.",
+    "uploadFileLeftOut": "--upload-file {path} : les fichiers ne sont pas lus ; omis.",
+    "headerOverridden": "{option} est ignoré : la commande définit aussi un en-tête {name}, que curl envoie à la place.",
+    "headerOverriddenAn": "{option} est ignoré : la commande définit aussi un en-tête {name}, que curl envoie à la place.",
+    "contentTypeLeftOut": "-H \"Content-Type: …\" est omis : le client écrit lui-même le Content-Type du formulaire avec sa limite.",
+    "userOverridden": "{option} est ignoré : la commande définit aussi un en-tête Authorization, que curl envoie à la place."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "openedUnnamed": "Ouvert depuis l’historique : une entrée."
+  }
+}

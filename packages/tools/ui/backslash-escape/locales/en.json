@@ -1,0 +1,90 @@
+{
+  "definition": {
+    "title": "String Escape",
+    "summary": "Escape text for a string literal and unescape it back: JSON, JavaScript, Python, C."
+  },
+  "history": {
+    "kinds": {
+      "escape": "Escaped",
+      "unescape": "Unescaped"
+    },
+    "records": "The text you typed or pasted, the direction, dialect, quote and options, and the result.",
+    "never": "An input over 5 MB (the tool refuses it). The text and the result are kept in clear — a master password does not encrypt them."
+  },
+  "options": {
+    "mode": "Mode",
+    "escape": "Escape",
+    "unescape": "Unescape",
+    "dialect": "Dialect",
+    "quote": "Quote",
+    "nonAscii": "Escape non-ASCII",
+    "withQuotes": "With quotes",
+    "swap": "Swap"
+  },
+  "quotes": {
+    "double": "Double quote",
+    "single": "Single quote",
+    "backtick": "Backtick"
+  },
+  "panes": {
+    "input": "Input",
+    "result": "Result"
+  },
+  "placeholders": {
+    "escape": "Text to escape",
+    "unescape": "Text with \\n, \\\" and other escapes"
+  },
+  "messages": {
+    "tooLarge": "Input is larger than 5 MB. This tool works with up to 5 MB.",
+    "invalidUtf8": "Bytes from \\x and octal escapes are not valid UTF-8: shown as U+FFFD.",
+    "unfinished": "Could not finish: {message}",
+    "errorAt": "Line {line}, column {column}: {message}",
+    "kept": "Kept with the backslash, as Python does: {kept}",
+    "keptMore": "Kept with the backslash, as Python does: {kept} and {count} more",
+    "surrogate": {
+      "one": "Contains an unpaired surrogate ({code}). Most programs turn it into U+FFFD.",
+      "other": "Contains {count} unpaired surrogates, the first {code}. Most programs turn them into U+FFFD."
+    }
+  },
+  "errors": {
+    "loneBackslash": "lone backslash at the end",
+    "u4": "\\u needs exactly 4 hex digits",
+    "x2": "\\x needs exactly 2 hex digits",
+    "xAny": "\\x needs hex digits",
+    "xByte": "\\x value is larger than FF (one byte)",
+    "octalByte": "octal escape is larger than 377 (one byte)",
+    "octalJs": "octal escapes and \\8, \\9 are not allowed in JavaScript strict mode",
+    "braces": "\\u{…} needs hex digits and a closing brace",
+    "above": "code point above 10FFFF",
+    "u8": "\\U needs exactly 8 hex digits",
+    "named": "named escapes \\N{…} are not supported",
+    "jsonLineBreak": "a backslash before a line break is not allowed in JSON",
+    "unknownEscape": "unknown escape \"\\{char}\" in {dialect}.",
+    "unknownEscapeHint": "unknown escape \"\\{char}\" in {dialect}. It is an escape in {others}.",
+    "notUcn": "{escape} is not a valid universal character name",
+    "expectedQuotes": "Expected text in {quotes} quotes"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newer": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "escape": "Escape",
+    "unescape": "Unescape",
+    "doubleQuotes": "double quotes",
+    "singleQuotes": "single quotes",
+    "backticks": "backticks",
+    "nonAscii": "non-ASCII",
+    "withQuotes": "with quotes",
+    "errorAt": "error at line {line}, column {column}",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "copied": "copied",
+    "swapped": "swapped"
+  }
+}

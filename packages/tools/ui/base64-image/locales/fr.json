@@ -1,0 +1,115 @@
+{
+  "definition": {
+    "title": "Image Base64",
+    "summary": "Transforme une image en data URI ou en Base64, et un data URI en image."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Encodée",
+      "decode": "Décodée"
+    },
+    "records": "L’image que vous avez encodée ou décodée (jusqu’à 1 Mio), son type, sa taille et ses dimensions, et la forme de la sortie.",
+    "never": "Une image de plus de 1 Mio, le nom du fichier et le texte Base64 (il est refait à partir de l’image)."
+  },
+  "options": {
+    "direction": "Sens",
+    "encode": "Encoder",
+    "decode": "Décoder",
+    "output": "Sortie",
+    "lineLength": "Longueur de ligne",
+    "noWrapping": "Sans retour à la ligne",
+    "clear": "Effacer"
+  },
+  "panes": {
+    "image": "Image",
+    "result": "Résultat",
+    "input": "Base64 ou data URI"
+  },
+  "drop": {
+    "idle": "Déposez une image ici, collez-la ou",
+    "dragging": "Déposez l’image ici",
+    "choose": "Choisir une image",
+    "limit": "PNG, JPEG, GIF, WebP, AVIF, BMP, ICO ou SVG, jusqu’à 10 Mio"
+  },
+  "buttons": {
+    "save": "Enregistrer",
+    "saveImage": "Enregistrer l’image",
+    "copyDataUri": "Copier le data URI",
+    "copyImage": "Copier l’image",
+    "copied": "Copié",
+    "notCopied": "Non copié"
+  },
+  "facts": {
+    "type": "Type",
+    "dimensions": "Dimensions",
+    "size": "Taille",
+    "base64Length": "Longueur en Base64",
+    "file": "Fichier",
+    "unknown": "inconnues",
+    "ofImage": "Informations sur l’image",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    }
+  },
+  "preview": {
+    "of": "Aperçu de {name}",
+    "ofImage": "Aperçu de l’image",
+    "ofDecoded": "Aperçu de l’image décodée",
+    "damaged": "L’image n’a pas pu être affichée : les données sont peut-être endommagées.",
+    "svgUnavailable": "L’aperçu SVG n’est pas disponible dans ce navigateur.",
+    "refused": "Pas d’aperçu : l’image indique {width} × {height} pixels, plus que les {megapixels} mégapixels qu’un aperçu peut décoder."
+  },
+  "working": {
+    "reading": "Lecture…",
+    "decoding": "Décodage…"
+  },
+  "messages": {
+    "fileTooLarge": "L’image fait {bytes} octets ({size}). Cet outil traite les images jusqu’à 10 Mio.",
+    "inputTooLarge": "L’entrée dépasse 14 Mo de Base64 (environ 10 Mio d’image).",
+    "shown": "Affichage des {shown} premiers caractères sur {total}. « Copier » copie tout.",
+    "onlyFirst": "Seul le premier fichier est utilisé.",
+    "unreadable": "Ce fichier n’a pas pu être lu.",
+    "notCopied": "Non copié : le navigateur ne l’a pas autorisé.",
+    "activeSvg": "Ce SVG contient des scripts ou des références externes. Ils ne s’exécutent pas ici, mais pourraient s’exécuter si vous ouvrez le fichier enregistré dans un navigateur.",
+    "declaredMismatch": "Déclaré {declared}, mais les octets sont {type}.",
+    "errorAt": "Ligne {line}, colonne {column} : {message}"
+  },
+  "errors": {
+    "invalidCharacter": "caractère non valide {char}",
+    "misplacedPadding": "bourrage « = » mal placé",
+    "oneTooMany": "un caractère de trop à la fin",
+    "noComma": "un data URI exige une virgule avant les données",
+    "noSrc": "une balise <img> exige un attribut src avec les données de l’image",
+    "address": "C’est une adresse, pas des données d’image : cet outil ne télécharge jamais rien. Enregistrez l’image et choisissez-la dans « Encoder », ou collez son data URI ou son Base64.",
+    "notAnImage": "pas une image que cet outil reconnaît (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, SVG)",
+    "unsupported": "Chrome ne peut pas afficher les images {format} ; cet outil ne les accepte pas."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newer": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} octet",
+      "many": "{count} octets",
+      "other": "{count} octets"
+    },
+    "kib": "{value} Kio",
+    "mib": "{value} Mio"
+  },
+  "entry": {
+    "encode": "Encodage",
+    "decode": "Décodage",
+    "linesOf": "lignes de {length}",
+    "chosen": "choisie",
+    "copied": "copié",
+    "saved": "enregistré",
+    "dataUriCopied": "data URI copié",
+    "imageCopied": "image copiée"
+  }
+}

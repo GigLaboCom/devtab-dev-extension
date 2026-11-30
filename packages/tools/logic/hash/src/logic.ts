@@ -78,6 +78,23 @@ export const textHints = (text: string): TextHint[] => {
 
 const SIZE = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 
+/** A file's size as a number and a unit (§8): base 1 024; a host words the unit in its own language. */
+export const sizeParts = (bytes: number): { value: number; unit: 'byte' | 'KB' | 'MB' } =>
+  bytes < 1024
+    ? { value: bytes, unit: 'byte' }
+    : bytes < 1024 * 1024
+      ? { value: bytes / 1024, unit: 'KB' }
+      : { value: bytes / (1024 * 1024), unit: 'MB' };
+
+/** The throughput of a file's hashing in MB/s, as a whole number. */
+export const rateMegabytes = (bytesPerSecond: number): number => Math.round(bytesPerSecond / (1024 * 1024));
+
+/** The time left as a number and a unit (§8): seconds under a minute, minutes after. */
+export const remainingParts = (seconds: number): { value: number; unit: 's' | 'min' } =>
+  seconds < 60
+    ? { value: Math.max(1, Math.round(seconds)), unit: 's' }
+    : { value: Math.round(seconds / 60), unit: 'min' };
+
 /** A file's size for people (§8): base 1 024, `bytes`, `KB`, `MB`. */
 export const formatSize = (bytes: number): string =>
   bytes < 1024

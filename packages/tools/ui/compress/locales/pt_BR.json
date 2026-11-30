@@ -1,0 +1,185 @@
+{
+  "definition": {
+    "title": "Compactar / descompactar",
+    "summary": "Descompacta gzip, zlib, deflate, zstd ou brotli a partir de Base64, hex ou de um arquivo, e compacta texto ou arquivos."
+  },
+  "history": {
+    "kinds": {
+      "decompress": "Descompactado",
+      "compress": "Compactado"
+    },
+    "records": "O que você descompactou ou compactou (até 1 MiB), o formato, as opções e os tamanhos.",
+    "never": "Uma entrada acima de 1 MiB, o nome de um arquivo e o resultado (ele é refeito a partir da entrada)."
+  },
+  "options": {
+    "direction": "Direção",
+    "decompress": "Descompactar",
+    "compress": "Compactar",
+    "format": "Formato",
+    "level": "Nível",
+    "quality": "Qualidade",
+    "keepName": "Manter o nome e a hora do arquivo",
+    "clear": "Limpar",
+    "inputEncoding": "Forma da entrada",
+    "view": "Exibição"
+  },
+  "panes": {
+    "input": "Entrada",
+    "result": "Resultado"
+  },
+  "inputs": {
+    "text": "Texto",
+    "file": "Arquivo"
+  },
+  "formats": {
+    "auto": "Auto — pelos primeiros bytes",
+    "deflateRaw": "Deflate bruto"
+  },
+  "placeholders": {
+    "text": "Texto a compactar"
+  },
+  "buttons": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "decompressAgain": "Descompactar de novo"
+  },
+  "progress": {
+    "saving": "Salvando… {percent}",
+    "decompressing": "Descompactando… {percent}",
+    "compressing": "Compactando… {percent}"
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} byte",
+      "many": "{count} bytes",
+      "other": "{count} bytes"
+    },
+    "kb": "{value} KB",
+    "mb": "{value} MB",
+    "gb": "{value} GB",
+    "tb": "{value} TB",
+    "gib": "{value} GiB",
+    "exact": "{short} ({exact})",
+    "ratio": "{value} : 1",
+    "line": "{from} → {to}",
+    "lineWithRatio": "{from} → {to} · razão {ratio}"
+  },
+  "facts": {
+    "file": "{name} — {size}",
+    "recognised": "{format} (reconhecido por {signature}) · {sizes}",
+    "plain": "{format} · {sizes}",
+    "zlibHeader": "seu cabeçalho zlib"
+  },
+  "header": {
+    "label": "cabeçalho gzip",
+    "name": "Nome",
+    "modified": "Modificado",
+    "notSet": "não definido",
+    "comment": "Comentário",
+    "os": "Sistema operacional",
+    "macos": "macOS (19, gravado pelo zlib)",
+    "unknownOs": "desconhecido ({os})",
+    "extraFlags": "Flags extras",
+    "maximum": "compactação máxima (2)",
+    "fastest": "a mais rápida (4)",
+    "extraField": "Campo extra",
+    "headerCrc": "CRC do cabeçalho",
+    "present": "presente"
+  },
+  "notes": {
+    "bom": "Começa com uma marca de ordem de bytes (U+FEFF).",
+    "notUtf8": "Não é texto: UTF-8 inválido a partir do byte {byte}.",
+    "nulByte": "Não é texto: um byte NUL no byte {byte}.",
+    "controls": {
+      "one": "1 caractere de controle, mostrado como símbolo. “Copiar” copia os caracteres reais.",
+      "many": "Contém {count} caracteres de controle, mostrados como símbolos. “Copiar” copia os caracteres reais.",
+      "other": "Contém {count} caracteres de controle, mostrados como símbolos. “Copiar” copia os caracteres reais."
+    },
+    "gzipTrailing": {
+      "one": "Depois do fim dos dados gzip: 1 byte a partir do byte {at} não é gzip e foi ignorado.",
+      "many": "Depois do fim dos dados gzip: {count} bytes a partir do byte {at} não são gzip e foram ignorados.",
+      "other": "Depois do fim dos dados gzip: {count} bytes a partir do byte {at} não são gzip e foram ignorados."
+    },
+    "streamTrailing": {
+      "one": "Depois do fim do fluxo compactado: 1 byte a partir do byte {at} foi ignorado.",
+      "many": "Depois do fim do fluxo compactado: {count} bytes a partir do byte {at} foram ignorados.",
+      "other": "Depois do fim do fluxo compactado: {count} bytes a partir do byte {at} foram ignorados."
+    },
+    "gzipMembers": {
+      "one": "{count} membro gzip, descompactado (como o gunzip faz).",
+      "many": "{count} membros gzip, descompactados um após o outro (como o gunzip faz).",
+      "other": "{count} membros gzip, descompactados um após o outro (como o gunzip faz)."
+    },
+    "alsoCompressed": "O resultado também são dados {format}.",
+    "trailingNewline": "O texto termina com uma quebra de linha. Ela faz parte dos bytes compactados.",
+    "edgeSpace": "O texto começa ou termina com um espaço. Ele faz parte dos bytes compactados.",
+    "notKept": "Esta entrada tem mais de 1 MiB: ela não é guardada no histórico.",
+    "tooLarge": "O resultado tem {size}: grande demais para mostrar aqui. Salve-o como arquivo.",
+    "preview": "Os primeiros {size}:",
+    "savedAs": "Salvo como {name}."
+  },
+  "hints": {
+    "base64": "Parece Base64: escolha Base64.",
+    "hex": "Parece hex: escolha Hex."
+  },
+  "errors": {
+    "placed": "Linha {line}, coluna {column}: {message}",
+    "invalidCharacter": "caractere inválido {char}",
+    "misplacedPadding": "preenchimento “=” fora do lugar",
+    "oneTooMany": "um caractere a mais no final",
+    "notHexDigit": "{char} não é um dígito hexadecimal",
+    "hexOdd": "número ímpar de dígitos hexadecimais em “{chunk}”",
+    "hexEscapeEmpty": "\\x sem dígitos hexadecimais",
+    "hexPrefixEmpty": "0x sem dígitos hexadecimais",
+    "textTooLarge": "A entrada tem mais de 16 MB. Use “Arquivo” para entradas grandes.",
+    "fileEmpty": "O arquivo está vazio: não há nada para descompactar.",
+    "notRecognised": "O formato não foi reconhecido: os dados não começam como gzip (1f 8b), zlib (78 9c, 78 da, …) ou zstd (28 b5 2f fd). Deflate bruto e brotli não têm assinatura: escolha o formato.",
+    "notGzip": "Estes não são dados gzip: eles não começam com 1f 8b.",
+    "gzipMethod": "Este membro gzip usa o método de compactação {method}; só existe deflate (8).",
+    "gzipFlags": "O cabeçalho gzip tem bits de flags reservados ativados (FLG {flags}): os dados estão danificados.",
+    "gzipHeaderCut": "Os dados terminam no meio do cabeçalho gzip.",
+    "notZlib": "Estes não são dados zlib: a verificação do cabeçalho falha (CMF {cmf}, FLG {flg}).",
+    "zlibDictionary": "Este fluxo zlib precisa de um dicionário predefinido (id {id}) que não faz parte dos dados.",
+    "truncated": "Os dados terminam antes do fim do fluxo compactado: foram cortados.",
+    "gzipCrc": "O CRC-32 no final do gzip não confere com os dados: os dados estão danificados.",
+    "gzipLength": "O tamanho no final do gzip não confere com os dados: os dados estão danificados.",
+    "zlibAdler": "A soma de verificação Adler-32 no final não confere com os dados: os dados estão danificados.",
+    "damaged": "Os dados compactados estão danificados: {detail}.",
+    "invalidDeflate": "Os dados compactados estão danificados: dados deflate inválidos.",
+    "junkAfterEnd": "Os dados compactados estão danificados: bytes sobrando depois do fim.",
+    "notZstd": "Estes não são dados zstd: eles não começam com 28 b5 2f fd.",
+    "zstdTruncated": "Os dados terminam antes do fim do quadro zstd: foram cortados.",
+    "zstdChecksum": "A soma de verificação do quadro zstd não confere com os dados: os dados estão danificados.",
+    "zstdWindow": "Este quadro zstd precisa de uma janela acima de 128 MiB; a ferramenta, como o zstd sem --memory, o recusa.",
+    "zstdDamaged": "Os dados zstd estão danificados ({name}).",
+    "brotliTruncated": "Os dados terminam antes do fim do fluxo brotli: foram cortados.",
+    "notBrotli": "Estes não são dados brotli válidos ({name}).",
+    "readFailed": "Não foi possível ler o arquivo.",
+    "cancelled": "Cancelado.",
+    "brotliTooLarge": "A compactação brotli funciona com até 16 MiB: o codificador precisa de toda a entrada na memória.",
+    "brotliEncoderBroke": "O codificador brotli falhou com esta entrada: sua saída não voltava à entrada ao ser descompactada, por isso não é mostrada. Tente outra qualidade.",
+    "libraryZstdDecoder": "Não foi possível carregar o decodificador zstd.",
+    "libraryZstdEncoder": "Não foi possível carregar o codificador zstd.",
+    "libraryBrotliDecoder": "Não foi possível carregar o decodificador brotli.",
+    "libraryBrotliEncoder": "Não foi possível carregar o codificador brotli.",
+    "stopped": "Interrompido em {limit} de saída a partir de {input} de entrada (razão acima de {ratio}): a ferramenta descompacta no máximo {limit}. Pode ser uma bomba de descompactação.",
+    "saveNeedsFiles": "Salvar um resultado acima de 64 MiB exige um navegador que possa gravar arquivos.",
+    "notSaved": "Não salvo: não foi possível gravar o arquivo.",
+    "workerStopped": "O processo de trabalho parou."
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi guardada por uma versão mais nova da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "openedUnnamed": "Aberto do histórico: uma entrada."
+  },
+  "entry": {
+    "decompress": "Descompactar",
+    "compress": "Compactar",
+    "failed": "falhou",
+    "chosen": "escolhido",
+    "copied": "copiado",
+    "saved": "salvo"
+  }
+}

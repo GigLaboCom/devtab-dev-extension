@@ -1,0 +1,113 @@
+{
+  "definition": {
+    "title": "Base64 Image",
+    "summary": "Turn an image into a data URI or Base64, and a data URI back into an image."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Encoded",
+      "decode": "Decoded"
+    },
+    "records": "The image you encoded or decoded (up to 1 MiB), its type, size and dimensions, and the output form.",
+    "never": "An image over 1 MiB, the file’s name, and the Base64 text (it is made again from the image)."
+  },
+  "options": {
+    "direction": "Direction",
+    "encode": "Encode",
+    "decode": "Decode",
+    "output": "Output",
+    "lineLength": "Line length",
+    "noWrapping": "No wrapping",
+    "clear": "Clear"
+  },
+  "panes": {
+    "image": "Image",
+    "result": "Result",
+    "input": "Base64 or data URI"
+  },
+  "drop": {
+    "idle": "Drop an image here, paste it, or",
+    "dragging": "Drop the image here",
+    "choose": "Choose image",
+    "limit": "PNG, JPEG, GIF, WebP, AVIF, BMP, ICO or SVG, up to 10 MiB"
+  },
+  "buttons": {
+    "save": "Save",
+    "saveImage": "Save image",
+    "copyDataUri": "Copy data URI",
+    "copyImage": "Copy image",
+    "copied": "Copied",
+    "notCopied": "Not copied"
+  },
+  "facts": {
+    "type": "Type",
+    "dimensions": "Dimensions",
+    "size": "Size",
+    "base64Length": "Base64 length",
+    "file": "File",
+    "unknown": "unknown",
+    "ofImage": "Image facts",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    }
+  },
+  "preview": {
+    "of": "Preview of {name}",
+    "ofImage": "Preview of the image",
+    "ofDecoded": "Preview of the decoded image",
+    "damaged": "The image could not be shown: the data may be damaged.",
+    "svgUnavailable": "SVG preview is not available in this browser.",
+    "refused": "No preview: the image says it is {width} × {height} pixels, more than the {megapixels} megapixels a preview may decode."
+  },
+  "working": {
+    "reading": "Reading…",
+    "decoding": "Decoding…"
+  },
+  "messages": {
+    "fileTooLarge": "The image is {bytes} bytes ({size}). This tool works with images up to 10 MiB.",
+    "inputTooLarge": "Input is larger than 14 MB of Base64 (about 10 MiB of image).",
+    "shown": "Showing the first {shown} of {total} characters. Copy copies all.",
+    "onlyFirst": "Only the first file is used.",
+    "unreadable": "This file could not be read.",
+    "notCopied": "Not copied: the browser did not allow it.",
+    "activeSvg": "This SVG contains scripts or external references. They do not run here, but may run if you open the saved file in a browser.",
+    "declaredMismatch": "Declared {declared}, but the bytes are {type}.",
+    "errorAt": "Line {line}, column {column}: {message}"
+  },
+  "errors": {
+    "invalidCharacter": "invalid character {char}",
+    "misplacedPadding": "misplaced padding \"=\"",
+    "oneTooMany": "one character too many at the end",
+    "noComma": "a data URI needs a comma before the data",
+    "noSrc": "an <img> tag needs a src attribute with the image data",
+    "address": "This is an address, not image data: this tool never fetches anything. Save the image and choose it in Encode, or paste its data URI or Base64.",
+    "notAnImage": "not an image this tool recognises (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, SVG)",
+    "unsupported": "{format} images cannot be shown by Chrome; this tool does not accept them."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newer": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kib": "{value} KiB",
+    "mib": "{value} MiB"
+  },
+  "entry": {
+    "encode": "Encode",
+    "decode": "Decode",
+    "linesOf": "lines of {length}",
+    "chosen": "chosen",
+    "copied": "copied",
+    "saved": "saved",
+    "dataUriCopied": "data URI copied",
+    "imageCopied": "image copied"
+  }
+}

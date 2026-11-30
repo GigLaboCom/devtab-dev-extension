@@ -489,6 +489,7 @@ describe('§5 п. 1 and §4: languages, modules and options', () => {
     expect(decodeTextFile(new Uint8Array([0x61, 0xff, 0x62]))).toEqual({
       ok: false,
       message: 'The file is not valid UTF-8 text.',
+      reason: 'not-utf8',
     });
   });
 });
@@ -526,9 +527,11 @@ describe('§6 the texts', () => {
     });
     expect(mapPrettierError('a', { name: 'RangeError', message: 'Maximum call stack size exceeded' })).toEqual({
       message: TOO_DEEP_MESSAGE,
+      reason: 'too-deep',
     });
     expect(mapPrettierError('a', { name: 'RangeError', message: 'Invalid string length' })).toEqual({
       message: RESULT_TOO_LARGE_MESSAGE,
+      reason: 'result-too-large',
     });
     // CRLF line ends count as one.
     expect(mapPrettierError('a\r\nbc', { message: 'X (2:2)', loc: { start: { line: 2, column: 2 } } })).toEqual({

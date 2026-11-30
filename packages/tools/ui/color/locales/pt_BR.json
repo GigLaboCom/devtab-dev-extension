@@ -1,0 +1,75 @@
+{
+  "definition": {
+    "title": "Cor",
+    "summary": "Converte uma cor CSS entre hex, rgb, hsl, oklch e mais; verifica o contraste."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Convertido"
+    },
+    "records": "A cor e o fundo que você informou, como digitados.",
+    "never": "Nada além disso: os formatos, o nome e o contraste são calculados de novo quando uma entrada é aberta."
+  },
+  "panes": {
+    "color": "Cor",
+    "contrast": "Contraste"
+  },
+  "options": {
+    "pickColor": "Escolher uma cor",
+    "pickFromScreen": "Capturar da tela",
+    "background": "Fundo",
+    "pickBackground": "Escolher uma cor de fundo",
+    "swap": "Trocar",
+    "swapLabel": "Trocar cor e fundo"
+  },
+  "table": {
+    "formats": "Formatos",
+    "format": "Formato",
+    "value": "Valor",
+    "copy": "Copiar",
+    "name": "Nome",
+    "nearest": "≈ {name}"
+  },
+  "checks": {
+    "aaNormal": "AA · texto normal",
+    "aaLarge": "AA · texto grande",
+    "aaaNormal": "AAA · texto normal",
+    "aaaLarge": "AAA · texto grande",
+    "nonText": "Componentes de interface e gráficos",
+    "pass": "Sim",
+    "fail": "Não",
+    "list": "Verificações WCAG"
+  },
+  "swatch": {
+    "none": "Sem cor",
+    "plain": "Amostra: {hex}",
+    "split": "Amostra: {written} como escrito, {hex} em sRGB",
+    "asWritten": "Como escrito",
+    "sample": "Exemplo: texto {foreground} sobre {background}",
+    "normalText": "Texto normal",
+    "largeText": "Texto grande"
+  },
+  "messages": {
+    "gamutP3": "Fora do sRGB, dentro do Display P3. Os formatos sRGB mostram a cor mais próxima pelo mapeamento de gamut do CSS Color 4: {hex}. Os navegadores a cortam em vez disso: {clipped}.",
+    "gamutOut": "Fora do sRGB e do Display P3. Os formatos sRGB mostram a cor mais próxima pelo mapeamento de gamut do CSS Color 4: {hex}. Os navegadores a cortam em vez disso: {clipped}.",
+    "foregroundBlended": "A cor do texto é semitransparente: o contraste a usa misturada com o fundo ({color}).",
+    "backgroundBlended": "O fundo é semitransparente: o contraste o usa sobre branco ({color}).",
+    "readAs": "Lido como #{hex}"
+  },
+  "errors": {
+    "notAColour": "Não é uma cor CSS. Tente #ff8800, rgb(255 136 0), hsl(32 100% 50%) ou oklch(74% 0.18 56).",
+    "unsupported": "Cores relativas, color-mix(), light-dark() e device-cmyk() não são compatíveis.",
+    "tooLong": "A cor tem mais de {max} caracteres.",
+    "pageKeyword": "{keyword} depende da página; informe uma cor concreta."
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newer": "Esta entrada foi guardada por uma versão mais nova da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "on": "{color} sobre {background}"
+  }
+}

@@ -7,9 +7,15 @@
 import { recogniseFormat } from './formats';
 import { BASE64_HINT, HEX_HINT, placed } from './messages';
 import { parseBase64 } from '@workspace/tools-shared/base64';
+import type { Base64Reason } from '@workspace/tools-shared/base64';
+import type { HexWhy } from './messages';
+
+export type { Base64Reason };
 
 export interface PlaceError {
   message: string;
+  /** Why, as data: the Base64 reader's or the hex reader's. */
+  reason: Base64Reason | HexWhy;
   /** UTF-16 offset in the field. */
   offset: number;
   /** 1-based, for people. */
@@ -56,24 +62,27 @@ const hexValue = (c: number): number =>
 
 const INVISIBLE = /^[\p{Cc}\p{Cf}\p{Cs}\u0085]$/u;
 
-const notADigit = (text: string, at: number): string => {
+const notADigit = (text: string, at: number): { message: string; why: HexWhy } => {
   const cp = text.codePointAt(at)!;
   const ch = String.fromCodePoint(cp);
   const shown = INVISIBLE.test(ch) ? `U+${cp.toString(16).toUpperCase().padStart(4, '0')}` : `"${ch}"`;
-  return `${shown} is not a hex digit`;
+  return { message: `${shown} is not a hex digit`, why: { code: 'not-hex-digit', char: shown } };
 };
 
-type HexRead = { ok: true; bytes: Uint8Array } | { ok: false; message: string; offset: number };
+type HexRead = { ok: true; bytes: Uint8Array } | { ok: false; message: string; why: HexWhy; offset: number };
 
 /** Hex in the forms of hex-ascii §5, mixed; the first problem in reading order is the error. */
 export const parseHexBytes = (text: string): HexRead => {
   const out = new Uint8Array(text.length >> 1);
   let at = 0;
-  const digits = (from: number, to: number, shown: number): { message: string; offset: number } | null => {
-    for (let i = from; i < to; i++)
-      if (hexValue(text.charCodeAt(i)) < 0) return { message: notADigit(text, i), offset: i };
+  const digits = (from: number, to: number, shown: number): { message: string; why: HexWhy; offset: number } | null => {
+    for (let i = from; i < to; i++) if (hexValue(text.charCodeAt(i)) < 0) return { ...notADigit(text, i), offset: i };
     if ((to - from) % 2 !== 0)
-      return { message: `odd number of hex digits in "${text.slice(shown, to)}"`, offset: shown };
+      return {
+        message: `odd number of hex digits in "${text.slice(shown, to)}"`,
+        why: { code: 'hex-odd', chunk: text.slice(shown, to) },
+        offset: shown,
+      };
     for (let i = from; i < to; i += 2)
       out[at++] = (hexValue(text.charCodeAt(i)) << 4) | hexValue(text.charCodeAt(i + 1));
     return null;
@@ -96,10 +105,11 @@ export const parseHexBytes = (text: string): HexRead => {
       for (let j = start; j < end;) {
         const x = text.charCodeAt(j + 1);
         if (text.charCodeAt(j) !== 0x5c || j + 1 >= end || (x !== 0x78 && x !== 0x58))
-          return { ok: false, message: notADigit(text, j), offset: j };
+          return { ok: false, ...notADigit(text, j), offset: j };
         let k = j + 2;
         while (k < end && text.charCodeAt(k) !== 0x5c) k++;
-        if (k === j + 2) return { ok: false, message: '\\x without hex digits', offset: j };
+        if (k === j + 2)
+          return { ok: false, message: '\\x without hex digits', why: { code: 'hex-escape-empty' }, offset: j };
         const bad = digits(j + 2, k, j);
         if (bad) return { ok: false, ...bad };
         j = k;
@@ -108,7 +118,8 @@ export const parseHexBytes = (text: string): HexRead => {
     }
     const prefixed =
       end - start >= 2 && text.charCodeAt(start) === 0x30 && (text.charCodeAt(start + 1) | 0x20) === 0x78;
-    if (prefixed && end - start === 2) return { ok: false, message: '0x without hex digits', offset: start };
+    if (prefixed && end - start === 2)
+      return { ok: false, message: '0x without hex digits', why: { code: 'hex-prefix-empty' }, offset: start };
     const bad = digits(prefixed ? start + 2 : start, end, start);
     if (bad) return { ok: false, ...bad };
   }
@@ -133,7 +144,7 @@ export const parseInput = (text: string, kind: 'base64' | 'hex'): ParsedInput =>
   const read = parseHexBytes(text);
   if (read.ok) return read;
   const at = positionOf(text, read.offset);
-  const error = { message: read.message, offset: read.offset, ...at };
+  const error = { message: read.message, reason: read.why, offset: read.offset, ...at };
   const hint = base64Hint(text);
   return { ok: false, error: { ...error, message: placed(error) }, ...(hint ? { hint } : {}) };
 };

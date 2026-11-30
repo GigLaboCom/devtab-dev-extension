@@ -1,0 +1,180 @@
+{
+  "definition": {
+    "title": "Komprimieren / Dekomprimieren",
+    "summary": "Dekomprimiert gzip, zlib, deflate, zstd oder brotli aus Base64, Hex oder einer Datei und komprimiert Text und Dateien."
+  },
+  "history": {
+    "kinds": {
+      "decompress": "Dekomprimiert",
+      "compress": "Komprimiert"
+    },
+    "records": "Was Sie dekomprimiert oder komprimiert haben (bis 1 MiB), das Format, die Optionen und die Größen.",
+    "never": "Eine Eingabe über 1 MiB, den Namen einer Datei und das Ergebnis (es wird aus der Eingabe neu erzeugt)."
+  },
+  "options": {
+    "direction": "Richtung",
+    "decompress": "Dekomprimieren",
+    "compress": "Komprimieren",
+    "format": "Format",
+    "level": "Stufe",
+    "quality": "Qualität",
+    "keepName": "Namen und Zeit der Datei behalten",
+    "clear": "Leeren",
+    "inputEncoding": "Eingabeform",
+    "view": "Ansicht"
+  },
+  "panes": {
+    "input": "Eingabe",
+    "result": "Ergebnis"
+  },
+  "inputs": {
+    "text": "Text",
+    "file": "Datei"
+  },
+  "formats": {
+    "auto": "Auto — an den ersten Bytes",
+    "deflateRaw": "Rohes Deflate"
+  },
+  "placeholders": {
+    "text": "Text zum Komprimieren"
+  },
+  "buttons": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "decompressAgain": "Erneut dekomprimieren"
+  },
+  "progress": {
+    "saving": "Speichern… {percent}",
+    "decompressing": "Dekomprimieren… {percent}",
+    "compressing": "Komprimieren… {percent}"
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    },
+    "kb": "{value} KB",
+    "mb": "{value} MB",
+    "gb": "{value} GB",
+    "tb": "{value} TB",
+    "gib": "{value} GiB",
+    "exact": "{short} ({exact})",
+    "ratio": "{value} : 1",
+    "line": "{from} → {to}",
+    "lineWithRatio": "{from} → {to} · Verhältnis {ratio}"
+  },
+  "facts": {
+    "file": "{name} — {size}",
+    "recognised": "{format} (erkannt an {signature}) · {sizes}",
+    "plain": "{format} · {sizes}",
+    "zlibHeader": "seinem zlib-Header"
+  },
+  "header": {
+    "label": "gzip-Header",
+    "name": "Name",
+    "modified": "Geändert",
+    "notSet": "nicht gesetzt",
+    "comment": "Kommentar",
+    "os": "Betriebssystem",
+    "macos": "macOS (19, von zlib geschrieben)",
+    "unknownOs": "unbekannt ({os})",
+    "extraFlags": "Zusatzflags",
+    "maximum": "maximale Kompression (2)",
+    "fastest": "am schnellsten (4)",
+    "extraField": "Zusatzfeld",
+    "headerCrc": "Header-CRC",
+    "present": "vorhanden"
+  },
+  "notes": {
+    "bom": "Beginnt mit einer Byte-Order-Mark (U+FEFF).",
+    "notUtf8": "Kein Text: ungültiges UTF-8 ab Byte {byte}.",
+    "nulByte": "Kein Text: ein NUL-Byte bei Byte {byte}.",
+    "controls": {
+      "one": "1 Steuerzeichen, als Symbol dargestellt. „Kopieren“ kopiert die echten Zeichen.",
+      "other": "Enthält {count} Steuerzeichen, als Symbole dargestellt. „Kopieren“ kopiert die echten Zeichen."
+    },
+    "gzipTrailing": {
+      "one": "Nach dem Ende der gzip-Daten: 1 Byte ab Byte {at} ist kein gzip und wurde ignoriert.",
+      "other": "Nach dem Ende der gzip-Daten: {count} Bytes ab Byte {at} sind kein gzip und wurden ignoriert."
+    },
+    "streamTrailing": {
+      "one": "Nach dem Ende des komprimierten Streams: 1 Byte ab Byte {at} wurde ignoriert.",
+      "other": "Nach dem Ende des komprimierten Streams: {count} Bytes ab Byte {at} wurden ignoriert."
+    },
+    "gzipMembers": {
+      "one": "{count} gzip-Member, nacheinander dekomprimiert (wie gunzip es tut).",
+      "other": "{count} gzip-Member, nacheinander dekomprimiert (wie gunzip es tut)."
+    },
+    "alsoCompressed": "Das Ergebnis sind ebenfalls {format}-Daten.",
+    "trailingNewline": "Der Text endet mit einem Zeilenumbruch. Er gehört zu den komprimierten Bytes.",
+    "edgeSpace": "Der Text beginnt oder endet mit einem Leerzeichen. Es gehört zu den komprimierten Bytes.",
+    "notKept": "Diese Eingabe ist größer als 1 MiB: Sie wird nicht im Verlauf gespeichert.",
+    "tooLarge": "Das Ergebnis ist {size} groß: zu groß, um es hier anzuzeigen. Speichern Sie es als Datei.",
+    "preview": "Die ersten {size}:",
+    "savedAs": "Gespeichert als {name}."
+  },
+  "hints": {
+    "base64": "Das sieht nach Base64 aus: Wählen Sie Base64.",
+    "hex": "Das sieht nach Hex aus: Wählen Sie Hex."
+  },
+  "errors": {
+    "placed": "Zeile {line}, Spalte {column}: {message}",
+    "invalidCharacter": "ungültiges Zeichen {char}",
+    "misplacedPadding": "Füllzeichen „=“ an falscher Stelle",
+    "oneTooMany": "ein Zeichen zu viel am Ende",
+    "notHexDigit": "{char} ist keine Hexadezimalziffer",
+    "hexOdd": "ungerade Anzahl von Hexadezimalziffern in „{chunk}“",
+    "hexEscapeEmpty": "\\x ohne Hexadezimalziffern",
+    "hexPrefixEmpty": "0x ohne Hexadezimalziffern",
+    "textTooLarge": "Die Eingabe ist größer als 16 MB. Verwenden Sie für große Eingaben „Datei“.",
+    "fileEmpty": "Die Datei ist leer: Es gibt nichts zu dekomprimieren.",
+    "notRecognised": "Das Format wird nicht erkannt: Die Daten beginnen nicht wie gzip (1f 8b), zlib (78 9c, 78 da, …) oder zstd (28 b5 2f fd). Rohes Deflate und brotli haben keine Signatur: Wählen Sie das Format.",
+    "notGzip": "Das sind keine gzip-Daten: Sie beginnen nicht mit 1f 8b.",
+    "gzipMethod": "Dieses gzip-Member verwendet die Kompressionsmethode {method}; es gibt nur Deflate (8).",
+    "gzipFlags": "Im gzip-Header sind reservierte Flag-Bits gesetzt (FLG {flags}): Die Daten sind beschädigt.",
+    "gzipHeaderCut": "Die Daten enden mitten im gzip-Header.",
+    "notZlib": "Das sind keine zlib-Daten: Die Header-Prüfung schlägt fehl (CMF {cmf}, FLG {flg}).",
+    "zlibDictionary": "Dieser zlib-Stream braucht ein voreingestelltes Wörterbuch (ID {id}), das nicht zu den Daten gehört.",
+    "truncated": "Die Daten enden vor dem Ende des komprimierten Streams: Sie wurden abgeschnitten.",
+    "gzipCrc": "Die CRC-32 im gzip-Trailer stimmt nicht mit den Daten überein: Die Daten sind beschädigt.",
+    "gzipLength": "Die Länge im gzip-Trailer stimmt nicht mit den Daten überein: Die Daten sind beschädigt.",
+    "zlibAdler": "Die Adler-32-Prüfsumme am Ende stimmt nicht mit den Daten überein: Die Daten sind beschädigt.",
+    "damaged": "Die komprimierten Daten sind beschädigt: {detail}.",
+    "invalidDeflate": "Die komprimierten Daten sind beschädigt: ungültige Deflate-Daten.",
+    "junkAfterEnd": "Die komprimierten Daten sind beschädigt: überzählige Bytes nach dem Ende.",
+    "notZstd": "Das sind keine zstd-Daten: Sie beginnen nicht mit 28 b5 2f fd.",
+    "zstdTruncated": "Die Daten enden vor dem Ende des zstd-Frames: Sie wurden abgeschnitten.",
+    "zstdChecksum": "Die Prüfsumme des zstd-Frames stimmt nicht mit den Daten überein: Die Daten sind beschädigt.",
+    "zstdWindow": "Dieser zstd-Frame braucht ein Fenster über 128 MiB; das Tool lehnt ihn ab, wie zstd ohne --memory.",
+    "zstdDamaged": "Die zstd-Daten sind beschädigt ({name}).",
+    "brotliTruncated": "Die Daten enden vor dem Ende des brotli-Streams: Sie wurden abgeschnitten.",
+    "notBrotli": "Das sind keine gültigen brotli-Daten ({name}).",
+    "readFailed": "Die Datei konnte nicht gelesen werden.",
+    "cancelled": "Abgebrochen.",
+    "brotliTooLarge": "Die brotli-Kompression arbeitet mit höchstens 16 MiB: Der Encoder braucht die ganze Eingabe im Speicher.",
+    "brotliEncoderBroke": "Der brotli-Encoder ist an dieser Eingabe gescheitert: Seine Ausgabe ließ sich nicht wieder zur Eingabe dekomprimieren und wird deshalb nicht angezeigt. Versuchen Sie eine andere Qualität.",
+    "libraryZstdDecoder": "Der zstd-Decoder konnte nicht geladen werden.",
+    "libraryZstdEncoder": "Der zstd-Encoder konnte nicht geladen werden.",
+    "libraryBrotliDecoder": "Der brotli-Decoder konnte nicht geladen werden.",
+    "libraryBrotliEncoder": "Der brotli-Encoder konnte nicht geladen werden.",
+    "stopped": "Bei {limit} Ausgabe aus {input} Eingabe angehalten (Verhältnis über {ratio}): Das Tool dekomprimiert höchstens {limit}. Das könnte eine Dekompressionsbombe sein.",
+    "saveNeedsFiles": "Zum Speichern eines Ergebnisses über 64 MiB braucht es einen Browser, der Dateien schreiben kann.",
+    "notSaved": "Nicht gespeichert: Die Datei konnte nicht geschrieben werden.",
+    "workerStopped": "Der Worker wurde angehalten."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt von einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedUnnamed": "Aus dem Verlauf geöffnet: ein Eintrag."
+  },
+  "entry": {
+    "decompress": "Dekomprimieren",
+    "compress": "Komprimieren",
+    "failed": "fehlgeschlagen",
+    "chosen": "gewählt",
+    "copied": "kopiert",
+    "saved": "gespeichert"
+  }
+}

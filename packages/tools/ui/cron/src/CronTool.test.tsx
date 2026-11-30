@@ -8,7 +8,7 @@ import { detect } from './detect';
 import { cronSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as logic from '@workspace/tool-logic-cron';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
 
@@ -577,5 +577,18 @@ describe('the Cron tool’s saved parameters (D21, docs/tools/settings.md)', () 
     expect(field().value).toBe('0 9 * * 1-5');
     expect(table()).toHaveLength(10);
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Cron tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the fields, the refusals and the description', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<CronTool host={host} />);
+    const expression = await screen.findByLabelText('Выражение');
+    fireEvent.change(expression, { target: { value: '60 * * * *' } });
+    expect(readAs()).toEqual(['Столбец 1: 60 вне допустимого диапазона для поля «минуты» (0–59)']);
+    fireEvent.change(expression, { target: { value: '0 9 * * 1-5' } });
+    expect(readAs()).toEqual(['Распознано как: Unix cron (5 полей)']);
+    expect(description()).toMatch(/09:00/);
   });
 });

@@ -1,0 +1,46 @@
+{
+  "definition": {
+    "title": "Conversor de caixa",
+    "summary": "Converte texto e identificadores para camelCase, snake_case, kebab-case e outras formas."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Convertido"
+    },
+    "records": "O texto que você digitou ou colou e a forma que você copiou.",
+    "never": "Os resultados convertidos (eles são calculados de novo a partir do texto) e um texto acima de 512 KB (a ferramenta o recusa)."
+  },
+  "panes": {
+    "text": "Texto"
+  },
+  "placeholders": {
+    "input": "Cole nomes ou texto, um por linha"
+  },
+  "messages": {
+    "hint": "Cada linha é convertida separadamente. As palavras são separadas em espaços, pontuação, _ - . / e nas mudanças de maiúsculas e minúsculas.",
+    "tooLarge": "O texto é maior que 512 KB. O conversor de caixa trabalha com até 512 KB.",
+    "cases": "Formas",
+    "copy": "Copiar {name}",
+    "copied": "{name} copiado"
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newer": "Esta entrada foi guardada por uma versão mais nova da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    },
+    "lines": {
+      "one": "{count} linha",
+      "many": "{count} linhas",
+      "other": "{count} linhas"
+    },
+    "copiedForm": "{form} copiado"
+  }
+}

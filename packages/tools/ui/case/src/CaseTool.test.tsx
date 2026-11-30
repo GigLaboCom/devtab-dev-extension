@@ -2,7 +2,7 @@ import CaseTool from './CaseTool';
 import { definition } from './definition';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CASE_FORMS, LIVE_INPUT, MAX_INPUT, SETTLE_MS } from '@workspace/tool-logic-case';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let writeText: ReturnType<typeof vi.fn<(text: string) => Promise<void>>>;
@@ -321,5 +321,15 @@ describe('the Case Converter’s history', () => {
     unmount();
     await act(async () => undefined);
     expect(await entriesOf(host)).toHaveLength(0);
+  });
+});
+
+describe('the Case Converter in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the field, the hint and the names of the buttons', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<CaseTool host={host} />);
+    expect(await screen.findByLabelText('Текст')).toBeTruthy();
+    expect(screen.getByText(/Каждая строка преобразуется отдельно/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Копировать camelCase' })).toBeTruthy();
   });
 });

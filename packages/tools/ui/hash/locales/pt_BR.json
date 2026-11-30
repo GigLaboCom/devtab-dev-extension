@@ -1,0 +1,100 @@
+{
+  "definition": {
+    "title": "Hash",
+    "summary": "Hashes MD5, SHA-1 e SHA-2 e HMAC de um texto ou de um arquivo."
+  },
+  "history": {
+    "kinds": {
+      "text": "Texto",
+      "file": "Arquivo"
+    },
+    "records": "Somente com uma senha mestra e criptografado: o texto que você processou (ou o nome e o tamanho de um arquivo), a chave HMAC, as opções e os hashes.",
+    "never": "O conteúdo de um arquivo. Sem senha mestra, ou enquanto o histórico está bloqueado, nada."
+  },
+  "options": {
+    "input": "Entrada",
+    "output": "Saída",
+    "modeText": "Texto",
+    "modeFile": "Arquivo",
+    "key": "Chave",
+    "showKey": "Mostrar chave",
+    "hideKey": "Ocultar chave",
+    "keyFormat": "Formato da chave",
+    "keyText": "Texto (UTF-8)"
+  },
+  "panes": {
+    "result": "Resultado",
+    "compare": "Comparar com"
+  },
+  "placeholders": {
+    "text": "Texto para calcular o hash",
+    "compare": "Cole um hash esperado"
+  },
+  "messages": {
+    "tooLarge": "O texto tem mais de 16 MB. Use “Arquivo” para entradas grandes.",
+    "hashing": "Calculando o hash…",
+    "cancelled": "Cancelado.",
+    "empty": "Hash de uma entrada vazia.",
+    "failedCompute": "Não foi possível calcular os hashes.",
+    "failedRead": "Não foi possível ler o arquivo.",
+    "enterKey": "Digite uma chave.",
+    "cancel": "Cancelar",
+    "progress": "Calculando o hash… {percent}%",
+    "progressWithRate": "Calculando o hash… {percent}% · {rate} · {left}",
+    "trailingNewline": "O texto termina com uma quebra de linha. Ela faz parte dos bytes processados.",
+    "edgeSpace": "O texto começa ou termina com um espaço. Ele faz parte dos bytes processados."
+  },
+  "compare": {
+    "matches": "Corresponde a {algorithm}.",
+    "noMatch": "Nenhum hash acima corresponde.",
+    "unparsed": "Não é um hash hex nem Base64.",
+    "match": "Corresponde"
+  },
+  "notes": {
+    "weak": "MD5 e SHA-1 não resistem a colisões. Use-os apenas para comparar com somas de verificação existentes.",
+    "keptOff": "Nada do que você processa aqui é guardado: o histórico está desativado para esta ferramenta.",
+    "keptUnlocked": "Guardado criptografado no histórico deste navegador: o texto (ou o nome e o tamanho de um arquivo), a chave e os hashes — nunca o conteúdo de um arquivo.",
+    "keptLocked": "Nada do que você processa aqui é guardado enquanto o histórico está bloqueado.",
+    "keptNoPassword": "Nada do que você processa aqui é guardado: o histórico desta ferramenta precisa de uma senha mestra (Configurações → Histórico)."
+  },
+  "errors": {
+    "notHex": "Posição {position}: “{char}” não é um dígito hexadecimal.",
+    "hexOdd": "Hex precisa de um número par de dígitos ({digits} encontrados).",
+    "paddingCount": "Posição {position}: Base64 termina com no máximo dois “=”.",
+    "paddingMiddle": "Posição {position}: “=” só pode aparecer no final.",
+    "notBase64": "Posição {position}: “{char}” não é um caractere Base64.",
+    "alphabetMix": "Posição {position}: “{char}” pertence ao alfabeto {alphabet}, mas “{first}” foi usado antes.",
+    "base64Length": "O tamanho do Base64 não é válido: falta ou sobra um caractere.",
+    "alphabets": {
+      "standard": "padrão",
+      "urlSafe": "URL-safe"
+    }
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} byte",
+      "many": "{count} bytes",
+      "other": "{count} bytes"
+    },
+    "kb": "{value} KB",
+    "mb": "{value} MB",
+    "rate": "{value} MB/s",
+    "leftSeconds": "faltam cerca de {value} s",
+    "leftMinutes": "faltam cerca de {value} min"
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi guardada por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "openedFile": "Aberto do histórico: {label}. O arquivo em si não é guardado: escolha-o de novo para calcular o hash.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    }
+  }
+}

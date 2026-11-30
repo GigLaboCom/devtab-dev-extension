@@ -16,10 +16,11 @@ import {
   positionOf,
 } from './text';
 import { DIALECTS, DIALECT_NAMES } from './types';
-import type { Dialect, UnescapeOptions, UnescapeResult } from './types';
+import type { Dialect, UnescapeOptions, UnescapeReason, UnescapeResult } from './types';
 
 interface Failure {
   message: string;
+  reason: UnescapeReason;
   offset: number;
 }
 
@@ -89,19 +90,22 @@ class ByteOut {
 
 type Reader<Out> = (text: string, at: number, end: number, out: Out) => number;
 
-// The messages of §5 (after "Line L, column C: ").
-const LONE_BACKSLASH = 'lone backslash at the end';
-const U4 = '\\u needs exactly 4 hex digits';
-const X2 = '\\x needs exactly 2 hex digits';
-const X_ANY = '\\x needs hex digits';
-const X_BYTE = '\\x value is larger than FF (one byte)';
-const OCTAL_BYTE = 'octal escape is larger than 377 (one byte)';
-const OCTAL_JS = 'octal escapes and \\8, \\9 are not allowed in JavaScript strict mode';
-const BRACES = '\\u{…} needs hex digits and a closing brace';
-const ABOVE = 'code point above 10FFFF';
-const U8 = '\\U needs exactly 8 hex digits';
-const NAMED = 'named escapes \\N{…} are not supported';
-const JSON_LINE_BREAK = 'a backslash before a line break is not allowed in JSON';
+// The messages of §5 (after "Line L, column C: "), written from the reason: the reason is what a host words in its own
+// language, the message stays the English of the specification.
+const MESSAGES = {
+  'lone-backslash': 'lone backslash at the end',
+  u4: '\\u needs exactly 4 hex digits',
+  x2: '\\x needs exactly 2 hex digits',
+  'x-any': '\\x needs hex digits',
+  'x-byte': '\\x value is larger than FF (one byte)',
+  'octal-byte': 'octal escape is larger than 377 (one byte)',
+  'octal-js': 'octal escapes and \\8, \\9 are not allowed in JavaScript strict mode',
+  braces: '\\u{…} needs hex digits and a closing brace',
+  above: 'code point above 10FFFF',
+  u8: '\\U needs exactly 8 hex digits',
+  named: 'named escapes \\N{…} are not supported',
+  'json-line-break': 'a backslash before a line break is not allowed in JSON',
+} as const;
 
 const CONTROL: Readonly<Record<string, string>> = {
   a: '\x07',
@@ -125,17 +129,36 @@ const MEANINGFUL: Readonly<Record<Dialect, string>> = {
   c: '"\'?\\abfnrtv01234567xuU',
 };
 
-const fail = (out: { fail: Failure | null }, message: string, offset: number): number => {
-  out.fail = { message, offset };
+/** The English message of a reason (§5). */
+const messageOf = (reason: UnescapeReason): string => {
+  switch (reason.code) {
+    case 'unknown-escape': {
+      const hint = reason.others.length
+        ? ` It is an escape in ${reason.others.map(d => DIALECT_NAMES[d]).join(', ')}.`
+        : '';
+      return `unknown escape "\\${reason.char}" in ${DIALECT_NAMES[reason.dialect]}.${hint}`;
+    }
+    case 'not-ucn':
+      return `${reason.escape} is not a valid universal character name`;
+    case 'expected-quotes':
+      return `Expected text in ${listQuotes(reason.quotes)} quotes`;
+    default:
+      return MESSAGES[reason.code];
+  }
+};
+
+const failure = (reason: UnescapeReason, offset: number): Failure => ({ message: messageOf(reason), reason, offset });
+
+const fail = (out: { fail: Failure | null }, reason: UnescapeReason, offset: number): number => {
+  out.fail = failure(reason, offset);
   return -1;
 };
 
 /** `unknown escape "\q" in JSON.` and, when other dialects read it, which (§5 item 4). */
-const unknownEscape = (text: string, at: number, dialect: Dialect): string => {
-  const ch = String.fromCodePoint(text.codePointAt(at + 1)!);
-  const others = DIALECTS.filter(d => d !== dialect && MEANINGFUL[d].includes(ch));
-  const hint = others.length ? ` It is an escape in ${others.map(d => DIALECT_NAMES[d]).join(', ')}.` : '';
-  return `unknown escape "\\${ch}" in ${DIALECT_NAMES[dialect]}.${hint}`;
+const unknownEscape = (text: string, at: number, dialect: Dialect): UnescapeReason => {
+  const char = String.fromCodePoint(text.codePointAt(at + 1)!);
+  const others = DIALECTS.filter(d => d !== dialect && MEANINGFUL[d].includes(char));
+  return { code: 'unknown-escape', char, dialect, others };
 };
 
 const readJson: Reader<TextOut> = (text, at, end, out) => {
@@ -155,12 +178,12 @@ const readJson: Reader<TextOut> = (text, at, end, out) => {
       return at + 2;
     case 'u': {
       const unit = hexAt(text, at + 2, 4, end);
-      if (unit < 0) return fail(out, U4, at);
+      if (unit < 0) return fail(out, { code: 'u4' }, at);
       out.text += String.fromCharCode(unit);
       return at + 6;
     }
   }
-  if (lineBreakAt(text, at + 1, end, false)) return fail(out, JSON_LINE_BREAK, at);
+  if (lineBreakAt(text, at + 1, end, false)) return fail(out, { code: 'json-line-break' }, at);
   return fail(out, unknownEscape(text, at, 'json'), at);
 };
 
@@ -181,7 +204,7 @@ const readJs: Reader<TextOut> = (text, at, end, out) => {
       out.text += CONTROL[ch];
       return at + 2;
     case '0':
-      if (at + 2 < end && isDecimalDigit(text.charCodeAt(at + 2))) return fail(out, OCTAL_JS, at);
+      if (at + 2 < end && isDecimalDigit(text.charCodeAt(at + 2))) return fail(out, { code: 'octal-js' }, at);
       out.text += '\0';
       return at + 2;
     case '1':
@@ -193,10 +216,10 @@ const readJs: Reader<TextOut> = (text, at, end, out) => {
     case '7':
     case '8':
     case '9':
-      return fail(out, OCTAL_JS, at);
+      return fail(out, { code: 'octal-js' }, at);
     case 'x': {
       const value = hexAt(text, at + 2, 2, end);
-      if (value < 0) return fail(out, X2, at);
+      if (value < 0) return fail(out, { code: 'x2' }, at);
       out.text += String.fromCharCode(value);
       return at + 4;
     }
@@ -210,13 +233,13 @@ const readJs: Reader<TextOut> = (text, at, end, out) => {
           if (value <= 0x10ffff) value = value * 16 + digit;
           i++;
         }
-        if (i === at + 3 || i >= end || text.charCodeAt(i) !== 0x7d) return fail(out, BRACES, at);
-        if (value > 0x10ffff) return fail(out, ABOVE, at);
+        if (i === at + 3 || i >= end || text.charCodeAt(i) !== 0x7d) return fail(out, { code: 'braces' }, at);
+        if (value > 0x10ffff) return fail(out, { code: 'above' }, at);
         out.text += String.fromCodePoint(value);
         return i + 1;
       }
       const unit = hexAt(text, at + 2, 4, end);
-      if (unit < 0) return fail(out, U4, at);
+      if (unit < 0) return fail(out, { code: 'u4' }, at);
       out.text += String.fromCharCode(unit);
       return at + 6;
     }
@@ -261,27 +284,27 @@ const readPython: Reader<TextOut> = (text, at, end, out) => {
     }
     case 'x': {
       const value = hexAt(text, at + 2, 2, end);
-      if (value < 0) return fail(out, X2, at);
+      if (value < 0) return fail(out, { code: 'x2' }, at);
       out.text += String.fromCharCode(value);
       return at + 4;
     }
     case 'u': {
       const unit = hexAt(text, at + 2, 4, end);
-      if (unit < 0) return fail(out, U4, at);
+      if (unit < 0) return fail(out, { code: 'u4' }, at);
       if (isSurrogate(unit)) out.surrogate(unit);
       out.text += String.fromCharCode(unit);
       return at + 6;
     }
     case 'U': {
       const cp = hexAt(text, at + 2, 8, end);
-      if (cp < 0) return fail(out, U8, at);
-      if (cp > 0x10ffff) return fail(out, ABOVE, at);
+      if (cp < 0) return fail(out, { code: 'u8' }, at);
+      if (cp > 0x10ffff) return fail(out, { code: 'above' }, at);
       if (isSurrogate(cp)) out.surrogate(cp);
       out.text += String.fromCodePoint(cp);
       return at + 10;
     }
     case 'N':
-      return fail(out, NAMED, at);
+      return fail(out, { code: 'named' }, at);
   }
   const lineBreak = lineBreakAt(text, at + 1, end, false);
   if (lineBreak) return at + 1 + lineBreak;
@@ -320,7 +343,7 @@ const readC: Reader<ByteOut> = (text, at, end, out) => {
     let i = at + 1;
     let value = 0;
     while (i < end && i < at + 4 && isOctalDigit(text.charCodeAt(i))) value = value * 8 + text.charCodeAt(i++) - 0x30;
-    if (value > 0xff) return fail(out, OCTAL_BYTE, at);
+    if (value > 0xff) return fail(out, { code: 'octal-byte' }, at);
     out.byte(value);
     return i;
   }
@@ -334,18 +357,17 @@ const readC: Reader<ByteOut> = (text, at, end, out) => {
       if (value <= 0xff) value = value * 16 + digit;
       i++;
     }
-    if (i === at + 2) return fail(out, X_ANY, at);
-    if (value > 0xff) return fail(out, X_BYTE, at);
+    if (i === at + 2) return fail(out, { code: 'x-any' }, at);
+    if (value > 0xff) return fail(out, { code: 'x-byte' }, at);
     out.byte(value);
     return i;
   }
   if (ch === 'u' || ch === 'U') {
     const digits = ch === 'u' ? 4 : 8;
     const cp = hexAt(text, at + 2, digits, end);
-    if (cp < 0) return fail(out, ch === 'u' ? U4 : U8, at);
-    if (cp > 0x10ffff) return fail(out, ABOVE, at);
-    if (!validUniversalName(cp))
-      return fail(out, `${text.slice(at, at + 2 + digits)} is not a valid universal character name`, at);
+    if (cp < 0) return fail(out, { code: ch === 'u' ? 'u4' : 'u8' }, at);
+    if (cp > 0x10ffff) return fail(out, { code: 'above' }, at);
+    if (!validUniversalName(cp)) return fail(out, { code: 'not-ucn', escape: text.slice(at, at + 2 + digits) }, at);
     out.text(String.fromCodePoint(cp));
     return at + 2 + digits;
   }
@@ -383,7 +405,7 @@ const walk = <Out extends { fail: Failure | null }>(
     if (backslash === -1 || backslash >= to) backslash = to;
     if (backslash > pos) plain(text.slice(pos, backslash));
     if (backslash >= to) break;
-    if (backslash + 1 >= to) return { message: LONE_BACKSLASH, offset: backslash };
+    if (backslash + 1 >= to) return failure({ code: 'lone-backslash' }, backslash);
     pos = read(text, backslash, to, out);
     if (pos < 0) return out.fail;
   }
@@ -459,9 +481,9 @@ const listQuotes = (quotes: readonly string[]): string =>
 
 /** The contents of a string literal of the dialect back to text (§5, §6). Our own reader; nothing is evaluated. */
 export const unescapeString = (text: string, options: UnescapeOptions): UnescapeResult => {
-  const failed = (message: string, offset: number): UnescapeResult => ({
+  const failed = ({ message, reason, offset }: Failure): UnescapeResult => ({
     ok: false,
-    error: { message, offset, ...positionOf(text, offset) },
+    error: { message, reason, offset, ...positionOf(text, offset) },
   });
   let from = 0;
   let to = text.length;
@@ -476,11 +498,11 @@ export const unescapeString = (text: string, options: UnescapeOptions): Unescape
       !(quotes as readonly string[]).includes(quote) ||
       text[end - 1] !== quote
     )
-      return failed(`Expected text in ${listQuotes(quotes)} quotes`, Math.min(start, text.length));
+      return failed(failure({ code: 'expected-quotes', quotes }, Math.min(start, text.length)));
     from = start + 1;
     to = end - 1;
   }
   const decoded = READERS[options.dialect](text, from, to);
-  if ('message' in decoded) return failed(decoded.message, decoded.offset);
+  if ('message' in decoded) return failed(decoded);
   return { ok: true, ...decoded };
 };

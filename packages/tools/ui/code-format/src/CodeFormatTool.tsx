@@ -17,29 +17,25 @@ import { MIME, entryLabel, excerpt, isChoice, isLanguage, settingsOf } from './e
 import { createFormatter, NO_WORKERS } from './formatter';
 import { codeFormatHistory } from './history';
 import { codeFormatSettings } from './settings';
+import { WORDS, errorWords, sayWords, sizeWords, timedOutWords, tooLargeWords } from './text';
 import {
-  HTML_NOTE,
   LANGUAGES,
   LANGUAGE_EXTENSIONS,
   LANGUAGE_LABELS,
-  LARGE_MESSAGE,
   LIVE_INPUT,
   MAX_INPUT,
   OPTIONS_OF,
   SETTLE_MS,
   SHOW_RESULT_CHARS,
   SHOW_RESULT_LINES,
-  TIMED_OUT_MESSAGE,
-  UNDETECTED_MESSAGE,
   decodeTextFile,
   detectLanguage,
   effectiveIndent,
   isPlaced,
   languageOfFile,
-  loadingMessage,
-  tooLargeMessage,
 } from '@workspace/tool-logic-code-format';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -52,6 +48,7 @@ import { CircleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Choice, CodeFormatPayload } from './entries';
 import type { FormatJob, FormatOutcome } from './formatter';
+import type { CodeFormatText, Say } from './text';
 import type {
   CodeLanguage,
   FormatResult,
@@ -65,27 +62,7 @@ import type {
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement, ReactNode } from 'react';
 
-const INDENTS: Array<{ value: Indent; label: string }> = [
-  { value: 2, label: '2 spaces' },
-  { value: 4, label: '4 spaces' },
-  { value: 'tab', label: 'Tab' },
-];
 const WIDTHS: LineWidth[] = [80, 100, 120];
-const TRAILING: Array<{ value: TrailingComma; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'es5', label: 'ES5' },
-  { value: 'none', label: 'None' },
-];
-const WHITESPACE: Array<{ value: Whitespace; label: string }> = [
-  { value: 'css', label: 'CSS' },
-  { value: 'strict', label: 'Strict' },
-  { value: 'ignore', label: 'Ignore' },
-];
-const PROSE: Array<{ value: ProseWrap; label: string }> = [
-  { value: 'preserve', label: 'Preserve' },
-  { value: 'always', label: 'Always' },
-  { value: 'never', label: 'Never' },
-];
 const ACCEPT =
   '.js,.mjs,.cjs,.jsx,.ts,.mts,.cts,.tsx,.css,.scss,.less,.html,.htm,.xml,.svg,.xsd,.xsl,.xslt,.plist,.md,.markdown,.yaml,.yml,text/*';
 /** Bytes per UTF-16 unit at most in UTF-8: a file larger than the limit times this cannot fit in characters. */
@@ -102,19 +79,17 @@ const lineCount = (text: string): number => {
   return lines;
 };
 
-const formatSize = (bytes: number): string =>
-  bytes < 1024
-    ? `${bytes} bytes`
-    : bytes < 1024 * 1024
-      ? `${(bytes / 1024).toFixed(1)} KB`
-      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-
 const typed = (value: string, language: CodeLanguage): Blob => new Blob([value], { type: MIME[language] });
 
 const resultOf = (outcome: FormatOutcome | undefined): FormatResult | null =>
   outcome && 'result' in outcome ? outcome.result : null;
 
-const draftOf = (done: Done, choice: Choice, action?: CodeFormatPayload['action']): HistoryDraft | null => {
+const draftOf = (
+  TEXT: CodeFormatText,
+  done: Done,
+  choice: Choice,
+  action?: CodeFormatPayload['action'],
+): HistoryDraft | null => {
   const { job } = done;
   const result = resultOf(done.outcome);
   if (job.text.trim() === '' || !result) return null;
@@ -136,7 +111,7 @@ const draftOf = (done: Done, choice: Choice, action?: CodeFormatPayload['action'
   return {
     kind: 'format',
     payload,
-    label: entryLabel(payload, job.text.length),
+    label: entryLabel(TEXT, payload, job.text.length),
     text: excerpt(job.text, output),
     blobs:
       output === ''
@@ -155,7 +130,32 @@ const save = (text: string, language: CodeLanguage): void => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const CodeFormatBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
+  const indents: Array<{ value: Indent; label: string }> = [
+    { value: 2, label: TEXT.options.spaces2 },
+    { value: 4, label: TEXT.options.spaces4 },
+    { value: 'tab', label: TEXT.options.tab },
+  ];
+  const trailings: Array<{ value: TrailingComma; label: string }> = [
+    { value: 'all', label: TEXT.options.trailingAll },
+    { value: 'es5', label: TEXT.options.trailingEs5 },
+    { value: 'none', label: TEXT.options.trailingNone },
+  ];
+  const whitespaces: Array<{ value: Whitespace; label: string }> = [
+    { value: 'css', label: TEXT.options.whitespaceCss },
+    { value: 'strict', label: TEXT.options.whitespaceStrict },
+    { value: 'ignore', label: TEXT.options.whitespaceIgnore },
+  ];
+  const proses: Array<{ value: ProseWrap; label: string }> = [
+    { value: 'preserve', label: TEXT.options.wrapPreserve },
+    { value: 'always', label: TEXT.options.wrapAlways },
+    { value: 'never', label: TEXT.options.wrapNever },
+  ];
   const [input, setInput] = useState(initial ?? '');
   // Text handed over from the start page is formatted as what Auto recognises in it, for this visit; what is saved stays.
   const saved = useSavedSettings(host, 'code-format', codeFormatSettings, {
@@ -170,8 +170,8 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   const [done, setDone] = useState<Done | null>(null);
   const [working, setWorking] = useState<FormatJob | null>(null);
   const [loading, setLoading] = useState<CodeLanguage | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [message, setMessage] = useState<Say | null>(null);
+  const [restored, setRestored] = useState<Say | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const { history, recorder } = useToolHistory(host, 'code-format', codeFormatHistory);
@@ -271,8 +271,8 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     () =>
       fits
         ? ''
-        : `Result: ${formatSize(new TextEncoder().encode(output).length)}, ${lineCount(output).toLocaleString('en-US')} lines. Too large to show here.`,
-    [fits, output],
+        : TEXT.status.summary(sizeWords(TEXT, locale, new TextEncoder().encode(output).length), lineCount(output)),
+    [fits, output, TEXT, locale],
   );
 
   // A person's edit (or text handed over from the start page) is recorded once its result is there; a Run's result is
@@ -282,7 +282,7 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     if (!edited.current || !done) return;
     const action = runAction.current;
     runAction.current = null;
-    const draft = draftOf(done, choiceOf.current, action ?? undefined);
+    const draft = draftOf(words.current, done, choiceOf.current, action ?? undefined);
     if (!draft) return;
     if (action) void recorder.commit(draft);
     else recorder.change(draft);
@@ -300,7 +300,7 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   const take = (action: 'copy' | 'save'): void => {
     if (!current || !done) return;
-    const draft = draftOf(done, choice, action);
+    const draft = draftOf(TEXT, done, choice, action);
     if (draft) void recorder.commit(draft);
   };
 
@@ -308,12 +308,12 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     const named = languageOfFile(file.name);
     const limit = MAX_INPUT[named ?? 'xml'];
     if (file.size > limit * UTF8_MAX) {
-      edit(() => setMessage(tooLargeMessage(named ?? 'xml')));
+      edit(() => setMessage({ kind: 'too-large', language: named ?? 'xml' }));
       return;
     }
     const decoded = decodeTextFile(new Uint8Array(await file.arrayBuffer()));
     if (!decoded.ok) {
-      edit(() => setMessage(decoded.message));
+      edit(() => setMessage({ kind: 'not-utf8' }));
       return;
     }
     edit(() => {
@@ -327,13 +327,10 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'restore',
+        reason: opened.reason === 'locked' ? 'locked' : opened.reason === 'newer-schema' ? 'newer-schema' : 'failed',
+      });
       return;
     }
     const p = (opened.payload ?? {}) as Partial<CodeFormatPayload>;
@@ -347,7 +344,7 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         ...settingsOf(p.settings),
       });
       runOnce.current = true;
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
@@ -361,20 +358,20 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   const failure = shownOutcome && !('result' in shownOutcome) ? shownOutcome : null;
   let status: ReactNode = ' ';
   let tone: 'error' | 'note' | 'success' = 'note';
-  if (message) [status, tone] = [message, 'error'];
+  if (message) [status, tone] = [sayWords(TEXT, locale, message), 'error'];
   else if (blank) status = ' ';
-  else if (language === null) status = UNDETECTED_MESSAGE;
-  else if (tooLarge) [status, tone] = [tooLargeMessage(language), 'error'];
-  else if (loading) status = loadingMessage(loading);
-  else if (working) status = 'Formatting…';
-  else if (large && !current) status = LARGE_MESSAGE;
+  else if (language === null) status = TEXT.status.undetected;
+  else if (tooLarge) [status, tone] = [tooLargeWords(TEXT, locale, language), 'error'];
+  else if (loading) status = TEXT.status.loading(LANGUAGE_LABELS[loading]);
+  else if (working) status = TEXT.status.formatting;
+  else if (large && !current) status = TEXT.status.large;
   else if (failure)
     [status, tone] = [
       'timedOut' in failure
-        ? TIMED_OUT_MESSAGE
+        ? timedOutWords(TEXT)
         : failure.failure === NO_WORKERS
-          ? NO_WORKERS
-          : `The formatter stopped: ${failure.failure}`,
+          ? TEXT.status.noWorkers
+          : TEXT.status.stopped(failure.failure),
       'error',
     ];
   else if (shown && !shown.ok) {
@@ -388,10 +385,10 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         data-part="error"
         onClick={() => goTo(error.offset)}>
         <CircleAlertIcon aria-hidden="true" />
-        {`Line ${error.line}, column ${error.column}: ${error.message}`}
+        {TEXT.status.errorAt(error.line, error.column, errorWords(TEXT, error))}
       </Button>
     ) : (
-      error.message
+      errorWords(TEXT, error)
     );
   }
 
@@ -400,14 +397,18 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   const taken = current !== null && shown?.ok === true && output !== '';
   const code = 'h-90 resize-y font-mono text-code field-sizing-fixed [tab-size:4]';
   const languageLabel =
-    choice === 'auto' && detected !== null ? `Auto (${LANGUAGE_LABELS[detected]})` : choice === 'auto' ? 'Auto' : null;
+    choice === 'auto' && detected !== null
+      ? TEXT.options.autoOf(LANGUAGE_LABELS[detected])
+      : choice === 'auto'
+        ? TEXT.options.auto
+        : null;
   const secondRow = has !== null && (has.semi || has.quotes || has.trailingComma || has.whitespace || has.proseWrap);
 
   return (
     <div className="flex flex-col gap-3">
       <ToolOptions>
         <Label htmlFor="code-format-language" className="text-muted-foreground">
-          Language
+          {TEXT.options.language}
         </Label>
         <Select
           value={choice}
@@ -418,7 +419,7 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="auto">{languageLabel ?? 'Auto'}</SelectItem>
+            <SelectItem value="auto">{languageLabel ?? TEXT.options.auto}</SelectItem>
             {LANGUAGES.map(l => (
               <SelectItem key={l} value={l}>
                 {LANGUAGE_LABELS[l]}
@@ -427,7 +428,7 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           </SelectContent>
         </Select>
         <Label htmlFor="code-format-indent" className="ml-2 text-muted-foreground">
-          Indent
+          {TEXT.options.indent}
         </Label>
         <Select
           value={String(indent)}
@@ -436,17 +437,19 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {INDENTS.filter(i => i.value !== 'tab' || has === null || has.tabs).map(i => (
-              <SelectItem key={String(i.value)} value={String(i.value)}>
-                {i.label}
-              </SelectItem>
-            ))}
+            {indents
+              .filter(i => i.value !== 'tab' || has === null || has.tabs)
+              .map(i => (
+                <SelectItem key={String(i.value)} value={String(i.value)}>
+                  {i.label}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
         {(has === null || has.lineWidth) && (
           <>
             <Label htmlFor="code-format-width" className="ml-2 text-muted-foreground">
-              Line width
+              {TEXT.options.lineWidth}
             </Label>
             <Select
               value={String(settings.lineWidth)}
@@ -472,7 +475,7 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
               focusCancel.current = true;
               run();
             }}>
-            Run
+            {TEXT.options.run}
           </Button>
         )}
         {working && (
@@ -487,11 +490,11 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 cancel();
               }
             }}>
-            Cancel
+            {TEXT.options.cancel}
           </Button>
         )}
         <Button variant="outline" className="ml-auto" onClick={() => picker.current?.click()}>
-          Open file
+          {TEXT.options.openFile}
         </Button>
         <input
           ref={picker}
@@ -518,14 +521,14 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 onCheckedChange={checked => setOption('semi', checked === true)}
               />
               <Label htmlFor="code-format-semi" className="font-normal">
-                Semicolons
+                {TEXT.options.semicolons}
               </Label>
             </div>
           )}
           {has.quotes && (
             <>
               <span className="ml-2 text-sm text-muted-foreground" id="code-format-quotes">
-                Quotes
+                {TEXT.options.quotes}
               </span>
               <ToggleGroup
                 type="single"
@@ -535,27 +538,27 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 onValueChange={value => {
                   if (value === 'single' || value === 'double') setOption('singleQuote', value === 'single');
                 }}>
-                <ToggleGroupItem value="double">Double</ToggleGroupItem>
-                <ToggleGroupItem value="single">Single</ToggleGroupItem>
+                <ToggleGroupItem value="double">{TEXT.options.quoteDouble}</ToggleGroupItem>
+                <ToggleGroupItem value="single">{TEXT.options.quoteSingle}</ToggleGroupItem>
               </ToggleGroup>
             </>
           )}
           {has.trailingComma && (
             <>
               <Label htmlFor="code-format-trailing" className="ml-2 text-muted-foreground">
-                Trailing commas
+                {TEXT.options.trailingCommas}
               </Label>
               <Select
                 value={settings.trailingComma}
                 onValueChange={value => {
-                  const next = TRAILING.find(t => t.value === value);
+                  const next = trailings.find(t => t.value === value);
                   if (next) setOption('trailingComma', next.value);
                 }}>
                 <SelectTrigger id="code-format-trailing" className="min-w-24">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {TRAILING.map(t => (
+                  {trailings.map(t => (
                     <SelectItem key={t.value} value={t.value}>
                       {t.label}
                     </SelectItem>
@@ -567,19 +570,19 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           {has.whitespace && (
             <>
               <Label htmlFor="code-format-whitespace" className="text-muted-foreground">
-                Whitespace
+                {TEXT.options.whitespace}
               </Label>
               <Select
                 value={settings.whitespace}
                 onValueChange={value => {
-                  const next = WHITESPACE.find(w => w.value === value);
+                  const next = whitespaces.find(w => w.value === value);
                   if (next) setOption('whitespace', next.value);
                 }}>
                 <SelectTrigger id="code-format-whitespace" className="min-w-24">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {WHITESPACE.map(w => (
+                  {whitespaces.map(w => (
                     <SelectItem key={w.value} value={w.value}>
                       {w.label}
                     </SelectItem>
@@ -591,19 +594,19 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           {has.proseWrap && (
             <>
               <Label htmlFor="code-format-prose" className="text-muted-foreground">
-                Prose wrap
+                {TEXT.options.proseWrap}
               </Label>
               <Select
                 value={settings.proseWrap}
                 onValueChange={value => {
-                  const next = PROSE.find(p => p.value === value);
+                  const next = proses.find(p => p.value === value);
                   if (next) setOption('proseWrap', next.value);
                 }}>
                 <SelectTrigger id="code-format-prose" className="min-w-28">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PROSE.map(p => (
+                  {proses.map(p => (
                     <SelectItem key={p.value} value={p.value}>
                       {p.label}
                     </SelectItem>
@@ -615,15 +618,15 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         </ToolOptions>
       )}
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restored && <ToolMessage data-restored>{sayWords(TEXT, locale, restored)}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="Code" htmlFor="code-format-input">
+        <ToolPane label={TEXT.panes.code} htmlFor="code-format-input">
           <Textarea
             ref={field}
             id="code-format-input"
             className={code}
             spellCheck={false}
-            placeholder="Paste code: JavaScript, CSS, HTML, XML…"
+            placeholder={TEXT.placeholders.input}
             value={input}
             onChange={e => {
               const next = e.target.value;
@@ -645,7 +648,7 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Formatted"
+          label={TEXT.panes.formatted}
           htmlFor={fits ? 'code-format-output' : undefined}
           actions={
             <>
@@ -659,7 +662,7 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                   save(output, language);
                   take('save');
                 }}>
-                Save
+                {TEXT.buttons.save}
               </Button>
             </>
           }>
@@ -670,11 +673,18 @@ const CodeFormatTool = ({ input: initial, host, restore }: ToolProps): ReactElem
               {summary}
             </p>
           )}
-          <ToolMessage data-part="note">{language === 'html' ? HTML_NOTE : ' '}</ToolMessage>
+          <ToolMessage data-part="note">{language === 'html' ? TEXT.status.htmlNote : ' '}</ToolMessage>
         </ToolPane>
       </ToolPanes>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const CodeFormatTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <CodeFormatBody {...props} />
+  </ToolLanguage>
+);
 
 export default CodeFormatTool;

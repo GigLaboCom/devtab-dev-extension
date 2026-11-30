@@ -60,9 +60,23 @@ export interface Color {
   [channel: string]: number | string | undefined;
 }
 
+/** Why a text is not a colour, as data a host's words are chosen by (`message` is the English sentence). */
+export type ParseReason =
+  | { code: 'too-long'; max: number }
+  | { code: 'page-keyword'; keyword: string }
+  | { code: 'unsupported' }
+  | { code: 'not-a-colour' };
+
 export type ParseColorResult =
-  | { ok: true; color: Color; /** "Read as #ff8800" */ note?: string }
-  | { ok: false; message: string }
+  | {
+      ok: true;
+      color: Color;
+      /** "Read as #ff8800", in English */
+      note?: string;
+      /** The digits of a hex written without `#` (`ff8800`): what `note` says was read. */
+      readAs?: string;
+    }
+  | { ok: false; message: string; reason: ParseReason }
   | { ok: false; empty: true };
 
 export const NOT_A_COLOUR = 'Not a CSS colour. Try #ff8800, rgb(255 136 0), hsl(32 100% 50%) or oklch(74% 0.18 56).';
@@ -111,24 +125,32 @@ const settle = (parsed: CuloriColor, inColorFunction: boolean, alphaNone: boolea
 export const parseColor = (input: string): ParseColorResult => {
   const typed = input.trim();
   if (typed === '') return { ok: false, empty: true };
-  if (typed.length > MAX_INPUT) return { ok: false, message: TOO_LONG };
+  if (typed.length > MAX_INPUT) return { ok: false, message: TOO_LONG, reason: { code: 'too-long', max: MAX_INPUT } };
   let text = typed.toLowerCase();
-  if (PAGE_KEYWORDS.has(text)) return { ok: false, message: `${typed} depends on the page; enter a concrete colour.` };
-  if (UNSUPPORTED_FUNCTIONS.test(text) || RELATIVE.test(text)) return { ok: false, message: UNSUPPORTED };
+  if (PAGE_KEYWORDS.has(text))
+    return {
+      ok: false,
+      message: `${typed} depends on the page; enter a concrete colour.`,
+      reason: { code: 'page-keyword', keyword: typed },
+    };
+  if (UNSUPPORTED_FUNCTIONS.test(text) || RELATIVE.test(text))
+    return { ok: false, message: UNSUPPORTED, reason: { code: 'unsupported' } };
   let note: string | undefined;
+  let readAs: string | undefined;
   if (BARE_HEX.test(text)) {
     note = `Read as #${text}`;
+    readAs = text;
     text = `#${text}`;
   }
   const open = text.indexOf('(');
   if (open >= 0 && (!COLOR_FUNCTIONS.includes(text.slice(0, open)) || !isColorFunction(text)))
-    return { ok: false, message: NOT_A_COLOUR };
+    return { ok: false, message: NOT_A_COLOUR, reason: { code: 'not-a-colour' } };
   if (open < 0 && !(text.startsWith('#') ? BARE_HEX.test(text.slice(1)) : /^[a-z]+$/.test(text)))
-    return { ok: false, message: NOT_A_COLOUR };
+    return { ok: false, message: NOT_A_COLOUR, reason: { code: 'not-a-colour' } };
   const parsed = parse(text);
-  if (!parsed) return { ok: false, message: NOT_A_COLOUR };
+  if (!parsed) return { ok: false, message: NOT_A_COLOUR, reason: { code: 'not-a-colour' } };
   const color = settle(parsed, text.startsWith('color('), ALPHA_NONE.test(text), text.includes(','));
-  return note === undefined ? { ok: true, color } : { ok: true, color, note };
+  return note === undefined || readAs === undefined ? { ok: true, color } : { ok: true, color, note, readAs };
 };
 
 // ---- numbers ----

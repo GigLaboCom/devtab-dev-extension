@@ -29,7 +29,10 @@ export interface ImageType {
   ext: string;
 }
 
-export type SniffResult = { ok: true; type: ImageType } | { ok: false; message: string };
+/** Why bytes are not an image the tool takes, as data a host's words are chosen by (`message` is the English). */
+export type SniffReason = { code: 'not-an-image' } | { code: 'unsupported'; format: 'TIFF' | 'HEIC' };
+
+export type SniffResult = { ok: true; type: ImageType } | { ok: false; message: string; reason: SniffReason };
 
 export const IMAGE_TYPES: Readonly<Record<ImageMime, ImageType>> = {
   'image/x-icon': { mime: 'image/x-icon', name: 'ICO', ext: 'ico' },
@@ -161,7 +164,8 @@ export const sniffImage = (bytes: Uint8Array): SniffResult => {
   if (iso === 'avif') return ok('image/avif');
   if (isSvg(bytes)) return ok('image/svg+xml');
   if (at(bytes, [0x49, 0x49, 0x2a, 0x00]) || at(bytes, [0x4d, 0x4d, 0x00, 0x2a]))
-    return { ok: false, message: unsupported('TIFF') };
-  if (iso === 'heif') return { ok: false, message: unsupported('HEIC') };
-  return { ok: false, message: NOT_AN_IMAGE };
+    return { ok: false, message: unsupported('TIFF'), reason: { code: 'unsupported', format: 'TIFF' } };
+  if (iso === 'heif')
+    return { ok: false, message: unsupported('HEIC'), reason: { code: 'unsupported', format: 'HEIC' } };
+  return { ok: false, message: NOT_AN_IMAGE, reason: { code: 'not-an-image' } };
 };

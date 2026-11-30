@@ -6,17 +6,9 @@
  * it does not. The runs themselves are worked out when the expression, the zone or the number changes and again when
  * the clock reaches the first of them (a no-run expression walks 400 years once, not every second).
  */
-import {
-  browserTimeZone,
-  DST_LINE,
-  formatRunWhen,
-  nextRuns,
-  noRunsText,
-  relativeTime,
-  RUN_NOTES,
-  runsText,
-  whyNoRuns,
-} from '@workspace/tool-logic-cron';
+import { WORDS, noRunsWords, relativeWords, runWhenWords } from './text';
+import { browserTimeZone, nextRuns, runsText, whyNoRuns } from '@workspace/tool-logic-cron';
+import { useLocale, useText } from '@workspace/i18n/react';
 import { useNow } from '@workspace/tools-host';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@workspace/ui/table';
@@ -42,6 +34,8 @@ interface Basis {
 }
 
 export const NextRuns = ({ cron, zone, count, onCopied }: NextRunsProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
   const now = useNow();
   const browser = useMemo(() => browserTimeZone(), []);
   const [kept, setKept] = useState<Basis>(() => ({ cron, zone, count, from: Date.now() }));
@@ -69,30 +63,32 @@ export const NextRuns = ({ cron, zone, count, onCopied }: NextRunsProps): ReactE
     () =>
       runs.map(run => ({
         run,
-        when: formatRunWhen(run.epochMs, zone, withSeconds),
-        local: local ? formatRunWhen(run.epochMs, browser, withSeconds) : '',
-        note: RUN_NOTES[run.kind],
+        when: runWhenWords(run.epochMs, zone, withSeconds, code),
+        local: local ? runWhenWords(run.epochMs, browser, withSeconds, code) : '',
+        note: run.kind === 'after-gap' ? TEXT.runs.afterGap : run.kind === 'repeated' ? TEXT.runs.repeated : '',
       })),
-    [runs, zone, browser, local, withSeconds],
+    [runs, zone, browser, local, withSeconds, code, TEXT],
   );
   const copied = useMemo(() => runsText(runs, zone), [runs, zone]);
-  const label = `Next runs in ${zone}`;
+  const label = TEXT.runs.label(zone);
 
   return (
     <ToolPane
       label={label}
       data-runs=""
-      actions={<CopyButton label="Copy runs" value={copied} onCopied={onCopied ? () => onCopied() : undefined} />}>
+      actions={
+        <CopyButton label={TEXT.buttons.copyRuns} value={copied} onCopied={onCopied ? () => onCopied() : undefined} />
+      }>
       {why ? (
-        <ToolMessage data-no-runs="">{noRunsText(why)}</ToolMessage>
+        <ToolMessage data-no-runs="">{noRunsWords(TEXT, why)}</ToolMessage>
       ) : (
         <Table aria-label={label}>
           <TableHeader>
             <TableRow>
-              <TableHead>When</TableHead>
-              {local && <TableHead>Local ({browser})</TableHead>}
-              <TableHead>In</TableHead>
-              <TableHead>Note</TableHead>
+              <TableHead>{TEXT.runs.when}</TableHead>
+              {local && <TableHead>{TEXT.runs.local(browser)}</TableHead>}
+              <TableHead>{TEXT.runs.in}</TableHead>
+              <TableHead>{TEXT.runs.note}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -104,14 +100,14 @@ export const NextRuns = ({ cron, zone, count, onCopied }: NextRunsProps): ReactE
                     {row.local}
                   </TableCell>
                 )}
-                <TableCell className="whitespace-nowrap">{relativeTime(row.run.epochMs, now)}</TableCell>
+                <TableCell className="whitespace-nowrap">{relativeWords(TEXT, code, row.run.epochMs, now)}</TableCell>
                 <TableCell className="text-muted-foreground">{row.note}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       )}
-      {rows.some(row => row.note !== '') && <ToolMessage data-dst-line="">{DST_LINE}</ToolMessage>}
+      {rows.some(row => row.note !== '') && <ToolMessage data-dst-line="">{TEXT.runs.dst}</ToolMessage>}
     </ToolPane>
   );
 };

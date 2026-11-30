@@ -5,7 +5,7 @@
  */
 import { longOption, shortOption } from './options';
 import type { OptionInfo } from './options';
-import type { Body, CurlRequest, FormField, Parsed } from './types';
+import type { Body, CurlRequest, FormField, Parsed, Warning } from './types';
 import type { Word } from './words';
 
 const utf8 = new TextEncoder();
@@ -111,14 +111,21 @@ export const parseCurl = (words: Word[]): Parsed => {
   if (words[0]?.text === '$') first = 1;
   const head = words[first];
   if (!head || !/^curl(?:\.exe)?$/i.test(head.text))
-    return { ok: false, message: 'the command must start with curl', offset: words[0]?.offset ?? 0 };
+    return {
+      ok: false,
+      message: 'the command must start with curl',
+      offset: words[0]?.offset ?? 0,
+      reason: { code: 'not-curl' },
+    };
 
   const warnings: string[] = [];
+  const reasons: Warning[] = [];
   const seen = new Set<string>();
-  const warn = (text: string): void => {
+  const warn = (text: string, reason: Warning): void => {
     if (seen.has(text)) return;
     seen.add(text);
     warnings.push(text);
+    reasons.push(reason);
   };
   const urls: string[] = [];
   let method: string | null = null;
@@ -140,7 +147,7 @@ export const parseCurl = (words: Word[]): Parsed => {
 
   const addHeader = (text: string): void => {
     if (text.startsWith('@')) {
-      warn(`--header ${text}: files are not read; left out.`);
+      warn(`--header ${text}: files are not read; left out.`, { code: 'header-file', text });
       return;
     }
     const colon = text.indexOf(':');
@@ -149,7 +156,10 @@ export const parseCurl = (words: Word[]): Parsed => {
     if (colon < 0) {
       const empty = /^([^\s:;]+);\s*$/.exec(text);
       if (!empty) {
-        warn(`-H "${shownHeader(text)}" is not a header (no colon); ignored.`);
+        warn(`-H "${shownHeader(text)}" is not a header (no colon); ignored.`, {
+          code: 'not-a-header',
+          text: shownHeader(text),
+        });
         return;
       }
       [name, value] = [empty[1]!, ''];
@@ -157,11 +167,14 @@ export const parseCurl = (words: Word[]): Parsed => {
       name = text.slice(0, colon);
       value = text.slice(colon + 1).replace(/^[ \t]+|[ \t]+$/g, '');
       if (name === '' || /\s/.test(name)) {
-        warn(`-H "${shownHeader(text)}" is not a header (no colon); ignored.`);
+        warn(`-H "${shownHeader(text)}" is not a header (no colon); ignored.`, {
+          code: 'not-a-header',
+          text: shownHeader(text),
+        });
         return;
       }
       if (value === '') {
-        warn(`-H "${name}:" removes a header curl adds itself; ignored.`);
+        warn(`-H "${name}:" removes a header curl adds itself; ignored.`, { code: 'header-removes', name });
         return;
       }
     }
@@ -193,7 +206,7 @@ export const parseCurl = (words: Word[]): Parsed => {
     let sep = value.indexOf('=');
     if (sep < 0) sep = value.indexOf('@');
     if (sep >= 0 && value[sep] === '@') {
-      warn(`--data-urlencode ${value}: files are not read; left out.`);
+      warn(`--data-urlencode ${value}: files are not read; left out.`, { code: 'urlencode-file', value });
       data.push({
         kind: 'file',
         option: written,
@@ -214,7 +227,7 @@ export const parseCurl = (words: Word[]): Parsed => {
   const addForm = (text: string, literal: boolean): void => {
     const eq = text.indexOf('=');
     if (eq < 0) {
-      warn(`-F "${text}" is not a form field (no =); ignored.`);
+      warn(`-F "${text}" is not a form field (no =); ignored.`, { code: 'form-no-equals', text });
       return;
     }
     const name = text.slice(0, eq);
@@ -225,7 +238,7 @@ export const parseCurl = (words: Word[]): Parsed => {
     }
     const file = value.startsWith('@');
     if (value.startsWith('<')) {
-      warn(`-F ${text}: files are not read; that field is left out.`);
+      warn(`-F ${text}: files are not read; that field is left out.`, { code: 'form-file-field', text });
       return;
     }
     if (file) value = value.slice(1);
@@ -247,9 +260,17 @@ export const parseCurl = (words: Word[]): Parsed => {
     }
     const filename = /;\s*filename=("?)([^;"]*)\1/i.exec(params)?.[2];
     if (params.replace(/;\s*filename=("?)[^;"]*\1/i, '').trim() !== '' || (!file && filename !== undefined))
-      warn(`-F ${name}: ";type=", ";filename=" and similar are not translated; left out.`);
+      warn(`-F ${name}: ";type=", ";filename=" and similar are not translated; left out.`, {
+        code: 'form-params',
+        name,
+      });
     if (!file) form.push({ name, value });
-    else if (value === '' || value === '-') warn(`-F ${name}=@${value}: files are not read; that field is left out.`);
+    else if (value === '' || value === '-')
+      warn(`-F ${name}=@${value}: files are not read; that field is left out.`, {
+        code: 'form-empty-file',
+        name,
+        value,
+      });
     else form.push({ name, file: value, filename: filename || basename(value) });
   };
 
@@ -260,7 +281,7 @@ export const parseCurl = (words: Word[]): Parsed => {
       case 'silent':
         return;
       case 'ignored':
-        warn(`${written} is not translated; ignored.`);
+        warn(`${written} is not translated; ignored.`, { code: 'not-translated', option: written });
         return;
     }
     switch (option.name) {
@@ -297,7 +318,10 @@ export const parseCurl = (words: Word[]): Parsed => {
         userOption = written;
         const colon = value.indexOf(':');
         if (colon < 0) {
-          warn(`${written} has no password: curl would ask for one; the code uses an empty password.`);
+          warn(`${written} has no password: curl would ask for one; the code uses an empty password.`, {
+            code: 'no-password',
+            option: written,
+          });
           user = [value, ''];
         } else user = [value.slice(0, colon), value.slice(colon + 1)];
         return;
@@ -307,7 +331,11 @@ export const parseCurl = (words: Word[]): Parsed => {
         return;
       case 'cookie':
         if (!value.includes('=')) {
-          warn(`${written} ${value}: a cookie file is not read; ignored.`);
+          warn(`${written} ${value}: a cookie file is not read; ignored.`, {
+            code: 'cookie-file',
+            option: written,
+            value,
+          });
           return;
         }
         if (cookies.length === 0) {
@@ -353,7 +381,7 @@ export const parseCurl = (words: Word[]): Parsed => {
       case 'max-time': {
         const n = Number(value);
         if (POSITIVE.test(value) && n > 0 && Number.isFinite(n)) timeoutSeconds = n;
-        else warn(`--max-time ${value} is not a positive number of seconds; ignored.`);
+        else warn(`--max-time ${value} is not a positive number of seconds; ignored.`, { code: 'max-time', value });
         return;
       }
       case 'upload-file':
@@ -377,12 +405,18 @@ export const parseCurl = (words: Word[]): Parsed => {
     if (text.startsWith('--')) {
       const option = longOption(text.slice(2));
       if (!option) {
-        warn(`Unknown option ${text}; ignored.`);
+        warn(`Unknown option ${text}; ignored.`, { code: 'unknown-option', option: text });
         continue;
       }
       if (option.value) {
         const next = words[w + 1];
-        if (!next) return { ok: false, message: `${text} needs a value`, offset: word.offset };
+        if (!next)
+          return {
+            ok: false,
+            message: `${text} needs a value`,
+            offset: word.offset,
+            reason: { code: 'needs-value', option: text },
+          };
         w++;
         apply(option, text, next);
       } else apply(option, text, undefined);
@@ -393,7 +427,7 @@ export const parseCurl = (words: Word[]): Parsed => {
       const letter = text[k]!;
       const option = shortOption(letter);
       if (!option) {
-        warn(`Unknown option -${letter}; ignored.`);
+        warn(`Unknown option -${letter}; ignored.`, { code: 'unknown-option', option: `-${letter}` });
         break;
       }
       if (!option.value) {
@@ -410,7 +444,13 @@ export const parseCurl = (words: Word[]): Parsed => {
         });
       } else {
         const next = words[w + 1];
-        if (!next) return { ok: false, message: `-${letter} needs a value`, offset: word.offset };
+        if (!next)
+          return {
+            ok: false,
+            message: `-${letter} needs a value`,
+            offset: word.offset,
+            reason: { code: 'needs-value', option: `-${letter}` },
+          };
         w++;
         apply(option, `-${letter}`, next);
       }
@@ -418,20 +458,26 @@ export const parseCurl = (words: Word[]): Parsed => {
     }
   }
 
-  if (urls.length === 0) return { ok: false, message: 'no URL in the command', offset: head.offset };
-  if (urls.length > 1) warn(`${urls.length} URLs: only the first one is translated.`);
+  if (urls.length === 0)
+    return { ok: false, message: 'no URL in the command', offset: head.offset, reason: { code: 'no-url' } };
+  if (urls.length > 1)
+    warn(`${urls.length} URLs: only the first one is translated.`, { code: 'many-urls', count: urls.length });
   let url = withScheme(urls[0]!);
 
   // The body (§5 «Запрос» п. 2): a form wins over -d; with -G the -d parts go into the URL.
   const texts = data.filter((p): p is Extract<DataPart, { kind: 'text' }> => p.kind === 'text');
   const leaveOut = (p: DataPart): void => {
     if (p.kind === 'file' && !p.warned)
-      warn(`${p.option} ${p.shown}: files are not read; that part of the body is left out.`);
+      warn(`${p.option} ${p.shown}: files are not read; that part of the body is left out.`, {
+        code: 'body-file-left-out',
+        option: p.option,
+        shown: p.shown,
+      });
   };
   let body: Body | null = null;
   const fromData = data.length > 0 && form.length === 0;
   if (form.length > 0) {
-    if (data.length > 0) warn('-F together with -d: curl refuses this; the form is used.');
+    if (data.length > 0) warn('-F together with -d: curl refuses this; the form is used.', { code: 'form-and-data' });
     body = { kind: 'multipart', fields: form };
   } else if (data.length > 0 && get) {
     data.forEach(leaveOut);
@@ -453,14 +499,18 @@ export const parseCurl = (words: Word[]): Parsed => {
     body = joinParts(texts);
   } else if (upload) {
     const { path } = upload as { path: string };
-    if (path === '' || path === '-' || path === '.') warn(`--upload-file ${path}: files are not read; left out.`);
+    if (path === '' || path === '-' || path === '.')
+      warn(`--upload-file ${path}: files are not read; left out.`, { code: 'upload-file-left-out', path });
     else {
       body = { kind: 'file', path, strip: false };
       url = uploadUrl(url, path);
     }
   }
   if (upload && (data.length > 0 || form.length > 0))
-    warn(`--upload-file ${(upload as { path: string }).path}: files are not read; left out.`);
+    warn(`--upload-file ${(upload as { path: string }).path}: files are not read; left out.`, {
+      code: 'upload-file-left-out',
+      path: (upload as { path: string }).path,
+    });
 
   // The method (§5 «Запрос» п. 1).
   const finalMethod =
@@ -490,6 +540,7 @@ export const parseCurl = (words: Word[]): Parsed => {
     if (find(h.name) >= 0) {
       warn(
         `${h.name === 'Cookie' ? cookieOption : h.option} is ignored: the command also sets ${article(h.name)} ${h.name} header, which curl sends instead.`,
+        { code: 'header-overridden', option: h.name === 'Cookie' ? cookieOption : h.option, name: h.name },
       );
       continue;
     }
@@ -498,7 +549,9 @@ export const parseCurl = (words: Word[]): Parsed => {
   if (body?.kind === 'multipart') {
     const at = find('Content-Type');
     if (at >= 0) {
-      warn('-H "Content-Type: …" is left out: the client writes the form\'s own Content-Type with its boundary.');
+      warn('-H "Content-Type: …" is left out: the client writes the form\'s own Content-Type with its boundary.', {
+        code: 'content-type-left-out',
+      });
       merged.splice(at, 1);
       byName.delete('content-type');
     }
@@ -510,7 +563,10 @@ export const parseCurl = (words: Word[]): Parsed => {
   if (fromData && !get && find('Content-Type') < 0) add('Content-Type', 'application/x-www-form-urlencoded');
 
   if (user && find('Authorization') >= 0) {
-    warn(`${userOption} is ignored: the command also sets an Authorization header, which curl sends instead.`);
+    warn(`${userOption} is ignored: the command also sets an Authorization header, which curl sends instead.`, {
+      code: 'user-overridden',
+      option: userOption,
+    });
     user = null;
   }
 
@@ -525,5 +581,5 @@ export const parseCurl = (words: Word[]): Parsed => {
     compressed,
     followRedirects,
   };
-  return { ok: true, request, warnings };
+  return { ok: true, request, warnings, reasons };
 };

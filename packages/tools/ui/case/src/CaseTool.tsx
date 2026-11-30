@@ -11,8 +11,10 @@
  */
 import { draftOf, formLabel, isForm } from './entries';
 import { caseHistory } from './history';
+import { WORDS } from './text';
 import { CASE_FORMS, LIVE_INPUT, MAX_INPUT, SETTLE_MS, convertAll } from '@workspace/tool-logic-case';
-import { useRestore, useToolHistory } from '@workspace/tools-host';
+import { useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useToolHistory } from '@workspace/tools-host';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Label } from '@workspace/ui/label';
 import { Textarea } from '@workspace/ui/textarea';
@@ -22,10 +24,6 @@ import type { CasePayload } from './entries';
 import type { CaseForm } from '@workspace/tool-logic-case';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
-
-const PLACEHOLDER = 'Paste names or text, one per line';
-const HINT = 'Each line is converted on its own. Words split at spaces, punctuation, _ - . / and at case changes.';
-const TOO_LARGE = 'Text is larger than 512 KB. Case Converter works with up to 512 KB.';
 
 const EMPTY = Object.fromEntries(CASE_FORMS.map(f => [f.id, ''])) as Record<CaseForm, string>;
 const ZEROS = Object.fromEntries(CASE_FORMS.map(f => [f.id, 0])) as Record<CaseForm, number>;
@@ -69,9 +67,16 @@ const useShown = (results: Record<CaseForm, string>, large: boolean): number => 
   return count;
 };
 
-const CaseTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const CaseBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
-  const [restored, setRestored] = useState<string | null>(null);
+  // What the page says about an entry opened, as data: its words are chosen when it is shown.
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string } | null
+  >(null);
   // The form whose Copy was pressed last, while its result has not changed: its button is named "Copied …".
   const [copied, setCopied] = useState<CaseForm | null>(null);
   // Pressing one Copy takes "Copied" off the others (§8): their buttons start afresh (a new key).
@@ -89,7 +94,7 @@ const CaseTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   const edited = useRef(Boolean(initial));
   useEffect(() => {
     if (!edited.current || tooLarge) return;
-    const draft = draftOf(source);
+    const draft = draftOf(words.current, source);
     if (draft) recorder.change(draft);
   }, [recorder, source, tooLarge]);
 
@@ -103,19 +108,16 @@ const CaseTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   const onCopied = (form: CaseForm): void => {
     setCopied(form);
     setStamps(s => Object.fromEntries(CASE_FORMS.map(f => [f.id, f.id === form ? s[f.id] : s[f.id] + 1])) as typeof s);
-    const draft = draftOf(source, form);
+    const draft = draftOf(TEXT, source, form);
     if (draft) void recorder.commit(draft);
   };
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' ? 'locked' : opened.reason === 'newer-schema' ? 'newer-schema' : 'failed',
+      });
       return;
     }
     const p = (opened.payload ?? {}) as Partial<CasePayload>;
@@ -123,33 +125,44 @@ const CaseTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       edited.current = false;
       setCopied(null);
       setInput(text);
-      const label = opened.label ?? (isForm(p.copied) ? `copied ${formLabel(p.copied)}` : 'an entry');
-      setRestored(`Opened from History: ${label}.`);
+      const label =
+        opened.label ?? (isForm(p.copied) ? TEXT.entry.copiedForm(formLabel(p.copied)) : TEXT.restore.anEntry);
+      setRestored({ kind: 'opened', label });
     });
   });
 
   return (
     <div className="flex flex-col gap-3">
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restored && (
+        <ToolMessage data-restored>
+          {restored.kind === 'opened'
+            ? TEXT.restore.opened(restored.label)
+            : restored.reason === 'locked'
+              ? TEXT.restore.locked
+              : restored.reason === 'newer-schema'
+                ? TEXT.restore.newer
+                : TEXT.restore.failed}
+        </ToolMessage>
+      )}
       <ToolPanes layout="stacked">
-        <ToolPane label="Text" htmlFor="case-input">
+        <ToolPane label={TEXT.panes.text} htmlFor="case-input">
           <Textarea
             id="case-input"
             className="h-44 resize-y font-mono text-code field-sizing-fixed"
             spellCheck={false}
-            placeholder={PLACEHOLDER}
+            placeholder={TEXT.placeholders.input}
             value={input}
             onChange={e => edit(e.target.value)}
           />
           {/* The hint, and in its place the refusal: it changes while typing, so it is read out politely (status). */}
           <ToolMessage tone={tooLarge ? 'error' : 'note'} role="status" data-part="hint">
-            {tooLarge ? TOO_LARGE : HINT}
+            {tooLarge ? TEXT.messages.tooLarge : TEXT.messages.hint}
           </ToolMessage>
         </ToolPane>
       </ToolPanes>
       <div
         role="group"
-        aria-label="Cases"
+        aria-label={TEXT.messages.cases}
         aria-busy={pending || undefined}
         className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2">
         {CASE_FORMS.map(({ id, label }, index) => (
@@ -169,7 +182,7 @@ const CaseTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               key={`${id}-${stamps[id]}`}
               className="mt-0.5"
               value={index < shown ? results[id] : ''}
-              aria-label={`${copied === id ? 'Copied' : 'Copy'} ${label}`}
+              aria-label={copied === id ? TEXT.messages.copied(label) : TEXT.messages.copy(label)}
               onCopied={() => onCopied(id)}
             />
           </div>
@@ -178,5 +191,12 @@ const CaseTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const CaseTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <CaseBody {...props} />
+  </ToolLanguage>
+);
 
 export default CaseTool;

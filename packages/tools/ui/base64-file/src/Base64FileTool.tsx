@@ -20,44 +20,43 @@ import { base64FileHistory } from './history';
 import { Facts, Working, saveBlob } from './parts';
 import { base64FileSettings } from './settings';
 import {
+  WORDS,
+  charactersWords,
+  findingWords,
+  inputErrorWords,
+  sayWords,
+  shownWords,
+  sizeWords,
+  typeName,
+} from './text';
+import {
   COPY_MAX_CHARS,
   FIELD_MAX_CHARS,
   HEAD_BYTES,
-  IS_TEXT,
   LIVE_CHARS,
   MAX_FILE_BYTES,
   MAX_TEXT_BYTES,
-  NOT_TEXT_FILE,
-  ONLY_FIRST,
   SETTLE_MS,
   SHOW_TEXT_BYTES,
   SHOW_WHOLE_CHARS,
   SHOWN_CHARS,
-  TYPE_MESSAGE,
   UNREADABLE,
   cleanFileName,
   decodeInput,
   defaultPadding,
   describe,
   encodedLength,
-  fileTooLarge,
-  formatCount,
-  formatSize,
   inputOf,
   isMimeType,
-  pastedNote,
   pemBase,
   recogniseBytes,
   sampleOf,
-  shownNote,
   suggestName,
   textEncodingOf,
   textFileName,
-  textFileNote,
-  textFileTooLarge,
-  textShownNote,
 } from '@workspace/tool-logic-base64-file';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -71,16 +70,14 @@ import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/too
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Decoded } from './codec.worker';
 import type { Action } from './entries';
+import type { Fact } from './parts';
+import type { Say } from './text';
 import type { EncodeOptions, InputError, LineLength, Recognised } from '@workspace/tool-logic-base64-file';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
 const CODE = 'h-90 resize-y font-mono text-code field-sizing-fixed';
-const LINE_LENGTHS: ReadonlyArray<{ value: LineLength; label: string }> = [
-  { value: 0, label: 'No wrapping' },
-  { value: 64, label: '64' },
-  { value: 76, label: '76' },
-];
+const LINE_LENGTHS: readonly LineLength[] = [0, 64, 76];
 const BINARY = 'application/octet-stream';
 
 interface Source {
@@ -94,9 +91,6 @@ type DecodeOutcome =
   | { state: 'working'; progress: { done: number; total: number } | null }
   | { state: 'done'; decoded: Decoded }
   | { state: 'invalid'; error: InputError };
-
-const errorText = (error: InputError): string =>
-  error.line !== undefined ? `Line ${error.line}, column ${error.column}: ${error.message}` : error.message;
 
 const isEditable = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -125,7 +119,13 @@ const decodeOnPage = (text: string): DecodeOutcome => {
   };
 };
 
-const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const Base64FileBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
+  const speech = useMemo(() => ({ TEXT, code }), [TEXT, code]);
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const speechRef = useRef(speech);
+  speechRef.current = speech;
   // Text handed over from the start page was recognised as this tool's input (detectBase64File): it is to be decoded.
   // It opens Decode for this visit; what is saved stays.
   const handedLarge = (initial?.length ?? 0) > FIELD_MAX_CHARS;
@@ -136,7 +136,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   // ---- Encode
   const [source, setSource] = useState<Source | null>(null);
-  const [encodeError, setEncodeError] = useState<string | null>(null);
+  const [encodeError, setEncodeError] = useState<Say | null>(null);
   const [several, setSeveral] = useState(false);
   const [recognised, setRecognised] = useState<{ of: Source; value: Recognised } | null>(null);
   /** The data URI's type as the person typed it; null: the recognised one. */
@@ -146,14 +146,14 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   // ---- Decode
   const [text, setText] = useState(handedLarge ? '' : (initial ?? ''));
-  const [held, setHeld] = useState<{ blob: Blob; note: string } | null>(() =>
-    handedLarge ? { blob: new Blob([initial!]), note: pastedNote(initial!.length) } : null,
+  const [held, setHeld] = useState<{ blob: Blob; say: Say } | null>(() =>
+    handedLarge ? { blob: new Blob([initial!]), say: { kind: 'pasted', chars: initial!.length } } : null,
   );
-  const [decodeError, setDecodeError] = useState<string | null>(null);
+  const [decodeError, setDecodeError] = useState<Say | null>(null);
   const [outcome, setOutcome] = useState<DecodeOutcome>({ state: 'empty' });
   const [name, setName] = useState<string | null>(null);
-  const [shownText, setShownText] = useState<{ of: Decoded; text: string; note: string | null } | null>(null);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [shownText, setShownText] = useState<{ of: Decoded; text: string; say: Say | null } | null>(null);
+  const [restored, setRestored] = useState<Say | null>(null);
 
   const { history, recorder, status } = useToolHistory(host, 'base64-file', base64FileHistory);
   const root = useRef<HTMLDivElement>(null);
@@ -193,7 +193,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     if (file.size > MAX_FILE_BYTES) {
       setSource(null);
       setRecognised(null);
-      setEncodeError(fileTooLarge(file.size));
+      setEncodeError({ kind: 'file-too-large', bytes: file.size });
       return;
     }
     setEncodeError(null);
@@ -219,7 +219,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
       if (reply.type === 'recognised') setRecognised({ of: source, value: reply.recognised });
       else {
         setSource(null);
-        setEncodeError(UNREADABLE);
+        setEncodeError({ kind: 'unreadable' });
       }
     });
     return () => {
@@ -248,7 +248,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     void encoder.run({ type: copyable ? 'encode-text' : 'preview', file: source.file, options }).then(reply => {
       if (!live || !reply) return;
       if (reply.type === 'text') setOutput({ key: outputKey, text: reply.text, whole: copyable });
-      else setEncodeError(UNREADABLE);
+      else setEncodeError({ kind: 'unreadable' });
     });
     return () => {
       live = false;
@@ -267,7 +267,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   const encodeDraft = (action?: Action): HistoryDraft | null =>
     source && known && described
-      ? draftOf(source.file, known.type, described.type, {
+      ? draftOf(speechRef.current, source.file, known.type, described.type, {
           mode: 'encode',
           mime: form === 'dataUri' ? dataType : described.type.mime,
           form,
@@ -311,7 +311,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         setSaving(null);
         if (!reply) return;
         if (reply.type === 'blob') saveBlob(reply.blob, fileName);
-        else setEncodeError(UNREADABLE);
+        else setEncodeError({ kind: 'unreadable' });
       });
   };
 
@@ -359,7 +359,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
 
   const decodeDraft = (action?: Action): HistoryDraft | null =>
     decoded && decodedDescribed
-      ? draftOf(decoded.blob, decoded.recognised.type, decodedDescribed.type, {
+      ? draftOf(speechRef.current, decoded.blob, decoded.recognised.type, decodedDescribed.type, {
           mode: 'decode',
           mime: decodedDescribed.type.mime,
           ...(decoded.header ? { shape: decoded.header.shape } : {}),
@@ -387,14 +387,14 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     setRestored(null);
     setDecodeError(null);
     setText('');
-    setHeld({ blob: new Blob([pasted]), note: pastedNote(pasted.length) });
+    setHeld({ blob: new Blob([pasted]), say: { kind: 'pasted', chars: pasted.length } });
   };
 
   const takeTextFile = (file: File): void => {
     edited.current = true;
     setRestored(null);
     if (file.size > MAX_TEXT_BYTES) {
-      setDecodeError(textFileTooLarge(file.size));
+      setDecodeError({ kind: 'text-file-too-large', bytes: file.size });
       return;
     }
     void file
@@ -407,14 +407,14 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             setSeveral(false);
             takeFile(file, file.name, true);
             setEncodeError(null);
-            setRestored(NOT_TEXT_FILE);
+            setRestored({ kind: 'not-text-file' });
             return;
           }
           setDecodeError(null);
           setText('');
-          setHeld({ blob: file, note: textFileNote(cleanFileName(file.name), file.size) });
+          setHeld({ blob: file, say: { kind: 'text-file', name: cleanFileName(file.name), bytes: file.size } });
         },
-        () => setDecodeError(UNREADABLE),
+        () => setDecodeError({ kind: 'unreadable' }),
       );
   };
 
@@ -429,7 +429,8 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         setShownText({
           of: decoded,
           text: value,
-          note: decoded.size > SHOW_TEXT_BYTES ? textShownNote(SHOW_TEXT_BYTES, decoded.size) : null,
+          say:
+            decoded.size > SHOW_TEXT_BYTES ? { kind: 'text-shown', shown: SHOW_TEXT_BYTES, size: decoded.size } : null,
         });
       });
   };
@@ -476,21 +477,18 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   // ---- Opening an entry of the history
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'restore',
+        reason: opened.reason === 'locked' ? 'locked' : opened.reason === 'newer-schema' ? 'newer-schema' : 'failed',
+      });
       return;
     }
     const entry = readEntry(opened);
-    if (!entry) return setRestored('This entry could not be opened.');
+    if (!entry) return setRestored({ kind: 'restore', reason: 'failed' });
     edited.current = false;
     optionsEdited.current = false;
     setSeveral(false);
-    const label = `Opened from History: ${opened.label ?? 'an entry'}.`;
+    const label: Say = { kind: 'opened', label: opened.label ?? null };
     // The entry's direction, and an Encode entry's output options, for this visit; what is saved stays as it was. A
     // Decode entry carries no output options: Encode's stay as saved.
     if (entry.mode === 'encode') {
@@ -511,7 +509,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
       setDecodeError(null);
       if (restoredText.length > FIELD_MAX_CHARS) {
         setText('');
-        setHeld({ blob: new Blob([restoredText]), note: pastedNote(restoredText.length) });
+        setHeld({ blob: new Blob([restoredText]), say: { kind: 'pasted', chars: restoredText.length } });
       } else {
         setHeld(null);
         setText(restoredText);
@@ -542,27 +540,33 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   // ---- What is said about keeping (§11)
   const encodeKeeping = source && known ? keepingNote(keepingOf(known.type, source.file.size), status) : null;
   const decodeKeeping = decoded ? keepingNote(keepingOf(decoded.recognised.type, decoded.size), status) : null;
+  const fileFacts = source !== null && source.name !== null ? source.name : null;
 
-  const encodeFacts: Array<[string, string]> =
+  const encodeFacts: Fact[] =
     source && described
       ? [
-          ...(source.name !== null ? ([['File', source.name]] as Array<[string, string]>) : []),
-          ['Type', `${described.type.name} (${described.type.mime})`],
-          ['Size', formatSize(source.file.size)],
-          ['Base64 length', typeValid ? `${formatCount(length)} characters` : '—'],
+          ...(fileFacts !== null ? ([['File', TEXT.facts.file, fileFacts]] as Fact[]) : []),
+          ['Type', TEXT.facts.type, `${typeName(speech, described.type)} (${described.type.mime})`],
+          ['Size', TEXT.facts.size, sizeWords(speech, source.file.size)],
+          ['Base64 length', TEXT.facts.base64Length, typeValid ? charactersWords(speech, length) : '—'],
         ]
       : [];
-  const decodeFacts: Array<[string, string]> =
+  const decodeFacts: Fact[] =
     decoded && decodedDescribed
       ? [
-          ['Type', `${decodedDescribed.type.name} (${decodedDescribed.type.mime})`],
-          ['Size', formatSize(decoded.size)],
+          ['Type', TEXT.facts.type, `${typeName(speech, decodedDescribed.type)} (${decodedDescribed.type.mime})`],
+          ['Size', TEXT.facts.size, sizeWords(speech, decoded.size)],
           ...(decoded.header?.declaredMime
-            ? ([['Declared type', decoded.header.declaredMime]] as Array<[string, string]>)
+            ? ([['Declared type', TEXT.facts.declaredType, decoded.header.declaredMime]] as Fact[])
             : []),
         ]
       : [];
-  const inputError = decodeError ?? (outcome.state === 'invalid' ? errorText(outcome.error) : null);
+  const inputError =
+    decodeError !== null
+      ? sayWords(speech, decodeError)
+      : outcome.state === 'invalid'
+        ? inputErrorWords(TEXT, outcome.error)
+        : null;
 
   return (
     <div ref={root} className="flex flex-col gap-3" data-mode={mode}>
@@ -570,7 +574,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Direction"
+          aria-label={TEXT.options.direction}
           value={mode}
           onValueChange={value => {
             if ((value === 'encode' || value === 'decode') && value !== mode) {
@@ -579,13 +583,13 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
               saved.set({ mode: value });
             }
           }}>
-          <ToggleGroupItem value="encode">Encode</ToggleGroupItem>
-          <ToggleGroupItem value="decode">Decode</ToggleGroupItem>
+          <ToggleGroupItem value="encode">{TEXT.options.encode}</ToggleGroupItem>
+          <ToggleGroupItem value="decode">{TEXT.options.decode}</ToggleGroupItem>
         </ToggleGroup>
         {mode === 'encode' && (
           <>
             <Label htmlFor="base64-file-output" className="ml-2 text-muted-foreground">
-              Output
+              {TEXT.options.output}
             </Label>
             <Select
               value={form}
@@ -596,14 +600,14 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="base64">Base64</SelectItem>
-                <SelectItem value="dataUri">Data URI</SelectItem>
+                <SelectItem value="base64">{TEXT.options.base64}</SelectItem>
+                <SelectItem value="dataUri">{TEXT.options.dataUri}</SelectItem>
               </SelectContent>
             </Select>
             {form === 'base64' ? (
               <>
                 <Label htmlFor="base64-file-alphabet" className="ml-2 text-muted-foreground">
-                  Alphabet
+                  {TEXT.options.alphabet}
                 </Label>
                 <Select
                   value={alphabet}
@@ -616,8 +620,8 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="standard">Standard</SelectItem>
-                    <SelectItem value="url">URL-safe</SelectItem>
+                    <SelectItem value="standard">{TEXT.options.standard}</SelectItem>
+                    <SelectItem value="url">{TEXT.options.urlSafe}</SelectItem>
                   </SelectContent>
                 </Select>
                 <div className="ml-2 flex items-center gap-2">
@@ -627,11 +631,11 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                     onCheckedChange={checked => editOption(() => saved.set({ padding: checked === true }))}
                   />
                   <Label htmlFor="base64-file-padding" className="font-normal">
-                    Padding
+                    {TEXT.options.padding}
                   </Label>
                 </div>
                 <Label htmlFor="base64-file-line-length" className="ml-2 text-muted-foreground">
-                  Line length
+                  {TEXT.options.lineLength}
                 </Label>
                 <Select
                   value={String(lineLength)}
@@ -644,8 +648,8 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                   </SelectTrigger>
                   <SelectContent>
                     {LINE_LENGTHS.map(l => (
-                      <SelectItem key={l.value} value={String(l.value)}>
-                        {l.label}
+                      <SelectItem key={l} value={String(l)}>
+                        {l === 0 ? TEXT.options.noWrapping : String(l)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -654,7 +658,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             ) : (
               <>
                 <Label htmlFor="base64-file-type" className="ml-2 text-muted-foreground">
-                  Type
+                  {TEXT.options.type}
                 </Label>
                 <Input
                   id="base64-file-type"
@@ -673,15 +677,15 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           </>
         )}
         <Button variant="outline" className="ml-auto" onClick={clear}>
-          Clear
+          {TEXT.options.clear}
         </Button>
       </ToolOptions>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restored && <ToolMessage data-restored>{sayWords(speech, restored)}</ToolMessage>}
 
       {mode === 'encode' ? (
         <ToolPanes>
-          <ToolPane label="File">
+          <ToolPane label={TEXT.panes.file}>
             <div
               className="flex grow flex-col"
               onDragEnter={event => {
@@ -699,49 +703,49 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
               }}>
               <FileDrop
                 className="grow"
-                label={dragging ? 'Drop the file here' : 'Drop a file here, paste it, or'}
-                choose="Choose file"
+                label={dragging ? TEXT.drop.dragging : TEXT.drop.idle}
+                choose={TEXT.drop.choose}
                 multiple
                 onFiles={files => latestTake.current(files)}>
-                <p className="m-0 text-xs text-muted-foreground">Any file, up to 2 GiB</p>
+                <p className="m-0 text-xs text-muted-foreground">{TEXT.drop.limit}</p>
                 {source && described && (
                   <div className="flex w-full flex-col gap-3 text-left" data-encoded>
-                    <Facts rows={encodeFacts} label="File facts" />
+                    <Facts rows={encodeFacts} label={TEXT.facts.ofFile} />
                   </div>
                 )}
               </FileDrop>
             </div>
             {source && !described && (
               <p className="m-0 text-sm text-muted-foreground" role="status">
-                Reading…
+                {TEXT.working.reading}
               </p>
             )}
             {encodeError && (
               <ToolMessage tone="error" data-part="error">
-                {encodeError}
+                {sayWords(speech, encodeError)}
               </ToolMessage>
             )}
             {form === 'dataUri' && !typeValid && (
               <ToolMessage tone="error" role="status" data-part="type-error">
-                {TYPE_MESSAGE}
+                {TEXT.messages.typeInvalid}
               </ToolMessage>
             )}
             <div className="flex flex-col" role="status" data-part="notes">
-              {several && <ToolMessage role={undefined}>{ONLY_FIRST}</ToolMessage>}
-              {described?.notes.map(note => (
-                <ToolMessage key={note} role={undefined}>
-                  {note}
+              {several && <ToolMessage role={undefined}>{TEXT.messages.onlyFirst}</ToolMessage>}
+              {described?.findings.map(finding => (
+                <ToolMessage key={finding.code} role={undefined}>
+                  {findingWords(speech, finding)}
                 </ToolMessage>
               ))}
               {encodeKeeping && (
                 <ToolMessage role={undefined} data-part="keeping">
-                  {encodeKeeping}
+                  {TEXT.keeping[encodeKeeping]}
                 </ToolMessage>
               )}
             </div>
           </ToolPane>
           <ToolPane
-            label="Result"
+            label={TEXT.panes.result}
             htmlFor="base64-file-result"
             actions={
               <>
@@ -752,17 +756,19 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                   onCopied={() => commit(encodeDraft('copy'))}
                 />
                 <Button variant="ghost" size="sm" disabled={!current || saving !== null} onClick={save}>
-                  Save
+                  {TEXT.buttons.save}
                 </Button>
               </>
             }>
             <Textarea id="base64-file-result" className={CODE} spellCheck={false} readOnly value={shown} />
             <ToolMessage data-part="truncated">
-              {current && length > SHOW_WHOLE_CHARS ? shownNote(length, copyable) : ' '}
+              {current && length > SHOW_WHOLE_CHARS ? shownWords(speech, length, copyable) : ' '}
             </ToolMessage>
             {saving && (
               <Working
-                verb="Encoding"
+                words={TEXT.working.encoding}
+                withPercent={TEXT.working.encodingProgress}
+                cancel={TEXT.buttons.cancel}
                 progress={saving}
                 onCancel={() => {
                   saver.cancel();
@@ -774,11 +780,11 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
         </ToolPanes>
       ) : (
         <ToolPanes>
-          <ToolPane label="Base64 or data URI" htmlFor="base64-file-input">
+          <ToolPane label={TEXT.panes.input} htmlFor="base64-file-input">
             {held ? (
               <div className="flex flex-col gap-2" data-part="held">
                 <p className="m-0 text-sm" data-held>
-                  {held.note}
+                  {sayWords(speech, held.say)}
                 </p>
               </div>
             ) : (
@@ -786,7 +792,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 id="base64-file-input"
                 className={CODE}
                 spellCheck={false}
-                placeholder="JVBERi0xLjcK… or data:application/pdf;base64,…"
+                placeholder={TEXT.placeholders.input}
                 value={text}
                 onPaste={event => {
                   const pasted = event.clipboardData.getData('text/plain');
@@ -811,7 +817,7 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             )}
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => textFileInput.current?.click()}>
-                Open text file
+                {TEXT.buttons.openTextFile}
               </Button>
               <input
                 ref={textFileInput}
@@ -831,10 +837,12 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
               {inputError ?? ' '}
             </ToolMessage>
           </ToolPane>
-          <ToolPane label="File">
+          <ToolPane label={TEXT.panes.file}>
             {outcome.state === 'working' && (
               <Working
-                verb="Decoding"
+                words={TEXT.working.decoding}
+                withPercent={TEXT.working.decodingProgress}
+                cancel={TEXT.buttons.cancel}
                 progress={outcome.progress}
                 onCancel={() => {
                   decoder.cancel();
@@ -844,28 +852,28 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             )}
             {decoded && decodedDescribed && (
               <div className="flex flex-col gap-3" data-decoded>
-                <Facts rows={decodeFacts} label="Decoded file facts" />
+                <Facts rows={decodeFacts} label={TEXT.facts.ofDecoded} />
               </div>
             )}
             <div className="flex flex-col" role="status" data-part="notes">
-              {decodedDescribed?.notes.map(note => (
-                <ToolMessage key={note} role={undefined}>
-                  {note}
+              {decodedDescribed?.findings.map(finding => (
+                <ToolMessage key={finding.code} role={undefined}>
+                  {findingWords(speech, finding)}
                 </ToolMessage>
               ))}
               {decodedDescribed?.type.text && (
                 <ToolMessage role={undefined} data-part="is-text">
-                  {IS_TEXT}
+                  {TEXT.messages.isText}
                 </ToolMessage>
               )}
               {decodeKeeping && (
                 <ToolMessage role={undefined} data-part="keeping">
-                  {decodeKeeping}
+                  {TEXT.keeping[decodeKeeping]}
                 </ToolMessage>
               )}
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor="base64-file-name">File name</Label>
+              <Label htmlFor="base64-file-name">{TEXT.options.fileName}</Label>
               <Input
                 id="base64-file-name"
                 className="font-mono text-code"
@@ -885,19 +893,19 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                   commit(decodeDraft('save'));
                   saveBlob(decoded.blob, cleanFileName(fileName));
                 }}>
-                Save file
+                {TEXT.buttons.saveFile}
               </Button>
               {decodedDescribed?.type.text && (
                 <Button variant="outline" onClick={showText}>
-                  Show text
+                  {TEXT.buttons.showText}
                 </Button>
               )}
             </div>
             {shownText && shownText.of === decoded && (
               <div className="flex flex-col gap-1" data-part="text">
-                <Label htmlFor="base64-file-text">Text</Label>
+                <Label htmlFor="base64-file-text">{TEXT.options.text}</Label>
                 <Textarea id="base64-file-text" className={CODE} spellCheck={false} readOnly value={shownText.text} />
-                {shownText.note && <ToolMessage>{shownText.note}</ToolMessage>}
+                {shownText.say && <ToolMessage>{sayWords(speech, shownText.say)}</ToolMessage>}
               </div>
             )}
           </ToolPane>
@@ -906,5 +914,12 @@ const Base64FileTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const Base64FileTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <Base64FileBody {...props} />
+  </ToolLanguage>
+);
 
 export default Base64FileTool;

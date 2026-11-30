@@ -1,0 +1,86 @@
+{
+  "definition": {
+    "title": "cURL to Code",
+    "summary": "Turn a curl command into code: fetch, axios, Python, Java, C#, PHP, Go, Rust and more."
+  },
+  "history": {
+    "kinds": {
+      "converted": "Converted"
+    },
+    "records": "Commands you converted, with the language and the code — only encrypted, with a master password.",
+    "never": "Commands without an unlocked master password, and never in clear."
+  },
+  "options": {
+    "target": "Target"
+  },
+  "groups": {
+    "commandLine": "Command line",
+    "otherLanguages": "Other languages"
+  },
+  "buttons": {
+    "convert": "Convert",
+    "working": "Working…"
+  },
+  "panes": {
+    "command": "curl command",
+    "code": "Code"
+  },
+  "status": {
+    "large": "Large command: press Convert (Ctrl+Enter).",
+    "tooLarge": "Command is larger than 16 MB.",
+    "error": "Line {line}, column {column}: {message}",
+    "writerNotLoaded": "The {target} writer did not load: {detail}",
+    "convertStopped": "Convert stopped: {detail}",
+    "workerStopped": "The worker stopped."
+  },
+  "hint": {
+    "line": "Nothing is sent: the command is read in this tab and the code is never run. {kept}",
+    "historyOff": "Commands are not kept (history is off).",
+    "unlocked": "Commands and code are kept encrypted in this browser.",
+    "locked": "Commands are not kept while the history is locked.",
+    "noPassword": "Commands are not kept (no master password)."
+  },
+  "credentials": {
+    "note": "The code contains credentials from the command. Do not share it as is."
+  },
+  "errors": {
+    "unterminatedSingle": "unterminated single quote",
+    "unterminatedAnsi": "unterminated $'…' string",
+    "unterminatedDouble": "unterminated double quote",
+    "notCurl": "the command must start with curl",
+    "needsValue": "{option} needs a value",
+    "noUrl": "no URL in the command"
+  },
+  "warnings": {
+    "shellVariables": "Shell variables and $(…) are not expanded; they stay in the code as written.",
+    "restIgnored": "Only the curl command is translated; \"{rest}\" after it is ignored.",
+    "headerFile": "--header {text}: files are not read; left out.",
+    "notAHeader": "-H \"{text}\" is not a header (no colon); ignored.",
+    "headerRemoves": "-H \"{name}:\" removes a header curl adds itself; ignored.",
+    "urlencodeFile": "--data-urlencode {value}: files are not read; left out.",
+    "formNoEquals": "-F \"{text}\" is not a form field (no =); ignored.",
+    "formFileField": "-F {text}: files are not read; that field is left out.",
+    "formParams": "-F {name}: \";type=\", \";filename=\" and similar are not translated; left out.",
+    "formEmptyFile": "-F {name}=@{value}: files are not read; that field is left out.",
+    "notTranslated": "{option} is not translated; ignored.",
+    "noPassword": "{option} has no password: curl would ask for one; the code uses an empty password.",
+    "cookieFile": "{option} {value}: a cookie file is not read; ignored.",
+    "maxTime": "--max-time {value} is not a positive number of seconds; ignored.",
+    "unknownOption": "Unknown option {option}; ignored.",
+    "manyUrls": "{count} URLs: only the first one is translated.",
+    "bodyFileLeftOut": "{option} {shown}: files are not read; that part of the body is left out.",
+    "formAndData": "-F together with -d: curl refuses this; the form is used.",
+    "uploadFileLeftOut": "--upload-file {path}: files are not read; left out.",
+    "headerOverridden": "{option} is ignored: the command also sets a {name} header, which curl sends instead.",
+    "headerOverriddenAn": "{option} is ignored: the command also sets an {name} header, which curl sends instead.",
+    "contentTypeLeftOut": "-H \"Content-Type: …\" is left out: the client writes the form's own Content-Type with its boundary.",
+    "userOverridden": "{option} is ignored: the command also sets an Authorization header, which curl sends instead."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedUnnamed": "Opened from History: an entry."
+  }
+}

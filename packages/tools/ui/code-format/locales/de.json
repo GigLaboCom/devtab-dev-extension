@@ -1,0 +1,98 @@
+{
+  "definition": {
+    "title": "Code-Formatierer",
+    "summary": "Formatiert JavaScript, TypeScript, CSS, SCSS, LESS, HTML, XML, Markdown und YAML."
+  },
+  "history": {
+    "kinds": {
+      "format": "Formatiert"
+    },
+    "records": "Der eingegebene, eingefügte oder geöffnete Code, seine Sprache, die Optionen und das formatierte Ergebnis.",
+    "never": "Code über dem Limit der Sprache (das Tool lehnt ihn ab). Code wird unverschlüsselt so gespeichert, wie er geschrieben ist, Geheimnisse darin eingeschlossen – ein Master-Passwort verschlüsselt ihn nicht."
+  },
+  "options": {
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "autoOf": "Automatisch ({language})",
+    "indent": "Einrückung",
+    "spaces2": "2 Leerzeichen",
+    "spaces4": "4 Leerzeichen",
+    "tab": "Tabulator",
+    "lineWidth": "Zeilenbreite",
+    "run": "Ausführen",
+    "cancel": "Abbrechen",
+    "openFile": "Datei öffnen",
+    "semicolons": "Semikolons",
+    "quotes": "Anführungszeichen",
+    "quoteDouble": "Doppelt",
+    "quoteSingle": "Einfach",
+    "trailingCommas": "Abschließende Kommas",
+    "trailingAll": "Alle",
+    "trailingEs5": "ES5",
+    "trailingNone": "Keine",
+    "whitespace": "Leerraum",
+    "whitespaceCss": "CSS",
+    "whitespaceStrict": "Strikt",
+    "whitespaceIgnore": "Ignorieren",
+    "proseWrap": "Textumbruch",
+    "wrapPreserve": "Beibehalten",
+    "wrapAlways": "Immer",
+    "wrapNever": "Nie"
+  },
+  "panes": {
+    "code": "Code",
+    "formatted": "Formatiert"
+  },
+  "placeholders": {
+    "input": "Code einfügen: JavaScript, CSS, HTML, XML…"
+  },
+  "buttons": {
+    "save": "Speichern"
+  },
+  "status": {
+    "undetected": "Wählen Sie eine Sprache: Dieser Text sieht keiner davon ähnlich.",
+    "tooLarge": "Die Eingabe ist größer als {size}. Die Formatierung verarbeitet bis zu {size} {language}.",
+    "large": "Große Eingabe: „Ausführen“ (Strg+Eingabe) drücken, um sie zu formatieren.",
+    "loading": "Der {language}-Formatierer wird geladen…",
+    "formatting": "Wird formatiert…",
+    "timedOut": "Die Formatierung dauerte länger als {seconds} Sekunden und wurde abgebrochen.",
+    "stopped": "Der Formatierer wurde beendet: {reason}",
+    "noWorkers": "Diese Seite kann den Formatierer nicht starten: Web Worker sind hier nicht verfügbar.",
+    "tooDeep": "Der Code ist zu tief verschachtelt, um ihn zu formatieren.",
+    "resultTooLarge": "Das Ergebnis wäre größer als 64 MB.",
+    "notUtf8": "Die Datei ist kein gültiger UTF-8-Text.",
+    "errorAt": "Zeile {line}, Spalte {column}: {message}",
+    "summary": {
+      "one": "Ergebnis: {size}, {count} Zeile. Zu groß, um es hier anzuzeigen.",
+      "other": "Ergebnis: {size}, {count} Zeilen. Zu groß, um es hier anzuzeigen."
+    },
+    "htmlNote": "Code in <script> und <style>, der sich nicht parsen lässt, bleibt unverändert."
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    },
+    "kb": "{value} KB",
+    "mb": "{value} MB"
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newer": "Dieser Eintrag wurde von einer neueren Version des Tools gespeichert.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "autoOf": "{language} (automatisch)",
+    "error": "Fehler",
+    "errorAt": "Fehler in Zeile {line}, Spalte {column}",
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "run": "ausgeführt",
+    "copied": "kopiert",
+    "saved": "gespeichert"
+  }
+}

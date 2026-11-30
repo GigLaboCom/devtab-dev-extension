@@ -1393,6 +1393,9 @@ importers:
 
   packages/tools/ui/backslash-escape:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-backslash-escape':
         specifier: workspace:*
         version: link:../../logic/backslash-escape
@@ -1476,6 +1479,9 @@ importers:
 
   packages/tools/ui/base64-file:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-base64-file':
         specifier: workspace:*
         version: link:../../logic/base64-file
@@ -1519,6 +1525,9 @@ importers:
 
   packages/tools/ui/base64-image:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-base64-image':
         specifier: workspace:*
         version: link:../../logic/base64-image
@@ -1562,6 +1571,9 @@ importers:
 
   packages/tools/ui/case:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-case':
         specifier: workspace:*
         version: link:../../logic/case
@@ -1602,6 +1614,9 @@ importers:
 
   packages/tools/ui/code-format:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-code-format':
         specifier: workspace:*
         version: link:../../logic/code-format
@@ -1651,6 +1666,9 @@ importers:
 
   packages/tools/ui/color:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-color':
         specifier: workspace:*
         version: link:../../logic/color
@@ -1700,6 +1718,9 @@ importers:
       '@tootallnate/zstd-wasm':
         specifier: 0.1.0
         version: 0.1.0
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-compress':
         specifier: workspace:*
         version: link:../../logic/compress
@@ -1746,6 +1767,9 @@ importers:
 
   packages/tools/ui/cron:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-cron':
         specifier: workspace:*
         version: link:../../logic/cron
@@ -1789,6 +1813,9 @@ importers:
 
   packages/tools/ui/curl-to-code:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-curl-to-code':
         specifier: workspace:*
         version: link:../../logic/curl-to-code
@@ -1918,6 +1945,9 @@ importers:
 
   packages/tools/ui/hash:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-hash':
         specifier: workspace:*
         version: link:../../logic/hash
