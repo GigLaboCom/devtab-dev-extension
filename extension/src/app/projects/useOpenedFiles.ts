@@ -31,6 +31,11 @@ export interface OpenedFilesView {
   files: OpenedFiles | null;
   /** The companion is connected and offers them. */
   offered: boolean;
+  /**
+   * The companion that offered them stopped and the page holds on to it (reconnecting, or `not-running` held): the list
+   * and an open file stay as they are, nothing is asked, and once it is back an open file is read again (D51).
+   */
+  held: boolean;
   /** The list (null until read, or where not offered). */
   list: OpenedFile[] | null;
   /** Whether the «Files» group shows: something is listed, or something was opened here before. */
@@ -70,6 +75,9 @@ export const useOpenedFiles = ({
   const files = useMemo<OpenedFiles | null>(() => (behaviors ? behaviors.files(backend) : null), [behaviors, backend]);
   const connected = !status.connecting && CONNECTED.has(status.state) && !demo;
   const offered = !!files && connected && files.offered();
+  // What it offered stays known while the page holds on to it (the backend keeps the last `welcome`).
+  const held =
+    !!files && !demo && !connected && (status.state === 'reconnecting' || status.held === true) && files.offered();
 
   const [list, setList] = useState<OpenedFile[] | null>(null);
   const [settings, setSettingsState] = useState<OpenFilesSettings | null>(null);
@@ -104,12 +112,14 @@ export const useOpenedFiles = ({
   useEffect(() => setNote(null), [generation]);
 
   const reload = useCallback(() => {
+    // Held: the list shown stays; it is read again once the companion is back.
+    if (held) return;
     if (!files || !offered) return setList(null);
     files.list().then(
       next => setList(next),
       () => setList(l => l ?? []),
     );
-  }, [files, offered]);
+  }, [files, offered, held]);
   useEffect(reload, [reload, generation]);
 
   const enqueue = useCallback((tokens: string[], source: Source) => {
@@ -256,8 +266,9 @@ export const useOpenedFiles = ({
   return {
     files,
     offered,
-    list: offered ? list : null,
-    visible: offered && list !== null && (list.length > 0 || settings?.opened === true),
+    held,
+    list: offered || held ? list : null,
+    visible: (offered || held) && list !== null && (list.length > 0 || settings?.opened === true),
     settings,
     setSettings,
     note,

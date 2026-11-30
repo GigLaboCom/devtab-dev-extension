@@ -112,6 +112,8 @@ interface Setup {
   tab: { bringForward: ReturnType<typeof vi.fn>; openTab: ReturnType<typeof vi.fn> };
   scratches: ScratchStore;
   sent(method: string): { params: Record<string, unknown> }[];
+  /** While `stopped`, the companion is down: each new port hears the relay's `not-running`. */
+  link: { stopped: boolean };
 }
 
 const setup = ({
@@ -122,8 +124,11 @@ const setup = ({
   behaviors: ProjectsBehaviors;
 } => {
   const fake = fakeCompanion({ openFiles, wait: () => new Promise(resolve => setTimeout(resolve, 1)) });
+  const link = { stopped: false };
+  const openLink: typeof fake.openLink = events =>
+    link.stopped ? fakeCompanion({ mode: 'not-running' }).openLink(events) : fake.openLink(events);
   const backend = chosenBackend(
-    createConnection({ permission: gate(held), openLink: fake.openLink, extension: '1', reload: vi.fn() }),
+    createConnection({ permission: gate(held), openLink, extension: '1', reload: vi.fn() }),
     demoBackend({ wait: () => Promise.resolve() }),
   );
   const kept = memoryOpenFilesSettings(settings);
@@ -135,6 +140,7 @@ const setup = ({
     settings: kept,
     tab,
     scratches,
+    link,
     sent: method =>
       fake.ports.flatMap(p => p.sent).filter(f => (f as { method?: string }).method === method) as {
         params: Record<string, unknown>;
@@ -660,5 +666,162 @@ describe('the history of an opened file', () => {
     });
     await within(panel).findByText('This file is not in the list any more. Open it again from your computer.');
     expect(window.location.hash).toMatch(/^#\/projects\/files\//);
+  });
+});
+
+describe('when the companion stops and comes back (D51)', () => {
+  /** An editable file open in Pro, its text in the editor. */
+  const opened = async (text = 'one\n') => {
+    const editor = fakeEditor();
+    const made = open('#/projects');
+    await connected();
+    const { token, file } = made.fake.companion.offerFile({ name: 'todo.md', text });
+    made.fake.emit('open.requested', null, { token });
+    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await editor.attach();
+    await waitFor(() => expect(editor.last('viewer/show-file')).toBeTruthy());
+    await screen.findByText('Saved');
+    return { editor, made, file: file! };
+  };
+  const state = () => document.querySelector('.kit-projects')?.getAttribute('data-connection');
+  /** The companion stops (the port lost, the relay's `not-running` on each try): the page holds on, reconnecting. */
+  const stop = async (made: Setup) => {
+    made.link.stopped = true;
+    made.fake.ports.at(-1)!.lose();
+    await waitFor(() => expect(state()).toBe('reconnecting'));
+  };
+  /** It is back: the page's next try is answered (a new `hello`). */
+  const back = async (made: Setup) => {
+    made.link.stopped = false;
+    await waitFor(() => expect(state()).toBe('ready'), { timeout: 4_000 });
+  };
+  const shows = (editor: ReturnType<typeof fakeEditor>) => editor.inbox.filter(m => m.type === 'viewer/show-file');
+  const reads = (made: Setup) => made.sent('openFile.read').length;
+
+  it('a save cut off that had reached the disk: the file is held meanwhile, read again once it is back, saved, not written again', async () => {
+    const { editor, made, file } = await opened();
+    made.fake.companion.failNext('openFile.save', 'internal', undefined, { hang: true, apply: true });
+    editor.type('mine\n');
+    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    const shown = shows(editor).length;
+    const read = reads(made);
+    await stop(made);
+    expect((await screen.findByText('Not saved: the companion stopped')).getAttribute('data-state')).toBe(
+      'interrupted',
+    );
+    expect(screen.getByRole('heading', { name: 'todo.md', level: 1 })).toBeTruthy();
+    await back(made);
+    await screen.findByText('Saved');
+    expect(reads(made)).toBe(read + 1);
+    expect(editor.last('viewer/mark-saved')).toMatchObject({ side: 'new', text: 'mine\n' });
+    expect(shows(editor)).toHaveLength(shown);
+    expect(made.sent('openFile.save')).toHaveLength(1);
+    expect(made.fake.companion.opened.files.get(file)!.text).toBe('mine\n');
+  });
+
+  it('a save cut off that never reached the disk: still said once it is back, not written again by itself', async () => {
+    const { editor, made } = await opened();
+    made.fake.companion.failNext('openFile.save', 'internal', undefined, { hang: true });
+    editor.type('mine\n');
+    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    const shown = shows(editor).length;
+    const read = reads(made);
+    await stop(made);
+    await back(made);
+    await waitFor(() => expect(reads(made)).toBe(read + 1));
+    await new Promise(resolve => setTimeout(resolve, 120));
+    expect(screen.getByText('Not saved: the companion stopped').getAttribute('data-state')).toBe('interrupted');
+    expect(document.querySelector('[data-interrupted]')).toBeTruthy();
+    expect(shows(editor)).toHaveLength(shown);
+    expect(made.sent('openFile.save')).toHaveLength(1);
+  });
+
+  it('an edit made while it was away: kept, and written once it is back', async () => {
+    const { editor, made, file } = await opened();
+    const shown = shows(editor).length;
+    await stop(made);
+    editor.type('mine\n');
+    await back(made);
+    await waitFor(() => expect(made.fake.companion.opened.files.get(file)!.text).toBe('mine\n'));
+    await screen.findByText('Saved');
+    expect(shows(editor)).toHaveLength(shown);
+  });
+
+  it('the disk changed meanwhile under an unsaved edit: the conflict and its three choices', async () => {
+    const { editor, made, file } = await opened();
+    made.fake.companion.failNext('openFile.save', 'internal', undefined, { hang: true });
+    editor.type('mine\n');
+    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    await stop(made);
+    made.fake.companion.changeOpenedOnDisk(file, 'theirs\n');
+    await back(made);
+    const conflict = await screen.findByText('The file changed on disk while you were editing it.');
+    const bar = conflict.closest('[role="alert"]') as HTMLElement;
+    for (const name of ['Keep mine', 'Apply the external change', 'Show the comparison'])
+      expect(within(bar).getByRole('button', { name })).toBeTruthy();
+    expect(made.sent('openFile.save')).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(within(bar).getByRole('button', { name: 'Keep mine' }));
+    });
+    await screen.findByText('Saved');
+    expect(made.fake.companion.opened.files.get(file)!.text).toBe('mine\n');
+  });
+
+  it('the companion forgot the file meanwhile: the edit stays, read only, with why, and «Copy to a scratch»', async () => {
+    const { editor, made, file } = await opened();
+    await stop(made);
+    editor.type('mine\n');
+    made.fake.companion.opened.files.delete(file);
+    const shown = shows(editor).length;
+    await back(made);
+    const kept = await screen.findByText('Your edit was not saved. It stays here, read only, so that you can copy it.');
+    expect(kept.getAttribute('data-edit-kept')).toBe('gone');
+    expect(screen.getByText('This file is not in the list any more. Open it again from your computer.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'todo.md', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy to a scratch' })).toBeTruthy();
+    expect(editor.last('viewer/set-editable')).toMatchObject({ editable: false });
+    expect(shows(editor)).toHaveLength(shown);
+    expect(document.querySelector('.kit-projects-card')).toBeNull();
+  });
+
+  it('a file opened from the list and forgotten meanwhile: gone from the list too, the edit still stays', async () => {
+    const editor = fakeEditor();
+    const made = setup();
+    const { file } = made.fake.companion.offerFile({ name: 'todo.md', text: 'one\n', claimed: true });
+    window.location.hash = `#/projects/files/${file}`;
+    render(<Routed behaviors={made.behaviors} edition="edit" />);
+    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await editor.attach();
+    await screen.findByText('Saved');
+    await stop(made);
+    editor.type('mine\n');
+    made.fake.companion.opened.files.delete(file!);
+    const shown = shows(editor).length;
+    await back(made);
+    const kept = await screen.findByText('Your edit was not saved. It stays here, read only, so that you can copy it.');
+    expect(kept.getAttribute('data-edit-kept')).toBe('gone');
+    expect(screen.getByRole('heading', { name: 'todo.md', level: 1 })).toBeTruthy();
+    expect(screen.getByText('This file is not in the list any more. Open it again from your computer.')).toBeTruthy();
+    expect(document.querySelector('.kit-projects-card')).toBeNull();
+    expect(shows(editor)).toHaveLength(shown);
+  });
+
+  it('the file was replaced meanwhile: the edit stays, read only, with the reason; nothing replaces it', async () => {
+    const { editor, made, file } = await opened();
+    made.fake.companion.failNext('openFile.save', 'internal', undefined, { hang: true });
+    editor.type('mine\n');
+    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    await stop(made);
+    made.fake.companion.replaceOpened(file);
+    const shown = shows(editor).length;
+    await back(made);
+    const kept = await screen.findByText('Your edit was not saved. It stays here, read only, so that you can copy it.');
+    expect(kept.getAttribute('data-edit-kept')).toBe('read-only');
+    await screen.findByText(/^Read only: the file was replaced/, { selector: '[data-read-only]' });
+    expect(screen.queryByText('Not saved: the companion stopped')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy to a scratch' })).toBeTruthy();
+    expect(editor.last('viewer/set-editable')).toMatchObject({ editable: false });
+    expect(shows(editor)).toHaveLength(shown);
+    expect(made.sent('openFile.save')).toHaveLength(1);
   });
 });

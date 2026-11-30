@@ -24,6 +24,14 @@
  * The strip of the editor's buttons (../editor/EditorStrip.tsx) stands over the editor: the editor's own commands, its
  * two view toggles (a choice for this file over the saved settings), and at its head the file's Save — the very action
  * of ⌘S — greyed with the reason when the file is read only (the line the page says above it) or nothing new waits.
+ *
+ * When the companion stops (D51) the page holds on to the file (`held`): the editor and its edit stay, nothing is read,
+ * and a save cut off by the end is said and not written again by itself. Once the companion is back (a new connection,
+ * `generation`) the file is read again and handed to the autosave's `reconcile`, as a project's file is
+ * (./EditorPane.tsx): a save that had reached the disk counts as saved, an edit that never left the page is written, a
+ * disk changed meanwhile is the conflict and its three choices. An edit the page can no longer write — the companion
+ * does not know the file any more (`not-found`: forgotten or dropped), or keeps it read only now (`replaced`, …) — is
+ * never replaced by what is read: it stays in the editor, read only, with one sentence and «Copy to a scratch».
  */
 import { errorLine } from './errors';
 import { ForgetFileDialog } from './ForgetFileDialog';
@@ -75,6 +83,10 @@ export interface OpenedFileViewProps {
   listed: boolean;
   /** The companion is connected and offers files: the text can be read. */
   offered: boolean;
+  /** The companion stopped and the page holds on to it: what is shown stays, nothing is read. */
+  held?: boolean;
+  /** How often the connection came back: each time an open file is read again and reconciled with the editor. */
+  generation?: number;
   /** Where the caret goes once the text is in (taken once). */
   takeAt(id: string): OpenedAt | null;
   edition: OpenFilesEdition;
@@ -147,6 +159,8 @@ export const OpenedFileView = ({
   file,
   listed,
   offered,
+  held = false,
+  generation = 0,
   takeAt,
   edition,
   saver: makeSaver,
@@ -169,6 +183,11 @@ export const OpenedFileView = ({
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
   const [asking, setAsking] = useState(false);
+  // An edit the page could not write, kept in the editor (read only) and never replaced by what is read: the version it
+  // started from, and why it stays (`gone`: the companion does not know the file any more; `read-only`: it keeps it read
+  // only now). Until the file is opened again.
+  const kept = useRef<{ baseHash: string; savedText: string } | null>(null);
+  const [keeping, setKeeping] = useState<'gone' | 'read-only' | null>(null);
   // The history: what the editor shows, the file shown again after a restore, the feed read again after a write.
   const [view, setView] = useState<FileView>({ kind: 'file' });
   const viewRef = useRef(view);
@@ -187,7 +206,11 @@ export const OpenedFileView = ({
   const autosave = useRef<Autosave | null>(null);
   const frameKeysRef = useRef(frameKeys);
   frameKeysRef.current = frameKeys;
-  const language = file ? (languageOfFile(file.name) ?? 'text') : 'text';
+  // The file's name stays known while an edit of a file the companion forgot is kept.
+  const lastFile = useRef(file);
+  if (file) lastFile.current = file;
+  const named = file ?? lastFile.current;
+  const language = named ? (languageOfFile(named.name) ?? 'text') : 'text';
   const editable = !!file && edition === 'edit' && file.mode === 'edit' && files.can('save');
 
   const handedUp = useMemo(() => [SAVE_KEY, ...(frameKeys?.keys ?? [])], [frameKeys?.keys]);
@@ -226,26 +249,93 @@ export const OpenedFileView = ({
     autosave.current = null;
     if (!current) return;
     await current.flush('auto');
+    // What could not be written stays in the editor: what opens next does not replace it.
+    if (current.state.kind !== 'saved') kept.current = { baseHash: current.baseHash, savedText: current.savedText };
     current.dispose();
   }, []);
 
+  /** The edit in the editor cannot be written any more: it stays there, read only, and the page says why. */
+  const keepEdit = useCallback(
+    (why: 'gone' | 'read-only' | null) => {
+      post({ type: 'viewer/set-editable', side: 'new', editable: false, focus: false });
+      setLoaded(l =>
+        l.kind === 'open' ? { ...l, editable: false } : { kind: 'open', editable: false, runsCode: false },
+      );
+      setKeeping(why);
+    },
+    [post],
+  );
+
   const known = !!file;
   const key = viewKey(view);
+  // Held (the companion stopped): nothing is read and what is shown stays; the file is read again once it is back.
+  const reachable = offered || held;
+  // The page held on to the file while the companion was away: once it is back, the file is read again.
+  const away = useRef(false);
+  if (held) away.current = true;
   useEffect(() => {
     if (!offered) return;
-    if (!known) {
-      if (listed) setLoaded({ kind: 'missing' });
-      return;
-    }
     let live = true;
     const wanted = viewRef.current;
+    /** A file no longer known: an edit kept in the editor stays there; otherwise one sentence in its place. */
+    const gone = (): void => {
+      if (kept.current) keepEdit('gone');
+      else setLoaded({ kind: 'missing' });
+    };
+    /** The section's autosave of this file, from the version `baseHash` names (whose text is `savedText`). */
+    const startAutosave = (baseHash: string, savedText: string): Autosave => {
+      const saver = makeSaver(files, id, file!.name, baseHash);
+      const made: Autosave = createAutosave({
+        delayMs: autosaveDelayMs,
+        baseHash,
+        savedText,
+        read: () => read('new'),
+        save: (written, from) => saver.write(written, from),
+        onSaved: written => {
+          request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: written }));
+          // The companion kept a copy of what the save replaced: the history reads again.
+          setWritten(n => n + 1);
+        },
+        onState: state => {
+          setSaveState(state);
+          if (state.kind !== 'refused' || !isCompanionError(state.error, 'not-editable')) return;
+          // Read only from now on: nothing more is sent; the edit stays where the person can copy it, and what is
+          // opened next does not replace it.
+          const reason = state.error.data?.reason;
+          setLocked(typeof reason === 'string' ? reason : '');
+          post({ type: 'viewer/set-editable', side: 'new', editable: false, focus: false });
+          kept.current = { baseHash: made.baseHash, savedText: made.savedText };
+          if (autosave.current === made) autosave.current = null;
+          made.dispose();
+        },
+      });
+      autosave.current = made;
+      return made;
+    };
     const openFile = (): void => {
       setCompared(null);
       // A file the companion refused to write (`locked`) stays read only when it is shown again.
       const writes = editable && lockedRef.current === null;
+      const keptEdit = kept.current;
       files.read(id).then(
-        text => {
+        async text => {
           if (!live) return;
+          if (keptEdit) {
+            // An edit the page could not write is in the editor: never replaced by what is read. Writable again, it is
+            // reconciled with the disk as after the companion's return (written, saved, or the conflict).
+            if (!writes) return keepEdit('read-only');
+            const mine = await read('new').catch(() => null);
+            if (!live || mine === null) return;
+            kept.current = null;
+            setKeeping(null);
+            setLoaded({ kind: 'open', editable: true, runsCode: text.protected || file?.executes === true });
+            post({ type: 'viewer/set-editable', side: 'new', editable: true, focus: false });
+            const made = startAutosave(keptEdit.baseHash, keptEdit.savedText);
+            const outcome = made.reconcile({ text: text.text, hash: text.hash }, mine);
+            if (outcome === 'disk') show(text.text, false);
+            if (outcome === 'saved') request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: text.text }));
+            return;
+          }
           setLoaded({ kind: 'open', editable: writes, runsCode: text.protected || file?.executes === true });
           setSaveState({ kind: 'saved' });
           show(text.text, !writes);
@@ -253,38 +343,26 @@ export const OpenedFileView = ({
           if (at)
             post({ type: 'viewer/reveal-line', line: at.line, ...(at.column !== undefined && { column: at.column }) });
           if (!writes) return;
-          const saver = makeSaver(files, id, file!.name, text.hash);
-          autosave.current = createAutosave({
-            delayMs: autosaveDelayMs,
-            baseHash: text.hash,
-            savedText: text.text,
-            read: () => read('new'),
-            save: (written, baseHash) => saver.write(written, baseHash),
-            onSaved: written => {
-              request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: written }));
-              // The companion kept a copy of what the save replaced: the history reads again.
-              setWritten(n => n + 1);
-            },
-            onState: state => {
-              setSaveState(state);
-              if (state.kind !== 'refused' || !isCompanionError(state.error, 'not-editable')) return;
-              // Read only from now on: nothing more is sent; the edit stays where the person can copy it.
-              const reason = state.error.data?.reason;
-              setLocked(typeof reason === 'string' ? reason : '');
-              post({ type: 'viewer/set-editable', side: 'new', editable: false, focus: false });
-              const current = autosave.current;
-              autosave.current = null;
-              current?.dispose();
-            },
-          });
+          startAutosave(text.hash, text.text);
         },
-        (error: unknown) => live && setLoaded({ kind: 'failed', text: errorLine(error, 'read') }),
+        (error: unknown) => {
+          if (!live) return;
+          if (keptEdit && isCompanionError(error, 'not-found')) return keepEdit('gone');
+          if (!keptEdit) return setLoaded({ kind: 'failed', text: errorLine(error, 'read') });
+          // Any other refusal leaves a kept edit where it is, read only, and says the refusal (the next opening tries
+          // again).
+          keepEdit(null);
+          setNote({ text: errorLine(error, 'read'), tone: 'error' });
+        },
       );
     };
     // A comparison from the history: the copy (or the older copy) on the left, read only; nothing saves meanwhile.
     const openComparison = async (comparison: OpenedFileComparison): Promise<void> => {
       const title = titleOf(comparison);
       setComparing(false);
+      // The comparison takes the editor's place: what it held was written before, or is not kept.
+      kept.current = null;
+      setKeeping(null);
       try {
         const [older, newer] =
           comparison.kind === 'point'
@@ -315,16 +393,77 @@ export const OpenedFileView = ({
     // What the editor held is written before anything is read.
     void leaving.current.then(() => {
       if (!live) return;
-      if (wanted.kind === 'file') openFile();
+      if (!known) {
+        if (listed) gone();
+      } else if (wanted.kind === 'file') openFile();
       else void openComparison(wanted);
     });
     return () => {
       live = false;
       leaving.current = leave().catch(() => undefined);
     };
-    // Opened once per file, edition, connection and view (and again after a restore); `file` itself only names it.
+    // Opened once per file, edition, connection and view (and again after a restore); `file` itself only names it. Not
+    // again while the page holds on to a companion that stopped, nor when it is back (`reachable` stays): the effect
+    // below reads the file again then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, files, offered, known, listed, editable, key, reload]);
+  }, [id, files, reachable, known, listed, editable, key, reload]);
+
+  // The connection came back after the page held on to the file (a new `hello` answered after the companion stopped,
+  // D51, or an older companion's `server.restarted`): the file is read again. An edit is never replaced by what is read:
+  // the autosave's `reconcile` keeps it (written now if it never left the page, still said if a write of it was cut
+  // off), takes the disk's text only when nothing was unsaved, counts a write found on the disk as saved, and meets a
+  // disk changed meanwhile with the conflict. A file the companion does not know any more keeps the edit, read only.
+  const seenGeneration = useRef(generation);
+  useEffect(() => {
+    if (generation === seenGeneration.current) return;
+    seenGeneration.current = generation;
+    if (!away.current) return;
+    away.current = false;
+    // The companion kept copies meanwhile, or lost some: the history reads again.
+    setWritten(n => n + 1);
+    if (kept.current) return;
+    const current = autosave.current;
+    if (viewRef.current.kind !== 'file' || !current) {
+      // A comparison, or a file shown read only, not read yet or refused: nothing of the person's to keep — opened
+      // again. Not one the companion refused to write: its editor may hold an edit.
+      if (lockedRef.current === null) setReload(n => n + 1);
+      return;
+    }
+    let live = true;
+    files.read(id).then(
+      async disk => {
+        if (!live || autosave.current !== current) return;
+        const mine = await read('new').catch(() => null);
+        if (!live || autosave.current !== current) return;
+        const outcome = current.reconcile({ text: disk.text, hash: disk.hash }, mine);
+        if (outcome === 'disk') {
+          show(disk.text, false);
+          setNote({ text: TEXT.updatedFromDisk, tone: 'info' });
+        }
+        // The disk holds the editor's text: the editor's baseline moves to it, as after a save.
+        if (outcome === 'saved') request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: disk.text }));
+      },
+      async (error: unknown) => {
+        if (!live || autosave.current !== current || !isCompanionError(error, 'not-found')) return;
+        // The companion does not know the file any more (forgotten, or dropped from its list).
+        const mine = await read('new').catch(() => null);
+        if (!live || autosave.current !== current) return;
+        autosave.current = null;
+        current.dispose();
+        if (current.state.kind === 'saved' && (mine === null || mine === current.savedText)) {
+          setLoaded({ kind: 'missing' });
+          return;
+        }
+        kept.current = { baseHash: current.baseHash, savedText: current.savedText };
+        keepEdit('gone');
+      },
+    );
+    return () => {
+      live = false;
+    };
+    // The generation alone: what the file is opened with is followed by the opening itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generation]);
 
   // Leaving the page, hiding the tab or the window losing focus writes at once, as for a project's file.
   useEffect(() => {
@@ -370,7 +509,7 @@ export const OpenedFileView = ({
   };
 
   const copyToScratch = async (): Promise<void> => {
-    if (!scratchStore || !file) return;
+    if (!scratchStore || !named) return;
     setNote(null);
     const text = await read('new').catch(() => null);
     if (text === null) return;
@@ -381,7 +520,7 @@ export const OpenedFileView = ({
       await scratchStore.remove(made.value.id);
       return setNote({ text: scratchRefusal(written.refused), tone: 'error' });
     }
-    await scratchStore.rename(made.value.id, file.name);
+    await scratchStore.rename(made.value.id, named.name);
     go(routeHash({ section: 'projects', scratch: made.value.id }));
   };
 
@@ -430,25 +569,31 @@ export const OpenedFileView = ({
   const restoreBlocked =
     edition === 'read'
       ? proLine('openFiles', 'opened-file-reason')
-      : !file || file.mode !== 'edit' || locked !== null
-        ? readOnlyLine(locked ?? file?.reason ?? null)
-        : !files.can('save')
-          ? TEXT.notOffered
-          : null;
+      : keeping === 'gone'
+        ? TEXT.openFiles.missing
+        : !file || file.mode !== 'edit' || locked !== null || keeping !== null
+          ? readOnlyLine(locked ?? file?.reason ?? null)
+          : !files.can('save')
+            ? TEXT.notOffered
+            : null;
   useOffer(keys, {
     'editor:indentation': !!open && indent.enabled && (() => setIndentOpen(true)),
     'projects:history': history && (() => showHistory(!historyOpen)),
   });
 
-  const conflict = saveState.kind === 'conflict' && locked === null && compared === null;
+  // An edit kept where the page cannot write it: no save state of its own is said, only why it stays.
+  const writing = locked === null && keeping === null;
+  const conflict = saveState.kind === 'conflict' && writing && compared === null;
   const freeLine = !!open && edition === 'read';
   // A way out for a text this page will not write: a scratch is editable and downloadable.
   const offerCopy = !!open && !open.editable && !!scratchStore;
   const readOnlySaid = freeLine
     ? proLine('openFiles', 'opened-file-reason')
-    : file
-      ? readOnlyLine(locked ?? file.reason)
-      : '';
+    : keeping === 'gone'
+      ? TEXT.openFiles.missing
+      : file
+        ? readOnlyLine(locked ?? file.reason)
+        : '';
   const unsaved =
     saveState.kind === 'pending' ||
     saveState.kind === 'offline' ||
@@ -472,6 +617,8 @@ export const OpenedFileView = ({
                   : TEXT.nothingToSave,
       }
     : null;
+  // The bar names the file the page knows — and, while an edit of a file the companion forgot is kept, that file still.
+  const shownFile = file ?? (keeping === 'gone' ? named : undefined);
   const card =
     editor.failed ??
     compared?.card ??
@@ -488,10 +635,10 @@ export const OpenedFileView = ({
         <a className="kit-projects-bar-back" href={routeHash({ section: 'projects' })}>
           {TEXT.allProjects}
         </a>
-        {file && <h1 className="kit-projects-bar-title">{printable(file.name)}</h1>}
-        {file && <span className="kit-projects-bar-path">{printable(file.displayPath)}</span>}
-        <span className="kit-projects-class" data-class={editable && locked === null ? 'file' : 'view'}>
-          {editable && locked === null ? TEXT.openFiles.mark : TEXT.classView}
+        {shownFile && <h1 className="kit-projects-bar-title">{printable(shownFile.name)}</h1>}
+        {shownFile && <span className="kit-projects-bar-path">{printable(shownFile.displayPath)}</span>}
+        <span className="kit-projects-class" data-class={editable && writing ? 'file' : 'view'}>
+          {editable && writing ? TEXT.openFiles.mark : TEXT.classView}
         </span>
         {open?.runsCode && (
           <span className="kit-projects-class" data-mark="executes" title={TEXT.openFiles.executes}>
@@ -525,9 +672,9 @@ export const OpenedFileView = ({
           <ProNotice feature="openFiles" place="opened-file" />
         </p>
       )}
-      {open && !freeLine && !open.editable && file && (
+      {open && !freeLine && !open.editable && (file || keeping === 'gone') && (
         <p className="kit-projects-note" role="note" data-read-only="">
-          {readOnlyLine(locked ?? file.reason)}
+          {readOnlySaid}
         </p>
       )}
       {note && (
@@ -539,7 +686,7 @@ export const OpenedFileView = ({
         <div ref={column} className="kit-projects-column">
           <section className="kit-projects-editor" aria-label={TEXT.editorTitle}>
             <div className="kit-projects-editor-bar">
-              <span className="kit-projects-editor-path">{file ? printable(file.name) : ''}</span>
+              <span className="kit-projects-editor-path">{shownFile ? printable(shownFile.name) : ''}</span>
               {compared && <span className="kit-projects-editor-title">{compared.title}</span>}
               {compared?.secret && (
                 <span className="kit-projects-mark" data-mark="secret" title={TEXT.readOnlySecret}>
@@ -581,12 +728,17 @@ export const OpenedFileView = ({
                 )}
               </span>
             </div>
-            {saveState.kind === 'interrupted' && locked === null && view.kind === 'file' && (
+            {keeping && view.kind === 'file' && (
+              <p className="kit-projects-refused" role="alert" data-edit-kept={keeping}>
+                {TEXT.openFiles.editKept}
+              </p>
+            )}
+            {saveState.kind === 'interrupted' && writing && view.kind === 'file' && (
               <p className="kit-projects-refused" role="alert" data-interrupted="">
                 {TEXT.interruptedNotice}
               </p>
             )}
-            {saveState.kind === 'refused' && locked === null && view.kind === 'file' && (
+            {saveState.kind === 'refused' && writing && view.kind === 'file' && (
               <p className="kit-projects-refused" role="alert" data-refused="">
                 {TEXT.refusedState(errorLine(saveState.error, 'save'))}
               </p>
@@ -644,6 +796,7 @@ export const OpenedFileView = ({
                 data-ready={editor.ready ? '' : undefined}
                 data-shown={editor.shownCount}
                 data-mode={editor.shown?.mode}
+                data-modified={editor.shown?.sides.new.modified ? '' : undefined}
                 data-language={language}
               />
               {card && (

@@ -397,6 +397,8 @@ const Projects = ({
           file={opened.known(file)}
           listed={opened.list !== null}
           offered={opened.offered}
+          held={opened.held}
+          generation={generation}
           takeAt={opened.takeAt}
           edition={openFiles}
           saver={behaviors.openFiles!.saver}

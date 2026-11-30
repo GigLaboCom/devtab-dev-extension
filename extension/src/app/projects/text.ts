@@ -534,6 +534,8 @@ export const TEXT = {
     executes: 'This file runs on its own (a shell or system setting). It is written like any other file.',
     missing: 'This file is not in the list any more. Open it again from your computer.',
     notEditable: 'This file can only be read here now.',
+    // An edit the page can no longer write once the companion is back (the file forgotten, or read only now).
+    editKept: 'Your edit was not saved. It stays here, read only, so that you can copy it.',
     forgetConfirm: (name: string) => `Forget ${name}?`,
     forgetBody:
       'It leaves this list, and the companion deletes the copies it kept of it. The file itself stays as it is.',
