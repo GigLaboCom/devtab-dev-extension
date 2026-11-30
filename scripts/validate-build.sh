@@ -139,8 +139,12 @@ LICENCE_KEYS_SHA256='4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f1116120
 # that plus about 10 %. Growing past it is a decision: raise it here with the reason.
 START_ROUTE_BUDGET=512000
 # What the toolbar popup loads (Check 16), in bytes: its HTML, JS, CSS and the theme boot script, fonts aside. Measured
-# 105 661 for the menu (2026-11-20; about 95 KB of it the 30 themes' variables); the budget is that plus about 10 %.
-POPUP_BUDGET=116000
+# 105 661 for the menu (2026-11-20; about 95 KB of it the 30 themes' variables); the budget was that plus about 10 %,
+# 116 000. With the six languages it reached 115 846 (2026-11-30). Raised for all of Chrome's languages and all the
+# tools, plus 20 %: each further language adds about 84 bytes (its entry in the implemented list and the import of its
+# popup catalogue, 77 bytes), 49 more make about 4 200; the tools add nothing, the popup loads none of their words. So
+# about 120 000 bytes once every language is in, and the budget is that plus 20 %.
+POPUP_BUDGET=145000
 # The editor's highlighter and the module the build must ship (packages/review-wasm/scripts/sync.sh puts it there); for
 # the mixed tree-sitter build, also its grammar files and the licences they need (scripts/highlighter-config.mjs).
 HIGHLIGHTER_JSON="$(node "$ROOT/scripts/highlighter-config.mjs")" || { echo -e "${RED}ERROR: scripts/highlighter-config.mjs failed${NC}"; exit 1; }
