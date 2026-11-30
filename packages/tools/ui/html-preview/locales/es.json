@@ -1,0 +1,83 @@
+{
+  "definition": {
+    "title": "Vista previa de HTML",
+    "summary": "Muestra el HTML pegado con sus estilos. Los scripts nunca se ejecutan y no se carga nada."
+  },
+  "history": {
+    "kinds": {
+      "preview": "Visto"
+    },
+    "records": "El HTML que escribiste o pegaste, el ancho que elegiste y cuándo copiaste el HTML comprobado.",
+    "never": "Lo que mostró la vista previa (se dibuja de nuevo a partir del HTML) o un texto de más de 1 MB (la herramienta lo rechaza). Lo que se guarda queda en claro: una contraseña maestra no lo cifra."
+  },
+  "options": {
+    "width": "Ancho",
+    "fit": "Ajustar",
+    "copy": "Copiar HTML"
+  },
+  "panes": {
+    "preview": "Vista previa",
+    "frame": "Vista previa de HTML"
+  },
+  "placeholders": {
+    "html": "<p>Pega el HTML aquí</p>"
+  },
+  "hint": "Los scripts no se ejecutan. Las imágenes, las fuentes y los estilos externos no se cargan. Los enlaces se abren en una pestaña nueva.",
+  "errors": {
+    "tooLarge": "El HTML pesa más de 1 MB. La vista previa de HTML funciona con hasta 1 MB.",
+    "tooDeep": "El HTML anida elementos a más de 512 niveles. La vista previa de HTML funciona con hasta 512 niveles."
+  },
+  "removed": {
+    "line": "No se muestra: {list}.",
+    "scripts": {
+      "one": "{count} script",
+      "many": "{count} de scripts",
+      "other": "{count} scripts"
+    },
+    "handlers": {
+      "one": "{count} controlador de eventos",
+      "many": "{count} de controladores de eventos",
+      "other": "{count} controladores de eventos"
+    },
+    "images": {
+      "one": "{count} imagen",
+      "many": "{count} de imágenes",
+      "other": "{count} imágenes"
+    },
+    "stylesheets": {
+      "one": "{count} hoja de estilos externa",
+      "many": "{count} de hojas de estilos externas",
+      "other": "{count} hojas de estilos externas"
+    },
+    "frames": {
+      "one": "{count} marco u objeto incrustado",
+      "many": "{count} de marcos u objetos incrustados",
+      "other": "{count} marcos u objetos incrustados"
+    },
+    "media": {
+      "one": "{count} fuente multimedia",
+      "many": "{count} de fuentes multimedia",
+      "other": "{count} fuentes multimedia"
+    },
+    "links": {
+      "one": "{count} enlace que no se abriría",
+      "many": "{count} de enlaces que no se abrirían",
+      "other": "{count} enlaces que no se abrirían"
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "openedUnnamed": "Abierto desde el historial: una entrada."
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} carácter",
+      "many": "{count} de caracteres",
+      "other": "{count} caracteres"
+    },
+    "copied": "HTML copiado"
+  }
+}

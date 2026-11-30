@@ -2123,6 +2123,9 @@ importers:
 
   packages/tools/ui/html-preview:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-html-preview':
         specifier: workspace:*
         version: link:../../logic/html-preview

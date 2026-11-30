@@ -1,0 +1,75 @@
+{
+  "definition": {
+    "title": "HTML-Vorschau",
+    "summary": "Zeigt eingefügtes HTML mit seinen Stilen. Skripte laufen nie, und nichts wird geladen."
+  },
+  "history": {
+    "kinds": {
+      "preview": "Angesehen"
+    },
+    "records": "Das HTML, das Sie eingegeben oder eingefügt haben, die gewählte Breite und wann Sie das geprüfte HTML kopiert haben.",
+    "never": "Was die Vorschau zeigte (sie wird aus dem HTML neu gezeichnet), und Text über 1 MB (das Tool lehnt ihn ab). Was gespeichert wird, liegt im Klartext — ein Master-Passwort verschlüsselt es nicht."
+  },
+  "options": {
+    "width": "Breite",
+    "fit": "Einpassen",
+    "copy": "HTML kopieren"
+  },
+  "panes": {
+    "preview": "Vorschau",
+    "frame": "HTML-Vorschau"
+  },
+  "placeholders": {
+    "html": "<p>HTML hier einfügen</p>"
+  },
+  "hint": "Skripte werden nicht ausgeführt. Bilder, Schriften und externe Stile werden nicht geladen. Links öffnen sich in einem neuen Tab.",
+  "errors": {
+    "tooLarge": "Das HTML ist größer als 1 MB. Die HTML-Vorschau arbeitet mit bis zu 1 MB.",
+    "tooDeep": "Die HTML-Elemente sind tiefer als 512 Ebenen verschachtelt. Die HTML-Vorschau arbeitet mit bis zu 512 Ebenen."
+  },
+  "removed": {
+    "line": "Nicht angezeigt: {list}.",
+    "scripts": {
+      "one": "{count} Skript",
+      "other": "{count} Skripte"
+    },
+    "handlers": {
+      "one": "{count} Event-Handler",
+      "other": "{count} Event-Handler"
+    },
+    "images": {
+      "one": "{count} Bild",
+      "other": "{count} Bilder"
+    },
+    "stylesheets": {
+      "one": "{count} externes Stylesheet",
+      "other": "{count} externe Stylesheets"
+    },
+    "frames": {
+      "one": "{count} eingebetteter Frame oder eingebettetes Objekt",
+      "other": "{count} eingebettete Frames oder Objekte"
+    },
+    "media": {
+      "one": "{count} Medienquelle",
+      "other": "{count} Medienquellen"
+    },
+    "links": {
+      "one": "{count} Link, der sich nicht öffnen würde",
+      "other": "{count} Links, die sich nicht öffnen würden"
+    }
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt von einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "openedUnnamed": "Aus dem Verlauf geöffnet: ein Eintrag."
+  },
+  "entry": {
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "copied": "HTML kopiert"
+  }
+}

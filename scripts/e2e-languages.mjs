@@ -54,6 +54,7 @@ const ROUTES = [
   { name: 'tool/date-calc', hash: '#/tools/date-calc', ready: '#date-calc-from' },
   { name: 'tool/hex-ascii', hash: '#/tools/hex-ascii', ready: '#hex-ascii-input' },
   { name: 'tool/html-entities', hash: '#/tools/html-entities', ready: '#html-entities-input' },
+  { name: 'tool/html-preview', hash: '#/tools/html-preview', ready: '#html-preview-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,
