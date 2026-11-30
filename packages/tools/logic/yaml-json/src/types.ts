@@ -21,8 +21,21 @@ export interface ConvertNotes {
   inexactNumbers: number;
 }
 
+/**
+ * Why the tool itself refused an input, as data for whoever words it (the English is the error's `message`). A refusal
+ * that is the YAML library's or the JSON scanner's own diagnosis has no reason: its message is shown as it is.
+ */
+export type ConvertReason =
+  | { code: 'alias-bomb' | 'too-deep' | 'too-deep-parser' | 'too-deep-printer' | 'too-deep-convert' }
+  | { code: 'result-too-large' | 'merge-needs-maps' | 'complex-key' }
+  | { code: 'unknown-alias' | 'alias-cycle'; name: string }
+  | { code: 'duplicate-json-key' | 'duplicate-yaml-key'; key: string }
+  | { code: 'not-finite'; source: string }
+  | { code: 'tag-mismatch'; tag: string };
+
 export type ConvertResult =
-  { ok: true; text: string; notes: ConvertNotes } | { ok: false; error: JsonErrorInfo; moreErrors: number };
+  | { ok: true; text: string; notes: ConvertNotes }
+  | { ok: false; error: JsonErrorInfo; moreErrors: number; reason?: ConvertReason };
 
 export interface YamlToJsonOptions {
   version: YamlVersion;

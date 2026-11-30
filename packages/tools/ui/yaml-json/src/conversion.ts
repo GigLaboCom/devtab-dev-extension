@@ -71,7 +71,7 @@ const inWorker = (): Conversion => {
       pending = null;
       worker?.terminate();
       worker = null;
-      failed?.reject(new Error(event.message || 'The conversion stopped.'));
+      failed?.reject(new Error(event.message));
     };
     return created;
   };

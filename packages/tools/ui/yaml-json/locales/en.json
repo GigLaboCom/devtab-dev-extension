@@ -1,0 +1,108 @@
+{
+  "definition": {
+    "title": "YAML and JSON",
+    "summary": "Convert YAML to JSON and back, with the line and column of every error."
+  },
+  "history": {
+    "kinds": {
+      "to-json": "YAML → JSON",
+      "to-yaml": "JSON → YAML"
+    },
+    "records": "The YAML or JSON you typed, pasted or opened, the direction, YAML version and indent, and the result.",
+    "never": "An input over 8 MB (the tool refuses it). YAML and JSON are kept in clear as written, secrets in them included — a master password does not encrypt them."
+  },
+  "options": {
+    "direction": "Direction",
+    "version": "YAML version",
+    "yamlVersion": "YAML {version}",
+    "indent": "Indent",
+    "spaces": {
+      "one": "{count} space",
+      "other": "{count} spaces"
+    },
+    "tab": "Tab",
+    "minified": "Minified",
+    "swap": "Swap",
+    "run": "Run",
+    "cancel": "Cancel",
+    "openFile": "Open file",
+    "save": "Save"
+  },
+  "messages": {
+    "tooLarge": "Input is larger than 8 MB. This tool converts up to 8 MB.",
+    "large": "Large input: press Run (Ctrl+Enter) to convert it.",
+    "converting": "Converting…",
+    "stopped": "The conversion stopped: {reason}",
+    "stoppedPlain": "The conversion stopped.",
+    "valid": "Valid {name}",
+    "noDocument": "No YAML document.",
+    "errorAt": "Line {line}, column {column}: {message}",
+    "errorAtMore": "Line {line}, column {column}: {message} (and {count} more)",
+    "summary": {
+      "one": "Result: {size}, {count} line. Too large to show here.",
+      "other": "Result: {size}, {count} lines. Too large to show here."
+    },
+    "bytes": {
+      "one": "{count} byte",
+      "other": "{count} bytes"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB"
+  },
+  "notes": {
+    "lostInJson": "JSON has no comments, anchors, tags or YAML styles: they are not carried over.",
+    "aliasesExpanded": "Aliases were expanded and merge keys (<<) applied: JSON has no references.",
+    "documents": {
+      "one": "{count} YAML document became a JSON array of {count} item.",
+      "other": "{count} YAML documents became a JSON array of {count} items."
+    },
+    "unknownTag": "Unknown tag {tag} at line {line}, column {column} was dropped; the value is kept as plain YAML.",
+    "unknownTags": {
+      "one": "{count} unknown tag was dropped, the first: {tag} at line {line}, column {column}; the value is kept as plain YAML.",
+      "other": "{count} unknown tags were dropped, the first: {tag} at line {line}, column {column}; the values are kept as plain YAML."
+    },
+    "inexactNumbers": {
+      "one": "{count} number is kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change it.",
+      "other": "{count} numbers are kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change them."
+    }
+  },
+  "errors": {
+    "aliasBomb": "aliases expand to more than {count} nodes: refusing (an alias bomb?)",
+    "tooDeep": "nesting deeper than {max} levels",
+    "tooDeepParser": "nesting too deep for the YAML parser: it ran out of stack here",
+    "tooDeepPrinter": "nesting too deep for the YAML printer: it ran out of stack here",
+    "tooDeepConvert": "nesting too deep to convert: it ran out of stack",
+    "resultTooLarge": "the JSON would be longer than 64 Mi characters: refusing",
+    "mergeNeedsMaps": "a merge key (<<) needs a mapping or a list of mappings",
+    "complexKey": "a key that is a mapping or a sequence has no JSON equivalent",
+    "unknownAlias": "unknown alias *{name}",
+    "aliasCycle": "alias *{name} refers to a node that contains it: JSON has no cycles",
+    "duplicateJsonKey": "two keys become {key} in JSON",
+    "duplicateYamlKey": "duplicate key {key}: YAML requires unique keys",
+    "notFinite": "{source} has no JSON equivalent: JSON numbers are finite (RFC 8259 §6)",
+    "tagMismatch": "the value does not fit its tag {tag}"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "fromYaml": "YAML {version} → JSON",
+    "toYaml": "JSON → YAML",
+    "errorAt": "error at line {line}, column {column}",
+    "documents": {
+      "one": "{count} document",
+      "other": "{count} documents"
+    },
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "copied": "copied",
+    "saved": "saved",
+    "swapped": "swapped"
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "definition": {
+    "title": "YAML und JSON",
+    "summary": "Wandelt YAML in JSON um und zurück, mit Zeile und Spalte jedes Fehlers."
+  },
+  "history": {
+    "kinds": {
+      "to-json": "YAML → JSON",
+      "to-yaml": "JSON → YAML"
+    },
+    "records": "Das YAML oder JSON, das Sie eingegeben, eingefügt oder geöffnet haben, die Richtung, die YAML-Version und die Einrückung sowie das Ergebnis.",
+    "never": "Eine Eingabe über 8 MB (das Tool lehnt sie ab). YAML und JSON werden unverschlüsselt so gespeichert, wie sie geschrieben sind, samt darin enthaltener Geheimnisse — ein Master-Passwort verschlüsselt sie nicht."
+  },
+  "options": {
+    "direction": "Richtung",
+    "version": "YAML-Version",
+    "yamlVersion": "YAML {version}",
+    "indent": "Einrückung",
+    "spaces": {
+      "one": "{count} Leerzeichen",
+      "other": "{count} Leerzeichen"
+    },
+    "tab": "Tabulator",
+    "minified": "Minimiert",
+    "swap": "Tauschen",
+    "run": "Ausführen",
+    "cancel": "Abbrechen",
+    "openFile": "Datei öffnen",
+    "save": "Speichern"
+  },
+  "messages": {
+    "tooLarge": "Die Eingabe ist größer als 8 MB. Dieses Tool wandelt bis zu 8 MB um.",
+    "large": "Große Eingabe: Drücken Sie „Ausführen“ (Ctrl+Enter), um sie umzuwandeln.",
+    "converting": "Umwandlung läuft …",
+    "stopped": "Die Umwandlung wurde angehalten: {reason}",
+    "stoppedPlain": "Die Umwandlung wurde angehalten.",
+    "valid": "Gültiges {name}",
+    "noDocument": "Kein YAML-Dokument.",
+    "errorAt": "Zeile {line}, Spalte {column}: {message}",
+    "errorAtMore": "Zeile {line}, Spalte {column}: {message} (und {count} weitere)",
+    "summary": {
+      "one": "Ergebnis: {size}, {count} Zeile. Zu groß, um es hier anzuzeigen.",
+      "other": "Ergebnis: {size}, {count} Zeilen. Zu groß, um es hier anzuzeigen."
+    },
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB"
+  },
+  "notes": {
+    "lostInJson": "JSON kennt keine Kommentare, Anker, Tags oder YAML-Stile: Sie werden nicht übernommen.",
+    "aliasesExpanded": "Aliase wurden aufgelöst und Merge-Schlüssel (<<) angewendet: JSON kennt keine Verweise.",
+    "documents": {
+      "one": "{count} YAML-Dokument wurde zu einem JSON-Array mit {count} Element.",
+      "other": "{count} YAML-Dokumente wurden zu einem JSON-Array mit {count} Elementen."
+    },
+    "unknownTag": "Unbekanntes Tag {tag} in Zeile {line}, Spalte {column} wurde verworfen; der Wert bleibt als einfaches YAML erhalten.",
+    "unknownTags": {
+      "one": "{count} unbekanntes Tag wurde verworfen, zuerst {tag} in Zeile {line}, Spalte {column}; der Wert bleibt als einfaches YAML erhalten.",
+      "other": "{count} unbekannte Tags wurden verworfen, zuerst {tag} in Zeile {line}, Spalte {column}; die Werte bleiben als einfaches YAML erhalten."
+    },
+    "inexactNumbers": {
+      "one": "{count} Zahl bleibt so erhalten, wie sie geschrieben wurde, lässt sich aber nicht exakt als Double darstellen (RFC 8259 §6): JSON.parse in JavaScript würde sie ändern.",
+      "other": "{count} Zahlen bleiben so erhalten, wie sie geschrieben wurden, lassen sich aber nicht exakt als Double darstellen (RFC 8259 §6): JSON.parse in JavaScript würde sie ändern."
+    }
+  },
+  "errors": {
+    "aliasBomb": "Aliase werden zu mehr als {count} Knoten aufgelöst: abgelehnt (eine Alias-Bombe?)",
+    "tooDeep": "Verschachtelung tiefer als {max} Ebenen",
+    "tooDeepParser": "Verschachtelung zu tief für den YAML-Parser: Hier ist ihm der Stack ausgegangen",
+    "tooDeepPrinter": "Verschachtelung zu tief für die YAML-Ausgabe: Hier ist der Stack ausgegangen",
+    "tooDeepConvert": "Verschachtelung zu tief zum Umwandeln: Der Stack ist ausgegangen",
+    "resultTooLarge": "das JSON wäre länger als 64 Mi Zeichen: abgelehnt",
+    "mergeNeedsMaps": "ein Merge-Schlüssel (<<) braucht eine Map oder eine Liste von Maps",
+    "complexKey": "ein Schlüssel, der selbst eine Map oder eine Sequenz ist, hat in JSON keine Entsprechung",
+    "unknownAlias": "unbekannter Alias *{name}",
+    "aliasCycle": "Alias *{name} verweist auf einen Knoten, der ihn enthält: JSON kennt keine Zyklen",
+    "duplicateJsonKey": "zwei Schlüssel werden in JSON zu {key}",
+    "duplicateYamlKey": "doppelter Schlüssel {key}: YAML verlangt eindeutige Schlüssel",
+    "notFinite": "{source} hat in JSON keine Entsprechung: JSON-Zahlen sind endlich (RFC 8259 §6)",
+    "tagMismatch": "der Wert passt nicht zu seinem Tag {tag}"
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "fromYaml": "YAML {version} → JSON",
+    "toYaml": "JSON → YAML",
+    "errorAt": "Fehler in Zeile {line}, Spalte {column}",
+    "documents": {
+      "one": "{count} Dokument",
+      "other": "{count} Dokumente"
+    },
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "copied": "kopiert",
+    "saved": "gespeichert",
+    "swapped": "getauscht"
+  }
+}

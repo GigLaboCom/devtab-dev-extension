@@ -1,4 +1,5 @@
 /** Payload, labels, search text and guards of the tool's history entries (the component's chunk only). */
+import type { YamlJsonText } from './text';
 import type { Direction, Layout, YamlVersion } from '@workspace/tool-logic-yaml-json';
 
 /** Payload of schema 1. `action` is set when the person took the result (committed), absent for an edit snapshot. */
@@ -13,18 +14,23 @@ export type YamlJsonPayload = {
   action?: 'copy' | 'save' | 'swap';
 };
 
-const LAYOUT_LABEL: Record<string, string> = { 2: '2 spaces', 4: '4 spaces', tab: 'Tab', minify: 'Minified' };
+/** The words of an indent or a layout, in the tool's language. */
+export const layoutLabel = (TEXT: YamlJsonText, layout: Layout): string =>
+  layout === 'tab' ? TEXT.options.tab : layout === 'minify' ? TEXT.options.minified : TEXT.options.spaces(layout);
 
 export const kindOf = (direction: Direction): string => (direction === 'yaml-to-json' ? 'to-json' : 'to-yaml');
 
-export const entryLabel = (p: YamlJsonPayload, inputLength: number): string =>
+const ACTION_WORD = { copy: 'copied', save: 'saved', swap: 'swapped' } as const;
+
+/** The history label, in the tool's language at the moment it is recorded. */
+export const entryLabel = (TEXT: YamlJsonText, p: YamlJsonPayload, inputLength: number): string =>
   [
-    p.direction === 'yaml-to-json' ? `YAML ${p.version} → JSON` : 'JSON → YAML',
-    LAYOUT_LABEL[String(p.direction === 'yaml-to-json' ? p.layout : p.indent)] ?? '',
-    p.outcome === 'error' && p.error ? `error at line ${p.error.line}, column ${p.error.column}` : '',
-    p.documents !== undefined && p.documents > 1 ? `${p.documents} documents` : '',
-    `${inputLength.toLocaleString('en-US')} characters`,
-    p.action === 'copy' ? 'copied' : p.action === 'save' ? 'saved' : p.action === 'swap' ? 'swapped' : '',
+    p.direction === 'yaml-to-json' ? TEXT.entry.fromYaml(p.version) : TEXT.entry.toYaml,
+    layoutLabel(TEXT, p.direction === 'yaml-to-json' ? p.layout : p.indent),
+    p.outcome === 'error' && p.error ? TEXT.entry.errorAt(p.error.line, p.error.column) : '',
+    p.documents !== undefined && p.documents > 1 ? TEXT.entry.documents(p.documents) : '',
+    TEXT.entry.characters(inputLength),
+    p.action ? TEXT.entry[ACTION_WORD[p.action]] : '',
   ]
     .filter(Boolean)
     .join(' · ');

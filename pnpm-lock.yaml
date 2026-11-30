@@ -3282,6 +3282,9 @@ importers:
 
   packages/tools/ui/yaml-json:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-yaml-json':
         specifier: workspace:*
         version: link:../../logic/yaml-json

@@ -11,19 +11,23 @@
  * entry its own options — for the visit only. Swap is the person's change of direction, saved like any other.
  */
 import { createConversion } from './conversion';
-import { entryLabel, excerpt, isDirection, isLayout, isVersion, isYamlIndent, kindOf } from './entries';
+import { entryLabel, excerpt, isDirection, isLayout, isVersion, isYamlIndent, kindOf, layoutLabel } from './entries';
 import { yamlJsonHistory } from './history';
 import { yamlJsonSettings } from './settings';
+import { noteWords, reasonWords, WORDS } from './text';
+import { formatNumber } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
+  ALIAS_BUDGET,
   LIVE_INPUT,
+  MAX_DEPTH,
   MAX_INPUT,
   SETTLE_MS,
   SHOW_RESULT_CHARS,
   SHOW_RESULT_LINES,
   decodeTextFile,
-  describeNotes,
 } from '@workspace/tool-logic-yaml-json';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { InputField } from '@workspace/ui/input-field';
@@ -36,23 +40,15 @@ import { CircleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ConvertJob } from './conversion';
 import type { YamlJsonPayload } from './entries';
+import type { YamlJsonText } from './text';
 import type { ConvertResult, Direction, Layout } from '@workspace/tool-logic-yaml-json';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const JSON_LAYOUTS: Array<{ value: Layout; label: string }> = [
-  { value: 2, label: '2 spaces' },
-  { value: 4, label: '4 spaces' },
-  { value: 'tab', label: 'Tab' },
-  { value: 'minify', label: 'Minified' },
-];
-const YAML_INDENTS: Array<{ value: 2 | 4; label: string }> = [
-  { value: 2, label: '2 spaces' },
-  { value: 4, label: '4 spaces' },
-];
+/** The indents offered; each is named in the tool's language when drawn. */
+const JSON_LAYOUTS: readonly Layout[] = [2, 4, 'tab', 'minify'];
+const YAML_INDENTS: readonly (2 | 4)[] = [2, 4];
 
-const TOO_LARGE = 'Input is larger than 8 MB. This tool converts up to 8 MB.';
-const LARGE = 'Large input: press Run (Ctrl+Enter) to convert it.';
 const ACCEPT = '.yaml,.yml,.json,application/json,application/yaml';
 
 interface Done {
@@ -66,12 +62,14 @@ const lineCount = (text: string): number => {
   return lines;
 };
 
-const formatSize = (bytes: number): string =>
-  bytes < 1024
-    ? `${bytes} bytes`
+const formatSize = (TEXT: YamlJsonText, locale: ReturnType<typeof useLocale>, bytes: number): string => {
+  const tenths = (n: number): string => formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale);
+  return bytes < 1024
+    ? TEXT.messages.bytes(bytes)
     : bytes < 1024 * 1024
-      ? `${(bytes / 1024).toFixed(1)} KB`
-      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+      ? TEXT.messages.kilobytes(tenths(bytes / 1024))
+      : TEXT.messages.megabytes(tenths(bytes / 1024 / 1024));
+};
 
 const typed = (value: string, type: string): Blob => new Blob([value], { type });
 
@@ -88,7 +86,7 @@ const payloadOf = (job: ConvertJob, result: ConvertResult): Omit<YamlJsonPayload
       }),
 });
 
-const draftOf = (done: Done, action?: YamlJsonPayload['action']): HistoryDraft | null => {
+const draftOf = (TEXT: YamlJsonText, done: Done, action?: YamlJsonPayload['action']): HistoryDraft | null => {
   const { job, result } = done;
   if (job.text.trim() === '') return null;
   const payload: YamlJsonPayload = { ...payloadOf(job, result), ...(action ? { action } : {}) };
@@ -100,7 +98,7 @@ const draftOf = (done: Done, action?: YamlJsonPayload['action']): HistoryDraft |
   return {
     kind: kindOf(job.direction),
     payload,
-    label: entryLabel(payload, job.text.length),
+    label: entryLabel(TEXT, payload, job.text.length),
     text: excerpt(job.text, output),
     blobs:
       output === ''
@@ -120,7 +118,9 @@ const save = (text: string, direction: Direction): void => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const YamlJsonBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
   const [input, setInput] = useState(initial ?? '');
   // Text handed over from the start page was recognised as YAML (detectYaml): it is there to become JSON.
   const saved = useSavedSettings(host, 'yaml-json', yamlJsonSettings, {
@@ -134,6 +134,10 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const { history, recorder } = useToolHistory(host, 'yaml-json', yamlJsonHistory);
+
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
 
   const conversion = useMemo(() => createConversion(), []);
   useEffect(() => () => conversion.dispose(), [conversion]);
@@ -161,7 +165,8 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         (error: unknown) => {
           if (latest.current !== next) return;
           // The worker died (out of memory, a crash): no result and no place, only why (§15).
-          setMessage(`The conversion stopped: ${error instanceof Error ? error.message : String(error)}`);
+          const why = error instanceof Error ? error.message : String(error);
+          setMessage(why === '' ? words.current.messages.stoppedPlain : words.current.messages.stopped(why));
           setDone(null);
           setWorking(null);
         },
@@ -214,16 +219,17 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     () =>
       fits
         ? ''
-        : `Result: ${formatSize(new TextEncoder().encode(output).length)}, ${lineCount(output).toLocaleString('en-US')} lines. Too large to show here.`,
-    [fits, output],
+        : TEXT.messages.summary(formatSize(TEXT, locale, new TextEncoder().encode(output).length), lineCount(output)),
+    [fits, output, TEXT, locale],
   );
-  const notes = shown?.ok && output !== '' ? describeNotes(shown.notes, direction) : [];
+  const notes = shown?.ok && output !== '' ? noteWords(TEXT, shown.notes, direction) : [];
 
-  // A person's edit (or text handed over from the start page) is recorded once its result is there.
+  // A person's edit (or text handed over from the start page) is recorded once its result is there; a change of the
+  // host's language is not an edit (the words are read, not followed).
   const edited = useRef(Boolean(initial));
   useEffect(() => {
     if (!edited.current || !done) return;
-    const draft = draftOf(done);
+    const draft = draftOf(words.current, done);
     if (draft) recorder.change(draft);
   }, [recorder, done]);
 
@@ -236,7 +242,7 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   const take = (action: 'copy' | 'save' | 'swap'): void => {
     if (!current || !done) return;
-    const draft = draftOf(done, action);
+    const draft = draftOf(TEXT, done, action);
     if (draft) void recorder.commit(draft);
   };
 
@@ -253,7 +259,7 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   const openFile = async (file: File): Promise<void> => {
     if (file.size > MAX_INPUT) {
-      edit(() => setMessage(TOO_LARGE));
+      edit(() => setMessage(TEXT.messages.tooLarge));
       return;
     }
     const decoded = decodeTextFile(new Uint8Array(await file.arrayBuffer()));
@@ -276,10 +282,10 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -300,7 +306,7 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         yamlIndent: isYamlIndent(p.indent) ? p.indent : 2,
       });
       runOnce.current = true;
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -312,19 +318,23 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
   };
 
   const toJson = direction === 'yaml-to-json';
-  const inputName = toJson ? 'YAML' : 'JSON';
-  const outputName = toJson ? 'JSON' : 'YAML';
+  const inputName = toJson ? TEXT.yaml : TEXT.json;
+  const outputName = toJson ? TEXT.json : TEXT.yaml;
 
   let status: ReactElement | string = ' ';
   let tone: 'error' | 'note' | 'success' = 'note';
   if (message) [status, tone] = [message, 'error'];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TOO_LARGE, 'error'];
-  else if (working) status = 'Converting…';
-  else if (large && !current) status = LARGE;
+  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge, 'error'];
+  else if (working) status = TEXT.messages.converting;
+  else if (large && !current) status = TEXT.messages.large;
   else if (shown && !shown.ok) {
-    const { line, column, message: what, offset } = shown.error;
-    const more = shown.moreErrors ? ` (and ${shown.moreErrors.toLocaleString('en-US')} more)` : '';
+    const { line, column, offset } = shown.error;
+    // What the tool itself refused comes as a reason and is worded here; a diagnosis of the YAML library or the JSON
+    // scanner is shown as it came.
+    const what = shown.reason
+      ? reasonWords(TEXT, shown.reason, { aliasBudget: ALIAS_BUDGET, maxDepth: MAX_DEPTH })
+      : shown.error.message;
     tone = 'error';
     status = (
       <Button
@@ -334,12 +344,14 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         data-part="error"
         onClick={() => goTo(offset)}>
         <CircleAlertIcon aria-hidden="true" />
-        {`Line ${line}, column ${column}: ${what}${more}`}
+        {shown.moreErrors
+          ? TEXT.messages.errorAtMore(line, column, what, shown.moreErrors)
+          : TEXT.messages.errorAt(line, column, what)}
       </Button>
     );
   } else if (shown?.ok) {
-    if (shown.notes.documents === 0 && toJson) status = 'No YAML document.';
-    else [status, tone] = [`Valid ${inputName}`, 'success'];
+    if (shown.notes.documents === 0 && toJson) status = TEXT.messages.noDocument;
+    else [status, tone] = [TEXT.messages.valid(inputName), 'success'];
   }
 
   const code = 'h-90 resize-y font-mono text-code field-sizing-fixed [tab-size:4]';
@@ -350,18 +362,18 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Direction"
+          aria-label={TEXT.options.direction}
           value={direction}
           onValueChange={value => {
             if (isDirection(value) && value !== direction) edit(() => saved.set({ direction: value }));
           }}>
-          <ToggleGroupItem value="yaml-to-json">YAML → JSON</ToggleGroupItem>
-          <ToggleGroupItem value="json-to-yaml">JSON → YAML</ToggleGroupItem>
+          <ToggleGroupItem value="yaml-to-json">{TEXT.toJson}</ToggleGroupItem>
+          <ToggleGroupItem value="json-to-yaml">{TEXT.toYaml}</ToggleGroupItem>
         </ToggleGroup>
         {toJson && (
           <>
             <Label htmlFor="yaml-json-version" className="ml-2 text-muted-foreground">
-              YAML version
+              {TEXT.options.version}
             </Label>
             <Select
               value={version}
@@ -372,14 +384,14 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1.2">YAML 1.2</SelectItem>
-                <SelectItem value="1.1">YAML 1.1</SelectItem>
+                <SelectItem value="1.2">{TEXT.options.yamlVersion('1.2')}</SelectItem>
+                <SelectItem value="1.1">{TEXT.options.yamlVersion('1.1')}</SelectItem>
               </SelectContent>
             </Select>
           </>
         )}
         <Label htmlFor="yaml-json-indent" className="ml-2 text-muted-foreground">
-          Indent
+          {TEXT.options.indent}
         </Label>
         <Select
           value={String(toJson ? layout : indent)}
@@ -393,14 +405,14 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           </SelectTrigger>
           <SelectContent>
             {(toJson ? JSON_LAYOUTS : YAML_INDENTS).map(option => (
-              <SelectItem key={String(option.value)} value={String(option.value)}>
-                {option.label}
+              <SelectItem key={String(option)} value={String(option)}>
+                {layoutLabel(TEXT, option)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Button variant="outline" className="ml-2" disabled={!taken || working !== null} onClick={swap}>
-          Swap
+          {TEXT.options.swap}
         </Button>
         {large && !working && (
           <Button
@@ -409,7 +421,7 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
               focusCancel.current = true;
               run();
             }}>
-            Run
+            {TEXT.options.run}
           </Button>
         )}
         {working && (
@@ -423,11 +435,11 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
                 cancel();
               }
             }}>
-            Cancel
+            {TEXT.options.cancel}
           </Button>
         )}
         <Button variant="outline" className="ml-auto" onClick={() => picker.current?.click()}>
-          Open file
+          {TEXT.options.openFile}
         </Button>
         <input
           ref={picker}
@@ -452,7 +464,7 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
             id="yaml-json-input"
             className={code}
             spellCheck={false}
-            placeholder={toJson ? 'key: value' : '{"key": "value"}'}
+            placeholder={toJson ? TEXT.sampleYaml : TEXT.sampleJson}
             value={input}
             onValueChange={next => edit(() => setInput(next))}
             onKeyDown={e => {
@@ -484,7 +496,7 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
                   save(output, direction);
                   take('save');
                 }}>
-                Save
+                {TEXT.options.save}
               </Button>
             </>
           }>
@@ -509,5 +521,12 @@ const YamlJsonTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const YamlJsonTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <YamlJsonBody {...props} />
+  </ToolLanguage>
+);
 
 export default YamlJsonTool;

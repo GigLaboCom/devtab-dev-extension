@@ -8,7 +8,7 @@ import { yamlJsonSettings } from './settings';
 import YamlJsonTool from './YamlJsonTool';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LIVE_INPUT, MAX_INPUT } from '@workspace/tool-logic-yaml-json';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
 
@@ -489,5 +489,19 @@ describe('the YAML and JSON tool’s saved parameters (D21, docs/tools/settings.
     expect(input().value).toBe('{"a":[1]}');
     await result('{\n  "a": [\n    1\n  ]\n}');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the YAML and JSON tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the status, the error frame and the notes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<YamlJsonTool host={host} />);
+    expect(await screen.findByText('Версия YAML')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Открыть файл' })).toBeTruthy();
+    type('a: 1');
+    await said('JSON корректен');
+    expect(notes()[0]).toBe('В JSON нет комментариев, якорей, тегов и стилей YAML: они не переносятся.');
+    type('a: [');
+    await waitFor(() => expect(status()).toMatch(/^Строка 1, столбец /), WAIT);
   });
 });

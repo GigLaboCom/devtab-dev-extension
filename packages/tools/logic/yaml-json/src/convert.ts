@@ -32,7 +32,14 @@ import {
   positionsIn,
 } from '@workspace/tools-shared/json-scan';
 import { Document, Pair, Scalar, YAMLMap, YAMLSeq, isAlias, isMap, isScalar, isSeq, parseAllDocuments } from 'yaml';
-import type { ConvertNotes, ConvertResult, JsonToYamlOptions, YamlNote, YamlToJsonOptions } from './types';
+import type {
+  ConvertNotes,
+  ConvertReason,
+  ConvertResult,
+  JsonToYamlOptions,
+  YamlNote,
+  YamlToJsonOptions,
+} from './types';
 import type { JsonNode, Layout } from '@workspace/tools-shared/json-scan';
 import type { Alias, Node, ParsedNode, ScalarTag, Schema, Tags } from 'yaml';
 
@@ -62,6 +69,7 @@ class Stop {
   constructor(
     readonly message: string,
     readonly offset: number,
+    readonly reason?: ConvertReason,
   ) {}
 }
 
@@ -130,16 +138,20 @@ const resolveAliases = (root: Node | null, aliasTarget: Map<Alias, Node>): void 
     if (!node || typeof node !== 'object') return;
     if (isAlias(node)) {
       const target = anchors.get(node.source);
-      if (!target) throw new Stop(`unknown alias *${node.source}`, start(node));
+      if (!target)
+        throw new Stop(`unknown alias *${node.source}`, start(node), { code: 'unknown-alias', name: node.source });
       if (open.has(target))
-        throw new Stop(`alias *${node.source} refers to a node that contains it: JSON has no cycles`, start(node));
+        throw new Stop(`alias *${node.source} refers to a node that contains it: JSON has no cycles`, start(node), {
+          code: 'alias-cycle',
+          name: node.source,
+        });
       aliasTarget.set(node, target);
       return;
     }
     const anchored = node as Node;
     if (anchored.anchor) anchors.set(anchored.anchor, anchored);
     if (isMap(node) || isSeq(node)) {
-      if (depth >= MAX_DEPTH) throw new Stop(TOO_DEEP, start(node));
+      if (depth >= MAX_DEPTH) throw new Stop(TOO_DEEP, start(node), { code: 'too-deep' });
       open.add(node);
       for (const item of node.items as unknown[]) {
         if (item && typeof item === 'object' && 'key' in item && 'value' in item) {
@@ -166,7 +178,9 @@ const keyString = (key: unknown, walk: Walk): string => {
     if (typeof key.value === 'string') return key.value;
     return key.source ?? (key.value === null ? '' : String(key.value));
   }
-  throw new Stop('a key that is a mapping or a sequence has no JSON equivalent', start(key as Node));
+  throw new Stop('a key that is a mapping or a sequence has no JSON equivalent', start(key as Node), {
+    code: 'complex-key',
+  });
 };
 
 const quoteKey = (key: string): string => {
@@ -187,11 +201,11 @@ const mergeSources = (value: unknown, walk: Walk, fallback: number): Array<{ map
     const via = isAlias(value) ? value : null;
     return (list.items as unknown[]).map(item => {
       const found = one(item, via);
-      if (!found) throw new Stop(MERGE_NEEDS_MAPS, start(item as Node, start(list)));
+      if (!found) throw new Stop(MERGE_NEEDS_MAPS, start(item as Node, start(list)), { code: 'merge-needs-maps' });
       return found;
     });
   }
-  throw new Stop(MERGE_NEEDS_MAPS, start(value as Node, fallback));
+  throw new Stop(MERGE_NEEDS_MAPS, start(value as Node, fallback), { code: 'merge-needs-maps' });
 };
 
 /**
@@ -209,7 +223,10 @@ const entriesOf = (map: YAMLMap, walk: Walk): Entry[] => {
     }
     const key = keyString(pair.key, walk);
     if (seen.has(key))
-      throw new Stop(`two keys become ${quoteKey(key)} in JSON`, start(pair.key as Node, start(pair.value as Node)));
+      throw new Stop(`two keys become ${quoteKey(key)} in JSON`, start(pair.key as Node, start(pair.value as Node)), {
+        code: 'duplicate-json-key',
+        key: quoteKey(key),
+      });
     seen.add(key);
     keys.push(key);
   }
@@ -247,7 +264,10 @@ const numberJson = (node: Scalar, value: number | bigint, walk: Walk): string =>
   if (literal === null) {
     if (typeof value === 'bigint') literal = value.toString();
     else if (!Number.isFinite(value))
-      throw new Stop(`${source} has no JSON equivalent: JSON numbers are finite (RFC 8259 §6)`, start(node));
+      throw new Stop(`${source} has no JSON equivalent: JSON numbers are finite (RFC 8259 §6)`, start(node), {
+        code: 'not-finite',
+        source,
+      });
     // A decimal keeps every digit it was written with; only a sexagesimal float (1.1, `1:20.5`) goes through a double.
     else literal = decimalAsJson(source) ?? (Object.is(value, -0) ? '-0' : String(value));
   }
@@ -311,8 +331,10 @@ const printJson = (root: Node | null, walk: Walk, depth: number): void => {
         write('null');
         break emit;
       }
-      if (walk.outer && ++walk.expanded > ALIAS_BUDGET) throw new Stop(ALIAS_BOMB, start(walk.outer));
-      if (walk.size > MAX_OUTPUT) throw new Stop(RESULT_TOO_LARGE, start(walk.outer ?? (node as Node)));
+      if (walk.outer && ++walk.expanded > ALIAS_BUDGET)
+        throw new Stop(ALIAS_BOMB, start(walk.outer), { code: 'alias-bomb' });
+      if (walk.size > MAX_OUTPUT)
+        throw new Stop(RESULT_TOO_LARGE, start(walk.outer ?? (node as Node)), { code: 'result-too-large' });
       if (isScalar(node)) {
         write(scalarJson(node, walk));
         break emit;
@@ -322,7 +344,7 @@ const printJson = (root: Node | null, walk: Walk, depth: number): void => {
         write('null');
         break emit;
       }
-      if (level >= MAX_DEPTH) throw new Stop(TOO_DEEP, start(walk.outer ?? (node as Node)));
+      if (level >= MAX_DEPTH) throw new Stop(TOO_DEEP, start(walk.outer ?? (node as Node)), { code: 'too-deep' });
       const inner = step === '' ? '' : `\n${step.repeat(level + 1)}`;
       const close = step === '' ? '' : `\n${step.repeat(level)}`;
       if (map) {
@@ -336,7 +358,7 @@ const printJson = (root: Node | null, walk: Walk, depth: number): void => {
           const entry = entries[i]!;
           // A key produced from inside an alias is a node too.
           if ((walk.outer || entry.via) && ++walk.expanded > ALIAS_BUDGET)
-            throw new Stop(ALIAS_BOMB, start(walk.outer ?? entry.via));
+            throw new Stop(ALIAS_BOMB, start(walk.outer ?? entry.via), { code: 'alias-bomb' });
           write(i === 0 ? inner : `,${inner}`, JSON.stringify(entry.key), colon);
           value(entry.value, level + 1, entry.via);
         }
@@ -355,7 +377,7 @@ const printJson = (root: Node | null, walk: Walk, depth: number): void => {
         // A pair in a flow sequence (`[a: 1, b]`) is an object of one key (§5 «Чтение», 12); so are the pairs of
         // !!omap and !!pairs.
         if (item && typeof item === 'object' && 'key' in item && 'value' in item && !isScalar(item)) {
-          if (level + 1 >= MAX_DEPTH) throw new Stop(TOO_DEEP, start(item.key as Node));
+          if (level + 1 >= MAX_DEPTH) throw new Stop(TOO_DEEP, start(item.key as Node), { code: 'too-deep' });
           const key = keyString(item.key, walk);
           write('{', inner + step, JSON.stringify(key), colon);
           value(item.value, level + 2, null);
@@ -383,10 +405,11 @@ const knownTags = (schema: Schema): Set<string> =>
 export const yamlToJson = (text: string, { version, layout }: YamlToJsonOptions): ConvertResult => {
   const documents = Array.from(parseAllDocuments(text, parseOptions(version)));
   const position = positionsIn(text);
-  const fail = (message: string, offset: number, moreErrors = 0): ConvertResult => ({
+  const fail = (message: string, offset: number, moreErrors = 0, reason?: ConvertReason): ConvertResult => ({
     ok: false,
     error: { message, offset, ...position(offset) },
     moreErrors,
+    ...(reason ? { reason } : {}),
   });
 
   const errors = documents.flatMap(d => d.errors);
@@ -394,7 +417,12 @@ export const yamlToJson = (text: string, { version, layout }: YamlToJsonOptions)
   if (first) {
     const exhausted = first.code === 'RESOURCE_EXHAUSTION';
     const more = exhausted ? errors.filter(e => e.code !== 'RESOURCE_EXHAUSTION').length : errors.length - 1;
-    return fail(exhausted ? TOO_DEEP_FOR_PARSER : first.message, first.pos[0], more);
+    return fail(
+      exhausted ? TOO_DEEP_FOR_PARSER : first.message,
+      first.pos[0],
+      more,
+      exhausted ? { code: 'too-deep-parser' } : undefined,
+    );
   }
 
   const unknownTags: YamlNote[] = [];
@@ -404,7 +432,11 @@ export const yamlToJson = (text: string, { version, layout }: YamlToJsonOptions)
       if (warning.code !== 'TAG_RESOLVE_FAILED' || !warning.message.startsWith('Unresolved tag: ')) continue;
       const tag = warning.message.slice('Unresolved tag: '.length);
       // A tag of the schema that does not fit its value (`!!int "abc"`) would change the data: refuse.
-      if (known.has(tag)) return fail(`the value does not fit its tag ${tagName(tag)}`, warning.pos[0]);
+      if (known.has(tag))
+        return fail(`the value does not fit its tag ${tagName(tag)}`, warning.pos[0], 0, {
+          code: 'tag-mismatch',
+          tag: tagName(tag),
+        });
       unknownTags.push({ message: tagName(tag), offset: warning.pos[0], ...position(warning.pos[0]) });
     }
   }
@@ -438,8 +470,8 @@ export const yamlToJson = (text: string, { version, layout }: YamlToJsonOptions)
     });
     if (many) out.push(step === '' ? ']' : '\n]');
   } catch (error) {
-    if (error instanceof Stop) return fail(error.message, error.offset);
-    if (error instanceof RangeError) return fail(TOO_DEEP_TO_CONVERT, 0);
+    if (error instanceof Stop) return fail(error.message, error.offset, 0, error.reason);
+    if (error instanceof RangeError) return fail(TOO_DEEP_TO_CONVERT, 0, 0, { code: 'too-deep-convert' });
     throw error;
   }
   return {
@@ -528,6 +560,7 @@ export const jsonToYaml = (text: string, { indent }: JsonToYamlOptions): Convert
       ok: false,
       error: errorAt(text, `duplicate key ${quoteKey(duplicate.key)}: YAML requires unique keys`, duplicate.offset),
       moreErrors: others.length,
+      reason: { code: 'duplicate-yaml-key', key: quoteKey(duplicate.key) },
     };
   // No merge tag in the printing schema: a key "<<" is a string here and printed in quotes (needsDoubleQuotes).
   const doc = new Document(null, {
@@ -540,7 +573,12 @@ export const jsonToYaml = (text: string, { indent }: JsonToYamlOptions): Convert
     yaml = doc.toString({ indent, lineWidth: 0, minContentWidth: 0 });
   } catch (error) {
     if (error instanceof RangeError)
-      return { ok: false, error: errorAt(text, TOO_DEEP_FOR_PRINTER, deepest(parsed.tree)), moreErrors: 0 };
+      return {
+        ok: false,
+        error: errorAt(text, TOO_DEEP_FOR_PRINTER, deepest(parsed.tree)),
+        moreErrors: 0,
+        reason: { code: 'too-deep-printer' },
+      };
     throw error;
   }
   return {
