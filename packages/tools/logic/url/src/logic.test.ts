@@ -310,7 +310,7 @@ describe('§10 parseUrl', () => {
   });
   it('row 40: "example.com/path", "/relative/path" — not absolute', () => {
     for (const input of ['example.com/path', '/relative/path'])
-      expect(parseUrl(input)).toEqual({ ok: false, message: NOT_ABSOLUTE });
+      expect(parseUrl(input)).toEqual({ ok: false, message: NOT_ABSOLUTE, reason: 'not-absolute' });
     expect(NOT_ABSOLUTE).toBe('Not an absolute URL: add a scheme such as https://');
   });
   it('row 41: a space in the host, no host, an empty host with a port, a port too big, an unclosed IPv6 — not valid', () => {
@@ -321,7 +321,7 @@ describe('§10 parseUrl', () => {
       'https://example.com:99999/',
       'https://[::1/',
     ])
-      expect(parseUrl(input), input).toEqual({ ok: false, message: NOT_VALID });
+      expect(parseUrl(input), input).toEqual({ ok: false, message: NOT_VALID, reason: 'not-valid' });
     expect(NOT_VALID).toBe('Not a valid URL.');
   });
   it('row 42: "javascript:alert(1)" — parsed, nothing runs', () => {
@@ -517,10 +517,10 @@ describe('§5 rules §10 does not show', () => {
     expect(parsed('http://EXAMPLE.com./').value('hostname')).toBe('example.com.');
   });
   it('parsing: the message for a refused input — the scheme decides, after the edges and tabs are dropped', () => {
-    expect(parseUrl('  https://exa mple.com/')).toEqual({ ok: false, message: NOT_VALID });
-    expect(parseUrl('ht\ntps://exa mple.com/')).toEqual({ ok: false, message: NOT_VALID });
-    expect(parseUrl('1http://example.com/')).toEqual({ ok: false, message: NOT_ABSOLUTE });
-    expect(parseUrl('')).toEqual({ ok: false, message: NOT_ABSOLUTE });
+    expect(parseUrl('  https://exa mple.com/')).toEqual({ ok: false, message: NOT_VALID, reason: 'not-valid' });
+    expect(parseUrl('ht\ntps://exa mple.com/')).toEqual({ ok: false, message: NOT_VALID, reason: 'not-valid' });
+    expect(parseUrl('1http://example.com/')).toEqual({ ok: false, message: NOT_ABSOLUTE, reason: 'not-absolute' });
+    expect(parseUrl('')).toEqual({ ok: false, message: NOT_ABSOLUTE, reason: 'not-absolute' });
   });
   it('parsing: an input that is only spaces, C0 controls, tabs and newlines is blank (§6: as an empty one)', () => {
     expect(isBlankUrl('')).toBe(true);
@@ -559,7 +559,7 @@ describe('§5 parsing: the URL Standard where Node and Chrome differ', () => {
       'file://a b.example/',
       'https:a b',
     ])
-      expect(parseUrl(input), input).toEqual({ ok: false, message: NOT_VALID });
+      expect(parseUrl(input), input).toEqual({ ok: false, message: NOT_VALID, reason: 'not-valid' });
     expect(detectedMode('https://exa%20mple.com')).toBe('decode');
   });
   it('a * in a special host stays (Chrome escapes it to %2A)', () => {
@@ -613,7 +613,7 @@ describe('§12 limits: the functions take any input', () => {
     expect(parseUrl(spaces).ok).toBe(true);
     expect(isBlankUrl(` ${'a'.repeat(1024 * 1024)} `)).toBe(false);
     expect(detectUrl(`${'a'.repeat(65535)}:`)).toBe(false);
-    expect(parseUrl(`${'a'.repeat(1024 * 1024)} b`)).toEqual({ ok: false, message: NOT_ABSOLUTE });
+    expect(parseUrl(`${'a'.repeat(1024 * 1024)} b`)).toEqual({ ok: false, message: NOT_ABSOLUTE, reason: 'not-absolute' });
     expect(Date.now() - started).toBeLessThan(5000);
   });
   it('parses a URL with 60,000 parameters and writes their JSON', () => {

@@ -1,0 +1,102 @@
+{
+  "definition": {
+    "title": "URL",
+    "summary": "Codifica e decodifica texto com porcentagem, divide uma URL em partes e lista sua consulta."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Codificado",
+      "decode": "Decodificado",
+      "parse": "Analisado",
+      "credentials": "Com credenciais"
+    },
+    "records": "O texto que você codificou, decodificou ou analisou, o modo com sua opção e o resultado. Uma URL com nome de usuário ou senha é guardada somente criptografada, com uma senha mestra.",
+    "never": "Uma URL com nome de usuário ou senha quando não há senha mestra ou o histórico está bloqueado. Os tokens de uma consulta não são reconhecidos e são guardados como foram digitados."
+  },
+  "options": {
+    "mode": "Modo",
+    "encode": "Codificar",
+    "decode": "Decodificar",
+    "parse": "Analisar",
+    "encodeAs": "Codificar como",
+    "styleComponent": "Componente",
+    "styleForm": "Formulário (+ para espaços)",
+    "styleWhole": "URL inteira",
+    "plusAsSpace": "Decodificar + como espaço",
+    "swap": "Trocar"
+  },
+  "panes": {
+    "input": "Entrada",
+    "result": "Resultado",
+    "url": "URL"
+  },
+  "placeholders": {
+    "encode": "Texto para codificar",
+    "decode": "Texto com %XX para decodificar",
+    "parse": "https://example.com/path?query=value#fragment"
+  },
+  "messages": {
+    "tooLarge": "A entrada tem mais de 5 MB. Esta ferramenta aceita até 5 MB.",
+    "tooLong": "A URL tem mais de 1 MB. A análise aceita até 1 MB.",
+    "malformed": {
+      "one": "{count} sequência % malformada foi deixada como está.",
+      "many": "{count} sequências % malformadas foram deixadas como estão.",
+      "other": "{count} sequências % malformadas foram deixadas como estão."
+    },
+    "invalidUtf8": "UTF-8 inválido substituído por U+FFFD.",
+    "removedWhitespace": "Tabulações e quebras de linha dentro da URL foram removidas."
+  },
+  "errors": {
+    "notAbsolute": "Não é uma URL absoluta: adicione um esquema como https://",
+    "notValid": "Não é uma URL válida."
+  },
+  "parse": {
+    "normalized": "URL normalizada",
+    "parts": "Partes",
+    "partNames": {
+      "protocol": "Esquema",
+      "username": "Nome de usuário",
+      "password": "Senha",
+      "hostname": "Host",
+      "port": "Porta",
+      "origin": "Origem",
+      "pathname": "Caminho",
+      "search": "Consulta",
+      "hash": "Fragmento"
+    },
+    "empty": "vazio",
+    "default": "padrão",
+    "decoded": "Decodificado:",
+    "queryParameters": "Parâmetros da consulta ({count})",
+    "queryTable": "Parâmetros da consulta",
+    "number": "N.º",
+    "name": "Nome",
+    "value": "Valor",
+    "copyValue": "Copiar valor de {name}",
+    "copyJson": "Copiar JSON",
+    "none": "Nenhum parâmetro de consulta.",
+    "showing": {
+      "one": "Mostrando os primeiros {shown} de {count} parâmetro. “Copiar JSON” copia todos.",
+      "many": "Mostrando os primeiros {shown} de {count} parâmetros. “Copiar JSON” copia todos.",
+      "other": "Mostrando os primeiros {shown} de {count} parâmetros. “Copiar JSON” copia todos."
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi guardada por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "styleComponent": "Componente",
+    "styleForm": "Formulário",
+    "styleWhole": "URL inteira",
+    "plusAsSpace": "+ como espaço",
+    "characters": {
+      "one": "{count} caractere",
+      "many": "{count} caracteres",
+      "other": "{count} caracteres"
+    }
+  }
+}

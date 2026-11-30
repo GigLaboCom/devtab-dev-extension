@@ -1,0 +1,102 @@
+{
+  "definition": {
+    "title": "URL",
+    "summary": "Encode et décode du texte en pourcentage, découpe une URL en parties et liste sa requête."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Encodé",
+      "decode": "Décodé",
+      "parse": "Analysé",
+      "credentials": "Avec identifiants"
+    },
+    "records": "Le texte que vous avez encodé, décodé ou analysé, le mode avec son option et le résultat. Une URL contenant un nom d’utilisateur ou un mot de passe n’est conservée que chiffrée, avec un mot de passe principal.",
+    "never": "Une URL contenant un nom d’utilisateur ou un mot de passe lorsqu’aucun mot de passe principal n’est défini ou que l’historique est verrouillé. Les jetons d’une requête ne sont pas reconnus et sont conservés tels que saisis."
+  },
+  "options": {
+    "mode": "Mode",
+    "encode": "Encoder",
+    "decode": "Décoder",
+    "parse": "Analyser",
+    "encodeAs": "Encoder comme",
+    "styleComponent": "Composant",
+    "styleForm": "Formulaire (+ pour les espaces)",
+    "styleWhole": "URL entière",
+    "plusAsSpace": "Décoder + comme espace",
+    "swap": "Inverser"
+  },
+  "panes": {
+    "input": "Entrée",
+    "result": "Résultat",
+    "url": "URL"
+  },
+  "placeholders": {
+    "encode": "Texte à encoder",
+    "decode": "Texte avec %XX à décoder",
+    "parse": "https://example.com/path?query=value#fragment"
+  },
+  "messages": {
+    "tooLarge": "L’entrée dépasse 5 Mo. Cet outil traite jusqu’à 5 Mo.",
+    "tooLong": "L’URL dépasse 1 Mo. L’analyse accepte jusqu’à 1 Mo.",
+    "malformed": {
+      "one": "{count} séquence % malformée laissée telle quelle.",
+      "many": "{count} séquences % malformées laissées telles quelles.",
+      "other": "{count} séquences % malformées laissées telles quelles."
+    },
+    "invalidUtf8": "UTF-8 invalide remplacé par U+FFFD.",
+    "removedWhitespace": "Les tabulations et les sauts de ligne à l’intérieur de l’URL ont été supprimés."
+  },
+  "errors": {
+    "notAbsolute": "Ce n’est pas une URL absolue : ajoutez un schéma tel que https://",
+    "notValid": "Ce n’est pas une URL valide."
+  },
+  "parse": {
+    "normalized": "URL normalisée",
+    "parts": "Parties",
+    "partNames": {
+      "protocol": "Schéma",
+      "username": "Nom d’utilisateur",
+      "password": "Mot de passe",
+      "hostname": "Hôte",
+      "port": "Port",
+      "origin": "Origine",
+      "pathname": "Chemin",
+      "search": "Requête",
+      "hash": "Fragment"
+    },
+    "empty": "vide",
+    "default": "par défaut",
+    "decoded": "Décodé :",
+    "queryParameters": "Paramètres de la requête ({count})",
+    "queryTable": "Paramètres de la requête",
+    "number": "N°",
+    "name": "Nom",
+    "value": "Valeur",
+    "copyValue": "Copier la valeur de {name}",
+    "copyJson": "Copier le JSON",
+    "none": "Aucun paramètre de requête.",
+    "showing": {
+      "one": "Affichage des {shown} premiers sur {count} paramètre. « Copier le JSON » les copie tous.",
+      "many": "Affichage des {shown} premiers sur {count} paramètres. « Copier le JSON » les copie tous.",
+      "other": "Affichage des {shown} premiers sur {count} paramètres. « Copier le JSON » les copie tous."
+    }
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "styleComponent": "Composant",
+    "styleForm": "Formulaire",
+    "styleWhole": "URL entière",
+    "plusAsSpace": "+ comme espace",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    }
+  }
+}

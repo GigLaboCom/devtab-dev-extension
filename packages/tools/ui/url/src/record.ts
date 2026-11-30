@@ -3,6 +3,7 @@
  * and which kind a record goes to. Imported by the component only, so none of it reaches the start page.
  */
 import type { UrlMode, UrlStyle } from './history';
+import type { UrlText } from './text';
 
 /** Payload of schema 1. */
 export type UrlPayload = { mode: UrlMode; style: UrlStyle; plusAsSpace: boolean };
@@ -17,13 +18,16 @@ const USER_INFO = /:(?:\/\/|\\\\)[^/?#\\\s@]*@/;
 /** Does this text hold a URL with user info (a user name, a password, often a token)? Read by syntax, not by guess. */
 export const carriesCredentials = (...texts: readonly string[]): boolean => texts.some(t => USER_INFO.test(t));
 
-const STYLE_LABEL: Record<UrlStyle, string> = { component: 'Component', form: 'Form', whole: 'Whole URL' };
-
-export const urlLabel = (p: UrlPayload, input: string, host?: string): string =>
+/** The history label, in the tool's language at the moment it is recorded. */
+export const urlLabel = (TEXT: UrlText, p: UrlPayload, input: string, host?: string): string =>
   [
-    p.mode === 'encode' ? 'Encode' : p.mode === 'decode' ? 'Decode' : 'Parse',
-    p.mode === 'encode' ? STYLE_LABEL[p.style] : p.mode === 'decode' && p.plusAsSpace ? '+ as space' : '',
-    p.mode === 'parse' && host ? host : `${input.length.toLocaleString('en-US')} characters`,
+    TEXT.options[p.mode],
+    p.mode === 'encode'
+      ? ({ component: TEXT.entry.styleComponent, form: TEXT.entry.styleForm, whole: TEXT.entry.styleWhole })[p.style]
+      : p.mode === 'decode' && p.plusAsSpace
+        ? TEXT.entry.plusAsSpace
+        : '',
+    p.mode === 'parse' && host ? host : TEXT.entry.characters(input.length),
   ]
     .filter(Boolean)
     .join(' · ');

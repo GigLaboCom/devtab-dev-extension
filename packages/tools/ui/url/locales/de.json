@@ -1,0 +1,99 @@
+{
+  "definition": {
+    "title": "URL",
+    "summary": "Codiert und decodiert Text per Prozentkodierung, zerlegt eine URL in ihre Teile und listet ihre Abfrage auf."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Codiert",
+      "decode": "Decodiert",
+      "parse": "Zerlegt",
+      "credentials": "Mit Zugangsdaten"
+    },
+    "records": "Der Text, den Sie codiert, decodiert oder zerlegt haben, der Modus mit seiner Option und das Ergebnis. Eine URL mit Benutzername oder Passwort wird nur verschlüsselt gespeichert, mit einem Master-Passwort.",
+    "never": "Eine URL mit Benutzername oder Passwort, wenn kein Master-Passwort gesetzt oder der Verlauf gesperrt ist. Tokens in einer Abfrage werden nicht erkannt und so gespeichert, wie Sie sie eingegeben haben."
+  },
+  "options": {
+    "mode": "Modus",
+    "encode": "Codieren",
+    "decode": "Decodieren",
+    "parse": "Zerlegen",
+    "encodeAs": "Codieren als",
+    "styleComponent": "Komponente",
+    "styleForm": "Formular (+ für Leerzeichen)",
+    "styleWhole": "Ganze URL",
+    "plusAsSpace": "+ als Leerzeichen decodieren",
+    "swap": "Tauschen"
+  },
+  "panes": {
+    "input": "Eingabe",
+    "result": "Ergebnis",
+    "url": "URL"
+  },
+  "placeholders": {
+    "encode": "Zu codierender Text",
+    "decode": "Text mit %XX zum Decodieren",
+    "parse": "https://example.com/path?query=value#fragment"
+  },
+  "messages": {
+    "tooLarge": "Die Eingabe ist größer als 5 MB. Dieses Tool verarbeitet bis zu 5 MB.",
+    "tooLong": "Die URL ist länger als 1 MB. Das Zerlegen funktioniert bis zu 1 MB.",
+    "malformed": {
+      "one": "{count} fehlerhafte %-Sequenz unverändert belassen.",
+      "other": "{count} fehlerhafte %-Sequenzen unverändert belassen."
+    },
+    "invalidUtf8": "Ungültiges UTF-8 durch U+FFFD ersetzt.",
+    "removedWhitespace": "Tabulatoren und Zeilenumbrüche innerhalb der URL wurden entfernt."
+  },
+  "errors": {
+    "notAbsolute": "Keine absolute URL: Ergänzen Sie ein Schema wie https://",
+    "notValid": "Keine gültige URL."
+  },
+  "parse": {
+    "normalized": "Normalisierte URL",
+    "parts": "Teile",
+    "partNames": {
+      "protocol": "Schema",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "hostname": "Host",
+      "port": "Port",
+      "origin": "Origin",
+      "pathname": "Pfad",
+      "search": "Abfrage",
+      "hash": "Fragment"
+    },
+    "empty": "leer",
+    "default": "Standard",
+    "decoded": "Decodiert:",
+    "queryParameters": "Abfrageparameter ({count})",
+    "queryTable": "Abfrageparameter",
+    "number": "Nr.",
+    "name": "Name",
+    "value": "Wert",
+    "copyValue": "Wert kopieren: {name}",
+    "copyJson": "JSON kopieren",
+    "none": "Keine Abfrageparameter.",
+    "showing": {
+      "one": "Die ersten {shown} von {count} Parameter werden angezeigt. „JSON kopieren“ kopiert alle.",
+      "other": "Die ersten {shown} von {count} Parametern werden angezeigt. „JSON kopieren“ kopiert alle."
+    }
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag wurde von einer neueren Version des Tools gespeichert.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "styleComponent": "Komponente",
+    "styleForm": "Formular",
+    "styleWhole": "Ganze URL",
+    "plusAsSpace": "+ als Leerzeichen",
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    }
+  }
+}

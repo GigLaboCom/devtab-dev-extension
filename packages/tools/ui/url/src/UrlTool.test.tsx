@@ -5,7 +5,7 @@ import { carriesCredentials } from './record';
 import { urlSettings } from './settings';
 import UrlTool from './UrlTool';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { MAX_SHOWN_CHARS } from '@workspace/ui/result-field';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
@@ -486,5 +486,18 @@ describe('the URL tool’s saved parameters (D21, docs/tools/settings.md)', () =
     expect(field('Input').value).toBe('a+b%20c');
     expect(output()).toBe('a%2Bb%2520c');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the URL tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the refusals of Parse and the parts', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<UrlTool host={host} />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Разобрать' }));
+    fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'example.com' } });
+    expect(screen.getByText(/Это не абсолютный URL/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://example.com/a?q=1' } });
+    expect(screen.getByText('Хост')).toBeTruthy();
+    expect(screen.getByText('Параметры запроса (1)')).toBeTruthy();
   });
 });

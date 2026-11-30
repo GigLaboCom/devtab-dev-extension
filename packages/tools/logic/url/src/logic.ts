@@ -42,7 +42,10 @@ export type ParseResult =
       /** The input had a tab or a line break between its first and last non-space characters. */
       removedWhitespace: boolean;
     }
-  | { ok: false; message: string };
+  | { ok: false; message: string; reason: ParseReason };
+
+/** Why a text is not a URL, as data: a host words it in its language (`message` stays the English of the spec). */
+export type ParseReason = 'not-absolute' | 'not-valid';
 
 export const MAX_INPUT = 5 * 1024 * 1024;
 export const MAX_PARSE_INPUT = 1024 * 1024;
@@ -74,7 +77,10 @@ const decodedIfDifferent = (value: string): string | undefined => {
 /** Parses `input` as the browser does, with no base (§5 «Разбор»). Never throws. */
 export const parseUrl = (input: string): ParseResult => {
   const url = platformParse(input);
-  if (!url) return { ok: false, message: SCHEME.test(stripped(input)) ? NOT_VALID : NOT_ABSOLUTE };
+  if (!url) {
+    const hasScheme = SCHEME.test(stripped(input));
+    return { ok: false, message: hasScheme ? NOT_VALID : NOT_ABSOLUTE, reason: hasScheme ? 'not-valid' : 'not-absolute' };
+  }
   const parts = PART_KEYS.map((key): UrlPart => {
     const value = key === 'origin' ? originOf(url) : url[key];
     if (key === 'port' && value === '' && DEFAULT_PORTS[url.protocol] !== undefined)

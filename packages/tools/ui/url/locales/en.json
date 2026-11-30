@@ -1,0 +1,99 @@
+{
+  "definition": {
+    "title": "URL",
+    "summary": "Percent-encode and decode text, split a URL into parts and list its query."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Encoded",
+      "decode": "Decoded",
+      "parse": "Parsed",
+      "credentials": "With credentials"
+    },
+    "records": "The text you encoded, decoded or parsed, the mode and its option, and the result. A URL with a user name or password in it is kept only encrypted, with a master password.",
+    "never": "A URL with a user name or password when no master password is set or the history is locked. Tokens in a query are not recognised and are kept as typed."
+  },
+  "options": {
+    "mode": "Mode",
+    "encode": "Encode",
+    "decode": "Decode",
+    "parse": "Parse",
+    "encodeAs": "Encode as",
+    "styleComponent": "Component",
+    "styleForm": "Form (+ for spaces)",
+    "styleWhole": "Whole URL",
+    "plusAsSpace": "Decode + as space",
+    "swap": "Swap"
+  },
+  "panes": {
+    "input": "Input",
+    "result": "Result",
+    "url": "URL"
+  },
+  "placeholders": {
+    "encode": "Text to encode",
+    "decode": "Text with %XX to decode",
+    "parse": "https://example.com/path?query=value#fragment"
+  },
+  "messages": {
+    "tooLarge": "Input is larger than 5 MB. This tool works with up to 5 MB.",
+    "tooLong": "URL is longer than 1 MB. Parse works with up to 1 MB.",
+    "malformed": {
+      "one": "{count} malformed % sequence left as is.",
+      "other": "{count} malformed % sequences left as is."
+    },
+    "invalidUtf8": "Invalid UTF-8 replaced with U+FFFD.",
+    "removedWhitespace": "Tabs and line breaks inside the URL were removed."
+  },
+  "errors": {
+    "notAbsolute": "Not an absolute URL: add a scheme such as https://",
+    "notValid": "Not a valid URL."
+  },
+  "parse": {
+    "normalized": "Normalized URL",
+    "parts": "Parts",
+    "partNames": {
+      "protocol": "Scheme",
+      "username": "Username",
+      "password": "Password",
+      "hostname": "Host",
+      "port": "Port",
+      "origin": "Origin",
+      "pathname": "Path",
+      "search": "Query",
+      "hash": "Fragment"
+    },
+    "empty": "empty",
+    "default": "default",
+    "decoded": "Decoded:",
+    "queryParameters": "Query parameters ({count})",
+    "queryTable": "Query parameters",
+    "number": "#",
+    "name": "Name",
+    "value": "Value",
+    "copyValue": "Copy value of {name}",
+    "copyJson": "Copy JSON",
+    "none": "No query parameters.",
+    "showing": {
+      "one": "Showing the first {shown} of {count} parameter. Copy JSON copies all.",
+      "other": "Showing the first {shown} of {count} parameters. Copy JSON copies all."
+    }
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "styleComponent": "Component",
+    "styleForm": "Form",
+    "styleWhole": "Whole URL",
+    "plusAsSpace": "+ as space",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    }
+  }
+}

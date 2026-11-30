@@ -3150,6 +3150,9 @@ importers:
 
   packages/tools/ui/url:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-url':
         specifier: workspace:*
         version: link:../../logic/url

@@ -38,6 +38,7 @@ const ROUTES = [
   { name: 'tool/base64', hash: '#/tools/base64', ready: '#base64-input' },
   { name: 'tool/password', hash: '#/tools/password', ready: '#password-count' },
   { name: 'tool/uuid', hash: '#/tools/uuid', ready: '#uuid-inspect' },
+  { name: 'tool/url', hash: '#/tools/url', ready: '#url-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

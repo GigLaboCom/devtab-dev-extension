@@ -12,6 +12,8 @@
 import { urlHistory } from './history';
 import { carriesCredentials, excerpt, isMode, isStyle, urlLabel } from './record';
 import { urlSettings } from './settings';
+import { partName, reasonWords, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   decodeUrl,
   detectedMode,
@@ -21,11 +23,10 @@ import {
   MAX_INPUT,
   MAX_PARAM_ROWS,
   MAX_PARSE_INPUT,
-  PART_LABELS,
   paramsToJson,
   parseUrl,
 } from '@workspace/tool-logic-url';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -40,21 +41,12 @@ import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/too
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { UrlMode, UrlStyle } from './history';
 import type { UrlPayload } from './record';
+import type { UrlText } from './text';
 import type { ParseResult, QueryParam } from '@workspace/tool-logic-url';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const STYLES: Array<{ value: UrlStyle; label: string }> = [
-  { value: 'component', label: 'Component' },
-  { value: 'form', label: 'Form (+ for spaces)' },
-  { value: 'whole', label: 'Whole URL' },
-];
-
-const PLACEHOLDER: Record<UrlMode, string> = {
-  encode: 'Text to encode',
-  decode: 'Text with %XX to decode',
-  parse: 'https://example.com/path?query=value#fragment',
-};
+const STYLES: UrlStyle[] = ['component', 'form', 'whole'];
 
 /** How long an icon copy button shows its check (§8). */
 const ICON_RESET_MS = 1500;
@@ -62,11 +54,13 @@ const ICON_RESET_MS = 1500;
 const SETTLE_MS = 300;
 
 const text = (value: string): Blob => new Blob([value], { type: 'text/plain' });
-const count = (n: number): string => n.toLocaleString('en-US');
+
+/** What a decoding noted, as data: a change of the language words it again. */
+type Note = { malformed: number } | 'invalid-utf8';
 
 interface Coded {
   result: string;
-  notes: string[];
+  notes: Note[];
   tooLarge: boolean;
 }
 
@@ -76,14 +70,9 @@ const code = (source: string, mode: 'encode' | 'decode', style: UrlStyle, plusAs
   if (source.length > MAX_INPUT) return TOO_LARGE;
   if (mode === 'encode') return { result: encodeUrl(source, style), notes: [], tooLarge: false };
   const decoded = decodeUrl(source, { plusAsSpace });
-  const notes: string[] = [];
-  if (decoded.malformed > 0)
-    notes.push(
-      decoded.malformed === 1
-        ? '1 malformed % sequence left as is.'
-        : `${count(decoded.malformed)} malformed % sequences left as is.`,
-    );
-  if (decoded.invalidUtf8) notes.push('Invalid UTF-8 replaced with U+FFFD.');
+  const notes: Note[] = [];
+  if (decoded.malformed > 0) notes.push({ malformed: decoded.malformed });
+  if (decoded.invalidUtf8) notes.push('invalid-utf8');
   return { result: decoded.text, notes, tooLarge: false };
 };
 
@@ -95,17 +84,23 @@ const parse = (input: string): Parsed => {
   return { state: 'parsed', ...parseUrl(input) };
 };
 
+const styleWords = (TEXT: UrlText, style: UrlStyle): string =>
+  style === 'component' ? TEXT.options.styleComponent : style === 'form' ? TEXT.options.styleForm : TEXT.options.styleWhole;
+
+const noteWords = (TEXT: UrlText, note: Note): string =>
+  note === 'invalid-utf8' ? TEXT.messages.invalidUtf8 : TEXT.messages.malformed(note.malformed);
+
 const Muted = ({ children }: { children: string }): ReactElement => (
   <span className="font-sans text-sm text-muted-foreground">{children}</span>
 );
 
-const ParamsTable = ({ params }: { params: readonly QueryParam[] }): ReactElement => (
-  <Table aria-label="Query parameters">
+const ParamsTable = ({ TEXT, params }: { TEXT: UrlText; params: readonly QueryParam[] }): ReactElement => (
+  <Table aria-label={TEXT.parse.queryTable}>
     <TableHeader>
       <TableRow>
-        <TableHead className="w-10">#</TableHead>
-        <TableHead>Name</TableHead>
-        <TableHead>Value</TableHead>
+        <TableHead className="w-10">{TEXT.parse.number}</TableHead>
+        <TableHead>{TEXT.parse.name}</TableHead>
+        <TableHead>{TEXT.parse.value}</TableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
@@ -113,18 +108,18 @@ const ParamsTable = ({ params }: { params: readonly QueryParam[] }): ReactElemen
         <TableRow key={i}>
           <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
           <TableCell className="font-mono text-code break-all">
-            {p.name === '' ? <Muted>empty</Muted> : p.name}
+            {p.name === '' ? <Muted>{TEXT.parse.empty}</Muted> : p.name}
           </TableCell>
           <TableCell>
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0 font-mono text-code break-all">
-                {p.value === '' ? <Muted>empty</Muted> : p.value}
+                {p.value === '' ? <Muted>{TEXT.parse.empty}</Muted> : p.value}
               </span>
               {p.value !== '' && (
                 <CopyButton
                   icon
                   value={p.value}
-                  label={`Copy value of ${p.name === '' ? 'empty' : p.name}`}
+                  label={TEXT.parse.copyValue(p.name === '' ? TEXT.parse.empty : p.name)}
                   resetAfterMs={ICON_RESET_MS}
                 />
               )}
@@ -136,7 +131,11 @@ const ParamsTable = ({ params }: { params: readonly QueryParam[] }): ReactElemen
   </Table>
 );
 
-const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const UrlBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // Words for the effects that run later: they read the language of the moment, never record a change of it.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   // Text handed over from the start page opens in the mode that recognised it (§7: a URL — Parse, %XX — Decode).
   const [handedMode] = useState(() => (initial ? detectedMode(initial) : undefined));
@@ -177,7 +176,7 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
     return {
       kind: carriesCredentials(source, result) ? 'credentials' : mode,
       payload,
-      label: urlLabel(payload, source, hostname),
+      label: urlLabel(words.current, payload, source, hostname),
       text: excerpt(source),
       blobs: result === '' ? { input: text(source) } : { input: text(source), output: text(result) },
     };
@@ -215,10 +214,10 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -233,7 +232,7 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
         style: isStyle(p.style) ? p.style : 'component',
         plusAsSpace: p.plusAsSpace === true,
       });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -243,7 +242,7 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
       className={className}
       rows={rows}
       spellCheck={false}
-      placeholder={PLACEHOLDER[mode]}
+      placeholder={TEXT.placeholders[mode]}
       value={input}
       onChange={e => edit({ input: e.target.value })}
     />
@@ -255,19 +254,19 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Mode"
+          aria-label={TEXT.options.mode}
           value={mode}
           onValueChange={value => {
             if (isMode(value)) edit({ mode: value });
           }}>
-          <ToggleGroupItem value="encode">Encode</ToggleGroupItem>
-          <ToggleGroupItem value="decode">Decode</ToggleGroupItem>
-          <ToggleGroupItem value="parse">Parse</ToggleGroupItem>
+          <ToggleGroupItem value="encode">{TEXT.options.encode}</ToggleGroupItem>
+          <ToggleGroupItem value="decode">{TEXT.options.decode}</ToggleGroupItem>
+          <ToggleGroupItem value="parse">{TEXT.options.parse}</ToggleGroupItem>
         </ToggleGroup>
         {mode === 'encode' && (
           <>
             <Label htmlFor="url-style" className="ml-2 text-muted-foreground">
-              Encode as
+              {TEXT.options.encodeAs}
             </Label>
             <Select
               value={style}
@@ -279,8 +278,8 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
               </SelectTrigger>
               <SelectContent>
                 {STYLES.map(s => (
-                  <SelectItem key={s.value} value={s.value}>
-                    {s.label}
+                  <SelectItem key={s} value={s}>
+                    {styleWords(TEXT, s)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -295,13 +294,13 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
               onCheckedChange={checked => edit({ plusAsSpace: checked === true })}
             />
             <Label htmlFor="url-plus" className="font-normal">
-              Decode + as space
+              {TEXT.options.plusAsSpace}
             </Label>
           </div>
         )}
         {mode !== 'parse' && (
           <Button variant="outline" className="ml-auto" disabled={result === ''} onClick={swap}>
-            Swap
+            {TEXT.options.swap}
           </Button>
         )}
       </ToolOptions>
@@ -310,13 +309,13 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
 
       {coded && (
         <ToolPanes>
-          <ToolPane label="Input" htmlFor="url-input">
+          <ToolPane label={TEXT.panes.input} htmlFor="url-input">
             {field('h-90 resize-y font-mono text-code field-sizing-fixed')}
             <ToolMessage tone={coded.tooLarge ? 'error' : 'note'}>
-              {coded.tooLarge ? 'Input is larger than 5 MB. This tool works with up to 5 MB.' : null}
+              {coded.tooLarge ? TEXT.messages.tooLarge : null}
             </ToolMessage>
           </ToolPane>
-          <ToolPane label="Result" htmlFor="url-output" actions={<CopyButton value={result} onCopied={commit} />}>
+          <ToolPane label={TEXT.panes.result} htmlFor="url-output" actions={<CopyButton value={result} onCopied={commit} />}>
             <ResultField
               id="url-output"
               className="h-90 resize-y font-mono text-code field-sizing-fixed"
@@ -326,7 +325,10 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
             {coded.notes.length === 0 ? (
               <ToolMessage />
             ) : (
-              coded.notes.map(note => <ToolMessage key={note}>{note}</ToolMessage>)
+              coded.notes.map(note => {
+                const sentence = noteWords(TEXT, note);
+                return <ToolMessage key={sentence}>{sentence}</ToolMessage>;
+              })
             )}
           </ToolPane>
         </ToolPanes>
@@ -334,20 +336,20 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
 
       {parsed && (
         <>
-          <ToolPane label="URL" htmlFor="url-input">
+          <ToolPane label={TEXT.panes.url} htmlFor="url-input">
             {field('resize-y font-mono text-code field-sizing-fixed', 4)}
             {/* Live while typing: an error is read out politely (status), not as an alert on every keystroke. */}
             {parsed.state === 'too-long' ? (
               <ToolMessage tone="error" role="status">
-                URL is longer than 1 MB. Parse works with up to 1 MB.
+                {TEXT.messages.tooLong}
               </ToolMessage>
             ) : parsed.state === 'parsed' && !parsed.ok ? (
               <ToolMessage tone="error" role="status">
-                {parsed.message}
+                {reasonWords(TEXT, parsed.reason)}
               </ToolMessage>
             ) : (
               <ToolMessage>
-                {ok?.removedWhitespace ? 'Tabs and line breaks inside the URL were removed.' : null}
+                {ok?.removedWhitespace ? TEXT.messages.removedWhitespace : null}
               </ToolMessage>
             )}
           </ToolPane>
@@ -355,28 +357,27 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
             <>
               <ResultRows>
                 <ResultRow
-                  label="Normalized URL"
+                  label={TEXT.parse.normalized}
                   value={ok.href}
-                  copy={{ icon: false, label: 'Copy', onCopied: commit }}
+                  copy={{ icon: false, onCopied: commit }}
                 />
               </ResultRows>
-              <ResultRows aria-label="Parts">
+              <ResultRows aria-label={TEXT.parse.parts}>
                 {ok.parts.map(part => {
-                  const label = PART_LABELS[part.key];
+                  const label = partName(TEXT, part.key);
                   return (
                     <ResultRow
                       key={part.key}
                       label={label}
                       value={part.value}
-                      empty="empty"
-                      copyLabel={`Copy ${label}`}
+                      empty={TEXT.parse.empty}
                       copy={{ resetAfterMs: ICON_RESET_MS }}
                       extra={
                         part.isDefault ? (
-                          <Muted>default</Muted>
+                          <Muted>{TEXT.parse.default}</Muted>
                         ) : part.decoded !== undefined ? (
                           <span className="basis-full text-sm break-all text-muted-foreground">
-                            Decoded: <span className="font-mono text-code">{part.decoded}</span>
+                            {TEXT.parse.decoded} <span className="font-mono text-code">{part.decoded}</span>
                           </span>
                         ) : undefined
                       }
@@ -385,21 +386,20 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
                 })}
               </ResultRows>
               <ToolPane
-                label={`Query parameters (${count(ok.params.length)})`}
+                label={TEXT.parse.queryParameters(ok.params.length)}
                 actions={
                   json === '' ? undefined : (
-                    <CopyButton key={ok.href} value={json} label="Copy JSON" onCopied={commit} />
+                    <CopyButton key={ok.href} value={json} label={TEXT.parse.copyJson} onCopied={commit} />
                   )
                 }>
                 {ok.params.length === 0 ? (
-                  <p className="m-0 text-sm text-muted-foreground">No query parameters.</p>
+                  <p className="m-0 text-sm text-muted-foreground">{TEXT.parse.none}</p>
                 ) : (
-                  <ParamsTable params={ok.params} />
+                  <ParamsTable TEXT={TEXT} params={ok.params} />
                 )}
                 {ok.params.length > MAX_PARAM_ROWS && (
                   <ToolMessage>
-                    Showing the first {count(MAX_PARAM_ROWS)} of {count(ok.params.length)} parameters. Copy JSON copies
-                    all.
+                    {TEXT.parse.showing(MAX_PARAM_ROWS, ok.params.length)}
                   </ToolMessage>
                 )}
               </ToolPane>
@@ -410,5 +410,12 @@ const UrlTool = ({ input: initial, host, restore }: ToolProps): ReactElement => 
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const UrlTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <UrlBody {...props} />
+  </ToolLanguage>
+);
 
 export default UrlTool;
