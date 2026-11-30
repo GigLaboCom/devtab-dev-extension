@@ -61,9 +61,10 @@ export interface ConnectionStatus extends Connection {
   /** For `not-running`: when the next try starts (ms since the epoch). */
   retryAt?: number;
   /**
-   * For `not-running`: the page was connected and the companion stopped (its server failed, D51) — the page keeps what
-   * it showed of the companion (the projects, the open file and its unsaved edits) while it tries again, instead of the
-   * stand-in's; calls fail at once meanwhile.
+   * The page was connected and the companion stopped (its server failed, D51) — the page keeps what it showed of the
+   * companion (the projects, the open file and its unsaved edits) instead of the stand-in's, until a companion answers
+   * again; calls fail at once meanwhile. Set on `not-running` while it tries again, and on what follows while it holds:
+   * `not-installed` (the companion removed), `no-permission` (the permission taken back), `version-mismatch`.
    */
   held?: boolean;
 }

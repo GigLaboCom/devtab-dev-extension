@@ -229,6 +229,78 @@ describe('the connection', () => {
     expect(connection.status().held).toBeFalsy();
   });
 
+  /** Connected, then the companion stops and stays away: `not-running`, held. */
+  const heldAway = async () => {
+    const made = setup();
+    const { connection, fake, clock, links } = made;
+    await connection.start();
+    links.open = fakeCompanion({ mode: 'not-running' }).openLink;
+    fake.ports[0]!.lose();
+    await settle();
+    for (let tries = 0; connection.status().state === 'reconnecting' && tries < 10; tries++) {
+      clock.fire();
+      await settle();
+    }
+    expect(connection.status()).toMatchObject({ state: 'not-running', held: true });
+    return made;
+  };
+
+  it('the companion removed while it is away: `not-installed` stays held — what it offered known, calls fail; «Check again» once it is back: `ready`', async () => {
+    const { connection, clock, links } = await heldAway();
+    const offered = connection.welcome()!.methods;
+    const gone = fakeCompanion();
+    gone.next = 'not-found';
+    links.open = gone.openLink;
+    expect(clock.fire()).toBe(RETRY_MS);
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'not-installed', held: true });
+    expect(connection.welcome()?.methods).toEqual(offered);
+    expect(isCompanionError(await connection.client().catch((e: unknown) => e), 'not-running')).toBe(true);
+    // Nothing tries again by itself: the person installs it and checks again.
+    expect(clock.delays()).toEqual([]);
+    links.open = fakeCompanion().openLink;
+    connection.retry();
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(connection.status().held).toBeFalsy();
+  });
+
+  it('the permission taken back while it is away: `no-permission` stays held; given back, the page connects without a reload', async () => {
+    const { connection, permission, links, reload } = await heldAway();
+    permission.remove();
+    expect(connection.status()).toMatchObject({ state: 'no-permission', held: true });
+    expect(connection.welcome()).not.toBeNull();
+    // «Check again» without the permission keeps holding too.
+    connection.retry();
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'no-permission', held: true });
+    links.open = fakeCompanion().openLink;
+    expect(await connection.grant()).toBe(true);
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(connection.status().held).toBeFalsy();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('another version while it is away: `version-mismatch` stays held', async () => {
+    const { connection, clock, links } = await heldAway();
+    links.open = fakeCompanion({ mode: 'version' }).openLink;
+    clock.fire();
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'version-mismatch', held: true });
+  });
+
+  it('the permission taken back while connected, and a companion not installed from the start: not held', async () => {
+    const connected = setup();
+    await connected.connection.start();
+    connected.permission.remove();
+    expect(connected.connection.status().held).toBeFalsy();
+    const none = setup();
+    none.fake.next = 'not-found';
+    expect(await none.connection.start()).toMatchObject({ state: 'not-installed' });
+    expect(none.connection.status().held).toBeFalsy();
+  });
+
   it('a companion not running from the start is not held: nothing was shown of it', async () => {
     const { connection } = setup({ mode: 'not-running' });
     await connection.start();

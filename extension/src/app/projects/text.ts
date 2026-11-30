@@ -26,6 +26,9 @@ export const TEXT = {
   // The companion stopped while the page was connected (its server failed, D51): what is open stays.
   stopped: 'The companion stopped and has not started again yet.',
   heldWhileAway: 'What is open stays as it is, with its unsaved edits, until the companion is back.',
+  // …and it cannot come back by itself (removed, the permission taken back, another version): what is open still stays.
+  heldUntilConnected:
+    'What is open stays as it is, with its unsaved edits, until the companion is connected again. Nothing is saved meanwhile.',
   connected: (version: string) => `Companion ${version}`,
   said: (detail: string) => `It said: ${detail}`,
   // An action the connected companion does not offer yet (its `welcome` does not list the method).

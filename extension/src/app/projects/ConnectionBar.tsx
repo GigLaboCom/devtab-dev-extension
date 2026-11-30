@@ -5,6 +5,8 @@
  * but its version. What Chrome or the companion
  * said is shown as text, never thrown. Without the permission the demo's notice says what the companion is for; where
  * no demo is shown (a build without it, src/projects/standIn.ts) the bar says the state itself beside the button.
+ * While the page holds on to a companion that stopped (`held`, D51) the bar says that what is open stays — also once
+ * the companion is removed, the permission is taken back or the version differs, with the way to connect again.
  */
 import { TEXT, printable } from './text';
 import { Button } from '@workspace/ui/button';
@@ -46,6 +48,12 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
   const detail = status.detail ? (
     <span className="kit-projects-part-hint">{TEXT.said(printable(status.detail))}</span>
   ) : null;
+  // What is open stays: until it is back by itself (`not-running`), or until it is connected again.
+  const heldHint = status.held ? (
+    <span className="kit-projects-part-hint" data-held="">
+      {status.state === 'not-running' ? TEXT.heldWhileAway : TEXT.heldUntilConnected}
+    </span>
+  ) : null;
 
   let body: ReactElement | null = null;
   switch (status.state) {
@@ -58,6 +66,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
           </Button>
           {asked === 'asking' && <span className="kit-projects-part-hint">{TEXT.connectAsked}</span>}
           {asked === 'denied' && <span className="kit-projects-part-hint">{TEXT.connectDenied}</span>}
+          {heldHint}
         </>
       );
       break;
@@ -66,6 +75,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
         <>
           <span>{TEXT.notInstalled}</span>
           {detail}
+          {heldHint}
           {checkAgain}
         </>
       );
@@ -75,11 +85,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
         <>
           <span>{status.held ? TEXT.stopped : TEXT.notRunning}</span>
           <code className="kit-projects-command">{TEXT.notRunningCommand}</code>
-          {status.held && (
-            <span className="kit-projects-part-hint" data-held="">
-              {TEXT.heldWhileAway}
-            </span>
-          )}
+          {heldHint}
           {seconds !== null && <span className="kit-projects-part-hint">{TEXT.retryIn(seconds)}</span>}
           {detail}
           {checkAgain}
@@ -91,6 +97,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
         <>
           <span>{status.update === 'extension' ? TEXT.updateExtension : TEXT.updateCompanion}</span>
           {detail}
+          {heldHint}
           {checkAgain}
         </>
       );

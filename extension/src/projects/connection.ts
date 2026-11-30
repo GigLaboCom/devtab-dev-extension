@@ -10,7 +10,10 @@
  *   not-running       the relay could not reach the supervisor (its `not-running` before it exits, finding 7), or the
  *                     supervisor is full: tried again every 5 s by itself. Reached from a lost connection it is `held`:
  *                     the page keeps the companion's projects, what is open and its unsaved edits (not the demo) and
- *                     what the companion offered, while every call fails at once
+ *                     what the companion offered, while every call fails at once. The hold lasts until a companion
+ *                     answers again: a state reached while holding — the companion removed (`not-installed`), the
+ *                     permission taken back (`no-permission`), another version (`version-mismatch`) — is held too,
+ *                     so that an unsaved edit is not swapped for the demo; connected again, it is reconciled
  *   version-mismatch  no API version in common (`unsupported-version`), with which side to update
  *   not-initialised   connected, but set up never: no project, no trusted folder and no environment captured
  *                     (`devtab init` was not run) — the page says to run it
@@ -90,6 +93,11 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   let disposed = false;
   let generation = 0;
   let waiters: { resolve(client: CompanionClient): void; reject(error: CompanionError): void }[] = [];
+
+  /** The page holds on to a companion it was connected to: winning its port back, or `held`. */
+  const holding = (): boolean => current.state === 'reconnecting' || current.held === true;
+  /** A state without the companion, held while the page holds on to it. */
+  const held = (next: ConnectionStatus): ConnectionStatus => (holding() ? { ...next, held: true } : next);
 
   const set = (next: ConnectionStatus): void => {
     if (disposed) return;
@@ -184,9 +192,9 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
           later(() => void connect(), reconnectMs[lost++]!);
           return;
         }
-        // A companion the page was connected to stopped: the page holds on to what it showed while it tries again.
-        const held = status.state === 'not-running' && (wasLost || current.held === true);
-        set(held ? { ...status, held } : status);
+        // A companion the page was connected to stopped: the page holds on to what it showed while it tries again, and
+        // while it cannot (removed, another version): what is open waits for a companion that answers.
+        set(held(status));
         if (status.state === 'not-running') later(() => void connect(), retryMs);
         return;
       }
@@ -248,7 +256,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     stopTimer();
     generation++;
     drop();
-    set({ state: 'no-permission', connecting: false });
+    set(held({ state: 'no-permission', connecting: false }));
   };
 
   const undoRemoved = deps.permission.onRemoved(removed);
@@ -273,7 +281,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     retry() {
       if (disposed) return;
       void (async () => {
-        if (!(await deps.permission.contains())) return set({ state: 'no-permission', connecting: false });
+        if (!(await deps.permission.contains())) return set(held({ state: 'no-permission', connecting: false }));
         if (client && !client.closed) return relist(client);
         return connect();
       })();
