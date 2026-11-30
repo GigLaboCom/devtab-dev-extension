@@ -295,11 +295,26 @@ else
     pass "no TypeScript source files"
 fi
 
-# Check 6: extension name, description, version format (manifest_version 3)
+# Check 6: extension name, description, version format (manifest_version 3). The name and the description are
+# `__MSG_…__` names (D54): Chrome reads them from _locales/<default_locale>/messages.json and, for another language,
+# from its own _locales/<code>/ — so each language's name must be the product's (never translated) and each
+# description within the store's limit.
 echo "Check 6: Manifest name, description, version & MV3..."
-ACTUAL_NAME=$(jq -r '.name' "$MANIFEST")
+DEFAULT_LOCALE=$(jq -r '.default_locale // ""' "$MANIFEST")
+# The value a manifest string shows in the default language: a `__MSG_name__` read from its messages.json, else itself.
+manifest_text() {
+    local raw key
+    raw=$(jq -r "$1 // \"\"" "$MANIFEST")
+    if [[ "$raw" =~ ^__MSG_([A-Za-z0-9_@]+)__$ ]]; then
+        key="${BASH_REMATCH[1]}"
+        jq -r --arg k "$key" '.[$k].message // ""' "$INSPECT_DIR/_locales/$DEFAULT_LOCALE/messages.json" 2>/dev/null
+    else
+        printf '%s' "$raw"
+    fi
+}
+ACTUAL_NAME=$(manifest_text '.name')
 MANIFEST_VERSION=$(jq -r '.version' "$MANIFEST")
-DESCRIPTION=$(jq -r '.description // ""' "$MANIFEST")
+DESCRIPTION=$(manifest_text '.description')
 if [ "$ACTUAL_NAME" = "$EXPECTED_NAME" ]; then
     pass "extension name is '$ACTUAL_NAME' (extension/product.json)"
 else
@@ -309,6 +324,28 @@ if [ -n "$DESCRIPTION" ] && [ "${#DESCRIPTION}" -le "$MAX_DESCRIPTION" ]; then
     pass "description is ${#DESCRIPTION} characters (max $MAX_DESCRIPTION)"
 else
     fail "description is ${#DESCRIPTION} characters (must be 1…$MAX_DESCRIPTION)"
+fi
+if [ -n "$DEFAULT_LOCALE" ]; then
+    LOCALE_ERRORS=()
+    [ -f "$INSPECT_DIR/_locales/$DEFAULT_LOCALE/messages.json" ] \
+        || LOCALE_ERRORS+=("default_locale '$DEFAULT_LOCALE' has no _locales/$DEFAULT_LOCALE/messages.json")
+    LOCALE_COUNT=0
+    for messages in "$INSPECT_DIR"/_locales/*/messages.json; do
+        [ -f "$messages" ] || continue
+        LOCALE_COUNT=$((LOCALE_COUNT + 1))
+        code=$(basename "$(dirname "$messages")")
+        name=$(jq -r '.extensionName.message // ""' "$messages")
+        description=$(jq -r '.extensionDescription.message // ""' "$messages")
+        [ "$name" = "$EXPECTED_NAME" ] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '$EXPECTED_NAME'")
+        [ -n "$description" ] && [ "${#description}" -le "$MAX_DESCRIPTION" ] \
+            || LOCALE_ERRORS+=("_locales/$code: the description is ${#description} characters (must be 1…$MAX_DESCRIPTION)")
+    done
+    if [ ${#LOCALE_ERRORS[@]} -gt 0 ]; then
+        fail "the languages of the store card:"
+        printf '  - %s\n' "${LOCALE_ERRORS[@]}"
+    else
+        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): the name '$EXPECTED_NAME' in each, every description within $MAX_DESCRIPTION characters"
+    fi
 fi
 if [[ "$MANIFEST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     pass "version format is valid ($MANIFEST_VERSION)"

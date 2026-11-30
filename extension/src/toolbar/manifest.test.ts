@@ -6,6 +6,7 @@
  */
 import { toolbarButton } from '.';
 import exported from '../../manifest.config';
+import product from '../../product.json';
 import { describe, expect, it } from 'vitest';
 
 const manifest = exported as chrome.runtime.ManifestV3;
@@ -16,7 +17,9 @@ describe('the manifest and the toolbar button', () => {
   });
 
   it('keeps the button’s title and icons whichever is chosen', () => {
-    expect(manifest.action?.default_title).toBe(manifest.name);
+    // The name is a `__MSG_…__` (D54); the button's title stays the product's name, which no language changes.
+    expect(manifest.name).toBe('__MSG_extensionName__');
+    expect(manifest.action?.default_title).toBe(product.name);
     expect(Object.keys(manifest.action?.default_icon ?? {})).toEqual(['16', '32']);
   });
 });

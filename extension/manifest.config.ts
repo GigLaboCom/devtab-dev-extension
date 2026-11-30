@@ -90,10 +90,13 @@ const unique = <T>(names: readonly T[]): T[] => [...new Set(names)];
 
 export default defineManifest({
   manifest_version: 3,
-  // The product's name — one place: product.json.
-  name: product.name,
+  // The name and the store's short description in the person's language (D54): Chrome reads them from
+  // public/_locales/<code>/messages.json — English, the default, is product.json's two words (a test holds them
+  // equal, and every description to the store's 132 characters; the name is never translated).
+  default_locale: 'en',
+  name: '__MSG_extensionName__',
   version: pkg.version,
-  description: product.description,
+  description: '__MSG_extensionDescription__',
   // WebGPU on macOS needs 113; runtime.getContexts (the toolbar finds an open tab of ours, src/toolbar/reuseTab.ts) needs
   // 116.
   minimum_chrome_version: '116',
