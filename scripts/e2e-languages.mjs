@@ -58,6 +58,7 @@ const ROUTES = [
   { name: 'tool/html-to-jsx', hash: '#/tools/html-to-jsx', ready: '#html-to-jsx-input' },
   { name: 'tool/image-convert', hash: '#/tools/image-convert', ready: '#image-convert-format' },
   { name: 'tool/json-csv', hash: '#/tools/json-csv', ready: '#json-csv-input' },
+  { name: 'tool/json-query', hash: '#/tools/json-query', ready: '#json-query-query' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

@@ -1,0 +1,159 @@
+{
+  "definition": {
+    "title": "JSON Query",
+    "summary": "Query JSON with JSONPath (RFC 9535): the matching values and their paths."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Edit",
+      "result": "Result"
+    },
+    "records": "The JSON document and the query you typed or pasted, and each result you copied, with the query and the number of results.",
+    "never": "A document over 16 MB (the tool does not take it), and the copied text itself. Kept in clear as written — a master password does not encrypt it."
+  },
+  "fields": {
+    "query": "Query",
+    "document": "Document",
+    "results": "Results"
+  },
+  "table": {
+    "path": "Path",
+    "value": "Value",
+    "copy": "Copy"
+  },
+  "hint": "JSONPath as RFC 9535 defines it: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
+  "running": "Running…",
+  "allow": "Allow 10 seconds",
+  "count": {
+    "none": "No results",
+    "noneLower": "no results",
+    "results": {
+      "one": "{count} result",
+      "other": "{count} results"
+    }
+  },
+  "status": {
+    "documentTooLong": "The document is longer than 16 MB. JSON Query works with up to 16 MB.",
+    "staleQueryNone": "The query has an error. The last valid query, {query}, gave no results.",
+    "staleQuery": "The query has an error. Showing {results} of the last valid query: {query}",
+    "staleDocumentNone": "The document has an error. The last valid document gave no results.",
+    "staleDocument": "The document has an error. Showing {results} of the last valid document.",
+    "stopped": "Stopped after {time}: the query takes too long on this document. Descendant queries inside a filter (?@..x) and patterns such as (a+)+ in match() or search() often cause this.",
+    "oneSecond": "1 second",
+    "seconds": {
+      "one": "{count} second",
+      "other": "{count} seconds"
+    },
+    "crashed": "The query could not be run: {message}.",
+    "shownRows": {
+      "one": "Showing {shown} of {count} result.",
+      "other": "Showing {shown} of {count} results."
+    },
+    "valuesTooLarge": "The values are longer than 16 MB together: narrow the query to copy them.",
+    "pathsTooLarge": "The paths are longer than 16 MB together: narrow the query to copy them.",
+    "lonePath": "A path holds a lone surrogate (\\ud800): RFC 9535 cannot write it, so this path is not a valid query.",
+    "documentError": "Line {line}, column {column}: {message}"
+  },
+  "errors": {
+    "position": "Position {position}: {message}",
+    "tooLong": "The query is longer than {max} characters.",
+    "unexpectedEnd": "unexpected end of the query: expected {expected}",
+    "unexpectedChar": "unexpected {what}: expected {expected}",
+    "unexpectedInvisible": "unexpected U+{hex} (an invisible character)",
+    "unexpectedSurrogate": "unexpected U+{hex} (a lone surrogate)",
+    "nestedDeep": {
+      "one": "the query is nested deeper than {count} level",
+      "other": "the query is nested deeper than {count} levels"
+    },
+    "unterminatedString": "unterminated string: the closing {quote} is missing",
+    "escapeHex": "invalid \\u escape: 4 hex digits expected",
+    "escapeLoneSurrogate": "invalid \\u escape: a lone surrogate is not a character",
+    "escapeInvalid": "invalid escape \"\\{char}\"",
+    "controlChar": "control character U+{hex} in a string: write it as {hint}",
+    "digitAfterMinus": "expected a digit after \"-\"",
+    "indexInteger": "an index is an integer: no fraction or exponent",
+    "leadingZeros": "leading zeros are not allowed",
+    "minusZero": "-0 is not an index",
+    "indexRange": "the index is outside the interoperable range −(2^53 − 1) to 2^53 − 1",
+    "digitAfterDot": "expected a digit after \".\"",
+    "digitInExponent": "expected a digit in the exponent",
+    "filterExpected": "expected a filter expression after \"?\"",
+    "spacesAfter": "spaces are not allowed after the query",
+    "spacesBefore": "spaces are not allowed before the query",
+    "unknownFunction": "unknown function \"{name}\": the functions are length, count, match, search and value",
+    "argCount": {
+      "one": "{name}() takes {count} argument, not {got}",
+      "other": "{name}() takes {count} arguments, not {got}"
+    },
+    "argValueLogical": "{name}() takes a value, not a logical expression",
+    "argValueSeveral": "{name}() takes a value: this query can select several nodes",
+    "argValueLogicalCall": "{name}() takes a value: {call}() gives true or false",
+    "argQueryLogical": "{name}() takes a query, not a logical expression",
+    "argQueryLiteral": "{name}() takes a query, not a literal",
+    "argQueryCall": "{name}() takes a query, not a function call",
+    "literalAlone": "a literal alone is not a test: compare it, or test a query such as @.a",
+    "valueNotTest": "{name}() gives a value, not true or false: compare it, as in {example}",
+    "notComparable": "this query can select several nodes, so it cannot be compared: only names and indexes (@.a, @[0]) may be compared",
+    "logicalCompared": "{name}() gives true or false: use it alone, without a comparison",
+    "literalsLowercase": "literals are lowercase: true, false, null",
+    "spaceBeforeParen": "no space is allowed between a function name and \"(\"",
+    "parenMissing": "expected \"(\" after {word}: it is a function",
+    "useEq": "use == to compare",
+    "useAnd": "use && for \"and\"",
+    "useOr": "use || for \"or\"",
+    "notComparison": "! applies to a query, a function or a parenthesis, not to a comparison: write !(…)",
+    "atOutsideFilter": "@ is the current node, used inside a filter: a query starts with $",
+    "dollarStart": "a query starts with $ (the root node)",
+    "tooManyNodes": "The query selects more than 1,000,000 nodes. Narrow it."
+  },
+  "expected": {
+    "index": "an index",
+    "selector": "a selector: a quoted name, *, an index, a slice or a filter",
+    "commaOrBracket": "\",\" or \"]\"",
+    "memberAfterDotdot": "a member name, * or [ after \"..\"",
+    "memberAfterDot": "a member name or * after \".\"",
+    "segment": "a segment (.name, [selector] or ..)",
+    "commaOrParen": "\",\" or \")\"",
+    "parenClose": "\")\"",
+    "operand": "a query (@…, $…), a literal or a function call",
+    "compareValue": "a value to compare with"
+  },
+  "notes": {
+    "pattern": "The pattern {pattern} of {name}() is not an I-Regexp (RFC 9485): {reason}, so {name}() is false for every node.",
+    "bom": "A byte order mark (U+FEFF) at the start was skipped (RFC 8259 §8.1).",
+    "at": "{key} at line {line}, column {column}",
+    "duplicate": "Duplicate key {at}: a name selector selects every member with this name.",
+    "duplicates": {
+      "one": "{count} duplicate key, the first: {at}. A name selector selects every member with its name.",
+      "other": "{count} duplicate keys, the first: {at}. A name selector selects every member with its name."
+    },
+    "inexact": {
+      "one": "{count} number is kept as written and compared exactly: JSON.parse in JavaScript would change it.",
+      "other": "{count} numbers are kept as written and compared exactly: JSON.parse in JavaScript would change them."
+    }
+  },
+  "options": {
+    "copyValues": "Copy values",
+    "copyPaths": "Copy paths",
+    "copyPath": "Copy path {number}",
+    "copyValue": "Copy value {number}"
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "openedUnnamed": "Opened from History: an entry."
+  },
+  "entry": {
+    "edit": {
+      "one": "Edit · {count} character",
+      "other": "Edit · {count} characters"
+    },
+    "error": "error",
+    "copiedValues": "copied values",
+    "copiedPaths": "copied paths",
+    "copiedValue": "copied a value",
+    "copiedPath": "copied a path"
+  }
+}

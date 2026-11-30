@@ -60,24 +60,42 @@ const callsOf = (query: Query): Call[] => {
   return calls;
 };
 
-/** The notes about a parsed query's pattern literals, at most three, each once. */
-export const queryNotes = (query: Query): string[] => {
-  const notes: string[] = [];
+/** A pattern literal of `match()` or `search()` that is not an I-Regexp: the data of the note about it. */
+export interface PatternNote {
+  /** `match` or `search`. */
+  name: string;
+  /** The pattern as the note shows it, in JSON quotes. */
+  pattern: string;
+  /** What is wrong with it (the English of I-Regexp's check). */
+  message: string;
+}
+
+/** The pattern notes of a parsed query as data, at most three, each once. */
+export const patternNotes = (query: Query): PatternNote[] => {
+  const notes: PatternNote[] = [];
   for (const c of callsOf(query)) {
     if (c.name !== 'match' && c.name !== 'search') continue;
     const p = c.args[1];
     if (p?.kind !== 'literal' || p.literal.type !== 'string') continue;
-    const pattern = p.literal.value;
-    const checked = checkIRegexp(pattern);
+    const pattern = quoteName(p.literal.value);
+    const checked = checkIRegexp(p.literal.value);
     if (checked.ok) continue;
-    const note = `The pattern ${quoteName(pattern)} of ${c.name}() is not an I-Regexp (RFC 9485): ${checked.message}, so ${c.name}() is false for every node.`;
-    if (!notes.includes(note)) notes.push(note);
+    if (!notes.some(n => n.name === c.name && n.pattern === pattern && n.message === checked.message))
+      notes.push({ name: c.name, pattern, message: checked.message });
     if (notes.length === MAX_NOTES) break;
   }
   return notes;
 };
 
-const showKey = (key: string): string => {
+/** The notes about a parsed query's pattern literals, at most three, each once. */
+export const queryNotes = (query: Query): string[] =>
+  patternNotes(query).map(
+    n =>
+      `The pattern ${n.pattern} of ${n.name}() is not an I-Regexp (RFC 9485): ${n.message}, so ${n.name}() is false for every node.`,
+  );
+
+/** A key as a note shows it: in JSON quotes, cut to 40 characters with `…`. */
+export const showKey = (key: string): string => {
   const quoted = JSON.stringify(key);
   return quoted.length > 40 ? `${quoted.slice(0, 39)}…` : quoted;
 };

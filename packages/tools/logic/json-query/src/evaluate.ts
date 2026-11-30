@@ -11,7 +11,7 @@
  */
 import { compareNumbers } from './decimal';
 import { iRegexp } from './iregexp';
-import type { Argument, Call, Comparable, Literal, LogicalExpr, Query, Segment, Selector } from './parse';
+import type { Argument, Call, Comparable, Literal, LogicalExpr, Query, QueryReason, Segment, Selector } from './parse';
 import type { JsonNode } from '@workspace/tools-shared/json-scan';
 
 export const MAX_NODES = 1_000_000;
@@ -23,7 +23,7 @@ export interface Located {
   step: string | number;
 }
 
-export type Evaluation = { ok: true; nodes: Located[] } | { ok: false; message: string };
+export type Evaluation = { ok: true; nodes: Located[] } | { ok: false; message: string; reason: QueryReason };
 
 export const TOO_MANY_NODES = 'The query selects more than 1,000,000 nodes. Narrow it.';
 
@@ -347,7 +347,7 @@ export const evaluate = (query: Query, root: JsonNode): Evaluation => {
   try {
     return { ok: true, nodes: run(query, top) };
   } catch (error) {
-    if (error instanceof Limit) return { ok: false, message: TOO_MANY_NODES };
+    if (error instanceof Limit) return { ok: false, message: TOO_MANY_NODES, reason: { code: 'too-many-nodes' } };
     throw error;
   }
 };

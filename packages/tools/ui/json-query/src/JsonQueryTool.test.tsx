@@ -1,12 +1,21 @@
 import { definition } from './definition';
-import JsonQueryTool, { TEXTS } from './JsonQueryTool';
+import en from '../locales/en.json';
+import JsonQueryTool from './JsonQueryTool';
 import { QueryRunner } from './runner';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { documentNotes, readDocument, runQuery } from '@workspace/tool-logic-json-query';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobMessage, JobResult } from './runner';
 import type { DocumentResult } from '@workspace/tool-logic-json-query';
+
+/** The English words the tests read, from the catalogue. */
+const TEXTS = {
+  hint: en.hint,
+  running: en.running,
+  stopped: (ms: number) =>
+    en.status.stopped.replace('{time}', ms === 1_000 ? en.status.oneSecond : `${ms / 1000} seconds`),
+};
 
 // jsdom has no Worker: a fake one does what json-query.worker.ts does (keeps the last document's tree, runs the
 // logic's runQuery) off the test's stack, or never answers (a query that runs for ever), or fails.
@@ -415,5 +424,14 @@ describe('the JSON Query tool’s history', () => {
     // Opening an entry is not an edit: nothing new is written by it.
     await act(() => new Promise(r => setTimeout(r, 50)));
     expect((await history.list({})).entries).toHaveLength(2);
+  });
+});
+
+describe('the JSON Query tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels and the refusals of the query', async () => {
+    render(<JsonQueryTool host={{ ...memoryHost(), locale: fixedLocale('ru') }} />);
+    expect(await screen.findByLabelText('Запрос')).toBeTruthy();
+    type('Запрос', 'name');
+    expect(await screen.findByText(/Позиция 1: запрос начинается с \$/)).toBeTruthy();
   });
 });

@@ -20,20 +20,21 @@ import { jsonQueryHistory } from './history';
 import { ResultRows } from './ResultRows';
 import { QueryRunner } from './runner';
 import { startJsonQueryWorker } from './startWorker';
+import { WORDS, countInline, countWords, documentWords, patternWords, queryErrorWords, refusalWords } from './text';
 import {
   DEBOUNCE_MS,
   detectJsonQuery,
-  errorText,
   LONG_TIMEOUT_MS,
   MAX_DOCUMENT,
   MAX_ROWS,
   parseQuery,
-  queryNotes,
-  resultCountText,
+  patternNotes,
   shortQuery,
   TIMEOUT_MS,
 } from '@workspace/tool-logic-json-query';
-import { useRestore, useToolHistory } from '@workspace/tools-host';
+import { formatNumber } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Input } from '@workspace/ui/input';
@@ -46,6 +47,7 @@ import type { QueryState } from './entries';
 import type { QueryEditPayload, QueryResultPayload } from './history';
 import type { Taken } from './ResultRows';
 import type { JobResult } from './runner';
+import type { QueryReason } from '@workspace/tool-logic-json-query';
 import type { JsonErrorInfo } from '@workspace/tool-logic-json-query';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
@@ -55,49 +57,33 @@ type Ok = Extract<JobResult, { ok: true }>;
 /** After this long without an answer the status line says `Running…` (§5 п. 27). */
 const SLOW_MS = 300;
 
-const counted = (n: number): string => resultCountText(n).replace(/^No results$/, 'no results');
-
-export const TEXTS = {
-  hint: "JSONPath as RFC 9535 defines it: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
-  running: 'Running…',
-  documentTooLong: 'The document is longer than 16 MB. JSON Query works with up to 16 MB.',
-  staleQuery: (n: number, query: string) =>
-    n === 0
-      ? `The query has an error. The last valid query, ${shortQuery(query)}, gave no results.`
-      : `The query has an error. Showing ${counted(n)} of the last valid query: ${shortQuery(query)}`,
-  staleDocument: (n: number) =>
-    n === 0
-      ? 'The document has an error. The last valid document gave no results.'
-      : `The document has an error. Showing ${counted(n)} of the last valid document.`,
-  stopped: (ms: number) =>
-    `Stopped after ${ms === TIMEOUT_MS ? '1 second' : `${ms / 1000} seconds`}: the query takes too long on this document. Descendant queries inside a filter (?@..x) and patterns such as (a+)+ in match() or search() often cause this.`,
-  crashed: (message: string) => `The query could not be run: ${message.replace(/\.$/, '')}.`,
-  shownRows: (n: number) => `Showing ${MAX_ROWS.toLocaleString('en-US')} of ${n.toLocaleString('en-US')} results.`,
-  valuesTooLarge: 'The values are longer than 16 MB together: narrow the query to copy them.',
-  pathsTooLarge: 'The paths are longer than 16 MB together: narrow the query to copy them.',
-  lonePath: 'A path holds a lone surrogate (\\ud800): RFC 9535 cannot write it, so this path is not a valid query.',
-} as const;
-
 /** What the page shows of the last run that answered. */
 type Shown =
   | { kind: 'none' }
   | { kind: 'result'; result: Ok; query: string; docId: number }
   | { kind: 'stopped'; ms: number }
-  | { kind: 'refused'; message: string }
+  | { kind: 'refused'; message: string; reason?: QueryReason }
   | { kind: 'failed'; message: string };
 
 const NONE: Shown = { kind: 'none' };
 
 let documents = 0;
 
-const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const JsonQueryBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [query, setQuery] = useState(() => (initial && detectJsonQuery(initial) ? initial : ''));
   const [document, setDocument] = useState(() => (initial && !detectJsonQuery(initial) ? initial : ''));
   const [allowLong, setAllowLong] = useState(false);
   const [shown, setShown] = useState<Shown>(NONE);
   const [docError, setDocError] = useState<{ docId: number; error: JsonErrorInfo } | null>(null);
   const [slow, setSlow] = useState(false);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<
+    { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null
+  >(null);
   const { history, recorder } = useToolHistory(host, 'json-query', jsonQueryHistory);
 
   const latest = useRef<QueryState>({ query, document });
@@ -108,7 +94,7 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
   const documentField = useRef<HTMLTextAreaElement>(null);
 
   const parsed = useMemo(() => (query === '' ? null : parseQuery(query)), [query]);
-  const notes = useMemo(() => (parsed?.ok ? queryNotes(parsed.query) : []), [parsed]);
+  const notes = useMemo(() => (parsed?.ok ? patternNotes(parsed.query) : []), [parsed]);
   const blank = useMemo(() => !/\S/.test(document), [document]);
   const docId = useMemo(() => {
     void document;
@@ -157,10 +143,10 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
           setDocError({ docId: request.docId, error: outcome.result.error });
           summary = { error: outcome.result.error.message };
         } else {
-          setShown({ kind: 'refused', message: outcome.result.message });
+          setShown({ kind: 'refused', message: outcome.result.message, reason: outcome.result.reason });
           summary = { error: outcome.result.message };
         }
-        if (edited.current && summary) recorder.change(editDraft(latest.current, summary));
+        if (edited.current && summary) recorder.change(editDraft(words.current, latest.current, summary));
       });
     }, DEBOUNCE_MS);
     return () => {
@@ -180,19 +166,16 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
     edited.current = true;
     if (/\S/.test(s.document) && s.document.length <= MAX_DOCUMENT) {
       const p = s.query === '' ? null : s.query === query ? parsed : parseQuery(s.query);
-      recorder.change(editDraft(s, p && !p.ok ? { error: p.error.message } : undefined));
+      recorder.change(editDraft(words.current, s, p && !p.ok ? { error: p.error.message } : undefined));
     }
   };
 
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'refused',
+        reason: opened.reason === 'locked' || opened.reason === 'newer-schema' ? opened.reason : 'failed',
+      });
       return;
     }
     const nextQuery = readQuery(opened.payload);
@@ -202,7 +185,7 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
       setQuery(nextQuery);
       setDocument(nextDocument);
       setAllowLong(false);
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
@@ -213,7 +196,7 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
     (action: QueryResultPayload['action']): void => {
       const s = latest.current;
       if (!/\S/.test(s.document) || s.document.length > MAX_DOCUMENT) return;
-      void recorder.commit(resultDraft(s, action, count));
+      void recorder.commit(resultDraft(words.current, s, action, count));
     },
     [recorder, count],
   );
@@ -239,29 +222,53 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
   const queryError = parsed && !parsed.ok ? parsed.error : null;
   const currentDocError = docError && docError.docId === docId ? docError.error : null;
 
+  const num = (n: number): string => formatNumber(n, undefined, locale);
   let status = '';
   if (result && (request || keep)) {
-    if (queryError) status = TEXTS.staleQuery(count, result.query);
-    else if (currentDocError) status = TEXTS.staleDocument(count);
-    else status = resultCountText(count);
+    if (queryError)
+      status =
+        count === 0
+          ? TEXT.status.staleQueryNone(shortQuery(result.query))
+          : TEXT.status.staleQuery(countInline(TEXT, count), shortQuery(result.query));
+    else if (currentDocError)
+      status = count === 0 ? TEXT.status.staleDocumentNone : TEXT.status.staleDocument(countInline(TEXT, count));
+    else status = countWords(TEXT, count);
   }
 
-  const documentNotes = result && result.docId === docId && !currentDocError ? result.result.notes : [];
+  const documentNotes =
+    result && result.docId === docId && !currentDocError
+      ? result.result.facts
+        ? documentWords(TEXT, result.result.facts)
+        : result.result.notes
+      : [];
   const resultLines: string[] = [];
   if (result) {
-    if (count > MAX_ROWS) resultLines.push(TEXTS.shownRows(count));
-    if (count > 0 && !result.result.valuesComplete) resultLines.push(TEXTS.valuesTooLarge);
-    if (count > 0 && result.result.paths === null) resultLines.push(TEXTS.pathsTooLarge);
-    if (result.result.lonePath) resultLines.push(TEXTS.lonePath);
+    if (count > MAX_ROWS) resultLines.push(TEXT.status.shownRows(num(MAX_ROWS), count));
+    if (count > 0 && !result.result.valuesComplete) resultLines.push(TEXT.status.valuesTooLarge);
+    if (count > 0 && result.result.paths === null) resultLines.push(TEXT.status.pathsTooLarge);
+    if (result.result.lonePath) resultLines.push(TEXT.status.lonePath);
   }
+  const restoredText = restored
+    ? restored.kind === 'opened'
+      ? restored.label !== null
+        ? TEXT.restore.opened(restored.label)
+        : TEXT.restore.openedUnnamed
+      : restored.reason === 'locked'
+        ? TEXT.restore.locked
+        : restored.reason === 'newer-schema'
+          ? TEXT.restore.newerSchema
+          : TEXT.restore.failed
+    : null;
+  const stoppedFor = (ms: number): string =>
+    ms === TIMEOUT_MS ? TEXT.status.oneSecond : TEXT.status.seconds(ms / 1000);
   const rows = result?.result.rows ?? [];
   const values = result?.result.values ?? '';
 
   return (
     <div className="flex flex-col gap-3">
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restoredText && <ToolMessage data-restored>{restoredText}</ToolMessage>}
 
-      <ToolPane label="Query" htmlFor="json-query-query">
+      <ToolPane label={TEXT.fields.query} htmlFor="json-query-query">
         <Input
           ref={queryField}
           id="json-query-query"
@@ -275,13 +282,13 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
           aria-describedby="json-query-hint json-query-message"
         />
         <p id="json-query-hint" className="m-0 text-sm text-muted-foreground">
-          {TEXTS.hint}
+          {TEXT.hint}
         </p>
         {/* Live while typing: read out politely (status), not as an alert on every keystroke (the recipe, §5). */}
         <ToolMessage id="json-query-message" tone={queryError ? 'error' : 'note'} role="status" data-field="query">
           {queryError ? (
             queryError.start < 0 ? (
-              errorText(queryError)
+              queryErrorWords(TEXT, locale, queryError)
             ) : (
               <Button
                 variant="link"
@@ -290,11 +297,11 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
                 data-part="error"
                 onClick={() => selectError(queryError.start, queryError.end)}>
                 <CircleAlertIcon aria-hidden="true" />
-                {errorText(queryError)}
+                {queryErrorWords(TEXT, locale, queryError)}
               </Button>
             )
           ) : (
-            notes.join(' ') || ' '
+            notes.map(note => patternWords(TEXT, note)).join(' ') || ' '
           )}
         </ToolMessage>
         {queryError && queryError.start >= 0 && <Echo query={query} error={queryError} />}
@@ -302,31 +309,31 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
 
       {shown.kind === 'stopped' && request ? (
         <div className="flex flex-wrap items-center gap-2" data-stopped>
-          <ToolMessage tone="error">{TEXTS.stopped(shown.ms)}</ToolMessage>
+          <ToolMessage tone="error">{TEXT.status.stopped(stoppedFor(shown.ms))}</ToolMessage>
           {!allowLong && (
             <Button variant="outline" size="sm" onClick={() => setAllowLong(true)}>
-              Allow 10 seconds
+              {TEXT.allow}
             </Button>
           )}
-          {slow && <span className="text-sm text-muted-foreground">{TEXTS.running}</span>}
+          {slow && <span className="text-sm text-muted-foreground">{TEXT.running}</span>}
         </div>
       ) : shown.kind === 'failed' && request ? (
         <ToolMessage tone="error" data-failed>
-          {TEXTS.crashed(shown.message)}
+          {TEXT.status.crashed(shown.message.replace(/\.$/, ''))}
         </ToolMessage>
       ) : shown.kind === 'refused' && request ? (
         <ToolMessage tone="error" data-refused>
-          {shown.message}
+          {refusalWords(TEXT, locale, shown)}
         </ToolMessage>
       ) : (
         <p role="status" className="m-0 flex min-h-5 items-center gap-2 text-sm" data-status>
           <span>{status}</span>
-          {slow && <span className="text-muted-foreground">{TEXTS.running}</span>}
+          {slow && <span className="text-muted-foreground">{TEXT.running}</span>}
         </p>
       )}
 
       <ToolPanes>
-        <ToolPane label="Document" htmlFor="json-query-document">
+        <ToolPane label={TEXT.fields.document} htmlFor="json-query-document">
           <InputField
             ref={documentField}
             id="json-query-document"
@@ -338,7 +345,7 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
           />
           <ToolMessage tone={tooLong || currentDocError ? 'error' : 'note'} role="status" data-field="document">
             {tooLong ? (
-              TEXTS.documentTooLong
+              TEXT.status.documentTooLong
             ) : currentDocError ? (
               <Button
                 variant="link"
@@ -347,7 +354,7 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
                 data-part="document-error"
                 onClick={() => goToDocument(currentDocError)}>
                 <CircleAlertIcon aria-hidden="true" />
-                {`Line ${currentDocError.line}, column ${currentDocError.column}: ${currentDocError.message}`}
+                {TEXT.status.documentError(currentDocError.line, currentDocError.column, currentDocError.message)}
               </Button>
             ) : (
               documentNotes.join(' ') || ' '
@@ -355,27 +362,31 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Results"
+          label={TEXT.fields.results}
           actions={
             <>
               <CopyButton
-                label="Copy values"
+                label={TEXT.options.copyValues}
                 value={result && result.result.valuesComplete ? values : ''}
                 onCopied={() => commit('copy-values')}
               />
-              <CopyButton label="Copy paths" value={result?.result.paths ?? ''} onCopied={() => commit('copy-paths')} />
+              <CopyButton
+                label={TEXT.options.copyPaths}
+                value={result?.result.paths ?? ''}
+                onCopied={() => commit('copy-paths')}
+              />
             </>
           }>
           {rows.length > 0 && (
             <div className="max-h-90 overflow-y-auto" data-part="results">
-              <Table aria-label="Results">
+              <Table aria-label={TEXT.fields.results}>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-12">#</TableHead>
-                    <TableHead>Path</TableHead>
-                    <TableHead>Value</TableHead>
+                    <TableHead>{TEXT.table.path}</TableHead>
+                    <TableHead>{TEXT.table.value}</TableHead>
                     <TableHead className="w-16">
-                      <span className="sr-only">Copy</span>
+                      <span className="sr-only">{TEXT.table.copy}</span>
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -393,5 +404,11 @@ const JsonQueryTool = ({ input: initial, host, restore }: ToolProps): ReactEleme
     </div>
   );
 };
+
+const JsonQueryTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <JsonQueryBody {...props} />
+  </ToolLanguage>
+);
 
 export default JsonQueryTool;

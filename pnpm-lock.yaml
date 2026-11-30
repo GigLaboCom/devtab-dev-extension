@@ -2353,6 +2353,9 @@ importers:
 
   packages/tools/ui/json-query:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-json-query':
         specifier: workspace:*
         version: link:../../logic/json-query

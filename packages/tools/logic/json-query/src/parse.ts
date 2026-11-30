@@ -13,8 +13,73 @@ export const MAX_NESTING = 64;
 /** RFC 9535 §2.1: integers of indexes and slices are within the I-JSON range. */
 const MAX_INT = 9_007_199_254_740_991;
 
+/** What the parser met instead of what it expected: a character, an invisible one, a lone surrogate or the end. */
+export type Shown =
+  | { kind: 'end' }
+  | { kind: 'char'; text: string }
+  | { kind: 'invisible'; hex: string }
+  | { kind: 'surrogate'; hex: string };
+
+/** What the parser expected, in words the page has (the English sentence of each is in `EXPECTED`). */
+export type Expect =
+  | 'index'
+  | 'selector'
+  | 'comma-or-bracket'
+  | 'member-after-dotdot'
+  | 'member-after-dot'
+  | 'segment'
+  | 'comma-or-paren'
+  | 'paren-close'
+  | 'operand'
+  | 'compare-value';
+
+/** Why a query was refused, as data (D55): the page words it; `message` stays the English of the specification. */
+export type QueryReason =
+  | { code: 'too-long'; max: number }
+  | { code: 'unexpected'; what: Shown; expected?: Expect }
+  | { code: 'nested-deep'; max: number }
+  | { code: 'unterminated-string'; quote: string }
+  | { code: 'escape-hex' }
+  | { code: 'escape-lone-surrogate' }
+  | { code: 'escape-invalid'; char: string }
+  | { code: 'control-char'; hex: string; hint: string }
+  | { code: 'digit-after-minus' }
+  | { code: 'index-integer' }
+  | { code: 'leading-zeros' }
+  | { code: 'minus-zero' }
+  | { code: 'index-range' }
+  | { code: 'digit-after-dot' }
+  | { code: 'digit-in-exponent' }
+  | { code: 'filter-expected' }
+  | { code: 'spaces-after' }
+  | { code: 'spaces-before' }
+  | { code: 'unknown-function'; name: string }
+  | { code: 'arg-count'; name: string; takes: number; got: number }
+  | { code: 'arg-value-logical'; name: string }
+  | { code: 'arg-value-several'; name: string }
+  | { code: 'arg-value-logical-call'; name: string; call: string }
+  | { code: 'arg-query-logical'; name: string }
+  | { code: 'arg-query-literal'; name: string }
+  | { code: 'arg-query-call'; name: string }
+  | { code: 'literal-alone' }
+  | { code: 'value-not-test'; name: string; example: string }
+  | { code: 'not-comparable' }
+  | { code: 'logical-compared'; name: string }
+  | { code: 'literals-lowercase' }
+  | { code: 'space-before-paren' }
+  | { code: 'paren-missing'; word: string }
+  | { code: 'use-eq' }
+  | { code: 'use-and' }
+  | { code: 'use-or' }
+  | { code: 'not-comparison' }
+  | { code: 'at-outside-filter' }
+  | { code: 'dollar-start' }
+  | { code: 'too-many-nodes' };
+
 export interface QueryError {
+  /** The English of the specification, for whoever shows it as it is. */
   message: string;
+  reason?: QueryReason;
   /** UTF-16 offsets, [start, end); both -1 when the error has no place (the query is too long). */
   start: number;
   end: number;
@@ -127,39 +192,73 @@ const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 
 /** Parses a JSONPath query (RFC 9535). Throws nothing: an error comes back as a value. */
 export const parseQuery = (text: string): ParseResult => {
   if (text.length > MAX_QUERY)
-    return { ok: false, error: { message: 'The query is longer than 10,000 characters.', start: -1, end: -1 } };
+    return {
+      ok: false,
+      error: {
+        message: 'The query is longer than 10,000 characters.',
+        reason: { code: 'too-long', max: MAX_QUERY },
+        start: -1,
+        end: -1,
+      },
+    };
   const n = text.length;
   let i = 0;
   let depth = 0;
 
-  const fail = (message: string, start = i, end = start): never => {
-    throw new Stop({ message, start, end });
+  const fail = (message: string, start: number, end: number, reason: QueryReason): never => {
+    throw new Stop({ message, reason, start, end });
   };
   const charEnd = (at: number): number => {
     const c = text.charCodeAt(at);
     return c >= 0xd800 && c <= 0xdbff && at + 1 < n ? at + 2 : Math.min(at + 1, n);
   };
   /** `"x"` (a whole code point), `U+00A0 (an invisible character)`, or the end. */
-  const shown = (at: number): string => {
+  const seen = (at: number): Shown => {
     const cp = text.codePointAt(at);
-    if (cp === undefined) return 'end of the query';
-    if (cp >= 0xd800 && cp <= 0xdfff) return `U+${hex4(cp)} (a lone surrogate)`;
+    if (cp === undefined) return { kind: 'end' };
+    if (cp >= 0xd800 && cp <= 0xdfff) return { kind: 'surrogate', hex: hex4(cp) };
     const ch = String.fromCodePoint(cp);
-    if (!isBlank(cp) && INVISIBLE.test(ch)) return `U+${hex4(cp)} (an invisible character)`;
-    return JSON.stringify(ch);
+    if (!isBlank(cp) && INVISIBLE.test(ch)) return { kind: 'invisible', hex: hex4(cp) };
+    return { kind: 'char', text: JSON.stringify(ch) };
+  };
+  const shown = (at: number): string => {
+    const s = seen(at);
+    return s.kind === 'end'
+      ? 'end of the query'
+      : s.kind === 'surrogate'
+        ? `U+${s.hex} (a lone surrogate)`
+        : s.kind === 'invisible'
+          ? `U+${s.hex} (an invisible character)`
+          : s.text;
   };
   /** The reason for an unexpected character at `at`, or for the end of the query, and what was expected. */
   const unexpected = (expected: string, at = i): never => {
-    if (at >= n) fail(`unexpected end of the query: expected ${expected}`, n, n);
+    const expect = EXPECT_OF[expected];
+    if (at >= n)
+      fail(`unexpected end of the query: expected ${expected}`, n, n, {
+        code: 'unexpected',
+        what: { kind: 'end' },
+        expected: expect,
+      });
     const what = shown(at);
-    if (what.endsWith('character)') || what.endsWith('surrogate)')) fail(`unexpected ${what}`, at, charEnd(at));
-    return fail(`unexpected ${what}: expected ${expected}`, at, charEnd(at));
+    const seenAt = seen(at);
+    if (what.endsWith('character)') || what.endsWith('surrogate)'))
+      fail(`unexpected ${what}`, at, charEnd(at), { code: 'unexpected', what: seenAt });
+    return fail(`unexpected ${what}: expected ${expected}`, at, charEnd(at), {
+      code: 'unexpected',
+      what: seenAt,
+      expected: expect,
+    });
   };
   const skip = (): void => {
     while (i < n && isBlank(text.charCodeAt(i))) i++;
   };
   const deeper = (at: number): void => {
-    if (++depth > MAX_NESTING) fail(`the query is nested deeper than ${MAX_NESTING} levels`, at, at + 1);
+    if (++depth > MAX_NESTING)
+      fail(`the query is nested deeper than ${MAX_NESTING} levels`, at, at + 1, {
+        code: 'nested-deep',
+        max: MAX_NESTING,
+      });
   };
 
   // ── literals ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -172,7 +271,8 @@ export const parseQuery = (text: string): ParseResult => {
     i++;
     let out = '';
     for (;;) {
-      if (i >= n) fail(`unterminated string: the closing ${q} is missing`, open, n);
+      if (i >= n)
+        fail(`unterminated string: the closing ${q} is missing`, open, n, { code: 'unterminated-string', quote: q });
       const c = text.charCodeAt(i);
       if (c === quote) {
         i++;
@@ -180,7 +280,8 @@ export const parseQuery = (text: string): ParseResult => {
       }
       if (c === 0x5c) {
         const e = text.charCodeAt(i + 1);
-        if (i + 1 >= n) fail(`unterminated string: the closing ${q} is missing`, open, n);
+        if (i + 1 >= n)
+          fail(`unterminated string: the closing ${q} is missing`, open, n, { code: 'unterminated-string', quote: q });
         const short = SHORT_ESCAPES[e];
         if (short !== undefined) {
           out += short;
@@ -192,33 +293,45 @@ export const parseQuery = (text: string): ParseResult => {
           const unit = (at: number): number => {
             for (let k = 0; k < 4; k++)
               if (!isHex(text.charCodeAt(at + 2 + k)))
-                fail('invalid \\u escape: 4 hex digits expected', at, Math.min(at + 2 + k, n));
+                fail('invalid \\u escape: 4 hex digits expected', at, Math.min(at + 2 + k, n), { code: 'escape-hex' });
             return parseInt(text.slice(at + 2, at + 6), 16);
           };
           const first = unit(i);
           if (first >= 0xdc00 && first <= 0xdfff)
-            fail('invalid \\u escape: a lone surrogate is not a character', i, i + 6);
+            fail('invalid \\u escape: a lone surrogate is not a character', i, i + 6, {
+              code: 'escape-lone-surrogate',
+            });
           if (first >= 0xd800 && first <= 0xdbff) {
             const pair = text.charCodeAt(i + 6) === 0x5c && text.charCodeAt(i + 7) === 0x75;
             const second = pair ? unit(i + 6) : -1;
             if (second < 0xdc00 || second > 0xdfff)
-              fail('invalid \\u escape: a lone surrogate is not a character', i, i + 6);
+              fail('invalid \\u escape: a lone surrogate is not a character', i, i + 6, {
+                code: 'escape-lone-surrogate',
+              });
             out += String.fromCharCode(first, second);
             i += 12;
           } else {
             out += String.fromCharCode(first);
             i += 6;
           }
-        } else fail(`invalid escape "\\${String.fromCodePoint(text.codePointAt(i + 1)!)}"`, i, charEnd(i + 1));
+        } else {
+          const char = String.fromCodePoint(text.codePointAt(i + 1)!);
+          fail(`invalid escape "\\${char}"`, i, charEnd(i + 1), { code: 'escape-invalid', char });
+        }
         continue;
       }
       if (c < 0x20) {
         const hint = CONTROL_HINTS[c] ?? `\\u${hex4(c).toLowerCase()}`;
-        fail(`control character U+${hex4(c)} in a string: write it as ${hint}`, i, i + 1);
+        fail(`control character U+${hex4(c)} in a string: write it as ${hint}`, i, i + 1, {
+          code: 'control-char',
+          hex: hex4(c),
+          hint,
+        });
       }
       if (c >= 0xd800 && c <= 0xdfff) {
         const low = text.charCodeAt(i + 1);
-        if (c > 0xdbff || !(low >= 0xdc00 && low <= 0xdfff)) fail(`unexpected ${shown(i)}`, i, i + 1);
+        if (c > 0xdbff || !(low >= 0xdc00 && low <= 0xdfff))
+          fail(`unexpected ${shown(i)}`, i, i + 1, { code: 'unexpected', what: seen(i) });
         out += text.slice(i, i + 2);
         i += 2;
         continue;
@@ -240,7 +353,7 @@ export const parseQuery = (text: string): ParseResult => {
     let at = i;
     if (text.charCodeAt(at) === 0x2d) at++;
     if (!isDigit(text.charCodeAt(at))) {
-      if (at > start) fail('expected a digit after "-"', at, charEnd(at));
+      if (at > start) fail('expected a digit after "-"', at, charEnd(at), { code: 'digit-after-minus' });
       unexpected('an index');
     }
     const end = digitsFrom(at);
@@ -248,14 +361,15 @@ export const parseQuery = (text: string): ParseResult => {
     if (c === 0x2e || c === 0x65 || c === 0x45) {
       let tail = end + 1;
       while (tail < n && /[0-9eE+\-.]/.test(text[tail]!)) tail++;
-      fail('an index is an integer: no fraction or exponent', start, tail);
+      fail('an index is an integer: no fraction or exponent', start, tail, { code: 'index-integer' });
     }
     const digits = text.slice(at, end);
-    if (digits.length > 1 && digits.charCodeAt(0) === 0x30) fail('leading zeros are not allowed', start, end);
-    if (digits === '0' && at > start) fail('-0 is not an index', start, end);
+    if (digits.length > 1 && digits.charCodeAt(0) === 0x30)
+      fail('leading zeros are not allowed', start, end, { code: 'leading-zeros' });
+    if (digits === '0' && at > start) fail('-0 is not an index', start, end, { code: 'minus-zero' });
     const value = Number(text.slice(start, end));
     if (digits.length > 16 || Math.abs(value) > MAX_INT)
-      fail('the index is outside the interoperable range −(2^53 − 1) to 2^53 − 1', start, end);
+      fail('the index is outside the interoperable range −(2^53 − 1) to 2^53 − 1', start, end, { code: 'index-range' });
     i = end;
     return value;
   };
@@ -265,12 +379,15 @@ export const parseQuery = (text: string): ParseResult => {
     const start = i;
     let at = i;
     if (text.charCodeAt(at) === 0x2d) at++;
-    if (!isDigit(text.charCodeAt(at))) fail('expected a digit after "-"', at, charEnd(at));
+    if (!isDigit(text.charCodeAt(at)))
+      fail('expected a digit after "-"', at, charEnd(at), { code: 'digit-after-minus' });
     const intEnd = digitsFrom(at);
-    if (intEnd - at > 1 && text.charCodeAt(at) === 0x30) fail('leading zeros are not allowed', start, intEnd);
+    if (intEnd - at > 1 && text.charCodeAt(at) === 0x30)
+      fail('leading zeros are not allowed', start, intEnd, { code: 'leading-zeros' });
     at = intEnd;
     if (text.charCodeAt(at) === 0x2e) {
-      if (!isDigit(text.charCodeAt(at + 1))) fail('expected a digit after "."', at + 1, charEnd(at + 1));
+      if (!isDigit(text.charCodeAt(at + 1)))
+        fail('expected a digit after "."', at + 1, charEnd(at + 1), { code: 'digit-after-dot' });
       at = digitsFrom(at + 1);
     }
     const e = text.charCodeAt(at);
@@ -278,7 +395,8 @@ export const parseQuery = (text: string): ParseResult => {
       at++;
       const sign = text.charCodeAt(at);
       if (sign === 0x2b || sign === 0x2d) at++;
-      if (!isDigit(text.charCodeAt(at))) fail('expected a digit in the exponent', at, charEnd(at));
+      if (!isDigit(text.charCodeAt(at)))
+        fail('expected a digit in the exponent', at, charEnd(at), { code: 'digit-in-exponent' });
       at = digitsFrom(at);
     }
     i = at;
@@ -315,7 +433,7 @@ export const parseQuery = (text: string): ParseResult => {
       i++;
       skip();
       if (i >= n || text.charCodeAt(i) === 0x5d || text.charCodeAt(i) === 0x2c)
-        fail('expected a filter expression after "?"', i, i >= n ? n : charEnd(i));
+        fail('expected a filter expression after "?"', i, i >= n ? n : charEnd(i), { code: 'filter-expected' });
       deeper(at);
       const expr = logical();
       depth--;
@@ -421,7 +539,7 @@ export const parseQuery = (text: string): ParseResult => {
       }
       if (top) {
         if (i >= n) {
-          if (i > before) fail('spaces are not allowed after the query', before, n);
+          if (i > before) fail('spaces are not allowed after the query', before, n, { code: 'spaces-after' });
           break;
         }
         unexpected('a segment (.name, [selector] or ..)');
@@ -441,6 +559,7 @@ export const parseQuery = (text: string): ParseResult => {
         `unknown function "${name}": the functions are length, count, match, search and value`,
         start,
         start + name.length,
+        { code: 'unknown-function', name },
       );
     const fn = FUNCTIONS[name as FunctionName];
     deeper(i);
@@ -467,7 +586,12 @@ export const parseQuery = (text: string): ParseResult => {
     const end = i;
     const f = name as FunctionName;
     if (args.length !== fn.params.length)
-      fail(`${f}() takes ${plural(fn.params.length, 'argument')}, not ${args.length}`, start, end);
+      fail(`${f}() takes ${plural(fn.params.length, 'argument')}, not ${args.length}`, start, end, {
+        code: 'arg-count',
+        name: f,
+        takes: fn.params.length,
+        got: args.length,
+      });
     const typed = args.map((a, k) => argument(f, fn.params[k]!, a.operand));
     return { name: f, args: typed, start, end };
   };
@@ -477,22 +601,40 @@ export const parseQuery = (text: string): ParseResult => {
     const span: [number, number] =
       'atom' in operand ? [operand.atom.start, operand.atom.end] : [operand.start, operand.end];
     if (type === 'value') {
-      if (!('atom' in operand)) return fail(`${f}() takes a value, not a logical expression`, ...span);
+      if (!('atom' in operand))
+        return fail(`${f}() takes a value, not a logical expression`, span[0], span[1], {
+          code: 'arg-value-logical',
+          name: f,
+        });
       const a = operand.atom;
       if (a.kind === 'literal') return { kind: 'literal', literal: a.literal };
       if (a.kind === 'query') {
-        if (!a.query.singular) fail(`${f}() takes a value: this query can select several nodes`, ...span);
+        if (!a.query.singular)
+          fail(`${f}() takes a value: this query can select several nodes`, span[0], span[1], {
+            code: 'arg-value-several',
+            name: f,
+          });
         return { kind: 'query', query: a.query };
       }
       if (FUNCTIONS[a.call.name].result !== 'value')
-        fail(`${f}() takes a value: ${a.call.name}() gives true or false`, ...span);
+        fail(`${f}() takes a value: ${a.call.name}() gives true or false`, span[0], span[1], {
+          code: 'arg-value-logical-call',
+          name: f,
+          call: a.call.name,
+        });
       return { kind: 'call', call: a.call };
     }
     if (type === 'nodes') {
-      if (!('atom' in operand)) return fail(`${f}() takes a query, not a logical expression`, ...span);
+      if (!('atom' in operand))
+        return fail(`${f}() takes a query, not a logical expression`, span[0], span[1], {
+          code: 'arg-query-logical',
+          name: f,
+        });
       const a = operand.atom;
-      if (a.kind === 'literal') fail(`${f}() takes a query, not a literal`, ...span);
-      if (a.kind === 'call') fail(`${f}() takes a query, not a function call`, ...span);
+      if (a.kind === 'literal')
+        fail(`${f}() takes a query, not a literal`, span[0], span[1], { code: 'arg-query-literal', name: f });
+      if (a.kind === 'call')
+        fail(`${f}() takes a query, not a function call`, span[0], span[1], { code: 'arg-query-call', name: f });
       return { kind: 'query', query: (a as Extract<Atom, { kind: 'query' }>).query };
     }
     // LogicalType: a logical expression, a query (non-empty) or a function with a LogicalType or NodesType result.
@@ -505,12 +647,15 @@ export const parseQuery = (text: string): ParseResult => {
     const a = operand.atom;
     if (a.kind === 'query') return { kind: 'exists', query: a.query };
     if (a.kind === 'literal')
-      return fail('a literal alone is not a test: compare it, or test a query such as @.a', a.start, a.end);
+      return fail('a literal alone is not a test: compare it, or test a query such as @.a', a.start, a.end, {
+        code: 'literal-alone',
+      });
     if (FUNCTIONS[a.call.name].result === 'value')
       fail(
         `${a.call.name}() gives a value, not true or false: compare it, as in ${FUNCTIONS[a.call.name].example}`,
         a.start,
         a.end,
+        { code: 'value-not-test', name: a.call.name, example: FUNCTIONS[a.call.name].example },
       );
     return { kind: 'test', call: a.call };
   };
@@ -524,11 +669,15 @@ export const parseQuery = (text: string): ParseResult => {
           'this query can select several nodes, so it cannot be compared: only names and indexes (@.a, @[0]) may be compared',
           a.start,
           a.end,
+          { code: 'not-comparable' },
         );
       return { kind: 'query', query: a.query };
     }
     if (FUNCTIONS[a.call.name].result !== 'value')
-      fail(`${a.call.name}() gives true or false: use it alone, without a comparison`, a.start, a.end);
+      fail(`${a.call.name}() gives true or false: use it alone, without a comparison`, a.start, a.end, {
+        code: 'logical-compared',
+        name: a.call.name,
+      });
     return { kind: 'call', call: a.call };
   };
 
@@ -560,7 +709,8 @@ export const parseQuery = (text: string): ParseResult => {
         const literal: Literal = word === 'null' ? { type: 'null' } : { type: 'boolean', value: word === 'true' };
         return { kind: 'literal', literal, start, end };
       }
-      if (/^(true|false|null)$/i.test(word)) fail('literals are lowercase: true, false, null', start, end);
+      if (/^(true|false|null)$/i.test(word))
+        fail('literals are lowercase: true, false, null', start, end, { code: 'literals-lowercase' });
       if (next === 0x28 && isLower(c)) {
         i = end;
         const fn = call(word, start);
@@ -570,9 +720,12 @@ export const parseQuery = (text: string): ParseResult => {
         let at = end;
         while (at < n && isBlank(text.charCodeAt(at))) at++;
         if (text.charCodeAt(at) === 0x28 && at > end)
-          fail('no space is allowed between a function name and "("', end, at);
+          fail('no space is allowed between a function name and "("', end, at, { code: 'space-before-paren' });
         if (isFunctionName(word))
-          fail(`expected "(" after ${word}: it is a function`, end, end >= n ? n : charEnd(end));
+          fail(`expected "(" after ${word}: it is a function`, end, end >= n ? n : charEnd(end), {
+            code: 'paren-missing',
+            word,
+          });
       }
       return unexpected(expected, start);
     }
@@ -585,12 +738,24 @@ export const parseQuery = (text: string): ParseResult => {
   /** After an operand: a lone `=`, `&` or `|` is a likely slip; say what was meant. */
   const slips = (): void => {
     const c = text.charCodeAt(i);
-    if (c === 0x3d && text.charCodeAt(i + 1) !== 0x3d) fail('use == to compare', i, i + 1);
-    if (c === 0x26 && text.charCodeAt(i + 1) !== 0x26) fail('use && for "and"', i, i + 1);
-    if (c === 0x7c && text.charCodeAt(i + 1) !== 0x7c) fail('use || for "or"', i, i + 1);
+    if (c === 0x3d && text.charCodeAt(i + 1) !== 0x3d) fail('use == to compare', i, i + 1, { code: 'use-eq' });
+    if (c === 0x26 && text.charCodeAt(i + 1) !== 0x26) fail('use && for "and"', i, i + 1, { code: 'use-and' });
+    if (c === 0x7c && text.charCodeAt(i + 1) !== 0x7c) fail('use || for "or"', i, i + 1, { code: 'use-or' });
   };
 
   const EXPECTED_OPERAND = 'a query (@…, $…), a literal or a function call';
+  const EXPECT_OF: Record<string, Expect> = {
+    'an index': 'index',
+    'a selector: a quoted name, *, an index, a slice or a filter': 'selector',
+    '"," or "]"': 'comma-or-bracket',
+    'a member name, * or [ after ".."': 'member-after-dotdot',
+    'a member name or * after "."': 'member-after-dot',
+    'a segment (.name, [selector] or ..)': 'segment',
+    '"," or ")"': 'comma-or-paren',
+    '")"': 'paren-close',
+    [EXPECTED_OPERAND]: 'operand',
+    'a value to compare with': 'compare-value',
+  };
 
   /** basic-expr (paren-expr / comparison-expr / test-expr), or an atom standing alone (an argument, a test). */
   const basic = (): Operand => {
@@ -605,11 +770,15 @@ export const parseQuery = (text: string): ParseResult => {
       }
       const a = atom(EXPECTED_OPERAND);
       if (a.kind === 'literal')
-        fail('a literal alone is not a test: compare it, or test a query such as @.a', a.start, a.end);
+        fail('a literal alone is not a test: compare it, or test a query such as @.a', a.start, a.end, {
+          code: 'literal-alone',
+        });
       const after = i;
       skip();
       if (comparisonAt())
-        fail('! applies to a query, a function or a parenthesis, not to a comparison: write !(…)', start, start + 1);
+        fail('! applies to a query, a function or a parenthesis, not to a comparison: write !(…)', start, start + 1, {
+          code: 'not-comparison',
+        });
       i = after;
       return { expr: { kind: 'not', expr: asTest({ atom: a }) }, start, end: i };
     }
@@ -695,11 +864,14 @@ export const parseQuery = (text: string): ParseResult => {
   try {
     if (n > 0 && isBlank(text.charCodeAt(0))) {
       skip();
-      fail('spaces are not allowed before the query', 0, i);
+      fail('spaces are not allowed before the query', 0, i, { code: 'spaces-before' });
     }
     if (text.charCodeAt(0) !== 0x24) {
-      if (text.charCodeAt(0) === 0x40) fail('@ is the current node, used inside a filter: a query starts with $', 0, 1);
-      fail('a query starts with $ (the root node)', 0, n === 0 ? 0 : charEnd(0));
+      if (text.charCodeAt(0) === 0x40)
+        fail('@ is the current node, used inside a filter: a query starts with $', 0, 1, {
+          code: 'at-outside-filter',
+        });
+      fail('a query starts with $ (the root node)', 0, n === 0 ? 0 : charEnd(0), { code: 'dollar-start' });
     }
     return { ok: true, query: query(true) };
   } catch (error) {

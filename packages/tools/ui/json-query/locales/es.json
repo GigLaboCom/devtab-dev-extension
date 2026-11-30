@@ -1,0 +1,167 @@
+{
+  "definition": {
+    "title": "Consulta JSON",
+    "summary": "Consulta JSON con JSONPath (RFC 9535): los valores que coinciden y sus rutas."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Edición",
+      "result": "Resultado"
+    },
+    "records": "El documento JSON y la consulta que escribiste o pegaste, y cada resultado que copiaste, con la consulta y el número de resultados.",
+    "never": "Un documento de más de 16 MB (la herramienta no lo acepta) y el propio texto copiado. Lo que se guarda queda en claro tal como está: una contraseña maestra no lo cifra."
+  },
+  "fields": {
+    "query": "Consulta",
+    "document": "Documento",
+    "results": "Resultados"
+  },
+  "table": {
+    "path": "Ruta",
+    "value": "Valor",
+    "copy": "Copiar"
+  },
+  "hint": "JSONPath tal como lo define el RFC 9535: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
+  "running": "Ejecutando…",
+  "allow": "Permitir 10 segundos",
+  "count": {
+    "none": "Sin resultados",
+    "noneLower": "sin resultados",
+    "results": {
+      "one": "{count} resultado",
+      "many": "{count} de resultados",
+      "other": "{count} resultados"
+    }
+  },
+  "status": {
+    "documentTooLong": "El documento pesa más de 16 MB. Consulta JSON funciona con hasta 16 MB.",
+    "staleQueryNone": "La consulta tiene un error. La última consulta válida, {query}, no dio resultados.",
+    "staleQuery": "La consulta tiene un error. Se muestran {results} de la última consulta válida: {query}",
+    "staleDocumentNone": "El documento tiene un error. El último documento válido no dio resultados.",
+    "staleDocument": "El documento tiene un error. Se muestran {results} del último documento válido.",
+    "stopped": "Detenida tras {time}: la consulta tarda demasiado en este documento. Suelen causarlo las consultas de descendientes dentro de un filtro (?@..x) y patrones como (a+)+ en match() o search().",
+    "oneSecond": "1 segundo",
+    "seconds": {
+      "one": "{count} segundo",
+      "many": "{count} de segundos",
+      "other": "{count} segundos"
+    },
+    "crashed": "No se pudo ejecutar la consulta: {message}.",
+    "shownRows": {
+      "one": "Se muestra {shown} de {count} resultado.",
+      "many": "Se muestran {shown} de {count} de resultados.",
+      "other": "Se muestran {shown} de {count} resultados."
+    },
+    "valuesTooLarge": "Los valores juntos pesan más de 16 MB: acota la consulta para copiarlos.",
+    "pathsTooLarge": "Las rutas juntas pesan más de 16 MB: acota la consulta para copiarlas.",
+    "lonePath": "Una ruta contiene un sustituto suelto (\\ud800): el RFC 9535 no puede escribirlo, así que esta ruta no es una consulta válida.",
+    "documentError": "Línea {line}, columna {column}: {message}"
+  },
+  "errors": {
+    "position": "Posición {position}: {message}",
+    "tooLong": "La consulta tiene más de {max} caracteres.",
+    "unexpectedEnd": "final inesperado de la consulta: se esperaba {expected}",
+    "unexpectedChar": "{what} inesperado: se esperaba {expected}",
+    "unexpectedInvisible": "U+{hex} inesperado (un carácter invisible)",
+    "unexpectedSurrogate": "U+{hex} inesperado (un sustituto suelto)",
+    "nestedDeep": {
+      "one": "la consulta se anida a más de {count} nivel",
+      "many": "la consulta se anida a más de {count} de niveles",
+      "other": "la consulta se anida a más de {count} niveles"
+    },
+    "unterminatedString": "cadena sin terminar: falta el {quote} de cierre",
+    "escapeHex": "secuencia \\u no válida: se esperaban 4 dígitos hexadecimales",
+    "escapeLoneSurrogate": "secuencia \\u no válida: un sustituto suelto no es un carácter",
+    "escapeInvalid": "secuencia de escape no válida \"\\{char}\"",
+    "controlChar": "carácter de control U+{hex} en una cadena: escríbelo como {hint}",
+    "digitAfterMinus": "se esperaba un dígito después de \"-\"",
+    "indexInteger": "un índice es un entero: sin parte decimal ni exponente",
+    "leadingZeros": "no se permiten ceros a la izquierda",
+    "minusZero": "-0 no es un índice",
+    "indexRange": "el índice está fuera del rango interoperable −(2^53 − 1) a 2^53 − 1",
+    "digitAfterDot": "se esperaba un dígito después de \".\"",
+    "digitInExponent": "se esperaba un dígito en el exponente",
+    "filterExpected": "se esperaba una expresión de filtro después de \"?\"",
+    "spacesAfter": "no se permiten espacios después de la consulta",
+    "spacesBefore": "no se permiten espacios antes de la consulta",
+    "unknownFunction": "función desconocida \"{name}\": las funciones son length, count, match, search y value",
+    "argCount": {
+      "one": "{name}() toma {count} argumento, no {got}",
+      "many": "{name}() toma {count} de argumentos, no {got}",
+      "other": "{name}() toma {count} argumentos, no {got}"
+    },
+    "argValueLogical": "{name}() toma un valor, no una expresión lógica",
+    "argValueSeveral": "{name}() toma un valor: esta consulta puede seleccionar varios nodos",
+    "argValueLogicalCall": "{name}() toma un valor: {call}() da true o false",
+    "argQueryLogical": "{name}() toma una consulta, no una expresión lógica",
+    "argQueryLiteral": "{name}() toma una consulta, no un literal",
+    "argQueryCall": "{name}() toma una consulta, no una llamada a función",
+    "literalAlone": "un literal solo no es una prueba: compáralo, o prueba una consulta como @.a",
+    "valueNotTest": "{name}() da un valor, no true o false: compáralo, como en {example}",
+    "notComparable": "esta consulta puede seleccionar varios nodos, así que no se puede comparar: solo se pueden comparar nombres e índices (@.a, @[0])",
+    "logicalCompared": "{name}() da true o false: úsala sola, sin comparación",
+    "literalsLowercase": "los literales van en minúsculas: true, false, null",
+    "spaceBeforeParen": "no se permite un espacio entre el nombre de una función y \"(\"",
+    "parenMissing": "se esperaba \"(\" después de {word}: es una función",
+    "useEq": "usa == para comparar",
+    "useAnd": "usa && para «y»",
+    "useOr": "usa || para «o»",
+    "notComparison": "! se aplica a una consulta, una función o un paréntesis, no a una comparación: escribe !(…)",
+    "atOutsideFilter": "@ es el nodo actual y se usa dentro de un filtro: una consulta empieza por $",
+    "dollarStart": "una consulta empieza por $ (el nodo raíz)",
+    "tooManyNodes": "La consulta selecciona más de 1.000.000 de nodos. Acótala."
+  },
+  "expected": {
+    "index": "un índice",
+    "selector": "un selector: un nombre entre comillas, *, un índice, un segmento o un filtro",
+    "commaOrBracket": "\",\" o \"]\"",
+    "memberAfterDotdot": "un nombre de miembro, * o [ después de \"..\"",
+    "memberAfterDot": "un nombre de miembro o * después de \".\"",
+    "segment": "un tramo (.nombre, [selector] o ..)",
+    "commaOrParen": "\",\" o \")\"",
+    "parenClose": "\")\"",
+    "operand": "una consulta (@…, $…), un literal o una llamada a función",
+    "compareValue": "un valor con el que comparar"
+  },
+  "notes": {
+    "pattern": "El patrón {pattern} de {name}() no es un I-Regexp (RFC 9485): {reason}, así que {name}() es false para todos los nodos.",
+    "bom": "Se omitió una marca de orden de bytes (U+FEFF) al principio (RFC 8259 §8.1).",
+    "at": "{key} en la línea {line}, columna {column}",
+    "duplicate": "Clave duplicada {at}: un selector de nombre selecciona todos los miembros con este nombre.",
+    "duplicates": {
+      "one": "{count} clave duplicada, la primera: {at}. Un selector de nombre selecciona todos los miembros con su nombre.",
+      "many": "{count} de claves duplicadas, la primera: {at}. Un selector de nombre selecciona todos los miembros con su nombre.",
+      "other": "{count} claves duplicadas, la primera: {at}. Un selector de nombre selecciona todos los miembros con su nombre."
+    },
+    "inexact": {
+      "one": "{count} número se conserva tal como está escrito y se compara con exactitud: JSON.parse en JavaScript lo cambiaría.",
+      "many": "{count} de números se conservan tal como están escritos y se comparan con exactitud: JSON.parse en JavaScript los cambiaría.",
+      "other": "{count} números se conservan tal como están escritos y se comparan con exactitud: JSON.parse en JavaScript los cambiaría."
+    }
+  },
+  "options": {
+    "copyValues": "Copiar valores",
+    "copyPaths": "Copiar rutas",
+    "copyPath": "Copiar ruta {number}",
+    "copyValue": "Copiar valor {number}"
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierto desde el historial: {label}.",
+    "openedUnnamed": "Abierto desde el historial: una entrada."
+  },
+  "entry": {
+    "edit": {
+      "one": "Edición · {count} carácter",
+      "many": "Edición · {count} de caracteres",
+      "other": "Edición · {count} caracteres"
+    },
+    "error": "error",
+    "copiedValues": "valores copiados",
+    "copiedPaths": "rutas copiadas",
+    "copiedValue": "un valor copiado",
+    "copiedPath": "una ruta copiada"
+  }
+}
