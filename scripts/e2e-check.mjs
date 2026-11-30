@@ -69,6 +69,11 @@
 //           controls), shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, history. The console-error check runs over what
 //           ran.
 //   --skip  leave these steps out (e.g. `--skip=tools`: every step but the tools' own checks).
+//   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects step, n times in a row (1 by
+//           default), after the shortest way to the state it needs instead of the whole step — for a check that failed
+//           once: `pnpm test:e2e -- --only=projects --check=server.restarted --repeat=50`. Only the checks the step
+//           offers alone take it (PROJECTS_ALONE in scripts/e2e-projects.mjs); other steps run as --only says. Without
+//           --check nothing changes.
 // Needs a build (pnpm build) and Playwright with Chrome for Testing: `pnpm e2e:setup` puts both under .state/
 // (Playwright is NOT a workspace dependency, as in the second sibling extension). Elsewhere: PLAYWRIGHT_DIR=<a
 // directory with node_modules/playwright>, PLAYWRIGHT_BROWSERS_PATH=<its browsers>.
@@ -114,6 +119,16 @@ const SKIP =
 /** Does this run include the step (all of them without --only, none of --skip)? */
 const want = step => !SKIP.includes(step) && (!ONLY || ONLY.includes(step));
 const JSON_OUT = resolve(flag('json') ?? join(ROOT, '.state/e2e/report.json'));
+/** A check of the projects step alone, repeated (--check, --repeat); null: the whole step. */
+const ALONE = flag('check') ? { check: flag('check'), repeat: Number(flag('repeat') ?? 1) } : null;
+if (ALONE && !(Number.isInteger(ALONE.repeat) && ALONE.repeat >= 1)) {
+  console.error(`--repeat takes a whole number from 1 (got ${flag('repeat')}).`);
+  process.exit(2);
+}
+if (!ALONE && flag('repeat')) {
+  console.error('--repeat goes with --check=<part of a check’s name>.');
+  process.exit(2);
+}
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(ROOT, '.state/extension-e2e/browsers');
 
 if (!existsSync(join(DIST, 'manifest.json'))) {
@@ -1139,7 +1154,7 @@ try {
   await noteErrors('editor-strip');
 
   // «Projects» with a companion (scripts/e2e-projects.mjs): in a browser of its own, so this one's profile stays as it is.
-  if (want('projects')) await runProjectsChecks({ chromium, dist: DIST, check, shoot, report, sleep });
+  if (want('projects')) await runProjectsChecks({ chromium, dist: DIST, check, shoot, report, sleep, alone: ALONE });
 
   // 8. The tool history (scripts/e2e-history.mjs). Last: allowing incognito there reloads the extension.
   if (want('history')) await runHistoryChecks({ ctx, sw, id, check, shoot, report, sleep, root: ROOT });

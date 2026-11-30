@@ -33,7 +33,8 @@
 // permission is optional and held, `permissions.remove` works, and a later request is granted without a prompt; the
 // click path itself is the page's real one. A fresh install shows the not-granted state first.
 //
-// Run by scripts/e2e-check.mjs (`--only=projects`).
+// Run by scripts/e2e-check.mjs (`--only=projects`); a check of PROJECTS_ALONE runs alone and repeated with `--check` and
+// `--repeat` (see there).
 
 /* global document, window, chrome, MutationObserver -- page.evaluate callbacks run in the pages */
 
@@ -56,7 +57,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const HOST_NAME = 'dev.devtab.companion';
 
-export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep }) => {
+/**
+ * The checks of this step that also run alone (`pnpm test:e2e -- --only=projects --check=<part of the name>
+ * --repeat=<n>`): from a short way to the companion's project — the permission granted, the host registered, the
+ * project's tree with one file added by an event — instead of the whole step. Their names, as the step reports them.
+ */
+export const PROJECTS_ALONE = ['projects: `server.restarted` → reconnecting while it reads again → ready'];
+
+export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, alone = null }) => {
+  const chosen = alone ? PROJECTS_ALONE.filter(name => name.includes(alone.check)) : [];
+  if (alone && chosen.length === 0)
+    throw new Error(`--check=${alone.check} names none of the checks that run alone: ${PROJECTS_ALONE.join(' | ')}`);
   const result = (report.projects = { states: [] });
   const state = join(ROOT, '.state/e2e');
   mkdirSync(state, { recursive: true });
@@ -152,6 +163,36 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         .and(page.locator('[aria-pressed]'));
     const bar = page => page.getByRole('group', { name: 'Companion' });
     const starts = () => logOf().filter(r => r.event === 'start').length;
+    /**
+     * `server.restarted` → reconnecting while the page reads again → ready (a check the step also runs alone: ALONE).
+     * «reconnecting» lasts as long as the list's answer takes. Answered at once, the page may take it before it draws
+     * the state, and draws «ready» only (the states coalesce, nothing is missed by the page). The host holds the
+     * answer, so the state is seen while the page waits for it, and only then answers.
+     */
+    const serverRestarted = async (page, tree) => {
+      await page.evaluate(() => (window.__states = []));
+      const restartedAt = logOf().length;
+      command({ hold: { method: 'projects.list' }, event: { name: 'server.restarted', project: null, data: {} } });
+      await waitState(page, 'reconnecting', 10_000);
+      const heldSince = () =>
+        logOf()
+          .slice(restartedAt)
+          .filter(r => r.event === 'held');
+      for (let i = 0; i < 100 && heldSince().length === 0; i++) await sleep(50);
+      const heldList = heldSince().some(r => r.method === 'projects.list');
+      const treeKept = await tree.locator('[data-path="added-by-event.txt"]').count();
+      command({ release: true });
+      await waitState(page, 'ready');
+      await tree.locator('[data-path="added-by-event.txt"]').waitFor({ timeout: 10_000 });
+      const listedAgain = logOf()
+        .slice(restartedAt)
+        .filter(r => r.event === 'in' && r.method === 'projects.list').length;
+      check(
+        'projects: `server.restarted` → reconnecting while it reads again → ready',
+        heldList && treeKept === 1 && listedAgain >= 2,
+        `${(await statesOf(page)).join(' → ')}; the list asked ${listedAgain} time(s), the first one held; the tree kept meanwhile: ${treeKept === 1}`,
+      );
+    };
 
     // ---- no permission: the demo ------------------------------------------------------------------------------------
     let page = await open('#/projects');
@@ -213,6 +254,26 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       await load();
     };
     await grant();
+
+    // ---- a check alone, repeated (--check, --repeat): the short way to the project, then only that check ---------------
+    if (alone) {
+      setMode({ mode: 'normal' });
+      registerHost();
+      page = await open('#/projects');
+      await waitState(page, 'ready');
+      await page.getByRole('link', { name: /^repo/ }).click();
+      const tree = page.getByRole('tree', { name: 'Files' });
+      await tree.locator('[data-path="src"]').waitFor({ timeout: 10_000 });
+      command({ addFile: { project: 'p_abcdefgh23', path: 'added-by-event.txt', text: 'new\n' } });
+      command({
+        event: { name: 'files.changed', project: 'p_abcdefgh23', data: { paths: ['added-by-event.txt'], more: false } },
+      });
+      await tree.locator('[data-path="added-by-event.txt"]').waitFor({ timeout: 10_000 });
+      const runs = { [PROJECTS_ALONE[0]]: () => serverRestarted(page, tree) };
+      for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
+      check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
+      return;
+    }
 
     // ---- not installed: no host's manifest yet --------------------------------------------------------------------------
     page = await open('#/projects');
@@ -452,31 +513,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     check('projects: `files.changed` reads the tree again (a new file appears)', true);
 
     // ---- the server restarted ------------------------------------------------------------------------------------------
-    // «reconnecting» lasts as long as the list's answer takes. Answered at once, the page may take it before it draws
-    // the state, and draws «ready» only (the states coalesce, nothing is missed by the page). The host holds the
-    // answer, so the state is seen while the page waits for it, and only then answers.
-    await page.evaluate(() => (window.__states = []));
-    const restartedAt = logOf().length;
-    command({ hold: { method: 'projects.list' }, event: { name: 'server.restarted', project: null, data: {} } });
-    await waitState(page, 'reconnecting', 10_000);
-    const heldSince = () =>
-      logOf()
-        .slice(restartedAt)
-        .filter(r => r.event === 'held');
-    for (let i = 0; i < 100 && heldSince().length === 0; i++) await sleep(50);
-    const heldList = heldSince().some(r => r.method === 'projects.list');
-    const treeKept = await tree.locator('[data-path="added-by-event.txt"]').count();
-    command({ release: true });
-    await waitState(page, 'ready');
-    await tree.locator('[data-path="added-by-event.txt"]').waitFor({ timeout: 10_000 });
-    const listedAgain = logOf()
-      .slice(restartedAt)
-      .filter(r => r.event === 'in' && r.method === 'projects.list').length;
-    check(
-      'projects: `server.restarted` → reconnecting while it reads again → ready',
-      heldList && treeKept === 1 && listedAgain >= 2,
-      `${(await statesOf(page)).join(' → ')}; the list asked ${listedAgain} time(s), the first one held; the tree kept meanwhile: ${treeKept === 1}`,
-    );
+    await serverRestarted(page, tree);
 
     // ---- the port lost, won back ------------------------------------------------------------------------------------------
     await page.evaluate(() => (window.__states = []));
