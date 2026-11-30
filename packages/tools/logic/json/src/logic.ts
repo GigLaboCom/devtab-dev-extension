@@ -21,8 +21,14 @@ export interface PrintOptions extends ParseOptions {
   sortKeys: boolean;
 }
 
-export type JsonCheck = { ok: true; notes: JsonNotes } | { ok: false; error: JsonErrorInfo };
-export type JsonResult = { ok: true; text: string; notes: JsonNotes } | { ok: false; error: JsonErrorInfo };
+/** An error with the place the scanner names; `reason` says why the message is this tool's own sentence (D55). */
+export interface PrintError extends JsonErrorInfo {
+  /** Present when this tool worded the message itself (the scanner's own English has none): the page words it. */
+  reason?: { code: 'comments-not-allowed' };
+}
+
+export type JsonCheck = { ok: true; notes: JsonNotes } | { ok: false; error: PrintError };
+export type JsonResult = { ok: true; text: string; notes: JsonNotes } | { ok: false; error: PrintError };
 
 /** Characters of input recomputed on every change (§12); above it, by Run. */
 export const LIVE_INPUT = 256 * 1024;
@@ -36,9 +42,13 @@ export const DETECT_PREFIX_CHARS = 64 * 1024;
 export { MAX_DEPTH };
 
 /** The scanner's words, and where this tool has an option for it, how to turn it on (§5 п. 5). */
-const explain = (error: JsonErrorInfo): JsonErrorInfo =>
+const explain = (error: JsonErrorInfo): PrintError =>
   error.message === COMMENTS_NOT_ALLOWED
-    ? { ...error, message: `${COMMENTS_NOT_ALLOWED} (turn on "Allow comments")` }
+    ? {
+        ...error,
+        message: `${COMMENTS_NOT_ALLOWED} (turn on "Allow comments")`,
+        reason: { code: 'comments-not-allowed' },
+      }
     : error;
 
 /** Validates without building the result (the status line). Empty input gives `empty input`. */
@@ -179,34 +189,68 @@ const quoteKey = (key: string): string => {
   return `${JSON.stringify(cut).slice(0, -1)}…"`;
 };
 
-/** The note lines of §5, in order. */
-export const describeNotes = (notes: JsonNotes): string[] => {
-  const lines: string[] = [];
-  if (notes.bom) lines.push('A byte order mark (U+FEFF) at the start was skipped (RFC 8259 §8.1).');
+/** Why a note says what it says (D55): what fills it, so a page can word it in its host's language. */
+export type NoteReason =
+  | { code: 'bom' }
+  | { code: 'removed'; comments: number; trailingCommas: number }
+  /** `count` duplicate keys, the first named by `key` (in JSON quotes, cut at 40 characters) and its place. */
+  | { code: 'duplicate-keys'; count: number; key: string; line: number; column: number }
+  | { code: 'inexact-numbers'; count: number };
+
+/** A note: its English line and its reason. */
+export interface Note {
+  message: string;
+  reason: NoteReason;
+}
+
+/** The notes of §5 with their reasons, in order. */
+export const noteLines = (notes: JsonNotes): Note[] => {
+  const lines: Note[] = [];
+  if (notes.bom)
+    lines.push({
+      message: 'A byte order mark (U+FEFF) at the start was skipped (RFC 8259 §8.1).',
+      reason: { code: 'bom' },
+    });
   if (notes.comments > 0 || notes.trailingCommas > 0) {
     const parts = [
       notes.comments > 0 ? plural(notes.comments, 'comment', 'comments') : '',
       notes.trailingCommas > 0 ? plural(notes.trailingCommas, 'trailing comma', 'trailing commas') : '',
     ].filter(Boolean);
-    lines.push(`Removed ${parts.join(' and ')}: the result is strict JSON.`);
+    lines.push({
+      message: `Removed ${parts.join(' and ')}: the result is strict JSON.`,
+      reason: { code: 'removed', comments: notes.comments, trailingCommas: notes.trailingCommas },
+    });
   }
   const [first] = notes.duplicateKeys;
   if (first) {
     const place = `${quoteKey(first.key)} at line ${first.line.toLocaleString('en-US')}, column ${first.column.toLocaleString('en-US')}`;
-    lines.push(
-      notes.duplicateKeys.length === 1
-        ? `Duplicate key ${place}. Both are kept; parsers disagree on which one wins (RFC 8259 §4).`
-        : `${notes.duplicateKeys.length.toLocaleString('en-US')} duplicate keys, the first: ${place}. All are kept; parsers disagree on which one wins (RFC 8259 §4).`,
-    );
+    lines.push({
+      message:
+        notes.duplicateKeys.length === 1
+          ? `Duplicate key ${place}. Both are kept; parsers disagree on which one wins (RFC 8259 §4).`
+          : `${notes.duplicateKeys.length.toLocaleString('en-US')} duplicate keys, the first: ${place}. All are kept; parsers disagree on which one wins (RFC 8259 §4).`,
+      reason: {
+        code: 'duplicate-keys',
+        count: notes.duplicateKeys.length,
+        key: quoteKey(first.key),
+        line: first.line,
+        column: first.column,
+      },
+    });
   }
   if (notes.inexactNumbers > 0)
-    lines.push(
-      notes.inexactNumbers === 1
-        ? "1 number is kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change it."
-        : `${notes.inexactNumbers.toLocaleString('en-US')} numbers are kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change them.`,
-    );
+    lines.push({
+      message:
+        notes.inexactNumbers === 1
+          ? "1 number is kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change it."
+          : `${notes.inexactNumbers.toLocaleString('en-US')} numbers are kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change them.`,
+      reason: { code: 'inexact-numbers', count: notes.inexactNumbers },
+    });
   return lines;
 };
+
+/** The note lines of §5, in order. */
+export const describeNotes = (notes: JsonNotes): string[] => noteLines(notes).map(line => line.message);
 
 /**
  * Recognises JSON pasted anywhere (§7): after trimming, an object or an array that passes the strict check — the whole

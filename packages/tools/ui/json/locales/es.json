@@ -1,0 +1,103 @@
+{
+  "definition": {
+    "title": "JSON",
+    "summary": "Formatea, valida y minifica JSON."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Edición",
+      "result": "Resultado"
+    },
+    "records": "El JSON que escribiste, pegaste o abriste con sus opciones (modo, sangría, orden de las claves, comentarios), y cada resultado que copiaste, guardaste o ejecutaste, con el resultado.",
+    "never": "Un texto de más de 32 MiB (la herramienta no lo acepta). El JSON se guarda sin cifrar, tal como está escrito: una contraseña maestra no lo cifra."
+  },
+  "options": {
+    "mode": "Modo",
+    "format": "Formatear",
+    "minify": "Minificar",
+    "indent": "Sangría",
+    "sortKeys": "Ordenar claves",
+    "allowComments": "Permitir comentarios",
+    "openFile": "Abrir archivo",
+    "run": "Ejecutar",
+    "working": "Trabajando…"
+  },
+  "indents": {
+    "spaces2": "2 espacios",
+    "spaces4": "4 espacios",
+    "tab": "Tabulación"
+  },
+  "panes": {
+    "input": "Entrada",
+    "result": "Resultado",
+    "clear": "Borrar",
+    "save": "Guardar",
+    "placeholder": "{\"pega\": \"JSON aquí\"}"
+  },
+  "messages": {
+    "tooLarge": "La entrada es mayor que 32 MB. Esta herramienta admite hasta 32 MB.",
+    "large": "Entrada grande: pulsa «Ejecutar» (Ctrl+Enter) para comprobarla.",
+    "valid": "JSON válido",
+    "validWithComments": "JSON válido con comentarios",
+    "lineColumn": "Línea {line}, columna {column}: {message}",
+    "commentsNotAllowed": "los comentarios no se permiten en JSON (activa «Permitir comentarios»)",
+    "megabytes": "{size} MB",
+    "fileSize": "{name} — {size}",
+    "resultTooLarge": {
+      "one": "Resultado: {size}, {count} línea. Demasiado grande para mostrarlo aquí.",
+      "many": "Resultado: {size}, {count} de líneas. Demasiado grande para mostrarlo aquí.",
+      "other": "Resultado: {size}, {count} líneas. Demasiado grande para mostrarlo aquí."
+    },
+    "checkStopped": "La comprobación se detuvo: {message}",
+    "workerStopped": "El worker se detuvo.",
+    "notUtf8": "El archivo no es texto UTF-8 válido."
+  },
+  "notes": {
+    "bom": "Se omitió una marca de orden de bytes (U+FEFF) al principio (RFC 8259 §8.1).",
+    "removed": "Se quitó: {parts}. El resultado es JSON estricto.",
+    "comments": {
+      "one": "{count} comentario",
+      "many": "{count} de comentarios",
+      "other": "{count} comentarios"
+    },
+    "trailingCommas": {
+      "one": "{count} coma final",
+      "many": "{count} de comas finales",
+      "other": "{count} comas finales"
+    },
+    "duplicateKey": "Clave duplicada {key} en la línea {line}, columna {column}. Se conservan ambas; los analizadores no coinciden en cuál gana (RFC 8259 §4).",
+    "duplicateKeys": {
+      "one": "{count} claves duplicadas, la primera: {key} en la línea {line}, columna {column}. Se conservan todas; los analizadores no coinciden en cuál gana (RFC 8259 §4).",
+      "many": "{count} de claves duplicadas, la primera: {key} en la línea {line}, columna {column}. Se conservan todas; los analizadores no coinciden en cuál gana (RFC 8259 §4).",
+      "other": "{count} claves duplicadas, la primera: {key} en la línea {line}, columna {column}. Se conservan todas; los analizadores no coinciden en cuál gana (RFC 8259 §4)."
+    },
+    "inexact": {
+      "one": "{count} número se conserva tal como está escrito, pero un double no puede representarlo con exactitud (RFC 8259 §6): JSON.parse de JavaScript lo cambiaría.",
+      "many": "{count} de números se conservan tal como están escritos, pero un double no puede representarlos con exactitud (RFC 8259 §6): JSON.parse de JavaScript los cambiaría.",
+      "other": "{count} números se conservan tal como están escritos, pero un double no puede representarlos con exactitud (RFC 8259 §6): JSON.parse de JavaScript los cambiaría."
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierta desde el historial: {label}.",
+    "anEntry": "una entrada",
+    "historyEntry": "Entrada del historial"
+  },
+  "entry": {
+    "format": "Formato",
+    "minify": "Minificado",
+    "sortedKeys": "claves ordenadas",
+    "commentsAllowed": "comentarios permitidos",
+    "errorAt": "error en la línea {line}, columna {column}",
+    "copied": "copiado",
+    "saved": "guardado",
+    "ran": "ejecutado",
+    "edit": {
+      "one": "Edición · {count} caracteres",
+      "many": "Edición · {count} de caracteres",
+      "other": "Edición · {count} caracteres"
+    }
+  }
+}

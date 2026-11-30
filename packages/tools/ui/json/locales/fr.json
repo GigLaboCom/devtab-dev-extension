@@ -1,0 +1,103 @@
+{
+  "definition": {
+    "title": "JSON",
+    "summary": "Formate, valide et minifie du JSON."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Modification",
+      "result": "Résultat"
+    },
+    "records": "Le JSON que vous avez saisi, collé ou ouvert avec ses options (mode, indentation, ordre des clés, commentaires), et chaque résultat que vous avez copié, enregistré ou exécuté, avec le résultat.",
+    "never": "Un texte de plus de 32 Mio (l’outil ne l’accepte pas). Le JSON est conservé en clair tel qu’il est écrit : un mot de passe principal ne le chiffre pas."
+  },
+  "options": {
+    "mode": "Mode",
+    "format": "Formater",
+    "minify": "Minifier",
+    "indent": "Indentation",
+    "sortKeys": "Trier les clés",
+    "allowComments": "Autoriser les commentaires",
+    "openFile": "Ouvrir un fichier",
+    "run": "Exécuter",
+    "working": "Traitement en cours…"
+  },
+  "indents": {
+    "spaces2": "2 espaces",
+    "spaces4": "4 espaces",
+    "tab": "Tabulation"
+  },
+  "panes": {
+    "input": "Entrée",
+    "result": "Résultat",
+    "clear": "Effacer",
+    "save": "Enregistrer",
+    "placeholder": "{\"collez\": \"JSON ici\"}"
+  },
+  "messages": {
+    "tooLarge": "L’entrée dépasse 32 Mo. Cet outil accepte jusqu’à 32 Mo.",
+    "large": "Entrée volumineuse : appuyez sur « Exécuter » (Ctrl+Enter) pour la vérifier.",
+    "valid": "JSON valide",
+    "validWithComments": "JSON valide avec commentaires",
+    "lineColumn": "Ligne {line}, colonne {column} : {message}",
+    "commentsNotAllowed": "les commentaires ne sont pas autorisés en JSON (activez « Autoriser les commentaires »)",
+    "megabytes": "{size} Mo",
+    "fileSize": "{name} — {size}",
+    "resultTooLarge": {
+      "one": "Résultat : {size}, {count} ligne. Trop volumineux pour être affiché ici.",
+      "many": "Résultat : {size}, {count} de lignes. Trop volumineux pour être affiché ici.",
+      "other": "Résultat : {size}, {count} lignes. Trop volumineux pour être affiché ici."
+    },
+    "checkStopped": "La vérification s’est arrêtée : {message}",
+    "workerStopped": "Le worker s’est arrêté.",
+    "notUtf8": "Le fichier n’est pas du texte UTF-8 valide."
+  },
+  "notes": {
+    "bom": "Une marque d’ordre des octets (U+FEFF) au début a été ignorée (RFC 8259 §8.1).",
+    "removed": "Retiré : {parts}. Le résultat est du JSON strict.",
+    "comments": {
+      "one": "{count} commentaire",
+      "many": "{count} de commentaires",
+      "other": "{count} commentaires"
+    },
+    "trailingCommas": {
+      "one": "{count} virgule finale",
+      "many": "{count} de virgules finales",
+      "other": "{count} virgules finales"
+    },
+    "duplicateKey": "Clé en double {key} à la ligne {line}, colonne {column}. Les deux sont conservées ; les analyseurs ne s’accordent pas sur laquelle l’emporte (RFC 8259 §4).",
+    "duplicateKeys": {
+      "one": "{count} clés en double, la première : {key} à la ligne {line}, colonne {column}. Toutes sont conservées ; les analyseurs ne s’accordent pas sur laquelle l’emporte (RFC 8259 §4).",
+      "many": "{count} de clés en double, la première : {key} à la ligne {line}, colonne {column}. Toutes sont conservées ; les analyseurs ne s’accordent pas sur laquelle l’emporte (RFC 8259 §4).",
+      "other": "{count} clés en double, la première : {key} à la ligne {line}, colonne {column}. Toutes sont conservées ; les analyseurs ne s’accordent pas sur laquelle l’emporte (RFC 8259 §4)."
+    },
+    "inexact": {
+      "one": "{count} nombre est conservé tel qu’il est écrit, mais un double ne peut pas le représenter exactement (RFC 8259 §6) : JSON.parse en JavaScript le modifierait.",
+      "many": "{count} de nombres sont conservés tels qu’ils sont écrits, mais un double ne peut pas les représenter exactement (RFC 8259 §6) : JSON.parse en JavaScript les modifierait.",
+      "other": "{count} nombres sont conservés tels qu’ils sont écrits, mais un double ne peut pas les représenter exactement (RFC 8259 §6) : JSON.parse en JavaScript les modifierait."
+    }
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été conservée par une version plus récente de l’outil.",
+    "failed": "Cette entrée n’a pas pu être ouverte.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée",
+    "historyEntry": "Entrée de l’historique"
+  },
+  "entry": {
+    "format": "Formatage",
+    "minify": "Minification",
+    "sortedKeys": "clés triées",
+    "commentsAllowed": "commentaires autorisés",
+    "errorAt": "erreur à la ligne {line}, colonne {column}",
+    "copied": "copié",
+    "saved": "enregistré",
+    "ran": "exécuté",
+    "edit": {
+      "one": "Modification · {count} caractères",
+      "many": "Modification · {count} de caractères",
+      "other": "Modification · {count} caractères"
+    }
+  }
+}

@@ -3,45 +3,47 @@
  * excerpt, and the reading of a payload of either schema — schema 1 entries, written by the first version of the tool
  * (`indent`, `sortKeys` and, for a result, `action: 'format' | 'minify'`), open with the same options they were made with.
  */
+import { indentWords } from './text';
 import type { JsonEditPayloadV1, JsonOptionsPayload, JsonResultPayload, JsonResultPayloadV1 } from './history';
+import type { JsonText } from './text';
 import type { Indent, JsonResult, Layout } from '@workspace/tool-logic-json';
 import type { HistoryDraft } from '@workspace/tools-host';
-
-const INDENT_LABEL: Record<string, string> = { 2: '2 spaces', 4: '4 spaces', tab: 'Tab' };
 
 export const isIndent = (v: unknown): v is Indent => v === 2 || v === 4 || v === 'tab';
 export const isLayout = (v: unknown): v is Layout => isIndent(v) || v === 'minify';
 
-const ACTION_LABEL: Record<JsonResultPayload['action'], string> = { copy: 'copied', save: 'saved', run: 'ran' };
-
-/** `Format · 2 spaces · sorted keys · copied`, `Minify · comments allowed · error at line 3, column 1 · ran`. */
-export const resultLabel = (p: JsonResultPayload): string =>
+/**
+ * `Format · 2 spaces · sorted keys · copied`, `Minify · comments allowed · error at line 3, column 1 · ran`, in the tool's
+ * language at the moment it is recorded.
+ */
+export const resultLabel = (TEXT: JsonText, p: JsonResultPayload): string =>
   [
-    p.layout === 'minify' ? 'Minify' : `Format · ${INDENT_LABEL[String(p.layout)]}`,
-    p.sortKeys ? 'sorted keys' : '',
-    p.allowComments ? 'comments allowed' : '',
-    p.ok ? '' : `error at line ${p.error?.line}, column ${p.error?.column}`,
-    ACTION_LABEL[p.action],
+    p.layout === 'minify' ? TEXT.entry.minify : `${TEXT.entry.format} · ${indentWords(TEXT, p.layout)}`,
+    p.sortKeys ? TEXT.entry.sortedKeys : '',
+    p.allowComments ? TEXT.entry.commentsAllowed : '',
+    p.ok ? '' : TEXT.entry.errorAt(p.error?.line ?? 0, p.error?.column ?? 0),
+    { copy: TEXT.entry.copied, save: TEXT.entry.saved, run: TEXT.entry.ran }[p.action],
   ]
     .filter(Boolean)
     .join(' · ');
 
-export const editLabel = (length: number): string => `Edit · ${length.toLocaleString('en-US')} characters`;
+export const editLabel = (TEXT: JsonText, length: number): string => TEXT.entry.edit(length);
 
 /** The first characters of the text, for the History list's text search. */
 export const excerpt = (text: string): string => text.slice(0, 2000);
 
 const json = (value: string): Blob => new Blob([value], { type: 'application/json' });
 
-export const editDraft = (text: string, options: JsonOptionsPayload): HistoryDraft => ({
+export const editDraft = (TEXT: JsonText, text: string, options: JsonOptionsPayload): HistoryDraft => ({
   kind: 'edit',
   payload: { ...options },
-  label: editLabel(text.length),
+  label: editLabel(TEXT, text.length),
   text: excerpt(text),
   blobs: { input: json(text) },
 });
 
 export const resultDraft = (
+  TEXT: JsonText,
   text: string,
   options: JsonOptionsPayload,
   action: JsonResultPayload['action'],
@@ -58,7 +60,7 @@ export const resultDraft = (
   return {
     kind: 'result',
     payload,
-    label: resultLabel(payload),
+    label: resultLabel(TEXT, payload),
     text: excerpt(text),
     blobs: result.ok ? { input: json(text), output: json(result.text) } : { input: json(text) },
   };

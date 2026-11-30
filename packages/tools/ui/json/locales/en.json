@@ -1,0 +1,97 @@
+{
+  "definition": {
+    "title": "JSON",
+    "summary": "Format, validate and minify JSON."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Edit",
+      "result": "Result"
+    },
+    "records": "The JSON you typed, pasted or opened with its options (mode, indent, key order, comments), and each result you copied, saved or ran, with the result.",
+    "never": "A text over 32 MiB (the tool does not take it). JSON is kept in clear as written — a master password does not encrypt it."
+  },
+  "options": {
+    "mode": "Mode",
+    "format": "Format",
+    "minify": "Minify",
+    "indent": "Indent",
+    "sortKeys": "Sort keys",
+    "allowComments": "Allow comments",
+    "openFile": "Open file",
+    "run": "Run",
+    "working": "Working…"
+  },
+  "indents": {
+    "spaces2": "2 spaces",
+    "spaces4": "4 spaces",
+    "tab": "Tab"
+  },
+  "panes": {
+    "input": "Input",
+    "result": "Result",
+    "clear": "Clear",
+    "save": "Save",
+    "placeholder": "{\"paste\": \"JSON here\"}"
+  },
+  "messages": {
+    "tooLarge": "Input is larger than 32 MB. This tool works with up to 32 MB.",
+    "large": "Large input: press Run (Ctrl+Enter) to check it.",
+    "valid": "Valid JSON",
+    "validWithComments": "Valid JSON with comments",
+    "lineColumn": "Line {line}, column {column}: {message}",
+    "commentsNotAllowed": "comments are not allowed in JSON (turn on \"Allow comments\")",
+    "megabytes": "{size} MB",
+    "fileSize": "{name} — {size}",
+    "resultTooLarge": {
+      "one": "Result: {size}, {count} lines. Too large to show here.",
+      "other": "Result: {size}, {count} lines. Too large to show here."
+    },
+    "checkStopped": "The check stopped: {message}",
+    "workerStopped": "The worker stopped.",
+    "notUtf8": "The file is not valid UTF-8 text."
+  },
+  "notes": {
+    "bom": "A byte order mark (U+FEFF) at the start was skipped (RFC 8259 §8.1).",
+    "removed": "Removed {parts}: the result is strict JSON.",
+    "comments": {
+      "one": "{count} comment",
+      "other": "{count} comments"
+    },
+    "trailingCommas": {
+      "one": "{count} trailing comma",
+      "other": "{count} trailing commas"
+    },
+    "duplicateKey": "Duplicate key {key} at line {line}, column {column}. Both are kept; parsers disagree on which one wins (RFC 8259 §4).",
+    "duplicateKeys": {
+      "one": "{count} duplicate keys, the first: {key} at line {line}, column {column}. All are kept; parsers disagree on which one wins (RFC 8259 §4).",
+      "other": "{count} duplicate keys, the first: {key} at line {line}, column {column}. All are kept; parsers disagree on which one wins (RFC 8259 §4)."
+    },
+    "inexact": {
+      "one": "{count} number is kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change it.",
+      "other": "{count} numbers are kept as written but can't be held exactly by a double (RFC 8259 §6): JSON.parse in JavaScript would change them."
+    }
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry",
+    "historyEntry": "History entry"
+  },
+  "entry": {
+    "format": "Format",
+    "minify": "Minify",
+    "sortedKeys": "sorted keys",
+    "commentsAllowed": "comments allowed",
+    "errorAt": "error at line {line}, column {column}",
+    "copied": "copied",
+    "saved": "saved",
+    "ran": "ran",
+    "edit": {
+      "one": "Edit · {count} characters",
+      "other": "Edit · {count} characters"
+    }
+  }
+}

@@ -2243,6 +2243,9 @@ importers:
 
   packages/tools/ui/json:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-json':
         specifier: workspace:*
         version: link:../../logic/json

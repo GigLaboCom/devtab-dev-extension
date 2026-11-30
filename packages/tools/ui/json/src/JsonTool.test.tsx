@@ -10,7 +10,7 @@ import JsonTool from './JsonTool';
 import { jsonSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { LIVE_INPUT, MAX_INPUT } from '@workspace/tool-logic-json';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 afterEach(() => {
@@ -545,5 +545,19 @@ describe('the JSON tool’s saved parameters (D21, docs/tools/settings.md)', () 
     expect(input().value).toBe('{"b":1,"a":2}');
     expect(output()).toBe('{\n  "b": 1,\n  "a": 2\n}');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the JSON tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the status and the notes', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<JsonTool host={host} />);
+    expect(await screen.findByRole('radio', { name: 'Минифицировать' })).toBeTruthy();
+    type('{"a":1}');
+    expect(status()).toBe('JSON корректен');
+    type('{"a":1 // c\n}');
+    expect(status()).toBe('Строка 1, столбец 8: в JSON комментарии не допускаются (включите «Разрешить комментарии»)');
+    fireEvent.click(screen.getByLabelText('Разрешить комментарии'));
+    expect(notes()).toEqual(['Убрано: 1 комментарий. Результат — строгий JSON.']);
   });
 });

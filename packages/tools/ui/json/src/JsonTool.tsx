@@ -21,17 +21,19 @@ import { jsonHistory } from './history';
 import { printWithSize } from './printing';
 import { createRunner } from './runner';
 import { jsonSettings } from './settings';
+import { WORDS, errorWords, indentWords, noteWords } from './text';
+import { formatNumber } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT,
   MAX_INPUT,
   SHOW_RESULT_CHARS,
   SHOW_RESULT_LINES,
   decodeTextFile,
-  describeNotes,
-  formatMegabytes,
   measureText,
+  noteLines,
 } from '@workspace/tool-logic-json';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -45,18 +47,14 @@ import { CircleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { JsonOptionsPayload, JsonResultPayload } from './history';
 import type { Printed, PrintJob } from './printing';
+import type { JsonText } from './text';
+import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Indent, Layout } from '@workspace/tool-logic-json';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-const INDENTS: Array<{ value: Indent; label: string }> = [
-  { value: 2, label: '2 spaces' },
-  { value: 4, label: '4 spaces' },
-  { value: 'tab', label: 'Tab' },
-];
+const INDENTS: readonly Indent[] = [2, 4, 'tab'];
 
-const TOO_LARGE = 'Input is larger than 32 MB. This tool works with up to 32 MB.';
-const LARGE = 'Large input: press Run (Ctrl+Enter) to check it.';
 const ACCEPT = '.json,.jsonc,.geojson,application/json';
 
 /** A file whose text does not go into the input field (§3): it stays in memory, the card shows its name and size. */
@@ -83,7 +81,18 @@ const save = (text: string, name: string): void => {
 const sameJob = (a: PrintJob, b: PrintJob): boolean =>
   a.text === b.text && a.layout === b.layout && a.sortKeys === b.sortKeys && a.allowComments === b.allowComments;
 
-const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+/** `20.0 MB`: 1 MB = 1,048,576 bytes (or characters), one digit after the point, in the tool's language (§8). */
+const megabytesWords = (TEXT: JsonText, n: number, locale: LocaleCode): string =>
+  TEXT.messages.megabytes(
+    formatNumber(n / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale),
+  );
+
+const JsonBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const locale = useLocale();
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const saved = useSavedSettings(host, 'json', jsonSettings);
@@ -132,7 +141,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   // A person's edit — or the text handed over from the start page — is an edit snapshot; opening an entry is not.
   const edited = useRef(Boolean(initial));
   useEffect(() => {
-    if (edited.current && !blank && !tooLarge) recorder.change(editDraft(job.text, kept));
+    if (edited.current && !blank && !tooLarge) recorder.change(editDraft(words.current, job.text, kept));
   }, [recorder, job, kept, blank, tooLarge]);
 
   const edit = (apply: () => void): void => {
@@ -143,7 +152,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   };
 
   const take = (action: JsonResultPayload['action']): void => {
-    if (current && !blank && !tooLarge) void recorder.commit(resultDraft(job.text, kept, action, current.result));
+    if (current && !blank && !tooLarge) void recorder.commit(resultDraft(TEXT, job.text, kept, action, current.result));
   };
 
   const run = useCallback((): void => {
@@ -155,12 +164,13 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         if (!printed) return;
         setRan({ job: next, printed });
         setWorking(null);
-        void recorder.commit(resultDraft(next.text, kept, 'run', printed.result));
+        void recorder.commit(resultDraft(words.current, next.text, kept, 'run', printed.result));
       },
       (error: unknown) => {
         // The worker died (out of memory, a crash): no result and no place, only why (§15).
         setWorking(null);
-        setMessage(`The check stopped: ${error instanceof Error ? error.message : String(error)}`);
+        const why = (error instanceof Error ? error.message : String(error)) || words.current.messages.workerStopped;
+        setMessage(words.current.messages.checkStopped(why));
       },
     );
   }, [large, working, job, kept, runner, recorder]);
@@ -178,12 +188,13 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
 
   const openFile = async (picked: File): Promise<void> => {
     if (picked.size > MAX_INPUT) {
-      edit(() => setMessage(TOO_LARGE));
+      edit(() => setMessage(TEXT.messages.tooLarge));
       return;
     }
     const decoded = decodeTextFile(new Uint8Array(await picked.arrayBuffer()));
+    // The shared reader refuses a file in one way only: it is not valid UTF-8 text.
     if (!decoded.ok) {
-      edit(() => setMessage(decoded.message));
+      edit(() => setMessage(TEXT.messages.notUtf8));
       return;
     }
     edit(() => place(decoded.text, picked.name, picked.size));
@@ -193,10 +204,10 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -204,7 +215,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     void (opened.blobs.input?.text() ?? Promise.resolve('')).then(text => {
       edited.current = false;
       setMessage(null);
-      place(text, entry.file ?? 'History entry', measureText(text).bytes);
+      place(text, entry.file ?? TEXT.restore.historyEntry, measureText(text).bytes);
       // The entry's options for this visit; what is saved stays as it was.
       saved.visit({
         mode: entry.layout === 'minify' ? 'minify' : 'format',
@@ -212,7 +223,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         sortKeys: entry.sortKeys,
         allowComments: entry.allowComments,
       });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -229,18 +240,18 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
   const result = current?.result ?? null;
   const output = result?.ok ? result.text : '';
   const fits = !current?.size || fitsField(output, current.size.lines);
-  const notes = result?.ok ? describeNotes(result.notes) : [];
+  const notes = result?.ok ? noteLines(result.notes).map(note => noteWords(TEXT, note, locale)) : [];
   const taken = output !== '';
 
   let status: ReactElement | string = ' ';
   let tone: 'error' | 'note' | 'success' = 'note';
   if (message) [status, tone] = [message, 'error'];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TOO_LARGE, 'error'];
-  else if (!result) status = LARGE;
+  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge, 'error'];
+  else if (!result) status = TEXT.messages.large;
   else if (!result.ok) {
-    const { line, column, message: what, offset } = result.error;
-    const words = `Line ${line}, column ${column}: ${what}`;
+    const { line, offset } = result.error;
+    const words = errorWords(TEXT, result.error);
     tone = 'error';
     status = file ? (
       <span className="inline-flex items-center gap-1" data-part="error">
@@ -260,7 +271,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     );
   } else {
     const withComments = allowComments && result.notes.comments + result.notes.trailingCommas > 0;
-    [status, tone] = [withComments ? 'Valid JSON with comments' : 'Valid JSON', 'success'];
+    [status, tone] = [withComments ? TEXT.messages.validWithComments : TEXT.messages.valid, 'success'];
   }
 
   const code = 'h-90 resize-y font-mono text-code field-sizing-fixed [tab-size:4]';
@@ -269,22 +280,22 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       <ToolOptions>
         {large && (
           <Button disabled={working !== null} onClick={run}>
-            {working ? 'Working…' : 'Run'}
+            {working ? TEXT.options.working : TEXT.options.run}
           </Button>
         )}
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Mode"
+          aria-label={TEXT.options.mode}
           value={mode}
           onValueChange={value => {
             if ((value === 'format' || value === 'minify') && value !== mode) edit(() => saved.set({ mode: value }));
           }}>
-          <ToggleGroupItem value="format">Format</ToggleGroupItem>
-          <ToggleGroupItem value="minify">Minify</ToggleGroupItem>
+          <ToggleGroupItem value="format">{TEXT.options.format}</ToggleGroupItem>
+          <ToggleGroupItem value="minify">{TEXT.options.minify}</ToggleGroupItem>
         </ToggleGroup>
         <Label htmlFor="json-indent" className="ml-2 text-muted-foreground">
-          Indent
+          {TEXT.options.indent}
         </Label>
         <Select
           value={String(indent)}
@@ -298,8 +309,8 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           </SelectTrigger>
           <SelectContent>
             {INDENTS.map(i => (
-              <SelectItem key={String(i.value)} value={String(i.value)}>
-                {i.label}
+              <SelectItem key={String(i)} value={String(i)}>
+                {indentWords(TEXT, i)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -311,7 +322,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             onCheckedChange={checked => edit(() => saved.set({ sortKeys: checked === true }))}
           />
           <Label htmlFor="json-sort" className="font-normal">
-            Sort keys
+            {TEXT.options.sortKeys}
           </Label>
         </div>
         <div className="ml-2 flex items-center gap-2">
@@ -321,11 +332,11 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             onCheckedChange={checked => edit(() => saved.set({ allowComments: checked === true }))}
           />
           <Label htmlFor="json-comments" className="font-normal">
-            Allow comments
+            {TEXT.options.allowComments}
           </Label>
         </div>
         <Button variant="outline" className="ml-auto" onClick={() => picker.current?.click()}>
-          Open file
+          {TEXT.options.openFile}
         </Button>
         <input
           ref={picker}
@@ -345,14 +356,16 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
 
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="Input" htmlFor={file ? undefined : 'json-input'}>
+        <ToolPane label={TEXT.panes.input} htmlFor={file ? undefined : 'json-input'}>
           {file ? (
             <div
               className="flex h-90 flex-col items-start justify-center gap-2 rounded-md border border-dashed border-border px-4"
               data-part="file">
-              <p className="m-0 font-mono text-code">{`${file.name} — ${formatMegabytes(file.bytes)}`}</p>
+              <p className="m-0 font-mono text-code">
+                {TEXT.messages.fileSize(file.name, megabytesWords(TEXT, file.bytes, locale))}
+              </p>
               <Button variant="ghost" size="sm" onClick={() => edit(() => setFile(null))}>
-                Clear
+                {TEXT.panes.clear}
               </Button>
             </div>
           ) : (
@@ -361,7 +374,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
               id="json-input"
               className={code}
               spellCheck={false}
-              placeholder='{"paste": "JSON here"}'
+              placeholder={TEXT.panes.placeholder}
               value={input}
               onValueChange={next => edit(() => setInput(next))}
               // The tool's own field bound (§3, §12), the one a file is held behind its card by: a paste is held too.
@@ -381,7 +394,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Result"
+          label={TEXT.panes.result}
           htmlFor={fits ? 'json-output' : undefined}
           actions={
             <>
@@ -394,7 +407,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
                   save(output, mode === 'minify' ? 'minified.json' : 'formatted.json');
                   take('save');
                 }}>
-                Save
+                {TEXT.panes.save}
               </Button>
             </>
           }>
@@ -402,7 +415,7 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             <Textarea id="json-output" className={code} spellCheck={false} readOnly value={output} />
           ) : (
             <p className="m-0 text-sm text-muted-foreground" data-part="summary">
-              {`Result: ${formatMegabytes(current!.size!.bytes)}, ${current!.size!.lines.toLocaleString('en-US')} lines. Too large to show here.`}
+              {TEXT.messages.resultTooLarge(megabytesWords(TEXT, current!.size!.bytes, locale), current!.size!.lines)}
             </p>
           )}
           {notes.length === 0 ? (
@@ -419,5 +432,12 @@ const JsonTool = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const JsonTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <JsonBody {...props} />
+  </ToolLanguage>
+);
 
 export default JsonTool;

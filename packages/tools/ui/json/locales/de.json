@@ -1,0 +1,97 @@
+{
+  "definition": {
+    "title": "JSON",
+    "summary": "Formatiert, prüft und minimiert JSON."
+  },
+  "history": {
+    "kinds": {
+      "edit": "Bearbeitung",
+      "result": "Ergebnis"
+    },
+    "records": "Das JSON, das Sie eingegeben, eingefügt oder geöffnet haben, mit seinen Optionen (Modus, Einrückung, Schlüsselreihenfolge, Kommentare), und jedes Ergebnis, das Sie kopiert, gespeichert oder ausgeführt haben, mit dem Ergebnis.",
+    "never": "Einen Text über 32 MiB (das Tool nimmt ihn nicht an). JSON wird unverschlüsselt so gespeichert, wie es geschrieben wurde – ein Master-Passwort verschlüsselt es nicht."
+  },
+  "options": {
+    "mode": "Modus",
+    "format": "Formatieren",
+    "minify": "Minimieren",
+    "indent": "Einrückung",
+    "sortKeys": "Schlüssel sortieren",
+    "allowComments": "Kommentare erlauben",
+    "openFile": "Datei öffnen",
+    "run": "Ausführen",
+    "working": "Wird verarbeitet …"
+  },
+  "indents": {
+    "spaces2": "2 Leerzeichen",
+    "spaces4": "4 Leerzeichen",
+    "tab": "Tabulator"
+  },
+  "panes": {
+    "input": "Eingabe",
+    "result": "Ergebnis",
+    "clear": "Leeren",
+    "save": "Speichern",
+    "placeholder": "{\"einfügen\": \"JSON hier\"}"
+  },
+  "messages": {
+    "tooLarge": "Die Eingabe ist größer als 32 MB. Dieses Tool verarbeitet Eingaben bis 32 MB.",
+    "large": "Große Eingabe: Drücken Sie „Ausführen“ (Ctrl+Enter), um sie zu prüfen.",
+    "valid": "Gültiges JSON",
+    "validWithComments": "Gültiges JSON mit Kommentaren",
+    "lineColumn": "Zeile {line}, Spalte {column}: {message}",
+    "commentsNotAllowed": "Kommentare sind in JSON nicht erlaubt („Kommentare erlauben“ einschalten)",
+    "megabytes": "{size} MB",
+    "fileSize": "{name} – {size}",
+    "resultTooLarge": {
+      "one": "Ergebnis: {size}, {count} Zeile. Zu groß, um es hier anzuzeigen.",
+      "other": "Ergebnis: {size}, {count} Zeilen. Zu groß, um es hier anzuzeigen."
+    },
+    "checkStopped": "Die Prüfung wurde angehalten: {message}",
+    "workerStopped": "Der Worker wurde angehalten.",
+    "notUtf8": "Die Datei ist kein gültiger UTF-8-Text."
+  },
+  "notes": {
+    "bom": "Eine Byte-Reihenfolge-Marke (U+FEFF) am Anfang wurde übersprungen (RFC 8259 §8.1).",
+    "removed": "Entfernt: {parts}. Das Ergebnis ist striktes JSON.",
+    "comments": {
+      "one": "{count} Kommentar",
+      "other": "{count} Kommentare"
+    },
+    "trailingCommas": {
+      "one": "{count} überzähliges Komma",
+      "other": "{count} überzählige Kommas"
+    },
+    "duplicateKey": "Doppelter Schlüssel {key} in Zeile {line}, Spalte {column}. Beide bleiben erhalten; Parser sind sich uneins, welcher gewinnt (RFC 8259 §4).",
+    "duplicateKeys": {
+      "one": "{count} doppelte Schlüssel, der erste: {key} in Zeile {line}, Spalte {column}. Alle bleiben erhalten; Parser sind sich uneins, welcher gewinnt (RFC 8259 §4).",
+      "other": "{count} doppelte Schlüssel, der erste: {key} in Zeile {line}, Spalte {column}. Alle bleiben erhalten; Parser sind sich uneins, welcher gewinnt (RFC 8259 §4)."
+    },
+    "inexact": {
+      "one": "{count} Zahl bleibt wie geschrieben erhalten, lässt sich aber nicht exakt als double halten (RFC 8259 §6): JSON.parse in JavaScript würde sie ändern.",
+      "other": "{count} Zahlen bleiben wie geschrieben erhalten, lassen sich aber nicht exakt als double halten (RFC 8259 §6): JSON.parse in JavaScript würde sie ändern."
+    }
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag wurde von einer neueren Version des Tools gespeichert.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag",
+    "historyEntry": "Verlaufseintrag"
+  },
+  "entry": {
+    "format": "Formatiert",
+    "minify": "Minimiert",
+    "sortedKeys": "Schlüssel sortiert",
+    "commentsAllowed": "Kommentare erlaubt",
+    "errorAt": "Fehler in Zeile {line}, Spalte {column}",
+    "copied": "kopiert",
+    "saved": "gespeichert",
+    "ran": "ausgeführt",
+    "edit": {
+      "one": "Bearbeitung · {count} Zeichen",
+      "other": "Bearbeitung · {count} Zeichen"
+    }
+  }
+}

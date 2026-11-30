@@ -2,7 +2,7 @@
  * Where Run prints a large input (docs/tools/specs/json.md §12, §15): in a module worker shipped in this package, so
  * 20 MB never hold the page; where there are no workers (jsdom tests, a host without them), on the page after a frame.
  * A newer job replaces the one under way (the worker is terminated, the next job starts a new one); the replaced job
- * resolves with null. A worker that dies rejects its job with why.
+ * resolves with null. A worker that dies rejects its job with why (its message may be empty: the page words that).
  */
 import { printWithSize } from './printing';
 import type { PrintReply, PrintRequest } from './json.worker';
@@ -54,7 +54,7 @@ const inWorker = (): Runner => {
       pending = null;
       worker?.terminate();
       worker = null;
-      failed?.reject(new Error(event.message || 'The worker stopped.'));
+      failed?.reject(new Error(event.message));
     };
     return created;
   };
