@@ -115,7 +115,8 @@ export const runCompanionReconnect = async ({ page, check, shoot, sleep, command
   const during = await look();
   await shoot(page, 'projects-reconnect-interrupted.png');
   await waitState(page, 'ready', 30_000);
-  const backAt = logOf().length;
+  // From the handshake of the host that answered (the page reads again at once, maybe before `ready` is seen here).
+  const backAt = logOf().findLastIndex(r => r.event === 'in' && r.type === 'hello');
   // Time for anything that would write by itself (the autosave's retry is 5 s).
   await sleep(7_000);
   const after = await look();
