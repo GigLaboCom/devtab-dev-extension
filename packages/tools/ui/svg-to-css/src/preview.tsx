@@ -14,10 +14,14 @@
  * - If the image does not load: `The preview could not be shown.` — the result stays (also what would remain if a
  *   later Chrome stopped loading `blob:` images under `'self'`).
  */
+import en from '../locales/en.json';
+import { WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import { useEffect, useId, useState } from 'react';
 import type { ReactElement } from 'react';
 
-export const PREVIEW_FAILED = 'The preview could not be shown.';
+/** The line, in English, when the preview cannot be drawn (the catalogue has it in every language). */
+export const PREVIEW_FAILED = en.panes.previewFailed;
 const SIDE = 128;
 
 /** The object URL of the current SVG, revoked when the SVG changes or the component goes away. */
@@ -60,6 +64,7 @@ const Board = (): ReactElement => {
 };
 
 const MaskTile = ({ url }: { url: string }): ReactElement => {
+  const TEXT = useText(WORDS);
   const mask = useSvgId('svg-to-css-mask');
   return (
     <figure className="m-0 flex flex-col gap-1">
@@ -70,7 +75,7 @@ const MaskTile = ({ url }: { url: string }): ReactElement => {
           width={SIDE}
           height={SIDE}
           role="img"
-          aria-label="Preview of the SVG as a mask"
+          aria-label={TEXT.panes.maskAlt}
           data-part="mask">
           <defs>
             {/* mask-type="alpha" — what mask-image does with an image; set on the element (React's types lack it). */}
@@ -81,7 +86,7 @@ const MaskTile = ({ url }: { url: string }): ReactElement => {
           <rect width={SIDE} height={SIDE} className="fill-foreground" mask={`url(#${mask})`} />
         </svg>
       </div>
-      <figcaption className="text-xs text-muted-foreground">As a mask</figcaption>
+      <figcaption className="text-xs text-muted-foreground">{TEXT.panes.asMask}</figcaption>
     </figure>
   );
 };
@@ -90,11 +95,12 @@ type Shown = 'loading' | 'shown' | 'failed';
 
 /** Keyed by the URL by its caller: a new result starts loading afresh. */
 export const Preview = ({ url, mask }: { url: string | null; mask: boolean }): ReactElement => {
+  const TEXT = useText(WORDS);
   const [state, setState] = useState<Shown>('loading');
   if (state === 'failed')
     return (
       <p className="m-0 text-sm text-muted-foreground" data-preview="failed">
-        {PREVIEW_FAILED}
+        {TEXT.panes.previewFailed}
       </p>
     );
   return (
@@ -105,7 +111,7 @@ export const Preview = ({ url, mask }: { url: string | null; mask: boolean }): R
           {url && (
             <img
               src={url}
-              alt="Preview of the SVG"
+              alt={TEXT.panes.previewAlt}
               className="absolute inset-0 size-full object-contain"
               onLoad={() => setState('shown')}
               onError={() => setState('failed')}
@@ -113,7 +119,7 @@ export const Preview = ({ url, mask }: { url: string | null; mask: boolean }): R
           )}
         </div>
         {mask && url && state === 'shown' && (
-          <figcaption className="text-xs text-muted-foreground">As an image</figcaption>
+          <figcaption className="text-xs text-muted-foreground">{TEXT.panes.asImage}</figcaption>
         )}
       </figure>
       {mask && url && state === 'shown' && <MaskTile url={url} />}

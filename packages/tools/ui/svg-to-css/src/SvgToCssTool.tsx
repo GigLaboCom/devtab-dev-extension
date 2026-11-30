@@ -16,24 +16,22 @@
  * last; an opened entry shows its own for the visit only.
  */
 import { createConverter } from './converter';
-import { MAX_KEPT_BYTES, OUTPUTS, OUTPUT_LABELS, draftOf, readEntry } from './entries';
+import { MAX_KEPT_BYTES, OUTPUTS, draftOf, readEntry } from './entries';
 import { svgToCssHistory } from './history';
 import { Preview, useObjectUrl } from './preview';
 import { svgToCssSettings } from './settings';
+import { encodingName, noteWords, reasonWords, sizesWords, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT,
   MAX_INPUT,
   SETTLE_MS,
   SHOWN_RESULT_CHARS,
   SHOW_RESULT_CHARS,
-  TOO_LARGE,
   checkSvg,
-  describeNotes,
-  formatSizes,
-  shownNote,
   svgToCss,
 } from '@workspace/tool-logic-svg-to-css';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -50,9 +48,6 @@ import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
 const ACCEPT = '.svg,image/svg+xml';
-const PLACEHOLDER = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">…</svg>';
-const NOT_KEPT = 'This SVG is over 1 MiB: History does not keep it.';
-const UNREADABLE = 'This file could not be read.';
 
 interface Current {
   text: string;
@@ -86,7 +81,11 @@ const offsetAt = (text: string, line: number, column: number): number => {
   return Math.min(start + column - 1, end < 0 ? text.length : end);
 };
 
-const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const SvgToCssBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   const saved = useSavedSettings(host, 'svg-to-css', svgToCssSettings);
   const { output: chosenOutput, encoding, minify } = saved.values;
@@ -131,7 +130,12 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         setConverted({
           text: settled,
           options,
-          result: { ok: false, error: { message: error instanceof Error ? error.message : String(error) } },
+          result: {
+            ok: false,
+            error: {
+              message: (error instanceof Error ? error.message : String(error)) || words.current.messages.workerStopped,
+            },
+          },
         }),
     );
     return () => {
@@ -155,7 +159,7 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     if (!edited.current || !done || !current) return;
     const action = pendingCommit.current;
     pendingCommit.current = null;
-    const draft = draftOf(current.text, done.text, current.options, done.sizes, action ?? undefined);
+    const draft = draftOf(words.current, current.text, done.text, current.options, done.sizes, action ?? undefined);
     if (!draft) return;
     if (action) void recorder.commit(draft);
     else recorder.change(draft);
@@ -174,13 +178,13 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   const openFile = (file: File): void => {
     edit(() => undefined);
-    if (file.size > MAX_INPUT) return setFileError(TOO_LARGE);
+    if (file.size > MAX_INPUT) return setFileError(TEXT.messages.tooLarge);
     file.text().then(
       text => {
         pendingCommit.current = 'open';
         setInput(text);
       },
-      () => setFileError(UNREADABLE),
+      () => setFileError(TEXT.messages.unreadable),
     );
   };
 
@@ -188,15 +192,15 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
     const entry = readEntry(opened);
-    if (!entry) return setRestored('This entry could not be opened.');
+    if (!entry) return setRestored(TEXT.restore.failed);
     void entry.svg.text().then(text => {
       edited.current = false;
       pendingCommit.current = null;
@@ -204,7 +208,7 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
       setInput(text);
       // The entry's options for this visit; what is saved stays as it was.
       saved.visit({ output: entry.options.output, encoding: entry.options.encoding, minify: entry.options.minify });
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -220,8 +224,9 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   // ---- The line under the input
   let error: ReactElement | null = null;
-  const words = fileError ?? (tooLarge ? TOO_LARGE : result && !result.ok ? result.error.message : null);
-  if (words) {
+  const errorWords =
+    fileError ?? (tooLarge ? TEXT.messages.tooLarge : result && !result.ok ? reasonWords(TEXT, result.error) : null);
+  if (errorWords) {
     const place =
       !fileError && !tooLarge && result && !result.ok && result.error.line !== undefined ? result.error : null;
     error = place ? (
@@ -232,27 +237,27 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         data-part="error"
         onClick={() => goTo(place.line!, place.column!)}>
         <CircleAlertIcon aria-hidden="true" />
-        {words}
+        {errorWords}
       </Button>
     ) : (
       <span className="inline-flex items-center gap-1" data-part="error">
         <CircleAlertIcon aria-hidden="true" className="size-4" />
-        {words}
+        {errorWords}
       </span>
     );
   }
 
-  const notes = done ? describeNotes(done.notes) : [];
-  if (cut) notes.unshift(shownNote(output.length));
+  const notes = done ? noteWords(TEXT, done.notes) : [];
+  if (cut) notes.unshift(TEXT.messages.shown(SHOWN_RESULT_CHARS, output.length));
   // UTF-8 is at most three bytes per UTF-16 unit: the exact count only when it could matter.
   const overKept =
     settled.length > MAX_KEPT_BYTES ||
     (settled.length * 3 > MAX_KEPT_BYTES && new Blob([settled]).size > MAX_KEPT_BYTES);
-  if (done && status.gate === 'on' && overKept) notes.push(NOT_KEPT);
+  if (done && status.gate === 'on' && overKept) notes.push(TEXT.messages.notKept);
 
   const recordCopy = (): void => {
     if (!done || !current) return;
-    const draft = draftOf(current.text, done.text, current.options, done.sizes, 'copy');
+    const draft = draftOf(TEXT, current.text, done.text, current.options, done.sizes, 'copy');
     if (draft) void recorder.commit(draft);
   };
 
@@ -260,7 +265,7 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
     <div className="flex flex-col gap-3">
       <ToolOptions>
         <Label htmlFor="svg-to-css-output" className="text-muted-foreground">
-          Output
+          {TEXT.options.output}
         </Label>
         <Select
           value={options.output}
@@ -273,7 +278,7 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           <SelectContent>
             {OUTPUTS.map(o => (
               <SelectItem key={o} value={o}>
-                {OUTPUT_LABELS[o]}
+                {TEXT.outputs[o]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -281,14 +286,14 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Encoding"
+          aria-label={TEXT.options.encoding}
           className="ml-2"
           value={options.encoding}
           onValueChange={value => {
             if ((value === 'url' || value === 'base64') && value !== options.encoding) setOption('encoding', value);
           }}>
-          <ToggleGroupItem value="url">URL-encoded</ToggleGroupItem>
-          <ToggleGroupItem value="base64">Base64</ToggleGroupItem>
+          <ToggleGroupItem value="url">{encodingName(TEXT, 'url')}</ToggleGroupItem>
+          <ToggleGroupItem value="base64">{encodingName(TEXT, 'base64')}</ToggleGroupItem>
         </ToggleGroup>
         <div className="ml-2 flex items-center gap-2">
           <Checkbox
@@ -297,11 +302,11 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
             onCheckedChange={checked => setOption('minify', checked === true)}
           />
           <Label htmlFor="svg-to-css-minify" className="font-normal">
-            Minify
+            {TEXT.options.minify}
           </Label>
         </div>
         <Button variant="outline" className="ml-auto" onClick={() => picker.current?.click()}>
-          Open file
+          {TEXT.options.openFile}
         </Button>
         <input
           ref={picker}
@@ -323,7 +328,7 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
       <ToolPanes>
         <ToolPane
-          label="SVG"
+          label={TEXT.svg}
           htmlFor="svg-to-css-input"
           onDragOver={e => {
             if (Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
@@ -339,7 +344,7 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
             id="svg-to-css-input"
             className="h-90 resize-y font-mono text-code field-sizing-fixed"
             spellCheck={false}
-            placeholder={PLACEHOLDER}
+            placeholder={TEXT.placeholder}
             value={input}
             onChange={e => {
               const next = e.target.value;
@@ -352,7 +357,7 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="CSS"
+          label={TEXT.css}
           htmlFor="svg-to-css-result"
           actions={<CopyButton value={output} size="sm" onCopied={recordCopy} />}>
           <Textarea
@@ -364,7 +369,7 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
           />
           <div className="flex flex-col text-sm text-muted-foreground" role="status" data-part="facts">
             <p className="m-0 min-h-5" data-part="sizes">
-              {working ? 'Working…' : done ? formatSizes(done.sizes, current!.options.encoding) : ' '}
+              {working ? TEXT.messages.working : done ? sizesWords(TEXT, done.sizes, current!.options.encoding) : ' '}
             </p>
             {notes.map(note => (
               <p key={note} className="m-0" data-part="note">
@@ -372,12 +377,19 @@ const SvgToCssTool = ({ input: initial, host, restore }: ToolProps): ReactElemen
               </p>
             ))}
           </div>
-          <span className="cn-label">Preview</span>
+          <span className="cn-label">{TEXT.panes.preview}</span>
           <Preview key={url ?? 'none'} url={url} mask={options.output === 'mask-image'} />
         </ToolPane>
       </ToolPanes>
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const SvgToCssTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <SvgToCssBody {...props} />
+  </ToolLanguage>
+);
 
 export default SvgToCssTool;

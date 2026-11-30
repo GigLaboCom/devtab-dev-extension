@@ -1,0 +1,81 @@
+{
+  "definition": {
+    "title": "SVG в CSS",
+    "summary": "Превращает SVG в data URI для CSS-свойств background-image и mask-image."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Преобразовано"
+    },
+    "records": "SVG, который вы преобразовали (до 1 МиБ), форма вывода, кодирование, «Минифицировать» и результат.",
+    "never": "SVG больше 1 МиБ и имя открытого вами файла."
+  },
+  "options": {
+    "output": "Вывод",
+    "encoding": "Кодирование",
+    "urlEncoded": "URL-кодирование",
+    "minify": "Минифицировать",
+    "openFile": "Открыть файл"
+  },
+  "panes": {
+    "preview": "Предпросмотр",
+    "previewAlt": "Предпросмотр SVG",
+    "maskAlt": "Предпросмотр SVG в виде маски",
+    "asImage": "Как изображение",
+    "asMask": "Как маска",
+    "previewFailed": "Не удалось показать предпросмотр."
+  },
+  "messages": {
+    "tooLarge": "SVG больше 4 МБ.",
+    "unreadable": "Не удалось прочитать этот файл.",
+    "notKept": "Этот SVG больше 1 МиБ: история его не хранит.",
+    "working": "Идёт работа…",
+    "workerStopped": "Рабочий поток остановился.",
+    "sizes": {
+      "one": "{count} символ · {name}: {other}",
+      "few": "{count} символа · {name}: {other}",
+      "many": "{count} символов · {name}: {other}",
+      "other": "{count} символа · {name}: {other}"
+    },
+    "sizesShorter": {
+      "one": "{count} символ · {name}: {other} (короче)",
+      "few": "{count} символа · {name}: {other} (короче)",
+      "many": "{count} символов · {name}: {other} (короче)",
+      "other": "{count} символа · {name}: {other} (короче)"
+    },
+    "shown": {
+      "one": "Показан первый {shown} из {count} символа. «Копировать» берёт всё.",
+      "few": "Показаны первые {shown} из {count} символов. «Копировать» берёт всё.",
+      "many": "Показаны первые {shown} из {count} символов. «Копировать» берёт всё.",
+      "other": "Показаны первые {shown} из {count} символа. «Копировать» берёт всё."
+    }
+  },
+  "notes": {
+    "addedXmlns": "Добавлен xmlns=\"http://www.w3.org/2000/svg\": без него data URI не отображается как SVG.",
+    "addedXlink": "Добавлен xmlns:xlink=\"http://www.w3.org/1999/xlink\": без него префикс xlink: не объявлен, и SVG не отображается.",
+    "activeContent": "В этом SVG есть скрипты или внешние ссылки. В CSS-изображении скрипты не выполняются, а внешние файлы не загружаются."
+  },
+  "errors": {
+    "notWellFormed": "SVG не является корректным XML.",
+    "notWellFormedAt": "Строка {line}, столбец {column}: SVG не является корректным XML.",
+    "wrongRoot": "Корневой элемент — <{name}>, а не <svg>."
+  },
+  "restore": {
+    "locked": "Эта запись зашифрована: разблокируйте историю, чтобы её открыть.",
+    "newerSchema": "Эту запись сохранила более новая версия инструмента.",
+    "failed": "Эту запись не удалось открыть.",
+    "opened": "Открыто из истории: {label}.",
+    "anEntry": "запись"
+  },
+  "entry": {
+    "notMinified": "без минификации",
+    "characters": {
+      "one": "{count} символ",
+      "few": "{count} символа",
+      "many": "{count} символов",
+      "other": "{count} символа"
+    },
+    "copied": "скопировано",
+    "fileOpened": "файл открыт"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "definition": {
+    "title": "SVG to CSS",
+    "summary": "Turn an SVG into a data URI for CSS background-image or mask-image."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converted"
+    },
+    "records": "The SVG you converted (up to 1 MiB), the output form, the encoding, Minify and the result.",
+    "never": "An SVG over 1 MiB, and the name of a file you opened."
+  },
+  "options": {
+    "output": "Output",
+    "encoding": "Encoding",
+    "urlEncoded": "URL-encoded",
+    "minify": "Minify",
+    "openFile": "Open file"
+  },
+  "panes": {
+    "preview": "Preview",
+    "previewAlt": "Preview of the SVG",
+    "maskAlt": "Preview of the SVG as a mask",
+    "asImage": "As an image",
+    "asMask": "As a mask",
+    "previewFailed": "The preview could not be shown."
+  },
+  "messages": {
+    "tooLarge": "SVG is larger than 4 MB.",
+    "unreadable": "This file could not be read.",
+    "notKept": "This SVG is over 1 MiB: History does not keep it.",
+    "working": "Working…",
+    "workerStopped": "The worker stopped.",
+    "sizes": {
+      "one": "{count} character · {name}: {other}",
+      "other": "{count} characters · {name}: {other}"
+    },
+    "sizesShorter": {
+      "one": "{count} character · {name}: {other} (shorter)",
+      "other": "{count} characters · {name}: {other} (shorter)"
+    },
+    "shown": {
+      "one": "Showing the first {shown} of {count} character. Copy takes all of them.",
+      "other": "Showing the first {shown} of {count} characters. Copy takes all of them."
+    }
+  },
+  "notes": {
+    "addedXmlns": "Added xmlns=\"http://www.w3.org/2000/svg\": without it a data URI does not render as SVG.",
+    "addedXlink": "Added xmlns:xlink=\"http://www.w3.org/1999/xlink\": without it the xlink: prefix is not declared and the SVG does not render.",
+    "activeContent": "This SVG contains scripts or external references. They do not run in a CSS image, and external files do not load."
+  },
+  "errors": {
+    "notWellFormed": "The SVG is not well-formed XML.",
+    "notWellFormedAt": "Line {line}, column {column}: the SVG is not well-formed XML.",
+    "wrongRoot": "The root element is <{name}>, not <svg>."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "notMinified": "not minified",
+    "characters": {
+      "one": "{count} character",
+      "other": "{count} characters"
+    },
+    "copied": "copied",
+    "fileOpened": "file opened"
+  }
+}

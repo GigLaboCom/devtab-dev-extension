@@ -4,6 +4,8 @@
  * opening an entry puts the SVG back in the field with its options, and the result is made again from them.
  */
 import { svgToCssHistory } from './history';
+import { encodingName } from './text';
+import type { SvgToCssText } from './text';
 import type { Encoding, Output, SvgOptions } from '@workspace/tool-logic-svg-to-css';
 import type { HistoryDraft, OpenedEntry } from '@workspace/tools-host';
 
@@ -22,24 +24,17 @@ export interface SvgToCssPayload {
   action?: Action;
 }
 
-export const OUTPUT_LABELS: Readonly<Record<Output, string>> = {
-  'background-image': 'background-image',
-  'mask-image': 'mask-image',
-  url: 'url()',
-  'data-uri': 'Data URI',
-};
-export const OUTPUTS = Object.keys(OUTPUT_LABELS) as Output[];
-export const ENCODING_LABELS: Readonly<Record<Encoding, string>> = { url: 'URL-encoded', base64: 'Base64' };
+/** The output forms, in the order the options list them; their names are `TEXT.outputs[…]`. */
+export const OUTPUTS: readonly Output[] = ['background-image', 'mask-image', 'url', 'data-uri'];
 
-const ACTION_LABELS: Readonly<Record<Action, string>> = { copy: 'copied', open: 'file opened' };
-
-export const entryLabel = (p: SvgToCssPayload): string =>
+/** The history label, in the tool's language at the moment it is recorded. */
+export const entryLabel = (TEXT: SvgToCssText, p: SvgToCssPayload): string =>
   [
-    OUTPUT_LABELS[p.output],
-    ENCODING_LABELS[p.encoding],
-    p.minify ? '' : 'not minified',
-    `${(p.encoding === 'url' ? p.sizes.url : p.sizes.base64).toLocaleString('en-US')} characters`,
-    p.action ? ACTION_LABELS[p.action] : '',
+    TEXT.outputs[p.output],
+    encodingName(TEXT, p.encoding),
+    p.minify ? '' : TEXT.entry.notMinified,
+    TEXT.entry.characters(p.encoding === 'url' ? p.sizes.url : p.sizes.base64),
+    p.action === 'copy' ? TEXT.entry.copied : p.action === 'open' ? TEXT.entry.fileOpened : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -48,6 +43,7 @@ const bytesOf = (text: string): number => new Blob([text]).size;
 
 /** What one entry keeps, or null when nothing is kept (an SVG or a result over MAX_KEPT_BYTES). */
 export const draftOf = (
+  TEXT: SvgToCssText,
   input: string,
   result: string,
   options: SvgOptions,
@@ -59,7 +55,7 @@ export const draftOf = (
   return {
     kind: 'convert',
     payload: payload as unknown as HistoryDraft['payload'],
-    label: entryLabel(payload),
+    label: entryLabel(TEXT, payload),
     text: input.slice(0, 2000),
     blobs: {
       svg: new Blob([input], { type: 'image/svg+xml' }),

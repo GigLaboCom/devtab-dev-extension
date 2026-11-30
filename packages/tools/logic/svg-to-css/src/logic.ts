@@ -20,8 +20,11 @@ export interface SvgOptions {
 }
 
 export type SvgNote = { kind: 'added'; attribute: 'xmlns' | 'xmlns:xlink' } | { kind: 'active-content' };
+/** Why the SVG was refused, as data for whoever words it (the English is the error's `message`). */
+export type SvgReason = { code: 'not-well-formed' } | { code: 'wrong-root'; name: string };
 export interface SvgErrorInfo {
   message: string;
+  reason?: SvgReason;
   line?: number;
   column?: number;
 }
@@ -188,8 +191,12 @@ export const positionOf = (text: string, offset: number): { line: number; column
 
 const notWellFormed = (place?: { line: number; column: number }): SvgErrorInfo =>
   place
-    ? { message: `Line ${place.line}, column ${place.column}: the SVG is not well-formed XML.`, ...place }
-    : { message: 'The SVG is not well-formed XML.' };
+    ? {
+        message: `Line ${place.line}, column ${place.column}: the SVG is not well-formed XML.`,
+        reason: { code: 'not-well-formed' },
+        ...place,
+      }
+    : { message: 'The SVG is not well-formed XML.', reason: { code: 'not-well-formed' } };
 
 /**
  * Is the input one well-formed XML document whose root is `<svg>`? Judged by the parser the caller passes (the page's
@@ -223,7 +230,11 @@ export const checkSvg = (text: string, parse: ParseXml): SvgErrorInfo | null => 
     return notWellFormed(positionOf(text, inBody - added + offset));
   }
   const root = doc.documentElement;
-  if (root.localName !== 'svg') return { message: `The root element is <${root.nodeName}>, not <svg>.` };
+  if (root.localName !== 'svg')
+    return {
+      message: `The root element is <${root.nodeName}>, not <svg>.`,
+      reason: { code: 'wrong-root', name: root.nodeName },
+    };
   return null;
 };
 

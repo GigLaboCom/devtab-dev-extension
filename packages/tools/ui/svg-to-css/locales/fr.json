@@ -1,0 +1,77 @@
+{
+  "definition": {
+    "title": "SVG vers CSS",
+    "summary": "Transforme un SVG en data URI pour les propriétés CSS background-image et mask-image."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converti"
+    },
+    "records": "Le SVG que vous avez converti (jusqu’à 1 Mio), la forme de sortie, l’encodage, « Minifier » et le résultat.",
+    "never": "Un SVG de plus de 1 Mio et le nom d’un fichier que vous avez ouvert."
+  },
+  "options": {
+    "output": "Sortie",
+    "encoding": "Encodage",
+    "urlEncoded": "Encodé URL",
+    "minify": "Minifier",
+    "openFile": "Ouvrir un fichier"
+  },
+  "panes": {
+    "preview": "Aperçu",
+    "previewAlt": "Aperçu du SVG",
+    "maskAlt": "Aperçu du SVG comme masque",
+    "asImage": "Comme image",
+    "asMask": "Comme masque",
+    "previewFailed": "L’aperçu n’a pas pu être affiché."
+  },
+  "messages": {
+    "tooLarge": "Le SVG dépasse 4 Mo.",
+    "unreadable": "Impossible de lire ce fichier.",
+    "notKept": "Ce SVG dépasse 1 Mio : l’historique ne le conserve pas.",
+    "working": "Traitement en cours…",
+    "workerStopped": "Le worker s’est arrêté.",
+    "sizes": {
+      "one": "{count} caractère · {name} : {other}",
+      "many": "{count} caractères · {name} : {other}",
+      "other": "{count} caractères · {name} : {other}"
+    },
+    "sizesShorter": {
+      "one": "{count} caractère · {name} : {other} (plus court)",
+      "many": "{count} caractères · {name} : {other} (plus court)",
+      "other": "{count} caractères · {name} : {other} (plus court)"
+    },
+    "shown": {
+      "one": "Affichage des {shown} premiers sur {count} caractère. « Copier » prend tout.",
+      "many": "Affichage des {shown} premiers sur {count} caractères. « Copier » prend tout.",
+      "other": "Affichage des {shown} premiers sur {count} caractères. « Copier » prend tout."
+    }
+  },
+  "notes": {
+    "addedXmlns": "xmlns=\"http://www.w3.org/2000/svg\" ajouté : sans lui, un data URI ne s’affiche pas comme SVG.",
+    "addedXlink": "xmlns:xlink=\"http://www.w3.org/1999/xlink\" ajouté : sans lui, le préfixe xlink: n’est pas déclaré et le SVG ne s’affiche pas.",
+    "activeContent": "Ce SVG contient des scripts ou des références externes. Dans une image CSS, les scripts ne s’exécutent pas et les fichiers externes ne se chargent pas."
+  },
+  "errors": {
+    "notWellFormed": "Le SVG n’est pas du XML bien formé.",
+    "notWellFormedAt": "Ligne {line}, colonne {column} : le SVG n’est pas du XML bien formé.",
+    "wrongRoot": "L’élément racine est <{name}>, pas <svg>."
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "notMinified": "non minifié",
+    "characters": {
+      "one": "{count} caractère",
+      "many": "{count} caractères",
+      "other": "{count} caractères"
+    },
+    "copied": "copié",
+    "fileOpened": "fichier ouvert"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "definition": {
+    "title": "SVG zu CSS",
+    "summary": "Wandelt ein SVG in einen Data-URI für die CSS-Eigenschaften background-image und mask-image um."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Umgewandelt"
+    },
+    "records": "Das SVG, das Sie umgewandelt haben (bis 1 MiB), die Ausgabeform, die Kodierung, „Minimieren“ und das Ergebnis.",
+    "never": "Ein SVG über 1 MiB und der Name einer Datei, die Sie geöffnet haben."
+  },
+  "options": {
+    "output": "Ausgabe",
+    "encoding": "Kodierung",
+    "urlEncoded": "URL-codiert",
+    "minify": "Minimieren",
+    "openFile": "Datei öffnen"
+  },
+  "panes": {
+    "preview": "Vorschau",
+    "previewAlt": "Vorschau des SVG",
+    "maskAlt": "Vorschau des SVG als Maske",
+    "asImage": "Als Bild",
+    "asMask": "Als Maske",
+    "previewFailed": "Die Vorschau konnte nicht angezeigt werden."
+  },
+  "messages": {
+    "tooLarge": "Das SVG ist größer als 4 MB.",
+    "unreadable": "Diese Datei konnte nicht gelesen werden.",
+    "notKept": "Dieses SVG ist größer als 1 MiB: Der Verlauf speichert es nicht.",
+    "working": "Wird verarbeitet …",
+    "workerStopped": "Der Worker wurde angehalten.",
+    "sizes": {
+      "one": "{count} Zeichen · {name}: {other}",
+      "other": "{count} Zeichen · {name}: {other}"
+    },
+    "sizesShorter": {
+      "one": "{count} Zeichen · {name}: {other} (kürzer)",
+      "other": "{count} Zeichen · {name}: {other} (kürzer)"
+    },
+    "shown": {
+      "one": "Angezeigt werden die ersten {shown} von {count} Zeichen. „Kopieren“ übernimmt alles.",
+      "other": "Angezeigt werden die ersten {shown} von {count} Zeichen. „Kopieren“ übernimmt alles."
+    }
+  },
+  "notes": {
+    "addedXmlns": "xmlns=\"http://www.w3.org/2000/svg\" hinzugefügt: Ohne es wird ein Data-URI nicht als SVG dargestellt.",
+    "addedXlink": "xmlns:xlink=\"http://www.w3.org/1999/xlink\" hinzugefügt: Ohne es ist das Präfix xlink: nicht deklariert und das SVG wird nicht dargestellt.",
+    "activeContent": "Dieses SVG enthält Skripte oder externe Verweise. In einem CSS-Bild werden Skripte nicht ausgeführt und externe Dateien nicht geladen."
+  },
+  "errors": {
+    "notWellFormed": "Das SVG ist kein wohlgeformtes XML.",
+    "notWellFormedAt": "Zeile {line}, Spalte {column}: Das SVG ist kein wohlgeformtes XML.",
+    "wrongRoot": "Das Wurzelelement ist <{name}>, nicht <svg>."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "notMinified": "nicht minimiert",
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    },
+    "copied": "kopiert",
+    "fileOpened": "Datei geöffnet"
+  }
+}

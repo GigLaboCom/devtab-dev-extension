@@ -5,7 +5,7 @@ import { svgToCssSettings } from './settings';
 import SvgToCssTool from './SvgToCssTool';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MAX_INPUT } from '@workspace/tool-logic-svg-to-css';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const RED =
@@ -433,5 +433,17 @@ describe('saved parameters (D21, docs/tools/settings.md)', () => {
     expect(input().value).toBe(RED);
     expect(css().value).toBe(RED_CSS);
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the SVG to CSS tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options, the sizes and the refusals', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<SvgToCssTool host={host} />);
+    expect(await screen.findByLabelText('Вывод')).toBeTruthy();
+    typeIn(RED);
+    expect(sizes()).toMatch(/символ.* · Base64: /);
+    typeIn('<html><body/></html>');
+    expect(status()).toBe('Корневой элемент — <html>, а не <svg>.');
   });
 });

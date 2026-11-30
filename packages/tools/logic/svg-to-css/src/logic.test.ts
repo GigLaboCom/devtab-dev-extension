@@ -163,10 +163,16 @@ describe('§10, row by row', () => {
     const text = `<svg ${NS}>\n<rect width="1">\n</svg>`;
     expect(run(text)).toEqual({
       ok: false,
-      error: { message: 'Line 3, column 6: the SVG is not well-formed XML.', line: 3, column: 6 },
+      error: {
+        message: 'Line 3, column 6: the SVG is not well-formed XML.',
+        reason: { code: 'not-well-formed' },
+        line: 3,
+        column: 6,
+      },
     });
     expect(checkSvg(text, parse)).toEqual({
       message: 'Line 3, column 6: the SVG is not well-formed XML.',
+      reason: { code: 'not-well-formed' },
       line: 3,
       column: 6,
     });
@@ -180,7 +186,10 @@ describe('§10, row by row', () => {
   it('row 22: another root', () => {
     expect(run('<html><body/></html>')).toEqual({
       ok: false,
-      error: { message: 'The root element is <html>, not <svg>.' },
+      error: {
+        message: 'The root element is <html>, not <svg>.',
+        reason: { code: 'wrong-root', name: 'html' },
+      },
     });
   });
 
@@ -248,7 +257,10 @@ describe('§5 «Проверка» and §6', () => {
       doc.documentElement.append(error);
       return doc;
     };
-    expect(checkSvg('<svg/>', fake)).toEqual({ message: 'The SVG is not well-formed XML.' });
+    expect(checkSvg('<svg/>', fake)).toEqual({
+      message: 'The SVG is not well-formed XML.',
+      reason: { code: 'not-well-formed' },
+    });
   });
 
   it('Chrome’s message gives the place too (line L at column C)', () => {
@@ -262,6 +274,7 @@ describe('§5 «Проверка» and §6', () => {
     };
     expect(checkSvg(`<svg ${NS}>\n<rect width="1">\n</svg>`, chrome)).toEqual({
       message: 'Line 3, column 7: the SVG is not well-formed XML.',
+      reason: { code: 'not-well-formed' },
       line: 3,
       column: 7,
     });
