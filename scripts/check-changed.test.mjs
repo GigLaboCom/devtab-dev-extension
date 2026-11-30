@@ -275,3 +275,17 @@ test('the Settings page: its tabs and search are the shell’s step; its compani
   assert.deepEqual(plan('scripts/e2e-projects/settings.mjs').e2e, ['projects']);
   assert.deepEqual(plan('extension/src/app/settings/catalog.ts', 'scripts/e2e-settings.mjs').full, []);
 });
+
+test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {
+  assert.deepEqual(plan('extension/src/i18n/locales/de/history.json').e2e, ['history', 'languages']);
+  assert.deepEqual(plan('extension/src/i18n/locales/ru/projectsDemo.json').e2e, [
+    'languages',
+    'projects',
+    'projects-demo',
+  ]);
+  assert.ok(plan('extension/src/i18n/text.ts').e2e.includes('start'));
+  assert.ok(plan('extension/src/i18n/text.ts').e2e.includes('languages'));
+  assert.deepEqual(plan('extension/src/i18n/languages.test.ts').e2e, []);
+  assert.deepEqual(plan('scripts/e2e-languages.mjs').e2e, ['languages']);
+  assert.deepEqual(plan('extension/src/i18n/README.md').e2e, []);
+});

@@ -88,6 +88,10 @@ const code = await load(
   import { START_PARTS } from ${at('extension/src/start/parts/index.ts')};
   import { MAX_TILES } from ${at('extension/src/start/tileSources.ts')};
   import { DEFAULT_PREF, THEME_STORAGE_KEY } from '@extension/theme';
+  import { DEFAULT_LANGUAGE_CHOICE, LANGUAGE_KEY, LANGUAGE_CACHE_KEY } from ${at('extension/src/i18n/choice.ts')};
+  import { IMPLEMENTED_LOCALE_CODES, SOURCE_LOCALE } from ${at('extension/src/i18n/languages.ts')};
+  import { SUPPORTED_LANGUAGES } from ${at('extension/src/i18n/names.ts')};
+  import { languageSource } from ${at('extension/src/i18n/index.ts')};
   import { DEFAULT_SHELL, SHELL_KEY, SHELL_CACHE_KEY } from ${at('extension/src/shell/settings.ts')};
   import { shortcutActions, suggestedKeys } from ${at('extension/src/shortcuts/actions.ts')};
   import { resolveBindings, DEFAULT_SHORTCUTS } from ${at('extension/src/shortcuts/bindings.ts')};
@@ -134,6 +138,8 @@ const code = await load(
       parts: START_PARTS.map(p => ({ id: p.id, kind: p.kind, title: p.title, defaultOn: p.defaultOn, loadAt: p.loadAt,
         optional: p.permissions.filter(q => q.optional).map(q => q.name), required: p.permissions.filter(q => !q.optional).map(q => q.name) })) },
     theme: { pref: DEFAULT_PREF, key: THEME_STORAGE_KEY },
+    language: { choice: DEFAULT_LANGUAGE_CHOICE, key: LANGUAGE_KEY, cache: LANGUAGE_CACHE_KEY, source: languageSource.id,
+      implemented: [...IMPLEMENTED_LOCALE_CODES], sourceLocale: SOURCE_LOCALE, supported: Object.keys(SUPPORTED_LANGUAGES).length },
     shell: { settings: DEFAULT_SHELL, key: SHELL_KEY, cache: SHELL_CACHE_KEY },
     shortcuts: { key: SHORTCUT_KEYS_KEY, actions: actions.map(a => ({ id: a.id, title: a.title, group: a.group })), mac: resolved(true), other: resolved(false) },
     history: { settings: DEFAULT_HISTORY_SETTINGS, key: HISTORY_SETTINGS_KEY, choices: { RETENTION_DAYS, BUDGET_MIB, IDLE_LOCK_MINUTES },
@@ -196,6 +202,7 @@ const ROOT_FILES = [
   'extension/src/history/behaviors.ts',
   'extension/src/projects/behaviors.ts',
   'extension/src/editorSettings/behaviors.ts',
+  'extension/src/i18n/index.ts',
 ];
 const picks = ROOT_FILES.map(file => ({
   file,
@@ -311,6 +318,25 @@ out.push(
       ['Режим', `\`${code.theme.pref.mode}\``, `\`${code.theme.key}.mode\``],
       ['Светлая тема', `\`${code.theme.pref.light}\``, `\`${code.theme.key}.light\``],
       ['Тёмная тема', `\`${code.theme.pref.dark}\``, `\`${code.theme.key}.dark\``],
+    ],
+  ),
+);
+h('Язык страниц (D54)');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Хранится'],
+    [
+      [
+        'Язык (Settings → General → Language)',
+        `\`${code.language.choice}\` — как в браузере (шов \`LanguageSource\`: \`${code.language.source}\`)`,
+        `\`${code.language.key}\`, копия — localStorage \`${code.language.cache}\``,
+      ],
+      [
+        'Языки с каталогами',
+        code.language.implemented.join(', ') + ` (из ${code.language.supported} локалей Chrome)`,
+        '—',
+      ],
+      ['Язык-источник и последний откат', `\`${code.language.sourceLocale}\``, '—'],
     ],
   ),
 );
@@ -721,7 +747,7 @@ out.push(
   ),
 );
 out.push(
-  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`.`,
+  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, как страница выбирает язык — \`${code.language.source}\`.`,
 );
 h('Инструменты');
 out.push(

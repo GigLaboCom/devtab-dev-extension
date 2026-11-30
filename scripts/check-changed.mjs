@@ -98,8 +98,23 @@ const EDITOR_USERS = [
   'editor-settings',
   'editor-strip',
 ];
+/** Every step that draws a page of ours: what the pages' language core (src/i18n) reaches. */
+const PAGE_STEPS = [...EDITOR_USERS, 'start', 'own-page', 'toolbar', 'shell', 'history', 'licence', 'languages'];
 const RULES = [
   [/^extension\/src\/[^/]+\.test\.ts$/, []],
+  // The pages' words (D54): an area's catalogues → the steps of its part and the languages' own step.
+  [/^extension\/src\/i18n\/locales\/[^/]+\/projects(Demo)?\.json$/, ['projects-demo', 'projects', 'languages']],
+  [/^extension\/src\/i18n\/locales\/[^/]+\/compare\.json$/, ['compare', 'scratches', 'editor-strip', 'languages']],
+  [/^extension\/src\/i18n\/locales\/[^/]+\/history\.json$/, ['history', 'languages']],
+  [/^extension\/src\/i18n\/locales\/[^/]+\/(editor|viewer)\.json$/, [...EDITOR_USERS, 'languages']],
+  [/^extension\/src\/i18n\/locales\/[^/]+\/(start|popup)\.json$/, ['start', 'own-page', 'toolbar', 'languages']],
+  [/^extension\/src\/i18n\/locales\/[^/]+\/(shell|shortcuts)\.json$/, ['shell', 'project-keys', 'languages']],
+  [
+    /^extension\/src\/i18n\/locales\/[^/]+\/(settings|licence|plans|pro|popover)\.json$/,
+    ['shell', 'licence', 'pro-notice', 'history', 'languages'],
+  ],
+  // The language core: every page reads its words through it.
+  [/^extension\/src\/i18n\//, PAGE_STEPS],
   // The editor's settings (D39): every place with an editor follows them, and their own step checks them.
   [/^extension\/src\/(editorSettings|app\/editor)\//, EDITOR_USERS],
   [/^extension\/src\/app\/settings\/EditorSettings/, ['editor-settings', 'shell']],
@@ -173,6 +188,7 @@ const RULES = [
   [/^scripts\/e2e-editor-strip\.mjs$/, ['editor-strip']],
   [/^scripts\/e2e-projects-demo\.mjs$/, ['projects-demo']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
+  [/^scripts\/e2e-languages\.mjs$/, ['languages']],
 ];
 
 /** What the start route reads: a change here also needs validate:growth. */

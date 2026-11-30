@@ -57,6 +57,8 @@
 //   6. a theme that is not a default (Tokyo Night) chosen from the theme list reaches the page AND the editor (the
 //      editor's background is that theme's); every part again;
 //   7. the controls measured against gpui-kit (docs/theming-specs): sizes, radii, colours → the report's `measure`;
+//   7b. the languages (scripts/e2e-languages.mjs, step languages, D54): the choice in Settings reaches the page and
+//      shows at once, `auto` follows the browser, and every page fits in each language wherever it fits in English;
 //   8. the tool history (scripts/e2e-history.mjs): record, list, open, filter, delete by interval, export, delete
 //      everything, restore byte for byte, the master switch, a master password across two tabs, incognito;
 //   and not a single console error or page error on the way (the CSP's violations land there too).
@@ -66,7 +68,7 @@
 //   pnpm test:e2e [-- <dist>] [--shots=<dir>] [--json=<file>] [--only=<step or tool>,…] [--skip=<step>,…]
 //   --only  run only these after the extension has loaded: a tool's id (its module of scripts/e2e-tools/, e.g.
 //           `--only=jwt`), or a step — start, own-page, toolbar, compare (2–2c), tools (3: every tool and the JSON
-//           controls), shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, history. The console-error check runs over what
+//           controls), shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, history. The console-error check runs over what
 //           ran.
 //   --skip  leave these steps out (e.g. `--skip=tools`: every step but the tools' own checks).
 //   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects step, n times in a row (1 by
@@ -99,6 +101,7 @@ import { runKeysChecks } from './e2e-keys.mjs';
 import { runEditorSettingsChecks } from './e2e-editor-settings.mjs';
 import { runEditorStripChecks } from './e2e-editor-strip.mjs';
 import { runGrammarChecks } from './e2e-grammars.mjs';
+import { runLanguagesChecks } from './e2e-languages.mjs';
 
 /* global document, window, addEventListener, chrome, createImageBitmap, OffscreenCanvas, getComputedStyle, location -- page.evaluate callbacks run in the pages */
 
@@ -1155,6 +1158,11 @@ try {
 
   // «Projects» with a companion (scripts/e2e-projects.mjs): in a browser of its own, so this one's profile stays as it is.
   if (want('projects')) await runProjectsChecks({ chromium, dist: DIST, check, shoot, report, sleep, alone: ALONE });
+
+  // The pages in every implemented language: the choice, the switch without a reload, the layout against English
+  // (scripts/e2e-languages.mjs).
+  if (want('languages')) await runLanguagesChecks({ ctx, id, check, shoot, report, sleep });
+  await noteErrors('languages');
 
   // 8. The tool history (scripts/e2e-history.mjs). Last: allowing incognito there reloads the extension.
   if (want('history')) await runHistoryChecks({ ctx, sw, id, check, shoot, report, sleep, root: ROOT });
