@@ -1,0 +1,14 @@
+{
+  "definition": {
+    "title": "Comparar textos",
+    "summary": "Compara dois textos lado a lado. Abre “Comparar código”."
+  },
+  "history": {
+    "kinds": {},
+    "records": "Nada: “Comparar textos” só abre “Comparar código”, que também não guarda nada.",
+    "never": "Os textos que você compara."
+  },
+  "messages": {
+    "unavailable": "“Comparar textos” abre “Comparar código”, a comparação de dois textos lado a lado. Ela não está disponível aqui."
+  }
+}

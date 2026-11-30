@@ -1,0 +1,14 @@
+{
+  "definition": {
+    "title": "Textvergleich",
+    "summary": "Vergleicht zwei Texte nebeneinander. Öffnet „Code vergleichen“."
+  },
+  "history": {
+    "kinds": {},
+    "records": "Nichts: Der Textvergleich öffnet nur „Code vergleichen“, das ebenfalls nichts speichert.",
+    "never": "Die Texte, die Sie vergleichen."
+  },
+  "messages": {
+    "unavailable": "Der Textvergleich öffnet „Code vergleichen“, den Nebeneinander-Vergleich zweier Texte. Er ist hier nicht verfügbar."
+  }
+}

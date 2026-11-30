@@ -1,0 +1,14 @@
+{
+  "definition": {
+    "title": "Text Diff",
+    "summary": "Compare two texts side by side. Opens Compare code."
+  },
+  "history": {
+    "kinds": {},
+    "records": "Nothing: Text Diff only opens Compare code, which keeps nothing either.",
+    "never": "The texts you compare."
+  },
+  "messages": {
+    "unavailable": "Text Diff opens Compare code, the side-by-side comparison of two texts. It is not available here."
+  }
+}

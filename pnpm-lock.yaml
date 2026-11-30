@@ -3070,6 +3070,9 @@ importers:
 
   packages/tools/ui/text-diff:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-text-diff':
         specifier: workspace:*
         version: link:../../logic/text-diff

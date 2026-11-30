@@ -1,0 +1,14 @@
+{
+  "definition": {
+    "title": "Comparer des textes",
+    "summary": "Compare deux textes côte à côte. Ouvre « Comparer du code »."
+  },
+  "history": {
+    "kinds": {},
+    "records": "Rien : « Comparer des textes » ouvre seulement « Comparer du code », qui ne conserve rien non plus.",
+    "never": "Les textes que vous comparez."
+  },
+  "messages": {
+    "unavailable": "« Comparer des textes » ouvre « Comparer du code », la comparaison de deux textes côte à côte. Elle n’est pas disponible ici."
+  }
+}

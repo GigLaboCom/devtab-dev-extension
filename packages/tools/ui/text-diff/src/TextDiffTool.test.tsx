@@ -1,7 +1,7 @@
 import { definition } from './definition';
 import TextDiffTool, { UNAVAILABLE } from './TextDiffTool';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost, ToolNavigation } from '@workspace/tools-host';
 
@@ -95,5 +95,12 @@ describe('the Text Diff tool', () => {
     answer(false);
     await settle();
     expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+describe('the Text Diff tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('says where it leads, and that it is not here, in the host’s language', async () => {
+    render(<TextDiffTool host={{ ...hostGoing(false).host, locale: fixedLocale('ru') }} />);
+    expect((await screen.findByRole('status')).textContent).toMatch(/^«Сравнение текстов» открывает «Сравнение кода»/);
   });
 });

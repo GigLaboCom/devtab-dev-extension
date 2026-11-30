@@ -5,18 +5,21 @@
  * — gets a line saying where the tool leads and that it is not here. It hands nothing over and records nothing: the
  * texts are brought to «Compare code» itself (§3, §14 question 1).
  */
+import en from '../locales/en.json';
+import { WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import { DESTINATION, REPLACES_ADDRESS } from '@workspace/tool-logic-text-diff';
-import { navigationOf } from '@workspace/tools-host';
+import { navigationOf, ToolLanguage } from '@workspace/tools-host';
 import { ToolEmpty } from '@workspace/ui/tool-page';
 import { useEffect, useState } from 'react';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
-/** What the page says when its host cannot open the comparison. */
-export const UNAVAILABLE =
-  'Text Diff opens Compare code, the side-by-side comparison of two texts. It is not available here.';
+/** What the page says, in English, when its host cannot open the comparison (the catalogue has it in every language). */
+export const UNAVAILABLE = en.messages.unavailable;
 
-const TextDiffTool = ({ host }: ToolProps): ReactElement | null => {
+const TextDiffBody = ({ host }: ToolProps): ReactElement | null => {
+  const TEXT = useText(WORDS);
   const navigation = navigationOf(host);
   const [refused, setRefused] = useState(false);
 
@@ -31,7 +34,14 @@ const TextDiffTool = ({ host }: ToolProps): ReactElement | null => {
     };
   }, [navigation]);
 
-  return refused ? <ToolEmpty role="status">{UNAVAILABLE}</ToolEmpty> : null;
+  return refused ? <ToolEmpty role="status">{TEXT.messages.unavailable}</ToolEmpty> : null;
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const TextDiffTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <TextDiffBody {...props} />
+  </ToolLanguage>
+);
 
 export default TextDiffTool;
