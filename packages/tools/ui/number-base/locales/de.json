@@ -1,0 +1,91 @@
+{
+  "definition": {
+    "title": "Zahlensysteme",
+    "summary": "Wandelt eine ganze Zahl zwischen binär, oktal, dezimal, hexadezimal und jeder Basis bis 36 um."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Umgewandelt"
+    },
+    "records": "Die Zahlen, die Sie eingegeben oder eingefügt haben, das Feld und die Basis, in denen sie gelesen wurden, die Optionen und die gelesene Zahl.",
+    "never": "Sonst nichts. Einträge werden im Klartext gespeichert – ein Master-Passwort verschlüsselt sie nicht."
+  },
+  "options": {
+    "negative": "Negative Zahlen",
+    "sign": "Minuszeichen",
+    "twos": "Zweierkomplement",
+    "width": "Breite",
+    "bits": {
+      "one": "{count} Bit",
+      "other": "{count} Bit"
+    },
+    "uppercase": "Großbuchstaben",
+    "grouped": "Ziffern gruppieren",
+    "prefixes": "Präfixe"
+  },
+  "fields": {
+    "binary": "Binär",
+    "octal": "Oktal",
+    "decimal": "Dezimal",
+    "hexadecimal": "Hexadezimal",
+    "base": "Basis",
+    "baseNumber": "Zahl zur Basis N",
+    "baseNumberN": "Zahl zur Basis {n}",
+    "copyBinary": "Binär kopieren",
+    "copyOctal": "Oktal kopieren",
+    "copyDecimal": "Dezimal kopieren",
+    "copyHexadecimal": "Hexadezimal kopieren",
+    "copyBase": "Zur Basis kopieren",
+    "copyBaseN": "Zur Basis {n} kopieren"
+  },
+  "details": {
+    "label": "Details",
+    "signed": "Mit Vorzeichen",
+    "unsigned": "Ohne Vorzeichen",
+    "bitLength": "Bitlänge",
+    "byteLength": "Bytelänge",
+    "bytesBigEndian": "Bytes (Big-Endian)",
+    "bytesLittleEndian": "Bytes (Little-Endian)",
+    "copySigned": "Mit Vorzeichen kopieren",
+    "copyUnsigned": "Ohne Vorzeichen kopieren",
+    "copyBitLength": "Bitlänge kopieren",
+    "copyByteLength": "Bytelänge kopieren",
+    "copyBytesBigEndian": "Bytes (Big-Endian) kopieren",
+    "copyBytesLittleEndian": "Bytes (Little-Endian) kopieren",
+    "noBytes": "Wechseln Sie zum Zweierkomplement, um die Bytes einer negativen Zahl zu sehen.",
+    "more": {
+      "one": "… ({count} Byte)",
+      "other": "… ({count} Bytes)"
+    }
+  },
+  "errors": {
+    "column": "Spalte {column}: {message}",
+    "radix": "Die Basis muss eine ganze Zahl von 2 bis 36 sein",
+    "fraction": "nur ganze Zahlen: Brüche werden nicht unterstützt",
+    "exponent": "nur ganze Zahlen: Exponentialschreibweise (1e3) wird nicht unterstützt",
+    "noDigits": "geben Sie nach dem Vorzeichen oder Präfix Ziffern ein",
+    "commas": "Kommas müssen Dreiergruppen von Ziffern trennen, wie in 1,000,000",
+    "comma": "„,“ ist hier nicht erlaubt; gruppieren Sie Ziffern mit _ oder einem Leerzeichen",
+    "tooLong": "zu lang: bis zu {max} Ziffern",
+    "notADigit": "„{char}“ ist keine Ziffer zur Basis {radix}",
+    "notADigitPrefix": "„{char}“ ist keine Ziffer zur Basis {radix}; Zahlen mit {prefix}… gehören in das Feld „{field}“",
+    "doesNotFit": {
+      "one": "passt nicht in {count} Bit: Der Bereich ist {min} bis {max}",
+      "other": "passt nicht in {count} Bit: Der Bereich ist {min} bis {max}"
+    }
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "base": "Basis {radix}",
+    "twos": {
+      "one": "Zweierkomplement, {count} Bit",
+      "other": "Zweierkomplement, {count} Bit"
+    }
+  }
+}

@@ -13,11 +13,13 @@
  * shows its own options and N for the visit only.
  */
 import { Details } from './Details';
-import { convertDraft, FIELD_IDS, FIELD_LABEL, readConvertPayload } from './entries';
+import { convertDraft, FIELD_IDS, readConvertPayload } from './entries';
 import { numberBaseHistory } from './history';
 import { numberBaseSettings } from './settings';
-import { fieldOfText, formatNumber, MESSAGES, parseNumber, radixOf, WIDTHS } from '@workspace/tool-logic-number-base';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { errorWords, WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
+import { fieldOfText, formatNumber, parseNumber, radixOf, WIDTHS } from '@workspace/tool-logic-number-base';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Input } from '@workspace/ui/input';
@@ -26,6 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ToolMessage, ToolOptions } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FieldId } from './entries';
+import type { NumberBaseText } from './text';
 import type {
   FieldBase,
   FormatOptions,
@@ -88,14 +91,18 @@ const formatOf = (s: State): FormatOptions => ({
   prefixes: s.prefixes,
 });
 
-const draftOf = (s: State): HistoryDraft | null => {
+const draftOf = (TEXT: NumberBaseText, s: State): HistoryDraft | null => {
   const { result } = read(s);
   if (!s.source || !result.ok || result.value === null) return null;
   const { source, ...options } = s;
-  return convertDraft({ ...options, field: source.field, text: source.text, decimal: result.value.toString() });
+  return convertDraft(TEXT, { ...options, field: source.field, text: source.text, decimal: result.value.toString() });
 };
 
-const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const NumberBaseBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef(TEXT);
+  words.current = TEXT;
   const saved = useSavedSettings(host, 'number-base', numberBaseSettings, {
     // The text of N goes back to the default too; a number typed in the Base field keeps its value (§4, as a new N).
     onReset: defaults => {
@@ -132,14 +139,14 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     } as Partial<typeof saved.values>;
     if (Object.keys(options).length > 0) saved.set(options);
     setRestored(null);
-    const draft = draftOf(after);
+    const draft = draftOf(TEXT, after);
     if (draft) recorder.change(draft);
   };
 
   // Text handed over from the start page is the first edit of this visit.
   const handed = useRef(state);
   useEffect(() => {
-    const draft = draftOf(handed.current);
+    const draft = draftOf(words.current, handed.current);
     if (draft) recorder.change(draft);
   }, [recorder]);
 
@@ -151,7 +158,7 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
   };
 
   const copied = (): void => {
-    const draft = draftOf(state);
+    const draft = draftOf(TEXT, state);
     if (draft) void recorder.commit(draft);
   };
 
@@ -159,10 +166,10 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -171,7 +178,7 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     // The entry's options and N for this visit; what is saved stays as it was.
     const n = radixOf(radix);
     saved.visit({ ...options, ...(n !== null && { radix: n }) });
-    setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+    setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
   });
 
   const fieldRadix = (id: FieldId): Radix | null => (id === 'base' ? n : RADIX[id]);
@@ -180,25 +187,37 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     return radix === null ? { shown: '', copy: '' } : formatNumber(value, radix, { ...format, plain: id === 'base' });
   };
   const radixInvalid = n === null;
+  const copyLabelOf = (id: FieldId): string =>
+    id === 'base'
+      ? n === null
+        ? TEXT.fields.copyBase
+        : TEXT.fields.copyBaseN(n)
+      : id === 'binary'
+        ? TEXT.fields.copyBinary
+        : id === 'octal'
+          ? TEXT.fields.copyOctal
+          : id === 'decimal'
+            ? TEXT.fields.copyDecimal
+            : TEXT.fields.copyHexadecimal;
 
   return (
     <div className="flex flex-col gap-4">
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolOptions>
         <Label htmlFor="number-base-negative" className="text-muted-foreground">
-          Negative numbers
+          {TEXT.options.negative}
         </Label>
         <Select value={state.negative} onValueChange={v => edit({ negative: v as NegativeMode })}>
           <SelectTrigger id="number-base-negative" className="min-w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="sign">Minus sign</SelectItem>
-            <SelectItem value="twos">Two&apos;s complement</SelectItem>
+            <SelectItem value="sign">{TEXT.options.sign}</SelectItem>
+            <SelectItem value="twos">{TEXT.options.twos}</SelectItem>
           </SelectContent>
         </Select>
         <Label htmlFor="number-base-width" className="ml-2 text-muted-foreground">
-          Width
+          {TEXT.options.width}
         </Label>
         <Select
           value={String(state.width)}
@@ -210,16 +229,16 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
           <SelectContent>
             {WIDTHS.map(w => (
               <SelectItem key={w} value={String(w)}>
-                {w} bits
+                {TEXT.options.bits(w)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         {(
           [
-            ['uppercase', 'Uppercase'],
-            ['grouped', 'Group digits'],
-            ['prefixes', 'Prefixes'],
+            ['uppercase', TEXT.options.uppercase],
+            ['grouped', TEXT.options.grouped],
+            ['prefixes', TEXT.options.prefixes],
           ] as const
         ).map(([key, label]) => (
           <div key={key} className="ml-2 flex items-center gap-2">
@@ -247,10 +266,10 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
             <div key={id} className="flex flex-col gap-1" data-field={id}>
               <div className="flex items-center gap-2">
                 <div className="flex w-36 shrink-0 items-center gap-2">
-                  <Label htmlFor={`number-base-${id}`}>{FIELD_LABEL[id]}</Label>
+                  <Label htmlFor={`number-base-${id}`}>{TEXT.fields[id]}</Label>
                   {base && (
                     <Input
-                      aria-label="Base"
+                      aria-label={TEXT.fields.base}
                       className="w-14 font-mono text-code"
                       inputMode="numeric"
                       spellCheck={false}
@@ -265,7 +284,7 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 <Input
                   id={`number-base-${id}`}
                   className="flex-1 font-mono text-code"
-                  {...(base ? { 'aria-label': n === null ? 'Number in base N' : `Number in base ${n}` } : {})}
+                  {...(base ? { 'aria-label': n === null ? TEXT.fields.baseNumber : TEXT.fields.baseNumberN(n) } : {})}
                   placeholder={
                     base ? (n === null ? '' : (10).toString(n)) : PLACEHOLDER[id as keyof typeof PLACEHOLDER]
                   }
@@ -278,19 +297,13 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                   value={base && radixInvalid ? '' : shown}
                   onChange={e => edit({ source: { field: id, text: e.target.value } })}
                 />
-                <CopyButton
-                  icon
-                  label={base && n !== null ? `Copy base ${n}` : `Copy ${FIELD_LABEL[id].toLowerCase()}`}
-                  value={copy}
-                  resetAfterMs={ICON_RESET_MS}
-                  onCopied={copied}
-                />
+                <CopyButton icon label={copyLabelOf(id)} value={copy} resetAfterMs={ICON_RESET_MS} onCopied={copied} />
               </div>
               {/* Changes while typing: read out politely (status), as the recipe says — never an alert per keystroke. */}
               <div id={messageId} role="status" className="ml-38">
                 {error && (
                   <ToolMessage tone="error" role={undefined}>
-                    Column {error.offset + 1}: {error.message}
+                    {errorWords(TEXT, error)}
                   </ToolMessage>
                 )}
               </div>
@@ -298,7 +311,7 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
                 <div id="number-base-radix-message" role="status" className="ml-38">
                   {radixInvalid && (
                     <ToolMessage tone="error" role={undefined}>
-                      {MESSAGES.radix}
+                      {TEXT.errors.radix}
                     </ToolMessage>
                   )}
                 </div>
@@ -312,5 +325,12 @@ const NumberBaseTool = ({ input: initial, host, restore }: ToolProps): ReactElem
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const NumberBaseTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <NumberBaseBody {...props} />
+  </ToolLanguage>
+);
 
 export default NumberBaseTool;

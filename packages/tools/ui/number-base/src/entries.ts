@@ -2,20 +2,13 @@
  * The Number Bases tool's history entries (schema 1 of `numberBaseHistory`): the payload, the label for the History list
  * and the reading of a payload back. Loaded with the component, not with the definition.
  */
+import type { NumberBaseText } from './text';
 import type { NegativeMode, Width } from '@workspace/tool-logic-number-base';
 import type { HistoryDraft } from '@workspace/tools-host';
 
 export type FieldId = 'binary' | 'octal' | 'decimal' | 'hexadecimal' | 'base';
 
 export const FIELD_IDS: readonly FieldId[] = ['binary', 'octal', 'decimal', 'hexadecimal', 'base'];
-
-export const FIELD_LABEL: Record<FieldId, string> = {
-  binary: 'Binary',
-  octal: 'Octal',
-  decimal: 'Decimal',
-  hexadecimal: 'Hexadecimal',
-  base: 'Base',
-};
 
 /** Payload of schema 1: the field as typed, which field it was, the options, and the number it was read as. */
 export type ConvertPayload = {
@@ -35,9 +28,9 @@ export type ConvertPayload = {
 const clip = (text: string, n = 40): string => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
 
 /** "Hexadecimal 0xFF = 255" in the History list; the text as typed and the decimal number are searchable. */
-export const convertDraft = (payload: ConvertPayload): HistoryDraft => {
-  const field = payload.field === 'base' ? `Base ${payload.radix.trim()}` : FIELD_LABEL[payload.field];
-  const twos = payload.negative === 'twos' ? ` · two's complement, ${payload.width} bits` : '';
+export const convertDraft = (TEXT: NumberBaseText, payload: ConvertPayload): HistoryDraft => {
+  const field = payload.field === 'base' ? TEXT.entry.base(payload.radix.trim()) : TEXT.fields[payload.field];
+  const twos = payload.negative === 'twos' ? ` · ${TEXT.entry.twos(payload.width)}` : '';
   return {
     kind: 'convert',
     payload,

@@ -30,7 +30,8 @@ const value = (text: string, radix: Radix, options: NumberOptions = SIGN): bigin
 const error = (text: string, radix: Radix, options: NumberOptions = SIGN) => {
   const r = parseNumber(text, radix, options);
   if (r.ok) throw new Error(`${text}: parsed as ${r.value}`);
-  return r.error;
+  // The message and the place; the reason has its own test below.
+  return { message: r.error.message, offset: r.error.offset };
 };
 
 /** The five fields as §10 lists them: binary / octal / decimal / hexadecimal / base 36 (the Base field, plain). */
@@ -615,5 +616,33 @@ describe('§12: limits and speed', () => {
     expect(performance.now() - started).toBeLessThan(1000);
     const z = value(repeat('z', MAX_DIGITS), 36)!;
     expect(z.toString(36)).toBe(repeat('z', MAX_DIGITS));
+  });
+});
+
+describe('the reasons of the errors (D55): what fills each sentence, next to the English message', () => {
+  const reason = (text: string, radix: Radix, options: NumberOptions = SIGN) => {
+    const r = parseNumber(text, radix, options);
+    if (r.ok) throw new Error(`${text}: parsed as ${r.value}`);
+    return r.error.reason;
+  };
+
+  it('one code per kind of refusal, with its numbers', () => {
+    expect(reason('12.5', 10)).toEqual({ code: 'fraction' });
+    expect(reason('1e3', 10)).toEqual({ code: 'exponent' });
+    expect(reason('-', 10)).toEqual({ code: 'no-digits' });
+    expect(reason('1,5', 10)).toEqual({ code: 'commas' });
+    expect(reason('ff,ff', 16)).toEqual({ code: 'comma' });
+    expect(reason('1'.repeat(10_001), 2)).toEqual({ code: 'too-long', max: 10_000 });
+    expect(reason('12a', 10)).toEqual({ code: 'not-a-digit', char: 'a', radix: 10 });
+    expect(reason('256', 10, twos(8))).toEqual({ code: 'does-not-fit', width: 8, min: '-128', max: '255' });
+  });
+
+  it('a prefix of another base says where the number goes', () => {
+    expect(reason('0xff', 10)).toEqual({
+      code: 'not-a-digit',
+      char: 'x',
+      radix: 10,
+      hint: { prefix: '0x', field: 'hexadecimal' },
+    });
   });
 });

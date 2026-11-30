@@ -6,7 +6,7 @@ import { detect } from './detect';
 import NumberBaseTool from './NumberBaseTool';
 import { numberBaseSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
 
@@ -496,5 +496,17 @@ describe('the Number Bases tool’s saved parameters (D21, docs/tools/settings.m
     expect(radix().value).toBe('36');
     expect(field('Decimal').value).toBe('255');
     expect(baseField().value).toBe('73');
+  });
+});
+
+describe('the Number Bases tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the labels, the errors and the details', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<NumberBaseTool host={host} />);
+    const decimal = (await screen.findByLabelText('Десятичная', { selector: 'input' })) as HTMLInputElement;
+    type(decimal, '12.5');
+    expect(message('decimal')).toBe('Столбец 3: только целые числа: дроби не поддерживаются');
+    type(decimal, '255');
+    expect(screen.getByLabelText('Подробности')).toBeTruthy();
   });
 });

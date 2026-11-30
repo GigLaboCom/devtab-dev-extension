@@ -3,14 +3,15 @@
  * complement, the lengths in bits and bytes, and the bytes both ways — each value in the code font with its copy icon.
  * A bytes row shows 64 bytes and the count of the rest; its copy button copies all of them.
  */
-import { clipBytes, numberDetails } from '@workspace/tool-logic-number-base';
+import { WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
+import { MAX_SHOWN_BYTES, numberDetails } from '@workspace/tool-logic-number-base';
 import { ResultRow, ResultRows } from '@workspace/ui/result-row';
 import { useMemo } from 'react';
 import type { NegativeMode, Width } from '@workspace/tool-logic-number-base';
 import type { ReactElement } from 'react';
 
 const ICON_RESET_MS = 1500;
-const NO_BYTES = "Switch to two's complement to see the bytes of a negative number.";
 
 interface DetailsProps {
   value: bigint;
@@ -21,35 +22,47 @@ interface DetailsProps {
 interface Row {
   key: string;
   label: string;
+  copyLabel: string;
   value: string | null;
   /** What the copy button copies when it is not what is shown. */
   copy?: string;
 }
 
 export const Details = ({ value, state, onCopied }: DetailsProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const T = TEXT.details;
   const { negative, width, uppercase } = state;
   const d = useMemo(() => numberDetails(value, { negative, width, uppercase }), [value, negative, width, uppercase]);
-  const bytes = (text: string | null) => (text === null ? null : clipBytes(text));
+  /** A bytes row as shown: the first 64 bytes, then `… (N bytes)`; the copy button takes the whole text. */
+  const bytes = (text: string | null) => {
+    if (text === null) return null;
+    const count = (text.length + 1) / 3;
+    return count <= MAX_SHOWN_BYTES ? text : `${text.slice(0, MAX_SHOWN_BYTES * 3 - 1)} ${T.more(count)}`;
+  };
   const rows: Row[] = [
-    ...(d.signed !== undefined ? [{ key: 'signed', label: 'Signed', value: d.signed }] : []),
-    ...(d.unsigned !== undefined ? [{ key: 'unsigned', label: 'Unsigned', value: d.unsigned }] : []),
-    { key: 'bit-length', label: 'Bit length', value: String(d.bitLength) },
-    { key: 'byte-length', label: 'Byte length', value: String(d.byteLength) },
+    ...(d.signed !== undefined ? [{ key: 'signed', label: T.signed, copyLabel: T.copySigned, value: d.signed }] : []),
+    ...(d.unsigned !== undefined
+      ? [{ key: 'unsigned', label: T.unsigned, copyLabel: T.copyUnsigned, value: d.unsigned }]
+      : []),
+    { key: 'bit-length', label: T.bitLength, copyLabel: T.copyBitLength, value: String(d.bitLength) },
+    { key: 'byte-length', label: T.byteLength, copyLabel: T.copyByteLength, value: String(d.byteLength) },
     {
       key: 'bytes-be',
-      label: 'Bytes (big-endian)',
+      label: T.bytesBigEndian,
+      copyLabel: T.copyBytesBigEndian,
       value: bytes(d.bytesBigEndian),
       copy: d.bytesBigEndian ?? undefined,
     },
     {
       key: 'bytes-le',
-      label: 'Bytes (little-endian)',
+      label: T.bytesLittleEndian,
+      copyLabel: T.copyBytesLittleEndian,
       value: bytes(d.bytesLittleEndian),
       copy: d.bytesLittleEndian ?? undefined,
     },
   ];
   return (
-    <ResultRows aria-label="Details" role="group">
+    <ResultRows aria-label={T.label} role="group">
       {rows.map(row => (
         <ResultRow
           key={row.key}
@@ -57,9 +70,9 @@ export const Details = ({ value, state, onCopied }: DetailsProps): ReactElement 
           label={row.label}
           value={row.value ?? ''}
           empty="—"
-          copyLabel={`Copy ${row.label.charAt(0).toLowerCase()}${row.label.slice(1)}`}
+          copyLabel={row.copyLabel}
           copy={{ resetAfterMs: ICON_RESET_MS, onCopied, ...(row.copy !== undefined ? { value: row.copy } : {}) }}
-          {...(row.key === 'bytes-be' && row.value === null ? { extra: NO_BYTES, extraBelow: true } : {})}
+          {...(row.key === 'bytes-be' && row.value === null ? { extra: T.noBytes, extraBelow: true } : {})}
         />
       ))}
     </ResultRows>

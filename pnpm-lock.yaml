@@ -2643,6 +2643,9 @@ importers:
 
   packages/tools/ui/number-base:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-number-base':
         specifier: workspace:*
         version: link:../../logic/number-base

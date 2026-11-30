@@ -1,0 +1,91 @@
+{
+  "definition": {
+    "title": "Number Bases",
+    "summary": "Convert a whole number between binary, octal, decimal, hex and any base up to 36."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converted"
+    },
+    "records": "The numbers you typed or pasted, the field and base they were read in, the options, and the number read.",
+    "never": "Nothing else. Entries are kept in clear — a master password does not encrypt them."
+  },
+  "options": {
+    "negative": "Negative numbers",
+    "sign": "Minus sign",
+    "twos": "Two's complement",
+    "width": "Width",
+    "bits": {
+      "one": "{count} bits",
+      "other": "{count} bits"
+    },
+    "uppercase": "Uppercase",
+    "grouped": "Group digits",
+    "prefixes": "Prefixes"
+  },
+  "fields": {
+    "binary": "Binary",
+    "octal": "Octal",
+    "decimal": "Decimal",
+    "hexadecimal": "Hexadecimal",
+    "base": "Base",
+    "baseNumber": "Number in base N",
+    "baseNumberN": "Number in base {n}",
+    "copyBinary": "Copy binary",
+    "copyOctal": "Copy octal",
+    "copyDecimal": "Copy decimal",
+    "copyHexadecimal": "Copy hexadecimal",
+    "copyBase": "Copy base",
+    "copyBaseN": "Copy base {n}"
+  },
+  "details": {
+    "label": "Details",
+    "signed": "Signed",
+    "unsigned": "Unsigned",
+    "bitLength": "Bit length",
+    "byteLength": "Byte length",
+    "bytesBigEndian": "Bytes (big-endian)",
+    "bytesLittleEndian": "Bytes (little-endian)",
+    "copySigned": "Copy signed",
+    "copyUnsigned": "Copy unsigned",
+    "copyBitLength": "Copy bit length",
+    "copyByteLength": "Copy byte length",
+    "copyBytesBigEndian": "Copy bytes (big-endian)",
+    "copyBytesLittleEndian": "Copy bytes (little-endian)",
+    "noBytes": "Switch to two's complement to see the bytes of a negative number.",
+    "more": {
+      "one": "… ({count} bytes)",
+      "other": "… ({count} bytes)"
+    }
+  },
+  "errors": {
+    "column": "Column {column}: {message}",
+    "radix": "Base must be a whole number from 2 to 36",
+    "fraction": "only whole numbers: fractions are not supported",
+    "exponent": "only whole numbers: exponent notation (1e3) is not supported",
+    "noDigits": "enter digits after the sign or prefix",
+    "commas": "commas must separate groups of three digits, as in 1,000,000",
+    "comma": "\",\" is not allowed here; use _ or a space to group digits",
+    "tooLong": "too long: up to {max} digits",
+    "notADigit": "\"{char}\" is not a base-{radix} digit",
+    "notADigitPrefix": "\"{char}\" is not a base-{radix} digit; {prefix}… numbers go in the {field} field",
+    "doesNotFit": {
+      "one": "does not fit in {count} bits: the range is {min} to {max}",
+      "other": "does not fit in {count} bits: the range is {min} to {max}"
+    }
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "base": "Base {radix}",
+    "twos": {
+      "one": "two's complement, {count} bits",
+      "other": "two's complement, {count} bits"
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "definition": {
+    "title": "Bases numéricas",
+    "summary": "Converte um número inteiro entre binário, octal, decimal, hexadecimal e qualquer base até 36."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Convertido"
+    },
+    "records": "Os números que você digitou ou colou, o campo e a base em que foram lidos, as opções e o número lido.",
+    "never": "Nada mais. As entradas são guardadas em texto claro: uma senha mestra não as criptografa."
+  },
+  "options": {
+    "negative": "Números negativos",
+    "sign": "Sinal de menos",
+    "twos": "Complemento de dois",
+    "width": "Largura",
+    "bits": {
+      "one": "{count} bit",
+      "many": "{count} de bits",
+      "other": "{count} bits"
+    },
+    "uppercase": "Maiúsculas",
+    "grouped": "Agrupar dígitos",
+    "prefixes": "Prefixos"
+  },
+  "fields": {
+    "binary": "Binário",
+    "octal": "Octal",
+    "decimal": "Decimal",
+    "hexadecimal": "Hexadecimal",
+    "base": "Base",
+    "baseNumber": "Número na base N",
+    "baseNumberN": "Número na base {n}",
+    "copyBinary": "Copiar binário",
+    "copyOctal": "Copiar octal",
+    "copyDecimal": "Copiar decimal",
+    "copyHexadecimal": "Copiar hexadecimal",
+    "copyBase": "Copiar base",
+    "copyBaseN": "Copiar base {n}"
+  },
+  "details": {
+    "label": "Detalhes",
+    "signed": "Com sinal",
+    "unsigned": "Sem sinal",
+    "bitLength": "Comprimento em bits",
+    "byteLength": "Comprimento em bytes",
+    "bytesBigEndian": "Bytes (big-endian)",
+    "bytesLittleEndian": "Bytes (little-endian)",
+    "copySigned": "Copiar com sinal",
+    "copyUnsigned": "Copiar sem sinal",
+    "copyBitLength": "Copiar comprimento em bits",
+    "copyByteLength": "Copiar comprimento em bytes",
+    "copyBytesBigEndian": "Copiar bytes (big-endian)",
+    "copyBytesLittleEndian": "Copiar bytes (little-endian)",
+    "noBytes": "Mude para complemento de dois para ver os bytes de um número negativo.",
+    "more": {
+      "one": "… ({count} byte)",
+      "many": "… ({count} de bytes)",
+      "other": "… ({count} bytes)"
+    }
+  },
+  "errors": {
+    "column": "Coluna {column}: {message}",
+    "radix": "A base deve ser um número inteiro de 2 a 36",
+    "fraction": "apenas números inteiros: frações não são suportadas",
+    "exponent": "apenas números inteiros: a notação exponencial (1e3) não é suportada",
+    "noDigits": "digite dígitos depois do sinal ou do prefixo",
+    "commas": "as vírgulas devem separar grupos de três dígitos, como em 1,000,000",
+    "comma": "“,” não é permitida aqui; use _ ou um espaço para agrupar dígitos",
+    "tooLong": "longo demais: até {max} dígitos",
+    "notADigit": "“{char}” não é um dígito na base {radix}",
+    "notADigitPrefix": "“{char}” não é um dígito na base {radix}; números com {prefix}… vão no campo “{field}”",
+    "doesNotFit": {
+      "one": "não cabe em {count} bit: o intervalo é de {min} a {max}",
+      "many": "não cabe em {count} de bits: o intervalo é de {min} a {max}",
+      "other": "não cabe em {count} bits: o intervalo é de {min} a {max}"
+    }
+  },
+  "restore": {
+    "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",
+    "newerSchema": "Esta entrada foi salva por uma versão mais recente da ferramenta.",
+    "failed": "Não foi possível abrir esta entrada.",
+    "opened": "Aberto do histórico: {label}.",
+    "anEntry": "uma entrada"
+  },
+  "entry": {
+    "base": "Base {radix}",
+    "twos": {
+      "one": "complemento de dois, {count} bit",
+      "many": "complemento de dois, {count} de bits",
+      "other": "complemento de dois, {count} bits"
+    }
+  }
+}

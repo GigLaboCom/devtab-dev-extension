@@ -1,0 +1,95 @@
+{
+  "definition": {
+    "title": "Bases numériques",
+    "summary": "Convertit un nombre entier entre binaire, octal, décimal, hexadécimal et n’importe quelle base jusqu’à 36."
+  },
+  "history": {
+    "kinds": {
+      "convert": "Converti"
+    },
+    "records": "Les nombres que vous avez saisis ou collés, le champ et la base dans lesquels ils ont été lus, les options et le nombre lu.",
+    "never": "Rien d’autre. Les entrées sont conservées en clair : un mot de passe principal ne les chiffre pas."
+  },
+  "options": {
+    "negative": "Nombres négatifs",
+    "sign": "Signe moins",
+    "twos": "Complément à deux",
+    "width": "Largeur",
+    "bits": {
+      "one": "{count} bit",
+      "many": "{count} de bits",
+      "other": "{count} bits"
+    },
+    "uppercase": "Majuscules",
+    "grouped": "Grouper les chiffres",
+    "prefixes": "Préfixes"
+  },
+  "fields": {
+    "binary": "Binaire",
+    "octal": "Octal",
+    "decimal": "Décimal",
+    "hexadecimal": "Hexadécimal",
+    "base": "Base",
+    "baseNumber": "Nombre en base N",
+    "baseNumberN": "Nombre en base {n}",
+    "copyBinary": "Copier le binaire",
+    "copyOctal": "Copier l’octal",
+    "copyDecimal": "Copier le décimal",
+    "copyHexadecimal": "Copier l’hexadécimal",
+    "copyBase": "Copier la base",
+    "copyBaseN": "Copier la base {n}"
+  },
+  "details": {
+    "label": "Détails",
+    "signed": "Signé",
+    "unsigned": "Non signé",
+    "bitLength": "Longueur en bits",
+    "byteLength": "Longueur en octets",
+    "bytesBigEndian": "Octets (big-endian)",
+    "bytesLittleEndian": "Octets (little-endian)",
+    "copySigned": "Copier signé",
+    "copyUnsigned": "Copier non signé",
+    "copyBitLength": "Copier la longueur en bits",
+    "copyByteLength": "Copier la longueur en octets",
+    "copyBytesBigEndian": "Copier les octets (big-endian)",
+    "copyBytesLittleEndian": "Copier les octets (little-endian)",
+    "noBytes": "Passez au complément à deux pour voir les octets d’un nombre négatif.",
+    "more": {
+      "one": "… ({count} octet)",
+      "many": "… ({count} d’octets)",
+      "other": "… ({count} octets)"
+    }
+  },
+  "errors": {
+    "column": "Colonne {column} : {message}",
+    "radix": "La base doit être un nombre entier de 2 à 36",
+    "fraction": "nombres entiers uniquement : les fractions ne sont pas prises en charge",
+    "exponent": "nombres entiers uniquement : la notation exponentielle (1e3) n’est pas prise en charge",
+    "noDigits": "saisissez des chiffres après le signe ou le préfixe",
+    "commas": "les virgules doivent séparer des groupes de trois chiffres, comme dans 1,000,000",
+    "comma": "« , » n’est pas autorisée ici ; utilisez _ ou une espace pour grouper les chiffres",
+    "tooLong": "trop long : jusqu’à {max} chiffres",
+    "notADigit": "« {char} » n’est pas un chiffre en base {radix}",
+    "notADigitPrefix": "« {char} » n’est pas un chiffre en base {radix} ; les nombres avec {prefix}… vont dans le champ « {field} »",
+    "doesNotFit": {
+      "one": "ne tient pas sur {count} bit : la plage va de {min} à {max}",
+      "many": "ne tient pas sur {count} de bits : la plage va de {min} à {max}",
+      "other": "ne tient pas sur {count} bits : la plage va de {min} à {max}"
+    }
+  },
+  "restore": {
+    "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",
+    "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",
+    "failed": "Impossible d’ouvrir cette entrée.",
+    "opened": "Ouvert depuis l’historique : {label}.",
+    "anEntry": "une entrée"
+  },
+  "entry": {
+    "base": "Base {radix}",
+    "twos": {
+      "one": "complément à deux, {count} bit",
+      "many": "complément à deux, {count} de bits",
+      "other": "complément à deux, {count} bits"
+    }
+  }
+}

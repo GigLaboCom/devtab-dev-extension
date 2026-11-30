@@ -28,10 +28,23 @@ export interface FormatOptions extends NumberOptions {
   plain?: boolean;
 }
 
+/** Why a field's message says what it says (D55): a code and what fills it, so a page can word it in its host's language. */
+export type FieldReason =
+  | { code: 'fraction' | 'exponent' | 'no-digits' | 'commas' | 'comma' }
+  | { code: 'too-long'; max: number }
+  | {
+      code: 'not-a-digit';
+      char: string;
+      radix: number;
+      hint?: { prefix: string; field: 'binary' | 'octal' | 'hexadecimal' };
+    }
+  | { code: 'does-not-fit'; width: Width; min: string; max: string };
+
 export interface FieldError {
   message: string;
   /** UTF-16 offset in the field's text (before trimming). */
   offset: number;
+  reason: FieldReason;
 }
 
 /** value: null for an empty field; in 'twos' mode the signed reading (BigInt.asIntN). */
@@ -90,10 +103,13 @@ export const widthRange = (width: Width): { min: bigint; max: bigint } => ({
 /** The prefix a field of this base takes and writes (§5 rule 3); the other bases have none. */
 const PREFIX: Partial<Record<number, string>> = { 2: '0b', 8: '0o', 16: '0x' };
 /** Where a number with this prefix letter goes (§5 rule 8). */
-const PREFIX_FIELD: Record<string, { prefix: string; field: string; radix: number }> = {
-  b: { prefix: '0b', field: 'Binary', radix: 2 },
-  o: { prefix: '0o', field: 'Octal', radix: 8 },
-  x: { prefix: '0x', field: 'Hexadecimal', radix: 16 },
+const PREFIX_FIELD: Record<
+  string,
+  { prefix: string; field: 'binary' | 'octal' | 'hexadecimal'; label: string; radix: number }
+> = {
+  b: { prefix: '0b', field: 'binary', label: 'Binary', radix: 2 },
+  o: { prefix: '0o', field: 'octal', label: 'Octal', radix: 8 },
+  x: { prefix: '0x', field: 'hexadecimal', label: 'Hexadecimal', radix: 16 },
 };
 
 /**
@@ -159,7 +175,10 @@ export const digitsToBigInt = (digits: string, radix: Radix): bigint => {
   return parts[0]!;
 };
 
-const fail = (message: string, offset: number): ParseResult => ({ ok: false, error: { message, offset } });
+const fail = (message: string, offset: number, reason: FieldReason): ParseResult => ({
+  ok: false,
+  error: { message, offset, reason },
+});
 
 /**
  * One field's text as a number (§5 «Разбор поля», §6). A field of base 2, 8 or 16 takes its own prefix (`0b`, `0o`,
@@ -192,7 +211,12 @@ export const parseNumber = (text: string, radix: Radix, options: NumberOptions):
     const letter = text[i + 1]!;
     const foreign = PREFIX_FIELD[letter.toLowerCase()];
     if (foreign && foreign.radix !== radix && digitValue(letter.charCodeAt(0)) >= radix)
-      return fail(`${notADigit(letter, radix)}; ${foreign.prefix}… numbers go in the ${foreign.field} field`, i + 1);
+      return fail(`${notADigit(letter, radix)}; ${foreign.prefix}… numbers go in the ${foreign.label} field`, i + 1, {
+        code: 'not-a-digit',
+        char: letter,
+        radix,
+        hint: { prefix: foreign.prefix, field: foreign.field },
+      });
   }
 
   const digits: string[] = [];
@@ -205,34 +229,42 @@ export const parseNumber = (text: string, radix: Radix, options: NumberOptions):
     const char = text[i]!;
     if (SEPARATORS.has(char)) continue;
     if (char === ',') {
-      if (radix !== 10) return fail(MESSAGES.comma, i);
-      if (commas === 0 ? group < 1 || group > 3 : group !== 3) return fail(MESSAGES.commas, i);
+      if (radix !== 10) return fail(MESSAGES.comma, i, { code: 'comma' });
+      if (commas === 0 ? group < 1 || group > 3 : group !== 3) return fail(MESSAGES.commas, i, { code: 'commas' });
       commas++;
       group = 0;
       lastComma = i;
       continue;
     }
-    if (char === '.') return fail(MESSAGES.fraction, i);
+    if (char === '.') return fail(MESSAGES.fraction, i, { code: 'fraction' });
     const code = text.charCodeAt(i);
     const value = digitValue(code);
     if (value >= 0 && value < radix) {
-      if (digits.length === MAX_DIGITS) return fail(MESSAGES.tooLong, i);
+      if (digits.length === MAX_DIGITS) return fail(MESSAGES.tooLong, i, { code: 'too-long', max: MAX_DIGITS });
       digits.push(char);
       group++;
       lastDigit = i;
       continue;
     }
-    if ((char === 'e' || char === 'E') && radix <= 14 && digits.length > 0) return fail(MESSAGES.exponent, i);
-    return fail(notADigit(String.fromCodePoint(text.codePointAt(i)!), radix), i);
+    if ((char === 'e' || char === 'E') && radix <= 14 && digits.length > 0)
+      return fail(MESSAGES.exponent, i, { code: 'exponent' });
+    const bad = String.fromCodePoint(text.codePointAt(i)!);
+    return fail(notADigit(bad, radix), i, { code: 'not-a-digit', char: bad, radix });
   }
-  if (digits.length === 0) return fail(MESSAGES.noDigits, end);
-  if (commas > 0 && group !== 3) return fail(MESSAGES.commas, group > 0 ? lastDigit : lastComma);
+  if (digits.length === 0) return fail(MESSAGES.noDigits, end, { code: 'no-digits' });
+  if (commas > 0 && group !== 3) return fail(MESSAGES.commas, group > 0 ? lastDigit : lastComma, { code: 'commas' });
 
   let value = digitsToBigInt(digits.join(''), radix);
   if (negative) value = -value;
   if (options.negative === 'twos') {
     const { min, max } = widthRange(options.width);
-    if (value < min || value > max) return fail(doesNotFit(options.width), body);
+    if (value < min || value > max)
+      return fail(doesNotFit(options.width), body, {
+        code: 'does-not-fit',
+        width: options.width,
+        min: String(min),
+        max: String(max),
+      });
     value = BigInt.asIntN(options.width, value);
   }
   return { ok: true, value };
