@@ -4,7 +4,7 @@ import DataUnitsTool from './DataUnitsTool';
 import { definition } from './definition';
 import { detect } from './detect';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
 
@@ -335,5 +335,17 @@ describe('the Data Units saved parameters (D21, docs/tools/settings.md)', () => 
     expect(input('Value').value).toBe('250 MB');
     expect(rows().MiB).toBe('238.4185791015625');
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Data Units tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the fields, the refusals and the numbers', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<DataUnitsTool host={host} />);
+    const value = (await screen.findByLabelText('Значение')) as HTMLInputElement;
+    fireEvent.change(value, { target: { value: '-1 MB' } });
+    expect(await screen.findByText('Столбец 1: Размер или скорость не бывают отрицательными.')).toBeTruthy();
+    fireEvent.change(value, { target: { value: '1.5 GiB' } });
+    expect(await screen.findByText('Байты')).toBeTruthy();
   });
 });

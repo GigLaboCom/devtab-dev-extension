@@ -50,6 +50,7 @@ const ROUTES = [
   { name: 'tool/compress', hash: '#/tools/compress', ready: '#compress-input' },
   { name: 'tool/cron', hash: '#/tools/cron', ready: '#cron-input' },
   { name: 'tool/curl-to-code', hash: '#/tools/curl-to-code', ready: '#curl-to-code-input' },
+  { name: 'tool/data-units', hash: '#/tools/data-units', ready: '#data-units-value' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

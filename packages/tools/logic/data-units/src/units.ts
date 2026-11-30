@@ -119,17 +119,27 @@ export const byteSymbol = (unit: Unit): string => {
   return `${p}B`;
 };
 
+/** The prefix's name (`mega`, `kibi`): a host words it in its own language. */
+export const prefixName = (unit: Unit): string =>
+  unit.system === 'binary' ? BINARY_NAMES[unit.step] : DECIMAL_NAMES[unit.step];
+
 /** The prefix's name with "bits" (`megabits`, `kibibits`). */
 export const bitsName = (unit: Unit): string =>
   `${unit.system === 'binary' ? BINARY_NAMES[unit.step] : DECIMAL_NAMES[unit.step]}bits`;
 
 /** The three ways to write a suffix alone as a unit, for the error (§6): '512 MB, 512 MiB or 512 Mbit'. */
 export const prefixSuggestions = (number: string, step: number, binary: boolean): string => {
+  const [a, b, c] = prefixOptions(number, step, binary);
+  return `${a}, ${b} or ${c}`;
+};
+
+/** The same three ways as data, for a host that joins them in its own language. */
+export const prefixOptions = (number: string, step: number, binary: boolean): [string, string, string] => {
   const d = DECIMAL_SYMBOLS[step];
   const b = BINARY_SYMBOLS[step];
   return binary
-    ? `${number} ${b}B, ${number} ${d}B or ${number} ${b}bit`
-    : `${number} ${d}B, ${number} ${b}B or ${number} ${d}bit`;
+    ? [`${number} ${b}B`, `${number} ${d}B`, `${number} ${b}bit`]
+    : [`${number} ${d}B`, `${number} ${b}B`, `${number} ${d}bit`];
 };
 
 export interface LadderRow {
@@ -147,6 +157,8 @@ export interface LadderColumn {
 
 export interface LadderSection {
   id: 'bytes' | 'bits';
+  /** Per second (a rate) or not: a host words the section's title and columns from `id` and `rate`. */
+  rate: boolean;
   title: string;
   base: LadderRow;
   decimal: LadderColumn;
@@ -173,6 +185,7 @@ const section = (bits: Ratio, rate: boolean, base: Base, digits: Digits): Ladder
   const baseLabel = rate ? baseRow.label : base === 'byte' ? 'bytes' : 'bits';
   return {
     id: base === 'byte' ? 'bytes' : 'bits',
+    rate,
     title: `${base === 'byte' ? 'Bytes' : 'Bits'}${rate ? ' per second' : ''}`,
     base: { ...baseRow, id: baseLabel, label: baseLabel },
     decimal: {

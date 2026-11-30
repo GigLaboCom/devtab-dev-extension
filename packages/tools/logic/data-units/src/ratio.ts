@@ -77,11 +77,16 @@ export const DIGITS: readonly Digits[] = ['exact', 3, 6, 9, 12, 15];
 /** A fraction that never ends, under `exact`: this many significant digits and the exact fraction beside. */
 export const EXACT_REPEATING_DIGITS = 20;
 
-/** A number as shown (`text`: groups and the `≈ ` mark) and as copied (`copy`: neither). */
+/**
+ * A number as shown (`text`: groups and the `≈ ` mark) and as copied (`copy`: neither); `integer` and `fraction` (digits
+ * only) are the same number in parts, for a host that writes the groups and the decimal mark of its own language.
+ */
 export interface Shown {
   text: string;
   copy: string;
   rounded: boolean;
+  integer: string;
+  fraction: string;
 }
 
 /** '1234567' → '1,234,567'. */
@@ -132,7 +137,7 @@ const placesFor = (value: Ratio, digits: number): number => {
  */
 export const showNumber = (value: Ratio, digits: Digits): Shown => {
   if (value.num < 0n) throw new RangeError('A negative value');
-  if (value.num === 0n) return { text: '0', copy: '0', rounded: false };
+  if (value.num === 0n) return { text: '0', copy: '0', rounded: false, integer: '0', fraction: '' };
   const places =
     digits === 'exact'
       ? terminates(value)
@@ -142,7 +147,7 @@ export const showNumber = (value: Ratio, digits: Digits): Shown => {
   const { integer, fraction, rounded } = fixed(value, places);
   const copy = fraction ? `${integer}.${fraction}` : integer;
   const text = `${rounded ? '≈ ' : ''}${groupDigits(integer)}${fraction ? `.${fraction}` : ''}`;
-  return { text, copy, rounded };
+  return { text, copy, rounded, integer, fraction };
 };
 
 /** The exact decimal of a terminating fraction, without groups; null when it never ends. */

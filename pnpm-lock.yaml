@@ -1859,6 +1859,9 @@ importers:
 
   packages/tools/ui/data-units:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-data-units':
         specifier: workspace:*
         version: link:../../logic/data-units
