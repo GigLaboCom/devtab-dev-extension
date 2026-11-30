@@ -1,0 +1,372 @@
+{
+  "title": "Configurações",
+  "hint": "Guardadas neste navegador. O que você digita no campo da página inicial nunca é armazenado.",
+  "areasLabel": "Áreas das configurações",
+  "areas": {
+    "general": "Geral",
+    "start": "Página inicial",
+    "appearance": "Aparência",
+    "editor": "Editor",
+    "shortcuts": "Atalhos",
+    "projects": "Projetos e app complementar",
+    "history": "Histórico e dados",
+    "plan": "Plano"
+  },
+  "search": {
+    "label": "Pesquisar configurações",
+    "placeholder": "Pesquisar configurações",
+    "results": "Configurações correspondentes",
+    "none": "Nenhuma configuração corresponde a “{query}”.",
+    "matches": "corresponde a “{word}”",
+    "hint": "Para cima e para baixo para mover, Enter para abrir, Escape para limpar."
+  },
+  "blocks": {
+    "newTab": "Nova guia",
+    "tools": "Ferramentas",
+    "startRows": "Linhas abaixo do campo",
+    "startRowsIntro": "Nesta ordem. As partes que leem seu navegador pedem permissão ao Chrome antes e ficam desativadas até você permitir.",
+    "startOptions": "O campo e os blocos",
+    "theme": "Tema",
+    "toolbar": "Barra de ferramentas",
+    "editorProjects": "Em um projeto",
+    "yourData": "Seus dados",
+    "language": "Idioma"
+  },
+  "editorProjects": {
+    "profile": "O perfil próprio de um projeto",
+    "profileHint": "Escolhido no indicador de recuo em um arquivo do projeto; o projeto o mantém.",
+    "editorconfig": "O .editorconfig de um projeto",
+    "editorconfigHint": "Decide como os arquivos do projeto recebem recuo; o indicador de recuo avisa quando isso acontece."
+  },
+  "newTab": {
+    "label": "Uma nova guia abre",
+    "hint": "A página inicial, ou a ferramenta ou seção que você abriu por último.",
+    "start": "Página inicial",
+    "last": "Última ferramenta aberta"
+  },
+  "toolbar": {
+    "breadcrumb": "Trilha de navegação",
+    "breadcrumbHint": "Onde você está, na barra de ferramentas: “Ferramentas / Base64”. Enquanto aparece, é o título da página."
+  },
+  "tools": {
+    "autoCopy": "Copiar automaticamente após gerar",
+    "autoCopyHint": "Clicar em Gerar também copia o resultado — todo ele, em um lote, como faz Copiar tudo. Nunca quando uma ferramenta ou uma entrada do Histórico é aberta.",
+    "appliesTo": "Aplica-se a: {tools}."
+  },
+  "fixedShortcut": "Comparar código: {action}",
+  "startPage": {
+    "waiting": "Aguardando sua resposta na janela do Chrome…",
+    "refused": "O Chrome não permitiu, então isto continua desativado.",
+    "removed": "A permissão do Chrome foi removida, então isto está desativado. Ative para pedir de novo.",
+    "asks": "O Chrome pede que você permita “{permission}”.",
+    "moveUp": "Mover {part} para cima",
+    "moveDown": "Mover {part} para baixo",
+    "resetOrder": "Redefinir ordem"
+  },
+  "yourData": {
+    "stored": "Armazenados no armazenamento de extensões deste navegador: estas configurações (incluindo as do editor), os atalhos da sua página inicial, seus atalhos de teclado, quais grupos da barra lateral você abriu ou fechou, e quais ferramentas e seções você abriu por último (para os blocos de Ferramentas, “Última ferramenta aberta” e os locais recentes da pesquisa).",
+    "history": "Enquanto o Histórico está ativado, as ferramentas guardam o que você digita, cola ou abre nelas, com seus resultados, no armazenamento deste navegador — não em janelas anônimas, nunca segredos sem uma senha mestra — até ser excluído (veja Histórico acima).",
+    "never": "Nunca armazenado: o que você digita ou cola no campo da página inicial ou na pesquisa. {nothingSent}, que vai para o mecanismo de pesquisa do seu navegador; uma exportação vai apenas para o arquivo que você salva."
+  },
+  "shortcuts": {
+    "title": "Atalhos",
+    "intro": "Eles funcionam nas páginas desta extensão — também nos editores —, não em outras guias. Em um campo de texto, só conta um atalho com {key}. O atalho de um rascunho ou de um projeto funciona onde houver um aberto. Clique em um campo e pressione as teclas; Backspace o limpa.",
+    "refusal": {
+      "noModifierMac": "Adicione ⌘ ou ⌥: {key} sozinha digitaria nos campos de texto. Não salvo.",
+      "noModifier": "Adicione Ctrl ou Alt: {key} sozinha digitaria nos campos de texto. Não salvo.",
+      "otherModifierMac": "⌃ não tem equivalente no Windows e no Linux: use ⌘. Não salvo.",
+      "otherModifier": "A tecla Windows não tem equivalente no Mac: use Ctrl. Não salvo.",
+      "chrome": "{key} é do próprio Chrome: nunca chega a uma página. Não salvo.",
+      "browser": "{key} é do navegador ou do editor (copiar, colar, localizar, zoom, os números das guias…). Não salvo.",
+      "conflict": "{key} já é “{action}”. Limpe esse primeiro ou escolha outro. Não salvo."
+    },
+    "status": {
+      "default": "Padrão",
+      "own": "Sua tecla — o padrão é {key}",
+      "ownNoDefault": "Sua tecla",
+      "cleared": "Nenhum — você o limpou (o padrão é {key})",
+      "clearedNoDefault": "Nenhum — você o limpou",
+      "blocked": "O padrão {key} não foi atribuído: “{action}” o usa"
+    },
+    "clearLabel": "Limpar o atalho de {action}",
+    "clear": "Limpar",
+    "resetLabel": "Redefinir o atalho de {action}",
+    "resetTitle": {
+      "toDefault": "Voltar ao padrão, {key}",
+      "toNone": "Voltar a nenhum"
+    },
+    "resetAll": "Redefinir todos os atalhos"
+  },
+  "history": {
+    "title": "Histórico",
+    "intro": "As ferramentas guardam o que você fez nelas — entradas, opções e resultados — para que você possa abrir de novo. Fica neste navegador (nunca é enviado a lugar nenhum) e é excluído após o tempo que você escolher. Janelas anônimas não guardam nada.",
+    "on": "Manter um histórico das minhas ferramentas",
+    "onHint": "Desativado: nada novo é guardado. O que foi guardado fica até ser excluído.",
+    "retention": "Manter entradas por",
+    "retentionHint": "Entradas mais antigas são excluídas sozinhas.",
+    "days": {
+      "one": "{count} dia",
+      "many": "{count} dias",
+      "other": "{count} dias"
+    },
+    "year": "1 ano",
+    "budget": "Usar no máximo",
+    "budgetSize": {
+      "gb": "{size} GB",
+      "mb": "{size} MB"
+    },
+    "used": "Agora: {entries}, {size} ({files}). Acima do limite, as entradas mais antigas saem primeiro.",
+    "usedUnknown": "Agora: desconhecido.",
+    "entries": {
+      "one": "{count} entrada",
+      "many": "{count} entradas",
+      "other": "{count} entradas"
+    },
+    "files": {
+      "one": "{count} arquivo",
+      "many": "{count} arquivos",
+      "other": "{count} arquivos"
+    },
+    "toolsTitle": "O que cada ferramenta guarda",
+    "keeps": "Guarda: {records} Nunca: {never}",
+    "keepNothing": "Não guardam nada: {tools}.",
+    "open": "Abrir Histórico",
+    "deleteAll": "Excluir tudo…",
+    "confirm": "Excluir todo o histórico: {entries} e {size}? Isso não pode ser desfeito.",
+    "deletePermanently": "Excluir permanentemente",
+    "cancel": "Cancelar",
+    "deleted": "Exclusão concluída: {entries} e {size}."
+  },
+  "companion": {
+    "intro": "O app complementar é configurado no Terminal, com o comando devtab. Aqui está como ele está configurado; para mudar algo, execute o comando ao lado.",
+    "connection": "Conexão",
+    "connectionLabel": "A conexão do app complementar",
+    "noPermission": "Não conectado. Este navegador não permitiu que a extensão converse com o app complementar.",
+    "noPermissionExamples": "Não conectado. Até que esteja, Projetos mostra projetos de exemplo. Este navegador não permitiu que a extensão converse com o app complementar.",
+    "connecting": "Conectando…",
+    "notInstalled": "Não conectado: o app complementar não está instalado. Ele só funciona no macOS.",
+    "notRunning": "Não conectado: o app complementar está instalado, mas não está em execução.",
+    "versionCompanion": "Não conectado: o app complementar é mais antigo que esta extensão. Atualize o app complementar.",
+    "versionExtension": "Não conectado: esta extensão é mais antiga que o app complementar. Atualize a extensão.",
+    "reconnecting": "Reconectando ao app complementar…",
+    "notInitialised": "Conectado, mas o app complementar ainda não foi configurado.",
+    "connected": "Conectado.",
+    "connect": "Conectar o app complementar",
+    "checkAgain": "Verificar de novo",
+    "asked": "O Chrome pergunta se deve permitir.",
+    "denied": "O Chrome não permitiu.",
+    "version": "App complementar {version}",
+    "server": "Seu servidor {server}",
+    "permission": "Permissão",
+    "permissionGranted": "Permitido: esta extensão pode conversar com o app complementar neste computador.",
+    "permissionMissing": "Ainda não permitido. “Conectar o app complementar” pede ao Chrome.",
+    "revoke": "Retirar a permissão",
+    "revoked": "Retirada. A extensão não conversa mais com o app complementar.",
+    "said": "Ele disse: {detail}",
+    "ownTitle": "Quando um arquivo chega",
+    "ownIntro": "Esta página decide isto por conta própria, para arquivos que o app complementar envia para cá.",
+    "ownIntroFree": "Esta página decide isto por conta própria, para arquivos que o app complementar envia para cá.",
+    "reuseTab": "Abrir nesta guia",
+    "reuseTabHint": "Desativado: cada arquivo abre em uma nova guia própria.",
+    "bringForward": "Trazer esta janela para a frente",
+    "bringForwardHint": "Quando um arquivo chega enquanto você está em outro lugar.",
+    "decidesTitle": "Definido no app complementar",
+    "decidesIntro": "Exibido como o app complementar informa. Só o comando no Terminal o altera; esta página nunca.",
+    "notConnectedIntro": "Conecte o app complementar para ver como ele está configurado. As configurações dele ficam no config.toml e são alteradas com o comando devtab no Terminal; devtab help as lista.",
+    "reportsNothing": "Este app complementar ainda não informa nenhuma das suas configurações.",
+    "copy": "Copiar o comando: {command}",
+    "copied": "Copiado",
+    "folders": "Pastas confiáveis",
+    "foldersNone": "Nenhuma. Os projetos são adicionados como somente leitura, a menos que você diga o contrário.",
+    "foldersSome": {
+      "one": "{count} pasta",
+      "many": "{count} pastas",
+      "other": "{count} pastas"
+    },
+    "folderLine": "{name} — {path} · {mode} · {projects}",
+    "folderMode": {
+      "write": "gravável",
+      "read-only": "somente leitura"
+    },
+    "folderProjects": {
+      "one": "{count} projeto",
+      "many": "{count} projetos",
+      "other": "{count} projetos"
+    },
+    "executes": "Arquivos que são executados sozinhos",
+    "executesEdit": "Graváveis, marcados, com uma cópia antes de cada gravação.",
+    "executesRead": "Somente leitura.",
+    "deleting": "Exclusão pelo navegador",
+    "deletingTrash": "Vai para o Lixo.",
+    "deletingUnavailable": "Não é possível: este app complementar ainda não tem Lixo, então nada é excluído daqui.",
+    "deletingFixed": "Não é uma configuração: excluir manda para o Lixo ou não acontece.",
+    "paused": "Gravação",
+    "pausedNo": "Não pausada.",
+    "pausedYes": "Pausada: a página não pode gravar até ser retomada.",
+    "environment": "Ambiente para hooks do git",
+    "environmentNone": "Ainda não capturado: os hooks são executados com um PATH padrão.",
+    "environmentAt": "Capturado {when}, {folders} no PATH.",
+    "problems": "Problemas",
+    "limits": "Limites",
+    "limitText": "Um arquivo de até {bytes} abre no editor.",
+    "limitOpenFiles": "Até {n} arquivos abertos do sistema ao mesmo tempo.",
+    "limitsNote": "Definidos por esta versão do app complementar."
+  },
+  "entries": {
+    "new-tab": {
+      "description": "A página inicial, ou a ferramenta ou seção que você abriu por último."
+    },
+    "auto-copy": {
+      "description": "Os geradores copiam o que criam para a área de transferência na hora."
+    },
+    "start-order": {
+      "description": "Coloca as linhas da página inicial de volta na ordem original."
+    },
+    "theme-mode": {
+      "title": "Modo do tema",
+      "description": "Sistema, claro ou escuro. Sistema segue seu computador, também quando ele muda."
+    },
+    "light-theme": {
+      "title": "Tema claro",
+      "description": "O tema usado enquanto o modo é claro."
+    },
+    "dark-theme": {
+      "title": "Tema escuro",
+      "description": "O tema usado enquanto o modo é escuro."
+    },
+    "breadcrumb": {
+      "description": "Onde você está, na barra de ferramentas: “Ferramentas / Base64”."
+    },
+    "editor-profiles": {
+      "title": "Perfis",
+      "description": "Conjuntos nomeados de configurações do editor; um está ativo."
+    },
+    "indent-style": {
+      "title": "Recuar com",
+      "description": "Espaços ou tabulações: o que Tab insere e o que é um nível de recuo."
+    },
+    "indent-size": {
+      "title": "Tamanho do recuo",
+      "description": "Espaços por nível, e a largura com que uma tabulação é desenhada."
+    },
+    "font-size": {
+      "title": "Tamanho da fonte do código",
+      "description": "O tamanho do código em todos os editores."
+    },
+    "detect-indent": {
+      "title": "Detectar o recuo pelo arquivo",
+      "description": "Um arquivo mantém o recuo que já usa."
+    },
+    "soft-wrap": {
+      "title": "Quebrar linhas longas",
+      "description": "Linhas longas quebram em um arquivo único."
+    },
+    "whitespace": {
+      "title": "Mostrar espaços e tabulações",
+      "description": "Espaços como pontos, tabulações como setas."
+    },
+    "indent-guides": {
+      "title": "Guias de recuo",
+      "description": "Uma linha fina em cada nível de recuo."
+    },
+    "line-numbers": {
+      "title": "Números de linha",
+      "description": "Números ao lado das linhas."
+    },
+    "editor-languages": {
+      "title": "Linguagens",
+      "description": "Recuo e quebra de linha de uma linguagem, à parte dos valores gerais."
+    },
+    "editor-add-language": {
+      "title": "Adicionar uma linguagem",
+      "description": "Uma linha própria para mais uma linguagem."
+    },
+    "editor-reset": {
+      "title": "Redefinir configurações do editor",
+      "description": "Todos os valores do editor de volta aos integrados."
+    },
+    "project-profile": {
+      "description": "Escolhido no indicador de recuo em um arquivo do projeto."
+    },
+    "editorconfig": {
+      "description": "O próprio arquivo de um projeto decide como seus arquivos recebem recuo."
+    },
+    "shortcuts": {
+      "description": "Uma tecla para cada seção, ferramenta e comando nas páginas desta extensão."
+    },
+    "find-shortcut": {
+      "title": "Encontrar uma ferramenta ou seção",
+      "description": "A tecla que abre esta pesquisa em qualquer lugar: ⌘K ou Ctrl+K de início."
+    },
+    "shortcuts-reset": {
+      "description": "Todas as teclas de volta ao padrão."
+    },
+    "companion-connection": {
+      "description": "Se o app complementar neste computador está conectado, e a versão dele."
+    },
+    "companion-permission": {
+      "description": "Se o Chrome deixa esta extensão conversar com o app complementar, e como retirar isso."
+    },
+    "open-files-tab": {
+      "description": "Um arquivo que o app complementar envia abre nesta guia ou em uma nova."
+    },
+    "open-files-forward": {
+      "description": "A janela vem para a frente quando um arquivo chega."
+    },
+    "trusted-folders": {
+      "description": "Pastas cujos projetos ficam graváveis ao serem adicionados. Definido no Terminal."
+    },
+    "files-that-run": {
+      "description": "Se arquivos como ~/.zshrc abrem graváveis ou somente leitura. Definido no Terminal."
+    },
+    "companion-deleting": {
+      "description": "O que acontece ao excluir um arquivo nesta página."
+    },
+    "companion-environment": {
+      "description": "O PATH com que o git e seus hooks são executados quando esta página faz commit. Definido no Terminal."
+    },
+    "companion-limits": {
+      "description": "Qual o tamanho de arquivo que o app complementar abre e quantos arquivos ele mantém abertos."
+    },
+    "history-on": {
+      "description": "As ferramentas guardam o que você fez nelas, para que você possa abrir de novo."
+    },
+    "history-retention": {
+      "description": "Entradas mais antigas são excluídas sozinhas."
+    },
+    "history-budget": {
+      "description": "Quanto espaço o histórico pode ocupar."
+    },
+    "history-tools": {
+      "description": "Um interruptor para o histórico de cada ferramenta."
+    },
+    "master-password": {
+      "title": "Senha mestra",
+      "description": "Permite que ferramentas que lidam com segredos os guardem, criptografados neste dispositivo."
+    },
+    "history-delete": {
+      "title": "Excluir tudo",
+      "description": "Todo o histórico, de uma vez, após perguntar."
+    },
+    "your-data": {
+      "description": "O que é armazenado neste navegador, e o que nunca é armazenado nem enviado."
+    },
+    "licence": {
+      "title": "Chave de licença",
+      "description": "A licença neste navegador: ativar, verificar, desativar."
+    },
+    "plans": {
+      "title": "Planos Pro",
+      "description": "Os planos e seus preços."
+    },
+    "language": {
+      "description": "O idioma das páginas da extensão; o do navegador, a menos que você escolha um."
+    }
+  },
+  "language": {
+    "label": "Idioma das páginas",
+    "hint": "Igual ao do navegador, a menos que você escolha um. Páginas já abertas em outro lugar mudam quando são recarregadas.",
+    "auto": "Igual ao do navegador",
+    "autoNow": "Igual ao do navegador ({language})"
+  }
+}

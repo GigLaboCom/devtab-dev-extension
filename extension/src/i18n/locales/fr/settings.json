@@ -1,0 +1,372 @@
+{
+  "title": "Paramètres",
+  "hint": "Conservés dans ce navigateur. Ce que vous saisissez dans le champ de la page de démarrage n’est jamais stocké.",
+  "areasLabel": "Rubriques des paramètres",
+  "areas": {
+    "general": "Général",
+    "start": "Page de démarrage",
+    "appearance": "Apparence",
+    "editor": "Éditeur",
+    "shortcuts": "Raccourcis",
+    "projects": "Projets et Companion",
+    "history": "Historique et données",
+    "plan": "Formule"
+  },
+  "search": {
+    "label": "Rechercher dans les paramètres",
+    "placeholder": "Rechercher dans les paramètres",
+    "results": "Paramètres correspondants",
+    "none": "Aucun paramètre ne correspond à « {query} ».",
+    "matches": "correspond à « {word} »",
+    "hint": "Haut et bas pour vous déplacer, Entrée pour ouvrir, Échap pour effacer."
+  },
+  "blocks": {
+    "newTab": "Nouvel onglet",
+    "tools": "Outils",
+    "startRows": "Rangées sous le champ",
+    "startRowsIntro": "Dans cet ordre. Les éléments qui lisent votre navigateur demandent d’abord à Chrome et restent désactivés jusqu’à ce que vous les autorisiez.",
+    "startOptions": "Le champ et les vignettes",
+    "theme": "Thème",
+    "toolbar": "Barre d’outils",
+    "editorProjects": "Dans un projet",
+    "yourData": "Vos données",
+    "language": "Langue"
+  },
+  "editorProjects": {
+    "profile": "Le profil propre à un projet",
+    "profileHint": "Choisi dans l’indicateur d’indentation d’un fichier du projet ; le projet le conserve.",
+    "editorconfig": "Le .editorconfig d’un projet",
+    "editorconfigHint": "Détermine comment les fichiers du projet sont indentés ; l’indicateur d’indentation signale quand c’est le cas."
+  },
+  "newTab": {
+    "label": "Un nouvel onglet ouvre",
+    "hint": "La page de démarrage, ou l’outil ou la section que vous avez ouvert en dernier.",
+    "start": "Page de démarrage",
+    "last": "Dernier outil ouvert"
+  },
+  "toolbar": {
+    "breadcrumb": "Fil d’Ariane",
+    "breadcrumbHint": "Où vous êtes, dans la barre d’outils : « Outils / Base64 ». Tant qu’il est affiché, il sert de titre à la page."
+  },
+  "tools": {
+    "autoCopy": "Copier automatiquement après la génération",
+    "autoCopyHint": "Appuyer sur Générer copie aussi le résultat — en entier pour un lot, comme le fait Tout copier. Jamais quand un outil ou une entrée de l’historique s’ouvre.",
+    "appliesTo": "S’applique à : {tools}."
+  },
+  "fixedShortcut": "Comparer du code : {action}",
+  "startPage": {
+    "waiting": "En attente de votre réponse dans la demande de Chrome…",
+    "refused": "Chrome ne l’a pas autorisé, l’option reste donc désactivée.",
+    "removed": "L’autorisation de Chrome a été retirée, l’option est donc désactivée. Activez-la pour redemander.",
+    "asks": "Chrome vous demande d’autoriser « {permission} ».",
+    "moveUp": "Monter {part}",
+    "moveDown": "Descendre {part}",
+    "resetOrder": "Rétablir l’ordre"
+  },
+  "yourData": {
+    "stored": "Stockés dans l’espace de stockage de l’extension de ce navigateur : ces paramètres (dont ceux de l’éditeur), les raccourcis de votre page de démarrage, vos raccourcis clavier, les groupes de la barre latérale que vous avez ouverts ou fermés, et les outils et sections que vous avez ouverts en dernier (pour les vignettes Outils, « Dernier outil ouvert » et les emplacements récents de la recherche).",
+    "history": "Tant que l’historique est activé, les outils conservent ce que vous y saisissez, collez ou ouvrez, avec leurs résultats, dans l’espace de stockage de ce navigateur — pas dans les fenêtres de navigation privée, jamais de secrets sans mot de passe principal — jusqu’à sa suppression (voir Historique ci-dessus).",
+    "never": "Jamais stocké : ce que vous saisissez ou collez dans le champ de la page de démarrage ou dans la recherche. {nothingSent}, qui va au moteur de recherche de votre navigateur ; une exportation va uniquement dans le fichier que vous enregistrez."
+  },
+  "shortcuts": {
+    "title": "Raccourcis",
+    "intro": "Ils fonctionnent sur les pages de cette extension — y compris dans les éditeurs — mais pas dans les autres onglets. Dans un champ de texte, seul un raccourci avec {key} compte. Le raccourci d’un brouillon ou d’un projet fonctionne là où l’un d’eux est ouvert. Cliquez dans un champ et appuyez sur les touches ; Retour arrière l’efface.",
+    "refusal": {
+      "noModifierMac": "Ajoutez ⌘ ou ⌥ : {key} seule taperait du texte dans les champs. Non enregistré.",
+      "noModifier": "Ajoutez Ctrl ou Alt : {key} seule taperait du texte dans les champs. Non enregistré.",
+      "otherModifierMac": "⌃ n’a pas d’équivalent sous Windows et Linux : utilisez plutôt ⌘. Non enregistré.",
+      "otherModifier": "La touche Windows n’a pas d’équivalent sur un Mac : utilisez plutôt Ctrl. Non enregistré.",
+      "chrome": "{key} appartient à Chrome : il n’atteint jamais une page. Non enregistré.",
+      "browser": "{key} appartient au navigateur ou à l’éditeur (copier, coller, rechercher, zoom, les numéros d’onglet…). Non enregistré.",
+      "conflict": "{key} est déjà attribué à « {action} ». Effacez d’abord celui-ci, ou choisissez-en un autre. Non enregistré."
+    },
+    "status": {
+      "default": "Par défaut",
+      "own": "Votre touche — celle par défaut est {key}",
+      "ownNoDefault": "Votre touche",
+      "cleared": "Aucun — vous l’avez effacé (celui par défaut est {key})",
+      "clearedNoDefault": "Aucun — vous l’avez effacé",
+      "blocked": "{key} par défaut n’est pas attribué : « {action} » l’utilise"
+    },
+    "clearLabel": "Effacer le raccourci de {action}",
+    "clear": "Effacer",
+    "resetLabel": "Réinitialiser le raccourci de {action}",
+    "resetTitle": {
+      "toDefault": "Revenir à celui par défaut, {key}",
+      "toNone": "Revenir à aucun"
+    },
+    "resetAll": "Réinitialiser tous les raccourcis"
+  },
+  "history": {
+    "title": "Historique",
+    "intro": "Les outils conservent ce que vous y avez fait — entrées, options et résultats — pour que vous puissiez le rouvrir. Tout reste dans ce navigateur (jamais envoyé nulle part) et est supprimé après la durée que vous choisissez. Les fenêtres de navigation privée ne conservent rien.",
+    "on": "Conserver un historique de mes outils",
+    "onHint": "Désactivé : rien de nouveau n’est conservé. Ce qui a été conservé reste jusqu’à sa suppression.",
+    "retention": "Conserver les entrées pendant",
+    "retentionHint": "Les entrées plus anciennes sont supprimées d’elles-mêmes.",
+    "days": {
+      "one": "{count} jour",
+      "many": "{count} de jours",
+      "other": "{count} jours"
+    },
+    "year": "1 an",
+    "budget": "Utiliser au plus",
+    "budgetSize": {
+      "gb": "{size} Go",
+      "mb": "{size} Mo"
+    },
+    "used": "Actuellement : {entries}, {size} ({files}). Au-delà de la limite, les entrées les plus anciennes partent en premier.",
+    "usedUnknown": "Actuellement : inconnu.",
+    "entries": {
+      "one": "{count} entrée",
+      "many": "{count} d’entrées",
+      "other": "{count} entrées"
+    },
+    "files": {
+      "one": "{count} fichier",
+      "many": "{count} de fichiers",
+      "other": "{count} fichiers"
+    },
+    "toolsTitle": "Ce que conserve chaque outil",
+    "keeps": "Conserve : {records} Jamais : {never}",
+    "keepNothing": "Ne conservent rien : {tools}.",
+    "open": "Ouvrir l’historique",
+    "deleteAll": "Tout supprimer…",
+    "confirm": "Supprimer tout l’historique : {entries} et {size} ? Cette action est irréversible.",
+    "deletePermanently": "Supprimer définitivement",
+    "cancel": "Annuler",
+    "deleted": "Supprimé : {entries} et {size}."
+  },
+  "companion": {
+    "intro": "L’app compagnon se configure dans Terminal, avec la commande devtab. Voici sa configuration ; pour changer quelque chose, exécutez la commande indiquée à côté.",
+    "connection": "Connexion",
+    "connectionLabel": "La connexion de l’app compagnon",
+    "noPermission": "Non connecté. Ce navigateur n’a pas autorisé l’extension à communiquer avec l’app compagnon.",
+    "noPermissionExamples": "Non connecté. En attendant, Projets affiche des projets d’exemple. Ce navigateur n’a pas autorisé l’extension à communiquer avec l’app compagnon.",
+    "connecting": "Connexion…",
+    "notInstalled": "Non connecté : l’app compagnon n’est pas installée. Elle fonctionne uniquement sous macOS.",
+    "notRunning": "Non connecté : l’app compagnon est installée mais ne s’exécute pas.",
+    "versionCompanion": "Non connecté : l’app compagnon est plus ancienne que cette extension. Mettez l’app compagnon à jour.",
+    "versionExtension": "Non connecté : cette extension est plus ancienne que l’app compagnon. Mettez l’extension à jour.",
+    "reconnecting": "Reconnexion à l’app compagnon…",
+    "notInitialised": "Connecté, mais l’app compagnon n’est pas encore configurée.",
+    "connected": "Connecté.",
+    "connect": "Connecter l’app compagnon",
+    "checkAgain": "Vérifier à nouveau",
+    "asked": "Chrome demande s’il faut l’autoriser.",
+    "denied": "Chrome ne l’a pas autorisé.",
+    "version": "Companion {version}",
+    "server": "Son serveur {server}",
+    "permission": "Autorisation",
+    "permissionGranted": "Autorisé : cette extension peut communiquer avec l’app compagnon sur cet ordinateur.",
+    "permissionMissing": "Pas encore autorisé. « Connecter l’app compagnon » le demande à Chrome.",
+    "revoke": "Retirer l’autorisation",
+    "revoked": "Retirée. L’extension ne communique plus avec l’app compagnon.",
+    "said": "Réponse : {detail}",
+    "ownTitle": "Quand un fichier arrive",
+    "ownIntro": "Cette page en décide elle-même, pour les fichiers que l’app compagnon envoie ici.",
+    "ownIntroFree": "Cette page en décide elle-même, pour les fichiers que l’app compagnon envoie ici.",
+    "reuseTab": "L’ouvrir dans cet onglet",
+    "reuseTabHint": "Désactivé : chaque fichier s’ouvre dans son propre nouvel onglet.",
+    "bringForward": "Mettre cette fenêtre au premier plan",
+    "bringForwardHint": "Quand un fichier arrive alors que vous êtes ailleurs.",
+    "decidesTitle": "Défini dans l’app compagnon",
+    "decidesIntro": "Affiché tel que l’app compagnon l’indique. Seule la commande dans Terminal le modifie ; cette page, jamais.",
+    "notConnectedIntro": "Connectez l’app compagnon pour voir sa configuration. Ses paramètres se trouvent dans son config.toml et se modifient avec la commande devtab dans Terminal ; devtab help les liste.",
+    "reportsNothing": "Cette app compagnon n’indique encore aucun de ses paramètres.",
+    "copy": "Copier la commande : {command}",
+    "copied": "Copié",
+    "folders": "Dossiers de confiance",
+    "foldersNone": "Aucun. Les projets sont ajoutés en lecture seule, sauf indication contraire de votre part.",
+    "foldersSome": {
+      "one": "{count} dossier",
+      "many": "{count} de dossiers",
+      "other": "{count} dossiers"
+    },
+    "folderLine": "{name} — {path} · {mode} · {projects}",
+    "folderMode": {
+      "write": "modifiable",
+      "read-only": "lecture seule"
+    },
+    "folderProjects": {
+      "one": "{count} projet",
+      "many": "{count} de projets",
+      "other": "{count} projets"
+    },
+    "executes": "Fichiers qui s’exécutent d’eux-mêmes",
+    "executesEdit": "Modifiables, signalés, avec une copie avant chaque écriture.",
+    "executesRead": "Lecture seule.",
+    "deleting": "Suppression depuis le navigateur",
+    "deletingTrash": "Va dans la Corbeille.",
+    "deletingUnavailable": "Impossible : cette app compagnon n’a pas encore de Corbeille, rien n’est donc supprimé d’ici.",
+    "deletingFixed": "Ce n’est pas un paramètre : la suppression va dans la Corbeille ou n’a pas lieu.",
+    "paused": "Écriture",
+    "pausedNo": "Pas en pause.",
+    "pausedYes": "En pause : la page ne peut pas écrire tant que l’écriture n’a pas repris.",
+    "environment": "Environnement des hooks git",
+    "environmentNone": "Pas encore capturé : les hooks s’exécutent avec un PATH par défaut.",
+    "environmentAt": "Capturé {when}, {folders} dans le PATH.",
+    "problems": "Problèmes",
+    "limits": "Limites",
+    "limitText": "Un fichier de {bytes} au plus s’ouvre dans l’éditeur.",
+    "limitOpenFiles": "Jusqu’à {n} fichiers ouverts depuis le système à la fois.",
+    "limitsNote": "Fixées par cette version de l’app compagnon."
+  },
+  "entries": {
+    "new-tab": {
+      "description": "La page de démarrage, ou l’outil ou la section que vous avez ouvert en dernier."
+    },
+    "auto-copy": {
+      "description": "Les générateurs copient immédiatement ce qu’ils produisent dans le presse-papiers."
+    },
+    "start-order": {
+      "description": "Remet les rangées de la page de démarrage dans leur ordre initial."
+    },
+    "theme-mode": {
+      "title": "Mode du thème",
+      "description": "Système, clair ou sombre. Système suit votre ordinateur, y compris quand il change."
+    },
+    "light-theme": {
+      "title": "Thème clair",
+      "description": "Le thème utilisé quand le mode est clair."
+    },
+    "dark-theme": {
+      "title": "Thème sombre",
+      "description": "Le thème utilisé quand le mode est sombre."
+    },
+    "breadcrumb": {
+      "description": "Où vous êtes, dans la barre d’outils : « Outils / Base64 »."
+    },
+    "editor-profiles": {
+      "title": "Profils",
+      "description": "Des ensembles nommés de paramètres de l’éditeur ; l’un d’eux est actif."
+    },
+    "indent-style": {
+      "title": "Indenter avec",
+      "description": "Espaces ou tabulations : ce que Tab insère et ce que représente un niveau d’indentation."
+    },
+    "indent-size": {
+      "title": "Taille de l’indentation",
+      "description": "Espaces par niveau, et largeur d’affichage d’une tabulation."
+    },
+    "font-size": {
+      "title": "Taille de police du code",
+      "description": "La taille du code dans tous les éditeurs."
+    },
+    "detect-indent": {
+      "title": "Détecter l’indentation à partir du fichier",
+      "description": "Un fichier garde l’indentation qu’il utilise déjà."
+    },
+    "soft-wrap": {
+      "title": "Retour automatique à la ligne",
+      "description": "Les longues lignes sont renvoyées à la ligne dans un fichier seul."
+    },
+    "whitespace": {
+      "title": "Afficher les espaces et les tabulations",
+      "description": "Les espaces en points, les tabulations en flèches."
+    },
+    "indent-guides": {
+      "title": "Guides d’indentation",
+      "description": "Une fine ligne à chaque niveau d’indentation."
+    },
+    "line-numbers": {
+      "title": "Numéros de ligne",
+      "description": "Des numéros à côté des lignes."
+    },
+    "editor-languages": {
+      "title": "Langages",
+      "description": "Indentation et retour à la ligne d’un langage, indépendamment des valeurs générales."
+    },
+    "editor-add-language": {
+      "title": "Ajouter un langage",
+      "description": "Une rangée propre à un langage de plus."
+    },
+    "editor-reset": {
+      "title": "Réinitialiser les paramètres de l’éditeur",
+      "description": "Chaque valeur de l’éditeur revient à sa valeur intégrée."
+    },
+    "project-profile": {
+      "description": "Choisi dans l’indicateur d’indentation d’un fichier du projet."
+    },
+    "editorconfig": {
+      "description": "Le fichier propre à un projet détermine comment ses fichiers sont indentés."
+    },
+    "shortcuts": {
+      "description": "Une touche pour chaque section, outil et commande sur les pages de cette extension."
+    },
+    "find-shortcut": {
+      "title": "Trouver un outil ou une section",
+      "description": "La touche qui ouvre cette recherche partout : ⌘K ou Ctrl+K au départ."
+    },
+    "shortcuts-reset": {
+      "description": "Chaque touche revient à sa valeur par défaut."
+    },
+    "companion-connection": {
+      "description": "Si l’app compagnon de cet ordinateur est connectée, et sa version."
+    },
+    "companion-permission": {
+      "description": "Si Chrome laisse cette extension communiquer avec l’app compagnon, et comment retirer cette autorisation."
+    },
+    "open-files-tab": {
+      "description": "Un fichier envoyé par l’app compagnon s’ouvre dans cet onglet, ou dans un nouvel onglet."
+    },
+    "open-files-forward": {
+      "description": "La fenêtre passe au premier plan quand un fichier arrive."
+    },
+    "trusted-folders": {
+      "description": "Dossiers dont les projets sont modifiables une fois ajoutés. Défini dans Terminal."
+    },
+    "files-that-run": {
+      "description": "Si les fichiers comme ~/.zshrc s’ouvrent en modification ou en lecture seule. Défini dans Terminal."
+    },
+    "companion-deleting": {
+      "description": "Ce que fait la suppression d’un fichier depuis cette page."
+    },
+    "companion-environment": {
+      "description": "Le PATH avec lequel git et ses hooks s’exécutent quand cette page fait un commit. Défini dans Terminal."
+    },
+    "companion-limits": {
+      "description": "La taille maximale d’un fichier que l’app compagnon ouvre, et le nombre de fichiers qu’elle garde ouverts."
+    },
+    "history-on": {
+      "description": "Les outils conservent ce que vous y avez fait, pour que vous puissiez le rouvrir."
+    },
+    "history-retention": {
+      "description": "Les entrées plus anciennes sont supprimées d’elles-mêmes."
+    },
+    "history-budget": {
+      "description": "L’espace que l’historique peut occuper."
+    },
+    "history-tools": {
+      "description": "Un interrupteur pour l’historique de chaque outil."
+    },
+    "master-password": {
+      "title": "Mot de passe principal",
+      "description": "Permet aux outils qui manipulent des secrets de les conserver, chiffrés sur cet appareil."
+    },
+    "history-delete": {
+      "title": "Tout supprimer",
+      "description": "Tout l’historique, en une fois, après confirmation."
+    },
+    "your-data": {
+      "description": "Ce qui est stocké dans ce navigateur, et ce qui n’est jamais stocké ni envoyé."
+    },
+    "licence": {
+      "title": "Clé de licence",
+      "description": "La licence de ce navigateur : activer, vérifier, désactiver."
+    },
+    "plans": {
+      "title": "Formules Pro",
+      "description": "Les formules et leurs prix."
+    },
+    "language": {
+      "description": "La langue des pages de l’extension ; celle du navigateur, sauf si vous en choisissez une."
+    }
+  },
+  "language": {
+    "label": "Langue des pages",
+    "hint": "Identique au navigateur, sauf si vous en choisissez une. Les pages déjà ouvertes ailleurs changent quand elles sont rechargées.",
+    "auto": "Identique au navigateur",
+    "autoNow": "Identique au navigateur ({language})"
+  }
+}

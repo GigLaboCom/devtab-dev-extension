@@ -1,0 +1,30 @@
+{
+  "find": "Trouver un outil ou une section",
+  "start": "Page de démarrage",
+  "groups": {
+    "search": "Recherche",
+    "goTo": "Aller à",
+    "scratch": "Brouillons",
+    "projects": "Projets",
+    "editor": "Éditeur"
+  },
+  "commands": {
+    "scratchNew": "Nouveau brouillon",
+    "scratchDownload": "Télécharger le brouillon",
+    "scratchRename": "Renommer le brouillon",
+    "scratchLanguage": "Changer le langage du brouillon",
+    "scratchDelete": "Supprimer le brouillon",
+    "projectsFiles": "Panneau Fichiers",
+    "projectsCommit": "Panneau Commit",
+    "projectsHistory": "Panneau Historique",
+    "projectsFind": "Rechercher dans les fichiers",
+    "projectsGoToFile": "Aller au fichier",
+    "projectsNextChange": "Modification suivante",
+    "projectsPreviousChange": "Modification précédente",
+    "projectsView": "Basculer entre fichier et diff",
+    "projectsCommitChecked": "Valider",
+    "projectsUndoCommit": "Annuler le dernier commit",
+    "projectsAddProject": "Ajouter un projet",
+    "editorIndentation": "Indentation de ce fichier"
+  }
+}

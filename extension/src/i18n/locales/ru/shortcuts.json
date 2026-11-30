@@ -1,0 +1,30 @@
+{
+  "find": "Найти инструмент или раздел",
+  "start": "Стартовая страница",
+  "groups": {
+    "search": "Поиск",
+    "goTo": "Перейти",
+    "scratch": "Черновики",
+    "projects": "Проекты",
+    "editor": "Редактор"
+  },
+  "commands": {
+    "scratchNew": "Новый черновик",
+    "scratchDownload": "Скачать черновик",
+    "scratchRename": "Переименовать черновик",
+    "scratchLanguage": "Сменить язык черновика",
+    "scratchDelete": "Удалить черновик",
+    "projectsFiles": "Панель файлов",
+    "projectsCommit": "Панель коммита",
+    "projectsHistory": "Панель истории",
+    "projectsFind": "Найти в файлах",
+    "projectsGoToFile": "Перейти к файлу",
+    "projectsNextChange": "Следующее изменение",
+    "projectsPreviousChange": "Предыдущее изменение",
+    "projectsView": "Переключить файл и сравнение",
+    "projectsCommitChecked": "Закоммитить",
+    "projectsUndoCommit": "Отменить последний коммит",
+    "projectsAddProject": "Добавить проект",
+    "editorIndentation": "Отступы этого файла"
+  }
+}

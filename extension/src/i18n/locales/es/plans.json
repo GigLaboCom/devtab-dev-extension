@@ -1,0 +1,39 @@
+{
+  "card": {
+    "currentPlan": "Plan actual",
+    "yourPlan": "Tu plan",
+    "renewsOn": "Se renueva el {paid}.",
+    "cancelled": "Cancelado. Pro sigue hasta el {paid}.",
+    "paused": "En pausa hasta que se compruebe la licencia.",
+    "endedOn": "Terminó el {paid}.",
+    "choose": "Elegir {name}",
+    "renew": "Renovar {name}",
+    "switchTo": "Cambiar a {name}",
+    "manage": "Gestionar suscripción",
+    "priceNotShown": "Precio no mostrado",
+    "noSubscription": "Tu licencia no necesita suscripción.",
+    "opensInNewTab": "(abre {siteHost} en una pestaña nueva)"
+  },
+  "part": {
+    "listLabel": "Planes Pro",
+    "idle": "Consulta los planes Pro y sus precios. Esto descarga la lista desde {host}; no se envía nada sobre ti.",
+    "seePlans": "Ver planes",
+    "loading": "Cargando planes…",
+    "loadingButton": "Cargando…",
+    "updating": "Actualizando planes…",
+    "stale": "Estos planes son del {date}. No se pudieron actualizar, así que no se muestran los precios.",
+    "tryAgain": "Reintentar",
+    "offline": "No se pudieron cargar los planes. Comprueba tu conexión y vuelve a intentarlo.",
+    "server": "No se pudieron cargar los planes desde {host}. Vuelve a intentarlo más tarde.",
+    "rateLimited": "Demasiados intentos. Vuelve a intentarlo después de las {time}.",
+    "serverBusy": "No se pudieron cargar los planes: {host} está ocupado. Vuelve a intentarlo después de las {time}.",
+    "worker": "La extensión se acaba de actualizar. Recarga esta página y vuelve a intentarlo.",
+    "unsupported": "Esta versión de la extensión no puede leer los planes actuales. Actualiza la extensión o consulta los planes en {siteHost}.",
+    "seePlansOn": "Ver planes en {siteHost}",
+    "manageOn": "Gestiona tu suscripción en {siteHost}."
+  },
+  "period": {
+    "month": "al mes",
+    "year": "al año"
+  }
+}

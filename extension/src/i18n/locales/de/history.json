@@ -1,0 +1,208 @@
+{
+  "title": "Verlauf",
+  "hint": "Was Ihre Tools in diesem Browser gespeichert haben. Es verlässt ihn nie, außer in einer Datei, die Sie exportieren.",
+  "size": {
+    "B": "{size} B",
+    "KB": "{size} KB",
+    "MB": "{size} MB",
+    "GB": "{size} GB"
+  },
+  "entries": {
+    "one": "{count} Eintrag",
+    "other": "{count} Einträge"
+  },
+  "files": {
+    "one": "{count} Datei",
+    "other": "{count} Dateien"
+  },
+  "encryptedEntries": {
+    "one": "{count} verschlüsselter Eintrag",
+    "other": "{count} verschlüsselte Einträge"
+  },
+  "deleted": "{entries} und {size} gelöscht.",
+  "exported": "{entries} in einer Datei mit {size} gespeichert.",
+  "exportFailed": "Der Export ist fehlgeschlagen. Nichts wurde gespeichert.",
+  "count": {
+    "all": "{entries} · {size}",
+    "filtered": "{entries} · {size} passen zum Filter"
+  },
+  "exportShown": "Angezeigte exportieren",
+  "exportAll": "Alle exportieren",
+  "deleteShown": "Angezeigte löschen…",
+  "deleteAll": "Alle löschen…",
+  "deleteWhat": {
+    "filtered": "die vom Filter angezeigten Einträge",
+    "all": "den gesamten Verlauf",
+    "entry": "diesen Eintrag"
+  },
+  "confirmDelete": {
+    "plain": "Wirklich {what} löschen: {entries} und {size}? Dies kann nicht rückgängig gemacht werden.",
+    "withFiles": "Wirklich {what} löschen: {entries} und {size} (mit {files}, die kein anderer Eintrag verwendet)? Dies kann nicht rückgängig gemacht werden."
+  },
+  "deletePermanently": "Endgültig löschen",
+  "cancel": "Abbrechen",
+  "empty": {
+    "filtered": "Nichts passt zum Filter.",
+    "all": "Noch nichts gespeichert. Ihre Tools speichern hier, während Sie sie verwenden."
+  },
+  "showOlder": "Ältere Einträge anzeigen",
+  "status": {
+    "on": "Der Verlauf ist an: Ihre Tools speichern ihre Arbeit in diesem Browser.",
+    "off": "Der Verlauf ist aus: Nichts Neues wird gespeichert. Was gespeichert wurde, bleibt, bis Sie es löschen.",
+    "incognito": "Dies ist ein Inkognitofenster: Nichts wird gespeichert."
+  },
+  "locked": "Verschlüsselte Einträge sind gesperrt.",
+  "unlocked": "Entsperrt.",
+  "lockNow": "Jetzt sperren",
+  "settings": "Einstellungen",
+  "filters": {
+    "label": "Verlauf filtern",
+    "tool": "Tool",
+    "allTools": "Alle Tools",
+    "kind": "Art",
+    "allKinds": "Alle Arten",
+    "size": "Größe",
+    "text": "Text",
+    "textPlaceholder": "Bezeichnungen und Text durchsuchen",
+    "period": "Zeitraum",
+    "from": "Von",
+    "to": "Bis",
+    "periods": {
+      "hour": "Letzte Stunde",
+      "day": "24 Stunden",
+      "week": "7 Tage",
+      "month": "4 Wochen",
+      "all": "Gesamte Zeit",
+      "custom": "Datum"
+    },
+    "sizes": {
+      "all": "Jede Größe",
+      "10k": "Über 10 KB",
+      "100k": "Über 100 KB",
+      "1m": "Über 1 MB"
+    }
+  },
+  "list": {
+    "label": "Verlaufseinträge",
+    "unknownTool": "Unbekanntes Tool „{owner}“",
+    "encrypted": "Verschlüsselt",
+    "encryptedEntry": "Verschlüsselter Eintrag",
+    "openIn": "In {tool} öffnen",
+    "noTool": "Kein Tool dieser Version öffnet ihn",
+    "open": "Öffnen",
+    "deleteEntry": "Eintrag von {time} löschen"
+  },
+  "tool": {
+    "label": "Verlauf von {tool}",
+    "secretsOnly": {
+      "unlocked": "Der Verlauf ist an: Die Arbeit dieses Tools wird verschlüsselt in diesem Browser gespeichert.",
+      "locked": "Der Verlauf ist an, aber dieses Tool speichert nur Geheimnisse: Solange der Verlauf gesperrt ist, wird nichts gespeichert.",
+      "none": "Der Verlauf ist an, aber dieses Tool speichert nur Geheimnisse: Ohne Master-Passwort wird nichts gespeichert."
+    },
+    "state": {
+      "none": "Dieses Tool führt keinen Verlauf.",
+      "on": "Der Verlauf ist an: Die Arbeit dieses Tools wird in diesem Browser gespeichert.",
+      "off": "Der Verlauf ist für dieses Tool aus: Nichts Neues wird gespeichert.",
+      "incognito": "Inkognitofenster: Nichts wird gespeichert."
+    },
+    "secrets": {
+      "unlocked": "Geheimnisse werden verschlüsselt gespeichert.",
+      "locked": "Geheimnisse werden nicht gespeichert, solange der Verlauf gesperrt ist.",
+      "none": "Geheimnisse werden nicht gespeichert (kein Master-Passwort)."
+    },
+    "history": "Verlauf",
+    "recent": "Letzte Einträge"
+  },
+  "vault": {
+    "wrongPassword": "Das ist nicht das Master-Passwort.",
+    "failed": "Das hat nicht funktioniert. Nichts wurde geändert.",
+    "removed": "Das Master-Passwort ist aus. {entries} gelöscht.",
+    "title": "Master-Passwort (optional)",
+    "state": {
+      "none": "Nicht festgelegt",
+      "locked": "Festgelegt – gesperrt",
+      "unlocked": "Festgelegt – entsperrt"
+    },
+    "hint": "Mit einem Master-Passwort dürfen Tools, die mit Geheimnissen umgehen (Passwörter, Schlüssel, Tokens), diese verschlüsselt auf diesem Gerät speichern; ohne eines speichern sie keine Geheimnisse. Andere Einträge bleiben unverschlüsselt. Verschlüsselte Einträge lassen sich erst lesen, nachdem Sie entsperrt haben; das Passwort sperrt wieder nach {minutes} Minuten ohne Aktivität, wenn der Browser geschlossen wird oder wenn Sie es sperren.",
+    "set": "Master-Passwort festlegen…",
+    "password": "Master-Passwort",
+    "unlocking": "Wird entsperrt…",
+    "unlock": "Entsperren",
+    "forgot": "Vergessen?",
+    "lockAfter": "Sperren nach",
+    "lockAfterHint": "Minuten ohne Aktivität auf den Seiten der Erweiterung.",
+    "minutes": "{minutes} Min.",
+    "change": "Ändern…",
+    "turnOff": "Ausschalten…",
+    "setDone": "Das Master-Passwort ist festgelegt und der Verlauf entsperrt.",
+    "changed": "Das Master-Passwort wurde geändert. Nichts musste neu verschlüsselt werden.",
+    "current": "Aktuelles Master-Passwort",
+    "new": "Neues Master-Passwort",
+    "repeat": "Noch einmal dasselbe",
+    "strength": "Etwa {bits} Bit – eine grobe Schätzung auf diesem Gerät.",
+    "strengthHint": "Mindestens 12 Zeichen. Ein paar unzusammenhängende Wörter ergeben ein gutes.",
+    "mismatch": "Die beiden stimmen nicht überein.",
+    "tooShort": "Verwenden Sie mindestens {min} Zeichen.",
+    "tooEasy": "Zu leicht zu erraten: Machen Sie es länger oder weniger regelmäßig.",
+    "noRecovery": "Dieses Passwort lässt sich nicht wiederherstellen.",
+    "noRecoveryRest": "Es wird nirgends gespeichert – nicht hier, nicht in einem Export. Wenn Sie es vergessen, kann niemand die verschlüsselten Einträge lesen, und der einzige Ausweg ist, sie zu löschen.",
+    "understood": "Ich verstehe: vergessen heißt verloren",
+    "submit": {
+      "set": "Master-Passwort festlegen",
+      "change": "Master-Passwort ändern"
+    },
+    "removeLead": {
+      "forgot": "Ohne das Passwort lassen sich die verschlüsselten Einträge nicht öffnen.",
+      "remove": "Ohne Master-Passwort werden keine Geheimnisse gespeichert, daher verschwinden die verschlüsselten Einträge mit ihm."
+    },
+    "removeQuestion": "{entries} ({size}) löschen und das Master-Passwort ausschalten? Andere Einträge bleiben. Dies kann nicht rückgängig gemacht werden.",
+    "removeRun": "Verschlüsselten Verlauf löschen"
+  },
+  "restore": {
+    "problem": {
+      "notZip": "Diese Datei ist kein Verlaufsexport: Sie ist kein ZIP-Archiv. Nichts wurde importiert.",
+      "foreign": "Dieses ZIP-Archiv ist kein Verlaufsexport (es hat kein Tool-Verlauf-Manifest). Nichts wurde importiert.",
+      "newer": "Dieser Export wurde von einer neueren Version von {product} erstellt (Format {version}); diese Version liest Format 1. Aktualisieren Sie {product}, um ihn wiederherzustellen. Nichts wurde importiert.",
+      "damaged": "Die Datei ist beschädigt ({detail}). Nichts wurde importiert."
+    },
+    "restored": "{entries} wiederhergestellt.",
+    "same": {
+      "one": "{count} Eintrag war bereits vorhanden.",
+      "other": "{count} Einträge waren bereits vorhanden."
+    },
+    "conflicts": {
+      "one": "{count} Eintrag wich von den vorhandenen ab; die vorhandenen wurden behalten.",
+      "other": "{count} Einträge wichen von den vorhandenen ab; die vorhandenen wurden behalten."
+    },
+    "skippedEncrypted": {
+      "one": "{count} verschlüsselter Eintrag ausgelassen: Er braucht das Passwort, mit dem die Datei erstellt wurde.",
+      "other": "{count} verschlüsselte Einträge ausgelassen: Sie brauchen das Passwort, mit dem die Datei erstellt wurde."
+    },
+    "keyringTaken": "Das Master-Passwort der Datei ist jetzt das Master-Passwort dieses Verlaufs.",
+    "plan": {
+      "take": {
+        "one": "{count} Eintrag ist verschlüsselt. Dieser Verlauf hat kein Master-Passwort, daher wird das Passwort der Datei zu seinem Master-Passwort.",
+        "other": "{count} Einträge sind verschlüsselt. Dieser Verlauf hat kein Master-Passwort, daher wird das Passwort der Datei zu seinem Master-Passwort."
+      },
+      "same": {
+        "one": "{count} Eintrag ist mit dem eigenen Schlüssel dieses Verlaufs verschlüsselt.",
+        "other": "{count} Einträge sind mit dem eigenen Schlüssel dieses Verlaufs verschlüsselt."
+      },
+      "adopt": {
+        "one": "{count} Eintrag ist mit einem anderen Master-Passwort verschlüsselt. Geben Sie es ein, um ihn zu übernehmen (dieser Verlauf muss entsperrt sein); ohne es wird er ausgelassen.",
+        "other": "{count} Einträge sind mit einem anderen Master-Passwort verschlüsselt. Geben Sie es ein, um sie zu übernehmen (dieser Verlauf muss entsperrt sein); ohne es werden sie ausgelassen."
+      }
+    },
+    "checking": "Datei wird geprüft…",
+    "unreadable": "Die Datei konnte nicht gelesen werden. Nichts wurde importiert.",
+    "failed": "Die Wiederherstellung ist fehlgeschlagen. Nichts wurde importiert.",
+    "input": "Wiederherzustellender Verlaufsexport",
+    "open": "Aus Datei wiederherstellen…",
+    "region": "Aus Datei wiederherstellen",
+    "summary": "{entries} und {files} ({size}), exportiert von {producer} am {date}. Alle Prüfsummen stimmen.",
+    "newerReadable": "Sie hat ein neueres Format; was diese Version nicht kennt, bleibt unverändert erhalten.",
+    "unknownProducer": "einem unbekannten Programm",
+    "filePassword": "Master-Passwort der Datei",
+    "run": "Wiederherstellen"
+  }
+}

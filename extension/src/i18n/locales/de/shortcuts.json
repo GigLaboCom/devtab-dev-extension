@@ -1,0 +1,30 @@
+{
+  "find": "Tool oder Bereich suchen",
+  "start": "Startseite",
+  "groups": {
+    "search": "Suche",
+    "goTo": "Gehe zu",
+    "scratch": "Scratch-Dateien",
+    "projects": "Projekte",
+    "editor": "Editor"
+  },
+  "commands": {
+    "scratchNew": "Neue Scratch-Datei",
+    "scratchDownload": "Scratch-Datei herunterladen",
+    "scratchRename": "Scratch-Datei umbenennen",
+    "scratchLanguage": "Sprache der Scratch-Datei ändern",
+    "scratchDelete": "Scratch-Datei löschen",
+    "projectsFiles": "Dateien-Panel",
+    "projectsCommit": "Commit-Panel",
+    "projectsHistory": "Verlaufs-Panel",
+    "projectsFind": "In Dateien suchen",
+    "projectsGoToFile": "Gehe zu Datei",
+    "projectsNextChange": "Nächste Änderung",
+    "projectsPreviousChange": "Vorherige Änderung",
+    "projectsView": "Zwischen Datei und Diff wechseln",
+    "projectsCommitChecked": "Committen",
+    "projectsUndoCommit": "Letzten Commit rückgängig machen",
+    "projectsAddProject": "Projekt hinzufügen",
+    "editorIndentation": "Einrückung dieser Datei"
+  }
+}

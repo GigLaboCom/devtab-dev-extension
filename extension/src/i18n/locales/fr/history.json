@@ -1,0 +1,217 @@
+{
+  "title": "Historique",
+  "hint": "Ce que vos outils ont conservé dans ce navigateur. Il n’en sort jamais, sauf dans un fichier que vous exportez.",
+  "size": {
+    "B": "{size} o",
+    "KB": "{size} Ko",
+    "MB": "{size} Mo",
+    "GB": "{size} Go"
+  },
+  "entries": {
+    "one": "{count} entrée",
+    "many": "{count} d’entrées",
+    "other": "{count} entrées"
+  },
+  "files": {
+    "one": "{count} fichier",
+    "many": "{count} de fichiers",
+    "other": "{count} fichiers"
+  },
+  "encryptedEntries": {
+    "one": "{count} entrée chiffrée",
+    "many": "{count} d’entrées chiffrées",
+    "other": "{count} entrées chiffrées"
+  },
+  "deleted": "Supprimé : {entries} et {size}.",
+  "exported": "Enregistré : {entries} dans un fichier de {size}.",
+  "exportFailed": "L’exportation a échoué. Rien n’a été enregistré.",
+  "count": {
+    "all": "{entries} · {size}",
+    "filtered": "{entries} · {size} correspondent au filtre"
+  },
+  "exportShown": "Exporter l’affichage",
+  "exportAll": "Tout exporter",
+  "deleteShown": "Supprimer l’affichage…",
+  "deleteAll": "Tout supprimer…",
+  "deleteWhat": {
+    "filtered": "les entrées affichées par le filtre",
+    "all": "tout l’historique",
+    "entry": "cette entrée"
+  },
+  "confirmDelete": {
+    "plain": "Supprimer {what} : {entries} et {size} ? Cette action est irréversible.",
+    "withFiles": "Supprimer {what} : {entries} et {size} (avec {files} qu’aucune autre entrée n’utilise) ? Cette action est irréversible."
+  },
+  "deletePermanently": "Supprimer définitivement",
+  "cancel": "Annuler",
+  "empty": {
+    "filtered": "Rien ne correspond au filtre.",
+    "all": "Rien n’est encore conservé. Vos outils enregistrent ici au fil de leur utilisation."
+  },
+  "showOlder": "Afficher les entrées plus anciennes",
+  "status": {
+    "on": "L’historique est activé : vos outils conservent leur travail dans ce navigateur.",
+    "off": "L’historique est désactivé : rien de nouveau n’est conservé. Ce qui a été conservé reste jusqu’à ce que vous le supprimiez.",
+    "incognito": "Ceci est une fenêtre de navigation privée : rien n’est conservé."
+  },
+  "locked": "Les entrées chiffrées sont verrouillées.",
+  "unlocked": "Déverrouillé.",
+  "lockNow": "Verrouiller maintenant",
+  "settings": "Paramètres",
+  "filters": {
+    "label": "Filtrer l’historique",
+    "tool": "Outil",
+    "allTools": "Tous les outils",
+    "kind": "Type",
+    "allKinds": "Tous les types",
+    "size": "Taille",
+    "text": "Texte",
+    "textPlaceholder": "Rechercher dans les libellés et le texte",
+    "period": "Période",
+    "from": "Du",
+    "to": "Au",
+    "periods": {
+      "hour": "Dernière heure",
+      "day": "24 heures",
+      "week": "7 jours",
+      "month": "4 semaines",
+      "all": "Tout",
+      "custom": "Dates"
+    },
+    "sizes": {
+      "all": "Toute taille",
+      "10k": "Plus de 10 Ko",
+      "100k": "Plus de 100 Ko",
+      "1m": "Plus de 1 Mo"
+    }
+  },
+  "list": {
+    "label": "Entrées de l’historique",
+    "unknownTool": "Outil inconnu « {owner} »",
+    "encrypted": "Chiffrée",
+    "encryptedEntry": "Entrée chiffrée",
+    "openIn": "Ouvrir dans {tool}",
+    "noTool": "Aucun outil de cette version ne l’ouvre",
+    "open": "Ouvrir",
+    "deleteEntry": "Supprimer l’entrée de {time}"
+  },
+  "tool": {
+    "label": "Historique de {tool}",
+    "secretsOnly": {
+      "unlocked": "L’historique est activé : le travail de cet outil est conservé dans ce navigateur, chiffré.",
+      "locked": "L’historique est activé, mais cet outil ne conserve que des secrets : rien n’est conservé tant que l’historique est verrouillé.",
+      "none": "L’historique est activé, mais cet outil ne conserve que des secrets : rien n’est conservé sans mot de passe principal."
+    },
+    "state": {
+      "none": "Cet outil ne conserve pas d’historique.",
+      "on": "L’historique est activé : le travail de cet outil est conservé dans ce navigateur.",
+      "off": "L’historique est désactivé pour cet outil : rien de nouveau n’est conservé.",
+      "incognito": "Fenêtre de navigation privée : rien n’est conservé."
+    },
+    "secrets": {
+      "unlocked": "Les secrets sont conservés chiffrés.",
+      "locked": "Les secrets ne sont pas conservés tant que l’historique est verrouillé.",
+      "none": "Les secrets ne sont pas conservés (pas de mot de passe principal)."
+    },
+    "history": "Historique",
+    "recent": "Entrées récentes"
+  },
+  "vault": {
+    "wrongPassword": "Ce n’est pas le mot de passe principal.",
+    "failed": "Cela n’a pas fonctionné. Rien n’a changé.",
+    "removed": "Le mot de passe principal est désactivé. Supprimé : {entries}.",
+    "title": "Mot de passe principal (facultatif)",
+    "state": {
+      "none": "Non défini",
+      "locked": "Défini — verrouillé",
+      "unlocked": "Défini — déverrouillé"
+    },
+    "hint": "Avec un mot de passe principal, les outils qui manipulent des secrets (mots de passe, clés, jetons) peuvent les conserver, chiffrés sur cet appareil ; sans lui, ils ne conservent aucun secret. Les autres entrées restent non chiffrées. Les entrées chiffrées ne peuvent être lues qu’après le déverrouillage ; le mot de passe se verrouille de nouveau après {minutes} minutes d’inactivité, à la fermeture du navigateur, ou quand vous le verrouillez.",
+    "set": "Définir un mot de passe principal…",
+    "password": "Mot de passe principal",
+    "unlocking": "Déverrouillage…",
+    "unlock": "Déverrouiller",
+    "forgot": "Vous l’avez oublié ?",
+    "lockAfter": "Verrouiller après",
+    "lockAfterHint": "Minutes d’inactivité sur les pages de l’extension.",
+    "minutes": "{minutes} min",
+    "change": "Modifier…",
+    "turnOff": "Désactiver…",
+    "setDone": "Le mot de passe principal est défini et l’historique est déverrouillé.",
+    "changed": "Le mot de passe principal est modifié. Rien n’a dû être chiffré de nouveau.",
+    "current": "Mot de passe principal actuel",
+    "new": "Nouveau mot de passe principal",
+    "repeat": "Le même, à nouveau",
+    "strength": "Environ {bits} bits — une estimation approximative faite sur cet appareil.",
+    "strengthHint": "Au moins 12 caractères. Quelques mots sans rapport entre eux en font un bon.",
+    "mismatch": "Les deux ne correspondent pas.",
+    "tooShort": "Utilisez au moins {min} caractères.",
+    "tooEasy": "Trop facile à deviner : allongez-le ou rendez-le moins régulier.",
+    "noRecovery": "Il n’existe aucun moyen de récupérer ce mot de passe.",
+    "noRecoveryRest": "Il n’est stocké nulle part — ni ici, ni dans une exportation. Si vous l’oubliez, personne ne pourra lire les entrées chiffrées, et la seule issue sera de les supprimer.",
+    "understood": "Je comprends : oublié signifie perdu",
+    "submit": {
+      "set": "Définir le mot de passe principal",
+      "change": "Modifier le mot de passe principal"
+    },
+    "removeLead": {
+      "forgot": "Sans le mot de passe, les entrées chiffrées ne peuvent pas être ouvertes.",
+      "remove": "Sans mot de passe principal, aucun secret n’est conservé : les entrées chiffrées disparaissent donc avec lui."
+    },
+    "removeQuestion": "Supprimer {entries} ({size}) et désactiver le mot de passe principal ? Les autres entrées restent. Cette action est irréversible.",
+    "removeRun": "Supprimer l’historique chiffré"
+  },
+  "restore": {
+    "problem": {
+      "notZip": "Ce fichier n’est pas une exportation de l’historique : ce n’est pas une archive ZIP. Rien n’a été importé.",
+      "foreign": "Cette archive ZIP n’est pas une exportation de l’historique (elle n’a pas de manifeste d’historique des outils). Rien n’a été importé.",
+      "newer": "Cette exportation a été faite par une version plus récente de {product} (format {version}) ; cette version lit le format 1. Mettez {product} à jour pour la restaurer. Rien n’a été importé.",
+      "damaged": "Le fichier est endommagé ({detail}). Rien n’a été importé."
+    },
+    "restored": "Restauré : {entries}.",
+    "same": {
+      "one": "{count} entrée était déjà présente.",
+      "many": "{count} d’entrées étaient déjà présentes.",
+      "other": "{count} entrées étaient déjà présentes."
+    },
+    "conflicts": {
+      "one": "{count} entrée différait de celles d’ici ; celles d’ici ont été conservées.",
+      "many": "{count} d’entrées différaient de celles d’ici ; celles d’ici ont été conservées.",
+      "other": "{count} entrées différaient de celles d’ici ; celles d’ici ont été conservées."
+    },
+    "skippedEncrypted": {
+      "one": "{count} entrée chiffrée écartée : elle nécessite le mot de passe avec lequel le fichier a été créé.",
+      "many": "{count} d’entrées chiffrées écartées : elles nécessitent le mot de passe avec lequel le fichier a été créé.",
+      "other": "{count} entrées chiffrées écartées : elles nécessitent le mot de passe avec lequel le fichier a été créé."
+    },
+    "keyringTaken": "Le mot de passe principal du fichier est désormais celui de cet historique.",
+    "plan": {
+      "take": {
+        "one": "{count} entrée est chiffrée. Cet historique n’a pas de mot de passe principal, le mot de passe du fichier devient donc son mot de passe principal.",
+        "many": "{count} d’entrées sont chiffrées. Cet historique n’a pas de mot de passe principal, le mot de passe du fichier devient donc son mot de passe principal.",
+        "other": "{count} entrées sont chiffrées. Cet historique n’a pas de mot de passe principal, le mot de passe du fichier devient donc son mot de passe principal."
+      },
+      "same": {
+        "one": "{count} entrée est chiffrée avec la propre clé de cet historique.",
+        "many": "{count} d’entrées sont chiffrées avec la propre clé de cet historique.",
+        "other": "{count} entrées sont chiffrées avec la propre clé de cet historique."
+      },
+      "adopt": {
+        "one": "{count} entrée est chiffrée avec un autre mot de passe principal. Saisissez-le pour l’importer (cet historique doit être déverrouillé) ; sans lui, elle est écartée.",
+        "many": "{count} d’entrées sont chiffrées avec un autre mot de passe principal. Saisissez-le pour les importer (cet historique doit être déverrouillé) ; sans lui, elles sont écartées.",
+        "other": "{count} entrées sont chiffrées avec un autre mot de passe principal. Saisissez-le pour les importer (cet historique doit être déverrouillé) ; sans lui, elles sont écartées."
+      }
+    },
+    "checking": "Vérification du fichier…",
+    "unreadable": "Le fichier n’a pas pu être lu. Rien n’a été importé.",
+    "failed": "La restauration a échoué. Rien n’a été importé.",
+    "input": "Exportation de l’historique à restaurer",
+    "open": "Restaurer depuis un fichier…",
+    "region": "Restaurer depuis un fichier",
+    "summary": "{entries} et {files} ({size}), exportés par {producer} le {date}. Toutes les sommes de contrôle correspondent.",
+    "newerReadable": "Il est d’un format plus récent ; ce que cette version ne connaît pas est conservé tel quel.",
+    "unknownProducer": "un producteur inconnu",
+    "filePassword": "Le mot de passe principal du fichier",
+    "run": "Restaurer"
+  }
+}

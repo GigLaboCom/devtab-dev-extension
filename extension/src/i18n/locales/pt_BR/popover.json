@@ -1,0 +1,31 @@
+{
+  "triggerLabel": "Pro: {title}",
+  "action": "Sobre o Pro",
+  "features": {
+    "history": {
+      "title": "Histórico de ferramentas",
+      "about": "As ferramentas guardam o que você fez nelas, neste navegador, para que você possa abrir de novo.",
+      "sentence": "O histórico de ferramentas faz parte do Pro."
+    },
+    "automaticCopying": {
+      "title": "Cópia automática",
+      "about": "Os geradores copiam o que criam para a área de transferência assim que você clica em Gerar.",
+      "sentence": "A cópia automática faz parte do Pro."
+    },
+    "editorProfiles": {
+      "title": "Perfis do editor",
+      "about": "Vários conjuntos nomeados de configurações do editor, e um conjunto próprio para cada projeto.",
+      "sentence": "Os perfis do editor fazem parte do Pro."
+    },
+    "projectEditorSettings": {
+      "title": "Configurações do .editorconfig",
+      "about": "O editor aplica recuo aos arquivos de um projeto conforme dizem seus arquivos .editorconfig.",
+      "sentence": "Ler arquivos .editorconfig faz parte do Pro."
+    },
+    "openFiles": {
+      "title": "Edição de arquivos abertos",
+      "about": "Arquivos que você abre do seu computador podem ser editados e salvos aqui.",
+      "sentence": "A edição de arquivos abertos faz parte do Pro."
+    }
+  }
+}

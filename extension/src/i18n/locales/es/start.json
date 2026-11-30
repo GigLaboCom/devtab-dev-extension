@@ -1,0 +1,122 @@
+{
+  "tab": {
+    "newTab": "Nueva pestaña",
+    "title": "{part} — {product}"
+  },
+  "places": {
+    "start": "Página de inicio",
+    "compare": {
+      "title": "Comparar código",
+      "summary": "Dos textos o archivos en paralelo."
+    },
+    "tools": {
+      "title": "Herramientas",
+      "summary": "Herramientas para desarrolladores sin conexión."
+    },
+    "projects": {
+      "title": "Proyectos",
+      "summary": "Tus repositorios locales: archivos, cambios, commits e historial."
+    },
+    "history": {
+      "title": "Historial",
+      "summary": "Lo que tus herramientas guardaron en este navegador."
+    },
+    "settings": {
+      "title": "Configuración",
+      "summary": "La página de inicio, las pestañas nuevas y el tema."
+    }
+  },
+  "keys": {
+    "enter": "Intro",
+    "escape": "Esc",
+    "tab": "Tab"
+  },
+  "field": {
+    "label": "Busca una herramienta o en la web",
+    "placeholder": {
+      "web": "Busca una herramienta, pega texto o busca en la web",
+      "noWeb": "Busca una herramienta o pega texto"
+    },
+    "nothing": "Nada coincide aquí. La búsqueda web está desactivada en Configuración.",
+    "pressTab": "Pulsa {key} o haz clic aquí para escribir."
+  },
+  "results": {
+    "label": "Resultados",
+    "web": "Buscar {query} en la web",
+    "command": "Comando",
+    "setting": "Ajuste · {area}",
+    "tool": "Herramienta",
+    "section": "Sección",
+    "withNote": "{kind} · {note}",
+    "matches": "{kind} · coincide con «{keyword}»"
+  },
+  "page": {
+    "blocked": "El permiso que necesita esta fila se retiró en Chrome, así que no se muestra nada. {link}.",
+    "blockedLink": "Vuelve a activarlo en Configuración",
+    "failed": "No se pudo cargar esta fila. Recarga la página para volver a intentarlo.",
+    "allOff": "Todas las filas de la página de inicio están desactivadas. El campo sigue encontrando todas las herramientas y secciones; vuelve a activar filas en {link}."
+  },
+  "tiles": {
+    "edit": "Editar {title}"
+  },
+  "form": {
+    "add": "Añadir acceso directo",
+    "edit": "Editar {title}",
+    "title": "Título",
+    "address": "Dirección",
+    "invalid": "Introduce la dirección de un sitio web, como example.com o example.com/page.",
+    "save": "Guardar",
+    "addButton": "Añadir",
+    "cancel": "Cancelar",
+    "moveLeft": "Mover a la izquierda",
+    "moveRight": "Mover a la derecha",
+    "remove": "Quitar"
+  },
+  "parts": {
+    "webSearch": {
+      "title": "Búsqueda web",
+      "description": "Cuando nada coincide aquí, Intro busca en la web con el buscador de tu navegador. Desactivado: el campo solo encuentra herramientas y secciones."
+    },
+    "recognisePaste": {
+      "title": "Abrir una herramienta para el texto pegado",
+      "description": "El texto pegado en el campo vacío abre la herramienta que lo reconoce: JSON en la herramienta JSON, un UUID en UUID / ULID. Desactivado: el texto pegado se queda en el campo, como el texto escrito."
+    },
+    "fuzzyMatching": {
+      "title": "Coincidencia aproximada",
+      "description": "El campo también encuentra herramientas y secciones a partir de letras en orden y con una errata: «b64», «pswd», «pasword». Desactivado: solo nombres y palabras clave que empiezan por lo que escribes o lo contienen."
+    },
+    "shortcuts": {
+      "title": "Mis accesos directos",
+      "description": "Sitios que añades en la página de inicio.",
+      "empty": "Todavía no hay accesos directos."
+    },
+    "tools": {
+      "title": "Herramientas",
+      "description": "Herramientas y secciones, primero las que usaste por última vez.",
+      "empty": "No hay herramientas."
+    },
+    "mostVisited": {
+      "title": "Más visitados",
+      "description": "Tus sitios más visitados, desde Chrome.",
+      "privacy": "Más visitados: tus sitios más visitados se leen de Chrome solo mientras esto está activado, para dibujar los mosaicos; no se guardan, no se registran ni se envían.",
+      "empty": "Chrome todavía no tiene sitios más visitados."
+    },
+    "recentlyOpened": {
+      "title": "Abiertos recientemente",
+      "description": "Los últimos sitios que abriste, de tu historial de navegación: un mosaico por sitio, los más recientes primero. Se lee solo mientras esto está activado y solo para mostrar los mosaicos; nunca se guarda ni se envía.",
+      "privacy": "Abiertos recientemente: tu historial de navegación se lee solo mientras esto está activado, y solo para mostrar sus mosaicos en la página de inicio. No se guarda, no se copia, no se registra ni se envía a ningún sitio; al desactivarlo, el permiso vuelve a Chrome.",
+      "empty": "Tu historial todavía no tiene sitios que mostrar."
+    },
+    "recentlyClosed": {
+      "title": "Cerradas recientemente",
+      "description": "Las últimas pestañas que cerraste en este navegador, las más recientes primero; una ventana cerrada trae sus pestañas. Un clic abre la página aquí. Se lee solo mientras esto está activado; nunca se guarda ni se envía.",
+      "privacy": "Cerradas recientemente: las pestañas que cerraste en este navegador se leen solo mientras esto está activado, y solo para mostrar sus mosaicos. No se guardan, no se copian, no se registran ni se envían a ningún sitio; nunca se leen tus otros dispositivos; al desactivarlo, los permisos vuelven a Chrome.",
+      "empty": "No se cerraron pestañas recientemente."
+    },
+    "siteIcons": {
+      "title": "Iconos de sitios",
+      "description": "Iconos de los sitios en los mosaicos, desde Chrome. Desactivado: una letra.",
+      "privacy": "Iconos de sitios: los iconos vienen de la propia caché de iconos de Chrome en este dispositivo; no se descarga nada de los sitios."
+    }
+  }
+}

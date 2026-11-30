@@ -1,0 +1,141 @@
+{
+  "title": "Comparar código",
+  "language": "Linguagem",
+  "plainText": "Texto simples",
+  "role": {
+    "old": "Original",
+    "new": "Alterado"
+  },
+  "sideGroup": {
+    "old": "Lado original",
+    "new": "Lado alterado"
+  },
+  "sideWord": {
+    "old": "original",
+    "new": "alterado"
+  },
+  "actions": {
+    "open": "Abrir arquivo…",
+    "paste": "Colar da área de transferência",
+    "copy": "Copiar o texto",
+    "save": "Salvar",
+    "saveAs": "Salvar como…",
+    "edit": "Editar",
+    "clear": "Limpar",
+    "swap": "Trocar os lados"
+  },
+  "actionOnSide": "{action} (lado {side})",
+  "saved": {
+    "download": "O lado {side} foi baixado como {file}.",
+    "file": "{file} salvo."
+  },
+  "notSaved": "Não salvo.",
+  "openProblems": "{problems}.",
+  "clipboardEmpty": "A área de transferência não tem texto.",
+  "copied": {
+    "one": "{count} linha do lado {side} copiada.",
+    "many": "{count} linhas do lado {side} copiadas.",
+    "other": "{count} linhas do lado {side} copiadas."
+  },
+  "clipboard": {
+    "refused": "O Chrome não permitiu ler a área de transferência. Coloque o lado em Editar e use o atalho de colar ali, ou permita a área de transferência para esta extensão nas configurações de sites do Chrome.",
+    "unreadable": "Não foi possível ler a área de transferência ({error})."
+  },
+  "fileNotOpened": "Não foi possível abrir o arquivo ({error})",
+  "saver": {
+    "notAllowed": "O Chrome não teve permissão para alterar {file}. Use Salvar como.",
+    "notWritten": "Não foi possível gravar {file} ({error}).",
+    "notSaved": "Não foi possível salvar o arquivo ({error})."
+  },
+  "files": {
+    "bytes": {
+      "one": "{count} byte",
+      "many": "{count} bytes",
+      "other": "{count} bytes"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB",
+    "utf16": "é texto UTF-16; só UTF-8 é lido",
+    "binary": "parece ser um arquivo binário",
+    "notUtf8": "não é texto UTF-8; só UTF-8 é lido",
+    "problem": "{name} {problem}",
+    "tooLarge": "{name} é grande demais ({size}; o limite é {limit})",
+    "unreadable": "Não foi possível ler {name} ({error})",
+    "tooMany": {
+      "one": "{count} item de uma vez — é possível comparar um ou dois arquivos (o primeiro é o original)",
+      "many": "{count} itens de uma vez — é possível comparar um ou dois arquivos (o primeiro é o original)",
+      "other": "{count} itens de uma vez — é possível comparar um ou dois arquivos (o primeiro é o original)"
+    },
+    "folder": "{name} é uma pasta; solte arquivos",
+    "neither": {
+      "named": "{name} não é nem um arquivo nem um texto",
+      "unnamed": "o item não é nem um arquivo nem um texto"
+    }
+  },
+  "place": {
+    "nothing": "Nada para colocar em um lado.",
+    "oneFile": "Um arquivo vai para o lado em que é solto: solte-o no lado esquerdo (original) ou no direito (alterado), ou solte dois arquivos de uma vez."
+  },
+  "sideName": {
+    "pasted": "Texto colado",
+    "empty": "Vazio",
+    "dropped": "Texto solto",
+    "example": "Exemplo",
+    "typed": "Texto digitado"
+  },
+  "editorLoading": "O editor ainda está carregando.",
+  "exampleNotLoaded": "Não foi possível carregar o exemplo. Recarregue esta página e tente novamente.",
+  "confirmLoss": {
+    "both": "Substituir as edições não salvas dos dois lados? Elas não estão salvas em lugar nenhum.",
+    "side": "Substituir as edições não salvas do lado {side}? Elas não estão salvas em lugar nenhum."
+  },
+  "keptEdits": "As edições foram mantidas; nada foi substituído.",
+  "arrivedName": {
+    "clipboard": "O texto da área de transferência",
+    "handed": "O texto colado",
+    "dropped": "O texto solto"
+  },
+  "arrived": {
+    "pastedPair": "Comparando os textos colados: o original à esquerda, o texto alterado à direita.",
+    "pair": "Comparando {original} (original) com {changed} (alterado).",
+    "pairProject": "Comparando {original} (original) com {changed} (alterado). O lado {side} é o arquivo do projeto: edite-o e Salvar o grava de volta.",
+    "pairOpened": "Comparando {original} (original) com {changed} (alterado). O lado {side} é o arquivo aberto: edite-o e Salvar o grava de volta.",
+    "single": "{name} está no lado {side}."
+  },
+  "editing": {
+    "on": "Editando o lado {side}: a comparação acompanha suas edições. Escape e depois Tab sai do editor.",
+    "off": "O lado {side} voltou a ser somente leitura; suas edições permanecem."
+  },
+  "swapped": "Os lados foram trocados.",
+  "nothingOpened": "Nada foi aberto: {problems}.",
+  "exampleNotice": "Isto é um exemplo. Solte dois arquivos, abra ou cole um texto em cada lado, ou edite um, para comparar os seus. Nada do que você abre ou digita aqui é armazenado ou enviado.",
+  "editorFailed": "Não foi possível iniciar o editor. {notice}",
+  "countsTitle": "{changes} blocos alterados; {added} linhas adicionadas, {removed} removidas",
+  "loadingEditor": "Carregando o editor…",
+  "noDifferences": "Nenhuma diferença",
+  "changes": {
+    "one": "{count} alteração",
+    "many": "{count} alterações",
+    "other": "{count} alterações"
+  },
+  "badge": {
+    "example": "Exemplo",
+    "openedFile": "Arquivo aberto",
+    "openedFileTitle": "Salvar o grava de volta em {path} pelo app complementar.",
+    "project": "Arquivo do projeto",
+    "projectTitle": "Salvar o grava de volta em {path} no seu projeto.",
+    "editing": "Editando",
+    "edited": "Editado",
+    "editedTitle": "Editado, não salvo"
+  },
+  "frameTitle": "Comparação lado a lado",
+  "empty": {
+    "title": "Nada para comparar",
+    "hint": "Solte um ou dois arquivos aqui, abra ou cole um texto em cada lado, ou coloque um lado em Editar e digite.",
+    "showExample": "Mostrar o exemplo"
+  },
+  "drop": {
+    "label": "Solte para abrir como o texto {side}",
+    "hint": "Dois arquivos de uma vez: o primeiro é o original"
+  }
+}

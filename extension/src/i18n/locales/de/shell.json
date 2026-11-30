@@ -1,0 +1,47 @@
+{
+  "withKey": "{title} ({key})",
+  "nav": {
+    "label": "Bereiche",
+    "list": "Liste „{section}“",
+    "hide": "Liste „{section}“ ausblenden",
+    "show": "Liste „{section}“ einblenden"
+  },
+  "toolbar": {
+    "breadcrumb": "Pfadnavigation",
+    "find": "Tool oder Bereich suchen…"
+  },
+  "palette": {
+    "title": "Tool oder Bereich suchen",
+    "placeholder": "Tool oder Bereich suchen oder Text einfügen",
+    "nothing": "Kein Bereich und kein Tool passt zu {query}.",
+    "hint": "{up} {down} zum Bewegen, {enter} zum Öffnen, {escape} zum Schließen. Fügen Sie Text ein, um das Tool zu öffnen, das ihn liest.",
+    "recent": "Zuletzt verwendet",
+    "goTo": "Gehe zu"
+  },
+  "tools": {
+    "hint": {
+      "history": "Offline arbeiten. Nichts, was Sie einfügen, verlässt diesen Browser; was ein Tool speichert, steht im Verlauf.",
+      "noHistory": "Offline arbeiten. Nichts, was Sie einfügen, verlässt diesen Browser."
+    },
+    "unknown": "Es gibt kein Tool {name}. Dies sind die vorhandenen Tools.",
+    "all": "Alle Tools",
+    "loading": "Wird geladen…"
+  },
+  "theme": {
+    "label": "Design",
+    "mode": "Designmodus",
+    "modes": {
+      "system": "System",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "note": {
+      "systemDark": "Folgt der Hell-/Dunkel-Einstellung Ihres Systems, auch wenn sie sich ändert – gerade dunkel.",
+      "systemLight": "Folgt der Hell-/Dunkel-Einstellung Ihres Systems, auch wenn sie sich ändert – gerade hell.",
+      "light": "Immer hell, egal wie Ihr System eingestellt ist.",
+      "dark": "Immer dunkel, egal wie Ihr System eingestellt ist."
+    },
+    "lightTheme": "Helles Design",
+    "darkTheme": "Dunkles Design"
+  }
+}

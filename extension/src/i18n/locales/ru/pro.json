@@ -1,0 +1,11 @@
+{
+  "historyLine": "История входит в Pro: ничего не сохраняется.",
+  "historySection": "История входит в Pro. В этой версии ничего из сделанного в инструментах не сохраняется.",
+  "profiles": "Профили входят в Pro.",
+  "profilesRefusal": "профили входят в Pro.",
+  "editorconfigIndicator": "Настройки из .editorconfig проекта входят в Pro.",
+  "editorconfigSettings": "Собственные настройки проекта входят в Pro.",
+  "openFiles": "Редактирование файлов, открытых с компьютера, входит в Pro.",
+  "search": "{title} — часть Pro.",
+  "mark": "Входит в Pro"
+}

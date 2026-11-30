@@ -1,0 +1,372 @@
+{
+  "title": "Configuración",
+  "hint": "Se guarda en este navegador. Lo que escribes en el campo de la página de inicio nunca se guarda.",
+  "areasLabel": "Áreas de la configuración",
+  "areas": {
+    "general": "General",
+    "start": "Página de inicio",
+    "appearance": "Apariencia",
+    "editor": "Editor",
+    "shortcuts": "Atajos",
+    "projects": "Proyectos y app complementaria",
+    "history": "Historial y datos",
+    "plan": "Plan"
+  },
+  "search": {
+    "label": "Buscar en la configuración",
+    "placeholder": "Buscar en la configuración",
+    "results": "Ajustes que coinciden",
+    "none": "Ningún ajuste coincide con «{query}».",
+    "matches": "coincide con «{word}»",
+    "hint": "Arriba y abajo para moverte, Intro para abrir, Escape para vaciar."
+  },
+  "blocks": {
+    "newTab": "Nueva pestaña",
+    "tools": "Herramientas",
+    "startRows": "Filas bajo el campo",
+    "startRowsIntro": "En este orden. Las partes que leen tu navegador piden permiso a Chrome primero y están desactivadas hasta que lo permitas.",
+    "startOptions": "El campo y los mosaicos",
+    "theme": "Tema",
+    "toolbar": "Barra de herramientas",
+    "editorProjects": "En un proyecto",
+    "yourData": "Tus datos",
+    "language": "Idioma"
+  },
+  "editorProjects": {
+    "profile": "El perfil propio de un proyecto",
+    "profileHint": "Se elige en el indicador de sangría de un archivo del proyecto; el proyecto lo conserva.",
+    "editorconfig": "El .editorconfig de un proyecto",
+    "editorconfigHint": "Decide la sangría de los archivos del proyecto; el indicador de sangría avisa cuando lo hace."
+  },
+  "newTab": {
+    "label": "Una pestaña nueva abre",
+    "hint": "La página de inicio, o la herramienta o sección que abriste por última vez.",
+    "start": "Página de inicio",
+    "last": "Última herramienta abierta"
+  },
+  "toolbar": {
+    "breadcrumb": "Ruta de navegación",
+    "breadcrumbHint": "Dónde estás, en la barra de herramientas: «Herramientas / Base64». Mientras se muestra, es el título de la página."
+  },
+  "tools": {
+    "autoCopy": "Copiar automáticamente después de generar",
+    "autoCopyHint": "Pulsar Generar también copia el resultado (todo, en un lote, como hace Copiar todo). Nunca al abrir una herramienta o una entrada de Historial.",
+    "appliesTo": "Se aplica a: {tools}."
+  },
+  "fixedShortcut": "Comparar código: {action}",
+  "startPage": {
+    "waiting": "Esperando tu respuesta en el aviso de Chrome…",
+    "refused": "Chrome no lo permitió, así que esto sigue desactivado.",
+    "removed": "Se retiró el permiso de Chrome, así que esto está desactivado. Actívalo para volver a pedirlo.",
+    "asks": "Chrome te pide que permitas «{permission}».",
+    "moveUp": "Subir {part}",
+    "moveDown": "Bajar {part}",
+    "resetOrder": "Restablecer el orden"
+  },
+  "yourData": {
+    "stored": "Se guarda en el almacenamiento de extensiones de este navegador: esta configuración (incluida la del editor), tus accesos directos de la página de inicio, tus atajos de teclado, qué grupos de la barra lateral abriste o cerraste, y qué herramientas y secciones abriste por última vez (para los mosaicos de Herramientas, «Última herramienta abierta» y los lugares recientes de la búsqueda).",
+    "history": "Mientras Historial está activado, las herramientas guardan lo que escribes, pegas o abres en ellas, con sus resultados, en el almacenamiento de este navegador (no en ventanas de incógnito y nunca secretos sin contraseña maestra) hasta que se elimina (consulta Historial arriba).",
+    "never": "Nunca se guarda: lo que escribes o pegas en el campo de la página de inicio o en la búsqueda. {nothingSent}, que va al buscador de tu navegador; una exportación solo va al archivo que guardas."
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "intro": "Funcionan en las páginas de esta extensión (también en los editores), no en otras pestañas. En un campo de texto solo cuenta un atajo con {key}. El atajo de un borrador o de un proyecto funciona donde haya uno abierto. Haz clic en un campo y pulsa las teclas; Retroceso lo vacía.",
+    "refusal": {
+      "noModifierMac": "Añade ⌘ o ⌥: {key} solo escribiría en los campos de texto. No guardado.",
+      "noModifier": "Añade Ctrl o Alt: {key} solo escribiría en los campos de texto. No guardado.",
+      "otherModifierMac": "⌃ no tiene equivalente en Windows y Linux: usa ⌘. No guardado.",
+      "otherModifier": "La tecla Windows no tiene equivalente en un Mac: usa Ctrl. No guardado.",
+      "chrome": "{key} es de Chrome: nunca llega a una página. No guardado.",
+      "browser": "{key} es del navegador o del editor (copiar, pegar, buscar, zoom, los números de pestaña…). No guardado.",
+      "conflict": "{key} ya es «{action}». Vacía ese primero o elige otro. No guardado."
+    },
+    "status": {
+      "default": "Predeterminado",
+      "own": "Tu tecla; la predeterminada es {key}",
+      "ownNoDefault": "Tu tecla",
+      "cleared": "Ninguno; lo vaciaste (el predeterminado es {key})",
+      "clearedNoDefault": "Ninguno; lo vaciaste",
+      "blocked": "No se asigna el predeterminado {key}: lo tiene «{action}»"
+    },
+    "clearLabel": "Vaciar el atajo de {action}",
+    "clear": "Vaciar",
+    "resetLabel": "Restablecer el atajo de {action}",
+    "resetTitle": {
+      "toDefault": "Volver al predeterminado, {key}",
+      "toNone": "Volver a ninguno"
+    },
+    "resetAll": "Restablecer todos los atajos"
+  },
+  "history": {
+    "title": "Historial",
+    "intro": "Las herramientas guardan lo que hiciste en ellas (entradas, opciones y resultados) para que puedas volver a abrirlo. Se queda en este navegador (nunca se envía a ningún sitio) y se elimina pasado el tiempo que elijas. Las ventanas de incógnito no guardan nada.",
+    "on": "Guardar un historial de mis herramientas",
+    "onHint": "Desactivado: no se guarda nada nuevo. Lo que se guardó se queda hasta que se elimine.",
+    "retention": "Guardar entradas durante",
+    "retentionHint": "Las entradas más antiguas se eliminan solas.",
+    "days": {
+      "one": "{count} día",
+      "many": "{count} días",
+      "other": "{count} días"
+    },
+    "year": "1 año",
+    "budget": "Usar como máximo",
+    "budgetSize": {
+      "gb": "{size} GB",
+      "mb": "{size} MB"
+    },
+    "used": "Ahora: {entries}, {size} ({files}). Por encima del límite, las entradas más antiguas se van primero.",
+    "usedUnknown": "Ahora: desconocido.",
+    "entries": {
+      "one": "{count} entrada",
+      "many": "{count} entradas",
+      "other": "{count} entradas"
+    },
+    "files": {
+      "one": "{count} archivo",
+      "many": "{count} archivos",
+      "other": "{count} archivos"
+    },
+    "toolsTitle": "Lo que guarda cada herramienta",
+    "keeps": "Guarda: {records} Nunca: {never}",
+    "keepNothing": "No guardan nada: {tools}.",
+    "open": "Abrir Historial",
+    "deleteAll": "Eliminar todo…",
+    "confirm": "¿Eliminar todo el historial: {entries} y {size}? No se puede deshacer.",
+    "deletePermanently": "Eliminar definitivamente",
+    "cancel": "Cancelar",
+    "deleted": "Se eliminaron {entries} y {size}."
+  },
+  "companion": {
+    "intro": "La app complementaria se configura en Terminal, con el comando devtab. Aquí se muestra su configuración; para cambiar algo, ejecuta el comando que aparece al lado.",
+    "connection": "Conexión",
+    "connectionLabel": "La conexión de la app complementaria",
+    "noPermission": "Sin conexión. Este navegador no ha permitido que la extensión hable con la app complementaria.",
+    "noPermissionExamples": "Sin conexión. Hasta que la haya, Proyectos muestra proyectos de ejemplo. Este navegador no ha permitido que la extensión hable con la app complementaria.",
+    "connecting": "Conectando…",
+    "notInstalled": "Sin conexión: la app complementaria no está instalada. Solo funciona en macOS.",
+    "notRunning": "Sin conexión: la app complementaria está instalada, pero no se está ejecutando.",
+    "versionCompanion": "Sin conexión: la app complementaria es más antigua que esta extensión. Actualiza la app complementaria.",
+    "versionExtension": "Sin conexión: esta extensión es más antigua que la app complementaria. Actualiza la extensión.",
+    "reconnecting": "Reconectando con la app complementaria…",
+    "notInitialised": "Conectada, pero la app complementaria todavía no está configurada.",
+    "connected": "Conectada.",
+    "connect": "Conectar la app complementaria",
+    "checkAgain": "Volver a comprobar",
+    "asked": "Chrome pregunta si se permite.",
+    "denied": "Chrome no lo permitió.",
+    "version": "App complementaria {version}",
+    "server": "Su servidor {server}",
+    "permission": "Permiso",
+    "permissionGranted": "Permitido: esta extensión puede hablar con la app complementaria en este ordenador.",
+    "permissionMissing": "Todavía no permitido. «Conectar la app complementaria» se lo pide a Chrome.",
+    "revoke": "Retirar el permiso",
+    "revoked": "Retirado. La extensión ya no habla con la app complementaria.",
+    "said": "Respondió: {detail}",
+    "ownTitle": "Cuando llega un archivo",
+    "ownIntro": "Esta página decide esto por sí misma, para los archivos que la app complementaria envía aquí.",
+    "ownIntroFree": "Esta página decide esto por sí misma, para los archivos que la app complementaria envía aquí.",
+    "reuseTab": "Abrirlo en esta pestaña",
+    "reuseTabHint": "Desactivado: cada archivo se abre en una pestaña nueva propia.",
+    "bringForward": "Traer esta ventana al frente",
+    "bringForwardHint": "Cuando llega un archivo mientras estás en otro sitio.",
+    "decidesTitle": "Definido en la app complementaria",
+    "decidesIntro": "Se muestra tal como lo indica la app complementaria. Solo el comando en Terminal lo cambia; esta página nunca.",
+    "notConnectedIntro": "Conecta la app complementaria para ver su configuración. Su configuración está en su config.toml y se cambia con el comando devtab en Terminal; devtab help la enumera.",
+    "reportsNothing": "Esta app complementaria todavía no informa de ninguno de sus ajustes.",
+    "copy": "Copiar el comando: {command}",
+    "copied": "Copiado",
+    "folders": "Carpetas de confianza",
+    "foldersNone": "Ninguna. Los proyectos se añaden en solo lectura salvo que indiques otra cosa.",
+    "foldersSome": {
+      "one": "{count} carpeta",
+      "many": "{count} carpetas",
+      "other": "{count} carpetas"
+    },
+    "folderLine": "{name} — {path} · {mode} · {projects}",
+    "folderMode": {
+      "write": "con escritura",
+      "read-only": "solo lectura"
+    },
+    "folderProjects": {
+      "one": "{count} proyecto",
+      "many": "{count} proyectos",
+      "other": "{count} proyectos"
+    },
+    "executes": "Archivos que se ejecutan solos",
+    "executesEdit": "Con escritura, marcados, con una copia antes de cada escritura.",
+    "executesRead": "Solo lectura.",
+    "deleting": "Eliminar desde el navegador",
+    "deletingTrash": "Va a la Papelera.",
+    "deletingUnavailable": "No es posible: esta app complementaria todavía no tiene Papelera, así que desde aquí no se elimina nada.",
+    "deletingFixed": "No es un ajuste: eliminar va a la Papelera o no ocurre.",
+    "paused": "Escritura",
+    "pausedNo": "No está en pausa.",
+    "pausedYes": "En pausa: la página no puede escribir hasta que se reanude.",
+    "environment": "Entorno para los hooks de git",
+    "environmentNone": "Todavía no capturado: los hooks se ejecutan con un PATH predeterminado.",
+    "environmentAt": "Capturado {when}, {folders} en PATH.",
+    "problems": "Problemas",
+    "limits": "Límites",
+    "limitText": "Un archivo de hasta {bytes} se abre en el editor.",
+    "limitOpenFiles": "Hasta {n} archivos abiertos desde el sistema a la vez.",
+    "limitsNote": "Fijados por esta versión de la app complementaria."
+  },
+  "entries": {
+    "new-tab": {
+      "description": "La página de inicio, o la herramienta o sección que abriste por última vez."
+    },
+    "auto-copy": {
+      "description": "Los generadores copian lo que crean al portapapeles al instante."
+    },
+    "start-order": {
+      "description": "Devuelve las filas de la página de inicio a su orden original."
+    },
+    "theme-mode": {
+      "title": "Modo del tema",
+      "description": "Sistema, claro u oscuro. Sistema sigue a tu ordenador, también cuando cambia."
+    },
+    "light-theme": {
+      "title": "Tema claro",
+      "description": "El tema que se usa mientras el modo es claro."
+    },
+    "dark-theme": {
+      "title": "Tema oscuro",
+      "description": "El tema que se usa mientras el modo es oscuro."
+    },
+    "breadcrumb": {
+      "description": "Dónde estás, en la barra de herramientas: «Herramientas / Base64»."
+    },
+    "editor-profiles": {
+      "title": "Perfiles",
+      "description": "Conjuntos de configuración del editor con nombre; uno está activo."
+    },
+    "indent-style": {
+      "title": "Sangría con",
+      "description": "Espacios o tabulaciones: lo que inserta Tab y lo que mide un nivel de sangría."
+    },
+    "indent-size": {
+      "title": "Tamaño de sangría",
+      "description": "Espacios por nivel y el ancho con que se dibuja una tabulación."
+    },
+    "font-size": {
+      "title": "Tamaño de fuente del código",
+      "description": "El tamaño del código en todos los editores."
+    },
+    "detect-indent": {
+      "title": "Detectar la sangría del archivo",
+      "description": "Un archivo conserva la sangría que ya usa."
+    },
+    "soft-wrap": {
+      "title": "Ajustar líneas largas",
+      "description": "Las líneas largas se ajustan en un solo archivo."
+    },
+    "whitespace": {
+      "title": "Mostrar espacios y tabulaciones",
+      "description": "Espacios como puntos, tabulaciones como flechas."
+    },
+    "indent-guides": {
+      "title": "Guías de sangría",
+      "description": "Una línea fina en cada nivel de sangría."
+    },
+    "line-numbers": {
+      "title": "Números de línea",
+      "description": "Números junto a las líneas."
+    },
+    "editor-languages": {
+      "title": "Lenguajes",
+      "description": "Sangría y ajuste de línea de un lenguaje, aparte de los valores generales."
+    },
+    "editor-add-language": {
+      "title": "Añadir un lenguaje",
+      "description": "Una fila propia para un lenguaje más."
+    },
+    "editor-reset": {
+      "title": "Restablecer la configuración del editor",
+      "description": "Todos los valores del editor vuelven a los integrados."
+    },
+    "project-profile": {
+      "description": "Se elige en el indicador de sangría de un archivo del proyecto."
+    },
+    "editorconfig": {
+      "description": "Un archivo propio del proyecto decide la sangría de sus archivos."
+    },
+    "shortcuts": {
+      "description": "Una tecla para cada sección, herramienta y comando de las páginas de esta extensión."
+    },
+    "find-shortcut": {
+      "title": "Buscar una herramienta o sección",
+      "description": "La tecla que abre esta búsqueda en todas partes: al principio, ⌘K o Ctrl+K."
+    },
+    "shortcuts-reset": {
+      "description": "Todas las teclas vuelven a su valor predeterminado."
+    },
+    "companion-connection": {
+      "description": "Si la app complementaria de este ordenador está conectada, y su versión."
+    },
+    "companion-permission": {
+      "description": "Si Chrome permite que esta extensión hable con la app complementaria, y cómo retirar el permiso."
+    },
+    "open-files-tab": {
+      "description": "Un archivo que envía la app complementaria se abre en esta pestaña o en una nueva."
+    },
+    "open-files-forward": {
+      "description": "La ventana pasa al frente cuando llega un archivo."
+    },
+    "trusted-folders": {
+      "description": "Carpetas cuyos proyectos tienen escritura al añadirse. Se define en Terminal."
+    },
+    "files-that-run": {
+      "description": "Si los archivos como ~/.zshrc se abren con escritura o en solo lectura. Se define en Terminal."
+    },
+    "companion-deleting": {
+      "description": "Qué ocurre al eliminar un archivo desde esta página."
+    },
+    "companion-environment": {
+      "description": "El PATH con el que se ejecutan git y sus hooks cuando esta página hace commit. Se define en Terminal."
+    },
+    "companion-limits": {
+      "description": "Qué tamaño de archivo abre la app complementaria y cuántos archivos mantiene abiertos."
+    },
+    "history-on": {
+      "description": "Las herramientas guardan lo que hiciste en ellas para que puedas volver a abrirlo."
+    },
+    "history-retention": {
+      "description": "Las entradas más antiguas se eliminan solas."
+    },
+    "history-budget": {
+      "description": "Cuánto espacio puede ocupar el historial."
+    },
+    "history-tools": {
+      "description": "Un interruptor para el historial de cada herramienta."
+    },
+    "master-password": {
+      "title": "Contraseña maestra",
+      "description": "Permite que las herramientas que manejan secretos los guarden, cifrados en este dispositivo."
+    },
+    "history-delete": {
+      "title": "Eliminar todo",
+      "description": "Todo el historial, de una vez, tras preguntar."
+    },
+    "your-data": {
+      "description": "Qué se guarda en este navegador y qué nunca se guarda ni se envía."
+    },
+    "licence": {
+      "title": "Clave de licencia",
+      "description": "La licencia de este navegador: activar, comprobar, desactivar."
+    },
+    "plans": {
+      "title": "Planes Pro",
+      "description": "Los planes y sus precios."
+    },
+    "language": {
+      "description": "El idioma de las páginas de la extensión; el del navegador, salvo que elijas uno."
+    }
+  },
+  "language": {
+    "label": "Idioma de las páginas",
+    "hint": "El mismo que el navegador, salvo que elijas uno. Las páginas ya abiertas en otro sitio cambian al recargarse.",
+    "auto": "El mismo que el navegador",
+    "autoNow": "El mismo que el navegador ({language})"
+  }
+}

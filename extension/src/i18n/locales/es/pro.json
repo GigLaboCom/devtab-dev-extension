@@ -1,0 +1,11 @@
+{
+  "historyLine": "El historial es parte de Pro: no se guarda nada.",
+  "historySection": "El historial es parte de Pro. En esta versión no se guarda nada de lo que haces en las herramientas.",
+  "profiles": "Los perfiles son parte de Pro.",
+  "profilesRefusal": "los perfiles son parte de Pro.",
+  "editorconfigIndicator": "La configuración del .editorconfig de un proyecto es parte de Pro.",
+  "editorconfigSettings": "La configuración propia de un proyecto es parte de Pro.",
+  "openFiles": "Editar archivos abiertos desde tu ordenador es parte de Pro.",
+  "search": "{title} es parte de Pro.",
+  "mark": "Parte de Pro"
+}

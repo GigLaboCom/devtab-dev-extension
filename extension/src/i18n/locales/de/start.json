@@ -1,0 +1,122 @@
+{
+  "tab": {
+    "newTab": "Neuer Tab",
+    "title": "{part} – {product}"
+  },
+  "places": {
+    "start": "Startseite",
+    "compare": {
+      "title": "Code vergleichen",
+      "summary": "Zwei Texte oder Dateien nebeneinander."
+    },
+    "tools": {
+      "title": "Tools",
+      "summary": "Offline-Tools für Entwickler."
+    },
+    "projects": {
+      "title": "Projekte",
+      "summary": "Ihre lokalen Repositorys: Dateien, Änderungen, Commits und Verlauf."
+    },
+    "history": {
+      "title": "Verlauf",
+      "summary": "Was Ihre Tools in diesem Browser gespeichert haben."
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "summary": "Die Startseite, neue Tabs und das Design."
+    }
+  },
+  "keys": {
+    "enter": "Enter",
+    "escape": "Esc",
+    "tab": "Tab"
+  },
+  "field": {
+    "label": "Tool suchen oder im Web suchen",
+    "placeholder": {
+      "web": "Tool suchen, Text einfügen oder im Web suchen",
+      "noWeb": "Tool suchen oder Text einfügen"
+    },
+    "nothing": "Hier passt nichts. Die Websuche ist in den Einstellungen deaktiviert.",
+    "pressTab": "Drücken Sie {key} oder klicken Sie hier, um zu tippen."
+  },
+  "results": {
+    "label": "Ergebnisse",
+    "web": "Im Web nach {query} suchen",
+    "command": "Befehl",
+    "setting": "Einstellung · {area}",
+    "tool": "Tool",
+    "section": "Bereich",
+    "withNote": "{kind} · {note}",
+    "matches": "{kind} · passt zu „{keyword}“"
+  },
+  "page": {
+    "blocked": "Die Berechtigung, die diese Zeile braucht, wurde in Chrome entfernt, daher wird nichts angezeigt. {link}.",
+    "blockedLink": "In den Einstellungen wieder aktivieren",
+    "failed": "Diese Zeile konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+    "allOff": "Jede Zeile der Startseite ist deaktiviert. Das Feld findet weiterhin jedes Tool und jeden Bereich; aktivieren Sie Zeilen wieder unter {link}."
+  },
+  "tiles": {
+    "edit": "{title} bearbeiten"
+  },
+  "form": {
+    "add": "Verknüpfung hinzufügen",
+    "edit": "{title} bearbeiten",
+    "title": "Titel",
+    "address": "Adresse",
+    "invalid": "Geben Sie eine Websiteadresse ein, z. B. example.com oder example.com/page.",
+    "save": "Speichern",
+    "addButton": "Hinzufügen",
+    "cancel": "Abbrechen",
+    "moveLeft": "Nach links",
+    "moveRight": "Nach rechts",
+    "remove": "Entfernen"
+  },
+  "parts": {
+    "webSearch": {
+      "title": "Websuche",
+      "description": "Wenn hier nichts passt, sucht Enter mit der Suchmaschine Ihres Browsers im Web. Aus: Das Feld findet nur Tools und Bereiche."
+    },
+    "recognisePaste": {
+      "title": "Tool für eingefügten Text öffnen",
+      "description": "Text, der in das leere Feld eingefügt wird, öffnet das Tool, das ihn erkennt: JSON im JSON-Tool, eine UUID in UUID / ULID. Aus: Eingefügter Text bleibt im Feld, wie getippter Text."
+    },
+    "fuzzyMatching": {
+      "title": "Unscharfe Suche",
+      "description": "Das Feld findet Tools und Bereiche auch anhand von Buchstaben in der richtigen Reihenfolge und mit Tippfehler: „b64“, „pswd“, „pasword“. Aus: nur Namen und Stichwörter, die mit dem Eingegebenen beginnen oder es enthalten."
+    },
+    "shortcuts": {
+      "title": "Meine Verknüpfungen",
+      "description": "Websites, die Sie auf der Startseite hinzufügen.",
+      "empty": "Noch keine Verknüpfungen."
+    },
+    "tools": {
+      "title": "Tools",
+      "description": "Tools und Bereiche, die zuletzt verwendeten zuerst.",
+      "empty": "Keine Tools."
+    },
+    "mostVisited": {
+      "title": "Meistbesucht",
+      "description": "Ihre meistbesuchten Websites, aus Chrome.",
+      "privacy": "Meistbesucht: Ihre meistbesuchten Websites werden nur aus Chrome gelesen, solange dies aktiviert ist, um die Kacheln zu zeichnen; sie werden nicht gespeichert, protokolliert oder gesendet.",
+      "empty": "Chrome hat noch keine meistbesuchten Websites."
+    },
+    "recentlyOpened": {
+      "title": "Zuletzt geöffnet",
+      "description": "Die zuletzt geöffneten Websites aus Ihrem Browserverlauf: eine Kachel pro Website, die neueste zuerst. Wird nur gelesen, solange dies aktiviert ist, und nur, um die Kacheln anzuzeigen; nie gespeichert oder gesendet.",
+      "privacy": "Zuletzt geöffnet: Ihr Browserverlauf wird nur gelesen, solange dies aktiviert ist, und nur, um seine Kacheln auf der Startseite anzuzeigen. Er wird nicht gespeichert, nicht kopiert, nicht protokolliert und nirgendwohin gesendet; beim Ausschalten erhält Chrome die Berechtigung zurück.",
+      "empty": "Ihr Verlauf hat noch keine Websites zum Anzeigen."
+    },
+    "recentlyClosed": {
+      "title": "Zuletzt geschlossen",
+      "description": "Die Tabs, die Sie zuletzt in diesem Browser geschlossen haben, die neuesten zuerst; ein geschlossenes Fenster bringt seine Tabs mit. Ein Klick öffnet die Seite hier. Wird nur gelesen, solange dies aktiviert ist; nie gespeichert oder gesendet.",
+      "privacy": "Zuletzt geschlossen: Die Tabs, die Sie in diesem Browser geschlossen haben, werden nur gelesen, solange dies aktiviert ist, und nur, um ihre Kacheln anzuzeigen. Sie werden nicht gespeichert, nicht kopiert, nicht protokolliert und nirgendwohin gesendet; Ihre anderen Geräte werden nie gelesen; beim Ausschalten erhält Chrome die Berechtigungen zurück.",
+      "empty": "Es wurden kürzlich keine Tabs geschlossen."
+    },
+    "siteIcons": {
+      "title": "Website-Symbole",
+      "description": "Symbole der Websites auf den Kacheln, aus Chrome. Aus: ein Buchstabe.",
+      "privacy": "Website-Symbole: Die Symbole stammen aus Chromes eigenem Symbol-Cache auf diesem Gerät; von den Websites wird nichts abgerufen."
+    }
+  }
+}

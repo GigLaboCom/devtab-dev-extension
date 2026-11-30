@@ -1,0 +1,47 @@
+{
+  "withKey": "{title} ({key})",
+  "nav": {
+    "label": "Sections",
+    "list": "Liste {section}",
+    "hide": "Masquer la liste {section}",
+    "show": "Afficher la liste {section}"
+  },
+  "toolbar": {
+    "breadcrumb": "Fil d’Ariane",
+    "find": "Trouver un outil ou une section…"
+  },
+  "palette": {
+    "title": "Trouver un outil ou une section",
+    "placeholder": "Trouver un outil ou une section, ou coller du texte",
+    "nothing": "Aucune section ni aucun outil ne correspond à {query}.",
+    "hint": "{up} {down} pour vous déplacer, {enter} pour ouvrir, {escape} pour fermer. Collez du texte pour ouvrir l’outil qui le lit.",
+    "recent": "Récents",
+    "goTo": "Aller à"
+  },
+  "tools": {
+    "hint": {
+      "history": "Travaillez hors ligne. Rien de ce que vous collez ne quitte ce navigateur ; ce qu’un outil conserve se trouve dans Historique.",
+      "noHistory": "Travaillez hors ligne. Rien de ce que vous collez ne quitte ce navigateur."
+    },
+    "unknown": "Il n’existe pas d’outil {name}. Voici les outils disponibles.",
+    "all": "Tous les outils",
+    "loading": "Chargement…"
+  },
+  "theme": {
+    "label": "Thème",
+    "mode": "Mode du thème",
+    "modes": {
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "note": {
+      "systemDark": "Suit le réglage clair ou sombre de votre système, y compris quand il change — sombre en ce moment.",
+      "systemLight": "Suit le réglage clair ou sombre de votre système, y compris quand il change — clair en ce moment.",
+      "light": "Toujours clair, quel que soit le réglage de votre système.",
+      "dark": "Toujours sombre, quel que soit le réglage de votre système."
+    },
+    "lightTheme": "Thème clair",
+    "darkTheme": "Thème sombre"
+  }
+}

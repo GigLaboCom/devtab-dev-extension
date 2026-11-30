@@ -1,0 +1,30 @@
+{
+  "find": "Encontrar uma ferramenta ou seção",
+  "start": "Página inicial",
+  "groups": {
+    "search": "Pesquisa",
+    "goTo": "Ir para",
+    "scratch": "Rascunhos",
+    "projects": "Projetos",
+    "editor": "Editor"
+  },
+  "commands": {
+    "scratchNew": "Novo rascunho",
+    "scratchDownload": "Baixar rascunho",
+    "scratchRename": "Renomear rascunho",
+    "scratchLanguage": "Alterar linguagem do rascunho",
+    "scratchDelete": "Excluir rascunho",
+    "projectsFiles": "Painel de arquivos",
+    "projectsCommit": "Painel de commit",
+    "projectsHistory": "Painel de histórico",
+    "projectsFind": "Pesquisar nos arquivos",
+    "projectsGoToFile": "Ir para arquivo",
+    "projectsNextChange": "Próxima alteração",
+    "projectsPreviousChange": "Alteração anterior",
+    "projectsView": "Alternar entre arquivo e diff",
+    "projectsCommitChecked": "Fazer commit",
+    "projectsUndoCommit": "Desfazer último commit",
+    "projectsAddProject": "Adicionar projeto",
+    "editorIndentation": "Recuo deste arquivo"
+  }
+}

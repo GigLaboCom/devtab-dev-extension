@@ -1,0 +1,39 @@
+{
+  "card": {
+    "currentPlan": "Plano atual",
+    "yourPlan": "Seu plano",
+    "renewsOn": "Renova em {paid}.",
+    "cancelled": "Cancelado. O Pro continua até {paid}.",
+    "paused": "Pausado até a licença ser verificada.",
+    "endedOn": "Terminou em {paid}.",
+    "choose": "Escolher {name}",
+    "renew": "Renovar {name}",
+    "switchTo": "Mudar para {name}",
+    "manage": "Gerenciar assinatura",
+    "priceNotShown": "Preço não exibido",
+    "noSubscription": "Sua licença não precisa de assinatura.",
+    "opensInNewTab": "(abre {siteHost} em uma nova guia)"
+  },
+  "part": {
+    "listLabel": "Planos Pro",
+    "idle": "Veja os planos Pro e seus preços. Isso baixa a lista de {host}; nada sobre você é enviado.",
+    "seePlans": "Ver planos",
+    "loading": "Carregando planos…",
+    "loadingButton": "Carregando…",
+    "updating": "Atualizando planos…",
+    "stale": "Estes planos são de {date}. Não foi possível atualizá-los, então os preços não são exibidos.",
+    "tryAgain": "Tentar novamente",
+    "offline": "Não foi possível carregar os planos. Verifique sua conexão e tente novamente.",
+    "server": "Não foi possível carregar os planos de {host}. Tente novamente mais tarde.",
+    "rateLimited": "Tentativas demais. Tente novamente depois de {time}.",
+    "serverBusy": "Não foi possível carregar os planos: {host} está ocupado. Tente novamente depois de {time}.",
+    "worker": "A extensão acabou de ser atualizada. Recarregue esta página e tente novamente.",
+    "unsupported": "Esta versão da extensão não consegue ler os planos atuais. Atualize a extensão ou veja os planos em {siteHost}.",
+    "seePlansOn": "Ver planos em {siteHost}",
+    "manageOn": "Gerencie sua assinatura em {siteHost}."
+  },
+  "period": {
+    "month": "por mês",
+    "year": "por ano"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "historyLine": "L’historique fait partie de Pro : rien n’est conservé.",
+  "historySection": "L’historique fait partie de Pro. Rien de ce que vous faites dans les outils n’est conservé dans cette version.",
+  "profiles": "Les profils font partie de Pro.",
+  "profilesRefusal": "les profils font partie de Pro.",
+  "editorconfigIndicator": "Les paramètres du .editorconfig d’un projet font partie de Pro.",
+  "editorconfigSettings": "Les paramètres propres à un projet font partie de Pro.",
+  "openFiles": "La modification des fichiers ouverts depuis votre ordinateur fait partie de Pro.",
+  "search": "{title} fait partie de Pro.",
+  "mark": "Fait partie de Pro"
+}

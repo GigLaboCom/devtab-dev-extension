@@ -1,0 +1,122 @@
+{
+  "tab": {
+    "newTab": "Nouvel onglet",
+    "title": "{part} — {product}"
+  },
+  "places": {
+    "start": "Page de démarrage",
+    "compare": {
+      "title": "Comparer du code",
+      "summary": "Deux textes ou fichiers côte à côte."
+    },
+    "tools": {
+      "title": "Outils",
+      "summary": "Outils de développement hors ligne."
+    },
+    "projects": {
+      "title": "Projets",
+      "summary": "Vos dépôts locaux : fichiers, modifications, commits et historique."
+    },
+    "history": {
+      "title": "Historique",
+      "summary": "Ce que vos outils ont conservé dans ce navigateur."
+    },
+    "settings": {
+      "title": "Paramètres",
+      "summary": "La page de démarrage, les nouveaux onglets et le thème."
+    }
+  },
+  "keys": {
+    "enter": "Entrée",
+    "escape": "Échap",
+    "tab": "Tab"
+  },
+  "field": {
+    "label": "Trouver un outil ou rechercher sur le Web",
+    "placeholder": {
+      "web": "Trouver un outil, coller du texte ou rechercher sur le Web",
+      "noWeb": "Trouver un outil ou coller du texte"
+    },
+    "nothing": "Aucun résultat ici. La recherche sur le Web est désactivée dans Paramètres.",
+    "pressTab": "Appuyez sur {key} ou cliquez ici pour saisir du texte."
+  },
+  "results": {
+    "label": "Résultats",
+    "web": "Rechercher {query} sur le Web",
+    "command": "Commande",
+    "setting": "Paramètre · {area}",
+    "tool": "Outil",
+    "section": "Section",
+    "withNote": "{kind} · {note}",
+    "matches": "{kind} · correspond à « {keyword} »"
+  },
+  "page": {
+    "blocked": "L’autorisation dont cette rangée a besoin a été retirée dans Chrome, rien n’est donc affiché. {link}.",
+    "blockedLink": "Réactivez-la dans Paramètres",
+    "failed": "Cette rangée n’a pas pu être chargée. Rechargez la page pour réessayer.",
+    "allOff": "Toutes les rangées de la page de démarrage sont désactivées. Le champ trouve toujours chaque outil et chaque section ; réactivez des rangées dans {link}."
+  },
+  "tiles": {
+    "edit": "Modifier {title}"
+  },
+  "form": {
+    "add": "Ajouter un raccourci",
+    "edit": "Modifier {title}",
+    "title": "Titre",
+    "address": "Adresse",
+    "invalid": "Saisissez l’adresse d’un site Web, par exemple example.com ou example.com/page.",
+    "save": "Enregistrer",
+    "addButton": "Ajouter",
+    "cancel": "Annuler",
+    "moveLeft": "Déplacer vers la gauche",
+    "moveRight": "Déplacer vers la droite",
+    "remove": "Supprimer"
+  },
+  "parts": {
+    "webSearch": {
+      "title": "Recherche sur le Web",
+      "description": "Quand rien ici ne correspond, Entrée lance une recherche sur le Web avec le moteur de recherche de votre navigateur. Désactivée : le champ ne trouve que des outils et des sections."
+    },
+    "recognisePaste": {
+      "title": "Ouvrir un outil pour le texte collé",
+      "description": "Le texte collé dans le champ vide ouvre l’outil qui le reconnaît : du JSON dans l’outil JSON, un UUID dans UUID / ULID. Désactivé : le texte collé reste dans le champ, comme du texte saisi."
+    },
+    "fuzzyMatching": {
+      "title": "Recherche approximative",
+      "description": "Le champ trouve aussi les outils et les sections à partir de lettres dans l’ordre et malgré une faute de frappe : « b64 », « pswd », « pasword ». Désactivée : seulement les noms et mots-clés qui commencent par ce que vous saisissez ou le contiennent."
+    },
+    "shortcuts": {
+      "title": "Mes raccourcis",
+      "description": "Les sites que vous ajoutez sur la page de démarrage.",
+      "empty": "Aucun raccourci pour l’instant."
+    },
+    "tools": {
+      "title": "Outils",
+      "description": "Les outils et les sections, les derniers utilisés en premier.",
+      "empty": "Aucun outil."
+    },
+    "mostVisited": {
+      "title": "Les plus visités",
+      "description": "Vos sites les plus visités, d’après Chrome.",
+      "privacy": "Les plus visités : vos sites les plus visités sont lus dans Chrome uniquement tant que cette option est activée, pour dessiner les vignettes ; ils ne sont ni stockés, ni journalisés, ni envoyés.",
+      "empty": "Chrome n’a pas encore de sites les plus visités."
+    },
+    "recentlyOpened": {
+      "title": "Ouverts récemment",
+      "description": "Les derniers sites que vous avez ouverts, d’après votre historique de navigation : une vignette par site, les plus récents en premier. Lus uniquement tant que cette option est activée, uniquement pour afficher les vignettes ; jamais stockés ni envoyés.",
+      "privacy": "Ouverts récemment : votre historique de navigation est lu uniquement tant que cette option est activée, et uniquement pour afficher ses vignettes sur la page de démarrage. Il n’est ni stocké, ni copié, ni journalisé, ni envoyé nulle part ; désactiver l’option rend l’autorisation à Chrome.",
+      "empty": "Votre historique ne contient encore aucun site à afficher."
+    },
+    "recentlyClosed": {
+      "title": "Fermés récemment",
+      "description": "Les derniers onglets que vous avez fermés dans ce navigateur, les plus récents en premier ; une fenêtre fermée ramène ses onglets. Un clic ouvre la page ici. Lus uniquement tant que cette option est activée ; jamais stockés ni envoyés.",
+      "privacy": "Fermés récemment : les onglets que vous avez fermés dans ce navigateur sont lus uniquement tant que cette option est activée, et uniquement pour afficher leurs vignettes. Ils ne sont ni stockés, ni copiés, ni journalisés, ni envoyés nulle part ; vos autres appareils ne sont jamais lus ; désactiver l’option rend les autorisations à Chrome.",
+      "empty": "Aucun onglet n’a été fermé récemment."
+    },
+    "siteIcons": {
+      "title": "Icônes des sites",
+      "description": "Les icônes des sites sur les vignettes, d’après Chrome. Désactivé : une lettre.",
+      "privacy": "Icônes des sites : les icônes proviennent du cache d’icônes de Chrome sur cet appareil ; rien n’est récupéré depuis les sites."
+    }
+  }
+}

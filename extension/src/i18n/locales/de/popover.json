@@ -1,0 +1,31 @@
+{
+  "triggerLabel": "Pro: {title}",
+  "action": "Über Pro",
+  "features": {
+    "history": {
+      "title": "Tool-Verlauf",
+      "about": "Die Tools behalten in diesem Browser, was Sie in ihnen getan haben, damit Sie es wieder öffnen können.",
+      "sentence": "Der Tool-Verlauf gehört zu Pro."
+    },
+    "automaticCopying": {
+      "title": "Automatisches Kopieren",
+      "about": "Generatoren kopieren ihr Ergebnis in die Zwischenablage, sobald Sie „Generieren“ drücken.",
+      "sentence": "Automatisches Kopieren gehört zu Pro."
+    },
+    "editorProfiles": {
+      "title": "Editor-Profile",
+      "about": "Mehrere benannte Sätze von Editor-Einstellungen und ein eigener Satz für jedes Projekt.",
+      "sentence": "Editor-Profile gehören zu Pro."
+    },
+    "projectEditorSettings": {
+      "title": "Einstellungen aus .editorconfig",
+      "about": "Der Editor rückt die Dateien eines Projekts so ein, wie es dessen .editorconfig-Dateien vorgeben.",
+      "sentence": "Das Lesen von .editorconfig-Dateien gehört zu Pro."
+    },
+    "openFiles": {
+      "title": "Geöffnete Dateien bearbeiten",
+      "about": "Dateien, die Sie von Ihrem Computer öffnen, können hier bearbeitet und gespeichert werden.",
+      "sentence": "Das Bearbeiten geöffneter Dateien gehört zu Pro."
+    }
+  }
+}

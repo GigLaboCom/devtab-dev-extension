@@ -1,0 +1,141 @@
+{
+  "title": "Comparar código",
+  "language": "Lenguaje",
+  "plainText": "Texto sin formato",
+  "role": {
+    "old": "Original",
+    "new": "Modificado"
+  },
+  "sideGroup": {
+    "old": "Lado original",
+    "new": "Lado modificado"
+  },
+  "sideWord": {
+    "old": "original",
+    "new": "modificado"
+  },
+  "actions": {
+    "open": "Abrir archivo…",
+    "paste": "Pegar desde el portapapeles",
+    "copy": "Copiar el texto",
+    "save": "Guardar",
+    "saveAs": "Guardar como…",
+    "edit": "Editar",
+    "clear": "Vaciar",
+    "swap": "Intercambiar lados"
+  },
+  "actionOnSide": "{action} (lado {side})",
+  "saved": {
+    "download": "Se descargó el lado {side} como {file}.",
+    "file": "Se guardó {file}."
+  },
+  "notSaved": "No guardado.",
+  "openProblems": "{problems}.",
+  "clipboardEmpty": "El portapapeles no tiene texto.",
+  "copied": {
+    "one": "Se copió {count} línea del lado {side}.",
+    "many": "Se copiaron {count} líneas del lado {side}.",
+    "other": "Se copiaron {count} líneas del lado {side}."
+  },
+  "clipboard": {
+    "refused": "Chrome no permitió leer el portapapeles. Cambia el lado a Editar y pulsa allí el atajo de pegar, o permite el portapapeles para esta extensión en la configuración de sitios de Chrome.",
+    "unreadable": "No se pudo leer el portapapeles ({error})."
+  },
+  "fileNotOpened": "No se pudo abrir el archivo ({error})",
+  "saver": {
+    "notAllowed": "Chrome no tiene permiso para cambiar {file}. Usa Guardar como.",
+    "notWritten": "No se pudo escribir {file} ({error}).",
+    "notSaved": "No se pudo guardar el archivo ({error})."
+  },
+  "files": {
+    "bytes": {
+      "one": "{count} byte",
+      "many": "{count} bytes",
+      "other": "{count} bytes"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB",
+    "utf16": "es texto UTF-16; solo se lee UTF-8",
+    "binary": "parece un archivo binario",
+    "notUtf8": "no es texto UTF-8; solo se lee UTF-8",
+    "problem": "{name} {problem}",
+    "tooLarge": "{name} es demasiado grande ({size}; el límite es {limit})",
+    "unreadable": "No se pudo leer {name} ({error})",
+    "tooMany": {
+      "one": "{count} elemento a la vez: se pueden comparar uno o dos archivos (el primero es el original)",
+      "many": "{count} elementos a la vez: se pueden comparar uno o dos archivos (el primero es el original)",
+      "other": "{count} elementos a la vez: se pueden comparar uno o dos archivos (el primero es el original)"
+    },
+    "folder": "{name} es una carpeta; suelta archivos",
+    "neither": {
+      "named": "{name} no es ni un archivo ni texto",
+      "unnamed": "el elemento no es ni un archivo ni texto"
+    }
+  },
+  "place": {
+    "nothing": "No hay nada que poner en un lado.",
+    "oneFile": "Un archivo va al lado donde se suelta: suéltalo en el lado izquierdo (original) o en el derecho (modificado), o suelta dos archivos a la vez."
+  },
+  "sideName": {
+    "pasted": "Texto pegado",
+    "empty": "Vacío",
+    "dropped": "Texto soltado",
+    "example": "Ejemplo",
+    "typed": "Texto escrito"
+  },
+  "editorLoading": "El editor todavía se está cargando.",
+  "exampleNotLoaded": "No se pudo cargar el ejemplo. Recarga esta página y vuelve a intentarlo.",
+  "confirmLoss": {
+    "both": "¿Reemplazar las ediciones sin guardar de ambos lados? No están guardadas en ningún sitio.",
+    "side": "¿Reemplazar las ediciones sin guardar del lado {side}? No están guardadas en ningún sitio."
+  },
+  "keptEdits": "Se conservaron las ediciones; no se reemplazó nada.",
+  "arrivedName": {
+    "clipboard": "El texto del portapapeles",
+    "handed": "El texto pegado",
+    "dropped": "El texto soltado"
+  },
+  "arrived": {
+    "pastedPair": "Comparando los textos pegados: el original a la izquierda, el modificado a la derecha.",
+    "pair": "Comparando {original} (original) con {changed} (modificado).",
+    "pairProject": "Comparando {original} (original) con {changed} (modificado). El lado {side} es el archivo del proyecto: edítalo y Guardar lo escribirá de vuelta.",
+    "pairOpened": "Comparando {original} (original) con {changed} (modificado). El lado {side} es el archivo abierto: edítalo y Guardar lo escribirá de vuelta.",
+    "single": "{name} está en el lado {side}."
+  },
+  "editing": {
+    "on": "Editando el lado {side}: la comparación sigue tus ediciones. Escape y después Tab salen del editor.",
+    "off": "El lado {side} vuelve a ser de solo lectura; tus ediciones se conservan."
+  },
+  "swapped": "Se intercambiaron los lados.",
+  "nothingOpened": "No se abrió nada: {problems}.",
+  "exampleNotice": "Esto es un ejemplo. Suelta dos archivos, abre o pega un texto en cada lado, o edita uno, para comparar los tuyos. Nada de lo que abres o escribes aquí se guarda ni se envía.",
+  "editorFailed": "No se pudo iniciar el editor. {notice}",
+  "countsTitle": "{changes} bloques modificados; {added} líneas añadidas, {removed} eliminadas",
+  "loadingEditor": "Cargando el editor…",
+  "noDifferences": "Sin diferencias",
+  "changes": {
+    "one": "{count} cambio",
+    "many": "{count} cambios",
+    "other": "{count} cambios"
+  },
+  "badge": {
+    "example": "Ejemplo",
+    "openedFile": "Archivo abierto",
+    "openedFileTitle": "Guardar lo escribe de vuelta en {path} a través de la app complementaria.",
+    "project": "Archivo del proyecto",
+    "projectTitle": "Guardar lo escribe de vuelta en {path} en su proyecto.",
+    "editing": "Editando",
+    "edited": "Editado",
+    "editedTitle": "Editado, sin guardar"
+  },
+  "frameTitle": "Comparación en paralelo",
+  "empty": {
+    "title": "Nada que comparar",
+    "hint": "Suelta aquí uno o dos archivos, abre o pega un texto en cada lado, o cambia un lado a Editar y escribe.",
+    "showExample": "Mostrar el ejemplo"
+  },
+  "drop": {
+    "label": "Suelta para abrir como texto {side}",
+    "hint": "Dos archivos a la vez: el primero es el original"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "withKey": "{title} ({key})",
+  "nav": {
+    "label": "Seções",
+    "list": "Lista de {section}",
+    "hide": "Ocultar a lista de {section}",
+    "show": "Mostrar a lista de {section}"
+  },
+  "toolbar": {
+    "breadcrumb": "Trilha de navegação",
+    "find": "Encontrar uma ferramenta ou seção…"
+  },
+  "palette": {
+    "title": "Encontrar uma ferramenta ou seção",
+    "placeholder": "Encontre uma ferramenta ou seção, ou cole um texto",
+    "nothing": "Nenhuma seção ou ferramenta corresponde a {query}.",
+    "hint": "{up} {down} para mover, {enter} para abrir, {escape} para fechar. Cole um texto para abrir a ferramenta que o lê.",
+    "recent": "Recentes",
+    "goTo": "Ir para"
+  },
+  "tools": {
+    "hint": {
+      "history": "Funciona offline. Nada do que você cola sai deste navegador; o que uma ferramenta guarda fica no Histórico.",
+      "noHistory": "Funciona offline. Nada do que você cola sai deste navegador."
+    },
+    "unknown": "Não existe a ferramenta {name}. Estas são as ferramentas disponíveis.",
+    "all": "Todas as ferramentas",
+    "loading": "Carregando…"
+  },
+  "theme": {
+    "label": "Tema",
+    "mode": "Modo do tema",
+    "modes": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "note": {
+      "systemDark": "Segue a configuração clara ou escura do seu sistema, também quando ela muda — escuro agora.",
+      "systemLight": "Segue a configuração clara ou escura do seu sistema, também quando ela muda — claro agora.",
+      "light": "Sempre claro, seja qual for a configuração do seu sistema.",
+      "dark": "Sempre escuro, seja qual for a configuração do seu sistema."
+    },
+    "lightTheme": "Tema claro",
+    "darkTheme": "Tema escuro"
+  }
+}

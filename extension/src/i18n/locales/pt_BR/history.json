@@ -1,0 +1,217 @@
+{
+  "title": "Histórico",
+  "hint": "O que suas ferramentas guardaram neste navegador. Nunca sai dele, exceto em um arquivo que você exporta.",
+  "size": {
+    "B": "{size} B",
+    "KB": "{size} KB",
+    "MB": "{size} MB",
+    "GB": "{size} GB"
+  },
+  "entries": {
+    "one": "{count} entrada",
+    "many": "{count} entradas",
+    "other": "{count} entradas"
+  },
+  "files": {
+    "one": "{count} arquivo",
+    "many": "{count} arquivos",
+    "other": "{count} arquivos"
+  },
+  "encryptedEntries": {
+    "one": "{count} entrada criptografada",
+    "many": "{count} entradas criptografadas",
+    "other": "{count} entradas criptografadas"
+  },
+  "deleted": "Exclusão concluída: {entries} e {size}.",
+  "exported": "Exportação concluída: {entries} em um arquivo de {size}.",
+  "exportFailed": "A exportação falhou. Nada foi salvo.",
+  "count": {
+    "all": "{entries} · {size}",
+    "filtered": "{entries} · {size} correspondem ao filtro"
+  },
+  "exportShown": "Exportar exibidas",
+  "exportAll": "Exportar tudo",
+  "deleteShown": "Excluir exibidas…",
+  "deleteAll": "Excluir tudo…",
+  "deleteWhat": {
+    "filtered": "as entradas que o filtro mostra",
+    "all": "todo o histórico",
+    "entry": "esta entrada"
+  },
+  "confirmDelete": {
+    "plain": "Excluir {what}: {entries} e {size}? Isso não pode ser desfeito.",
+    "withFiles": "Excluir {what}: {entries} e {size} (com {files} que nenhuma outra entrada usa)? Isso não pode ser desfeito."
+  },
+  "deletePermanently": "Excluir permanentemente",
+  "cancel": "Cancelar",
+  "empty": {
+    "filtered": "Nada corresponde ao filtro.",
+    "all": "Nada guardado ainda. Suas ferramentas registram aqui à medida que você as usa."
+  },
+  "showOlder": "Mostrar entradas mais antigas",
+  "status": {
+    "on": "O histórico está ativado: suas ferramentas guardam o trabalho delas neste navegador.",
+    "off": "O histórico está desativado: nada novo é guardado. O que foi guardado fica até você excluir.",
+    "incognito": "Esta é uma janela anônima: nada é guardado."
+  },
+  "locked": "As entradas criptografadas estão bloqueadas.",
+  "unlocked": "Desbloqueado.",
+  "lockNow": "Bloquear agora",
+  "settings": "Configurações",
+  "filters": {
+    "label": "Filtrar o histórico",
+    "tool": "Ferramenta",
+    "allTools": "Todas as ferramentas",
+    "kind": "Tipo",
+    "allKinds": "Todos os tipos",
+    "size": "Tamanho",
+    "text": "Texto",
+    "textPlaceholder": "Pesquisar rótulos e texto",
+    "period": "Período",
+    "from": "De",
+    "to": "Até",
+    "periods": {
+      "hour": "Última hora",
+      "day": "24 horas",
+      "week": "7 dias",
+      "month": "4 semanas",
+      "all": "Todo o período",
+      "custom": "Datas"
+    },
+    "sizes": {
+      "all": "Qualquer tamanho",
+      "10k": "Acima de 10 KB",
+      "100k": "Acima de 100 KB",
+      "1m": "Acima de 1 MB"
+    }
+  },
+  "list": {
+    "label": "Entradas do histórico",
+    "unknownTool": "Ferramenta desconhecida “{owner}”",
+    "encrypted": "Criptografada",
+    "encryptedEntry": "Entrada criptografada",
+    "openIn": "Abrir em {tool}",
+    "noTool": "Nenhuma ferramenta desta versão a abre",
+    "open": "Abrir",
+    "deleteEntry": "Excluir a entrada de {time}"
+  },
+  "tool": {
+    "label": "Histórico de {tool}",
+    "secretsOnly": {
+      "unlocked": "O histórico está ativado: o trabalho desta ferramenta é guardado neste navegador, criptografado.",
+      "locked": "O histórico está ativado, mas esta ferramenta só guarda segredos: nada é guardado enquanto o histórico está bloqueado.",
+      "none": "O histórico está ativado, mas esta ferramenta só guarda segredos: nada é guardado sem uma senha mestra."
+    },
+    "state": {
+      "none": "Esta ferramenta não guarda histórico.",
+      "on": "O histórico está ativado: o trabalho desta ferramenta é guardado neste navegador.",
+      "off": "O histórico está desativado para esta ferramenta: nada novo é guardado.",
+      "incognito": "Janela anônima: nada é guardado."
+    },
+    "secrets": {
+      "unlocked": "Os segredos são guardados criptografados.",
+      "locked": "Os segredos não são guardados enquanto o histórico está bloqueado.",
+      "none": "Os segredos não são guardados (sem senha mestra)."
+    },
+    "history": "Histórico",
+    "recent": "Entradas recentes"
+  },
+  "vault": {
+    "wrongPassword": "Essa não é a senha mestra.",
+    "failed": "Não funcionou. Nada foi alterado.",
+    "removed": "A senha mestra está desativada. Exclusão concluída: {entries}.",
+    "title": "Senha mestra (opcional)",
+    "state": {
+      "none": "Não definida",
+      "locked": "Definida — bloqueada",
+      "unlocked": "Definida — desbloqueada"
+    },
+    "hint": "Com uma senha mestra, as ferramentas que lidam com segredos (senhas, chaves, tokens) podem guardá-los, criptografados neste dispositivo; sem ela, não guardam segredos. As outras entradas ficam sem criptografia. As entradas criptografadas só podem ser lidas depois que você desbloqueia; a senha bloqueia de novo após {minutes} minutos sem atividade, quando o navegador é fechado ou quando você a bloqueia.",
+    "set": "Definir uma senha mestra…",
+    "password": "Senha mestra",
+    "unlocking": "Desbloqueando…",
+    "unlock": "Desbloquear",
+    "forgot": "Esqueceu?",
+    "lockAfter": "Bloquear após",
+    "lockAfterHint": "Minutos sem atividade nas páginas da extensão.",
+    "minutes": "{minutes} min",
+    "change": "Alterar…",
+    "turnOff": "Desativar…",
+    "setDone": "A senha mestra foi definida e o histórico está desbloqueado.",
+    "changed": "A senha mestra foi alterada. Nada precisou ser criptografado de novo.",
+    "current": "Senha mestra atual",
+    "new": "Nova senha mestra",
+    "repeat": "A mesma de novo",
+    "strength": "Cerca de {bits} bits — uma estimativa aproximada feita neste dispositivo.",
+    "strengthHint": "Pelo menos 12 caracteres. Algumas palavras sem relação entre si formam uma boa senha.",
+    "mismatch": "As duas não coincidem.",
+    "tooShort": "Use pelo menos {min} caracteres.",
+    "tooEasy": "Fácil demais de adivinhar: deixe-a mais longa ou menos regular.",
+    "noRecovery": "Não há como recuperar esta senha.",
+    "noRecoveryRest": "Ela não é armazenada em lugar nenhum — nem aqui, nem em uma exportação. Se você a esquecer, ninguém poderá ler as entradas criptografadas, e a única saída é excluí-las.",
+    "understood": "Entendo: esquecida significa perdida",
+    "submit": {
+      "set": "Definir a senha mestra",
+      "change": "Alterar a senha mestra"
+    },
+    "removeLead": {
+      "forgot": "Sem a senha, as entradas criptografadas não podem ser abertas.",
+      "remove": "Sem uma senha mestra nenhum segredo é guardado, então as entradas criptografadas vão junto com ela."
+    },
+    "removeQuestion": "Excluir {entries} ({size}) e desativar a senha mestra? As outras entradas permanecem. Isso não pode ser desfeito.",
+    "removeRun": "Excluir o histórico criptografado"
+  },
+  "restore": {
+    "problem": {
+      "notZip": "Este arquivo não é uma exportação do histórico: não é um arquivo ZIP. Nada foi importado.",
+      "foreign": "Este arquivo ZIP não é uma exportação do histórico (não tem o manifesto do histórico de ferramentas). Nada foi importado.",
+      "newer": "Esta exportação foi feita por uma versão mais nova do {product} (formato {version}); esta versão lê o formato 1. Atualize o {product} para restaurá-la. Nada foi importado.",
+      "damaged": "O arquivo está danificado ({detail}). Nada foi importado."
+    },
+    "restored": "Restauração concluída: {entries}.",
+    "same": {
+      "one": "{count} entrada já estava aqui.",
+      "many": "{count} entradas já estavam aqui.",
+      "other": "{count} entradas já estavam aqui."
+    },
+    "conflicts": {
+      "one": "{count} entrada era diferente das daqui; as daqui foram mantidas.",
+      "many": "{count} entradas eram diferentes das daqui; as daqui foram mantidas.",
+      "other": "{count} entradas eram diferentes das daqui; as daqui foram mantidas."
+    },
+    "skippedEncrypted": {
+      "one": "{count} entrada criptografada ficou de fora: ela precisa da senha com que o arquivo foi feito.",
+      "many": "{count} entradas criptografadas ficaram de fora: elas precisam da senha com que o arquivo foi feito.",
+      "other": "{count} entradas criptografadas ficaram de fora: elas precisam da senha com que o arquivo foi feito."
+    },
+    "keyringTaken": "A senha mestra do arquivo agora é a senha mestra deste histórico.",
+    "plan": {
+      "take": {
+        "one": "{count} entrada está criptografada. Este histórico não tem senha mestra, então a senha do arquivo se torna a senha mestra dele.",
+        "many": "{count} entradas estão criptografadas. Este histórico não tem senha mestra, então a senha do arquivo se torna a senha mestra dele.",
+        "other": "{count} entradas estão criptografadas. Este histórico não tem senha mestra, então a senha do arquivo se torna a senha mestra dele."
+      },
+      "same": {
+        "one": "{count} entrada está criptografada com a própria chave deste histórico.",
+        "many": "{count} entradas estão criptografadas com a própria chave deste histórico.",
+        "other": "{count} entradas estão criptografadas com a própria chave deste histórico."
+      },
+      "adopt": {
+        "one": "{count} entrada está criptografada com outra senha mestra. Informe-a para trazê-la (este histórico precisa estar desbloqueado); sem ela, a entrada fica de fora.",
+        "many": "{count} entradas estão criptografadas com outra senha mestra. Informe-a para trazê-las (este histórico precisa estar desbloqueado); sem ela, elas ficam de fora.",
+        "other": "{count} entradas estão criptografadas com outra senha mestra. Informe-a para trazê-las (este histórico precisa estar desbloqueado); sem ela, elas ficam de fora."
+      }
+    },
+    "checking": "Verificando o arquivo…",
+    "unreadable": "Não foi possível ler o arquivo. Nada foi importado.",
+    "failed": "A restauração falhou. Nada foi importado.",
+    "input": "Exportação do histórico a restaurar",
+    "open": "Restaurar de um arquivo…",
+    "region": "Restaurar de um arquivo",
+    "summary": "{entries} e {files} ({size}), exportados por {producer} em {date}. Todas as somas de verificação conferem.",
+    "newerReadable": "É de um formato mais novo; o que esta versão não conhece é mantido como está.",
+    "unknownProducer": "um produtor desconhecido",
+    "filePassword": "A senha mestra do arquivo",
+    "run": "Restaurar"
+  }
+}

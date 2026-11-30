@@ -1,0 +1,39 @@
+{
+  "card": {
+    "currentPlan": "Formule actuelle",
+    "yourPlan": "Votre formule",
+    "renewsOn": "Renouvellement le {paid}.",
+    "cancelled": "Annulée. Pro reste actif jusqu’au {paid}.",
+    "paused": "Suspendue jusqu’à la vérification de la licence.",
+    "endedOn": "Terminée le {paid}.",
+    "choose": "Choisir {name}",
+    "renew": "Renouveler {name}",
+    "switchTo": "Passer à {name}",
+    "manage": "Gérer l’abonnement",
+    "priceNotShown": "Prix non affiché",
+    "noSubscription": "Votre licence ne nécessite pas d’abonnement.",
+    "opensInNewTab": "(ouvre {siteHost} dans un nouvel onglet)"
+  },
+  "part": {
+    "listLabel": "Formules Pro",
+    "idle": "Consultez les formules Pro et leurs prix. Cela télécharge la liste depuis {host} ; rien vous concernant n’est envoyé.",
+    "seePlans": "Voir les formules",
+    "loading": "Chargement des formules…",
+    "loadingButton": "Chargement…",
+    "updating": "Mise à jour des formules…",
+    "stale": "Ces formules datent du {date}. Impossible de les mettre à jour, les prix ne sont donc pas affichés.",
+    "tryAgain": "Réessayer",
+    "offline": "Impossible de charger les formules. Vérifiez votre connexion et réessayez.",
+    "server": "Impossible de charger les formules depuis {host}. Réessayez plus tard.",
+    "rateLimited": "Trop de tentatives. Réessayez après {time}.",
+    "serverBusy": "Impossible de charger les formules : {host} est occupé. Réessayez après {time}.",
+    "worker": "L’extension vient d’être mise à jour. Rechargez cette page et réessayez.",
+    "unsupported": "Cette version de l’extension ne peut pas lire les formules actuelles. Mettez l’extension à jour, ou consultez les formules sur {siteHost}.",
+    "seePlansOn": "Voir les formules sur {siteHost}",
+    "manageOn": "Gérez votre abonnement sur {siteHost}."
+  },
+  "period": {
+    "month": "par mois",
+    "year": "par an"
+  }
+}

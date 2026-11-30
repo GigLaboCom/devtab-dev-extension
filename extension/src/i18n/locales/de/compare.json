@@ -1,0 +1,137 @@
+{
+  "title": "Code vergleichen",
+  "language": "Sprache",
+  "plainText": "Nur Text",
+  "role": {
+    "old": "Original",
+    "new": "Geändert"
+  },
+  "sideGroup": {
+    "old": "Originalseite",
+    "new": "Geänderte Seite"
+  },
+  "sideWord": {
+    "old": "Original",
+    "new": "Geändert"
+  },
+  "actions": {
+    "open": "Datei öffnen…",
+    "paste": "Aus der Zwischenablage einfügen",
+    "copy": "Text kopieren",
+    "save": "Speichern",
+    "saveAs": "Speichern unter…",
+    "edit": "Bearbeiten",
+    "clear": "Leeren",
+    "swap": "Seiten tauschen"
+  },
+  "actionOnSide": "{action} (Seite „{side}“)",
+  "saved": {
+    "download": "Seite „{side}“ als {file} heruntergeladen.",
+    "file": "{file} gespeichert."
+  },
+  "notSaved": "Nicht gespeichert.",
+  "openProblems": "{problems}.",
+  "clipboardEmpty": "Die Zwischenablage enthält keinen Text.",
+  "copied": {
+    "one": "{count} Zeile der Seite „{side}“ kopiert.",
+    "other": "{count} Zeilen der Seite „{side}“ kopiert."
+  },
+  "clipboard": {
+    "refused": "Chrome hat das Lesen der Zwischenablage nicht erlaubt. Schalten Sie die Seite auf „Bearbeiten“ und drücken Sie dort das Tastenkürzel zum Einfügen, oder erlauben Sie die Zwischenablage für diese Erweiterung in den Website-Einstellungen von Chrome.",
+    "unreadable": "Die Zwischenablage konnte nicht gelesen werden ({error})."
+  },
+  "fileNotOpened": "Die Datei konnte nicht geöffnet werden ({error})",
+  "saver": {
+    "notAllowed": "Chrome durfte {file} nicht ändern. Verwenden Sie stattdessen „Speichern unter“.",
+    "notWritten": "{file} konnte nicht geschrieben werden ({error}).",
+    "notSaved": "Die Datei konnte nicht gespeichert werden ({error})."
+  },
+  "files": {
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Byte"
+    },
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB",
+    "utf16": "ist UTF-16-Text; nur UTF-8 wird gelesen",
+    "binary": "sieht wie eine Binärdatei aus",
+    "notUtf8": "ist kein UTF-8-Text; nur UTF-8 wird gelesen",
+    "problem": "{name} {problem}",
+    "tooLarge": "{name} ist zu groß ({size}; das Limit ist {limit})",
+    "unreadable": "{name} konnte nicht gelesen werden ({error})",
+    "tooMany": {
+      "one": "{count} Element auf einmal – eine oder zwei Dateien können verglichen werden (die erste ist das Original)",
+      "other": "{count} Elemente auf einmal – eine oder zwei Dateien können verglichen werden (die erste ist das Original)"
+    },
+    "folder": "{name} ist ein Ordner; legen Sie Dateien ab",
+    "neither": {
+      "named": "{name} ist weder eine Datei noch Text",
+      "unnamed": "das Element ist weder eine Datei noch Text"
+    }
+  },
+  "place": {
+    "nothing": "Nichts, was auf eine Seite gelegt werden kann.",
+    "oneFile": "Eine Datei kommt auf die Seite, auf der sie abgelegt wird: Legen Sie sie links (Original) oder rechts (geändert) ab, oder legen Sie zwei Dateien auf einmal ab."
+  },
+  "sideName": {
+    "pasted": "Eingefügter Text",
+    "empty": "Leer",
+    "dropped": "Abgelegter Text",
+    "example": "Beispiel",
+    "typed": "Getippter Text"
+  },
+  "editorLoading": "Der Editor wird noch geladen.",
+  "exampleNotLoaded": "Das Beispiel konnte nicht geladen werden. Laden Sie diese Seite neu und versuchen Sie es erneut.",
+  "confirmLoss": {
+    "both": "Die nicht gespeicherten Bearbeitungen beider Seiten ersetzen? Sie sind nirgends gespeichert.",
+    "side": "Die nicht gespeicherten Bearbeitungen der Seite „{side}“ ersetzen? Sie sind nirgends gespeichert."
+  },
+  "keptEdits": "Die Bearbeitungen wurden behalten; nichts wurde ersetzt.",
+  "arrivedName": {
+    "clipboard": "Text der Zwischenablage",
+    "handed": "Eingefügter Text",
+    "dropped": "Abgelegter Text"
+  },
+  "arrived": {
+    "pastedPair": "Die eingefügten Texte werden verglichen: das Original links, der geänderte Text rechts.",
+    "pair": "{original} (Original) wird mit {changed} (geändert) verglichen.",
+    "pairProject": "{original} (Original) wird mit {changed} (geändert) verglichen. Die Seite „{side}“ ist die Datei des Projekts: Bearbeiten Sie sie, dann schreibt „Speichern“ sie zurück.",
+    "pairOpened": "{original} (Original) wird mit {changed} (geändert) verglichen. Die Seite „{side}“ ist die geöffnete Datei: Bearbeiten Sie sie, dann schreibt „Speichern“ sie zurück.",
+    "single": "{name} ist auf der Seite „{side}“."
+  },
+  "editing": {
+    "on": "Die Seite „{side}“ wird bearbeitet: Der Vergleich folgt Ihren Bearbeitungen. Escape, dann Tab verlässt den Editor.",
+    "off": "Die Seite „{side}“ ist wieder schreibgeschützt; Ihre Bearbeitungen bleiben."
+  },
+  "swapped": "Seiten getauscht.",
+  "nothingOpened": "Nichts wurde geöffnet: {problems}.",
+  "exampleNotice": "Dies ist ein Beispiel. Legen Sie zwei Dateien ab, öffnen oder fügen Sie auf jeder Seite einen Text ein, oder bearbeiten Sie eine Seite, um Ihre eigenen zu vergleichen. Nichts, was Sie hier öffnen oder tippen, wird gespeichert oder gesendet.",
+  "editorFailed": "Der Editor konnte nicht starten. {notice}",
+  "countsTitle": "{changes} geänderte Blöcke; {added} Zeilen hinzugefügt, {removed} entfernt",
+  "loadingEditor": "Editor wird geladen…",
+  "noDifferences": "Keine Unterschiede",
+  "changes": {
+    "one": "{count} Änderung",
+    "other": "{count} Änderungen"
+  },
+  "badge": {
+    "example": "Beispiel",
+    "openedFile": "Geöffnete Datei",
+    "openedFileTitle": "„Speichern“ schreibt sie über die Begleit-App nach {path} zurück.",
+    "project": "Projektdatei",
+    "projectTitle": "„Speichern“ schreibt sie nach {path} in ihrem Projekt zurück.",
+    "editing": "Bearbeitung",
+    "edited": "Bearbeitet",
+    "editedTitle": "Bearbeitet, nicht gespeichert"
+  },
+  "frameTitle": "Vergleich nebeneinander",
+  "empty": {
+    "title": "Nichts zu vergleichen",
+    "hint": "Legen Sie hier eine oder zwei Dateien ab, öffnen oder fügen Sie auf jeder Seite einen Text ein, oder schalten Sie eine Seite auf „Bearbeiten“ und tippen Sie.",
+    "showExample": "Beispiel anzeigen"
+  },
+  "drop": {
+    "label": "Ablegen, um als Text „{side}“ zu öffnen",
+    "hint": "Zwei Dateien auf einmal: Die erste ist das Original"
+  }
+}

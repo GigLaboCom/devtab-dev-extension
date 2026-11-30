@@ -1,0 +1,141 @@
+{
+  "title": "Comparer du code",
+  "language": "Langage",
+  "plainText": "Texte brut",
+  "role": {
+    "old": "Original",
+    "new": "Modifié"
+  },
+  "sideGroup": {
+    "old": "Côté original",
+    "new": "Côté modifié"
+  },
+  "sideWord": {
+    "old": "original",
+    "new": "modifié"
+  },
+  "actions": {
+    "open": "Ouvrir un fichier…",
+    "paste": "Coller depuis le presse-papiers",
+    "copy": "Copier le texte",
+    "save": "Enregistrer",
+    "saveAs": "Enregistrer sous…",
+    "edit": "Modifier",
+    "clear": "Effacer",
+    "swap": "Inverser les côtés"
+  },
+  "actionOnSide": "{action} (côté {side})",
+  "saved": {
+    "download": "Côté {side} téléchargé sous le nom {file}.",
+    "file": "{file} enregistré."
+  },
+  "notSaved": "Non enregistré.",
+  "openProblems": "{problems}.",
+  "clipboardEmpty": "Le presse-papiers ne contient pas de texte.",
+  "copied": {
+    "one": "{count} ligne du côté {side} copiée.",
+    "many": "{count} de lignes du côté {side} copiées.",
+    "other": "{count} lignes du côté {side} copiées."
+  },
+  "clipboard": {
+    "refused": "Chrome n’a pas autorisé la lecture du presse-papiers. Passez le côté en mode Modifier et utilisez-y le raccourci de collage, ou autorisez le presse-papiers pour cette extension dans les paramètres des sites de Chrome.",
+    "unreadable": "Le presse-papiers n’a pas pu être lu ({error})."
+  },
+  "fileNotOpened": "Le fichier n’a pas pu être ouvert ({error})",
+  "saver": {
+    "notAllowed": "Chrome n’a pas été autorisé à modifier {file}. Utilisez plutôt Enregistrer sous.",
+    "notWritten": "{file} n’a pas pu être écrit ({error}).",
+    "notSaved": "Le fichier n’a pas pu être enregistré ({error})."
+  },
+  "files": {
+    "bytes": {
+      "one": "{count} octet",
+      "many": "{count} d’octets",
+      "other": "{count} octets"
+    },
+    "kilobytes": "{size} Ko",
+    "megabytes": "{size} Mo",
+    "utf16": "est du texte UTF-16 ; seul l’UTF-8 est lu",
+    "binary": "semble être un fichier binaire",
+    "notUtf8": "n’est pas du texte UTF-8 ; seul l’UTF-8 est lu",
+    "problem": "{name} {problem}",
+    "tooLarge": "{name} est trop volumineux ({size} ; la limite est de {limit})",
+    "unreadable": "{name} n’a pas pu être lu ({error})",
+    "tooMany": {
+      "one": "{count} élément à la fois — un ou deux fichiers peuvent être comparés (le premier est l’original)",
+      "many": "{count} d’éléments à la fois — un ou deux fichiers peuvent être comparés (le premier est l’original)",
+      "other": "{count} éléments à la fois — un ou deux fichiers peuvent être comparés (le premier est l’original)"
+    },
+    "folder": "{name} est un dossier ; déposez des fichiers",
+    "neither": {
+      "named": "{name} n’est ni un fichier ni du texte",
+      "unnamed": "l’élément n’est ni un fichier ni du texte"
+    }
+  },
+  "place": {
+    "nothing": "Rien à placer sur un côté.",
+    "oneFile": "Un fichier va sur le côté où il est déposé : déposez-le sur le côté gauche (original) ou droit (modifié), ou déposez deux fichiers à la fois."
+  },
+  "sideName": {
+    "pasted": "Texte collé",
+    "empty": "Vide",
+    "dropped": "Texte déposé",
+    "example": "Exemple",
+    "typed": "Texte saisi"
+  },
+  "editorLoading": "L’éditeur est encore en cours de chargement.",
+  "exampleNotLoaded": "L’exemple n’a pas pu être chargé. Rechargez cette page et réessayez.",
+  "confirmLoss": {
+    "both": "Remplacer les modifications non enregistrées des deux côtés ? Elles ne sont enregistrées nulle part.",
+    "side": "Remplacer les modifications non enregistrées du côté {side} ? Elles ne sont enregistrées nulle part."
+  },
+  "keptEdits": "Modifications conservées ; rien n’a été remplacé.",
+  "arrivedName": {
+    "clipboard": "Le texte du presse-papiers",
+    "handed": "Le texte collé",
+    "dropped": "Le texte déposé"
+  },
+  "arrived": {
+    "pastedPair": "Comparaison des textes collés : l’original à gauche, le texte modifié à droite.",
+    "pair": "Comparaison de {original} (original) avec {changed} (modifié).",
+    "pairProject": "Comparaison de {original} (original) avec {changed} (modifié). Le côté {side} est le fichier du projet : modifiez-le, puis Enregistrer l’écrit à sa place.",
+    "pairOpened": "Comparaison de {original} (original) avec {changed} (modifié). Le côté {side} est le fichier ouvert : modifiez-le, puis Enregistrer l’écrit à sa place.",
+    "single": "{name} est sur le côté {side}."
+  },
+  "editing": {
+    "on": "Modification du côté {side} : la comparaison suit vos modifications. Échap, puis Tab, quitte l’éditeur.",
+    "off": "Le côté {side} est de nouveau en lecture seule ; vos modifications sont conservées."
+  },
+  "swapped": "Côtés inversés.",
+  "nothingOpened": "Rien n’a été ouvert : {problems}.",
+  "exampleNotice": "Ceci est un exemple. Déposez deux fichiers, ouvrez ou collez un texte de chaque côté, ou modifiez-en un, pour comparer les vôtres. Rien de ce que vous ouvrez ou saisissez ici n’est stocké ni envoyé.",
+  "editorFailed": "L’éditeur n’a pas pu démarrer. {notice}",
+  "countsTitle": "{changes} blocs modifiés ; {added} lignes ajoutées, {removed} supprimées",
+  "loadingEditor": "Chargement de l’éditeur…",
+  "noDifferences": "Aucune différence",
+  "changes": {
+    "one": "{count} modification",
+    "many": "{count} de modifications",
+    "other": "{count} modifications"
+  },
+  "badge": {
+    "example": "Exemple",
+    "openedFile": "Fichier ouvert",
+    "openedFileTitle": "Enregistrer l’écrit dans {path} via l’app compagnon.",
+    "project": "Fichier du projet",
+    "projectTitle": "Enregistrer l’écrit dans {path}, dans son projet.",
+    "editing": "Modification",
+    "edited": "Modifié",
+    "editedTitle": "Modifié, non enregistré"
+  },
+  "frameTitle": "Comparaison côte à côte",
+  "empty": {
+    "title": "Rien à comparer",
+    "hint": "Déposez un ou deux fichiers ici, ouvrez ou collez un texte de chaque côté, ou passez un côté en mode Modifier et saisissez du texte.",
+    "showExample": "Afficher l’exemple"
+  },
+  "drop": {
+    "label": "Déposer pour ouvrir comme texte {side}",
+    "hint": "Deux fichiers à la fois : le premier est l’original"
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "tab": {
+    "newTab": "Nova guia",
+    "title": "{part} — {product}"
+  },
+  "places": {
+    "start": "Página inicial",
+    "compare": {
+      "title": "Comparar código",
+      "summary": "Dois textos ou arquivos lado a lado."
+    },
+    "tools": {
+      "title": "Ferramentas",
+      "summary": "Ferramentas offline para desenvolvedores."
+    },
+    "projects": {
+      "title": "Projetos",
+      "summary": "Seus repositórios locais: arquivos, alterações, commits e histórico."
+    },
+    "history": {
+      "title": "Histórico",
+      "summary": "O que suas ferramentas guardaram neste navegador."
+    },
+    "settings": {
+      "title": "Configurações",
+      "summary": "A página inicial, as novas guias e o tema."
+    }
+  },
+  "keys": {
+    "enter": "Enter",
+    "escape": "Esc",
+    "tab": "Tab"
+  },
+  "field": {
+    "label": "Encontre uma ferramenta ou pesquise na web",
+    "placeholder": {
+      "web": "Encontre uma ferramenta, cole um texto ou pesquise na web",
+      "noWeb": "Encontre uma ferramenta ou cole um texto"
+    },
+    "nothing": "Nada aqui corresponde. A pesquisa na web está desativada nas Configurações.",
+    "pressTab": "Pressione {key} ou clique aqui para digitar."
+  },
+  "results": {
+    "label": "Resultados",
+    "web": "Pesquisar {query} na web",
+    "command": "Comando",
+    "setting": "Configuração · {area}",
+    "tool": "Ferramenta",
+    "section": "Seção",
+    "withNote": "{kind} · {note}",
+    "matches": "{kind} · corresponde a “{keyword}”"
+  },
+  "page": {
+    "blocked": "A permissão de que esta linha precisa foi removida no Chrome, então nada é exibido. {link}.",
+    "blockedLink": "Ative-a de novo nas Configurações",
+    "failed": "Não foi possível carregar esta linha. Recarregue a página para tentar novamente.",
+    "allOff": "Todas as linhas da página inicial estão desativadas. O campo ainda encontra todas as ferramentas e seções; reative as linhas em {link}."
+  },
+  "tiles": {
+    "edit": "Editar {title}"
+  },
+  "form": {
+    "add": "Adicionar atalho",
+    "edit": "Editar {title}",
+    "title": "Título",
+    "address": "Endereço",
+    "invalid": "Digite o endereço de um site, como example.com ou example.com/page.",
+    "save": "Salvar",
+    "addButton": "Adicionar",
+    "cancel": "Cancelar",
+    "moveLeft": "Mover para a esquerda",
+    "moveRight": "Mover para a direita",
+    "remove": "Remover"
+  },
+  "parts": {
+    "webSearch": {
+      "title": "Pesquisa na web",
+      "description": "Quando nada aqui corresponde, Enter pesquisa na web com o mecanismo de pesquisa do seu navegador. Desativado: o campo só encontra ferramentas e seções."
+    },
+    "recognisePaste": {
+      "title": "Abrir uma ferramenta para texto colado",
+      "description": "Um texto colado no campo vazio abre a ferramenta que o reconhece: JSON na ferramenta JSON, um UUID em UUID / ULID. Desativado: o texto colado fica no campo, como texto digitado."
+    },
+    "fuzzyMatching": {
+      "title": "Correspondência aproximada",
+      "description": "O campo também encontra ferramentas e seções por letras em ordem e com um erro de digitação: “b64”, “pswd”, “pasword”. Desativado: só nomes e palavras-chave que começam com o que você digita ou o contêm."
+    },
+    "shortcuts": {
+      "title": "Meus atalhos",
+      "description": "Sites que você adiciona na página inicial.",
+      "empty": "Nenhum atalho ainda."
+    },
+    "tools": {
+      "title": "Ferramentas",
+      "description": "Ferramentas e seções, as usadas por último primeiro.",
+      "empty": "Nenhuma ferramenta."
+    },
+    "mostVisited": {
+      "title": "Mais visitados",
+      "description": "Seus sites mais visitados, do Chrome.",
+      "privacy": "Mais visitados: seus sites mais visitados são lidos do Chrome apenas enquanto isto está ativado, para desenhar os blocos; eles não são armazenados, registrados nem enviados.",
+      "empty": "O Chrome ainda não tem sites mais visitados."
+    },
+    "recentlyOpened": {
+      "title": "Abertos recentemente",
+      "description": "Os sites que você abriu por último, do seu histórico de navegação: um bloco por site, os mais novos primeiro. Lido apenas enquanto isto está ativado, só para mostrar os blocos; nunca armazenado nem enviado.",
+      "privacy": "Abertos recentemente: seu histórico de navegação é lido apenas enquanto isto está ativado, e só para mostrar seus blocos na página inicial. Ele não é armazenado, copiado, registrado nem enviado a lugar nenhum; desativar isto devolve a permissão ao Chrome.",
+      "empty": "Seu histórico ainda não tem sites para mostrar."
+    },
+    "recentlyClosed": {
+      "title": "Fechados recentemente",
+      "description": "As guias que você fechou por último neste navegador, as mais novas primeiro; uma janela fechada traz suas guias. Um clique abre a página aqui. Lido apenas enquanto isto está ativado; nunca armazenado nem enviado.",
+      "privacy": "Fechados recentemente: as guias que você fechou neste navegador são lidas apenas enquanto isto está ativado, e só para mostrar seus blocos. Elas não são armazenadas, copiadas, registradas nem enviadas a lugar nenhum; seus outros dispositivos nunca são lidos; desativar isto devolve as permissões ao Chrome.",
+      "empty": "Nenhuma guia foi fechada recentemente."
+    },
+    "siteIcons": {
+      "title": "Ícones dos sites",
+      "description": "Ícones dos sites nos blocos, do Chrome. Desativado: uma letra.",
+      "privacy": "Ícones dos sites: os ícones vêm do cache de ícones do próprio Chrome neste dispositivo; nada é buscado nos sites."
+    }
+  }
+}

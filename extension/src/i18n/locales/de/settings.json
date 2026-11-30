@@ -1,0 +1,367 @@
+{
+  "title": "Einstellungen",
+  "hint": "Wird in diesem Browser gespeichert. Was Sie in das Feld der Startseite eingeben, wird nie gespeichert.",
+  "areasLabel": "Bereiche der Einstellungen",
+  "areas": {
+    "general": "Allgemein",
+    "start": "Startseite",
+    "appearance": "Darstellung",
+    "editor": "Editor",
+    "shortcuts": "Tastenkürzel",
+    "projects": "Projekte & Begleit-App",
+    "history": "Verlauf & Daten",
+    "plan": "Tarif"
+  },
+  "search": {
+    "label": "Einstellungen durchsuchen",
+    "placeholder": "Einstellungen durchsuchen",
+    "results": "Passende Einstellungen",
+    "none": "Keine Einstellung passt zu „{query}“.",
+    "matches": "passt zu „{word}“",
+    "hint": "Pfeil hoch und runter zum Bewegen, Enter zum Öffnen, Escape zum Leeren."
+  },
+  "blocks": {
+    "newTab": "Neuer Tab",
+    "tools": "Tools",
+    "startRows": "Zeilen unter dem Feld",
+    "startRowsIntro": "In dieser Reihenfolge. Teile, die Ihren Browser lesen, fragen zuerst Chrome und sind aus, bis Sie sie erlauben.",
+    "startOptions": "Das Feld und die Kacheln",
+    "theme": "Design",
+    "toolbar": "Symbolleiste",
+    "editorProjects": "In einem Projekt",
+    "yourData": "Ihre Daten",
+    "language": "Sprache"
+  },
+  "editorProjects": {
+    "profile": "Eigenes Profil eines Projekts",
+    "profileHint": "Gewählt in der Einrückungsanzeige an einer Datei des Projekts; das Projekt behält es.",
+    "editorconfig": ".editorconfig eines Projekts",
+    "editorconfigHint": "Bestimmt, wie die Dateien des Projekts eingerückt werden; die Einrückungsanzeige sagt, wann das der Fall ist."
+  },
+  "newTab": {
+    "label": "Ein neuer Tab öffnet",
+    "hint": "Die Startseite oder das Tool bzw. den Bereich, das Sie zuletzt geöffnet haben.",
+    "start": "Startseite",
+    "last": "Zuletzt geöffnetes Tool"
+  },
+  "toolbar": {
+    "breadcrumb": "Pfadnavigation",
+    "breadcrumbHint": "Wo Sie sind, in der Symbolleiste: „Tools / Base64“. Solange sie angezeigt wird, ist sie der Titel der Seite."
+  },
+  "tools": {
+    "autoCopy": "Nach dem Generieren automatisch kopieren",
+    "autoCopyHint": "„Generieren“ kopiert auch das Ergebnis – bei einem Stapel alles, wie „Alles kopieren“. Nie, wenn ein Tool oder ein Eintrag aus dem Verlauf geöffnet wird.",
+    "appliesTo": "Gilt für: {tools}."
+  },
+  "fixedShortcut": "Code vergleichen: {action}",
+  "startPage": {
+    "waiting": "Warte auf Ihre Antwort in der Abfrage von Chrome…",
+    "refused": "Chrome hat es nicht erlaubt, daher bleibt dies aus.",
+    "removed": "Die Berechtigung von Chrome wurde entfernt, daher ist dies aus. Schalten Sie es ein, um erneut zu fragen.",
+    "asks": "Chrome bittet Sie, „{permission}“ zu erlauben.",
+    "moveUp": "{part} nach oben",
+    "moveDown": "{part} nach unten",
+    "resetOrder": "Reihenfolge zurücksetzen"
+  },
+  "yourData": {
+    "stored": "Im Erweiterungsspeicher dieses Browsers gespeichert: diese Einstellungen (darunter die des Editors), Ihre Verknüpfungen auf der Startseite, Ihre Tastenkürzel, welche Gruppen der Seitenleiste Sie geöffnet oder geschlossen haben und welche Tools und Bereiche Sie zuletzt geöffnet haben (für die Tools-Kacheln, „Zuletzt geöffnetes Tool“ und die zuletzt besuchten Orte der Suche).",
+    "history": "Solange der Verlauf an ist, speichern die Tools, was Sie in ihnen eingeben, einfügen oder öffnen, samt Ergebnissen im Speicher dieses Browsers – nicht in Inkognitofenstern, nie Geheimnisse ohne Master-Passwort –, bis es gelöscht wird (siehe „Verlauf“ oben).",
+    "never": "Nie gespeichert: was Sie in das Feld der Startseite oder in die Suche eingeben oder einfügen. {nothingSent}; eine Websuche geht an die Suchmaschine Ihres Browsers, ein Export nur in die Datei, die Sie speichern."
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "intro": "Sie funktionieren auf den Seiten dieser Erweiterung – auch in den Editoren –, nicht in anderen Tabs. In einem Textfeld zählt nur ein Tastenkürzel mit {key}. Ein Tastenkürzel für Scratch-Dateien oder Projekte funktioniert dort, wo eines geöffnet ist. Klicken Sie in ein Feld und drücken Sie die Tasten; die Rücktaste leert es.",
+    "refusal": {
+      "noModifierMac": "Fügen Sie ⌘ oder ⌥ hinzu: {key} allein würde in Textfelder tippen. Nicht gespeichert.",
+      "noModifier": "Fügen Sie Ctrl oder Alt hinzu: {key} allein würde in Textfelder tippen. Nicht gespeichert.",
+      "otherModifierMac": "⌃ hat kein Gegenstück unter Windows und Linux: Verwenden Sie stattdessen ⌘. Nicht gespeichert.",
+      "otherModifier": "Die Windows-Taste hat kein Gegenstück auf einem Mac: Verwenden Sie stattdessen Ctrl. Nicht gespeichert.",
+      "chrome": "{key} gehört Chrome selbst: Es erreicht nie eine Seite. Nicht gespeichert.",
+      "browser": "{key} gehört dem Browser oder dem Editor (Kopieren, Einfügen, Suchen, Zoom, die Tab-Nummern …). Nicht gespeichert.",
+      "conflict": "{key} ist bereits „{action}“ zugewiesen. Entfernen Sie diese Zuweisung zuerst oder wählen Sie eine andere. Nicht gespeichert."
+    },
+    "status": {
+      "default": "Standard",
+      "own": "Ihre Taste – Standard ist {key}",
+      "ownNoDefault": "Ihre Taste",
+      "cleared": "Keine – Sie haben sie entfernt (Standard ist {key})",
+      "clearedNoDefault": "Keine – Sie haben sie entfernt",
+      "blocked": "Standard {key} nicht vergeben: „{action}“ hat sie"
+    },
+    "clearLabel": "Tastenkürzel für {action} entfernen",
+    "clear": "Entfernen",
+    "resetLabel": "Tastenkürzel für {action} zurücksetzen",
+    "resetTitle": {
+      "toDefault": "Zurück zum Standard, {key}",
+      "toNone": "Zurück zu keinem"
+    },
+    "resetAll": "Alle Tastenkürzel zurücksetzen"
+  },
+  "history": {
+    "title": "Verlauf",
+    "intro": "Tools behalten, was Sie in ihnen getan haben – Eingaben, Optionen und Ergebnisse –, damit Sie es wieder öffnen können. Es bleibt in diesem Browser (wird nie gesendet) und wird nach der von Ihnen gewählten Zeit gelöscht. Inkognitofenster speichern nichts.",
+    "on": "Einen Verlauf meiner Tools führen",
+    "onHint": "Aus: Nichts Neues wird gespeichert. Was gespeichert wurde, bleibt, bis es gelöscht wird.",
+    "retention": "Einträge behalten für",
+    "retentionHint": "Ältere Einträge werden von selbst gelöscht.",
+    "days": {
+      "one": "{count} Tag",
+      "other": "{count} Tage"
+    },
+    "year": "1 Jahr",
+    "budget": "Höchstens belegen",
+    "budgetSize": {
+      "gb": "{size} GB",
+      "mb": "{size} MB"
+    },
+    "used": "Derzeit: {entries}, {size} ({files}). Über dem Limit werden die ältesten Einträge zuerst entfernt.",
+    "usedUnknown": "Derzeit: unbekannt.",
+    "entries": {
+      "one": "{count} Eintrag",
+      "other": "{count} Einträge"
+    },
+    "files": {
+      "one": "{count} Datei",
+      "other": "{count} Dateien"
+    },
+    "toolsTitle": "Was jedes Tool speichert",
+    "keeps": "Speichert: {records} Nie: {never}",
+    "keepNothing": "Speichern nichts: {tools}.",
+    "open": "Verlauf öffnen",
+    "deleteAll": "Alles löschen…",
+    "confirm": "Den gesamten Verlauf löschen: {entries} und {size}? Dies kann nicht rückgängig gemacht werden.",
+    "deletePermanently": "Endgültig löschen",
+    "cancel": "Abbrechen",
+    "deleted": "{entries} und {size} gelöscht."
+  },
+  "companion": {
+    "intro": "Die Begleit-App wird im Terminal mit dem Befehl devtab eingerichtet. Hier sehen Sie ihre Einstellungen; um etwas zu ändern, führen Sie den Befehl daneben aus.",
+    "connection": "Verbindung",
+    "connectionLabel": "Verbindung der Begleit-App",
+    "noPermission": "Nicht verbunden. Dieser Browser hat der Erweiterung nicht erlaubt, mit der Begleit-App zu kommunizieren.",
+    "noPermissionExamples": "Nicht verbunden. Bis dahin zeigt „Projekte“ Beispielprojekte. Dieser Browser hat der Erweiterung nicht erlaubt, mit der Begleit-App zu kommunizieren.",
+    "connecting": "Wird verbunden…",
+    "notInstalled": "Nicht verbunden: Die Begleit-App ist nicht installiert. Sie läuft nur unter macOS.",
+    "notRunning": "Nicht verbunden: Die Begleit-App ist installiert, läuft aber nicht.",
+    "versionCompanion": "Nicht verbunden: Die Begleit-App ist älter als diese Erweiterung. Aktualisieren Sie die Begleit-App.",
+    "versionExtension": "Nicht verbunden: Diese Erweiterung ist älter als die Begleit-App. Aktualisieren Sie die Erweiterung.",
+    "reconnecting": "Verbindung zur Begleit-App wird wiederhergestellt…",
+    "notInitialised": "Verbunden, aber die Begleit-App ist noch nicht eingerichtet.",
+    "connected": "Verbunden.",
+    "connect": "Begleit-App verbinden",
+    "checkAgain": "Erneut prüfen",
+    "asked": "Chrome fragt, ob es erlaubt werden soll.",
+    "denied": "Chrome hat es nicht erlaubt.",
+    "version": "Begleit-App {version}",
+    "server": "Ihr Server {server}",
+    "permission": "Berechtigung",
+    "permissionGranted": "Erlaubt: Diese Erweiterung darf mit der Begleit-App auf diesem Computer kommunizieren.",
+    "permissionMissing": "Noch nicht erlaubt. „Begleit-App verbinden“ fragt Chrome.",
+    "revoke": "Berechtigung zurücknehmen",
+    "revoked": "Zurückgenommen. Die Erweiterung kommuniziert nicht mehr mit der Begleit-App.",
+    "said": "Sie meldete: {detail}",
+    "ownTitle": "Wenn eine Datei ankommt",
+    "ownIntro": "Diese Seite entscheidet das selbst, für Dateien, die die Begleit-App hierher sendet.",
+    "ownIntroFree": "Diese Seite entscheidet das selbst, für Dateien, die die Begleit-App hierher sendet.",
+    "reuseTab": "In diesem Tab öffnen",
+    "reuseTabHint": "Aus: Jede Datei öffnet sich in einem eigenen neuen Tab.",
+    "bringForward": "Dieses Fenster nach vorn holen",
+    "bringForwardHint": "Wenn eine Datei ankommt, während Sie woanders sind.",
+    "decidesTitle": "In der Begleit-App festgelegt",
+    "decidesIntro": "So angezeigt, wie die Begleit-App es meldet. Nur der Befehl im Terminal ändert es, diese Seite nie.",
+    "notConnectedIntro": "Verbinden Sie die Begleit-App, um ihre Einstellungen zu sehen. Sie liegen in ihrer config.toml und werden mit dem Befehl devtab im Terminal geändert; devtab help listet sie auf.",
+    "reportsNothing": "Diese Begleit-App meldet noch keine ihrer Einstellungen.",
+    "copy": "Befehl kopieren: {command}",
+    "copied": "Kopiert",
+    "folders": "Vertrauenswürdige Ordner",
+    "foldersNone": "Keine. Projekte werden schreibgeschützt hinzugefügt, sofern Sie nichts anderes angeben.",
+    "foldersSome": {
+      "one": "{count} Ordner",
+      "other": "{count} Ordner"
+    },
+    "folderLine": "{name} – {path} · {mode} · {projects}",
+    "folderMode": {
+      "write": "beschreibbar",
+      "read-only": "schreibgeschützt"
+    },
+    "folderProjects": {
+      "one": "{count} Projekt",
+      "other": "{count} Projekte"
+    },
+    "executes": "Dateien, die von selbst ausgeführt werden",
+    "executesEdit": "Beschreibbar, markiert, mit einer Kopie vor jedem Schreiben.",
+    "executesRead": "Schreibgeschützt.",
+    "deleting": "Löschen aus dem Browser",
+    "deletingTrash": "Kommt in den Papierkorb.",
+    "deletingUnavailable": "Nicht möglich: Diese Begleit-App hat noch keinen Papierkorb, daher wird von hier aus nichts gelöscht.",
+    "deletingFixed": "Keine Einstellung: Löschen verschiebt in den Papierkorb oder findet nicht statt.",
+    "paused": "Schreiben",
+    "pausedNo": "Nicht pausiert.",
+    "pausedYes": "Pausiert: Die Seite kann nicht schreiben, bis es fortgesetzt wird.",
+    "environment": "Umgebung für Git-Hooks",
+    "environmentNone": "Noch nicht erfasst: Hooks laufen mit einem Standard-PATH.",
+    "environmentAt": "Erfasst am {when}, {folders} im PATH.",
+    "problems": "Probleme",
+    "limits": "Limits",
+    "limitText": "Eine Datei bis {bytes} öffnet sich im Editor.",
+    "limitOpenFiles": "Bis zu {n} vom System geöffnete Dateien gleichzeitig.",
+    "limitsNote": "Durch diese Version der Begleit-App festgelegt."
+  },
+  "entries": {
+    "new-tab": {
+      "description": "Die Startseite oder das Tool bzw. den Bereich, das Sie zuletzt geöffnet haben."
+    },
+    "auto-copy": {
+      "description": "Generatoren kopieren ihr Ergebnis sofort in die Zwischenablage."
+    },
+    "start-order": {
+      "description": "Setzt die Zeilen der Startseite auf ihre ursprüngliche Reihenfolge zurück."
+    },
+    "theme-mode": {
+      "title": "Designmodus",
+      "description": "System, hell oder dunkel. System folgt Ihrem Computer, auch wenn sich das ändert."
+    },
+    "light-theme": {
+      "title": "Helles Design",
+      "description": "Das Design, das im hellen Modus verwendet wird."
+    },
+    "dark-theme": {
+      "title": "Dunkles Design",
+      "description": "Das Design, das im dunklen Modus verwendet wird."
+    },
+    "breadcrumb": {
+      "description": "Wo Sie sind, in der Symbolleiste: „Tools / Base64“."
+    },
+    "editor-profiles": {
+      "title": "Profile",
+      "description": "Benannte Sätze von Editor-Einstellungen; einer ist aktiv."
+    },
+    "indent-style": {
+      "title": "Einrücken mit",
+      "description": "Leerzeichen oder Tabs: was Tab einfügt und was eine Einrückungsebene ist."
+    },
+    "indent-size": {
+      "title": "Einrückungsgröße",
+      "description": "Leerzeichen pro Ebene und wie breit ein Tab dargestellt wird."
+    },
+    "font-size": {
+      "title": "Schriftgröße für Code",
+      "description": "Die Größe des Codes in jedem Editor."
+    },
+    "detect-indent": {
+      "title": "Einrückung aus der Datei erkennen",
+      "description": "Eine Datei behält die Einrückung, die sie bereits verwendet."
+    },
+    "soft-wrap": {
+      "title": "Lange Zeilen umbrechen",
+      "description": "Lange Zeilen werden in einer einzelnen Datei umgebrochen."
+    },
+    "whitespace": {
+      "title": "Leerzeichen und Tabs anzeigen",
+      "description": "Leerzeichen als Punkte, Tabs als Pfeile."
+    },
+    "indent-guides": {
+      "title": "Einrückungslinien",
+      "description": "Eine dünne Linie auf jeder Einrückungsebene."
+    },
+    "line-numbers": {
+      "title": "Zeilennummern",
+      "description": "Nummern neben den Zeilen."
+    },
+    "editor-languages": {
+      "title": "Sprachen",
+      "description": "Einrückung und Umbruch einer Sprache, abweichend von den allgemeinen Werten."
+    },
+    "editor-add-language": {
+      "title": "Sprache hinzufügen",
+      "description": "Eine eigene Zeile für eine weitere Sprache."
+    },
+    "editor-reset": {
+      "title": "Editor-Einstellungen zurücksetzen",
+      "description": "Jeder Wert des Editors zurück auf den eingebauten."
+    },
+    "project-profile": {
+      "description": "Gewählt in der Einrückungsanzeige an einer Datei des Projekts."
+    },
+    "editorconfig": {
+      "description": "Eine eigene Datei des Projekts bestimmt, wie seine Dateien eingerückt werden."
+    },
+    "shortcuts": {
+      "description": "Eine Taste für jeden Bereich, jedes Tool und jeden Befehl auf den Seiten dieser Erweiterung."
+    },
+    "find-shortcut": {
+      "title": "Tool oder Bereich suchen",
+      "description": "Die Taste, die diese Suche überall öffnet: anfangs ⌘K oder Ctrl+K."
+    },
+    "shortcuts-reset": {
+      "description": "Jede Taste zurück auf ihren Standard."
+    },
+    "companion-connection": {
+      "description": "Ob die Begleit-App auf diesem Computer verbunden ist, und ihre Version."
+    },
+    "companion-permission": {
+      "description": "Ob Chrome dieser Erweiterung erlaubt, mit der Begleit-App zu kommunizieren, und wie man das zurücknimmt."
+    },
+    "open-files-tab": {
+      "description": "Eine Datei, die die Begleit-App sendet, öffnet sich in diesem Tab oder in einem neuen."
+    },
+    "open-files-forward": {
+      "description": "Das Fenster kommt nach vorn, wenn eine Datei ankommt."
+    },
+    "trusted-folders": {
+      "description": "Ordner, deren Projekte beim Hinzufügen beschreibbar sind. Im Terminal festgelegt."
+    },
+    "files-that-run": {
+      "description": "Ob Dateien wie ~/.zshrc beschreibbar oder schreibgeschützt geöffnet werden. Im Terminal festgelegt."
+    },
+    "companion-deleting": {
+      "description": "Was das Löschen einer Datei auf dieser Seite bewirkt."
+    },
+    "companion-environment": {
+      "description": "Der PATH, mit dem Git und seine Hooks laufen, wenn diese Seite committet. Im Terminal festgelegt."
+    },
+    "companion-limits": {
+      "description": "Wie groß eine Datei sein darf, die die Begleit-App öffnet, und wie viele Dateien sie geöffnet hält."
+    },
+    "history-on": {
+      "description": "Tools behalten, was Sie in ihnen getan haben, damit Sie es wieder öffnen können."
+    },
+    "history-retention": {
+      "description": "Ältere Einträge werden von selbst gelöscht."
+    },
+    "history-budget": {
+      "description": "Wie viel Platz der Verlauf belegen darf."
+    },
+    "history-tools": {
+      "description": "Ein Schalter für den Verlauf jedes Tools."
+    },
+    "master-password": {
+      "title": "Master-Passwort",
+      "description": "Erlaubt Tools, die mit Geheimnissen umgehen, diese verschlüsselt auf diesem Gerät zu speichern."
+    },
+    "history-delete": {
+      "title": "Alles löschen",
+      "description": "Der gesamte Verlauf, auf einmal, nach Rückfrage."
+    },
+    "your-data": {
+      "description": "Was in diesem Browser gespeichert wird und was nie gespeichert oder gesendet wird."
+    },
+    "licence": {
+      "title": "Lizenzschlüssel",
+      "description": "Die Lizenz in diesem Browser: aktivieren, prüfen, deaktivieren."
+    },
+    "plans": {
+      "title": "Pro-Tarife",
+      "description": "Die Tarife und ihre Preise."
+    },
+    "language": {
+      "description": "Die Sprache der Seiten der Erweiterung; die des Browsers, sofern Sie keine wählen."
+    }
+  },
+  "language": {
+    "label": "Sprache der Seiten",
+    "hint": "Wie der Browser, sofern Sie keine wählen. Bereits anderswo geöffnete Seiten wechseln, wenn sie neu geladen werden.",
+    "auto": "Wie der Browser",
+    "autoNow": "Wie der Browser ({language})"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "card": {
+    "currentPlan": "Aktueller Tarif",
+    "yourPlan": "Ihr Tarif",
+    "renewsOn": "Verlängert sich am {paid}.",
+    "cancelled": "Gekündigt. Pro bleibt bis {paid}.",
+    "paused": "Pausiert, bis die Lizenz geprüft ist.",
+    "endedOn": "Beendet am {paid}.",
+    "choose": "{name} wählen",
+    "renew": "{name} verlängern",
+    "switchTo": "Zu {name} wechseln",
+    "manage": "Abo verwalten",
+    "priceNotShown": "Preis nicht angezeigt",
+    "noSubscription": "Ihre Lizenz braucht kein Abo.",
+    "opensInNewTab": "(öffnet {siteHost} in einem neuen Tab)"
+  },
+  "part": {
+    "listLabel": "Pro-Tarife",
+    "idle": "Sehen Sie sich die Pro-Tarife und ihre Preise an. Dazu wird die Liste von {host} geladen; nichts über Sie wird gesendet.",
+    "seePlans": "Tarife ansehen",
+    "loading": "Tarife werden geladen…",
+    "loadingButton": "Wird geladen…",
+    "updating": "Tarife werden aktualisiert…",
+    "stale": "Diese Tarife sind vom {date}. Sie konnten nicht aktualisiert werden, daher werden keine Preise angezeigt.",
+    "tryAgain": "Erneut versuchen",
+    "offline": "Die Tarife konnten nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "server": "Die Tarife konnten nicht von {host} geladen werden. Versuchen Sie es später erneut.",
+    "rateLimited": "Zu viele Versuche. Versuchen Sie es nach {time} erneut.",
+    "serverBusy": "Die Tarife konnten nicht geladen werden: {host} ist ausgelastet. Versuchen Sie es nach {time} erneut.",
+    "worker": "Die Erweiterung wurde gerade aktualisiert. Laden Sie diese Seite neu und versuchen Sie es erneut.",
+    "unsupported": "Diese Version der Erweiterung kann die aktuellen Tarife nicht lesen. Aktualisieren Sie die Erweiterung oder sehen Sie sich die Tarife auf {siteHost} an.",
+    "seePlansOn": "Tarife auf {siteHost} ansehen",
+    "manageOn": "Verwalten Sie Ihr Abo auf {siteHost}."
+  },
+  "period": {
+    "month": "pro Monat",
+    "year": "pro Jahr"
+  }
+}

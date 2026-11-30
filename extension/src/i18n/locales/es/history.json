@@ -1,0 +1,217 @@
+{
+  "title": "Historial",
+  "hint": "Lo que tus herramientas guardaron en este navegador. Nunca sale de él, salvo en un archivo que exportes.",
+  "size": {
+    "B": "{size} B",
+    "KB": "{size} KB",
+    "MB": "{size} MB",
+    "GB": "{size} GB"
+  },
+  "entries": {
+    "one": "{count} entrada",
+    "many": "{count} entradas",
+    "other": "{count} entradas"
+  },
+  "files": {
+    "one": "{count} archivo",
+    "many": "{count} archivos",
+    "other": "{count} archivos"
+  },
+  "encryptedEntries": {
+    "one": "{count} entrada cifrada",
+    "many": "{count} entradas cifradas",
+    "other": "{count} entradas cifradas"
+  },
+  "deleted": "Se eliminaron {entries} y {size}.",
+  "exported": "Se guardó un archivo de {size} con {entries}.",
+  "exportFailed": "La exportación falló. No se guardó nada.",
+  "count": {
+    "all": "{entries} · {size}",
+    "filtered": "{entries} · {size} coinciden con el filtro"
+  },
+  "exportShown": "Exportar lo mostrado",
+  "exportAll": "Exportar todo",
+  "deleteShown": "Eliminar lo mostrado…",
+  "deleteAll": "Eliminar todo…",
+  "deleteWhat": {
+    "filtered": "las entradas que muestra el filtro",
+    "all": "todo el historial",
+    "entry": "esta entrada"
+  },
+  "confirmDelete": {
+    "plain": "¿Eliminar {what}: {entries} y {size}? No se puede deshacer.",
+    "withFiles": "¿Eliminar {what}: {entries} y {size} (con {files} que ninguna otra entrada usa)? No se puede deshacer."
+  },
+  "deletePermanently": "Eliminar definitivamente",
+  "cancel": "Cancelar",
+  "empty": {
+    "filtered": "Nada coincide con el filtro.",
+    "all": "Todavía no hay nada guardado. Tus herramientas registran aquí a medida que las usas."
+  },
+  "showOlder": "Mostrar entradas más antiguas",
+  "status": {
+    "on": "El historial está activado: tus herramientas guardan su trabajo en este navegador.",
+    "off": "El historial está desactivado: no se guarda nada nuevo. Lo que se guardó se queda hasta que lo elimines.",
+    "incognito": "Esta es una ventana de incógnito: no se guarda nada."
+  },
+  "locked": "Las entradas cifradas están bloqueadas.",
+  "unlocked": "Desbloqueado.",
+  "lockNow": "Bloquear ahora",
+  "settings": "Configuración",
+  "filters": {
+    "label": "Filtrar el historial",
+    "tool": "Herramienta",
+    "allTools": "Todas las herramientas",
+    "kind": "Tipo",
+    "allKinds": "Todos los tipos",
+    "size": "Tamaño",
+    "text": "Texto",
+    "textPlaceholder": "Buscar en etiquetas y texto",
+    "period": "Periodo",
+    "from": "Desde",
+    "to": "Hasta",
+    "periods": {
+      "hour": "Última hora",
+      "day": "24 horas",
+      "week": "7 días",
+      "month": "4 semanas",
+      "all": "Todo",
+      "custom": "Fechas"
+    },
+    "sizes": {
+      "all": "Cualquier tamaño",
+      "10k": "Más de 10 KB",
+      "100k": "Más de 100 KB",
+      "1m": "Más de 1 MB"
+    }
+  },
+  "list": {
+    "label": "Entradas del historial",
+    "unknownTool": "Herramienta desconocida «{owner}»",
+    "encrypted": "Cifrada",
+    "encryptedEntry": "Entrada cifrada",
+    "openIn": "Abrir en {tool}",
+    "noTool": "Ninguna herramienta de esta versión la abre",
+    "open": "Abrir",
+    "deleteEntry": "Eliminar la entrada de {time}"
+  },
+  "tool": {
+    "label": "Historial de {tool}",
+    "secretsOnly": {
+      "unlocked": "El historial está activado: el trabajo de esta herramienta se guarda en este navegador, cifrado.",
+      "locked": "El historial está activado, pero esta herramienta solo guarda secretos: no se guarda nada mientras el historial está bloqueado.",
+      "none": "El historial está activado, pero esta herramienta solo guarda secretos: no se guarda nada sin contraseña maestra."
+    },
+    "state": {
+      "none": "Esta herramienta no guarda historial.",
+      "on": "El historial está activado: el trabajo de esta herramienta se guarda en este navegador.",
+      "off": "El historial está desactivado para esta herramienta: no se guarda nada nuevo.",
+      "incognito": "Ventana de incógnito: no se guarda nada."
+    },
+    "secrets": {
+      "unlocked": "Los secretos se guardan cifrados.",
+      "locked": "Los secretos no se guardan mientras el historial está bloqueado.",
+      "none": "Los secretos no se guardan (no hay contraseña maestra)."
+    },
+    "history": "Historial",
+    "recent": "Entradas recientes"
+  },
+  "vault": {
+    "wrongPassword": "Esa no es la contraseña maestra.",
+    "failed": "No funcionó. No cambió nada.",
+    "removed": "La contraseña maestra está desactivada. Eliminado: {entries}.",
+    "title": "Contraseña maestra (opcional)",
+    "state": {
+      "none": "Sin definir",
+      "locked": "Definida — bloqueada",
+      "unlocked": "Definida — desbloqueada"
+    },
+    "hint": "Con una contraseña maestra, las herramientas que manejan secretos (contraseñas, claves, tokens) pueden guardarlos, cifrados en este dispositivo; sin ella no guardan secretos. Las demás entradas siguen sin cifrar. Las entradas cifradas solo se pueden leer después de desbloquear; la contraseña vuelve a bloquearse tras {minutes} minutos sin actividad, al cerrar el navegador o cuando la bloqueas.",
+    "set": "Definir una contraseña maestra…",
+    "password": "Contraseña maestra",
+    "unlocking": "Desbloqueando…",
+    "unlock": "Desbloquear",
+    "forgot": "¿La olvidaste?",
+    "lockAfter": "Bloquear tras",
+    "lockAfterHint": "Minutos sin actividad en las páginas de la extensión.",
+    "minutes": "{minutes} min",
+    "change": "Cambiar…",
+    "turnOff": "Desactivar…",
+    "setDone": "La contraseña maestra está definida y el historial está desbloqueado.",
+    "changed": "La contraseña maestra se cambió. No hubo que volver a cifrar nada.",
+    "current": "Contraseña maestra actual",
+    "new": "Nueva contraseña maestra",
+    "repeat": "Repítela",
+    "strength": "Unos {bits} bits: una estimación aproximada hecha en este dispositivo.",
+    "strengthHint": "Al menos 12 caracteres. Unas cuantas palabras sin relación forman una buena.",
+    "mismatch": "Las dos no coinciden.",
+    "tooShort": "Usa al menos {min} caracteres.",
+    "tooEasy": "Demasiado fácil de adivinar: hazla más larga o menos regular.",
+    "noRecovery": "No hay forma de recuperar esta contraseña.",
+    "noRecoveryRest": "No se guarda en ningún sitio: ni aquí ni en una exportación. Si la olvidas, nadie podrá leer las entradas cifradas, y la única salida es eliminarlas.",
+    "understood": "Lo entiendo: olvidada significa perdida",
+    "submit": {
+      "set": "Definir la contraseña maestra",
+      "change": "Cambiar la contraseña maestra"
+    },
+    "removeLead": {
+      "forgot": "Sin la contraseña, las entradas cifradas no se pueden abrir.",
+      "remove": "Sin contraseña maestra no se guardan secretos, así que las entradas cifradas se van con ella."
+    },
+    "removeQuestion": "¿Eliminar {entries} ({size}) y desactivar la contraseña maestra? Las demás entradas se quedan. No se puede deshacer.",
+    "removeRun": "Eliminar el historial cifrado"
+  },
+  "restore": {
+    "problem": {
+      "notZip": "Este archivo no es una exportación del historial: no es un archivo ZIP. No se importó nada.",
+      "foreign": "Este archivo ZIP no es una exportación del historial (no tiene manifiesto del historial de herramientas). No se importó nada.",
+      "newer": "Esta exportación se hizo con una versión más reciente de {product} (formato {version}); esta versión lee el formato 1. Actualiza {product} para restaurarla. No se importó nada.",
+      "damaged": "El archivo está dañado ({detail}). No se importó nada."
+    },
+    "restored": "Restaurado: {entries}.",
+    "same": {
+      "one": "{count} entrada ya estaba aquí.",
+      "many": "{count} entradas ya estaban aquí.",
+      "other": "{count} entradas ya estaban aquí."
+    },
+    "conflicts": {
+      "one": "{count} entrada era distinta de la de aquí; se conservó la de aquí.",
+      "many": "{count} entradas eran distintas de las de aquí; se conservaron las de aquí.",
+      "other": "{count} entradas eran distintas de las de aquí; se conservaron las de aquí."
+    },
+    "skippedEncrypted": {
+      "one": "{count} entrada cifrada se omitió: necesita la contraseña con la que se creó el archivo.",
+      "many": "{count} entradas cifradas se omitieron: necesitan la contraseña con la que se creó el archivo.",
+      "other": "{count} entradas cifradas se omitieron: necesitan la contraseña con la que se creó el archivo."
+    },
+    "keyringTaken": "La contraseña maestra del archivo es ahora la contraseña maestra de este historial.",
+    "plan": {
+      "take": {
+        "one": "{count} entrada está cifrada. Este historial no tiene contraseña maestra, así que la contraseña del archivo pasa a ser su contraseña maestra.",
+        "many": "{count} entradas están cifradas. Este historial no tiene contraseña maestra, así que la contraseña del archivo pasa a ser su contraseña maestra.",
+        "other": "{count} entradas están cifradas. Este historial no tiene contraseña maestra, así que la contraseña del archivo pasa a ser su contraseña maestra."
+      },
+      "same": {
+        "one": "{count} entrada está cifrada con la propia clave de este historial.",
+        "many": "{count} entradas están cifradas con la propia clave de este historial.",
+        "other": "{count} entradas están cifradas con la propia clave de este historial."
+      },
+      "adopt": {
+        "one": "{count} entrada está cifrada con otra contraseña maestra. Introdúcela para traerla (este historial debe estar desbloqueado); sin ella se omite.",
+        "many": "{count} entradas están cifradas con otra contraseña maestra. Introdúcela para traerlas (este historial debe estar desbloqueado); sin ella se omiten.",
+        "other": "{count} entradas están cifradas con otra contraseña maestra. Introdúcela para traerlas (este historial debe estar desbloqueado); sin ella se omiten."
+      }
+    },
+    "checking": "Comprobando el archivo…",
+    "unreadable": "No se pudo leer el archivo. No se importó nada.",
+    "failed": "La restauración falló. No se importó nada.",
+    "input": "Exportación del historial que restaurar",
+    "open": "Restaurar desde archivo…",
+    "region": "Restaurar desde archivo",
+    "summary": "{entries} y {files} ({size}), exportado por {producer} el {date}. Todas las sumas de comprobación coinciden.",
+    "newerReadable": "Es de un formato más reciente; lo que esta versión no conoce se conserva tal cual.",
+    "unknownProducer": "un productor desconocido",
+    "filePassword": "La contraseña maestra del archivo",
+    "run": "Restaurar"
+  }
+}
