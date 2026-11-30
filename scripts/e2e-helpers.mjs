@@ -21,6 +21,8 @@
 
 /* global document, indexedDB, requestAnimationFrame, chrome -- page.evaluate callbacks run in the pages */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { themeMode, withSettings } from './e2e-theme.mjs';
 
 export const extensionOrigin = base => new URL(base).origin;
@@ -112,3 +114,15 @@ export const forgetSavedParameters = (page, ...toolIds) =>
     delete rest.params;
     await chrome.storage.local.set({ toolSettings: Object.keys(params).length ? { ...rest, params } : rest });
   }, toolIds);
+
+/**
+ * A text of the built manifest as Chrome shows it in the default language: a `__MSG_name__` (the name and the
+ * description, D54) read from `_locales/<default_locale>/messages.json`, anything else as it is.
+ */
+export const manifestText = (dist, manifest, field) => {
+  const raw = manifest[field] ?? '';
+  const key = /^__MSG_([A-Za-z0-9_@]+)__$/.exec(raw)?.[1];
+  if (!key) return raw;
+  const messages = JSON.parse(readFileSync(join(dist, '_locales', manifest.default_locale, 'messages.json'), 'utf8'));
+  return messages[key]?.message ?? raw;
+};

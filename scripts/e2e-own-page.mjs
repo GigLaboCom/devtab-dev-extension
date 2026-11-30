@@ -23,6 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { manifestText } from './e2e-helpers.mjs';
 
 /** Chrome's own install warning for the New Tab override (docs/research/new-tab-probe.md §6). */
 const OVERRIDE_WARNING = 'Replace the page you see when opening a new tab';
@@ -36,7 +37,7 @@ export const runOwnPageChecks = async ({ ctx, sw, id, dist, check, shoot, report
     execFileSync('node', [join(dirname(fileURLToPath(import.meta.url)), 'entry-pages.mjs')]).toString(),
   );
   const ours = !!entry.newTab.newtab;
-  const name = manifest.name;
+  const name = manifestText(dist, manifest, 'name');
   const optionsUrl = `chrome-extension://${id}/${entry.options.page}`;
   report.ownPage = { newTab: entry.newTab.id, options: entry.options.id };
   const opened = [];
