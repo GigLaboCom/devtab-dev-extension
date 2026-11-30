@@ -18,8 +18,11 @@ import { clearHandoff, peekHandoff } from '../handoff';
 import { clearRestore, peekRestore } from '../history/restoreHandoff';
 import { ToolHistoryPanel } from '../history/ToolHistoryPanel';
 import { routeHash } from '../route';
+import { SHELL_TEXT } from '../shell/text';
+import { richText } from '../start/richText';
 import { useHostEdition } from '../useHostEdition';
 import { sourceOf } from '@src/history/sources';
+import { START_TEXT } from '@src/start/text';
 import { pageNavigation } from '@src/tools/navigation';
 import { TOOLS, componentOf, toolById } from '@src/tools/registry';
 import { SAVE_PROBLEM_TEXT, useSaveProblem, useSettingsReset } from '@workspace/tools-host';
@@ -35,13 +38,9 @@ const Head = ({ history }: { history: boolean }): ReactElement => (
   <header className="kit-section-head">
     <div>
       <h1 id="tools-title" className="kit-section-title">
-        Tools
+        {START_TEXT.places.tools.title}
       </h1>
-      <p className="kit-section-hint">
-        {history
-          ? 'Work offline. Nothing you paste leaves this browser; what a tool keeps is in History.'
-          : 'Work offline. Nothing you paste leaves this browser.'}
-      </p>
+      <p className="kit-section-hint">{SHELL_TEXT.tools.hint(history)}</p>
     </div>
   </header>
 );
@@ -50,10 +49,10 @@ const Overview = ({ unknown }: { unknown?: string }): ReactElement => (
   <>
     {unknown !== undefined && (
       <p className="kit-tools-note" role="status">
-        There is no tool <q>{unknown}</q>. These are the tools there are.
+        {richText(SHELL_TEXT.tools.unknown(), { name: <q>{unknown}</q> })}
       </p>
     )}
-    <nav aria-label="All tools">
+    <nav aria-label={SHELL_TEXT.tools.all}>
       <ul className="kit-tools-index">
         {TOOLS.map(t => (
           <li key={t.id}>
@@ -109,7 +108,7 @@ const ToolView = ({ tool, history }: { tool: ToolDefinition; history: HistoryHos
       history={
         source && <ToolHistoryPanel host={history} source={source} onOpen={id => setRestore({ owner: tool.id, id })} />
       }>
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">{SHELL_TEXT.tools.loading}</p>}>
         <SettingsRead ready={history.toolSettings.readyFor(tool.id)}>
           <Tool input={input} host={host} restore={restore?.owner === tool.id ? restore : undefined} />
         </SettingsRead>

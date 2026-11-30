@@ -8,6 +8,9 @@
  */
 import { revealIn } from './reveal';
 import { iconOf } from '@src/app/destinationIcons';
+import { richText } from '@src/app/start/richText';
+import { SETTINGS_DESTINATION } from '@src/shared/destinations';
+import { START_TEXT } from '@src/start/text';
 import { GlobeIcon } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import type { FieldResult, FinderGroup } from '@src/shared/finder';
@@ -32,6 +35,23 @@ export interface FinderListProps {
 const rowKey = (result: FieldResult): string =>
   result.kind === 'web' ? 'web' : result.kind === 'command' ? result.id : result.destination.id;
 
+/** What a row is (Command, Tool, Section, a setting with its tab), its quiet note, and the keyword it matched by. */
+const kindLine = (result: Exclude<FieldResult, { kind: 'web' }>, setting: boolean): string => {
+  const text = START_TEXT.results;
+  let line = text.command;
+  if (result.kind === 'open') {
+    const { destination } = result;
+    line = setting
+      ? text.setting(destination.area ?? SETTINGS_DESTINATION.title)
+      : destination.kind === 'tool'
+        ? text.tool
+        : text.section;
+    if (destination.note) line = text.withNote(line, destination.note);
+  }
+  const keyword = result.match?.keyword;
+  return keyword ? text.matches(line, keyword) : line;
+};
+
 const ResultRow = ({
   result,
   commandIcon,
@@ -44,7 +64,7 @@ const ResultRow = ({
       <>
         <GlobeIcon aria-hidden="true" className="kit-command-result-icon" />
         <span className="kit-command-result-title">
-          Search the web for <q>{result.text}</q>
+          {richText(START_TEXT.results.web(), { query: <q>{result.text}</q> })}
         </span>
       </>
     );
@@ -54,7 +74,6 @@ const ResultRow = ({
     (command ? commandIcon : undefined) ?? iconOf(command ? '' : setting ? 'settings' : result.destination.id);
   const title = command ? result.title : result.destination.title;
   const marked = new Set(result.match?.positions);
-  const keyword = result.match?.keyword;
   return (
     <>
       <Icon aria-hidden="true" className="kit-command-result-icon" />
@@ -69,17 +88,7 @@ const ResultRow = ({
           title
         )}
       </span>
-      <span className="kit-command-result-kind">
-        {command
-          ? 'Command'
-          : setting
-            ? `Setting · ${result.destination.area ?? 'Settings'}`
-            : result.destination.kind === 'tool'
-              ? 'Tool'
-              : 'Section'}
-        {!command && result.destination.note && ` · ${result.destination.note}`}
-        {keyword && ` · matches “${keyword}”`}
-      </span>
+      <span className="kit-command-result-kind">{kindLine(result, setting)}</span>
     </>
   );
 };
@@ -124,7 +133,7 @@ export const FinderList = ({
         {shortcut && <kbd className="cn-kbd">{shortcut}</kbd>}
         {i === current && (
           <kbd className="cn-kbd kit-command-result-enter" aria-hidden="true">
-            Enter
+            {START_TEXT.keys.enter}
           </kbd>
         )}
       </li>
@@ -132,7 +141,7 @@ export const FinderList = ({
   };
 
   return (
-    <ul ref={list} id={id} role="listbox" aria-label="Results" className={className} hidden={hidden}>
+    <ul ref={list} id={id} role="listbox" aria-label={START_TEXT.results.label} className={className} hidden={hidden}>
       {groups.map(group =>
         group.label === undefined ? (
           group.results.map(result => option(result, ''))

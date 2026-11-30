@@ -16,9 +16,12 @@
  * closes the palette, focus goes back where it was, and then the command runs there — so a popup it opens, or a panel
  * it focuses, keeps the focus.
  */
+import { SHELL_TEXT } from './text';
 import { FinderList } from '../finder/FinderList';
 import { useFinder } from '../finder/useFinder';
+import { richText } from '../start/richText';
 import { keyLabel } from '@src/shared/keyLabels';
+import { START_TEXT } from '@src/start/text';
 import { Dialog, DialogContent, DialogTitle } from '@workspace/ui/dialog';
 import { SearchIcon, SquareChevronRightIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -90,20 +93,20 @@ const PaletteBody = ({
   const nothing = query.trim() !== '' && !results.length;
   return (
     <>
-      <DialogTitle className="sr-only">Find a tool or section</DialogTitle>
+      <DialogTitle className="sr-only">{SHELL_TEXT.palette.title}</DialogTitle>
       <div className="kit-palette-field">
         <SearchIcon aria-hidden="true" className="kit-palette-icon" />
         <input
           className="kit-palette-input"
           type="text"
           role="combobox"
-          aria-label="Find a tool or section"
+          aria-label={SHELL_TEXT.palette.title}
           aria-autocomplete="list"
           aria-expanded={results.length > 0}
           aria-controls={listId}
           aria-activedescendant={current >= 0 ? `${listId}-${current}` : undefined}
           aria-describedby={hintId}
-          placeholder="Find a tool or section, or paste text"
+          placeholder={SHELL_TEXT.palette.placeholder}
           autoComplete="off"
           spellCheck={false}
           value={query}
@@ -134,12 +137,16 @@ const PaletteBody = ({
       />
       {nothing && (
         <p className="kit-palette-empty" role="status">
-          No section or tool matches <q>{query.trim()}</q>.
+          {richText(SHELL_TEXT.palette.nothing(), { query: <q>{query.trim()}</q> })}
         </p>
       )}
       <p id={hintId} className="kit-palette-hint">
-        <kbd className="cn-kbd">↑</kbd> <kbd className="cn-kbd">↓</kbd> to move, <kbd className="cn-kbd">Enter</kbd> to
-        open, <kbd className="cn-kbd">Esc</kbd> to close. Paste text to open the tool that reads it.
+        {richText(SHELL_TEXT.palette.hint(), {
+          up: <kbd className="cn-kbd">{SHELL_TEXT.up}</kbd>,
+          down: <kbd className="cn-kbd">{SHELL_TEXT.down}</kbd>,
+          enter: <kbd className="cn-kbd">{START_TEXT.keys.enter}</kbd>,
+          escape: <kbd className="cn-kbd">{START_TEXT.keys.escape}</kbd>,
+        })}
       </p>
     </>
   );

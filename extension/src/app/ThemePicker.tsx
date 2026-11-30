@@ -7,6 +7,7 @@
  * A swatch is an element with the theme's own `data-theme`: themes.css paints it with that theme's variables, so the
  * list shows each theme's colours without a single colour in the code.
  */
+import { SHELL_TEXT } from './shell/text';
 import { themesOf } from '@extension/theme';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
@@ -17,10 +18,10 @@ import type { ThemeMode, ThemePref } from '@extension/theme';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 
-const MODES: Array<{ mode: ThemeMode; label: string; icon: LucideIcon }> = [
-  { mode: 'system', label: 'System', icon: MonitorIcon },
-  { mode: 'light', label: 'Light', icon: SunIcon },
-  { mode: 'dark', label: 'Dark', icon: MoonIcon },
+const MODES: Array<{ mode: ThemeMode; icon: LucideIcon }> = [
+  { mode: 'system', icon: MonitorIcon },
+  { mode: 'light', icon: SunIcon },
+  { mode: 'dark', icon: MoonIcon },
 ];
 
 const ThemeSelect = ({
@@ -71,12 +72,6 @@ const useSystemDark = (): boolean => {
   return dark;
 };
 
-/** What the chosen mode means, in one line: "System" is also what a choice never made is. */
-const modeNote = (mode: ThemeMode, systemDark: boolean): string =>
-  mode === 'system'
-    ? `Follows your system’s light or dark setting, also when it changes — ${systemDark ? 'dark' : 'light'} now.`
-    : `Always ${mode}, whatever your system is set to.`;
-
 export const ThemePicker = ({
   pref,
   onChange,
@@ -86,37 +81,44 @@ export const ThemePicker = ({
 }): ReactElement => {
   const systemDark = useSystemDark();
   return (
-    <section className="theme-picker" aria-label="Theme">
-      <div className="kit-sidebar-group-label">Theme</div>
+    <section className="theme-picker" aria-label={SHELL_TEXT.theme.label}>
+      <div className="kit-sidebar-group-label">{SHELL_TEXT.theme.label}</div>
       <ToggleGroup
         type="single"
         variant="segmented"
         size="sm"
         className="w-full"
-        aria-label="Theme mode"
+        aria-label={SHELL_TEXT.theme.mode}
+        data-setting="theme-mode"
         value={pref.mode}
         onValueChange={(mode: string) => {
           // Radix offers '' when the pressed item is pressed again; a mode is always chosen.
           if (mode) onChange({ ...pref, mode: mode as ThemeMode });
         }}>
-        {MODES.map(({ mode, label, icon: ModeIcon }) => (
+        {MODES.map(({ mode, icon: ModeIcon }) => (
           // The three share the row (the kit's segment is as wide as its label).
           <ToggleGroupItem key={mode} value={mode} className="flex-1">
             <ModeIcon aria-hidden="true" />
-            {label}
+            {SHELL_TEXT.theme.modes[mode]}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
       <p className="kit-settings-hint" data-theme-note={pref.mode}>
-        {modeNote(pref.mode, systemDark)}
+        {/* What the chosen mode means, in one line: "System" is also what a choice never made is. */}
+        {SHELL_TEXT.theme.note(pref.mode, systemDark)}
       </p>
       <ThemeSelect
         side="light"
-        label="Light theme"
+        label={SHELL_TEXT.theme.lightTheme}
         value={pref.light}
         onChange={light => onChange({ ...pref, light })}
       />
-      <ThemeSelect side="dark" label="Dark theme" value={pref.dark} onChange={dark => onChange({ ...pref, dark })} />
+      <ThemeSelect
+        side="dark"
+        label={SHELL_TEXT.theme.darkTheme}
+        value={pref.dark}
+        onChange={dark => onChange({ ...pref, dark })}
+      />
     </section>
   );
 };

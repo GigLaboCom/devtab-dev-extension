@@ -13,6 +13,7 @@
  * (`PaletteContext.settings`): choosing one opens Settings at it. Before anything is typed the palette shows the places
  * only, as it did.
  */
+import { SHELL_TEXT } from '../app/shell/text';
 import { matchDestinations } from '@src/shared/fuzzy';
 import { settled } from '@src/start/tileSources';
 import type { Destination } from '@src/shared/destinations';
@@ -81,8 +82,10 @@ export const placesPalette = (destinations: readonly Destination[]): PaletteSour
       .slice(0, MAX_RECENT_ROWS);
     const top = destinations.filter(d => d.parent === undefined);
     const groups: FinderGroup[] = [
-      ...(recentPlaces.length ? [{ id: 'recent', label: 'Recent', results: recentPlaces.map(open) }] : []),
-      { id: 'places', label: 'Go to', results: top.map(open) },
+      ...(recentPlaces.length
+        ? [{ id: 'recent', label: SHELL_TEXT.palette.recent, results: recentPlaces.map(open) }]
+        : []),
+      { id: 'places', label: SHELL_TEXT.palette.goTo, results: top.map(open) },
       ...top.flatMap(parent => {
         const children = destinations.filter(d => d.parent === parent.id);
         return children.length ? [{ id: parent.id, label: parent.title, results: children.map(open) }] : [];

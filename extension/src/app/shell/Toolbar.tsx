@@ -6,6 +6,7 @@
  * name is not said twice on top of each other. The breadcrumb shortens with an ellipsis and never pushes the button out
  * or wraps the row. The row has gpui-kit's TitleBar look (a bottom border, no fill) at the height of its Toolbar.
  */
+import { SHELL_TEXT } from './text';
 import { ariaKeys, keyLabel } from '@src/shared/keyLabels';
 import { SearchIcon } from 'lucide-react';
 import type { Destination } from '@src/shared/destinations';
@@ -24,7 +25,7 @@ export interface ToolbarProps {
 }
 
 const Breadcrumb = ({ trail }: { trail: readonly Destination[] }): ReactElement => (
-  <nav className="kit-breadcrumb" aria-label="Breadcrumb">
+  <nav className="kit-breadcrumb" aria-label={SHELL_TEXT.toolbar.breadcrumb}>
     <ol className="kit-breadcrumb-list">
       {trail.map((place, i) => (
         <li key={place.id} className="kit-breadcrumb-item">
@@ -54,7 +55,7 @@ export const Toolbar = ({ onFind, mac, findRef, shortcut, trail }: ToolbarProps)
       aria-keyshortcuts={shortcut && ariaKeys(shortcut, mac)}
       onClick={onFind}>
       <SearchIcon aria-hidden="true" className="kit-toolbar-find-icon" />
-      <span className="kit-toolbar-find-label">Find a tool or section…</span>
+      <span className="kit-toolbar-find-label">{SHELL_TEXT.toolbar.find}</span>
       {shortcut && (
         <kbd className="cn-kbd" aria-hidden="true">
           {keyLabel(shortcut, mac)}

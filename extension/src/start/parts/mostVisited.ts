@@ -1,11 +1,16 @@
 /** Most visited: Chrome's most visited sites (row, optional `topSites`; read after the first paint). */
+import { START_TEXT } from '../text';
 import type { RowPart } from '../part';
 
 export const mostVisitedPart: RowPart = {
   id: 'mostVisited',
   kind: 'row',
-  title: 'Most visited',
-  description: 'Your most visited sites, from Chrome.',
+  get title() {
+    return START_TEXT.parts.mostVisited.title;
+  },
+  get description() {
+    return START_TEXT.parts.mostVisited.description;
+  },
   defaultOn: false,
   permissions: [
     {
@@ -16,9 +21,12 @@ export const mostVisitedPart: RowPart = {
     },
   ],
   prompt: 'Read a list of your most frequently visited websites',
-  privacy:
-    'Most visited: your most visited sites are read from Chrome only while this is on, to draw the tiles; they are not stored, logged or sent.',
-  empty: 'Chrome has no most visited sites yet.',
+  get privacy() {
+    return START_TEXT.parts.mostVisited.privacy;
+  },
+  get empty() {
+    return START_TEXT.parts.mostVisited.empty;
+  },
   loadAt: 'start',
   load: () => import('./mostVisited.run'),
 };

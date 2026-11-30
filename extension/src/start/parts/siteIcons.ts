@@ -1,11 +1,16 @@
 /** Site icons: Chrome's icon of each site on the tiles instead of a letter (option, optional `favicon`). */
+import { START_TEXT } from '../text';
 import type { OptionPart } from '../part';
 
 export const siteIconsPart: OptionPart = {
   id: 'siteIcons',
   kind: 'option',
-  title: 'Site icons',
-  description: 'Icons of the sites on the tiles, from Chrome. Off: a letter.',
+  get title() {
+    return START_TEXT.parts.siteIcons.title;
+  },
+  get description() {
+    return START_TEXT.parts.siteIcons.description;
+  },
   defaultOn: false,
   permissions: [
     {
@@ -16,7 +21,9 @@ export const siteIconsPart: OptionPart = {
     },
   ],
   prompt: 'Read the icons of the websites you visit',
-  privacy: 'Site icons: the icons come from Chrome’s own icon cache on this device; nothing is fetched from the sites.',
+  get privacy() {
+    return START_TEXT.parts.siteIcons.privacy;
+  },
   loadAt: 'start',
   provides: ['siteIcons'],
   load: () => import('./siteIcons.run'),

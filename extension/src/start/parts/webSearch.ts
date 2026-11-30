@@ -1,12 +1,16 @@
 /** Web search: the field's last row searches the web with the user's own search engine (option; required `search`). */
+import { START_TEXT } from '../text';
 import type { OptionPart } from '../part';
 
 export const webSearchPart: OptionPart = {
   id: 'webSearch',
   kind: 'option',
-  title: 'Web search',
-  description:
-    'When nothing here matches, Enter searches the web with your browser’s search engine. Off: the field only finds tools and sections.',
+  get title() {
+    return START_TEXT.parts.webSearch.title;
+  },
+  get description() {
+    return START_TEXT.parts.webSearch.description;
+  },
   defaultOn: true,
   permissions: [
     {

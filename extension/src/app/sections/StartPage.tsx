@@ -16,10 +16,12 @@
 import product from '../../../product.json';
 import { go } from '../route';
 import { CommandField } from '../start/CommandField';
+import { richText } from '../start/richText';
 import { TileRow } from '../start/Tiles';
 import { createDebug } from '@extension/logger';
 import { DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { pageContext, partState, partsToLoad, rowsInOrder } from '@src/start/part';
+import { START_TEXT } from '@src/start/text';
 import { afterFirstPaint } from '@src/start/tileSources';
 import { buttonVariants } from '@workspace/ui/button-variants';
 import { PlusIcon, SettingsIcon } from 'lucide-react';
@@ -293,8 +295,7 @@ export const StartPage = ({ newTab, state, held, parts, code, keys }: StartPageP
       return (
         <NoteRow key={part.id} part={part}>
           <>
-            The permission this row needs was removed in Chrome, so nothing is shown.{' '}
-            <a href={START_SETTINGS}>Turn it on again in Settings</a>.
+            {richText(START_TEXT.page.blocked(), { link: <a href={START_SETTINGS}>{START_TEXT.page.blockedLink}</a> })}
           </>
         </NoteRow>
       );
@@ -302,7 +303,7 @@ export const StartPage = ({ newTab, state, held, parts, code, keys }: StartPageP
     if (!loaded)
       return code.failed(part) ? (
         <NoteRow key={part.id} part={part}>
-          This row could not be loaded. Reload the page to try again.
+          {START_TEXT.page.failed}
         </NoteRow>
       ) : (
         <ReservedRow key={part.id} part={part} count={part.reserve?.(state, DESTINATIONS)} />
@@ -345,8 +346,7 @@ export const StartPage = ({ newTab, state, held, parts, code, keys }: StartPageP
           <div className="kit-tile-rows">{rows.map(r => row(r.part, r.state as 'on' | 'blocked'))}</div>
         ) : (
           <p className="kit-start-empty">
-            Every row of the start page is off. The field still finds every tool and section; turn rows back on in{' '}
-            <a href={START_SETTINGS}>Settings</a>.
+            {richText(START_TEXT.page.allOff(), { link: <a href={START_SETTINGS}>{SETTINGS_DESTINATION.title}</a> })}
           </p>
         )}
       </main>
@@ -356,7 +356,7 @@ export const StartPage = ({ newTab, state, held, parts, code, keys }: StartPageP
           className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'no-underline' })}
           href={SETTINGS_DESTINATION.hash}>
           <SettingsIcon aria-hidden="true" />
-          Settings
+          {SETTINGS_DESTINATION.title}
         </a>
       </div>
     </div>

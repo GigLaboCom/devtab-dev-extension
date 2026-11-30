@@ -5,14 +5,18 @@
  * two as one warning. Only this browser's closed tabs: getRecentlyClosed returns those, and getDevices (other signed-in
  * devices) is never called.
  */
+import { START_TEXT } from '../text';
 import type { RowPart } from '../part';
 
 export const recentlyClosedPart: RowPart = {
   id: 'recentlyClosed',
   kind: 'row',
-  title: 'Recently closed',
-  description:
-    'The tabs you closed last in this browser, newest first; a closed window brings its tabs. A click opens the page here. Read only while this is on; never stored or sent.',
+  get title() {
+    return START_TEXT.parts.recentlyClosed.title;
+  },
+  get description() {
+    return START_TEXT.parts.recentlyClosed.description;
+  },
   defaultOn: false,
   permissions: [
     {
@@ -30,9 +34,12 @@ export const recentlyClosedPart: RowPart = {
     },
   ],
   prompt: 'Read your browsing history on all your signed-in devices',
-  privacy:
-    'Recently closed: the tabs you closed in this browser are read only while this is on, and only to show their tiles. They are not stored, not copied, not logged and not sent anywhere; your other devices are never read; switching it off gives the permissions back to Chrome.',
-  empty: 'No tabs were closed recently.',
+  get privacy() {
+    return START_TEXT.parts.recentlyClosed.privacy;
+  },
+  get empty() {
+    return START_TEXT.parts.recentlyClosed.empty;
+  },
   loadAt: 'start',
   load: () => import('./recentlyClosed.run'),
 };

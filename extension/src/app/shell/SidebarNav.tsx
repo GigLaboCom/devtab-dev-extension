@@ -14,6 +14,7 @@
  * route changes — as IDE tool windows, documentation sites and browser devtools keep a long tree. A long title ends in
  * an ellipsis; the whole of it is the link's tooltip, with the key that opens the place, if it has one.
  */
+import { SHELL_TEXT } from './text';
 import { revealIn } from '../finder/reveal';
 import { iconOf } from '@src/app/destinationIcons';
 import { ariaKeys, keyLabel } from '@src/shared/keyLabels';
@@ -41,7 +42,9 @@ export interface SidebarNavProps {
 
 /** The link's tooltip: the whole title, and the key that opens it (`aria-keyshortcuts` says it to a screen reader). */
 const hintOf = (title: string, chord: KeyChord | undefined, mac: boolean) =>
-  chord ? { title: `${title} (${keyLabel(chord, mac)})`, 'aria-keyshortcuts': ariaKeys(chord, mac) } : { title };
+  chord
+    ? { title: SHELL_TEXT.withKey(title, keyLabel(chord, mac)), 'aria-keyshortcuts': ariaKeys(chord, mac) }
+    : { title };
 
 export const SidebarNav = ({
   hash,
@@ -69,7 +72,7 @@ export const SidebarNav = ({
   }, [hash]);
 
   return (
-    <nav ref={nav} className="kit-sidebar-nav" aria-label="Sections">
+    <nav ref={nav} className="kit-sidebar-nav" aria-label={SHELL_TEXT.nav.label}>
       <ul className="kit-nav">
         {sections.map(section => {
           const Icon = iconOf(section.id);
@@ -98,12 +101,8 @@ export const SidebarNav = ({
                   className="kit-nav-toggle"
                   aria-expanded={open}
                   aria-controls={listId}
-                  aria-label={`${section.title} list`}
-                  title={
-                    open
-                      ? `Hide the ${section.title.toLowerCase()} list`
-                      : `Show the ${section.title.toLowerCase()} list`
-                  }
+                  aria-label={SHELL_TEXT.nav.list(section.title)}
+                  title={open ? SHELL_TEXT.nav.hide(section.title) : SHELL_TEXT.nav.show(section.title)}
                   onClick={() => {
                     setRevealed(null);
                     onGroup(section.id, !open);

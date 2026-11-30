@@ -23,10 +23,12 @@ import './viewer.css';
 import { captureClipboardWrites } from './clipboardCapture';
 import { behindModal, guardFocus } from './focusGuard';
 import { reportUnlessLeaving, watchPageLife } from './pageLife';
+import { VIEWER_TEXT } from './text';
 import { createDebug } from '@extension/logger';
 import { loadThemeSource } from '@extension/theme/sources';
 import { collectDrop } from '@src/compare/files';
 import { highlighter } from '@src/highlighter';
+import { startLanguage } from '@src/i18n/boot';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { chordOf, isMac, isToViewer, sameChord } from '@src/shared/viewerProtocol';
 import type { ReviewController, Side, ThemeArgs } from '@extension/review-wasm';
@@ -49,6 +51,15 @@ const themeArgs = async (theme: ResolvedTheme): Promise<ThemeArgs> => ({
 
 /** The side under a point of the page: the editors split it in two halves. */
 const sideAt = (x: number): Side => (x < window.innerWidth / 2 ? 'old' : 'new');
+
+// The page's language (the person's choice, else the browser's): the placeholder says it in that language once known.
+let failed = false;
+const language = startLanguage({ area: chrome.storage.local, win: window, root: document.documentElement })
+  .catch(error => debug.warn('pick the language', error))
+  .then(() => {
+    const placeholder = document.getElementById('placeholder');
+    if (placeholder && !placeholder.hidden && !failed) placeholder.textContent = VIEWER_TEXT.loading;
+  });
 
 // First, before the module can focus anything: no focus while the main page has a modal open (focusGuard.ts).
 guardFocus(window, behindModal(window));
@@ -271,8 +282,11 @@ const main = async (): Promise<void> => {
 main().catch(error =>
   reportUnlessLeaving(error, life, () => {
     debug.error('start', error);
-    const placeholder = document.getElementById('placeholder');
-    if (placeholder) placeholder.textContent = 'The editor could not start.';
+    failed = true;
+    void language.then(() => {
+      const placeholder = document.getElementById('placeholder');
+      if (placeholder) placeholder.textContent = VIEWER_TEXT.failed;
+    });
     toParent({ type: 'viewer/error', message: String(error) });
   }),
 );

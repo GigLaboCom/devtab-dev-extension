@@ -6,6 +6,7 @@
  */
 import { iconOf } from '@src/app/destinationIcons';
 import { letterOf } from '@src/start/siteIcons';
+import { START_TEXT } from '@src/start/text';
 import { PencilIcon } from 'lucide-react';
 import { Suspense, use, useMemo, useState } from 'react';
 import type { StartState } from '@src/start/settings';
@@ -57,7 +58,7 @@ export const TileList = ({ tiles, icons, onEdit, extra, empty }: TileListProps):
             <button
               type="button"
               className="kit-tile-edit"
-              aria-label={`Edit ${tile.title}`}
+              aria-label={START_TEXT.tiles.edit(tile.title)}
               onClick={() => onEdit(tile)}>
               <PencilIcon aria-hidden="true" />
             </button>

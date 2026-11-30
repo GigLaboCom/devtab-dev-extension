@@ -5,6 +5,7 @@
  * sidebar's links do). The shell makes it from its shortcuts (Shell.tsx); a section drawn without the shell gets none
  * and works the same, without keys.
  */
+import { SHELL_TEXT } from './text';
 import { ariaKeys, keyLabel } from '@src/shared/keyLabels';
 import { useEffect, useRef } from 'react';
 import type { KeyChord } from '@src/shared/keys';
@@ -27,7 +28,7 @@ export interface KeyHint {
 export const hintOf = (keys: SectionKeys | undefined, id: string, title: string): KeyHint => {
   const chord = keys?.keyOf(id);
   return chord
-    ? { title: `${title} (${keyLabel(chord, keys!.mac)})`, 'aria-keyshortcuts': ariaKeys(chord, keys!.mac) }
+    ? { title: SHELL_TEXT.withKey(title, keyLabel(chord, keys!.mac)), 'aria-keyshortcuts': ariaKeys(chord, keys!.mac) }
     : { title };
 };
 

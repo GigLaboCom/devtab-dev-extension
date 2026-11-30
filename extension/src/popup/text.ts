@@ -1,0 +1,16 @@
+/**
+ * The words of the toolbar menu (items.ts) and of the menu's first item as the build reaches the start page
+ * (src/newTab: "New tab" or "Start page"). A small area of its own, `popup`: the popup page opens on every click and
+ * carries nothing of the main page — the sections' names are written here again (items.test.ts holds them to the
+ * sections' own).
+ *
+ * The words are the catalogue `popup` (src/i18n/locales/<code>/popup.json, English the source). Only relative imports,
+ * and nothing that touches the page at import: manifest.config.ts and the scripts load src/newTab, and with it this
+ * module, outside the app.
+ */
+import en from '../i18n/locales/en/popup.json';
+import { defineArea, textOf } from '../i18n/text';
+
+const area = defineArea('popup', en, code => import(`../i18n/locales/${code}/popup.json`));
+
+export const POPUP_TEXT = textOf(area);

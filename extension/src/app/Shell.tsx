@@ -25,11 +25,13 @@ import { useHostEdition } from './useHostEdition';
 import product from '../../product.json';
 import { compareBehaviors } from '@src/compare/behaviors';
 import { editorSettingsBehaviors, withEdition } from '@src/editorSettings/behaviors';
+import { whenTextReady } from '@src/i18n/text';
 import { ProNoticeProvider, proNoticeEnvironment } from '@src/proNotice/ProNotice';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { shellBehaviors } from '@src/shell/behaviors';
 import { trailOf } from '@src/shell/trail';
 import { ask } from '@src/shortcuts/intent';
+import { START_TEXT } from '@src/start/text';
 import { lazy, Suspense, use, useMemo, useRef } from 'react';
 import type { Route } from './route';
 import type { SettingsProps, ShellChoices } from './sections/SettingsPage';
@@ -49,7 +51,12 @@ export interface ShellProps {
 }
 
 // «Projects»: a chunk of its own, loaded when the section opens — the shell's chunk does not carry it.
-const ProjectsSection = lazy(() => import('./sections/ProjectsPage'));
+const ProjectsSection = lazy(() =>
+  import('./sections/ProjectsPage').then(async m => {
+    await whenTextReady();
+    return m;
+  }),
+);
 
 /** The command "New scratch file" (src/shortcuts/actions.ts). */
 const NEW_SCRATCH = 'scratch:new';
@@ -88,7 +95,7 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
   return (
     <div className="kit-shell" data-breadcrumb={groups.settings.breadcrumb ? 'on' : undefined}>
       <aside className="kit-sidebar">
-        <a className="kit-sidebar-brand" href={routeHash({ section: 'start' })} title="Start page">
+        <a className="kit-sidebar-brand" href={routeHash({ section: 'start' })} title={START_TEXT.places.start}>
           {product.name}
         </a>
         <SidebarNav

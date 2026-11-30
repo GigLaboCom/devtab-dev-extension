@@ -17,6 +17,7 @@
  *
  * Only relative imports of plain modules: scripts/e2e-toolbar.mjs reads the list outside the app.
  */
+import { POPUP_TEXT } from './text';
 import { newTab } from '../newTab';
 import { openTarget } from '../toolbar/target';
 import type { FromTab } from '../shared/pages';
@@ -38,9 +39,12 @@ export interface MenuItem {
   open(api: MenuApi): Promise<void>;
 }
 
-const item = (id: string, title: string, opens: Target): MenuItem => ({
+/** An item; its title is read at each use, in the page's language. */
+const item = (id: string, title: () => string, opens: Target): MenuItem => ({
   id,
-  title,
+  get title() {
+    return title();
+  },
   opens,
   open: async api => {
     // The current tab: where a new tab goes next to, and whether it is incognito (both come without `tabs`).
@@ -50,9 +54,9 @@ const item = (id: string, title: string, opens: Target): MenuItem => ({
 });
 
 export const menuItems: readonly MenuItem[] = [
-  item(newTab.start.id, newTab.start.title, newTab.start.opens),
-  item('tools', 'Tools', { route: '#/tools' }),
-  item('compare', 'Compare code', { route: '#/compare' }),
-  item('history', 'History', { route: '#/history' }),
-  item('settings', 'Settings', { options: true }),
+  item(newTab.start.id, () => newTab.start.title, newTab.start.opens),
+  item('tools', () => POPUP_TEXT.tools, { route: '#/tools' }),
+  item('compare', () => POPUP_TEXT.compare, { route: '#/compare' }),
+  item('history', () => POPUP_TEXT.history, { route: '#/history' }),
+  item('settings', () => POPUP_TEXT.settings, { options: true }),
 ];

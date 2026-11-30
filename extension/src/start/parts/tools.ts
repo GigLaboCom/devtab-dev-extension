@@ -1,4 +1,5 @@
 /** Tools: our sections and tools, the ones used last first (row, no permission). */
+import { START_TEXT } from '../text';
 import { MAX_TILES } from '../tileSources';
 import type { RowPart } from '../part';
 import type { Place } from './deps';
@@ -10,11 +11,17 @@ export const tilePlaces = (destinations: readonly Place[]): Place[] =>
 export const toolsPart: RowPart = {
   id: 'tools',
   kind: 'row',
-  title: 'Tools',
-  description: 'Tools and sections, the ones you used last first.',
+  get title() {
+    return START_TEXT.parts.tools.title;
+  },
+  get description() {
+    return START_TEXT.parts.tools.description;
+  },
   defaultOn: true,
   permissions: [],
-  empty: 'No tools.',
+  get empty() {
+    return START_TEXT.parts.tools.empty;
+  },
   loadAt: 'start',
   reserve: (_state, places) => Math.min(MAX_TILES, tilePlaces(places).length),
   load: () => import('./tools.run'),

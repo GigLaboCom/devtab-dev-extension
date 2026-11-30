@@ -1,0 +1,122 @@
+{
+  "tab": {
+    "newTab": "New Tab",
+    "title": "{part} — {product}"
+  },
+  "places": {
+    "start": "Start page",
+    "compare": {
+      "title": "Compare code",
+      "summary": "Two texts or files side by side."
+    },
+    "tools": {
+      "title": "Tools",
+      "summary": "Offline developer tools."
+    },
+    "projects": {
+      "title": "Projects",
+      "summary": "Your local repositories: files, changes, commits and history."
+    },
+    "history": {
+      "title": "History",
+      "summary": "What your tools kept in this browser."
+    },
+    "settings": {
+      "title": "Settings",
+      "summary": "The start page, new tabs and the theme."
+    }
+  },
+  "keys": {
+    "enter": "Enter",
+    "escape": "Esc",
+    "tab": "Tab"
+  },
+  "field": {
+    "label": "Find a tool or search the web",
+    "placeholder": {
+      "web": "Find a tool, paste text, or search the web",
+      "noWeb": "Find a tool, or paste text"
+    },
+    "nothing": "Nothing here matches. Web search is off in Settings.",
+    "pressTab": "Press {key} or click here to type."
+  },
+  "results": {
+    "label": "Results",
+    "web": "Search the web for {query}",
+    "command": "Command",
+    "setting": "Setting · {area}",
+    "tool": "Tool",
+    "section": "Section",
+    "withNote": "{kind} · {note}",
+    "matches": "{kind} · matches “{keyword}”"
+  },
+  "page": {
+    "blocked": "The permission this row needs was removed in Chrome, so nothing is shown. {link}.",
+    "blockedLink": "Turn it on again in Settings",
+    "failed": "This row could not be loaded. Reload the page to try again.",
+    "allOff": "Every row of the start page is off. The field still finds every tool and section; turn rows back on in {link}."
+  },
+  "tiles": {
+    "edit": "Edit {title}"
+  },
+  "form": {
+    "add": "Add shortcut",
+    "edit": "Edit {title}",
+    "title": "Title",
+    "address": "Address",
+    "invalid": "Enter a website address, such as example.com or example.com/page.",
+    "save": "Save",
+    "addButton": "Add",
+    "cancel": "Cancel",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "remove": "Remove"
+  },
+  "parts": {
+    "webSearch": {
+      "title": "Web search",
+      "description": "When nothing here matches, Enter searches the web with your browser’s search engine. Off: the field only finds tools and sections."
+    },
+    "recognisePaste": {
+      "title": "Open a tool for pasted text",
+      "description": "Text pasted into the empty field opens the tool that recognises it: JSON in the JSON tool, a UUID in UUID / ULID. Off: pasted text stays in the field, like typed text."
+    },
+    "fuzzyMatching": {
+      "title": "Fuzzy matching",
+      "description": "The field also finds tools and sections from letters in order and with a typo: “b64”, “pswd”, “pasword”. Off: only names and keywords that start with or contain what you type."
+    },
+    "shortcuts": {
+      "title": "My shortcuts",
+      "description": "Sites you add on the start page.",
+      "empty": "No shortcuts yet."
+    },
+    "tools": {
+      "title": "Tools",
+      "description": "Tools and sections, the ones you used last first.",
+      "empty": "No tools."
+    },
+    "mostVisited": {
+      "title": "Most visited",
+      "description": "Your most visited sites, from Chrome.",
+      "privacy": "Most visited: your most visited sites are read from Chrome only while this is on, to draw the tiles; they are not stored, logged or sent.",
+      "empty": "Chrome has no most visited sites yet."
+    },
+    "recentlyOpened": {
+      "title": "Recently opened",
+      "description": "The sites you opened last, from your browsing history: one tile per site, newest first. Read only while this is on, only to show the tiles; never stored or sent.",
+      "privacy": "Recently opened: your browsing history is read only while this is on, and only to show its tiles on the start page. It is not stored, not copied, not logged and not sent anywhere; switching it off gives the permission back to Chrome.",
+      "empty": "Your history has no sites to show yet."
+    },
+    "recentlyClosed": {
+      "title": "Recently closed",
+      "description": "The tabs you closed last in this browser, newest first; a closed window brings its tabs. A click opens the page here. Read only while this is on; never stored or sent.",
+      "privacy": "Recently closed: the tabs you closed in this browser are read only while this is on, and only to show their tiles. They are not stored, not copied, not logged and not sent anywhere; your other devices are never read; switching it off gives the permissions back to Chrome.",
+      "empty": "No tabs were closed recently."
+    },
+    "siteIcons": {
+      "title": "Site icons",
+      "description": "Icons of the sites on the tiles, from Chrome. Off: a letter.",
+      "privacy": "Site icons: the icons come from Chrome’s own icon cache on this device; nothing is fetched from the sites."
+    }
+  }
+}

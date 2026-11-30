@@ -3,6 +3,7 @@
  * moving it left or right and removing it. The address must be a website (http or https; a bare host gets https://).
  */
 import { normalizeUrl } from '@src/start/settings';
+import { START_TEXT } from '@src/start/text';
 import { Button } from '@workspace/ui/button';
 import { Input } from '@workspace/ui/input';
 import { Label } from '@workspace/ui/label';
@@ -25,7 +26,7 @@ export interface ShortcutFormProps {
 }
 
 export const ShortcutForm = ({
-  addLabel = 'Add shortcut',
+  addLabel = START_TEXT.form.add,
   shortcut,
   canMoveLeft,
   canMoveRight,
@@ -57,10 +58,13 @@ export const ShortcutForm = ({
   };
 
   return (
-    <form className="kit-tile-form" aria-label={shortcut ? `Edit ${shortcut.title}` : addLabel} onSubmit={submit}>
+    <form
+      className="kit-tile-form"
+      aria-label={shortcut ? START_TEXT.form.edit(shortcut.title) : addLabel}
+      onSubmit={submit}>
       <div className="kit-tile-form-fields">
         <div className="kit-tile-form-field">
-          <Label htmlFor={`${id}-title`}>Title</Label>
+          <Label htmlFor={`${id}-title`}>{START_TEXT.form.title}</Label>
           <Input
             ref={first}
             id={`${id}-title`}
@@ -72,11 +76,11 @@ export const ShortcutForm = ({
           />
         </div>
         <div className="kit-tile-form-field">
-          <Label htmlFor={`${id}-url`}>Address</Label>
+          <Label htmlFor={`${id}-url`}>{START_TEXT.form.address}</Label>
           <Input
             id={`${id}-url`}
             value={address}
-            placeholder="example.com"
+            placeholder={START_TEXT.exampleAddress}
             spellCheck={false}
             autoComplete="off"
             aria-invalid={invalid || undefined}
@@ -91,13 +95,13 @@ export const ShortcutForm = ({
       </div>
       {invalid && (
         <p id={`${id}-error`} className="kit-tile-form-error">
-          Enter a website address, such as example.com or example.com/page.
+          {START_TEXT.form.invalid}
         </p>
       )}
       <div className="kit-tile-form-actions">
-        <Button type="submit">{shortcut ? 'Save' : 'Add'}</Button>
+        <Button type="submit">{shortcut ? START_TEXT.form.save : START_TEXT.form.addButton}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
+          {START_TEXT.form.cancel}
         </Button>
         {shortcut && onMove && (
           <>
@@ -105,7 +109,7 @@ export const ShortcutForm = ({
               type="button"
               variant="outline"
               size="icon"
-              aria-label="Move left"
+              aria-label={START_TEXT.form.moveLeft}
               disabled={!canMoveLeft}
               onClick={() => onMove(-1)}>
               <ArrowLeftIcon aria-hidden="true" />
@@ -114,7 +118,7 @@ export const ShortcutForm = ({
               type="button"
               variant="outline"
               size="icon"
-              aria-label="Move right"
+              aria-label={START_TEXT.form.moveRight}
               disabled={!canMoveRight}
               onClick={() => onMove(1)}>
               <ArrowRightIcon aria-hidden="true" />
@@ -123,7 +127,7 @@ export const ShortcutForm = ({
         )}
         {shortcut && onRemove && (
           <Button type="button" variant="destructive" className="kit-tile-form-remove" onClick={onRemove}>
-            Remove
+            {START_TEXT.form.remove}
           </Button>
         )}
       </div>

@@ -4,9 +4,16 @@
  * first item is "Start page" (and the button without a menu opens it). A new tab is not ours, so Settings has no "A new
  * tab opens".
  */
+import { POPUP_TEXT } from '../popup/text';
 import type { KeepingNewTab } from './override';
 
 export const browserNewTab: KeepingNewTab = {
   id: 'browser',
-  start: { id: 'start', title: 'Start page', opens: { route: '#/start' } },
+  start: {
+    id: 'start',
+    get title() {
+      return POPUP_TEXT.startPage;
+    },
+    opens: { route: '#/start' },
+  },
 };

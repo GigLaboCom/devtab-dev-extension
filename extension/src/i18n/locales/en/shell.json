@@ -1,0 +1,47 @@
+{
+  "withKey": "{title} ({key})",
+  "nav": {
+    "label": "Sections",
+    "list": "{section} list",
+    "hide": "Hide the {section} list",
+    "show": "Show the {section} list"
+  },
+  "toolbar": {
+    "breadcrumb": "Breadcrumb",
+    "find": "Find a tool or section…"
+  },
+  "palette": {
+    "title": "Find a tool or section",
+    "placeholder": "Find a tool or section, or paste text",
+    "nothing": "No section or tool matches {query}.",
+    "hint": "{up} {down} to move, {enter} to open, {escape} to close. Paste text to open the tool that reads it.",
+    "recent": "Recent",
+    "goTo": "Go to"
+  },
+  "tools": {
+    "hint": {
+      "history": "Work offline. Nothing you paste leaves this browser; what a tool keeps is in History.",
+      "noHistory": "Work offline. Nothing you paste leaves this browser."
+    },
+    "unknown": "There is no tool {name}. These are the tools there are.",
+    "all": "All tools",
+    "loading": "Loading…"
+  },
+  "theme": {
+    "label": "Theme",
+    "mode": "Theme mode",
+    "modes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "note": {
+      "systemDark": "Follows your system’s light or dark setting, also when it changes — dark now.",
+      "systemLight": "Follows your system’s light or dark setting, also when it changes — light now.",
+      "light": "Always light, whatever your system is set to.",
+      "dark": "Always dark, whatever your system is set to."
+    },
+    "lightTheme": "Light theme",
+    "darkTheme": "Dark theme"
+  }
+}

@@ -21,6 +21,7 @@
  * keyboard is in an open project's Commit view, Undo last commit while it is offered, Add project on the list of projects. Without one the action does not take its key: the key goes on to
  * the page, and the editor is not asked to hand it up. Why each default: docs/research/hotkeys.md §9.
  */
+import { SHORTCUTS_TEXT } from './text';
 import { FIND_SHORTCUT } from '@src/shared/keys';
 import type { Destination } from '@src/shared/destinations';
 import type { KeyChord } from '@src/shared/keys';
@@ -104,46 +105,47 @@ interface CommandDefinition {
   keywords: readonly string[];
 }
 
-export const SCRATCH_GROUP = 'Scratch files';
-export const PROJECTS_GROUP = 'Projects';
-export const EDITOR_GROUP = 'Editor';
+type CommandWords = keyof typeof SHORTCUTS_TEXT.commands;
+type GroupWords = keyof typeof SHORTCUTS_TEXT.groups;
+
+/** A command: its name and group from the catalogue, read at each use (the page's language may change). */
+const command = (
+  id: string,
+  words: CommandWords,
+  group: GroupWords,
+  keywords: readonly string[],
+): CommandDefinition => ({
+  id,
+  get title() {
+    return SHORTCUTS_TEXT.commands[words];
+  },
+  get group() {
+    return SHORTCUTS_TEXT.groups[group];
+  },
+  keywords,
+});
 
 export const COMMANDS: readonly CommandDefinition[] = [
-  { id: 'scratch:new', title: 'New scratch file', group: SCRATCH_GROUP, keywords: ['scratch', 'new file', 'note'] },
-  { id: 'scratch:download', title: 'Download scratch', group: SCRATCH_GROUP, keywords: ['save as', 'export'] },
-  { id: 'scratch:rename', title: 'Rename scratch', group: SCRATCH_GROUP, keywords: ['name', 'file name'] },
-  { id: 'scratch:language', title: 'Change scratch language', group: SCRATCH_GROUP, keywords: ['highlighting'] },
-  { id: 'scratch:delete', title: 'Delete scratch', group: SCRATCH_GROUP, keywords: ['remove'] },
-  { id: 'projects:files', title: 'Files panel', group: PROJECTS_GROUP, keywords: ['tree', 'explorer', 'project'] },
-  { id: 'projects:commit', title: 'Commit panel', group: PROJECTS_GROUP, keywords: ['changes', 'git', 'stage'] },
-  { id: 'projects:history', title: 'History panel', group: PROJECTS_GROUP, keywords: ['local history', 'git log'] },
-  { id: 'projects:find', title: 'Find in files', group: PROJECTS_GROUP, keywords: ['search', 'grep'] },
-  { id: 'projects:go-to-file', title: 'Go to file', group: PROJECTS_GROUP, keywords: ['quick open', 'open file'] },
-  { id: 'projects:next-change', title: 'Next change', group: PROJECTS_GROUP, keywords: ['diff', 'hunk'] },
-  { id: 'projects:previous-change', title: 'Previous change', group: PROJECTS_GROUP, keywords: ['diff', 'hunk'] },
-  { id: 'projects:view', title: 'Switch file and diff', group: PROJECTS_GROUP, keywords: ['diff', 'mode'] },
+  command('scratch:new', 'scratchNew', 'scratch', ['scratch', 'new file', 'note']),
+  command('scratch:download', 'scratchDownload', 'scratch', ['save as', 'export']),
+  command('scratch:rename', 'scratchRename', 'scratch', ['name', 'file name']),
+  command('scratch:language', 'scratchLanguage', 'scratch', ['highlighting']),
+  command('scratch:delete', 'scratchDelete', 'scratch', ['remove']),
+  command('projects:files', 'projectsFiles', 'projects', ['tree', 'explorer', 'project']),
+  command('projects:commit', 'projectsCommit', 'projects', ['changes', 'git', 'stage']),
+  command('projects:history', 'projectsHistory', 'projects', ['local history', 'git log']),
+  command('projects:find', 'projectsFind', 'projects', ['search', 'grep']),
+  command('projects:go-to-file', 'projectsGoToFile', 'projects', ['quick open', 'open file']),
+  command('projects:next-change', 'projectsNextChange', 'projects', ['diff', 'hunk']),
+  command('projects:previous-change', 'projectsPreviousChange', 'projects', ['diff', 'hunk']),
+  command('projects:view', 'projectsView', 'projects', ['diff', 'mode']),
   // Stages 4–6 of the companion: what a person does often enough to want a key for it.
-  { id: 'projects:commit-checked', title: 'Commit', group: PROJECTS_GROUP, keywords: ['git', 'commit checked'] },
-  {
-    id: 'projects:undo-commit',
-    title: 'Undo last commit',
-    group: PROJECTS_GROUP,
-    keywords: ['git', 'reset', 'revert'],
-  },
-  {
-    id: 'projects:add-project',
-    title: 'Add project',
-    group: PROJECTS_GROUP,
-    keywords: ['repository', 'folder', 'open'],
-  },
+  command('projects:commit-checked', 'projectsCommitChecked', 'projects', ['git', 'commit checked']),
+  command('projects:undo-commit', 'projectsUndoCommit', 'projects', ['git', 'reset', 'revert']),
+  command('projects:add-project', 'projectsAddProject', 'projects', ['repository', 'folder', 'open']),
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
-  {
-    id: 'editor:indentation',
-    title: 'Indentation of this file',
-    group: EDITOR_GROUP,
-    keywords: ['indent', 'tabs', 'spaces', 'tab size'],
-  },
+  command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),
 ];
 
 /**
@@ -193,27 +195,47 @@ export const shortcutActions = (
   return [
     {
       id: 'find',
-      title: 'Find a tool or section',
-      group: 'Search',
+      get title() {
+        return SHORTCUTS_TEXT.find;
+      },
+      get group() {
+        return SHORTCUTS_TEXT.groups.search;
+      },
       defaultKey: FIND_SHORTCUT,
       run: context => context.find(),
     },
     {
       id: 'start',
-      title: 'Start page',
-      group: 'Go to',
+      get title() {
+        return SHORTCUTS_TEXT.start;
+      },
+      get group() {
+        return SHORTCUTS_TEXT.groups.goTo;
+      },
       defaultKey: defaults.start ?? null,
       run: context => context.go('#/start'),
     },
     ...destinations.map(d => ({
       id: `open:${d.id}`,
-      title: d.title,
-      group: parent(d)?.title ?? 'Go to',
+      // Read at each use: the place's name follows the page's language.
+      get title() {
+        return d.title;
+      },
+      get group() {
+        return parent(d)?.title ?? SHORTCUTS_TEXT.groups.goTo;
+      },
       defaultKey: defaults[d.id] ?? (d.kind === 'tool' ? suggested[d.id.replace(/^tools\//, '')] : undefined) ?? null,
       run: (context: ShortcutContext) => context.go(d.hash),
     })),
     ...COMMANDS.map(c => ({
-      ...c,
+      id: c.id,
+      get title() {
+        return c.title;
+      },
+      get group() {
+        return c.group;
+      },
+      keywords: c.keywords,
       command: true,
       defaultKey: commandDefaults[c.id] ?? null,
       run: (context: ShortcutContext) => void context.command(c.id),

@@ -13,10 +13,12 @@
  * palette elsewhere (`find`, ⌘K / Ctrl+K by default) focuses this field here (`findRef`; the start page's listener,
  * src/shortcuts/startKeys.ts): the start page has one search, not two.
  */
+import { richText } from './richText';
 import { go } from '../route';
 import { FinderList } from '@src/app/finder/FinderList';
 import { useFinder } from '@src/app/finder/useFinder';
 import { fieldResults } from '@src/shared/finder';
+import { START_TEXT } from '@src/start/text';
 import { SearchIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Destination } from '@src/shared/destinations';
@@ -98,13 +100,13 @@ export const CommandField = ({
         className="cn-input kit-command-input"
         type="text"
         role="combobox"
-        aria-label="Find a tool or search the web"
+        aria-label={START_TEXT.field.label}
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listId}
         aria-activedescendant={current >= 0 ? `${listId}-${current}` : undefined}
         aria-describedby={hintId}
-        placeholder={webSearch ? 'Find a tool, paste text, or search the web' : 'Find a tool, or paste text'}
+        placeholder={webSearch ? START_TEXT.field.placeholder.web : START_TEXT.field.placeholder.noWeb}
         autoComplete="off"
         spellCheck={false}
         value={query}
@@ -123,11 +125,9 @@ export const CommandField = ({
       />
       <p id={hintId} className="kit-command-hint">
         {nothing ? (
-          <>Nothing here matches. Web search is off in Settings.</>
+          <>{START_TEXT.field.nothing}</>
         ) : !pageFocused ? (
-          <>
-            Press <kbd className="cn-kbd">Tab</kbd> or click here to type.
-          </>
+          <>{richText(START_TEXT.field.pressTab(), { key: <kbd className="cn-kbd">{START_TEXT.keys.tab}</kbd> })}</>
         ) : (
           <>&nbsp;</>
         )}

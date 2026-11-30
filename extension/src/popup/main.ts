@@ -6,23 +6,30 @@ import './popup.css';
 import { menuItems } from './items';
 import { mountMenu } from './menu';
 import { createDebug } from '@extension/logger';
+import { startLanguage } from '@src/i18n/boot';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { pageOpener } from '@src/toolbar';
 
 const debug = createDebug('extension:popup');
 
-mountMenu(
-  {
-    list: document.getElementById('menu')!,
-    row: document.getElementById('menu-row') as HTMLTemplateElement,
-  },
-  menuItems,
-  {
-    api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
-    close: () => window.close(),
-    onError: error => debug.warn('open a menu item', error),
-  },
-);
+// The menu is drawn in the page's language: picked first (the choice's copy, or chrome.storage on the first run), its
+// words loaded, then the rows.
+startLanguage({ area: chrome.storage.local, win: window, root: document.documentElement })
+  .catch(error => debug.warn('pick the language', error))
+  .then(() =>
+    mountMenu(
+      {
+        list: document.getElementById('menu')!,
+        row: document.getElementById('menu-row') as HTMLTemplateElement,
+      },
+      menuItems,
+      {
+        api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
+        close: () => window.close(),
+        onError: error => debug.warn('open a menu item', error),
+      },
+    ),
+  );
 
 // theme-boot.js painted the copy before the first paint; this follows the real choice and every change.
 watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChanged, win: window }, ({ theme }) =>

@@ -1,0 +1,30 @@
+{
+  "find": "Find a tool or section",
+  "start": "Start page",
+  "groups": {
+    "search": "Search",
+    "goTo": "Go to",
+    "scratch": "Scratch files",
+    "projects": "Projects",
+    "editor": "Editor"
+  },
+  "commands": {
+    "scratchNew": "New scratch file",
+    "scratchDownload": "Download scratch",
+    "scratchRename": "Rename scratch",
+    "scratchLanguage": "Change scratch language",
+    "scratchDelete": "Delete scratch",
+    "projectsFiles": "Files panel",
+    "projectsCommit": "Commit panel",
+    "projectsHistory": "History panel",
+    "projectsFind": "Find in files",
+    "projectsGoToFile": "Go to file",
+    "projectsNextChange": "Next change",
+    "projectsPreviousChange": "Previous change",
+    "projectsView": "Switch file and diff",
+    "projectsCommitChecked": "Commit",
+    "projectsUndoCommit": "Undo last commit",
+    "projectsAddProject": "Add project",
+    "editorIndentation": "Indentation of this file"
+  }
+}

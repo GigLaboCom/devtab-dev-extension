@@ -1,6 +1,7 @@
 /** My shortcuts' code: the user's tiles, answered without waiting, and how the page edits and stores them. */
 import { MAX_SHORTCUTS } from '../settings';
 import { saveShortcuts } from '../store';
+import { START_TEXT } from '../text';
 import { settled } from '../tileSources';
 import type { RowCode } from '../part';
 import type { PartDeps } from './deps';
@@ -13,6 +14,8 @@ export const create = (deps: PartDeps): RowCode => ({
     items: state => state.shortcuts,
     save: items => saveShortcuts(deps.area, items),
     max: MAX_SHORTCUTS,
-    addLabel: 'Add shortcut',
+    get addLabel() {
+      return START_TEXT.form.add;
+    },
   },
 });

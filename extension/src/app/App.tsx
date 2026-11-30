@@ -11,8 +11,10 @@ import { StartPage } from './sections/StartPage';
 import { useHeldPermissions, useLateNewTabChoice, useRecordVisit, useStartState } from './useStart';
 import { useTheme } from './useTheme';
 import product from '../../product.json';
+import { whenTextReady } from '@src/i18n/text';
 import { isNewTabPage } from '@src/newTab/override';
 import { optionalPermissionNames } from '@src/start/part';
+import { START_TEXT } from '@src/start/text';
 import { catalogueEntry } from '@src/tools/catalogue';
 import { lazy, Suspense, useLayoutEffect } from 'react';
 import type { Route } from './route';
@@ -24,8 +26,19 @@ import type { StartBehaviors } from '@src/start/behaviors';
 import type { StartStoreDeps } from '@src/start/store';
 import type { ReactElement } from 'react';
 
-const Shell = lazy(() => import('./Shell'));
-const Bare = lazy(() => import('./Shell').then(m => ({ default: m.Bare })));
+// A lazy part waits for its words in the page's language, so it never shows English first.
+const Shell = lazy(() =>
+  import('./Shell').then(async m => {
+    await whenTextReady();
+    return m;
+  }),
+);
+const Bare = lazy(() =>
+  import('./Shell').then(async m => {
+    await whenTextReady();
+    return { default: m.Bare };
+  }),
+);
 
 let memoryHistory: Promise<HistoryHost> | undefined;
 /** The default when the page is given no history: one in memory, nothing kept (a test, a host without storage). */
@@ -50,18 +63,14 @@ export interface AppDeps {
  * ours), the part's name elsewhere — the start page opened by its address included.
  */
 export const titleOf = (route: Route, newTab: boolean): string => {
-  if (route.section === 'start' && newTab) return 'New Tab';
+  if (route.section === 'start' && newTab) return START_TEXT.tab.newTab;
   const part =
-    route.section === 'tools'
-      ? (catalogueEntry(route.tool)?.title ?? 'Tools')
-      : {
-          start: 'Start page',
-          settings: 'Settings',
-          compare: 'Compare code',
-          projects: 'Projects',
-          history: 'History',
-        }[route.section];
-  return `${part} — ${product.name}`;
+    route.section === 'start'
+      ? START_TEXT.places.start
+      : route.section === 'tools'
+        ? (catalogueEntry(route.tool)?.title ?? START_TEXT.places.tools.title)
+        : START_TEXT.places[route.section].title;
+  return START_TEXT.tab.title(part, product.name);
 };
 
 export const App = ({ deps }: { deps: AppDeps }): ReactElement => {
