@@ -2544,6 +2544,9 @@ importers:
 
   packages/tools/ui/lines:
     dependencies:
+      '@workspace/i18n':
+        specifier: workspace:*
+        version: link:../../../i18n
       '@workspace/tool-logic-lines':
         specifier: workspace:*
         version: link:../../logic/lines

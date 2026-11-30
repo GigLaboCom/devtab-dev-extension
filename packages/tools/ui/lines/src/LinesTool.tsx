@@ -40,17 +40,10 @@ import {
   takesUppercaseFirst,
   toPipeline,
 } from './steps';
-import {
-  LIMITS,
-  SETTLE_MS,
-  countLines,
-  countSplit,
-  createShuffleTape,
-  deltaText,
-  runPipeline,
-  summaryText,
-} from '@workspace/tool-logic-lines';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { WORDS, deltaWords, reasonWords } from './text';
+import { useText } from '@workspace/i18n/react';
+import { LIMITS, SETTLE_MS, countLines, countSplit, createShuffleTape, runPipeline } from '@workspace/tool-logic-lines';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -64,6 +57,7 @@ import { ToolMessage, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LinesPayload } from './entries';
 import type { Choice, StepId, Steps } from './steps';
+import type { LinesText } from './text';
 import type { CountedStep, Pipeline, PipelineResult, ShuffleTape } from '@workspace/tool-logic-lines';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement, ReactNode } from 'react';
@@ -95,6 +89,7 @@ const OptionSelect = <T extends string>({
   label,
   value,
   choices,
+  labels,
   disabled,
   onChange,
   className = 'min-w-32',
@@ -102,6 +97,8 @@ const OptionSelect = <T extends string>({
   label: string;
   value: T;
   choices: ReadonlyArray<Choice<T>>;
+  /** The words of the choices, in the tool's language. */
+  labels: Readonly<Record<T, string>>;
   disabled: boolean;
   onChange: (value: T) => void;
   className?: string;
@@ -119,7 +116,7 @@ const OptionSelect = <T extends string>({
     <SelectContent>
       {choices.map(c => (
         <SelectItem key={c.value} value={c.value}>
-          {c.label}
+          {labels[c.value]}
         </SelectItem>
       ))}
     </SelectContent>
@@ -172,7 +169,11 @@ const OptionInput = ({
   />
 );
 
-const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const LinesBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  // The words are read through a ref where they must not restart work: a change of language is not an edit.
+  const words = useRef<LinesText>(TEXT);
+  words.current = TEXT;
   const [input, setInput] = useState(initial ?? '');
   // The Filter text is not saved: a reset of the saved steps empties it with them.
   const saved = useSavedSettings(host, 'lines', linesSettings, { onReset: () => setFilterText('') });
@@ -180,6 +181,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
   const steps = useMemo(() => stepsOf(saved.values, filterText), [saved.values, filterText]);
   const [shuffleKey, setShuffleKey] = useState(0);
   const [restored, setRestored] = useState<string | null>(null);
+  // Why a large input's work stopped: the worker's own message, worded on the page.
   const [failure, setFailure] = useState<string | null>(null);
   const tape = useRef<ShuffleTape>(createShuffleTape());
   const { history, recorder } = useToolHistory(host, 'lines', linesHistory);
@@ -217,7 +219,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
         },
         (error: unknown) => {
           if (latest.current !== job) return;
-          setFailure(`Processing stopped: ${error instanceof Error ? error.message : String(error)}`);
+          setFailure(error instanceof Error ? error.message : String(error));
           setDone(null);
         },
       );
@@ -232,7 +234,12 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
   const shown = tier === 'empty' ? null : (current ?? (tier === 'delayed' ? (done?.result ?? null) : null));
   const output = shown?.ok ? shown.text : '';
   const taken = tier !== 'empty' && !updating && current?.ok === true ? current : null;
-  const error = tier === 'delayed' && failure ? failure : shown && !shown.ok ? shown.message : null;
+  const error =
+    tier === 'delayed' && failure !== null
+      ? TEXT.errors.stopped(failure || TEXT.errors.workerStopped)
+      : shown && !shown.ok
+        ? reasonWords(TEXT, shown.reason)
+        : null;
 
   // A person's edit (or text handed over by the host) is recorded once its result is there; opening an entry from
   // History is not an edit.
@@ -249,7 +256,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
   latestTakenOf.current = takenOf;
   useEffect(() => {
     if (!edited.current || !taken) return;
-    const draft = draftOf(latestTakenOf.current(taken));
+    const draft = draftOf(words.current, latestTakenOf.current(taken));
     if (draft) recorder.change(draft);
   }, [recorder, taken]);
 
@@ -278,7 +285,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
 
   const take = (action: LinesPayload['action']): void => {
     if (!taken) return;
-    const draft = draftOf(takenOf(taken), action);
+    const draft = draftOf(TEXT, takenOf(taken), action);
     if (draft) void recorder.commit(draft);
   };
 
@@ -297,10 +304,10 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     if (!opened.ok) {
       setRestored(
         opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
+          ? TEXT.restore.locked
           : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
+            ? TEXT.restore.newerSchema
+            : TEXT.restore.failed,
       );
       return;
     }
@@ -317,7 +324,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
       const kept = readSteps(p.steps);
       saved.visit(flatOf(kept));
       setFilterText(kept.filter.text);
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
     });
   });
 
@@ -325,7 +332,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
   const counter = (id: StepId): ReactNode => {
     if (!COUNTED.has(id) || !steps[id].enabled || tier === 'empty') return null;
     const delta = deltas[id as CountedStep];
-    return delta === undefined ? null : deltaText(delta);
+    return delta === undefined ? null : deltaWords(TEXT, delta);
   };
 
   const s = steps;
@@ -333,16 +340,17 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     split: (
       <>
         <OptionSelect
-          label="Split on"
+          label={TEXT.options.splitOn}
           value={s.split.on}
           choices={SPLIT_ON}
+          labels={TEXT.choices.splitOn}
           disabled={!s.split.enabled}
           onChange={on => set('split', { on })}
         />
         {s.split.on === 'custom' && (
           <OptionInput
-            label="Custom separator"
-            placeholder="Separator"
+            label={TEXT.options.customSeparator}
+            placeholder={TEXT.placeholders.separator}
             value={s.split.custom}
             disabled={!s.split.enabled}
             onChange={custom => set('split', { custom })}
@@ -353,15 +361,16 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     trim: (
       <>
         <OptionSelect
-          label="Trim where"
+          label={TEXT.options.trimWhere}
           value={s.trim.mode}
           choices={TRIM_WHERE}
+          labels={TEXT.choices.trimWhere}
           disabled={!s.trim.enabled}
           onChange={mode => set('trim', { mode })}
         />
         <OptionCheck
           id="lines-trim-collapse"
-          label="Collapse inner whitespace"
+          label={TEXT.options.collapse}
           checked={s.trim.collapse}
           disabled={!s.trim.enabled}
           onChange={collapse => set('trim', { collapse })}
@@ -371,23 +380,24 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     filter: (
       <>
         <OptionSelect
-          label="Filter mode"
+          label={TEXT.options.filterMode}
           value={s.filter.mode}
           choices={FILTER_MODES}
+          labels={TEXT.choices.filterMode}
           disabled={!s.filter.enabled}
           className="min-w-52"
           onChange={mode => set('filter', { mode })}
         />
         <OptionInput
-          label="Filter text"
-          placeholder="Text"
+          label={TEXT.options.filterText}
+          placeholder={TEXT.placeholders.text}
           value={s.filter.text}
           disabled={!s.filter.enabled}
           onChange={text => set('filter', { text })}
         />
         <OptionCheck
           id="lines-filter-case"
-          label="Match case"
+          label={TEXT.options.matchCase}
           checked={s.filter.matchCase}
           disabled={!s.filter.enabled}
           onChange={matchCase => set('filter', { matchCase })}
@@ -396,9 +406,10 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     ),
     blank: (
       <OptionSelect
-        label="Which blank lines"
+        label={TEXT.options.whichBlank}
         value={s.blank.mode}
         choices={BLANK_MODES}
+        labels={TEXT.choices.blankMode}
         disabled={!s.blank.enabled}
         onChange={mode => set('blank', { mode })}
       />
@@ -406,23 +417,24 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     duplicates: (
       <>
         <OptionSelect
-          label="Duplicates mode"
+          label={TEXT.options.duplicatesMode}
           value={s.duplicates.mode}
           choices={DUPLICATE_MODES}
+          labels={TEXT.choices.duplicatesMode}
           disabled={!s.duplicates.enabled}
           className="min-w-44"
           onChange={mode => set('duplicates', { mode })}
         />
         <OptionCheck
           id="lines-duplicates-case"
-          label="Ignore case"
+          label={TEXT.options.ignoreCase}
           checked={s.duplicates.ignoreCase}
           disabled={!s.duplicates.enabled}
           onChange={ignoreCase => set('duplicates', { ignoreCase })}
         />
         <OptionCheck
           id="lines-duplicates-space"
-          label="Ignore whitespace"
+          label={TEXT.options.ignoreWhitespace}
           checked={s.duplicates.ignoreWhitespace}
           disabled={!s.duplicates.enabled}
           onChange={ignoreWhitespace => set('duplicates', { ignoreWhitespace })}
@@ -434,7 +446,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Order"
+          aria-label={TEXT.options.order}
           value={s.order.kind}
           disabled={!s.order.enabled}
           onValueChange={value => {
@@ -445,30 +457,32 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
           }}>
           {ORDER_KINDS.map(c => (
             <ToggleGroupItem key={c.value} value={c.value}>
-              {c.label}
+              {TEXT.choices.orderKind[c.value]}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         {s.order.kind === 'sort' && (
           <>
             <OptionSelect
-              label="Sort by"
+              label={TEXT.options.sortBy}
               value={s.order.sort}
               choices={SORT_BY}
+              labels={TEXT.choices.sortBy}
               disabled={!s.order.enabled}
               className="min-w-56"
               onChange={sort => set('order', { sort })}
             />
             <OptionSelect
-              label="Direction"
+              label={TEXT.options.direction}
               value={s.order.descending ? 'descending' : 'ascending'}
               choices={DIRECTIONS}
+              labels={TEXT.choices.direction}
               disabled={!s.order.enabled}
               onChange={direction => set('order', { descending: direction === 'descending' })}
             />
             <OptionCheck
               id="lines-order-upper"
-              label="Uppercase first"
+              label={TEXT.options.uppercaseFirst}
               checked={s.order.uppercaseFirst}
               disabled={!s.order.enabled || !takesUppercaseFirst(s.order.sort)}
               onChange={uppercaseFirst => set('order', { uppercaseFirst })}
@@ -477,7 +491,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
         )}
         {s.order.kind === 'shuffle' && (
           <Button variant="outline" size="sm" disabled={!s.order.enabled} onClick={() => edit(resetTape)}>
-            Shuffle again
+            {TEXT.options.shuffleAgain}
           </Button>
         )}
       </>
@@ -485,15 +499,15 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     affix: (
       <>
         <OptionInput
-          label="Prefix"
-          placeholder="Prefix"
+          label={TEXT.options.prefix}
+          placeholder={TEXT.placeholders.prefix}
           value={s.affix.prefix}
           disabled={!s.affix.enabled}
           onChange={prefix => set('affix', { prefix })}
         />
         <OptionInput
-          label="Suffix"
-          placeholder="Suffix"
+          label={TEXT.options.suffix}
+          placeholder={TEXT.placeholders.suffix}
           value={s.affix.suffix}
           disabled={!s.affix.enabled}
           onChange={suffix => set('affix', { suffix })}
@@ -503,23 +517,26 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     number: (
       <>
         <OptionSelect
-          label="Number format"
+          label={TEXT.options.numberFormat}
           value={s.number.format}
           choices={NUMBER_FORMATS}
+          labels={TEXT.choices.numberFormat}
           disabled={!s.number.enabled}
           onChange={format => set('number', { format })}
         />
         <OptionSelect
-          label="Start at"
+          label={TEXT.options.startAt}
           value={s.number.start === 0 ? '0' : '1'}
           choices={START_AT}
+          labels={TEXT.choices.startAt}
           disabled={!s.number.enabled}
           onChange={start => set('number', { start: start === '0' ? 0 : 1 })}
         />
         <OptionSelect
-          label="Padding"
+          label={TEXT.options.padding}
           value={s.number.pad}
           choices={PADDING}
+          labels={TEXT.choices.padding}
           disabled={!s.number.enabled}
           className="min-w-36"
           onChange={pad => set('number', { pad })}
@@ -529,17 +546,18 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     join: (
       <>
         <OptionSelect
-          label="Join with"
+          label={TEXT.options.joinWith}
           value={s.join.with}
           choices={JOIN_WITH}
+          labels={TEXT.choices.joinWith}
           disabled={!s.join.enabled}
           className="min-w-44"
           onChange={w => set('join', { with: w })}
         />
         {s.join.with === 'custom' && (
           <OptionInput
-            label="Custom join separator"
-            placeholder="Separator"
+            label={TEXT.options.customJoinSeparator}
+            placeholder={TEXT.placeholders.separator}
             value={s.join.custom}
             disabled={!s.join.enabled}
             onChange={custom => set('join', { custom })}
@@ -554,20 +572,20 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     tier === 'empty'
       ? ' '
       : updating
-        ? 'Updating…'
+        ? TEXT.messages.updating
         : current?.ok
-          ? summaryText(current.linesIn, current.linesOut)
+          ? TEXT.messages.summary(current.linesIn, current.linesOut)
           : ' ';
   return (
     <div className="flex flex-col gap-3">
       <section aria-labelledby="lines-steps-title" className="flex flex-col gap-2" data-part="steps">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h3 id="lines-steps-title" className="m-0 text-sm font-medium">
-            Steps
+            {TEXT.steps.title}
           </h3>
-          <p className="m-0 text-sm text-muted-foreground">Applied from top to bottom.</p>
+          <p className="m-0 text-sm text-muted-foreground">{TEXT.steps.hint}</p>
         </div>
-        {STEP_ORDER.map(({ id, label }) => (
+        {STEP_ORDER.map(id => (
           <div
             key={id}
             role="group"
@@ -577,7 +595,7 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
             <div className="flex w-44 shrink-0 items-center gap-2">
               <Checkbox id={`lines-${id}`} checked={s[id].enabled} onCheckedChange={c => toggle(id, c === true)} />
               <Label id={`lines-${id}-label`} htmlFor={`lines-${id}`}>
-                {label}
+                {TEXT.steps[id]}
               </Label>
             </div>
             {params[id]}
@@ -590,13 +608,13 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
 
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label="Input" htmlFor="lines-input">
+        <ToolPane label={TEXT.panes.input} htmlFor="lines-input">
           <InputField
             id="lines-input"
             className={code}
             spellCheck={false}
             wrap="off"
-            placeholder="One item per line"
+            placeholder={TEXT.placeholders.input}
             value={input}
             onValueChange={next => edit(() => setInput(next))}
           />
@@ -606,12 +624,12 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
           </ToolMessage>
         </ToolPane>
         <ToolPane
-          label="Result"
+          label={TEXT.panes.result}
           htmlFor="lines-output"
           actions={
             <>
               <Button variant="ghost" size="sm" disabled={!taken} onClick={useAsInput}>
-                Use as input
+                {TEXT.panes.useAsInput}
               </Button>
               <CopyButton value={taken ? taken.text : ''} onCopied={() => take('copy')} />
             </>
@@ -623,5 +641,12 @@ const LinesTool = ({ input: initial, host, restore }: ToolProps): ReactElement =
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const LinesTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <LinesBody {...props} />
+  </ToolLanguage>
+);
 
 export default LinesTool;

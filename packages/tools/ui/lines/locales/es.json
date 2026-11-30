@@ -1,0 +1,182 @@
+{
+  "definition": {
+    "title": "Líneas",
+    "summary": "Ordena, deduplica, recorta, filtra, numera y une líneas de texto."
+  },
+  "history": {
+    "kinds": {
+      "process": "Procesado"
+    },
+    "records": "Las líneas que escribiste o pegaste, los pasos con sus opciones y el resultado.",
+    "never": "Un texto de más de 8 MB o 200 000 líneas (la herramienta lo rechaza). Las líneas se guardan sin cifrar: una contraseña maestra no las cifra."
+  },
+  "steps": {
+    "title": "Pasos",
+    "hint": "Se aplican de arriba abajo.",
+    "split": "Dividir líneas",
+    "trim": "Recortar",
+    "filter": "Filtrar",
+    "blank": "Quitar líneas en blanco",
+    "duplicates": "Duplicados",
+    "order": "Orden",
+    "affix": "Prefijo y sufijo",
+    "number": "Numerar líneas",
+    "join": "Unir en una línea"
+  },
+  "options": {
+    "splitOn": "Dividir por",
+    "customSeparator": "Separador propio",
+    "trimWhere": "Dónde recortar",
+    "collapse": "Reducir espacios interiores",
+    "filterMode": "Modo de filtro",
+    "filterText": "Texto del filtro",
+    "matchCase": "Coincidir mayúsculas",
+    "whichBlank": "Qué líneas en blanco",
+    "duplicatesMode": "Modo de duplicados",
+    "ignoreCase": "Ignorar mayúsculas",
+    "ignoreWhitespace": "Ignorar espacios",
+    "order": "Orden",
+    "sortBy": "Ordenar por",
+    "direction": "Dirección",
+    "uppercaseFirst": "Mayúsculas primero",
+    "shuffleAgain": "Mezclar de nuevo",
+    "prefix": "Prefijo",
+    "suffix": "Sufijo",
+    "numberFormat": "Formato de numeración",
+    "startAt": "Empezar en",
+    "padding": "Relleno",
+    "joinWith": "Unir con",
+    "customJoinSeparator": "Separador de unión propio"
+  },
+  "placeholders": {
+    "separator": "Separador",
+    "text": "Texto",
+    "prefix": "Prefijo",
+    "suffix": "Sufijo",
+    "input": "Un elemento por línea"
+  },
+  "choices": {
+    "splitOn": {
+      "comma": "Coma (,)",
+      "semicolon": "Punto y coma (;)",
+      "tab": "Tabulación",
+      "pipe": "Barra vertical (|)",
+      "whitespace": "Espacios en blanco",
+      "custom": "Propio…"
+    },
+    "trimWhere": {
+      "both": "Ambos extremos",
+      "start": "Inicio",
+      "end": "Final"
+    },
+    "filterMode": {
+      "keep": "Conservar líneas con",
+      "remove": "Quitar líneas con"
+    },
+    "blankMode": {
+      "all": "Todas",
+      "repeated": "Conservar una seguida"
+    },
+    "duplicatesMode": {
+      "remove": "Quitar duplicados",
+      "duplicated": "Conservar solo duplicadas",
+      "unique": "Conservar solo únicas",
+      "count": "Contar apariciones"
+    },
+    "orderKind": {
+      "sort": "Ordenar",
+      "reverse": "Invertir",
+      "shuffle": "Mezclar"
+    },
+    "sortBy": {
+      "alphabetical": "Alfabético",
+      "natural": "Natural (file2 antes de file10)",
+      "numeric": "Numérico",
+      "length": "Longitud",
+      "codepoint": "Punto de código"
+    },
+    "direction": {
+      "ascending": "Ascendente",
+      "descending": "Descendente"
+    },
+    "numberFormat": {
+      "dot": "1. elemento",
+      "paren": "1) elemento",
+      "colon": "1: elemento",
+      "space": "1 elemento",
+      "tab": "1 [Tab] elemento"
+    },
+    "startAt": {
+      "1": "Empezar en 1",
+      "0": "Empezar en 0"
+    },
+    "padding": {
+      "none": "Sin relleno",
+      "spaces": "Rellenar con espacios",
+      "zeros": "Rellenar con ceros"
+    },
+    "joinWith": {
+      "comma-space": "Coma y espacio",
+      "comma": "Coma",
+      "semicolon-space": "Punto y coma y espacio",
+      "space": "Espacio",
+      "tab": "Tabulación",
+      "pipe": "Barra vertical",
+      "nothing": "Nada",
+      "custom": "Propio…"
+    }
+  },
+  "panes": {
+    "input": "Entrada",
+    "result": "Resultado",
+    "useAsInput": "Usar como entrada"
+  },
+  "messages": {
+    "updating": "Actualizando…",
+    "summary": {
+      "one": "{count} línea de entrada, {out} de salida",
+      "many": "{count} de líneas de entrada, {out} de salida",
+      "other": "{count} líneas de entrada, {out} de salida"
+    },
+    "added": "añadidas: {count}",
+    "removed": "eliminadas: {count}",
+    "noChange": "sin cambios"
+  },
+  "errors": {
+    "tooLarge": "El texto es mayor que 8 MB. Esta herramienta admite hasta 8 MB.",
+    "tooManyLines": {
+      "one": "El texto tiene {count} línea. Esta herramienta admite hasta {max} líneas.",
+      "many": "El texto tiene {count} de líneas. Esta herramienta admite hasta {max} líneas.",
+      "other": "El texto tiene {count} líneas. Esta herramienta admite hasta {max} líneas."
+    },
+    "tooManySplit": {
+      "one": "Al dividir salen {count} línea. Esta herramienta admite hasta {max} líneas.",
+      "many": "Al dividir salen {count} de líneas. Esta herramienta admite hasta {max} líneas.",
+      "other": "Al dividir salen {count} líneas. Esta herramienta admite hasta {max} líneas."
+    },
+    "stopped": "El procesamiento se detuvo: {message}",
+    "workerStopped": "El worker se detuvo."
+  },
+  "restore": {
+    "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",
+    "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",
+    "failed": "No se pudo abrir esta entrada.",
+    "opened": "Abierta desde el historial: {label}.",
+    "anEntry": "una entrada"
+  },
+  "entry": {
+    "sort": "Ordenar: {by}",
+    "sortDescending": "Ordenar: {by}, descendente",
+    "sortBy": {
+      "alphabetical": "alfabético",
+      "natural": "natural",
+      "numeric": "numérico",
+      "length": "longitud",
+      "codepoint": "punto de código"
+    },
+    "reverse": "Invertir",
+    "shuffle": "Mezclar",
+    "copied": "copiado",
+    "usedAsInput": "usado como entrada"
+  }
+}

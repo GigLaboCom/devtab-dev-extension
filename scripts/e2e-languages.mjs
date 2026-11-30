@@ -63,6 +63,7 @@ const ROUTES = [
   { name: 'tool/string-inspector', hash: '#/tools/string-inspector', ready: '#string-inspector-input' },
   { name: 'tool/markdown-preview', hash: '#/tools/markdown-preview', ready: '#markdown-preview-input' },
   { name: 'tool/lorem-ipsum', hash: '#/tools/lorem-ipsum', ready: '#lorem-ipsum-count' },
+  { name: 'tool/lines', hash: '#/tools/lines', ready: '#lines-input' },
   ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,

@@ -1,0 +1,179 @@
+{
+  "definition": {
+    "title": "Zeilen",
+    "summary": "Sortiert, dedupliziert, trimmt, filtert, nummeriert und verbindet Textzeilen."
+  },
+  "history": {
+    "kinds": {
+      "process": "Verarbeitet"
+    },
+    "records": "Die Zeilen, die Sie eingegeben oder eingefügt haben, die Schritte mit ihren Optionen und das Ergebnis.",
+    "never": "Text über 8 MB oder 200.000 Zeilen (das Tool lehnt ihn ab). Zeilen werden unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt sie nicht."
+  },
+  "steps": {
+    "title": "Schritte",
+    "hint": "Von oben nach unten angewendet.",
+    "split": "Zeilen teilen",
+    "trim": "Trimmen",
+    "filter": "Filtern",
+    "blank": "Leerzeilen entfernen",
+    "duplicates": "Duplikate",
+    "order": "Reihenfolge",
+    "affix": "Präfix und Suffix",
+    "number": "Zeilen nummerieren",
+    "join": "Zu einer Zeile verbinden"
+  },
+  "options": {
+    "splitOn": "Teilen bei",
+    "customSeparator": "Eigenes Trennzeichen",
+    "trimWhere": "Wo trimmen",
+    "collapse": "Inneren Leerraum zusammenfassen",
+    "filterMode": "Filtermodus",
+    "filterText": "Filtertext",
+    "matchCase": "Groß-/Kleinschreibung",
+    "whichBlank": "Welche Leerzeilen",
+    "duplicatesMode": "Duplikat-Modus",
+    "ignoreCase": "Groß-/Kleinschreibung ignorieren",
+    "ignoreWhitespace": "Leerraum ignorieren",
+    "order": "Reihenfolge",
+    "sortBy": "Sortieren nach",
+    "direction": "Richtung",
+    "uppercaseFirst": "Großbuchstaben zuerst",
+    "shuffleAgain": "Erneut mischen",
+    "prefix": "Präfix",
+    "suffix": "Suffix",
+    "numberFormat": "Nummernformat",
+    "startAt": "Beginnen bei",
+    "padding": "Auffüllen",
+    "joinWith": "Verbinden mit",
+    "customJoinSeparator": "Eigenes Verbindungszeichen"
+  },
+  "placeholders": {
+    "separator": "Trennzeichen",
+    "text": "Text",
+    "prefix": "Präfix",
+    "suffix": "Suffix",
+    "input": "Ein Element pro Zeile"
+  },
+  "choices": {
+    "splitOn": {
+      "comma": "Komma (,)",
+      "semicolon": "Semikolon (;)",
+      "tab": "Tabulator",
+      "pipe": "Senkrechtstrich (|)",
+      "whitespace": "Leerraum",
+      "custom": "Eigener…"
+    },
+    "trimWhere": {
+      "both": "Beide Enden",
+      "start": "Anfang",
+      "end": "Ende"
+    },
+    "filterMode": {
+      "keep": "Zeilen behalten mit",
+      "remove": "Zeilen entfernen mit"
+    },
+    "blankMode": {
+      "all": "Alle",
+      "repeated": "Eine pro Folge behalten"
+    },
+    "duplicatesMode": {
+      "remove": "Duplikate entfernen",
+      "duplicated": "Nur doppelte behalten",
+      "unique": "Nur eindeutige behalten",
+      "count": "Vorkommen zählen"
+    },
+    "orderKind": {
+      "sort": "Sortieren",
+      "reverse": "Umkehren",
+      "shuffle": "Mischen"
+    },
+    "sortBy": {
+      "alphabetical": "Alphabetisch",
+      "natural": "Natürlich (file2 vor file10)",
+      "numeric": "Numerisch",
+      "length": "Länge",
+      "codepoint": "Codepunkt"
+    },
+    "direction": {
+      "ascending": "Aufsteigend",
+      "descending": "Absteigend"
+    },
+    "numberFormat": {
+      "dot": "1. Element",
+      "paren": "1) Element",
+      "colon": "1: Element",
+      "space": "1 Element",
+      "tab": "1 [Tab] Element"
+    },
+    "startAt": {
+      "1": "Bei 1 beginnen",
+      "0": "Bei 0 beginnen"
+    },
+    "padding": {
+      "none": "Kein Auffüllen",
+      "spaces": "Mit Leerzeichen auffüllen",
+      "zeros": "Mit Nullen auffüllen"
+    },
+    "joinWith": {
+      "comma-space": "Komma und Leerzeichen",
+      "comma": "Komma",
+      "semicolon-space": "Semikolon und Leerzeichen",
+      "space": "Leerzeichen",
+      "tab": "Tabulator",
+      "pipe": "Senkrechtstrich",
+      "nothing": "Nichts",
+      "custom": "Eigener…"
+    }
+  },
+  "panes": {
+    "input": "Eingabe",
+    "result": "Ergebnis",
+    "useAsInput": "Als Eingabe verwenden"
+  },
+  "messages": {
+    "updating": "Wird aktualisiert…",
+    "summary": {
+      "one": "{count} Zeile ein, {out} aus",
+      "other": "{count} Zeilen ein, {out} aus"
+    },
+    "added": "{count} hinzugefügt",
+    "removed": "{count} entfernt",
+    "noChange": "keine Änderung"
+  },
+  "errors": {
+    "tooLarge": "Der Text ist größer als 8 MB. Dieses Tool verarbeitet Texte bis 8 MB.",
+    "tooManyLines": {
+      "one": "Der Text hat {count} Zeile. Dieses Tool verarbeitet bis zu {max} Zeilen.",
+      "other": "Der Text hat {count} Zeilen. Dieses Tool verarbeitet bis zu {max} Zeilen."
+    },
+    "tooManySplit": {
+      "one": "Das Teilen ergibt {count} Zeile. Dieses Tool verarbeitet bis zu {max} Zeilen.",
+      "other": "Das Teilen ergibt {count} Zeilen. Dieses Tool verarbeitet bis zu {max} Zeilen."
+    },
+    "stopped": "Die Verarbeitung wurde angehalten: {message}",
+    "workerStopped": "Der Worker wurde angehalten."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newerSchema": "Dieser Eintrag wurde von einer neueren Version des Tools gespeichert.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "entry": {
+    "sort": "Sortieren: {by}",
+    "sortDescending": "Sortieren: {by}, absteigend",
+    "sortBy": {
+      "alphabetical": "alphabetisch",
+      "natural": "natürlich",
+      "numeric": "numerisch",
+      "length": "Länge",
+      "codepoint": "Codepunkt"
+    },
+    "reverse": "Umkehren",
+    "shuffle": "Mischen",
+    "copied": "kopiert",
+    "usedAsInput": "als Eingabe verwendet"
+  }
+}

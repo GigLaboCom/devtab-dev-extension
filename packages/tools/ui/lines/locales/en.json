@@ -1,0 +1,179 @@
+{
+  "definition": {
+    "title": "Lines",
+    "summary": "Sort, deduplicate, trim, filter, number and join lines of text."
+  },
+  "history": {
+    "kinds": {
+      "process": "Processed"
+    },
+    "records": "The lines you typed or pasted, the steps with their options, and the result.",
+    "never": "Text over 8 MB or 200,000 lines (the tool refuses it). Lines are kept in clear — a master password does not encrypt them."
+  },
+  "steps": {
+    "title": "Steps",
+    "hint": "Applied from top to bottom.",
+    "split": "Split lines",
+    "trim": "Trim",
+    "filter": "Filter",
+    "blank": "Remove blank lines",
+    "duplicates": "Duplicates",
+    "order": "Order",
+    "affix": "Prefix and suffix",
+    "number": "Number lines",
+    "join": "Join into one line"
+  },
+  "options": {
+    "splitOn": "Split on",
+    "customSeparator": "Custom separator",
+    "trimWhere": "Trim where",
+    "collapse": "Collapse inner whitespace",
+    "filterMode": "Filter mode",
+    "filterText": "Filter text",
+    "matchCase": "Match case",
+    "whichBlank": "Which blank lines",
+    "duplicatesMode": "Duplicates mode",
+    "ignoreCase": "Ignore case",
+    "ignoreWhitespace": "Ignore whitespace",
+    "order": "Order",
+    "sortBy": "Sort by",
+    "direction": "Direction",
+    "uppercaseFirst": "Uppercase first",
+    "shuffleAgain": "Shuffle again",
+    "prefix": "Prefix",
+    "suffix": "Suffix",
+    "numberFormat": "Number format",
+    "startAt": "Start at",
+    "padding": "Padding",
+    "joinWith": "Join with",
+    "customJoinSeparator": "Custom join separator"
+  },
+  "placeholders": {
+    "separator": "Separator",
+    "text": "Text",
+    "prefix": "Prefix",
+    "suffix": "Suffix",
+    "input": "One item per line"
+  },
+  "choices": {
+    "splitOn": {
+      "comma": "Comma (,)",
+      "semicolon": "Semicolon (;)",
+      "tab": "Tab",
+      "pipe": "Pipe (|)",
+      "whitespace": "Whitespace",
+      "custom": "Custom…"
+    },
+    "trimWhere": {
+      "both": "Both ends",
+      "start": "Start",
+      "end": "End"
+    },
+    "filterMode": {
+      "keep": "Keep lines containing",
+      "remove": "Remove lines containing"
+    },
+    "blankMode": {
+      "all": "All",
+      "repeated": "Keep one in a row"
+    },
+    "duplicatesMode": {
+      "remove": "Remove duplicates",
+      "duplicated": "Keep only duplicated",
+      "unique": "Keep only unique",
+      "count": "Count occurrences"
+    },
+    "orderKind": {
+      "sort": "Sort",
+      "reverse": "Reverse",
+      "shuffle": "Shuffle"
+    },
+    "sortBy": {
+      "alphabetical": "Alphabetical",
+      "natural": "Natural (file2 before file10)",
+      "numeric": "Numeric",
+      "length": "Length",
+      "codepoint": "Code point"
+    },
+    "direction": {
+      "ascending": "Ascending",
+      "descending": "Descending"
+    },
+    "numberFormat": {
+      "dot": "1. item",
+      "paren": "1) item",
+      "colon": "1: item",
+      "space": "1 item",
+      "tab": "1 [Tab] item"
+    },
+    "startAt": {
+      "1": "Start at 1",
+      "0": "Start at 0"
+    },
+    "padding": {
+      "none": "No padding",
+      "spaces": "Pad with spaces",
+      "zeros": "Pad with zeros"
+    },
+    "joinWith": {
+      "comma-space": "Comma and space",
+      "comma": "Comma",
+      "semicolon-space": "Semicolon and space",
+      "space": "Space",
+      "tab": "Tab",
+      "pipe": "Pipe",
+      "nothing": "Nothing",
+      "custom": "Custom…"
+    }
+  },
+  "panes": {
+    "input": "Input",
+    "result": "Result",
+    "useAsInput": "Use as input"
+  },
+  "messages": {
+    "updating": "Updating…",
+    "summary": {
+      "one": "{count} line in, {out} out",
+      "other": "{count} lines in, {out} out"
+    },
+    "added": "{count} added",
+    "removed": "{count} removed",
+    "noChange": "no change"
+  },
+  "errors": {
+    "tooLarge": "Text is larger than 8 MB. This tool works with up to 8 MB.",
+    "tooManyLines": {
+      "one": "Text has {count} line. This tool works with up to {max} lines.",
+      "other": "Text has {count} lines. This tool works with up to {max} lines."
+    },
+    "tooManySplit": {
+      "one": "Split gives {count} line. This tool works with up to {max} lines.",
+      "other": "Split gives {count} lines. This tool works with up to {max} lines."
+    },
+    "stopped": "Processing stopped: {message}",
+    "workerStopped": "The worker stopped."
+  },
+  "restore": {
+    "locked": "This entry is encrypted: unlock the history to open it.",
+    "newerSchema": "This entry was kept by a newer version of the tool.",
+    "failed": "This entry could not be opened.",
+    "opened": "Opened from History: {label}.",
+    "anEntry": "an entry"
+  },
+  "entry": {
+    "sort": "Sort: {by}",
+    "sortDescending": "Sort: {by}, descending",
+    "sortBy": {
+      "alphabetical": "Alphabetical",
+      "natural": "Natural",
+      "numeric": "Numeric",
+      "length": "Length",
+      "codepoint": "Code point"
+    },
+    "reverse": "Reverse",
+    "shuffle": "Shuffle",
+    "copied": "copied",
+    "usedAsInput": "used as input"
+  }
+}
