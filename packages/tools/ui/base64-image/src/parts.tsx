@@ -4,13 +4,12 @@
  * it — and the facts, a list of «label: value». Presentational: the URL and the image are the caller's.
  */
 import { blobImagesLoad, blobOf, decodeBitmap } from './image';
-import { base64Length, formatSize } from '@workspace/tool-logic-base64-image';
+import { WORDS, dimensionsWords, sizeWords } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { base64Length } from '@workspace/tool-logic-base64-image';
 import { useEffect, useRef, useState } from 'react';
 import type { DecodedImage, Dimensions } from '@workspace/tool-logic-base64-image';
 import type { ReactElement, RefObject } from 'react';
-
-export const DAMAGED = 'The image could not be shown: the data may be damaged.';
-export const SVG_UNAVAILABLE = 'SVG preview is not available in this browser.';
 
 type Shown = 'loading' | 'image' | 'canvas' | 'damaged' | 'svg-unavailable';
 
@@ -28,6 +27,7 @@ export interface PreviewProps {
 
 /** Keyed by the URL by its caller: a new image starts loading afresh. */
 export const Preview = ({ url, image, alt, refusal, shown, onDecoded }: PreviewProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const [state, setState] = useState<Shown>('loading');
   const canvas = useRef<HTMLCanvasElement>(null);
   const [bitmapSize, setBitmapSize] = useState<Dimensions | null>(null);
@@ -102,13 +102,13 @@ export const Preview = ({ url, image, alt, refusal, shown, onDecoded }: PreviewP
           className="max-h-80 max-w-full object-contain"
         />
       )}
-      {state === 'damaged' && <p className="m-0 text-sm text-muted-foreground">{DAMAGED}</p>}
-      {state === 'svg-unavailable' && <p className="m-0 text-sm text-muted-foreground">{SVG_UNAVAILABLE}</p>}
+      {state === 'damaged' && <p className="m-0 text-sm text-muted-foreground">{TEXT.preview.damaged}</p>}
+      {state === 'svg-unavailable' && (
+        <p className="m-0 text-sm text-muted-foreground">{TEXT.preview.svgUnavailable}</p>
+      )}
     </div>
   );
 };
-
-const count = (n: number): string => n.toLocaleString('en-US');
 
 export interface FactsProps {
   image: DecodedImage;
@@ -120,19 +120,22 @@ export interface FactsProps {
 
 /** §5 «Факты»: Type, Dimensions, Size, Base64 length and, in Encode, File. */
 export const Facts = ({ image, dimensions, file }: FactsProps): ReactElement => {
-  const rows: Array<[string, string]> = [
-    ['Type', `${image.type.name} (${image.type.mime})`],
-    ['Dimensions', dimensions ? `${count(dimensions.width)} × ${count(dimensions.height)}` : 'unknown'],
-    ['Size', formatSize(image.bytes.length)],
-    ['Base64 length', `${count(base64Length(image.bytes.length))} characters`],
-    ...(file ? ([['File', file]] as Array<[string, string]>) : []),
+  const TEXT = useText(WORDS);
+  const speech = { TEXT, code: useLocale() };
+  // The key is the stable English name (`data-fact`); the label is the host's language.
+  const rows: ReadonlyArray<readonly [key: string, label: string, value: string]> = [
+    ['Type', TEXT.facts.type, `${image.type.name} (${image.type.mime})`],
+    ['Dimensions', TEXT.facts.dimensions, dimensions ? dimensionsWords(speech, dimensions) : TEXT.facts.unknown],
+    ['Size', TEXT.facts.size, sizeWords(speech, image.bytes.length)],
+    ['Base64 length', TEXT.facts.base64Length, TEXT.facts.characters(base64Length(image.bytes.length))],
+    ...(file ? ([['File', TEXT.facts.file, file]] as const) : []),
   ];
   return (
-    <dl className="m-0 flex flex-col gap-1 text-sm" aria-label="Image facts" data-facts>
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex gap-3">
+    <dl className="m-0 flex flex-col gap-1 text-sm" aria-label={TEXT.facts.ofImage} data-facts>
+      {rows.map(([key, label, value]) => (
+        <div key={key} className="flex gap-3">
           <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
-          <dd className="m-0 min-w-0 break-all font-mono text-code" data-fact={label}>
+          <dd className="m-0 min-w-0 break-all font-mono text-code" data-fact={key}>
             {value}
           </dd>
         </div>

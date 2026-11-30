@@ -1,0 +1,113 @@
+{
+  "definition": {
+    "title": "Base64-Bild",
+    "summary": "Macht aus einem Bild einen Data-URI oder Base64 und aus einem Data-URI wieder ein Bild."
+  },
+  "history": {
+    "kinds": {
+      "encode": "Kodiert",
+      "decode": "Dekodiert"
+    },
+    "records": "Das kodierte oder dekodierte Bild (bis 1 MiB), sein Typ, seine Größe und Abmessungen sowie die Ausgabeform.",
+    "never": "Ein Bild über 1 MiB, der Dateiname und der Base64-Text (er wird aus dem Bild neu erzeugt)."
+  },
+  "options": {
+    "direction": "Richtung",
+    "encode": "Kodieren",
+    "decode": "Dekodieren",
+    "output": "Ausgabe",
+    "lineLength": "Zeilenlänge",
+    "noWrapping": "Kein Umbruch",
+    "clear": "Leeren"
+  },
+  "panes": {
+    "image": "Bild",
+    "result": "Ergebnis",
+    "input": "Base64 oder Data-URI"
+  },
+  "drop": {
+    "idle": "Bild hierher ziehen, einfügen oder",
+    "dragging": "Bild hier ablegen",
+    "choose": "Bild auswählen",
+    "limit": "PNG, JPEG, GIF, WebP, AVIF, BMP, ICO oder SVG, bis zu 10 MiB"
+  },
+  "buttons": {
+    "save": "Speichern",
+    "saveImage": "Bild speichern",
+    "copyDataUri": "Data-URI kopieren",
+    "copyImage": "Bild kopieren",
+    "copied": "Kopiert",
+    "notCopied": "Nicht kopiert"
+  },
+  "facts": {
+    "type": "Typ",
+    "dimensions": "Abmessungen",
+    "size": "Größe",
+    "base64Length": "Base64-Länge",
+    "file": "Datei",
+    "unknown": "unbekannt",
+    "ofImage": "Angaben zum Bild",
+    "characters": {
+      "one": "{count} Zeichen",
+      "other": "{count} Zeichen"
+    }
+  },
+  "preview": {
+    "of": "Vorschau von {name}",
+    "ofImage": "Vorschau des Bilds",
+    "ofDecoded": "Vorschau des dekodierten Bilds",
+    "damaged": "Das Bild konnte nicht angezeigt werden: Die Daten sind möglicherweise beschädigt.",
+    "svgUnavailable": "Die SVG-Vorschau ist in diesem Browser nicht verfügbar.",
+    "refused": "Keine Vorschau: Das Bild gibt {width} × {height} Pixel an, mehr als die {megapixels} Megapixel, die eine Vorschau dekodieren darf."
+  },
+  "working": {
+    "reading": "Wird gelesen…",
+    "decoding": "Wird dekodiert…"
+  },
+  "messages": {
+    "fileTooLarge": "Das Bild hat {bytes} Bytes ({size}). Dieses Tool verarbeitet Bilder bis zu 10 MiB.",
+    "inputTooLarge": "Die Eingabe ist größer als 14 MB Base64 (etwa 10 MiB Bild).",
+    "shown": "Angezeigt werden die ersten {shown} von {total} Zeichen. „Kopieren“ kopiert alles.",
+    "onlyFirst": "Nur die erste Datei wird verwendet.",
+    "unreadable": "Diese Datei konnte nicht gelesen werden.",
+    "notCopied": "Nicht kopiert: Der Browser hat es nicht erlaubt.",
+    "activeSvg": "Dieses SVG enthält Skripte oder externe Verweise. Sie werden hier nicht ausgeführt, könnten aber laufen, wenn Sie die gespeicherte Datei in einem Browser öffnen.",
+    "declaredMismatch": "Angegeben ist {declared}, die Bytes sind aber {type}.",
+    "errorAt": "Zeile {line}, Spalte {column}: {message}"
+  },
+  "errors": {
+    "invalidCharacter": "ungültiges Zeichen {char}",
+    "misplacedPadding": "Padding „=“ an falscher Stelle",
+    "oneTooMany": "ein Zeichen zu viel am Ende",
+    "noComma": "ein Data-URI braucht vor den Daten ein Komma",
+    "noSrc": "ein <img>-Tag braucht ein src-Attribut mit den Bilddaten",
+    "address": "Das ist eine Adresse, keine Bilddaten: Dieses Tool lädt nie etwas von Adressen. Speichern Sie das Bild und wählen Sie es unter „Kodieren“ aus, oder fügen Sie seinen Data-URI oder Base64 ein.",
+    "notAnImage": "kein Bild, das dieses Tool erkennt (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, SVG)",
+    "unsupported": "{format}-Bilder kann Chrome nicht anzeigen; dieses Tool nimmt sie nicht an."
+  },
+  "restore": {
+    "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",
+    "newer": "Dieser Eintrag wurde von einer neueren Version des Tools gespeichert.",
+    "failed": "Dieser Eintrag konnte nicht geöffnet werden.",
+    "opened": "Aus dem Verlauf geöffnet: {label}.",
+    "anEntry": "ein Eintrag"
+  },
+  "size": {
+    "bytes": {
+      "one": "{count} Byte",
+      "other": "{count} Bytes"
+    },
+    "kib": "{value} KiB",
+    "mib": "{value} MiB"
+  },
+  "entry": {
+    "encode": "Kodieren",
+    "decode": "Dekodieren",
+    "linesOf": "Zeilen zu {length}",
+    "chosen": "ausgewählt",
+    "copied": "kopiert",
+    "saved": "gespeichert",
+    "dataUriCopied": "Data-URI kopiert",
+    "imageCopied": "Bild kopiert"
+  }
+}

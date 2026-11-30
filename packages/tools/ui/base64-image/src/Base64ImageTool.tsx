@@ -23,25 +23,23 @@ import { base64ImageHistory } from './history';
 import { copyPng, pngOf, saveText, saveUrl, useObjectUrl } from './image';
 import { Facts, Preview } from './parts';
 import { base64ImageSettings } from './settings';
+import { WORDS, inputErrorWords, noteWords, problemWords, refusalWords, sayWords, truncatedWords } from './text';
 import {
-  ACTIVE_SVG_NOTE,
-  INPUT_TOO_LARGE,
   LIVE_INPUT_CHARS,
   MAX_IMAGE_BYTES,
   MAX_INPUT_CHARS,
   SETTLE_MS,
   SHOWN_OUTPUT_CHARS,
   TRUNCATE_OUTPUT_ABOVE,
-  declaredMismatch,
+  declaredMismatchOf,
   decodeImageInput,
   detectBase64Image,
-  fileTooLarge,
   formatOutput,
-  previewRefusal,
+  previewRefused,
   toDataUri,
-  truncatedNote,
 } from '@workspace/tool-logic-base64-image';
-import { useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
+import { useLocale, useText } from '@workspace/i18n/react';
+import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { FileDrop } from '@workspace/ui/file-drop';
@@ -53,6 +51,7 @@ import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/too
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Encoded } from './codec.worker';
 import type { Action } from './entries';
+import type { Note, Problem, Say } from './text';
 import type {
   DecodeImageResult,
   DecodedImage,
@@ -67,19 +66,14 @@ import type { ReactElement } from 'react';
 /** `accept` of the file chooser (§3): the MIME types of §5, and the extensions systems do not map to them. */
 const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp,image/x-icon,image/svg+xml,.svg,.ico';
 const FORMS: readonly OutputForm[] = ['dataUri', 'base64', 'img', 'css'];
-const LINE_LENGTHS: ReadonlyArray<{ value: LineLength; label: string }> = [
-  { value: 0, label: 'No wrapping' },
-  { value: 64, label: '64' },
-  { value: 76, label: '76' },
-];
-const ONLY_FIRST = 'Only the first file is used.';
+const LINE_LENGTHS: readonly LineLength[] = [0, 64, 76];
 const CODE = 'h-90 resize-y font-mono text-code field-sizing-fixed';
 
 type EncodeState =
   | { state: 'empty' }
   | { state: 'reading'; name: string }
   | { state: 'done'; name: string | null; image: DecodedImage; base64: string }
-  | { state: 'failed'; name: string; message: string };
+  | { state: 'failed'; name: string; problem: Problem };
 
 type DecodeOutcome = { state: 'done'; result: DecodeImageResult } | { state: 'working' } | { state: 'too-large' };
 
@@ -113,7 +107,13 @@ const inputOf = (image: Pick<DecodedImage, 'bytes' | 'type'>, declared: string |
 
 type CopyState = { of: unknown; ok: boolean } | null;
 
-const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+const Base64ImageBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
+  const TEXT = useText(WORDS);
+  const code = useLocale();
+  const speech = useMemo(() => ({ TEXT, code }), [TEXT, code]);
+  // What records reads the words through a ref: a change of the language is not an edit.
+  const speechRef = useRef(speech);
+  speechRef.current = speech;
   // Text handed over from the start page was recognised as image data (detectBase64Image): it is there to be decoded —
   // for the visit.
   const saved = useSavedSettings(host, 'base64-image', base64ImageSettings, {
@@ -129,7 +129,7 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
   const [outcome, setOutcome] = useState<DecodeOutcome>({ state: 'done', result: { ok: true, image: null } });
   const [decodedSize, setDecodedSize] = useState<{ of: unknown; size: Dimensions | null } | null>(null);
   const [copied, setCopied] = useState<CopyState>(null);
-  const [restored, setRestored] = useState<string | null>(null);
+  const [restored, setRestored] = useState<Say | null>(null);
   const { history, recorder } = useToolHistory(host, 'base64-image', base64ImageHistory);
   const root = useRef<HTMLDivElement>(null);
   const shown = useRef<HTMLImageElement | null>(null);
@@ -158,13 +158,17 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
     void encoder.encode(bytes).then(
       (result: Encoded | null) => {
         if (!result || serial !== reads.current) return;
-        if (!result.ok) return setEncoded({ state: 'failed', name: name ?? '', message: result.message });
+        if (!result.ok)
+          return setEncoded({
+            state: 'failed',
+            name: name ?? '',
+            problem: { kind: 'refused', error: { message: result.message, reason: result.reason } },
+          });
         setEncoded({ state: 'done', name, image: result.image, base64: result.base64 });
-        if (record) commit(draftOf('encode', result.image, { form, lineLength, action: 'chose' }));
+        if (record) commit(draftOf(speechRef.current, 'encode', result.image, { form, lineLength, action: 'chose' }));
       },
       () =>
-        serial === reads.current &&
-        setEncoded({ state: 'failed', name: name ?? '', message: 'This file could not be read.' }),
+        serial === reads.current && setEncoded({ state: 'failed', name: name ?? '', problem: { kind: 'unreadable' } }),
     );
   };
 
@@ -179,7 +183,7 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
     // §6: refused by its size before it is read.
     if (file.size > MAX_IMAGE_BYTES) {
       ++reads.current;
-      setEncoded({ state: 'failed', name: file.name, message: fileTooLarge(file.size) });
+      setEncoded({ state: 'failed', name: file.name, problem: { kind: 'file-too-large', bytes: file.size } });
       return;
     }
     const serial = ++reads.current;
@@ -187,8 +191,7 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
     file.arrayBuffer().then(
       buffer => serial === reads.current && takeImage(new Uint8Array(buffer), file.name, true),
       () =>
-        serial === reads.current &&
-        setEncoded({ state: 'failed', name: file.name, message: 'This file could not be read.' }),
+        serial === reads.current && setEncoded({ state: 'failed', name: file.name, problem: { kind: 'unreadable' } }),
     );
   };
   const latestTake = useRef(takeFiles);
@@ -225,11 +228,9 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
   const shape = outcome.state === 'done' && outcome.result.ok ? (outcome.result.shape ?? 'base64') : 'base64';
   const decodeError =
     pasteRefused || outcome.state === 'too-large'
-      ? INPUT_TOO_LARGE
+      ? TEXT.messages.inputTooLarge
       : outcome.state === 'done' && !outcome.result.ok
-        ? outcome.result.error.line !== undefined
-          ? `Line ${outcome.result.error.line}, column ${outcome.result.error.column}: ${outcome.result.error.message}`
-          : outcome.result.error.message
+        ? inputErrorWords(TEXT, outcome.result.error)
         : null;
 
   // ---- The current image, its URL (one, revoked on change, Clear, the other mode and leaving) and its size
@@ -240,23 +241,24 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
   const dimensions = current
     ? (current.dimensions ?? (current.type.mime === 'image/avif' ? decodedDimensions : null))
     : null;
-  const refusal = current ? previewRefusal(current.dimensions) : null;
+  const refused = current ? previewRefused(current.dimensions) : null;
+  const refusal = refused ? refusalWords(speech, refused) : null;
 
   // ---- History
   const take = (action: Action): void =>
     mode === 'encode'
-      ? commit(draftOf('encode', encodedImage, { form, lineLength, action }))
-      : commit(draftOf('decode', decoded, { shape, action }));
+      ? commit(draftOf(speech, 'encode', encodedImage, { form, lineLength, action }))
+      : commit(draftOf(speech, 'decode', decoded, { shape, action }));
   // An edit is recorded by the factory's checkpoint rule once its result is there; opening an entry is not an edit.
   useEffect(() => {
     if (!edited.current || mode !== 'decode' || !decoded) return;
-    const draft = draftOf('decode', decoded, { shape });
+    const draft = draftOf(speechRef.current, 'decode', decoded, { shape });
     if (draft) recorder.change(draft);
   }, [decoded, shape, mode, recorder]);
   const formEdited = useRef(false);
   useEffect(() => {
     if (!formEdited.current || !encodedImage) return;
-    const draft = draftOf('encode', encodedImage, { form, lineLength });
+    const draft = draftOf(speechRef.current, 'encode', encodedImage, { form, lineLength });
     if (draft) recorder.change(draft);
   }, [form, lineLength, encodedImage, recorder]);
 
@@ -301,17 +303,14 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
   // ---- Opening an entry of the history
   useRestore(history, restore, opened => {
     if (!opened.ok) {
-      setRestored(
-        opened.reason === 'locked'
-          ? 'This entry is encrypted: unlock the history to open it.'
-          : opened.reason === 'newer-schema'
-            ? 'This entry was kept by a newer version of the tool.'
-            : 'This entry could not be opened.',
-      );
+      setRestored({
+        kind: 'restore',
+        reason: opened.reason === 'locked' ? 'locked' : opened.reason === 'newer-schema' ? 'newer-schema' : 'failed',
+      });
       return;
     }
     const entry = readEntry(opened);
-    if (!entry) return setRestored('This entry could not be opened.');
+    if (!entry) return setRestored({ kind: 'restore', reason: 'failed' });
     void entry.image.arrayBuffer().then(buffer => {
       const bytes = new Uint8Array(buffer);
       edited.current = false;
@@ -328,7 +327,7 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
         setPasteRefused(false);
         setText(inputOf({ bytes, type: entry.type }, entry.declaredMime, entry.shape));
       }
-      setRestored(`Opened from History: ${opened.label ?? 'an entry'}.`);
+      setRestored({ kind: 'opened', label: opened.label ?? null });
     });
   });
 
@@ -357,10 +356,13 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
   };
   const copyState = copied && copied.of === current ? copied : null;
 
-  const notes = (image: DecodedImage): string[] =>
-    [mode === 'decode' ? declaredMismatch(image) : null, image.svgActiveContent ? ACTIVE_SVG_NOTE : null].filter(
-      (n): n is string => n !== null,
-    );
+  const notes = (image: DecodedImage): Note[] => {
+    const mismatch = mode === 'decode' ? declaredMismatchOf(image) : null;
+    return [
+      ...(mismatch ? [{ kind: 'declared', ...mismatch } as const] : []),
+      ...(image.svgActiveContent ? [{ kind: 'active-svg' } as const] : []),
+    ];
+  };
 
   const preview = (image: DecodedImage, alt: string): ReactElement => (
     <Preview
@@ -380,18 +382,18 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
         <ToggleGroup
           type="single"
           variant="segmented"
-          aria-label="Direction"
+          aria-label={TEXT.options.direction}
           value={mode}
           onValueChange={value => {
             if ((value === 'encode' || value === 'decode') && value !== mode) edit(() => saved.set({ mode: value }));
           }}>
-          <ToggleGroupItem value="encode">Encode</ToggleGroupItem>
-          <ToggleGroupItem value="decode">Decode</ToggleGroupItem>
+          <ToggleGroupItem value="encode">{TEXT.options.encode}</ToggleGroupItem>
+          <ToggleGroupItem value="decode">{TEXT.options.decode}</ToggleGroupItem>
         </ToggleGroup>
         {mode === 'encode' && (
           <>
             <Label htmlFor="base64-image-output" className="ml-2 text-muted-foreground">
-              Output
+              {TEXT.options.output}
             </Label>
             <Select
               value={form}
@@ -414,7 +416,7 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
             {form === 'base64' && (
               <>
                 <Label htmlFor="base64-image-line-length" className="ml-2 text-muted-foreground">
-                  Line length
+                  {TEXT.options.lineLength}
                 </Label>
                 <Select
                   value={String(lineLength)}
@@ -429,8 +431,8 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
                   </SelectTrigger>
                   <SelectContent>
                     {LINE_LENGTHS.map(l => (
-                      <SelectItem key={l.value} value={String(l.value)}>
-                        {l.label}
+                      <SelectItem key={l} value={String(l)}>
+                        {l === 0 ? TEXT.options.noWrapping : String(l)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -440,15 +442,15 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
           </>
         )}
         <Button variant="outline" className="ml-auto" onClick={clear}>
-          Clear
+          {TEXT.options.clear}
         </Button>
       </ToolOptions>
 
-      {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
+      {restored && <ToolMessage data-restored>{sayWords(TEXT, restored)}</ToolMessage>}
 
       {mode === 'encode' ? (
         <ToolPanes>
-          <ToolPane label="Image">
+          <ToolPane label={TEXT.panes.image}>
             <div
               className="flex grow flex-col"
               onDragEnter={event => {
@@ -466,17 +468,15 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
               }}>
               <FileDrop
                 className="grow"
-                label={dragging ? 'Drop the image here' : 'Drop an image here, paste it, or'}
-                choose="Choose image"
+                label={dragging ? TEXT.drop.dragging : TEXT.drop.idle}
+                choose={TEXT.drop.choose}
                 accept={ACCEPT}
                 multiple
                 onFiles={files => latestTake.current(files)}>
-                <p className="m-0 text-xs text-muted-foreground">
-                  PNG, JPEG, GIF, WebP, AVIF, BMP, ICO or SVG, up to 10 MiB
-                </p>
+                <p className="m-0 text-xs text-muted-foreground">{TEXT.drop.limit}</p>
                 {encoded.state === 'done' && (
                   <div className="flex w-full flex-col gap-3 text-left" data-encoded>
-                    {preview(encoded.image, `Preview of ${encoded.name ?? 'the image'}`)}
+                    {preview(encoded.image, encoded.name ? TEXT.preview.of(encoded.name) : TEXT.preview.ofImage)}
                     <Facts image={encoded.image} dimensions={dimensions} file={encoded.name} />
                   </div>
                 )}
@@ -484,26 +484,26 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
             </div>
             {encoded.state === 'reading' && (
               <p className="m-0 text-sm text-muted-foreground" role="status">
-                Reading…
+                {TEXT.working.reading}
               </p>
             )}
             {encoded.state === 'failed' && (
               <ToolMessage tone="error" data-part="error">
-                {encoded.message}
+                {problemWords(speech, encoded.problem)}
               </ToolMessage>
             )}
             <div className="flex flex-col" role="status" data-part="notes">
-              {several && <ToolMessage role={undefined}>{ONLY_FIRST}</ToolMessage>}
+              {several && <ToolMessage role={undefined}>{TEXT.messages.onlyFirst}</ToolMessage>}
               {encodedImage &&
                 notes(encodedImage).map(note => (
-                  <ToolMessage key={note} role={undefined}>
-                    {note}
+                  <ToolMessage key={note.kind} role={undefined}>
+                    {noteWords(TEXT, note)}
                   </ToolMessage>
                 ))}
             </div>
           </ToolPane>
           <ToolPane
-            label="Result"
+            label={TEXT.panes.result}
             htmlFor="base64-image-result"
             actions={
               <>
@@ -516,7 +516,7 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
                     saveText(output, textFileName(encoded.state === 'done' ? encoded.name : null));
                     take('save');
                   }}>
-                  Save
+                  {TEXT.buttons.save}
                 </Button>
               </>
             }>
@@ -527,17 +527,17 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
               readOnly
               value={cut ? output.slice(0, SHOWN_OUTPUT_CHARS) : output}
             />
-            <ToolMessage data-part="truncated">{cut ? truncatedNote(output.length) : ' '}</ToolMessage>
+            <ToolMessage data-part="truncated">{cut ? truncatedWords(TEXT, output.length) : ' '}</ToolMessage>
           </ToolPane>
         </ToolPanes>
       ) : (
         <ToolPanes>
-          <ToolPane label="Base64 or data URI" htmlFor="base64-image-input">
+          <ToolPane label={TEXT.panes.input} htmlFor="base64-image-input">
             <Textarea
               id="base64-image-input"
               className={CODE}
               spellCheck={false}
-              placeholder="data:image/png;base64,iVBORw0KGgo…"
+              placeholder={TEXT.placeholder}
               value={text}
               onPaste={event => {
                 const pasted = event.clipboardData.getData('text/plain');
@@ -561,28 +561,26 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
               {decodeError ?? ' '}
             </ToolMessage>
           </ToolPane>
-          <ToolPane label="Image">
+          <ToolPane label={TEXT.panes.image}>
             {outcome.state === 'working' && (
               <p className="m-0 text-sm text-muted-foreground" role="status">
-                Decoding…
+                {TEXT.working.decoding}
               </p>
             )}
             {decoded && (
               <div className="flex flex-col gap-3" data-decoded>
-                {preview(decoded, 'Preview of the decoded image')}
+                {preview(decoded, TEXT.preview.ofDecoded)}
                 <Facts image={decoded} dimensions={dimensions} />
               </div>
             )}
             <div className="flex flex-col" role="status" data-part="notes">
               {decoded &&
                 notes(decoded).map(note => (
-                  <ToolMessage key={note} role={undefined}>
-                    {note}
+                  <ToolMessage key={note.kind} role={undefined}>
+                    {noteWords(TEXT, note)}
                   </ToolMessage>
                 ))}
-              {copyState && !copyState.ok && (
-                <ToolMessage role={undefined}>Not copied: the browser did not allow it.</ToolMessage>
-              )}
+              {copyState && !copyState.ok && <ToolMessage role={undefined}>{TEXT.messages.notCopied}</ToolMessage>}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -593,12 +591,12 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
                   saveUrl(url, `image.${decoded.type.ext}`);
                   take('save-image');
                 }}>
-                Save image
+                {TEXT.buttons.saveImage}
               </Button>
               <CopyButton
                 variant="outline"
                 size="default"
-                label="Copy data URI"
+                label={TEXT.buttons.copyDataUri}
                 value={() => (decoded ? toDataUri(decoded) : '')}
                 resetKey={decoded}
                 disabled={!decoded}
@@ -608,7 +606,7 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
                 variant="outline"
                 disabled={!decoded || refusal !== null}
                 onClick={() => decoded && copyImage(decoded)}>
-                {copyState ? (copyState.ok ? 'Copied' : 'Not copied') : 'Copy image'}
+                {copyState ? (copyState.ok ? TEXT.buttons.copied : TEXT.buttons.notCopied) : TEXT.buttons.copyImage}
               </Button>
             </div>
           </ToolPane>
@@ -617,5 +615,12 @@ const Base64ImageTool = ({ input: initial, host, restore }: ToolProps): ReactEle
     </div>
   );
 };
+
+/** The tool's root: its words in the language its host hands it. */
+const Base64ImageTool = (props: ToolProps): ReactElement => (
+  <ToolLanguage host={props.host}>
+    <Base64ImageBody {...props} />
+  </ToolLanguage>
+);
 
 export default Base64ImageTool;

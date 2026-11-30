@@ -184,6 +184,7 @@ describe('§10 examples', () => {
     for (const head of [ascii('MM\0*'), ascii('II*\0')])
       expect(failed(toBase64(concat(head, [0, 0, 0, 8, 0, 0]))).error).toEqual({
         message: 'TIFF images cannot be shown by Chrome; this tool does not accept them.',
+        reason: { code: 'unsupported', format: 'TIFF' },
       });
   });
   it('23: an ftypheic header — the HEIC message', () => {
@@ -192,21 +193,28 @@ describe('§10 examples', () => {
     );
   });
   it('24: JVBERi0xLjcK (PDF), aGVsbG8= (hello) — not an image this tool recognises (…)', () => {
-    expect(failed('JVBERi0xLjcK').error).toEqual({ message: NOT_AN_IMAGE });
-    expect(failed('aGVsbG8=').error).toEqual({ message: NOT_AN_IMAGE });
+    expect(failed('JVBERi0xLjcK').error).toEqual({ message: NOT_AN_IMAGE, reason: { code: 'not-an-image' } });
+    expect(failed('aGVsbG8=').error).toEqual({ message: NOT_AN_IMAGE, reason: { code: 'not-an-image' } });
     expect(NOT_AN_IMAGE).toBe('not an image this tool recognises (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, SVG)');
   });
   it('25: iVBO!w0K / data:image/png;base64,iVBO!w0K — invalid character "!", offset 4 / 26', () => {
-    expect(failed('iVBO!w0K').error).toEqual({ message: 'invalid character "!"', offset: 4, line: 1, column: 5 });
+    expect(failed('iVBO!w0K').error).toEqual({
+      message: 'invalid character "!"',
+      reason: { code: 'invalid-character', char: '"!"' },
+      offset: 4,
+      line: 1,
+      column: 5,
+    });
     expect(failed('data:image/png;base64,iVBO!w0K').error).toEqual({
       message: 'invalid character "!"',
+      reason: { code: 'invalid-character', char: '"!"' },
       offset: 26,
       line: 1,
       column: 27,
     });
   });
   it('26: data:image/png;base64 — a data URI needs a comma before the data', () => {
-    expect(failed('data:image/png;base64').error).toEqual({ message: NO_COMMA });
+    expect(failed('data:image/png;base64').error).toEqual({ message: NO_COMMA, reason: { code: 'no-comma' } });
     expect(NO_COMMA).toBe('a data URI needs a comma before the data');
   });
   it('27: data:image/png;base64, and "  \\n " — the empty state', () => {
@@ -277,11 +285,20 @@ describe('§5 recognition by the first bytes', () => {
     expect(sniffImage(makeFtyp('avis'))).toMatchObject({ type: { name: 'AVIF' } });
   });
   it('is stricter than the bare patterns where they take text for an image (§15)', () => {
-    expect(sniffImage(utf8('BMW is a car, not a bitmap.'))).toEqual({ ok: false, message: NOT_AN_IMAGE });
-    expect(sniffImage(new Uint8Array(64))).toEqual({ ok: false, message: NOT_AN_IMAGE });
+    expect(sniffImage(utf8('BMW is a car, not a bitmap.'))).toEqual({
+      ok: false,
+      message: NOT_AN_IMAGE,
+      reason: { code: 'not-an-image' },
+    });
+    expect(sniffImage(new Uint8Array(64))).toEqual({
+      ok: false,
+      message: NOT_AN_IMAGE,
+      reason: { code: 'not-an-image' },
+    });
     expect(sniffImage(utf8('<!doctype html><html><body><svg width="1" height="1"></svg></body></html>'))).toEqual({
       ok: false,
       message: NOT_AN_IMAGE,
+      reason: { code: 'not-an-image' },
     });
     expect(sniffImage(makeBmpHeader(3, 2))).toMatchObject({ ok: true, type: { name: 'BMP' } });
   });
@@ -305,13 +322,19 @@ describe('§5 recognition by the first bytes', () => {
     expect(describeImage(makeFtyp('heic', ['mif1']))).toEqual({
       ok: false,
       message: 'HEIC images cannot be shown by Chrome; this tool does not accept them.',
+      reason: { code: 'unsupported', format: 'HEIC' },
     });
     expect(describeImage(fromBase64(SAMPLE_JPEG))).toMatchObject({ ok: true, image: { type: { name: 'JPEG' } } });
     expect(describeImage(utf8('Hello, this is text in a file named image.png'))).toEqual({
       ok: false,
       message: NOT_AN_IMAGE,
+      reason: { code: 'not-an-image' },
     });
-    expect(describeImage(new Uint8Array(0))).toEqual({ ok: false, message: NOT_AN_IMAGE });
+    expect(describeImage(new Uint8Array(0))).toEqual({
+      ok: false,
+      message: NOT_AN_IMAGE,
+      reason: { code: 'not-an-image' },
+    });
   });
   it('a polyglot is what its first bytes say: a GIF that is also JavaScript is a GIF; HTML before PNG bytes is not', () => {
     const gifJs = concat(ascii('GIF89a/*'), [1, 0, 1, 0], ascii('*/=1;alert(1)//'), [0x3b]);
@@ -421,7 +444,7 @@ describe('§5 Decode: reading the input', () => {
       expect(r).toMatchObject({ ok: true, shape });
       if (r.ok) expect(r.image?.bytes).toEqual(png);
     }
-    expect(failed('<img alt="logo">').error).toEqual({ message: NO_SRC });
+    expect(failed('<img alt="logo">').error).toEqual({ message: NO_SRC, reason: { code: 'no-src' } });
   });
   it('an error inside a wrapper is placed in the input as typed', () => {
     expect(failed('  url("data:image/png;base64,iVBO!w0K")').error).toMatchObject({ offset: 33, column: 34 });
@@ -429,7 +452,10 @@ describe('§5 Decode: reading the input', () => {
     expect(failed('\n\n  iVBO!w0K').error).toMatchObject({ offset: 8, line: 3, column: 7 });
   });
   it('an error in a body with percent-escapes has no place', () => {
-    expect(failed('data:image/png;base64,iV%42O!w0K').error).toEqual({ message: 'invalid character "!"' });
+    expect(failed('data:image/png;base64,iV%42O!w0K').error).toEqual({
+      message: 'invalid character "!"',
+      reason: { code: 'invalid-character', char: '"!"' },
+    });
   });
   it('an address is refused in words, never fetched', () => {
     for (const text of [
@@ -445,7 +471,7 @@ describe('§5 Decode: reading the input', () => {
       'url(//example.com/a.png)',
       '<img src="//example.com:8080/a.png?x=1#y">',
     ])
-      expect(failed(text).error).toEqual({ message: ADDRESS });
+      expect(failed(text).error).toEqual({ message: ADDRESS, reason: { code: 'address' } });
   });
   it('bare Base64 that starts with // is Base64, not an address (bytes ff f…)', () => {
     for (const [text, bytes] of [
@@ -459,7 +485,7 @@ describe('§5 Decode: reading the input', () => {
       expect(read.ok && [...read.bytes], text).toEqual(bytes);
     }
     // Decoded, and then refused for what the bytes are — never as an address.
-    expect(failed('//79').error).toEqual({ message: NOT_AN_IMAGE });
+    expect(failed('//79').error).toEqual({ message: NOT_AN_IMAGE, reason: { code: 'not-an-image' } });
     expect(failed(`//${bytesToBase64(png).slice(2)}`).error.message).not.toBe(ADDRESS);
   });
   it('the Base64 errors of the shared reader, with their places', () => {
@@ -549,7 +575,7 @@ describe('additions to the specification (§15)', () => {
   });
   it('encodeImage gives the image and its padded standard Base64; toDataUri the recognised type', () => {
     expect(encodeImage(png)).toMatchObject({ ok: true, base64: SAMPLE_PNG, image: { type: { name: 'PNG' } } });
-    expect(encodeImage(utf8('hello'))).toEqual({ ok: false, message: NOT_AN_IMAGE });
+    expect(encodeImage(utf8('hello'))).toEqual({ ok: false, message: NOT_AN_IMAGE, reason: { code: 'not-an-image' } });
     expect(toDataUri(decoded(`data:image/jpeg;name=a;base64,${SAMPLE_PNG}`))).toBe(
       `data:image/png;base64,${SAMPLE_PNG}`,
     );

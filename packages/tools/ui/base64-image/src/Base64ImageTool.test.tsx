@@ -1,11 +1,10 @@
 import Base64ImageTool from './Base64ImageTool';
 import { definition } from './definition';
 import { detect } from './detect';
-import { DAMAGED } from './parts';
 import { base64ImageSettings } from './settings';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MAX_IMAGE_BYTES, MAX_INPUT_CHARS } from '@workspace/tool-logic-base64-image';
-import { memoryHost } from '@workspace/tools-host';
+import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The specification's samples (docs/tools/specs/base64-image.md §10): a 3 × 2 picture of six flat colours, invented.
@@ -283,7 +282,7 @@ describe('the Base64 Image tool, Decode', () => {
     typeIn(btoa(String.fromCharCode(...bytesOf(PNG_B64).subarray(0, 40))));
     await waitFor(() => expect(preview()).not.toBeNull());
     fireEvent.error(preview()!);
-    expect(await screen.findByText(DAMAGED)).toBeTruthy();
+    expect(await screen.findByText('The image could not be shown: the data may be damaged.')).toBeTruthy();
     expect(fact('Dimensions')).toBe('3 × 2');
     expect(fact('Size')).toBe('40 bytes');
     expect(button('Save image').disabled).toBe(false);
@@ -576,5 +575,16 @@ describe('the Base64 Image tool’s saved parameters (D21, docs/tools/settings.m
     expect(lineLength()).toBeNull();
     expect(field('Result').value).toBe(`data:image/png;base64,${PNG_B64}`);
     expect(savedOf(host)).toBeUndefined();
+  });
+});
+
+describe('the Base64 Image tool in its host’s language (D55: ToolHost.locale)', () => {
+  it('the host’s language reaches the options and the refusals of Decode', async () => {
+    const host = { ...memoryHost(), locale: fixedLocale('ru') };
+    render(<Base64ImageTool host={host} />);
+    expect(await screen.findByText('Направление')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Декодировать' }));
+    fireEvent.change(field('Base64 или data URI'), { target: { value: 'iVBO!w0K' } });
+    expect(errorLine()).toBe('Строка 1, столбец 5: недопустимый символ "!"');
   });
 });
