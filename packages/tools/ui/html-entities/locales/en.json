@@ -41,7 +41,7 @@
   "notes": {
     "encodedAgain": "The input already contains HTML references. They are encoded again: &amp; becomes &amp;amp;.",
     "keptC1": {
-      "one": "{count} C1 control character (U+0080–U+009F) left as is: HTML has no reference for it.",
+      "one": "{count} C1 control character (U+0080–U+009F) left as is: HTML has no reference for them.",
       "other": "{count} C1 control characters (U+0080–U+009F) left as is: HTML has no reference for them."
     },
     "unknown": "Not recognised, left as is: {names}",
