@@ -29,6 +29,7 @@ import { loadThemeSource } from '@extension/theme/sources';
 import { collectDrop } from '@src/compare/files';
 import { highlighter } from '@src/highlighter';
 import { startLanguage } from '@src/i18n/boot';
+import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { chordOf, isMac, isToViewer, sameChord } from '@src/shared/viewerProtocol';
 import type { ReviewController, Side, ThemeArgs } from '@extension/review-wasm';
@@ -36,6 +37,10 @@ import type { ResolvedTheme } from '@extension/theme';
 import type { FromViewer, KeyChord, ToViewer } from '@src/shared/viewerProtocol';
 
 const debug = createDebug('extension:viewer');
+
+// The editor page's records, and what nobody caught here, wait in the session area for the companion (src/shared/
+// diagnostics): this page is a frame of its own, apart from the Projects page that holds the connection.
+installChromeDiagnostics('viewer', window, window);
 
 const toParent = (message: FromViewer): void => {
   if (window.parent !== window) window.parent.postMessage(message, location.origin);

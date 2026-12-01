@@ -31,6 +31,10 @@ startLanguage({ area: chrome.storage.local, win: window, root: document.document
     ),
   );
 
+// The menu's records, and what nobody caught here, wait in the session area for the Projects page (src/shared/diagnostics):
+// loaded after the rows, never with them.
+void import('@src/shared/diagnostics/install').then(m => m.installChromeDiagnostics('popup', window, window));
+
 // theme-boot.js painted the copy before the first paint; this follows the real choice and every change.
 watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChanged, win: window }, ({ theme }) =>
   applyTheme(document.documentElement, theme),
