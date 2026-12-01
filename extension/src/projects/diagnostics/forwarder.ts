@@ -1,8 +1,8 @@
 /**
  * The Projects page's diagnostics for the companion (docs: research/logging.md §3.6, stages Л3 and Л4): while the page
  * is open, its records — the logger's `remote` slot, in place of the session area the page uses elsewhere — wait in a
- * ring in memory (../../shared/diagnostics/ring.ts) and go to the companion in batches (`log.write`, a DRAFT method,
- * ./logWrite.ts) every `FLUSH_MS` or at once when `MAX_BATCH_RECORDS` wait, over the page's own connection: no new port,
+ * ring in memory (../../shared/diagnostics/ring.ts) and go to the companion in batches (`log.write`, ./logWrite.ts)
+ * every `FLUSH_MS` or at once when `MAX_BATCH_RECORDS` wait, over the page's own connection: no new port,
  * no new relay. The records the other parts of the extension kept in the session area (../../shared/diagnostics/
  * session.ts) are taken when a companion that accepts records connects, and whenever more arrive while it stays
  * connected.
@@ -12,13 +12,17 @@
  *     nothing. Before the first `welcome` the page keeps what passes, up to the ring's limits.
  *   - What is sent is the stricter of the page's setting and the level the companion's answer names; `off` in the
  *     answer stops the page until the next connection.
- *   - `rate-limited`: the batch waits for the time the companion names, the pause doubling up to `MAX_BACKOFF_MS`;
- *     the connection lost: it waits for the next one. A batch the companion refuses otherwise is dropped — a record of
- *     the wrong shape must not come back forever.
+ *   - An answer with `retryAfterMs` (part of the batch was over the companion's rate and dropped by it): the next
+ *     batch waits that long.
+ *   - `rate-limited` (nothing written): the batch waits for the time the companion names, the pause doubling up to
+ *     `MAX_BACKOFF_MS`; the connection lost: it waits for the next one; `disk-low`: the batch is dropped and nothing
+ *     goes for `MAX_BACKOFF_MS`; `unknown-method`: the person turned it off — nothing more until the next connection.
+ *     A batch the companion refuses otherwise is dropped — a record of the wrong shape must not come back forever
+ *     (./logWrite.ts, `refusalOf`).
  *
  * The page never changes what the companion takes (D49): it only reads the level from the answer.
  */
-import { LOG_WRITE, MAX_BATCH_BYTES, MAX_BATCH_RECORDS, logWriteResult } from './logWrite';
+import { LOG_WRITE, MAX_BATCH_RECORDS, logWriteResult, recordsBudget, refusalOf } from './logWrite';
 import { REMOTE_SLOT } from '../../shared/diagnostics/install';
 import { createLogRing } from '../../shared/diagnostics/ring';
 import { randomId } from '../../shared/diagnostics/session';
@@ -31,11 +35,12 @@ import type { CompanionLogLevel, DiagnosticsLevel, DiagnosticsSetting } from '..
 import type { ConnectionStatus } from '../backend';
 import type { Timers, Welcome } from '../companion/client';
 import type { CompanionConnection } from '../connection';
+import type { LogWriteParams } from './logWrite';
 import type { LogSink } from '@extension/logger';
 
 /** How long records gather before a batch goes. */
 export const FLUSH_MS = 2_000;
-/** The longest pause after `rate-limited`. */
+/** The longest pause after `rate-limited`; the pause after `disk-low`. */
 export const MAX_BACKOFF_MS = 60_000;
 
 /** Where the other parts' records wait, as the forwarder takes them. */
@@ -80,6 +85,7 @@ export const companionDiagnostics = (deps: DiagnosticsDeps): CompanionDiagnostic
   const ring = deps.ring ?? createLogRing();
   const visit = deps.visit ?? randomId();
   const flushMs = deps.flushMs ?? FLUSH_MS;
+  const budget = recordsBudget(visit);
 
   let send: DiagnosticsLevel | null = null;
   let companion: CompanionLogLevel | null = null;
@@ -129,30 +135,41 @@ export const companionDiagnostics = (deps: DiagnosticsDeps): CompanionDiagnostic
     if (ring.size === 0 && ring.dropped === 0) return;
     if (now() < waitUntil) return schedule(waitUntil - now());
     sending = true;
-    const batch = ring.take(MAX_BATCH_RECORDS, MAX_BATCH_BYTES, now());
+    const batch = ring.take(MAX_BATCH_RECORDS, budget, now());
     try {
       const client = await connection.client();
-      const answer = logWriteResult(await client.call(LOG_WRITE, { visit, records: batch }));
+      const params: LogWriteParams = { visit, records: batch };
+      const answer = logWriteResult(await client.call(LOG_WRITE, params));
       backoff = 0;
       if (answer) {
         companion = answer.level;
+        // Part of the batch was over the companion's rate: it dropped that part (and counted it); the next waits.
         if (answer.retryAfterMs) waitUntil = now() + answer.retryAfterMs;
         refilter();
       }
     } catch (error) {
-      if (isCompanionError(error, 'rate-limited') || isCompanionError(error, 'server-restarting')) {
-        ring.putBack(batch);
-        const asked = error.data?.retryAfterMs;
-        backoff = Math.min(Math.max(backoff * 2, typeof asked === 'number' ? asked : 1_000, 1_000), MAX_BACKOFF_MS);
-        waitUntil = now() + backoff;
-      } else if (isCompanionError(error, 'unknown-method')) {
-        offer = 'no';
-        ring.clear();
-      } else if (isCompanionError(error, 'not-running') || isCompanionError(error, 'cancelled')) {
-        // The connection went: the batch waits for the next one.
-        ring.putBack(batch);
+      const refused = isCompanionError(error) ? error : null;
+      switch (refused ? refusalOf(refused.code) : 'drop') {
+        case 'again': {
+          ring.putBack(batch);
+          const asked = refused?.data?.retryAfterMs;
+          backoff = Math.min(Math.max(backoff * 2, typeof asked === 'number' ? asked : 1_000, 1_000), MAX_BACKOFF_MS);
+          waitUntil = now() + backoff;
+          break;
+        }
+        case 'later':
+          ring.putBack(batch);
+          break;
+        case 'pause':
+          waitUntil = now() + MAX_BACKOFF_MS;
+          break;
+        case 'stop':
+          offer = 'no';
+          ring.clear();
+          break;
+        case 'drop':
+          break;
       }
-      // Any other refusal drops the batch: sent again, it would be refused again.
     } finally {
       sending = false;
     }

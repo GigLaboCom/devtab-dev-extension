@@ -21,7 +21,7 @@ export interface ScriptedCompanion {
   subscribed: Set<string>;
   /** What each `hello` said in `install`, oldest first; null: none, or not in the contract's shape. */
   installs: (string | null)[];
-  /** The batches `log.write` took (the DRAFT method; `log` set), in order: the records of the right shape. */
+  /** What `log.write` wrote (`log` set), one entry a batch that wrote any, in order: the records as written. */
   logs: { visit: string; records: Record<string, unknown>[] }[];
   setLogLevel(level: 'debug' | 'info' | 'warn' | 'error' | 'off'): void;
   handle(frame: unknown, send: (frame: Frame) => void): Promise<void>;
@@ -100,6 +100,8 @@ export declare const createCompanion: (options?: {
   disk?: { project: string; path: string; text: string }[];
   /** Files opened from the system in the companion's list as it starts (it keeps the list across its restarts). */
   opened?: OfferedFile[];
-  /** A companion that accepts records from the browser up to this level: it offers the DRAFT `log.write`. */
+  /** A companion that accepts records from the browser up to this level: it offers `log.write`. */
   log?: false | 'debug' | 'info' | 'warn' | 'error';
+  /** Its rate for records from the browser, for the whole companion: records a minute (600). */
+  logRate?: number;
 }) => ScriptedCompanion;

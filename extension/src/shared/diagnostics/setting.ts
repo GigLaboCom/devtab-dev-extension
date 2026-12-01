@@ -5,6 +5,7 @@
  * sends them (src/projects/diagnostics). The companion decides for itself whether it accepts records and from which
  * level (`devtab log browser …`); what is sent is the stricter of the two.
  */
+import type { BrowserLogAccepts } from '../../projects/api/types.gen';
 import type { LogLevel } from '@extension/logger';
 
 /** chrome.storage.local key. */
@@ -22,8 +23,8 @@ export const DIAGNOSTICS_DEFAULT: DiagnosticsLevel = 'off';
 export const isDiagnosticsLevel = (value: unknown): value is DiagnosticsLevel =>
   typeof value === 'string' && (DIAGNOSTICS_LEVELS as readonly string[]).includes(value);
 
-/** What the companion says it takes (`log.write`'s `level`), or `off`; null: not said yet. */
-export type CompanionLogLevel = LogLevel | 'off';
+/** What the companion says it takes (`log.write`'s `level`, `companion.state.log.browser`), or `off`. */
+export type CompanionLogLevel = BrowserLogAccepts;
 
 const ORDER: readonly string[] = ['debug', 'info', 'warn', 'error'];
 

@@ -4,12 +4,19 @@
  * record of its own (`log dropped {count}`). Taken out in batches no larger than the caller says; a batch the companion
  * could not take yet is put back in front.
  */
+import type { BrowserLogContext } from '../../projects/api/types.gen';
 import type { LogRecord } from '@extension/logger';
 
-/** Where a record was written: the Projects page, the service worker, the menu under the button, the editor's page. */
-export type LogContext = 'page' | 'worker' | 'popup' | 'viewer';
+/**
+ * Where a record was written: the Projects page, the service worker, the menu under the button, the editor's page (the
+ * contract's `ctx`).
+ */
+export type LogContext = BrowserLogContext;
 
-/** A record with where it was written: what `log.write` carries. */
+/**
+ * A record with where it was written: what `log.write` carries (a `BrowserLogRecord` of the contract; the forwarder's
+ * call is typed by the contract, so a record that no longer fits it stops the build).
+ */
 export type DiagnosticRecord = LogRecord & { ctx: LogContext };
 
 export const RING_RECORDS = 500;

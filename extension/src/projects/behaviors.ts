@@ -31,7 +31,7 @@
  *                    tab when one arrives — `OwnTab` (./openFiles/ownTab.ts, the extension's tabs and windows)
  *   LogSink          where the page's log records go while the section is open (@extension/logger, docs:
  *                    research/logging.md §3.6): to the companion over the section's own connection
- *                    (./diagnostics/forwarder.ts, the DRAFT method `log.write`), with the records the other parts kept in
+ *                    (./diagnostics/forwarder.ts, the companion's method `log.write`), with the records the other parts kept in
  *                    the session area — by the page's setting «Send diagnostics to the companion» (Off by default) and
  *                    only while the companion lists `log.write`; made with each backend, let go with it
  */

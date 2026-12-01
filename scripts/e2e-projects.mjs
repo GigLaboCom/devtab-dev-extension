@@ -628,7 +628,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     );
     await shoot(page, 'projects-companion-hostile.png');
 
-    // ---- diagnostics for the companion (the DRAFT `log.write`, docs: research/logging.md §3.6): after F6, which holds that
+    // ---- diagnostics for the companion (`log.write`, docs: research/logging.md §3.6): after F6, which holds that
     // nothing but reads was ever called before it -------------------------------------------------------------------------
     await runCompanionDiagnostics({ ctx, base, check, sleep, logOf, setMode });
 

@@ -1,13 +1,23 @@
 /**
  * The Projects page's diagnostics for the companion (./forwarder.ts) over a real connection to the scripted companion
- * (scripts/e2e-projects/companion.mjs with `log`: it offers the DRAFT `log.write`): what is kept and sent by the page's
- * setting and the companion's level, batches, the pause after `rate-limited`, a companion without the method, the other
- * parts' records — and the draft's own vectors (../api/drafts/).
+ * (scripts/e2e-projects/companion.mjs with `log`: it offers `log.write`): what is kept and sent by the page's setting
+ * and the companion's level, batches, the pauses after `rate-limited`, a partial batch and `disk-low`, a companion
+ * without the method, the other parts' records — and the contract's own vectors and schema
+ * (../api/companion-api-v1/vectors/log.write.json, methods/log.write.schema.json).
  */
 import { FLUSH_MS, MAX_BACKOFF_MS, companionDiagnostics } from './forwarder';
-import { LOG_WRITE, MAX_BATCH_RECORDS, VISIT, logWriteResult } from './logWrite';
+import {
+  LOG_WRITE,
+  MAX_BATCH_BYTES,
+  MAX_BATCH_RECORDS,
+  VISIT,
+  logWriteResult,
+  recordsBudget,
+  refusalOf,
+} from './logWrite';
 import { memoryDiagnosticsSetting } from '../../shared/diagnostics/setting';
-import vectors from '../api/drafts/log.write.json';
+import schema from '../api/companion-api-v1/methods/log.write.schema.json';
+import vectors from '../api/companion-api-v1/vectors/log.write.json';
 import { fakeCompanion } from '../companion/fakeLink';
 import { createConnection } from '../connection';
 import { CATEGORY, FIELD, MAX_FIELDS, MAX_TEXT, createDebug } from '@extension/logger';
@@ -51,12 +61,18 @@ afterEach(() => {
 const setup = async (
   options: {
     log?: false | 'debug' | 'info' | 'warn' | 'error';
+    logRate?: number;
     send?: DiagnosticsLevel;
     kept?: KeptRecords;
     clock?: { now: number };
   } = {},
 ) => {
-  const fake = fakeCompanion({ log: options.log === undefined ? 'debug' : options.log });
+  const clock = options.clock ?? { now: 1_000 };
+  const fake = fakeCompanion({
+    log: options.log === undefined ? 'debug' : options.log,
+    now: () => clock.now,
+    ...(options.logRate && { logRate: options.logRate }),
+  });
   const connection = createConnection({
     permission: {
       contains: () => Promise.resolve(true),
@@ -71,7 +87,6 @@ const setup = async (
   });
   const setting = memoryDiagnosticsSetting(options.send ?? 'debug');
   const manual = manualTimers();
-  const clock = options.clock ?? { now: 1_000 };
   const diagnostics = companionDiagnostics({
     connection,
     setting,
@@ -131,22 +146,24 @@ describe('the page’s records go to a companion that accepts them', () => {
   });
 
   it('by the companion’s level from its answer, the stricter one winning; `off` stops the page', async () => {
-    const { fake, manual, debug } = await setup({ log: 'warn' });
+    const { fake, manual, debug, sent } = await setup({ log: 'warn' });
+    const msgs = () =>
+      (sent() as { params: { records: { msg: string }[] } }[]).map(c => c.params.records.map(r => r.msg));
     debug.info('before the first answer');
     await manual.fire();
     debug.info('after the companion said warn');
     debug.warn('a warning');
     await manual.fire();
-    expect(fake.companion.logs.map(b => b.records.map(r => r.msg))).toEqual([
-      ['before the first answer'],
-      ['a warning'],
-    ]);
+    // The first went before the page knew the level: the companion dropped it.
+    expect(msgs()).toEqual([['before the first answer'], ['a warning']]);
+    expect(fake.companion.logs.map(b => b.records.map(r => r.msg))).toEqual([['a warning']]);
     fake.companion.setLogLevel('off');
     debug.error('one more');
     await manual.fire();
     debug.error('not sent');
     expect(manual.delays()).toEqual([]);
-    expect(fake.companion.logs).toHaveLength(3);
+    expect(msgs()).toHaveLength(3);
+    expect(fake.companion.logs).toHaveLength(1);
   });
 
   it('waits after `rate-limited` as long as the companion says, doubling, and sends the batch again', async () => {
@@ -163,6 +180,55 @@ describe('the page’s records go to a companion that accepts them', () => {
     await manual.fire();
     expect(fake.companion.logs.flatMap(b => b.records).map(r => r.msg)).toEqual(['kept for later']);
     expect(MAX_BACKOFF_MS).toBe(60_000);
+  });
+
+  it('waits as long as an answer says when the companion took only part of a batch (over its rate)', async () => {
+    const { fake, manual, debug, clock } = await setup({ logRate: 1 });
+    debug.warn('first');
+    debug.warn('over the rate');
+    await manual.fire();
+    expect(fake.companion.logs.flatMap(b => b.records).map(r => r.msg)).toEqual(['first']);
+    debug.warn('later');
+    expect(manual.delays()).toEqual([60_000]);
+    clock.now += 60_000;
+    await manual.fire();
+    expect(fake.companion.logs.flatMap(b => b.records).map(r => r.msg)).toEqual(['first', 'later']);
+  });
+
+  it('drops a batch below the disk floor (`disk-low`) and sends nothing for a minute', async () => {
+    const { fake, manual, debug, clock, sent } = await setup();
+    fake.companion.failNext(LOG_WRITE, 'disk-low', { freeBytes: 1, floorBytes: 2 });
+    debug.warn('lost to the disk');
+    await manual.fire();
+    debug.warn('after the pause');
+    expect(manual.delays()).toEqual([MAX_BACKOFF_MS]);
+    clock.now += MAX_BACKOFF_MS;
+    await manual.fire();
+    expect(sent()).toHaveLength(2);
+    expect(fake.companion.logs.flatMap(b => b.records).map(r => r.msg)).toEqual(['after the pause']);
+  });
+
+  it('stops when the person turns it off while the page is open (`unknown-method`)', async () => {
+    const { fake, manual, debug, sent } = await setup();
+    fake.companion.failNext(LOG_WRITE, 'unknown-method', { method: LOG_WRITE });
+    debug.warn('refused');
+    await manual.fire();
+    debug.warn('kept for nobody');
+    expect(manual.delays()).toEqual([]);
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('keeps a batch to the 32 KiB of the whole request', async () => {
+    const { fake, manual, debug, sent } = await setup();
+    const long = 'é'.repeat(200);
+    for (let i = 0; i < MAX_BATCH_RECORDS; i++)
+      debug.event('warn', 'projects.test', long, { a: long, b: long, c: long, d: long, e: long, f: long });
+    while ((await manual.fire()) !== null);
+    const batches = sent() as { params: unknown }[];
+    expect(batches.length).toBeGreaterThan(1);
+    for (const batch of batches)
+      expect(new TextEncoder().encode(JSON.stringify(batch.params)).length).toBeLessThanOrEqual(MAX_BATCH_BYTES);
+    expect(fake.companion.logs.flatMap(b => b.records)).toHaveLength(MAX_BATCH_RECORDS);
   });
 
   it('drops a batch the companion refuses otherwise', async () => {
@@ -218,30 +284,62 @@ describe('a companion that does not accept records', () => {
   });
 });
 
-describe('the DRAFT `log.write` (../api/drafts/)', () => {
-  it('its vectors are in the shape the page sends and reads', () => {
-    const [ok, limited] = vectors as unknown as [
-      { request: { params: { visit: string; records: DiagnosticRecord[] } }; response: { result: unknown } },
-      { response: { error: { code: string; data: { retryAfterMs: number } } } },
-    ];
-    expect(ok.request.params.visit).toMatch(VISIT);
-    for (const record of ok.request.params.records) {
-      expect(record.cat).toMatch(CATEGORY);
-      expect(record.msg.length).toBeLessThanOrEqual(MAX_TEXT);
-      expect(Object.keys(record.fields ?? {}).length).toBeLessThanOrEqual(MAX_FIELDS);
-      for (const key of Object.keys(record.fields ?? {})) expect(key).toMatch(FIELD);
-    }
-    expect(logWriteResult(ok.response.result)).toEqual({ accepted: 2, dropped: 0, level: 'warn', retryAfterMs: null });
-    expect(limited.response.error.code).toBe('rate-limited');
-    expect(logWriteResult({ accepted: 1 })).toBeNull();
+describe('`log.write` of the contract (../api/companion-api-v1/)', () => {
+  type Vector = {
+    request: { params: { visit: string; records: Record<string, unknown>[] } };
+    response: { result?: unknown; error?: { code: string; data?: Record<string, unknown> } };
+  };
+  const list = vectors as unknown as Vector[];
+  const params = schema.params as unknown as {
+    properties: { records: { maxItems: number }; visit: { pattern: string } };
+    $defs: { BrowserLogRecord: { properties: Record<string, { maxLength?: number; pattern?: string }> } };
+  };
+
+  it('the page keeps to the schema’s limits and patterns', () => {
+    const record = params.$defs.BrowserLogRecord.properties;
+    expect(MAX_BATCH_RECORDS).toBe(params.properties.records.maxItems);
+    expect(VISIT.source).toBe(params.properties.visit.pattern);
+    expect(CATEGORY.source).toBe(record.cat!.pattern);
+    expect(MAX_TEXT).toBe(record.msg!.maxLength);
+    expect(schema.params.description).toContain('32 KiB');
+    expect(MAX_BATCH_BYTES).toBe(32 * 1024);
+    expect(MAX_FIELDS).toBe(12);
+    expect(FIELD.source).toBe('^[a-z][a-zA-Z0-9]{0,31}$');
+    expect(recordsBudget('v8Kq2Lr0')).toBeLessThan(MAX_BATCH_BYTES);
   });
 
-  it('the scripted companion takes the vector’s batch', async () => {
-    const fake = fakeCompanion({ log: 'warn' });
-    const out: unknown[] = [];
-    const [ok] = vectors as unknown as [{ request: unknown; response: unknown }];
-    await fake.companion.handle(ok.request, frame => out.push(frame));
-    expect(out).toEqual([ok.response]);
+  it('every answer of the vectors is read, and every refusal has its course', () => {
+    for (const v of list) {
+      if (v.response.result !== undefined)
+        expect(logWriteResult(v.response.result)).toEqual({ retryAfterMs: null, ...(v.response.result as object) });
+      else expect(v.response.error!.code).toMatch(/^(unknown-method|rate-limited)$/);
+    }
+    const partial = list.find(v => (v.response.result as { retryAfterMs?: number } | undefined)?.retryAfterMs);
+    expect(logWriteResult(partial!.response.result)?.retryAfterMs).toBe(60_000);
+    expect(logWriteResult({ accepted: 1 })).toBeNull();
+    expect(refusalOf('rate-limited')).toBe('again');
+    expect(refusalOf('disk-low')).toBe('pause');
+    expect(refusalOf('unknown-method')).toBe('stop');
+    expect(refusalOf('not-running')).toBe('later');
+    expect(refusalOf('invalid-params')).toBe('drop');
+  });
+
+  it('the scripted companion answers the vectors as the companion did', async () => {
+    const [off, two, mixed, partial, limited] = list as [Vector, Vector, Vector, Vector, Vector];
+    const answers = async (companion: ReturnType<typeof fakeCompanion>['companion'], v: Vector) => {
+      const out: unknown[] = [];
+      await companion.handle(v.request, frame => out.push(frame));
+      return out;
+    };
+    expect(await answers(fakeCompanion({ log: false }).companion, off)).toEqual([off.response]);
+    const warn = fakeCompanion({ log: 'warn' }).companion;
+    expect(await answers(warn, two)).toEqual([two.response]);
+    expect(await answers(warn, mixed)).toEqual([mixed.response]);
+    // The long record is written cut, the one naming its own connection and the one below the level are not.
+    expect(warn.logs.at(-1)!.records).toEqual([expect.objectContaining({ level: 'error', cut: true })]);
+    const slow = fakeCompanion({ log: 'warn', logRate: 1, now: () => 0 }).companion;
+    expect(await answers(slow, partial)).toEqual([partial.response]);
+    expect(await answers(slow, limited)).toEqual([limited.response]);
   });
 });
 

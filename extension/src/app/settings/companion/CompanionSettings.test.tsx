@@ -219,14 +219,17 @@ describe('Settings → Projects & Companion', () => {
     expect(choice.textContent).toBe('Warnings');
   });
 
-  it('whether the companion accepts diagnostics: a line with the command, only from a companion that knows of them', async () => {
+  it('whether the companion accepts diagnostics: a line with its level and the command (`companion.state.log`)', async () => {
     make(true, { log: 'warn' });
     await waitFor(() => expect(line('browserLog')).toBeTruthy());
-    expect(line('browserLog')!.textContent).toContain('Accepted and written to the companion’s log.');
+    expect(line('browserLog')!.textContent).toContain('Accepted up to warnings, written to the companion’s log.');
     expect(line('browserLog')!.textContent).toContain('devtab log browser off');
     cleanup();
+    // Not turned on: the companion says `off` and does not list `log.write`. (One older than the method says
+    // nothing, and the line is left out: ../../../projects/companionReport.test.ts.)
     make(true);
-    await waitFor(() => expect(line('limits')).toBeTruthy());
-    expect(line('browserLog')).toBeNull();
+    await waitFor(() => expect(line('browserLog')).toBeTruthy());
+    expect(line('browserLog')!.textContent).toContain('Not accepted');
+    expect(line('browserLog')!.textContent).toContain('devtab log browser on');
   });
 });

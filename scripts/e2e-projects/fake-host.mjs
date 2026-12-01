@@ -26,7 +26,7 @@
 //                  answer lasts as long as the check needs to see it; a command holding both runs `hold` first)
 //   down-until     written by `stop`: until when the companion is down (ms since the epoch)
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
-//                  commit, a rollback, a save — a text by its length —, of adding a project, of a push and of the DRAFT
+//                  commit, a rollback, a save — a text by its length —, of adding a project, of a push and of
 //                  `log.write` — the records the page sent; `install` of
 //                  a `hello`), each call held and released,
 //                  stdin's end, exit

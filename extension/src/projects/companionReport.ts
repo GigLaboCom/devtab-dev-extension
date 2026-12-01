@@ -6,6 +6,7 @@
  */
 import { LOG_WRITE } from './diagnostics/logWrite';
 import type { CompanionConnection } from './connection';
+import type { BrowserLogAccepts } from './diagnostics/logWrite';
 import type { TrustedLocation } from './types';
 
 export interface CompanionReport {
@@ -28,11 +29,11 @@ export interface CompanionReport {
   /** Problems the companion names (`companion.state.problems`). */
   problems?: readonly string[];
   /**
-   * Whether it accepts diagnostics from the browser: `welcome.methods` lists the DRAFT `log.write`
-   * (./diagnostics/logWrite.ts), and up to which level (`companion.state.log.browser`, DRAFT as well). Absent: a companion
-   * that knows nothing of them (neither the method nor the field).
+   * Whether it accepts diagnostics from the browser: `welcome.methods` lists `log.write` (./diagnostics/logWrite.ts),
+   * and up to which level (`companion.state.log.browser`: `off`, or the most detail it takes). Absent: a companion that
+   * knows nothing of them (neither the method nor the field — older than `log.write`).
    */
-  browserLog?: { accepts: boolean; level?: 'debug' | 'info' | 'warn' | 'error' };
+  browserLog?: { accepts: boolean; level?: Exclude<BrowserLogAccepts, 'off'> };
   /** The limits worth showing (`welcome.limits`). */
   limits: { maxTextBytes?: number; maxOpenFiles?: number };
 }
