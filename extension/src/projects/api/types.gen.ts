@@ -14,6 +14,8 @@ export interface CompanionState {
   /** How deletions from the browser happen: `trash` when they go to the Trash, `unavailable` while the companion has no Trash (`file.delete` is then not in `welcome.methods`, and every deletion is refused with `trash-unavailable`, nothing deleted). */
   deletePolicy: DeletePolicyState;
   env: EnvState;
+  /** Whether the companion takes the page's diagnostics (`log.write`), and at what level. Companions older than `log.write` do not send it. */
+  log: LogState;
   /** The setting for open files (`openFile.*`). Companions older than open files do not send it (nor list the `openFile.*` methods in `welcome.methods`). */
   openFiles: OpenFilesState;
   /** Whether writing is paused (`devtab pause`, `companion.pause`): every write then answers `paused`, reads work; only `devtab resume` in a terminal turns writing on again. Kept across restarts of the companion. */
@@ -31,6 +33,15 @@ export interface EnvState {
   capturedAt?: number | null;
   path: string[];
 }
+
+/** `companion.state.log`. */
+export interface LogState {
+  /** `off` while the companion takes no records from the page (`log.write` is then not in `welcome.methods`); otherwise the most detail it takes. Only the person changes it, in a terminal (`devtab log browser on|off`). */
+  browser: BrowserLogAccepts;
+}
+
+/** The most detail the companion takes from the page, or `off`. */
+export type BrowserLogAccepts = 'debug' | 'info' | 'warn' | 'error' | 'off';
 
 /** `companion.state.openFiles`: the setting for open files that run by themselves. */
 export interface OpenFilesState {
@@ -568,6 +579,51 @@ export type CreatedVia = 'terminal' | 'dialog' | 'init';
 /** What a trusted folder gives the projects inside it. */
 export type LocationMode = 'write' | 'read-only';
 
+/** `log.write` parameters: a batch of the page's records, at most 32 KiB as JSON. A record not of this shape is dropped and counted (`dropped`), the others are written; a `msg` or a field's text above 200 characters is cut and the record marked `cut`, not refused. */
+export interface LogWriteParams {
+  records: BrowserLogRecord[];
+  /** Random per page load (8 to 16 characters `A–Z a–z 0–9 - _`): groups one tab's records. The page does not keep it. */
+  visit: string;
+}
+
+/** One record of the page: an event, not a formatted text. The companion adds its own time, the connection (`conn`, never the page's) and `src: "browser"`. */
+export interface BrowserLogRecord {
+  /** The id of the call the record is about (the page's own, echoed in the answer). */
+  call?: number | null;
+  /** Where it comes from: up to four dotted words (`projects.autosave`). */
+  cat: string;
+  ctx: BrowserLogContext;
+  fatal?: boolean | null;
+  /** At most 12 fields named `^[a-z][a-zA-Z0-9]{0,31}$`; scalar values only, a text of at most 200 characters. */
+  fields?: Record<string, BrowserLogValue | null> | null;
+  level: BrowserLogLevel;
+  /** A constant English sentence of the code, not a formatted text; at most 200 characters. Paths in it are written `<path>`. */
+  msg: string;
+  /** The page's time (ms since the epoch), only for information: the companion writes its own. */
+  t: number;
+}
+
+/** The part of the extension a record comes from. */
+export type BrowserLogContext = 'page' | 'worker' | 'popup' | 'viewer';
+
+/** A field's value: a text, a number or a flag (or null). */
+export type BrowserLogValue = string | number | boolean;
+
+/** A record's level. */
+export type BrowserLogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+/** `log.write`: what the companion took. */
+export interface LogWriteResult {
+  /** Records written to `logs/browser.log`. */
+  accepted: number;
+  /** Records not written: of a wrong shape, below the level, over the companion's rate. */
+  dropped: number;
+  /** The most detail the companion takes from the page now; the page sends nothing below it. */
+  level: BrowserLogAccepts;
+  /** Set when records were dropped over the rate: wait this long before the next batch. */
+  retryAfterMs?: number | null;
+}
+
 /** `openFile.claim` parameters. */
 export interface ClaimParams {
   /** From `open.requested` or `openFile.pending`: 32 lowercase hexadecimal characters, claimed once. */
@@ -1025,6 +1081,8 @@ export interface ContractMethods {
   'history.restore': { params: RestoreParams; result: Restored; stream: never };
   /** The trusted folders, read-only: no method creates, changes or removes one. Scope: companion. */
   'locations.list': { params: NoParams; result: LocationSummary[]; stream: never };
+  /** The page hands records of its own log to the companion, which writes them to `logs/browser.log`, apart from its own. Listed in `welcome.methods` only while the person turned it on (`devtab log browser on`); otherwise `unknown-method`. Not written to the journal. Scope: companion. */
+  'log.write': { params: LogWriteParams; result: LogWriteResult; stream: never };
   /** Claims a token, once: the open file (its id, mode and marks), or the project's file it names. Scope: companion. */
   'openFile.claim': {
     params: ClaimParams;
@@ -1213,6 +1271,7 @@ export const CONTRACT_METHODS = [
   'history.requestPurge',
   'history.restore',
   'locations.list',
+  'log.write',
   'openFile.claim',
   'openFile.forget',
   'openFile.history',

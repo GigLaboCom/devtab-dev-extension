@@ -14,8 +14,9 @@
 //
 // The types come from a small generator below, not a dependency: the schemas are schemars' output and use a handful of
 // JSON Schema's words (type, properties, required, items, enum, const, oneOf, anyOf, $ref into $defs, nullable type
-// lists; a string's length and pattern are checked by the companion and do not change a type). A word it does not know
-// stops it, so a richer schema is noticed rather than typed loosely.
+// lists, a map's `additionalProperties`; a string's length and pattern, a map's size and key pattern are checked by the
+// companion and do not change a type). A word it does not know stops it, so a richer schema is noticed rather than
+// typed loosely.
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -60,6 +61,8 @@ const KNOWN = new Set([
   'properties',
   'required',
   'additionalProperties',
+  'maxProperties',
+  'propertyNames',
   'items',
   'minItems',
   'maxItems',
@@ -128,6 +131,9 @@ const typeOf = (schema, defs) => {
     }
     case 'object': {
       const props = Object.entries(schema.properties ?? {});
+      const values = schema.additionalProperties;
+      // A map: no named fields, the values of one schema (`fields` of `log.write`).
+      if (!props.length && values && typeof values === 'object') return `Record<string, ${typeOf(values, defs)}>`;
       if (!props.length) return 'Record<string, never>';
       const required = new Set(schema.required ?? []);
       return `{\n${props
