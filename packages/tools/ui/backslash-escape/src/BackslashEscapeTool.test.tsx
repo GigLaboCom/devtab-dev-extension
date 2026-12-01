@@ -563,7 +563,7 @@ describe('the String Escape tool in its host’s language (D55: ToolHost.locale)
     render(<BackslashEscapeTool host={host} />);
     expect(await screen.findByText('Диалект')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Снять экранирование' }));
-    type('\\q');
+    fireEvent.change(field('Ввод'), { target: { value: '\\q' } });
     expect(errorLine()).toBe('Строка 1, столбец 1: неизвестная последовательность "\\q" в JSON.');
   });
 });
