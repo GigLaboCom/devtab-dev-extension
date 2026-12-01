@@ -145,10 +145,10 @@
   },
   "sizes": {
     "bytes": {
-      "one": "{count} байт",
-      "few": "{count} байта",
-      "many": "{count} байт",
-      "other": "{count} байта"
+      "one": "{n} байт",
+      "few": "{n} байта",
+      "many": "{n} байт",
+      "other": "{n} байта"
     },
     "kilobytes": "{size} КБ",
     "megabytes": "{size} МБ"

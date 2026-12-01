@@ -141,9 +141,9 @@
   },
   "sizes": {
     "bytes": {
-      "one": "{count} byte",
-      "many": "{count} bytes",
-      "other": "{count} bytes"
+      "one": "{n} byte",
+      "many": "{n} bytes",
+      "other": "{n} bytes"
     },
     "kilobytes": "{size} KB",
     "megabytes": "{size} MB"

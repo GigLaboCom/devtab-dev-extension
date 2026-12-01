@@ -66,6 +66,7 @@ export const WORDS = wordsOf(
       certificateN: (m: Message, number: number) => m({ number: String(number) }),
     },
     sizes: {
+      bytes: (m: Message, count: number, n: string) => m({ count, n }),
       kilobytes: (m: Message, size: string) => m({ size }),
       megabytes: (m: Message, size: string) => m({ size }),
     },
@@ -236,8 +237,10 @@ export const chainWords = (TEXT: X509Text, links: boolean[], index: number): str
 /** A size in the tool's language: `703 bytes`, `1.2 KB`, `1 MB` (1 KB = 1 024 bytes), as the logic's `formatSize`. */
 export const sizeWords = (TEXT: X509Text, bytes: number, locale: string): string => {
   const tenths = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  // English keeps the logic's bare digits ("1009 bytes"); the other languages group them their way ("1 009 байт").
+  const count = new Intl.Locale(locale).language === 'en' ? String(bytes) : new Intl.NumberFormat(locale).format(bytes);
   return bytes < 1024
-    ? TEXT.sizes.bytes(bytes)
+    ? TEXT.sizes.bytes(bytes, count)
     : bytes < 1024 * 1024
       ? TEXT.sizes.kilobytes(tenths.format(bytes / 1024))
       : TEXT.sizes.megabytes(tenths.format(bytes / (1024 * 1024)));

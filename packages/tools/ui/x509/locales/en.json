@@ -137,8 +137,8 @@
   },
   "sizes": {
     "bytes": {
-      "one": "{count} byte",
-      "other": "{count} bytes"
+      "one": "{n} byte",
+      "other": "{n} bytes"
     },
     "kilobytes": "{size} KB",
     "megabytes": "{size} MB"

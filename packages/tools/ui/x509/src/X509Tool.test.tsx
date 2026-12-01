@@ -374,11 +374,16 @@ describe('the X.509 Certificate tool in its host’s language (D55: ToolHost.loc
   it('the host’s language reaches the field, the messages and the sections of a certificate', async () => {
     const host = { ...memoryHost(), locale: fixedLocale('ru') };
     render(<X509Tool host={host} />);
-    expect(await screen.findByLabelText('Ввод')).toBeTruthy();
-    type('hello');
-    expect(messages()[0]).toMatch(/^Сертификат не найден\./);
-    type(LEAF);
+    const input = (await screen.findByLabelText('Ввод')) as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: 'hello' } });
+    expect(messages()).toEqual([
+      'Сертификат не найден. Вставьте блок PEM (-----BEGIN CERTIFICATE-----) или DER в Base64 либо откройте файл .crt / .der.',
+    ]);
+    fireEvent.change(input, { target: { value: LEAF } });
     expect(section('Subject').querySelector('h4')!.textContent).toBe('Субъект');
     expect(section('Validity').querySelector('h4')!.textContent).toBe('Срок действия');
+    // A size groups its digits the language's way (English keeps "1009 bytes", §2 scenario 3).
+    fireEvent.drop(input, { dataTransfer: { types: ['Files'], files: [new File([LEAF], 'chain.pem')] } });
+    await waitFor(() => expect(document.querySelector('[data-file]')?.textContent).toBe('chain.pem — 1\u00a0009 байт'));
   });
 });
