@@ -216,25 +216,25 @@
     "limitText": "В редакторе открывается файл размером до {bytes}.",
     "limitOpenFiles": "До {n} файлов, открытых из системы одновременно.",
     "limitsNote": "Заданы этой версией компаньона.",
-    "diagnosticsTitle": "Diagnostics",
-    "diagnosticsIntro": "This page decides itself whether the extension sends what it writes to its log to the companion, which keeps it on this computer, in its own log.",
-    "diagnosticsSend": "Send diagnostics to the companion",
-    "diagnosticsSendHint": "Short notes of what went wrong, never a file’s contents or a path outside your projects. Sent while Projects is open, and only if the companion accepts them.",
+    "diagnosticsTitle": "Диагностика",
+    "diagnosticsIntro": "Эта страница сама решает, отправляет ли расширение то, что пишет в свой журнал, компаньону, который хранит это на этом компьютере в собственном журнале.",
+    "diagnosticsSend": "Отправлять диагностику компаньону",
+    "diagnosticsSendHint": "Короткие заметки о том, что пошло не так, — никогда не содержимое файла и не путь вне ваших проектов. Отправляются, пока открыт раздел «Проекты», и только если компаньон их принимает.",
     "diagnosticsLevel": {
-      "off": "Off",
-      "error": "Errors",
-      "warn": "Warnings",
-      "debug": "Everything"
+      "off": "Выкл.",
+      "error": "Ошибки",
+      "warn": "Предупреждения",
+      "debug": "Всё"
     },
-    "browserLog": "Diagnostics from the browser",
-    "browserLogOff": "Not accepted: the companion writes nothing the browser sends.",
-    "browserLogOn": "Accepted and written to the companion’s log.",
-    "browserLogUpTo": "Accepted up to {level}, written to the companion’s log.",
+    "browserLog": "Диагностика из браузера",
+    "browserLogOff": "Не принимается: компаньон ничего не записывает из того, что присылает браузер.",
+    "browserLogOn": "Принимается и записывается в журнал компаньона.",
+    "browserLogUpTo": "Принимается до уровня: {level}; записывается в журнал компаньона.",
     "browserLogLevel": {
-      "debug": "everything",
-      "info": "information",
-      "warn": "warnings",
-      "error": "errors"
+      "debug": "всё",
+      "info": "сведения",
+      "warn": "предупреждения",
+      "error": "ошибки"
     }
   },
   "entries": {
@@ -354,10 +354,10 @@
       "description": "Насколько большой файл открывает компаньон и сколько файлов держит открытыми."
     },
     "companion-diagnostics": {
-      "description": "Whether this browser sends its diagnostics to the companion’s log: off, errors, warnings or everything."
+      "description": "Отправляет ли этот браузер свою диагностику в журнал компаньона: выключено, ошибки, предупреждения или всё."
     },
     "companion-browser-log": {
-      "description": "Whether the companion accepts diagnostics from the browser; changed with devtab log in Terminal."
+      "description": "Принимает ли компаньон диагностику из браузера; меняется командой devtab log в Terminal."
     },
     "history-on": {
       "description": "Инструменты сохраняют то, что вы в них делали, чтобы вы могли открыть это снова."

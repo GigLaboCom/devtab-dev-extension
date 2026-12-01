@@ -211,25 +211,25 @@
     "limitText": "Un fichier de {bytes} au plus s’ouvre dans l’éditeur.",
     "limitOpenFiles": "Jusqu’à {n} fichiers ouverts depuis le système à la fois.",
     "limitsNote": "Fixées par cette version de l’app compagnon.",
-    "diagnosticsTitle": "Diagnostics",
-    "diagnosticsIntro": "This page decides itself whether the extension sends what it writes to its log to the companion, which keeps it on this computer, in its own log.",
-    "diagnosticsSend": "Send diagnostics to the companion",
-    "diagnosticsSendHint": "Short notes of what went wrong, never a file’s contents or a path outside your projects. Sent while Projects is open, and only if the companion accepts them.",
+    "diagnosticsTitle": "Diagnostic",
+    "diagnosticsIntro": "Cette page décide elle-même si l’extension envoie à l’app compagnon ce qu’elle écrit dans son journal ; l’app le conserve sur cet ordinateur, dans son propre journal.",
+    "diagnosticsSend": "Envoyer le diagnostic à l’app compagnon",
+    "diagnosticsSendHint": "De courtes notes sur ce qui s’est mal passé, jamais le contenu d’un fichier ni un chemin hors de vos projets. Envoyé tant que Projets est ouvert, et seulement si l’app compagnon l’accepte.",
     "diagnosticsLevel": {
-      "off": "Off",
-      "error": "Errors",
-      "warn": "Warnings",
-      "debug": "Everything"
+      "off": "Désactivé",
+      "error": "Erreurs",
+      "warn": "Avertissements",
+      "debug": "Tout"
     },
-    "browserLog": "Diagnostics from the browser",
-    "browserLogOff": "Not accepted: the companion writes nothing the browser sends.",
-    "browserLogOn": "Accepted and written to the companion’s log.",
-    "browserLogUpTo": "Accepted up to {level}, written to the companion’s log.",
+    "browserLog": "Diagnostic du navigateur",
+    "browserLogOff": "Non accepté : l’app compagnon n’écrit rien de ce que le navigateur envoie.",
+    "browserLogOn": "Accepté et écrit dans le journal de l’app compagnon.",
+    "browserLogUpTo": "Accepté jusqu’à {level}, écrit dans le journal de l’app compagnon.",
     "browserLogLevel": {
-      "debug": "everything",
-      "info": "information",
-      "warn": "warnings",
-      "error": "errors"
+      "debug": "tout",
+      "info": "informations",
+      "warn": "avertissements",
+      "error": "erreurs"
     }
   },
   "entries": {
@@ -349,10 +349,10 @@
       "description": "La taille maximale d’un fichier que l’app compagnon ouvre, et le nombre de fichiers qu’elle garde ouverts."
     },
     "companion-diagnostics": {
-      "description": "Whether this browser sends its diagnostics to the companion’s log: off, errors, warnings or everything."
+      "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."
     },
     "companion-browser-log": {
-      "description": "Whether the companion accepts diagnostics from the browser; changed with devtab log in Terminal."
+      "description": "Si l’app compagnon accepte le diagnostic du navigateur ; se change avec devtab log dans Terminal."
     },
     "history-on": {
       "description": "Les outils conservent ce que vous y avez fait, pour que vous puissiez le rouvrir."
