@@ -292,8 +292,20 @@ describe('§10 examples', () => {
   });
 
   it('empty input: an empty result', () => {
-    expect(curlToCode('', 'javascript')).toEqual({ ok: true, text: '', warnings: [], hasCredentials: false });
-    expect(curlToCode(' \n\t \n', 'go')).toEqual({ ok: true, text: '', warnings: [], hasCredentials: false });
+    expect(curlToCode('', 'javascript')).toEqual({
+      ok: true,
+      text: '',
+      warnings: [],
+      reasons: [],
+      hasCredentials: false,
+    });
+    expect(curlToCode(' \n\t \n', 'go')).toEqual({
+      ok: true,
+      text: '',
+      warnings: [],
+      reasons: [],
+      hasCredentials: false,
+    });
   });
 
   it('the errors of §6, with their place', () => {

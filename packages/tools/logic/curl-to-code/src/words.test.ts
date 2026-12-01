@@ -6,6 +6,7 @@ import { isCmdForm, splitWords } from './words';
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import type { CurlReason } from './types';
 
 const words = (text: string): string[] => {
   const r = splitWords(text);
@@ -113,12 +114,14 @@ describe('POSIX form', () => {
     expect(split("curl  'é😀' -H\\\n x").words.map(w => w.offset)).toEqual([0, 6, 12, 17]);
   });
 
-  it.each<[string, string, number]>([
-    ["curl 'abc", 'unterminated single quote', 5],
-    ['curl "abc\\"', 'unterminated double quote', 5],
-    ["curl $'abc\\'", "unterminated $'…' string", 5],
-    ['curl a$"b', 'unterminated double quote', 7],
-  ])('%j → %s at %d', (text, message, offset) => expect(splitWords(text)).toEqual({ ok: false, message, offset }));
+  it.each<[string, string, number, CurlReason]>([
+    ["curl 'abc", 'unterminated single quote', 5, { code: 'unterminated-single' }],
+    ['curl "abc\\"', 'unterminated double quote', 5, { code: 'unterminated-double' }],
+    ["curl $'abc\\'", "unterminated $'…' string", 5, { code: 'unterminated-ansi' }],
+    ['curl a$"b', 'unterminated double quote', 7, { code: 'unterminated-double' }],
+  ])('%j → %s at %d', (text, message, offset, reason) =>
+    expect(splitWords(text)).toEqual({ ok: false, message, offset, reason }),
+  );
 });
 
 describe('cmd form', () => {
