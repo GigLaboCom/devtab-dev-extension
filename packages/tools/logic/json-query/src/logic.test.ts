@@ -16,7 +16,7 @@ import { previewValue, printValue } from './print';
 import { readDocument, resultCountText, runQuery, valueOfRow } from './run';
 import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
-import type { QueryError } from './parse';
+import type { QueryError, QueryReason } from './parse';
 
 /** Values (as written, minified) and paths of a query over a document text. */
 const q = (doc: string, query: string): { values: string[]; paths: string[] } => {
@@ -437,6 +437,7 @@ describe('the worker’s run', () => {
       ok: false,
       where: 'query',
       message: 'unexpected end of the query: expected a member name or * after "."',
+      reason: { code: 'unexpected', what: { kind: 'end' }, expected: 'member-after-dot' },
     });
   });
   it('shows the first 1,000 rows and copies all', () => {
@@ -482,69 +483,221 @@ describe('the worker’s run', () => {
 });
 
 describe('errors of the query (§6), with their places', () => {
-  const rows: Array<[string, string, number, number]> = [
-    ['$.a ', 'spaces are not allowed after the query', 3, 4],
-    [' $.a', 'spaces are not allowed before the query', 0, 1],
-    ['a.b', 'a query starts with $ (the root node)', 0, 1],
-    ['@.a', '@ is the current node, used inside a filter: a query starts with $', 0, 1],
-    ['$.a.', 'unexpected end of the query: expected a member name or * after "."', 4, 4],
-    ['$.1', 'unexpected "1": expected a member name or * after "."', 2, 3],
-    ['$. a', 'unexpected " ": expected a member name or * after "."', 2, 3],
-    ['$..', 'unexpected end of the query: expected a member name, * or [ after ".."', 3, 3],
-    ['$a', 'unexpected "a": expected a segment (.name, [selector] or ..)', 1, 2],
-    ['$[]', 'unexpected "]": expected a selector: a quoted name, *, an index, a slice or a filter', 2, 3],
-    ['$[0 1]', 'unexpected "1": expected "," or "]"', 4, 5],
-    ['$[0', 'unexpected end of the query: expected "," or "]"', 3, 3],
-    ["$['a", "unterminated string: the closing ' is missing", 2, 4],
-    ['$["a\\x"]', 'invalid escape "\\x"', 4, 6],
-    ["$['\\\"']", 'invalid escape "\\""', 3, 5],
-    ['$["\\u12"]', 'invalid \\u escape: 4 hex digits expected', 3, 7],
-    ['$["\\uD800"]', 'invalid \\u escape: a lone surrogate is not a character', 3, 9],
-    ['$["a\tb"]', 'control character U+0009 in a string: write it as \\t', 4, 5],
-    ['$[01]', 'leading zeros are not allowed', 2, 4],
-    ['$[-0]', '-0 is not an index', 2, 4],
-    ['$[9007199254740992]', 'the index is outside the interoperable range −(2^53 − 1) to 2^53 − 1', 2, 18],
-    ['$[1.0]', 'an index is an integer: no fraction or exponent', 2, 5],
-    ['$[-]', 'expected a digit after "-"', 3, 4],
-    ['$[?]', 'expected a filter expression after "?"', 3, 4],
-    ['$[?@.a=1]', 'use == to compare', 6, 7],
-    ['$[?@.a & @.b]', 'use && for "and"', 7, 8],
-    ['$[?@.a | @.b]', 'use || for "or"', 7, 8],
+  const rows: Array<[string, string, number, number, QueryReason]> = [
+    ['$.a ', 'spaces are not allowed after the query', 3, 4, { code: 'spaces-after' }],
+    [' $.a', 'spaces are not allowed before the query', 0, 1, { code: 'spaces-before' }],
+    ['a.b', 'a query starts with $ (the root node)', 0, 1, { code: 'dollar-start' }],
+    ['@.a', '@ is the current node, used inside a filter: a query starts with $', 0, 1, { code: 'at-outside-filter' }],
+    [
+      '$.a.',
+      'unexpected end of the query: expected a member name or * after "."',
+      4,
+      4,
+      { code: 'unexpected', what: { kind: 'end' }, expected: 'member-after-dot' },
+    ],
+    [
+      '$.1',
+      'unexpected "1": expected a member name or * after "."',
+      2,
+      3,
+      { code: 'unexpected', what: { kind: 'char', text: '"1"' }, expected: 'member-after-dot' },
+    ],
+    [
+      '$. a',
+      'unexpected " ": expected a member name or * after "."',
+      2,
+      3,
+      { code: 'unexpected', what: { kind: 'char', text: '" "' }, expected: 'member-after-dot' },
+    ],
+    [
+      '$..',
+      'unexpected end of the query: expected a member name, * or [ after ".."',
+      3,
+      3,
+      { code: 'unexpected', what: { kind: 'end' }, expected: 'member-after-dotdot' },
+    ],
+    [
+      '$a',
+      'unexpected "a": expected a segment (.name, [selector] or ..)',
+      1,
+      2,
+      { code: 'unexpected', what: { kind: 'char', text: '"a"' }, expected: 'segment' },
+    ],
+    [
+      '$[]',
+      'unexpected "]": expected a selector: a quoted name, *, an index, a slice or a filter',
+      2,
+      3,
+      { code: 'unexpected', what: { kind: 'char', text: '"]"' }, expected: 'selector' },
+    ],
+    [
+      '$[0 1]',
+      'unexpected "1": expected "," or "]"',
+      4,
+      5,
+      { code: 'unexpected', what: { kind: 'char', text: '"1"' }, expected: 'comma-or-bracket' },
+    ],
+    [
+      '$[0',
+      'unexpected end of the query: expected "," or "]"',
+      3,
+      3,
+      { code: 'unexpected', what: { kind: 'end' }, expected: 'comma-or-bracket' },
+    ],
+    ["$['a", "unterminated string: the closing ' is missing", 2, 4, { code: 'unterminated-string', quote: "'" }],
+    ['$["a\\x"]', 'invalid escape "\\x"', 4, 6, { code: 'escape-invalid', char: 'x' }],
+    ["$['\\\"']", 'invalid escape "\\""', 3, 5, { code: 'escape-invalid', char: '"' }],
+    ['$["\\u12"]', 'invalid \\u escape: 4 hex digits expected', 3, 7, { code: 'escape-hex' }],
+    [
+      '$["\\uD800"]',
+      'invalid \\u escape: a lone surrogate is not a character',
+      3,
+      9,
+      { code: 'escape-lone-surrogate' },
+    ],
+    [
+      '$["a\tb"]',
+      'control character U+0009 in a string: write it as \\t',
+      4,
+      5,
+      { code: 'control-char', hex: '0009', hint: '\\t' },
+    ],
+    ['$[01]', 'leading zeros are not allowed', 2, 4, { code: 'leading-zeros' }],
+    ['$[-0]', '-0 is not an index', 2, 4, { code: 'minus-zero' }],
+    [
+      '$[9007199254740992]',
+      'the index is outside the interoperable range −(2^53 − 1) to 2^53 − 1',
+      2,
+      18,
+      { code: 'index-range' },
+    ],
+    ['$[1.0]', 'an index is an integer: no fraction or exponent', 2, 5, { code: 'index-integer' }],
+    ['$[-]', 'expected a digit after "-"', 3, 4, { code: 'digit-after-minus' }],
+    ['$[?]', 'expected a filter expression after "?"', 3, 4, { code: 'filter-expected' }],
+    ['$[?@.a=1]', 'use == to compare', 6, 7, { code: 'use-eq' }],
+    ['$[?@.a & @.b]', 'use && for "and"', 7, 8, { code: 'use-and' }],
+    ['$[?@.a | @.b]', 'use || for "or"', 7, 8, { code: 'use-or' }],
     [
       '$[?@.*==1]',
       'this query can select several nodes, so it cannot be compared: only names and indexes (@.a, @[0]) may be compared',
       3,
       6,
+      { code: 'not-comparable' },
     ],
-    ['$[?!@.a==1]', '! applies to a query, a function or a parenthesis, not to a comparison: write !(…)', 3, 4],
-    ['$[?true]', 'a literal alone is not a test: compare it, or test a query such as @.a', 3, 7],
-    ['$[?foo(@)]', 'unknown function "foo": the functions are length, count, match, search and value', 3, 6],
-    ['$[?length (@)==1]', 'no space is allowed between a function name and "("', 9, 10],
-    ['$[?length==1]', 'expected "(" after length: it is a function', 9, 10],
-    ['$[?length(@.a, 1)==1]', 'length() takes 1 argument, not 2', 3, 17],
-    ['$[?match(@.a)]', 'match() takes 2 arguments, not 1', 3, 13],
-    ['$[?True]', 'literals are lowercase: true, false, null', 3, 7],
-    ['$[?@.a==01]', 'leading zeros are not allowed', 8, 10],
-    ['$[?@.a==1.]', 'expected a digit after "."', 10, 11],
-    ['$[?@.a==1e]', 'expected a digit in the exponent', 10, 11],
-    ['$[?@.a==+1]', 'unexpected "+": expected a value to compare with', 8, 9],
-    ['$[?@.a ==]', 'unexpected "]": expected a value to compare with', 9, 10],
-    ['$[?@.a==', 'unexpected end of the query: expected a value to compare with', 8, 8],
-    ['$[?(@.a]', 'unexpected "]": expected ")"', 7, 8],
-    ['$[\u{a0}0]', 'unexpected U+00A0 (an invisible character)', 2, 3],
-    ['$[?length(@)]', 'length() gives a value, not true or false: compare it, as in length(@.a) > 2', 3, 12],
-    ['$[?count(@.a == 1) > 0]', 'count() takes a query, not a logical expression', 9, 17],
-    ['$[?length(match(@, "a")) > 0]', 'length() takes a value: match() gives true or false', 10, 23],
-    ['$[?value(length(@)) > 0]', 'value() takes a query, not a function call', 9, 18],
+    [
+      '$[?!@.a==1]',
+      '! applies to a query, a function or a parenthesis, not to a comparison: write !(…)',
+      3,
+      4,
+      { code: 'not-comparison' },
+    ],
+    [
+      '$[?true]',
+      'a literal alone is not a test: compare it, or test a query such as @.a',
+      3,
+      7,
+      { code: 'literal-alone' },
+    ],
+    [
+      '$[?foo(@)]',
+      'unknown function "foo": the functions are length, count, match, search and value',
+      3,
+      6,
+      { code: 'unknown-function', name: 'foo' },
+    ],
+    ['$[?length (@)==1]', 'no space is allowed between a function name and "("', 9, 10, { code: 'space-before-paren' }],
+    ['$[?length==1]', 'expected "(" after length: it is a function', 9, 10, { code: 'paren-missing', word: 'length' }],
+    [
+      '$[?length(@.a, 1)==1]',
+      'length() takes 1 argument, not 2',
+      3,
+      17,
+      { code: 'arg-count', name: 'length', takes: 1, got: 2 },
+    ],
+    [
+      '$[?match(@.a)]',
+      'match() takes 2 arguments, not 1',
+      3,
+      13,
+      { code: 'arg-count', name: 'match', takes: 2, got: 1 },
+    ],
+    ['$[?True]', 'literals are lowercase: true, false, null', 3, 7, { code: 'literals-lowercase' }],
+    ['$[?@.a==01]', 'leading zeros are not allowed', 8, 10, { code: 'leading-zeros' }],
+    ['$[?@.a==1.]', 'expected a digit after "."', 10, 11, { code: 'digit-after-dot' }],
+    ['$[?@.a==1e]', 'expected a digit in the exponent', 10, 11, { code: 'digit-in-exponent' }],
+    [
+      '$[?@.a==+1]',
+      'unexpected "+": expected a value to compare with',
+      8,
+      9,
+      { code: 'unexpected', what: { kind: 'char', text: '"+"' }, expected: 'compare-value' },
+    ],
+    [
+      '$[?@.a ==]',
+      'unexpected "]": expected a value to compare with',
+      9,
+      10,
+      { code: 'unexpected', what: { kind: 'char', text: '"]"' }, expected: 'compare-value' },
+    ],
+    [
+      '$[?@.a==',
+      'unexpected end of the query: expected a value to compare with',
+      8,
+      8,
+      { code: 'unexpected', what: { kind: 'end' }, expected: 'compare-value' },
+    ],
+    [
+      '$[?(@.a]',
+      'unexpected "]": expected ")"',
+      7,
+      8,
+      { code: 'unexpected', what: { kind: 'char', text: '"]"' }, expected: 'paren-close' },
+    ],
+    [
+      '$[\u{a0}0]',
+      'unexpected U+00A0 (an invisible character)',
+      2,
+      3,
+      { code: 'unexpected', what: { kind: 'invisible', hex: '00A0' } },
+    ],
+    [
+      '$[?length(@)]',
+      'length() gives a value, not true or false: compare it, as in length(@.a) > 2',
+      3,
+      12,
+      { code: 'value-not-test', name: 'length', example: 'length(@.a) > 2' },
+    ],
+    [
+      '$[?count(@.a == 1) > 0]',
+      'count() takes a query, not a logical expression',
+      9,
+      17,
+      { code: 'arg-query-logical', name: 'count' },
+    ],
+    [
+      '$[?length(match(@, "a")) > 0]',
+      'length() takes a value: match() gives true or false',
+      10,
+      23,
+      { code: 'arg-value-logical-call', name: 'length', call: 'match' },
+    ],
+    [
+      '$[?value(length(@)) > 0]',
+      'value() takes a query, not a function call',
+      9,
+      18,
+      { code: 'arg-query-call', name: 'value' },
+    ],
   ];
-  it.each(rows)('%s → %s', (query, message, start, end) => {
-    expect(error(query)).toEqual({ message, start, end });
+  it.each(rows)('%s → %s', (query, message, start, end, reason) => {
+    expect(error(query)).toEqual({ message, reason, start, end });
   });
   it('nesting deeper than 64 levels, and a query over 10,000 characters', () => {
     expect(parseQuery(`$[?${'('.repeat(63)}@${')'.repeat(63)}]`).ok).toBe(true);
     expect(error(`$[?${'('.repeat(64)}@${')'.repeat(64)}]`).message).toBe('the query is nested deeper than 64 levels');
     expect(error(`$${'.a'.repeat(5001)}`)).toEqual({
       message: 'The query is longer than 10,000 characters.',
+      reason: { code: 'too-long', max: 10_000 },
       start: -1,
       end: -1,
     });
@@ -602,7 +755,7 @@ describe('the evaluator’s limits', () => {
     const deep = readDocument(`${'['.repeat(600)}${']'.repeat(600)}`);
     if (!deep.ok) throw new Error();
     const r = evaluate((parseQuery('$..*..*..*') as { ok: true; query: never }).query, deep.root);
-    expect(r).toEqual({ ok: false, message: TOO_MANY_NODES });
+    expect(r).toEqual({ ok: false, message: TOO_MANY_NODES, reason: { code: 'too-many-nodes' } });
   });
   it('$..* is linear in the document', { timeout: 60_000 }, () => {
     const make = (n: number) => {
