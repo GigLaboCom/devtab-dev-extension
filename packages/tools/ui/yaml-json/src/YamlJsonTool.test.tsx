@@ -499,7 +499,8 @@ describe('the YAML and JSON tool in its host’s language (D55: ToolHost.locale)
     expect(await screen.findByText('Версия YAML')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Открыть файл' })).toBeTruthy();
     type('a: 1');
-    await said('JSON корректен');
+    // The status names the input: YAML → JSON is the default direction ("Valid YAML" in English).
+    await said('YAML корректен');
     expect(notes()[0]).toBe('В JSON нет комментариев, якорей, тегов и стилей YAML: они не переносятся.');
     type('a: [');
     await waitFor(() => expect(status()).toMatch(/^Строка 1, столбец /), WAIT);
