@@ -9,7 +9,7 @@ import { definition } from './definition';
 import { qrHistory } from './history';
 import QrTool from './QrTool';
 import { qrSettings } from './settings';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, getDefaultNormalizer, render, screen, waitFor, within } from '@testing-library/react';
 import { svgFile } from '@workspace/tool-logic-qr';
 import { fixedLocale, memoryHost, unlockedHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -774,6 +774,8 @@ describe('the QR Code tool in its host’s language (D55: ToolHost.locale)', () 
     expect(
       await screen.findByText(
         'Слишком длинный для QR-кода: 2\u00a0900 байт; уровень M вмещает до 2\u00a0331 байт в байтовом режиме.',
+        // Russian groups digits with a no-break space; the default normalizer would make it a plain one.
+        { normalizer: getDefaultNormalizer({ collapseWhitespace: false }) },
       ),
     ).toBeTruthy();
   });
