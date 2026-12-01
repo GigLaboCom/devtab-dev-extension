@@ -7,7 +7,7 @@
 // Steered through a folder (DEVTAB_FAKE_HOST_DIR, set by the wrapper the e2e writes):
 //   mode.json      read at start: { "mode": "normal" | "empty" | "fresh" | "version" | "not-running", "hostile", "big",
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
-//                  "openFiles", "disk", "opened" }
+//                  "openFiles", "disk", "opened", "log" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -26,7 +26,8 @@
 //                  answer lasts as long as the check needs to see it; a command holding both runs `hold` first)
 //   down-until     written by `stop`: until when the companion is down (ms since the epoch)
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
-//                  commit, a rollback, a save — a text by its length —, of adding a project and of a push; `install` of
+//                  commit, a rollback, a save — a text by its length —, of adding a project, of a push and of the DRAFT
+//                  `log.write` — the records the page sent; `install` of
 //                  a `hello`), each call held and released,
 //                  stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
@@ -99,6 +100,7 @@ process.stdin.on('data', data => {
       'openFile.restore',
       'page.activity',
       'git.push',
+      'log.write',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};

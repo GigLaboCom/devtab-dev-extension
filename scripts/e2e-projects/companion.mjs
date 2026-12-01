@@ -48,6 +48,10 @@
 //
 // `installs` is what each `hello` said in `install` (step O3), oldest first: the number as the companion would keep it,
 // or null — none sent, or not in the contract's shape (the companion ignores such a one).
+//
+// `log: '<level>'` is a companion that accepts records from the browser (`[browser] accept = true`) up to that level:
+// it offers `log.write` — a DRAFT method, extension/src/projects/api/drafts/ (the companion's stage Л2) — and keeps
+// every batch it takes in `logs`, in order; `setLogLevel(level)` changes what its answers name (`off` included).
 
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 
@@ -101,8 +105,12 @@ export const HISTORY_METHODS = ['history.restore', 'history.requestPurge'];
 /** What stage 6a added (push) and the pause of writes that came with it. */
 export const PUSH_METHODS = ['git.outgoing', 'git.push', 'companion.pause'];
 
+/** The DRAFT method of records from the browser (extension/src/projects/api/drafts/log.write.schema.json). */
+export const LOG_METHODS = ['log.write'];
+
 /** Methods whose answer depends on what happened before: never replayed from a vector outside `replay`. */
 const STATEFUL = new Set([
+  ...LOG_METHODS,
   ...WRITE_METHODS,
   ...HISTORY_METHODS,
   ...OPEN_FILE_METHODS,
@@ -276,6 +284,7 @@ export const createCompanion = ({
   openFiles = false,
   disk = [],
   opened: openedAtStart = [],
+  log = false,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -312,7 +321,11 @@ export const createCompanion = ({
   // Open files only where `openFiles` says (the contract's own welcome vector lists them).
   const offeredWelcome = {
     ...copy(staged),
-    methods: [...staged.methods.filter(m => !OPEN_FILE_METHODS.includes(m)), ...(openFiles ? OPEN_FILE_METHODS : [])],
+    methods: [
+      ...staged.methods.filter(m => !OPEN_FILE_METHODS.includes(m) && !LOG_METHODS.includes(m)),
+      ...(openFiles ? OPEN_FILE_METHODS : []),
+      ...(log ? LOG_METHODS : []),
+    ],
   };
   const { maxRequestBytes, maxTextBytes } = offeredWelcome.limits;
   const welcome = {
@@ -626,6 +639,9 @@ export const createCompanion = ({
   let lastSend = null;
   /** `hello.install` of each handshake (null: none, or malformed). */
   const installs = [];
+  /** The batches of records `log.write` took, in order; the level its answers name. */
+  const logs = [];
+  let logLevel = log || 'off';
   const tell = (name, project, data) => {
     if (!lastSend) return;
     if (project !== null && !subscribed.has(project)) return;
@@ -1396,6 +1412,36 @@ export const createCompanion = ({
     },
   });
 
+  // Records from the browser (the DRAFT `log.write`): only where `log` announces it. The batch is checked as the draft
+  // says; a record of another shape is dropped and counted, the rest taken.
+  methods['log.write'] = params => {
+    const records = params?.records;
+    if (typeof params?.visit !== 'string' || !/^[A-Za-z0-9_-]{8,16}$/.test(params.visit))
+      throw error('invalid-params', 'visit is not of the right shape', { field: 'visit' });
+    if (!Array.isArray(records) || records.length < 1 || records.length > 50)
+      throw error('invalid-params', 'a batch is 1 to 50 records', { field: 'records' });
+    if (bytes(JSON.stringify(params)) > 32 * 1024) throw error('invalid-params', 'a batch is at most 32 KiB');
+    const fine = records.filter(
+      r =>
+        Number.isSafeInteger(r?.t) &&
+        ['debug', 'info', 'warn', 'error'].includes(r.level) &&
+        /^[a-z][a-z0-9_]{0,23}(\.[a-z][a-z0-9_]{0,23}){0,3}$/.test(r.cat ?? '') &&
+        typeof r.msg === 'string' &&
+        r.msg.length <= 200 &&
+        ['page', 'worker', 'popup', 'viewer'].includes(r.ctx) &&
+        (r.fields === undefined ||
+          r.fields === null ||
+          (Object.keys(r.fields).length <= 12 &&
+            Object.entries(r.fields).every(
+              ([k, v]) =>
+                /^[a-z][a-zA-Z0-9]{0,31}$/.test(k) &&
+                (v === null || ['number', 'boolean'].includes(typeof v) || (typeof v === 'string' && v.length <= 200)),
+            ))),
+    );
+    logs.push({ visit: params.visit, records: copy(fine) });
+    return { accepted: fine.length, dropped: records.length - fine.length, level: logLevel, retryAfterMs: null };
+  };
+
   // Files opened from the system (step O2): answered only where `openFiles` announces them.
   const opened = openFileMethods({ error, hashOf, now });
   Object.assign(methods, opened.methods);
@@ -1410,6 +1456,11 @@ export const createCompanion = ({
     projects,
     subscribed,
     installs,
+    logs,
+    /** What the answers of `log.write` name from now on. */
+    setLogLevel(level) {
+      logLevel = level;
+    },
     /** Answers one frame of the extension; frames go out through `send`. */
     async handle(frame, send) {
       lastSend = send;
