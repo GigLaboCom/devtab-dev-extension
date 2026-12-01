@@ -316,6 +316,7 @@ describe('§5 recognition by the first bytes', () => {
       expect(sniffImage(makeFtyp(brand))).toEqual({
         ok: false,
         message: 'HEIC images cannot be shown by Chrome; this tool does not accept them.',
+        reason: { code: 'unsupported', format: 'HEIC' },
       });
   });
   it('a renamed file is what its bytes are: "photo.png" holding HEIC, "logo.png" holding JPEG, a "PNG" of text', () => {
