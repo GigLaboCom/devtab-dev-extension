@@ -684,8 +684,8 @@ describe('the Random String tool’s sources (§5.1, §5.6)', () => {
   it('use no Math.random, no console and no debug logger', () => {
     const root = dirname(fileURLToPath(import.meta.url));
     const files = readdirSync(root).filter(f => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
-    // definition, entries, history, the component, and the saved parameters (settings.ts, D21)
-    expect(files.length).toBe(5);
+    // definition, entries, history, the component, the saved parameters (settings.ts, D21) and the words (text.ts, D55)
+    expect(files.length).toBe(6);
     for (const file of files)
       expect(readFileSync(join(root, file), 'utf8')).not.toMatch(/Math\.random|console\.|createDebug/);
   });
