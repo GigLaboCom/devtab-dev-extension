@@ -509,7 +509,14 @@ describe('the Password Generator’s sources (§5.1, §5.7)', () => {
   it('use no Math.random, no console and no debug logger', () => {
     const root = dirname(fileURLToPath(import.meta.url));
     const files = readdirSync(root).filter(f => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
-    expect(files.length).toBe(5);
+    expect(files.sort()).toEqual([
+      'PasswordTool.tsx',
+      'definition.ts',
+      'history.ts',
+      'payload.ts',
+      'settings.ts',
+      'text.ts',
+    ]);
     for (const file of files)
       expect(readFileSync(join(root, file), 'utf8')).not.toMatch(/Math\.random|console\.|createDebug/);
   });
