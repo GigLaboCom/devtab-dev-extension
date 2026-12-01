@@ -7,6 +7,9 @@
  *                          and a button that gives it back
  *   When a file arrives    the page's own two settings for a file the companion sends (open it in this tab, bring the
  *                          window forward) — the same store, so the same values, as the «Files» group of Projects
+ *   Diagnostics            the page's own «Send diagnostics to the companion» (Off, Errors, Warnings, Everything; Off by
+ *                          default — src/shared/diagnostics/setting.ts): what the Projects section sends and what the
+ *                          other parts keep for it. Whether the companion accepts them is a line of the next group
  *   Set in the companion   what the companion decides, shown and never set: each thing it reports, in plain words, with
  *                          the exact `devtab` command beside it and a copy button (./lines.ts). Not connected: one quiet
  *                          paragraph on where those settings live
@@ -19,9 +22,11 @@ import { printable } from '../../projects/text';
 import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
+import { DIAGNOSTICS_LEVELS, isDiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Label } from '@workspace/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { Switch } from '@workspace/ui/switch';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { CompanionLine } from './lines';
@@ -29,6 +34,7 @@ import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { CompanionReport } from '@src/projects/companionReport';
 import type { OpenFilesSettings } from '@src/projects/openFiles/settings';
+import type { DiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import type { ReactElement } from 'react';
 
 const T = SETTINGS_TEXT.companion;
@@ -169,6 +175,23 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
     void link.openFiles.set(change);
   };
 
+  // «Send diagnostics to the companion»: the store the Projects section and the other parts follow, followed live.
+  const [diagnostics, setDiagnostics] = useState<DiagnosticsLevel | null>(null);
+  useEffect(() => {
+    let live = true;
+    void link.diagnostics.get().then(level => live && setDiagnostics(level));
+    const stop = link.diagnostics.subscribe?.(level => live && setDiagnostics(level));
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [link]);
+  const chooseDiagnostics = (value: string): void => {
+    if (!isDiagnosticsLevel(value)) return;
+    setDiagnostics(value);
+    void link.diagnostics.set(value);
+  };
+
   const granted = status.state !== 'no-permission';
   const command = commandOf(status);
   const lines = report ? companionLines(report) : [];
@@ -271,6 +294,43 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
             </div>
           </div>
         ))}
+      </section>
+
+      <section
+        className="kit-settings-group"
+        aria-labelledby="settings-companion-diagnostics"
+        data-settings="diagnostics">
+        <h2 id="settings-companion-diagnostics" className="kit-settings-group-title">
+          {T.diagnosticsTitle}
+        </h2>
+        <p className="kit-settings-hint kit-settings-intro">{T.diagnosticsIntro}</p>
+        <div className="kit-settings-row" data-setting="companion-diagnostics" data-level={diagnostics ?? undefined}>
+          <div className="kit-settings-text">
+            <span id="settings-diagnostics-send" className="kit-settings-label">
+              {T.diagnosticsSend}
+            </span>
+            <span id="settings-diagnostics-send-hint" className="kit-settings-hint">
+              {T.diagnosticsSendHint}
+            </span>
+          </div>
+          <div className="kit-settings-controls">
+            <Select value={diagnostics ?? 'off'} disabled={diagnostics === null} onValueChange={chooseDiagnostics}>
+              <SelectTrigger
+                aria-labelledby="settings-diagnostics-send"
+                aria-describedby="settings-diagnostics-send-hint"
+                className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DIAGNOSTICS_LEVELS.map(level => (
+                  <SelectItem key={level} value={level}>
+                    {T.diagnosticsLevel[level]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </section>
 
       <section

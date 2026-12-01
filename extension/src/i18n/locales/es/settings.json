@@ -210,7 +210,27 @@
     "limits": "Límites",
     "limitText": "Un archivo de hasta {bytes} se abre en el editor.",
     "limitOpenFiles": "Hasta {n} archivos abiertos desde el sistema a la vez.",
-    "limitsNote": "Fijados por esta versión de la app complementaria."
+    "limitsNote": "Fijados por esta versión de la app complementaria.",
+    "diagnosticsTitle": "Diagnostics",
+    "diagnosticsIntro": "This page decides itself whether the extension sends what it writes to its log to the companion, which keeps it on this computer, in its own log.",
+    "diagnosticsSend": "Send diagnostics to the companion",
+    "diagnosticsSendHint": "Short notes of what went wrong, never a file’s contents or a path outside your projects. Sent while Projects is open, and only if the companion accepts them.",
+    "diagnosticsLevel": {
+      "off": "Off",
+      "error": "Errors",
+      "warn": "Warnings",
+      "debug": "Everything"
+    },
+    "browserLog": "Diagnostics from the browser",
+    "browserLogOff": "Not accepted: the companion writes nothing the browser sends.",
+    "browserLogOn": "Accepted and written to the companion’s log.",
+    "browserLogUpTo": "Accepted up to {level}, written to the companion’s log.",
+    "browserLogLevel": {
+      "debug": "everything",
+      "info": "information",
+      "warn": "warnings",
+      "error": "errors"
+    }
   },
   "entries": {
     "new-tab": {
@@ -327,6 +347,12 @@
     },
     "companion-limits": {
       "description": "Qué tamaño de archivo abre la app complementaria y cuántos archivos mantiene abiertos."
+    },
+    "companion-diagnostics": {
+      "description": "Whether this browser sends its diagnostics to the companion’s log: off, errors, warnings or everything."
+    },
+    "companion-browser-log": {
+      "description": "Whether the companion accepts diagnostics from the browser; changed with devtab log in Terminal."
     },
     "history-on": {
       "description": "Las herramientas guardan lo que hiciste en ellas para que puedas volver a abrirlo."

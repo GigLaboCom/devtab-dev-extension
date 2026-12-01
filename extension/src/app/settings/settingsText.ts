@@ -24,6 +24,8 @@ export const COMPANION_COMMANDS = {
   environmentCommand: 'devtab env capture',
   problemsCommand: 'devtab doctor',
   initCommand: 'devtab init',
+  logBrowserOn: 'devtab log browser on',
+  logBrowserOff: 'devtab log browser off',
 } as const;
 
 export const SETTINGS_TEXT = textOf(area, {
@@ -108,5 +110,8 @@ export const SETTINGS_TEXT = textOf(area, {
       m({ when, folders: m.at('companion.foldersSome', { count: folders }) }),
     limitText: (m: Message, bytes: string) => m({ bytes }),
     limitOpenFiles: (m: Message, n: number) => m({ n }),
+    /** The most detail the companion accepts from the browser, in words. */
+    browserLogUpTo: (m: Message, level: 'debug' | 'info' | 'warn' | 'error') =>
+      m({ level: m.at(`companion.browserLogLevel.${level}`) }),
   },
 });

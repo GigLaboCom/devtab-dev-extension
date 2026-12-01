@@ -11,6 +11,24 @@ import type { PermissionGate } from './permission';
 const welcome = { companion: '0.1.0', server: '0.1.44', limits: { maxTextBytes: 8_388_608, maxRequestBytes: 1 } };
 
 describe('the report', () => {
+  it('says whether the companion accepts diagnostics only when it knows of them (the DRAFT `log.write`)', () => {
+    const methods = ['companion.state', 'log.write'];
+    expect(reportOf({ ...welcome, methods }, { log: { browser: 'info' } }, undefined).browserLog).toEqual({
+      accepts: true,
+      level: 'info',
+    });
+    expect(reportOf({ ...welcome, methods }, {}, undefined).browserLog).toEqual({ accepts: true });
+    expect(
+      reportOf({ ...welcome, methods: ['companion.state'] }, { log: { browser: 'off' } }, undefined).browserLog,
+    ).toEqual({
+      accepts: false,
+    });
+    expect(reportOf({ ...welcome, methods: ['companion.state'] }, {}, undefined).browserLog).toBeUndefined();
+    expect(reportOf({ ...welcome, methods }, { log: { browser: 'loud' } }, undefined).browserLog).toEqual({
+      accepts: true,
+    });
+  });
+
   it('takes what the contract says, in plain fields', () => {
     const report = reportOf(
       welcome,
