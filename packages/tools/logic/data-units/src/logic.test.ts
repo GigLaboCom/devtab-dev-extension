@@ -288,7 +288,7 @@ describe('§6 errors, word for word', () => {
     for (const bad of ['100', '-1', 'abc', '100 %'])
       expect(parseOverhead(bad)).toEqual({
         ok: false,
-        error: { message: 'Overhead is a percentage from 0 to below 100.', start: 0 },
+        error: { message: 'Overhead is a percentage from 0 to below 100.', reason: { code: 'overhead' }, start: 0 },
       });
   });
 
@@ -306,7 +306,12 @@ describe('§6 errors, word for word', () => {
     expect(seconds('0:00:01.5')).toEqual(ratio(3n, 2n));
     expect(seconds('2 days 250 ms')).toEqual(ratio(691_201n, 4n));
     expect(seconds('250 MS')).toEqual(ratio(1n, 4n));
-    expect(parseDuration('5400')).toEqual({ ok: true, seconds: ratio(5_400n), notes: ['No unit: read as seconds.'] });
+    expect(parseDuration('5400')).toEqual({
+      ok: true,
+      seconds: ratio(5_400n),
+      notes: ['No unit: read as seconds.'],
+      noteReasons: [{ code: 'time-no-unit' }],
+    });
     expect(parseOverhead('')).toEqual({ ok: true, percent: ratio(0n) });
     expect(parseOverhead(' 12,5% ')).toEqual({ ok: true, percent: ratio(25n, 2n) });
   });
@@ -405,8 +410,20 @@ describe('§7 detect', () => {
 describe('showNumber', () => {
   it('rounds half up, drops trailing zeros, never writes an exponent', () => {
     expect(showNumber(ratio(25n, 10n), 3).text).toBe('2.5');
-    expect(showNumber(ratio(12345n, 10_000n), 3)).toEqual({ text: '≈ 1.23', copy: '1.23', rounded: true });
-    expect(showNumber(ratio(1235n, 1_000n), 3)).toEqual({ text: '≈ 1.24', copy: '1.24', rounded: true });
+    expect(showNumber(ratio(12345n, 10_000n), 3)).toEqual({
+      text: '≈ 1.23',
+      copy: '1.23',
+      rounded: true,
+      integer: '1',
+      fraction: '23',
+    });
+    expect(showNumber(ratio(1235n, 1_000n), 3)).toEqual({
+      text: '≈ 1.24',
+      copy: '1.24',
+      rounded: true,
+      integer: '1',
+      fraction: '24',
+    });
     expect(showNumber(ratio(9995n, 10_000n), 3).text).toBe('≈ 1');
     expect(showNumber(ratio(1n, 3n), 'exact').text).toBe('≈ 0.33333333333333333333');
     expect(showNumber(ratio(1n, 10_000_000_000n * 10_000_000_000n), 'exact').copy).toBe(`0.${'0'.repeat(19)}1`);
