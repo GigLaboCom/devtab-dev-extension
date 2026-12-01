@@ -94,30 +94,43 @@ describe('§10: making a code', () => {
   });
 
   it.each([
-    ['a', 2331, 'M', 'Too long for a QR code: 2,332 bytes; level M holds up to 2,331 bytes in byte mode.'],
-    ['1', 7089, 'L', 'Too long for a QR code: 7,090 characters; level L holds up to 7,089 characters in numeric mode.'],
+    ['a', 2331, 'M', 'byte', 'Too long for a QR code: 2,332 bytes; level M holds up to 2,331 bytes in byte mode.'],
+    [
+      '1',
+      7089,
+      'L',
+      'numeric',
+      'Too long for a QR code: 7,090 characters; level L holds up to 7,089 characters in numeric mode.',
+    ],
     [
       'A',
       4296,
       'L',
+      'alphanumeric',
       'Too long for a QR code: 4,297 characters; level L holds up to 4,296 characters in alphanumeric mode.',
     ],
     [
       'A',
       1852,
       'H',
+      'alphanumeric',
       'Too long for a QR code: 1,853 characters; level H holds up to 1,852 characters in alphanumeric mode.',
     ],
-  ] as const)('%s × %i at %s: version 40; one more — the message', (c, n, level, message) => {
+  ] as const)('%s × %i at %s: version 40; one more — the message', (c, n, level, mode, message) => {
     const r = built(c.repeat(n), level);
     expect(r).toMatchObject({ version: 40, size: 177 });
-    expect(buildQr(c.repeat(n + 1), level)).toEqual({ ok: false, message });
+    expect(buildQr(c.repeat(n + 1), level)).toEqual({
+      ok: false,
+      message,
+      reason: { code: 'too-long', units: n + 1, mode, level, limit: n },
+    });
   });
 
   it('я × 1,166 at M (2,332 bytes): the message in bytes', () => {
     expect(buildQr('я'.repeat(1166), 'M')).toEqual({
       ok: false,
       message: 'Too long for a QR code: 2,332 bytes; level M holds up to 2,331 bytes in byte mode.',
+      reason: { code: 'too-long', units: 2332, mode: 'byte', level: 'M', limit: 2331 },
     });
     expect(built('я'.repeat(1165), 'M').version).toBe(40);
   });
