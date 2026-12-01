@@ -582,7 +582,7 @@ describe('the Base64 Image tool in its host’s language (D55: ToolHost.locale)'
   it('the host’s language reaches the options and the refusals of Decode', async () => {
     const host = { ...memoryHost(), locale: fixedLocale('ru') };
     render(<Base64ImageTool host={host} />);
-    expect(await screen.findByText('Направление')).toBeTruthy();
+    expect(await screen.findByLabelText('Направление')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Декодировать' }));
     fireEvent.change(field('Base64 или data URI'), { target: { value: 'iVBO!w0K' } });
     expect(errorLine()).toBe('Строка 1, столбец 5: недопустимый символ "!"');
