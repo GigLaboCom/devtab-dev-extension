@@ -558,6 +558,7 @@ describe('the JWT tool in its host’s language (D55: ToolHost.locale)', () => {
     expect(document.querySelector('[data-signature-title]')!.textContent).toBe('Подпись не проверена');
     expect(screen.getByText('Субъект')).toBeTruthy();
     expect(screen.getByText('Не ранее')).toBeTruthy();
-    expect(screen.getByText('Декодировано, не проверено', { selector: 'p' })).toBeTruthy();
+    // One caption under the header, one under the payload.
+    expect(captions()).toEqual(['Декодировано, не проверено', 'Декодировано, не проверено']);
   });
 });
