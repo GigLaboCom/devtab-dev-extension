@@ -299,10 +299,11 @@ describe('the Markdown Preview tool in its host’s language (D55: ToolHost.loca
     render(<MarkdownPreviewTool host={host} />);
     const input = (await screen.findByLabelText('Markdown')) as HTMLTextAreaElement;
     expect(input.placeholder).toBe('# Вставьте Markdown сюда');
-    expect(screen.getByTitle('Предпросмотр')).toBeTruthy();
+    // The frame by its Russian title: `frame()` and `loaded()` look for the English one.
+    const preview = screen.getByTitle('Предпросмотр') as HTMLIFrameElement;
     expect(screen.getByRole('button', { name: 'Копировать HTML' })).toBeTruthy();
-    await loaded();
-    expect(body().textContent).toBe('Здесь появится предпросмотр.');
+    await waitFor(() => expect(preview.contentDocument!.body.className).toBe('md-preview'));
+    expect(preview.contentDocument!.body.textContent).toBe('Здесь появится предпросмотр.');
     fireEvent.change(input, { target: { value: 'x'.repeat(MAX_INPUT + 1) } });
     expect(errorLine()).toBe('Текст больше 1 МБ. Предпросмотр Markdown работает с текстом до 1 МБ.');
   });
