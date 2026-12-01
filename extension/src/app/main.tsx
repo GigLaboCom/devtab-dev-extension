@@ -97,10 +97,14 @@ const InLanguage = (): ReactElement => {
 const languageDeps = { area: chrome.storage.local, win: window, root: document.documentElement };
 startLanguage(languageDeps)
   .catch(() => undefined)
-  .then(() =>
+  .then(() => {
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <InLanguage />
       </StrictMode>,
-    ),
-  );
+    );
+    // The page's records, and what nobody caught here, wait in the session area for the companion (src/shared/
+    // diagnostics) — the Projects section sends its own itself while it is open. A chunk of its own, after the first
+    // render: nothing of it is in the start page's first load.
+    void import('@src/shared/diagnostics/install').then(m => m.installChromeDiagnostics('page', window, window));
+  });

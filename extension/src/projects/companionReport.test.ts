@@ -2,7 +2,7 @@
  * What a connected companion reports of its settings (./companionReport.ts): each field only in the contract's shape —
  * absent or malformed, it is left out —, and only what its `welcome` lists is asked.
  */
-import { fakeCompanion } from './companion/fakeLink';
+import { VECTORS, fakeCompanion } from './companion/fakeLink';
 import { readCompanion, reportOf } from './companionReport';
 import { createConnection } from './connection';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,37 @@ import type { PermissionGate } from './permission';
 const welcome = { companion: '0.1.0', server: '0.1.44', limits: { maxTextBytes: 8_388_608, maxRequestBytes: 1 } };
 
 describe('the report', () => {
+  it('says whether the companion accepts diagnostics, as the contract’s `companion.state` vectors say it', () => {
+    const states = (VECTORS['companion.state.json'] as { response: { result: unknown } }[]).map(v => v.response.result);
+    const off = states.find(s => (s as { log: { browser: string } }).log.browser === 'off');
+    const warn = states.find(s => (s as { log: { browser: string } }).log.browser === 'warn');
+    expect(reportOf({ ...welcome, methods: ['companion.state'] }, off, undefined).browserLog).toEqual({
+      accepts: false,
+    });
+    expect(reportOf({ ...welcome, methods: ['companion.state', 'log.write'] }, warn, undefined).browserLog).toEqual({
+      accepts: true,
+      level: 'warn',
+    });
+  });
+
+  it('says whether the companion accepts diagnostics only when it knows of them (`log.write`)', () => {
+    const methods = ['companion.state', 'log.write'];
+    expect(reportOf({ ...welcome, methods }, { log: { browser: 'info' } }, undefined).browserLog).toEqual({
+      accepts: true,
+      level: 'info',
+    });
+    expect(reportOf({ ...welcome, methods }, {}, undefined).browserLog).toEqual({ accepts: true });
+    expect(
+      reportOf({ ...welcome, methods: ['companion.state'] }, { log: { browser: 'off' } }, undefined).browserLog,
+    ).toEqual({
+      accepts: false,
+    });
+    expect(reportOf({ ...welcome, methods: ['companion.state'] }, {}, undefined).browserLog).toBeUndefined();
+    expect(reportOf({ ...welcome, methods }, { log: { browser: 'loud' } }, undefined).browserLog).toEqual({
+      accepts: true,
+    });
+  });
+
   it('takes what the contract says, in plain fields', () => {
     const report = reportOf(
       welcome,

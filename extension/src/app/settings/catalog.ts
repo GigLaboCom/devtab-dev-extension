@@ -141,6 +141,8 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'companion-deleting': () => SETTINGS_TEXT.companion.deleting,
   'companion-environment': () => SETTINGS_TEXT.companion.environment,
   'companion-limits': () => SETTINGS_TEXT.companion.limits,
+  'companion-diagnostics': () => SETTINGS_TEXT.companion.diagnosticsSend,
+  'companion-browser-log': () => SETTINGS_TEXT.companion.browserLog,
   'history-on': () => SETTINGS_TEXT.history.on,
   'history-retention': () => SETTINGS_TEXT.history.retention,
   'history-budget': () => SETTINGS_TEXT.history.budget,
@@ -341,6 +343,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       anchor: ['[data-setting="open-files-forward"]'],
     },
     {
+      id: 'companion-diagnostics',
+      block: 'companion',
+      words: ['diagnostics', 'log', 'logs', 'errors', 'debug', 'send', 'companion'],
+      anchor: ['[data-setting="companion-diagnostics"]'],
+    },
+    {
       id: 'trusted-folders',
       block: 'companion',
       words: ['trusted', 'folders', 'trust', 'writable', 'companion', 'devtab trust'],
@@ -363,6 +371,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'companion',
       words: ['environment', 'path', 'hooks', 'git', 'commit', 'companion'],
       anchor: ['[data-companion-line="environment"]', '[data-setting="companion-decides"]'],
+    },
+    {
+      id: 'companion-browser-log',
+      block: 'companion',
+      words: ['diagnostics', 'log', 'logs', 'browser', 'devtab log', 'companion'],
+      anchor: ['[data-companion-line="browserLog"]', '[data-setting="companion-decides"]'],
     },
     {
       id: 'companion-limits',

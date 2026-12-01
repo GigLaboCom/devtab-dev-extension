@@ -427,6 +427,9 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   // ---- the methods --------------------------------------------------------------------------------------------
 
   type OpenFileMethod = Extract<Method, `openFile.${string}`> | 'page.activity';
+  // The methods only a companion has: files opened from the system (D42), and the page's diagnostics (`log.write`, only
+  // while the person turned it on). The demo offers none of them.
+  type CompanionOnly = OpenFileMethod | 'log.write';
   type Handler<M extends Method> = (params: Params<M>, opts: CallOptions<M>) => Result<M> | Promise<Result<M>>;
   const summaryOf = (p: Project): ProjectSummary => ({
     id: p.seed.id,
@@ -440,8 +443,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     state: 'open',
   });
 
-  // Files opened from the system (D42) are a companion's only: the demo offers none of their methods.
-  const handlers: { [M in Exclude<Method, OpenFileMethod>]: Handler<M> } = {
+  const handlers: { [M in Exclude<Method, CompanionOnly>]: Handler<M> } = {
     'companion.state': () => ({
       companion: 'demo',
       server: { state: 'running', version: 'demo' },
@@ -450,6 +452,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       problems: [],
       deletePolicy: 'trash',
       openFiles: { executes: 'edit' },
+      log: { browser: 'off' },
     }),
     'companion.pause': () => {
       controls.setPaused(true);

@@ -210,7 +210,27 @@
     "limits": "Limites",
     "limitText": "Un fichier de {bytes} au plus s’ouvre dans l’éditeur.",
     "limitOpenFiles": "Jusqu’à {n} fichiers ouverts depuis le système à la fois.",
-    "limitsNote": "Fixées par cette version de l’app compagnon."
+    "limitsNote": "Fixées par cette version de l’app compagnon.",
+    "diagnosticsTitle": "Diagnostic",
+    "diagnosticsIntro": "Cette page décide elle-même si l’extension envoie à l’app compagnon ce qu’elle écrit dans son journal ; l’app le conserve sur cet ordinateur, dans son propre journal.",
+    "diagnosticsSend": "Envoyer le diagnostic à l’app compagnon",
+    "diagnosticsSendHint": "De courtes notes sur ce qui s’est mal passé, jamais le contenu d’un fichier ni un chemin hors de vos projets. Envoyé tant que Projets est ouvert, et seulement si l’app compagnon l’accepte.",
+    "diagnosticsLevel": {
+      "off": "Désactivé",
+      "error": "Erreurs",
+      "warn": "Avertissements",
+      "debug": "Tout"
+    },
+    "browserLog": "Diagnostic du navigateur",
+    "browserLogOff": "Non accepté : l’app compagnon n’écrit rien de ce que le navigateur envoie.",
+    "browserLogOn": "Accepté et écrit dans le journal de l’app compagnon.",
+    "browserLogUpTo": "Accepté jusqu’à {level}, écrit dans le journal de l’app compagnon.",
+    "browserLogLevel": {
+      "debug": "tout",
+      "info": "informations",
+      "warn": "avertissements",
+      "error": "erreurs"
+    }
   },
   "entries": {
     "new-tab": {
@@ -327,6 +347,12 @@
     },
     "companion-limits": {
       "description": "La taille maximale d’un fichier que l’app compagnon ouvre, et le nombre de fichiers qu’elle garde ouverts."
+    },
+    "companion-diagnostics": {
+      "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."
+    },
+    "companion-browser-log": {
+      "description": "Si l’app compagnon accepte le diagnostic du navigateur ; se change avec devtab log dans Terminal."
     },
     "history-on": {
       "description": "Les outils conservent ce que vous y avez fait, pour que vous puissiez le rouvrir."

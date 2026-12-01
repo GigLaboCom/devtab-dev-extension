@@ -117,6 +117,11 @@ const code = await load(
   import { SCRATCH_MAX_COUNT, SCRATCH_MAX_CHARS, SCRATCH_NAME_MAX, SCRATCH_DEFAULT_NAME, SCRATCH_DEFAULT_LANGUAGE } from ${at('extension/src/projects/scratch/store.ts')};
   import { SCRATCHES_KEY, SCRATCH_TEXT_PREFIX } from ${at('extension/src/projects/scratch/storage.ts')};
   import { OPEN_FILES_DEFAULTS, OPEN_FILES_REUSE_TAB_KEY, OPEN_FILES_BRING_FORWARD_KEY, OPEN_FILES_OPENED_KEY } from ${at('extension/src/projects/openFiles/settings.ts')};
+  import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
+  import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
+  import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
+  import { FLUSH_MS as LOG_FLUSH_MS, MAX_BACKOFF_MS as LOG_MAX_BACKOFF_MS } from ${at('extension/src/projects/diagnostics/forwarder.ts')};
+  import { MAX_BATCH_RECORDS, MAX_BATCH_BYTES } from ${at('extension/src/projects/diagnostics/logWrite.ts')};
   import { LANGUAGES, labelOf } from ${at('extension/src/compare/languages.ts')};
   import * as EDITOR from ${at('extension/src/editorSettings/model.ts')};
   import { DETECT_MAX_LINES, DETECT_MAX_CHARS, DETECT_MIN_LINES, DETECT_MAX_INDENT } from ${at('extension/src/editorSettings/detect.ts')};
@@ -157,6 +162,9 @@ const code = await load(
       autosaveMs: AUTOSAVE_DELAY_MS, inPro: editionFor({ kind: 'fixed', edition: 'pro' }).scratches, inFree: editionFor({ kind: 'fixed', edition: 'free' }).scratches },
     openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).openFiles, inFree: editionFor({ kind: 'fixed', edition: 'free' }).openFiles },
+    diagnostics: { send: DIAGNOSTICS_DEFAULT, key: DIAGNOSTICS_KEY, levels: DIAGNOSTICS_LEVELS, ring: [RING_RECORDS, RING_BYTES],
+      batch: [MAX_BATCH_RECORDS, MAX_BATCH_BYTES], flushMs: LOG_FLUSH_MS, backoffMs: LOG_MAX_BACKOFF_MS,
+      session: { total: SESSION_BYTES, writer: WRITER_BYTES, flushMs: SESSION_FLUSH_MS, prefix: SESSION_PREFIX } },
     editor: { key: EDITOR_SETTINGS_KEY, version: EDITOR.EDITOR_SETTINGS_VERSION, base: EDITOR.BUILT_IN_VALUES,
       languages: Object.entries(EDITOR.BUILT_IN_LANGUAGES).map(([id, values]) => ({ label: labelOf(id), values })),
       limits: { indent: [EDITOR.INDENT_SIZE_MIN, EDITOR.INDENT_SIZE_MAX], font: [EDITOR.FONT_SIZE_MIN, EDITOR.FONT_SIZE_MAX],
@@ -541,6 +549,37 @@ out.push(
 );
 out.push(
   '\nВсё прочее о входах из системы (какие включены, браузер, профиль, типы файлов) — настройки компаньона, не расширения.',
+);
+h('Диагностика для компаньона (журнал расширения, этапы Л3–Л4)');
+const dg = code.diagnostics;
+const kib = n => `${n / 1024} КиБ`;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        '«Send diagnostics to the companion»',
+        `${dg.send} (выбор: ${dg.levels.join(', ')}); отправляется более строгое из своей настройки и уровня из ответа компаньона`,
+        'Settings → Projects & Companion → Diagnostics',
+        `\`${dg.key}\` в \`chrome.storage.local\``,
+      ],
+      [
+        'Кольцо страницы Projects',
+        `${dg.ring[0]} записей или ${kib(dg.ring[1])}; пакет — до ${dg.batch[0]} записей и ${kib(dg.batch[1])} на весь запрос, раз в ${dg.flushMs / 1000} с или сразу при полном пакете; после \`rate-limited\` — пауза компаньона, удваиваясь до ${dg.backoffMs / 1000} с; ответ с \`retryAfterMs\` (часть пакета сверх частоты) — пауза столько; после \`disk-low\` — пакет выброшен, пауза ${dg.backoffMs / 1000} с`,
+        '—',
+        'память страницы',
+      ],
+      [
+        'Записи других частей (воркер, меню, главная, редактор)',
+        `до ${kib(dg.session.writer)} на писателя и ${kib(dg.session.total)} всего; пишутся пачкой раз в ${dg.session.flushMs / 1000} с, ошибка — сразу`,
+        '—',
+        `\`${dg.session.prefix}<писатель>.<n>\` в \`chrome.storage.session\` (память браузера, не диск)`,
+      ],
+    ],
+  ),
+);
+out.push(
+  '\nМетод `log.write` компаньон перечисляет в `welcome.methods`, только пока человек включил приём (`devtab log browser on`); без него ничего не копится и не шлётся.',
 );
 h('Настройки редактора (D39)');
 const ed = code.editor;

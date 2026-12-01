@@ -6,6 +6,7 @@ export declare const WRITE_METHODS: string[];
 export declare const HISTORY_METHODS: string[];
 export declare const PUSH_METHODS: string[];
 export declare const OPEN_FILE_METHODS: string[];
+export declare const LOG_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
 export declare const HOSTILE_STRINGS: Record<'name' | 'branch' | 'file' | 'label' | 'line', string>;
 
@@ -20,6 +21,9 @@ export interface ScriptedCompanion {
   subscribed: Set<string>;
   /** What each `hello` said in `install`, oldest first; null: none, or not in the contract's shape. */
   installs: (string | null)[];
+  /** What `log.write` wrote (`log` set), one entry a batch that wrote any, in order: the records as written. */
+  logs: { visit: string; records: Record<string, unknown>[] }[];
+  setLogLevel(level: 'debug' | 'info' | 'warn' | 'error' | 'off'): void;
   handle(frame: unknown, send: (frame: Frame) => void): Promise<void>;
   emit(name: string, project: string | null, data: unknown, send: (frame: Frame) => void): boolean;
   addFile(project: string, path: string, text: string): void;
@@ -96,4 +100,8 @@ export declare const createCompanion: (options?: {
   disk?: { project: string; path: string; text: string }[];
   /** Files opened from the system in the companion's list as it starts (it keeps the list across its restarts). */
   opened?: OfferedFile[];
+  /** A companion that accepts records from the browser up to this level: it offers `log.write`. */
+  log?: false | 'debug' | 'info' | 'warn' | 'error';
+  /** Its rate for records from the browser, for the whole companion: records a minute (600). */
+  logRate?: number;
 }) => ScriptedCompanion;

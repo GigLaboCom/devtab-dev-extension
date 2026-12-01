@@ -7,7 +7,9 @@
 //   that reads the tree again, a long answer in pieces (a folder of 5000 names, a 2 MiB file); the port lost →
 //   reconnecting → back; the installation's number each `hello` says (./e2e-projects/install.mjs, the companion's step
 //   O3); the server restarted; the repository's strings (HTML, a terminal's escape sequences) drawn as
-//   text (З3, S17); the address never triggers an action (F6); then stages 4–6 (./e2e-projects/writes.mjs: trusted
+//   text (З3, S17); the address never triggers an action (F6); diagnostics for the companion
+//   (./e2e-projects/diagnostics.mjs: none to a companion without `log.write`, an uncaught error, a rejection and another
+//   part's record to one with it); then stages 4–6 (./e2e-projects/writes.mjs: trusted
 //   folders, adding, classes, saving, conflicts, the write policy's refusals, committing, its errors, undo, rollback,
 //   and an older companion with every write inactive) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
@@ -42,6 +44,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
+import { runCompanionDiagnostics } from './e2e-projects/diagnostics.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
@@ -624,6 +627,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       `${JSON.stringify(injected)}; ${line}; ${label}`,
     );
     await shoot(page, 'projects-companion-hostile.png');
+
+    // ---- diagnostics for the companion (`log.write`, docs: research/logging.md §3.6): after F6, which holds that
+    // nothing but reads was ever called before it -------------------------------------------------------------------------
+    await runCompanionDiagnostics({ ctx, base, check, sleep, logOf, setMode });
 
     // ---- stages 4–6: classes, adding, writing files, committing (rows 4.5, 5.4, 6.5) ------------------------------------
     await runCompanionWrites({ page, check, shoot, sleep, command, logOf, setMode, waitState });

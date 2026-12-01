@@ -210,7 +210,27 @@
     "limits": "Limites",
     "limitText": "Um arquivo de até {bytes} abre no editor.",
     "limitOpenFiles": "Até {n} arquivos abertos do sistema ao mesmo tempo.",
-    "limitsNote": "Definidos por esta versão do app complementar."
+    "limitsNote": "Definidos por esta versão do app complementar.",
+    "diagnosticsTitle": "Diagnóstico",
+    "diagnosticsIntro": "Esta página decide por conta própria se a extensão envia ao app complementar o que escreve em seu registro; o app o guarda neste computador, em seu próprio registro.",
+    "diagnosticsSend": "Enviar o diagnóstico ao app complementar",
+    "diagnosticsSendHint": "Notas curtas sobre o que deu errado, nunca o conteúdo de um arquivo nem um caminho fora dos seus projetos. Enviado enquanto Projetos está aberto, e somente se o app complementar aceitar.",
+    "diagnosticsLevel": {
+      "off": "Desativado",
+      "error": "Erros",
+      "warn": "Avisos",
+      "debug": "Tudo"
+    },
+    "browserLog": "Diagnóstico do navegador",
+    "browserLogOff": "Não aceito: o app complementar não grava nada do que o navegador envia.",
+    "browserLogOn": "Aceito e gravado no registro do app complementar.",
+    "browserLogUpTo": "Aceito até {level}, gravado no registro do app complementar.",
+    "browserLogLevel": {
+      "debug": "tudo",
+      "info": "informações",
+      "warn": "avisos",
+      "error": "erros"
+    }
   },
   "entries": {
     "new-tab": {
@@ -327,6 +347,12 @@
     },
     "companion-limits": {
       "description": "Qual o tamanho de arquivo que o app complementar abre e quantos arquivos ele mantém abertos."
+    },
+    "companion-diagnostics": {
+      "description": "Se este navegador envia o diagnóstico ao registro do app complementar: desativado, erros, avisos ou tudo."
+    },
+    "companion-browser-log": {
+      "description": "Se o app complementar aceita o diagnóstico do navegador; muda com devtab log no Terminal."
     },
     "history-on": {
       "description": "As ferramentas guardam o que você fez nelas, para que você possa abrir de novo."

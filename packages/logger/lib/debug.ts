@@ -9,6 +9,9 @@
  *     `?debug` URL param;
  *  3. otherwise the prod default: WARN and above only.
  */
+import { CONSOLE_SLOT, dispatch, hasRemoteSink, setLogSink } from './sink.js';
+import type { LogLevel, LogSink } from './sink.js';
+
 export const SEVERITY = {
   DEBUG: 0,
   INFO: 1,
@@ -55,35 +58,90 @@ const TAGS: Record<LogSeverity, string> = {
   [SEVERITY.FATAL]: '[FATAL]',
 };
 
+const LEVEL_OF: Record<LogSeverity, LogLevel> = {
+  [SEVERITY.DEBUG]: 'debug',
+  [SEVERITY.INFO]: 'info',
+  [SEVERITY.WARN]: 'warn',
+  [SEVERITY.ERROR]: 'error',
+  [SEVERITY.FATAL]: 'error',
+};
+const SEVERITY_OF: Record<LogLevel, LogSeverity> = {
+  debug: SEVERITY.DEBUG,
+  info: SEVERITY.INFO,
+  warn: SEVERITY.WARN,
+  error: SEVERITY.ERROR,
+};
+const CONSOLE: Record<LogSeverity, (...args: unknown[]) => void> = {
+  [SEVERITY.DEBUG]: (...a) => console.debug(...a),
+  [SEVERITY.INFO]: (...a) => console.info(...a),
+  [SEVERITY.WARN]: (...a) => console.warn(...a),
+  [SEVERITY.ERROR]: (...a) => console.error(...a),
+  [SEVERITY.FATAL]: (...a) => console.error(...a),
+};
+
 export interface DebugLogger {
   log: (...args: unknown[]) => void;
   info: (...args: unknown[]) => void;
   warn: (...args: unknown[]) => void;
   error: (...args: unknown[]) => void;
   fatal: (...args: unknown[]) => void;
+  /**
+   * An event, for the console and for the sinks that keep or send records: a constant English sentence and scalar
+   * fields — `debug.event('warn', 'projects.autosave', 'save retried', { attempt: 2, code })`. `cat` defaults to the
+   * logger's scope.
+   */
+  event: (level: LogLevel, cat: string | null, msg: string, fields?: Readonly<Record<string, unknown>>) => void;
 }
 
-const emit = (
-  severity: LogSeverity,
-  consoleFn: (...args: unknown[]) => void,
-  scope: string | undefined,
-  args: unknown[],
-): void => {
-  if (!checkMode(severity)) return;
-  const prefix = scope ? `${TAGS[severity]} [${scope}]` : TAGS[severity];
-  consoleFn(prefix, ...args);
+/**
+ * The default `LogSink`: the console, gated as before (`setDebugMode`, the build, `?debug`). A call's own arguments are
+ * printed as they came; an event as its sentence and its fields.
+ */
+export const consoleSink: LogSink = {
+  write(entry) {
+    const severity = entry.fatal ? SEVERITY.FATAL : SEVERITY_OF[entry.level];
+    if (!checkMode(severity)) return;
+    const scope = entry.scope ?? entry.event?.cat;
+    const prefix = scope ? `${TAGS[severity]} [${scope}]` : TAGS[severity];
+    const event = entry.event;
+    CONSOLE[severity](prefix, ...(entry.args ?? (event ? [event.msg, ...(event.fields ? [event.fields] : [])] : [])));
+  },
+};
+setLogSink(CONSOLE_SLOT, consoleSink);
+
+const emit = (severity: LogSeverity, scope: string | undefined, args: unknown[]): void => {
+  // Nothing but the console, and the console drops it: nothing to hand on.
+  if (!hasRemoteSink() && !checkMode(severity)) return;
+  dispatch({
+    t: Date.now(),
+    level: LEVEL_OF[severity],
+    ...(severity === SEVERITY.FATAL && { fatal: true }),
+    ...(scope !== undefined && { scope }),
+    args,
+  });
 };
 
 /**
  * Scoped logger factory (addition over the reference, which only had severity tags): tags every
- * line with the execution context, e.g. createDebug('app:compare').
+ * line with the execution context, e.g. createDebug('app:compare'). Every call goes to the sinks in force (./sink.ts):
+ * the console as before, and whatever keeps or sends records — which makes a record of it without the arguments'
+ * content (./record.ts).
  */
 export const createDebug = (scope?: string): DebugLogger => ({
-  log: (...args) => emit(SEVERITY.DEBUG, console.debug, scope, args),
-  info: (...args) => emit(SEVERITY.INFO, console.info, scope, args),
-  warn: (...args) => emit(SEVERITY.WARN, console.warn, scope, args),
-  error: (...args) => emit(SEVERITY.ERROR, console.error, scope, args),
-  fatal: (...args) => emit(SEVERITY.FATAL, console.error, scope, args),
+  log: (...args) => emit(SEVERITY.DEBUG, scope, args),
+  info: (...args) => emit(SEVERITY.INFO, scope, args),
+  warn: (...args) => emit(SEVERITY.WARN, scope, args),
+  error: (...args) => emit(SEVERITY.ERROR, scope, args),
+  fatal: (...args) => emit(SEVERITY.FATAL, scope, args),
+  event: (level, cat, msg, fields) => {
+    if (!hasRemoteSink() && !checkMode(SEVERITY_OF[level])) return;
+    dispatch({
+      t: Date.now(),
+      level,
+      ...(scope !== undefined && { scope }),
+      event: { ...(cat !== null && { cat }), msg, ...(fields && { fields }) },
+    });
+  },
 });
 
 /** Unscoped default logger, same shape as the reference's `debug` export. */

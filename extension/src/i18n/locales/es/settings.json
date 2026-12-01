@@ -210,7 +210,27 @@
     "limits": "Límites",
     "limitText": "Un archivo de hasta {bytes} se abre en el editor.",
     "limitOpenFiles": "Hasta {n} archivos abiertos desde el sistema a la vez.",
-    "limitsNote": "Fijados por esta versión de la app complementaria."
+    "limitsNote": "Fijados por esta versión de la app complementaria.",
+    "diagnosticsTitle": "Diagnóstico",
+    "diagnosticsIntro": "Esta página decide por sí misma si la extensión envía a la app complementaria lo que escribe en su registro; la app lo guarda en este ordenador, en su propio registro.",
+    "diagnosticsSend": "Enviar el diagnóstico a la app complementaria",
+    "diagnosticsSendHint": "Notas breves de lo que ha fallado, nunca el contenido de un archivo ni una ruta fuera de tus proyectos. Se envía mientras Proyectos está abierto, y solo si la app complementaria lo acepta.",
+    "diagnosticsLevel": {
+      "off": "Desactivado",
+      "error": "Errores",
+      "warn": "Advertencias",
+      "debug": "Todo"
+    },
+    "browserLog": "Diagnóstico del navegador",
+    "browserLogOff": "No se acepta: la app complementaria no escribe nada de lo que envía el navegador.",
+    "browserLogOn": "Se acepta y se escribe en el registro de la app complementaria.",
+    "browserLogUpTo": "Se acepta hasta {level} y se escribe en el registro de la app complementaria.",
+    "browserLogLevel": {
+      "debug": "todo",
+      "info": "información",
+      "warn": "advertencias",
+      "error": "errores"
+    }
   },
   "entries": {
     "new-tab": {
@@ -327,6 +347,12 @@
     },
     "companion-limits": {
       "description": "Qué tamaño de archivo abre la app complementaria y cuántos archivos mantiene abiertos."
+    },
+    "companion-diagnostics": {
+      "description": "Si este navegador envía su diagnóstico al registro de la app complementaria: desactivado, errores, advertencias o todo."
+    },
+    "companion-browser-log": {
+      "description": "Si la app complementaria acepta el diagnóstico del navegador; se cambia con devtab log en Terminal."
     },
     "history-on": {
       "description": "Las herramientas guardan lo que hiciste en ellas para que puedas volver a abrirlo."

@@ -4,7 +4,9 @@
  * each only when the `welcome` lists it. Nothing is asked that could change anything, and nothing is guessed: a field
  * the companion does not send, or sends in another shape, is left out, and the page leaves its line out with it.
  */
+import { LOG_WRITE } from './diagnostics/logWrite';
 import type { CompanionConnection } from './connection';
+import type { BrowserLogAccepts } from './diagnostics/logWrite';
 import type { TrustedLocation } from './types';
 
 export interface CompanionReport {
@@ -26,6 +28,12 @@ export interface CompanionReport {
   environment?: { capturedAt: number | null; path: readonly string[] };
   /** Problems the companion names (`companion.state.problems`). */
   problems?: readonly string[];
+  /**
+   * Whether it accepts diagnostics from the browser: `welcome.methods` lists `log.write` (./diagnostics/logWrite.ts),
+   * and up to which level (`companion.state.log.browser`: `off`, or the most detail it takes). Absent: a companion that
+   * knows nothing of them (neither the method nor the field — older than `log.write`).
+   */
+  browserLog?: { accepts: boolean; level?: Exclude<BrowserLogAccepts, 'off'> };
   /** The limits worth showing (`welcome.limits`). */
   limits: { maxTextBytes?: number; maxOpenFiles?: number };
 }
@@ -46,7 +54,7 @@ const folderOf = (raw: unknown): TrustedLocation | null =>
 
 /** The report from what the companion said: each field only in the contract's shape. */
 export const reportOf = (
-  welcome: { companion: string; server?: unknown; limits?: unknown },
+  welcome: { companion: string; server?: unknown; limits?: unknown; methods?: unknown },
   state: unknown,
   locations: unknown,
 ): CompanionReport => {
@@ -56,6 +64,14 @@ export const reportOf = (
   const env = isRecord(s.env) ? s.env : undefined;
   const server = isRecord(s.server) ? s.server : {};
   const folders = Array.isArray(locations) ? locations.map(folderOf) : undefined;
+  const offersLog = isStrings(welcome.methods) && welcome.methods.includes(LOG_WRITE);
+  const browser = isRecord(s.log) ? s.log.browser : undefined;
+  const level: NonNullable<CompanionReport['browserLog']>['level'] =
+    browser === 'debug' || browser === 'info' || browser === 'warn' || browser === 'error' ? browser : undefined;
+  const browserLog =
+    offersLog || browser === 'off' || level
+      ? { accepts: offersLog && browser !== 'off', ...(offersLog && level && { level }) }
+      : undefined;
   return {
     companion: welcome.companion,
     ...(typeof welcome.server === 'string' && welcome.server && { server: welcome.server }),
@@ -70,6 +86,7 @@ export const reportOf = (
         environment: { capturedAt: (env.capturedAt as number | null | undefined) ?? null, path: env.path },
       }),
     ...(isStrings(s.problems) && { problems: s.problems }),
+    ...(browserLog && { browserLog }),
     limits: {
       ...(isCount(limits.maxTextBytes) && { maxTextBytes: limits.maxTextBytes }),
       ...(isCount(limits.maxOpenFiles) && { maxOpenFiles: limits.maxOpenFiles }),

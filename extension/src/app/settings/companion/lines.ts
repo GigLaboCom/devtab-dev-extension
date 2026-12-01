@@ -11,7 +11,8 @@ import type { CompanionReport } from '@src/projects/companionReport';
 const T = SETTINGS_TEXT.companion;
 const C = COMPANION_COMMANDS;
 
-export type CompanionLineId = 'folders' | 'executes' | 'deleting' | 'paused' | 'environment' | 'problems' | 'limits';
+export type CompanionLineId =
+  'folders' | 'executes' | 'deleting' | 'paused' | 'environment' | 'browserLog' | 'problems' | 'limits';
 
 export interface CompanionCommand {
   command: string;
@@ -77,6 +78,17 @@ export const companionLines = (report: CompanionReport): CompanionLine[] => {
           ? T.environmentNone
           : T.environmentAt(date(report.environment.capturedAt), report.environment.path.length),
       commands: [{ command: C.environmentCommand, kind: 'change' }],
+    });
+  if (report.browserLog)
+    lines.push({
+      id: 'browserLog',
+      title: T.browserLog,
+      value: !report.browserLog.accepts
+        ? T.browserLogOff
+        : report.browserLog.level
+          ? T.browserLogUpTo(report.browserLog.level)
+          : T.browserLogOn,
+      commands: [{ command: report.browserLog.accepts ? C.logBrowserOff : C.logBrowserOn, kind: 'change' }],
     });
   if (report.problems?.length)
     lines.push({

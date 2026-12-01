@@ -29,12 +29,18 @@
  *                    (./openFiles/saver.ts), Save as through the downloads' saver; what the page keeps of them —
  *                    `OpenFilesSettings` (./openFiles/settings.ts, chrome.storage.local) — and what it may do with its own
  *                    tab when one arrives — `OwnTab` (./openFiles/ownTab.ts, the extension's tabs and windows)
+ *   LogSink          where the page's log records go while the section is open (@extension/logger, docs:
+ *                    research/logging.md §3.6): to the companion over the section's own connection
+ *                    (./diagnostics/forwarder.ts, the companion's method `log.write`), with the records the other parts kept in
+ *                    the session area — by the page's setting «Send diagnostics to the companion» (Off by default) and
+ *                    only while the companion lists `log.write`; made with each backend, let go with it
  */
 import { standIn } from './index';
 import { AUTOSAVE_DELAY_MS } from './autosave';
 import { companionShown } from './backend';
 import { companionBackend } from './companion/backend';
 import { companionConnection } from './companionLink';
+import { companionDiagnostics } from './diagnostics/forwarder';
 import { chromeLastSeen } from './lastSeen';
 import { chromeLayoutMemory } from './layoutMemory';
 import { companionOpenedFiles } from './openFiles/companion';
@@ -46,6 +52,8 @@ import { chromeScratches } from './scratch/storage';
 import { SidePanels } from '../app/projects/SidePanels';
 import { navigatorClipboard } from '../compare/clipboard';
 import { chooseSaver } from '../compare/sideSaver';
+import { chromeKeptRecords } from '../shared/diagnostics/session';
+import { chromeDiagnosticsSetting } from '../shared/diagnostics/setting';
 import type { WorkspaceLayout } from '../app/projects/workspaceLayout';
 import type { Clipboard } from '../compare/clipboard';
 import type { SideSaver } from '../compare/sideSaver';
@@ -100,9 +108,14 @@ export interface OpenFilesBehaviors {
  * the page says why (`companionShown`, ./backend.ts). A companion that stopped while the page was connected stays
  * behind the page until a companion answers again (`held`) — also when it is removed or the permission is taken back
  * meanwhile: what was open, and its unsaved edits, are not swapped for the demo. Its connection members (status, the
- * permission, «Check again») are always the companion connection's.
+ * permission, «Check again») are always the companion connection's. `onDispose` runs when the page lets go of it (what
+ * else the root made over the same connection).
  */
-export const chosenBackend = (connection: CompanionConnection, demo?: ProjectBackend): ProjectBackend => {
+export const chosenBackend = (
+  connection: CompanionConnection,
+  demo?: ProjectBackend,
+  onDispose?: () => void,
+): ProjectBackend => {
   const companion = companionBackend(connection);
   const current = (): ProjectBackend => (!demo || companionShown(connection.status()) ? companion : demo);
   return {
@@ -118,15 +131,25 @@ export const chosenBackend = (connection: CompanionConnection, demo?: ProjectBac
     requestPermission: () => connection.grant(),
     retry: () => connection.retry(),
     dispose() {
+      onDispose?.();
       companion.dispose();
       demo?.dispose();
     },
   };
 };
 
-const chosen: ProjectBackendFactory = Object.assign(() => chosenBackend(companionConnection(), standIn.backend?.()), {
-  id: standIn.backend ? 'companion-or-demo' : 'companion',
-});
+const chosen: ProjectBackendFactory = Object.assign(
+  () => {
+    const connection = companionConnection();
+    const diagnostics = companionDiagnostics({
+      connection,
+      setting: chromeDiagnosticsSetting(),
+      kept: chromeKeptRecords(),
+    });
+    return chosenBackend(connection, standIn.backend?.(), () => diagnostics.dispose());
+  },
+  { id: standIn.backend ? 'companion-or-demo' : 'companion' },
+);
 
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,

@@ -205,7 +205,27 @@
     "limits": "Limits",
     "limitText": "Eine Datei bis {bytes} öffnet sich im Editor.",
     "limitOpenFiles": "Bis zu {n} vom System geöffnete Dateien gleichzeitig.",
-    "limitsNote": "Durch diese Version der Begleit-App festgelegt."
+    "limitsNote": "Durch diese Version der Begleit-App festgelegt.",
+    "diagnosticsTitle": "Diagnose",
+    "diagnosticsIntro": "Diese Seite entscheidet selbst, ob die Erweiterung das, was sie in ihr Protokoll schreibt, an die Begleit-App sendet, die es auf diesem Computer in einem eigenen Protokoll aufbewahrt.",
+    "diagnosticsSend": "Diagnose an die Begleit-App senden",
+    "diagnosticsSendHint": "Kurze Notizen darüber, was schiefgelaufen ist – nie der Inhalt einer Datei oder ein Pfad außerhalb Ihrer Projekte. Wird gesendet, solange Projekte geöffnet ist, und nur wenn die Begleit-App sie annimmt.",
+    "diagnosticsLevel": {
+      "off": "Aus",
+      "error": "Fehler",
+      "warn": "Warnungen",
+      "debug": "Alles"
+    },
+    "browserLog": "Diagnose aus dem Browser",
+    "browserLogOff": "Nicht angenommen: Die Begleit-App schreibt nichts von dem, was der Browser sendet.",
+    "browserLogOn": "Angenommen und in das Protokoll der Begleit-App geschrieben.",
+    "browserLogUpTo": "Angenommen bis {level}, in das Protokoll der Begleit-App geschrieben.",
+    "browserLogLevel": {
+      "debug": "alles",
+      "info": "Informationen",
+      "warn": "Warnungen",
+      "error": "Fehler"
+    }
   },
   "entries": {
     "new-tab": {
@@ -322,6 +342,12 @@
     },
     "companion-limits": {
       "description": "Wie groß eine Datei sein darf, die die Begleit-App öffnet, und wie viele Dateien sie geöffnet hält."
+    },
+    "companion-diagnostics": {
+      "description": "Ob dieser Browser seine Diagnose an das Protokoll der Begleit-App sendet: aus, Fehler, Warnungen oder alles."
+    },
+    "companion-browser-log": {
+      "description": "Ob die Begleit-App Diagnose aus dem Browser annimmt; geändert mit devtab log im Terminal."
     },
     "history-on": {
       "description": "Tools behalten, was Sie in ihnen getan haben, damit Sie es wieder öffnen können."

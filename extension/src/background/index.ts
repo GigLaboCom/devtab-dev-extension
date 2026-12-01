@@ -8,10 +8,15 @@
 import { startLicence } from './licence';
 import { createDebug } from '@extension/logger';
 import { licence } from '@src/licence';
+import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { pageOpener, toolbarButton } from '@src/toolbar';
 import { listenForClicks } from '@src/toolbar/button';
 
 const debug = createDebug('extension:background');
+
+// The worker's records, and what nobody caught here, wait in the session area for the Projects page to send them to
+// the companion — when the page's setting says so (src/shared/diagnostics; Off by default: nothing is kept).
+installChromeDiagnostics('worker', self);
 
 listenForClicks(
   { action: chrome.action, runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },

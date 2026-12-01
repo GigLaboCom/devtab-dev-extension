@@ -205,7 +205,27 @@
     "limits": "Limits",
     "limitText": "A file of up to {bytes} opens in the editor.",
     "limitOpenFiles": "Up to {n} files opened from the system at once.",
-    "limitsNote": "Fixed by this companion version."
+    "limitsNote": "Fixed by this companion version.",
+    "diagnosticsTitle": "Diagnostics",
+    "diagnosticsIntro": "This page decides itself whether the extension sends what it writes to its log to the companion, which keeps it on this computer, in its own log.",
+    "diagnosticsSend": "Send diagnostics to the companion",
+    "diagnosticsSendHint": "Short notes of what went wrong, never a file’s contents or a path outside your projects. Sent while Projects is open, and only if the companion accepts them.",
+    "diagnosticsLevel": {
+      "off": "Off",
+      "error": "Errors",
+      "warn": "Warnings",
+      "debug": "Everything"
+    },
+    "browserLog": "Diagnostics from the browser",
+    "browserLogOff": "Not accepted: the companion writes nothing the browser sends.",
+    "browserLogOn": "Accepted and written to the companion’s log.",
+    "browserLogUpTo": "Accepted up to {level}, written to the companion’s log.",
+    "browserLogLevel": {
+      "debug": "everything",
+      "info": "information",
+      "warn": "warnings",
+      "error": "errors"
+    }
   },
   "entries": {
     "new-tab": {
@@ -322,6 +342,12 @@
     },
     "companion-limits": {
       "description": "How large a file the companion opens, and how many files it keeps open."
+    },
+    "companion-diagnostics": {
+      "description": "Whether this browser sends its diagnostics to the companion’s log: off, errors, warnings or everything."
+    },
+    "companion-browser-log": {
+      "description": "Whether the companion accepts diagnostics from the browser; changed with devtab log in Terminal."
     },
     "history-on": {
       "description": "Tools keep what you did in them, so you can open it again."

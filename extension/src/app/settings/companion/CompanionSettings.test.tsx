@@ -9,6 +9,7 @@ import { CompanionSettings } from './CompanionSettings';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
+import { memoryDiagnosticsSetting } from '@src/shared/diagnostics/setting';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CompanionLink } from '@src/projects/companionLink';
@@ -40,6 +41,7 @@ const make = (granted: boolean, options: Parameters<typeof fakeCompanion>[0] = {
   const fake = fakeCompanion(options);
   const chrome = gate(granted);
   const openFiles = memoryOpenFilesSettings();
+  const diagnostics = memoryDiagnosticsSetting();
   const link: CompanionLink = {
     connection: createConnection({
       permission: chrome.permission,
@@ -50,9 +52,10 @@ const make = (granted: boolean, options: Parameters<typeof fakeCompanion>[0] = {
     revoke: () => chrome.permission.remove!(),
     examples,
     openFiles,
+    diagnostics,
   };
   render(<CompanionSettings link={() => link} />);
-  return { fake, chrome, openFiles, link };
+  return { fake, chrome, openFiles, diagnostics, link };
 };
 
 const connection = () => screen.getByRole('group', { name: 'The companion’s connection' });
@@ -203,5 +206,30 @@ describe('Settings → Projects & Companion', () => {
     expect(screen.getByRole('switch', { name: 'Bring this window to the front' }).getAttribute('aria-checked')).toBe(
       'false',
     );
+  });
+
+  it('diagnostics: the page’s own setting, Off by default, followed when it changes elsewhere', async () => {
+    const { diagnostics } = make(false);
+    const row = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="companion-diagnostics"]')!);
+    await waitFor(() => expect(row.getAttribute('data-level')).toBe('off'));
+    const choice = within(row).getByRole('combobox', { name: 'Send diagnostics to the companion' });
+    expect(choice.textContent).toBe('Off');
+    await act(async () => diagnostics.set('warn'));
+    expect(row.getAttribute('data-level')).toBe('warn');
+    expect(choice.textContent).toBe('Warnings');
+  });
+
+  it('whether the companion accepts diagnostics: a line with its level and the command (`companion.state.log`)', async () => {
+    make(true, { log: 'warn' });
+    await waitFor(() => expect(line('browserLog')).toBeTruthy());
+    expect(line('browserLog')!.textContent).toContain('Accepted up to warnings, written to the companion’s log.');
+    expect(line('browserLog')!.textContent).toContain('devtab log browser off');
+    cleanup();
+    // Not turned on: the companion says `off` and does not list `log.write`. (One older than the method says
+    // nothing, and the line is left out: ../../../projects/companionReport.test.ts.)
+    make(true);
+    await waitFor(() => expect(line('browserLog')).toBeTruthy());
+    expect(line('browserLog')!.textContent).toContain('Not accepted');
+    expect(line('browserLog')!.textContent).toContain('devtab log browser on');
   });
 });

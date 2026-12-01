@@ -48,6 +48,11 @@
 //
 // `installs` is what each `hello` said in `install` (step O3), oldest first: the number as the companion would keep it,
 // or null — none sent, or not in the contract's shape (the companion ignores such a one).
+//
+// `log: '<level>'` is a companion that accepts records from the browser (`[browser] accept = true`, `devtab log browser
+// on`) up to that level: it offers `log.write` (the companion's stage Л2), says the level in `companion.state.log`, and
+// keeps the records it wrote in `logs`, one entry a batch, in order; `setLogLevel(level)` changes what it takes and
+// what its answers name (`off` included); `logRate` is its rate for the whole companion, records a minute (600).
 
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 
@@ -101,8 +106,12 @@ export const HISTORY_METHODS = ['history.restore', 'history.requestPurge'];
 /** What stage 6a added (push) and the pause of writes that came with it. */
 export const PUSH_METHODS = ['git.outgoing', 'git.push', 'companion.pause'];
 
+/** Records from the browser (the companion's stage Л2): offered only while the person turned them on. */
+export const LOG_METHODS = ['log.write'];
+
 /** Methods whose answer depends on what happened before: never replayed from a vector outside `replay`. */
 const STATEFUL = new Set([
+  ...LOG_METHODS,
   ...WRITE_METHODS,
   ...HISTORY_METHODS,
   ...OPEN_FILE_METHODS,
@@ -276,6 +285,8 @@ export const createCompanion = ({
   openFiles = false,
   disk = [],
   opened: openedAtStart = [],
+  log = false,
+  logRate = 600,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -312,7 +323,11 @@ export const createCompanion = ({
   // Open files only where `openFiles` says (the contract's own welcome vector lists them).
   const offeredWelcome = {
     ...copy(staged),
-    methods: [...staged.methods.filter(m => !OPEN_FILE_METHODS.includes(m)), ...(openFiles ? OPEN_FILE_METHODS : [])],
+    methods: [
+      ...staged.methods.filter(m => !OPEN_FILE_METHODS.includes(m) && !LOG_METHODS.includes(m)),
+      ...(openFiles ? OPEN_FILE_METHODS : []),
+      ...(log ? LOG_METHODS : []),
+    ],
   };
   const { maxRequestBytes, maxTextBytes } = offeredWelcome.limits;
   const welcome = {
@@ -320,14 +335,19 @@ export const createCompanion = ({
     limits: contentFlag ? { ...offeredWelcome.limits, ...announced } : { maxRequestBytes, maxTextBytes, ...announced },
   };
   const historyPage = welcome.limits.maxHistoryPage ?? 500;
-  /** An answer as this companion gives it: without the points' `content` when it is older than the field. */
+  /**
+   * An answer as this companion gives it: without the points' `content` when it is older than the field;
+   * `companion.state.log` as `log` announces it (outside `replay`, where the vectors' own sequence is played).
+   */
   const asSent = (method, result) =>
-    contentFlag || !['history.file', 'history.project'].includes(method) || !Array.isArray(result?.points)
-      ? result
-      : {
-          ...result,
-          points: result.points.map(pt => Object.fromEntries(Object.entries(pt).filter(([k]) => k !== 'content'))),
-        };
+    method === 'companion.state' && !replay && result
+      ? { ...result, log: { browser: log ? logLevel : 'off' } }
+      : contentFlag || !['history.file', 'history.project'].includes(method) || !Array.isArray(result?.points)
+        ? result
+        : {
+            ...result,
+            points: result.points.map(pt => Object.fromEntries(Object.entries(pt).filter(([k]) => k !== 'content'))),
+          };
   const offers = method => welcome.methods.includes(method);
 
   // The versions of texts the vectors name: a text the vectors saw keeps its real hash, any other gets a stand-in.
@@ -626,6 +646,9 @@ export const createCompanion = ({
   let lastSend = null;
   /** `hello.install` of each handshake (null: none, or malformed). */
   const installs = [];
+  /** The batches of records `log.write` took, in order; the level its answers name. */
+  const logs = [];
+  let logLevel = log || 'off';
   const tell = (name, project, data) => {
     if (!lastSend) return;
     if (project !== null && !subscribed.has(project)) return;
@@ -770,6 +793,7 @@ export const createCompanion = ({
         paused: false,
         problems: [],
         server: { state: 'running', version: '0.1.44' },
+        log: { browser: 'off' },
       },
     'projects.list': () => (mode === 'empty' || mode === 'fresh' ? [] : [...projects.values()].map(summaryOf)),
     'project.state': ({ project: id }) => {
@@ -1396,6 +1420,96 @@ export const createCompanion = ({
     },
   });
 
+  // Records from the browser (`log.write`, the contract's methods/log.write.schema.json): only where `log` announces it,
+  // in the companion's order — the batch's own shape (`invalid-params`, nothing taken), then each record on its own: one
+  // not of the schema's shape is dropped and counted, one below the level too, and what is over the rate of the whole
+  // companion (`logRate` a minute, a bucket that holds a minute) — none of the batch fits: `rate-limited`; part of it:
+  // the rest dropped and `retryAfterMs` in the answer. A text above 200 characters is cut and the record marked `cut`;
+  // `fatal: false` is not written.
+  // Free space below the floor is `failNext('log.write', 'disk-low', …)`.
+  const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
+  const LOG_RECORD_KEYS = new Set(['t', 'level', 'cat', 'msg', 'ctx', 'call', 'fields', 'fatal']);
+  const nonNegative = v => Number.isSafeInteger(v) && v >= 0;
+  const logRecordFits = r =>
+    r !== null &&
+    typeof r === 'object' &&
+    !Array.isArray(r) &&
+    Object.keys(r).every(k => LOG_RECORD_KEYS.has(k)) &&
+    nonNegative(r.t) &&
+    LOG_LEVELS.includes(r.level) &&
+    typeof r.cat === 'string' &&
+    /^[a-z][a-z0-9_]{0,23}(\.[a-z][a-z0-9_]{0,23}){0,3}$/.test(r.cat) &&
+    typeof r.msg === 'string' &&
+    ['page', 'worker', 'popup', 'viewer'].includes(r.ctx) &&
+    (r.call === undefined || r.call === null || nonNegative(r.call)) &&
+    (r.fatal === undefined || r.fatal === null || typeof r.fatal === 'boolean') &&
+    (r.fields === undefined ||
+      r.fields === null ||
+      (typeof r.fields === 'object' &&
+        !Array.isArray(r.fields) &&
+        Object.keys(r.fields).length <= 12 &&
+        Object.entries(r.fields).every(
+          ([k, v]) =>
+            /^[a-z][a-zA-Z0-9]{0,31}$/.test(k) && (v === null || ['number', 'boolean', 'string'].includes(typeof v)),
+        )));
+  const cutLogRecord = r => {
+    let cut = false;
+    const short = text => (text.length > 200 ? ((cut = true), text.slice(0, 200)) : text);
+    const msg = short(r.msg);
+    const fields =
+      r.fields &&
+      Object.fromEntries(Object.entries(r.fields).map(([k, v]) => [k, typeof v === 'string' ? short(v) : v]));
+    // `fatal` is written only when true, as the companion does.
+    const { fatal, ...rest } = copy(r);
+    return { ...rest, msg, ...(fields && { fields }), ...(fatal === true && { fatal }), ...(cut && { cut: true }) };
+  };
+  const bucket = { tokens: logRate, at: null };
+  const fill = () => {
+    const at = now();
+    bucket.tokens =
+      bucket.at === null ? logRate : Math.min(logRate, bucket.tokens + ((at - bucket.at) * logRate) / 60_000);
+    bucket.at = at;
+  };
+  const waitFor = want => {
+    const ms = Math.ceil(((Math.max(1, Math.min(want, logRate)) - bucket.tokens) * 60_000) / logRate);
+    return Math.max(1, Math.ceil(Math.max(0, ms) / 1000)) * 1000;
+  };
+  methods['log.write'] = params => {
+    const unknown = Object.keys(params ?? {}).find(k => k !== 'visit' && k !== 'records');
+    if (unknown !== undefined)
+      throw error('invalid-params', "the parameters do not match the method's schema", { field: unknown });
+    const records = params?.records;
+    if (typeof params?.visit !== 'string' || !Array.isArray(records))
+      throw error('invalid-params', "the parameters do not match the method's schema", {
+        field: typeof params?.visit !== 'string' ? 'visit' : 'records',
+      });
+    if (!/^[A-Za-z0-9_-]{8,16}$/.test(params.visit))
+      throw error('invalid-params', '`visit` is 8 to 16 characters A–Z a–z 0–9 - _', { field: 'visit' });
+    if (records.length < 1 || records.length > 50)
+      throw error('invalid-params', 'a batch holds 1 to 50 records', { field: 'records' });
+    if (bytes(JSON.stringify(params)) > 32 * 1024)
+      throw error('invalid-params', 'a batch holds at most 32 KiB of JSON', { field: 'records' });
+    const fine = records.filter(logRecordFits);
+    fill();
+    if (bucket.tokens < 1)
+      throw error('rate-limited', 'too many records from the browser; retry later', {
+        retryAfterMs: waitFor(fine.length),
+      });
+    const min = LOG_LEVELS.indexOf(logLevel);
+    const taken = fine.filter(r => min >= 0 && LOG_LEVELS.indexOf(r.level) >= min);
+    const room = Math.floor(bucket.tokens);
+    const over = Math.max(0, taken.length - room);
+    const written = taken.slice(0, taken.length - over);
+    bucket.tokens -= written.length;
+    if (written.length) logs.push({ visit: params.visit, records: written.map(cutLogRecord) });
+    return {
+      accepted: written.length,
+      dropped: records.length - written.length,
+      level: logLevel,
+      retryAfterMs: over ? waitFor(over) : null,
+    };
+  };
+
   // Files opened from the system (step O2): answered only where `openFiles` announces them.
   const opened = openFileMethods({ error, hashOf, now });
   Object.assign(methods, opened.methods);
@@ -1410,6 +1524,11 @@ export const createCompanion = ({
     projects,
     subscribed,
     installs,
+    logs,
+    /** What the answers of `log.write` name from now on. */
+    setLogLevel(level) {
+      logLevel = level;
+    },
     /** Answers one frame of the extension; frames go out through `send`. */
     async handle(frame, send) {
       lastSend = send;
