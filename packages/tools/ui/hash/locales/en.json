@@ -58,12 +58,12 @@
     "keptNoPassword": "Nothing you hash here is kept: this tool’s history needs a master password (Settings → History)."
   },
   "errors": {
-    "notHex": "Position {position}: “{char}” is not a hex digit.",
+    "notHex": "Position {position}: \"{char}\" is not a hex digit.",
     "hexOdd": "Hex needs an even number of digits ({digits} found).",
-    "paddingCount": "Position {position}: Base64 ends with at most two “=”.",
-    "paddingMiddle": "Position {position}: “=” can only appear at the end.",
-    "notBase64": "Position {position}: “{char}” is not a Base64 character.",
-    "alphabetMix": "Position {position}: “{char}” belongs to the {alphabet} alphabet, but “{first}” was used before.",
+    "paddingCount": "Position {position}: Base64 ends with at most two \"=\".",
+    "paddingMiddle": "Position {position}: \"=\" can only appear at the end.",
+    "notBase64": "Position {position}: \"{char}\" is not a Base64 character.",
+    "alphabetMix": "Position {position}: \"{char}\" belongs to the {alphabet} alphabet, but \"{first}\" was used before.",
     "base64Length": "Base64 length is not valid: one character too many or missing.",
     "alphabets": {
       "standard": "standard",

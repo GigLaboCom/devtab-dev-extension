@@ -252,6 +252,7 @@ describe('§5.3, §6, §10: decoding', () => {
     expect(failed('data:application/pdf;base64')).toEqual({ message: NO_COMMA, reason: { code: 'no-comma' } });
     expect(failed('data:application/pdf;base64,JVBERi0x!jcK')).toEqual({
       message: 'invalid character "!"',
+      reason: { code: 'invalid-character', char: '"!"' },
       offset: 36,
       line: 1,
       column: 37,
@@ -284,10 +285,12 @@ describe('§5.3, §6, §10: decoding', () => {
     });
     expect(failed('-----BEGIN CERTIFICATE-----\nAAAA\n-----END KEY-----')).toEqual({
       message: pemNoEnd('CERTIFICATE'),
+      reason: { code: 'pem-no-end', label: 'CERTIFICATE' },
     });
     expect(failed('-----BEGIN CERTIFICATE\nAAAA')).toEqual({ message: PEM_BEGIN, reason: { code: 'pem-begin' } });
     expect(failed('-----BEGIN CERTIFICATE-----\nAA!A\n-----END CERTIFICATE-----')).toEqual({
       message: 'invalid character "!"',
+      reason: { code: 'invalid-character', char: '"!"' },
       offset: 30,
       line: 2,
       column: 3,

@@ -27,7 +27,12 @@ describe('the start of the command', () => {
     expect(req(`${start} ${U}`).url).toBe(U);
   });
   it.each(['wget', 'curly', 'http', '$', '$ wget'])('%s is refused', start => {
-    expect(failure(`${start} ${U}`)).toEqual({ ok: false, message: 'the command must start with curl', offset: 0 });
+    expect(failure(`${start} ${U}`)).toEqual({
+      ok: false,
+      message: 'the command must start with curl',
+      offset: 0,
+      reason: { code: 'not-curl' },
+    });
   });
 });
 
@@ -48,7 +53,12 @@ describe('URLs', () => {
     expect(parse('curl -- -weird').request.url).toBe('http://-weird');
   });
   it('none: an error at the start of the command', () => {
-    expect(failure('  curl -X POST')).toEqual({ ok: false, message: 'no URL in the command', offset: 2 });
+    expect(failure('  curl -X POST')).toEqual({
+      ok: false,
+      message: 'no URL in the command',
+      offset: 2,
+      reason: { code: 'no-url' },
+    });
   });
   it('as written: nothing re-encoded', () => {
     expect(req("curl 'https://a.example/p?a=1&b=%20x#f'").url).toBe('https://a.example/p?a=1&b=%20x#f');

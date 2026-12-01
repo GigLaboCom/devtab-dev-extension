@@ -361,7 +361,12 @@ const UrlBody = ({ input: initial, host, restore }: ToolProps): ReactElement => 
           {ok && (
             <>
               <ResultRows>
-                <ResultRow label={TEXT.parse.normalized} value={ok.href} copy={{ icon: false, onCopied: commit }} />
+                {/* The button says the kit's Copy (in the host's language), not the row's Copy <name>. */}
+                <ResultRow
+                  label={TEXT.parse.normalized}
+                  value={ok.href}
+                  copy={{ icon: false, label: undefined, onCopied: commit }}
+                />
               </ResultRows>
               <ResultRows aria-label={TEXT.parse.parts}>
                 {ok.parts.map(part => {

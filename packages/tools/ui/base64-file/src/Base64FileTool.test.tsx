@@ -636,7 +636,7 @@ describe('the Base64 File tool in its host’s language (D55: ToolHost.locale)',
   it('the host’s language reaches the options, the facts of a file and the refusals of Decode', async () => {
     const host = { ...memoryHost(), locale: fixedLocale('ru') };
     render(<Base64FileTool host={host} />);
-    expect(await screen.findByText('Направление')).toBeTruthy();
+    expect(await screen.findByLabelText('Направление')).toBeTruthy();
     choose(fileOf(PDF, 'report.pdf', 'application/pdf'));
     await waitFor(() => expect(fact('Type')).toBe('Документ PDF (application/pdf)'));
     fireEvent.click(screen.getByRole('radio', { name: 'Декодировать' }));

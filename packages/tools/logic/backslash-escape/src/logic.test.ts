@@ -132,7 +132,13 @@ describe('§10 Unescape', () => {
   });
   it('row 26: \\x41, JSON — an error at the backslash, with the dialects that read it', () => {
     const e = error('\\x41', 'json');
-    expect(e).toEqual({ message: `unknown escape "\\x" in JSON. ${HINT_ALL}`, offset: 0, line: 1, column: 1 });
+    expect(e).toEqual({
+      message: `unknown escape "\\x" in JSON. ${HINT_ALL}`,
+      reason: { code: 'unknown-escape', char: 'x', dialect: 'json', others: ['js', 'python', 'c'] },
+      offset: 0,
+      line: 1,
+      column: 1,
+    });
   });
   it("row 27: \\', JSON — the same hint", () => {
     expect(error("\\'", 'json').message).toBe(`unknown escape "\\'" in JSON. ${HINT_ALL}`);
@@ -248,7 +254,13 @@ describe('§10 Unescape', () => {
     expect(text('  "a\\"b"  ', 'json', true)).toBe('a"b');
   });
   it("row 54: 'a', JSON, With quotes — JSON has only the double quote", () => {
-    expect(error("'a'", 'json', true)).toEqual({ message: 'Expected text in " quotes', offset: 0, line: 1, column: 1 });
+    expect(error("'a'", 'json', true)).toEqual({
+      message: 'Expected text in " quotes',
+      reason: { code: 'expected-quotes', quotes: ['"'] },
+      offset: 0,
+      line: 1,
+      column: 1,
+    });
   });
   it('row 55: `x`, JavaScript, With quotes', () => {
     expect(text('`x`', 'js', true)).toBe('x');

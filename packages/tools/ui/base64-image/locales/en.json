@@ -1,7 +1,7 @@
 {
   "definition": {
     "title": "Base64 Image",
-    "summary": "Turn an image into a data URI or Base64, and a data URI back into an image."
+    "summary": "Turn an image into Base64 or a data URI, and a data URI back into an image."
   },
   "history": {
     "kinds": {

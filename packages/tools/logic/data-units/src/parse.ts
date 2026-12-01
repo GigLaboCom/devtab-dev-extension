@@ -19,7 +19,9 @@ import type { NamedChar, Note, ReadingInfo, TextReason } from './reasons';
 import type { Reading, Unit } from './units';
 
 export const MAX_TEXT = 200;
-export const MAX_EXPONENT = 100n;
+/** The largest exponent, as the reason of a refusal carries it; the reading itself compares in BigInt. */
+const EXPONENT_LIMIT = 100;
+export const MAX_EXPONENT = BigInt(EXPONENT_LIMIT);
 
 /** A refusal with its place: `start` from 0 in UTF-16 units of the field's text; -1 — no place. */
 export interface TextError {
@@ -217,7 +219,7 @@ export const parseNumber = (text: string, from: number): NumberResult => {
     if (n > MAX_EXPONENT || n < -MAX_EXPONENT)
       return fail(`The exponent is -${MAX_EXPONENT} to ${MAX_EXPONENT}; this is ${n}.`, j, {
         code: 'exponent-range',
-        max: Number(MAX_EXPONENT),
+        max: EXPONENT_LIMIT,
         value: n.toString(),
       });
     let scale = 1n;

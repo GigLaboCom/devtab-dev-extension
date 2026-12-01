@@ -230,6 +230,7 @@ describe('§10 sample (POST with a JSON body) in the clients added on 2026-11-22
       ok: true,
       text: text.replace(/^~import/gm, 'import'),
       warnings: [],
+      reasons: [],
       hasCredentials: false,
     });
   });

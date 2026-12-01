@@ -251,6 +251,7 @@ describe('§10 row 19: parseId with the inputs of §6, messages word for word', 
       ok: false,
       message: 'Not a UUID: "G" at position 36 is not a hex digit.',
       position: 36,
+      reason: { code: 'not-hex', char: 'G', position: 36 },
     });
   });
   it('the position counts in the text as given: edges and braces included', () => {

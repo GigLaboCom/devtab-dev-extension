@@ -26,7 +26,7 @@ import {
   sanitizeHtml,
   serializeSanitized,
 } from '@workspace/tool-logic-html-preview';
-import { useLocale, useText } from '@workspace/i18n/react';
+import { useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { FramedDocument } from '@workspace/ui/framed-document';
@@ -70,7 +70,6 @@ const draftOf = (TEXT: HtmlPreviewText, input: string, width: Width, action?: 'c
 
 const HtmlPreviewBody = ({ input: initial, host, restore }: ToolProps): ReactElement => {
   const TEXT = useText(WORDS);
-  const locale = useLocale();
   // What records reads the words through a ref: a change of the language is not an edit.
   const words = useRef(TEXT);
   words.current = TEXT;
@@ -94,7 +93,7 @@ const HtmlPreviewBody = ({ input: initial, host, restore }: ToolProps): ReactEle
     [source, refused],
   );
   const empty = source.trim() === '' || refused;
-  const notShown = empty ? '' : removedWords(TEXT, locale, checked.counts);
+  const notShown = empty ? '' : removedWords(TEXT, checked.counts);
   // §4: Fit — the column's width (the kit's frame is as wide as its column); otherwise the chosen width, in pixels
   const frameWidth = width === 'fit' ? undefined : `${width}px`;
 

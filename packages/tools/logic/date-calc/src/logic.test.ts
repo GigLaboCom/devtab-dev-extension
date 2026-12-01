@@ -163,11 +163,14 @@ describe('§10 Add and subtract', () => {
       empty: false,
       duration: expect.anything(),
       readAs: expect.any(String),
+      readSay: expect.objectContaining({ code: 'read-duration', iso: 'P1000000Y' }),
       notes: [],
+      noteSays: [],
     });
     expect(parseDuration('P1000001Y')).toEqual({
       ok: false,
       message: 'Too large: no moment plus this duration stays within -271821-04-20 to +275760-09-13 UTC.',
+      say: { code: 'too-large' },
     });
     expect(add('2024-01-01', 'UTC', 'add', 'P1000000Y').error).toMatch(/^The result is out of range/);
   });
@@ -351,7 +354,15 @@ describe('§10 The moment field', () => {
       empty: false,
       moment: { epochMs: 1_711_878_000_000, zone: 'Europe/Berlin' },
       readAs: 'Read as Unix seconds (10 digits): 2024-03-31T11:40:00+02:00 (Sunday).',
+      readSay: {
+        code: 'read-unix',
+        unit: 'seconds',
+        digits: 10,
+        iso: '2024-03-31T11:40:00+02:00',
+        weekday: 0,
+      },
       notes: [],
+      noteSays: [],
     });
     const ms = parseMoment('1711878000123', 'UTC');
     expect(ms.ok && !ms.empty && ms.readAs).toBe(

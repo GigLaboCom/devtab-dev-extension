@@ -177,6 +177,7 @@ describe('§6 durations', () => {
       ok: false,
       message:
         'The result is out of range: moments from -271821-04-20 to +275760-09-13 UTC (±8.64e15 ms) are supported.',
+      say: { code: 'result-out-of-range' },
     });
   });
 });

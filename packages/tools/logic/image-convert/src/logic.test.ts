@@ -198,15 +198,18 @@ describe('types from the first bytes (§5.2)', () => {
     expect(sniffImage(bytes(TIFF_8X8))).toEqual({
       ok: false,
       message: 'TIFF images cannot be decoded by Chrome; this tool does not accept them.',
+      say: { code: 'not-decodable', format: 'TIFF' },
     });
     expect(sniffImage(bytes(HEIC_8X8))).toEqual({
       ok: false,
       message: 'HEIC images cannot be decoded by Chrome; this tool does not accept them.',
+      say: { code: 'not-decodable', format: 'HEIC' },
     });
     for (const text of ['%PDF-1.7', 'hello', '', 'BM not a bitmap header'])
       expect(sniffImage(enc(text))).toEqual({
         ok: false,
         message: 'Not an image this tool reads: PNG, JPEG, WebP, GIF, BMP, ICO, AVIF or SVG.',
+        say: { code: 'not-an-image' },
       });
   });
 
@@ -299,6 +302,7 @@ describe('inspecting a source (§5.2, §6)', () => {
     expect(inspectHead(pngHeader(1, 1), MAX_FILE_BYTES + 1)).toEqual({
       ok: false,
       message: 'The file is 268,435,457 bytes (256.0 MiB). This tool reads images up to 256 MiB.',
+      say: { code: 'file-too-large', bytes: 268_435_457 },
     });
     const noIspe = bytes(AVIF_8X8);
     const at = Buffer.from(noIspe).indexOf('ispe');
@@ -367,11 +371,13 @@ describe('SVG (§5.6, §10)', () => {
     expect(inspectSvg('<svg><foreignObject width="1" height="1"></foreignObject></svg>')).toEqual({
       ok: false,
       message: 'This SVG cannot be rasterised here: Chrome does not let a page read pixels drawn from a foreignObject.',
+      say: { code: 'svg-foreign-object' },
     });
     expect(inspectSvg('<svg viewBox="0 0 24 24"></svg>')).toEqual({
       ok: true,
       size: { width: 24, height: 24 },
       notes: ['This SVG has no width and height: its own size comes from its viewBox (24 × 24).'],
+      says: [{ code: 'svg-viewbox', width: 24, height: 24 }],
     });
     expect(inspectSvg('<svg></svg>')).toMatchObject({
       notes: [
@@ -459,11 +465,13 @@ describe('the size of a result (§5.5, §10)', () => {
       ok: false,
       message:
         'The result would be 100,000 × 6,000 pixels, wider or taller than 65,535 pixels, the largest canvas Chrome makes.',
+      say: { code: 'too-wide', width: 100_000, height: 6_000 },
     });
     expect(plan(65535, 1, { mode: 'width', width: 65535 })).toMatchObject({ ok: true });
     expect(plan(10000, 10000, { mode: 'percent', percent: 101, enlarge: true })).toEqual({
       ok: false,
       message: 'The result would be 10,100 × 10,100 pixels, more than the 100 megapixels this tool makes.',
+      say: { code: 'too-many-pixels', width: 10_100, height: 10_100 },
     });
   });
 

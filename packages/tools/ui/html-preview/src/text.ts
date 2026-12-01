@@ -10,10 +10,8 @@
  * the tool in another language; the definition itself stays English data.
  */
 import en from '../locales/en.json';
-import { formatList } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
-import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
 import type { RemovedCounts } from '@workspace/tool-logic-html-preview';
 
@@ -28,7 +26,7 @@ export const WORDS = wordsOf(area, {
 export type HtmlPreviewText = ReturnType<typeof WORDS.in>;
 
 /** §5.5, in the tool's language: "Not shown: 2 scripts, 1 external stylesheet."; '' when nothing was removed. */
-export const removedWords = (TEXT: HtmlPreviewText, locale: LocaleCode, counts: RemovedCounts): string => {
+export const removedWords = (TEXT: HtmlPreviewText, counts: RemovedCounts): string => {
   const r = TEXT.removed;
   const sheets = counts.stylesheets + counts.imports;
   const parts = [
@@ -40,5 +38,6 @@ export const removedWords = (TEXT: HtmlPreviewText, locale: LocaleCode, counts: 
     counts.media && r.media(counts.media),
     counts.inactiveLinks && r.links(counts.inactiveLinks),
   ].filter(Boolean) as string[];
-  return parts.length === 0 ? '' : r.line(formatList(parts, { type: 'unit' }, locale));
+  // A plain comma list, as the logic's English writes it: Intl's unit list joins Russian with bare spaces.
+  return parts.length === 0 ? '' : r.line(parts.join(', '));
 };
