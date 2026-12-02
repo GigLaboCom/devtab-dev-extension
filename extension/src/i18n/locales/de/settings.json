@@ -163,11 +163,11 @@
     "ownTitle": "Wenn eine Datei ankommt",
     "ownIntro": "Diese Seite entscheidet das selbst, für Dateien, die die Begleit-App hierher sendet.",
     "ownIntroFree": "Diese Seite entscheidet das selbst, für Dateien, die die Begleit-App hierher sendet.",
-    "openIn": "Open files and scratches in",
-    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openIn": "Dateien und Scratch-Dateien öffnen in",
+    "openInHint": "Ist kein DevTab.Dev-Tab geöffnet, wird ein neuer Tab geöffnet.",
     "openInChoice": {
-      "last-active": "The last active DevTab.Dev tab",
-      "new-tab": "A new tab"
+      "last-active": "Der zuletzt aktive DevTab.Dev-Tab",
+      "new-tab": "Ein neuer Tab"
     },
     "bringForward": "Dieses Fenster nach vorn holen",
     "bringForwardHint": "Wenn eine Datei ankommt, während Sie woanders sind.",
@@ -343,7 +343,7 @@
       "description": "Ob Chrome dieser Erweiterung erlaubt, mit der Begleit-App zu kommunizieren, und wie man das zurücknimmt."
     },
     "open-files-in": {
-      "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."
+      "description": "Dateien und Scratch-Dateien, die die Begleit-App öffnet, landen im zuletzt benutzten DevTab.Dev-Tab oder in einem neuen Tab."
     },
     "open-files-forward": {
       "description": "Das Fenster kommt nach vorn, wenn eine Datei ankommt."

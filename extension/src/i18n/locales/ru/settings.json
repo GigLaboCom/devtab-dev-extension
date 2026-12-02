@@ -169,11 +169,11 @@
     "ownTitle": "Когда приходит файл",
     "ownIntro": "Эти параметры страница задаёт сама — для файлов, которые сюда отправляет компаньон.",
     "ownIntroFree": "Эти параметры страница задаёт сама — для файлов, которые сюда отправляет компаньон.",
-    "openIn": "Open files and scratches in",
-    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openIn": "Открывать файлы и черновики в",
+    "openInHint": "Если нет открытой вкладки DevTab.Dev, откроется новая.",
     "openInChoice": {
-      "last-active": "The last active DevTab.Dev tab",
-      "new-tab": "A new tab"
+      "last-active": "Последняя активная вкладка DevTab.Dev",
+      "new-tab": "Новая вкладка"
     },
     "bringForward": "Выводить это окно на передний план",
     "bringForwardHint": "Когда файл приходит, пока вы в другом месте.",
@@ -353,7 +353,7 @@
       "description": "Разрешает ли Chrome этому расширению связываться с компаньоном и как отозвать разрешение."
     },
     "open-files-in": {
-      "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."
+      "description": "Файлы и черновики, которые открывает компаньон, попадают в последнюю использованную вкладку DevTab.Dev или в новую."
     },
     "open-files-forward": {
       "description": "Окно выходит на передний план, когда приходит файл."

@@ -166,11 +166,11 @@
     "ownTitle": "Quand un fichier arrive",
     "ownIntro": "Cette page en décide elle-même, pour les fichiers que l’app compagnon envoie ici.",
     "ownIntroFree": "Cette page en décide elle-même, pour les fichiers que l’app compagnon envoie ici.",
-    "openIn": "Open files and scratches in",
-    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openIn": "Ouvrir les fichiers et brouillons dans",
+    "openInHint": "Sans onglet DevTab.Dev ouvert, un nouvel onglet s’ouvre.",
     "openInChoice": {
-      "last-active": "The last active DevTab.Dev tab",
-      "new-tab": "A new tab"
+      "last-active": "Le dernier onglet DevTab.Dev actif",
+      "new-tab": "Un nouvel onglet"
     },
     "bringForward": "Mettre cette fenêtre au premier plan",
     "bringForwardHint": "Quand un fichier arrive alors que vous êtes ailleurs.",
@@ -348,7 +348,7 @@
       "description": "Si Chrome laisse cette extension communiquer avec l’app compagnon, et comment retirer cette autorisation."
     },
     "open-files-in": {
-      "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."
+      "description": "Les fichiers et brouillons qu’ouvre l’app compagnon vont dans le dernier onglet DevTab.Dev que vous avez utilisé, ou dans un nouvel onglet."
     },
     "open-files-forward": {
       "description": "La fenêtre passe au premier plan quand un fichier arrive."

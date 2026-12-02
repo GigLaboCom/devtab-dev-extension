@@ -166,11 +166,11 @@
     "ownTitle": "Cuando llega un archivo",
     "ownIntro": "Esta página decide esto por sí misma, para los archivos que la app complementaria envía aquí.",
     "ownIntroFree": "Esta página decide esto por sí misma, para los archivos que la app complementaria envía aquí.",
-    "openIn": "Open files and scratches in",
-    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openIn": "Abrir archivos y borradores en",
+    "openInHint": "Si no hay ninguna pestaña de DevTab.Dev abierta, se abre una nueva.",
     "openInChoice": {
-      "last-active": "The last active DevTab.Dev tab",
-      "new-tab": "A new tab"
+      "last-active": "La última pestaña activa de DevTab.Dev",
+      "new-tab": "Una pestaña nueva"
     },
     "bringForward": "Traer esta ventana al frente",
     "bringForwardHint": "Cuando llega un archivo mientras estás en otro sitio.",
@@ -348,7 +348,7 @@
       "description": "Si Chrome permite que esta extensión hable con la app complementaria, y cómo retirar el permiso."
     },
     "open-files-in": {
-      "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."
+      "description": "Los archivos y borradores que abre la app complementaria van a la última pestaña de DevTab.Dev que usaste o a una nueva."
     },
     "open-files-forward": {
       "description": "La ventana pasa al frente cuando llega un archivo."

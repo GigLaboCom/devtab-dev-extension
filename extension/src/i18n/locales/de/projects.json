@@ -564,10 +564,10 @@
     "forgetOf": "{name} vergessen",
     "forgetTitle": "Aus dieser Liste entfernen und die Kopien der Begleit-App davon löschen. Die Datei selbst bleibt unverändert.",
     "settingsTitle": "Wenn eine Datei ankommt",
-    "openIn": "Open files and scratches in",
+    "openIn": "Dateien und Scratch-Dateien öffnen in",
     "openInChoice": {
-      "last-active": "The last active DevTab.Dev tab",
-      "new-tab": "A new tab"
+      "last-active": "Der zuletzt aktive DevTab.Dev-Tab",
+      "new-tab": "Ein neuer Tab"
     },
     "bringForward": "Dieses Fenster nach vorn holen",
     "commandHint": "Um eine Datei vom Terminal aus hier zu öffnen:",

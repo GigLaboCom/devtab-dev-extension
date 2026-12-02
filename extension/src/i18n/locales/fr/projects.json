@@ -577,10 +577,10 @@
     "forgetOf": "Oublier {name}",
     "forgetTitle": "Retirer de cette liste et supprimer les copies qu’en a l’app compagnon. Le fichier lui-même reste tel quel.",
     "settingsTitle": "Quand un fichier arrive",
-    "openIn": "Open files and scratches in",
+    "openIn": "Ouvrir les fichiers et brouillons dans",
     "openInChoice": {
-      "last-active": "The last active DevTab.Dev tab",
-      "new-tab": "A new tab"
+      "last-active": "Le dernier onglet DevTab.Dev actif",
+      "new-tab": "Un nouvel onglet"
     },
     "bringForward": "Mettre cette fenêtre au premier plan",
     "commandHint": "Pour ouvrir un fichier ici depuis Terminal :",

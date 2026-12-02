@@ -577,10 +577,10 @@
     "forgetOf": "Esquecer {name}",
     "forgetTitle": "Remover desta lista e excluir as cópias dele no app complementar. O arquivo em si fica como está.",
     "settingsTitle": "Quando um arquivo chega",
-    "openIn": "Open files and scratches in",
+    "openIn": "Abrir arquivos e rascunhos em",
     "openInChoice": {
-      "last-active": "The last active DevTab.Dev tab",
-      "new-tab": "A new tab"
+      "last-active": "A última guia ativa do DevTab.Dev",
+      "new-tab": "Uma nova guia"
     },
     "bringForward": "Trazer esta janela para a frente",
     "commandHint": "Para abrir um arquivo aqui pelo Terminal:",
