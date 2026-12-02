@@ -66,9 +66,22 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
 
   const methods = (): readonly Method[] => (connection.welcome()?.methods ?? []) as Method[];
   /** The page size the companion announces, when it does (a companion older than the full `welcome.limits` does not). */
-  const historyPage = (): number | undefined => {
-    const announced = connection.welcome()?.limits.maxHistoryPage;
-    return Number.isSafeInteger(announced) && announced! > 0 ? announced : undefined;
+  const announced = (value: number | undefined): number | undefined =>
+    Number.isSafeInteger(value) && value! > 0 ? value : undefined;
+  const historyPage = (): number | undefined => announced(connection.welcome()?.limits.maxHistoryPage);
+  /** The limits of scratches the companion announced, only those it did. */
+  const scratchLimits = (): Capabilities['scratchLimits'] => {
+    const limits = connection.welcome()?.limits;
+    const most = announced(limits?.maxScratches);
+    const bytes = announced(limits?.maxScratchBytes);
+    const nameChars = announced(limits?.maxScratchNameChars);
+    return most === undefined && bytes === undefined && nameChars === undefined
+      ? undefined
+      : {
+          ...(most !== undefined && { most }),
+          ...(bytes !== undefined && { bytes }),
+          ...(nameChars !== undefined && { nameChars }),
+        };
   };
 
   const undoEvents = connection.onEvent(frame => {
@@ -99,7 +112,13 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
     connect: () => connection.start().then(({ state, companion }) => ({ state, ...(companion && { companion }) })),
     capabilities: (): Capabilities => {
       const page = historyPage();
-      return { methods: methods(), demo: false, ...(page !== undefined && { historyPage: page }) };
+      const scratches = scratchLimits();
+      return {
+        methods: methods(),
+        demo: false,
+        ...(page !== undefined && { historyPage: page }),
+        ...(scratches && { scratchLimits: scratches }),
+      };
     },
     async call<M extends Method>(method: M, params: Params<M>, options: CallOptions<M> = {}): Promise<Result<M>> {
       const client = await connection.client();

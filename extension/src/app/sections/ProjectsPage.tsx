@@ -12,11 +12,14 @@
  * centre, History and Find in files below — src/app/projects/SidePanels.tsx). `#/projects` is the list of projects,
  * the scratch files and the trusted folders.
  *
- * Scratch files (D34; `#/projects/scratches/<id>` opens one) belong to no project: they come from the root's
- * `ScratchStore`, not from the backend, so they are there in every state of the connection — with no permission, no
- * companion, the demo shown, or while it connects — and an open scratch shows neither the demo's notice nor the
- * connection. Whether the section has them is the edition's (`scratches`, src/edition): without them neither the
- * group nor a scratch's address is shown, and what was kept is left as it is.
+ * Scratch files (D34; `#/projects/scratches/<id>` opens one) belong to no project. Their one list is the copy in this
+ * browser (D59; ./../projects/useScratches.ts), there in every state of the connection; the sync engine keeps it in
+ * step with the providers the person turned on — the disk by the companion (the default), Chrome sync — and the group
+ * says how that stands. A scratch an address names that is not here yet (the companion's shortcut made it on disk) is
+ * waited for while a provider is being reached. An open scratch shows neither the demo's notice nor the connection.
+ * Whether the section has
+ * them is the edition's (`scratches`, src/edition): without them neither the group nor a scratch's address is shown,
+ * and what was kept is left as it is.
  *
  * Files opened from the system (D42; `#/projects/files/<id>` opens one, `#/projects/open/<token>` brings one that waits)
  * come from the root's `openFiles` (src/projects/openFiles/) over the same backend, only while the companion offers
@@ -42,13 +45,14 @@ import { ProjectBar } from '../projects/ProjectBar';
 import { NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
+import { ScratchAt } from '../projects/ScratchAt';
 import { ScratchGroup } from '../projects/ScratchGroup';
-import { ScratchView } from '../projects/ScratchView';
 import { SearchPanel } from '../projects/SearchPanel';
 import { TEXT, scratchRefusal } from '../projects/text';
 import { TrustedFolders } from '../projects/TrustedFolders';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
+import { useScratches } from '../projects/useScratches';
 import { useWorkspace } from '../projects/useWorkspace';
 import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
@@ -321,8 +325,10 @@ const Projects = ({
   // The scratch just made: it opens with the keyboard in the editor.
   const made = useRef<string | null>(null);
 
+  // The copy of the scratches and its sync (D59).
+  const scratchesNow = useScratches(behaviors.scratches, backend, status);
   // The language popup of a new scratch: the language the last one was made in is offered first.
-  const store = behaviors.scratchStore;
+  const store = scratchesNow.store;
   const [picker, setPicker] = useState<{ open: boolean; problem: string | null; busy: boolean; chose: boolean }>({
     open: false,
     problem: null,
@@ -377,10 +383,10 @@ const Projects = ({
         </p>
       )}
       {scratch ? (
-        <ScratchView
+        <ScratchAt
           key={scratch}
           id={scratch}
-          store={behaviors.scratchStore}
+          scratches={scratchesNow}
           saver={behaviors.scratchSaver}
           frameKeys={frameKeys}
           keys={keys}
@@ -402,7 +408,7 @@ const Projects = ({
           takeAt={opened.takeAt}
           edition={openFiles}
           saver={behaviors.openFiles!.saver}
-          scratchStore={scratches ? behaviors.scratchStore : undefined}
+          scratchStore={scratches ? store : undefined}
           onForget={opened.forget}
           canForget={opened.offered && opened.files.can('forget')}
           frameKeys={frameKeys}
@@ -457,7 +463,7 @@ const Projects = ({
               )}
               {scratches && (
                 <ScratchGroup
-                  store={behaviors.scratchStore}
+                  scratches={scratchesNow}
                   onNew={openPicker}
                   newHint={hintOf(keys, NEW_SCRATCH, TEXT.newScratchTitle)}
                 />

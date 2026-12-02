@@ -17,7 +17,7 @@ import { themeMode } from './e2e-theme.mjs';
 
 // The store's limits and records (extension/src/projects/scratch/store.ts, storage.ts).
 const MAX_CHARS = 262_144;
-const MAX_COUNT = 20;
+const MAX_COUNT = 200;
 const LIST_KEY = 'scratches';
 const TEXT_PREFIX = 'scratch:';
 

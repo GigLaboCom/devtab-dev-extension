@@ -221,6 +221,22 @@
       "warn": "Advertencias",
       "debug": "Todo"
     },
+    "scratchesTitle": "Borradores",
+    "scratchesSyncIntro": "Proyectos guarda los borradores en este navegador y los muestra desde ahí, con la app complementaria o sin ella. Lo que se activa aquí se mantiene al día con ellos: un cambio hecho aquí pasa allí, uno hecho allí viene aquí, y un cambio hecho en ambos sitios conserva las dos versiones.",
+    "scratchesSyncOption": {
+      "disk": "Sincronizar con el disco (app complementaria)",
+      "sync": "Sincronizar con la sincronización de Chrome"
+    },
+    "scratchesHere": "Siempre se guardan en este perfil del navegador: hasta {count} borradores de hasta {chars} caracteres cada uno.",
+    "scratchesSyncNow": {
+      "no-companion": "La app complementaria no está conectada: los cambios pasarán al disco cuando se conecte.",
+      "not-offered": "Esta app complementaria todavía no guarda borradores: los cambios pasarán al disco cuando se actualice.",
+      "no-sync": "Esta página no tiene la sincronización de Chrome."
+    },
+    "scratchesPlaceAbout": {
+      "disk": "Archivos en la carpeta de borradores de la app complementaria en este ordenador. Hace falta la app complementaria.",
+      "sync": "Chrome los copia a tus otros ordenadores con la sesión de Chrome iniciada y la sincronización activada. Unos {max} para todos los borradores juntos: unas 2000 líneas de código."
+    },
     "browserLog": "Diagnóstico del navegador",
     "browserLogOff": "No se acepta: la app complementaria no escribe nada de lo que envía el navegador.",
     "browserLogOn": "Se acepta y se escribe en el registro de la app complementaria.",
@@ -350,6 +366,9 @@
     },
     "companion-diagnostics": {
       "description": "Si este navegador envía su diagnóstico al registro de la app complementaria: desactivado, errores, advertencias o todo."
+    },
+    "scratches-sync": {
+      "description": "Con qué lugares se sincronizan los borradores: el disco mediante la app complementaria, la sincronización de Chrome."
     },
     "companion-browser-log": {
       "description": "Si la app complementaria acepta el diagnóstico del navegador; se cambia con devtab log en Terminal."

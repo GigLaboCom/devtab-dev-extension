@@ -221,6 +221,22 @@
       "warn": "Avertissements",
       "debug": "Tout"
     },
+    "scratchesTitle": "Brouillons",
+    "scratchesSyncIntro": "Projets conserve les brouillons dans ce navigateur et les affiche à partir de là, avec l’app compagnon ou sans elle. Ce qui est activé ici est tenu à jour avec eux : une modification faite ici va là-bas, une modification faite là-bas vient ici, et une modification faite aux deux endroits conserve les deux versions.",
+    "scratchesSyncOption": {
+      "disk": "Synchroniser avec le disque (app compagnon)",
+      "sync": "Synchroniser avec la synchronisation Chrome"
+    },
+    "scratchesHere": "Toujours conservés dans ce profil du navigateur : jusqu’à {count} brouillons de {chars} caractères chacun au plus.",
+    "scratchesSyncNow": {
+      "no-companion": "L’app compagnon n’est pas connectée : les modifications iront sur le disque dès qu’elle le sera.",
+      "not-offered": "Cette app compagnon ne conserve pas encore les brouillons : les modifications iront sur le disque une fois qu’elle sera mise à jour.",
+      "no-sync": "Cette page n’a pas de synchronisation Chrome."
+    },
+    "scratchesPlaceAbout": {
+      "disk": "Des fichiers dans le dossier de brouillons de l’app compagnon sur cet ordinateur. L’app compagnon est nécessaire.",
+      "sync": "Chrome les copie sur vos autres ordinateurs connectés à Chrome avec la synchronisation activée. Environ {max} pour tous les brouillons ensemble — quelque 2 000 lignes de code."
+    },
     "browserLog": "Diagnostic du navigateur",
     "browserLogOff": "Non accepté : l’app compagnon n’écrit rien de ce que le navigateur envoie.",
     "browserLogOn": "Accepté et écrit dans le journal de l’app compagnon.",
@@ -350,6 +366,9 @@
     },
     "companion-diagnostics": {
       "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."
+    },
+    "scratches-sync": {
+      "description": "Avec quels endroits les brouillons sont synchronisés : le disque par l’app compagnon, la synchronisation Chrome."
     },
     "companion-browser-log": {
       "description": "Si l’app compagnon accepte le diagnostic du navigateur ; se change avec devtab log dans Terminal."

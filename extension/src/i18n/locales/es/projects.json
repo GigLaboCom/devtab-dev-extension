@@ -313,6 +313,58 @@
   "scratchStorageFull": "No guardado: el almacenamiento de la extensión en este navegador está lleno. Elimina un borrador o descarga este.",
   "scratchDeletedElsewhere": "No guardado: este borrador se eliminó en otra pestaña. Descárgalo para conservarlo.",
   "scratchNotSaved": "No guardado: {message}",
+  "scratchPlace": {
+    "disk": "en el disco por la app complementaria",
+    "sync": "en la sincronización de Chrome"
+  },
+  "scratchSyncFull": "No guardado: la sincronización de Chrome admite unos {max} para todos los borradores juntos. Elimina un borrador, descarga este o guarda los borradores en el disco (Configuración).",
+  "scratchSync": {
+    "disk": {
+      "synced": "Sincronizados con el disco: la app complementaria los guarda también en este ordenador.",
+      "syncing": "Sincronizando con el disco…",
+      "failed": "No sincronizado con el disco: {error}. Se vuelve a intentar dentro de un rato.",
+      "connecting": "Conectando con la app complementaria para sincronizar con el disco…",
+      "no-companion": "La app complementaria no está conectada: los cambios pasarán al disco cuando se conecte.",
+      "not-offered": "Esta app complementaria no guarda borradores: los cambios pasarán al disco cuando se actualice."
+    },
+    "sync": {
+      "synced": "Sincronizados con la sincronización de Chrome.",
+      "syncedRoom": "Sincronizados con la sincronización de Chrome: {used} de {max} en uso.",
+      "syncing": "Sincronizando con la sincronización de Chrome…",
+      "failed": "No sincronizado con la sincronización de Chrome: {error}. Se vuelve a intentar dentro de un rato.",
+      "no-sync": "Esta página no tiene la sincronización de Chrome: los cambios se quedan en este navegador."
+    }
+  },
+  "scratchesOnlyHere": "Guardados solo en este navegador: no hay ninguna sincronización activada (Configuración → Proyectos y app complementaria).",
+  "scratchNotThere": {
+    "disk": "No está en el disco: {name} — {reason}.",
+    "sync": "No está en la sincronización de Chrome: {name} — {reason}."
+  },
+  "scratchNotHere": {
+    "disk": "Está en el disco, pero no aquí: {name} — {reason}.",
+    "sync": "Está en la sincronización de Chrome, pero no aquí: {name} — {reason}."
+  },
+  "syncReason": {
+    "too-many": "se guardan como máximo {max} borradores",
+    "too-large-here": "más de {max} caracteres",
+    "too-large-there": "más grande que los {max} que admite ese lugar",
+    "full": "el almacenamiento de la extensión en este navegador está lleno",
+    "sync-full": "la sincronización de Chrome admite unos {max} para todos los borradores juntos",
+    "missing": "ya no está allí"
+  },
+  "scratchConflictCopy": "{name} se cambió en dos sitios: la otra versión se guarda como {copy}.",
+  "scratchCopiedHere": "Este borrador se cambió en otro sitio mientras tanto: esa versión se guarda como {copy}.",
+  "scratchesNotShown": {
+    "one": "{count} borrador guardado {place} no se sincroniza aquí.",
+    "many": "{count} de borradores guardados {place} no se sincronizan aquí.",
+    "other": "{count} borradores guardados {place} no se sincronizan aquí."
+  },
+  "turnOnScratchSync": "Activar la sincronización",
+  "turnOnScratchSyncTitle": {
+    "disk": "Mantener los borradores al día también con el disco, como hace Configuración → Proyectos y app complementaria",
+    "sync": "Mantener los borradores al día también con la sincronización de Chrome, como hace Configuración → Proyectos y app complementaria"
+  },
+  "deleteScratchBodySynced": "Se elimina aquí y en todos los sitios donde se sincronizan los borradores (la app complementaria conserva el archivo en su papelera durante 30 días). Para conservar una copia, descárgalo primero.",
 
   "newScratchTitle": "Nuevo borrador",
   "switchView": "Alternar archivo y diff",

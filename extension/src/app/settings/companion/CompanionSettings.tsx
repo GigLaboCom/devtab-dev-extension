@@ -10,6 +10,10 @@
  *   Diagnostics            the page's own «Send diagnostics to the companion» (Off, Errors, Warnings, Everything; Off by
  *                          default — src/shared/diagnostics/setting.ts): what the Projects section sends and what the
  *                          other parts keep for it. Whether the companion accepts them is a line of the next group
+ *   Scratches              what the Projects section's scratch files are synced with (D59;
+ *                          src/projects/scratch/providers.ts): the disk by the companion — on by default — and Chrome
+ *                          sync (with what fits there), each a switch; they are always kept in this browser (with its
+ *                          limits); and, for one turned on that cannot be reached now, why (the changes go when it can)
  *   Set in the companion   what the companion decides, shown and never set: each thing it reports, in plain words, with
  *                          the exact `devtab` command beside it and a copy button (./lines.ts). Not connected: one quiet
  *                          paragraph on where those settings live
@@ -18,10 +22,14 @@
  * as the Projects section asks them (src/projects/companionReport.ts). No switch here pretends to change the companion.
  */
 import { companionLines } from './lines';
-import { printable } from '../../projects/text';
+import { formatNumber } from '../../../i18n/format';
+import { formatSize, printable } from '../../projects/text';
 import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
+import { SCRATCH_METHODS } from '@src/projects/scratch/diskWire';
+import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from '@src/projects/scratch/store';
+import { SYNC_SCRATCH_BYTES } from '@src/projects/scratch/sync';
 import { DIAGNOSTICS_LEVELS, isDiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -34,6 +42,7 @@ import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { CompanionReport } from '@src/projects/companionReport';
 import type { OpenFilesSettings } from '@src/projects/openFiles/settings';
+import type { ScratchProviderId } from '@src/projects/scratch/store';
 import type { DiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import type { ReactElement } from 'react';
 
@@ -192,6 +201,34 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
     void link.diagnostics.set(value);
   };
 
+  // What scratches are synced with (D59): the setting the Projects section follows, followed live.
+  const [scratchSync, setScratchSync] = useState<ScratchProviderId[] | null>(null);
+  useEffect(() => {
+    if (!link.scratches) return;
+    let live = true;
+    const { providers } = link.scratches;
+    void providers.get().then(p => live && setScratchSync(p));
+    const stop = providers.subscribe?.(p => live && setScratchSync(p));
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [link]);
+  const turnScratchSync = (id: ScratchProviderId, on: boolean): void => {
+    if (!link.scratches || !scratchSync) return;
+    const next = on ? [...scratchSync.filter(p => p !== id), id] : scratchSync.filter(p => p !== id);
+    setScratchSync(next);
+    void link.scratches.providers.set(next);
+  };
+  const keepsScratches = SCRATCH_METHODS.every(m => connection.welcome()?.methods.includes(m) ?? false);
+  /** Why a provider turned on cannot be reached now; null when it can (or is off). */
+  const scratchesNow = (id: 'disk' | 'sync'): 'no-companion' | 'not-offered' | 'no-sync' | null => {
+    if (!scratchSync?.includes(id)) return null;
+    if (id === 'sync') return link.scratches && !link.scratches.sync ? 'no-sync' : null;
+    if (status.connecting) return null;
+    return !connected ? 'no-companion' : keepsScratches ? null : 'not-offered';
+  };
+
   const granted = status.state !== 'no-permission';
   const command = commandOf(status);
   const lines = report ? companionLines(report) : [];
@@ -332,6 +369,56 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
           </div>
         </div>
       </section>
+
+      {link.scratches && (
+        <section
+          className="kit-settings-group"
+          aria-labelledby="settings-companion-scratches"
+          data-settings="scratches"
+          data-setting="scratches-sync">
+          <h2 id="settings-companion-scratches" className="kit-settings-group-title">
+            {T.scratchesTitle}
+          </h2>
+          <p className="kit-settings-hint kit-settings-intro">{T.scratchesSyncIntro}</p>
+          <p className="kit-settings-hint" data-scratches-here="">
+            {T.scratchesHere(SCRATCH_MAX_COUNT, formatNumber(SCRATCH_MAX_CHARS))}
+          </p>
+          {(['disk', 'sync'] as const).map(id => {
+            const now = scratchesNow(id);
+            return (
+              <div
+                key={id}
+                className="kit-settings-row"
+                data-setting={`scratches-sync-${id}`}
+                data-on={scratchSync === null ? undefined : String(scratchSync.includes(id))}
+                data-now={now ?? undefined}>
+                <div className="kit-settings-text">
+                  <Label htmlFor={`settings-scratches-sync-${id}`} className="kit-settings-label">
+                    {T.scratchesSyncOption[id]}
+                  </Label>
+                  <span id={`settings-scratches-sync-${id}-hint`} className="kit-settings-hint">
+                    {T.scratchesPlaceAbout(id, { max: formatSize(SYNC_SCRATCH_BYTES) })}
+                  </span>
+                  {now && (
+                    <span className="kit-settings-note" role="status">
+                      {T.scratchesSyncNow[now]}
+                    </span>
+                  )}
+                </div>
+                <div className="kit-settings-controls">
+                  <Switch
+                    id={`settings-scratches-sync-${id}`}
+                    aria-describedby={`settings-scratches-sync-${id}-hint`}
+                    checked={scratchSync?.includes(id) ?? false}
+                    disabled={scratchSync === null}
+                    onCheckedChange={value => turnScratchSync(id, value)}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       <section
         className="kit-settings-group"

@@ -53,10 +53,18 @@
 // on`) up to that level: it offers `log.write` (the companion's stage Л2), says the level in `companion.state.log`, and
 // keeps the records it wrote in `logs`, one entry a batch, in order; `setLogLevel(level)` changes what it takes and
 // what its answers name (`off` included); `logRate` is its rate for the whole companion, records a minute (600).
+//
+// `scratches: true` is a companion that keeps scratches on disk (D58): it offers `scratch.*` as the contract has them
+// (./scratchMethods.mjs), within its welcome's `maxScratches`, `maxScratchBytes` and `maxScratchNameChars` (`limits`
+// replaces them); `scratchesAtStart` are in its folder as it starts (`[{ name, language, text }]`: what its shortcut
+// made before the page opened); `addScratch(spec)` puts one in its folder as its shortcut does (the id back),
+// `changeScratchOnDisk(id, text)` is another program's edit, and `scratchFiles` is the folder (id → `{ id, name,
+// language, text, created, modified, version }`).
 
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
+import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 
-export { OPEN_FILE_METHODS };
+export { OPEN_FILE_METHODS, SCRATCH_METHODS };
 
 const PROJECT = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
@@ -112,6 +120,7 @@ export const LOG_METHODS = ['log.write'];
 /** Methods whose answer depends on what happened before: never replayed from a vector outside `replay`. */
 const STATEFUL = new Set([
   ...LOG_METHODS,
+  ...SCRATCH_METHODS,
   ...WRITE_METHODS,
   ...HISTORY_METHODS,
   ...OPEN_FILE_METHODS,
@@ -287,6 +296,8 @@ export const createCompanion = ({
   opened: openedAtStart = [],
   log = false,
   logRate = 600,
+  scratches = false,
+  scratchesAtStart = [],
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -324,9 +335,12 @@ export const createCompanion = ({
   const offeredWelcome = {
     ...copy(staged),
     methods: [
-      ...staged.methods.filter(m => !OPEN_FILE_METHODS.includes(m) && !LOG_METHODS.includes(m)),
+      ...staged.methods.filter(
+        m => !OPEN_FILE_METHODS.includes(m) && !LOG_METHODS.includes(m) && !SCRATCH_METHODS.includes(m),
+      ),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
+      ...(scratches ? SCRATCH_METHODS : []),
     ],
   };
   const { maxRequestBytes, maxTextBytes } = offeredWelcome.limits;
@@ -1515,6 +1529,11 @@ export const createCompanion = ({
   Object.assign(methods, opened.methods);
   for (const spec of openedAtStart) opened.offer({ ...spec, claimed: true });
 
+  // Scratches on disk (D58): answered only where `scratches` announces them.
+  const scratchFolder = scratchMethods({ error, now, limits: welcome.limits });
+  Object.assign(methods, scratchFolder.methods);
+  for (const spec of scratchesAtStart) scratchFolder.add(spec);
+
   const out = (send, frame) => {
     for (const piece of chunked(frame, maxFrameBytes)) send(piece);
   };
@@ -1676,5 +1695,9 @@ export const createCompanion = ({
     },
     expireTokens: () => opened.expire(),
     opened,
+    /** A scratch in the folder as the companion's shortcut would make it (D58); its id. */
+    addScratch: spec => scratchFolder.add(spec),
+    changeScratchOnDisk: (id, text) => scratchFolder.changeOnDisk(id, text),
+    scratchFiles: scratchFolder.scratches,
   };
 };

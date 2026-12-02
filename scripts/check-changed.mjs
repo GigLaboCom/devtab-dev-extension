@@ -123,6 +123,8 @@ const RULES = [
   [/^extension\/src\/compare\//, ['compare', 'scratches', 'editor-strip']],
   [/^extension\/src\/app\/sections\/ComparePage/, ['compare', 'editor-strip']],
   [/^extension\/src\/app\/handoff\.ts$/, ['compare', 'history']],
+  // Scratches on disk go through the companion (D58): the Projects step checks them against the fake host.
+  [/^extension\/src\/projects\/scratch\/(disk|factory|engine|providers|storage)/, ['projects', 'scratches', 'project-keys']],
   [/^extension\/src\/projects\/scratch\//, ['scratches', 'project-keys']],
   [
     /^extension\/src\/app\/projects\/(Scratch|DeleteScratch|LanguagePicker|scratches)/,

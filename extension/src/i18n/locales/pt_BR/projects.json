@@ -313,6 +313,58 @@
   "scratchStorageFull": "Não salvo: o armazenamento da extensão neste navegador está cheio. Exclua um rascunho ou baixe este.",
   "scratchDeletedElsewhere": "Não salvo: este rascunho foi excluído em outra guia. Baixe-o para mantê-lo.",
   "scratchNotSaved": "Não salvo: {message}",
+  "scratchPlace": {
+    "disk": "no disco pelo app complementar",
+    "sync": "na sincronização do Chrome"
+  },
+  "scratchSyncFull": "Não salvo: a sincronização do Chrome comporta cerca de {max} para todos os rascunhos juntos. Exclua um rascunho, baixe este ou guarde os rascunhos no disco (Configurações).",
+  "scratchSync": {
+    "disk": {
+      "synced": "Sincronizados com o disco: o app complementar também os guarda neste computador.",
+      "syncing": "Sincronizando com o disco…",
+      "failed": "Não sincronizado com o disco: {error}. Uma nova tentativa será feita daqui a pouco.",
+      "connecting": "Conectando ao app complementar para sincronizar com o disco…",
+      "no-companion": "O app complementar não está conectado: as alterações vão para o disco quando ele se conectar.",
+      "not-offered": "Este app complementar não guarda rascunhos: as alterações vão para o disco quando ele for atualizado."
+    },
+    "sync": {
+      "synced": "Sincronizados com a sincronização do Chrome.",
+      "syncedRoom": "Sincronizados com a sincronização do Chrome: {used} de {max} usados.",
+      "syncing": "Sincronizando com a sincronização do Chrome…",
+      "failed": "Não sincronizado com a sincronização do Chrome: {error}. Uma nova tentativa será feita daqui a pouco.",
+      "no-sync": "Esta página não tem a sincronização do Chrome: as alterações ficam neste navegador."
+    }
+  },
+  "scratchesOnlyHere": "Guardados somente neste navegador: nenhuma sincronização está ativada (Configurações → Projetos e app complementar).",
+  "scratchNotThere": {
+    "disk": "Não está no disco: {name} — {reason}.",
+    "sync": "Não está na sincronização do Chrome: {name} — {reason}."
+  },
+  "scratchNotHere": {
+    "disk": "Está no disco, mas não aqui: {name} — {reason}.",
+    "sync": "Está na sincronização do Chrome, mas não aqui: {name} — {reason}."
+  },
+  "syncReason": {
+    "too-many": "no máximo {max} rascunhos são guardados",
+    "too-large-here": "mais de {max} caracteres",
+    "too-large-there": "maior que os {max} que cabem lá",
+    "full": "o armazenamento da extensão neste navegador está cheio",
+    "sync-full": "a sincronização do Chrome comporta cerca de {max} para todos os rascunhos juntos",
+    "missing": "ele não está mais lá"
+  },
+  "scratchConflictCopy": "{name} foi alterado em dois lugares: a outra versão foi guardada como {copy}.",
+  "scratchCopiedHere": "Este rascunho foi alterado em outro lugar nesse meio-tempo: essa versão foi guardada como {copy}.",
+  "scratchesNotShown": {
+    "one": "{count} rascunho guardado {place} não é sincronizado aqui.",
+    "many": "{count} de rascunhos guardados {place} não são sincronizados aqui.",
+    "other": "{count} rascunhos guardados {place} não são sincronizados aqui."
+  },
+  "turnOnScratchSync": "Ativar a sincronização",
+  "turnOnScratchSyncTitle": {
+    "disk": "Manter os rascunhos em dia também com o disco, como faz Configurações → Projetos e app complementar",
+    "sync": "Manter os rascunhos em dia também com a sincronização do Chrome, como faz Configurações → Projetos e app complementar"
+  },
+  "deleteScratchBodySynced": "Ele é excluído aqui e em todo lugar onde os rascunhos são sincronizados (o app complementar mantém o arquivo na lixeira por 30 dias). Para manter uma cópia, baixe-o antes.",
 
   "newScratchTitle": "Novo rascunho",
   "switchView": "Alternar entre arquivo e diff",

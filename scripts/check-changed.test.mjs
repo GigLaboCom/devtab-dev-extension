@@ -27,6 +27,11 @@ test('a section runs its own steps, its unit tests and the build, not the growth
   assert.deepEqual(commandsFor(p).at(-1), ['pnpm', ['test:e2e', '--', '--only=editor-strip,project-keys,scratches']]);
 });
 
+test('scratches on disk also run the Projects step (the companion’s fake host)', () => {
+  assert.deepEqual(plan('extension/src/projects/scratch/disk.ts').e2e, ['project-keys', 'projects', 'scratches']);
+  assert.deepEqual(plan('extension/src/projects/scratch/engine.ts').e2e, ['project-keys', 'projects', 'scratches']);
+});
+
 test('the editor page runs every step that shows the editor', () => {
   assert.deepEqual(plan('extension/src/viewer/main.ts').e2e, [
     'compare',

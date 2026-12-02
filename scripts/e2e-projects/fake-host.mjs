@@ -7,7 +7,7 @@
 // Steered through a folder (DEVTAB_FAKE_HOST_DIR, set by the wrapper the e2e writes):
 //   mode.json      read at start: { "mode": "normal" | "empty" | "fresh" | "version" | "not-running", "hostile", "big",
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
-//                  "openFiles", "disk", "opened", "log" }
+//                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -27,9 +27,8 @@
 //   down-until     written by `stop`: until when the companion is down (ms since the epoch)
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
 //                  commit, a rollback, a save — a text by its length —, of adding a project, of a push and of
-//                  `log.write` — the records the page sent; `install` of
-//                  a `hello`), each call held and released,
-//                  stdin's end, exit
+//                  `log.write` — the records the page sent —, of `scratch.write` (a text by its length), `scratch.read`
+//                  and `scratch.rename`; `install` of a `hello`), each call held and released, stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
 import { appendFileSync, existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -101,6 +100,9 @@ process.stdin.on('data', data => {
       'page.activity',
       'git.push',
       'log.write',
+      'scratch.write',
+      'scratch.read',
+      'scratch.rename',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};

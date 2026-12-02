@@ -15,6 +15,7 @@ import { createConnection } from '@src/projects/connection';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { noDemo } from '@src/projects/noDemo';
 import { projectSaver } from '@src/projects/projectSaver';
+import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -22,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { PermissionGate } from '@src/projects/permission';
-import type { ScratchStore } from '@src/projects/scratch/store';
+import type { ScratchReplica } from '@src/projects/scratch/storage';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 globalThis.ResizeObserver ??= class {
@@ -45,7 +46,7 @@ const gate = (granted: boolean) => {
 };
 
 let backend: ProjectBackend;
-let store: ScratchStore;
+let store: ScratchReplica;
 const behaviors = (): ProjectsBehaviors => ({
   // As the root makes it with this stand-in: no demo backend, no notice.
   backend: Object.assign(() => backend, { id: 'companion' }),
@@ -53,7 +54,7 @@ const behaviors = (): ProjectsBehaviors => ({
   autosaveDelayMs: 20,
   layout: SidePanels,
   layoutMemory: memoryLayout(),
-  scratchStore: store,
+  scratches: onlyScratches(store),
   scratchSaver: recordingSaver(),
   fileSaver: projectSaver,
 });

@@ -778,6 +778,61 @@ export interface ProjectSummary {
 
 export type ProjectRunState = 'open' | 'error' | 'missing';
 
+/** Parameters naming a scratch. */
+export interface ScratchParams {
+  id: string;
+}
+
+/** One scratch, as `scratch.list` gives it (by name, as a tree of files sorts). */
+export interface ScratchSummary {
+  /** When it was made (ms since the epoch). */
+  created: number;
+  /** The companion's id: `s_` and 10 base32 characters. */
+  id: string;
+  /** The language of the page's editor. */
+  language: string;
+  /** When its text last changed, from the page or outside it (ms since the epoch). */
+  modified: number;
+  /** The name, without its extension. */
+  name: string;
+  /** The text's size in bytes (UTF-8). */
+  size: number;
+  /** The version of its text: an opaque string, compared only for equality; the next write's `baseVersion`. A rename keeps it; a change of the text, from the page or outside it, gives a new one. */
+  version: string;
+}
+
+/** `scratch.read`: a scratch and its text. */
+export interface ScratchText {
+  created: number;
+  id: string;
+  language: string;
+  modified: number;
+  name: string;
+  size: number;
+  /** The whole text. A file changed outside the page into one that is not UTF-8 is read as `windows-1252`; the next write makes it UTF-8. */
+  text: string;
+  version: string;
+}
+
+/** `scratch.rename` parameters: a new name, and a new language when given (its extension on disk follows). */
+export interface ScratchRenameParams {
+  id: string;
+  language?: string | null;
+  name: string;
+}
+
+/** `scratch.write` parameters. Without `id`: a new scratch (`name` and `language` needed, no `baseVersion`). With `id`: that scratch's new text, written only if its text is still the version `baseVersion` names (else `conflict`); a `name` or `language` given changes it too. */
+export interface ScratchWriteParams {
+  /** `version` of the text the edit started from; needed with `id`. */
+  baseVersion?: string | null;
+  id?: string | null;
+  language?: string | null;
+  /** The name without its extension (see `limits.maxScratchNameChars` and the rules of names). */
+  name?: string | null;
+  /** The whole text, kept byte for byte as UTF-8 (at most `limits.maxScratchBytes`). */
+  text: string;
+}
+
 /** `search.start` parameters. The scope is always the project. */
 export interface SearchParams {
   caseSensitive?: boolean;
@@ -928,6 +983,12 @@ export interface AnnouncedLimits {
   maxPendingOpens: number;
   /** Largest request frame from the extension, in bytes (`invalid-params` above it). */
   maxRequestBytes: number;
+  /** Largest text of a scratch, in bytes of UTF-8 (`too-large` above it). */
+  maxScratchBytes: number;
+  /** Longest name of a scratch, without its extension, in characters (`invalid-params` above it). */
+  maxScratchNameChars: number;
+  /** Most scratches the companion keeps on disk (`too-many-scratches` for one more). */
+  maxScratches: number;
   /** Most bytes streamed by one `search.start` (`truncated` above it). */
   maxSearchBytes: number;
   /** Most matches of one `search.start` (`truncated` above it). */
@@ -1021,6 +1082,7 @@ export type ErrorCode =
   | 'not-running'
   | 'peer-not-allowed'
   | 'too-many-connections'
+  | 'too-many-scratches'
   | 'internal';
 
 /** Every method of the contract: its parameters, its result and, for a streaming one, each part. */
@@ -1147,6 +1209,16 @@ export interface ContractMethods {
   'project.state': { params: ProjectParams; result: ProjectStateResult; stream: never };
   /** The added projects with their class, branch and state. Scope: companion. */
   'projects.list': { params: NoParams; result: ProjectSummary[]; stream: never };
+  /** Deletes a scratch: it leaves the list at once, and its file is kept in the companion's folder of deleted scratches for a while (see Scratches). Scope: companion. */
+  'scratch.delete': { params: ScratchParams; result: Empty; stream: never };
+  /** The scratches the companion keeps on disk, by name; each with its id and the version of its text. Scope: companion. */
+  'scratch.list': { params: NoParams; result: ScratchSummary[]; stream: never };
+  /** One scratch and its text, by the id the companion gave it. Scope: companion. */
+  'scratch.read': { params: ScratchParams; result: ScratchText; stream: never };
+  /** Gives a scratch a new name, and a new language when one is given; its text and version stay. Scope: companion. */
+  'scratch.rename': { params: ScratchRenameParams; result: ScratchSummary; stream: never };
+  /** Without `id`, makes a scratch (`name`, `language`, `text`); with `id`, writes its new text if it is still the version `baseVersion` names (else `conflict`), and a `name` or `language` given. Atomic; the answer is the scratch as `scratch.list` gives it. Scope: companion. */
+  'scratch.write': { params: ScratchWriteParams; result: ScratchSummary; stream: never };
   /** Text search in the project, streamed per file; cancellable. Scope: project. */
   'search.start': { params: SearchParams; result: SearchDone; stream: SearchFile };
   /** The entries of one folder (.git left out, symlinks out of the project shown as leaves). Scope: project. */
@@ -1288,6 +1360,11 @@ export const CONTRACT_METHODS = [
   'project.setView',
   'project.state',
   'projects.list',
+  'scratch.delete',
+  'scratch.list',
+  'scratch.read',
+  'scratch.rename',
+  'scratch.write',
   'search.start',
   'tree.list',
 ] as const;
@@ -1355,5 +1432,6 @@ export const CONTRACT_ERRORS = {
   'not-running': 'read',
   'peer-not-allowed': 'read',
   'too-many-connections': 'read',
+  'too-many-scratches': 'scratch',
   internal: 'read',
 } as const;

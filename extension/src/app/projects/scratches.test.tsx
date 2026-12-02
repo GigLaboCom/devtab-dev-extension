@@ -11,13 +11,14 @@ import { LANGUAGES } from '@src/compare/languages';
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
+import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT, compareNames, fileName } from '@src/projects/scratch/store';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
-import type { ScratchStore } from '@src/projects/scratch/store';
+import type { ScratchReplica } from '@src/projects/scratch/storage';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 globalThis.ResizeObserver ??= class {
@@ -81,14 +82,14 @@ const fakeEditor = () => {
 };
 
 let area: ReturnType<typeof memoryArea>;
-let store: ScratchStore;
+let store: ScratchReplica;
 let saver: ReturnType<typeof recordingSaver>;
 const behaviors = (): ProjectsBehaviors => ({
   backend: Object.assign(() => demoBackend({ wait: () => Promise.resolve() }), { id: 'demo' }),
   autosaveDelayMs: 20,
   layout: SidePanels,
   layoutMemory: memoryLayout(),
-  scratchStore: store,
+  scratches: onlyScratches(store),
   scratchSaver: saver,
   fileSaver: projectSaver,
 });
@@ -134,7 +135,7 @@ describe('the Scratches group', () => {
   it('is next to the projects on the section’s home, with the demo shown and no companion', async () => {
     open('#/projects');
     const group = await screen.findByRole('region', { name: 'Scratches' });
-    expect(within(group).getByText('No scratches yet.')).toBeTruthy();
+    expect(await within(group).findByText('No scratches yet.')).toBeTruthy();
     // The projects come first, the scratches next to them.
     await screen.findByRole('heading', { name: 'Projects', level: 2 });
     const parts = [...document.querySelectorAll('.kit-projects-home > section')].map(s =>

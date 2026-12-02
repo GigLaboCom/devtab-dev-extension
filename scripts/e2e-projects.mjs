@@ -45,6 +45,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
 import { runCompanionDiagnostics } from './e2e-projects/diagnostics.mjs';
+import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
@@ -631,6 +632,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     // ---- diagnostics for the companion (`log.write`, docs: research/logging.md §3.6): after F6, which holds that
     // nothing but reads was ever called before it -------------------------------------------------------------------------
     await runCompanionDiagnostics({ ctx, base, check, sleep, logOf, setMode });
+
+    // ---- scratches on disk by the companion (D58, the contract's `scratch.*`) -----------------------------------------
+    await runScratchesOnDisk({ ctx, base, check, logOf, setMode });
 
     // ---- stages 4–6: classes, adding, writing files, committing (rows 4.5, 5.4, 6.5) ------------------------------------
     await runCompanionWrites({ page, check, shoot, sleep, command, logOf, setMode, waitState });

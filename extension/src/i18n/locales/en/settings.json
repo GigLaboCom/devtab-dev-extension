@@ -216,6 +216,22 @@
       "warn": "Warnings",
       "debug": "Everything"
     },
+    "scratchesTitle": "Scratches",
+    "scratchesSyncIntro": "Projects keeps scratch files in this browser and shows them there, with the companion or without. What is turned on here is kept in step with them: a change made here goes there, one made there comes here, and a change made in both places keeps both versions.",
+    "scratchesSyncOption": {
+      "disk": "Sync with the disk (companion)",
+      "sync": "Sync with Chrome sync"
+    },
+    "scratchesHere": "Always kept in this browser profile: up to {count} scratches of up to {chars} characters each.",
+    "scratchesSyncNow": {
+      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
+      "not-offered": "This companion does not keep scratches yet: changes go to the disk once it is updated.",
+      "no-sync": "This page has no Chrome sync."
+    },
+    "scratchesPlaceAbout": {
+      "disk": "Files in the companion’s folder of scratches on this computer. Needs the companion.",
+      "sync": "Chrome copies them to your other computers signed in to Chrome with sync on. About {max} for all scratches together — some 2,000 lines of code."
+    },
     "browserLog": "Diagnostics from the browser",
     "browserLogOff": "Not accepted: the companion writes nothing the browser sends.",
     "browserLogOn": "Accepted and written to the companion’s log.",
@@ -345,6 +361,9 @@
     },
     "companion-diagnostics": {
       "description": "Whether this browser sends its diagnostics to the companion’s log: off, errors, warnings or everything."
+    },
+    "scratches-sync": {
+      "description": "Which places scratch files are synced with: the disk by the companion, Chrome sync."
     },
     "companion-browser-log": {
       "description": "Whether the companion accepts diagnostics from the browser; changed with devtab log in Terminal."

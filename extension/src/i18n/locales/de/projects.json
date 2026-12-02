@@ -302,6 +302,57 @@
   "scratchStorageFull": "Nicht gespeichert: Der Speicher der Erweiterung in diesem Browser ist voll. Löschen Sie eine Scratch-Datei oder laden Sie diese herunter.",
   "scratchDeletedElsewhere": "Nicht gespeichert: Diese Scratch-Datei wurde in einem anderen Tab gelöscht. Laden Sie sie herunter, um sie zu behalten.",
   "scratchNotSaved": "Nicht gespeichert: {message}",
+  "scratchPlace": {
+    "disk": "auf der Festplatte durch die Begleit-App",
+    "sync": "in der Chrome-Synchronisierung"
+  },
+  "scratchSyncFull": "Nicht gespeichert: Die Chrome-Synchronisierung fasst etwa {max} für alle Scratch-Dateien zusammen. Löschen Sie eine Scratch-Datei, laden Sie diese herunter oder bewahren Sie Scratch-Dateien auf der Festplatte auf (Einstellungen).",
+  "scratchSync": {
+    "disk": {
+      "synced": "Mit der Festplatte synchronisiert: Die Begleit-App bewahrt sie auch auf diesem Computer auf.",
+      "syncing": "Synchronisierung mit der Festplatte …",
+      "failed": "Nicht mit der Festplatte synchronisiert: {error}. Es wird in Kürze erneut versucht.",
+      "connecting": "Verbindung zur Begleit-App für die Synchronisierung mit der Festplatte …",
+      "no-companion": "Die Begleit-App ist nicht verbunden: Änderungen gehen auf die Festplatte, sobald sie verbunden ist.",
+      "not-offered": "Diese Begleit-App bewahrt keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist."
+    },
+    "sync": {
+      "synced": "Mit der Chrome-Synchronisierung synchronisiert.",
+      "syncedRoom": "Mit der Chrome-Synchronisierung synchronisiert: {used} von {max} belegt.",
+      "syncing": "Synchronisierung mit der Chrome-Synchronisierung …",
+      "failed": "Nicht mit der Chrome-Synchronisierung synchronisiert: {error}. Es wird in Kürze erneut versucht.",
+      "no-sync": "Diese Seite hat keine Chrome-Synchronisierung: Änderungen bleiben in diesem Browser."
+    }
+  },
+  "scratchesOnlyHere": "Nur in diesem Browser aufbewahrt: Es ist keine Synchronisierung eingeschaltet (Einstellungen → Projekte & Begleit-App).",
+  "scratchNotThere": {
+    "disk": "Nicht auf der Festplatte: {name} — {reason}.",
+    "sync": "Nicht in der Chrome-Synchronisierung: {name} — {reason}."
+  },
+  "scratchNotHere": {
+    "disk": "Auf der Festplatte, aber nicht hier: {name} — {reason}.",
+    "sync": "In der Chrome-Synchronisierung, aber nicht hier: {name} — {reason}."
+  },
+  "syncReason": {
+    "too-many": "es werden höchstens {max} Scratch-Dateien aufbewahrt",
+    "too-large-here": "länger als {max} Zeichen",
+    "too-large-there": "größer als die dort möglichen {max}",
+    "full": "der Speicher der Erweiterung in diesem Browser ist voll",
+    "sync-full": "die Chrome-Synchronisierung fasst etwa {max} für alle Scratch-Dateien zusammen",
+    "missing": "sie ist dort nicht mehr vorhanden"
+  },
+  "scratchConflictCopy": "{name} wurde an zwei Orten geändert: Die andere Version wurde als {copy} gespeichert.",
+  "scratchCopiedHere": "Diese Scratch-Datei wurde inzwischen anderswo geändert: Diese Version wurde als {copy} gespeichert.",
+  "scratchesNotShown": {
+    "one": "{count} Scratch-Datei, die {place} aufbewahrt wird, wird hier nicht synchronisiert.",
+    "other": "{count} Scratch-Dateien, die {place} aufbewahrt werden, werden hier nicht synchronisiert."
+  },
+  "turnOnScratchSync": "Synchronisierung einschalten",
+  "turnOnScratchSyncTitle": {
+    "disk": "Scratch-Dateien auch mit der Festplatte abgleichen, wie es Einstellungen → Projekte & Begleit-App tut",
+    "sync": "Scratch-Dateien auch mit der Chrome-Synchronisierung abgleichen, wie es Einstellungen → Projekte & Begleit-App tut"
+  },
+  "deleteScratchBodySynced": "Sie wird hier und überall gelöscht, wo Scratch-Dateien synchronisiert werden (die Begleit-App behält die Datei 30 Tage im Papierkorb). Um eine Kopie zu behalten, laden Sie sie vorher herunter.",
 
   "newScratchTitle": "Neue Scratch-Datei",
   "switchView": "Zwischen Datei und Diff wechseln",

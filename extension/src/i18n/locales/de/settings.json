@@ -216,6 +216,22 @@
       "warn": "Warnungen",
       "debug": "Alles"
     },
+    "scratchesTitle": "Scratch-Dateien",
+    "scratchesSyncIntro": "„Projekte“ bewahrt Scratch-Dateien in diesem Browser auf und zeigt sie von dort an, mit der Begleit-App oder ohne sie. Was hier eingeschaltet ist, wird mit ihnen abgeglichen: Eine Änderung hier geht dorthin, eine Änderung dort kommt hierher, und eine Änderung an beiden Orten behält beide Versionen.",
+    "scratchesSyncOption": {
+      "disk": "Mit der Festplatte synchronisieren (Begleit-App)",
+      "sync": "Mit der Chrome-Synchronisierung synchronisieren"
+    },
+    "scratchesHere": "Immer in diesem Browserprofil aufbewahrt: bis zu {count} Scratch-Dateien mit je bis zu {chars} Zeichen.",
+    "scratchesSyncNow": {
+      "no-companion": "Die Begleit-App ist nicht verbunden: Änderungen gehen auf die Festplatte, sobald sie verbunden ist.",
+      "not-offered": "Diese Begleit-App bewahrt noch keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist.",
+      "no-sync": "Diese Seite hat keine Chrome-Synchronisierung."
+    },
+    "scratchesPlaceAbout": {
+      "disk": "Dateien im Scratch-Ordner der Begleit-App auf diesem Computer. Die Begleit-App ist nötig.",
+      "sync": "Chrome kopiert sie auf Ihre anderen Computer, auf denen Sie bei Chrome mit eingeschalteter Synchronisierung angemeldet sind. Etwa {max} für alle Scratch-Dateien zusammen — rund 2.000 Codezeilen."
+    },
     "browserLog": "Diagnose aus dem Browser",
     "browserLogOff": "Nicht angenommen: Die Begleit-App schreibt nichts von dem, was der Browser sendet.",
     "browserLogOn": "Angenommen und in das Protokoll der Begleit-App geschrieben.",
@@ -345,6 +361,9 @@
     },
     "companion-diagnostics": {
       "description": "Ob dieser Browser seine Diagnose an das Protokoll der Begleit-App sendet: aus, Fehler, Warnungen oder alles."
+    },
+    "scratches-sync": {
+      "description": "Mit welchen Orten Scratch-Dateien synchronisiert werden: der Festplatte über die Begleit-App, der Chrome-Synchronisierung."
     },
     "companion-browser-log": {
       "description": "Ob die Begleit-App Diagnose aus dem Browser annimmt; geändert mit devtab log im Terminal."

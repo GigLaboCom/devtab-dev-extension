@@ -21,6 +21,7 @@ import { companionOpenedFiles } from '@src/projects/openFiles/companion';
 import { openedFileSaver } from '@src/projects/openFiles/saver';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
 import { projectSaver } from '@src/projects/projectSaver';
+import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
 import { popover } from '@src/proNotice/popover';
@@ -150,7 +151,7 @@ const setup = ({
       autosaveDelayMs: 20,
       layout: SidePanels,
       layoutMemory: memoryLayout(),
-      scratchStore: scratches,
+      scratches: onlyScratches(scratches),
       scratchSaver: recordingSaver(),
       fileSaver: projectSaver,
       openFiles: { files: companionOpenedFiles, saver: openedFileSaver, settings: kept, tab },

@@ -18,6 +18,7 @@ import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLastSeen } from '@src/projects/lastSeen';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
+import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -59,7 +60,7 @@ const behaviors = (lastSeen?: LastSeen): ProjectsBehaviors => ({
   autosaveDelayMs: 20,
   layout: SidePanels,
   layoutMemory: memoryLayout(),
-  scratchStore: memoryScratches(),
+  scratches: onlyScratches(memoryScratches()),
   scratchSaver: recordingSaver(),
   fileSaver: projectSaver,
   ...(lastSeen && { lastSeen }),

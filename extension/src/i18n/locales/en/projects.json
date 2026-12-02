@@ -302,6 +302,57 @@
   "scratchStorageFull": "Not saved: the extension’s storage in this browser is full. Delete a scratch, or download this one.",
   "scratchDeletedElsewhere": "Not saved: this scratch was deleted in another tab. Download it to keep it.",
   "scratchNotSaved": "Not saved: {message}",
+  "scratchPlace": {
+    "disk": "on disk by the companion",
+    "sync": "in Chrome sync"
+  },
+  "scratchSyncFull": "Not saved: Chrome sync keeps about {max} for all scratches together. Delete a scratch, download this one, or keep scratches on disk (Settings).",
+  "scratchSync": {
+    "disk": {
+      "synced": "Synced with the disk: the companion keeps them on this computer too.",
+      "syncing": "Syncing with the disk…",
+      "failed": "Not synced with the disk: {error}. It is tried again in a while.",
+      "connecting": "Reaching the companion to sync with the disk…",
+      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
+      "not-offered": "This companion does not keep scratches: changes go to the disk once it is updated."
+    },
+    "sync": {
+      "synced": "Synced with Chrome sync.",
+      "syncedRoom": "Synced with Chrome sync: {used} of {max} used.",
+      "syncing": "Syncing with Chrome sync…",
+      "failed": "Not synced with Chrome sync: {error}. It is tried again in a while.",
+      "no-sync": "This page has no Chrome sync: changes stay in this browser."
+    }
+  },
+  "scratchesOnlyHere": "Kept in this browser only: no sync is turned on (Settings → Projects & Companion).",
+  "scratchNotThere": {
+    "disk": "Not on disk: {name} — {reason}.",
+    "sync": "Not in Chrome sync: {name} — {reason}."
+  },
+  "scratchNotHere": {
+    "disk": "On disk but not here: {name} — {reason}.",
+    "sync": "In Chrome sync but not here: {name} — {reason}."
+  },
+  "syncReason": {
+    "too-many": "{max} scratches are kept at most",
+    "too-large-here": "longer than {max} characters",
+    "too-large-there": "larger than the {max} kept there",
+    "full": "the extension’s storage in this browser is full",
+    "sync-full": "Chrome sync keeps about {max} for all scratches together",
+    "missing": "it is not there any more"
+  },
+  "scratchConflictCopy": "{name} was changed in two places: the other version is kept as {copy}.",
+  "scratchCopiedHere": "This scratch was changed elsewhere meanwhile: that version is kept as {copy}.",
+  "scratchesNotShown": {
+    "one": "{count} scratch kept {place} is not synced here.",
+    "other": "{count} scratches kept {place} are not synced here."
+  },
+  "turnOnScratchSync": "Turn on sync",
+  "turnOnScratchSyncTitle": {
+    "disk": "Keep scratches in step with the disk too, as Settings → Projects & Companion does",
+    "sync": "Keep scratches in step with Chrome sync too, as Settings → Projects & Companion does"
+  },
+  "deleteScratchBodySynced": "It is deleted here and wherever scratches are synced (the companion keeps the file in its trash for 30 days). To keep a copy, download it first.",
 
   "newScratchTitle": "New scratch file",
   "switchView": "Switch file and diff",

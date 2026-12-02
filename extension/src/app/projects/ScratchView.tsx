@@ -6,9 +6,12 @@
  * undo history stay.
  *
  * The text saves itself as a project's file does (the section's autosave, ./../../projects/autosave.ts: a pause after
- * the last change, at once on leaving, hiding the tab or ⌘S), into the store the composition root names. A refusal —
- * the scratch too long, the storage full — leaves the text in the editor and what was stored as it was, and the bar
- * says so in one line; the next edit tries again. Download is «Compare code»'s seam `SideSaver`: Save as through the
+ * the last change, at once on leaving, hiding the tab or ⌘S), into the copy in this browser (D59), from the revision
+ * it read: a scratch changed meanwhile — in another tab, or brought by the sync engine from the disk — is not covered,
+ * that version is kept as a copy with a new name and the bar says so. A change from elsewhere while nothing waits to be
+ * written is shown at once (the editor opens the new text). A refusal — the scratch too long, the storage full —
+ * leaves the text in the editor and what was stored as it was, and the bar says so in one line; the next edit tries
+ * again. Download is «Compare code»'s seam `SideSaver`: Save as through the
  * browser's file picker, or a download, under the scratch's file name.
  *
  * Keys (D38): while the scratch is open the view offers download, rename, change language (the page's language popup,
@@ -67,6 +70,8 @@ class NotKept extends Error {
 export interface ScratchViewProps {
   id: string;
   store: ScratchStore;
+  /** Whether the scratches are synced with a provider (D59): deleting says it is deleted there too. */
+  synced?: boolean;
   saver: SideSaver;
   frameKeys?: FrameKeys;
   /** The user's shortcuts as the section gets them; absent: no keys. */
@@ -88,6 +93,7 @@ const saveText = (state: SaveState): string =>
 export const ScratchView = ({
   id,
   store,
+  synced,
   saver,
   frameKeys,
   keys,
@@ -117,6 +123,12 @@ export const ScratchView = ({
   const readRef = useRef<((side: 'old' | 'new') => Promise<string>) | null>(null);
   const frameKeysRef = useRef(frameKeys);
   frameKeysRef.current = frameKeys;
+  // The copy's revision this view read or wrote last; a write from it keeps a change made elsewhere meanwhile.
+  const baseRev = useRef<number | undefined>(undefined);
+  // This view's own changes under way: what the copy tells meanwhile is their echo.
+  const own = useRef(0);
+  // Opened again (a change from elsewhere while nothing waited to be written).
+  const [opened, setOpened] = useState(0);
 
   const handedUp = useMemo(() => [SAVE_KEY, ...(frameKeys?.keys ?? [])], [frameKeys?.keys]);
   const editor = useEditorFrame(handedUp, {
@@ -159,6 +171,7 @@ export const ScratchView = ({
         if (!live) return;
         const info = list.scratches.find(s => s.id === id);
         if (!info || text === null) return setLoaded({ kind: 'missing' });
+        baseRev.current = info.rev;
         setLoaded({ kind: 'open', info });
         // No path: the bar above names the scratch, and a rename or a new language would leave a path stale.
         const editorSettings = indentRef.current.open({ new: text }, info.language)?.new;
@@ -180,14 +193,18 @@ export const ScratchView = ({
           savedText: text,
           read: () => (gone.current && latest.current !== null ? Promise.resolve(latest.current) : read('new')),
           save: async written => {
-            const result = await store.write(id, written);
+            own.current++;
+            const result = await store.write(id, written, baseRev.current).finally(() => own.current--);
             if (!result.ok) {
               setRefused(result.refused);
               throw new NotKept(result.refused);
             }
+            const { copied, ...kept } = result.value;
+            baseRev.current = kept.rev;
             setRefused(null);
-            setLoaded(l => (l.kind === 'open' ? { kind: 'open', info: { ...l.info, ...result.value } } : l));
-            return { hash: String(result.value.updatedMs) };
+            if (copied) setNote({ text: TEXT.scratchCopiedHere(printable(fileName(copied))), tone: 'info' });
+            setLoaded(l => (l.kind === 'open' ? { kind: 'open', info: { ...l.info, ...kept } } : l));
+            return { hash: String(kept.updatedMs) };
           },
           onSaved: written => request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: written })),
           onState: setSaveState,
@@ -200,9 +217,25 @@ export const ScratchView = ({
       gone.current = true;
       void leave();
     };
-    // Opened once per scratch: `focus` only says what to do as it opens.
+    // Opened once per scratch (and again for a change from elsewhere): `focus` only says what to do as it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, store]);
+  }, [id, store, opened]);
+
+  // A change from elsewhere (another tab, the sync engine): shown at once while nothing waits to be written; else the
+  // next write keeps it as a copy (above).
+  useEffect(
+    () =>
+      store.subscribe?.(() => {
+        if (own.current) return;
+        void store.list().then(({ scratches }) => {
+          const now = scratches.find(s => s.id === id);
+          if (!now || now.rev === undefined || now.rev === baseRev.current || own.current) return;
+          if (autosave.current?.state.kind !== 'saved') return;
+          setOpened(n => n + 1);
+        });
+      }),
+    [store, id],
+  );
 
   // Leaving the page, hiding the tab or the window losing focus writes at once, as for a project's file.
   useEffect(() => {
@@ -237,6 +270,7 @@ export const ScratchView = ({
       setNote({ text: scratchRefusal(result.refused), tone: 'error' });
       return;
     }
+    baseRev.current = result.value.rev;
     setNote(null);
     setLoaded({ kind: 'open', info: result.value });
     indent.setLanguage(result.value.language);
@@ -250,7 +284,9 @@ export const ScratchView = ({
     request(n => ({ type: 'viewer/set-language', id: n, language }));
     indent.setLanguage(language);
     setLoaded({ kind: 'open', info: { ...info, language } });
-    applied(await store.setLanguage(id, language), { ...info, language });
+    own.current++;
+    const result = await store.setLanguage(id, language).finally(() => own.current--);
+    applied(result, { ...info, language });
   };
 
   // The field takes the keyboard when it appears; the Rename button takes it back when the field goes.
@@ -266,7 +302,9 @@ export const ScratchView = ({
     renameEnded.current = true;
     setRenaming(false);
     if (!info || typed === null || typed === fileName(info)) return;
-    applied(await store.rename(id, typed), info);
+    own.current++;
+    const result = await store.rename(id, typed).finally(() => own.current--);
+    applied(result, info);
   };
 
   const download = async (): Promise<void> => {
@@ -465,7 +503,12 @@ export const ScratchView = ({
           </div>
         </section>
       </div>
-      <DeleteScratchDialog scratch={deleting} onCancel={() => setDeleting(null)} onDelete={s => void remove(s)} />
+      <DeleteScratchDialog
+        scratch={deleting}
+        synced={!!synced}
+        onCancel={() => setDeleting(null)}
+        onDelete={s => void remove(s)}
+      />
       {info && (
         <LanguagePicker
           open={picking}

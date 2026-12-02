@@ -221,6 +221,22 @@
       "warn": "Avisos",
       "debug": "Tudo"
     },
+    "scratchesTitle": "Rascunhos",
+    "scratchesSyncIntro": "Projetos guarda os rascunhos neste navegador e os mostra a partir dele, com o app complementar ou sem ele. O que está ativado aqui é mantido em dia com eles: uma alteração feita aqui vai para lá, uma feita lá vem para cá, e uma alteração feita nos dois lugares mantém as duas versões.",
+    "scratchesSyncOption": {
+      "disk": "Sincronizar com o disco (app complementar)",
+      "sync": "Sincronizar com a sincronização do Chrome"
+    },
+    "scratchesHere": "Sempre guardados neste perfil do navegador: até {count} rascunhos de até {chars} caracteres cada.",
+    "scratchesSyncNow": {
+      "no-companion": "O app complementar não está conectado: as alterações vão para o disco quando ele se conectar.",
+      "not-offered": "Este app complementar ainda não guarda rascunhos: as alterações vão para o disco quando ele for atualizado.",
+      "no-sync": "Esta página não tem a sincronização do Chrome."
+    },
+    "scratchesPlaceAbout": {
+      "disk": "Arquivos na pasta de rascunhos do app complementar neste computador. Precisa do app complementar.",
+      "sync": "O Chrome os copia para seus outros computadores com login no Chrome e a sincronização ativada. Cerca de {max} para todos os rascunhos juntos — cerca de 2.000 linhas de código."
+    },
     "browserLog": "Diagnóstico do navegador",
     "browserLogOff": "Não aceito: o app complementar não grava nada do que o navegador envia.",
     "browserLogOn": "Aceito e gravado no registro do app complementar.",
@@ -350,6 +366,9 @@
     },
     "companion-diagnostics": {
       "description": "Se este navegador envia o diagnóstico ao registro do app complementar: desativado, erros, avisos ou tudo."
+    },
+    "scratches-sync": {
+      "description": "Com quais lugares os rascunhos são sincronizados: o disco pelo app complementar, a sincronização do Chrome."
     },
     "companion-browser-log": {
       "description": "Se o app complementar aceita o diagnóstico do navegador; muda com devtab log no Terminal."

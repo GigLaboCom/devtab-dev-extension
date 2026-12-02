@@ -81,10 +81,13 @@ const KNOWN = new Set([
 const doc = text => (text ? `/** ${text.replace(/\*\//g, '*\\/').replace(/\n/g, ' ')} */\n` : '');
 const key = name => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name));
 
-/** Named types, in the order they are first met; one name is one shape everywhere. */
+/** Named types, in the order they are first met; one name is one shape everywhere. A document's top schema and the
+ * same type under `$defs` differ only in the words of a document (`$schema`, `title`, `$defs`): not in shape. */
 const named = new Map();
+const DOCUMENT_WORDS = new Set(['$schema', 'title', '$defs']);
+const shapeOf = schema => JSON.stringify(Object.entries(schema).filter(([word]) => !DOCUMENT_WORDS.has(word)));
 const define = (name, schema, render) => {
-  const shape = JSON.stringify(schema);
+  const shape = shapeOf(schema);
   const known = named.get(name);
   if (known) {
     if (known.shape !== shape) throw new Error(`two different schemas are named ${name}`);
