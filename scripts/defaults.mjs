@@ -130,6 +130,7 @@ const code = await load(
   import * as EDITOR from ${at('extension/src/editorSettings/model.ts')};
   import { DETECT_MAX_LINES, DETECT_MAX_CHARS, DETECT_MIN_LINES, DETECT_MAX_INDENT } from ${at('extension/src/editorSettings/detect.ts')};
   import { EDITOR_SETTINGS_KEY } from ${at('extension/src/editorSettings/storage.ts')};
+  import { CODE_NAVIGATION, CODE_NAVIGATION_DEFAULT, CODE_NAVIGATION_KEY } from ${at('extension/src/editorSettings/navigation.ts')};
   import * as PROFILES from ${at('extension/src/editorSettings/profiles.ts')};
   import { EDITOR_PROFILES_KEY } from ${at('extension/src/editorSettings/profilesStore.ts')};
   import * as EC_PARSE from ${at('extension/src/editorSettings/editorconfig/parse.ts')};
@@ -177,6 +178,7 @@ const code = await load(
       limits: { indent: [EDITOR.INDENT_SIZE_MIN, EDITOR.INDENT_SIZE_MAX], font: [EDITOR.FONT_SIZE_MIN, EDITOR.FONT_SIZE_MAX],
         languages: EDITOR.LANGUAGES_MAX, chars: EDITOR.RECORD_MAX_CHARS },
       detect: { DETECT_MAX_LINES, DETECT_MAX_CHARS, DETECT_MIN_LINES, DETECT_MAX_INDENT },
+      navigation: { choice: CODE_NAVIGATION_DEFAULT, choices: CODE_NAVIGATION, key: CODE_NAVIGATION_KEY },
       // Which edition has profiles and reads a project's .editorconfig: what each names (nothing is read to ask).
       profiles: { key: EDITOR_PROFILES_KEY, version: PROFILES.EDITOR_PROFILES_VERSION, max: PROFILES.PROFILES_MAX, nameMax: PROFILES.PROFILE_NAME_MAX,
         projectsMax: PROFILES.PROJECTS_MAX, chars: PROFILES.PROFILES_RECORD_MAX_CHARS, fileMax: PROFILES.PROFILE_FILE_MAX_BYTES,
@@ -702,6 +704,12 @@ out.push(
         'читается и решает отступ',
         `только \`indent_style\`, \`indent_size\`, \`tab_width\` (1…16); от папки файла до корня проекта, корень — \`root = true\`, папок — до ${ed.editorconfig.depth}; файл — до ${(ed.editorconfig.fileMax / 1024).toLocaleString('ru-RU')} КиБ, секций — до ${ed.editorconfig.sections}, строк — до ${ed.editorconfig.lines.toLocaleString('ru-RU')}; имя секции, ключ, значение — до ${ed.editorconfig.name} / ${ed.editorconfig.key} / ${ed.editorconfig.value} знаков; \`{n..m}\` — до ${ed.editorconfig.range} чисел; вложенность \`{}\` — до ${ed.editorconfig.nesting}; шагов сопоставления — до ${ed.editorconfig.matchBudget.toLocaleString('ru-RU')} на секцию и ${ed.editorconfig.lookupBudget.toLocaleString('ru-RU')} на файл; сверх пределов — «настроек проекта нет» и строка в поповере`,
         'не хранится (кэш по папке, пока открыт проект; сбрасывается событием `files.changed`)',
+      ],
+      [
+        '«Code navigation» — переход к объявлению в файлах проекта (D64)',
+        `\`${ed.navigation.choice}\` — по имени через индекс сервера компаньона (пока заглушка «нет данных», сам переход — задача \`ext-nav-index\`)`,
+        `${ed.navigation.choices.map(c => `\`${c}\``).join(' / ')}; способ через языковые серверы в настройке не показан до пробы и выбора владельца; при \`off\` — ни ⌘-клика, ни подчёркивания, ни запросов \`symbols.*\``,
+        `\`${ed.navigation.key}\` (отдельный ключ, не в \`${ed.key}\`)`,
       ],
       [
         'Издание',
