@@ -75,7 +75,7 @@ const row = (name: string) => screen.queryByRole('region', { name });
  * promise), never for the first transform of a module, which takes seconds on a loaded machine and would race the
  * waits' deadline. The page still loads each lazily, in the same order: the modules are only there already.
  */
-beforeAll(() => preloadPage(['base64', 'hash', 'json', 'uuid']), PRELOAD_LIMIT);
+beforeAll(() => preloadPage(['base64', 'hash', 'json', 'password', 'uuid']), PRELOAD_LIMIT);
 
 afterEach(() => {
   // Unmounted, not only removed: a mounted shell keeps its window listeners (the palette's shortcut).
@@ -887,7 +887,7 @@ describe('the breadcrumb', () => {
     for (const code of IMPLEMENTED_LOCALE_CODES) {
       await setLocale(code);
       setup('#/tools/password');
-      await waitFor(() => expect(document.querySelector('.kit-breadcrumb-page')).toBeTruthy());
+      await settle(() => expect(document.querySelector('.kit-breadcrumb-page')).toBeTruthy());
       const sidebar = document.querySelector('.kit-nav-sub-item[aria-current="page"] .kit-nav-label')!.textContent;
       const current = document.querySelector('.kit-breadcrumb-page')!;
       expect([code, current.textContent, current.getAttribute('title')]).toEqual([code, sidebar, sidebar]);
