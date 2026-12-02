@@ -67,7 +67,7 @@ const Option = <T extends string | number>({
   items: ReadonlyArray<{ value: T; label: string }>;
   onChange: (value: T) => void;
 }): ReactElement => (
-  <div className="flex items-center gap-2">
+  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
     <Label htmlFor={id} className="text-muted-foreground font-normal">
       {label}
     </Label>
@@ -77,7 +77,7 @@ const Option = <T extends string | number>({
         const next = items.find(i => String(i.value) === v);
         if (next) onChange(next.value);
       }}>
-      <SelectTrigger id={id} size="sm" className="min-w-24">
+      <SelectTrigger id={id} size="sm" className="min-w-24 shrink-0">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

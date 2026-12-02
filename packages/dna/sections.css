@@ -498,7 +498,8 @@
     color: var(--destructive);
   }
 
-  /* One bar above each editor: which side, what its text is, what it can do. */
+  /* One bar above each editor: which side, what its text is, what it can do. When a side is too narrow for all of it
+     (another language, a narrow window) the buttons go to a second line instead of cutting the file's name. */
   .kit-compare-sides {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -511,10 +512,11 @@
 
   .kit-compare-side {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: calc(var(--spacing) * 2);
+    gap: 0 calc(var(--spacing) * 2);
     min-width: 0;
-    height: var(--size-control);
+    min-height: var(--size-control);
     padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 1);
   }
 

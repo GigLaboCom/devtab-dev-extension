@@ -61,7 +61,9 @@ export const HistoryList = ({
                 <li key={entry.id} className="kit-history-entry" data-entry={entry.id} data-kind={entry.kind}>
                   <span className="kit-history-entry-time">{formatClock(entry.time)}</span>
                   <span className="kit-history-entry-kind">{kindTitle(sources, entry.owner, entry.kind)}</span>
-                  <span className="kit-history-entry-label">
+                  <span
+                    className="kit-history-entry-label"
+                    title={entry.encrypted ? HISTORY_TEXT.list.encryptedEntry : (entry.label ?? undefined)}>
                     {entry.encrypted && <LockIcon aria-label={HISTORY_TEXT.list.encrypted} />}
                     {entry.encrypted ? HISTORY_TEXT.list.encryptedEntry : (entry.label ?? '')}
                   </span>

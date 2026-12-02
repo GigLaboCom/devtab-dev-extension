@@ -275,11 +275,14 @@
     height: calc(var(--spacing) * 4);
   }
 
+  /* Up to two lines (the tile's 44 px hold them): a longer name in another language wraps instead of being cut. */
   .kit-tile-title {
+    display: -webkit-box;
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: var(--leading-tight);
   }
 
   .kit-tile-edit {
