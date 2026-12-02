@@ -326,8 +326,11 @@ export const decodeTextFile = (
   }
 };
 
+// One leading comment, not a repetition of them: a comment's text may hold `-->`, so several comments are one comment
+// (the same texts match), and a repeated group split them in exponentially many ways before refusing — 230 characters
+// of `<!---->` took a minute (recheck in the tests found it).
 const HTML_TAG =
-  /^(?:<!--[^]*?-->\s*)*<(?:html|head|body|div|span|p|a|ul|ol|li|table|section|main|nav|header|footer|form|input|button|img|script|style|link|meta|h[1-6]|template|svg)[\s>/]/i;
+  /^(?:<!--[^]*?-->\s*)?<(?:html|head|body|div|span|p|a|ul|ol|li|table|section|main|nav|header|footer|form|input|button|img|script|style|link|meta|h[1-6]|template|svg)[\s>/]/i;
 const TS_WORDS = /\b(?:interface|enum|namespace|declare|implements|readonly)\s+[A-Za-z_]/;
 const TS_TYPE = /\btype\s+[A-Z]\w*\s*(?:<[^<>]*>\s*)?=/;
 const TS_ANNOTATION = /[)\w]\s*:\s*(?:string|number|boolean|void|any|unknown|never)\b/;
