@@ -9,45 +9,23 @@
  * The labels are the languages' own names, never translated; "Plain text" is a word, read in the current language
  * (./text.ts) each time — a getter, so copy an option by reference, never by spreading it.
  */
+import { LANGUAGE_DATA } from './languageData';
 import { COMPARE_TEXT } from './text';
+import type { LanguageOption } from './languageData';
 
-export interface LanguageOption {
-  id: string;
-  readonly label: string;
-  extensions: readonly string[];
-}
+export type { LanguageOption };
 
-export const LANGUAGES: readonly LanguageOption[] = [
-  {
-    id: 'text',
-    get label() {
-      return COMPARE_TEXT.plainText;
-    },
-    extensions: ['txt', 'text', 'log'],
-  },
-  { id: 'bash', label: 'Shell', extensions: ['sh', 'bash', 'zsh'] },
-  { id: 'c', label: 'C', extensions: ['c', 'h'] },
-  { id: 'cpp', label: 'C++', extensions: ['cpp', 'cc', 'cxx', 'hpp', 'hh', 'hxx'] },
-  { id: 'csharp', label: 'C#', extensions: ['cs'] },
-  { id: 'css', label: 'CSS', extensions: ['css', 'scss'] },
-  { id: 'go', label: 'Go', extensions: ['go'] },
-  { id: 'html', label: 'HTML', extensions: ['html', 'htm'] },
-  { id: 'java', label: 'Java', extensions: ['java'] },
-  { id: 'javascript', label: 'JavaScript', extensions: ['js', 'mjs', 'cjs'] },
-  { id: 'json', label: 'JSON', extensions: ['json', 'jsonc'] },
-  { id: 'kotlin', label: 'Kotlin', extensions: ['kt', 'kts'] },
-  { id: 'markdown', label: 'Markdown', extensions: ['md', 'markdown'] },
-  { id: 'php', label: 'PHP', extensions: ['php'] },
-  { id: 'python', label: 'Python', extensions: ['py', 'pyi'] },
-  { id: 'ruby', label: 'Ruby', extensions: ['rb'] },
-  { id: 'rust', label: 'Rust', extensions: ['rs'] },
-  { id: 'sql', label: 'SQL', extensions: ['sql'] },
-  { id: 'swift', label: 'Swift', extensions: ['swift'] },
-  { id: 'toml', label: 'TOML', extensions: ['toml'] },
-  { id: 'tsx', label: 'TSX / JSX', extensions: ['tsx', 'jsx'] },
-  { id: 'typescript', label: 'TypeScript', extensions: ['ts', 'mts', 'cts'] },
-  { id: 'yaml', label: 'YAML', extensions: ['yaml', 'yml'] },
-];
+export const LANGUAGES: readonly LanguageOption[] = LANGUAGE_DATA.map(language =>
+  language.id === 'text'
+    ? {
+        id: language.id,
+        get label() {
+          return COMPARE_TEXT.plainText;
+        },
+        extensions: language.extensions,
+      }
+    : language,
+);
 
 /** The language of a file name, or undefined when its extension is not in the list. */
 export const languageOfFile = (name: string): string | undefined => {
