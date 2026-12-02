@@ -169,8 +169,12 @@
     "ownTitle": "Когда приходит файл",
     "ownIntro": "Эти параметры страница задаёт сама — для файлов, которые сюда отправляет компаньон.",
     "ownIntroFree": "Эти параметры страница задаёт сама — для файлов, которые сюда отправляет компаньон.",
-    "reuseTab": "Открывать в этой вкладке",
-    "reuseTabHint": "Если выключено, каждый файл открывается в своей новой вкладке.",
+    "openIn": "Open files and scratches in",
+    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openInChoice": {
+      "last-active": "The last active DevTab.Dev tab",
+      "new-tab": "A new tab"
+    },
     "bringForward": "Выводить это окно на передний план",
     "bringForwardHint": "Когда файл приходит, пока вы в другом месте.",
     "decidesTitle": "Задаётся в компаньоне",

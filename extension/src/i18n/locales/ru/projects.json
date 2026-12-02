@@ -590,7 +590,11 @@
     "forgetOf": "Забыть {name}",
     "forgetTitle": "Убрать из этого списка и удалить копии, сохранённые компаньоном. Сам файл остаётся как есть.",
     "settingsTitle": "Когда приходит файл",
-    "reuseTab": "Открывать в этой вкладке",
+    "openIn": "Open files and scratches in",
+    "openInChoice": {
+      "last-active": "The last active DevTab.Dev tab",
+      "new-tab": "A new tab"
+    },
     "bringForward": "Выводить это окно на передний план",
     "commandHint": "Чтобы открыть здесь файл из Терминала:",
     "copyToScratch": "Скопировать в черновик",

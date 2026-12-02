@@ -1701,6 +1701,8 @@ export const createCompanion = ({
     },
     /** A file opened from the system (step O2), and its one-time token: `{ token, file }`. */
     offerFile: spec => opened.offer(spec),
+    /** A scratch the companion opened (D63: New Scratch, `devtab scratch new`): its token, claimed as `kind: "scratch"`. */
+    offerScratch: id => opened.offer({ scratch: id }).token,
     changeOpenedOnDisk: (file, text) => opened.changeOnDisk(file, text),
     replaceOpened: file => opened.replace(file),
     /** A copy in an opened file's history (`content: false`: noted without its text); the point back. */

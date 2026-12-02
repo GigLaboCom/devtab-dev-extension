@@ -223,8 +223,8 @@ describe('the «Files» group', () => {
       expect.stringContaining('todo.md~/notes/todo.md'),
     ]);
     expect(within(group).getByText('devtab open <file>')).toBeTruthy();
-    expect(within(group).getByRole('checkbox', { name: 'Open it in this tab' }).getAttribute('data-state')).toBe(
-      'checked',
+    expect(within(group).getByRole('combobox', { name: 'Open files and scratches in' }).textContent).toBe(
+      'The last active DevTab.Dev tab',
     );
     fireEvent.click(within(group).getByRole('checkbox', { name: 'Bring this window to the front' }));
     expect(made.settings.kept.bringForward).toBe(false);
@@ -373,13 +373,23 @@ describe('a file arriving', () => {
     expect(made.sent('openFile.claim')).toEqual([]);
   });
 
-  it('with «Open it in this tab» off the event goes to a new tab of the page, which claims it there', async () => {
-    const made = open('#/projects', { settings: { reuseTab: false } });
+  it('the event is claimed here whatever the setting says: which tab gets it is the service worker’s choice', async () => {
+    const made = open('#/projects', { settings: { openIn: 'new-tab' } });
     await connected();
-    const { token } = made.fake.companion.offerFile({});
+    const { token } = made.fake.companion.offerFile({ name: 'here.md' });
     made.fake.emit('open.requested', null, { token });
-    await settle(() => expect(made.tab.openTab).toHaveBeenCalledWith(`#/projects/open/${token}`));
-    expect(made.sent('openFile.claim')).toEqual([]);
+    await settle(() => screen.getByRole('heading', { name: 'here.md', level: 1 }));
+    expect(made.tab.openTab).not.toHaveBeenCalled();
+  });
+
+  it('a scratch the companion opened: claimed, opened at its address; the «Files» group is not marked as used', async () => {
+    const made = open('#/projects');
+    await connected();
+    const token = made.fake.companion.offerScratch('s_abcdefgh23');
+    made.fake.emit('open.requested', null, { token });
+    await settle(() => expect(window.location.hash).toBe('#/projects/scratches/s_abcdefgh23'));
+    expect(made.sent('openFile.claim').map(c => c.params)).toEqual([{ token }]);
+    expect(made.settings.kept.opened).toBe(false);
   });
 
   it('files that waited before the page connected are claimed on connecting', async () => {

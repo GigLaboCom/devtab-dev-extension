@@ -564,7 +564,11 @@
     "forgetOf": "Forget {name}",
     "forgetTitle": "Remove from this list and delete the companion’s copies of it. The file itself stays as it is.",
     "settingsTitle": "When a file arrives",
-    "reuseTab": "Open it in this tab",
+    "openIn": "Open files and scratches in",
+    "openInChoice": {
+      "last-active": "The last active DevTab.Dev tab",
+      "new-tab": "A new tab"
+    },
     "bringForward": "Bring this window to the front",
     "commandHint": "To open a file here from Terminal:",
     "copyToScratch": "Copy to a scratch",

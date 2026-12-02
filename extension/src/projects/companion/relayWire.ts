@@ -38,4 +38,6 @@ export interface RelayPort {
   disconnect(): void;
   onMessage: { addListener(listener: (message: unknown) => void): void };
   onDisconnect: { addListener(listener: () => void): void };
+  /** Who opened it, as Chrome says on the worker's side: the page's tab (no permission needed); none from the menu. */
+  sender?: { tab?: { id?: number; windowId?: number } };
 }

@@ -163,8 +163,12 @@
     "ownTitle": "When a file arrives",
     "ownIntro": "This page decides these itself, for files the companion sends here.",
     "ownIntroFree": "This page decides these itself, for files the companion sends here.",
-    "reuseTab": "Open it in this tab",
-    "reuseTabHint": "Off: each file opens in a new tab of its own.",
+    "openIn": "Open files and scratches in",
+    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openInChoice": {
+      "last-active": "The last active DevTab.Dev tab",
+      "new-tab": "A new tab"
+    },
     "bringForward": "Bring this window to the front",
     "bringForwardHint": "When a file arrives while you are elsewhere.",
     "decidesTitle": "Set in the companion",

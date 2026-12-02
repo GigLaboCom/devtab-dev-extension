@@ -166,8 +166,12 @@
     "ownTitle": "Quand un fichier arrive",
     "ownIntro": "Cette page en décide elle-même, pour les fichiers que l’app compagnon envoie ici.",
     "ownIntroFree": "Cette page en décide elle-même, pour les fichiers que l’app compagnon envoie ici.",
-    "reuseTab": "L’ouvrir dans cet onglet",
-    "reuseTabHint": "Désactivé : chaque fichier s’ouvre dans son propre nouvel onglet.",
+    "openIn": "Open files and scratches in",
+    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openInChoice": {
+      "last-active": "The last active DevTab.Dev tab",
+      "new-tab": "A new tab"
+    },
     "bringForward": "Mettre cette fenêtre au premier plan",
     "bringForwardHint": "Quand un fichier arrive alors que vous êtes ailleurs.",
     "decidesTitle": "Défini dans l’app compagnon",

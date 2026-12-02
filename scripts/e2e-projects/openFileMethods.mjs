@@ -93,6 +93,8 @@ export const openFileMethods = ({ error, hashOf, now = Date.now }) => {
       if (!waiting || waiting.expiresAt <= now())
         throw error('not-found', 'no such opening: it was claimed already, it expired, or it is for another extension');
       tokens.delete(token);
+      // A scratch the companion opened (D63: its menu bar's New Scratch, `devtab scratch`).
+      if (waiting.scratch) return { kind: 'scratch', scratch: waiting.scratch };
       const at = { line: waiting.line ?? null, column: waiting.column ?? null };
       if (waiting.project)
         return {
@@ -187,11 +189,17 @@ export const openFileMethods = ({ error, hashOf, now = Date.now }) => {
     activity,
     /**
      * A file opened by a person: `{ name, displayPath, text, mode, executes, reason, via, line, column, token }`, or a
-     * file of an added project: `{ project, path, class, line, column, token }`. Returns the token (empty with
+     * file of an added project: `{ project, path, class, line, column, token }`, or a scratch the companion opened:
+     * `{ scratch: '<its id>' }` (D63; claimed as `kind: "scratch"`). Returns the token (empty with
      * `claimed`: the file is listed as if a page had claimed it before).
      */
     offer(spec) {
       let file;
+      if (spec.scratch) {
+        const token = spec.token ?? (++tokenIds).toString(16).padStart(32, '0');
+        tokens.set(token, { scratch: spec.scratch, expiresAt: now() + (spec.lifeMs ?? 120_000) });
+        return { token, file: null };
+      }
       if (!spec.project) {
         const id = spec.file ?? `f_${String(++ids).padStart(10, '0')}`;
         file = id;

@@ -166,8 +166,12 @@
     "ownTitle": "Quando um arquivo chega",
     "ownIntro": "Esta página decide isto por conta própria, para arquivos que o app complementar envia para cá.",
     "ownIntroFree": "Esta página decide isto por conta própria, para arquivos que o app complementar envia para cá.",
-    "reuseTab": "Abrir nesta guia",
-    "reuseTabHint": "Desativado: cada arquivo abre em uma nova guia própria.",
+    "openIn": "Open files and scratches in",
+    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openInChoice": {
+      "last-active": "The last active DevTab.Dev tab",
+      "new-tab": "A new tab"
+    },
     "bringForward": "Trazer esta janela para a frente",
     "bringForwardHint": "Quando um arquivo chega enquanto você está em outro lugar.",
     "decidesTitle": "Definido no app complementar",

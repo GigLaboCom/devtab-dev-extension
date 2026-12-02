@@ -134,7 +134,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'shortcuts-reset': () => SETTINGS_TEXT.shortcuts.resetAll,
   'companion-connection': () => SETTINGS_TEXT.companion.connection,
   'companion-permission': () => SETTINGS_TEXT.companion.permission,
-  'open-files-tab': () => SETTINGS_TEXT.companion.reuseTab,
+  'open-files-in': () => SETTINGS_TEXT.companion.openIn,
   'open-files-forward': () => SETTINGS_TEXT.companion.bringForward,
   'trusted-folders': () => SETTINGS_TEXT.companion.folders,
   'files-that-run': () => SETTINGS_TEXT.companion.executes,
@@ -332,10 +332,10 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       anchor: ['[data-setting="companion-permission"]'],
     },
     {
-      id: 'open-files-tab',
+      id: 'open-files-in',
       block: 'companion',
-      words: ['open file', 'open with', 'tab', 'companion', 'when a file arrives'],
-      anchor: ['[data-setting="open-files-tab"]'],
+      words: ['open file', 'open with', 'scratch', 'tab', 'new tab', 'last active', 'companion', 'when a file arrives'],
+      anchor: ['[data-setting="open-files-in"]'],
     },
     {
       id: 'open-files-forward',

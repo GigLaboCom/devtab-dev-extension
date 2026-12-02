@@ -12,6 +12,7 @@ import { createConnection } from '@src/projects/connection';
 import { createRelayConnection } from '@src/projects/relayConnection';
 import { isCompanionError } from '@src/projects/types';
 import { describe, expect, it, vi } from 'vitest';
+import type { OpenPlacement } from './hub';
 import type { Timers } from '@src/projects/companion/client';
 import type { RelayPort } from '@src/projects/companion/relayWire';
 import type { CompanionConnection } from '@src/projects/connection';
@@ -82,11 +83,11 @@ const portPair = (): { page: RelayPort; worker: RelayPort } => {
   return { page: end(a, b), worker: end(b, a) };
 };
 
-type Options = Parameters<typeof fakeCompanion>[0] & { granted?: boolean };
+type Options = Parameters<typeof fakeCompanion>[0] & { granted?: boolean; place?: OpenPlacement };
 
 /** The worker: a hub over a connection to the fake relay; and pages that attach to it. */
 const setup = (options: Options = {}) => {
-  const { granted = true, ...companion } = options;
+  const { granted = true, place, ...companion } = options;
   const fake = fakeCompanion({ mode: 'normal', methods: 'all', ...companion });
   const permission = permissionOf(granted);
   const clock = manualTimers();
@@ -105,14 +106,17 @@ const setup = (options: Options = {}) => {
         }),
       openTab,
       introduce: [introduce],
+      ...(place && { place }),
     });
   const world = { hub: makeHub() };
-  const page = (): CompanionConnection =>
+  /** A page; `tabId`: in that tab, as Chrome says on the worker's side (none: the menu, or a host without tabs). */
+  const page = (tabId?: number): CompanionConnection =>
     createRelayConnection({
       permission: permission.gate,
       timers: clock.timers,
       connect: () => {
         const pair = portPair();
+        if (tabId !== undefined) pair.worker.sender = { tab: { id: tabId, windowId: 1 } };
         workerPorts.push(pair.worker);
         const hub = world.hub;
         setTimeout(() => hub.attach(pair.worker), 0);
@@ -263,6 +267,99 @@ describe('one connection to the companion for every page', () => {
     fake.emit('open.requested', null, { token: '../not-a-token' });
     await settle();
     expect(openTab.mock.calls).toEqual([[`#/projects/open/${token}`]]);
+  });
+
+  describe('by the setting «Open files and scratches in» (D63)', () => {
+    /** The setting and the register of tabs, held by the test. */
+    const placement = (openIn: 'last-active' | 'new-tab', last: number | null, bringForward = true) => {
+      const shown: [number, string][] = [];
+      const forward: [number, number][] = [];
+      const place: OpenPlacement = {
+        settings: () => Promise.resolve({ openIn, bringForward }),
+        lastActive: () => (last === null ? null : { tabId: last, windowId: 1 }),
+        show: (tabId, hash) => (shown.push([tabId, hash]), tabId !== 404),
+        bringForward: (tabId, windowId) => (forward.push([tabId, windowId]), Promise.resolve()),
+      };
+      return { place, shown, forward };
+    };
+    const token = 'c'.repeat(32);
+    const listen = (tab: CompanionConnection) => {
+      const got: unknown[] = [];
+      tab.onEvent(e => e.name === 'open.requested' && got.push(e.data));
+      return got;
+    };
+    const told = async (tab: CompanionConnection, visible: boolean, focusedAt: number) =>
+      (await tab.client()).call('page.activity', { visible, focusedAt });
+
+    it('the last active tab has the Projects page: it gets the event (and claims it), even when another is seen and focused later', async () => {
+      const { place, shown, forward } = placement('last-active', 2);
+      const { fake, page, openTab } = setup({ openFiles: true, place });
+      const [a, b] = [page(1), page(2)];
+      await Promise.all([a.start(), b.start()]);
+      await told(a, true, 9_000);
+      await told(b, false, 1_000);
+      const got = { a: listen(a), b: listen(b) };
+      fake.emit('open.requested', null, { token });
+      await settle();
+      expect(got).toEqual({ a: [], b: [{ token }] });
+      expect([shown, forward, openTab.mock.calls]).toEqual([[], [], []]);
+    });
+
+    it('the last active tab shows something else (the start page, a tool): it goes to the token’s address and comes forward', async () => {
+      const { place, shown, forward } = placement('last-active', 3);
+      const { fake, page, openTab } = setup({ openFiles: true, place });
+      const a = page(1);
+      await a.start();
+      await told(a, true, 9_000);
+      const got = listen(a);
+      fake.emit('open.requested', null, { token });
+      await settle();
+      expect(got).toEqual([]);
+      expect(shown).toEqual([[3, `#/projects/open/${token}`]]);
+      expect(forward).toEqual([[3, 1]]);
+      expect(openTab).not.toHaveBeenCalled();
+    });
+
+    it('not brought forward when the setting says so; a tab that cannot be told: a new tab', async () => {
+      const quiet = placement('last-active', 3, false);
+      const one = setup({ openFiles: true, place: quiet.place });
+      await one.page(1).start();
+      one.fake.emit('open.requested', null, { token });
+      await settle();
+      expect(quiet.shown).toHaveLength(1);
+      expect(quiet.forward).toEqual([]);
+      const gone = placement('last-active', 404);
+      const two = setup({ openFiles: true, place: gone.place });
+      await two.page(1).start();
+      two.fake.emit('open.requested', null, { token });
+      await settle();
+      expect(two.openTab.mock.calls).toEqual([[`#/projects/open/${token}`]]);
+    });
+
+    it('«a new tab»: always a new tab, the Projects page that told the latest focus gets nothing', async () => {
+      const { place, shown } = placement('new-tab', 1);
+      const { fake, page, openTab } = setup({ openFiles: true, place });
+      const a = page(1);
+      await a.start();
+      await told(a, true, 9_000);
+      const got = listen(a);
+      fake.emit('open.requested', null, { token });
+      await settle();
+      expect(got).toEqual([]);
+      expect(shown).toEqual([]);
+      expect(openTab.mock.calls).toEqual([[`#/projects/open/${token}`]]);
+    });
+
+    it('no tab of ours open: a new tab; a malformed token: nothing at all', async () => {
+      const { place } = placement('last-active', null);
+      const { fake, world, openTab } = setup({ openFiles: true, place });
+      await world.hub.start();
+      await settle();
+      fake.emit('open.requested', null, { token: 'not-a-token' });
+      fake.emit('open.requested', null, { token });
+      await settle();
+      expect(openTab.mock.calls).toEqual([[`#/projects/open/${token}`]]);
+    });
   });
 
   it('what the extension tells of itself goes to every new connection, once each', async () => {

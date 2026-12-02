@@ -44,6 +44,8 @@ export interface ScriptedCompanion {
   gap(project: string, from: number, to: number, paths?: number): void;
   /** Step O2 (`openFiles: true`): a file opened as «Open With» would, and its one-time token. */
   offerFile(spec: OfferedFile): { token: string; file: string | null };
+  /** A scratch the companion opened (D63: New Scratch, `devtab scratch new`): its token, claimed as `kind: "scratch"`. */
+  offerScratch(id: string): string;
   changeOpenedOnDisk(file: string, text: string): void;
   replaceOpened(file: string): void;
   /** A copy in an opened file's history, as the companion kept it (`content: false`: noted without its text). */

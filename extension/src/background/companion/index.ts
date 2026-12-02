@@ -12,15 +12,41 @@ import { chromeScratchLanguages } from './languages';
 import { canConnectNative, nativeLink } from '@src/projects/companion/link';
 import { chromeCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
+import { chromeOpenFilesSettings } from '@src/projects/openFiles/settings';
 import { chromePermission } from '@src/projects/permission';
 import { APP_PAGE } from '@src/shared/pages';
-import type { CompanionHub } from './hub';
+import type { TabRegistry } from '../tabs/registry';
+import type { CompanionHub, OpenPlacement } from './hub';
+import type { OpenFilesSettingsStore } from '@src/projects/openFiles/settings';
 
 export interface CompanionWorkerApi {
   runtime: Pick<typeof chrome.runtime, 'onConnect' | 'getURL' | 'getManifest'>;
-  tabs: Pick<typeof chrome.tabs, 'create'>;
+  tabs: Pick<typeof chrome.tabs, 'create' | 'update'>;
   windows: Pick<typeof chrome.windows, 'update' | 'create'>;
 }
+
+/**
+ * Where a file or a scratch the companion opens goes (D63): the setting «Open files and scratches in» (the same store
+ * Settings and the Projects page write), the register's tab used last, and that tab and its window brought forward —
+ * `tabs.update {active}` and `windows.update {focused}` need no permission.
+ */
+export const chromePlacement = (
+  api: Pick<CompanionWorkerApi, 'tabs' | 'windows'>,
+  tabs: Pick<TabRegistry, 'lastActive' | 'show'>,
+  settings: OpenFilesSettingsStore = chromeOpenFilesSettings(),
+): OpenPlacement => ({
+  settings: () => settings.get(),
+  lastActive: () => tabs.lastActive(),
+  show: (tabId, hash) => tabs.show(tabId, hash),
+  async bringForward(tabId, windowId) {
+    try {
+      await api.tabs.update(tabId, { active: true });
+      await api.windows.update(windowId, { focused: true });
+    } catch {
+      // asked; the browser or the system said no (macOS lets only the active application hand activation over)
+    }
+  },
+});
 
 /** Opens a page of ours at `hash` and brings its window forward; a browser with no window gets a new one. */
 const openPage =
@@ -39,7 +65,7 @@ const openPage =
     }
   };
 
-export const startCompanionWorker = (api: CompanionWorkerApi): CompanionHub => {
+export const startCompanionWorker = (api: CompanionWorkerApi, tabs?: TabRegistry): CompanionHub => {
   const permission = chromePermission(canConnectNative);
   const hub = createCompanionHub({
     connection: keepTrying =>
@@ -52,6 +78,7 @@ export const startCompanionWorker = (api: CompanionWorkerApi): CompanionHub => {
         keepTrying,
       }),
     openTab: openPage(api),
+    ...(tabs && { place: chromePlacement(api, tabs) }),
   });
   api.runtime.onConnect.addListener(port => {
     if (port.name === COMPANION_PORT) hub.attach(port);

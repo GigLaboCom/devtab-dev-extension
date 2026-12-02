@@ -11,6 +11,7 @@ import {
   OPEN_FILES_BRING_FORWARD_KEY,
   OPEN_FILES_DEFAULTS,
   OPEN_FILES_OPENED_KEY,
+  OPEN_FILES_OPEN_IN_KEY,
   OPEN_FILES_REUSE_TAB_KEY,
   memoryOpenFilesSettings,
   storedOpenFilesSettings,
@@ -389,23 +390,45 @@ describe('openedFileSaver', () => {
 });
 
 describe('the settings of opened files', () => {
-  it('defaults: the same tab, brought forward, nothing opened yet', async () => {
-    expect(OPEN_FILES_DEFAULTS).toEqual({ reuseTab: true, bringForward: true, opened: false });
+  it('defaults: the tab used last, brought forward, nothing opened yet', async () => {
+    expect(OPEN_FILES_DEFAULTS).toEqual({ openIn: 'last-active', bringForward: true, opened: false });
     expect(await memoryOpenFilesSettings().get()).toEqual(OPEN_FILES_DEFAULTS);
     expect(await storedOpenFilesSettings(() => null).get()).toEqual(OPEN_FILES_DEFAULTS);
   });
 
   it('one key each in the extension’s storage; a stored value of another type is the default', async () => {
-    const kept: Record<string, unknown> = { [OPEN_FILES_REUSE_TAB_KEY]: 'no', [OPEN_FILES_BRING_FORWARD_KEY]: false };
+    const kept: Record<string, unknown> = {
+      [OPEN_FILES_OPEN_IN_KEY]: 'somewhere',
+      [OPEN_FILES_BRING_FORWARD_KEY]: false,
+    };
     const area = {
       get: vi.fn((keys: string[]) => Promise.resolve(Object.fromEntries(keys.map(k => [k, kept[k]])))),
       set: vi.fn((items: Record<string, unknown>) => Promise.resolve(void Object.assign(kept, items))),
     };
     const store = storedOpenFilesSettings(() => area as never);
-    expect(await store.get()).toEqual({ reuseTab: true, bringForward: false, opened: false });
-    await store.set({ opened: true, reuseTab: false });
-    expect(area.set).toHaveBeenCalledWith({ [OPEN_FILES_OPENED_KEY]: true, [OPEN_FILES_REUSE_TAB_KEY]: false });
-    expect(await store.get()).toEqual({ reuseTab: false, bringForward: false, opened: true });
+    expect(await store.get()).toEqual({ openIn: 'last-active', bringForward: false, opened: false });
+    await store.set({ opened: true, openIn: 'new-tab' });
+    expect(area.set).toHaveBeenCalledWith({ [OPEN_FILES_OPENED_KEY]: true, [OPEN_FILES_OPEN_IN_KEY]: 'new-tab' });
+    expect(await store.get()).toEqual({ openIn: 'new-tab', bringForward: false, opened: true });
+    // Nothing but a choice it knows is written.
+    area.set.mockClear();
+    await store.set({ openIn: 'elsewhere' as never, bringForward: 'yes' as never });
+    expect(area.set).not.toHaveBeenCalled();
+  });
+
+  it('the former switch «Open it in this tab» turned off reads as a new tab, until the choice is stored', async () => {
+    const kept: Record<string, unknown> = { [OPEN_FILES_REUSE_TAB_KEY]: false };
+    const area = {
+      get: (keys: string[]) => Promise.resolve(Object.fromEntries(keys.map(k => [k, kept[k]]))),
+      set: (items: Record<string, unknown>) => Promise.resolve(void Object.assign(kept, items)),
+    };
+    const store = storedOpenFilesSettings(() => area as never);
+    expect((await store.get()).openIn).toBe('new-tab');
+    await store.set({ openIn: 'last-active' });
+    expect((await store.get()).openIn).toBe('last-active');
+    kept[OPEN_FILES_REUSE_TAB_KEY] = true;
+    delete kept[OPEN_FILES_OPEN_IN_KEY];
+    expect((await store.get()).openIn).toBe('last-active');
   });
 
   it('a storage that fails only loses the memory', async () => {

@@ -6,21 +6,23 @@
  * The group is not there at all while nothing is listed and nothing was ever opened here, nor while the companion does
  * not offer files (ProjectsPage.tsx decides).
  *
- * The two settings that live in the extension (open in this tab, bring the window forward) are here, in both
+ * The two settings that live in the extension (which tab files and scratches open in, bring the window forward) are here, in both
  * editions. The terminal command that sends a file here is named only where the edition edits these files (Pro): the
  * free page does not advertise it (D42, D40).
  */
 import { ForgetFileDialog } from './ForgetFileDialog';
 import { TEXT, printable } from './text';
 import { routeHash } from '../route';
+import { OPEN_IN } from '@src/projects/openFiles/settings';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import { Label } from '@workspace/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { XIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { OpenFilesEdition } from '@src/edition/edition';
 import type { OpenedFile } from '@src/projects/openFiles/files';
-import type { OpenFilesSettings } from '@src/projects/openFiles/settings';
+import type { OpenFilesSettings, OpenIn } from '@src/projects/openFiles/settings';
 import type { ReactElement } from 'react';
 
 export interface FilesGroupProps {
@@ -107,12 +109,21 @@ export const FilesGroup = ({
         <fieldset className="kit-projects-opened-settings">
           <legend className="kit-projects-part-hint">{TEXT.openFiles.settingsTitle}</legend>
           <div className="kit-projects-opened-setting">
-            <Checkbox
-              id="opened-files-reuse-tab"
-              checked={settings.reuseTab}
-              onCheckedChange={checked => onSettings({ reuseTab: checked === true })}
-            />
-            <Label htmlFor="opened-files-reuse-tab">{TEXT.openFiles.reuseTab}</Label>
+            <Label id="opened-files-open-in">{TEXT.openFiles.openIn}</Label>
+            <Select
+              value={settings.openIn}
+              onValueChange={value => OPEN_IN.includes(value as OpenIn) && onSettings({ openIn: value as OpenIn })}>
+              <SelectTrigger aria-labelledby="opened-files-open-in" size="sm" className="w-60">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {OPEN_IN.map(where => (
+                  <SelectItem key={where} value={where}>
+                    {TEXT.openFiles.openInChoice[where]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="kit-projects-opened-setting">
             <Checkbox

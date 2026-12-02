@@ -163,8 +163,12 @@
     "ownTitle": "Wenn eine Datei ankommt",
     "ownIntro": "Diese Seite entscheidet das selbst, für Dateien, die die Begleit-App hierher sendet.",
     "ownIntroFree": "Diese Seite entscheidet das selbst, für Dateien, die die Begleit-App hierher sendet.",
-    "reuseTab": "In diesem Tab öffnen",
-    "reuseTabHint": "Aus: Jede Datei öffnet sich in einem eigenen neuen Tab.",
+    "openIn": "Open files and scratches in",
+    "openInHint": "With no DevTab.Dev tab open, a new tab opens.",
+    "openInChoice": {
+      "last-active": "The last active DevTab.Dev tab",
+      "new-tab": "A new tab"
+    },
     "bringForward": "Dieses Fenster nach vorn holen",
     "bringForwardHint": "Wenn eine Datei ankommt, während Sie woanders sind.",
     "decidesTitle": "In der Begleit-App festgelegt",

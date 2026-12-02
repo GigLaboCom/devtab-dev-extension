@@ -12,12 +12,15 @@
  *   hears the first subscription and the last unsubscription, and a page that goes away gives back its own. A new
  *   connection hears them all again (the companion forgets them with the old one). A project's event goes to the pages
  *   subscribed to it; an event of no project to every page.
- * - **Which page a file opened from the system goes to** (`page.activity`, `open.requested`; D42): each page tells its
- *   visibility and focus as before, the worker tells the companion the extension's sum (visible if any page is, the
- *   latest focus of any) — also with no page, so the companion hands the file to this browser profile's worker instead
- *   of starting a browser (research/chrome-profiles-macos-privacy.md, (б2)). The file goes to the page that told the
- *   latest focus, a visible one first — the companion's own rule, applied among the pages; with no such page the worker
- *   opens one on the token (`#/projects/open/<token>`), which claims it.
+ * - **Which tab a file or a scratch the companion opens goes to** (`page.activity`, `open.requested`; D42, D63): each
+ *   Projects page tells its visibility and focus as before, the worker tells the companion the extension's sum (visible
+ *   if any page is, the latest focus of any) — also with no page, so the companion hands the opening to this browser
+ *   profile's worker instead of starting a browser (research/chrome-profiles-macos-privacy.md, (б2)). Where it goes is
+ *   the person's setting «Open files and scratches in» (`HubDeps.place`): the DevTab.Dev tab used last — whatever it
+ *   shows: a Projects page there gets the event and claims it, any other page of ours is sent to
+ *   `#/projects/open/<token>`, which claims it — or a new tab on that address; with no tab of ours, a new tab. Without
+ *   `place` (a host with no register of tabs): the Projects page that told the latest focus, a visible one first — the
+ *   companion's own rule, applied among the pages — or a new tab.
  * - **Calls**: forwarded as they are, with their cancellation and the parts of a stream; a call made for a connection
  *   that is gone is refused (`not-running`), as on a closed port.
  *
@@ -30,6 +33,7 @@ import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionClient, CompanionEventFrame, Welcome } from '@src/projects/companion/client';
 import type { PageMessage, RelayPort, WorkerMessage } from '@src/projects/companion/relayWire';
 import type { CompanionConnection } from '@src/projects/connection';
+import type { OpenFilesSettings } from '@src/projects/openFiles/settings';
 
 export { COMPANION_PORT };
 
@@ -39,11 +43,25 @@ const OPEN_REQUESTED = 'open.requested';
 const TOKEN = /^[0-9a-f]{32}$/;
 const CONNECTED = new Set(['ready', 'ready-empty', 'not-initialised']);
 
+/** Where an opening goes (D63): the person's setting, and the register of our tabs (src/background/tabs). */
+export interface OpenPlacement {
+  /** The setting «Open files and scratches in», and whether the tab comes forward. */
+  settings(): Promise<Pick<OpenFilesSettings, 'openIn' | 'bringForward'>>;
+  /** The tab of ours the person used last, or null when none is open. */
+  lastActive(): { tabId: number; windowId: number } | null;
+  /** Sends a tab of ours to an address; false when it cannot be told. */
+  show(tabId: number, hash: string): boolean;
+  /** Brings a tab and its window forward; resolves whatever happens. */
+  bringForward(tabId: number, windowId: number): Promise<void>;
+}
+
 export interface HubDeps {
   /** Makes the one connection; `keepTrying` says whether a page is there to wait for the companion. */
   connection(keepTrying: () => boolean): CompanionConnection;
   /** Opens a page of ours at `hash` in a new tab and brings it forward (a file with no page to show it). */
   openTab(hash: string): Promise<void>;
+  /** Where a file or a scratch the companion opens goes; absent: to the Projects page with the latest focus. */
+  place?: OpenPlacement;
   /**
    * What the extension tells about itself to every new connection, sent first on each connection (ahead of the
    * subscriptions, the activity and the calls of the pages, which hear of the connection only after it): the place for D62's list of scratch kinds (languages, names, file extensions), which the
@@ -68,6 +86,8 @@ export interface CompanionHub {
 
 interface Page {
   port: RelayPort;
+  /** The page's tab, as Chrome says (none from the menu). */
+  tabId: number | null;
   subscribed: Set<string>;
   activity: { visible: boolean; focusedAt: number; at: number } | null;
   calls: Map<number, AbortController>;
@@ -169,8 +189,32 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
       if (event.project === null || page.subscribed.has(event.project)) post(page, { t: 'event', event });
   });
 
-  /** A file opened from the system: to the page with the latest focus (a visible one first), or a new page. */
+  /** A file or a scratch the companion opens: where the setting says (`place`), else by the pages' activity. */
   const handOver = (event: CompanionEventFrame): void => {
+    const token = isObject(event.data) ? event.data.token : undefined;
+    if (deps.place && typeof token === 'string' && TOKEN.test(token)) return void placed(deps.place, event, token);
+    byActivity(event);
+  };
+
+  /**
+   * By the setting: a new tab, or the tab used last — its Projects page gets the event and claims the token itself
+   * (bringing itself forward, as before); any other page of ours goes to the token's address and comes forward here.
+   */
+  const placed = async (place: OpenPlacement, event: CompanionEventFrame, token: string): Promise<void> => {
+    const hash = `#/projects/open/${token}`;
+    const { openIn, bringForward } = await place
+      .settings()
+      .catch(() => ({ openIn: 'last-active' as const, bringForward: true }));
+    const last = openIn === 'last-active' ? place.lastActive() : null;
+    if (!last) return deps.openTab(hash);
+    const listening = [...pages].find(page => page.tabId === last.tabId && page.activity);
+    if (listening) return post(listening, { t: 'event', event });
+    if (!place.show(last.tabId, hash)) return deps.openTab(hash);
+    if (bringForward) await place.bringForward(last.tabId, last.windowId);
+  };
+
+  /** A file opened from the system: to the page with the latest focus (a visible one first), or a new page. */
+  const byActivity = (event: CompanionEventFrame): void => {
     let chosen: Page | null = null;
     const key = (p: Page) => [p.activity!.visible ? 1 : 0, p.activity!.focusedAt, p.activity!.at] as const;
     for (const page of pages) {
@@ -278,7 +322,14 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
     attached: () => pages.size,
     start: async () => connection.start(),
     attach(port) {
-      const page: Page = { port, subscribed: new Set(), activity: null, calls: new Map() };
+      const tab = port.sender?.tab?.id;
+      const page: Page = {
+        port,
+        tabId: Number.isSafeInteger(tab) ? tab! : null,
+        subscribed: new Set(),
+        activity: null,
+        calls: new Map(),
+      };
       const wasAlone = pages.size === 0;
       pages.add(page);
       port.onMessage.addListener(raw => {

@@ -120,7 +120,7 @@ const code = await load(
   import { SYNC_PERIOD_MS, SYNC_DELAY_MS } from ${at('extension/src/projects/scratch/engine.ts')};
   import { TOMBSTONE_DAYS } from ${at('extension/src/projects/scratch/storage.ts')};
   import { SYNC_SCRATCH_BYTES, SYNC_PART_BYTES, SYNC_WRITE_GAP_MS, SYNC_ENTRY_PREFIX, SYNC_PART_PREFIX } from ${at('extension/src/projects/scratch/sync.ts')};
-  import { OPEN_FILES_DEFAULTS, OPEN_FILES_REUSE_TAB_KEY, OPEN_FILES_BRING_FORWARD_KEY, OPEN_FILES_OPENED_KEY } from ${at('extension/src/projects/openFiles/settings.ts')};
+  import { OPEN_FILES_DEFAULTS, OPEN_FILES_OPEN_IN_KEY, OPEN_FILES_REUSE_TAB_KEY, OPEN_FILES_BRING_FORWARD_KEY, OPEN_FILES_OPENED_KEY } from ${at('extension/src/projects/openFiles/settings.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -167,7 +167,7 @@ const code = await load(
       providers: SCRATCH_PROVIDERS_DEFAULT, providersKey: SCRATCH_PROVIDERS_KEY, placeKey: SCRATCH_PLACE_KEY,
       engine: { periodMs: SYNC_PERIOD_MS, delayMs: SYNC_DELAY_MS, tombstoneDays: TOMBSTONE_DAYS },
       sync: { bytes: SYNC_SCRATCH_BYTES, part: SYNC_PART_BYTES, gapMs: SYNC_WRITE_GAP_MS, entry: SYNC_ENTRY_PREFIX, parts: SYNC_PART_PREFIX } },
-    openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
+    openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { openIn: OPEN_FILES_OPEN_IN_KEY, reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).openFiles, inFree: editionFor({ kind: 'fixed', edition: 'free' }).openFiles },
     diagnostics: { send: DIAGNOSTICS_DEFAULT, key: DIAGNOSTICS_KEY, levels: DIAGNOSTICS_LEVELS, ring: [RING_RECORDS, RING_BYTES],
       batch: [MAX_BATCH_RECORDS, MAX_BATCH_BYTES], flushMs: LOG_FLUSH_MS, backoffMs: LOG_MAX_BACKOFF_MS,
@@ -552,10 +552,10 @@ out.push(
         '—',
       ],
       [
-        'Файл приходит к подключённой странице — в этой же вкладке',
-        `${onOff(of.defaults.reuseTab)} (выкл — страница отдаёт номер новой вкладке своей страницы)`,
-        'группа «Files»: «Open it in this tab»; Settings → Projects & Companion — то же хранилище',
-        `\`${of.keys.reuseTab}\``,
+        'Куда открываются файлы и скретчи от компаньона (D63; выбирает фоновая часть)',
+        `\`${of.defaults.openIn}\` — последняя активная вкладка DevTab.Dev, что бы она ни показывала (\`new-tab\` — всегда новая вкладка); нет ни одной вкладки — новая вкладка`,
+        'группа «Files» и Settings → Projects & Companion: «Open files and scratches in» — одно хранилище',
+        `\`${of.keys.openIn}\` (пока его нет, сохранённое \`${of.keys.reuseTab}\` = false читается как \`new-tab\`)`,
       ],
       [
         'Вывести вкладку и окно вперёд, когда файл пришёл',

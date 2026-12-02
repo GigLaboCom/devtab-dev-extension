@@ -564,7 +564,11 @@
     "forgetOf": "{name} vergessen",
     "forgetTitle": "Aus dieser Liste entfernen und die Kopien der Begleit-App davon löschen. Die Datei selbst bleibt unverändert.",
     "settingsTitle": "Wenn eine Datei ankommt",
-    "reuseTab": "In diesem Tab öffnen",
+    "openIn": "Open files and scratches in",
+    "openInChoice": {
+      "last-active": "The last active DevTab.Dev tab",
+      "new-tab": "A new tab"
+    },
     "bringForward": "Dieses Fenster nach vorn holen",
     "commandHint": "Um eine Datei vom Terminal aus hier zu öffnen:",
     "copyToScratch": "In eine Scratch-Datei kopieren",
