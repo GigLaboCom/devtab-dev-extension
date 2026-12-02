@@ -3,11 +3,18 @@
 // change there shows the new language at once without a reload, `auto` follows the browser (English in this profile),
 // and the layout holds in every language: each page measured at a wide and a narrow width, and whatever does not fit in
 // a language but fits in English fails — a page that scrolls sideways, a box that cuts its words, words that stick out
-// of their box, a button on more than two lines. What already does not fit in English is reported apart (not a
-// translation's fault). The longest language — the most characters over all its catalogues — is named in the report.
-// Run by scripts/e2e-check.mjs (step `languages`); screenshots of each language go where --shots says.
+// of their box, a button on more than two lines. A label that may give way (a breadcrumb in a narrow window, a mark in a
+// tree row) carries its whole text in its own `title`: its cut is reported, not failed. What already does not fit in
+// English is reported apart (not a translation's fault). The longest language — the most characters over all its
+// catalogues — is named in the report.
+// Every page is measured with its words made wider than they are here (SPARE: letter-spacing on every element, about
+// +5 % of a line's width): the same font is that much wider on Linux and Windows, so a label that fits here only just
+// would be cut there — it fails here instead. Sizes, not time: nothing here depends on how fast the machine is.
+// Run by scripts/e2e-check.mjs (step `languages`); screenshots of each language go where --shots says (with the spare).
+// LANGUAGES_PAGES=start,tool/compress measures only those pages (while working on a layout); LANGUAGES_SPARE=0 measures
+// the words as they are.
 
-/* global document, getComputedStyle, chrome, window -- page.evaluate callbacks run in the pages */
+/* global document, getComputedStyle, chrome, window, CSSStyleSheet -- page.evaluate callbacks run in the pages */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -84,6 +91,40 @@ const ROUTES = [
     ready: '[role="tablist"]',
   })),
 ];
+const PAGES = process.env.LANGUAGES_PAGES?.split(',').map(s => s.trim());
+const MEASURED = PAGES ? ROUTES.filter(r => PAGES.includes(r.name)) : ROUTES;
+
+/**
+ * The spare added to every word before measuring: letter-spacing in em on every element (each its own font size), what
+ * a line of IBM Plex Sans gains on Linux, where the same font draws about 5 % wider (docs/tasks/linux-first-run.done.md).
+ * The check below measures what it really adds and fails when that is under MIN_SPARE.
+ */
+const SPARE_EM = Number(process.env.LANGUAGES_SPARE ?? 0.028);
+const MIN_SPARE = SPARE_EM > 0 ? 0.05 : 0;
+
+/** Runs in the page: puts the spare on (an adopted sheet — the page's CSP lets no <style> in), unlayered, so it wins. */
+const widenWords = em => {
+  if (!em || document.widenedBy === em) return;
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`*, *::before, *::after { letter-spacing: ${em}em; }`);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  document.widenedBy = em;
+};
+
+/** Runs in the page: how much wider a long label of the page's own font is with the spare, as a fraction. */
+const spareOf = em => {
+  const probe = document.createElement('span');
+  probe.textContent = 'Conversor de mayúsculas y formatos — Komprimieren / Dekomprimieren';
+  probe.style.cssText = 'position:absolute;white-space:nowrap;font-size:14px';
+  document.body.append(probe);
+  probe.style.letterSpacing = '0';
+  const plain = probe.getBoundingClientRect().width;
+  probe.style.letterSpacing = `${em}em`;
+  const wide = probe.getBoundingClientRect().width;
+  probe.remove();
+  return wide / plain - 1;
+};
+
 const WIDTHS = [
   { width: 1280, height: 800 },
   { width: 800, height: 800 },
@@ -120,7 +161,14 @@ const measurePage = () => {
     const cs = getComputedStyle(el);
     const clipsX = cs.overflowX === 'hidden' || cs.overflowX === 'clip' || cs.textOverflow === 'ellipsis';
     if (clipsX && el.scrollWidth > el.clientWidth + 1 && el.innerText.trim())
-      add('cuts its words', el, el.scrollWidth, el.clientWidth);
+      // A label that may give way says itself whole in its own title (a breadcrumb, a mark in a tree row): reported
+      // apart; any other cut label fails.
+      add(
+        clip(el.getAttribute('title') ?? '') === clip(el.innerText) ? 'cut, whole in its title' : 'cuts its words',
+        el,
+        el.scrollWidth,
+        el.clientWidth,
+      );
   }
   for (const el of all) {
     if (!el.matches('button, label, a, h1, h2, h3, [role="tab"], [role="menuitem"], [role="option"]')) continue;
@@ -178,12 +226,14 @@ export const runLanguagesChecks = async ({ ctx, id, check, shoot, report, sleep 
         throw new Error(`${route.name} at ${size.width} px: ${route.ready} did not show — ${e.message.split('\n')[0]}`);
       });
     await sleep(700);
+    await page.evaluate(() => document.fonts.ready);
   };
   const measureAll = async code => {
     const problems = [];
     for (const size of WIDTHS)
-      for (const route of ROUTES) {
+      for (const route of MEASURED) {
         await open(route, size);
+        await page.evaluate(widenWords, SPARE_EM);
         for (const p of await page.evaluate(measurePage)) problems.push({ ...p, page: route.name, width: size.width });
         if (size.width === WIDTHS[0].width && ['start', 'project', 'settings/general'].includes(route.name))
           await shoot(page, `languages-${code}-${route.name.replace('/', '-')}.png`);
@@ -193,11 +243,30 @@ export const runLanguagesChecks = async ({ ctx, id, check, shoot, report, sleep 
   const key = p => `${p.page}|${p.width}|${p.kind}|${p.selector}`;
 
   try {
-    // English first: what already does not fit there is not a translation's fault.
+    // The spare is really there: a long label in the page's font is at least MIN_SPARE wider with it.
     await choose('en');
+    await open(ROUTES[0], WIDTHS[0]);
+    const spare = await page.evaluate(spareOf, SPARE_EM);
+    result.spare = { em: SPARE_EM, measured: +spare.toFixed(4) };
+    check(
+      `languages: the words are measured ${(spare * 100).toFixed(1)} % wider than drawn here (at least ${MIN_SPARE * 100} %: the same font on Linux and Windows)`,
+      spare >= MIN_SPARE,
+      `letter-spacing ${SPARE_EM}em`,
+    );
+
+    // English first: what already does not fit there is not a translation's fault.
     const english = await measureAll('en');
     const known = new Set(english.map(key));
     result.knownInEnglish = english;
+    const englishCuts = english.filter(p => p.kind !== 'cut, whole in its title');
+    check(
+      `languages: en — every page fits at ${WIDTHS.map(w => w.width).join(' and ')} px, with the spare (${MEASURED.length} pages)`,
+      englishCuts.length === 0,
+      englishCuts
+        .slice(0, 8)
+        .map(p => `${p.page} ${p.width}: ${p.kind} — ${p.selector} «${p.text}» ${p.measured}/${p.available}`)
+        .join(' | '),
+    );
 
     for (const code of LANGUAGES.filter(c => c !== 'en')) {
       await choose(code);
@@ -215,10 +284,12 @@ export const runLanguagesChecks = async ({ ctx, id, check, shoot, report, sleep 
         seen.lang === tagOf(code) && seen.tabs.length > 0 && !seen.tabs.includes('Appearance'),
         `lang ${seen.lang}; tabs ${seen.tabs.join(' · ')}`,
       );
-      const problems = (await measureAll(code)).filter(p => !known.has(key(p)));
+      const found = (await measureAll(code)).filter(p => !known.has(key(p)));
+      const problems = found.filter(p => p.kind !== 'cut, whole in its title');
       result.layout[code].problems = problems;
+      result.layout[code].cutWithTitle = found.filter(p => p.kind === 'cut, whole in its title');
       check(
-        `languages: ${code} — every page fits at ${WIDTHS.map(w => w.width).join(' and ')} px as it does in English (${ROUTES.length} pages)`,
+        `languages: ${code} — every page fits at ${WIDTHS.map(w => w.width).join(' and ')} px as it does in English, with the spare (${MEASURED.length} pages)`,
         problems.length === 0,
         problems
           .slice(0, 8)
