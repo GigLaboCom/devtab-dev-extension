@@ -1,7 +1,8 @@
 // The start page assembled from what is kept (D16, docs/research/start-route-budget.md), run by scripts/e2e-start.mjs:
 //   - what a new tab loads after its first load: only the code of the parts that are on (`<id>.run`) and what they
-//     import, the shortcut listener, the page's diagnostics and — when pasted text may need them — the tools'
-//     `detect`; never the shell, the tools' definitions or components, a part that is off, the editor or the wasm;
+//     import, the shortcut listener, the page's diagnostics, the tab's report to the service worker and — when pasted
+//     text may need them — the tools' `detect`; never the shell, the tools' definitions or components, a part that is
+//     off, the editor or the wasm;
 //   - when: the parts' code (performance marks `start-part-<id>`) against the first paint; the `idle` parts (fuzzy
 //     matching, opening a tool for pasted text), the detectors and the page's diagnostics (mark `diagnostics`) only
 //     after it;
@@ -148,6 +149,8 @@ export const runAssemblyChecks = async ({
       ...graph.named('catalog'),
       // The page's diagnostics (extension/src/shared/diagnostics/install.ts), whatever is on, after the first paint.
       ...graph.named('install'),
+      // The tab telling the service worker where it is (extension/src/app/tabPresence.ts, D63), after the first paint.
+      ...graph.named('tabPresence'),
       ...(on.some(p => p.id === 'recognisePaste')
         ? [...graph.named('detectors'), ...graph.named('toolRecogniser')]
         : []),
