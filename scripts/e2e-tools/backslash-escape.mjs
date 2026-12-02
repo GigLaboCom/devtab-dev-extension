@@ -20,7 +20,7 @@ import {
 const T = 'String Escape';
 const MI = 1024 * 1024;
 
-export default async ({ ctx, page, base, check, shoot, sleep }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   const go = async hash => {
     // The first move onto the extension's page (from a blank tab when this module runs alone) is a normal one.
     if (!page.url().startsWith(base)) await page.goto(`${base}${hash}`);
@@ -270,13 +270,13 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     check(
       `${T}: §12 1 Mi follows the edit on the page; 5 Mi escape and unescape come from the worker after the pause; one more refuses at once`,
       live.length === (MI / 32) * 37 &&
-        live.elapsed < 300 &&
         workerEscape.length === 10 * MI &&
         workerUnescape.length === (5 * MI) / 2 &&
         refused.error === 'Input is larger than 5 MB. This tool works with up to 5 MB.' &&
         refused.length === 0,
       `1 Mi on the page ${live.elapsed} ms (longest task ${live.longest} ms); 5 Mi of backslashes escaped in ${workerEscape.elapsed} ms (longest task ${workerEscape.longest} ms); 5 Mi of \\n unescaped in ${workerUnescape.elapsed} ms (longest task ${workerUnescape.longest} ms); 5 Mi + 1 refused in ${refused.elapsed} ms; 4 keys typed into the 5 Mi input in ${typing} ms`,
     );
+    time(`${T}: 1 Mi answered on the page, before the worker's 300 ms pause`, live.elapsed, 300);
 
     // §7: escaped text pasted into the start page's field opens this tool in Unescape; other tools' inputs, paths and
     // regular expressions do not. A paste that opened a tool is gone back over, so the tab's history does not grow.

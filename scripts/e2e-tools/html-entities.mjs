@@ -177,7 +177,7 @@ const SEP = '';
 
 const show = s => JSON.stringify(s).slice(0, 80);
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const frame = page.locator('[data-slot="tool-page"]');
   const input = page.getByLabel('Input');
   const result = page.getByLabel('Result');
@@ -512,11 +512,9 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     const refused = await timed(`${'a'.repeat(5 * 1024 * 1024)}b`, 0);
     const refusal = (await errorLine.innerText()).trim();
     check(
-      `${T}: §12 1 Mi follows the edit at once; 5 Mi decodes and encodes after the pause; 300,000 ampersands; one over 5 Mi refuses`,
+      `${T}: §12 1 Mi follows the edit; 5 Mi decodes and encodes after the pause; 300,000 ampersands; one over 5 Mi refuses`,
       live.length === units(1024 * 1024) * decodedUnit &&
-        live.elapsed < 300 &&
         max.length === units(5 * 1024 * 1024) * decodedUnit &&
-        max.longest < 1000 &&
         emoji.length === emojiUnits * '<p>Tom & Jerry</p> 😀 '.length &&
         amps.length === 300_000 &&
         ampNames.length === 300_000 &&
@@ -525,6 +523,8 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
         refused.length === 0,
       `1 Mi decode ${live.elapsed} ms (longest task ${live.longest} ms); 5 Mi decode ${max.elapsed} ms (longest ${max.longest} ms); 5 Mi decode to ${emojiUnits.toLocaleString('en-US')} emoji ${emoji.elapsed} ms (longest ${emoji.longest} ms, the field's layout); 300,000 × & ${amps.elapsed} ms (longest ${amps.longest} ms); 150,000 × &a ${ampNames.elapsed} ms (longest ${ampNames.longest} ms); 5 Mi encode ${encodeMax.elapsed} ms (longest ${encodeMax.longest} ms); 5 Mi + 1 refused in ${refused.elapsed} ms`,
     );
+    time(`${T}: 1 Mi decoded at once, before the 300 ms pause`, live.elapsed, 300);
+    time(`${T}: longest task while 5 Mi decodes`, max.longest, 1000);
     report.htmlEntitiesTimings = { live, max, emoji, amps, ampNames, encodeMax, refused };
     await input.fill('');
 

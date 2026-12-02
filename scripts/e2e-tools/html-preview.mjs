@@ -180,7 +180,7 @@ const auditFrame = () => {
   return problems;
 };
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const origin = `chrome-extension://${new URL(base).host}`;
   const timings = {};
   report.htmlPreview = timings;
@@ -766,24 +766,32 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     large.after = await timed('<h1>back</h1>');
     Object.assign(timings, large);
     check(
-      `${T}: §12 64 Ki and 256 Ki at once, 512 Ki and 1 Mi after the pause; the pathological megabytes all drawn, no task of 3 s (a table over 1 000 columns loses its collapsed borders, one of 1 000 keeps them); nesting over 512 levels refused within a second, before it is parsed; above 1 Mi refused; the page answers after`,
+      `${T}: §12 64 Ki and 256 Ki at once, 512 Ki and 1 Mi after the pause; the pathological megabytes all drawn (a table over 1 000 columns loses its collapsed borders, one of 1 000 keeps them); nesting over 512 levels refused before it is parsed; above 1 Mi refused; the page answers after`,
       [large.live64k, large.live256k, large.settled512k, large.max1m, ...shapes.map(s => large[s]), large.after].every(
         t => t.drawn,
       ) &&
         large.settled512k.elapsed >= 300 &&
-        [large.live64k, large.live256k, large.settled512k, large.max1m, ...shapes.map(s => large[s])].every(
-          t => t.longest < 3000,
-        ) &&
-        // refused before it is parsed (no node drawn): a second on a free machine, with room for a busy one
-        deepShapes.every(k => large[k].refused && large[k].empty && large[k].elapsed < 3000) &&
+        // refused before it is parsed: no node drawn
+        deepShapes.every(k => large[k].refused && large[k].empty) &&
         large.nest500.nodes > 100_000 &&
         large.guard.atThousand === 'separate' &&
         large.guard.under === 'collapse' &&
         large.refused.empty &&
-        large.refused.copyOff &&
-        large.after.elapsed < 1000,
+        large.refused.copyOff,
       JSON.stringify(large),
     );
+    const drawnLarge = [large.live64k, large.live256k, large.settled512k, large.max1m, ...shapes.map(s => large[s])];
+    time(
+      `${T}: longest task while the large and pathological inputs are drawn`,
+      Math.max(...drawnLarge.map(t => t.longest)),
+      3000,
+    );
+    time(
+      `${T}: nesting over 512 levels refused (slowest shape)`,
+      Math.max(...deepShapes.map(k => large[k].elapsed)),
+      3000,
+    );
+    time(`${T}: the page answers after the refusal`, large.after.elapsed, 1000);
 
     // ---- The theme: the page goes dark, the preview stays the light page a browser shows.
     await show(MAIL);

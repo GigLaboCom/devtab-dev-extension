@@ -13,7 +13,7 @@
 //     that tab forward instead of opening another, and use our blank new tab when it is the current one; Escape closes
 //     it; it opens in the chosen theme (dark) and follows a change while open; it loads none of the main page's or the
 //     editor's scripts and no wasm, and its diagnostics only after its first paint; no console errors; its first
-//     paint is timed over 10 opens against a budget;
+//     paint is timed over 10 opens and reported against a budget (not checked: D61);
 //   - incognito (the extension allowed there, spanning mode): the menu opens in an incognito window and every item
 //     opens our page in a regular window — Tools (and a second time, the same tab), the start page, Settings.
 // Screenshots: the popup, light and dark (toolbar-menu-01-light.png, toolbar-menu-02-dark.png).
@@ -24,15 +24,19 @@ import { at, readDefinitions } from './read-definitions.mjs';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** p90 of the popup's first paint over 10 opens in headless Chrome for Testing, ms. */
+/**
+ * p90 of the popup's first paint over 10 opens in headless Chrome for Testing, ms. A goal reported against, not the
+ * threshold of a check (D61): defaults.md §4 lists it (scripts/defaults.mjs reads the name).
+ */
 const POPUP_PAINT_BUDGET = 150;
 
 const quantile = (values, q) => {
+  if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   return +sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))].toFixed(1);
 };
 
-export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report, sleep }) => {
+export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
   const button = await readDefinitions(`
     import { toolbarButton } from ${at('extension/src/toolbar/index.ts')};
@@ -65,10 +69,10 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
   };
 
   if (!button.popup) {
-    const pressed = ctx.waitForEvent('page', { timeout: 10_000 });
+    const pressed = ctx.waitForEvent('page', { timeout: 30_000 });
     await cdp.send('Extensions.triggerAction', { id, targetId: await tabTarget() });
     const fromButton = await pressed;
-    await fromButton.locator('[data-page="start"]').waitFor({ timeout: 10_000 });
+    await fromButton.locator('[data-page="start"]').waitFor({ timeout: 30_000 });
     check(
       `the toolbar button opens the start page (${newTab.start.opens.route ? 'by its address' : 'a new tab'})`,
       fromButton.url() === startUrl,
@@ -228,10 +232,10 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
   await shoot(light.shot, 'toolbar-menu-01-light.png');
 
   // Enter on the first item: the start page as the build reaches it, next to the current tab; the popup closes.
-  const opened = ctx.waitForEvent('page', { timeout: 10_000 });
+  const opened = ctx.waitForEvent('page', { timeout: 30_000 });
   await light.key('Enter', 13);
   const startTab = await opened;
-  await startTab.locator('[data-page="start"]').waitFor({ timeout: 10_000 });
+  await startTab.locator('[data-page="start"]').waitFor({ timeout: 30_000 });
   const startAt = await startTab.evaluate(() => chrome.tabs.getCurrent());
   check(
     `Enter on "${items[0].title}" opens the start page (${startUrl === base ? 'a new tab' : 'by its address'}) next to the current tab, and closes the menu`,
@@ -285,16 +289,16 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
     // Our blank new tab, current: "Tools" takes it over (the same document — Chrome's own pages do the same). The only
     // new tab open, so its tab target is the one at chrome://newtab/.
     for (const p of ctx.pages()) if (p.url() === base) await p.close();
-    const blankEvent = ctx.waitForEvent('page', { timeout: 10_000 });
+    const blankEvent = ctx.waitForEvent('page', { timeout: 30_000 });
     await sw.evaluate(() => chrome.tabs.create({}));
     const blank = await blankEvent;
-    await blank.locator('[data-page="start"]').waitFor({ timeout: 10_000 });
+    await blank.locator('[data-page="start"]').waitFor({ timeout: 30_000 });
     const before = ctx.pages().length;
     const blankTarget = (await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] })).targetInfos.find(
       t => t.url === 'chrome://newtab/',
     )?.targetId;
     await choose(null, 'tools', blankTarget);
-    await blank.waitForURL(`${base}#/tools`, { timeout: 5_000 }).catch(() => undefined);
+    await blank.waitForURL(`${base}#/tools`, { timeout: 30_000 }).catch(() => undefined);
     check(
       '"Tools" from our blank new tab goes there in that tab, opening none',
       blank.url() === `${base}#/tools` && ctx.pages().length === before,
@@ -315,7 +319,7 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
     options = ctx.pages().find(p => p.url() === optionsUrl) ?? null;
     if (!options) await sleep(50);
   }
-  await options?.getByRole('heading', { name: 'Settings', level: 1 }).waitFor({ timeout: 5_000 });
+  await options?.getByRole('heading', { name: 'Settings', level: 1 }).waitFor({ timeout: 30_000 });
   check(
     'Enter on "Settings" opens the options page (the settings route) and closes the menu',
     !!options && (await settingsMenu.gone()),
@@ -366,7 +370,7 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
   // Its diagnostics chunk is asked for only once the rows are painted (src/popup/main.ts marks its arrival): an order,
   // not a time — the mark is later than the first contentful paint however fast the machine is.
   await byAddress
-    .waitForFunction(() => performance.getEntriesByName('diagnostics').length > 0, null, { timeout: 10_000 })
+    .waitForFunction(() => performance.getEntriesByName('diagnostics').length > 0, null, { timeout: 30_000 })
     .catch(() => {});
   const order = await byAddress.evaluate(() => ({
     paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
@@ -382,7 +386,8 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
   for (let i = 0; i < 11; i++) {
     const p = await openPopup(anchorUrl);
     const t = await p.evaluate(async () => {
-      for (let j = 0; j < 100 && !performance.getEntriesByName('first-contentful-paint').length; j++) {
+      // Awaited up to a limit only against a hang (30 s): a loaded machine paints later, it does not paint never.
+      for (let j = 0; j < 3000 && !performance.getEntriesByName('first-contentful-paint').length; j++) {
         await new Promise(r => setTimeout(r, 10));
       }
       return {
@@ -419,9 +424,15 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
     heavy.length ? heavy.join(', ') : `${loads.length} files, ${bytes} bytes: ${loads.join(' ')}`,
   );
   check(
-    `the menu paints within ${POPUP_PAINT_BUDGET} ms (p90 of ${timing.opens} opens)`,
-    timing.p90 <= POPUP_PAINT_BUDGET,
-    `first paint median ${timing.median} / p90 ${timing.p90} / max ${timing.max} ms`,
+    `the menu paints on every one of ${paints.length} opens`,
+    paints.length === 10 && fcp.length === paints.length,
+    `${fcp.length} first paints`,
+  );
+  time(
+    `the menu: first paint, p90 of ${timing.opens} opens`,
+    timing.p90,
+    POPUP_PAINT_BUDGET,
+    `median ${timing.median}, max ${timing.max} ms`,
   );
 
   await anchor.close();
@@ -505,7 +516,7 @@ const runIncognitoChecks = async ({
   const start = await waitForPage(() => regularPages(startUrl).find(p => p !== tools));
   await chooseIn('settings');
   const options = await waitForPage(() => ctx.pages().find(p => p.url().startsWith(`${base}?options`)));
-  await options?.getByRole('heading', { name: 'Settings', level: 1 }).waitFor({ timeout: 5_000 });
+  await options?.getByRole('heading', { name: 'Settings', level: 1 }).waitFor({ timeout: 30_000 });
   check(
     `from an incognito window "${items[0].title}" and "Settings" open the start page and the options page in a regular window`,
     !!start && !!options,

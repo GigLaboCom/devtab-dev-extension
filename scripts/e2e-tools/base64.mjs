@@ -9,7 +9,7 @@
 import { forgetSavedParameters } from '../e2e-helpers.mjs';
 import { themeMode, withSettings } from '../e2e-theme.mjs';
 
-export default async ({ ctx, page, base, check, shoot, sleep }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   // Node's URL gives chrome-extension: URLs an opaque origin; the scheme and host are the origin Chrome means.
   const origin = `chrome-extension://${new URL(base).host}`;
   const cdp = await page.context().newCDPSession(page);
@@ -200,9 +200,8 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
   const refused = await timed(`${big}Q`, 0);
   const refusal = (await errorLine.innerText()).trim();
   check(
-    'Base64: §12 256 Ki follows the edit at once; 5 Mi decodes (text and hex) and encodes after the 300 ms pause; one more refuses',
+    'Base64: §12 256 Ki follows the edit; 5 Mi decodes (text and hex) and encodes after the 300 ms pause; one more refuses',
     liveRun.length === Math.ceil(262_144 / 3) * 4 &&
-      liveRun.elapsed < 300 &&
       decodeMax.length === (big.length / 4) * 3 &&
       hexMax.length === 3 * 3_932_160 - 1 &&
       encodeMax.length === 6_990_508 &&
@@ -210,6 +209,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
       refused.length === 0,
     `256 Ki encode ${liveRun.elapsed} ms (longest task ${liveRun.longest} ms); 5 Mi decode ${decodeMax.elapsed} ms (longest task ${decodeMax.longest} ms); 5 Mi to hex ${hexMax.elapsed} ms (longest task ${hexMax.longest} ms); 5 Mi encode ${encodeMax.elapsed} ms (longest task ${encodeMax.longest} ms); 5 Mi + 1 refused in ${refused.elapsed} ms; 4 keys typed into the 5 Mi input in ${typing} ms`,
   );
+  time('Base64: 256 Ki answered at once, before the 300 ms pause', liveRun.elapsed, 300);
   await input.fill('');
 
   // §7: Base64 of text pasted into the start page's field opens this tool in Decode; ordinary words do not.

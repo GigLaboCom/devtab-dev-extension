@@ -62,6 +62,9 @@
 //   8. the tool history (scripts/e2e-history.mjs): record, list, open, filter, delete by interval, export, delete
 //      everything, restore byte for byte, the master switch, a master password across two tabs, incognito;
 //   and not a single console error or page error on the way (the CSP's violations land there too).
+// Times are reported, never checked (AGENTS.md "Tests: Behaviour, Never the Machine's Speed"; D61): a step hands what it
+// measured to `time` with its budget, the line says "over budget" when it is, the report keeps them in `times`, and the
+// end of the run lists those over budget — the run passes or fails on behaviour alone.
 // Screenshots of each step go to --shots=<dir> (docs/screenshots/extension-dna/ for the record).
 //
 // Usage:
@@ -166,11 +169,24 @@ const loadPlaywright = () => {
 };
 const { chromium } = loadPlaywright();
 
-const report = { dist: DIST, startedAt: new Date().toISOString(), checks: [], console: [], shots: [] };
+const report = { dist: DIST, startedAt: new Date().toISOString(), checks: [], times: [], console: [], shots: [] };
 const check = (name, ok, detail = '') => {
   report.checks.push({ name, ok, detail });
   console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ` — ${detail}` : ''}`);
   return ok;
+};
+/**
+ * A time a step measured, against its budget: a line and an entry of `report.times`, never a failure. `ms` is the
+ * measured number (a p90, a median, the longest frame), `budget` the goal it is held to (defaults.md §4 for the start
+ * page and the menu; the step's own number otherwise). A loaded machine makes it "over budget", not the run red.
+ */
+const time = (name, ms, budget, detail = '') => {
+  const over = typeof ms !== 'number' || ms > budget;
+  report.times.push({ name, ms, budget, over, detail });
+  const shown = typeof ms === 'number' ? `${+ms.toFixed(1)} ms` : 'not measured';
+  console.log(
+    `⏱ ${name} — ${shown} (budget ${budget} ms)${over ? ' — over budget' : ''}${detail ? `; ${detail}` : ''}`,
+  );
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -453,11 +469,11 @@ try {
   );
 
   // 1b. The New Tab page.
-  if (want('start')) await runStartChecks({ ctx, sw, id, dist: DIST, check, shoot, report, sleep });
+  if (want('start')) await runStartChecks({ ctx, sw, id, dist: DIST, check, time, shoot, report, sleep });
   // 1b'. Our page by its address, the options page.
   if (want('own-page')) await runOwnPageChecks({ ctx, sw, id, dist: DIST, check, shoot, report, sleep });
   // 1c. The toolbar button.
-  if (want('toolbar')) await runToolbarChecks({ ctx, sw, id, dist: DIST, check, shoot, report, sleep });
+  if (want('toolbar')) await runToolbarChecks({ ctx, sw, id, dist: DIST, check, time, shoot, report, sleep });
 
   const page = await ctx.newPage();
   page.on('console', m => {
@@ -1031,7 +1047,18 @@ try {
   // 3. The tools: each tool's own checks (scripts/e2e-tools/<id>.mjs, found by scripts/e2e-tools.mjs), then the
   // controls of the JSON tool's page measured against gpui-kit.
   if (want('tools') || ONLY?.some(name => toolCheckModules().includes(`${name}.mjs`)))
-    await runToolChecks({ ctx, page, base, id, check, shoot, sleep, report, only: want('tools') ? undefined : ONLY });
+    await runToolChecks({
+      ctx,
+      page,
+      base,
+      id,
+      check,
+      time,
+      shoot,
+      sleep,
+      report,
+      only: want('tools') ? undefined : ONLY,
+    });
   if (want('tools')) {
     await page.goto(`${base}#/tools/json`);
     const input = page.getByLabel('Input');
@@ -1203,6 +1230,12 @@ try {
   rmSync(profile, { recursive: true, force: true });
   failed = report.checks.some(c => !c.ok);
   report.ok = !failed;
+  const over = report.times.filter(t => t.over);
+  report.overBudget = over.length;
+  if (over.length) {
+    console.log(`\n${over.length} of ${report.times.length} times over budget (reported, not failed):`);
+    for (const t of over) console.log(`  ⏱ ${t.name} — ${t.ms ?? 'not measured'} ms, budget ${t.budget} ms`);
+  } else if (report.times.length) console.log(`\nAll ${report.times.length} times within budget.`);
   mkdirSync(dirname(JSON_OUT), { recursive: true });
   writeFileSync(JSON_OUT, JSON.stringify(report, null, 2) + '\n');
   console.log(`\n${failed ? 'E2E FAILED' : 'E2E PASSED'} — report: ${JSON_OUT}`);

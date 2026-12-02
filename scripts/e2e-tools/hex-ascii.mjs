@@ -19,7 +19,7 @@ import {
 
 const T = 'Hex and Text';
 
-export default async ({ ctx, page, base, check, shoot, sleep }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   const input = page.locator('#hex-ascii-input');
   const result = page.locator('#hex-ascii-output');
   const frame = page.locator('[data-slot="tool-page"]');
@@ -284,9 +284,8 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     const toText = await timed(hex, Math.ceil(hex.length / 3));
     const refusedHex = await timed(`${hex}   `, 'Input is larger than 5 MB. Hex to text works with up to 5 MB.');
     check(
-      `${T}: §12 256 Ki follows the edit at once; 1 Mi of text and 5 Mi of hex come after the pause; one more is refused`,
+      `${T}: §12 256 Ki follows the edit; 1 Mi of text and 5 Mi of hex come after the pause; one more is refused`,
       live.ok &&
-        live.elapsed < 300 &&
         toHex.ok &&
         toText.ok &&
         refusedText.ok &&
@@ -300,6 +299,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
         `refused: text in ${refusedText.elapsed} ms, hex in ${refusedHex.elapsed} ms`,
       ].join('; '),
     );
+    time(`${T}: 256 Ki answered at once, before the 300 ms pause`, live.elapsed, 300);
     await input.fill('');
 
     // §7 — hex pasted into the start page's field opens this tool in Hex to text; a `0x…` run opens Number Bases,

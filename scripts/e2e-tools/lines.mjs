@@ -105,21 +105,21 @@ const order = (list, options) => {
   return list.map((_, i) => i).sort((i, j) => compare(list[i], list[j]));
 };
 
-export default async ({ ctx, page, base, check, shoot, sleep }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setLocaleOverride', { locale: 'sv-SE' });
   // One entry in the tab's history for the whole module: the tool is started afresh by reloading its page, not by
   // going away and back (the tab keeps at most 50 entries, and later modules count theirs).
   await page.goto(`${base}#/tools/lines`);
   try {
-    await run({ ctx, page, base, check, shoot, sleep });
+    await run({ ctx, page, base, check, time, shoot, sleep });
   } finally {
     await cdp.send('Emulation.setLocaleOverride', {}).catch(() => undefined);
     await cdp.detach().catch(() => undefined);
   }
 };
 
-const run = async ({ ctx, page, base, check, shoot, sleep }) => {
+const run = async ({ ctx, page, base, check, time, shoot, sleep }) => {
   const input = page.locator('#lines-input');
   const result = page.locator('#lines-output');
   const summary = page.locator('[data-part="summary"]');
@@ -569,15 +569,11 @@ const run = async ({ ctx, page, base, check, shoot, sleep }) => {
   const workers = page.workers().map(w => new URL(w.url()).pathname);
   await put('');
   check(
-    `${T}: §12 20,000 lines follow the edit on the page; 200,000 sort Natural in the module worker, the page's long frames only the text boxes' own; the shuffled order holds; 1,000,000 lines and 8 Mi + 1 characters are refused at once`,
+    `${T}: §12 20,000 lines follow the edit on the page; 200,000 sort Natural in the module worker; the shuffled order holds; 1,000,000 lines and 8 Mi + 1 characters are refused`,
     live.ok &&
       delayed.ok &&
       million.ok &&
       huge.ok &&
-      // The page's own work stays out of the long frames: what is left is the text box's rendering (measured on a bare
-      // textarea with the same text; one run varies by about a tenth).
-      delayed.longest <= delayedBox * 1.2 + 200 &&
-      million.longest <= millionBox * 1.2 + 200 &&
       sortedHead.startsWith('gamma-0 item 0\n') &&
       numberedHead.join() === shuffledHead.map((l, i) => `${i + 1}. ${l}`).join() &&
       workers.some(w => /\/assets\/lines\.worker-[\w-]+\.js$/.test(w)),
@@ -588,6 +584,20 @@ const run = async ({ ctx, page, base, check, shoot, sleep }) => {
       `8 Mi + 1 refused in ${huge.elapsed} ms, longest task ${huge.longest} ms`,
       `workers ${workers.join(', ')}`,
     ].join('; '),
+  );
+  // The page's own work stays out of the long frames: what is left is the text box's rendering (measured on a bare
+  // textarea with the same text; one run varies by about a tenth) — the budget is that, plus a fifth and 200 ms.
+  time(
+    `${T}: longest task while 200,000 lines sort`,
+    delayed.longest,
+    Math.round(delayedBox * 1.2 + 200),
+    `bare textarea ${delayedBox} ms`,
+  );
+  time(
+    `${T}: longest task while 1,000,000 lines are refused`,
+    million.longest,
+    Math.round(millionBox * 1.2 + 200),
+    `bare textarea ${millionBox} ms`,
   );
 
   // The page in the light and the dark theme.

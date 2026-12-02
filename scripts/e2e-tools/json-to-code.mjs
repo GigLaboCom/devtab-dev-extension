@@ -38,7 +38,7 @@ const records = chars => {
   return `[${items.join(',')}]`;
 };
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const pageErrors = [];
   const onError = e => pageErrors.push(String(e));
   page.on('pageerror', onError);
@@ -295,15 +295,15 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
   const largeResult = await result();
   report.jsonToCode = { ...report.jsonToCode, set16MiB: setLarge, generate16MiB: generated, workers };
   check(
-    'JSON to Code: §12 16 MiB waits for Generate; Generate works in the tool’s worker (Working… meanwhile) without holding the page',
+    'JSON to Code: §12 16 MiB waits for Generate; Generate works in the tool’s worker (Working… meanwhile)',
     waiting === 'Large input: press Generate (Ctrl+Enter).' &&
       generateVisible &&
       generated.working &&
       largeResult.includes('export interface RootItem {') &&
-      workers.some(u => u.includes('json-to-code.worker')) &&
-      generated.longest < 200,
+      workers.some(u => u.includes('json-to-code.worker')),
     `${large.length} characters: set in ${setLarge} ms; Generate → result ${generated.elapsed} ms, ${generated.frames} frames, longest task ${generated.longest} ms; workers ${workers.join(', ')}`,
   );
+  time('JSON to Code: longest task while Generate works on 16 MiB', generated.longest, 200);
   await settledShot(shoot, page, 'tool-json-to-code-05-large.png');
   // One character more than MAX_INPUT is refused in words.
   const refused = await setValue(`${' '.repeat(16 * MiB)}{}`);

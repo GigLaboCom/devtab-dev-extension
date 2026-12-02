@@ -6,6 +6,8 @@
 //   page    the main page (its console errors and page errors already count against the run)
 //   base    chrome-extension://<id>/src/app/index.html — a tool's page is `${base}#/tools/<tool id>`
 //   check   (name, ok, detail?) → ok; name each check after the tool: 'Base64: …'
+//   time    (name, ms, budget, detail?) → a measured time reported against its budget, never a failure (a frame gap, a
+//           duration); the check beside it holds the behaviour
 //   shoot   (target, file) → a screenshot when the run was given --shots=<dir>; name files `tool-<id>-NN-….png`
 //   sleep   (ms) → a promise
 //   ctx     the browser context (a second page, a file chooser), report the run's JSON report

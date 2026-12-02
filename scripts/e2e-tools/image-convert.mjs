@@ -162,7 +162,7 @@ const browserRss = () => {
   }
 };
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   const facts = (report.imageConvert = {});
@@ -849,9 +849,10 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     facts.big = { madeIn, ms, longest, rssBefore, peak, row };
     check(
       `${T}: §12 a 50-megapixel JPEG (8,660 × 5,774, ${madeIn.bytes.toLocaleString('en-US')} bytes) → WebP 2,000 px wide in ${ms} ms; the page's longest task ${longest} ms (the work is in the worker); this browser's processes ${rssBefore} → peak ${peak} MiB`,
-      row.includes('WebP · 2,000 × 1,333') && longest < 200,
+      row.includes('WebP · 2,000 × 1,333'),
       JSON.stringify(facts.big),
     );
+    time(`${T}: the page's longest task while a 50-megapixel JPEG converts`, longest, 200);
     await clear();
 
     await page.evaluate(async () => {
@@ -877,12 +878,10 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     facts.twenty = { ms: ms20, longest: longest20, zipBytes: zip.bytes.length, name: zip.name };
     check(
       `${T}: §12 20 JPEGs of 2,000 × 1,500 → WebP 80 in ${ms20} ms, the page's longest task ${longest20} ms; Save all — ${zip.name}, ${zip.bytes.length.toLocaleString('en-US')} bytes`,
-      (await resultRows().count()) === 20 &&
-        zip.name === 'images.zip' &&
-        zip.bytes.readUInt32LE(0) === 0x04034b50 &&
-        longest20 < 200,
+      (await resultRows().count()) === 20 && zip.name === 'images.zip' && zip.bytes.readUInt32LE(0) === 0x04034b50,
       JSON.stringify(facts.twenty),
     );
+    time(`${T}: the page's longest task while 20 JPEGs convert`, longest20, 200);
     await clear();
   }
 
@@ -983,10 +982,10 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
         chromeIco.w > 0 &&
         bmpChrome.w > 0 &&
         JSON.stringify(bmpDirectory.map(d => d.dib)) === JSON.stringify([true, true, true, false, false, false]) &&
-        markup.includes('"128": "icon128.png"') &&
-        longest < 200,
+        markup.includes('"128": "icon128.png"'),
       JSON.stringify(facts.icons),
     );
+    time(`${T}: the page's longest task while the icons are made`, longest, 200);
     // an SVG source, drawn at each size
     await fileInput().setInputFiles({
       name: 'logo.svg',

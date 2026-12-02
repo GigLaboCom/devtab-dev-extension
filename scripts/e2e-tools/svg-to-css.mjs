@@ -245,7 +245,7 @@ const FORMS = [
 const TILE = 40;
 const GAP = 4;
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const facts = (report.svgToCss = {});
   const id = new URL(base).host;
   const origin = `chrome-extension://${id}`;
@@ -912,7 +912,7 @@ ${styles.join('\n')}
     facts.hostile.join('; '),
   );
   check(
-    `${T}: hostile set — no request left the browser (Playwright ${leaked.outside.length}, routed .invalid ${leaked.routed.length}), none for the extension's files, no script ran, no navigation, no popup, no policy violation, no frame over 500 ms`,
+    `${T}: hostile set — no request left the browser (Playwright ${leaked.outside.length}, routed .invalid ${leaked.routed.length}), none for the extension's files, no script ran, no navigation, no popup, no policy violation`,
     leaked.outside.length === 0 &&
       leaked.routed.length === 0 &&
       hostile.every(h => h.ownFileRequests.length === 0) &&
@@ -921,10 +921,10 @@ ${styles.join('\n')}
       canary.storage === null &&
       page.url() === startUrl &&
       leaked.popups.length === 0 &&
-      violations.length === 0 &&
-      hostile.every(h => h.longestFrameMs < 500),
+      violations.length === 0,
     `${JSON.stringify(leaked)}; canary ${JSON.stringify(canary)}; violations ${JSON.stringify(violations)}; frames ${hostile.map(h => h.longestFrameMs).join(',')}`,
   );
+  time(`${T}: longest frame over the hostile set`, Math.max(...hostile.map(h => h.longestFrameMs)), 500);
   await put('');
   await put(corpus[0].svg);
   await settledPreview();
@@ -1042,8 +1042,14 @@ ${styles.join('\n')}
     };
     check(
       `${T}: §12 — 256 KiB (live): ${runs['256 KiB url'].ms} / ${runs['256 KiB base64'].ms} ms, longest frame ${runs['256 KiB url'].longest} / ${runs['256 KiB base64'].longest} ms; 1 MiB (300 ms settle included): ${runs['1 MiB url'].ms} / ${runs['1 MiB base64'].ms} ms (URL-encoded / Base64; longest frame ${runs['1 MiB url'].longest} / ${runs['1 MiB base64'].longest} ms); 4 MiB (300 ms settle included): ${runs['4 MiB url'].ms} / ${runs['4 MiB base64'].ms} ms; the parser alone ${parserMs.join(' / ')} ms, a bare text field with the whole result ${fieldMs} ms, with the ${shownChars} characters shown ${fieldShownMs} ms`,
-      Object.values(runs).every(r => r.ms < 5_000),
+      // Each run waited for its result (in the encoding asked for); the times are reported below, not checked.
+      Object.keys(runs).length === 6 && typeof hugeResult === 'string' && hugeResult.length > 0,
       JSON.stringify(facts.large),
+    );
+    time(
+      `${T}: the slowest of the §12 runs (256 KiB, 1 MiB, 4 MiB; 300 ms settle included)`,
+      Math.max(...Object.values(runs).map(r => r.ms)),
+      5_000,
     );
   }
 

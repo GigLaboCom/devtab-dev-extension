@@ -47,7 +47,7 @@ const stored = page =>
     };
   }, ID);
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const opened = [];
   const open = async hash => {
     const p = await ctx.newPage();
@@ -346,19 +346,18 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
       };
     });
     await fill(page, 'How many', '1');
-    await page.locator('output[aria-label="Generated string"]').waitFor({ timeout: 5_000 });
+    // Only against a hang: how soon the edit is answered is reported below, not checked.
+    await page.locator('output[aria-label="Generated string"]').waitFor({ timeout: 30_000 });
     const answered = await page.evaluate(t0 => performance.now() - t0, big.answer0);
     const ms = n => `${Math.round(n)} ms`;
     report.randomStringLargeBatch = { ...big, answered };
     check(
       `${T}: 10,000 strings of 100 characters — Generating… then the whole batch in the field, the page answering again`,
-      big.sawLabel &&
-        big.lines === 10_000 &&
-        big.chars === 1_009_999 &&
-        Math.max(...big.runs) < 5_000 &&
-        answered < 5_000,
+      big.sawLabel && big.lines === 10_000 && big.chars === 1_009_999,
       `press → painted ${big.runs.map(ms).join(', ')}; longest task ${ms(big.longest)}; the text box alone ${ms(big.textBox)}; next edit answered in ${ms(answered)}`,
     );
+    time(`${T}: 10,000 strings of 100 characters, press to painted (slowest run)`, Math.max(...big.runs), 5_000);
+    time(`${T}: the next edit answered after the batch`, answered, 5_000);
 
     // Saved parameters (D21): Hex, uppercase, Length 16 and How many 3 are written 400 ms after the last change; the
     // page opened again shows them, and its first batch is made with them. No string is in the record.

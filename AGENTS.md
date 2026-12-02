@@ -202,7 +202,11 @@ moved.
   against a hang"); it is never what the test checks.
 - **End-to-end checks report times, they do not pass on them.** Frame gaps, long tasks and durations go into the
   check's details and the report; what passes or fails is the behaviour (the page answers, the work is in the worker,
-  the result is right, the call's reason).
+  the result is right, the call's reason). A time held to a budget (the start page's and the menu's first paint in
+  `defaults.md`, a tool's longest frame) goes to the run's `time(name, ms, budget)`: a line marked "over budget" when it
+  is, `times` in the report, and a list at the end of the run — never a failed check. An order is behaviour and still
+  fails (the first paint before the diagnostics, a mark after the first contentful paint, a debounce's lower bound); a
+  wait for something the page must do is limited only against a hang, and its time is reported.
 - **What the tests compare with does not depend on the system.** A reference made by another program (OpenSSL's
   output, a shell's reading) is recorded once with its version, or limited to what every version agrees on; the Node
   of the unit tests is pinned in `.nvmrc` (its Unicode data).

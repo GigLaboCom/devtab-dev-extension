@@ -70,7 +70,7 @@ const jsonExport = mib => {
   return `[${items.join(',')}]`;
 };
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const pageErrors = [];
   const onError = e => pageErrors.push(String(e));
   page.on('pageerror', onError);
@@ -290,14 +290,14 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
   const csvCard = await card.locator('p').innerText();
   const csvRun = await runTimed();
   check(
-    'JSON and CSV: §2.8 a CSV of 100,000 records is a card; Run converts it in the worker without holding the page',
+    'JSON and CSV: §2.8 a CSV of 100,000 records is a card; Run converts it in the worker',
     csvCard === `export.csv — ${(csvBytes / MiB).toFixed(1)} MB` &&
       csvRun.working &&
       csvRun.status === 'Valid CSV: 100,000 rows × 10 columns' &&
-      /^Result: \d+\.\d MB, [\d,]+ lines\. Too large to show here\.$/.test(csvRun.summary ?? '') &&
-      csvRun.longest < 200,
+      /^Result: \d+\.\d MB, [\d,]+ lines\. Too large to show here\.$/.test(csvRun.summary ?? ''),
     `${csvCard}; ${csvRun.summary}; Run → result ${csvRun.elapsed} ms, ${csvRun.frames} frames, longest task ${csvRun.longest} ms`,
   );
+  time('JSON and CSV: longest task while Run converts a CSV of 100,000 records', csvRun.longest, 200);
   await settledShot(shoot, page, 'tool-json-csv-06-large-file.png');
   const bigClipboard = await stubClipboard(page);
   await button('Copy').click();
@@ -329,14 +329,14 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
   const jsonRun = await runTimed();
   report.jsonCsv = { ...report.jsonCsv, csvFileBytes: csvBytes, csvRun, jsonRun };
   check(
-    'JSON and CSV: §12 a 20 MiB JSON file is converted to CSV by Run in the worker without holding the page',
+    'JSON and CSV: §12 a 20 MiB JSON file is converted to CSV by Run in the worker',
     jsonCard === 'export.json — 20.0 MB' &&
       toCsvDirection === 'true' &&
       jsonRun.status === 'Valid JSON' &&
-      /^Result: \d+\.\d MB, [\d,]+ lines\. Too large to show here\.$/.test(jsonRun.summary ?? '') &&
-      jsonRun.longest < 200,
+      /^Result: \d+\.\d MB, [\d,]+ lines\. Too large to show here\.$/.test(jsonRun.summary ?? ''),
     `${jsonCard}; ${jsonRun.summary}; Run → result ${jsonRun.elapsed} ms, ${jsonRun.frames} frames, longest task ${jsonRun.longest} ms`,
   );
+  time('JSON and CSV: longest task while Run converts a 20 MiB JSON file', jsonRun.longest, 200);
   await button('Clear').click();
 
   // Saved parameters (D21): the direction and the options the person chose are written 400 ms after the change; the
