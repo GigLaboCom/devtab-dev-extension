@@ -1,5 +1,5 @@
 {
   "name": "DevTab.Dev",
-  "description": "Compare code side by side in a real editor, plus offline developer tools. Live review of local changes needs a macOS companion app.",
+  "description": "Compare code side by side in a real editor, plus offline tools. Live review of local changes needs a macOS or Linux companion app.",
   "zipPrefix": "devtab-dev"
 }
