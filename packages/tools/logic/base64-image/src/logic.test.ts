@@ -269,7 +269,9 @@ describe('§7 detectBase64Image', () => {
   it('a megabyte of the worst input is one pass', { timeout: 60_000 }, () => {
     const worst = (n: number) => `iVBORw0KGgo${'A '.repeat(n / 2)}!`;
     expect(detectBase64Image(worst(1024 * 1024))).toBe(false);
-    // The shape of the cost (`growth`): a megabyte against eight inputs of 128 Ki — linear about 1, quadratic about 8.
+    // The shape of the cost: a megabyte against eight inputs of 128 Ki — linear about 1, quadratic about 8, counted:
+    // the work is two regular expressions over the whole text, so `growth` counts the characters they cover and has
+    // recheck judge them (they must not backtrack).
     expect(growth(detectBase64Image, worst, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
   });
 });

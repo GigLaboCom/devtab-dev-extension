@@ -2,8 +2,8 @@
 // The tool's promise as properties, on generated documents (a fixed seed, so a failure repeats): whatever the markup —
 // pieces of tags, attributes, CSS and the corpus thrown together — the checked document holds nothing the promise does
 // not allow (testing.ts), and Copy HTML is a fixed point (parsed and checked again it reads the same); then the large
-// inputs of §12 — deep nesting, a huge table, thousands of styled elements, a megabyte of CSS — are checked in time
-// that grows with their size, not its square. Bounds are on the shape of the cost, never on milliseconds.
+// inputs of §12 — deep nesting, a huge table, thousands of styled elements, a megabyte of CSS — are checked in work
+// that grows with their size, not its square. Bounds are on counted steps, never on milliseconds.
 import { nestingDepth, removedText, sanitizeHtml, serializeSanitized } from '.';
 import corpus from './hostile-corpus.json';
 import { CANARY, violations } from './testing';
@@ -200,26 +200,33 @@ describe('the depth estimate on generated documents', () => {
   });
 });
 
-describe('§12: large inputs are checked in time that grows with their size', () => {
-  // The shape of the cost (`growth`): 256 Ki against eight inputs of 32 Ki, timed in turn — linear about 1, quadratic
-  // about 8, on a free machine or a loaded one.
+describe('§12: large inputs are checked in work that grows with their size', () => {
+  // The shape of the cost in counted steps (`growth`): eight times the input against eight inputs, the work of the
+  // sanitizer and of jsdom's parser alike — linear about 1, quadratic about 8, the same on every machine. The count is
+  // exact, so the inputs need only be large enough for the work, not the call, to dominate. The timeout only stops a
+  // hang: the count, not the clock, is what is checked.
   const check = (input: string) => serializeSanitized(sanitizeHtml(input, document));
-  const shapes: Array<[string, (n: number) => string]> = [
-    // jsdom's parser recurses per level (Chrome's stops nesting at 512): nesting 2 000 deep, again and again
-    ['deep nesting', n => `${'<div>'.repeat(2000)}${'</div>'.repeat(2000)}`.repeat(Math.ceil(n / 22000))],
-    ['a wide table', n => `<table><tr>${'<td>a'.repeat(n / 5)}`],
-    ['a tall table', n => `<table>${'<tr><td>a'.repeat(n / 9)}`],
-    ['styled elements', n => '<p style="color:red;margin:0">x</p>'.repeat(n / 36)],
-    ['a megabyte of CSS', n => `<style>${'.a{color:red;background:url(x)}'.repeat(n / 32)}</style>`],
-    ['links', n => '<a href="https://example.com/x">x</a>'.repeat(n / 38)],
+  const shapes: Array<[string, number, (n: number) => string]> = [
+    // jsdom's parser recurses per level (Chrome's stops nesting at 512): nesting 2 000 deep, again and again — one
+    // such block per small input, eight in the large one
+    ['deep nesting', 22_000, n => `${'<div>'.repeat(2000)}${'</div>'.repeat(2000)}`.repeat(Math.ceil(n / 22000))],
+    ['a wide table', 32 * 1024, n => `<table><tr>${'<td>a'.repeat(n / 5)}`],
+    ['a tall table', 32 * 1024, n => `<table>${'<tr><td>a'.repeat(n / 9)}`],
+    ['styled elements', 32 * 1024, n => '<p style="color:red;margin:0">x</p>'.repeat(n / 36)],
+    ['a megabyte of CSS', 32 * 1024, n => `<style>${'.a{color:red;background:url(x)}'.repeat(n / 32)}</style>`],
+    ['links', 32 * 1024, n => '<a href="https://example.com/x">x</a>'.repeat(n / 38)],
   ];
-  it.each(shapes)('%s: 256 Ki cost about what eight times 32 Ki do', { timeout: 120_000 }, (_, make) => {
-    expect(growth(check, make, 32 * 1024)).toBeLessThan(GROWTH_BOUND);
-  });
+  it.each(shapes)(
+    '%s: eight times the input costs about eight times the steps',
+    { timeout: 600_000 },
+    (_, size, make) => {
+      expect(growth(check, make, size)).toBeLessThan(GROWTH_BOUND);
+    },
+  );
 
   it(
     'nesting 5 000 deep is checked and copied without growing the call stack (the walk and the serializer)',
-    { timeout: 120_000 },
+    { timeout: 600_000 }, // only against a hang: what is checked is the copy
     () => {
       const r = sanitizeHtml('<b style="color:red">'.repeat(5000), document);
       const copied = serializeSanitized(r);

@@ -25,6 +25,7 @@ import {
   summaryText,
   trimLines,
 } from './logic';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { bufferedSource, cryptoRandom } from '@workspace/tools-shared/random';
 import { describe, expect, it } from 'vitest';
 import type { Pipeline, PipelineResult, RandomSource, SortOptions } from './logic';
@@ -713,22 +714,22 @@ describe('§5 and §6 beyond §10', () => {
 });
 
 describe('long input stays linear (no regular expression backtracking)', () => {
-  const timed = (fn: () => unknown): number => {
-    const start = performance.now();
-    fn();
-    return performance.now() - start;
-  };
-  it('a 1 MB line of spaces, of digits, of "1e" and of "+" through Numeric, Trim, Collapse, Split, Duplicates', () => {
+  // Counted, never timed (`growth`): half a megabyte against eight lines of 62,500 characters — linear about 1,
+  // quadratic about 8 — in steps and in the characters the regular expressions cover, each expression judged by
+  // recheck.
+  it('a long line of spaces, of digits, of "1e" and of "+" through Numeric, Trim, Collapse, Split, Duplicates', () => {
     for (const unit of [' ', '1', '1e', '+', ' 1', '.', '\t ']) {
-      const line = unit.repeat(Math.ceil(1_000_000 / unit.length));
-      const ms = timed(() => {
+      const all = (line: string): void => {
         leadingNumber(line);
         leadingNumber(`${line}x`);
         runPipeline(line, pipe({ trim: { collapse: true }, duplicates: { ignoreWhitespace: true, ignoreCase: true } }));
         runPipeline(line, pipe({ split: { separator: { kind: 'whitespace' } }, order: sort('numeric') }));
         runPipeline(line, pipe({ filter: { text: `${unit}x` } }));
-      });
-      expect(ms).toBeLessThan(1_000);
+      };
+      expect(
+        growth(all, n => unit.repeat(Math.ceil(n / unit.length)), 62_500),
+        unit,
+      ).toBeLessThan(GROWTH_BOUND);
     }
   });
 });

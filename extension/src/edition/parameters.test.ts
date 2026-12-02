@@ -7,6 +7,7 @@ import { fixedSource } from './fixed';
 import { editionParameterStorage } from './parameters';
 import { fakeStorage } from '@src/test/fakes';
 import { chromePlace } from '@src/test/parameterPlace';
+import { idle } from '@src/test/settle';
 import { FREE, PRO, switchableSource } from '@src/test/switchableSource';
 import { chromeToolSettingsArea, extensionToolSettings, TOOL_SETTINGS_KEY } from '@src/tools/settings';
 import { parameterStorageContract } from '@workspace/tools-host/parameter-storage-contract';
@@ -46,7 +47,8 @@ const page = (initial = FREE, storage = fakeStorage()) => {
     (storage.rows.get(TOOL_SETTINGS_KEY) as { params?: Record<string, unknown> } | undefined)?.params;
   return { source, parameters, settings, storage, params };
 };
-const settle = () => new Promise(resolve => setTimeout(resolve, 10));
+/** The fake storage's answers: ten turns of the task queue, counted (never a pause on the clock). */
+const settle = () => idle(10);
 
 describe('editionParameterStorage: the edition changes on an open page', () => {
   it('keeps follows the edition in force', () => {

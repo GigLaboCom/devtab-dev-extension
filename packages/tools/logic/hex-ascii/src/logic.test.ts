@@ -10,6 +10,7 @@ import {
   invalidNote,
 } from './messages';
 import { DUMP_MESSAGE, parseHex } from './parse';
+import { GROWTH_BOUND, countSteps, growth } from '@workspace/tools-shared/growth';
 import { bytesToHex } from '@workspace/tools-shared/hex';
 import { describe, expect, it } from 'vitest';
 import type { HexFormat, HexOptions, TextEncodingId } from './logic';
@@ -536,48 +537,52 @@ describe('hexDump by table: the same text as before (properties)', () => {
 });
 
 describe('§12 and long input: linear time, bounded expressions', () => {
-  const timed = (fn: () => unknown): number => {
-    const start = performance.now();
-    fn();
-    return performance.now() - start;
-  };
-
-  it('the dump check and the reader on 300,000 characters of the worst kinds', () => {
+  // Counted, never timed (`growth`, `countSteps`): the same answer on every machine. A regular expression over the
+  // whole text counts the characters it covers, and recheck judges it (it must not backtrack).
+  it('the dump check and the reader on 300,000 characters of the worst kinds: linear', { timeout: 120_000 }, () => {
     // One line that starts like a hexdump -C line and has no `|`; one like xxd's that never gets its ": ".
-    const almostDump = `00000000  48${' 4'.repeat(149_994)}`;
-    const almostXxd = `00000000${'0'.repeat(299_992)}`;
-    const oddLong = '4'.repeat(299_999);
-    const separators = ' ,'.repeat(150_000);
-    const escapes = '\\x41'.repeat(75_000);
-    for (const input of [almostDump, almostXxd, oddLong, separators, escapes]) {
-      expect(input.length).toBeGreaterThanOrEqual(299_990);
-      expect(timed(() => parseHex(input))).toBeLessThan(500);
-    }
+    const shapes: Array<(n: number) => string> = [
+      n => `00000000  48${' 4'.repeat((n - 12) / 2)}`,
+      n => `00000000${'0'.repeat(n - 8)}`,
+      n => '4'.repeat(n - 1),
+      n => ' ,'.repeat(n / 2),
+      n => '\\x41'.repeat(n / 4),
+    ];
+    for (const make of shapes) expect(growth(parseHex, make, 37_500)).toBeLessThan(GROWTH_BOUND);
+    const almostDump = shapes[0]!(300_000);
+    const oddLong = shapes[2]!(300_000);
     expect(parseError(almostDump).message).toBe('odd number of hex digits in "4"');
     expect(parseError(oddLong).message).toBe(`odd number of hex digits in "${oddLong}"`);
-    expect(bytes(escapes)).toHaveLength(75_000);
+    expect(bytes(shapes[4]!(300_000))).toHaveLength(75_000);
   });
 
   it('detectHex on 300,000 characters answers at once (the length is checked first)', () => {
-    for (const input of ['41'.repeat(150_000), `${'41 '.repeat(100_000)}`, '\\x41'.repeat(75_000)])
-      expect(timed(() => expect(detectHex(input)).toBe(false))).toBeLessThan(50);
+    // At once: as many steps for 300,000 characters as for 3,000 — none of them per character.
+    for (const make of [
+      (n: number) => '41'.repeat(n / 2),
+      (n: number) => '41 '.repeat(n / 3),
+      (n: number) => '\\x41'.repeat(n / 4),
+    ]) {
+      const big = make(300_000);
+      expect(detectHex(big)).toBe(false);
+      expect(countSteps(() => detectHex(big))).toBeLessThan(1_000);
+    }
     // At the limit the shape, the reader and the decoder run once each.
-    expect(timed(() => expect(detectHex(`${'41 '.repeat(21_844)}41`)).toBe(true))).toBeLessThan(500);
+    expect(detectHex(`${'41 '.repeat(21_844)}41`)).toBe(true);
   });
 
-  it('the worst megabyte of each step stays well inside the page’s budget', () => {
-    const text = 'Привет, 😀 '.repeat(95_326).slice(0, 1024 * 1024);
-    let shown = '';
-    expect(timed(() => (shown = bytesToHex(enc(text), { format: 'spaced' })))).toBeLessThan(1500);
+  it('the worst megabyte of each step grows with its size, not its square', { timeout: 120_000 }, () => {
+    const text = (n: number) => 'Привет, 😀 '.repeat(Math.ceil(n / 10)).slice(0, n);
+    const shown = bytesToHex(enc(text(1024 * 1024)), { format: 'spaced' });
     expect(shown.length).toBeGreaterThan(3 * 1024 * 1024 - 1);
-    expect(timed(() => formatBytes(enc(text), { format: 'dump', uppercase: false, bytesPerLine: 0 }))).toBeLessThan(
-      1500,
-    );
-    const input = shown.slice(0, 5 * 1024 * 1024);
-    let back: Uint8Array = new Uint8Array();
-    expect(timed(() => (back = bytes(input)))).toBeLessThan(1500);
-    expect(timed(() => bytesToText(back, 'utf-8'))).toBeLessThan(1500);
-    const controls = '\u0001'.repeat(1024 * 1024);
-    expect(timed(() => showControls(controls))).toBeLessThan(1500);
+    const K = 128 * 1024;
+    expect(growth(t => bytesToHex(enc(t), { format: 'spaced' }), text, K)).toBeLessThan(GROWTH_BOUND);
+    expect(
+      growth(t => formatBytes(enc(t), { format: 'dump', uppercase: false, bytesPerLine: 0 }), text, K),
+    ).toBeLessThan(GROWTH_BOUND);
+    const spaced = (n: number) => '41 '.repeat(n / 3).trim();
+    expect(growth(bytes, spaced, 5 * K)).toBeLessThan(GROWTH_BOUND);
+    expect(growth(t => bytesToText(enc(t), 'utf-8'), text, K)).toBeLessThan(GROWTH_BOUND);
+    expect(growth(showControls, n => '\u0001'.repeat(n), K)).toBeLessThan(GROWTH_BOUND);
   });
 });

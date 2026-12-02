@@ -13,6 +13,7 @@ import {
   readCsv,
   withBom,
 } from './logic';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { Converted, ToCsvNotes, ToCsvOptions, ToJsonNotes, ToJsonOptions } from './logic';
 
@@ -615,21 +616,21 @@ describe('§5 «Разделитель»', () => {
 });
 
 describe('limits', () => {
-  it('the worst inputs of 1 MB stay linear', () => {
-    // Bound the shape, not milliseconds: a quadratic reader would take minutes here, a linear one milliseconds.
+  it('the worst inputs stay linear', () => {
+    // Counted, never timed (`growth`): 256 Ki against eight inputs of 32 Ki — linear about 1, quadratic about 8 — in
+    // steps and in the characters the regular expressions cover, each expression judged by recheck.
     const inputs = [
-      '"'.repeat(1 << 20),
-      `"${'""'.repeat(1 << 19)}`,
-      ','.repeat(1 << 20),
-      `a\n${'"x""y",'.repeat(1 << 17)}`,
-      '\n'.repeat(1 << 20),
-      `${'a.'.repeat(1 << 18)}a\n1`,
+      (n: number) => '"'.repeat(n),
+      (n: number) => `"${'""'.repeat(n / 2)}`,
+      (n: number) => ','.repeat(n),
+      (n: number) => `a\n${'"x""y",'.repeat(n / 8)}`,
+      (n: number) => '\n'.repeat(n),
+      (n: number) => `${'a.'.repeat(n / 4)}a\n1`,
     ];
-    for (const text of inputs) {
-      const started = performance.now();
+    const both = (text: string): void => {
       csvToJson(text, { ...DEFAULT_TO_JSON, nest: true });
       jsonToCsv(text, DEFAULT_TO_CSV);
-      expect(performance.now() - started).toBeLessThan(30_000);
-    }
-  }, 120_000);
+    };
+    for (const make of inputs) expect(growth(both, make, 1 << 15), make(8)).toBeLessThan(GROWTH_BOUND);
+  });
 });

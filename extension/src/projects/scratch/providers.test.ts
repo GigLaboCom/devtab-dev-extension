@@ -32,6 +32,7 @@ import {
 import { companionBackend } from '../companion/backend';
 import { fakeCompanion } from '../companion/fakeLink';
 import { createConnection } from '../connection';
+import { settle } from '@src/test/settle';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectBackend } from '../backend';
 import type { PermissionGate } from '../permission';
@@ -469,7 +470,7 @@ describe('the setting', () => {
     const undo = setting.subscribe!(p => heard.push(p));
     await area.set({ [SCRATCH_PROVIDERS_KEY]: ['sync'] });
     for (const l of listeners) l({ [SCRATCH_PROVIDERS_KEY]: {} }, 'local');
-    await vi.waitFor(() => expect(heard).toEqual([['sync']]));
+    await settle(() => expect(heard).toEqual([['sync']]));
     undo();
     const memory = memoryScratchProviders();
     const told = vi.fn();

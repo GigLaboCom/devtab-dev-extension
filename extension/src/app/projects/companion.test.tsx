@@ -16,7 +16,8 @@ import { projectSaver } from '@src/projects/projectSaver';
 import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Route } from '../route';
 import type { ProjectBackend } from '@src/projects/backend';
@@ -81,13 +82,13 @@ describe('the section and the companion', () => {
   it('no permission: the demo with its notice, and «Connect the companion»; the click asks and connects', async () => {
     const { chrome } = make(false, { methods: 'stage3' });
     page({ section: 'projects' });
-    await screen.findByRole('group', { name: 'Work' });
+    await settle(() => screen.getByRole('group', { name: 'Work' }));
     expect(screen.getByRole('note').textContent).toContain('invented projects');
-    await waitFor(() => expect(connection().dataset.state).toBe('no-permission'));
+    await settle(() => expect(connection().dataset.state).toBe('no-permission'));
     fireEvent.click(within(connection()).getByRole('button', { name: 'Connect the companion' }));
     expect(chrome.state.asked).toBe(1);
-    await waitFor(() => expect(connection().dataset.state).toBe('ready'));
-    expect(await screen.findByText('repo')).toBeTruthy();
+    await settle(() => expect(connection().dataset.state).toBe('ready'));
+    expect(await settle(() => screen.getByText('repo'))).toBeTruthy();
     expect(screen.queryByRole('note')).toBeNull();
     // A companion of stage 3 lists no trusted folders: said, not failed.
     expect(screen.getByText('This companion does not list trusted folders yet.')).toBeTruthy();
@@ -104,8 +105,8 @@ describe('the section and the companion', () => {
       const fake = setUp();
       if (state === 'not-installed') fake.next = 'not-found';
       page({ section: 'projects' });
-      await waitFor(() => expect(connection().dataset.state).toBe(state));
-      await waitFor(() => expect(document.body.textContent).toContain(text));
+      await settle(() => expect(connection().dataset.state).toBe(state));
+      await settle(() => expect(document.body.textContent).toContain(text));
       cleanup();
     }
   });
@@ -113,11 +114,11 @@ describe('the section and the companion', () => {
   it('an older companion (stage 3): the tree, every write inactive with why, nothing failing', async () => {
     make(true, { methods: 'stage3' });
     page({ section: 'projects', project: 'p_abcdefgh23' });
-    const tree = await screen.findByRole('tree', { name: 'Files' });
-    await waitFor(() => expect(tree.querySelector('[data-path="build"]')?.getAttribute('data-ignored')).toBe(''));
+    const tree = await settle(() => screen.getByRole('tree', { name: 'Files' }));
+    await settle(() => expect(tree.querySelector('[data-path="build"]')?.getAttribute('data-ignored')).toBe(''));
     expect(tree.querySelector('[data-path="link-out"]')?.hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /^Commit/, pressed: false }));
-    const commit = await screen.findByRole('region', { name: 'Commit' });
+    const commit = await settle(() => screen.getByRole('region', { name: 'Commit' }));
     // Nothing that would fail: the changes, and one line instead of the commit.
     expect(within(commit).queryByRole('button', { name: 'Commit' })).toBeNull();
     expect(within(commit).queryByRole('checkbox')).toBeNull();
@@ -134,22 +135,22 @@ describe('the section and the companion', () => {
   it('the repository’s strings are text: no element made from them, escape sequences shown as symbols', async () => {
     make(true, { hostile: true });
     page({ section: 'projects' });
-    const link = await screen.findByText(HOSTILE_STRINGS.name);
+    const link = await settle(() => screen.getByText(HOSTILE_STRINGS.name));
     expect(link.querySelector('img')).toBeNull();
     expect(document.querySelector('img, svg[onload], script:not([src])')).toBeNull();
     cleanup();
     make(true, { hostile: true });
     window.location.hash = '#/projects/p_hostile001';
     page({ section: 'projects', project: 'p_hostile001' });
-    const tree = await screen.findByRole('tree', { name: 'Files' });
-    await waitFor(() => expect(tree.textContent).toContain(HOSTILE_STRINGS.file));
-    await waitFor(() => expect(document.body.textContent).toContain(HOSTILE_STRINGS.branch));
+    const tree = await settle(() => screen.getByRole('tree', { name: 'Files' }));
+    await settle(() => expect(tree.textContent).toContain(HOSTILE_STRINGS.file));
+    await settle(() => expect(document.body.textContent).toContain(HOSTILE_STRINGS.branch));
     expect((window as { __pwned?: number }).__pwned).toBeUndefined();
     // Find the line with escape sequences: they arrive as visible symbols.
     fireEvent.click(screen.getByRole('button', { name: 'Find in files', pressed: false }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Find in files' }), { target: { value: 'hostile' } });
     fireEvent.click(screen.getByRole('button', { name: 'Find' }));
-    await waitFor(() =>
+    await settle(() =>
       expect(document.querySelector('.kit-projects-results')?.textContent).toContain(
         'echo ␛[2J␛[31mhostile␛[0m <b>bold</b>',
       ),
@@ -161,10 +162,10 @@ describe('the section and the companion', () => {
   it('the permission removed: back to the demo, the port closed by the page', async () => {
     const { fake, chrome } = make(true);
     page({ section: 'projects' });
-    await waitFor(() => expect(connection().dataset.state).toBe('ready'));
+    await settle(() => expect(connection().dataset.state).toBe('ready'));
     act(() => chrome.remove());
-    await waitFor(() => expect(connection().dataset.state).toBe('no-permission'));
+    await settle(() => expect(connection().dataset.state).toBe('no-permission'));
     expect(fake.ports[0]!.closedByPage).toBe(true);
-    expect(await screen.findByRole('note')).toBeTruthy();
+    expect(await settle(() => screen.getByRole('note'))).toBeTruthy();
   });
 });

@@ -43,6 +43,7 @@ import {
   bytes,
 } from './testing/fixtures';
 import { concat, jpegHeader, pngChunk, pngHeader } from './testing/headers';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { ResizeOptions } from './logic';
 
@@ -387,12 +388,15 @@ describe('SVG (§5.6, §10)', () => {
   });
 
   it('checks a megabyte of the worst input in one pass', () => {
-    const worst = `<svg ${' on'.repeat(200_000)}${'a'.repeat(400_000)} href="${'x'.repeat(200_000)}`;
-    const t0 = performance.now();
-    svgActiveContent(worst);
-    svgSize(worst);
-    // A bound on the shape — a quadratic pass over a megabyte takes minutes — not on the machine's speed.
-    expect(performance.now() - t0).toBeLessThan(5000);
+    const worst = (n: number) => `<svg ${' on'.repeat(n / 6)}${'a'.repeat(n / 2.5)} href="${'x'.repeat(n / 5)}`;
+    // Counted, never timed (`growth`): a megabyte against eight inputs of 125,000 characters — linear about 1,
+    // quadratic about 8 — in steps and in the characters the regular expressions cover, each expression judged by
+    // recheck.
+    const both = (text: string): void => {
+      svgActiveContent(text);
+      svgSize(text);
+    };
+    expect(growth(both, worst, 125_000, { units: () => 0 })).toBeLessThan(GROWTH_BOUND);
   });
 });
 

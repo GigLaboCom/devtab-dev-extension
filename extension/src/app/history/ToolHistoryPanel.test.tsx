@@ -5,6 +5,7 @@
 import { ToolHistoryPanel } from './ToolHistoryPanel';
 import { fixedSource } from '@src/edition/fixed';
 import { memoryHistoryHost } from '@src/history/behaviors';
+import { settle } from '@src/test/settle';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HistoryDeclaration } from '@workspace/tools-shared/history';
@@ -24,7 +25,7 @@ const line = async (secret: boolean[], unlock = false) => {
   if (unlock) await host.vault.setPassword('a long enough master password');
   const source = host.sources.find(s => s.owner === 'probe')!;
   render(<ToolHistoryPanel host={host} source={source} onOpen={() => undefined} />);
-  return (await screen.findByRole('status')).textContent ?? '';
+  return (await settle(() => screen.getByRole('status'))).textContent ?? '';
 };
 
 describe('the history line on a tool’s page', () => {
@@ -60,7 +61,9 @@ describe('the history line in the free edition', () => {
     const page = vi.spyOn(host.store, 'page');
     const source = host.sources.find(s => s.owner === 'probe')!;
     render(<ToolHistoryPanel host={host} source={source} onOpen={() => undefined} />);
-    expect((await screen.findByRole('status')).textContent).toBe('History is part of Pro: nothing is kept.');
+    expect((await settle(() => screen.getByRole('status'))).textContent).toBe(
+      'History is part of Pro: nothing is kept.',
+    );
     expect(screen.queryAllByRole('link')).toEqual([]);
     expect(screen.queryByText('Recent entries')).toBeNull();
     expect(document.querySelector('[data-history-state]')?.getAttribute('data-history-state')).toBe('excluded');

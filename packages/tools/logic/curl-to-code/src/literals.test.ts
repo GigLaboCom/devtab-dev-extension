@@ -451,12 +451,16 @@ print(out, terminator: "")
       if (!r.ok) throw new Error(r.message);
       expect(r.words.slice(1).map(w => wellFormed(w.text))).toEqual(words.map(wellFormed));
     });
-    for (const [name, shell] of [
-      ['bash', BASH],
-      ['/bin/sh', existsSync('/bin/sh') ? '/bin/sh' : undefined],
+    // `$'…'` (an invisible character, any byte string) is bash's and zsh's, and POSIX only since 2024: the /bin/sh of one
+    // system reads it (macOS: bash), of another not (Debian and Ubuntu: dash). So /bin/sh — whichever it is — gets only
+    // the words written in single quotes, which every POSIX shell reads; bash gets them all. The same check everywhere.
+    const quoted = words.filter(t => shellWord(t)!.startsWith("'"));
+    for (const [name, shell, ws, bs] of [
+      ['bash', BASH, words, blobs],
+      ['/bin/sh', existsSync('/bin/sh') ? '/bin/sh' : undefined, quoted, []],
     ] as const)
-      it.skipIf(!shell)(`${name} reads ${words.length} words and ${blobs.length} byte words back`, HEAVY, () => {
-        const script = `printf '%s\\0' ${words.map(t => shellWord(t)!).join(' ')}; printf -- '--\\0'; printf '%s\\0' ${blobs.map(b => shellBytes(b)!).join(' ')}`;
+      it.skipIf(!shell)(`${name} reads ${ws.length} words and ${bs.length} byte words back`, HEAVY, () => {
+        const script = `printf '%s\\0' ${ws.map(t => shellWord(t)!).join(' ')}; printf -- '--\\0'; printf '%s\\0' ${bs.map(b => shellBytes(b)!).join(' ')}`;
         const r = spawnSync(shell!, ['-c', script], { encoding: 'buffer' });
         expect(r.stderr.toString()).toBe('');
         const parts: string[] = [];
@@ -466,8 +470,8 @@ print(out, terminator: "")
           at = end + 1;
         }
         const sep = parts.indexOf(Buffer.from('--').toString('hex'));
-        expect(parts.slice(0, sep)).toEqual(words.map(t => hexOf(wellFormed(t))));
-        expect(parts.slice(sep + 1, sep + 1 + blobs.length)).toEqual(blobs.map(b => b.toString('hex')));
+        expect(parts.slice(0, sep)).toEqual(ws.map(t => hexOf(wellFormed(t))));
+        expect(parts.slice(sep + 1, sep + 1 + bs.length)).toEqual(bs.map(b => b.toString('hex')));
       });
     it.skipIf(!BASH)('printf formats print every byte string back', HEAVY, () => {
       for (const b of BYTES.slice(0, 120)) {

@@ -29,6 +29,7 @@ import {
   printXml,
   tooLargeMessage,
 } from './index';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import * as babel from 'prettier/plugins/babel';
 import * as estree from 'prettier/plugins/estree';
 import * as html from 'prettier/plugins/html';
@@ -350,16 +351,9 @@ describe('§10 XML (saxes and the printer)', () => {
 
   it('prints in time linear in the input (a quadratic printer would fail here)', () => {
     const doc = (n: number) => `<r>${'<item id="1"><name>x</name><v>1</v></item>'.repeat(n)}</r>`;
-    const time = (text: string) => {
-      const start = performance.now();
-      printXml(text, 2);
-      return performance.now() - start;
-    };
-    time(doc(2_000));
-    const small = Math.max(time(doc(10_000)), 1);
-    const big = time(doc(160_000));
-    // 16 times the input: a linear printer takes about 16 times as long, a quadratic one about 256 times.
-    expect(big / small).toBeLessThan(80);
+    // Counted, never timed (`growth`): 16,000 items against eight documents of 2,000 — linear about 1, quadratic about
+    // 8.
+    expect(growth(text => printXml(text, 2), doc, 2_000)).toBeLessThan(GROWTH_BOUND);
   });
 });
 
@@ -603,19 +597,25 @@ describe('§7 detectLanguage', () => {
 
   it('stays linear on hostile input (a backtracking expression would take seconds)', () => {
     const hostile = [
-      `a{${':'.repeat(200_000)}`,
-      'a\n'.repeat(200_000),
-      `type X${' '.repeat(200_000)}`,
-      `@a:${'x'.repeat(200_000)}`,
-      `<!--${'<!--'.repeat(50_000)}`,
-      '\n'.repeat(400_000),
-      ` ${'$'.repeat(200_000)}`,
+      (n: number) => `a{${':'.repeat(n)}`,
+      (n: number) => 'a\n'.repeat(n),
+      (n: number) => `type X${' '.repeat(n)}`,
+      (n: number) => `@a:${'x'.repeat(n)}`,
+      (n: number) => `<!--${'<!--'.repeat(n / 4)}`,
+      (n: number) => '\n'.repeat(n),
+      (n: number) => ` ${'$'.repeat(n)}`,
     ];
-    for (const text of hostile) {
-      const start = performance.now();
+    // Counted, never timed (`growth`): most checks read only the first 16 Ki characters, so the shape is counted below
+    // that — 16,000 characters against eight inputs of 2,000, in steps and in the characters the regular expressions
+    // cover, each expression judged by recheck — and above it, 200,000 against eight of 25,000 (no least amount of work
+    // per character there: most of the text is not read).
+    const both = (text: string): void => {
       detectLanguage(text);
       detectCodeFormat(text);
-      expect(performance.now() - start, text.slice(0, 20)).toBeLessThan(1_000);
+    };
+    for (const make of hostile) {
+      expect(growth(both, make, 2_000), make(20)).toBeLessThan(GROWTH_BOUND);
+      expect(growth(both, make, 25_000, { units: () => 0 }), make(20)).toBeLessThan(GROWTH_BOUND);
     }
   });
 });

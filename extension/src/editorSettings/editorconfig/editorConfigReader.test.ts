@@ -228,10 +228,9 @@ describe('failure degrades to "no project settings"', () => {
     });
     // Sections whose patterns take the whole budget of a lookup between them.
     const slow = project({ '.editorconfig': `[${'*a'.repeat(200)}*b]\nindent_size = 2\n`.repeat(20) });
-    const started = performance.now();
+    // The budget is counted in the matcher's steps (glob.test.ts); here the behaviour: the lookup gives up, in words.
     const settings = await editorConfigSettings(slow.access).forFile(`${'a'.repeat(1000)}.txt`);
     expect(settings).toEqual({ ...NO_PROJECT_SETTINGS, problem: { kind: 'over-limits', file: '.editorconfig' } });
-    expect(performance.now() - started).toBeLessThan(3000);
   });
 });
 

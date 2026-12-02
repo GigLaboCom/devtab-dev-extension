@@ -19,6 +19,7 @@ import {
   DETECT_PREFIX_CHARS,
   MAX_DEPTH,
 } from './logic';
+import { countWork } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { PrintOptions } from './logic';
 import type { JsonNotes, Layout } from '@workspace/tools-shared/json-scan';
@@ -374,10 +375,10 @@ describe('detectJson (§7)', () => {
   it('longer than 1 Mi with an error at the start — no', () => {
     expect(detectJson(`[{"k":x}${big}`)).toBe(false);
   });
-  it('costs the same for any size above 1 Mi: well under 50 ms on 3 MiB', () => {
-    const t0 = performance.now();
-    for (let k = 0; k < 10; k++) detectJson(big);
-    expect((performance.now() - t0) / 10).toBeLessThan(50);
+  it('costs the same for any size above 1 Mi: 3 MiB, counted, as much work as just over 1 Mi', () => {
+    // Counted, never timed (`countWork`): only the first 64 Ki characters are read above 1 Mi.
+    const justOver = big.slice(0, DETECT_WHOLE_CHARS + 2);
+    expect(countWork(() => detectJson(big))).toBeLessThanOrEqual(countWork(() => detectJson(justOver)) * 1.01);
   });
 });
 

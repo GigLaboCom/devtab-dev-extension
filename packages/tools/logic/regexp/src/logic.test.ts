@@ -15,6 +15,7 @@ import {
   substitute,
   toggleFlag,
 } from './logic';
+import { GROWTH_BOUND, countWork, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { Match, RunResult } from './logic';
 
@@ -448,20 +449,11 @@ describe('§10: a pasted literal', () => {
 describe('§10: the pathological pattern compiles at once on the page', () => {
   it('^(a+)+$ compiles as fast as a harmless pattern of its length (it is parsed, not run)', () => {
     expect(compileRegexp('^(a+)+$', 'g')).toMatchObject({ ok: true, groups: [{ number: 1 }] });
-    // Against itself, not milliseconds: the two are timed in turn and the fastest of each kept, so a loaded machine
-    // stretches both (a bound of 0.1 ms a compile failed at 0.36 under load). Running the pattern would cost thousands.
-    const batch = (pattern: string): number => {
-      const started = performance.now();
-      for (let i = 0; i < 200; i++) compileRegexp(pattern, 'g');
-      return performance.now() - started;
-    };
-    let pathological = Infinity;
-    let harmless = Infinity;
-    for (let round = 0; round < 5; round++) {
-      pathological = Math.min(pathological, batch('^(a+)+$'));
-      harmless = Math.min(harmless, batch('^(ab)c$'));
-    }
-    expect(pathological / Math.max(harmless, 0.001)).toBeLessThan(3);
+    // Counted, never timed (`countWork`: steps, and the characters any regular expression covers): the same work as a
+    // harmless pattern of its length. Running the pattern would add the characters of its subject.
+    const work = (pattern: string): number => countWork(() => compileRegexp(pattern, 'g'));
+    compileRegexp('^(ab)c$', 'g');
+    expect(work('^(a+)+$')).toBeLessThanOrEqual(2 * work('^(ab)c$'));
   });
 });
 
@@ -601,7 +593,6 @@ describe('long inputs stay linear (300,000 characters and more)', () => {
   const big = 300_000;
 
   it('the scans of the pattern and of a pasted literal', () => {
-    const started = performance.now();
     expect(scanGroupNames('(a)'.repeat(big / 3), false)).toHaveLength(big / 3);
     expect(scanGroupNames('['.repeat(big), true)).toEqual([]);
     expect(scanGroupNames('(?<'.repeat(big / 3), false)).toEqual([]);
@@ -612,17 +603,33 @@ describe('long inputs stay linear (300,000 characters and more)', () => {
     expect(compileRegexp('\\'.repeat(big), '').ok).toBe(false);
     expect(substitute('a', 'a', 0, ['a'], { n: 'a' }, '$<'.repeat(big / 2))).toBe('$<'.repeat(big / 2));
     expect(substitute('a', 'a', 0, ['a'], { n: 'a' }, `${'$<n>'.repeat(big / 4)}`)).toBe('a'.repeat(big / 4));
-    expect(performance.now() - started).toBeLessThan(1_000);
+    // Counted, never timed (`growth`): 300,000 characters against eight of 37,500 — linear about 1, quadratic about 8 —
+    // in steps and in the characters the regular expressions cover, each expression judged by recheck. A refusal may
+    // come early, so no least amount of work per character is required.
+    const shapes: Array<[(n: number) => string, (text: string) => unknown]> = [
+      [n => '(a)'.repeat(n / 3), text => scanGroupNames(text, false)],
+      [n => '['.repeat(n), text => scanGroupNames(text, true)],
+      [n => '(?<'.repeat(n / 3), text => scanGroupNames(text, false)],
+      [n => `/${'a'.repeat(n)}/g`, splitLiteral],
+      [n => `/${'['.repeat(n)}`, splitLiteral],
+      [n => '/'.repeat(n), splitLiteral],
+      [n => '"'.repeat(n), showMatchText],
+      [n => '\\'.repeat(n), text => compileRegexp(text, '')],
+      [n => '$<'.repeat(n / 2), text => substitute('a', 'a', 0, ['a'], { n: 'a' }, text)],
+      [n => '$<n>'.repeat(n / 4), text => substitute('a', 'a', 0, ['a'], { n: 'a' }, text)],
+    ];
+    for (const [make, scan] of shapes)
+      expect(growth(scan, make, big / 8, { units: () => 0 }), make(8)).toBeLessThan(GROWTH_BOUND);
   });
 
   it('10,000 matches on one line of 1,000,000 characters: lines and columns in one pass', () => {
-    const text = 'x'.repeat(1_000_000 - 10_000) + 'a'.repeat(10_000);
-    const started = performance.now();
-    const r = run(text, 'a', 'g', '$&!');
+    const line = (n: number) => 'x'.repeat(n - n / 100) + 'a'.repeat(n / 100);
+    const r = run(line(1_000_000), 'a', 'g', '$&!');
     expect(r.matches).toHaveLength(10_000);
     expect(r.matches.at(-1)).toMatchObject({ line: 1, column: 1_000_000 });
     expect(r.replaced).toHaveLength(1_010_000);
-    expect(performance.now() - started).toBeLessThan(2_000);
+    // Counted, never timed (`growth`): a million characters against eight lines of 125,000.
+    expect(growth(text => run(text, 'a', 'g', '$&!'), line, 125_000)).toBeLessThan(GROWTH_BOUND);
   });
 
   it('10,000 matches over 100,000 lines', () => {

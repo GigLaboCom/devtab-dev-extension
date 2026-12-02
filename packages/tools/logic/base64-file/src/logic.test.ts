@@ -33,6 +33,7 @@ import {
 } from './index';
 import { CERTIFICATE_DER_B64, REQUEST_DER_B64, SAMPLES, binary, bytes, fromB64, utf8, zip } from './testing/samples';
 import { parseBase64 } from '@workspace/tools-shared/base64';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import { generateKeyPairSync } from 'node:crypto';
 import type { EncodeOptions } from './index';
@@ -616,11 +617,11 @@ describe('§7: detectBase64File', () => {
     expect(detectBase64File(der(ec.publicKey.export({ type: 'spki', format: 'der' })))).toBe(true);
   });
 
-  it('linear on a long input: 16 Mi characters in well under a second', () => {
-    const text = `JVBERi0xLjcKJcOkw7zDtsOfCg${'A'.repeat(16 * 1024 * 1024 - 32)}`;
-    const t = performance.now();
+  it('linear on a long input, up to 16 Mi characters (counted, not timed)', () => {
+    const pdf = (n: number) => `JVBERi0xLjcKJcOkw7zDtsOfCg${'A'.repeat(n - 32)}`;
+    const text = pdf(16 * 1024 * 1024);
     expect(detectBase64File(text)).toBe(true);
-    expect(performance.now() - t).toBeLessThan(2000);
     expect(detectBase64File(`${text}AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`)).toBe(false);
+    expect(growth(detectBase64File, pdf, 256 * 1024)).toBeLessThan(GROWTH_BOUND);
   });
 });

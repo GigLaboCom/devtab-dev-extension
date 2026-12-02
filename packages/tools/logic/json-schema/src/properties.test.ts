@@ -59,7 +59,8 @@ describe('every sample validates against the schema inferred from it', () => {
     Array.from({ length: 1 + Math.floor(rand() * 3) }, () => generate(rand, 0)).join('\n'),
   );
   for (const draft of DRAFTS) {
-    it(`${draft}: 300 sample sets × 8 switch combinations`, () => {
+    // The cases are counted, not timed: the limit only stops a hang.
+    it(`${draft}: 300 sample sets × 8 switch combinations`, { timeout: 120_000 }, () => {
       let checked = 0;
       for (const text of sets) {
         const read = parseJsonValues(text);

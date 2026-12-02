@@ -3,6 +3,7 @@
  * plausible value for several of them, and the first tool that says yes opens without a question.
  */
 import { detectUnixTime } from './detect';
+import { countWork } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 
 describe('detectUnixTime (§7)', () => {
@@ -96,9 +97,10 @@ describe('detectUnixTime (§7)', () => {
 
   it('longer than 64 characters is never recognised, and long input returns at once', () => {
     expect(detectUnixTime(`2023-11-14T22:13:20.123456789+01:00[${'A'.repeat(30)}]`)).toBe(false);
-    const start = performance.now();
-    for (const text of ['1'.repeat(300_000), `2023-11-14T22:13:20.${'1'.repeat(300_000)}Z`, ' '.repeat(300_000)])
+    // Counted, never timed (`countWork`): refused by the length, no work per character.
+    for (const text of ['1'.repeat(300_000), `2023-11-14T22:13:20.${'1'.repeat(300_000)}Z`, ' '.repeat(300_000)]) {
       expect(detectUnixTime(text)).toBe(false);
-    expect(performance.now() - start).toBeLessThan(200);
+      expect(countWork(() => detectUnixTime(text))).toBeLessThan(1_000);
+    }
   });
 });

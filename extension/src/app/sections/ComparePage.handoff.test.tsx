@@ -8,12 +8,17 @@ import { ComparePage } from './ComparePage';
 import { compareActions } from '@src/compare/actions';
 import { takeHandedTexts } from '@src/compare/handoff';
 import { browserTextSource } from '@src/compare/textSource';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
+import { settle } from '@src/test/settle';
 import { pageNavigation } from '@src/tools/navigation';
-import { act, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CompareBehaviors } from '@src/compare/behaviors';
 import type { SideText } from '@src/compare/files';
 import type { FromViewer, ToViewer } from '@src/shared/viewerProtocol';
+
+// The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
+beforeAll(() => preloadPage(['text-diff']), PRELOAD_LIMIT);
 
 const behaviorsWith = (texts: CompareBehaviors['texts']): CompareBehaviors => ({
   texts,
@@ -118,7 +123,7 @@ describe('ComparePage with texts handed over', () => {
   it('nothing handed over: the example, as before', async () => {
     const behaviors = handing([]);
     const { compares } = await open(behaviors);
-    await waitFor(() => expect(behaviors.examples.load).toHaveBeenCalledWith('rust'));
+    await settle(() => expect(behaviors.examples.load).toHaveBeenCalledWith('rust'));
     expect(compares()).toEqual([
       expect.objectContaining({ request: expect.objectContaining({ path: 'after.rs', language: 'rust' }) }),
     ]);

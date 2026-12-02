@@ -4,6 +4,7 @@
  */
 import page from './index.html?raw';
 import { mountMenu } from './menu';
+import { settle } from '@src/test/settle';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MenuApi, MenuItem } from './items';
 
@@ -74,14 +75,14 @@ describe('the toolbar menu', () => {
     const { buttons, host } = mount(ITEMS(open));
     buttons[1]!.click();
     expect(open).toHaveBeenCalledWith(host.api);
-    await vi.waitFor(() => expect(host.close).toHaveBeenCalledTimes(1));
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
     expect(host.onError).not.toHaveBeenCalled();
   });
 
   it('closes even when the item fails, and says why', async () => {
     const { buttons, host } = mount(ITEMS(vi.fn(() => Promise.reject(new Error('no window')))));
     buttons[0]!.click();
-    await vi.waitFor(() => expect(host.close).toHaveBeenCalledTimes(1));
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
     expect(host.onError).toHaveBeenCalledWith(new Error('no window'));
   });
 
@@ -90,7 +91,7 @@ describe('the toolbar menu', () => {
     const { buttons, host } = mount(ITEMS(open));
     buttons[0]!.click();
     buttons[1]!.click();
-    await vi.waitFor(() => expect(host.close).toHaveBeenCalled());
+    await settle(() => expect(host.close).toHaveBeenCalled());
     expect(open).toHaveBeenCalledTimes(1);
   });
 });

@@ -8,6 +8,7 @@ import {
   convertLine,
   splitWords,
 } from './logic';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -749,42 +750,36 @@ describe('the same answers under any locale (§5.3)', () => {
 });
 
 describe('large input (§12) and the regular expressions on it', () => {
-  const time = (f: () => unknown): number => {
-    const t = performance.now();
-    f();
-    return performance.now() - t;
-  };
+  // Counted, never timed (`growth`): a 300,000-character line against eight of 37,500 — linear about 1, quadratic about
+  // 8 — in steps and in the characters the regular expressions cover, each expression judged by recheck.
   const LINE = 300_000;
 
   it.each([
-    ['one chunk that splits every two letters', 'aB'.repeat(LINE / 2)],
-    ['one acronym', 'A'.repeat(LINE)],
-    ['a capital, then marks', `A${'́'.repeat(LINE - 2)}b`],
-    ['capitals with marks between', 'Á'.repeat(LINE / 2)],
-    ['apostrophes inside a chunk', "a'".repeat(LINE / 2)],
-    ['runs of apostrophes', `a${"'".repeat(LINE - 2)}b`],
-    ['separators only', '_-./ '.repeat(LINE / 5)],
-    ['words and separators', 'fooBar_'.repeat(LINE / 7)],
-    ['letters outside the BMP', '𐐨𐐀'.repeat(LINE / 4)],
-    ['emoji', '👋a'.repeat(LINE / 3)],
-    ['lone surrogates', '\uD800a'.repeat(LINE / 2)],
-    ['line breaks only', '\r\n\r'.repeat(LINE / 3)],
-  ])('a 300,000-character line of %s is converted in linear time', (_, line) => {
-    expect(line.length).toBeGreaterThanOrEqual(LINE - 3);
-    const ms = time(() => convertAll(line));
-    expect(ms).toBeLessThan(1_500);
+    ['one chunk that splits every two letters', (n: number) => 'aB'.repeat(n / 2)],
+    ['one acronym', (n: number) => 'A'.repeat(n)],
+    ['a capital, then marks', (n: number) => `A${'́'.repeat(n - 2)}b`],
+    ['capitals with marks between', (n: number) => 'Á'.repeat(n / 2)],
+    ['apostrophes inside a chunk', (n: number) => "a'".repeat(n / 2)],
+    ['runs of apostrophes', (n: number) => `a${"'".repeat(n - 2)}b`],
+    ['separators only', (n: number) => '_-./ '.repeat(n / 5)],
+    ['words and separators', (n: number) => 'fooBar_'.repeat(n / 7)],
+    ['letters outside the BMP', (n: number) => '𐐨𐐀'.repeat(n / 4)],
+    ['emoji', (n: number) => '👋a'.repeat(n / 3)],
+    ['lone surrogates', (n: number) => '\uD800a'.repeat(n / 2)],
+    ['line breaks only', (n: number) => '\r\n\r'.repeat(n / 3)],
+  ])('a 300,000-character line of %s is converted in linear time', (_, make) => {
+    expect(make(LINE).length).toBeGreaterThanOrEqual(LINE - 3);
+    expect(growth(convertAll, make, LINE / 8)).toBeLessThan(GROWTH_BOUND);
   });
 
-  it('the largest accepted input (512 Ki) converts all 13 forms within a second', () => {
-    const big = 'someVariableName42 HTTPServer_value-x 17\n'.repeat(Math.ceil(MAX_INPUT / 41)).slice(0, MAX_INPUT);
-    convertAll(big.slice(0, 1000));
-    const ms = time(() => convertAll(big));
-    expect(ms).toBeLessThan(1_000);
+  it('the largest accepted input (512 Ki) converts all 13 forms, linearly', () => {
+    const text = (n: number) => 'someVariableName42 HTTPServer_value-x 17\n'.repeat(Math.ceil(n / 41)).slice(0, n);
+    expect(Object.keys(convertAll(text(MAX_INPUT)))).toHaveLength(13);
+    expect(growth(convertAll, text, MAX_INPUT / 8)).toBeLessThan(GROWTH_BOUND);
   });
 
   it('a 1 MB worst case stays linear', () => {
-    const worst = 'Aá'.repeat(350_000);
-    const ms = time(() => convertAll(worst));
-    expect(ms).toBeLessThan(3_000);
+    const worst = (n: number) => 'Aá'.repeat(n / 3);
+    expect(growth(convertAll, worst, 1_050_000 / 8)).toBeLessThan(GROWTH_BOUND);
   });
 });

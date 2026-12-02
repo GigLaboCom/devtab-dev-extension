@@ -3,7 +3,7 @@ import JsonSchemaTool from './JsonSchemaTool';
 import { jsonSchemaSettings } from './settings';
 import { WORDS } from './text';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { runInference, Session } from '@workspace/tool-logic-json-schema';
+import { DEBOUNCE_MS, runInference, Session } from '@workspace/tool-logic-json-schema';
 import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobMessage, JobReply } from './runner';
@@ -309,13 +309,36 @@ describe('Validate', () => {
     expect(last.kind === 'validate' && last.request.document).toBe('"a"');
   });
 
-  it('more than 1,000 violations: 1,000 rows, the line, Copy takes all', { timeout: 30_000 }, async () => {
-    render(<JsonSchemaTool />);
-    type('Schema', '{"items": {"type": "string"}}');
-    type('Document', `[${Array.from({ length: 1_500 }, () => '0').join(',')}]`);
-    await until('1,500 violations');
-    expect(message('violations')).toBe(TEXT.messages.shownRows(1_500));
-    await waitFor(() => expect(rows().length).toBe(1_000), { timeout: 20_000 });
+  it('more than 1,000 violations: 1,000 rows, 200 a frame, the line, Copy takes all', { timeout: 60_000 }, async () => {
+    // The rows are built 200 an animation frame (ViolationRows): the frames are stepped one by one on fake timers, so
+    // the test counts frames, not how many of them a machine manages in a given time.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+    const built: number[] = [];
+    try {
+      render(<JsonSchemaTool />);
+      type('Schema', '{"items": {"type": "string"}}');
+      type('Document', `[${Array.from({ length: 1_500 }, () => '0').join(',')}]`);
+      // The pause after typing, then the fake worker's answer (a timer of its own, a millisecond later).
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(DEBOUNCE_MS + 1);
+      });
+      expect(status()).toBe('1,500 violations');
+      expect(message('violations')).toBe(TEXT.messages.shownRows(1_500));
+      const table = screen.getByRole('table', { name: 'Violations' });
+      const count = () => table.querySelectorAll('tbody tr').length;
+      built.push(count());
+      for (let frame = 0; frame < 10 && count() < 1_000; frame++) {
+        await act(async () => {
+          vi.advanceTimersToNextFrame();
+          await Promise.resolve();
+        });
+        built.push(count());
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(built).toEqual([200, 400, 600, 800, 1_000]);
+    expect(rows()).toHaveLength(1_000);
     fireEvent.click(button('Copy violations'));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(writeText.mock.calls[0]![0].split('\n')).toHaveLength(1_500);

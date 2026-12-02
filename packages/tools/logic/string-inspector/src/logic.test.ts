@@ -716,16 +716,17 @@ describe('\u{A7}12 a megabyte', () => {
     'The quick brown fox \u{201C}jumps\u{201D}. \u{41F}\u{440}\u{438}\u{432}\u{435}\u{442} \u{4F60}\u{597D} ' +
     `${FAMILY} a\u{200B}b p\u{430}ypal e\u{301}\n`;
   const sample = (n: number): string => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
-  // The shape of the cost, not milliseconds (`growth`: the large text against as many small ones of the same total
-  // size, timed in turn): linear about 1, quadratic about the factor, work that reads only the start about 1/factor.
+  // The shape of the cost in counted steps, not milliseconds (`growth`: the large text against as many small ones of
+  // the same total size): linear about 1, quadratic about the factor, work that reads only the start about 1/factor.
   it('grows with the text, not with its square (the shape, not milliseconds)', { timeout: 60_000 }, () => {
-    expect(growth(inspect, sample, 64 * 1024, { factor: 16, rounds: 3 })).toBeLessThan(GROWTH_BOUND);
+    expect(growth(inspect, sample, 64 * 1024, { factor: 16 })).toBeLessThan(GROWTH_BOUND);
   });
 
   it('the table and the visible text read only the start of a megabyte', { timeout: 60_000 }, () => {
     const shown = (text: string) => [rows(text), visibleParts(text)];
     // 64 times the text: reading only the start measures about 1/64, reading all of it about 1.
-    expect(growth(shown, sample, 16 * 1024, { factor: 64 })).toBeLessThan(0.25);
+    // Reading only the start takes fewer steps than characters by design: no least number of steps per character.
+    expect(growth(shown, sample, 16 * 1024, { factor: 64, units: () => 0 })).toBeLessThan(0.25);
   });
 
   it('detect is one linear expression: a megabyte without a match, and one with it at the end', () => {

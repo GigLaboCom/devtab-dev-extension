@@ -173,6 +173,40 @@ runs: the tests of a hundred packages and every end-to-end step prove nothing ab
 - Say in the report which checks ran and which were left out by this rule, so that "passed" never means more than
   what ran.
 
+## Tests: Behaviour, Never the Machine's Speed
+
+A test checks what the code does — a result, a number of steps, the order of events, a fake clock — never whether
+the machine was fast enough. A test that passes on a free machine and fails on a slower or loaded one is broken, and
+raising its timeout, its `waitFor` deadline or its threshold only hides that: the dependency on speed is removed, not
+moved.
+
+- **Time in the page's code is the test's clock.** A pause, an autosave, a debounce, a worker's answer or a frame that
+  the test waits for runs on fake timers (`vi.useFakeTimers`, `advanceTimersByTimeAsync`, `advanceTimersToNextFrame`)
+  and the test steps it; it never races a real timer (`setTimeout(…, 0)` against an autosave of 20 ms).
+- **Waits count turns, not milliseconds.** In the extension's page tests `settle` (`src/test/settle.ts`) tries the
+  check after each turn — React's work and the promises, then one task of the event loop, or a fake clock moved on —
+  and fails after a number of turns; `idle` lets a number of turns pass before a check that something did not happen.
+  No `waitFor`, `findBy…` or pause on the wall clock (`setTimeout(r, 50)`). Code loaded lazily is loaded before the
+  tests (`preloadPage` in `src/test/preload.ts`, in `beforeAll`), so no wait races the first transform of a module; a
+  timer with a delay (an autosave, a reconnection, a mark that goes after a moment) runs on fake timers.
+- **Growth is counted.** "Linear, not quadratic" is `growth` (`@workspace/tools-shared/growth`): V8's counts of
+  executed blocks, plus the characters each regular expression and built-in search (`indexOf`, `includes`, `atob`)
+  covers — the same on every machine; the package preloads `@workspace/tools-shared/count-steps` in its
+  `vitest.config.ts`. Every regular expression that runs over a text growing with the input is judged by recheck (its
+  automaton, or for a large expression its seeded fuzzer; no time limit): a backtracking one fails with its attack. "Answers at once"
+  is `countWork` below a bound that does not grow with the input. Work in a built-in nothing counts (`BigInt`, `URL`,
+  `JSON.parse`) is bounded by the input's size limit, and the test checks the limit.
+- **Property tests count their cases.** A fixed seed and a fixed number of cases; fewer cases rather than a race with
+  the default timeout.
+- **A timeout only stops a hang.** When a test does much work, its limit is generous and says so in a comment ("only
+  against a hang"); it is never what the test checks.
+- **End-to-end checks report times, they do not pass on them.** Frame gaps, long tasks and durations go into the
+  check's details and the report; what passes or fails is the behaviour (the page answers, the work is in the worker,
+  the result is right, the call's reason).
+- **What the tests compare with does not depend on the system.** A reference made by another program (OpenSSL's
+  output, a shell's reading) is recorded once with its version, or limited to what every version agrees on; the Node
+  of the unit tests is pinned in `.nvmrc` (its Unicode data).
+
 ## Commits
 
 Adopted from the owner's grid project. The hooks are plain git hooks in `.githooks/`, no hooks manager:

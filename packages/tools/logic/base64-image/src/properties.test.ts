@@ -84,8 +84,9 @@ describe('the fast Base64 path', () => {
 
 describe('linear on the worst inputs (a megabyte each)', () => {
   /**
-   * The shape of the cost, not milliseconds (`growth`): 1 MiB against sixteen inputs of 64 KiB, timed in turn — a
-   * linear scan about 1, a quadratic one about 16, on a free machine or a loaded one.
+   * The shape of the cost: 1 MiB against sixteen inputs of 64 KiB — a linear scan about 1, a quadratic one about 16.
+   * The work is regular expressions over the whole text and `atob`: `growth` counts the characters they cover, and
+   * recheck judges each expression (none may backtrack).
    */
   const ratio = (make: (n: number) => string, run: (text: string) => unknown): number =>
     growth(run, make, 64 * 1024, { factor: 16 });

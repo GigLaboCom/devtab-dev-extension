@@ -19,8 +19,10 @@ import { scratchProviders } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratchProviders } from '@src/projects/scratch/providers';
 import { memoryScratches } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { PermissionGate } from '@src/projects/permission';
 import type { ScratchProviderId } from '@src/projects/scratch/store';
@@ -31,6 +33,9 @@ globalThis.ResizeObserver ??= class {
   unobserve(): void {}
   disconnect(): void {}
 };
+
+// The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
+beforeAll(() => preloadPage(), PRELOAD_LIMIT);
 
 const gate = (held: boolean): PermissionGate => ({
   contains: () => Promise.resolve(held),
@@ -74,11 +79,17 @@ const show = (made: ReturnType<typeof setup>, hash = '#/projects') => {
   return made;
 };
 
-const group = () => screen.findByRole('region', { name: 'Scratches' });
+const group = () => settle(() => screen.getByRole('region', { name: 'Scratches' }));
 const diskLine = (scratches: HTMLElement) => scratches.querySelector<HTMLElement>('[data-scratch-sync="disk"]');
 
+// The fake companion's answers come after a pause and the sync engine runs a moment after a change: on the test's
+// clock, which `settle` moves on turn by turn — never a race with the machine's speed.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+});
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   window.location.hash = '';
 });
 
@@ -89,8 +100,8 @@ describe('the copy of the scratches and its sync, on the page', () => {
     await made.replica.create('python', { name: 'mine', text: 'print(1)\n' });
     show(made);
     const scratches = await group();
-    expect(await within(scratches).findByText('probe.rs')).toBeTruthy();
-    await waitFor(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
+    await settle(() => within(scratches).getByText('probe.rs'));
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
     expect(
       within(scratches).getByText('Synced with the disk: the companion keeps them on this computer too.'),
     ).toBeTruthy();
@@ -105,16 +116,16 @@ describe('the copy of the scratches and its sync, on the page', () => {
   it('a companion that does not keep scratches: the copy as always, and the group says the changes wait', async () => {
     const made = show(setup({ scratches: false }));
     const scratches = await group();
-    await waitFor(() => expect(diskLine(scratches)?.getAttribute('data-unavailable')).toBe('not-offered'));
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-unavailable')).toBe('not-offered'));
     expect(within(scratches).getByText(/This companion does not keep scratches: changes go to the disk/)).toBeTruthy();
     await made.replica.create('text', { name: 'here', text: '' });
-    expect(await within(scratches).findByText('here.txt')).toBeTruthy();
+    await settle(() => within(scratches).getByText('here.txt'));
   });
 
   it('no companion connected: said, the changes go when it connects', async () => {
     show(setup({ held: false }));
     const scratches = await group();
-    await waitFor(() => expect(diskLine(scratches)?.getAttribute('data-unavailable')).toBe('no-companion'));
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-unavailable')).toBe('no-companion'));
     expect(
       within(scratches).getByText('The companion is not connected: changes go to the disk when it connects.'),
     ).toBeTruthy();
@@ -125,12 +136,10 @@ describe('the copy of the scratches and its sync, on the page', () => {
     made.fake.companion.addScratch({ name: 'probe', language: 'python', text: 'print(2)\n' });
     show(made);
     const scratches = await group();
-    expect(
-      await within(scratches).findByText(
-        'Kept in this browser only: no sync is turned on (Settings → Projects & Companion).',
-      ),
-    ).toBeTruthy();
-    const line = await waitFor(() => {
+    await settle(() =>
+      within(scratches).getByText('Kept in this browser only: no sync is turned on (Settings → Projects & Companion).'),
+    );
+    const line = await settle(() => {
       const found = scratches.querySelector<HTMLElement>('[data-scratches-in="disk"]');
       if (!found) throw new Error('no offer yet');
       return found;
@@ -140,15 +149,15 @@ describe('the copy of the scratches and its sync, on the page', () => {
       fireEvent.click(within(line).getByRole('button', { name: 'Turn on sync' }));
     });
     expect(made.setting.providers).toEqual(['disk']);
-    expect(await within(scratches).findByText('probe.py')).toBeTruthy();
-    await waitFor(() => expect(scratches.querySelector('[data-scratches-in="disk"]')).toBeNull());
+    await settle(() => within(scratches).getByText('probe.py'));
+    await settle(() => expect(scratches.querySelector('[data-scratches-in="disk"]')).toBeNull());
   });
 
   it('the address the companion’s shortcut opens names the scratch here, made on disk before the page opened', async () => {
     const made = setup();
     const id = made.fake.companion.addScratch({ name: 'scratch', language: 'rust', text: 'fn main() {}\n' });
     show(made, `#/projects/scratches/${id}`);
-    expect((await screen.findAllByText('scratch.rs')).length).toBeGreaterThan(0);
+    await settle(() => expect(screen.getAllByText('scratch.rs').length).toBeGreaterThan(0));
     expect(screen.queryByText('This scratch no longer exists.')).toBeNull();
   });
 
@@ -158,21 +167,21 @@ describe('the copy of the scratches and its sync, on the page', () => {
     if (!mine.ok) throw new Error('not made');
     show(made);
     const scratches = await group();
-    await waitFor(() => expect(made.fake.companion.scratchFiles.size).toBe(1));
-    await waitFor(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
+    await settle(() => expect(made.fake.companion.scratchFiles.size).toBe(1));
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
     const [onDisk] = made.fake.companion.scratchFiles.keys();
     expect(onDisk).not.toBe(mine.value.id);
     cleanup();
     show(made, `#/projects/scratches/${onDisk}`);
-    expect((await screen.findAllByText('mine.go')).length).toBeGreaterThan(0);
+    await settle(() => expect(screen.getAllByText('mine.go').length).toBeGreaterThan(0));
   });
 
   it('follows the setting when it changes elsewhere (Settings, another tab)', async () => {
     const made = show(setup());
     const scratches = await group();
-    await waitFor(() => expect(scratches.getAttribute('data-scratch-sync-on')).toBe('disk'));
+    await settle(() => expect(scratches.getAttribute('data-scratch-sync-on')).toBe('disk'));
     await act(async () => made.setting.set([]));
-    await waitFor(() => expect(scratches.getAttribute('data-scratch-sync-on')).toBe(''));
+    await settle(() => expect(scratches.getAttribute('data-scratch-sync-on')).toBe(''));
     expect(diskLine(scratches)).toBeNull();
   });
 });

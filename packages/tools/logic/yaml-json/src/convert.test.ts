@@ -158,23 +158,20 @@ describe('§10 YAML → JSON', () => {
     const lines = [`a: &a [${Array(9).fill('"lol"').join(', ')}]`];
     for (const [prev, name] of [...'abcdefgh'].map((c, i) => [c, 'bcdefghi'[i]!]))
       lines.push(`${name}: &${name} [${Array(9).fill(`*${prev}`).join(', ')}]`);
-    const t0 = performance.now();
+    // The refusal is the behaviour: the expansion stops at its bound (the speed is measured in the browser,
+    // scripts/e2e-tools). The test's limit only stops a hang.
     expect(err(y2j(lines.join('\n')))).toBe(
       '7:8 aliases expand to more than 1,000,000 nodes: refusing (an alias bomb?)',
     );
-    // A guard against a hang, not a speed test (the speed is measured in the browser, scripts/e2e-tools).
-    expect(performance.now() - t0).toBeLessThan(10_000);
-  }, 30_000);
+  }, 120_000);
 
   it('10 000 references to an object of 10 keys convert', () => {
     const keys = Array.from({ length: 10 }, (_, i) => `k${i}: value${i}`).join(', ');
     const text = `base: &b {${keys}}\nrefs:\n${'  - *b\n'.repeat(10_000)}`;
-    const t0 = performance.now();
+    // Under the expansion bound, so it converts; the test's limit only stops a hang.
     const result = ok(y2j(text));
-    const ms = performance.now() - t0;
     expect(result.length).toBeGreaterThan(1_000_000);
-    expect(ms).toBeLessThan(15_000);
-  }, 30_000);
+  }, 120_000);
 
   it('tags: core tags apply, unknown ones are noted and dropped, !!binary stays Base64', () => {
     const result = y2j('a: !!str 123\nb: !!int "42"\nc: !Ref Foo\nd: !Sub [x, y]\ne: !!binary aGk=');
@@ -385,13 +382,12 @@ describe('§5 beyond the rows of §10', () => {
   it('a chain of nested aliases whose text outgrows 64 Mi characters is refused; minified it fits', () => {
     const lines = ['l0: &l0 [x]'];
     for (let i = 1; i < 600; i++) lines.push(`l${i}: &l${i} [*l${i - 1}]`);
-    const t0 = performance.now();
+    // The refusal is the behaviour; the test's limit only stops a hang.
     expect(err(y2j(lines.join('\n'), '1.2', 2))).toMatch(
       /^\d+:\d+ the JSON would be longer than 64 Mi characters: refusing$/,
     );
-    expect(performance.now() - t0).toBeLessThan(10_000);
     expect(ok(y2j(lines.join('\n'))).length).toBeGreaterThan(300_000);
-  }, 30_000);
+  }, 120_000);
 
   it('flow nesting the parser cannot follow is an error, not a crash', () => {
     const text = `${'['.repeat(5000)}${']'.repeat(5000)}`;

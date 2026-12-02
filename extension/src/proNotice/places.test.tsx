@@ -25,12 +25,17 @@ import { effectiveEditorSettings } from '../editorSettings/resolve';
 import { memoryEditorArea, memoryEditorSettings } from '../editorSettings/storage';
 import { memoryHistoryHost } from '../history/behaviors';
 import { toPlan } from '../purchase/toPlan';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { BlockContext } from '../app/settings/blocks';
 import type { ProFeatureId } from './features';
 import type { ProNoticeVariant } from './notice';
 import type { ReactElement, ReactNode } from 'react';
+
+// The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
+beforeAll(() => preloadPage(), PRELOAD_LIMIT);
 
 afterEach(() => {
   cleanup();
@@ -95,21 +100,23 @@ const PLACES: ReadonlyArray<{
       const host = freeHost();
       return <ToolHistoryPanel host={host} source={host.sources[0]!} onOpen={() => undefined} />;
     },
-    at: async () => (await screen.findByRole('status')).querySelector('span')!,
+    at: async () => (await settle(() => screen.getByRole('status'))).querySelector('span')!,
     line: 'History is part of Pro: nothing is kept.',
     feature: 'history',
   },
   {
     name: 'the History section',
     node: () => <HistoryPage host={freeHost()} />,
-    at: async () => (await screen.findByRole('heading', { name: 'History' })).parentElement!.querySelector('p')!,
+    at: async () =>
+      (await settle(() => screen.getByRole('heading', { name: 'History' }))).parentElement!.querySelector('p')!,
     line: 'History is part of Pro. Nothing you do in the tools is kept in this version.',
     feature: 'history',
   },
   {
     name: 'Settings → History & data',
     node: () => <HistorySettings host={freeHost()} />,
-    at: async () => (await screen.findByRole('heading', { name: 'History' })).parentElement!.querySelector('p')!,
+    at: async () =>
+      (await settle(() => screen.getByRole('heading', { name: 'History' }))).parentElement!.querySelector('p')!,
     line: 'History is part of Pro. Nothing you do in the tools is kept in this version.',
     feature: 'history',
   },
@@ -125,7 +132,7 @@ const PLACES: ReadonlyArray<{
         }}
       />
     ),
-    at: () => waitFor(() => document.querySelector('[data-editor-profiles="excluded"]')!),
+    at: () => settle(() => document.querySelector('[data-editor-profiles="excluded"]')!),
     line: 'Profiles are part of Pro.',
     feature: 'editorProfiles',
   },
@@ -146,7 +153,7 @@ const PLACES: ReadonlyArray<{
   {
     name: 'the popup of the indent indicator at a project’s file',
     node: () => <Indicator />,
-    at: async () => (await screen.findByRole('dialog')).querySelector('[data-project-note="excluded"]')!,
+    at: async () => (await settle(() => screen.getByRole('dialog'))).querySelector('[data-project-note="excluded"]')!,
     line: 'Settings from a project’s .editorconfig are part of Pro.',
     feature: 'projectEditorSettings',
   },
@@ -169,12 +176,12 @@ describe.each(PLACES)('$name', ({ node, at, line, feature }) => {
     expect(element.textContent).toBe(`${line} Pro`);
     const trigger = within(element as HTMLElement).getByRole('button', { name: `Pro: ${title}` });
     await act(async () => fireEvent.click(trigger));
-    const dialog = await screen.findByRole('dialog', { name: title });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: title }));
     expect(dialog.textContent).toContain(POPOVER_TEXT.features[feature].sentence);
     expect(within(dialog).queryAllByRole('button')).toEqual([]);
     await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: title })).toBeNull());
-    expect(document.activeElement).toBe(trigger);
+    await settle(() => expect(screen.queryByRole('dialog', { name: title })).toBeNull());
+    await settle(() => expect(document.activeElement).toBe(trigger));
   });
 
   it('popover, with a licence: the action goes to Settings → Plan', async () => {
@@ -183,7 +190,7 @@ describe.each(PLACES)('$name', ({ node, at, line, feature }) => {
     await act(async () =>
       fireEvent.click(within(element as HTMLElement).getByRole('button', { name: `Pro: ${title}` })),
     );
-    const dialog = await screen.findByRole('dialog', { name: title });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: title }));
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: POPOVER_TEXT.action })));
     expect(way.navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan');
   });
@@ -192,14 +199,14 @@ describe.each(PLACES)('$name', ({ node, at, line, feature }) => {
 describe('the indent indicator’s popup holds the popover inside its own', () => {
   it('Escape closes the Pro popover only; the indicator’s popup stays, with the focus on «Pro»', async () => {
     drawIn(popover, 'fixedFree', <Indicator />);
-    const popup = await screen.findByRole('dialog', { name: 'Indentation of this file' });
+    const popup = await settle(() => screen.getByRole('dialog', { name: 'Indentation of this file' }));
     const trigger = within(popup).getByRole('button', { name: 'Pro: Settings from .editorconfig' });
     await act(async () => fireEvent.click(trigger));
-    await screen.findByRole('dialog', { name: 'Settings from .editorconfig' });
+    await settle(() => screen.getByRole('dialog', { name: 'Settings from .editorconfig' }));
     await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Settings from .editorconfig' })).toBeNull());
+    await settle(() => expect(screen.queryByRole('dialog', { name: 'Settings from .editorconfig' })).toBeNull());
     expect(screen.getByRole('dialog', { name: 'Indentation of this file' })).toBeTruthy();
-    expect(document.activeElement).toBe(trigger);
+    await settle(() => expect(document.activeElement).toBe(trigger));
   });
 });
 
@@ -219,7 +226,7 @@ describe('automatic copying in Settings → General', () => {
     await act(async () =>
       fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Pro: Automatic copying' })),
     );
-    expect((await screen.findByRole('dialog', { name: 'Automatic copying' })).textContent).toContain(
+    expect((await settle(() => screen.getByRole('dialog', { name: 'Automatic copying' }))).textContent).toContain(
       'Automatic copying is part of Pro.',
     );
   });

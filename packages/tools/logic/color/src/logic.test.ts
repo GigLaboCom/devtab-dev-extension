@@ -11,6 +11,7 @@ import {
   UNSUPPORTED,
 } from './logic';
 import { isColorFunction } from './syntax';
+import { GROWTH_BOUND, countWork, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { Color, Formats } from './logic';
 
@@ -638,13 +639,18 @@ describe('§7: detectColor', () => {
     expect(accepted).toBeGreaterThan(100);
   });
 
-  it('stays linear on long input', () => {
-    const long = `rgb(${'1 '.repeat(150_000)})`;
-    const t = performance.now();
+  it('stays linear on long input (counted, not timed)', () => {
+    const rgb = (n: number) => `rgb(${'1 '.repeat(n / 2)})`;
+    const hex = (n: number) => `#${'f'.repeat(n)}`;
+    const long = rgb(300_000);
     expect(detectColor(long)).toBe(false);
     expect(parseColor(long).ok).toBe(false);
     expect(isColorFunction(long.toLowerCase())).toBe(false);
-    expect(detectColor(`#${'f'.repeat(1_000_000)}`)).toBe(false);
-    expect(performance.now() - t).toBeLessThan(500);
+    expect(detectColor(hex(1_000_000))).toBe(false);
+    // Detect and the parser refuse past MAX_INPUT by the length: at once, no work per character.
+    expect(countWork(() => detectColor(long))).toBeLessThan(1_000);
+    expect(countWork(() => detectColor(hex(1_000_000)))).toBeLessThan(1_000);
+    expect(countWork(() => parseColor(long))).toBeLessThan(1_000);
+    expect(growth(isColorFunction, rgb, 37_500)).toBeLessThan(GROWTH_BOUND);
   });
 });

@@ -27,8 +27,10 @@ import { memoryScratches } from '@src/projects/scratch/storage';
 import { popover } from '@src/proNotice/popover';
 import { ProNoticeProvider } from '@src/proNotice/ProNotice';
 import { toPlan } from '@src/purchase/toPlan';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
+import { idle, settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OpenFilesEdition } from '@src/edition/edition';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
@@ -42,6 +44,9 @@ globalThis.ResizeObserver ??= class {
   unobserve(): void {}
   disconnect(): void {}
 };
+
+// The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
+beforeAll(() => preloadPage(), PRELOAD_LIMIT);
 
 const TOKEN = 'a1'.repeat(16);
 
@@ -83,7 +88,7 @@ const fakeEditor = () => {
   return {
     inbox,
     attach: async (): Promise<void> => {
-      frame = await waitFor(() => {
+      frame = await settle(() => {
         const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
         if (!found?.contentWindow) throw new Error('no editor frame yet');
         return found;
@@ -172,7 +177,7 @@ const open = (hash: string, options: Parameters<typeof setup>[0] = {}, edition: 
 };
 
 const connected = () =>
-  waitFor(() => expect(document.querySelector('.kit-projects')?.getAttribute('data-connection')).toBe('ready'));
+  settle(() => expect(document.querySelector('.kit-projects')?.getAttribute('data-connection')).toBe('ready'));
 
 afterEach(() => {
   cleanup();
@@ -183,17 +188,17 @@ describe('the «Files» group', () => {
   it('is not there with nothing listed and nothing ever opened', async () => {
     const { sent } = open('#/projects');
     await connected();
-    await waitFor(() => expect(sent('openFile.list')).toHaveLength(1));
+    await settle(() => expect(sent('openFile.list')).toHaveLength(1));
     expect(screen.queryByRole('region', { name: 'Files' })).toBeNull();
     // The page told the companion it is there.
-    await waitFor(() => expect(sent('page.activity').length).toBeGreaterThan(0));
+    await settle(() => expect(sent('page.activity').length).toBeGreaterThan(0));
   });
 
   it('a companion without the methods: no group, and not one of their requests sent', async () => {
     const { sent } = open('#/projects', { openFiles: false });
     await connected();
-    await screen.findByRole('region', { name: 'Scratches' });
-    await new Promise(resolve => setTimeout(resolve, 30));
+    await settle(() => screen.getByRole('region', { name: 'Scratches' }));
+    await idle();
     expect(screen.queryByRole('region', { name: 'Files' })).toBeNull();
     for (const method of ['openFile.list', 'openFile.pending', 'page.activity']) expect(sent(method)).toEqual([]);
   });
@@ -210,8 +215,8 @@ describe('the «Files» group', () => {
     });
     window.location.hash = '#/projects';
     render(<Routed behaviors={made.behaviors} edition="edit" />);
-    const group = await screen.findByRole('region', { name: 'Files' });
-    const items = await within(group).findAllByRole('listitem');
+    const group = await settle(() => screen.getByRole('region', { name: 'Files' }));
+    const items = await settle(() => within(group).getAllByRole('listitem'));
     expect(items.map(i => i.textContent)).toEqual([
       expect.stringContaining('id_ed25519~/.ssh/id_ed25519read only'),
       expect.stringContaining('.zshrc~/.zshrcruns on its own'),
@@ -227,17 +232,17 @@ describe('the «Files» group', () => {
       fireEvent.click(within(group).getByRole('button', { name: 'Forget todo.md' }));
     });
     // Asked first, saying that the companion's copies go too.
-    const dialog = await screen.findByRole('dialog', { name: 'Forget todo.md?' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Forget todo.md?' }));
     expect(dialog.textContent).toContain('the companion deletes the copies it kept of it');
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Forget' }));
     });
-    await waitFor(() => expect(within(group).getAllByRole('listitem')).toHaveLength(2));
+    await settle(() => expect(within(group).getAllByRole('listitem')).toHaveLength(2));
   });
 
   it('the free edition names no command; something opened before keeps the group with an empty list', async () => {
     open('#/projects', { settings: { opened: true } }, 'read');
-    const group = await screen.findByRole('region', { name: 'Files' });
+    const group = await settle(() => screen.getByRole('region', { name: 'Files' }));
     expect(within(group).getByText('No files are open.')).toBeTruthy();
     expect(within(group).queryByText('devtab open <file>')).toBeNull();
   });
@@ -250,19 +255,19 @@ describe('a file arriving', () => {
     await connected();
     const { token } = made.fake.companion.offerFile({ name: 'todo.md', text: 'one\n', line: 1 });
     made.fake.emit('open.requested', null, { token });
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/projects\/files\/f_/));
-    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await settle(() => expect(window.location.hash).toMatch(/^#\/projects\/files\/f_/));
+    await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
     expect(made.tab.bringForward).toHaveBeenCalled();
     expect(made.settings.kept.opened).toBe(true);
     await editor.attach();
-    await waitFor(() =>
+    await settle(() =>
       expect(editor.last('viewer/show-file')?.request).toMatchObject({ text: 'one\n', readOnly: false }),
     );
     expect(editor.last('viewer/reveal-line')).toEqual({ type: 'viewer/reveal-line', line: 1 });
     editor.type('two\n');
-    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    await settle(() => expect(made.sent('openFile.save')).toHaveLength(1));
     expect(made.sent('openFile.save')[0]!.params).toMatchObject({ text: 'two\n' });
-    await screen.findByText('Saved');
+    await settle(() => screen.getByText('Saved'));
   });
 
   it('a file changed on disk under an edit: the conflict and «Keep mine», as for a project’s file', async () => {
@@ -271,17 +276,17 @@ describe('a file arriving', () => {
     await connected();
     const { token, file } = made.fake.companion.offerFile({ name: 'todo.md', text: 'one\n' });
     made.fake.emit('open.requested', null, { token });
-    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')).toBeTruthy());
+    await settle(() => expect(editor.last('viewer/show-file')).toBeTruthy());
     made.fake.companion.changeOpenedOnDisk(file!, 'theirs\n');
     editor.type('mine\n');
-    const conflict = await screen.findByRole('alert');
+    const conflict = await settle(() => screen.getByRole('alert'));
     expect(conflict.textContent).toContain('The file changed on disk while you were editing it.');
     await act(async () => {
       fireEvent.click(within(conflict).getByRole('button', { name: 'Keep mine' }));
     });
-    await screen.findByText('Saved');
+    await settle(() => screen.getByText('Saved'));
     expect(made.fake.companion.opened.files.get(file!)!.text).toBe('mine\n');
   });
 
@@ -291,14 +296,14 @@ describe('a file arriving', () => {
     await connected();
     const { token, file } = made.fake.companion.offerFile({ name: 'todo.md', text: 'one\n' });
     made.fake.emit('open.requested', null, { token });
-    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')).toBeTruthy());
+    await settle(() => expect(editor.last('viewer/show-file')).toBeTruthy());
     made.fake.companion.replaceOpened(file!);
     editor.type('mine\n');
-    const note = await screen.findByText(/^Read only: the file was replaced, moved or became a link/);
+    const note = await settle(() => screen.getByText(/^Read only: the file was replaced, moved or became a link/));
     expect(note.getAttribute('role')).toBe('note');
-    await waitFor(() =>
+    await settle(() =>
       expect(editor.last('viewer/set-editable')).toEqual({
         type: 'viewer/set-editable',
         side: 'new',
@@ -310,7 +315,7 @@ describe('a file arriving', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     const saves = made.sent('openFile.save').length;
     editor.type('more\n');
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await idle(100);
     expect(made.sent('openFile.save')).toHaveLength(saves);
   });
 
@@ -321,13 +326,13 @@ describe('a file arriving', () => {
     window.location.hash = `#/projects/open/${token}`;
     render(<Routed behaviors={made.behaviors} edition="edit" />);
     expect(window.location.hash).not.toContain(token);
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/projects\/files\/f_/));
-    await screen.findByRole('heading', { name: 'notes.txt', level: 1 });
+    await settle(() => expect(window.location.hash).toMatch(/^#\/projects\/files\/f_/));
+    await settle(() => screen.getByRole('heading', { name: 'notes.txt', level: 1 }));
     expect(made.sent('openFile.claim').map(f => f.params.token)).toEqual([token]);
     // A tab the companion opened for the file is in front already.
     expect(made.tab.bringForward).not.toHaveBeenCalled();
     await editor.attach();
-    await waitFor(() =>
+    await settle(() =>
       expect(editor.last('viewer/reveal-line')).toEqual({ type: 'viewer/reveal-line', line: 3, column: 2 }),
     );
   });
@@ -337,7 +342,7 @@ describe('a file arriving', () => {
     await connected();
     const { token } = made.fake.companion.offerFile({ project: 'p_abcdefgh23', path: 'src/app.txt' });
     made.fake.emit('open.requested', null, { token });
-    await waitFor(() => expect(window.location.hash).toBe('#/projects/p_abcdefgh23/src%2Fapp.txt'));
+    await settle(() => expect(window.location.hash).toBe('#/projects/p_abcdefgh23/src%2Fapp.txt'));
   });
 
   it('an expired token: one sentence, nothing opened', async () => {
@@ -346,15 +351,17 @@ describe('a file arriving', () => {
     made.fake.companion.expireTokens();
     window.location.hash = `#/projects/open/${TOKEN}`;
     render(<Routed behaviors={made.behaviors} edition="edit" />);
-    await screen.findByText(
-      'The link to this file has expired or was already used. Open the file again from your computer.',
+    await settle(() =>
+      screen.getByText(
+        'The link to this file has expired or was already used. Open the file again from your computer.',
+      ),
     );
     expect(window.location.hash).toBe('#/projects');
   });
 
   it('without the permission the file waits beside «Connect the companion»; nothing is sent', async () => {
     const made = open(`#/projects/open/${TOKEN}`, { held: false });
-    await screen.findByText('A file waits to open here. Connect the companion to open it.');
+    await settle(() => screen.getByText('A file waits to open here. Connect the companion to open it.'));
     expect(screen.getByRole('button', { name: 'Connect the companion' })).toBeTruthy();
     expect(window.location.hash).toBe('#/projects');
     expect(made.fake.ports).toHaveLength(0);
@@ -362,7 +369,7 @@ describe('a file arriving', () => {
 
   it('a companion without the methods: one sentence, no claim sent', async () => {
     const made = open(`#/projects/open/${TOKEN}`, { openFiles: false });
-    await screen.findByText('This companion cannot open files from your computer yet.');
+    await settle(() => screen.getByText('This companion cannot open files from your computer yet.'));
     expect(made.sent('openFile.claim')).toEqual([]);
   });
 
@@ -371,7 +378,7 @@ describe('a file arriving', () => {
     await connected();
     const { token } = made.fake.companion.offerFile({});
     made.fake.emit('open.requested', null, { token });
-    await waitFor(() => expect(made.tab.openTab).toHaveBeenCalledWith(`#/projects/open/${token}`));
+    await settle(() => expect(made.tab.openTab).toHaveBeenCalledWith(`#/projects/open/${token}`));
     expect(made.sent('openFile.claim')).toEqual([]);
   });
 
@@ -380,7 +387,7 @@ describe('a file arriving', () => {
     made.fake.companion.offerFile({ name: 'waited.md' });
     window.location.hash = '#/projects';
     render(<Routed behaviors={made.behaviors} edition="edit" />);
-    await screen.findByRole('heading', { name: 'waited.md', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'waited.md', level: 1 }));
     expect(made.tab.bringForward).toHaveBeenCalled();
   });
 });
@@ -392,15 +399,15 @@ describe('the free edition', () => {
     await connected();
     const { token } = made.fake.companion.offerFile({ name: 'todo.md', text: '# Todo\n' });
     made.fake.emit('open.requested', null, { token });
-    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')?.request.readOnly).toBe(true));
+    await settle(() => expect(editor.last('viewer/show-file')?.request.readOnly).toBe(true));
     expect(screen.getByRole('note').textContent).toBe('Editing files opened from your computer is part of Pro.');
     expect(screen.queryByText('Saved')).toBeNull();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy to a scratch' }));
     });
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/projects\/scratches\//));
+    await settle(() => expect(window.location.hash).toMatch(/^#\/projects\/scratches\//));
     const { scratches } = await made.scratches.list();
     expect(scratches.map(s => [s.name, s.language])).toEqual([['todo', 'markdown']]);
     expect(await made.scratches.read(scratches[0]!.id)).toBe('# Todo\n');
@@ -420,12 +427,12 @@ describe('the free edition', () => {
     await connected();
     const { token } = made.fake.companion.offerFile({ name: 'todo.md', text: '# Todo\n' });
     made.fake.emit('open.requested', null, { token });
-    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
     await editor.attach();
     const note = screen.getByRole('note');
     expect(note.textContent).toBe('Editing files opened from your computer is part of Pro. Pro');
     await act(async () => fireEvent.click(within(note).getByRole('button', { name: 'Pro: Editing opened files' })));
-    const dialog = await screen.findByRole('dialog', { name: 'Editing opened files' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Editing opened files' }));
     expect(dialog.textContent).toContain('Editing opened files is part of Pro.');
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'About Pro' })));
     expect(navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan');
@@ -447,9 +454,9 @@ describe('the history of an opened file', () => {
     await connected();
     const { token, file } = made.fake.companion.offerFile({ name: 'todo.md', text: 'now\n', ...spec });
     made.fake.emit('open.requested', null, { token });
-    await screen.findByRole('heading', { name: spec.name ?? 'todo.md', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: spec.name ?? 'todo.md', level: 1 }));
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')).toBeTruthy());
+    await settle(() => expect(editor.last('viewer/show-file')).toBeTruthy());
     const t = Date.now();
     made.fake.companion.openedPoint(file!, { label: 'Before save', text: 'first\n', timeMs: t - 2 * HOUR });
     made.fake.companion.openedPoint(file!, { label: 'Before restore', content: false, timeMs: t - HOUR });
@@ -461,8 +468,8 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show history' }));
     });
-    const panel = await screen.findByRole('region', { name: 'History' });
-    await waitFor(() => expect(within(panel).getAllByRole('listitem')).toHaveLength(3));
+    const panel = await settle(() => screen.getByRole('region', { name: 'History' }));
+    await settle(() => expect(within(panel).getAllByRole('listitem')).toHaveLength(3));
     return panel;
   };
 
@@ -494,7 +501,7 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(within(rows(panel)[2]!).getByRole('button', { name: 'Compare with current' }));
     });
-    await waitFor(() =>
+    await settle(() =>
       expect(editor.last('viewer/compare')?.request).toMatchObject({ oldText: 'first\n', newText: 'now\n' }),
     );
     expect(screen.getByText(/^Before save .* ↔ Current$/)).toBeTruthy();
@@ -504,16 +511,16 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(within(panel).getByRole('button', { name: 'Compare the two selected' }));
     });
-    await waitFor(() =>
+    await settle(() =>
       expect(editor.last('viewer/compare')?.request).toMatchObject({ oldText: 'first\n', newText: 'second\n' }),
     );
     const shows = editor.inbox.filter(m => m.type === 'viewer/show-file').length;
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Back to the file' }));
     });
-    await waitFor(() => expect(editor.inbox.filter(m => m.type === 'viewer/show-file')).toHaveLength(shows + 1));
+    await settle(() => expect(editor.inbox.filter(m => m.type === 'viewer/show-file')).toHaveLength(shows + 1));
     expect(editor.last('viewer/show-file')?.request).toMatchObject({ text: 'now\n', readOnly: false });
-    await screen.findByText('Saved');
+    await settle(() => screen.getByText('Saved'));
     expect(made.sent('openFile.historyContent').length).toBeGreaterThanOrEqual(3);
   });
 
@@ -523,27 +530,27 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Restore…' }));
     });
-    const dialog = await screen.findByRole('dialog', { name: 'Restore this version?' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
     expect(dialog.textContent).toContain('todo.md will be replaced by its version of');
     expect(editor.last('viewer/compare')?.request).toMatchObject({ oldText: 'second\n', newText: 'now\n' });
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
     });
-    await within(panel).findByText('Restored. The version it replaced is in the history.');
+    await settle(() => within(panel).getByText('Restored. The version it replaced is in the history.'));
     expect(made.fake.companion.opened.files.get(file)!.text).toBe('second\n');
-    await waitFor(() => expect(editor.last('viewer/show-file')?.request).toMatchObject({ text: 'second\n' }));
+    await settle(() => expect(editor.last('viewer/show-file')?.request).toMatchObject({ text: 'second\n' }));
     // The copy of what it replaced is in the feed.
-    await waitFor(() => expect(rows(panel)).toHaveLength(4));
+    await settle(() => expect(rows(panel)).toHaveLength(4));
     expect(rows(panel)[0]!.textContent).toContain('Before restore');
     const restore = made.sent('openFile.restore')[0]!.params;
     await act(async () => {
       fireEvent.click(within(panel).getByRole('button', { name: 'Undo restore' }));
     });
-    await within(panel).findByText('The restore is undone.');
+    await settle(() => within(panel).getByText('The restore is undone.'));
     expect(made.fake.companion.opened.files.get(file)!.text).toBe('now\n');
     const undo = made.sent('openFile.restore')[1]!.params;
     expect(undo.point).not.toBe(restore.point);
-    await waitFor(() => expect(editor.last('viewer/show-file')?.request).toMatchObject({ text: 'now\n' }));
+    await settle(() => expect(editor.last('viewer/show-file')?.request).toMatchObject({ text: 'now\n' }));
   });
 
   it('read only (a secret): the history is shown and compared, restoring inactive with the same quiet reason; the comparison marked', async () => {
@@ -557,13 +564,13 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Compare with current' }));
     });
-    await waitFor(() => expect(editor.last('viewer/compare')).toBeTruthy());
+    await settle(() => expect(editor.last('viewer/compare')).toBeTruthy());
     expect(screen.getByText('Secret: read only').getAttribute('data-mark')).toBe('secret');
     // «Open in Compare code»: the current side does not save back.
     await act(async () => {
       fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Open in Compare code' }));
     });
-    await waitFor(() => expect(window.location.hash).toBe('#/compare'));
+    await settle(() => expect(window.location.hash).toBe('#/compare'));
     const handed = takeHandedTexts();
     expect(handed.map(h => h.text)).toEqual(['second\n', 'key\n']);
     expect(handed[1]!.origin).toBeUndefined();
@@ -579,7 +586,7 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(within(rows(panel)[2]!).getByRole('button', { name: 'Compare with current' }));
     });
-    await waitFor(() => expect(editor.last('viewer/compare')?.request).toMatchObject({ oldText: 'first\n' }));
+    await settle(() => expect(editor.last('viewer/compare')?.request).toMatchObject({ oldText: 'first\n' }));
     expect(made.sent('openFile.restore')).toEqual([]);
     expect(made.sent('openFile.save')).toEqual([]);
   });
@@ -590,7 +597,7 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(within(rows(panel)[2]!).getByRole('button', { name: 'Open in Compare code' }));
     });
-    await waitFor(() => expect(window.location.hash).toBe('#/compare'));
+    await settle(() => expect(window.location.hash).toBe('#/compare'));
     const [kept, current] = takeHandedTexts();
     expect(kept).toMatchObject({ text: 'first\n', name: expect.stringMatching(/^todo\.md \(Before save .*\)$/) });
     expect(current).toMatchObject({
@@ -606,7 +613,7 @@ describe('the history of an opened file', () => {
     const { editor, made, file } = await arrive();
     made.fake.companion.replaceOpened(file);
     editor.type('mine\n');
-    await screen.findByText(/^Read only: the file was replaced/, { selector: '[data-read-only]' });
+    await settle(() => screen.getByText(/^Read only: the file was replaced/, { selector: '[data-read-only]' }));
     const panel = await showHistory();
     const restore = within(rows(panel)[0]!).getByRole('button', { name: 'Restore…' });
     expect(restore.hasAttribute('disabled')).toBe(true);
@@ -615,15 +622,15 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Compare with current' }));
     });
-    await waitFor(() => expect(editor.last('viewer/compare')).toBeTruthy());
+    await settle(() => expect(editor.last('viewer/compare')).toBeTruthy());
     const shows = editor.inbox.filter(m => m.type === 'viewer/show-file').length;
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Back to the file' }));
     });
-    await waitFor(() => expect(editor.inbox.filter(m => m.type === 'viewer/show-file')).toHaveLength(shows + 1));
+    await settle(() => expect(editor.inbox.filter(m => m.type === 'viewer/show-file')).toHaveLength(shows + 1));
     expect(editor.last('viewer/show-file')?.request.readOnly).toBe(true);
     editor.type('more\n');
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await idle(100);
     expect(made.sent('openFile.save')).toHaveLength(saves);
     expect(made.sent('openFile.restore')).toEqual([]);
   });
@@ -635,42 +642,54 @@ describe('the history of an opened file', () => {
       await act(async () => {
         fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Restore…' }));
       });
-      const dialog = await screen.findByRole('dialog', { name: 'Restore this version?' });
+      const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
       await act(async () => {
         fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
       });
     };
     made.fake.companion.failNext('openFile.restore', 'paused');
     await restoreFirst();
-    await within(panel).findByText('The companion has paused writing. To resume, run:');
+    await settle(() => within(panel).getByText('The companion has paused writing. To resume, run:'));
     made.fake.companion.failNext('openFile.restore', 'conflict', { currentHash: 'x' });
     await restoreFirst();
-    await within(panel).findByText('The file changed since this was asked. Nothing was written; look at it again.');
+    await settle(() =>
+      within(panel).getByText('The file changed since this was asked. Nothing was written; look at it again.'),
+    );
     made.fake.companion.failNext('openFile.restore', 'not-editable', { reason: 'replaced' });
     await restoreFirst();
-    await within(panel).findByText(/^Read only: the file was replaced, moved or became a link/);
+    await settle(() => within(panel).getByText(/^Read only: the file was replaced, moved or became a link/));
     made.fake.companion.failNext('openFile.historyContent', 'too-large', { size: 9_000_000, limit: 5_242_880 });
     await act(async () => {
       fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Open in Compare code' }));
     });
-    await within(panel).findByText('The text is larger than the companion takes (5.0 MB).');
+    await settle(() => within(panel).getByText('The text is larger than the companion takes (5.0 MB).'));
     // A copy the companion no longer has, of a file it still has.
     made.fake.companion.failNext('openFile.historyContent', 'not-found');
     await act(async () => {
       fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Open in Compare code' }));
     });
-    await within(panel).findByText('This version is not there any more, or it is not one of this file’s.');
+    await settle(() => within(panel).getByText('This version is not there any more, or it is not one of this file’s.'));
     // Forgotten meanwhile (another tab, the terminal): the file is not there.
     made.fake.companion.opened.files.delete(file);
     await act(async () => {
       fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Open in Compare code' }));
     });
-    await within(panel).findByText('This file is not in the list any more. Open it again from your computer.');
+    await settle(() =>
+      within(panel).getByText('This file is not in the list any more. Open it again from your computer.'),
+    );
     expect(window.location.hash).toMatch(/^#\/projects\/files\//);
   });
 });
 
 describe('when the companion stops and comes back (D51)', () => {
+  // The page's tries to reconnect (at once, then after 1 and 2 s) and the fake companion's pauses run on the test's
+  // clock, which `settle` moves turn by turn.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   /** An editable file open in Pro, its text in the editor. */
   const opened = async (text = 'one\n') => {
     const editor = fakeEditor();
@@ -678,10 +697,10 @@ describe('when the companion stops and comes back (D51)', () => {
     await connected();
     const { token, file } = made.fake.companion.offerFile({ name: 'todo.md', text });
     made.fake.emit('open.requested', null, { token });
-    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')).toBeTruthy());
-    await screen.findByText('Saved');
+    await settle(() => expect(editor.last('viewer/show-file')).toBeTruthy());
+    await settle(() => screen.getByText('Saved'));
     return { editor, made, file: file! };
   };
   const state = () => document.querySelector('.kit-projects')?.getAttribute('data-connection');
@@ -689,12 +708,12 @@ describe('when the companion stops and comes back (D51)', () => {
   const stop = async (made: Setup) => {
     made.link.stopped = true;
     made.fake.ports.at(-1)!.lose();
-    await waitFor(() => expect(state()).toBe('reconnecting'));
+    await settle(() => expect(state()).toBe('reconnecting'));
   };
-  /** It is back: the page's next try is answered (a new `hello`). */
+  /** It is back: the page's next try (within 2 s of the test's clock) is answered (a new `hello`). */
   const back = async (made: Setup) => {
     made.link.stopped = false;
-    await waitFor(() => expect(state()).toBe('ready'), { timeout: 4_000 });
+    await settle(() => expect(state()).toBe('ready'), 300);
   };
   const shows = (editor: ReturnType<typeof fakeEditor>) => editor.inbox.filter(m => m.type === 'viewer/show-file');
   const reads = (made: Setup) => made.sent('openFile.read').length;
@@ -703,16 +722,16 @@ describe('when the companion stops and comes back (D51)', () => {
     const { editor, made, file } = await opened();
     made.fake.companion.failNext('openFile.save', 'internal', undefined, { hang: true, apply: true });
     editor.type('mine\n');
-    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    await settle(() => expect(made.sent('openFile.save')).toHaveLength(1));
     const shown = shows(editor).length;
     const read = reads(made);
     await stop(made);
-    expect((await screen.findByText('Not saved: the companion stopped')).getAttribute('data-state')).toBe(
+    expect((await settle(() => screen.getByText('Not saved: the companion stopped'))).getAttribute('data-state')).toBe(
       'interrupted',
     );
     expect(screen.getByRole('heading', { name: 'todo.md', level: 1 })).toBeTruthy();
     await back(made);
-    await screen.findByText('Saved');
+    await settle(() => screen.getByText('Saved'));
     expect(reads(made)).toBe(read + 1);
     expect(editor.last('viewer/mark-saved')).toMatchObject({ side: 'new', text: 'mine\n' });
     expect(shows(editor)).toHaveLength(shown);
@@ -724,13 +743,13 @@ describe('when the companion stops and comes back (D51)', () => {
     const { editor, made } = await opened();
     made.fake.companion.failNext('openFile.save', 'internal', undefined, { hang: true });
     editor.type('mine\n');
-    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    await settle(() => expect(made.sent('openFile.save')).toHaveLength(1));
     const shown = shows(editor).length;
     const read = reads(made);
     await stop(made);
     await back(made);
-    await waitFor(() => expect(reads(made)).toBe(read + 1));
-    await new Promise(resolve => setTimeout(resolve, 120));
+    await settle(() => expect(reads(made)).toBe(read + 1));
+    await act(() => vi.advanceTimersByTimeAsync(120));
     expect(screen.getByText('Not saved: the companion stopped').getAttribute('data-state')).toBe('interrupted');
     expect(document.querySelector('[data-interrupted]')).toBeTruthy();
     expect(shows(editor)).toHaveLength(shown);
@@ -743,8 +762,8 @@ describe('when the companion stops and comes back (D51)', () => {
     await stop(made);
     editor.type('mine\n');
     await back(made);
-    await waitFor(() => expect(made.fake.companion.opened.files.get(file)!.text).toBe('mine\n'));
-    await screen.findByText('Saved');
+    await settle(() => expect(made.fake.companion.opened.files.get(file)!.text).toBe('mine\n'));
+    await settle(() => screen.getByText('Saved'));
     expect(shows(editor)).toHaveLength(shown);
   });
 
@@ -752,11 +771,11 @@ describe('when the companion stops and comes back (D51)', () => {
     const { editor, made, file } = await opened();
     made.fake.companion.failNext('openFile.save', 'internal', undefined, { hang: true });
     editor.type('mine\n');
-    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    await settle(() => expect(made.sent('openFile.save')).toHaveLength(1));
     await stop(made);
     made.fake.companion.changeOpenedOnDisk(file, 'theirs\n');
     await back(made);
-    const conflict = await screen.findByText('The file changed on disk while you were editing it.');
+    const conflict = await settle(() => screen.getByText('The file changed on disk while you were editing it.'));
     const bar = conflict.closest('[role="alert"]') as HTMLElement;
     for (const name of ['Keep mine', 'Apply the external change', 'Show the comparison'])
       expect(within(bar).getByRole('button', { name })).toBeTruthy();
@@ -764,7 +783,7 @@ describe('when the companion stops and comes back (D51)', () => {
     await act(async () => {
       fireEvent.click(within(bar).getByRole('button', { name: 'Keep mine' }));
     });
-    await screen.findByText('Saved');
+    await settle(() => screen.getByText('Saved'));
     expect(made.fake.companion.opened.files.get(file)!.text).toBe('mine\n');
   });
 
@@ -775,7 +794,9 @@ describe('when the companion stops and comes back (D51)', () => {
     made.fake.companion.opened.files.delete(file);
     const shown = shows(editor).length;
     await back(made);
-    const kept = await screen.findByText('Your edit was not saved. It stays here, read only, so that you can copy it.');
+    const kept = await settle(() =>
+      screen.getByText('Your edit was not saved. It stays here, read only, so that you can copy it.'),
+    );
     expect(kept.getAttribute('data-edit-kept')).toBe('gone');
     expect(screen.getByText('This file is not in the list any more. Open it again from your computer.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'todo.md', level: 1 })).toBeTruthy();
@@ -791,15 +812,17 @@ describe('when the companion stops and comes back (D51)', () => {
     const { file } = made.fake.companion.offerFile({ name: 'todo.md', text: 'one\n', claimed: true });
     window.location.hash = `#/projects/files/${file}`;
     render(<Routed behaviors={made.behaviors} edition="edit" />);
-    await screen.findByRole('heading', { name: 'todo.md', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
     await editor.attach();
-    await screen.findByText('Saved');
+    await settle(() => screen.getByText('Saved'));
     await stop(made);
     editor.type('mine\n');
     made.fake.companion.opened.files.delete(file!);
     const shown = shows(editor).length;
     await back(made);
-    const kept = await screen.findByText('Your edit was not saved. It stays here, read only, so that you can copy it.');
+    const kept = await settle(() =>
+      screen.getByText('Your edit was not saved. It stays here, read only, so that you can copy it.'),
+    );
     expect(kept.getAttribute('data-edit-kept')).toBe('gone');
     expect(screen.getByRole('heading', { name: 'todo.md', level: 1 })).toBeTruthy();
     expect(screen.getByText('This file is not in the list any more. Open it again from your computer.')).toBeTruthy();
@@ -811,14 +834,16 @@ describe('when the companion stops and comes back (D51)', () => {
     const { editor, made, file } = await opened();
     made.fake.companion.failNext('openFile.save', 'internal', undefined, { hang: true });
     editor.type('mine\n');
-    await waitFor(() => expect(made.sent('openFile.save')).toHaveLength(1));
+    await settle(() => expect(made.sent('openFile.save')).toHaveLength(1));
     await stop(made);
     made.fake.companion.replaceOpened(file);
     const shown = shows(editor).length;
     await back(made);
-    const kept = await screen.findByText('Your edit was not saved. It stays here, read only, so that you can copy it.');
+    const kept = await settle(() =>
+      screen.getByText('Your edit was not saved. It stays here, read only, so that you can copy it.'),
+    );
     expect(kept.getAttribute('data-edit-kept')).toBe('read-only');
-    await screen.findByText(/^Read only: the file was replaced/, { selector: '[data-read-only]' });
+    await settle(() => screen.getByText(/^Read only: the file was replaced/, { selector: '[data-read-only]' }));
     expect(screen.queryByText('Not saved: the companion stopped')).toBeNull();
     expect(screen.getByRole('button', { name: 'Copy to a scratch' })).toBeTruthy();
     expect(editor.last('viewer/set-editable')).toMatchObject({ editable: false });

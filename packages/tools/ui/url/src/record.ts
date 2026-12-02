@@ -13,7 +13,7 @@ export type UrlPayload = { mode: UrlMode; style: UrlStyle; plusAsSpace: boolean 
  * colon and stops at the first delimiter, so it stays linear on a long input (a scheme pattern before the colon would
  * backtrack over every run of letters).
  */
-const USER_INFO = /:(?:\/\/|\\\\)[^/?#\\\s@]*@/;
+export const USER_INFO = /:(?:\/\/|\\\\)[^/?#\\\s@]*@/;
 
 /** Does this text hold a URL with user info (a user name, a password, often a token)? Read by syntax, not by guess. */
 export const carriesCredentials = (...texts: readonly string[]): boolean => texts.some(t => USER_INFO.test(t));

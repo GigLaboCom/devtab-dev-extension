@@ -2,6 +2,7 @@
 // warnings of §5, and §7's examples for detectCurl. Rows the specification's §15 corrects carry a comment saying so.
 import { CREDENTIALS_NOTE, LIVE_INPUT, MAX_INPUT, SHELL_VARIABLES, detectCurl, parseCurl, splitWords } from './index';
 import { convert as curlToCode, ready } from './testing';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodeResult, Target } from './index';
 
@@ -328,31 +329,32 @@ describe('§10 examples', () => {
 });
 
 describe('worst inputs of 1 MiB stay linear (no backtracking, no rescans)', () => {
+  // Counted, never timed (`growth`): 256 Ki against eight inputs of 32 Ki — linear about 1, quadratic about 8 — in
+  // steps and in the characters the regular expressions cover, each expression judged by recheck; then 1 MiB is
+  // converted.
   const MIB = 1024 * 1024;
-  it.each<[string, string]>([
-    ['unclosed $( everywhere', `curl https://a.example/ ${'$('.repeat(MIB / 2)}`],
-    ['nested $( … )', `curl https://a.example/ ${'$('.repeat(MIB / 4)}${')'.repeat(MIB / 4)}`],
-    ['escaped quotes in "…"', `curl https://a.example/ -d "${'\\"'.repeat(MIB / 2)}"`],
-    ["escapes in $'…'", `curl https://a.example/ -d $'${'\\x41'.repeat(MIB / 4)}'`],
-    ['carets of cmd', `curl ^"https://a.example/^" -d ^"${'^&'.repeat(MIB / 2)}^"`],
-    ['a header of semicolons', `curl https://a.example/ -H '${';'.repeat(MIB)}'`],
-    ['words', `curl https://a.example/ ${'-s '.repeat(MIB / 3)}`],
+  it.each<[string, (n: number) => string]>([
+    ['unclosed $( everywhere', n => `curl https://a.example/ ${'$('.repeat(n / 2)}`],
+    ['nested $( … )', n => `curl https://a.example/ ${'$('.repeat(n / 4)}${')'.repeat(n / 4)}`],
+    ['escaped quotes in "…"', n => `curl https://a.example/ -d "${'\\"'.repeat(n / 2)}"`],
+    ["escapes in $'…'", n => `curl https://a.example/ -d $'${'\\x41'.repeat(n / 4)}'`],
+    ['carets of cmd', n => `curl ^"https://a.example/^" -d ^"${'^&'.repeat(n / 2)}^"`],
+    ['a header of semicolons', n => `curl https://a.example/ -H '${';'.repeat(n)}'`],
+    ['words', n => `curl https://a.example/ ${'-s '.repeat(n / 3)}`],
     [
       'different unknown options',
-      `curl https://a.example/ ${Array.from({ length: 50_000 }, (_, i) => `--x${i}`).join(' ')}`,
+      n => `curl https://a.example/ ${Array.from({ length: n / 21 }, (_, i) => `--x${i}`).join(' ')}`,
     ],
-    ['URLs', `curl ${'a '.repeat(MIB / 2)}`],
+    ['URLs', n => `curl ${'a '.repeat(n / 2)}`],
     [
       'different headers',
-      `curl https://a.example/ ${Array.from({ length: 50_000 }, (_, i) => `-H h${i}:v`).join(' ')}`,
+      n => `curl https://a.example/ ${Array.from({ length: n / 21 }, (_, i) => `-H h${i}:v`).join(' ')}`,
     ],
-    ['backticks', `curl https://a.example/ ${'`'.repeat(MIB)}`],
-  ])('%s', (_name, command) => {
-    const t0 = performance.now();
-    const r = curlToCode(command, 'javascript');
-    // Generous for a loaded machine; a quadratic walk over 1 MiB takes minutes.
-    expect(performance.now() - t0).toBeLessThan(10_000);
-    expect(typeof r.ok).toBe('boolean');
+    ['backticks', n => `curl https://a.example/ ${'`'.repeat(n)}`],
+  ])('%s', (_name, make) => {
+    const convert = (command: string) => curlToCode(command, 'javascript');
+    expect(growth(convert, make, 32 * 1024)).toBeLessThan(GROWTH_BOUND);
+    expect(typeof convert(make(MIB)).ok).toBe('boolean');
   });
 });
 

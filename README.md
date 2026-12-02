@@ -37,7 +37,9 @@ The name shown to users is DevTab.Dev. It lives in one place, `extension/product
 
 ## Build and check
 
-Node 22 and pnpm (through corepack, `packageManager` in `package.json`). Packages come only from the public npm
+Node 22.21.1 (`.nvmrc`: `nvm use`) and pnpm (through corepack, `packageManager` in `package.json`). The version is
+pinned for its Unicode data: the string tools' unit tests expect Unicode 16.0 and ICU 77.1 (Node 22.20–22.21); a later
+22.x carries Unicode 17 and fails them. Packages come only from the public npm
 registry: the root `.npmrc` sets it.
 
 ```sh

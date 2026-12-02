@@ -18,7 +18,8 @@ import { projectSaver } from '@src/projects/projectSaver';
 import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { settle } from '@src/test/settle';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
@@ -42,7 +43,7 @@ const fakeEditor = () => {
   return {
     inbox,
     attach: async (): Promise<void> => {
-      frame = await waitFor(() => {
+      frame = await settle(() => {
         const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
         if (!found?.contentWindow) throw new Error('no editor frame yet');
         return found;
@@ -96,7 +97,7 @@ const openScratch = async (language: string, text: string) => {
   render(<ProjectsPage route={parseRoute(window.location.hash)} behaviors={projects()} editorSettings={settings} />);
   const editor = fakeEditor();
   await editor.attach();
-  const opened = await waitFor(() => {
+  const opened = await settle(() => {
     const message = editor.all('viewer/show-file').at(-1);
     if (!message) throw new Error('not opened yet');
     return message;
@@ -104,7 +105,7 @@ const openScratch = async (language: string, text: string) => {
   return { editor, opened };
 };
 
-const indicator = () => screen.findByRole('button', { name: /^Indentation:/ });
+const indicator = () => settle(() => screen.getByRole('button', { name: /^Indentation:/ }));
 
 beforeEach(() => {
   scratches = areaScratches(memoryArea(), { id: 'test', keeps: true });
@@ -153,7 +154,7 @@ describe('an open scratch with the editor’s settings', () => {
         base: { ...BUILT_IN_VALUES, indentSize: 2, whitespace: true },
       });
     });
-    await waitFor(() => {
+    await settle(() => {
       const sent = editor.all('viewer/set-editor-settings').slice(before);
       expect(sent.map(m => m.side).sort()).toEqual(['new', 'old']);
       expect(sent.every(m => m.settings.indentSize === 2 && m.settings.whitespace === true)).toBe(true);
@@ -164,18 +165,18 @@ describe('an open scratch with the editor’s settings', () => {
   it('a choice in the indicator wins for this file, and goes back to automatic', async () => {
     const { editor } = await openScratch('go', 'package main\n');
     fireEvent.click(await indicator());
-    const popup = await screen.findByRole('dialog', { name: 'Indentation of this file' });
+    const popup = await settle(() => screen.getByRole('dialog', { name: 'Indentation of this file' }));
     expect(within(popup).getByText('Go’s value in Settings → Editor.')).toBeTruthy();
     const before = editor.all('viewer/set-editor-settings').length;
     fireEvent.click(within(popup).getByRole('radio', { name: 'Spaces' }));
-    await waitFor(() => {
+    await settle(() => {
       const sent = editor.all('viewer/set-editor-settings').slice(before);
       expect(sent.some(m => m.settings.indentStyle === 'space')).toBe(true);
     });
     fireEvent.click(within(popup).getByRole('radio', { name: '2' }));
-    await waitFor(async () => expect((await indicator()).textContent).toBe('Spaces: 2this file'));
+    await settle(async () => expect((await indicator()).textContent).toBe('Spaces: 2this file'));
     fireEvent.click(within(popup).getByRole('button', { name: 'Back to automatic' }));
-    await waitFor(async () => expect((await indicator()).textContent).toBe('Tab: 4Go'));
+    await settle(async () => expect((await indicator()).textContent).toBe('Tab: 4Go'));
     expect(editor.all('viewer/set-editor-settings').at(-1)?.settings).toMatchObject({
       indentStyle: 'tab',
       indentSize: 4,
@@ -189,7 +190,7 @@ describe('an open scratch with the editor’s settings', () => {
     render(<ProjectsPage route={parseRoute(window.location.hash)} behaviors={projects()} />);
     const editor = fakeEditor();
     await editor.attach();
-    await waitFor(() => expect(editor.all('viewer/show-file')).toHaveLength(1));
+    await settle(() => expect(editor.all('viewer/show-file')).toHaveLength(1));
     expect(editor.all('viewer/show-file')[0]?.request.editor).toBeUndefined();
     expect(editor.all('viewer/set-editor-settings')).toEqual([]);
     expect(screen.queryByRole('button', { name: /^Indentation:/ })).toBeNull();
@@ -202,35 +203,35 @@ describe('Settings → Editor', () => {
       fireEvent.click(screen.getByRole('combobox', { name: field }));
     });
     await act(async () => {
-      fireEvent.click(await screen.findByRole('option', { name: option }));
+      fireEvent.click(await settle(() => screen.getByRole('option', { name: option })));
     });
   };
 
   it('writes the general values and the languages’ rows; a row resets to its built-in values', async () => {
     render(<EditorSettingsGroup behaviors={settings} />);
-    await screen.findByRole('heading', { name: 'Editor', level: 2 });
+    await settle(() => screen.getByRole('heading', { name: 'Editor', level: 2 }));
     // The built-in rows are there, pre-filled.
     const rows = () => [...document.querySelectorAll<HTMLElement>('[data-language]')].map(r => r.dataset.language);
     expect(rows()).toEqual(['go', 'markdown', 'text', 'ruby', 'yaml']);
     fireEvent.click(screen.getByRole('radio', { name: 'Tabs' }));
-    await waitFor(async () => expect((await settings.store.load()).base.indentStyle).toBe('tab'));
+    await settle(async () => expect((await settings.store.load()).base.indentStyle).toBe('tab'));
     await choose('Indent size', '2');
-    await waitFor(async () => expect((await settings.store.load()).base.indentSize).toBe(2));
+    await settle(async () => expect((await settings.store.load()).base.indentSize).toBe(2));
     fireEvent.click(screen.getByRole('switch', { name: 'Show spaces and tabs' }));
-    await waitFor(async () => expect((await settings.store.load()).base.whitespace).toBe(true));
+    await settle(async () => expect((await settings.store.load()).base.whitespace).toBe(true));
     // A language added, then given a size.
     await choose('Add a language', 'Python');
-    await waitFor(() => expect(rows()).toContain('python'));
+    await settle(() => expect(rows()).toContain('python'));
     await choose('Size for Python', '8');
-    await waitFor(async () => expect((await settings.store.load()).languages.python).toEqual({ indentSize: 8 }));
+    await settle(async () => expect((await settings.store.load()).languages.python).toEqual({ indentSize: 8 }));
     // Go changed, then reset to its built-in row.
     await choose('Indent for Go', 'Spaces');
-    await waitFor(async () => expect((await settings.store.load()).languages.go).toEqual({ indentStyle: 'space' }));
+    await settle(async () => expect((await settings.store.load()).languages.go).toEqual({ indentStyle: 'space' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset Go' }));
-    await waitFor(async () => expect((await settings.store.load()).languages.go).toEqual({ indentStyle: 'tab' }));
+    await settle(async () => expect((await settings.store.load()).languages.go).toEqual({ indentStyle: 'tab' }));
     // Everything back.
     fireEvent.click(screen.getByRole('button', { name: 'Reset editor settings' }));
-    await waitFor(async () => expect(await settings.store.load()).toEqual(defaultEditorSettings()));
+    await settle(async () => expect(await settings.store.load()).toEqual(defaultEditorSettings()));
   });
 
   it('a refused write is said in one line and the page shows what is stored', async () => {
@@ -238,14 +239,12 @@ describe('Settings → Editor', () => {
     const area = memoryEditorArea(() => (full ? new Error('QUOTA_BYTES quota exceeded') : null));
     const refusing: EditorSettingsBehaviors = { store: memoryEditorSettings(area), detector: countingDetector };
     render(<EditorSettingsGroup behaviors={refusing} />);
-    await screen.findByRole('heading', { name: 'Editor', level: 2 });
+    await settle(() => screen.getByRole('heading', { name: 'Editor', level: 2 }));
     full = true;
     fireEvent.click(screen.getByRole('radio', { name: 'Tabs' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
+    expect((await settle(() => screen.getByRole('alert'))).textContent).toBe(
       'Not saved: the extension’s storage in this browser is full.',
     );
-    await waitFor(() =>
-      expect(screen.getByRole('radio', { name: 'Spaces' }).getAttribute('aria-checked')).toBe('true'),
-    );
+    await settle(() => expect(screen.getByRole('radio', { name: 'Spaces' }).getAttribute('aria-checked')).toBe('true'));
   });
 });
