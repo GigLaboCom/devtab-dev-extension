@@ -36,7 +36,11 @@
     "profile": "A project’s own profile",
     "profileHint": "Chosen in the indent indicator at a file of the project; the project keeps it.",
     "editorconfig": "A project’s .editorconfig",
-    "editorconfigHint": "Decides how the project’s files are indented; the indent indicator says when it does."
+    "editorconfigHint": "Decides how the project’s files are indented; the indent indicator says when it does.",
+    "navigation": "Code navigation",
+    "navigationHint": "From a name in a project’s file to where it is declared. By name: looked up by the name in the companion’s index of the project.",
+    "navigationOff": "Off",
+    "navigationByName": "By name (index)"
   },
   "newTab": {
     "label": "A new tab opens",
@@ -325,6 +329,9 @@
     },
     "editorconfig": {
       "description": "A project’s own file decides how its files are indented."
+    },
+    "code-navigation": {
+      "description": "Go from a name to where it is declared: off, or by name through the project’s index."
     },
     "shortcuts": {
       "description": "A key for every section, tool and command on this extension’s pages."

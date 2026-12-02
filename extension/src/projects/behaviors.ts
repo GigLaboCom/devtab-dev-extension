@@ -33,6 +33,10 @@
  *                    (./openFiles/saver.ts), Save as through the downloads' saver; what the page keeps of them —
  *                    `OpenFilesSettings` (./openFiles/settings.ts, chrome.storage.local) — and what it may do with its own
  *                    tab when one arrives — `OwnTab` (./openFiles/ownTab.ts, the extension's tabs and windows)
+ *   NavigationSource where a project's editor learns where a name is declared (./navigation.ts, D64): the factory
+ *                    `navigationSource` makes the source the page's setting «Code navigation» names
+ *                    (src/editorSettings/navigation.ts) — none for Off, by name through the companion's symbol index
+ *                    (the default; a stand-in that asks nothing until navigation is built)
  *   LogSink          where the page's log records go while the section is open (@extension/logger, docs:
  *                    research/logging.md §3.6): to the companion over the worker's one connection
  *                    (./diagnostics/forwarder.ts, the companion's method `log.write`), with the records the other parts kept in
@@ -47,6 +51,7 @@ import { companionConnection } from './companionLink';
 import { companionDiagnostics } from './diagnostics/forwarder';
 import { chromeLastSeen } from './lastSeen';
 import { chromeLayoutMemory } from './layoutMemory';
+import { navigationSource } from './navigation';
 import { companionOpenedFiles } from './openFiles/companion';
 import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
@@ -66,6 +71,7 @@ import type { ProjectBackend, ProjectBackendFactory } from './backend';
 import type { CompanionConnection } from './connection';
 import type { LastSeen } from './lastSeen';
 import type { LayoutMemory } from './layoutMemory';
+import type { NavigationSourceFactory } from './navigation';
 import type { OpenedFilesFactory } from './openFiles/files';
 import type { OwnTab } from './openFiles/ownTab';
 import type { OpenedFileSaverFactory } from './openFiles/saver';
@@ -97,6 +103,8 @@ export interface ProjectsBehaviors {
   lastSeen?: LastSeen;
   /** Files opened from the system (D42); absent: the section has none, sends nothing for them and shows nothing. */
   openFiles?: OpenFilesBehaviors;
+  /** Makes the source behind «Code navigation» from the setting's choice (D64); absent: the editor offers no jump. */
+  navigation?: NavigationSourceFactory;
 }
 
 /** What stands behind files opened from the system. */
@@ -177,4 +185,5 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
     settings: chromeOpenFilesSettings(),
     tab: extensionOwnTab(),
   },
+  navigation: navigationSource,
 });

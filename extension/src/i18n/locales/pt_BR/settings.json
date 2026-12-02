@@ -36,7 +36,11 @@
     "profile": "O perfil próprio de um projeto",
     "profileHint": "Escolhido no indicador de recuo em um arquivo do projeto; o projeto o mantém.",
     "editorconfig": "O .editorconfig de um projeto",
-    "editorconfigHint": "Decide como os arquivos do projeto recebem recuo; o indicador de recuo avisa quando isso acontece."
+    "editorconfigHint": "Decide como os arquivos do projeto recebem recuo; o indicador de recuo avisa quando isso acontece.",
+    "navigation": "Navegação pelo código",
+    "navigationHint": "De um nome em um arquivo do projeto até onde ele é declarado. Por nome: o nome é procurado no índice do projeto do app complementar.",
+    "navigationOff": "Desativada",
+    "navigationByName": "Por nome (índice)"
   },
   "newTab": {
     "label": "Uma nova guia abre",
@@ -330,6 +334,9 @@
     },
     "editorconfig": {
       "description": "O próprio arquivo de um projeto decide como seus arquivos recebem recuo."
+    },
+    "code-navigation": {
+      "description": "Ir de um nome até onde ele é declarado: desativada, ou por nome pelo índice do projeto."
     },
     "shortcuts": {
       "description": "Uma tecla para cada seção, ferramenta e comando nas páginas desta extensão."

@@ -36,7 +36,11 @@
     "profile": "Eigenes Profil eines Projekts",
     "profileHint": "Gewählt in der Einrückungsanzeige an einer Datei des Projekts; das Projekt behält es.",
     "editorconfig": ".editorconfig eines Projekts",
-    "editorconfigHint": "Bestimmt, wie die Dateien des Projekts eingerückt werden; die Einrückungsanzeige sagt, wann das der Fall ist."
+    "editorconfigHint": "Bestimmt, wie die Dateien des Projekts eingerückt werden; die Einrückungsanzeige sagt, wann das der Fall ist.",
+    "navigation": "Code-Navigation",
+    "navigationHint": "Von einem Namen in einer Datei des Projekts zu der Stelle, an der er deklariert ist. Nach Name: Der Name wird im Index des Projekts bei der Begleit-App nachgeschlagen.",
+    "navigationOff": "Aus",
+    "navigationByName": "Nach Name (Index)"
   },
   "newTab": {
     "label": "Ein neuer Tab öffnet",
@@ -325,6 +329,9 @@
     },
     "editorconfig": {
       "description": "Eine eigene Datei des Projekts bestimmt, wie seine Dateien eingerückt werden."
+    },
+    "code-navigation": {
+      "description": "Vom Namen zur Stelle, an der er deklariert ist: aus oder nach Name über den Index des Projekts."
     },
     "shortcuts": {
       "description": "Eine Taste für jeden Bereich, jedes Tool und jeden Befehl auf den Seiten dieser Erweiterung."

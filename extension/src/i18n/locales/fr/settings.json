@@ -36,7 +36,11 @@
     "profile": "Le profil propre à un projet",
     "profileHint": "Choisi dans l’indicateur d’indentation d’un fichier du projet ; le projet le conserve.",
     "editorconfig": "Le .editorconfig d’un projet",
-    "editorconfigHint": "Détermine comment les fichiers du projet sont indentés ; l’indicateur d’indentation signale quand c’est le cas."
+    "editorconfigHint": "Détermine comment les fichiers du projet sont indentés ; l’indicateur d’indentation signale quand c’est le cas.",
+    "navigation": "Navigation dans le code",
+    "navigationHint": "D’un nom dans un fichier du projet jusqu’à l’endroit où il est déclaré. Par nom : le nom est recherché dans l’index du projet de l’app compagnon.",
+    "navigationOff": "Désactivée",
+    "navigationByName": "Par nom (index)"
   },
   "newTab": {
     "label": "Un nouvel onglet ouvre",
@@ -330,6 +334,9 @@
     },
     "editorconfig": {
       "description": "Le fichier propre à un projet détermine comment ses fichiers sont indentés."
+    },
+    "code-navigation": {
+      "description": "Aller d’un nom à l’endroit où il est déclaré : désactivée, ou par nom via l’index du projet."
     },
     "shortcuts": {
       "description": "Une touche pour chaque section, outil et commande sur les pages de cette extension."

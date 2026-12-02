@@ -2,13 +2,13 @@
 // its address (`#/settings/<area>`), real tabs driven by the keyboard (arrows, Home, End) with the address following in
 // place, the tab chosen last opened again by `#/settings`, the page's search (a match from another tab, Enter opening it
 // scrolled to and marked, no match in one sentence, Escape), the finder — the palette (⌘K / Ctrl+K) and the start
-// page's field — opening a setting the same way, a deep link to a setting, an old link (History's «Settings»), and a
-// narrow window where the tabs scroll sideways and the page does not. Screenshots of every tab and of the search, light
-// and dark, wide and narrow (`settings-<area>-<scheme>-<width>.png`, `settings-search-<scheme>-<width>.png`). Run by
-// scripts/e2e-shell.mjs (the `shell` step). The companion's tab against the scripted companion:
-// scripts/e2e-projects/settings.mjs.
+// page's field — opening a setting the same way, a deep link to a setting, an old link (History's «Settings»), «Code
+// navigation» (D64: By name by default, Off kept across a reload), and a narrow window where the tabs scroll sideways
+// and the page does not. Screenshots of every tab and of the search, light and dark, wide and narrow
+// (`settings-<area>-<scheme>-<width>.png`, `settings-search-<scheme>-<width>.png`). Run by scripts/e2e-shell.mjs (the
+// `shell` step). The companion's tab against the scripted companion: scripts/e2e-projects/settings.mjs.
 
-/* global document, window, history, location -- page.evaluate callbacks run in the pages */
+/* global document, window, history, location, chrome -- page.evaluate callbacks run in the pages */
 
 import { themeMode } from './e2e-theme.mjs';
 
@@ -258,6 +258,42 @@ export const runSettingsChecks = async ({ ctx, id, check, shoot, report, sleep }
     'settings: a deep link opens its tab with the setting marked and the address back to the tab; History’s «Settings» link lands on History & data',
     deepHash && deepMarked && oldHref === '#/settings/history' && oldOpened && oldTab === 'History & data',
     JSON.stringify(result.links),
+  );
+
+  // ---- «Code navigation» (D64): Editor → In a project; By name by default, Off kept and read back after a reload ----
+  const nav = await open('#/settings/editor/code-navigation');
+  const navMarked = await found(nav, '[data-setting="code-navigation"]');
+  const navRow = nav.locator('[data-setting="code-navigation"]');
+  await nav.waitForFunction(() => document.querySelector('[data-setting="code-navigation"]')?.dataset.choice, null, {
+    timeout: 10_000,
+  });
+  const navBefore = {
+    choice: await navRow.getAttribute('data-choice'),
+    options: await navRow.getByRole('radio').allInnerTexts(),
+    inProject: await navRow.evaluate(row => !!row.closest('[data-settings="editor-projects"]')),
+  };
+  await navRow.getByRole('radio', { name: 'Off', exact: true }).click();
+  await nav.waitForFunction(() => document.querySelector('[data-setting="code-navigation"]')?.dataset.choice === 'off');
+  await nav.reload();
+  await nav.waitForFunction(() => document.querySelector('[data-setting="code-navigation"]')?.dataset.choice, null, {
+    timeout: 15_000,
+  });
+  const navAfter = {
+    choice: await navRow.getAttribute('data-choice'),
+    stored: await nav.evaluate(async () => (await chrome.storage.local.get('codeNavigation')).codeNavigation),
+  };
+  await nav.evaluate(() => chrome.storage.local.remove('codeNavigation'));
+  await nav.close();
+  result.codeNavigation = { navMarked, before: navBefore, after: navAfter };
+  check(
+    'settings: «Code navigation» stands in Editor → In a project with Off and By name (index), By name chosen while nothing is stored; Off is kept (`codeNavigation`) and shown again after a reload',
+    navMarked &&
+      navBefore.choice === 'byName' &&
+      JSON.stringify(navBefore.options) === JSON.stringify(['Off', 'By name (index)']) &&
+      navBefore.inProject &&
+      navAfter.choice === 'off' &&
+      navAfter.stored === 'off',
+    JSON.stringify(result.codeNavigation),
   );
 
   // ---- a narrow window: the tabs scroll sideways, the page does not ---------------------------------------------------

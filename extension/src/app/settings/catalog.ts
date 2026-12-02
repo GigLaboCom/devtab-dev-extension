@@ -130,6 +130,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   breadcrumb: () => SETTINGS_TEXT.toolbar.breadcrumb,
   'project-profile': () => SETTINGS_TEXT.editorProjects.profile,
   editorconfig: () => SETTINGS_TEXT.editorProjects.editorconfig,
+  'code-navigation': () => SETTINGS_TEXT.editorProjects.navigation,
   shortcuts: () => SETTINGS_TEXT.shortcuts.title,
   'shortcuts-reset': () => SETTINGS_TEXT.shortcuts.resetAll,
   'companion-connection': () => SETTINGS_TEXT.companion.connection,
@@ -300,6 +301,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       words: ['editorconfig', 'project', 'indent', 'editor'],
       anchor: ['[data-setting="editorconfig"]'],
       feature: 'projectEditorSettings',
+    },
+    {
+      id: 'code-navigation',
+      block: 'editor-projects',
+      words: ['navigation', 'go to declaration', 'definition', 'jump', 'symbols', 'index', 'cmd click', 'editor'],
+      anchor: ['[data-setting="code-navigation"]'],
     },
     {
       id: 'shortcuts',

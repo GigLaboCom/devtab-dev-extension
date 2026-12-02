@@ -11,14 +11,19 @@
  *                          (src/edition/edition.ts, `editorProfiles`): record `editorProfiles` (Pro), or none (free)
  *   ProjectEditorSettings  what a project says about its files (./project.ts) — the edition's to name
  *                          (`projectEditorSettings`): its `.editorconfig` (Pro), or nothing read (free)
+ *   CodeNavigationSetting  the page's «Code navigation» (./navigation.ts, D64): Off or By name (the default), one key
+ *                          in chrome.storage.local; the source it names is seam `NavigationSource`
+ *                          (src/projects/navigation.ts)
  *
  * The shell passes the edition's two (followed while the page is open: when the edition in force changes, the shell
  * makes the behaviors again with the other edition's, and every editor follows). Absent — a page drawn without an
  * edition, as in older tests — there are no profiles and no project settings, and nothing says so.
  */
 import { countingDetector } from './detect';
+import { chromeCodeNavigation } from './navigation';
 import { chromeEditorSettings } from './storage';
 import type { IndentDetector } from './detect';
+import type { CodeNavigationSetting } from './navigation';
 import type { EditorProfilesStore } from './profilesStore';
 import type { ProjectEditorSettingsFactory } from './project';
 import type { EditorSettingsStore } from './store';
@@ -32,11 +37,14 @@ export interface EditorSettingsBehaviors {
   profiles?: EditorProfilesStore;
   /** What a project says about its files (the edition's); absent: nothing. */
   projectSettings?: ProjectEditorSettingsFactory;
+  /** «Code navigation» (D64); absent: Settings draws no row for it, and the editor offers no jump. */
+  navigation?: CodeNavigationSetting;
 }
 
 export const editorSettingsBehaviors = (): EditorSettingsBehaviors => ({
   store: chromeEditorSettings(),
   detector: countingDetector,
+  navigation: chromeCodeNavigation(),
 });
 
 /** The page's behaviors with what the edition in force names for the profiles and a project's settings. */
