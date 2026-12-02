@@ -1,9 +1,9 @@
 /**
- * The contract of seam `ScratchStore` (./store.ts): one suite every implementation passes (./scratch.test.ts runs it on
- * the extension's storage, the page's memory, Chrome's sync and the companion's disk). It names no implementation:
- * what outlives the page is asked of the harness (`reopen` — the same storage read by a new page), and only where the
- * store says it `keeps`; how long a text the place can hold is the harness's `fits` (Chrome's sync holds less than the
- * page's own bound), and how many scratches its `most` (the companion's disk holds more).
+ * The contract of seam `ScratchStore` (./store.ts): one suite every implementation of the copy passes (./scratch.test.ts
+ * runs it on the extension's storage and the page's memory; the providers of sync have their own,
+ * ./providerContract.ts). It names no implementation: what outlives the page is asked of the harness (`reopen` — the
+ * same storage read by a new page), and only where the store says it `keeps`; how long a text it holds is the
+ * harness's `fits`, and how many scratches its `most`.
  */
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT, compareNames, fileName } from './store';
 import { describe, expect, it } from 'vitest';

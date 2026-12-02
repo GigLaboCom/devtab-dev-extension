@@ -8,6 +8,7 @@
  * The page calls them only while the companion's `welcome.methods` lists all five, over the Projects page's own
  * connection (./disk.ts). It names a scratch only by the companion's `id`, never by a path.
  */
+import { SCRATCH_ID_SHAPE } from './store';
 import type { ScratchSummary, ScratchText } from '../api/types.gen';
 import type { Method } from '../types';
 
@@ -30,7 +31,7 @@ export const SCRATCH_METHODS = [
 export type ScratchMethod = (typeof SCRATCH_METHODS)[number];
 
 /** A scratch's id as the companion gives it (and as the page's own scratches have it): `s_` and 10 base32 characters. */
-export const SCRATCH_ID = /^s_[a-z2-7]{10}$/;
+export const SCRATCH_ID = SCRATCH_ID_SHAPE;
 
 /** A language id the companion keeps (`[a-z][a-z0-9_-]{0,31}`); every language of the page's editor is one. */
 export const SCRATCH_LANGUAGE = /^[a-z][a-z0-9_-]{0,31}$/;

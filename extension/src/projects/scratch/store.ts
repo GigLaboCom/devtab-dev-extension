@@ -4,22 +4,22 @@
  * A scratch is a name, a language of the editor (src/compare/languages.ts: the same list as «Compare code», so a
  * language the editor learns is offered here by itself) and a text.
  *
- * Where the scratches are kept is the person's choice (D58, `ScratchPlace`): on disk through the companion (./disk.ts,
- * the default), in Chrome's sync (./sync.ts: Chrome carries it to the person's other computers; small), or in this
- * browser only (./storage.ts, `chrome.storage.local` — the fallback, or the page's memory where there is no extension
- * storage: tests, a host without the extension's API). The factory (./factory.ts) makes the store of a place; the
- * section's composition root (../behaviors.ts) names the factory and the setting. Every implementation passes the same
- * suite (./contract.ts).
+ * The page's one list of scratches is the copy in this browser (D59, ./storage.ts: `chrome.storage.local`, or the
+ * page's memory where there is no extension storage — tests, a host without the extension's API): the Scratches group
+ * shows it with the companion or without, and an edit is kept there first. From there the sync engine (./engine.ts)
+ * carries each change to the providers the person turned on (./provider.ts: the disk through the companion — the
+ * default —, Chrome sync, later the DevTab.Dev server) and brings theirs back. Every implementation of the copy passes
+ * the same suite (./contract.ts).
  *
- * Limits, modelled on the tools' saved parameters (a default and a bound, a refused write keeps what was stored and
- * says so — never a silent loss): at most `SCRATCH_MAX_COUNT` scratches of at most `SCRATCH_MAX_CHARS` UTF-16 units
- * each. At both bounds all scratches together take at most half of `chrome.storage.local`'s 10 MiB, which leaves the
- * other half to the rest of the extension. Each refusal is an answer (`ScratchRefusal`), not an exception.
+ * Limits: at most `SCRATCH_MAX_COUNT` scratches — as many as the companion keeps on disk (its `maxScratches`), so the
+ * copy can hold all of them — of at most `SCRATCH_MAX_CHARS` UTF-16 units each (what the editor holds well). The
+ * storage's own quota (10 MiB of `chrome.storage.local`) is the third bound: a write past it is refused (`full`). Each
+ * refusal is an answer (`ScratchRefusal`), not an exception, and what was stored before stays as it was.
  */
 import { LANGUAGES, extensionOf, languageOfFile } from '@src/compare/languages';
 
-/** The most scratches kept. */
-export const SCRATCH_MAX_COUNT = 20;
+/** The most scratches kept: the companion's `maxScratches` on disk, so the copy holds every one of them. */
+export const SCRATCH_MAX_COUNT = 200;
 /** The longest text of one scratch kept, in UTF-16 units (what the editor and JavaScript count). */
 export const SCRATCH_MAX_CHARS = 262_144;
 /** The longest name, without the extension. */
@@ -39,6 +39,16 @@ export interface ScratchInfo {
   updatedMs: number;
   /** The text's length in UTF-16 units. */
   chars: number;
+  /**
+   * The copy's revision of the scratch: it moves with every change of its text, name or language — here, in another
+   * tab, or brought by the sync engine. A writer that read it gives it back (`write`'s `baseRev`).
+   */
+  rev?: number;
+}
+
+/** What a write kept; `copied` — the version it found changed meanwhile, kept as a copy with a new name (D59). */
+export interface ScratchWritten extends ScratchInfo {
+  copied?: ScratchInfo;
 }
 
 export interface ScratchList {
@@ -56,19 +66,20 @@ export type ScratchRefusal =
   | { kind: 'full' }
   /** The scratch is not there any more (deleted in another tab). */
   | { kind: 'missing' }
-  /** It changed elsewhere since this page read it (another tab, another device, its file on disk); nothing written. */
-  | { kind: 'conflict' }
   /** Chrome's sync keeps at most `maxBytes` for all scratches together, and this would not fit (./sync.ts). */
   | { kind: 'sync-full'; maxBytes: number }
   | { kind: 'failed'; message: string };
 
 export type ScratchResult<T> = { ok: true; value: T } | { ok: false; refused: ScratchRefusal };
 
-/** Where the scratches are kept (D58): the person's choice in Settings, `disk` by default. */
-export type ScratchPlace = 'disk' | 'sync' | 'local';
+/**
+ * The providers of sync (D59): the disk through the companion (the default), Chrome sync, the DevTab.Dev server (a place
+ * in the factory only, not built yet). The person turns them on in Settings; the copy in this browser is always there.
+ */
+export type ScratchProviderId = 'disk' | 'sync' | 'server';
 
-/** The places in the order the setting lists them. */
-export const SCRATCH_PLACES: readonly ScratchPlace[] = ['disk', 'sync', 'local'];
+/** The providers in the order Settings and the Scratches group list them. */
+export const SCRATCH_PROVIDERS: readonly ScratchProviderId[] = ['disk', 'sync', 'server'];
 
 /** What a scratch is made from: a name (as `parseName` takes it, made free among the others) and a text. */
 export interface ScratchSeed {
@@ -96,14 +107,18 @@ export interface ScratchStore {
    * limits.
    */
   create(language: string, seed?: ScratchSeed): Promise<ScratchResult<ScratchInfo>>;
-  /** Keeps the text; one longer than `SCRATCH_MAX_CHARS` is refused and the stored one stays. */
-  write(id: string, text: string): Promise<ScratchResult<ScratchInfo>>;
+  /**
+   * Keeps the text; one longer than `SCRATCH_MAX_CHARS` is refused and the stored one stays. With `baseRev` (the
+   * revision the writer read) a scratch changed meanwhile — in another tab, or by the sync engine — is not covered:
+   * that version is kept as a copy with a new name (`copied`), then this text is written (D59: nothing is lost).
+   */
+  write(id: string, text: string, baseRev?: number): Promise<ScratchResult<ScratchWritten>>;
   /** A new name as the person typed it (`parseName`): an extension of a known language changes the language too. */
   rename(id: string, typed: string): Promise<ScratchResult<ScratchInfo>>;
   setLanguage(id: string, language: string): Promise<ScratchResult<ScratchInfo>>;
   remove(id: string): Promise<ScratchResult<null>>;
-  /** How full it is, where its quota is small enough to say (Chrome's sync); absent elsewhere. */
-  room?(): Promise<ScratchRoom | null>;
+  /** Each change of the scratches — from this page, another tab or the sync engine; the undo. */
+  subscribe?(listener: () => void): () => void;
 }
 
 /** A language the editor knows, or plain text. */
@@ -201,6 +216,9 @@ export const nameProblem = (name: string, max = SCRATCH_NAME_MAX): 'empty' | 'lo
   if (/^[\s\u0085.]|[\s\u0085.]$/u.test(name)) return 'ends';
   return null;
 };
+
+/** The shape of a scratch's id — the copy's and the companion's alike: `s_` and ten base32 characters. */
+export const SCRATCH_ID_SHAPE = /^s_[a-z2-7]{10}$/;
 
 /** A new scratch's id: `s_` and ten random base32 characters (a project's id is `p_` and ten). */
 export const scratchId = (random: (bytes: Uint8Array) => Uint8Array = b => crypto.getRandomValues(b)): string => {

@@ -1,40 +1,33 @@
 /**
- * `ScratchStore` in Chrome's sync (D58, the place `sync`): `chrome.storage.sync`, which Chrome itself carries to the
- * person's other computers where they are signed in to Chrome with sync on (without sync it stays in this profile, as
- * `chrome.storage.local` would). Its quota is small, and that is this place's limit, said to the person as it is:
+ * The provider `sync` (D59; D58 — «сеть»): `chrome.storage.sync`, which Chrome itself carries to the person's other
+ * computers where they are signed in to Chrome with sync on (without sync it stays in this profile). Its quota is small,
+ * and that is this provider's limit, said to the person as it is:
  *
  *   - 102 400 bytes in all (`QUOTA_BYTES`), counted as each key's length plus its value as JSON; the scratches take at
  *     most `SYNC_SCRATCH_BYTES` of it (96 KiB — about 2 000 lines of code over all of them), the rest stays for the
  *     extension's other settings;
  *   - 8 192 bytes per key (`QUOTA_BYTES_PER_ITEM`): a text goes in parts of at most `SYNC_PART_BYTES` each, cut between
  *     code points (never inside a surrogate pair), measured as Chrome measures them (`jsonBytes`);
- *   - 512 keys (`MAX_ITEMS`): 20 scratches and at most twelve parts of text in all stay far below;
- *   - 120 writes a minute and 1 800 an hour (`MAX_WRITE_OPERATIONS_PER_*`): writes of this store are at least
- *     `SYNC_WRITE_GAP_MS` apart (one an autosave, a second one only when a text shrinks by a part), so typing for an hour
- *     stays under them.
+ *   - 512 keys (`MAX_ITEMS`): an entry per scratch and its parts, within the bytes, stay below;
+ *   - 120 writes a minute and 1 800 an hour (`MAX_WRITE_OPERATIONS_PER_*`): writes of this provider are at least
+ *     `SYNC_WRITE_GAP_MS` apart (one a change, a second one only when a text shrinks by a part), and the engine pushes
+ *     a scratch at most once a pass, so typing for an hour stays under them.
  *
- * Keys: `scratch.last` (the last language), `scratch.m.<id>` (one scratch's entry: name, language, times, size, how
- * many parts) and `scratch.t.<id>.<n>` (its text, part `n`). A scratch's entry and its parts change in one `set`;
- * parts left over from a longer text go in a second write. A write that would go over `SYNC_SCRATCH_BYTES` is refused
- * before it is tried (`sync-full`), and Chrome's own refusal is read the same way, so what was kept stays as it was.
+ * Keys: `scratch.m.<id>` (one scratch's entry: name, language, times, size, how many parts, its version `v`) and
+ * `scratch.t.<id>.<n>` (its text, part `n`). The id is the copy's (`RemoteContent.id`), so every computer's copy names
+ * a scratch alike. An entry and its parts change in one `set`; parts left over from a longer text go in a second write.
+ * A write that would go over `SYNC_SCRATCH_BYTES` is refused before it is tried (`sync-full`), and Chrome's own refusal
+ * is read the same way, so what was kept stays as it was. A text is written only from the version it was read at
+ * (`conflict` otherwise); an entry of the scratches kept here before D59, with no `v`, has its time and size as one.
  *
- * Not followed: two computers editing one scratch at once — Chrome keeps the last value of each key, so the entry and
- * the parts of one write may meet another's; the size in the entry tells such a text (`read` gives what is there).
+ * Not followed: two computers writing one scratch in the same moment — Chrome keeps the last value of each key, so the
+ * entry and the parts of one write may meet another's; the size in the entry tells such a text (`read` gives what is
+ * there), and the version check catches the next write.
  */
-import {
-  SCRATCH_DEFAULT_LANGUAGE,
-  SCRATCH_MAX_CHARS,
-  SCRATCH_MAX_COUNT,
-  byName,
-  freeName,
-  knownLanguage,
-  newName,
-  parseName,
-  scratchId,
-  seedName,
-} from './store';
+import { SCRATCH_ID_SHAPE, scratchId } from './store';
+import type { ProviderAnswer, RemoteScratch, RemoteText, ScratchSyncProvider } from './provider';
 import type { ScratchArea } from './storage';
-import type { ScratchInfo, ScratchList, ScratchRefusal, ScratchResult, ScratchRoom, ScratchStore } from './store';
+import type { ScratchRefusal, ScratchRoom } from './store';
 
 /** What Chrome's sync takes in all, and per key. */
 export const SYNC_QUOTA_BYTES = 102_400;
@@ -46,6 +39,7 @@ export const SYNC_PART_BYTES = 8_000;
 /** The least time between two writes: Chrome takes 1 800 an hour. */
 export const SYNC_WRITE_GAP_MS = 2_000;
 
+/** The last language, kept by the scratches before D59: counted in the room, never written again. */
 export const SYNC_LAST_KEY = 'scratch.last';
 export const SYNC_ENTRY_PREFIX = 'scratch.m.';
 export const SYNC_PART_PREFIX = 'scratch.t.';
@@ -53,8 +47,15 @@ export const SYNC_PART_PREFIX = 'scratch.t.';
 const partKey = (id: string, n: number): string => `${SYNC_PART_PREFIX}${id}.${n}`;
 const entryKey = (id: string): string => `${SYNC_ENTRY_PREFIX}${id}`;
 
-interface SyncEntry extends Omit<ScratchInfo, 'id'> {
+interface SyncEntry {
+  name: string;
+  language: string;
+  createdMs: number;
+  updatedMs: number;
+  chars: number;
   parts: number;
+  /** The version; absent in an entry written before D59 (`versionOf`). */
+  v?: string;
 }
 
 /** The bytes one UTF-16 position adds to a JSON string as Chrome writes it (`base::WriteJson`). */
@@ -118,9 +119,13 @@ const isEntry = (raw: unknown): raw is SyncEntry => {
     typeof r.updatedMs === 'number' &&
     typeof r.chars === 'number' &&
     Number.isSafeInteger(r.parts) &&
-    (r.parts as number) >= 0
+    (r.parts as number) >= 0 &&
+    (r.v === undefined || typeof r.v === 'string')
   );
 };
+
+/** An entry's version: its own, or — written before D59 — its time and size. */
+const versionOf = (entry: SyncEntry): string => entry.v ?? `${entry.updatedMs}.${entry.chars}`;
 
 const refusalOf = (error: unknown): ScratchRefusal => {
   const message = error instanceof Error ? error.message : String(error);
@@ -131,19 +136,26 @@ const refusalOf = (error: unknown): ScratchRefusal => {
     : { kind: 'failed', message };
 };
 
-const refused = <T>(refusal: ScratchRefusal): ScratchResult<T> => ({ ok: false, refused: refusal });
+const refused = <T>(refusal: ScratchRefusal): ProviderAnswer<T> => ({ ok: false, refused: refusal });
 
-export interface SyncScratchOptions {
+type StorageEvents = Pick<chrome.storage.StorageChangedEvent, 'addListener' | 'removeListener'>;
+
+export interface SyncProviderOptions {
   now?: () => number;
   makeId?: () => string;
+  /** A new version (tests: a counter). */
+  makeVersion?: () => string;
   /** The least time between two writes (tests: 0). */
   writeGapMs?: number;
   wait?: (ms: number) => Promise<void>;
+  /** The area's change event, to hear another computer's writes (`chrome.storage.onChanged`, area `sync`). */
+  events?: StorageEvents | null;
 }
 
-export const syncScratches = (area: ScratchArea, options: SyncScratchOptions = {}): ScratchStore => {
+export const syncProvider = (area: ScratchArea, options: SyncProviderOptions = {}): ScratchSyncProvider => {
   const now = options.now ?? Date.now;
   const makeId = options.makeId ?? (() => scratchId());
+  const makeVersion = options.makeVersion ?? (() => scratchId().slice(2));
   const gap = options.writeGapMs ?? SYNC_WRITE_GAP_MS;
   const wait = options.wait ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
   let queue: Promise<unknown> = Promise.resolve();
@@ -161,10 +173,9 @@ export const syncScratches = (area: ScratchArea, options: SyncScratchOptions = {
     await change();
   };
 
-  /** Everything of the scratches in the area: entries by id, the last language, the bytes they take. */
+  /** Everything of the scratches in the area: entries by id, the bytes they take. */
   const readAll = async (): Promise<{
     entries: Map<string, SyncEntry>;
-    lastLanguage: string;
     bytes: number;
     rows: Record<string, unknown>;
   }> => {
@@ -176,18 +187,18 @@ export const syncScratches = (area: ScratchArea, options: SyncScratchOptions = {
         bytes += itemBytes(key, value);
       if (key.startsWith(SYNC_ENTRY_PREFIX) && isEntry(value)) {
         const id = key.slice(SYNC_ENTRY_PREFIX.length);
-        if (id) entries.set(id, { ...value, language: knownLanguage(value.language) });
+        if (id) entries.set(id, value);
       }
     }
-    return { entries, lastLanguage: knownLanguage(rows[SYNC_LAST_KEY]), bytes, rows };
+    return { entries, bytes, rows };
   };
 
-  const infoOf = (id: string, entry: SyncEntry): ScratchInfo => ({
+  const remoteOf = (id: string, entry: SyncEntry): RemoteScratch => ({
     id,
     name: entry.name,
     language: entry.language,
-    createdMs: entry.createdMs,
-    updatedMs: entry.updatedMs,
+    version: versionOf(entry),
+    modifiedMs: entry.updatedMs,
     chars: entry.chars,
   });
 
@@ -206,22 +217,17 @@ export const syncScratches = (area: ScratchArea, options: SyncScratchOptions = {
     id: string,
     entry: Omit<SyncEntry, 'parts'>,
     text?: string,
-    extra: Record<string, unknown> = {},
-  ): Promise<ScratchResult<ScratchInfo>> => {
+  ): Promise<ProviderAnswer<RemoteScratch>> => {
     const before = all.entries.get(id);
     const parts = text === undefined ? null : partsOf(id, text);
+    const kept: SyncEntry = { ...entry, parts: parts ? parts.length : (before?.parts ?? 0) };
     const items: Record<string, unknown> = {
-      ...extra,
-      [entryKey(id)]: { ...entry, parts: parts ? parts.length : (before?.parts ?? 0) } satisfies SyncEntry,
+      [entryKey(id)]: kept,
       ...(parts && Object.fromEntries(parts.map((part, n) => [partKey(id, n), part]))),
     };
-    const kept = text === undefined ? itemBytes(entryKey(id), all.rows[entryKey(id)]) : bytesOf(all.rows, id);
-    const replaced = Object.keys(extra).reduce(
-      (n, key) => n + (key in all.rows ? itemBytes(key, all.rows[key]) : 0),
-      0,
-    );
+    const was = text === undefined ? itemBytes(entryKey(id), all.rows[entryKey(id)]) : bytesOf(all.rows, id);
     const added = Object.entries(items).reduce((n, [key, value]) => n + itemBytes(key, value), 0);
-    if (all.bytes - (before ? kept : 0) - replaced + added > SYNC_SCRATCH_BYTES)
+    if (all.bytes - (before ? was : 0) + added > SYNC_SCRATCH_BYTES)
       return refused({ kind: 'sync-full', maxBytes: SYNC_SCRATCH_BYTES });
     await write(() => area.set(items));
     const stale = parts && before ? Array.from({ length: Math.max(0, before.parts - parts.length) }, (_, k) => k) : [];
@@ -230,96 +236,76 @@ export const syncScratches = (area: ScratchArea, options: SyncScratchOptions = {
       // Left behind if this fails: never read (the entry names how many parts there are), taken by the next write.
       await write(() => area.remove(keys)).catch(() => undefined);
     }
-    return { ok: true, value: infoOf(id, { ...entry, parts: parts?.length ?? before?.parts ?? 0 }) };
+    return { ok: true, value: remoteOf(id, kept) };
   };
 
-  const change = (
-    id: string,
-    edit: (entry: SyncEntry) => Omit<SyncEntry, 'parts'>,
-    text?: string,
-  ): Promise<ScratchResult<ScratchInfo>> =>
-    serial(async () => {
-      try {
-        const all = await readAll();
-        const entry = all.entries.get(id);
-        if (!entry) return refused({ kind: 'missing' });
-        const next = edit(entry);
-        const fields = { name: next.name, language: next.language, createdMs: next.createdMs, chars: next.chars };
-        return await put(all, id, { ...fields, updatedMs: now() }, text);
-      } catch (error) {
-        return refused(refusalOf(error));
-      }
-    });
-
   return {
-    id: 'chrome-storage-sync',
-    keeps: true,
-    list: () =>
-      serial(async (): Promise<ScratchList> => {
-        try {
-          const all = await readAll();
-          return {
-            scratches: [...all.entries].map(([id, entry]) => infoOf(id, entry)).sort(byName),
-            lastLanguage: all.lastLanguage,
-          };
-        } catch {
-          return { scratches: [], lastLanguage: SCRATCH_DEFAULT_LANGUAGE };
-        }
-      }),
+    id: 'sync',
+    unavailable: () => null,
+    list: () => serial(async () => [...(await readAll()).entries].map(([id, entry]) => remoteOf(id, entry))),
     read: id =>
-      serial(async () => {
+      serial(async (): Promise<RemoteText | null> => {
         const entry = (await area.get(entryKey(id)))[entryKey(id)];
         if (!isEntry(entry)) return null;
         const keys = Array.from({ length: entry.parts }, (_, n) => partKey(id, n));
-        if (!keys.length) return '';
-        const rows = (await area.get(keys)) as Record<string, unknown>;
-        return keys.map(key => (typeof rows[key] === 'string' ? (rows[key] as string) : '')).join('');
+        const rows = keys.length ? ((await area.get(keys)) as Record<string, unknown>) : {};
+        const text = keys.map(key => (typeof rows[key] === 'string' ? (rows[key] as string) : '')).join('');
+        return { ...remoteOf(id, entry), text };
       }),
-    create: (language, seed) =>
-      serial(async (): Promise<ScratchResult<ScratchInfo>> => {
-        const text = seed?.text ?? '';
-        if (text.length > SCRATCH_MAX_CHARS)
-          return refused({ kind: 'too-large', max: SCRATCH_MAX_CHARS, chars: text.length });
+    create: ({ id: wanted, name, language, text }) =>
+      serial(async () => {
         try {
           const all = await readAll();
-          if (all.entries.size >= SCRATCH_MAX_COUNT) return refused({ kind: 'too-many', max: SCRATCH_MAX_COUNT });
-          const known = knownLanguage(language);
-          const taken = [...all.entries.values()];
+          let id = wanted && SCRATCH_ID_SHAPE.test(wanted) && !all.entries.has(wanted) ? wanted : makeId();
+          while (all.entries.has(id)) id = makeId();
           const at = now();
           return await put(
             all,
-            makeId(),
-            {
-              name: seed ? freeName(taken, seedName(seed), known) : newName(taken, known),
-              language: known,
-              createdMs: at,
-              updatedMs: at,
-              chars: text.length,
-            },
+            id,
+            { name, language, createdMs: at, updatedMs: at, chars: text.length, v: makeVersion() },
             text,
-            { [SYNC_LAST_KEY]: known },
           );
         } catch (error) {
           return refused(refusalOf(error));
         }
       }),
-    write: (id, text) =>
-      text.length > SCRATCH_MAX_CHARS
-        ? Promise.resolve(refused({ kind: 'too-large', max: SCRATCH_MAX_CHARS, chars: text.length }))
-        : change(id, entry => ({ ...entry, chars: text.length }), text),
-    rename: (id, typed) =>
-      change(id, entry => {
-        const parsed = parseName(typed, entry.language);
-        return parsed ? { ...entry, ...parsed } : entry;
+    write: (id, baseVersion, change) =>
+      serial(async () => {
+        try {
+          const all = await readAll();
+          const entry = all.entries.get(id);
+          if (!entry) return refused({ kind: 'missing' });
+          if (change.text !== undefined && versionOf(entry) !== baseVersion)
+            return { ok: false, conflict: versionOf(entry) };
+          return await put(
+            all,
+            id,
+            {
+              name: entry.name,
+              language: entry.language,
+              createdMs: entry.createdMs,
+              chars: entry.chars,
+              ...(change.name !== undefined && { name: change.name }),
+              ...(change.language !== undefined && { language: change.language }),
+              ...(change.text !== undefined && { chars: change.text.length }),
+              updatedMs: now(),
+              v: makeVersion(),
+            },
+            change.text,
+          );
+        } catch (error) {
+          return refused(refusalOf(error));
+        }
       }),
-    setLanguage: (id, language) => change(id, entry => ({ ...entry, language: knownLanguage(language) })),
     remove: id =>
-      serial(async (): Promise<ScratchResult<null>> => {
+      serial(async (): Promise<ProviderAnswer<null>> => {
         try {
           const entry = (await area.get(entryKey(id)))[entryKey(id)];
-          const parts = isEntry(entry) ? entry.parts : 0;
+          if (!isEntry(entry)) return { ok: true, value: null };
           // The entry with its parts in one write: a part left behind would never be read.
-          await write(() => area.remove([entryKey(id), ...Array.from({ length: parts }, (_, n) => partKey(id, n))]));
+          await write(() =>
+            area.remove([entryKey(id), ...Array.from({ length: entry.parts }, (_, n) => partKey(id, n))]),
+          );
           return { ok: true, value: null };
         } catch (error) {
           return refused(refusalOf(error));
@@ -333,12 +319,23 @@ export const syncScratches = (area: ScratchArea, options: SyncScratchOptions = {
           return null;
         }
       }),
+    subscribe(listener) {
+      const events = options.events;
+      if (!events) return () => undefined;
+      const on = (changes: Record<string, chrome.storage.StorageChange>, name: string): void => {
+        if (name === 'sync' && Object.keys(changes).some(k => k.startsWith(SYNC_ENTRY_PREFIX))) listener();
+      };
+      events.addListener(on);
+      return () => events.removeListener(on);
+    },
   };
 };
 
-/** The scratches in Chrome's sync; null where the page has no `chrome.storage.sync` (tests, another host). */
-export const chromeSyncScratches = (): ScratchStore | null =>
-  typeof chrome !== 'undefined' && chrome.storage?.sync ? syncScratches(chrome.storage.sync) : null;
+/** Chrome sync's provider; null where the page has no `chrome.storage.sync` (tests, another host). */
+export const chromeSyncProvider = (): ScratchSyncProvider | null =>
+  typeof chrome !== 'undefined' && chrome.storage?.sync
+    ? syncProvider(chrome.storage.sync, { events: chrome.storage.onChanged ?? null })
+    : null;
 
 /**
  * An area in the page's memory with Chrome's sync quotas (tests): a write past `QUOTA_BYTES`, `QUOTA_BYTES_PER_ITEM` or
