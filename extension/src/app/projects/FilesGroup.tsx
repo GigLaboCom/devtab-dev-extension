@@ -113,7 +113,7 @@ export const FilesGroup = ({
             <Select
               value={settings.openIn}
               onValueChange={value => OPEN_IN.includes(value as OpenIn) && onSettings({ openIn: value as OpenIn })}>
-              <SelectTrigger aria-labelledby="opened-files-open-in" size="sm" className="w-60">
+              <SelectTrigger aria-labelledby="opened-files-open-in" size="sm" className="min-w-60">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

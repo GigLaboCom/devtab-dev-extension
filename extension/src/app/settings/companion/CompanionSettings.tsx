@@ -325,7 +325,7 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
               <SelectTrigger
                 aria-labelledby="settings-open-files-in"
                 aria-describedby="settings-open-files-in-hint"
-                className="w-64">
+                className="min-w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
