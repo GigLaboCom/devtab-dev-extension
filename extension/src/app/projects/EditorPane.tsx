@@ -332,11 +332,13 @@ export const EditorPane = ({
 
   const load = useCallback(
     async (target: string | undefined, wanted: EditorView, ticket: () => boolean) => {
+      // Loading from the first moment, before the file left is written: a line asked for meanwhile (the file the address
+      // names just opened from the system) waits to be revealed in the file shown, not before it.
+      loading.current = !!target;
       await leave();
       if (!ticket()) return;
       setNote(null);
       if (!target) return setContent({ kind: 'none' });
-      loading.current = true;
       setContent(c => (c.kind === 'none' || c.kind === 'card' ? { kind: 'loading' } : c));
       const language = languageOf(target);
       try {

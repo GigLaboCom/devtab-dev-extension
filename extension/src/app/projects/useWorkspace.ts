@@ -76,6 +76,8 @@ export const useWorkspace = (
   path: string | undefined,
   onProjectChanged: () => void,
   generation = 0,
+  /** Where the caret goes in a file the address names that was just opened from the system (taken once), or null. */
+  takeAt?: (path: string) => Omit<Reveal, 'n'> | null,
 ): Workspace => {
   const [state, setState] = useState<ProjectState | null>(null);
   const [status, setStatus] = useState<GitStatus | null>(null);
@@ -90,10 +92,13 @@ export const useWorkspace = (
   const nextView = useRef<{ path: string; view: EditorView; reveal?: Omit<Reveal, 'n'> } | null>(null);
   const changedRef = useRef(onProjectChanged);
   changedRef.current = onProjectChanged;
+  const takeAtRef = useRef(takeAt);
+  takeAtRef.current = takeAt;
 
   const refresh = useCallback(() => setVersion(v => v + 1), []);
 
-  // The address names the file; how it is shown comes with the request that opened it, else the file itself.
+  // The address names the file; how it is shown comes with the request that opened it, else the file itself — at the
+  // line it was opened from the system with (`devtab open <file>:<line>:<column>`), if it just was.
   useEffect(() => {
     const wanted = nextView.current;
     nextView.current = null;
@@ -102,7 +107,8 @@ export const useWorkspace = (
       setReveal(wanted.reveal ? { ...wanted.reveal, n: ++counter.current } : null);
     } else {
       setView({ kind: 'file' });
-      setReveal(null);
+      const at = path === undefined ? null : (takeAtRef.current?.(path) ?? null);
+      setReveal(at ? { ...at, n: ++counter.current } : null);
     }
   }, [path]);
 
