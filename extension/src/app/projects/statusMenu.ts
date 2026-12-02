@@ -60,7 +60,7 @@ export const useStatusMenu = ({
     if (!readOnly)
       entries.push('separator', {
         id: 'discard',
-        label: TEXT.menu.discardChanges,
+        label: TEXT.rollback,
         destructive: true,
         disabled: !discards,
         title: discards ? undefined : TEXT.notOffered,
