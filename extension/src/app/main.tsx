@@ -1,7 +1,7 @@
 import './app.css';
 import { App } from './App';
 import { whenEditionKnown } from './editionWait';
-import { parseRoute } from './route';
+import { isBare, parseRoute } from './route';
 import { sayOpened } from '@src/edition/opened';
 import { startLanguage } from '@src/i18n/boot';
 import { getLocale, onLocaleChange } from '@src/i18n/text';
@@ -115,4 +115,10 @@ startLanguage(languageDeps)
         globalThis.performance?.mark?.('diagnostics');
         m.installChromeDiagnostics('page', window, window);
       });
+    // The tab tells the service worker where it is (D63: a file or a scratch from the companion opens in the tab used
+    // last): a chunk of its own after the first content too; not a page drawn in Chrome's options dialog, no tab.
+    if (!isBare(window.location.search))
+      void afterContentfulPaint()
+        .then(() => import('./tabPresence'))
+        .then(m => m.chromeTabPresence());
   });
