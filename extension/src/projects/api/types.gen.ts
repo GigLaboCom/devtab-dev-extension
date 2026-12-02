@@ -1277,7 +1277,7 @@ export type ServerFrame =
       limits: AnnouncedLimits;
       /** The methods this companion offers; the extension hides what is missing. */
       methods: string[];
-      /** Always `macos`. */
+      /** The system the companion runs on: `macos` or `linux`. */
       platform: string;
       /** The version of the pinned server the companion runs. */
       server: string;

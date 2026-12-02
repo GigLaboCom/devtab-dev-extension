@@ -1,4 +1,4 @@
-2e4db5997186df90720d54b13e1df28a68ccd7047d30074cd4ce84b4217298f6  companion-api-v1/envelope.schema.json
+e30933d7f73fec6793cbcb72eba993d1a3e4eadbbeca3ddace760b33082f59fe  companion-api-v1/envelope.schema.json
 4c9a4b34367a3beadefd888075f763a39222b9ebf102b6fca4b8afd0b320c5cb  companion-api-v1/errors.json
 b6c161e5250f38f6f18e0ef4a5609ebce284507ced529a9887cb4efcb4bae57b  companion-api-v1/events.schema.json
 5868cf38ef77d910cb9903956efec6696961a70545350c7044247524fa4e4372  companion-api-v1/methods/companion.pause.schema.json
@@ -110,5 +110,5 @@ accddcca5eed27ad8c6be775ce6b90502af2d7e1fce504685e60521882ff0c92  companion-api-
 88e70f762d3743c380fd056a93e8c6df910253596235d997da0181876fc119e3  companion-api-v1/vectors/scratch.write.json
 71c56a79566dfb1b72e1b9ef6b35613afa778f95532f1094f2727faa4818378c  companion-api-v1/vectors/search.start.json
 081fe9d29f154ad4913d2f9dea06b145d0bf32f03963831e3ca3ff41e23ab6c3  companion-api-v1/vectors/server.restarted.json
-6fd292519514bd60ce8bf37615638bf4651721c42bbd04a8dc1a6300338b791f  companion-api-v1/vectors/tree.list.json
+f34f7997260a6a0e23c2ffd639e398121eb76e534d363d33288821f66864ec3a  companion-api-v1/vectors/tree.list.json
 26fc19cdee5fe98e1ff01c344b68ba911faeca337a241763e7417c54955f7473  companion-api-v1/vectors/unknown-method.json
