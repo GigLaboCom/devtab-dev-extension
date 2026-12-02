@@ -192,8 +192,8 @@ moved.
 - **Growth is counted.** "Linear, not quadratic" is `growth` (`@workspace/tools-shared/growth`): V8's counts of
   executed blocks, plus the characters each regular expression and built-in search (`indexOf`, `includes`, `atob`)
   covers — the same on every machine; the package preloads `@workspace/tools-shared/count-steps` in its
-  `vitest.config.ts`. Every regular expression that runs over a text growing with the input is judged by recheck, an
-  automaton analysis with no time limit: a backtracking one fails the test with its attack string. "Answers at once"
+  `vitest.config.ts`. Every regular expression that runs over a text growing with the input is judged by recheck (its
+  automaton, or for a large expression its seeded fuzzer; no time limit): a backtracking one fails with its attack. "Answers at once"
   is `countWork` below a bound that does not grow with the input. Work in a built-in nothing counts (`BigInt`, `URL`,
   `JSON.parse`) is bounded by the input's size limit, and the test checks the limit.
 - **Property tests count their cases.** A fixed seed and a fixed number of cases; fewer cases rather than a race with
