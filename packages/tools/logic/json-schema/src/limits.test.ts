@@ -1,7 +1,7 @@
 /**
  * docs/tools/specs/json-schema.md §5 п. 32 and §12: many violations (kept to a bound, all copied), and the shape of the
- * work — linear in the document for validation, `uniqueItems` and the format checks — measured as growth, not
- * milliseconds (`@workspace/tools-shared/growth`).
+ * work — linear in the document for validation, `uniqueItems` and the format checks — measured as growth in counted
+ * steps, not milliseconds (`@workspace/tools-shared/growth`; the format checks, regular expressions, by `time-growth`).
  */
 import { checkDocument } from './check';
 import { compileSchemas } from './compile';
@@ -9,6 +9,7 @@ import { checkFormat } from './formats';
 import { MAX_ROWS, MAX_VIOLATIONS, Session } from './run';
 import { growth, GROWTH_BOUND } from '@workspace/tools-shared/growth';
 import { parseJsonTree } from '@workspace/tools-shared/json-scan';
+import { timeGrowth } from '@workspace/tools-shared/time-growth';
 import { describe, expect, it } from 'vitest';
 import type { JsonNode } from '@workspace/tools-shared/json-scan';
 
@@ -113,7 +114,18 @@ describe('the shape of the work', () => {
     ).toBeLessThan(GROWTH_BOUND);
   });
 
-  it('every format check is linear on hostile strings', () => {
+  // A format check written as code is counted in steps (`growth`); one that is a single regular expression has no
+  // steps to count — `growth` refuses it — and only that one is a ratio of times (`timeGrowth`, taken in alternation,
+  // never milliseconds).
+  const shapeOf = (run: (s: string) => unknown, make: (n: number) => string): number => {
+    try {
+      return growth(run, make, 20_000);
+    } catch (error) {
+      if (!String(error).includes('not in counted')) throw error;
+      return timeGrowth(run, make, 20_000, { rounds: 3 });
+    }
+  };
+  it('every format check is linear on hostile strings', { timeout: 120_000 }, () => {
     const shapes = [
       (n: number) => 'a'.repeat(n),
       (n: number) => `${'a'.repeat(n)}!`,
@@ -136,7 +148,7 @@ describe('the shape of the work', () => {
       'ipv6',
     ]) {
       for (const shape of shapes) {
-        const g = growth(s => checkFormat(f, s), shape, 20_000, { rounds: 3 });
+        const g = shapeOf(s => checkFormat(f, s), shape);
         expect([f, shape(8), g < GROWTH_BOUND]).toEqual([f, shape(8), true]);
       }
     }

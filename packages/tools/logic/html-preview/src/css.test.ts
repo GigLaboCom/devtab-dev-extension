@@ -4,6 +4,7 @@
 // (`url(#id)`) stay in the properties that take them without a fetch.
 import { attributeLoads, cleanCss, cssLoads } from './css';
 import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
+import { timeGrowth } from '@workspace/tools-shared/time-growth';
 import { describe, expect, it } from 'vitest';
 
 const sheet = (css: string) => cleanCss(css, 'sheet');
@@ -201,8 +202,8 @@ describe('attributeLoads (an SVG’s presentation attributes)', () => {
 });
 
 describe('cleanCss on large and hostile inputs', () => {
-  // The shape of the cost, not milliseconds (`growth`: a megabyte against eight inputs of 128 Ki, timed in turn):
-  // linear is about 1, quadratic about 8, on a free machine or a loaded one.
+  // The shape of the cost in counted steps, not milliseconds (`growth`: a megabyte against eight inputs of 128 Ki):
+  // linear is about 1, quadratic about 8, on every machine.
   it.each([
     ['nested blocks', (n: number) => '{'.repeat(n)],
     ['nested functions', (n: number) => 'a{b:' + 'f('.repeat(n / 2)],
@@ -212,11 +213,10 @@ describe('cleanCss on large and hostile inputs', () => {
     ['escapes', (n: number) => 'a{b:' + '\\75'.repeat(n / 3)],
     ['declarations', (n: number) => 'a{' + 'color:red;'.repeat(n / 10) + '}'],
   ])('%s: linear — a megabyte costs about what eight times 128 Ki do', { timeout: 60_000 }, (name, make) => {
-    if (name === 'nested blocks') {
-      // A million open blocks: the block stack grows to a million entries, which costs more per character than eight
-      // stacks of 128 Ki (measured 1.4–2.5 free, 3.6 under load) — still far from quadratic. A wider factor keeps the
-      // two apart: quadratic would measure about 16.
-      expect(growth(sheet, make, 64 * 1024, { factor: 16 })).toBeLessThan(8);
+    if (name === 'an unterminated comment') {
+      // The comment's end is looked for by `indexOf`, where no step is counted: a ratio of times (`timeGrowth`, taken
+      // in alternation, never milliseconds).
+      expect(timeGrowth(sheet, make, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
     } else expect(growth(sheet, make, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
     expect(loadsAnything(sheet(make(1024 * 1024)).css)).toBe(false);
   });

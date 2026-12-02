@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // The tool's promise as properties, on generated documents (a fixed seed, so a failure repeats): whatever the Markdown,
 // the preview is built from the allowlist only — no element, attribute or address outside §5.6 — and an input of
-// up to half a megabyte of the known pathological shapes (nested brackets, emphasis markers, …) costs time in proportion to its
-// size, not to its square. Bounds are on the shape of the cost, never on milliseconds (a loaded machine).
+// of the known pathological shapes (nested brackets, emphasis markers, …) costs work in proportion to its size, not to
+// its square. Bounds are on counted steps, never on milliseconds.
 import { isOpenableHref, renderMarkdown, toSafeFragment } from '.';
 import corpus from './hostile-corpus.json';
 import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
@@ -108,10 +108,11 @@ describe('properties of the preview', () => {
       expect(problems(toSafeFragment(renderMarkdown(source), document)), source).toEqual([]);
       expect(problems(toSafeFragment(source, document)), source).toEqual([]);
     }
-  }, 60_000); // jsdom is slow on a loaded machine: the bound is generous, the property is what is tested
+  }, 600_000); // only against a hang: the property, not the clock, is what is tested
 
-  // The shape of the cost, not milliseconds (`growth`): half a megabyte against eight inputs of 64 Ki, timed in turn —
-  // linear about 1, quadratic about 8, on a free machine or a loaded one.
+  // The shape of the cost in counted steps, not milliseconds (`growth`): 128 Ki against eight inputs of 16 Ki — linear
+  // about 1, quadratic about 8, the same on every machine. The count is exact, so the inputs need only be large enough
+  // for the work, not the call, to dominate (a quadratic term at 128 Ki is a hundred times the linear one).
   const SHAPES: Record<string, (n: number) => string> = {
     'nested brackets': n => '['.repeat(n),
     'image openers': n => '!['.repeat(n / 2),
@@ -126,10 +127,10 @@ describe('properties of the preview', () => {
     'unclosed link destinations': n => `[a](${'('.repeat(n)}`,
   };
   it.each(Object.keys(SHAPES))(
-    '%s: half a megabyte costs about what eight times 64 Ki do',
+    '%s: eight times the input costs about eight times the steps',
     name => {
-      expect(growth(renderMarkdown, SHAPES[name]!, 65_536)).toBeLessThan(GROWTH_BOUND);
+      expect(growth(renderMarkdown, SHAPES[name]!, 16_384)).toBeLessThan(GROWTH_BOUND);
     },
-    60_000,
+    600_000, // only against a hang
   );
 });
