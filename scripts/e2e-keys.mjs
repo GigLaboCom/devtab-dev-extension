@@ -415,7 +415,7 @@ export const runKeysChecks = async ({ ctx, id, check, shoot, report, sleep }) =>
     const list = (await chrome.storage.local.get('scratches')).scratches;
     const now = Date.now();
     const extra = {};
-    for (let i = list.items.length; i < 20; i++) {
+    for (let i = list.items.length; i < 200; i++) {
       const id = `s_keys${String(i)
         .padStart(6, 'a')
         .replace(/[0-9]/g, d => 'abcdefghij'[d])}`;
@@ -425,7 +425,7 @@ export const runKeysChecks = async ({ ctx, id, check, shoot, report, sleep }) =>
     await chrome.storage.local.set({ scratches: list, ...extra });
   });
   await page.reload();
-  await page.getByRole('region', { name: 'Scratches' }).getByRole('link').nth(19).waitFor({ timeout: 10_000 });
+  await page.getByRole('region', { name: 'Scratches' }).getByRole('link').nth(199).waitFor({ timeout: 10_000 });
   await page.keyboard.press('Meta+Shift+7');
   await popup.waitFor({ timeout: 5_000 });
   await page.keyboard.press('Enter');
@@ -438,8 +438,8 @@ export const runKeysChecks = async ({ ctx, id, check, shoot, report, sleep }) =>
   await page.keyboard.press('Escape');
   result.limit = { limit, kept };
   check(
-    'project keys: at 20 scratches the popup’s choice says so in one line and makes nothing',
-    limit === '20 scratches are kept at most. Delete one to make another.' && kept === 20,
+    'project keys: at 200 scratches (the most the copy keeps) the popup’s choice says so in one line and makes nothing',
+    limit === '200 scratches are kept at most. Delete one to make another.' && kept === 200,
     JSON.stringify(result.limit),
   );
 

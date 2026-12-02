@@ -116,8 +116,10 @@ const code = await load(
   import { AUTOSAVE_DELAY_MS } from ${at('extension/src/projects/autosave.ts')};
   import { SCRATCH_MAX_COUNT, SCRATCH_MAX_CHARS, SCRATCH_NAME_MAX, SCRATCH_DEFAULT_NAME, SCRATCH_DEFAULT_LANGUAGE } from ${at('extension/src/projects/scratch/store.ts')};
   import { SCRATCHES_KEY, SCRATCH_TEXT_PREFIX } from ${at('extension/src/projects/scratch/storage.ts')};
-  import { SCRATCH_PLACE_DEFAULT, SCRATCH_PLACE_KEY } from ${at('extension/src/projects/scratch/place.ts')};
-  import { SYNC_SCRATCH_BYTES, SYNC_PART_BYTES, SYNC_WRITE_GAP_MS, SYNC_ENTRY_PREFIX, SYNC_PART_PREFIX, SYNC_LAST_KEY } from ${at('extension/src/projects/scratch/sync.ts')};
+  import { SCRATCH_PROVIDERS_DEFAULT, SCRATCH_PROVIDERS_KEY, SCRATCH_PLACE_KEY } from ${at('extension/src/projects/scratch/providers.ts')};
+  import { SYNC_PERIOD_MS, SYNC_DELAY_MS } from ${at('extension/src/projects/scratch/engine.ts')};
+  import { TOMBSTONE_DAYS } from ${at('extension/src/projects/scratch/storage.ts')};
+  import { SYNC_SCRATCH_BYTES, SYNC_PART_BYTES, SYNC_WRITE_GAP_MS, SYNC_ENTRY_PREFIX, SYNC_PART_PREFIX } from ${at('extension/src/projects/scratch/sync.ts')};
   import { OPEN_FILES_DEFAULTS, OPEN_FILES_REUSE_TAB_KEY, OPEN_FILES_BRING_FORWARD_KEY, OPEN_FILES_OPENED_KEY } from ${at('extension/src/projects/openFiles/settings.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
@@ -162,8 +164,9 @@ const code = await load(
     scratches: { MAX_COUNT: SCRATCH_MAX_COUNT, MAX_CHARS: SCRATCH_MAX_CHARS, NAME_MAX: SCRATCH_NAME_MAX, name: SCRATCH_DEFAULT_NAME,
       language: labelOf(SCRATCH_DEFAULT_LANGUAGE), languages: LANGUAGES.filter(l => l.id !== 'text').length, key: SCRATCHES_KEY, textPrefix: SCRATCH_TEXT_PREFIX,
       autosaveMs: AUTOSAVE_DELAY_MS, inPro: editionFor({ kind: 'fixed', edition: 'pro' }).scratches, inFree: editionFor({ kind: 'fixed', edition: 'free' }).scratches,
-      place: SCRATCH_PLACE_DEFAULT, placeKey: SCRATCH_PLACE_KEY, sync: { bytes: SYNC_SCRATCH_BYTES, part: SYNC_PART_BYTES, gapMs: SYNC_WRITE_GAP_MS,
-        entry: SYNC_ENTRY_PREFIX, parts: SYNC_PART_PREFIX, last: SYNC_LAST_KEY } },
+      providers: SCRATCH_PROVIDERS_DEFAULT, providersKey: SCRATCH_PROVIDERS_KEY, placeKey: SCRATCH_PLACE_KEY,
+      engine: { periodMs: SYNC_PERIOD_MS, delayMs: SYNC_DELAY_MS, tombstoneDays: TOMBSTONE_DAYS },
+      sync: { bytes: SYNC_SCRATCH_BYTES, part: SYNC_PART_BYTES, gapMs: SYNC_WRITE_GAP_MS, entry: SYNC_ENTRY_PREFIX, parts: SYNC_PART_PREFIX } },
     openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).openFiles, inFree: editionFor({ kind: 'fixed', edition: 'free' }).openFiles },
     diagnostics: { send: DIAGNOSTICS_DEFAULT, key: DIAGNOSTICS_KEY, levels: DIAGNOSTICS_LEVELS, ring: [RING_RECORDS, RING_BYTES],
@@ -462,16 +465,22 @@ out.push(
         '—',
       ],
       [
-        'Где хранятся (D58)',
-        `\`${sc.place}\` — на диске у компаньона (черновые методы \`scratch.*\`); выбор — Settings → Projects & Companion → Scratches: на диске, в синхронизации Chrome, в этом браузере; место недоступно (компаньона нет, он не держит скретчи, нет синхронизации) — в этом браузере, и группа говорит почему; пока компаньон подключается — ждёт`,
-        'перенос между местами — только кнопкой «Move here»: копия, проверка чтением, затем удаление; занятое имя — копия с новым именем',
-        `\`${sc.placeKey}\` в \`chrome.storage.local\``,
+        'Где хранятся (D59)',
+        'копия в этом браузере — главный список, с компаньоном и без; правка ложится в неё сразу',
+        `всё вместе — в пределах \`chrome.storage.local\` (10 МиБ); удалённый скретч, бывший у поставщика, ждёт удаления там до ${sc.engine.tombstoneDays} дней`,
+        `\`${sc.key}\` и \`${sc.textPrefix}<id>\` в \`chrome.storage.local\``,
       ],
       [
-        'Синхронизация Chrome (D58)',
-        `запись скретча и куски его текста; записи не чаще одной в ${sc.sync.gapMs} мс`,
+        'Синхронизация (D59)',
+        `поставщики: ${sc.providers.map(p => `\`${p}\``).join(', ')} — диск у компаньона (методы \`scratch.*\`); выбор — Settings → Projects & Companion → Scratches: диск, синхронизация Chrome, оба или ни одного; сервер DevTab.Dev — место в фабрике, не построен; прежняя настройка \`${sc.placeKey}\` переходит один раз (disk → диск, sync → синхронизация Chrome, local → ни одного)`,
+        `проход — при открытии, когда поставщик доступен снова или сообщил об изменении, через ${sc.engine.delayMs} мс после правки здесь и раз в ${sc.engine.periodMs / 1000} с; конфликт — вторая версия копией с новым именем (\`имя_1\`); вместо «Move here» — «Turn on sync» у поставщика, который не включён и держит скретчи`,
+        `\`${sc.providersKey}\` в \`chrome.storage.local\``,
+      ],
+      [
+        'Синхронизация Chrome (D58, D59)',
+        `запись скретча (с версией) и куски его текста; id — как в копии; записи не чаще одной в ${sc.sync.gapMs} мс`,
         `все скретчи вместе — не больше ${sc.sync.bytes.toLocaleString('ru-RU')} байт из 102 400; кусок — не больше ${sc.sync.part.toLocaleString('ru-RU')} байт (ключ 8 192)`,
-        `\`chrome.storage.sync\`: \`${sc.sync.last}\`, \`${sc.sync.entry}<id>\`, \`${sc.sync.parts}<id>.<n>\``,
+        `\`chrome.storage.sync\`: \`${sc.sync.entry}<id>\`, \`${sc.sync.parts}<id>.<n>\``,
       ],
       [
         'Язык нового скретча',
