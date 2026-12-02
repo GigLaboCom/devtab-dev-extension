@@ -313,7 +313,7 @@ describe('the history', () => {
     });
   };
 
-  it('a version: Compare with current, Open in Compare code, Restore…, Copy — its text to the clipboard', async () => {
+  it('a version: Compare with current, Open in Compare code, Restore…, Copy text — its text to the clipboard', async () => {
     const rows = await historyOf('src/server.ts');
     expect(rightClick(rows[0]!.querySelector('.kit-projects-point-label')!)).toBe(true);
     expect(items()).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);

@@ -6,8 +6,8 @@
  * makes its own calls, the parts draw the same panel for both.
  *
  * A row's right click, Shift+F10 or menu key opens the page's own menu (D65) with the row's actions — Compare with
- * current, Open in Compare code, Restore…, and Copy (the version's text) where the panel offers it; a point without a
- * text shows them inactive, saying why.
+ * current, Open in Compare code, Restore…, and Copy text (the version's text) where the panel offers it; a point
+ * without a text shows them inactive, saying why.
  */
 import { SaidNote } from './SaidNote';
 import { TEXT, formatSize, formatTime, printable } from './text';
@@ -55,7 +55,7 @@ export interface HistoryPointRowProps {
   onOpenInCompare?: () => void;
   /** «Restore…»; absent: not offered. `why`: inactive, and why (its tooltip). */
   restore?: { run(): void; why?: string | null };
-  /** «Copy» in the row's menu: the version's text to the clipboard; absent: not offered. */
+  /** «Copy text» in the row's menu: the version's text to the clipboard; absent: not offered. */
   onCopy?: () => void;
 }
 
@@ -99,7 +99,7 @@ export const HistoryPointRow = ({
           ]
         : []),
       'separator',
-      ...(onCopy ? [{ id: 'copy', label: TEXT.menu.copy, onSelect: onCopy, disabled: !text, title: none }] : []),
+      ...(onCopy ? [{ id: 'copy', label: TEXT.menu.copyText, onSelect: onCopy, disabled: !text, title: none }] : []),
     ],
     pointName(point),
   );

@@ -74,7 +74,7 @@
     "expand": "Expand",
     "openFile": "Open file",
     "fileDeleted": "The file is deleted.",
-    "copy": "Copy",
+    "copyText": "Copy text",
     "notCopied": "Not copied: {detail}"
   },
 
