@@ -347,8 +347,8 @@
     "companion-permission": {
       "description": "Si Chrome laisse cette extension communiquer avec l’app compagnon, et comment retirer cette autorisation."
     },
-    "open-files-tab": {
-      "description": "Un fichier envoyé par l’app compagnon s’ouvre dans cet onglet, ou dans un nouvel onglet."
+    "open-files-in": {
+      "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."
     },
     "open-files-forward": {
       "description": "La fenêtre passe au premier plan quand un fichier arrive."

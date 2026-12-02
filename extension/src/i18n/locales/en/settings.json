@@ -342,8 +342,8 @@
     "companion-permission": {
       "description": "Whether Chrome lets this extension talk to the companion, and how to take it back."
     },
-    "open-files-tab": {
-      "description": "A file the companion sends opens in this tab, or in a new one."
+    "open-files-in": {
+      "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."
     },
     "open-files-forward": {
       "description": "The window comes to the front when a file arrives."

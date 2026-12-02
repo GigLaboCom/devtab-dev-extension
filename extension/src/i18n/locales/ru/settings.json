@@ -352,8 +352,8 @@
     "companion-permission": {
       "description": "Разрешает ли Chrome этому расширению связываться с компаньоном и как отозвать разрешение."
     },
-    "open-files-tab": {
-      "description": "Файл, отправленный компаньоном, открывается в этой вкладке или в новой."
+    "open-files-in": {
+      "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."
     },
     "open-files-forward": {
       "description": "Окно выходит на передний план, когда приходит файл."

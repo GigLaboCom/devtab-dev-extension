@@ -347,8 +347,8 @@
     "companion-permission": {
       "description": "Si Chrome permite que esta extensión hable con la app complementaria, y cómo retirar el permiso."
     },
-    "open-files-tab": {
-      "description": "Un archivo que envía la app complementaria se abre en esta pestaña o en una nueva."
+    "open-files-in": {
+      "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."
     },
     "open-files-forward": {
       "description": "La ventana pasa al frente cuando llega un archivo."
