@@ -51,11 +51,14 @@ export interface ScriptedCompanion {
   ): string | null;
   requestOpen(token: string, send: (frame: Frame) => void): boolean;
   expireTokens(): void;
-  /** D58 (`scratches: true`, the extension's draft): a scratch in the companion's folder, as its shortcut makes one. */
+  /** D58 (`scratches: true`): a scratch in the companion's folder, as its shortcut makes one. */
   addScratch(spec?: { id?: string; name?: string; language?: string; text?: string }): string;
   /** Another program's edit of a scratch's file: a write from the older version meets `conflict`. */
   changeScratchOnDisk(id: string, text: string): void;
-  scratchFiles: Map<string, { id: string; name: string; language: string; text: string; version: string }>;
+  scratchFiles: Map<
+    string,
+    { id: string; name: string; language: string; text: string; created: number; modified: number; version: string }
+  >;
   opened: {
     activity: { visible: boolean; focusedAt: number | null }[];
     files: Map<string, { text: string; saves: number }>;
@@ -110,8 +113,11 @@ export declare const createCompanion: (options?: {
   log?: false | 'debug' | 'info' | 'warn' | 'error';
   /** Its rate for records from the browser, for the whole companion: records a minute (600). */
   logRate?: number;
-  /** A companion that keeps scratches on disk (D58): it offers `scratch.*` as the extension's draft has them. */
+  /**
+   * A companion that keeps scratches on disk (D58): it offers `scratch.*` as the contract has them, within its welcome's
+   * `maxScratches`, `maxScratchBytes` and `maxScratchNameChars` (200, 1 MiB, 100; `limits` replaces them).
+   */
   scratches?: boolean;
-  /** Its limits of scratches: the most, a text's bytes, a name's length (20, 1 MiB, 100). */
-  scratchLimits?: { count?: number; bytes?: number; name?: number };
+  /** The scratches in its folder as it starts: what its shortcut made before the page opened. */
+  scratchesAtStart?: { name?: string; language?: string; text?: string }[];
 }) => ScriptedCompanion;

@@ -1,17 +1,18 @@
 /**
  * Where scratches are kept (D58): the seam's contract (./contract.ts) on Chrome's sync (over an area with its quotas)
- * and on the companion's disk (the scripted companion with the draft's `scratch.*`); what only each meets — the sync's
- * parts and quota, the companion's versions and refusals, the draft's vectors read as the page reads them —; the
- * factory's choice and its fallback; moving scratches between places without a loss; the person's setting.
+ * and on the companion's disk (the scripted companion with the contract's `scratch.*`); what only each meets — the
+ * sync's parts and quota, the companion's versions, limits, refusals and rules of names —; the contract's vectors, read
+ * as the page reads them and answered so by the scripted companion; the factory's choice and its fallback; moving
+ * scratches between places without a loss; the person's setting.
  */
 import { scratchStoreContract } from './contract';
 import { companionScratches } from './disk';
-import { SCRATCH_METHODS, summaryOf, textOf, writtenOf } from './diskWire';
+import { SCRATCH_ID, SCRATCH_METHODS, summaryOf, textOf } from './diskWire';
 import { chooseScratches, otherScratches } from './factory';
 import { moveScratches } from './move';
 import { SCRATCH_PLACE_DEFAULT, SCRATCH_PLACE_KEY, memoryScratchPlace, storedScratchPlace } from './place';
 import { memoryArea, memoryScratches } from './storage';
-import { SCRATCH_MAX_CHARS, fileName } from './store';
+import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT, fileName, nameProblem } from './store';
 import {
   SYNC_ENTRY_PREFIX,
   SYNC_PART_BYTES,
@@ -71,9 +72,9 @@ const disk = (options: Parameters<typeof fakeCompanion>[0] = { scratches: true }
   return { fake, backend, store: companionScratches(backend), sent };
 };
 
-scratchStoreContract('the companion’s disk (draft scratch.*)', () => {
-  const { backend, store } = disk();
-  return { store, reopen: () => companionScratches(backend) };
+scratchStoreContract('the companion’s disk', () => {
+  const { backend, store } = disk({ scratches: true, limits: { maxScratches: SCRATCH_MAX_COUNT } });
+  return { store, reopen: () => companionScratches(backend), most: SCRATCH_MAX_COUNT };
 });
 
 describe('Chrome’s sync', () => {
@@ -162,7 +163,7 @@ describe('Chrome’s sync', () => {
   });
 });
 
-describe('the companion’s disk (draft)', () => {
+describe('the companion’s disk', () => {
   it('offered only while the companion lists all five methods', async () => {
     const { backend, store } = disk();
     await backend.connect();
@@ -174,15 +175,20 @@ describe('the companion’s disk (draft)', () => {
     expect(without.sent('scratch.write')).toEqual([]);
   });
 
-  it('names a scratch only by the companion’s id, and writes from the version it read', async () => {
-    const { store, sent } = disk();
+  it('names a scratch only by the companion’s id; writes the text alone, from the version it read', async () => {
+    const { fake, store, sent } = disk();
     const a = value(await store.create('python'));
+    expect(a.id).toMatch(SCRATCH_ID);
     expect(sent('scratch.write')[0]).toEqual({ name: 'scratch', language: 'python', text: '' });
     await store.read(a.id);
-    await store.write(a.id, 'print(1)\n');
-    const second = sent('scratch.write')[1]!;
-    expect(second).toMatchObject({ id: a.id, name: 'scratch', language: 'python', text: 'print(1)\n' });
-    expect(typeof second.baseVersion).toBe('string');
+    const read = fake.companion.scratchFiles.get(a.id)!.version;
+    expect(value(await store.write(a.id, 'print(1)\n')).chars).toBe(9);
+    expect(sent('scratch.write')[1]).toEqual({ id: a.id, baseVersion: read, text: 'print(1)\n' });
+    // The next write starts from the version the last one gave back.
+    const written = fake.companion.scratchFiles.get(a.id)!.version;
+    expect(written).not.toBe(read);
+    await store.write(a.id, 'print(2)\n');
+    expect(sent('scratch.write')[2]).toEqual({ id: a.id, baseVersion: written, text: 'print(2)\n' });
     for (const params of sent('scratch.write')) expect(Object.keys(params)).not.toContain('path');
   });
 
@@ -193,58 +199,176 @@ describe('the companion’s disk (draft)', () => {
     fake.companion.changeScratchOnDisk(a.id, 'theirs');
     expect(await store.write(a.id, 'mine')).toEqual({ ok: false, refused: { kind: 'conflict' } });
     expect(fake.companion.scratchFiles.get(a.id)?.text).toBe('theirs');
+    // Read again, it is written from the version on disk now.
+    expect(await store.read(a.id)).toBe('theirs');
+    expect((await store.write(a.id, 'mine')).ok).toBe(true);
   });
 
-  it('a rename to another language’s extension writes the text again under it; a plain rename only renames', async () => {
+  it('a new name or language is scratch.rename: the language only when it changes; the text and version stay', async () => {
     const { fake, store, sent } = disk();
     const a = value(await store.create('text', { name: 'notes', text: '# hi\n' }));
+    const before = fake.companion.scratchFiles.get(a.id)!.version;
     expect(fileName(value(await store.rename(a.id, 'readme.md')))).toBe('readme.md');
     expect(fake.companion.scratchFiles.get(a.id)).toMatchObject({
       name: 'readme',
       language: 'markdown',
       text: '# hi\n',
+      version: before,
     });
     await store.rename(a.id, 'later');
-    expect(sent('scratch.rename')).toEqual([{ id: a.id, name: 'later' }]);
+    expect(fileName(value(await store.setLanguage(a.id, 'python')))).toBe('later.py');
+    expect(sent('scratch.rename')).toEqual([
+      { id: a.id, name: 'readme', language: 'markdown' },
+      { id: a.id, name: 'later' },
+      { id: a.id, name: 'later', language: 'python' },
+    ]);
+    expect(sent('scratch.write')).toHaveLength(1);
+    // The version did not move, so the text the page has is still the one to write from.
+    expect((await store.write(a.id, 'print(1)\n')).ok).toBe(true);
   });
 
-  it('the companion’s limits are said by its refusals: the most scratches, a text’s bytes', async () => {
-    const { store } = disk({ scratches: true, scratchLimits: { count: 1, bytes: 8 } });
-    const a = value(await store.create('text'));
-    expect(await store.create('text')).toEqual({ ok: false, refused: { kind: 'too-many', max: 1 } });
-    expect(await store.write(a.id, 'more than eight')).toEqual({
-      ok: false,
-      refused: { kind: 'too-large', max: 8, chars: 15 },
-    });
-  });
-
-  it('a scratch the companion made by its shortcut is listed and read', async () => {
+  it('the companion’s limits: the most scratches as announced, asked before; its refusals said as the seam says them', async () => {
+    const few = disk({ scratches: true, limits: { maxScratches: 1, maxScratchBytes: 8 } });
+    const a = value(await few.store.create('text'));
+    expect(await few.store.create('text')).toEqual({ ok: false, refused: { kind: 'too-many', max: 1 } });
+    expect(few.sent('scratch.write')).toHaveLength(1);
+    // A text above an announced maxScratchBytes smaller than the page's bound: the companion's words.
+    expect(await few.store.write(a.id, 'more than eight')).toMatchObject({ ok: false, refused: { kind: 'failed' } });
+    // One made elsewhere meanwhile: the companion's own refusal, with its limit.
     const { fake, store } = disk();
-    const id = fake.companion.addScratch({ name: 'scratch', language: 'rust', text: 'fn main() {}\n' });
-    expect((await store.list()).scratches.map(fileName)).toEqual(['scratch.rs']);
-    expect(await store.read(id)).toBe('fn main() {}\n');
-    expect(await store.read('s_nothing')).toBeNull();
+    fake.companion.failNext('scratch.write', 'too-many-scratches', { limit: 7 });
+    expect(await store.create('text')).toEqual({ ok: false, refused: { kind: 'too-many', max: 7 } });
   });
 
-  it('reads the draft’s vectors as the page reads them', () => {
-    const vectors = import.meta.glob<{ request: { method: string }; response: { result?: unknown } }[]>(
-      '../api/drafts/scratch.*.json',
-      { eager: true, import: 'default' },
-    );
-    const results = Object.entries(vectors)
-      .filter(([path]) => !path.endsWith('.schema.json'))
-      .flatMap(([, list]) => list)
-      .filter(v => v.response.result !== undefined);
-    const of = (method: string) => results.filter(v => v.request.method === method).map(v => v.response.result);
-    expect((of('scratch.list')[0] as unknown[]).map(summaryOf).every(Boolean)).toBe(true);
-    expect(textOf(of('scratch.read')[0])).toMatchObject({ text: "print('hi')\n\n", version: 'v1-7f3a' });
-    for (const written of of('scratch.write')) expect(writtenOf(written)).not.toBeNull();
+  it('a scratch the companion’s shortcut made (empty, plain text) is listed and read by the id in the address', async () => {
+    const { fake, store, sent } = disk();
+    const id = fake.companion.addScratch();
+    expect((await store.list()).scratches.map(fileName)).toEqual(['scratch.txt']);
+    expect(await store.read(id)).toBe('');
+    expect(await store.read('s_aaaaaaaaaa')).toBeNull();
+    // An id that is no companion's is not asked for at all.
+    const asked = sent('scratch.read').length;
+    expect(await store.read('s_nothing')).toBeNull();
+    expect(sent('scratch.read')).toHaveLength(asked);
+  });
+
+  it('sends no name the companion refuses: typed, made free, or moved here from another place', async () => {
+    const { fake, store, sent } = disk();
+    const a = value(await store.create('text'));
+    const typed = [
+      'a\u202Eexe.txt',
+      'zero\u200Bwidth',
+      ' .hidden. ',
+      'tab\there',
+      'line\u2028break',
+      'a/b:c*d?"e"<f>|g',
+      'x'.repeat(150),
+      `${'😀'.repeat(99)}😀😀`,
+      `${'y'.repeat(99)}. z`,
+      'C\u0085D',
+    ];
+    for (const name of typed) expect((await store.rename(a.id, name)).ok).toBe(true);
+    for (const { name } of sent('scratch.rename')) expect(nameProblem(name as string)).toBeNull();
+    // Names a place kept under the page's earlier rules, moved here: each made one the companion keeps.
+    const old = ['bidi\u202Etxt', 'zero\u200Bwidth', '😀'.repeat(100), 'e\u0301', 'scratch'];
+    const from: ScratchStore = {
+      ...memoryScratches(),
+      list: () =>
+        Promise.resolve({
+          scratches: old.map((name, n) => ({
+            id: `s_aaaaaaaaa${n + 2}`,
+            name,
+            language: 'text',
+            createdMs: n,
+            updatedMs: n,
+            chars: 1,
+          })),
+          lastLanguage: 'text',
+        }),
+      read: () => Promise.resolve('x'),
+      remove: () => Promise.resolve({ ok: true, value: null }),
+    };
+    const report = await moveScratches(from, store);
+    expect(report.left).toEqual([]);
+    expect(report.moved).toHaveLength(old.length);
+    for (const { name } of fake.companion.scratchFiles.values()) expect(nameProblem(name)).toBeNull();
+  });
+
+  it('an answer not in the contract’s shape is an error, not a scratch', () => {
+    const summary = { id: 's_aaaaaaaaaa', name: 'x', language: 'text', size: 1, created: 0, modified: 0, version: 'v' };
+    expect(summaryOf(summary)).toEqual(summary);
+    expect(summaryOf({ ...summary, created: undefined })).toBeNull();
+    expect(summaryOf({ ...summary, id: 'x' })).toBeNull();
+    expect(summaryOf({ ...summary, version: 1 })).toBeNull();
+    expect(textOf(summary)).toBeNull();
+    expect(textOf({ ...summary, text: '' })).toEqual({ ...summary, text: '' });
+  });
+});
+
+describe('the companion’s scratch.* contract', () => {
+  type Response = { type: string; id: number; result?: unknown; error?: { code: string; data?: unknown } };
+  type Vector = { request: { id: number; method: string; params: Record<string, unknown> }; response: Response };
+  const files = import.meta.glob<Vector[]>('../api/companion-api-v1/vectors/scratch.*.json', {
+    eager: true,
+    import: 'default',
+  });
+  const vectors = Object.values(files)
+    .flat()
+    .sort((a, b) => a.request.id - b.request.id);
+
+  it('has the five methods, each with its schema and vectors', () => {
     const schemas = Object.keys(
-      import.meta.glob('../api/drafts/scratch.*.schema.json', { eager: true, import: 'default' }),
+      import.meta.glob('../api/companion-api-v1/methods/scratch.*.schema.json', { eager: true, import: 'default' }),
     );
     expect(schemas.map(p => p.slice(p.lastIndexOf('/') + 1, -'.schema.json'.length)).sort()).toEqual(
       [...SCRATCH_METHODS].sort(),
     );
+    expect(new Set(vectors.map(v => v.request.method))).toEqual(new Set(SCRATCH_METHODS));
+  });
+
+  it('the page reads every answer of the vectors (their `s_<ID>` as an id the companion gives)', () => {
+    for (const { request, response } of vectors) {
+      if (response.result === undefined) continue;
+      const result: unknown = JSON.parse(JSON.stringify(response.result).replaceAll('s_<ID>', 's_aaaaaaaaaa'));
+      if (request.method === 'scratch.list') expect((result as unknown[]).every(e => summaryOf(e))).toBe(true);
+      else if (request.method === 'scratch.read') expect(textOf(result)).not.toBeNull();
+      else if (request.method !== 'scratch.delete') expect(summaryOf(result)).not.toBeNull();
+    }
+  });
+
+  it('the scripted companion answers the vectors’ sequence as the companion did', async () => {
+    const { companion } = fakeCompanion({ scratches: true });
+    const answers: unknown[] = [];
+    let id = '';
+    // A write starts from the version last read (so the vectors' second write from it meets `conflict`).
+    let readVersion = '';
+    const fill = (value: unknown): unknown => {
+      if (value === 's_<ID>') return id;
+      if (value === '<VERSION>') return readVersion;
+      if (Array.isArray(value)) return value.map(fill);
+      if (value && typeof value === 'object')
+        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v)]));
+      return value;
+    };
+    // What the vectors blank out, changing from run to run: the id, the versions, the times.
+    const blank = (value: unknown, key = ''): unknown => {
+      if (key === 'version' || key === 'currentVersion') return '<VERSION>';
+      if (key === 'created' || key === 'modified') return 0;
+      if (id && value === id) return 's_<ID>';
+      if (Array.isArray(value)) return value.map(v => blank(v));
+      if (value && typeof value === 'object')
+        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, blank(v, k)]));
+      return value;
+    };
+    for (const { request } of vectors) {
+      let answer: Response | undefined;
+      await companion.handle(fill(request), frame => (answer = frame as Response));
+      const result = answer?.result as { id?: string; version?: string } | undefined;
+      if (request.method === 'scratch.write' && !request.params.id && result?.id) id = result.id;
+      answers.push(blank(answer));
+      if (request.method === 'scratch.read' && result?.version) readVersion = result.version;
+    }
+    expect(answers).toEqual(vectors.map(v => v.response));
   });
 });
 

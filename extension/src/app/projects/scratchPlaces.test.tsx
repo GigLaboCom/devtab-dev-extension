@@ -1,6 +1,6 @@
 /**
  * Where the Projects section keeps its scratches (D58), on the page: on disk by the companion when it keeps them (the
- * scripted companion with the draft's `scratch.*`); this browser meanwhile, said in the group, when it is not connected
+ * scripted companion with the contract's `scratch.*`); this browser meanwhile, said in the group, when it is not connected
  * or does not keep them; scratches kept elsewhere counted with «Move here», which moves them without a loss; a scratch
  * the companion's shortcut made on disk opened by its address wherever scratches are kept; the choice followed when it
  * changes elsewhere.

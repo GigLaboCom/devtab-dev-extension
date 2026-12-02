@@ -633,7 +633,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     // nothing but reads was ever called before it -------------------------------------------------------------------------
     await runCompanionDiagnostics({ ctx, base, check, sleep, logOf, setMode });
 
-    // ---- scratches on disk by the companion (D58, the draft's `scratch.*`) --------------------------------------------
+    // ---- scratches on disk by the companion (D58, the contract's `scratch.*`) -----------------------------------------
     await runScratchesOnDisk({ ctx, base, check, logOf, setMode });
 
     // ---- stages 4–6: classes, adding, writing files, committing (rows 4.5, 5.4, 6.5) ------------------------------------

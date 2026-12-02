@@ -12,7 +12,16 @@ import {
   memoryScratches,
   normalizeList,
 } from './storage';
-import { SCRATCH_NAME_MAX, compareNames, fileName, newName, parseName, scratchId } from './store';
+import {
+  SCRATCH_NAME_MAX,
+  compareNames,
+  fileName,
+  freeName,
+  nameProblem,
+  newName,
+  parseName,
+  scratchId,
+} from './store';
 import { LANGUAGES } from '@src/compare/languages';
 import { describe, expect, it } from 'vitest';
 import type { ScratchArea } from './storage';
@@ -128,6 +137,28 @@ describe('names', () => {
     expect(parseName('.py', 'go')).toEqual({ name: 'py', language: 'go' });
     expect(parseName('  ', 'go')).toBeNull();
     expect(parseName('x'.repeat(300), 'go')?.name).toHaveLength(SCRATCH_NAME_MAX);
+  });
+
+  it('every name made is one the companion keeps (D58): invisible and direction-changing characters go, no cut pair', () => {
+    expect(parseName('a\u202Eexe.txt', 'go')).toEqual({ name: 'aexe', language: 'text' });
+    expect(parseName('zero\u200Bwidth\uFEFF', 'go')).toEqual({ name: 'zerowidth', language: 'go' });
+    expect(parseName('line\u2028two\u0085', 'go')).toEqual({ name: 'line_two_', language: 'go' });
+    expect(parseName(`${'y'.repeat(99)}. z`, 'go')).toEqual({ name: 'y'.repeat(99), language: 'go' });
+    const emoji = parseName('😀'.repeat(150), 'go')!.name;
+    expect([...emoji]).toHaveLength(SCRATCH_NAME_MAX);
+    expect(nameProblem(emoji)).toBeNull();
+    expect(newName([{ name: 'x'.repeat(SCRATCH_NAME_MAX), language: 'go' }], 'go')).toBe('scratch');
+    // Cut for the suffix: no dot left at the cut.
+    expect(freeName([{ name: `${'y'.repeat(97)}.ab`, language: 'go' }], `${'y'.repeat(97)}.ab`, 'go')).toBe(
+      `${'y'.repeat(97)}_1`,
+    );
+    expect(nameProblem('')).toBe('empty');
+    expect(nameProblem('x'.repeat(101))).toBe('long');
+    expect(nameProblem('a:b')).toBe('character');
+    expect(nameProblem('a\u200Db')).toBe('character');
+    expect(nameProblem('a.')).toBe('ends');
+    expect(nameProblem(' a')).toBe('ends');
+    expect(nameProblem('notes 2.0')).toBeNull();
   });
 
   it('sorted as a file tree: numbers by their value', () => {

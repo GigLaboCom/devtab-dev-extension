@@ -74,6 +74,11 @@ export interface Capabilities {
   methods: readonly Method[];
   /** Most points on one page of `history.project` (`welcome.limits.maxHistoryPage`); absent when not announced. */
   historyPage?: number;
+  /**
+   * The companion's limits of its scratches on disk (`welcome.limits`: `maxScratches`, `maxScratchBytes`,
+   * `maxScratchNameChars`); each absent when not announced.
+   */
+  scratchLimits?: { most?: number; bytes?: number; nameChars?: number };
   /** Whether what it shows is the demo's invented data. */
   demo: boolean;
 }

@@ -1,91 +1,164 @@
-// The scripted companion's scratches on disk (D58): what ./companion.mjs answers with `scratches: true` — the methods
-// `scratch.*` in the shapes of the extension's DRAFT (extension/src/projects/api/drafts/scratch.*.schema.json: the
-// companion's contract does not have them yet; when it does, this follows the contract's own vectors). No file is
-// written: a scratch is a text in memory with an id, a name, a language and a version, as the companion's folder of
-// scratches would keep it.
+// The scripted companion's scratches on disk (D58): what ./companion.mjs answers with `scratches: true` — the
+// companion's methods `scratch.*` as its contract has them (extension/src/projects/api/companion-api-v1/methods/
+// scratch.*.schema.json; the answers checked against its vectors, vectors/scratch.*.json, by
+// extension/src/projects/scratch/places.test.ts). No file is written: a scratch is a text in memory with an id, a name,
+// a language, the times and a version, as the companion's folder of scratches keeps it.
 //
 //   scratchMethods({ error, now, limits }) → { methods, scratches, changeOnDisk, add }
 //
-// `limits` — `{ count, bytes, name }` — the most scratches, the most bytes (UTF-8) of a text, the longest name;
+// `limits` are the welcome's (`maxScratches`, `maxScratchBytes`, `maxScratchNameChars`; the contract's 200, 1 MiB and
+// 100 when absent). As the companion does: an id not of its shape (`s_` and 10 base32 characters) is `not-found`; a name
+// against its rules (./companion's `check_name`: 1 to the most characters, no control, invisible or bidirectional
+// character, none of `/ \ : * ? " < > |`, no space or dot at either end) or a language not a lowercase word is
+// `invalid-params` with the field — refused, never mended; a new scratch needs `name` and `language` and no
+// `baseVersion`, a write by `id` needs `baseVersion`; `conflict` carries `currentVersion`; one more scratch than the
+// most is `too-many-scratches {limit}`; a text above the bytes `too-large {size, limit}`. A version is an opaque string
+// of 16 hex digits; a rename keeps it and the time of the last change. The list is by name (numbers by their value),
+// then by when each was made — the companion sorts by file name, which the page does again by its own.
 // `changeOnDisk(id, text)` is another program's edit of the file (a write from the older version then meets
-// `conflict`); `add(spec)` puts a scratch in the folder as the companion's shortcut would (its id back).
+// `conflict`); `add(spec)` puts a scratch in the folder as the companion's shortcut does (empty, plain text, the name
+// `scratch`; its id back).
 
 /** The methods a companion that keeps scratches announces. */
 export const SCRATCH_METHODS = ['scratch.list', 'scratch.read', 'scratch.write', 'scratch.rename', 'scratch.delete'];
 
-const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const ID = /^s_[a-z2-7]{10}$/;
+const LANGUAGE = /^[a-z][a-z0-9_-]{0,31}$/;
+// The companion's `deceptive` (control characters, its `ignorable` list, U+2028 and U+2029) and `NOT_IN_A_NAME`.
+const REFUSED_IN_A_NAME =
+  // Each character is refused on its own, the combining ones too.
+  // eslint-disable-next-line no-control-regex, no-misleading-character-class
+  /[\\/:*?"<>|\u0000-\u001f\u007f-\u009f\u2028\u2029\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0000}-\u{e0fff}]/u;
+const ENDS = /^[\s\u0085.]|[\s\u0085.]$/u;
 const bytes = text => new TextEncoder().encode(text).length;
 
 export const scratchMethods = ({ error, now = Date.now, limits = {} }) => {
-  const { count: maxCount = 20, bytes: maxBytes = 1_048_576, name: maxName = 100 } = limits;
+  const most = () => limits.maxScratches ?? 200;
+  const maxBytes = () => limits.maxScratchBytes ?? 1_048_576;
+  const maxName = () => limits.maxScratchNameChars ?? 100;
   const scratches = new Map();
   let ids = 0;
   let versions = 0;
-  const version = () => `v${++versions}`;
-  const nextId = () => `s_disk${String(++ids).padStart(6, '0')}`;
+  const version = () => (++versions).toString(16).padStart(16, '0');
+  const nextId = () => {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz234567';
+    let n = ++ids;
+    let tail = '';
+    for (let i = 0; i < 10; i++, n = Math.floor(n / 32)) tail = alphabet[n % 32] + tail;
+    return `s_${tail}`;
+  };
 
+  const invalid = (field, message) => error('invalid-params', message, { field });
+  /** The parameters a method takes, none other (the companion's `deny_unknown_fields`). */
+  const only = (params, fields) => {
+    for (const key of Object.keys(params ?? {}))
+      if (!fields.includes(key)) throw invalid(key, `unknown field \`${key}\``);
+  };
   const scratchOf = id => {
-    if (typeof id !== 'string' || !ID.test(id)) throw error('invalid-params', 'id', { field: 'id' });
+    if (typeof id !== 'string' || !ID.test(id)) throw error('not-found', 'no such scratch');
     const found = scratches.get(id);
     if (!found) throw error('not-found', 'no such scratch');
     return found;
   };
   const checkName = name => {
-    // eslint-disable-next-line no-control-regex
-    if (typeof name !== 'string' || !name || name.length > maxName || /[\\/\u0000-\u001f]/.test(name))
-      throw error('invalid-params', 'name', { field: 'name' });
+    if (typeof name !== 'string') throw invalid('name', 'a name is a string');
+    const count = [...name].length;
+    if (count === 0) throw invalid('name', "a scratch's name is not empty");
+    if (count > maxName()) throw invalid('name', "a scratch's name is longer than limits.maxScratchNameChars");
+    if (REFUSED_IN_A_NAME.test(name))
+      throw invalid(
+        'name',
+        'a scratch\'s name holds no control, invisible or bidirectional character and none of / \\ : * ? " < > |',
+      );
+    if (ENDS.test(name)) throw invalid('name', "a scratch's name starts and ends with neither a space nor a dot");
+  };
+  const checkLanguage = language => {
+    if (typeof language !== 'string' || !LANGUAGE.test(language))
+      throw invalid('language', 'a language is a lowercase word of at most 32 characters (a–z, 0–9, _ and -)');
   };
   const summary = s => ({
     id: s.id,
     name: s.name,
     language: s.language,
     size: bytes(s.text),
+    created: s.created,
     modified: s.modified,
     version: s.version,
   });
+  const present = value => value !== undefined && value !== null;
 
   const add = ({ id = nextId(), name = 'scratch', language = 'text', text = '' } = {}) => {
-    scratches.set(id, { id, name, language, text, modified: now(), version: version() });
+    const at = now();
+    scratches.set(id, { id, name, language, text, created: at, modified: at, version: version() });
     return id;
   };
 
   const methods = {
-    'scratch.list': () => [...scratches.values()].map(summary),
-    'scratch.read': ({ id }) => {
-      const s = scratchOf(id);
-      return { text: s.text, version: s.version, name: s.name, language: s.language, modified: s.modified };
+    'scratch.list': params => {
+      only(params, []);
+      return [...scratches.values()]
+        .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }) || a.created - b.created)
+        .map(summary);
     },
-    'scratch.write': ({ id, name, language, text, baseVersion }) => {
-      checkName(name);
-      if (typeof language !== 'string' || !language) throw error('invalid-params', 'language', { field: 'language' });
-      if (typeof text !== 'string') throw error('invalid-params', 'text', { field: 'text' });
+    'scratch.read': params => {
+      only(params, ['id']);
+      const s = scratchOf(params.id);
+      return { ...summary(s), text: s.text };
+    },
+    'scratch.write': params => {
+      only(params, ['id', 'baseVersion', 'name', 'language', 'text']);
+      const { id, baseVersion, name, language, text } = params;
+      if (present(id) && (typeof id !== 'string' || !ID.test(id))) throw error('not-found', 'no such scratch');
+      if (present(name)) checkName(name);
+      if (present(language)) checkLanguage(language);
+      if (typeof text !== 'string') throw invalid('text', 'a text is a string');
       const size = bytes(text);
-      if (size > maxBytes)
-        throw error('too-large', 'the text is above the limit of a scratch', { size, limit: maxBytes });
-      if (id === undefined) {
-        if (scratches.size >= maxCount)
-          throw error('too-many-files', `the companion keeps at most ${maxCount} scratches`, {
-            size: scratches.size,
-            limit: maxCount,
+      if (size > maxBytes())
+        throw error('too-large', 'the text is larger than the companion takes', { size, limit: maxBytes() });
+      if (!present(id)) {
+        if (present(baseVersion))
+          throw invalid('baseVersion', 'a new scratch has no version yet: send baseVersion only with id');
+        if (!present(name)) throw invalid('name', 'a new scratch needs a name');
+        if (!present(language)) throw invalid('language', 'a new scratch needs a language');
+        if (scratches.size >= most())
+          throw error('too-many-scratches', 'the companion keeps as many scratches as it allows; delete one first', {
+            limit: most(),
           });
-        const made = add({ name, language, text });
-        return { id: made, version: scratches.get(made).version };
+        return summary(scratches.get(add({ name, language, text })));
       }
+      if (!present(baseVersion))
+        throw invalid(
+          'baseVersion',
+          'a write of a scratch needs the version it started from (scratch.read, scratch.list)',
+        );
       const s = scratchOf(id);
-      if (baseVersion !== undefined && baseVersion !== s.version)
-        throw error('conflict', 'the scratch changed since that version', { currentVersion: s.version });
-      Object.assign(s, { name, language, text, modified: now(), version: version() });
-      return { id, version: s.version };
+      if (baseVersion !== s.version)
+        throw error('conflict', 'the scratch changed since that version; nothing was written', {
+          currentVersion: s.version,
+        });
+      Object.assign(s, {
+        text,
+        modified: now(),
+        version: version(),
+        ...(present(name) && { name }),
+        ...(present(language) && { language }),
+      });
+      return summary(s);
     },
-    'scratch.rename': ({ id, name }) => {
+    'scratch.rename': params => {
+      only(params, ['id', 'name', 'language']);
+      const { id, name, language } = params;
+      if (typeof id !== 'string' || !ID.test(id)) throw error('not-found', 'no such scratch');
       checkName(name);
+      if (present(language)) checkLanguage(language);
       const s = scratchOf(id);
-      Object.assign(s, { name, modified: now() });
-      return {};
+      Object.assign(s, { name, ...(present(language) && { language }) });
+      return summary(s);
     },
-    'scratch.delete': ({ id }) => {
-      scratchOf(id);
-      scratches.delete(id);
+    'scratch.delete': params => {
+      only(params, ['id']);
+      scratchOf(params.id);
+      scratches.delete(params.id);
       return {};
     },
   };

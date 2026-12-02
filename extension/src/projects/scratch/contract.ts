@@ -3,7 +3,7 @@
  * the extension's storage, the page's memory, Chrome's sync and the companion's disk). It names no implementation:
  * what outlives the page is asked of the harness (`reopen` — the same storage read by a new page), and only where the
  * store says it `keeps`; how long a text the place can hold is the harness's `fits` (Chrome's sync holds less than the
- * page's own bound).
+ * page's own bound), and how many scratches its `most` (the companion's disk holds more).
  */
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT, compareNames, fileName } from './store';
 import { describe, expect, it } from 'vitest';
@@ -15,6 +15,8 @@ export interface ScratchStoreHarness {
   reopen(): ScratchStore;
   /** The longest text the place holds (default: `SCRATCH_MAX_CHARS`). */
   fits?: number;
+  /** The most scratches the place holds (default: `SCRATCH_MAX_COUNT`; the companion's disk announces its own). */
+  most?: number;
 }
 
 const value = <T>(result: ScratchResult<T>): T => {
@@ -102,12 +104,14 @@ export const scratchStoreContract = (name: string, make: () => ScratchStoreHarne
       expect((await store.list()).scratches).toEqual([]);
     });
 
-    it(`keeps at most ${SCRATCH_MAX_COUNT} scratches: one more is refused and says so; a deletion makes room`, async () => {
-      const { store } = make();
+    it('keeps as many scratches as the place holds: one more is refused and says so; a deletion makes room', async () => {
+      const harness = make();
+      const { store } = harness;
+      const most = harness.most ?? SCRATCH_MAX_COUNT;
       const made = [];
-      for (let i = 0; i < SCRATCH_MAX_COUNT; i++) made.push(value(await store.create('text')));
-      expect(await store.create('text')).toEqual({ ok: false, refused: { kind: 'too-many', max: SCRATCH_MAX_COUNT } });
-      expect((await store.list()).scratches).toHaveLength(SCRATCH_MAX_COUNT);
+      for (let i = 0; i < most; i++) made.push(value(await store.create('text')));
+      expect(await store.create('text')).toEqual({ ok: false, refused: { kind: 'too-many', max: most } });
+      expect((await store.list()).scratches).toHaveLength(most);
       await store.remove(made[0]!.id);
       expect((await store.create('text')).ok).toBe(true);
     });

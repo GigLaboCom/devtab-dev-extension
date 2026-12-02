@@ -1,9 +1,11 @@
 // Scratches on disk by the companion (D58) in the built extension, against the fake host (`scratches` in mode.json:
-// the companion's methods `scratch.*` as the extension's DRAFT has them, ./scratchMethods.mjs): with the default place,
-// a companion that keeps scratches is where the group says they are; «New scratch…» makes one there by `scratch.write`
-// with no path, it opens at its address, and the group lists it from the companion. A companion that does not keep
-// them gets no `scratch.*` call at all. Run by scripts/e2e-projects.mjs on a connected page; it opens a page of its own
-// and leaves the host as it found it.
+// the companion's methods `scratch.*` as its contract has them, ./scratchMethods.mjs): with the default place, a
+// companion that keeps scratches is where the group says they are; «New scratch…» makes one there by `scratch.write`
+// with no path, it opens at its address, and the group lists it from the companion; the scratch its shortcut made
+// before the page opened (empty, plain text: `scratchesAtStart`) opens at `#/projects/scratches/<id>` from
+// `scratch.read`, and a rename typed with a character the companion refuses reaches it as a name it keeps. A companion
+// that does not keep them gets no `scratch.*` call at all. Run by scripts/e2e-projects.mjs on a connected page; it
+// opens pages of its own and leaves the host as it found it.
 
 /* global document, location -- page.evaluate callbacks run in the page */
 
@@ -38,7 +40,7 @@ export const runScratchesOnDisk = async ({ ctx, base, check, logOf, setMode }) =
     await popup.getByRole('option', { name: 'Rust' }).first().waitFor({ timeout: 5_000 });
     await page.keyboard.press('Enter');
     const opened = await page
-      .waitForFunction(() => location.hash.startsWith('#/projects/scratches/s_disk'), null, { timeout: 10_000 })
+      .waitForFunction(() => /^#\/projects\/scratches\/s_[a-z2-7]{10}$/.test(location.hash), null, { timeout: 10_000 })
       .then(() => true)
       .catch(() => false);
     const heading = await page
@@ -69,6 +71,47 @@ export const runScratchesOnDisk = async ({ ctx, base, check, logOf, setMode }) =
     );
   } finally {
     await page.close();
+  }
+
+  // What the companion's shortcut made before the page opened: a new tab at its address.
+  const shortcut = 's_shortcut22';
+  setMode({ mode: 'normal', scratches: true, scratchesAtStart: [{ id: shortcut }] });
+  const tab = await ctx.newPage();
+  try {
+    await tab.goto(`${base}#/projects/scratches/${shortcut}`);
+    const shown = await tab
+      .getByRole('heading', { name: 'scratch.txt', level: 1 })
+      .waitFor({ timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false);
+    const read = calls(logOf, 'scratch.read').some(r => r.params?.id === shortcut);
+    check(
+      'projects: the scratch the companion’s shortcut made opens at its address, read from disk',
+      shown && read,
+      JSON.stringify({ shown, read }),
+    );
+    // A name with what the companion refuses (a direction override, `:`, a dot at the end) reaches it as one it keeps.
+    await tab.getByRole('button', { name: 'Rename…' }).click();
+    const field = tab.getByRole('textbox', { name: 'Scratch name' });
+    await field.waitFor({ timeout: 5_000 });
+    await field.fill('my\u202Enotes: draft..md');
+    await field.press('Enter');
+    const renamedShown = await tab
+      .getByRole('heading', { name: 'mynotes_ draft.md', level: 1 })
+      .waitFor({ timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+    const renamed = calls(logOf, 'scratch.rename').at(-1)?.params;
+    check(
+      'projects: a rename on disk sends a name the companion keeps (scratch.rename, no character it refuses)',
+      renamedShown &&
+        renamed?.id === shortcut &&
+        renamed?.name === 'mynotes_ draft' &&
+        renamed?.language === 'markdown',
+      JSON.stringify({ renamedShown, renamed }),
+    );
+  } finally {
+    await tab.close();
     setMode({ mode: 'normal' });
   }
 };

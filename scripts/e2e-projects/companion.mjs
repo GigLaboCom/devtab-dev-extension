@@ -54,10 +54,12 @@
 // keeps the records it wrote in `logs`, one entry a batch, in order; `setLogLevel(level)` changes what it takes and
 // what its answers name (`off` included); `logRate` is its rate for the whole companion, records a minute (600).
 //
-// `scratches: true` is a companion that keeps scratches on disk (D58): it offers `scratch.*` in the shapes of the
-// extension's DRAFT (./scratchMethods.mjs) with `scratchLimits` (`{ count, bytes, name }`); `addScratch(spec)` puts one in
-// its folder as its shortcut would (the id back), `changeScratchOnDisk(id, text)` is another program's edit, and
-// `scratchFiles` is the folder (id → `{ name, language, text, version }`).
+// `scratches: true` is a companion that keeps scratches on disk (D58): it offers `scratch.*` as the contract has them
+// (./scratchMethods.mjs), within its welcome's `maxScratches`, `maxScratchBytes` and `maxScratchNameChars` (`limits`
+// replaces them); `scratchesAtStart` are in its folder as it starts (`[{ name, language, text }]`: what its shortcut
+// made before the page opened); `addScratch(spec)` puts one in its folder as its shortcut does (the id back),
+// `changeScratchOnDisk(id, text)` is another program's edit, and `scratchFiles` is the folder (id → `{ id, name,
+// language, text, created, modified, version }`).
 
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
@@ -295,7 +297,7 @@ export const createCompanion = ({
   log = false,
   logRate = 600,
   scratches = false,
-  scratchLimits = {},
+  scratchesAtStart = [],
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -1527,9 +1529,10 @@ export const createCompanion = ({
   Object.assign(methods, opened.methods);
   for (const spec of openedAtStart) opened.offer({ ...spec, claimed: true });
 
-  // Scratches on disk (D58, the extension's draft): answered only where `scratches` announces them.
-  const scratchFolder = scratchMethods({ error, now, limits: scratchLimits });
+  // Scratches on disk (D58): answered only where `scratches` announces them.
+  const scratchFolder = scratchMethods({ error, now, limits: welcome.limits });
   Object.assign(methods, scratchFolder.methods);
+  for (const spec of scratchesAtStart) scratchFolder.add(spec);
 
   const out = (send, frame) => {
     for (const piece of chunked(frame, maxFrameBytes)) send(piece);
