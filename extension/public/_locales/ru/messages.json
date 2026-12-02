@@ -4,7 +4,7 @@
     "description": "The product's name in the store and in Chrome: never translated."
   },
   "extensionDescription": {
-    "message": "Сравнение кода бок о бок в настоящем редакторе и офлайн-инструменты. Живой просмотр локальных правок — с компаньоном для macOS.",
+    "message": "Сравнение кода рядом в реальном редакторе и офлайн-инструменты. Живой просмотр локальных правок — с компаньоном для macOS или Linux.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }
