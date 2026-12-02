@@ -1,29 +1,42 @@
-// OpenSSL as the oracle, when the machine has it (otherwise skipped): every fixture read by `openssl x509` — the
-// version, serial, signature algorithm, issuer and subject (RFC 2253), dates, key, fingerprints and every extension of
-// `-text` — turned into the tool's words and compared field by field. Where the two disagree on purpose (the
-// specification asks for another form) the difference is listed below, and any other difference fails the test.
+// OpenSSL as the oracle: every fixture read by `openssl x509` — the version, serial, signature algorithm, issuer and
+// subject (RFC 2253), dates, key, fingerprints and every extension of `-text` — turned into the tool's words and
+// compared field by field. Where the two disagree on purpose (the specification asks for another form) the difference
+// is listed below, and any other difference fails the test.
+//
+// The oracle is what OpenSSL 4.1 printed, recorded in fixtures/openssl-x509.json — not whichever OpenSSL the machine
+// has: OpenSSL 3.0 (Ubuntu 24.04) prints CRL reasons, an otherName, ML-DSA and an authority key's serial otherwise, so
+// the list of differences would be another one on every system. `RECORD_OPENSSL=1` runs `openssl x509` again (OpenSSL
+// 4.1 only) and writes the file after the comparison; without it the test reads the file and runs everywhere.
 import { fingerprints, formatIPv6, parseCertificate, readInput } from './index';
 import { describe, expect, it } from 'vitest';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Certificate } from './index';
 
-const OPENSSL = (() => {
-  try {
-    return spawnSync('openssl', ['version'], { stdio: 'ignore', timeout: 10_000 }).status === 0;
-  } catch {
-    return false;
-  }
-})();
 const HEAVY = { timeout: 120_000 };
 const DIR = join(__dirname, '../fixtures');
 const FIXTURES = readdirSync(DIR)
   .filter(f => f.endsWith('.pem'))
   .map(f => f.slice(0, -4));
 
-const openssl = (file: string, ...args: string[]): string =>
-  execFileSync('openssl', ['x509', '-in', join(DIR, `${file}.pem`), '-noout', ...args], { encoding: 'utf8' });
+const ORACLE_VERSION = 'OpenSSL 4.1';
+const RECORDING = join(DIR, 'openssl-x509.json');
+const RECORD = process.env.RECORD_OPENSSL === '1';
+const recorded: Record<string, string> = RECORD ? {} : JSON.parse(readFileSync(RECORDING, 'utf8'));
+
+/** `openssl x509 -in <fixture> -noout <args>`: recorded, or run when recording. */
+const openssl = (file: string, ...args: string[]): string => {
+  const key = [file, ...args].join(' ');
+  if (RECORD) {
+    return (recorded[key] = execFileSync('openssl', ['x509', '-in', join(DIR, `${file}.pem`), '-noout', ...args], {
+      encoding: 'utf8',
+    }));
+  }
+  const out = recorded[key];
+  if (out === undefined) throw new Error(`no recorded output of openssl x509 ${key}: record it (RECORD_OPENSSL=1)`);
+  return out;
+};
 
 const SIGNATURES: Record<string, string> = {
   sha1WithRSAEncryption: 'RSA PKCS#1 v1.5 with SHA-1',
@@ -286,8 +299,12 @@ const ours = (file: string): Certificate => {
 /** Splits an RFC 2253 string at the commas that separate RDNs (not `\,`). */
 const rdns = (text: string): string[] => text.split(/(?<!\\),/);
 
-describe.skipIf(!OPENSSL)('openssl x509 reads every fixture as the tool does', () => {
+describe('openssl x509 reads every fixture as the tool does', () => {
   it('field by field; the only differences are the listed ones', HEAVY, async () => {
+    if (RECORD) {
+      const version = execFileSync('openssl', ['version'], { encoding: 'utf8' });
+      if (!version.startsWith(ORACLE_VERSION)) throw new Error(`recording needs ${ORACLE_VERSION}, not ${version}`);
+    }
     const differences: string[] = [];
     const compare = (file: string, field: string, theirs: string, mine: string) => {
       if (theirs !== mine) differences.push(`${file}: ${field}: ${theirs} | ${mine}`);
@@ -360,6 +377,10 @@ describe.skipIf(!OPENSSL)('openssl x509 reads every fixture as the tool does', (
           if (w === UNSHOWN) differences.push(`${file}: ${mine.name}: OpenSSL does not show the UTF-8 of | ${line}`);
         });
       }
+    }
+    if (RECORD) {
+      const sorted = Object.fromEntries(Object.entries(recorded).sort(([a], [b]) => (a < b ? -1 : 1)));
+      writeFileSync(RECORDING, `${JSON.stringify(sorted, null, 2)}\n`);
     }
     expect(differences).toEqual(EXPECTED_DIFFERENCES);
   });
