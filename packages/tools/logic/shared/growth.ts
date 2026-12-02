@@ -20,7 +20,7 @@
  *   position). That is the cost of a match only when the expression cannot backtrack more than linearly, so **each
  *   regular expression that ran over a text growing with the input** (its longest text in the large run longer than in
  *   the small runs) is checked statically by recheck (`checkSync`, its pure JavaScript build in a worker thread: an
- *   automaton analysis, or for back-references a fuzzer with a fixed seed and limits counted in characters — every
+ *   automaton analysis, or for a large expression a fuzzer with a fixed seed and limits counted in characters — every
  *   time limit is off, so the answer is the same on every machine). A polynomial or exponential expression, or one
  *   recheck cannot judge, fails the run with its attack string. A run on a slice of fixed length is bounded whatever
  *   the expression is, and is not checked.
@@ -208,28 +208,25 @@ export const countWork = (work: () => void): number => {
 };
 
 /**
- * recheck's parameters: every time limit off (`null`; a negative recall timeout skips the recall, which runs the
- * attack), so the answer never depends on the machine. The automaton analysis is exact and quick when its size limits
- * are lifted (by default a bounded repetition such as `{0,256}` sends the expression to the fuzzer, which takes minutes
- * on it); recheck counts a bounded repetition as a constant amount of work at each position — linear in the text.
- * Back-references the automaton cannot read: those go to the fuzzer, with its seed fixed and its other limits counted
- * in characters.
+ * recheck's parameters. Every time limit is off (`null`; a negative recall timeout skips the recall, which runs the
+ * attack), so the answer never depends on the machine. recheck chooses its analysis by the expression's size: the
+ * automaton (exact) for a small one, the fuzzer — seeded, its limits counted in characters, lowered here so that it
+ * ends within seconds — for a large one, or one with back-references or look-arounds. A bounded repetition such as
+ * `{0,256}` stays with the automaton (by default more than 30 repetitions in all send an expression to the fuzzer,
+ * which takes minutes on it); the automaton counts it as a bounded amount of work at each position: linear.
  */
-const TIMELESS = {
+const RECHECK = {
   timeout: null,
   attackTimeout: null,
   incubationTimeout: null,
   seedingTimeout: null,
   recallTimeout: -1,
-};
-const AUTOMATON = {
-  ...TIMELESS,
-  checker: 'automaton',
-  maxRepeatCount: 1_000_000,
-  maxNFASize: 100_000_000,
-  maxPatternSize: 1_000_000,
+  randomSeed: 0,
+  maxRepeatCount: 2_000,
+  attackLimit: 10_000_000,
+  maxAttackStringSize: 30_000,
+  maxRecallStringSize: 30_000,
 } as const;
-const FUZZ = { ...TIMELESS, checker: 'fuzz', randomSeed: 0 } as const;
 
 const judged = new Map<string, Diagnostics>();
 
@@ -246,9 +243,7 @@ const judge = (source: string, flags: string): Diagnostics => {
     // thread would slow the analysis about five times. Its native and Java builds are not installed.
     process.env['RECHECK_SYNC_BACKEND'] = 'synckit';
     process.env['RECHECK_BACKEND'] = 'pure';
-    diagnosis = checkSync(source, checked, AUTOMATON);
-    if (diagnosis.status === 'unknown' && diagnosis.error.kind === 'unsupported')
-      diagnosis = checkSync(source, checked, FUZZ);
+    diagnosis = checkSync(source, checked, RECHECK);
     judged.set(key, diagnosis);
   }
   return diagnosis;
