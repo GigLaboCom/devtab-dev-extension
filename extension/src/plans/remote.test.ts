@@ -8,6 +8,7 @@ import { SAMPLE_RULES } from './sample';
 import { plansWorker } from '@src/background/plans/worker';
 import { fakeStorage } from '@src/test/fakes';
 import { catalogNamed, recordFor } from '@src/test/plansRecords';
+import { settle } from '@src/test/settle';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlansServer } from '@src/background/plans/fetchPlans';
 
@@ -114,7 +115,7 @@ describe('remotePlans', () => {
     await source.refresh('person');
     expect(source.current()).toEqual({ kind: 'unavailable', why: 'worker' });
     await storage.area.set({ plans: recordFor('stale', T0) });
-    await vi.waitFor(() => expect(source.current().kind).toBe('stale'));
+    await settle(() => expect(source.current().kind).toBe('stale'));
     await source.refresh('person');
     expect(source.current().kind).toBe('stale');
     source.dispose();

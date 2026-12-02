@@ -12,12 +12,17 @@ import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Route } from '../route';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { DemoBackend } from '@src/projects/demo/backend';
 import type { ToViewer } from '@src/shared/viewerProtocol';
+
+// The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
+beforeAll(() => preloadPage(), PRELOAD_LIMIT);
 
 const LEDGER = 'p_demo0ledgr';
 
@@ -50,7 +55,7 @@ const fakeEditor = () => {
     },
   });
   const attach = async (): Promise<void> => {
-    frame = await waitFor(() => {
+    frame = await settle(() => {
       const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
       if (!found?.contentWindow) throw new Error('no editor frame yet');
       return found;
@@ -109,7 +114,7 @@ const goTo = (hash: string, rerender: (ui: React.ReactElement) => void): void =>
 
 /** Presses a panel's switch (Files, Commit, History, Find in files). */
 const showView = async (name: string | RegExp): Promise<void> =>
-  void fireEvent.click(await screen.findByRole('button', { name, pressed: false }));
+  void fireEvent.click(await settle(() => screen.getByRole('button', { name, pressed: false })));
 
 // Radix's Switch measures itself; jsdom has no ResizeObserver.
 globalThis.ResizeObserver ??= class {
@@ -127,7 +132,7 @@ afterEach(() => cleanup());
 describe('the list of projects', () => {
   it('groups the projects by trusted folder name, the ones outside last; lists the folders; says it is a demo', async () => {
     show({ section: 'projects' });
-    const work = await screen.findByRole('group', { name: 'Work' });
+    const work = await settle(() => screen.getByRole('group', { name: 'Work' }));
     expect(
       within(work)
         .getAllByRole('link')
@@ -181,9 +186,9 @@ describe('the list of projects', () => {
 describe('a project', () => {
   it('the tree: ignored dimmed, the secret and the files that run code marked, a link out of the project not opened', async () => {
     show({ section: 'projects', project: LEDGER });
-    const tree = await screen.findByRole('tree', { name: 'Files' });
+    const tree = await settle(() => screen.getByRole('tree', { name: 'Files' }));
     const row = (path: string) =>
-      waitFor(() => {
+      settle(() => {
         const found = tree.querySelector<HTMLButtonElement>(`[data-path="${path}"]`);
         if (!found) throw new Error(`no row ${path}`);
         return found;
@@ -202,29 +207,29 @@ describe('a project', () => {
     const editor = fakeEditor();
     const { rerender } = show({ section: 'projects', project: LEDGER, path: 'src/index.ts' });
     await editor.attach();
-    await waitFor(() =>
+    await settle(() =>
       expect(editor.last('viewer/show-file')?.request).toMatchObject({ path: 'src/index.ts', readOnly: false }),
     );
     expect(editor.last('viewer/show-file')?.request.language).toBe('typescript');
     goTo('#/projects/p_demo0ledgr/.env', rerender);
-    await waitFor(() =>
+    await settle(() =>
       expect(editor.last('viewer/show-file')?.request).toMatchObject({ path: '.env', readOnly: true }),
     );
-    expect(await screen.findByText('Read only: this file holds secrets.')).toBeTruthy();
+    expect(await settle(() => screen.getByText('Read only: this file holds secrets.'))).toBeTruthy();
     goTo('#/projects/p_demo0ledgr/assets%2Flogo.png', rerender);
-    expect(await screen.findByText('Binary file, 18.0 KB')).toBeTruthy();
+    expect(await settle(() => screen.getByText('Binary file, 18.0 KB'))).toBeTruthy();
     goTo('#/projects/p_demo0ledgr/fixtures%2Flarge-export.csv', rerender);
-    expect(await screen.findByText('Too large to show (7.0 MB)')).toBeTruthy();
+    expect(await settle(() => screen.getByText('Too large to show (7.0 MB)'))).toBeTruthy();
   });
 
   it('a read-only project opens its files read only; its Commit view has one line instead of the commit', async () => {
     const editor = fakeEditor();
     show({ section: 'projects', project: 'p_demo0notes', path: 'README.md' });
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')?.request.readOnly).toBe(true));
-    expect(await screen.findByText('Read only: the project is read only.')).toBeTruthy();
+    await settle(() => expect(editor.last('viewer/show-file')?.request.readOnly).toBe(true));
+    expect(await settle(() => screen.getByText('Read only: the project is read only.'))).toBeTruthy();
     await showView('Commit');
-    const panel = await screen.findByRole('region', { name: 'Commit' });
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
     expect(within(panel).getByText(/its changes and diffs can be looked at, not committed/)).toBeTruthy();
     expect(within(panel).queryByRole('button', { name: 'Commit' })).toBeNull();
     expect(within(panel).queryByRole('textbox')).toBeNull();
@@ -234,12 +239,12 @@ describe('a project', () => {
     const editor = fakeEditor();
     show({ section: 'projects', project: LEDGER, path: 'src/index.ts' }, 60_000);
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')).toBeDefined());
+    await settle(() => expect(editor.last('viewer/show-file')).toBeDefined());
     expect(editor.last('viewer/keys')?.keys).toContainEqual({ key: 's', mod: true, shift: false });
     editor.type('saved by the key\n');
     expect(document.querySelector('.kit-projects-save')?.textContent).toBe('Edited');
     editor.key({ key: 's', mod: true, shift: false });
-    await waitFor(async () =>
+    await settle(async () =>
       expect((await backend.call('file.read', { project: LEDGER, path: 'src/index.ts' })).text).toBe(
         'saved by the key\n',
       ),
@@ -250,14 +255,14 @@ describe('a project', () => {
     const editor = fakeEditor();
     show({ section: 'projects', project: LEDGER, path: 'src/index.ts' });
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')).toBeDefined());
+    await settle(() => expect(editor.last('viewer/show-file')).toBeDefined());
     editor.type("import { start } from './server';\n\nstart();\nconsole.log('up');\n");
-    await waitFor(async () =>
+    await settle(async () =>
       expect((await backend.call('file.read', { project: LEDGER, path: 'src/index.ts' })).text).toContain(
         "console.log('up')",
       ),
     );
-    await waitFor(() => expect(document.querySelector('.kit-projects-save')?.getAttribute('data-state')).toBe('saved'));
+    await settle(() => expect(document.querySelector('.kit-projects-save')?.getAttribute('data-state')).toBe('saved'));
     expect(editor.last('viewer/mark-saved')?.text).toContain("console.log('up')");
     const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/index.ts' });
     expect(points.map(p => p.label)).toEqual(['Saved', 'Before edit']);
@@ -267,36 +272,36 @@ describe('a project', () => {
     const editor = fakeEditor();
     show({ section: 'projects', project: LEDGER, path: 'README.md' });
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')).toBeDefined());
+    await settle(() => expect(editor.last('viewer/show-file')).toBeDefined());
     backend.controls.changeOnDisk(LEDGER, 'README.md', '# changed elsewhere\n');
     editor.type('# mine\n');
-    const alert = await screen.findByRole('alert');
+    const alert = await settle(() => screen.getByRole('alert'));
     expect(alert.textContent).toContain('The file changed on disk while you were editing it.');
     for (const name of ['Keep mine', 'Apply the external change', 'Show the comparison'])
       expect(within(alert).getByRole('button', { name })).toBeTruthy();
     expect(document.querySelector('.kit-projects-save')?.textContent).toBe('Not saved: conflict');
     fireEvent.click(within(alert).getByRole('button', { name: 'Show the comparison' }));
-    await waitFor(() =>
+    await settle(() =>
       expect(editor.last('viewer/compare')?.request).toMatchObject({
         oldText: '# changed elsewhere\n',
         newText: '# mine\n',
       }),
     );
     fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Keep mine' }));
-    await waitFor(async () =>
+    await settle(async () =>
       expect((await backend.call('file.read', { project: LEDGER, path: 'README.md' })).text).toBe('# mine\n'),
     );
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await settle(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
   it('a change on disk with nothing unsaved is taken by itself', async () => {
     const editor = fakeEditor();
     show({ section: 'projects', project: LEDGER, path: 'README.md' });
     await editor.attach();
-    await waitFor(() => expect(editor.last('viewer/show-file')).toBeDefined());
+    await settle(() => expect(editor.last('viewer/show-file')).toBeDefined());
     act(() => backend.controls.changeOnDisk(LEDGER, 'README.md', '# theirs\n'));
-    await waitFor(() => expect(editor.last('viewer/show-file')?.request.text).toBe('# theirs\n'));
-    expect(await screen.findByText('Updated from disk')).toBeTruthy();
+    await settle(() => expect(editor.last('viewer/show-file')?.request.text).toBe('# theirs\n'));
+    expect(await settle(() => screen.getByText('Updated from disk'))).toBeTruthy();
   });
 
   it('the diff with HEAD comes with the companion’s hunks; a chunk is revealed in it', async () => {
@@ -304,15 +309,15 @@ describe('a project', () => {
     show({ section: 'projects', project: LEDGER, path: 'src/server.ts' });
     await editor.attach();
     await showView(/^Commit/);
-    await screen.findByRole('group', { name: 'Changes' });
+    await settle(() => screen.getByRole('group', { name: 'Changes' }));
     fireEvent.click(screen.getByRole('button', { name: /^src\/server\.ts/ }));
-    await waitFor(() => expect(editor.last('viewer/show-diff')?.payload.hunks).toHaveLength(3));
-    const chunks = await screen.findByRole('group', { name: 'Chunks of src/server.ts' });
+    await settle(() => expect(editor.last('viewer/show-diff')?.payload.hunks).toHaveLength(3));
+    const chunks = await settle(() => screen.getByRole('group', { name: 'Chunks of src/server.ts' }));
     fireEvent.click(within(chunks).getAllByRole('button')[1]!);
-    await waitFor(() => expect(editor.last('viewer/reveal-hunk')).toEqual({ type: 'viewer/reveal-hunk', index: 1 }));
+    await settle(() => expect(editor.last('viewer/reveal-hunk')).toEqual({ type: 'viewer/reveal-hunk', index: 1 }));
     // Back to the file: the diff already holds it, so the editor only switches its mode.
     fireEvent.click(screen.getByRole('radio', { name: 'File' }));
-    await waitFor(() => expect(editor.last('viewer/set-mode')?.mode).toBe('file'));
+    await settle(() => expect(editor.last('viewer/set-mode')?.mode).toBe('file'));
   });
 });
 
@@ -320,12 +325,12 @@ describe('the Commit window', () => {
   const commitWindow = async (project = LEDGER) => {
     show({ section: 'projects', project });
     await showView(/^Commit/);
-    return screen.findByRole('region', { name: 'Commit' });
+    return settle(() => screen.getByRole('region', { name: 'Commit' }));
   };
 
   it('groups changes and unversioned files; checks tracked changes, not unversioned ones', async () => {
     const panel = await commitWindow();
-    const changes = await within(panel).findByRole('group', { name: 'Changes' });
+    const changes = await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
     const unversioned = within(panel).getByRole('group', { name: 'Unversioned Files' });
     expect(within(changes).getByRole('checkbox', { name: 'README.md' }).getAttribute('data-state')).toBe('checked');
     expect(
@@ -333,43 +338,43 @@ describe('the Commit window', () => {
     ).toBe('unchecked');
     expect(within(changes).getByText('renamed from src/currency.ts')).toBeTruthy();
     expect(within(changes).getByText('Staged in the terminal')).toBeTruthy();
-    expect(
+    await settle(() =>
       within(panel).getByText('main → origin/main · 2 to push · Demo Developer <developer@example.invalid>'),
-    ).toBeTruthy();
+    );
     expect(within(panel).getByRole('checkbox', { name: 'Run Git hooks' }).getAttribute('data-state')).toBe('checked');
   });
 
   it('a conflicted file cannot be checked', async () => {
     const panel = await commitWindow('p_demo0tides');
-    const box = await within(panel).findByRole('checkbox', { name: 'tide/stations.csv' });
+    const box = await settle(() => within(panel).getByRole('checkbox', { name: 'tide/stations.csv' }));
     expect((box as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('commits what is checked with the hooks’ output; the files leave the changes; undo brings them and the message back', async () => {
     const panel = await commitWindow();
-    await within(panel).findByRole('group', { name: 'Changes' });
+    await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
     const commit = within(panel).getByRole('button', { name: 'Commit' }) as HTMLButtonElement;
     expect(commit.disabled).toBe(true);
     fireEvent.change(within(panel).getByPlaceholderText('Commit message'), { target: { value: 'Ship invoices' } });
     expect(commit.disabled).toBe(false);
     fireEvent.click(commit);
-    expect(await within(panel).findByText(/^Committed 5 files as [0-9a-f]{7}\.$/)).toBeTruthy();
+    expect(await settle(() => within(panel).getByText(/^Committed 5 files as [0-9a-f]{7}\.$/))).toBeTruthy();
     expect(panel.querySelector('.kit-projects-output')?.textContent).toContain('pre-commit: passed');
-    await waitFor(() => expect(within(panel).queryByRole('checkbox', { name: 'README.md' })).toBeNull());
+    await settle(() => expect(within(panel).queryByRole('checkbox', { name: 'README.md' })).toBeNull());
     expect((await backend.call('git.outgoing', { project: LEDGER })).commits[0]?.summary).toBe('Ship invoices');
     fireEvent.click(within(panel).getByRole('button', { name: 'Undo last commit' }));
-    await waitFor(() => expect(within(panel).getByRole('checkbox', { name: 'README.md' })).toBeTruthy());
+    await settle(() => expect(within(panel).getByRole('checkbox', { name: 'README.md' })).toBeTruthy());
     expect((within(panel).getByPlaceholderText('Commit message') as HTMLTextAreaElement).value).toBe('Ship invoices');
   });
 
   it('a failing hook: its output, nothing committed, the message and the checks kept', async () => {
     backend.controls.failNextCommit({ code: 'hook-failed', output: ['pre-commit: secret found in README.md'] });
     const panel = await commitWindow();
-    await within(panel).findByRole('group', { name: 'Changes' });
+    await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
     fireEvent.change(within(panel).getByPlaceholderText('Commit message'), { target: { value: 'Try' } });
     fireEvent.click(within(panel).getByRole('button', { name: 'Commit' }));
     expect(
-      await within(panel).findByText(/^pre-commit failed\. Nothing was committed\. Fix what it reports/),
+      await settle(() => within(panel).getByText(/^pre-commit failed\. Nothing was committed\. Fix what it reports/)),
     ).toBeTruthy();
     // Streamed into the output, a line at a time with its end; said once (not again under the sentence).
     expect(panel.querySelector('[data-output]')?.textContent).toBe('pre-commit: secret found in README.md\n');
@@ -380,26 +385,26 @@ describe('the Commit window', () => {
 
   it('unchecking «Run Git hooks» says what it skips', async () => {
     const panel = await commitWindow();
-    fireEvent.click(await within(panel).findByRole('checkbox', { name: 'Run Git hooks' }));
+    fireEvent.click(await settle(() => within(panel).getByRole('checkbox', { name: 'Run Git hooks' })));
     expect(within(panel).getByText(/Skips pre-commit and commit-msg/)).toBeTruthy();
   });
 
   it('rollback: the files and «Delete local copies of added files», off by default', async () => {
     const panel = await commitWindow();
-    await within(panel).findByRole('group', { name: 'Changes' });
+    await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
     fireEvent.click(within(panel).getByRole('button', { name: 'Rollback…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Rollback' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Rollback' }));
     expect(within(dialog).getByText('README.md')).toBeTruthy();
     expect(
       within(dialog).getByRole('checkbox', { name: 'Delete local copies of added files' }).getAttribute('data-state'),
     ).toBe('unchecked');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Rollback' }));
-    expect(await within(panel).findByText('Rolled back 5 files.')).toBeTruthy();
+    expect(await settle(() => within(panel).getByText('Rolled back 5 files.'))).toBeTruthy();
     expect((await backend.call('git.status', { project: LEDGER })).files.map(f => f.path)).toEqual([
       'src/routes/invoices.ts',
     ]);
     fireEvent.click(within(panel).getByRole('button', { name: 'Undo rollback' }));
-    await waitFor(async () =>
+    await settle(async () =>
       expect((await backend.call('git.status', { project: LEDGER })).files.length).toBeGreaterThan(3),
     );
   });
@@ -407,14 +412,14 @@ describe('the Commit window', () => {
   it('push: the commits that go and where; a rejected push says what to do', async () => {
     backend.controls.failNextPush('push-rejected');
     const panel = await commitWindow();
-    fireEvent.click(await within(panel).findByRole('button', { name: 'Push…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Push' });
-    expect(await within(dialog).findByText('Answer 404 with a formatted zero')).toBeTruthy();
+    fireEvent.click(await settle(() => within(panel).getByRole('button', { name: 'Push…' })));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Push' }));
+    expect(await settle(() => within(dialog).getByText('Answer 404 with a formatted zero'))).toBeTruthy();
     expect(within(dialog).getByText('main → origin/main on git.example.invalid')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
-    expect(await within(dialog).findByText(/Pull in the terminal, then push again\./)).toBeTruthy();
+    expect(await settle(() => within(dialog).getByText(/Pull in the terminal, then push again\./))).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
-    expect(await within(dialog).findByText('Pushed 2 commits to origin/main.')).toBeTruthy();
+    expect(await settle(() => within(dialog).getByText('Pushed 2 commits to origin/main.'))).toBeTruthy();
   });
 });
 
@@ -422,8 +427,8 @@ describe('whether the last commit can be undone (said beforehand)', () => {
   it('the first commit of a branch: no «Undo last commit», one quiet line why', async () => {
     show({ section: 'projects', project: 'p_demo0garden' });
     await showView(/^Commit/);
-    const panel = await screen.findByRole('region', { name: 'Commit' });
-    const line = await waitFor(() => {
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
+    const line = await settle(() => {
       const found = panel.querySelector('[data-undo-reason]');
       if (!found) throw new Error('not said yet');
       return found;
@@ -440,14 +445,12 @@ describe('find and history', () => {
     const input = screen.getByRole('textbox', { name: 'Find in files' });
     fireEvent.change(input, { target: { value: 'padStart' } });
     fireEvent.click(screen.getByRole('button', { name: 'Find' }));
-    expect(await screen.findByText('0 matches in 0 files')).toBeTruthy();
+    expect(await settle(() => screen.getByText('0 matches in 0 files'))).toBeTruthy();
     fireEvent.click(screen.getByRole('switch', { name: 'Include ignored folders' }));
     fireEvent.click(screen.getByRole('button', { name: 'Find' }));
-    expect(await screen.findByText('1 match in 1 file')).toBeTruthy();
+    expect(await settle(() => screen.getByText('1 match in 1 file'))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /padStart/ }));
-    await waitFor(() =>
-      expect(window.location.hash).toBe('#/projects/p_demo0ledgr/node_modules%2Fleft-pad%2Findex.js'),
-    );
+    await settle(() => expect(window.location.hash).toBe('#/projects/p_demo0ledgr/node_modules%2Fleft-pad%2Findex.js'));
   });
 
   it('a file’s history, newest first; a restore asks, writes, and can be undone', async () => {
@@ -455,9 +458,9 @@ describe('find and history', () => {
     show({ section: 'projects', project: LEDGER, path: 'src/server.ts' });
     await editor.attach();
     // Asked for from the editor: the bottom panel opens on the file's history.
-    fireEvent.click(await screen.findByRole('button', { name: 'Show history' }));
-    const history = await screen.findByRole('region', { name: 'History' });
-    const rows = await within(history).findAllByRole('listitem');
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Show history' })));
+    const history = await settle(() => screen.getByRole('region', { name: 'History' }));
+    const rows = await settle(() => within(history).getAllByRole('listitem'));
     expect(rows.map(r => r.querySelector('.kit-projects-point-label')?.textContent)).toEqual([
       'Saved',
       'Saved',
@@ -465,16 +468,18 @@ describe('find and history', () => {
       'Answer 404 with a formatted zero',
     ]);
     fireEvent.click(within(rows[3]!).getByRole('button', { name: 'Restore…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Restore this version?' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
     expect(dialog.textContent).toContain('The current version is kept in the history.');
-    await waitFor(() => expect(editor.last('viewer/show-diff')).toBeDefined());
+    await settle(() => expect(editor.last('viewer/show-diff')).toBeDefined());
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
-    expect(await within(history).findByText('Restored. The version it replaced is in the history.')).toBeTruthy();
+    expect(
+      await settle(() => within(history).getByText('Restored. The version it replaced is in the history.')),
+    ).toBeTruthy();
     expect((await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' })).text).toContain(
       "from '@/currency'",
     );
     fireEvent.click(within(history).getByRole('button', { name: 'Undo restore' }));
-    await waitFor(async () =>
+    await settle(async () =>
       expect((await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' })).text).toContain(
         "from '@/money'",
       ),
@@ -486,22 +491,24 @@ describe('find and history', () => {
     show({ section: 'projects', project: LEDGER, path: 'src/server.ts' });
     await editor.attach();
     await showView('History');
-    const history = await screen.findByRole('region', { name: 'History' });
-    const boxes = await within(history).findAllByRole('checkbox');
+    const history = await settle(() => screen.getByRole('region', { name: 'History' }));
+    const boxes = await settle(() => within(history).getAllByRole('checkbox'));
     fireEvent.click(boxes[0]!);
     fireEvent.click(boxes[3]!);
     fireEvent.click(within(history).getByRole('button', { name: 'Compare the two selected' }));
-    await waitFor(() => expect(editor.last('viewer/compare')?.request.oldText).toContain("from '@/currency'"));
+    await settle(() => expect(editor.last('viewer/compare')?.request.oldText).toContain("from '@/currency'"));
     expect(editor.last('viewer/compare')?.request.newText).toContain("from '@/money'");
   });
 
   it('quick open: a few letters, Enter opens the file', async () => {
     show({ section: 'projects', project: LEDGER });
-    fireEvent.click(await screen.findByRole('button', { name: 'Go to file' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Go to file' });
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Go to file' })));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Go to file' }));
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'schema' } });
-    expect(await within(dialog).findByRole('button', { name: 'src/db/schema.sql' })).toBeTruthy();
+    expect(await settle(() => within(dialog).getByRole('button', { name: 'src/db/schema.sql' }))).toBeTruthy();
+    // The list is narrowed to the matches before Enter takes the first.
+    await settle(() => expect(within(dialog).queryByRole('button', { name: '.env' })).toBeNull());
     fireEvent.keyDown(within(dialog).getByRole('textbox'), { key: 'Enter' });
-    await waitFor(() => expect(window.location.hash).toBe('#/projects/p_demo0ledgr/src%2Fdb%2Fschema.sql'));
+    await settle(() => expect(window.location.hash).toBe('#/projects/p_demo0ledgr/src%2Fdb%2Fschema.sql'));
   });
 });

@@ -6,7 +6,8 @@
  */
 import { ComparePage } from './ComparePage';
 import { compareActions } from '@src/compare/actions';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { settle } from '@src/test/settle';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DiffShown } from '@extension/review-wasm';
 import type { CompareBehaviors } from '@src/compare/behaviors';
@@ -95,7 +96,7 @@ const setup = async (behaviors = fakeBehaviors(), frameKeys?: FrameKeys) => {
       `${side ? `[data-side="${side}"]` : '.kit-compare-tools'} [data-action="${action}"]`,
     )!;
   const ready = async () => {
-    await waitFor(() => expect(behaviors.examples.load).toHaveBeenCalled());
+    await settle(() => expect(behaviors.examples.load).toHaveBeenCalled());
     await answer({ type: 'viewer/ready' });
   };
   return { behaviors, answer, messages, last, counts, notice, button, ready, sent };
@@ -141,10 +142,10 @@ describe('ComparePage', () => {
       fireEvent.click(screen.getByLabelText('Language'));
     });
     await act(async () => {
-      fireEvent.click(await screen.findByRole('option', { name: 'Python' }));
+      fireEvent.click(await settle(() => screen.getByRole('option', { name: 'Python' })));
     });
-    await waitFor(() => expect(behaviors.examples.load).toHaveBeenCalledWith('python'));
-    await waitFor(() =>
+    await settle(() => expect(behaviors.examples.load).toHaveBeenCalledWith('python'));
+    await settle(() =>
       expect(last()).toMatchObject({ type: 'viewer/compare', request: { language: 'python', oldText: 'a = 1\n' } }),
     );
   });
@@ -178,7 +179,7 @@ describe('ComparePage', () => {
     await act(async () => {
       fireEvent.drop(target, { dataTransfer: { files, items, types: ['Files'], getData: () => '' } });
     });
-    await waitFor(() =>
+    await settle(() =>
       expect(last()).toEqual({
         type: 'viewer/compare',
         id: 2,
@@ -198,7 +199,7 @@ describe('ComparePage', () => {
       entries: [{ name: 'a.py', file: new File(['x = 1\n'], 'a.py'), handle: null, directory: false, text: null }],
     });
     // The other side showed the example: it goes too, so both sides change in one request.
-    await waitFor(() =>
+    await settle(() =>
       expect(last()).toMatchObject({
         type: 'viewer/compare',
         request: { oldText: 'x = 1\n', newText: '', language: 'python' },
@@ -209,7 +210,7 @@ describe('ComparePage', () => {
       side: 'new',
       entries: [{ name: 'b.py', file: new File(['x = 2\n'], 'b.py'), handle: null, directory: false, text: null }],
     });
-    await waitFor(() =>
+    await settle(() =>
       expect(last()).toMatchObject({ type: 'viewer/set-side', request: { side: 'new', text: 'x = 2\n' } }),
     );
     const before = messages().length;
@@ -223,7 +224,7 @@ describe('ComparePage', () => {
         },
       });
     });
-    await waitFor(() =>
+    await settle(() =>
       expect(notice().textContent).toMatch(/drop it on the left \(original\) or the right \(changed\)/),
     );
     expect(messages().length).toBe(before);
@@ -233,13 +234,13 @@ describe('ComparePage', () => {
     const { behaviors, button, last, notice, ready } = await setup();
     await ready();
     await act(async () => fireEvent.click(button('new', 'paste')));
-    await waitFor(() =>
+    await settle(() =>
       expect(last()).toMatchObject({ type: 'viewer/compare', request: { oldText: '', newText: 'pasted\n' } }),
     );
     expect(screen.getByRole('group', { name: 'Changed side' }).textContent).toContain('Pasted text');
     vi.mocked(behaviors.clipboard.read).mockResolvedValueOnce({ refused: 'Chrome did not allow it.' });
     await act(async () => fireEvent.click(button('old', 'paste')));
-    await waitFor(() => expect(notice().textContent).toBe('Chrome did not allow it.'));
+    await settle(() => expect(notice().textContent).toBe('Chrome did not allow it.'));
   });
 
   it('read-only until Edit; Copy and Save read the side from the editor', async () => {
@@ -255,14 +256,14 @@ describe('ComparePage', () => {
     const read = last() as Extract<ToViewer, { type: 'viewer/read' }>;
     expect(read).toMatchObject({ type: 'viewer/read', side: 'new' });
     await answer({ type: 'viewer/text', id: read.id, side: 'new', text: 'typed\nhere\n' });
-    await waitFor(() => expect(behaviors.clipboard.write).toHaveBeenCalledWith('typed\nhere\n'));
+    await settle(() => expect(behaviors.clipboard.write).toHaveBeenCalledWith('typed\nhere\n'));
 
     // ⌘S from inside the editor saves the side the editor says has the keyboard.
     await answer({ type: 'viewer/key', chord: { key: 's', mod: true, shift: false }, side: 'old' });
     const saveRead = last() as Extract<ToViewer, { type: 'viewer/read' }>;
     expect(saveRead).toMatchObject({ type: 'viewer/read', side: 'old' });
     await answer({ type: 'viewer/text', id: saveRead.id, side: 'old', text: 'fn a() {}\n' });
-    await waitFor(() =>
+    await settle(() =>
       expect(behaviors.saver.save).toHaveBeenCalledWith({
         text: 'fn a() {}\n',
         bom: false,
@@ -270,7 +271,7 @@ describe('ComparePage', () => {
         handle: null,
       }),
     );
-    await waitFor(() => expect(last()).toMatchObject({ type: 'viewer/mark-saved', side: 'old', text: 'fn a() {}\n' }));
+    await settle(() => expect(last()).toMatchObject({ type: 'viewer/mark-saved', side: 'old', text: 'fn a() {}\n' }));
   });
 
   it('asks before new text replaces unsaved edits, and keeps them on "no"', async () => {
@@ -287,7 +288,7 @@ describe('ComparePage', () => {
     });
     const before = messages().length;
     await act(async () => fireEvent.click(button('new', 'paste')));
-    await waitFor(() =>
+    await settle(() =>
       expect(behaviors.confirmDiscard).toHaveBeenCalledWith(expect.stringMatching(/the changed side/)),
     );
     expect(messages().length).toBe(before);
@@ -301,14 +302,14 @@ describe('ComparePage', () => {
     expect(screen.getByText('Nothing to compare')).toBeTruthy();
     expect(button('new', 'clear').disabled).toBe(true);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Show the example' })));
-    await waitFor(() => expect(screen.getAllByText('Example')).toHaveLength(2));
+    await settle(() => expect(screen.getAllByText('Example')).toHaveLength(2));
   });
 
   it('says so when the example cannot be loaded (its file is gone), instead of doing nothing', async () => {
     const behaviors = fakeBehaviors();
     behaviors.examples.load = vi.fn(() => Promise.reject(new Error('Failed to fetch dynamically imported module')));
     const { notice } = await setup(behaviors);
-    await waitFor(() =>
+    await settle(() =>
       expect(notice().textContent).toBe('The example could not be loaded. Reload this page and try again.'),
     );
   });

@@ -317,13 +317,15 @@ describe('the source besides its states', () => {
     await source.ready;
     expect(verify).toHaveBeenCalledTimes(1);
     await storage.area.set({ entitlement: { v: 1, inst: INST, token, seen: T0 + 8 * DAY } });
+    // The local `settle`: every started signature check finished (WebCrypto), and what follows it ran — no deadline.
     await settle();
-    await vi.waitFor(() => expect(source.current()).toMatchObject({ kind: 'active', due: true }));
+    expect(source.current()).toMatchObject({ kind: 'active', due: true });
     expect(verify).toHaveBeenCalledTimes(1);
     await storage.area.set({
       entitlement: { v: 1, inst: INST, token: await sign(claimsAt(T0, { inst: INST })), seen: 0 },
     });
-    await vi.waitFor(() => expect(verify).toHaveBeenCalledTimes(2));
+    await settle();
+    expect(verify).toHaveBeenCalledTimes(2);
     source.dispose();
   });
 

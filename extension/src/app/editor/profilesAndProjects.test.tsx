@@ -23,8 +23,8 @@ import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { ProjectEditorSettingsFactory } from '@src/editorSettings/project';
@@ -323,7 +323,8 @@ describe('profiles in Settings → Editor (Pro)', () => {
     const give = async (text: string, name = 'p.json') =>
       act(async () => {
         fireEvent.change(input, { target: { files: [new File([text], name, { type: 'application/json' })] } });
-        await new Promise(resolve => setTimeout(resolve, 20));
+        // The file is read in tasks of its own: twenty turns of the task queue, counted, not a pause on the clock.
+        for (let turn = 0; turn < 20; turn++) await new Promise(next => setTimeout(next, 0));
       });
     await give('{"format":"devtab-editor-profile","version":1,"profile":[]}');
     await settle(() =>

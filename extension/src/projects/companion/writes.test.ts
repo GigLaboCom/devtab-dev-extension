@@ -9,6 +9,7 @@ import { fakeCompanion } from './fakeLink';
 import { TRUSTED_ROOT } from '../../../../scripts/e2e-projects/companion.mjs';
 import { createConnection } from '../connection';
 import { isCompanionError } from '../types';
+import { idle } from '@src/test/settle';
 import { describe, expect, it } from 'vitest';
 import type { ProjectBackend } from '../backend';
 import type { PermissionGate } from '../permission';
@@ -60,7 +61,7 @@ describe('classes, trusted folders, adding (row 4.5)', () => {
     backend.subscribe(null, e => heard.push(e.name));
     const added = await backend.call('project.requestAdd', { path: `${TRUSTED_ROOT}/second` });
     expect(added).toMatchObject({ class: 'mine', via: 'location' });
-    await new Promise(resolve => setTimeout(resolve, 5));
+    await idle(5);
     expect(heard).toContain('projects.changed');
     const list = await backend.call('projects.list', {});
     expect(list.find(p => p.id === added.id)).toMatchObject({ locationName: 'fx', location: '~/fx' });
@@ -89,10 +90,10 @@ describe('classes, trusted folders, adding (row 4.5)', () => {
     );
     const abort = new AbortController();
     const waiting = backend.call('project.requestAdd', { path: '/elsewhere/later' }, { signal: abort.signal });
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await idle(20);
     abort.abort();
     expect((await failure(waiting)).code).toBe('cancelled');
-    await new Promise(resolve => setTimeout(resolve, 5));
+    await idle(5);
     expect(fake.ports[0]!.sent.some(f => (f as { type?: string }).type === 'cancel')).toBe(true);
     for (const [answer, code] of [
       ['busy', 'confirmation-busy'],

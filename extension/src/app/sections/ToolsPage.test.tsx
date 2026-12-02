@@ -9,10 +9,11 @@ import { ToolsPage } from './ToolsPage';
 import { fixedSource } from '@src/edition/fixed';
 import { memoryHistoryHost } from '@src/history/behaviors';
 import { chromePlace } from '@src/test/parameterPlace';
+import { settle } from '@src/test/settle';
 import { FREE, PRO, switchableSource } from '@src/test/switchableSource';
 import { TOOLS } from '@src/tools/registry';
 import { extensionToolSettings, localParameterStorage } from '@src/tools/settings';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AUTO_COPY, noParameterStorage } from '@workspace/tools-host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HistoryHost } from '@src/history/behaviors';
@@ -29,7 +30,7 @@ const open = async (make: (browser: BrowserStorage) => ParameterStorage) => {
   const host: HistoryHost = { ...memoryHistoryHost(TOOLS), toolSettings };
   // The page waits for the tool's settings and for the tool's code: both arrive inside this act.
   await act(async () => void render(<ToolsPage toolId="json" history={host} />));
-  const sortKeys = await screen.findByLabelText('Sort keys', {}, { timeout: 10_000 });
+  const sortKeys = await settle(() => screen.getByLabelText('Sort keys', {}));
   /** The person changes a parameter, and the delayed write is made now. */
   const change = async () => {
     fireEvent.click(sortKeys);
@@ -85,7 +86,7 @@ describe.each([['pro'], ['free']] as const)('a tool’s page in the %s edition',
       const host = memoryHistoryHost(TOOLS, variant);
       await host.toolSettings.setForAll(['password'], { [AUTO_COPY]: true });
       await act(async () => void render(<ToolsPage toolId="password" history={host} />));
-      await screen.findByLabelText('Generated password', {}, { timeout: 10_000 });
+      await settle(() => screen.getByLabelText('Generated password', {}));
       await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Generate' })));
       const generated = screen.getByLabelText('Generated password').textContent;
       expect(writeText.mock.calls).toEqual(isPro ? [[generated]] : []);
@@ -100,7 +101,7 @@ describe.each([['pro'], ['free']] as const)('a tool’s page in the %s edition',
   it(`the history line: ${isPro ? 'History is on' : 'History is part of Pro'}`, async () => {
     const host = memoryHistoryHost(TOOLS, variant);
     await act(async () => void render(<ToolsPage toolId="json" history={host} />));
-    await screen.findByLabelText('Sort keys', {}, { timeout: 10_000 });
+    await settle(() => screen.getByLabelText('Sort keys', {}));
     const line = document.querySelector('.kit-tool-history-line')?.textContent ?? '';
     if (isPro) expect(line).toContain('History is on: this tool’s work is kept in this browser.');
     else expect(line).toBe('History is part of Pro: nothing is kept.');
@@ -122,16 +123,16 @@ describe('the edition changes on an open tool page (a source a test switches)', 
     const source = switchableSource(FREE);
     const host = memoryHistoryHost(TOOLS, source);
     await act(async () => void render(<ToolsPage toolId="json" history={host} />));
-    const sortKeys = await screen.findByLabelText('Sort keys', {}, { timeout: 10_000 });
+    const sortKeys = await settle(() => screen.getByLabelText('Sort keys', {}));
     expect(line()).toBe(OFF);
     fireEvent.click(sortKeys);
     await act(async () => host.toolSettings.forTool('json').flush());
     expect(reset()).toBeNull();
 
     await act(async () => source.set(PRO));
-    await waitFor(() => expect(line()).toContain(ON));
+    await settle(() => expect(line()).toContain(ON));
     // The choice made in the free edition is now kept, so the page offers its reset.
-    await waitFor(() => expect(reset()).not.toBeNull());
+    await settle(() => expect(reset()).not.toBeNull());
     expect(document.contains(sortKeys)).toBe(true);
     expect(sortKeys.getAttribute('data-state')).toBe('checked');
 
@@ -150,7 +151,7 @@ describe('the edition changes on an open tool page (a source a test switches)', 
       const host = memoryHistoryHost(TOOLS, source);
       await host.toolSettings.setForAll(['password'], { [AUTO_COPY]: true });
       await act(async () => void render(<ToolsPage toolId="password" history={host} />));
-      const output = await screen.findByLabelText('Generated password', {}, { timeout: 10_000 });
+      const output = await settle(() => screen.getByLabelText('Generated password', {}));
       await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Generate' })));
       expect(writeText).not.toHaveBeenCalled();
       await act(async () => source.set(PRO));

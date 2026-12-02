@@ -8,7 +8,8 @@ import { ProSettings } from './ProSettings';
 import { memoryPlans } from '@src/plans/memory';
 import { SAMPLE_RULES } from '@src/plans/sample';
 import { settled } from '@src/start/tileSources';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlansChoice } from './PlansPart';
 import type { SourceState } from '@src/edition/source';
@@ -231,7 +232,7 @@ describe('Activate, step by step (§6.7.3)', () => {
     render(<ProSettings host={host} />);
     fireEvent.change(field(), { target: { value: 'DTD-TEST-AAAA-BBBB-CCCC-DDDD' } });
     fireEvent.click(button('Activate'));
-    await waitFor(() =>
+    await settle(() =>
       expect(screen.getByRole('alert').textContent).toBe(
         'This licence key isn’t known. Check that you copied all of it.',
       ),
@@ -239,7 +240,7 @@ describe('Activate, step by step (§6.7.3)', () => {
     expect(field().readOnly).toBe(false);
     expect(field().value).toBe('DTD-TEST-AAAA-BBBB-CCCC-DDDD');
     expect(field().getAttribute('aria-invalid')).toBe('true');
-    await waitFor(() => expect(document.activeElement).toBe(field()));
+    await settle(() => expect(document.activeElement).toBe(field()));
   });
 });
 
@@ -272,7 +273,7 @@ describe('the errors, in words (§6.7.4)', () => {
     render(<ProSettings host={host} />);
     fireEvent.change(field(), { target: { value: 'DTD-TEST-AAAA-BBBB-CCCC-DDDD' } });
     fireEvent.click(button('Activate'));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(text));
+    await settle(() => expect(screen.getByRole('alert').textContent).toBe(text));
   });
 
   it.each([
@@ -285,7 +286,7 @@ describe('the errors, in words (§6.7.4)', () => {
     licence.check.mockResolvedValue({ ok: false, error, retryAt: RETRY });
     render(<ProSettings host={host} />);
     fireEvent.click(button('Check now'));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(text));
+    await settle(() => expect(screen.getByRole('alert').textContent).toBe(text));
     expect(statusLine().textContent).toMatch(/^Pro is paused/);
   });
 });
@@ -296,7 +297,7 @@ describe('Check now, Deactivate, Remove', () => {
     render(<ProSettings host={host} />);
     fireEvent.click(button('Check now'));
     expect(licence.check).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('Checked just now.')).toBeTruthy();
+    expect(await settle(() => screen.getByText('Checked just now.'))).toBeTruthy();
     expect(screen.getByText('Checked just now.').getAttribute('role')).toBe('status');
   });
 
@@ -317,7 +318,7 @@ describe('Check now, Deactivate, Remove', () => {
       return OK;
     });
     fireEvent.click(button('Deactivate'));
-    expect(await screen.findByText('Deactivated in this browser.')).toBeTruthy();
+    expect(await settle(() => screen.getByText('Deactivated in this browser.'))).toBeTruthy();
     expect(licence.deactivate).toHaveBeenCalledTimes(1);
     expect(buttons()).toEqual(['Activate']);
   });
@@ -326,7 +327,7 @@ describe('Check now, Deactivate, Remove', () => {
     const { host, licence } = fakeHost(STATES['seat-limit']);
     render(<ProSettings host={host} />);
     fireEvent.click(button('Remove from this browser'));
-    await waitFor(() => expect(licence.remove).toHaveBeenCalledTimes(1));
+    await settle(() => expect(licence.remove).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
@@ -342,7 +343,7 @@ describe('the plans part in the block (pro-plans-and-payment §5.1)', () => {
     };
     const loaded = settled(choice);
     render(<ProSettings host={fakeHost(STATES.free).host} plans={() => loaded} />);
-    const seePlans = await screen.findByRole('button', { name: 'See plans' });
+    const seePlans = await settle(() => screen.getByRole('button', { name: 'See plans' }));
     const rows = [
       ...block().querySelectorAll('[data-setting="licence-state"], [data-plans], [data-setting="licence-key"]'),
     ];

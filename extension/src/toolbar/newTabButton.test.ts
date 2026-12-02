@@ -8,7 +8,8 @@ import { newTabButton } from './newTabButton';
 import { reuseTab } from './reuseTab';
 import { newTab } from '@src/newTab';
 import { fakeTabs } from '@src/test/fakes';
-import { describe, expect, it, vi } from 'vitest';
+import { settle } from '@src/test/settle';
+import { describe, expect, it } from 'vitest';
 
 describe('newTabButton', () => {
   const setUp = () => {
@@ -34,13 +35,13 @@ describe('newTabButton', () => {
     const expected = newTab.start.opens.route
       ? { windowId: 2, index: 4, url: `chrome-extension://test/src/app/index.html${newTab.start.opens.route}` }
       : { windowId: 2, index: 4 };
-    await vi.waitFor(() => expect(api.tabs.create).toHaveBeenCalledWith(expected));
+    await settle(() => expect(api.tabs.create).toHaveBeenCalledWith(expected));
   });
 
   it('in an incognito window, the main page by its address, in a regular window brought forward', async () => {
     const { api, click } = setUp();
     click({ id: 1, windowId: 5, index: 0, incognito: true });
-    await vi.waitFor(() => expect(api.windows.update).toHaveBeenCalledWith(3, { focused: true }));
+    await settle(() => expect(api.windows.update).toHaveBeenCalledWith(3, { focused: true }));
     expect(api.tabs.create.mock.calls[0]![0].url).toMatch(/^chrome-extension:\/\/test\/src\/app\/index\.html/);
   });
 });

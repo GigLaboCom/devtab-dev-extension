@@ -20,13 +20,18 @@ import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
+import { idle, settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { LastSeen } from '@src/projects/lastSeen';
 import type { PermissionGate } from '@src/projects/permission';
 import type { ToViewer } from '@src/shared/viewerProtocol';
+
+// The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
+beforeAll(() => preloadPage(), PRELOAD_LIMIT);
 
 const PROJECT = 'p_abcdefgh23';
 
@@ -99,7 +104,7 @@ const fakeEditor = () => {
   return {
     inbox,
     attach: async (): Promise<void> => {
-      frame = await waitFor(() => {
+      frame = await settle(() => {
         const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
         if (!found?.contentWindow) throw new Error('no editor frame yet');
         return found;
@@ -123,8 +128,8 @@ const historyOf = async (path: string, lastSeen?: LastSeen) => {
   );
   const editor = fakeEditor();
   await editor.attach();
-  fireEvent.click(await screen.findByRole('button', { name: 'Show history' }));
-  const history = await screen.findByRole('region', { name: 'History' });
+  fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Show history' })));
+  const history = await settle(() => screen.getByRole('region', { name: 'History' }));
   return { history, editor, view };
 };
 const labels = (history: HTMLElement): string[] =>
@@ -151,17 +156,20 @@ const saveTwice = async (): Promise<string> => {
 beforeEach(() => {
   window.location.hash = '#/projects';
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('a file’s history on the companion (row 7.5)', () => {
   it('the server’s points, the commits marked; the stretch the companion did not watch, also when an event tells', async () => {
     make();
     const { history } = await historyOf('docs/readme.md');
-    await waitFor(() => expect(labels(history)).toEqual(['External change', 'Second commit', 'First commit']));
+    await settle(() => expect(labels(history)).toEqual(['External change', 'Second commit', 'First commit']));
     expect(rowOf(history, 'Second commit').textContent).toContain('Commit');
     expect(history.querySelector('[data-gap]')).toBeNull();
     act(() => fake.companion.gap(PROJECT, Date.UTC(2026, 10, 27, 18), Date.UTC(2026, 10, 28, 9), 2));
-    await waitFor(() =>
+    await settle(() =>
       expect(history.querySelector('[data-gap]')?.textContent).toMatch(
         /^The history may be incomplete: the companion was not running from .+ to .+\.$/,
       ),
@@ -172,17 +180,19 @@ describe('a file’s history on the companion (row 7.5)', () => {
     make();
     const hash = await saveTwice();
     const { history, editor } = await historyOf('src/new.txt');
-    await waitFor(() => expect(labels(history)).toEqual(['Saved', 'Saved', 'Before edit']));
+    await settle(() => expect(labels(history)).toEqual(['Saved', 'Saved', 'Before edit']));
     fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Restore…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Restore this version?' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
     expect(dialog.textContent).toContain('The current version is kept in the history.');
-    await waitFor(() => expect(editor.inbox.some(m => m.type === 'viewer/show-diff')).toBe(true));
+    await settle(() => expect(editor.inbox.some(m => m.type === 'viewer/show-diff')).toBe(true));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
-    expect(await within(history).findByText('Restored. The version it replaced is in the history.')).toBeTruthy();
+    expect(
+      await settle(() => within(history).getByText('Restored. The version it replaced is in the history.')),
+    ).toBeTruthy();
     expect(sent('history.restore')[0]).toMatchObject({ path: 'src/new.txt', currentHash: hash });
     expect((await backend.call('file.read', { project: PROJECT, path: 'src/new.txt' })).text).toBe('a new file\n');
     fireEvent.click(within(history).getByRole('button', { name: 'Undo restore' }));
-    expect(await within(history).findByText('The restore is undone.')).toBeTruthy();
+    expect(await settle(() => within(history).getByText('The restore is undone.'))).toBeTruthy();
     expect((await backend.call('file.read', { project: PROJECT, path: 'src/new.txt' })).text).toBe('two\n');
   });
 
@@ -190,18 +200,22 @@ describe('a file’s history on the companion (row 7.5)', () => {
     make();
     await saveTwice();
     const { history } = await historyOf('src/new.txt');
-    await waitFor(() => expect(labels(history)).toContain('Before edit'));
+    await settle(() => expect(labels(history)).toContain('Before edit'));
     fake.companion.failNext('history.restore', 'secret-file');
     fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Restore…' }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Restore' }));
-    expect(await within(history).findByText('This file holds secrets: it is read only from the page.')).toBeTruthy();
+    fireEvent.click(within(await settle(() => screen.getByRole('dialog'))).getByRole('button', { name: 'Restore' }));
+    expect(
+      await settle(() => within(history).getByText('This file holds secrets: it is read only from the page.')),
+    ).toBeTruthy();
     // Changed on disk after the question was asked: nothing written.
     fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Restore…' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await settle(() => screen.getByRole('dialog'));
     fake.companion.changeOnDisk(PROJECT, 'src/new.txt', 'someone else\n');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
     expect(
-      await within(history).findByText('The file changed since this was asked. Nothing was written; look at it again.'),
+      await settle(() =>
+        within(history).getByText('The file changed since this was asked. Nothing was written; look at it again.'),
+      ),
     ).toBeTruthy();
     expect((await backend.call('file.read', { project: PROJECT, path: 'src/new.txt' })).text).toBe('someone else\n');
   });
@@ -210,9 +224,9 @@ describe('a file’s history on the companion (row 7.5)', () => {
     make();
     await saveTwice();
     const { history } = await historyOf('src/new.txt');
-    await waitFor(() => expect(labels(history)).toContain('Before edit'));
+    await settle(() => expect(labels(history)).toContain('Before edit'));
     fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Open in Compare code' }));
-    await waitFor(() => expect(window.location.hash).toBe('#/compare'));
+    await settle(() => expect(window.location.hash).toBe('#/compare'));
     const [version, current] = takeHandedTexts();
     expect(version).toMatchObject({ text: 'a new file\n' });
     expect(version!.name).toMatch(/^new\.txt \(Before edit .+\)$/);
@@ -239,15 +253,15 @@ describe('the project’s history (row 7.5)', () => {
       }));
     const { history } = await historyOf('src/new.txt');
     fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
-    await waitFor(() => expect(history.querySelectorAll('.kit-projects-point:not([data-deleted])')).toHaveLength(100));
+    await settle(() => expect(history.querySelectorAll('.kit-projects-point:not([data-deleted])')).toHaveLength(100));
     fireEvent.click(within(history).getByRole('button', { name: 'Show more' }));
-    await waitFor(() =>
+    await settle(() =>
       expect(history.querySelectorAll('.kit-projects-point:not([data-deleted])').length).toBeGreaterThan(100),
     );
     expect(sent('history.project').some(p => typeof p.cursor === 'string')).toBe(true);
     const deleted = within(history).getByRole('group', { name: 'Deleted files' });
     fireEvent.click(within(deleted).getByRole('button', { name: 'History of gone.txt, deleted' }));
-    await waitFor(() => expect(labels(history)).toEqual(['Deleted while away', 'Saved']));
+    await settle(() => expect(labels(history)).toEqual(['Deleted while away', 'Saved']));
     expect(history.querySelector('[data-deleted-subject]')?.textContent).toContain('gone.txt is deleted.');
     const noText = rowOf(history, 'Deleted while away');
     expect(noText.textContent).toContain('No version kept');
@@ -255,10 +269,10 @@ describe('the project’s history (row 7.5)', () => {
     // A deleted file has nothing to open next to it in «Compare code»; restoring creates it again.
     expect(within(rowOf(history, 'Saved')).queryByRole('button', { name: 'Open in Compare code' })).toBeNull();
     fireEvent.click(within(rowOf(history, 'Saved')).getByRole('button', { name: 'Restore…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Restore this version?' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
     expect(dialog.textContent).toContain('gone.txt was deleted. It will be created again');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
-    expect(await within(history).findByText('Restored: the file is back.')).toBeTruthy();
+    expect(await settle(() => within(history).getByText('Restored: the file is back.'))).toBeTruthy();
     expect(sent('history.restore').at(-1)).toMatchObject({ path: 'gone.txt', currentHash: null });
     expect((await backend.call('file.read', { project: PROJECT, path: 'gone.txt' })).text).toBe(
       'This file will be deleted.\n',
@@ -269,9 +283,9 @@ describe('the project’s history (row 7.5)', () => {
     make();
     const { history } = await historyOf('docs/readme.md');
     fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
-    const deleted = await within(history).findByRole('group', { name: 'Deleted files' });
+    const deleted = await settle(() => within(history).getByRole('group', { name: 'Deleted files' }));
     fireEvent.click(within(deleted).getByRole('button', { name: 'History of retired.txt, deleted' }));
-    await waitFor(() => expect(labels(history)).toEqual(['Remove retired.txt', 'Before rollback', 'Add retired.txt']));
+    await settle(() => expect(labels(history)).toEqual(['Remove retired.txt', 'Before rollback', 'Add retired.txt']));
     // Neither label is one the page knows: the companion's `content: false` says so.
     for (const label of ['Remove retired.txt', 'Before rollback']) {
       const row = rowOf(history, label);
@@ -280,10 +294,10 @@ describe('the project’s history (row 7.5)', () => {
       expect(within(row).queryAllByRole('button')).toHaveLength(0);
     }
     fireEvent.click(within(rowOf(history, 'Add retired.txt')).getByRole('button', { name: 'Restore…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Restore this version?' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
     expect(dialog.textContent).toContain('retired.txt was deleted. It will be created again');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
-    expect(await within(history).findByText('Restored: the file is back.')).toBeTruthy();
+    expect(await settle(() => within(history).getByText('Restored: the file is back.'))).toBeTruthy();
     expect(sent('history.restore').at(-1)).toMatchObject({ path: 'retired.txt', currentHash: null });
     expect((await backend.call('file.read', { project: PROJECT, path: 'retired.txt' })).text).toBe(
       'A file a commit deleted.\n',
@@ -303,9 +317,9 @@ describe('the project’s history (row 7.5)', () => {
       }));
     const { history } = await historyOf('src/new.txt');
     fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
-    await waitFor(() => expect(history.querySelectorAll('.kit-projects-point:not([data-deleted])')).toHaveLength(40));
+    await settle(() => expect(history.querySelectorAll('.kit-projects-point:not([data-deleted])')).toHaveLength(40));
     fireEvent.click(within(history).getByRole('button', { name: 'Show more' }));
-    await waitFor(() =>
+    await settle(() =>
       expect(history.querySelectorAll('.kit-projects-point:not([data-deleted])').length).toBeGreaterThan(40),
     );
     expect(sent('history.project').every(p => p.limit === 40)).toBe(true);
@@ -318,10 +332,10 @@ describe('the project’s history (row 7.5)', () => {
     expect(points.some(p => 'content' in p)).toBe(false);
     const { history } = await historyOf('docs/readme.md');
     fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
-    const deleted = await within(history).findByRole('group', { name: 'Deleted files' });
+    const deleted = await settle(() => within(history).getByRole('group', { name: 'Deleted files' }));
     expect(sent('history.project').at(-1)).toMatchObject({ limit: 100 });
     fireEvent.click(within(deleted).getByRole('button', { name: 'History of gone.txt, deleted' }));
-    await waitFor(() => expect(labels(history)).toEqual(['Deleted while away', 'Saved']));
+    await settle(() => expect(labels(history)).toEqual(['Deleted while away', 'Saved']));
     const noText = rowOf(history, 'Deleted while away');
     expect(noText.textContent).toContain('No version kept');
     expect(within(noText).queryAllByRole('button')).toHaveLength(0);
@@ -334,9 +348,9 @@ describe('the project’s history (row 7.5)', () => {
     const lastSeen = memoryLastSeen({ [PROJECT]: left });
     await saveTwice();
     const { history, view } = await historyOf('src/new.txt', lastSeen);
-    const since = await within(history).findByRole('radio', { name: 'Since your last visit (1)' });
+    const since = await settle(() => within(history).getByRole('radio', { name: 'Since your last visit (1)' }));
     fireEvent.click(since);
-    await waitFor(() => expect(labels(history)).toEqual(['Saved', 'Saved', 'Before edit']));
+    await settle(() => expect(labels(history)).toEqual(['Saved', 'Saved', 'Before edit']));
     expect(sent('history.project').some(p => p.since === left)).toBe(true);
     view.unmount();
     expect(lastSeen.kept[PROJECT]).toBeGreaterThan(left);
@@ -346,8 +360,8 @@ describe('the project’s history (row 7.5)', () => {
     make();
     const { history } = await historyOf('docs/readme.md');
     fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
-    fireEvent.click(await within(history).findByRole('button', { name: 'Clear history…' }));
-    const said = await waitFor(() => {
+    fireEvent.click(await settle(() => within(history).getByRole('button', { name: 'Clear history…' })));
+    const said = await settle(() => {
       const found = history.querySelector<HTMLElement>('[data-said="purge"]');
       if (!found) throw new Error('not said yet');
       return found;
@@ -359,16 +373,18 @@ describe('the project’s history (row 7.5)', () => {
   });
 
   it('clearing with the companion’s window: it waits, says so, and the history is empty after «yes»', async () => {
-    // The window answers after 40 waits: 1.2 s, well past the 400 ms after which the page says it waits.
+    // The window answers after 40 waits: 1.2 s, well past the 400 ms after which the page says it waits — on the
+    // test's clock, which `settle` moves 10 ms a turn.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     make({ confirm: 'yes', wait: () => new Promise(resolve => setTimeout(resolve, 30)) });
     const { history } = await historyOf('docs/readme.md');
     fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
-    fireEvent.click(await within(history).findByRole('button', { name: 'Clear history…' }));
-    expect(await within(history).findByText('Confirm in the companion’s window.', {}, { timeout: 3000 })).toBeTruthy();
+    fireEvent.click(await settle(() => within(history).getByRole('button', { name: 'Clear history…' })));
+    expect(await settle(() => within(history).getByText('Confirm in the companion’s window.', {}))).toBeTruthy();
     expect(
-      await within(history).findByText('The local history of this project is cleared.', {}, { timeout: 5000 }),
+      await settle(() => within(history).getByText('The local history of this project is cleared.', {}), 200),
     ).toBeTruthy();
-    await waitFor(() => expect(within(history).getByText('No history yet.')).toBeTruthy());
+    await settle(() => expect(within(history).getByText('No history yet.')).toBeTruthy());
   });
 });
 
@@ -377,13 +393,13 @@ describe('a companion without stage 7', () => {
     make({ methods: 'stage6' });
     await saveTwice();
     const { history } = await historyOf('src/new.txt');
-    await waitFor(() => expect(labels(history)).toContain('Before edit'));
+    await settle(() => expect(labels(history)).toContain('Before edit'));
     expect(history.querySelector('[data-history="quiet"]')?.textContent).toBe(
       'This companion cannot restore versions or clear the history yet.',
     );
     expect(within(history).queryByRole('button', { name: 'Restore…' })).toBeNull();
     fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
-    await waitFor(() => expect(labels(history).length).toBeGreaterThan(0));
+    await settle(() => expect(labels(history).length).toBeGreaterThan(0));
     expect(within(history).queryByRole('button', { name: 'Clear history…' })).toBeNull();
     expect(sent('history.restore')).toHaveLength(0);
     expect(sent('history.requestPurge')).toHaveLength(0);
@@ -395,7 +411,7 @@ describe('a companion without stage 7', () => {
     expect(history.querySelector('[data-history="not-offered"]')?.textContent).toBe(
       'This companion does not keep a history yet.',
     );
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await idle();
     expect(
       fake.ports.flatMap(p => p.sent).some(f => String((f as { method?: string }).method).startsWith('history.')),
     ).toBe(false);

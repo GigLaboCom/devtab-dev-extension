@@ -74,11 +74,14 @@ const TOOLS = [
   { id: 'json', title: 'JSON', history: DECLARATION },
   { id: 'password', title: 'Password Generator' },
 ];
-const settle = () => new Promise(r => setTimeout(r, 20));
-/** Waits until `ready()` holds (an opening over IndexedDB takes longer on a busy machine), at most 5 s. */
+/** One turn of the task queue: the fake IndexedDB answers in tasks of its own. */
+const settle = () => new Promise(r => setTimeout(r, 0));
+/**
+ * Waits until `ready()` holds, counting turns, never milliseconds: a busy machine makes each turn slower, not more of
+ * them. An opening over the fake IndexedDB takes a fixed number of turns.
+ */
 const until = async (ready: () => boolean) => {
-  for (const started = Date.now(); !ready(); await settle())
-    if (Date.now() - started > 5_000) throw new Error('waited 5 s in vain');
+  for (let turns = 0; !ready(); await settle()) if (++turns > 1_000) throw new Error('not ready after 1,000 turns');
 };
 
 const countRecords = (factory: IDBFactory) =>

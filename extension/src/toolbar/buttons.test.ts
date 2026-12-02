@@ -7,6 +7,7 @@ import { menuButton } from './menuButton';
 import { newTabButton } from './newTabButton';
 import { reuseTab } from './reuseTab';
 import { fakeTabs } from '@src/test/fakes';
+import { settle } from '@src/test/settle';
 import { describe, expect, it, vi } from 'vitest';
 import type { ToolbarButton } from './button';
 
@@ -59,7 +60,7 @@ describe.each(IMPLEMENTATIONS.map(b => [b.id, b] as const))('ToolbarButton %s', 
     const onError = vi.fn();
     listenForClicks(api, button, onError);
     for (const l of api.listeners) l(TAB);
-    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(api.listeners.length));
+    await settle(() => expect(onError).toHaveBeenCalledTimes(api.listeners.length));
   });
 
   it('loads where there is no chrome (the manifest and the build check read it outside the app)', () => {

@@ -18,9 +18,10 @@ import { startBehaviors } from '@src/start/behaviors';
 import { RECENT_KEY, SETTINGS_KEY, SHORTCUTS_KEY, START_CACHE_KEY } from '@src/start/settings';
 import { settled } from '@src/start/tileSources';
 import { fakeChrome, fakeStorage } from '@src/test/fakes';
+import { idle, settle } from '@src/test/settle';
 import { FREE, PRO, switchableSource } from '@src/test/switchableSource';
 import { TOOLS } from '@src/tools/registry';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AppDeps } from './App';
 import type { PermissionsApi } from './useStart';
@@ -95,11 +96,11 @@ afterEach(() => {
 describe('a new tab: the start page', () => {
   it('opens with the field, the tiles and Settings, titled "New Tab"', async () => {
     setup('');
-    expect(await screen.findByRole('heading', { name: 'DevTab.Dev', level: 1 })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'DevTab.Dev', level: 1 }))).toBeTruthy();
     expect(field()).toBeTruthy();
     expect(document.title).toBe('New Tab');
     // The rows' code arrives a moment after the page (src/start/part.ts); their tiles then fill the room kept for them.
-    await waitFor(() =>
+    await settle(() =>
       expect(within(row('Tools')!).getByRole('link', { name: 'JSON' }).getAttribute('href')).toBe('#/tools/json'),
     );
     expect(within(row('My shortcuts')!).getByRole('button', { name: 'Add shortcut' })).toBeTruthy();
@@ -119,7 +120,7 @@ describe('a new tab: the start page', () => {
     expect(options.at(-1)!.textContent).toContain('Search the web for');
     enter();
     expect(window.location.hash).toBe('#/tools/json');
-    expect(await screen.findByLabelText('Input')).toBeTruthy();
+    expect(await settle(() => screen.getByLabelText('Input'))).toBeTruthy();
     expect(document.title).toBe('JSON — DevTab.Dev');
   });
 
@@ -127,14 +128,16 @@ describe('a new tab: the start page', () => {
     setup('');
     // At once, before the tools' `detect` has arrived: the paste waits for it, then opens the tool.
     paste('{"b":1,"a":[1,2]}');
-    await waitFor(() => expect(window.location.hash).toBe('#/tools/json'));
-    expect(((await screen.findByLabelText('Input')) as HTMLTextAreaElement).value).toBe('{"b":1,"a":[1,2]}');
+    await settle(() => expect(window.location.hash).toBe('#/tools/json'));
+    expect(((await settle(() => screen.getByLabelText('Input'))) as HTMLTextAreaElement).value).toBe(
+      '{"b":1,"a":[1,2]}',
+    );
   });
 
   it('pasted text no tool recognises stays in the field — also when it came before the tools’ detect', async () => {
     setup('');
     paste('just words');
-    await waitFor(() => expect((field() as HTMLInputElement).value).toBe('just words'));
+    await settle(() => expect((field() as HTMLInputElement).value).toBe('just words'));
     expect(window.location.hash).toBe('');
   });
 
@@ -143,7 +146,7 @@ describe('a new tab: the start page', () => {
     // workspace's other test tasks run beside this one (toolRecogniser.ts marks the moment it has them).
     performance.clearMarks('tool-detectors');
     setup('');
-    await waitFor(() => expect(performance.getEntriesByName('tool-detectors').length).toBeGreaterThan(0));
+    await settle(() => expect(performance.getEntriesByName('tool-detectors').length).toBeGreaterThan(0));
     await new Promise(r => setTimeout(r, 0));
     const event = new Event('paste', { bubbles: true, cancelable: true });
     Object.assign(event, { clipboardData: { getData: () => '017F22E2-79B0-7CC3-98C4-DC0C0C07398F' } });
@@ -154,7 +157,7 @@ describe('a new tab: the start page', () => {
 
   it('with “Open a tool for pasted text” off, pasted JSON is text in the field', async () => {
     setup('', { [SETTINGS_KEY]: { version: 2, parts: { recognisePaste: false } } });
-    await new Promise(r => setTimeout(r, 50));
+    await idle();
     const event = new Event('paste', { bubbles: true, cancelable: true });
     Object.assign(event, { clipboardData: { getData: () => '{"a": 1}' } });
     act(() => void field().dispatchEvent(event));
@@ -167,7 +170,7 @@ describe('a new tab: the start page', () => {
     type('kittens 42');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     enter();
-    await waitFor(() => expect(search).toHaveBeenCalledWith({ text: 'kittens 42', disposition: 'CURRENT_TAB' }));
+    await settle(() => expect(search).toHaveBeenCalledWith({ text: 'kittens 42', disposition: 'CURRENT_TAB' }));
     expect(window.location.hash).toBe('');
   });
 
@@ -177,12 +180,12 @@ describe('a new tab: the start page', () => {
     fireEvent.keyDown(field(), { key: 'ArrowUp' });
     expect(screen.getAllByRole('option').at(-1)!.getAttribute('aria-selected')).toBe('true');
     enter();
-    await waitFor(() => expect(search).toHaveBeenCalledWith({ text: 'json', disposition: 'CURRENT_TAB' }));
+    await settle(() => expect(search).toHaveBeenCalledWith({ text: 'json', disposition: 'CURRENT_TAB' }));
   });
 
   it('with web search off the field still finds our places, and Enter on anything else does nothing', async () => {
     const { search } = setup('', { [SETTINGS_KEY]: { parts: { webSearch: false } } });
-    await waitFor(() => expect(field().getAttribute('placeholder')).toBe('Find a tool, or paste text'));
+    await settle(() => expect(field().getAttribute('placeholder')).toBe('Find a tool, or paste text'));
     type('kittens');
     expect(screen.queryAllByRole('option')).toHaveLength(0);
     expect(screen.getByText(/Nothing here matches/)).toBeTruthy();
@@ -197,7 +200,7 @@ describe('a new tab: the start page', () => {
     setup('', {
       [SETTINGS_KEY]: { parts: { webSearch: false, shortcuts: false, tools: false, mostVisited: false } },
     });
-    await waitFor(() => expect(row('Tools')).toBeNull());
+    await settle(() => expect(row('Tools')).toBeNull());
     expect(row('My shortcuts')).toBeNull();
     expect(field()).toBeTruthy();
     expect(screen.getByText(/Every row of the start page is off/)).toBeTruthy();
@@ -205,12 +208,12 @@ describe('a new tab: the start page', () => {
 
   it('a shortcut added on the page is stored and drawn; it can be edited, moved and removed', async () => {
     const { storage } = setup('');
-    fireEvent.click(await screen.findByRole('button', { name: 'Add shortcut' }));
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Add shortcut' })));
     // The form's chunk loads on the first click.
-    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Docs' } });
+    fireEvent.change(await settle(() => screen.getByLabelText('Title')), { target: { value: 'Docs' } });
     fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'docs.example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    const docs = await within(row('My shortcuts')!).findByRole('link', { name: /Docs/ });
+    const docs = await settle(() => within(row('My shortcuts')!).getByRole('link', { name: /Docs/ }));
     expect(docs.getAttribute('href')).toBe('https://docs.example.com/');
     expect(storage.rows.get(SHORTCUTS_KEY)).toMatchObject([{ title: 'Docs', url: 'https://docs.example.com/' }]);
 
@@ -220,18 +223,18 @@ describe('a new tab: the start page', () => {
     expect(screen.getByText(/Enter a website address/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'https://www.example.org/x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    await within(row('My shortcuts')!).findByRole('link', { name: /example\.org/ });
+    await settle(() => within(row('My shortcuts')!).getByRole('link', { name: /example\.org/ }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit example.org' }));
     fireEvent.click(screen.getByRole('button', { name: 'Move left' }));
-    await waitFor(() =>
+    await settle(() =>
       expect((storage.rows.get(SHORTCUTS_KEY) as Array<{ title: string }>).map(s => s.title)).toEqual([
         'example.org',
         'Docs',
       ]),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
-    await waitFor(() => expect(storage.rows.get(SHORTCUTS_KEY)).toHaveLength(1));
+    await settle(() => expect(storage.rows.get(SHORTCUTS_KEY)).toHaveLength(1));
   });
 
   it('keeps the parts’ room from the localStorage copy in the first render, then fills it (no flash, no jump)', async () => {
@@ -251,24 +254,24 @@ describe('a new tab: the start page', () => {
       expect(reserved.getAttribute('aria-hidden')).toBe('true');
       expect(reserved.querySelectorAll('.kit-tile')).toHaveLength(2);
     }
-    await waitFor(() => expect(within(row('My shortcuts')!).getByRole('link', { name: /A/ })).toBeTruthy());
+    await settle(() => expect(within(row('My shortcuts')!).getByRole('link', { name: /A/ })).toBeTruthy());
     expect(row('My shortcuts')!.querySelectorAll('.kit-tile')).toHaveLength(2);
     expect(row('My shortcuts')!.querySelector('.kit-tiles-reserved')).toBeNull();
   });
 
   it('follows a change of the settings made on another page at once: a row goes, fuzzy matching goes', async () => {
     const { storage } = setup('');
-    await waitFor(() => expect(within(row('Tools')!).getAllByRole('link').length).toBeGreaterThan(0));
+    await settle(() => expect(within(row('Tools')!).getAllByRole('link').length).toBeGreaterThan(0));
     await act(async () =>
       storage.area.set({ [SETTINGS_KEY]: { version: 2, parts: { tools: false, fuzzyMatching: false } } }),
     );
     expect(row('Tools')).toBeNull();
-    await new Promise(r => setTimeout(r, 50));
+    await idle();
     type('b64');
     expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual([expect.stringContaining('Search the web')]);
     await act(async () => storage.area.set({ [SETTINGS_KEY]: { version: 2, parts: {} } }));
-    await waitFor(() => expect(screen.getAllByRole('option')[0].textContent).toContain('Base64'));
-    await waitFor(() => expect(row('Tools')).not.toBeNull());
+    await settle(() => expect(screen.getAllByRole('option')[0].textContent).toContain('Base64'));
+    await settle(() => expect(row('Tools')).not.toBeNull());
   });
 
   it('a row whose code cannot be loaded says so in one line; the rest of the page works', async () => {
@@ -292,23 +295,21 @@ describe('a new tab: the start page', () => {
         }}
       />,
     );
-    await waitFor(() => expect(row('Tools')!.textContent).toContain('This row could not be loaded'));
-    await waitFor(() =>
-      expect(within(row('My shortcuts')!).getByRole('button', { name: 'Add shortcut' })).toBeTruthy(),
-    );
+    await settle(() => expect(row('Tools')!.textContent).toContain('This row could not be loaded'));
+    await settle(() => expect(within(row('My shortcuts')!).getByRole('button', { name: 'Add shortcut' })).toBeTruthy());
     type('json');
     expect(screen.getAllByRole('option')[0].textContent).toContain('JSON');
   });
 
   it('remembers the sections and tools opened, most recent first, for the Tools tiles', async () => {
     const { storage } = setup('#/projects');
-    await screen.findByRole('heading', { name: 'Projects', level: 1 });
-    await waitFor(() => expect(storage.rows.get(RECENT_KEY)).toEqual({ last: '#/projects', used: ['#/projects'] }));
+    await settle(() => screen.getByRole('heading', { name: 'Projects', level: 1 }));
+    await settle(() => expect(storage.rows.get(RECENT_KEY)).toEqual({ last: '#/projects', used: ['#/projects'] }));
     act(() => {
       window.location.hash = '#/start';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
-    await waitFor(() => expect(within(row('Tools')!).getAllByRole('link')[0].textContent).toBe('Projects'));
+    await settle(() => expect(within(row('Tools')!).getAllByRole('link')[0].textContent).toBe('Projects'));
   });
 });
 
@@ -317,15 +318,15 @@ describe('the start page’s history row', () => {
 
   it('is off by default, and then history is never read', async () => {
     const { history } = setup('');
-    await screen.findByRole('region', { name: 'Tools' });
-    await new Promise(r => setTimeout(r, 50));
+    await settle(() => screen.getByRole('region', { name: 'Tools' }));
+    await idle();
     expect(row('Recently opened')).toBeNull();
     expect(history).not.toHaveBeenCalled();
   });
 
   it('switched on and allowed: one tile per site, after the first paint; nothing of it is stored or copied', async () => {
     const { storage, history } = setup('', on, ['history']);
-    await waitFor(() => expect(within(row('Recently opened')!).getAllByRole('link').length).toBeGreaterThan(0));
+    await settle(() => expect(within(row('Recently opened')!).getAllByRole('link').length).toBeGreaterThan(0));
     const tiles = within(row('Recently opened')!).getAllByRole('link');
     expect(tiles.map(t => [t.textContent, t.getAttribute('href')])).toEqual([
       ['GGuide — Docs', 'https://docs.example.com/guide'],
@@ -338,7 +339,7 @@ describe('the start page’s history row', () => {
 
   it('switched on but the permission was removed: no read, one line saying why, a way back to the switch', async () => {
     const { history } = setup('', on);
-    const removed = await screen.findByRole('region', { name: 'Recently opened' });
+    const removed = await settle(() => screen.getByRole('region', { name: 'Recently opened' }));
     expect(removed.textContent).toContain('permission this row needs was removed');
     expect(within(removed).getByRole('link', { name: 'Turn it on again in Settings' }).getAttribute('href')).toBe(
       '#/settings/start',
@@ -348,20 +349,20 @@ describe('the start page’s history row', () => {
 
   it('the switch asks Chrome for history from the click and gives it back when turned off', async () => {
     const { storage, permissions } = setup('#/settings/start');
-    const recent = await screen.findByRole('switch', { name: 'Recently opened' });
+    const recent = await settle(() => screen.getByRole('switch', { name: 'Recently opened' }));
     expect(screen.getByText(/Read and change your browsing history on all your signed-in devices/)).toBeTruthy();
     fireEvent.click(recent);
     expect(permissions.request).toHaveBeenCalledWith({ permissions: ['history'] });
-    await waitFor(() => expect(recent.getAttribute('aria-checked')).toBe('true'));
+    await settle(() => expect(recent.getAttribute('aria-checked')).toBe('true'));
     expect(storage.rows.get(SETTINGS_KEY)).toMatchObject({ parts: { recentlyOpened: true } });
     fireEvent.click(recent);
-    await waitFor(() => expect(permissions.remove).toHaveBeenCalledWith({ permissions: ['history'] }));
+    await settle(() => expect(permissions.remove).toHaveBeenCalledWith({ permissions: ['history'] }));
     expect(permissions.held.has('history')).toBe(false);
   });
 
   it('settings say when the permission was removed', async () => {
     setup('#/settings/start', on);
-    expect(await screen.findByText(/permission was removed, so this is off/)).toBeTruthy();
+    expect(await settle(() => screen.getByText(/permission was removed, so this is off/))).toBeTruthy();
   });
 });
 
@@ -370,43 +371,45 @@ describe('the start page’s history row', () => {
 describe('settings', { timeout: 30_000 }, () => {
   it('General: a new tab opens the start page or the last opened tool', async () => {
     const { storage } = setup('#/settings');
-    expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'Settings', level: 1 }))).toBeTruthy();
     expect(document.title).toBe('Settings — DevTab.Dev');
     fireEvent.click(screen.getByRole('radio', { name: 'Last opened tool' }));
-    await waitFor(() => expect(storage.rows.get(SETTINGS_KEY)).toMatchObject({ newTab: 'last' }));
-    expect(JSON.parse(window.localStorage.getItem(START_CACHE_KEY)!).settings.newTab).toBe('last');
+    await settle(() => expect(storage.rows.get(SETTINGS_KEY)).toMatchObject({ newTab: 'last' }));
+    await settle(() =>
+      expect(JSON.parse(window.localStorage.getItem(START_CACHE_KEY) ?? 'null')?.settings.newTab).toBe('last'),
+    );
   });
 
   it('a switch without a permission saves at once', async () => {
     const { storage } = setup('#/settings/start');
-    fireEvent.click(await screen.findByRole('switch', { name: 'My shortcuts' }));
-    await waitFor(() => expect(storage.rows.get(SETTINGS_KEY)).toMatchObject({ parts: { shortcuts: false } }));
+    fireEvent.click(await settle(() => screen.getByRole('switch', { name: 'My shortcuts' })));
+    await settle(() => expect(storage.rows.get(SETTINGS_KEY)).toMatchObject({ parts: { shortcuts: false } }));
   });
 
   it('Most visited asks Chrome for topSites when turned on, and gives it back when turned off', async () => {
     const { storage, permissions } = setup('#/settings/start');
-    const most = await screen.findByRole('switch', { name: 'Most visited' });
+    const most = await settle(() => screen.getByRole('switch', { name: 'Most visited' }));
     expect(most.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(most);
     expect(permissions.request).toHaveBeenCalledWith({ permissions: ['topSites'] });
-    await waitFor(() => expect(most.getAttribute('aria-checked')).toBe('true'));
+    await settle(() => expect(most.getAttribute('aria-checked')).toBe('true'));
     expect(storage.rows.get(SETTINGS_KEY)).toMatchObject({ parts: { mostVisited: true } });
     fireEvent.click(most);
-    await waitFor(() => expect(permissions.remove).toHaveBeenCalledWith({ permissions: ['topSites'] }));
+    await settle(() => expect(permissions.remove).toHaveBeenCalledWith({ permissions: ['topSites'] }));
     expect(storage.rows.get(SETTINGS_KEY)).toMatchObject({ parts: { mostVisited: false } });
   });
 
   it('a refused prompt leaves the part off and says so', async () => {
     const { storage, permissions } = setup('#/settings/start');
     permissions.request.mockResolvedValueOnce(false);
-    fireEvent.click(await screen.findByRole('switch', { name: 'Site icons' }));
-    expect(await screen.findByText(/Chrome did not allow it/)).toBeTruthy();
+    fireEvent.click(await settle(() => screen.getByRole('switch', { name: 'Site icons' })));
+    expect(await settle(() => screen.getByText(/Chrome did not allow it/))).toBeTruthy();
     expect(storage.rows.get(SETTINGS_KEY)).toBeUndefined();
   });
 
   it('is the only place the theme is chosen: the sidebar keeps Settings and no theme picker', async () => {
     setup('#/settings/appearance');
-    await screen.findByRole('tab', { name: 'Appearance', selected: true });
+    await settle(() => screen.getByRole('tab', { name: 'Appearance', selected: true }));
     expect(screen.getAllByRole('radio', { name: 'Dark' })).toHaveLength(1);
     expect(within(document.querySelector('.kit-sidebar')!).queryByRole('radiogroup')).toBeNull();
     expect(within(document.querySelector('.kit-sidebar')!).getByRole('link', { name: 'Settings' })).toBeTruthy();
@@ -414,7 +417,7 @@ describe('settings', { timeout: 30_000 }, () => {
 
   it('a theme never chosen is System: the page follows the system’s light or dark setting live, and says so', async () => {
     const { media, storage } = setup('#/settings/appearance');
-    await screen.findByRole('tab', { name: 'Appearance', selected: true });
+    await settle(() => screen.getByRole('tab', { name: 'Appearance', selected: true }));
     expect(screen.getByRole('radio', { name: 'System' }).getAttribute('aria-checked')).toBe('true');
     expect(document.querySelector('[data-theme-note]')!.textContent).toMatch(/^Follows your system/);
     expect(document.documentElement.dataset.theme).toBe('default-light');
@@ -443,36 +446,36 @@ describe('settings', { timeout: 30_000 }, () => {
 describe('our page opened by its address', () => {
   it('the start page at #/start is titled by its name, not "New Tab"', async () => {
     setup('#/start');
-    expect(await screen.findByRole('heading', { name: 'DevTab.Dev', level: 1 })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'DevTab.Dev', level: 1 }))).toBeTruthy();
     expect(document.title).toBe('Start page — DevTab.Dev');
   });
 
   it('a deep link to a tool opens it, titled by the tool', async () => {
     setup('#/tools/json');
-    expect(await screen.findByLabelText('Input')).toBeTruthy();
+    expect(await settle(() => screen.getByLabelText('Input'))).toBeTruthy();
     expect(document.title).toBe('JSON — DevTab.Dev');
   });
 
   it('the options page in Chrome’s dialog (?bare): the settings without the sidebar', async () => {
     setup('?options&bare#/settings/history');
-    expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'Settings', level: 1 }))).toBeTruthy();
     expect(document.querySelector('.kit-sidebar')).toBeNull();
     expect(document.querySelector('main.kit-bare')).toBeTruthy();
     // History would open inside the dialog: it opens in a tab of its own, with the frame.
-    const open = await screen.findByRole('link', { name: 'Open History' });
+    const open = await settle(() => screen.getByRole('link', { name: 'Open History' }));
     expect([open.getAttribute('href'), open.getAttribute('target')]).toEqual(['index.html#/history', '_blank']);
   });
 
   it('the options page in a tab keeps the sidebar; going to another route drops the options flag', async () => {
     setup('?options#/settings');
-    expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'Settings', level: 1 }))).toBeTruthy();
     expect(document.querySelector('.kit-sidebar')).toBeTruthy();
     expect(window.location.search).toBe('?options');
     act(() => {
       window.location.hash = '#/tools';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
-    expect(await screen.findByRole('heading', { name: 'Tools', level: 1 })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'Tools', level: 1 }))).toBeTruthy();
     expect(window.location.search).toBe('');
     expect(window.location.hash).toBe('#/tools');
   });
@@ -480,13 +483,13 @@ describe('our page opened by its address', () => {
   it('where a new tab is not ours: no "A new tab opens", and no address is titled "New Tab"', async () => {
     setup('#/settings', {}, [], browserNewTab);
     // General keeps what else it holds (the tools' setting, in this edition), without the choice of a new tab.
-    await screen.findByRole('tab', { name: 'General', selected: true });
-    await screen.findByRole('switch', { name: 'Copy automatically after generating' });
+    await settle(() => screen.getByRole('tab', { name: 'General', selected: true }));
+    await settle(() => screen.getByRole('switch', { name: 'Copy automatically after generating' }));
     expect(document.querySelector('[data-setting="new-tab"]')).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Last opened tool' })).toBeNull();
     document.body.innerHTML = '';
     setup('', {}, [], browserNewTab);
-    await screen.findByRole('heading', { name: 'DevTab.Dev', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'DevTab.Dev', level: 1 }));
     expect(document.title).toBe('Start page — DevTab.Dev');
   });
 
@@ -495,9 +498,9 @@ describe('our page opened by its address', () => {
       [SETTINGS_KEY]: { newTab: 'last' },
       [RECENT_KEY]: { last: '#/tools/json', used: [] },
     });
-    await waitFor(() => expect(window.location.hash).toBe('#/tools/json'));
+    await settle(() => expect(window.location.hash).toBe('#/tools/json'));
     // The tool's lazy chunk is still loading: leave nothing of this page behind for the next test.
-    await screen.findByLabelText('Input');
+    await settle(() => screen.getByLabelText('Input'));
     unmount();
   });
 
@@ -508,8 +511,8 @@ describe('our page opened by its address', () => {
       [],
       browserNewTab,
     );
-    await screen.findByRole('heading', { name: 'DevTab.Dev', level: 1 });
-    await new Promise(r => setTimeout(r, 50));
+    await settle(() => screen.getByRole('heading', { name: 'DevTab.Dev', level: 1 }));
+    await idle();
     expect(window.location.hash).toBe('');
   });
 });
@@ -521,8 +524,8 @@ describe('the shell', () => {
       window.location.hash = '#/tools/json';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
-    expect(await screen.findByRole('heading', { name: 'Tools', level: 1 })).toBeTruthy();
-    const input = await screen.findByLabelText('Input');
+    expect(await settle(() => screen.getByRole('heading', { name: 'Tools', level: 1 }))).toBeTruthy();
+    const input = await settle(() => screen.getByLabelText('Input'));
     // The JSON tool formats as the text changes (docs/tools/specs/json.md §2.1): no button to press.
     fireEvent.change(input, { target: { value: '{"b":1,"a":[1,2]}' } });
     expect((screen.getByLabelText('Result') as HTMLTextAreaElement).value).toBe(
@@ -534,23 +537,23 @@ describe('the shell', () => {
 
   it('opens on «Compare code»: the editor frame, no text fields, the example named on both sides', async () => {
     setup('#/compare');
-    expect(await screen.findByRole('heading', { name: 'Compare code' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'Compare code' }))).toBeTruthy();
     expect(screen.getByTitle('Side-by-side comparison').getAttribute('src')).toBe('/src/viewer/index.html');
     expect(document.querySelector('textarea')).toBeNull();
-    expect(await screen.findByText('before.rs')).toBeTruthy();
+    expect(await settle(() => screen.getByText('before.rs'))).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Changed side' }).textContent).toContain('after.rs');
   });
 
   it('opens «Projects» on its demo, also from the former «Live review» address', async () => {
     setup('#/review');
-    expect(await screen.findByRole('heading', { name: 'Projects', level: 1 })).toBeTruthy();
-    expect(await screen.findByRole('group', { name: 'Work' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'Projects', level: 1 }))).toBeTruthy();
+    expect(await settle(() => screen.getByRole('group', { name: 'Work' }))).toBeTruthy();
     expect(screen.getByRole('note').textContent).toContain('invented projects');
   });
 
   it('the theme switch saves the choice and repaints the page', async () => {
     const { storage } = setup('#/settings/appearance');
-    await screen.findByRole('tab', { name: 'Appearance', selected: true });
+    await settle(() => screen.getByRole('tab', { name: 'Appearance', selected: true }));
     await act(async () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     });
@@ -577,7 +580,7 @@ const paletteField = () => within(palette()!).getByRole('combobox', { name: 'Fin
 describe('the shell’s sidebar: every tool nested under Tools', () => {
   it('lists the registry’s tools under Tools, in its order, and marks the current one; the group opens for it', async () => {
     const { storage } = setup('#/tools/base64');
-    expect(await screen.findByRole('heading', { name: 'Base64', level: 2 })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'Base64', level: 2 }))).toBeTruthy();
     expect(within(sections()).getByRole('list', { name: 'Tools' })).toBe(toolsList());
     const links = within(toolsList()).getAllByRole('link');
     expect(links.map(a => a.textContent)).toEqual(TOOLS.map(t => t.title));
@@ -594,7 +597,7 @@ describe('the shell’s sidebar: every tool nested under Tools', () => {
 
   it('opens and closes by its button, and keeps the choice in chrome.storage — a reload opens it as left', async () => {
     const first = setup('#/compare');
-    await screen.findByRole('heading', { name: 'Compare code' });
+    await settle(() => screen.getByRole('heading', { name: 'Compare code' }));
     expect(toolsToggle().getAttribute('aria-expanded')).toBe('false');
     expect(toolsList().hidden).toBe(true);
     await act(async () => fireEvent.click(toolsToggle()));
@@ -611,19 +614,19 @@ describe('the shell’s sidebar: every tool nested under Tools', () => {
       breadcrumb: true,
     });
     setup('#/compare', { [SHELL_KEY]: { version: 1, open: { tools: true }, breadcrumb: true } });
-    await screen.findByRole('heading', { name: 'Compare code' });
+    await settle(() => screen.getByRole('heading', { name: 'Compare code' }));
     expect(toolsToggle().getAttribute('aria-expanded')).toBe('true');
   });
 
   it('closed on a tool’s page, it stays closed — until another tool is shown', async () => {
     const { storage } = setup('#/tools/json');
-    await screen.findByLabelText('Input');
+    await settle(() => screen.getByLabelText('Input'));
     expect(toolsToggle().getAttribute('aria-expanded')).toBe('true');
     await act(async () => fireEvent.click(toolsToggle()));
     expect(toolsToggle().getAttribute('aria-expanded')).toBe('false');
     expect(storage.rows.get(SHELL_KEY)).toEqual({ version: 1, open: { tools: false }, breadcrumb: true });
     goTo('#/tools/base64');
-    await screen.findByRole('heading', { name: 'Base64', level: 2 });
+    await settle(() => screen.getByRole('heading', { name: 'Base64', level: 2 }));
     expect(toolsToggle().getAttribute('aria-expanded')).toBe('true');
     expect(storage.rows.get(SHELL_KEY)).toEqual({ version: 1, open: { tools: false }, breadcrumb: true });
   });
@@ -632,7 +635,7 @@ describe('the shell’s sidebar: every tool nested under Tools', () => {
 describe('the Tools section’s own page: an overview', () => {
   it('lists every tool with what it does, and opens it', async () => {
     setup('#/tools');
-    expect(await screen.findByRole('heading', { name: 'Tools', level: 1 })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'Tools', level: 1 }))).toBeTruthy();
     const overview = screen.getByRole('navigation', { name: 'All tools' });
     const links = within(overview).getAllByRole('link');
     expect(links.map(a => a.getAttribute('href'))).toEqual(TOOLS.map(t => `#/tools/${t.id}`));
@@ -643,7 +646,7 @@ describe('the Tools section’s own page: an overview', () => {
 
   it('an address naming no tool shows the overview and says so', async () => {
     setup('#/tools/nope');
-    expect(await screen.findByRole('status')).toBeTruthy();
+    expect(await settle(() => screen.getByRole('status'))).toBeTruthy();
     expect(screen.getByText(/There is no tool/).textContent).toContain('nope');
     expect(screen.getByRole('navigation', { name: 'All tools' })).toBeTruthy();
     expect(document.title).toBe('Tools — DevTab.Dev');
@@ -653,7 +656,7 @@ describe('the Tools section’s own page: an overview', () => {
 describe('the shell’s toolbar and palette', () => {
   it('the toolbar’s button shows its shortcut and opens a dialog with a combobox and a listbox, recent places first', async () => {
     setup('#/history', { [RECENT_KEY]: { last: '#/tools/hash', used: ['#/tools/hash', '#/compare'] } });
-    const button = await screen.findByRole('button', { name: 'Find a tool or section…' });
+    const button = await settle(() => screen.getByRole('button', { name: 'Find a tool or section…' }));
     expect(button.getAttribute('aria-keyshortcuts')).toBe('Control+K');
     expect(button.getAttribute('aria-haspopup')).toBe('dialog');
     expect(button.textContent).toContain('Ctrl+K');
@@ -662,7 +665,7 @@ describe('the shell’s toolbar and palette', () => {
     expect(document.activeElement).toBe(paletteField());
     const list = within(palette()!).getByRole('listbox');
     expect(paletteField().getAttribute('aria-controls')).toBe(list.id);
-    const recent = await within(list).findByRole('group', { name: 'Recent' });
+    const recent = await settle(() => within(list).getByRole('group', { name: 'Recent' }));
     expect(
       within(recent)
         .getAllByRole('option')
@@ -677,7 +680,7 @@ describe('the shell’s toolbar and palette', () => {
 
   it('filters as the start page’s field does; arrows and Enter go there, and the keys go on in the page', async () => {
     setup('#/compare');
-    await screen.findByRole('heading', { name: 'Compare code' });
+    await settle(() => screen.getByRole('heading', { name: 'Compare code' }));
     await act(async () => findKey());
     fireEvent.change(paletteField(), { target: { value: 'base' } });
     const options = within(palette()!).getAllByRole('option');
@@ -687,39 +690,39 @@ describe('the shell’s toolbar and palette', () => {
     fireEvent.keyDown(paletteField(), { key: 'ArrowUp' });
     await act(async () => fireEvent.keyDown(paletteField(), { key: 'Enter' }));
     expect(window.location.hash).toBe('#/tools/base64');
-    await waitFor(() => expect(palette()).toBeNull());
-    expect(document.activeElement).toBe(document.querySelector('main.kit-main'));
-    expect(await screen.findByRole('heading', { name: 'Base64', level: 2 })).toBeTruthy();
+    await settle(() => expect(palette()).toBeNull());
+    await settle(() => expect(document.activeElement).toBe(document.querySelector('main.kit-main')));
+    expect(await settle(() => screen.getByRole('heading', { name: 'Base64', level: 2 }))).toBeTruthy();
   });
 
   it('opens by the shortcut from a text field; the page behind is hidden; Escape closes and gives the focus back', async () => {
     setup('#/tools/json');
-    const input = await screen.findByLabelText('Input');
+    const input = await settle(() => screen.getByLabelText('Input'));
     input.focus();
     await act(async () => findKey(input));
     expect(palette()).toBeTruthy();
     expect(document.activeElement).toBe(paletteField());
     expect(document.querySelector('.kit-shell')!.closest('[aria-hidden="true"]')).toBeTruthy();
     await act(async () => fireEvent.keyDown(paletteField(), { key: 'Escape' }));
-    await waitFor(() => expect(palette()).toBeNull());
-    expect(document.activeElement).toBe(input);
+    await settle(() => expect(palette()).toBeNull());
+    await settle(() => expect(document.activeElement).toBe(input));
     expect(document.querySelector('.kit-shell')!.closest('[aria-hidden="true"]')).toBeNull();
   });
 
   it('the shortcut again closes it; each opening starts empty', async () => {
     setup('#/history');
-    await screen.findByRole('button', { name: 'Find a tool or section…' });
+    await settle(() => screen.getByRole('button', { name: 'Find a tool or section…' }));
     await act(async () => findKey());
     fireEvent.change(paletteField(), { target: { value: 'json' } });
     await act(async () => findKey(paletteField()));
-    await waitFor(() => expect(palette()).toBeNull());
+    await settle(() => expect(palette()).toBeNull());
     await act(async () => findKey());
     expect((paletteField() as HTMLInputElement).value).toBe('');
   });
 
   it('pasted text a tool recognises opens that tool with it, as on the start page', async () => {
     setup('#/compare');
-    await screen.findByRole('heading', { name: 'Compare code' });
+    await settle(() => screen.getByRole('heading', { name: 'Compare code' }));
     await act(async () => findKey());
     await act(async () =>
       fireEvent.paste(paletteField(), {
@@ -727,12 +730,12 @@ describe('the shell’s toolbar and palette', () => {
       }),
     );
     expect(window.location.hash).toBe('#/tools/json');
-    expect(((await screen.findByLabelText('Input')) as HTMLTextAreaElement).value).toBe('{"b":1}');
+    expect(((await settle(() => screen.getByLabelText('Input'))) as HTMLTextAreaElement).value).toBe('{"b":1}');
   });
 
   it('nothing of ours matches: it says so, and offers no web search', async () => {
     const { search } = setup('#/history');
-    await screen.findByRole('button', { name: 'Find a tool or section…' });
+    await settle(() => screen.getByRole('button', { name: 'Find a tool or section…' }));
     await act(async () => findKey());
     fireEvent.change(paletteField(), { target: { value: 'kittens' } });
     expect(within(palette()!).queryAllByRole('option')).toHaveLength(0);
@@ -744,11 +747,11 @@ describe('the shell’s toolbar and palette', () => {
 
   it('on the start page the shortcut focuses its field instead: one search, not two', async () => {
     setup('');
-    await screen.findByRole('heading', { name: 'DevTab.Dev', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'DevTab.Dev', level: 1 }));
     act(() => (document.activeElement as HTMLElement | null)?.blur());
     expect(document.activeElement).not.toBe(field());
     // The start page loads its listener after the first paint, from a chunk of its own.
-    await waitFor(() => {
+    await settle(() => {
       const event = new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, cancelable: true });
       act(() => void window.dispatchEvent(event));
       expect(event.defaultPrevented).toBe(true);
@@ -771,7 +774,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
 
   it('lists every action from the definitions, with its key now; a recorded key is saved and works at once', async () => {
     const { storage } = setup('#/settings/shortcuts');
-    await screen.findByRole('heading', { name: 'Shortcuts' });
+    await settle(() => screen.getByRole('heading', { name: 'Shortcuts' }));
     expect(fieldOf('Find a tool or section').value).toBe('Ctrl+K');
     const tools = within(block()).getByRole('group', { name: 'Tools' });
     expect(within(tools).getAllByRole('textbox')).toHaveLength(TOOLS.length);
@@ -783,7 +786,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
       version: 2,
       keys: { 'open:tools/json': { key: 'j', code: 'KeyJ', mod: true, shift: true, alt: true } },
     });
-    await waitFor(() => expect(fieldOf('JSON').value).toBe('Ctrl+Alt+Shift+J'));
+    await settle(() => expect(fieldOf('JSON').value).toBe('Ctrl+Alt+Shift+J'));
     // Live in this page: the shortcut opens the tool, from a text field too (it has Ctrl).
     act(() => (document.activeElement as HTMLElement).blur());
     await act(async () =>
@@ -794,7 +797,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
 
   it('says at once why a key is not taken, and saves nothing: another action’s, Chrome’s, no modifier', async () => {
     const { storage } = setup('#/settings/shortcuts');
-    await screen.findByRole('heading', { name: 'Shortcuts' });
+    await settle(() => screen.getByRole('heading', { name: 'Shortcuts' }));
     await record(fieldOf('Base64'), { key: 'k', code: 'KeyK', ctrlKey: true });
     expect(within(block()).getByRole('alert').textContent).toBe(
       'Ctrl+K is already “Find a tool or section”. Clear that one first, or choose another. Not saved.',
@@ -810,23 +813,23 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
 
   it('clear, reset one and reset all; the toolbar shows the palette’s key now, not the default', async () => {
     const { storage } = setup('#/settings/shortcuts');
-    await screen.findByRole('heading', { name: 'Shortcuts' });
+    await settle(() => screen.getByRole('heading', { name: 'Shortcuts' }));
     const button = () => screen.getByRole('button', { name: 'Find a tool or section…' });
     await act(async () =>
       fireEvent.click(within(block()).getByRole('button', { name: 'Clear the shortcut for Find a tool or section' })),
     );
     expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 2, keys: { find: null } });
-    await waitFor(() => expect(button().getAttribute('aria-keyshortcuts')).toBeNull());
+    await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBeNull());
     expect(button().querySelector('kbd')).toBeNull();
 
     await record(fieldOf('Find a tool or section'), { key: 'p', code: 'KeyP', ctrlKey: true, altKey: true });
-    await waitFor(() => expect(button().getAttribute('aria-keyshortcuts')).toBe('Control+Alt+P'));
+    await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBe('Control+Alt+P'));
     expect(button().textContent).toContain('Ctrl+Alt+P');
 
     await act(async () =>
       fireEvent.click(within(block()).getByRole('button', { name: 'Reset the shortcut for Find a tool or section' })),
     );
-    await waitFor(() => expect(button().getAttribute('aria-keyshortcuts')).toBe('Control+K'));
+    await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBe('Control+K'));
     await record(fieldOf('Hash'), { key: 'h', code: 'KeyH', altKey: true });
     await act(async () => fireEvent.click(within(block()).getByRole('button', { name: 'Reset all shortcuts' })));
     expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 2, keys: {} });
@@ -838,7 +841,7 @@ describe('fuzzy matching, the same on the start page and in the palette', () => 
     setup('');
     // At once only the strict matcher is here; the fuzzy one arrives after the first paint and the rows follow.
     type('b64');
-    await waitFor(() => expect(screen.getAllByRole('option')[0].textContent).toContain('Base64'));
+    await settle(() => expect(screen.getAllByRole('option')[0].textContent).toContain('Base64'));
     const [row] = screen.getAllByRole('option');
     expect(within(row).getByText('Base64', { selector: '.sr-only' })).toBeTruthy();
     expect([...row.querySelectorAll('mark')].map(m => m.textContent).join('')).toBe('B64');
@@ -857,7 +860,7 @@ describe('fuzzy matching, the same on the start page and in the palette', () => 
 
   it('the palette: a misspelling finds the place', async () => {
     setup('#/history');
-    await screen.findByRole('button', { name: 'Find a tool or section…' });
+    await settle(() => screen.getByRole('button', { name: 'Find a tool or section…' }));
     await act(async () => findKey());
     fireEvent.change(paletteField(), { target: { value: 'pasword' } });
     expect(within(palette()!).getAllByRole('option')[0].textContent).toContain('Password Generator');
@@ -871,7 +874,7 @@ describe('the breadcrumb', () => {
 
   it('on a tool’s page: an ordered list, Tools a link, the tool the current page; the parts’ titles stay for screen readers', async () => {
     setup('#/tools/base64');
-    await screen.findByRole('heading', { name: 'Base64', level: 2 });
+    await settle(() => screen.getByRole('heading', { name: 'Base64', level: 2 }));
     const nav = crumbs()!;
     const list = within(nav).getByRole('list');
     expect(list.tagName).toBe('OL');
@@ -890,11 +893,11 @@ describe('the breadcrumb', () => {
 
   it('a section alone is its name, not a link; an unknown tool is Tools', async () => {
     setup('#/history');
-    await screen.findByRole('heading', { name: 'History', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'History', level: 1 }));
     expect(within(crumbs()!).queryByRole('link')).toBeNull();
     expect(within(crumbs()!).getByText('History').getAttribute('aria-current')).toBe('page');
     goTo('#/tools/nope');
-    await screen.findByRole('navigation', { name: 'All tools' });
+    await settle(() => screen.getByRole('navigation', { name: 'All tools' }));
     expect(
       within(crumbs()!)
         .getAllByRole('listitem')
@@ -904,8 +907,8 @@ describe('the breadcrumb', () => {
 
   it('switched off in Settings → Appearance: gone, kept in the shell’s settings, the titles shown again', async () => {
     const { storage } = setup('#/settings/appearance');
-    await screen.findByRole('tab', { name: 'Appearance', selected: true });
-    const toggle = await screen.findByRole('switch', { name: 'Breadcrumb' });
+    await settle(() => screen.getByRole('tab', { name: 'Appearance', selected: true }));
+    const toggle = await settle(() => screen.getByRole('switch', { name: 'Breadcrumb' }));
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     await act(async () => fireEvent.click(toggle));
     expect(crumbs()).toBeNull();
@@ -926,7 +929,7 @@ describe('the breadcrumb', () => {
 describe('default shortcuts', () => {
   it('a default opens its place from another page; the sidebar’s tooltip says the key', async () => {
     setup('#/history');
-    await screen.findByRole('heading', { name: 'History', level: 1 });
+    await settle(() => screen.getByRole('heading', { name: 'History', level: 1 }));
     const compare = within(sections()).getByRole('link', { name: 'Compare code' });
     expect(compare.getAttribute('title')).toBe('Compare code (Ctrl+Shift+E)');
     expect(compare.getAttribute('aria-keyshortcuts')).toBe('Control+Shift+E');
@@ -936,7 +939,7 @@ describe('default shortcuts', () => {
 
   it('Settings say which keys are defaults and which are yours; cleared stays cleared; reset gives the default back', async () => {
     const { storage } = setup('#/settings/shortcuts');
-    await screen.findByRole('heading', { name: 'Shortcuts' });
+    await settle(() => screen.getByRole('heading', { name: 'Shortcuts' }));
     const row = () => document.querySelector<HTMLElement>('[data-shortcut="open:settings"]')!;
     expect(within(row()).getByText('Default')).toBeTruthy();
     expect(row().dataset.origin).toBe('default');
@@ -944,17 +947,17 @@ describe('default shortcuts', () => {
     const field = within(row()).getByRole('textbox');
     field.focus();
     await act(async () => fireEvent.keyDown(field, { key: 'p', code: 'KeyP', ctrlKey: true, altKey: true }));
-    await waitFor(() => expect(row().dataset.origin).toBe('own'));
+    await settle(() => expect(row().dataset.origin).toBe('own'));
     expect(row().textContent).toContain('Your key — the default is Ctrl+Shift+,');
     await act(async () =>
       fireEvent.click(within(row()).getByRole('button', { name: 'Clear the shortcut for Settings' })),
     );
-    await waitFor(() => expect(row().dataset.origin).toBe('cleared'));
+    await settle(() => expect(row().dataset.origin).toBe('cleared'));
     expect((storage.rows.get(SHORTCUT_KEYS_KEY) as { keys: Record<string, unknown> }).keys['open:settings']).toBeNull();
     await act(async () =>
       fireEvent.click(within(row()).getByRole('button', { name: 'Reset the shortcut for Settings' })),
     );
-    await waitFor(() => expect(row().dataset.origin).toBe('default'));
+    await settle(() => expect(row().dataset.origin).toBe('default'));
     expect((storage.rows.get(SHORTCUT_KEYS_KEY) as { keys: Record<string, unknown> }).keys).toEqual({});
   });
 
@@ -965,9 +968,9 @@ describe('default shortcuts', () => {
         keys: { 'open:tools/json': { key: 'e', code: 'KeyE', mod: true, shift: true } },
       },
     });
-    await screen.findByRole('heading', { name: 'Shortcuts' });
+    await settle(() => screen.getByRole('heading', { name: 'Shortcuts' }));
     const row = () => document.querySelector<HTMLElement>('[data-shortcut="open:compare"]')!;
-    await waitFor(() => expect(row().dataset.origin).toBe('blocked'));
+    await settle(() => expect(row().dataset.origin).toBe('blocked'));
     expect(row().textContent).toContain('Default Ctrl+Shift+E is not given: “JSON” has it');
   });
 });
@@ -995,25 +998,22 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     });
   /** The element, once the page has drawn it (the shell's code and the history host load first). */
   const found = (selector: string) =>
-    waitFor(
-      () => {
-        const element = document.querySelector<HTMLElement>(selector);
-        // What the page shows instead, when it never comes: the failure then says where the page was.
-        if (!element)
-          throw new Error(
-            `${selector} is not on the page at ${window.location.hash}: ${(document.body.textContent ?? '').slice(0, 300) || '(nothing drawn)'}`,
-          );
-        return element;
-      },
-      { timeout: 15_000 },
-    );
+    settle(() => {
+      const element = document.querySelector<HTMLElement>(selector);
+      // What the page shows instead, when it never comes: the failure then says where the page was.
+      if (!element)
+        throw new Error(
+          `${selector} is not on the page at ${window.location.hash}: ${(document.body.textContent ?? '').slice(0, 300) || '(nothing drawn)'}`,
+        );
+      return element;
+    });
 
   it('Pro (the build’s root): Settings → Tools with its switch, the History block, and Your data names the history', async () => {
     setup('#/settings/general');
     const tools = await found('[data-settings="tools"]');
     expect(within(tools).getByRole('switch', { name: 'Copy automatically after generating' })).toBeTruthy();
     await goTo('#/settings/history');
-    expect(await screen.findByRole('switch', { name: 'Keep a history of my tools' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('switch', { name: 'Keep a history of my tools' }))).toBeTruthy();
     expect(yourData()).toContain('While History is on, the tools keep what you type');
   });
 
@@ -1026,7 +1026,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     expect(yourData()).not.toMatch(/History/);
     expect(yourData()).toContain('“Last opened tool” and the search’s recent places). Never stored:');
     await goTo('#/settings/general');
-    await screen.findByRole('tab', { name: 'General', selected: true });
+    await settle(() => screen.getByRole('tab', { name: 'General', selected: true }));
     expect(document.querySelector('[data-settings="tools"]')).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Copy automatically after generating' })).toBeNull();
   });
@@ -1039,7 +1039,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     expect(block.querySelector('p')?.textContent).toBe(HISTORY_IS_PRO);
     const title = screen.getByRole('heading', { name: 'Settings', level: 1 });
     await act(async () => source.set(PRO));
-    await screen.findByRole('switch', { name: 'Keep a history of my tools' });
+    await settle(() => screen.getByRole('switch', { name: 'Keep a history of my tools' }));
     expect(yourData()).toContain('While History is on, the tools keep what you type');
     await goTo('#/settings/general');
     const tools = await found('[data-settings="tools"]');
@@ -1047,11 +1047,9 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     // The same page, not drawn again from the start.
     expect(document.contains(title)).toBe(true);
     await act(async () => source.set(FREE));
-    await waitFor(() => expect(document.querySelector('[data-settings="tools"]')).toBeNull());
+    await settle(() => expect(document.querySelector('[data-settings="tools"]')).toBeNull());
     await goTo('#/settings/history');
-    await waitFor(() =>
-      expect(document.querySelector('[data-settings="history"] p')?.textContent).toBe(HISTORY_IS_PRO),
-    );
+    await settle(() => expect(document.querySelector('[data-settings="history"] p')?.textContent).toBe(HISTORY_IS_PRO));
     expect(yourData()).not.toMatch(/History/);
   });
 
@@ -1146,12 +1144,12 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       expect(document.querySelector('[data-page="history"] .kit-history')?.firstElementChild).toBe(notice);
       await act(async () => source.set({ kind: 'expired', licence: licenceOf(PRO) }));
       const section = await found('[data-history-state="excluded"]');
-      await waitFor(() =>
+      await settle(() =>
         expect(section.querySelector('[data-licence-notice]')?.getAttribute('data-licence-notice')).toBe('expired'),
       );
       expect(section.querySelector('.kit-section-hint')?.textContent).toBe(HISTORY_IS_PRO);
       await act(async () => source.set(FREE));
-      await waitFor(() => expect(document.querySelector('[data-licence-notice]')).toBeNull());
+      await settle(() => expect(document.querySelector('[data-licence-notice]')).toBeNull());
       await act(async () => source.set(PRO));
       await found('[data-page="history"] .kit-history');
       expect(document.querySelector('[data-licence-notice]')).toBeNull();
@@ -1214,7 +1212,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       const block = await found('[data-settings="history"]');
       expect(block.querySelector('p')?.textContent).toBe(HISTORY_IS_PRO);
       await goTo('#/settings/general');
-      await screen.findByRole('tab', { name: 'General', selected: true });
+      await settle(() => screen.getByRole('tab', { name: 'General', selected: true }));
       expect(document.querySelector('[data-settings="tools"]')).toBeNull();
       source.dispose();
     });

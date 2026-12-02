@@ -8,7 +8,8 @@ import { memoryPlans } from '@src/plans/memory';
 import { parseCatalog } from '@src/plans/model';
 import { SAMPLE_CATALOG, SAMPLE_RULES } from '@src/plans/sample';
 import { recordFor } from '@src/test/plansRecords';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { SourceState } from '@src/edition/source';
 import type { Catalog } from '@src/plans/model';
@@ -234,7 +235,7 @@ describe('when the part asks for the list (§4.5)', () => {
     part(source);
     fireEvent.click(screen.getByRole('button', { name: 'See plans' }));
     expect(document.activeElement).toBe(line());
-    await waitFor(() => expect(cards()).toHaveLength(3));
+    await settle(() => expect(cards()).toHaveLength(3));
     expect(source.calls).toBe(1);
     expect(document.activeElement).toBe(line());
     source.dispose();
@@ -259,7 +260,7 @@ describe('when the part asks for the list (§4.5)', () => {
   it('with a licence and a list that is not fresh, opening asks once (opened); a fresh one, never', async () => {
     const stale = viewSource({ kind: 'stale', catalog: CATALOG, fetchedAt: T0 - 2 * DAY });
     const { rerender } = part(stale, ACTIVE);
-    await waitFor(() => expect(stale.asked).toEqual(['opened']));
+    await settle(() => expect(stale.asked).toEqual(['opened']));
     rerender(<PlansPart source={stale} licence={{ ...ACTIVE }} host={HOST} now={() => T0} {...SITE} />);
     await act(async () => undefined);
     expect(stale.asked).toEqual(['opened']);
@@ -271,7 +272,7 @@ describe('when the part asks for the list (§4.5)', () => {
     cleanup();
     const idle = viewSource({ kind: 'idle' });
     part(idle, { kind: 'ended', licence: facts({ renews: false }) });
-    await waitFor(() => expect(idle.asked).toEqual(['opened']));
+    await settle(() => expect(idle.asked).toEqual(['opened']));
   });
 
   it('a licence that arrives on the open page (activated here) is not an opening: nothing is asked', async () => {
@@ -288,7 +289,7 @@ describe('when the part asks for the list (§4.5)', () => {
     await act(async () => undefined);
     expect(stale.asked).toEqual([]);
     rerender(<PlansPart source={stale} licence={ACTIVE} host={HOST} now={() => T0} {...SITE} />);
-    await waitFor(() => expect(stale.asked).toEqual(['opened']));
+    await settle(() => expect(stale.asked).toEqual(['opened']));
   });
 
   it('Try again waits for its time, then asks', async () => {

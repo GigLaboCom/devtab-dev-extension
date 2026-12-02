@@ -6,6 +6,7 @@
 import { plansWorker } from './worker';
 import { SAMPLE_CATALOG, SAMPLE_RULES } from '@src/plans/sample';
 import { fakeStorage } from '@src/test/fakes';
+import { settle } from '@src/test/settle';
 import { describe, expect, it, vi } from 'vitest';
 import type { PlansServer } from './fetchPlans';
 import type { PlansRecord } from '@src/shared/plansRecord';
@@ -33,7 +34,7 @@ describe('plansWorker', () => {
     const { worker, get, record } = setup([() => new Promise(resolve => (release = resolve))]);
     const one = worker.refresh({ reason: 'person' });
     const two = worker.refresh({ reason: 'person' });
-    await vi.waitFor(() => expect(get).toHaveBeenCalled());
+    await settle(() => expect(get).toHaveBeenCalled());
     release({ kind: 'ok', body: SAMPLE_CATALOG });
     expect(await one).toEqual({ ok: true });
     expect(await two).toEqual({ ok: true });

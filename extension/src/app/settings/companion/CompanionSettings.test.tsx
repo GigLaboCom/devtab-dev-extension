@@ -10,7 +10,8 @@ import { fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
 import { memoryDiagnosticsSetting } from '@src/shared/diagnostics/setting';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { PermissionGate } from '@src/projects/permission';
@@ -71,24 +72,26 @@ afterEach(() => {
 describe('Settings → Projects & Companion', () => {
   it('says how the companion is set up, in one paragraph', async () => {
     make(false);
-    expect((await screen.findByText(/The companion is set up in Terminal/)).textContent).toContain('devtab');
+    expect((await settle(() => screen.getByText(/The companion is set up in Terminal/))).textContent).toContain(
+      'devtab',
+    );
   });
 
   it('no permission: said quietly, with where its settings live; the one action asks Chrome and connects', async () => {
     const { chrome } = make(false);
-    await waitFor(() => expect(stateOf()).toBe('no-permission'));
+    await settle(() => expect(stateOf()).toBe('no-permission'));
     expect(connection().textContent).toContain('Until it is, Projects shows example projects.');
     expect(decides().textContent).toContain('Its settings live in its config.toml');
     expect(line('folders')).toBeNull();
     fireEvent.click(within(connection()).getByRole('button', { name: 'Connect the companion' }));
     expect(chrome.state.asked).toBe(1);
-    await waitFor(() => expect(stateOf()).toBe('ready'));
-    await waitFor(() => expect(line('executes')).toBeTruthy());
+    await settle(() => expect(stateOf()).toBe('ready'));
+    await settle(() => expect(line('executes')).toBeTruthy());
   });
 
   it('a build without the example projects does not speak of them', async () => {
     make(false, {}, false);
-    await waitFor(() => expect(stateOf()).toBe('no-permission'));
+    await settle(() => expect(stateOf()).toBe('no-permission'));
     expect(connection().textContent).toBe(
       'Not connected. This browser has not allowed the extension to talk to the companion.Connect the companion',
     );
@@ -96,7 +99,7 @@ describe('Settings → Projects & Companion', () => {
 
   it('connected: each thing the companion reports, in plain words, with the command beside it — nothing to switch', async () => {
     make(true);
-    await waitFor(() => expect(line('limits')).toBeTruthy());
+    await settle(() => expect(line('limits')).toBeTruthy());
     expect(connection().textContent).toContain('Connected.');
     expect(connection().textContent).toContain('Companion 0.1.0 · Its server 0.1.44 · running');
     const text = (id: string) => line(id)!.textContent;
@@ -126,7 +129,7 @@ describe('Settings → Projects & Companion', () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     make(true);
-    await waitFor(() => expect(line('executes')).toBeTruthy());
+    await settle(() => expect(line('executes')).toBeTruthy());
     await act(async () =>
       fireEvent.click(
         within(line('executes')!).getByRole('button', {
@@ -139,7 +142,7 @@ describe('Settings → Projects & Companion', () => {
 
   it('asks the companion only what it lists, and nothing that changes anything', async () => {
     const { fake } = make(true);
-    await waitFor(() => expect(line('limits')).toBeTruthy());
+    await settle(() => expect(line('limits')).toBeTruthy());
     const methods = fake.ports
       .flatMap(p => p.sent)
       .map(f => (f as { method?: string }).method)
@@ -151,8 +154,8 @@ describe('Settings → Projects & Companion', () => {
     // Set up never (`fresh`): no open files' setting in its state, no folder, no environment; an older one's welcome
     // carries two limits.
     make(true, { mode: 'fresh', contentFlag: false });
-    await waitFor(() => expect(stateOf()).toBe('not-initialised'));
-    await waitFor(() => expect(line('limits')).toBeTruthy());
+    await settle(() => expect(stateOf()).toBe('not-initialised'));
+    await settle(() => expect(line('limits')).toBeTruthy());
     expect(connection().textContent).toContain('Connected, but the companion is not set up yet.');
     expect(connection().textContent).toContain('devtab init');
     expect(line('executes')).toBeNull();
@@ -161,7 +164,7 @@ describe('Settings → Projects & Companion', () => {
     cleanup();
     // A companion of stage 3 does not list trusted folders: no line for them.
     make(true, { methods: 'stage3' });
-    await waitFor(() => expect(line('deleting')).toBeTruthy());
+    await settle(() => expect(line('deleting')).toBeTruthy());
     expect(line('folders')).toBeNull();
   });
 
@@ -174,7 +177,7 @@ describe('Settings → Projects & Companion', () => {
     for (const [state, options, words] of cases) {
       const made = make(true, options);
       if (state === 'not-installed') made.fake.next = 'not-found';
-      await waitFor(() => expect(stateOf()).toBe(state));
+      await settle(() => expect(stateOf()).toBe(state));
       expect(connection().textContent).toContain(words);
       expect(within(connection()).getByRole('button', { name: 'Check again' })).toBeTruthy();
       if (state === 'not-running') expect(connection().textContent).toContain('devtab doctor');
@@ -185,11 +188,11 @@ describe('Settings → Projects & Companion', () => {
 
   it('the permission: said, and given back from here — the page then talks to the companion no more', async () => {
     const { chrome } = make(true);
-    await waitFor(() => expect(stateOf()).toBe('ready'));
+    await settle(() => expect(stateOf()).toBe('ready'));
     const row = document.querySelector<HTMLElement>('[data-setting="companion-permission"]')!;
     expect(row.textContent).toContain('Allowed');
     await act(async () => fireEvent.click(within(row).getByRole('button', { name: 'Take the permission back' })));
-    await waitFor(() => expect(stateOf()).toBe('no-permission'));
+    await settle(() => expect(stateOf()).toBe('no-permission'));
     expect(chrome.state.granted).toBe(false);
     expect(row.textContent).toContain('Taken back.');
     expect(line('executes')).toBeNull();
@@ -197,8 +200,8 @@ describe('Settings → Projects & Companion', () => {
 
   it('when a file arrives: the page’s own two settings, in the store the Projects section reads, both ways', async () => {
     const { openFiles } = make(false);
-    const reuse = await screen.findByRole('switch', { name: 'Open it in this tab' });
-    await waitFor(() => expect(reuse.getAttribute('aria-checked')).toBe('true'));
+    const reuse = await settle(() => screen.getByRole('switch', { name: 'Open it in this tab' }));
+    await settle(() => expect(reuse.getAttribute('aria-checked')).toBe('true'));
     await act(async () => fireEvent.click(reuse));
     expect(openFiles.kept.reuseTab).toBe(false);
     // Changed elsewhere (the Projects section's «Files» group): the same value here.
@@ -210,8 +213,8 @@ describe('Settings → Projects & Companion', () => {
 
   it('diagnostics: the page’s own setting, Off by default, followed when it changes elsewhere', async () => {
     const { diagnostics } = make(false);
-    const row = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="companion-diagnostics"]')!);
-    await waitFor(() => expect(row.getAttribute('data-level')).toBe('off'));
+    const row = await settle(() => document.querySelector<HTMLElement>('[data-setting="companion-diagnostics"]')!);
+    await settle(() => expect(row.getAttribute('data-level')).toBe('off'));
     const choice = within(row).getByRole('combobox', { name: 'Send diagnostics to the companion' });
     expect(choice.textContent).toBe('Off');
     await act(async () => diagnostics.set('warn'));
@@ -221,14 +224,14 @@ describe('Settings → Projects & Companion', () => {
 
   it('whether the companion accepts diagnostics: a line with its level and the command (`companion.state.log`)', async () => {
     make(true, { log: 'warn' });
-    await waitFor(() => expect(line('browserLog')).toBeTruthy());
+    await settle(() => expect(line('browserLog')).toBeTruthy());
     expect(line('browserLog')!.textContent).toContain('Accepted up to warnings, written to the companion’s log.');
     expect(line('browserLog')!.textContent).toContain('devtab log browser off');
     cleanup();
     // Not turned on: the companion says `off` and does not list `log.write`. (One older than the method says
     // nothing, and the line is left out: ../../../projects/companionReport.test.ts.)
     make(true);
-    await waitFor(() => expect(line('browserLog')).toBeTruthy());
+    await settle(() => expect(line('browserLog')).toBeTruthy());
     expect(line('browserLog')!.textContent).toContain('Not accepted');
     expect(line('browserLog')!.textContent).toContain('devtab log browser on');
   });

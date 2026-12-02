@@ -20,7 +20,8 @@ import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { settle } from '@src/test/settle';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Route } from '../route';
 import type { DemoBackend } from '@src/projects/demo/backend';
@@ -73,7 +74,7 @@ afterEach(() => {
 describe('the panels', () => {
   it('start with Files open and the bottom panel collapsed', async () => {
     show();
-    expect(await screen.findByRole('tree', { name: 'Files' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('tree', { name: 'Files' }))).toBeTruthy();
     expect(pressed('Files')).toBe('true');
     expect(pressed(/^Commit/)).toBe('false');
     expect(pressed('History')).toBe('false');
@@ -88,10 +89,10 @@ describe('the panels', () => {
   it('the Commit view’s switch counts the changed files; pressed, it shows the Commit window', async () => {
     show();
     const files = (await backend.call('git.status', { project: LEDGER })).files.length;
-    const commit = await screen.findByRole('button', { name: `Commit, ${files} changed files` });
+    const commit = await settle(() => screen.getByRole('button', { name: `Commit, ${files} changed files` }));
     expect(commit.querySelector('.kit-projects-badge')?.textContent).toBe(String(files));
     fireEvent.click(commit);
-    expect(await screen.findByRole('region', { name: 'Commit' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('region', { name: 'Commit' }))).toBeTruthy();
     expect(pressed(/^Commit/)).toBe('true');
     expect(pressed('Files')).toBe('false');
     expect(screen.queryByRole('tree', { name: 'Files' })).toBeNull();
@@ -99,7 +100,7 @@ describe('the panels', () => {
 
   it('pressing the view that shows collapses the side panel to a strip of switches; a switch opens it again', async () => {
     show();
-    await screen.findByRole('tree', { name: 'Files' });
+    await settle(() => screen.getByRole('tree', { name: 'Files' }));
     fireEvent.click(switchOf('Files'));
     expect(sidePanel().dataset.open).toBe('false');
     expect(screen.queryByRole('tree', { name: 'Files' })).toBeNull();
@@ -110,12 +111,12 @@ describe('the panels', () => {
     expect(pressed(/^Commit, \d+ changed files$/)).toBe('false');
     fireEvent.click(switchOf(/^Commit/));
     expect(sidePanel().dataset.open).toBe('true');
-    expect(await screen.findByRole('region', { name: 'Commit' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('region', { name: 'Commit' }))).toBeTruthy();
   });
 
   it('the hide button collapses the side panel and leaves the keys on the view’s switch', async () => {
     show();
-    await screen.findByRole('tree', { name: 'Files' });
+    await settle(() => screen.getByRole('tree', { name: 'Files' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hide the side panel' }));
     expect(sidePanel().dataset.open).toBe('false');
     expect(document.activeElement).toBe(switchOf('Files'));
@@ -124,7 +125,7 @@ describe('the panels', () => {
   it('a border moves by the arrow keys, Home and End go to the limits, a double click resets it; each is remembered', async () => {
     const memory = memoryLayout();
     show(memory);
-    const side = await screen.findByRole('separator', { name: 'Resize the side panel' });
+    const side = await settle(() => screen.getByRole('separator', { name: 'Resize the side panel' }));
     const width = () => Number(side.getAttribute('aria-valuenow'));
     fireEvent.keyDown(side, { key: 'ArrowRight' });
     expect(width()).toBe(SIDE_WIDTH + RESIZE_STEP);
@@ -161,16 +162,16 @@ describe('the panels', () => {
 
   it('the bottom panel: a tab opens it on its view, pressed again it collapses; its button hides and shows it', async () => {
     show();
-    await screen.findByRole('tree', { name: 'Files' });
+    await settle(() => screen.getByRole('tree', { name: 'Files' }));
     fireEvent.click(switchOf('Find in files'));
     expect(screen.getByRole('textbox', { name: 'Find in files' })).toBeTruthy();
     fireEvent.click(switchOf('History'));
-    expect(await screen.findByRole('region', { name: 'History' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('region', { name: 'History' }))).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Find in files' })).toBeNull();
     fireEvent.click(switchOf('History'));
     expect(screen.queryByRole('region', { name: 'History' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show the bottom panel' }));
-    expect(await screen.findByRole('region', { name: 'History' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('region', { name: 'History' }))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Hide the bottom panel' }));
     expect(screen.queryByRole('region', { name: 'History' })).toBeNull();
   });
@@ -183,14 +184,14 @@ describe('the panels', () => {
     };
     const memory = memoryLayout(start);
     show(memory);
-    expect(await screen.findByRole('textbox', { name: 'Find in files' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('textbox', { name: 'Find in files' }))).toBeTruthy();
     expect(sidePanel().dataset.open).toBe('false');
     expect(separator('Resize the bottom panel').getAttribute('aria-valuenow')).toBe('300');
     fireEvent.click(switchOf(/^Commit/));
     expect(sidePanel().style.width).toBe('400px');
     cleanup();
     show(memory);
-    expect(await screen.findByRole('region', { name: 'Commit' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('region', { name: 'Commit' }))).toBeTruthy();
     expect(memory.initial()).toEqual({ ...start, side: { ...start.side, open: true } });
   });
 
@@ -202,9 +203,9 @@ describe('the panels', () => {
       save: vi.fn(),
     };
     show(memory);
-    await screen.findByRole('tree', { name: 'Files' });
+    await settle(() => screen.getByRole('tree', { name: 'Files' }));
     answer({ ...DEFAULT_LAYOUT, bottom: { ...DEFAULT_LAYOUT.bottom, open: true } });
-    expect(await screen.findByRole('region', { name: 'History' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('region', { name: 'History' }))).toBeTruthy();
   });
 
   it('a narrow start collapses the side panel for this visit, without changing what is remembered', async () => {
@@ -214,7 +215,7 @@ describe('the panels', () => {
     const memory = memoryLayout();
     const save = vi.spyOn(memory, 'save');
     show(memory);
-    await waitFor(() => expect(sidePanel().dataset.open).toBe('false'));
+    await settle(() => expect(sidePanel().dataset.open).toBe('false'));
     expect(save).not.toHaveBeenCalled();
     // The editor keeps its minimum: the side panel may be at most what the workspace leaves.
     fireEvent.click(switchOf('Files'));
@@ -223,36 +224,36 @@ describe('the panels', () => {
 
   it('a search started from the bar opens find in files with the keys in its field; «Show history» opens the history', async () => {
     show(memoryLayout(), { section: 'projects', project: LEDGER, path: 'src/server.ts' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Find in files…' }));
-    const field = await screen.findByRole('textbox', { name: 'Find in files' });
-    await waitFor(() => expect(document.activeElement).toBe(field));
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Find in files…' })));
+    const field = await settle(() => screen.getByRole('textbox', { name: 'Find in files' }));
+    await settle(() => expect(document.activeElement).toBe(field));
     expect(pressed('Find in files')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Show history' }));
-    const history = await screen.findByRole('region', { name: 'History' });
+    const history = await settle(() => screen.getByRole('region', { name: 'History' }));
     expect(within(history).getByRole('radio', { name: 'This file' }).getAttribute('aria-checked')).toBe('true');
     // Asked again, it stays open.
     fireEvent.click(screen.getByRole('button', { name: 'Show history' }));
-    expect(await screen.findByRole('region', { name: 'History' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('region', { name: 'History' }))).toBeTruthy();
   });
 
   it('a view keeps its state while another shows: the commit message survives a look at the files', async () => {
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^Commit,/ }));
-    const panel = await screen.findByRole('region', { name: 'Commit' });
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Commit,/ })));
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
     fireEvent.change(within(panel).getByPlaceholderText('Commit message'), { target: { value: 'Keep me' } });
     fireEvent.click(switchOf('Files'));
-    expect(await screen.findByRole('tree', { name: 'Files' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('tree', { name: 'Files' }))).toBeTruthy();
     fireEvent.click(switchOf(/^Commit/));
-    const again = await screen.findByRole('region', { name: 'Commit' });
+    const again = await settle(() => screen.getByRole('region', { name: 'Commit' }));
     expect((within(again).getByPlaceholderText('Commit message') as HTMLTextAreaElement).value).toBe('Keep me');
   });
 
   it('a read-only project: the changes and their chunks, one line instead of the commit, nothing to check', async () => {
     await backend.call('project.setView', { project: LEDGER });
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /^Commit,/ }));
-    const panel = await screen.findByRole('region', { name: 'Commit' });
-    await within(panel).findByRole('group', { name: 'Changes' });
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Commit,/ })));
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
+    await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
     expect(within(panel).getByText(/its changes and diffs can be looked at, not committed/)).toBeTruthy();
     expect(within(panel).queryByRole('checkbox')).toBeNull();
     expect(within(panel).queryByRole('textbox')).toBeNull();
@@ -261,7 +262,7 @@ describe('the panels', () => {
     expect(within(panel).queryByRole('button', { name: 'Rollback…' })).toBeNull();
     // A changed file still opens its diff, and its chunks are listed to jump to.
     fireEvent.click(within(panel).getByRole('button', { name: /^src\/server\.ts/ }));
-    const chunks = await within(panel).findByRole('group', { name: 'Chunks of src/server.ts' });
+    const chunks = await settle(() => within(panel).getByRole('group', { name: 'Chunks of src/server.ts' }));
     expect(within(chunks).getAllByRole('button').length).toBeGreaterThan(0);
     expect(within(chunks).queryByRole('checkbox')).toBeNull();
   });

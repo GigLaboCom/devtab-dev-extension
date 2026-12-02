@@ -17,7 +17,8 @@ import { noDemo } from '@src/projects/noDemo';
 import { projectSaver } from '@src/projects/projectSaver';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
@@ -101,8 +102,8 @@ describe('the section without the demo, before a companion is connected', () => 
     render(page());
     expect(section().dataset.connection).toBe('connecting');
     noProjectsShown();
-    await screen.findByRole('region', { name: 'Scratches' });
-    await waitFor(() => expect(section().dataset.connection).toBe('not-running'));
+    await settle(() => screen.getByRole('region', { name: 'Scratches' }));
+    await settle(() => expect(section().dataset.connection).toBe('not-running'));
   });
 
   const cases = [
@@ -122,14 +123,14 @@ describe('the section without the demo, before a companion is connected', () => 
     it(`${state}: the state in one sentence and «${action}»; no project, no notice; the scratches usable`, async () => {
       setUp();
       render(page());
-      await waitFor(() => expect(section().dataset.connection).toBe(state));
+      await settle(() => expect(section().dataset.connection).toBe(state));
       noProjectsShown();
       expect(bar().textContent).toContain(said);
       const button = within(bar()).getByRole('button', { name: action });
       expect(button.hasAttribute('disabled')).toBe(false);
       if (state === 'not-running') expect(bar().textContent).toContain('devtab doctor');
-      const scratches = await screen.findByRole('region', { name: 'Scratches' });
-      await waitFor(() =>
+      const scratches = await settle(() => screen.getByRole('region', { name: 'Scratches' }));
+      await settle(() =>
         expect(within(scratches).getByRole('button', { name: 'New scratch…' }).hasAttribute('disabled')).toBe(false),
       );
       // The list comes first, the scratches next to it.
@@ -140,13 +141,13 @@ describe('the section without the demo, before a companion is connected', () => 
   it('no permission: the sentence beside the button; the click asks Chrome and connects to the companion’s projects', async () => {
     make(false);
     render(page());
-    await waitFor(() => expect(section().dataset.connection).toBe('no-permission'));
+    await settle(() => expect(section().dataset.connection).toBe('no-permission'));
     expect(within(bar()).getByText(TEXT.noDemo.notConnected)).toBeTruthy();
     await act(async () => {
       fireEvent.click(within(bar()).getByRole('button', { name: 'Connect the companion' }));
     });
-    await waitFor(() => expect(section().dataset.connection).toBe('ready'));
-    expect(await screen.findByText('repo')).toBeTruthy();
+    await settle(() => expect(section().dataset.connection).toBe('ready'));
+    expect(await settle(() => screen.getByText('repo'))).toBeTruthy();
     expect(section().dataset.backend).toBe('companion');
     expect(screen.queryByText(TEXT.noDemo.projects)).toBeNull();
     expect(screen.queryByRole('note')).toBeNull();
@@ -155,14 +156,14 @@ describe('the section without the demo, before a companion is connected', () => 
   it('a scratch made and edited with no companion: the popup, the editor, the text kept', async () => {
     make(false);
     const { rerender } = render(page());
-    const group = await screen.findByRole('region', { name: 'Scratches' });
-    await waitFor(() =>
+    const group = await settle(() => screen.getByRole('region', { name: 'Scratches' }));
+    await settle(() =>
       expect(within(group).getByRole('button', { name: 'New scratch…' }).hasAttribute('disabled')).toBe(false),
     );
     await act(async () => {
       fireEvent.click(within(group).getByRole('button', { name: 'New scratch…' }));
     });
-    const popup = await screen.findByRole('dialog', { name: 'New scratch file' });
+    const popup = await settle(() => screen.getByRole('dialog', { name: 'New scratch file' }));
     const filter = within(popup).getByRole('combobox', { name: 'Filter languages' });
     fireEvent.change(filter, { target: { value: 'pyt' } });
     await act(async () => {
@@ -173,10 +174,10 @@ describe('the section without the demo, before a companion is connected', () => 
     expect(window.location.hash).toBe(`#/projects/scratches/${made!.id}`);
     rerender(page());
     // An open scratch shows neither a notice nor the connection.
-    expect(await screen.findByRole('heading', { name: 'scratch.py' })).toBeTruthy();
+    expect(await settle(() => screen.getByRole('heading', { name: 'scratch.py' }))).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Companion' })).toBeNull();
     // The editor page, played: it says it is ready, then the person types.
-    const frame = await waitFor(() => {
+    const frame = await settle(() => {
       const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
       if (!found?.contentWindow) throw new Error('no editor frame yet');
       return found;
@@ -211,18 +212,18 @@ describe('the section without the demo, before a companion is connected', () => 
       if ('id' in message && message.type !== 'viewer/read') queueMicrotask(() => send(shown(message.id)));
     }) as Window['postMessage'];
     act(() => send({ type: 'viewer/ready' }));
-    await waitFor(() => expect(screen.getByText('Saved')).toBeTruthy());
+    await settle(() => expect(screen.getByText('Saved')).toBeTruthy());
     text = 'print("kept without a companion")\n';
     act(() => send(shown(undefined)));
-    await waitFor(async () => expect(await store.read(made!.id)).toBe(text));
+    await settle(async () => expect(await store.read(made!.id)).toBe(text));
   });
 
   it('the permission removed after connecting: back to no project — the companion’s list is not kept on the page', async () => {
     const { chrome } = make(true);
     render(page());
-    expect(await screen.findByText('repo')).toBeTruthy();
+    expect(await settle(() => screen.getByText('repo'))).toBeTruthy();
     act(() => chrome.remove());
-    await waitFor(() => expect(section().dataset.connection).toBe('no-permission'));
+    await settle(() => expect(section().dataset.connection).toBe('no-permission'));
     expect(screen.queryByText('repo')).toBeNull();
     noProjectsShown();
     expect(within(bar()).getByRole('button', { name: 'Connect the companion' })).toBeTruthy();
@@ -232,7 +233,7 @@ describe('the section without the demo, before a companion is connected', () => 
     make(false);
     window.location.hash = '#/projects/p_abcdefgh23';
     render(page());
-    await waitFor(() => expect(section().dataset.connection).toBe('no-permission'));
+    await settle(() => expect(section().dataset.connection).toBe('no-permission'));
     noProjectsShown();
     expect(screen.getByRole('heading', { name: 'Projects', level: 1 })).toBeTruthy();
   });

@@ -12,7 +12,8 @@ import { POPOVER_TEXT } from './popoverText';
 import { ProNotice, ProNoticeProvider } from './ProNotice';
 import { quietLine } from './quietLine';
 import { ROOT_LINE, parseVariants, writtenChoice } from '../../build/variants';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -90,7 +91,7 @@ describe('the popover', () => {
     draw(recordingPurchase(false));
     const trigger = screen.getByRole('button', { name: 'Pro: Tool history' });
     await act(async () => fireEvent.click(trigger));
-    const dialog = await screen.findByRole('dialog', { name: 'Tool history' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Tool history' }));
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     const words = POPOVER_TEXT.features.history;
     expect(dialog.textContent).toContain(words.about);
@@ -104,32 +105,32 @@ describe('the popover', () => {
     const trigger = screen.getByRole('button', { name: 'Pro: Tool history' });
     act(() => trigger.focus());
     await act(async () => fireEvent.click(trigger));
-    const dialog = await screen.findByRole('dialog');
-    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    const dialog = await settle(() => screen.getByRole('dialog'));
+    await settle(() => expect(dialog.contains(document.activeElement)).toBe(true));
     await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(document.activeElement).toBe(trigger);
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await settle(() => expect(document.activeElement).toBe(trigger));
   });
 
   it('closes when the page loses the focus (to an editor’s frame, whose presses never reach the page)', async () => {
     draw(recordingPurchase(false));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pro: Tool history' })));
-    await screen.findByRole('dialog');
+    await settle(() => screen.getByRole('dialog'));
     await act(async () => window.dispatchEvent(new Event('blur')));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('where the way leads somewhere: one action, which asks it with the feature and the place and closes', async () => {
     const purchase = recordingPurchase(true);
     draw(purchase);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pro: Tool history' })));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await settle(() => screen.getByRole('dialog'));
     const actions = within(dialog).getAllByRole('button');
     expect(actions.map(b => b.textContent)).toEqual([POPOVER_TEXT.action]);
     await act(async () => fireEvent.click(actions[0]!));
     expect(purchase.asked).toHaveBeenCalledTimes(1);
     expect(purchase.asked).toHaveBeenCalledWith({ feature: 'history', place: 'tool-page' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('a place without a sentence (automatic copying) draws the button alone; a `line` place the sentence alone', () => {
