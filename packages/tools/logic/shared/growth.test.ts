@@ -1,4 +1,4 @@
-import { GROWTH_BOUND, growth } from './growth';
+import { GROWTH_BOUND, countSteps, growth } from './growth';
 import { describe, expect, it } from 'vitest';
 
 /** A linear pass, a sort and a quadratic stand-in — the shape of a regression. */
@@ -15,7 +15,7 @@ const quadratic = (text: string): number => {
   return sum;
 };
 
-describe('growth — the shape of an algorithm, not milliseconds', () => {
+describe('growth — the shape of an algorithm, in steps', () => {
   it('linear work measures well under the bound', () => {
     expect(growth(linear, n => 'abcdefgh'.repeat(n / 8), 1 << 20)).toBeLessThan(GROWTH_BOUND);
   });
@@ -33,5 +33,23 @@ describe('growth — the shape of an algorithm, not milliseconds', () => {
     const make = (n: number) => 'x'.repeat(n);
     expect(growth(linear, make, 1 << 16, { factor: 16 })).toBeLessThan(GROWTH_BOUND);
     expect(growth(quadratic, make, 1 << 12, { factor: 16 })).toBeGreaterThan(8);
+  });
+});
+
+describe('growth counts steps, the same on every machine', () => {
+  it('the same input counts the same steps every time', () => {
+    const make = (n: number) => 'abcdefgh'.repeat(n / 8);
+    expect(growth(quadratic, make, 1 << 12)).toBe(growth(quadratic, make, 1 << 12));
+    expect(countSteps(() => linear(make(1 << 12)))).toBe(countSteps(() => linear(make(1 << 12))));
+  });
+
+  it('work inside a regular expression is not counted: it throws rather than pass', () => {
+    expect(() =>
+      growth(
+        (text: string) => /(a|aa)+$/.test(text),
+        n => 'a'.repeat(n),
+        1 << 12,
+      ),
+    ).toThrow(/not in counted/);
   });
 });
