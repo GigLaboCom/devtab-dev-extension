@@ -161,6 +161,40 @@ describe('the copy of the scratches and its sync, on the page', () => {
     expect(screen.queryByText('This scratch no longer exists.')).toBeNull();
   });
 
+  it('an address to a scratch made on disk after the page synced asks the companion at once, not at the next period (D63)', async () => {
+    const made = show(setup());
+    const scratches = await group();
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
+    const lists = () =>
+      made.fake.ports.flatMap(p => p.sent).filter(f => (f as { method?: string }).method === 'scratch.list');
+    const before = lists().length;
+    // The companion's menu bar made it a moment ago and sent this tab here; no event says so (an older companion).
+    const id = made.fake.companion.addScratch({ name: 'fresh', language: 'rust', text: 'fn main() {}\n' });
+    act(() => {
+      window.location.hash = `#/projects/scratches/${id}`;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    // `settle` moves the test's clock 10 ms a turn, 50 turns at most: far below the engine's pause and its period.
+    await settle(() => expect(screen.getAllByText('fresh.rs').length).toBeGreaterThan(0));
+    expect(screen.queryByText('This scratch no longer exists.')).toBeNull();
+    expect(lists().length).toBe(before + 1);
+  });
+
+  it('said to be gone while no companion could be asked, the scratch opens once it reaches the copy (another tab’s pass)', async () => {
+    const made = show(setup({ held: false }), '#/projects/scratches/s_abcdefgh23');
+    await settle(() => screen.getByText('This scratch no longer exists.'));
+    await act(async () => {
+      await made.replica.sync.adopt(
+        { name: 'late', language: 'go', text: 'package main\n' },
+        'disk',
+        { remoteId: 's_abcdefgh23', version: 'v1', name: 'late', language: 'go', hash: 'h' },
+        's_abcdefgh23',
+      );
+    });
+    await settle(() => expect(screen.getAllByText('late.go').length).toBeGreaterThan(0));
+    expect(screen.queryByText('This scratch no longer exists.')).toBeNull();
+  });
+
   it('an address with the companion’s id of a scratch made here opens it (the ids differ: the companion gives its own)', async () => {
     const made = setup();
     const mine = await made.replica.create('go', { name: 'mine', text: 'package main\n' });
