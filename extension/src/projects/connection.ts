@@ -31,6 +31,7 @@
  */
 import { API_VERSIONS, openClient, realTimers } from './companion/client';
 import { CompanionError } from './types';
+import type { ScratchLanguage } from './api/types.gen';
 import type { ConnectionStatus } from './backend';
 import type { CompanionClient, CompanionEventFrame, Handshake, Timers, Welcome } from './companion/client';
 import type { OpenLink } from './companion/link';
@@ -49,6 +50,14 @@ export interface ConnectionDeps {
   extension: string;
   /** This installation's number, said in every `hello` (./companionInstall.ts); absent or null: said without it. */
   install?: CompanionInstall;
+  /**
+   * The languages of the page's editor, said in every `hello` (D62, `hello.languages`); absent, null or failing: said
+   * without them. A companion before the field refuses a `hello` that has it (`invalid-params`, before its `welcome`):
+   * the connection then shakes hands again at once without it, and leaves it out until this connection is made again
+   * or a companion announces the field's limits (`welcome.limits.maxScratchLanguages`) — one more handshake per start
+   * of the worker with an older companion, never a loop.
+   */
+  languages?: () => Promise<readonly ScratchLanguage[] | null>;
   /**
    * Reloads the page (after a grant, when `connectNative` has not appeared on it — finding 8); absent (the service
    * worker, which cannot reload itself): it connects anyway, and a port that cannot be opened says `no-permission`.
@@ -105,6 +114,8 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   let disposed = false;
   let generation = 0;
   let waiters: { resolve(client: CompanionClient): void; reject(error: CompanionError): void }[] = [];
+  /** False once a companion refused `hello.languages`; true again when one announces the field's limits. */
+  let takesLanguages = true;
 
   /** The page holds on to a companion it was connected to: winning its port back, or `held`. */
   const holding = (): boolean => current.state === 'reconnecting' || current.held === true;
@@ -167,6 +178,16 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     return { state: 'not-running', connecting: false, detail: reason.message, retryAt: now() + retryMs };
   };
 
+  /** The list for `hello.languages`, unless this companion did not take it; any failure only leaves it out. */
+  const languagesOf = async (): Promise<readonly ScratchLanguage[] | null> => {
+    if (!takesLanguages || !deps.languages) return null;
+    try {
+      return await deps.languages();
+    } catch {
+      return null;
+    }
+  };
+
   /** The number for `hello`, made at the first connection; any failure of its storage only leaves it out. */
   const installNumber = async (): Promise<string | null> => {
     try {
@@ -183,14 +204,24 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     set({ ...current, connecting: true });
     attempt = (async () => {
       const install = await installNumber();
+      const languages = await languagesOf();
       // Left, or the permission removed, while the storage answered: no port is opened for nothing.
       if (disposed || mine !== generation) return;
-      const { handshake, client: next } = await openClient({
-        openLink: deps.openLink,
-        extension: deps.extension,
-        ...(install !== null && { install }),
-        timers,
-      });
+      const shake = (withLanguages: boolean) =>
+        openClient({
+          openLink: deps.openLink,
+          extension: deps.extension,
+          ...(install !== null && { install }),
+          ...(withLanguages && languages && { languages }),
+          timers,
+        });
+      let { handshake, client: next } = await shake(true);
+      if (languages && handshake.kind === 'refused' && handshake.code === 'invalid-params') {
+        // A companion before `hello.languages`: the same handshake again at once, without the field (once).
+        takesLanguages = false;
+        if (disposed || mine !== generation) return;
+        ({ handshake, client: next } = await shake(false));
+      }
       if (disposed || mine !== generation) {
         next?.close();
         return;
@@ -212,6 +243,8 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       }
       client = next;
       lastWelcome = next.welcome;
+      // A companion that announces the field's limits takes it: the next `hello` says the languages again.
+      if (next.welcome.limits.maxScratchLanguages !== undefined) takesLanguages = true;
       lost = 0;
       next.onEvent(event => {
         if (event.name === 'server.restarted') void relist(next);

@@ -22,6 +22,8 @@ export interface ScriptedCompanion {
   subscribed: Set<string>;
   /** What each `hello` said in `install`, oldest first; null: none, or not in the contract's shape. */
   installs: (string | null)[];
+  /** What each `hello` said in `languages` (D62), oldest first; null: none sent. */
+  languagesSaid: (unknown[] | null)[];
   /** What `log.write` wrote (`log` set), one entry a batch that wrote any, in order: the records as written. */
   logs: { visit: string; records: Record<string, unknown>[] }[];
   setLogLevel(level: 'debug' | 'info' | 'warn' | 'error' | 'off'): void;
@@ -120,4 +122,9 @@ export declare const createCompanion: (options?: {
   scratches?: boolean;
   /** The scratches in its folder as it starts: what its shortcut made before the page opened. */
   scratchesAtStart?: { name?: string; language?: string; text?: string }[];
+  /**
+   * `refuse`: a companion before `hello.languages` (D62) — a `hello` with the field is answered `invalid-params`, and
+   * its welcome announces none of the field's limits. `take` (the default): it takes the list.
+   */
+  helloLanguages?: 'take' | 'refuse';
 }) => ScriptedCompanion;

@@ -13,7 +13,7 @@ import { ChunkError, Chunks } from './chunks';
 import { errorCode, serverFrame } from './link';
 import { realTimers } from './timers';
 import { CompanionError } from '../types';
-import type { AnnouncedLimits, ErrorCode, ServerFrame } from '../api/types.gen';
+import type { AnnouncedLimits, ErrorCode, ScratchLanguage, ServerFrame } from '../api/types.gen';
 import type { LinkClosed, OpenLink } from './link';
 import type { Timers } from './timers';
 
@@ -74,6 +74,11 @@ export interface ClientOptions {
   extension: string;
   /** This installation's number for `hello.install` (../companionInstall.ts); absent: the handshake goes without it. */
   install?: string;
+  /**
+   * The languages of the page's editor for `hello.languages` (D62): the list a scratch's language is chosen from in the
+   * companion's menu bar. Absent: the handshake goes without it (a companion before the field refuses it).
+   */
+  languages?: readonly ScratchLanguage[];
   api?: readonly number[];
   handshakeMs?: number;
   timers?: Timers;
@@ -325,5 +330,6 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
       extension: options.extension,
       api: [...(options.api ?? API_VERSIONS)],
       ...(options.install !== undefined && { install: options.install }),
+      ...(options.languages !== undefined && { languages: options.languages.map(l => ({ ...l })) }),
     });
   });

@@ -8,6 +8,7 @@
  * At the worker's first run, so a page's port that woke it reaches its listener.
  */
 import { createCompanionHub, COMPANION_PORT } from './hub';
+import { chromeScratchLanguages } from './languages';
 import { canConnectNative, nativeLink } from '@src/projects/companion/link';
 import { chromeCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
@@ -47,6 +48,7 @@ export const startCompanionWorker = (api: CompanionWorkerApi): CompanionHub => {
         openLink: nativeLink,
         extension: api.runtime.getManifest().version,
         install: chromeCompanionInstall(),
+        languages: chromeScratchLanguages(() => chrome.storage?.local ?? null),
         keepTrying,
       }),
     openTab: openPage(api),
