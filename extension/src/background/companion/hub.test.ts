@@ -241,7 +241,8 @@ describe('one connection to the companion for every page', () => {
     await ca.call('page.activity', { visible: true, focusedAt: 1_000 });
     await cb.call('page.activity', { visible: false, focusedAt: 5_000 });
     const told = sentCalls(fake, 'page.activity').map(f => (f as { params: unknown }).params);
-    expect(told.at(-1)).toEqual({ visible: true, focusedAt: 5_000 });
+    // The companion sends `scratch.changed` (its welcome says so): scratches come to this worker too (D63).
+    expect(told.at(-1)).toEqual({ visible: true, focusedAt: 5_000, opens: ['scratch'] });
 
     const got = { a: [] as unknown[], b: [] as unknown[], c: [] as unknown[] };
     a.onEvent(e => e.name === 'open.requested' && got.a.push(e.data));
@@ -260,13 +261,22 @@ describe('one connection to the companion for every page', () => {
     await settle();
     // The worker told the companion of itself, so it is handed the file and not left to start a browser.
     expect(sentCalls(fake, 'page.activity').map(f => (f as { params: unknown }).params)).toEqual([
-      { visible: false, focusedAt: 0 },
+      { visible: false, focusedAt: 0, opens: ['scratch'] },
     ]);
     const token = 'b'.repeat(32);
     fake.emit('open.requested', null, { token });
     fake.emit('open.requested', null, { token: '../not-a-token' });
     await settle();
     expect(openTab.mock.calls).toEqual([[`#/projects/open/${token}`]]);
+  });
+
+  it('a companion before `scratch.changed` is not told that scratches come: it would refuse the field', async () => {
+    const { fake, world } = setup({ openFiles: true, scratchEvents: false });
+    await world.hub.start();
+    await settle();
+    expect(sentCalls(fake, 'page.activity').map(f => (f as { params: unknown }).params)).toEqual([
+      { visible: false, focusedAt: 0 },
+    ]);
   });
 
   describe('by the setting «Open files and scratches in» (D63)', () => {

@@ -10,7 +10,7 @@
  * page does not even try. The event comes with the companion's own events (`subscribe(null, …)`): the worker hands it
  * to the page that told the latest focus with `page.activity` (src/background/companion/hub.ts), or opens a page.
  */
-import { SCRATCH_ID_SHAPE } from '../scratch/store';
+import { summaryOf } from '../scratch/diskWire';
 import { CompanionError } from '../types';
 import type { ProjectBackend } from '../backend';
 import type { Method } from '../types';
@@ -113,8 +113,11 @@ export const companionOpenedFiles: OpenedFilesFactory = Object.assign(
           const file = fileOf(answer);
           if (file) return { kind: 'file', file, at };
         }
-        if (answer.kind === 'scratch' && typeof answer.scratch === 'string' && SCRATCH_ID_SHAPE.test(answer.scratch))
-          return { kind: 'scratch', scratch: answer.scratch };
+        if (answer.kind === 'scratch') {
+          // The scratch as `scratch.list` gives it (D63); the page opens it by its id.
+          const scratch = summaryOf(answer.scratch);
+          if (scratch) return { kind: 'scratch', scratch: scratch.id };
+        }
         if (
           answer.kind === 'project' &&
           isText(answer.project) &&

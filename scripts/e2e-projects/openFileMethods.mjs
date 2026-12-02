@@ -190,7 +190,7 @@ export const openFileMethods = ({ error, hashOf, now = Date.now }) => {
     /**
      * A file opened by a person: `{ name, displayPath, text, mode, executes, reason, via, line, column, token }`, or a
      * file of an added project: `{ project, path, class, line, column, token }`, or a scratch the companion opened:
-     * `{ scratch: '<its id>' }` (D63; claimed as `kind: "scratch"`). Returns the token (empty with
+     * `{ scratch: <its summary, as scratch.list gives it> }` (D63; claimed as `kind: "scratch"`). Returns the token (empty with
      * `claimed`: the file is listed as if a page had claimed it before).
      */
     offer(spec) {

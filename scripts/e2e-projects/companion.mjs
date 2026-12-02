@@ -49,7 +49,9 @@
 // `installs` is what each `hello` said in `install` (step O3), oldest first: the number as the companion would keep it,
 // or null — none sent, or not in the contract's shape (the companion ignores such a one). `languagesSaid` is what each
 // `hello` said in `languages` (D62), or null; `helloLanguages: 'refuse'` is a companion before that field: it answers a
-// `hello` with it `invalid-params` and announces none of the field's limits.
+// `hello` with it `invalid-params` and announces none of the field's limits. A companion whose welcome names the event
+// `scratch.changed` (the contract's welcome vector does) sends it on each change of a scratch (D63);
+// `scratchEvents: false` is one before the event: its welcome names no events.
 //
 // `log: '<level>'` is a companion that accepts records from the browser (`[browser] accept = true`, `devtab log browser
 // on`) up to that level: it offers `log.write` (the companion's stage Л2), says the level in `companion.state.log`, and
@@ -301,6 +303,7 @@ export const createCompanion = ({
   scratches = false,
   scratchesAtStart = [],
   helloLanguages = 'take',
+  scratchEvents = true,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -351,6 +354,8 @@ export const createCompanion = ({
     ...offeredWelcome,
     limits: contentFlag ? { ...offeredWelcome.limits, ...announced } : { maxRequestBytes, maxTextBytes, ...announced },
   };
+  // A companion before `scratch.changed` names no events in its welcome (the field came with it).
+  if (!scratchEvents) delete welcome.events;
   // A companion before `hello.languages` announces none of its limits.
   if (helloLanguages === 'refuse')
     for (const key of ['maxScratchLanguages', 'maxScratchLanguageLabelChars', 'maxScratchLanguageExtensions'])
@@ -1539,7 +1544,16 @@ export const createCompanion = ({
   for (const spec of openedAtStart) opened.offer({ ...spec, claimed: true });
 
   // Scratches on disk (D58): answered only where `scratches` announces them.
-  const scratchFolder = scratchMethods({ error, now, limits: welcome.limits });
+  // Each change of a scratch goes to the page as the event `scratch.changed` (D63), after the answer that made it —
+  // where the welcome names the event (`scratchEvents`).
+  const scratchFolder = scratchMethods({
+    error,
+    now,
+    limits: welcome.limits,
+    changed: data => {
+      if (welcome.events?.includes('scratch.changed')) queueMicrotask(() => tell('scratch.changed', null, data));
+    },
+  });
   Object.assign(methods, scratchFolder.methods);
   for (const spec of scratchesAtStart) scratchFolder.add(spec);
 
@@ -1702,7 +1716,18 @@ export const createCompanion = ({
     /** A file opened from the system (step O2), and its one-time token: `{ token, file }`. */
     offerFile: spec => opened.offer(spec),
     /** A scratch the companion opened (D63: New Scratch, `devtab scratch new`): its token, claimed as `kind: "scratch"`. */
-    offerScratch: id => opened.offer({ scratch: id }).token,
+    offerScratch: id =>
+      opened.offer({
+        scratch: scratchFolder.summaryOf(id) ?? {
+          id,
+          name: 'scratch',
+          language: 'text',
+          size: 0,
+          created: now(),
+          modified: now(),
+          version: '0000000000000000',
+        },
+      }).token,
     changeOpenedOnDisk: (file, text) => opened.changeOnDisk(file, text),
     replaceOpened: file => opened.replace(file),
     /** A copy in an opened file's history (`content: false`: noted without its text); the point back. */

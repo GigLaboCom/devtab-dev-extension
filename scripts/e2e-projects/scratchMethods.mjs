@@ -4,7 +4,7 @@
 // extension/src/projects/scratch/places.test.ts). No file is written: a scratch is a text in memory with an id, a name,
 // a language, the times and a version, as the companion's folder of scratches keeps it.
 //
-//   scratchMethods({ error, now, limits }) → { methods, scratches, changeOnDisk, add }
+//   scratchMethods({ error, now, limits, changed }) → { methods, scratches, changeOnDisk, add, summaryOf }
 //
 // `limits` are the welcome's (`maxScratches`, `maxScratchBytes`, `maxScratchNameChars`; the contract's 200, 1 MiB and
 // 100 when absent). As the companion does: an id not of its shape (`s_` and 10 base32 characters) is `not-found`; a name
@@ -17,7 +17,8 @@
 // then by when each was made — the companion sorts by file name, which the page does again by its own.
 // `changeOnDisk(id, text)` is another program's edit of the file (a write from the older version then meets
 // `conflict`); `add(spec)` puts a scratch in the folder as the companion's shortcut does (empty, plain text, the name
-// `scratch`; its id back).
+// `scratch`; its id back). `changed(data)` hears each change as the companion's event `scratch.changed` says it (D63:
+// `{ id, deleted, version, name, language }`, the three last null when deleted; the same state never twice).
 
 /** The methods a companion that keeps scratches announces. */
 export const SCRATCH_METHODS = ['scratch.list', 'scratch.read', 'scratch.write', 'scratch.rename', 'scratch.delete'];
@@ -32,7 +33,7 @@ const REFUSED_IN_A_NAME =
 const ENDS = /^[\s\u0085.]|[\s\u0085.]$/u;
 const bytes = text => new TextEncoder().encode(text).length;
 
-export const scratchMethods = ({ error, now = Date.now, limits = {} }) => {
+export const scratchMethods = ({ error, now = Date.now, limits = {}, changed = () => undefined }) => {
   const most = () => limits.maxScratches ?? 200;
   const maxBytes = () => limits.maxScratchBytes ?? 1_048_576;
   const maxName = () => limits.maxScratchNameChars ?? 100;
@@ -86,10 +87,22 @@ export const scratchMethods = ({ error, now = Date.now, limits = {} }) => {
     version: s.version,
   });
   const present = value => value !== undefined && value !== null;
+  /** The last state told of each scratch: the same one is not told twice. */
+  const told = new Map();
+  const tell = (id, s) => {
+    const data = s
+      ? { id, deleted: false, version: s.version, name: s.name, language: s.language }
+      : { id, deleted: true, version: null, name: null, language: null };
+    const key = JSON.stringify(data);
+    if (told.get(id) === key) return;
+    told.set(id, key);
+    changed(data);
+  };
 
   const add = ({ id = nextId(), name = 'scratch', language = 'text', text = '' } = {}) => {
     const at = now();
     scratches.set(id, { id, name, language, text, created: at, modified: at, version: version() });
+    tell(id, scratches.get(id));
     return id;
   };
 
@@ -143,6 +156,7 @@ export const scratchMethods = ({ error, now = Date.now, limits = {} }) => {
         ...(present(name) && { name }),
         ...(present(language) && { language }),
       });
+      tell(s.id, s);
       return summary(s);
     },
     'scratch.rename': params => {
@@ -153,12 +167,14 @@ export const scratchMethods = ({ error, now = Date.now, limits = {} }) => {
       if (present(language)) checkLanguage(language);
       const s = scratchOf(id);
       Object.assign(s, { name, ...(present(language) && { language }) });
+      tell(s.id, s);
       return summary(s);
     },
     'scratch.delete': params => {
       only(params, ['id']);
       scratchOf(params.id);
       scratches.delete(params.id);
+      tell(params.id, null);
       return {};
     },
   };
@@ -167,9 +183,12 @@ export const scratchMethods = ({ error, now = Date.now, limits = {} }) => {
     methods,
     scratches,
     add,
+    /** A scratch as `scratch.list` gives it, or null. */
+    summaryOf: id => (scratches.has(id) ? summary(scratches.get(id)) : null),
     changeOnDisk(id, text) {
       const s = scratches.get(id);
       if (s) Object.assign(s, { text, modified: now(), version: version() });
+      if (s) tell(id, s);
     },
   };
 };

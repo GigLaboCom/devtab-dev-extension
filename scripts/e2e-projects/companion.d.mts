@@ -129,4 +129,9 @@ export declare const createCompanion: (options?: {
    * its welcome announces none of the field's limits. `take` (the default): it takes the list.
    */
   helloLanguages?: 'take' | 'refuse';
+  /**
+   * `false`: a companion before the event `scratch.changed` (D63) — its welcome names no events. Otherwise (the default)
+   * its welcome names the events of the contract's vector, and each change of a scratch is sent as `scratch.changed`.
+   */
+  scratchEvents?: boolean;
 }) => ScriptedCompanion;

@@ -113,9 +113,11 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
     capabilities: (): Capabilities => {
       const page = historyPage();
       const scratches = scratchLimits();
+      const events = connection.welcome()?.events;
       return {
         methods: methods(),
         demo: false,
+        ...(events && { events }),
         ...(page !== undefined && { historyPage: page }),
         ...(scratches && { scratchLimits: scratches }),
       };

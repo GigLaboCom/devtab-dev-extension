@@ -44,6 +44,11 @@ const there = (provider: FakeProvider): [string, string][] =>
 const status = (engine: ReturnType<typeof scratchSync>, id: string) =>
   engine.status().providers.find(p => p.id === id)!;
 
+/** Lets the engine's checks of the copy (promises) run until it sets one more timer than `count`, or a few turns pass. */
+const settleTimers = async (timers: unknown[], count: number): Promise<void> => {
+  for (let i = 0; i < 20 && timers.length <= count; i++) await Promise.resolve();
+};
+
 describe('the sync engine', () => {
   it('first pass: the provider’s scratches come here under their ids, this browser’s go there; then nothing to do', async () => {
     const disk = fakeProvider({ id: 'disk' });
@@ -315,5 +320,74 @@ describe('the sync engine', () => {
     await replica.create('text');
     disk.tell();
     expect(timers).toHaveLength(count);
+  });
+  it('a provider that tells its changes (D63): no pass every period; at once for a state the copy has not, none for one it has', async () => {
+    const timers: { run: () => void; ms: number; every?: boolean }[] = [];
+    const disk = fakeProvider({ id: 'disk', pushes: true });
+    const { replica, engine } = setup([disk], {
+      delayMs: 1_500,
+      periodMs: 30_000,
+      timers: {
+        set: (run, ms) => (timers.push({ run, ms }), timers.length - 1),
+        clear: n => (timers[n as number]!.run = () => undefined),
+        every: (run, ms) => (timers.push({ run, ms, every: true }), timers.length - 1),
+        stop: n => (timers[n as number]!.run = () => undefined),
+      },
+    });
+    const a = value(await replica.create('text', { name: 'a', text: 'one' }));
+    const stop = engine.start();
+    timers[0]!.run();
+    await engine.run();
+    const [remoteId] = disk.files.keys();
+    const count = timers.length;
+    // The period: nothing asked of a provider that tells its changes.
+    timers.find(t => t.every)!.run();
+    expect(timers).toHaveLength(count);
+    // Its own write told back: the copy has that state — no pass.
+    const file = disk.files.get(remoteId!)!;
+    disk.tell({ id: remoteId!, deleted: false, version: file.version, name: file.name, language: file.language });
+    await engine.run();
+    const lists = disk.calls.list;
+    expect(timers).toHaveLength(count);
+    // Another program's edit: a pass at once (no pause), which brings it.
+    disk.edit(remoteId!, { text: 'two' });
+    const edited = disk.files.get(remoteId!)!;
+    disk.tell({ id: remoteId!, deleted: false, version: edited.version, name: edited.name, language: edited.language });
+    await settleTimers(timers, count);
+    expect(timers.at(-1)).toMatchObject({ ms: 0 });
+    timers.at(-1)!.run();
+    await engine.run();
+    expect(await replica.read(a.id)).toBe('two');
+    expect(disk.calls.list).toBeGreaterThan(lists);
+    // Deleted there: told, a pass at once.
+    const before = timers.length;
+    disk.drop(remoteId!);
+    disk.tell({ id: remoteId!, deleted: true, version: null, name: null, language: null });
+    await settleTimers(timers, before);
+    expect(timers.at(-1)).toMatchObject({ ms: 0 });
+    stop();
+  });
+
+  it('a provider that does not tell its changes is asked every period, another that does notwithstanding', async () => {
+    const timers: { run: () => void; ms: number; every?: boolean }[] = [];
+    const pushing = fakeProvider({ id: 'disk', pushes: true });
+    const quiet = fakeProvider({ id: 'sync' });
+    const { engine } = setup([pushing, quiet], {
+      timers: {
+        set: (run, ms) => (timers.push({ run, ms }), timers.length - 1),
+        clear: n => (timers[n as number]!.run = () => undefined),
+        every: (run, ms) => (timers.push({ run, ms, every: true }), timers.length - 1),
+        stop: n => (timers[n as number]!.run = () => undefined),
+      },
+    });
+    const stop = engine.start();
+    const count = timers.length;
+    timers.find(t => t.every)!.run();
+    expect(timers).toHaveLength(count + 1);
+    // The one that does not tell cannot be reached: nothing to ask on a timer.
+    quiet.reach = 'no-sync';
+    timers.find(t => t.every)!.run();
+    expect(timers).toHaveLength(count + 1);
+    stop();
   });
 });

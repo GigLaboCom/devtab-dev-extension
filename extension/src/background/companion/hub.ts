@@ -18,7 +18,9 @@
  *   profile's worker instead of starting a browser (research/chrome-profiles-macos-privacy.md, (б2)). Where it goes is
  *   the person's setting «Open files and scratches in» (`HubDeps.place`): the DevTab.Dev tab used last — whatever it
  *   shows: a Projects page there gets the event and claims it, any other page of ours is sent to
- *   `#/projects/open/<token>`, which claims it — or a new tab on that address; with no tab of ours, a new tab. Without
+ *   `#/projects/open/<token>`, which claims it — or a new tab on that address; with no tab of ours, a new tab. Scratches
+ *   the companion opens (its menu bar's New Scratch) come the same way: the sum says `opens: ["scratch"]` to a companion
+ *   that names `scratch.changed` in its `welcome.events`, and the claim answers `kind: "scratch"`. Without
  *   `place` (a host with no register of tabs): the Projects page that told the latest focus, a visible one first — the
  *   companion's own rule, applied among the pages — or a new tab.
  * - **Calls**: forwarded as they are, with their cancellation and the parts of a stream; a call made for a connection
@@ -150,10 +152,16 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
         visible ||= page.activity.visible;
         latest = Math.max(latest, page.activity.focusedAt);
       }
-    const sum = `${gen}:${visible}:${latest}`;
+    // Scratches come too (D63) — said only to a companion that sends `scratch.changed`: an older one refuses the field.
+    const opens = connection.welcome()?.events?.includes('scratch.changed') === true;
+    const sum = `${gen}:${visible}:${latest}:${opens}`;
     if (sum === told) return;
     told = sum;
-    own('page.activity', { visible, focusedAt: Math.max(0, Math.floor(latest)) });
+    own('page.activity', {
+      visible,
+      focusedAt: Math.max(0, Math.floor(latest)),
+      ...(opens && { opens: ['scratch'] }),
+    });
   };
 
   /**

@@ -328,6 +328,8 @@ export const syncProvider = (area: ScratchArea, options: SyncProviderOptions = {
       events.addListener(on);
       return () => events.removeListener(on);
     },
+    // Chrome tells every change of the area, another computer's included: no need to ask on a timer.
+    pushes: () => options.events !== undefined && options.events !== null,
   };
 };
 

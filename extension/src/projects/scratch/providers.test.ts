@@ -5,7 +5,7 @@
  * the contract's vectors, read as the page reads them and answered so by the scripted companion; the factory; the
  * person's setting and how D58's one place becomes it.
  */
-import { diskProvider } from './disk';
+import { changeOf, diskProvider } from './disk';
 import { SCRATCH_ID, SCRATCH_METHODS, summaryOf, textOf } from './diskWire';
 import { onlyScratches, providersOn, scratchProviders } from './factory';
 import { fakeProvider } from './fakeProvider';
@@ -331,10 +331,15 @@ describe('the companion’s disk', () => {
 describe('the companion’s scratch.* contract', () => {
   type Response = { type: string; id: number; result?: unknown; error?: { code: string; data?: unknown } };
   type Vector = { request: { id: number; method: string; params: Record<string, unknown> }; response: Response };
-  const files = import.meta.glob<Vector[]>('../api/companion-api-v1/vectors/scratch.*.json', {
-    eager: true,
-    import: 'default',
-  });
+  // The methods' vectors; the event's (`scratch.changed.json`, D63) are read below.
+  const files = import.meta.glob<Vector[]>(
+    ['../api/companion-api-v1/vectors/scratch.*.json', '!../api/companion-api-v1/vectors/scratch.changed.json'],
+    { eager: true, import: 'default' },
+  );
+  const events = import.meta.glob<{ event: { name: string; project: null; data: unknown } }[]>(
+    '../api/companion-api-v1/vectors/scratch.changed.json',
+    { eager: true, import: 'default' },
+  );
   const vectors = Object.values(files)
     .flat()
     .sort((a, b) => a.request.id - b.request.id);
@@ -347,6 +352,20 @@ describe('the companion’s scratch.* contract', () => {
       [...SCRATCH_METHODS].sort(),
     );
     expect(new Set(vectors.map(v => v.request.method))).toEqual(new Set(SCRATCH_METHODS));
+  });
+
+  it('the page reads every `scratch.changed` of the vectors: a state, or gone with the rest null', () => {
+    const said = Object.values(events)
+      .flat()
+      .map(v => changeOf(JSON.parse(JSON.stringify(v.event.data).replaceAll('s_<ID>', 's_aaaaaaaaaa'))));
+    expect(said.length).toBeGreaterThan(0);
+    expect(said.every(s => s !== null)).toBe(true);
+    expect(said.filter(s => s!.deleted)).toEqual([
+      { id: 's_aaaaaaaaaa', deleted: true, version: null, name: null, language: null },
+    ]);
+    expect(said.filter(s => !s!.deleted).every(s => s!.version !== null && s!.name !== null)).toBe(true);
+    expect(changeOf({ id: 'not-an-id', deleted: false })).toBeNull();
+    expect(changeOf({ id: 's_aaaaaaaaaa' })).toBeNull();
   });
 
   it('the page reads every answer of the vectors (their `s_<ID>` as an id the companion gives)', () => {

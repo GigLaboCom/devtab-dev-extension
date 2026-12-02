@@ -1,7 +1,9 @@
 /**
  * The sync engine of scratches (D59): it keeps the copy in this browser (./storage.ts, the page's one list) in step with
- * each provider the person turned on (./provider.ts) — when it starts, when a provider can be reached again or says its
- * scratches changed, a moment after a change here, and every `SYNC_PERIOD_MS`. For each scratch it remembers, per
+ * each provider the person turned on (./provider.ts) — when it starts, when a provider can be reached again, at once when
+ * a provider says one of its scratches changed (the companion's `scratch.changed`, D63: not for a state the copy has —
+ * its own write told back), a moment after a change here, and every `SYNC_PERIOD_MS` while a provider turned on does not
+ * tell its changes by itself (`pushes()`: a companion before the event). For each scratch it remembers, per
  * provider, the link the copy keeps (its id there, the version there, and the revision, name, language and text both
  * had when they were last the same), and a pass over one provider brings the two sides together:
  *
@@ -24,11 +26,11 @@
  */
 import { textHash } from './storage';
 import { SCRATCH_MAX_CHARS, knownLanguage } from './store';
-import type { RemoteScratch, ScratchSyncProvider, ScratchUnavailable } from './provider';
+import type { RemoteChangeSaid, RemoteScratch, ScratchSyncProvider, ScratchUnavailable } from './provider';
 import type { ReplicaEntry, ScratchLink, ScratchReplica } from './storage';
 import type { ScratchProviderId, ScratchRefusal, ScratchRoom } from './store';
 
-/** How often a pass is made while nothing else asks for one. */
+/** How often a pass is made while nothing else asks for one — only while a provider does not tell its changes itself. */
 export const SYNC_PERIOD_MS = 30_000;
 /** How long after a change here a pass is made (an autosave every second makes one pass, not one each). */
 export const SYNC_DELAY_MS = 1_500;
@@ -425,6 +427,24 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
     });
   };
 
+  /** Whether the copy already has what a provider says of one of its scratches (its own write, told back). */
+  const known = async (provider: string, said: RemoteChangeSaid): Promise<boolean> => {
+    const { items, deleted } = await sync.state();
+    const linked = (links: ReplicaEntry['links']) => links[provider]?.remoteId === said.id;
+    if (said.deleted) return !items.some(e => linked(e.links)) && !deleted.some(t => linked(t.links));
+    const entry = items.find(e => linked(e.links));
+    const link = entry?.links[provider];
+    return (
+      !!entry &&
+      !!link &&
+      entry.rev === link.rev &&
+      link.version === said.version &&
+      link.name === said.name &&
+      said.language !== null &&
+      link.language === localLanguage(said.language)
+    );
+  };
+
   const run = (): Promise<void> => {
     if (running) {
       queued ??= running.then(() => {
@@ -463,12 +483,24 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
         }, ms);
       };
       later(0);
-      const period = timers.every(() => later(0), periodMs);
+      // Every period — unless each provider that can be reached tells its changes by itself.
+      const period = timers.every(() => {
+        if (options.providers().some(p => p.unavailable() === null && p.pushes?.() !== true)) later(0);
+      }, periodMs);
       const undo = [
         replica.subscribe?.(() => {
           if (!running) later(delayMs);
         }),
-        ...options.providers().map(p => p.subscribe?.(() => later(delayMs))),
+        ...options.providers().map(p =>
+          p.subscribe?.(said => {
+            if (!said) return later(delayMs);
+            // One scratch changed there: at once, unless the copy already has that state.
+            void known(p.id, said).then(
+              has => has || later(0),
+              () => later(0),
+            );
+          }),
+        ),
       ];
       tell();
       return () => {

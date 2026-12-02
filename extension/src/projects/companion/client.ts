@@ -29,6 +29,11 @@ export interface Welcome {
   server: string;
   platform: string;
   methods: string[];
+  /**
+   * The events this companion sends (`scratch.changed` among them: no need to ask `scratch.list` on a timer, D63);
+   * absent from a companion older than the field.
+   */
+  events?: string[];
   /** A companion older than the full list announces only these two; the rest may be absent. */
   limits: Pick<AnnouncedLimits, 'maxRequestBytes' | 'maxTextBytes'> & Partial<AnnouncedLimits>;
 }
@@ -163,6 +168,8 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
             platform: frame.platform,
             methods: frame.methods,
             limits: frame.limits,
+            ...(Array.isArray(frame.events) &&
+              frame.events.every(e => typeof e === 'string') && { events: [...frame.events] }),
           };
           if (!(options.api ?? API_VERSIONS).includes(frame.api)) {
             finish(

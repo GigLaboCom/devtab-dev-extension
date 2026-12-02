@@ -79,6 +79,8 @@ export interface Capabilities {
    * `maxScratchNameChars`); each absent when not announced.
    */
   scratchLimits?: { most?: number; bytes?: number; nameChars?: number };
+  /** The events it sends, as the companion's `welcome.events` names them (D63); absent: not said (an older one). */
+  events?: readonly string[];
   /** Whether what it shows is the demo's invented data. */
   demo: boolean;
 }
