@@ -1,7 +1,8 @@
 /**
  * Seam `CompanionInstall` — the number of this installation of the extension that the page says to the companion in
  * `hello.install` (the companion's contract; D42, the companion's step O3). When a file is opened from the system and
- * no page of the extension is there, the companion starts the browser itself; if the extension is in more than one of
+ * the extension is not connected (the browser closed — while it runs, the service worker holds the connection and
+ * opens a page itself, src/background/companion), the companion starts the browser itself; if the extension is in more than one of
  * its profiles, it tells them apart by this number, looking for its bytes in the extension's own storage folder of each
  * profile. So the default keeps it in `chrome.storage.local` under `companionInstall` as a plain string — not inside an
  * object, not encoded.

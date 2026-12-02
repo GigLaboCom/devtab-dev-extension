@@ -227,7 +227,8 @@ export const ProjectsPage = ({
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
   const arrivals = useArrivals(route.open);
-  // One backend for the page's life in the section, holding the one port; let go when the section closes (§8.2).
+  // One backend for the page's life in the section, over the worker's one connection (its own port of chrome.runtime
+  // to the service worker, src/projects/relayConnection.ts); let go when the section closes.
   // Made in an effect, not during render: what the effect's cleanup disposed is never used again.
   const [backend, setBackend] = useState<ProjectBackend | null>(null);
   useEffect(() => {

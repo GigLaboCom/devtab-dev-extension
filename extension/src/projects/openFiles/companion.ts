@@ -5,10 +5,10 @@
  * seam's own types, read here field by field: an answer in a shape this module cannot read is an `internal` error,
  * never a crash, and an unknown mark is no mark.
  *
- * The calls go through the page's backend (the section's one port, ../backend.ts): a method the companion's `welcome`
- * does not list is refused there with `unknown-method` and never sent. `offered()` asks the same list, so the page does
- * not even try. The event comes with the companion's own events (`subscribe(null, …)`); the companion sends it only to
- * a connection that has told it `page.activity`.
+ * The calls go through the page's backend (over the worker's one connection, ../backend.ts): a method the companion's
+ * `welcome` does not list is refused there with `unknown-method` and never sent. `offered()` asks the same list, so the
+ * page does not even try. The event comes with the companion's own events (`subscribe(null, …)`): the worker hands it
+ * to the page that told the latest focus with `page.activity` (src/background/companion/hub.ts), or opens a page.
  */
 import { CompanionError } from '../types';
 import type { ProjectBackend } from '../backend';

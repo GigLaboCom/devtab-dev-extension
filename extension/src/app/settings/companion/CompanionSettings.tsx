@@ -118,7 +118,7 @@ const Line = ({ line }: { line: CompanionLine }): ReactElement => (
 );
 
 export const CompanionSettings = ({ link: make = defaultLink }: CompanionSettingsProps): ReactElement => {
-  // One link for the tab's life, holding at most one port; let go when the tab closes. Made in an effect: what the
+  // One link for the tab's life, over the worker's one connection; let go when the tab closes. Made in an effect: what the
   // cleanup disposed is never used again.
   const [link, setLink] = useState<CompanionLink | null>(null);
   useEffect(() => {

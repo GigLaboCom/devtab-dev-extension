@@ -21,7 +21,7 @@ export const runCompanionDiagnostics = async ({ ctx, base, check, sleep, logOf, 
     `${sent(logOf).length} log.write call(s) so far`,
   );
 
-  setMode({ mode: 'normal', log: 'warn' });
+  await setMode({ mode: 'normal', log: 'warn' });
   const page = await ctx.newPage();
   try {
     await page.goto(`${base}#/settings/projects`);
@@ -95,6 +95,6 @@ export const runCompanionDiagnostics = async ({ ctx, base, check, sleep, logOf, 
   } finally {
     await page.evaluate(() => chrome.storage.local.remove('diagnostics.send')).catch(() => undefined);
     await page.close();
-    setMode({ mode: 'normal' });
+    await setMode({ mode: 'normal' });
   }
 };

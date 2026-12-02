@@ -250,6 +250,12 @@ const budgets = {
   historyGaps: budget('extension/src/app/projects/HistoryPanel.tsx', 'GAPS_SHOWN'),
   lastSeenKey: /LAST_SEEN_PREFIX = '([^']+)'/.exec(src('extension/src/projects/lastSeen.ts'))?.[1] ?? '',
   installKey: /COMPANION_INSTALL_KEY = '([^']+)'/.exec(src('extension/src/projects/companionInstall.ts'))?.[1] ?? '',
+  companionAttach: (
+    /ATTACH_AGAIN_MS[^=]*=\s*\[([^\]]*)\]/.exec(src('extension/src/projects/relayConnection.ts'))?.[1] ?? ''
+  )
+    .split(',')
+    .map(v => Number(v.trim().replaceAll('_', '')))
+    .filter(v => !Number.isNaN(v)),
   companionReconnect: (/RECONNECT_MS[^=]*=\s*\[([^\]]*)\]/.exec(src('extension/src/projects/connection.ts'))?.[1] ?? '')
     .split(',')
     .map(v => Number(v.trim().replaceAll('_', '')))
@@ -881,8 +887,18 @@ out.push(
       ],
       [
         'Projects: повтор, пока компаньон «не запущен»',
-        `раз в ${budgets.companionRetry / 1000} с`,
-        '`extension/src/projects/connection.ts`',
+        `раз в ${budgets.companionRetry / 1000} с, пока открыта хоть одна страница с компаньоном (Projects, настройки компаньона); без страниц — при следующей странице или следующем старте фоновой части`,
+        '`extension/src/projects/connection.ts`, `extension/src/background/companion/hub.ts`',
+      ],
+      [
+        'Компаньон: одно соединение расширения',
+        'держит фоновая часть (service worker); подключается при своём старте, если выдано `nativeMessaging`, иначе — по первой просьбе страницы после выдачи',
+        '`extension/src/background/companion/`',
+      ],
+      [
+        'Компаньон: страница снова цепляется к фоновой части после закрытия её порта',
+        `через ${budgets.companionAttach.join(', ')} мс подряд, если порт прожил меньше 1 с; иначе сразу`,
+        '`extension/src/projects/relayConnection.ts`',
       ],
       [
         'Projects: новые попытки после обрыва порта',

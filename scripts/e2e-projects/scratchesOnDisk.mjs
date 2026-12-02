@@ -35,7 +35,7 @@ export const runScratchesOnDisk = async ({ ctx, base, check, logOf, setMode }) =
     `${logOf().filter(r => String(r.method).startsWith('scratch.')).length} call(s)`,
   );
 
-  setMode({ mode: 'normal', scratches: true });
+  await setMode({ mode: 'normal', scratches: true });
   const page = await ctx.newPage();
   try {
     // Away from Projects (no engine there), the copy emptied of what earlier steps left.
@@ -104,7 +104,7 @@ export const runScratchesOnDisk = async ({ ctx, base, check, logOf, setMode }) =
 
   // What the companion's shortcut made before the page opened: a new tab at its address.
   const shortcut = 's_shortcut22';
-  setMode({ mode: 'normal', scratches: true, scratchesAtStart: [{ id: shortcut }] });
+  await setMode({ mode: 'normal', scratches: true, scratchesAtStart: [{ id: shortcut }] });
   const tab = await ctx.newPage();
   try {
     await tab.goto(`${base}#/projects/scratches/${shortcut}`);
@@ -145,6 +145,6 @@ export const runScratchesOnDisk = async ({ ctx, base, check, logOf, setMode }) =
   } finally {
     await forgetCopy(tab).catch(() => undefined);
     await tab.close();
-    setMode({ mode: 'normal' });
+    await setMode({ mode: 'normal' });
   }
 };

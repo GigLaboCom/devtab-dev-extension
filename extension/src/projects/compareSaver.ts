@@ -9,10 +9,10 @@
  *
  * Either way a file changed on disk meanwhile is not overwritten.
  *
- * Who holds the port: «Compare code» is another section, and the Projects section let its port go when the person left
- * it (§8.2). So each Save opens a connection of its own through the Projects section's composition root (the same
- * choice — the companion when it is connected, else the demo), writes, and lets it go: no port stays open while
- * «Compare code» only shows the texts. A side whose backend is not the one that answers now (the companion stopped, or
+ * Who holds the port: the service worker holds the extension's one connection (src/background/companion). Each Save
+ * makes a backend over it through the Projects section's composition root (the same choice — the companion when it is
+ * connected, else the demo), writes, and lets it go: «Compare code» keeps no port of its own to the worker while it
+ * only shows the texts. A side whose backend is not the one that answers now (the companion stopped, or
  * the demo's project with the companion connected) is not written. Loaded by «Compare code»'s root on the first such
  * Save, so its chunk carries none of this.
  *

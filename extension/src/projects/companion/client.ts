@@ -11,9 +11,11 @@
  */
 import { ChunkError, Chunks } from './chunks';
 import { errorCode, serverFrame } from './link';
+import { realTimers } from './timers';
 import { CompanionError } from '../types';
 import type { AnnouncedLimits, ErrorCode, ServerFrame } from '../api/types.gen';
 import type { LinkClosed, OpenLink } from './link';
+import type { Timers } from './timers';
 
 /** The API versions this page speaks. */
 export const API_VERSIONS: readonly number[] = [1];
@@ -63,15 +65,8 @@ export interface CompanionClient {
   readonly malformed: number;
 }
 
-export interface Timers {
-  set(run: () => void, ms: number): unknown;
-  clear(handle: unknown): void;
-}
-
-export const realTimers: Timers = {
-  set: (run, ms) => setTimeout(run, ms),
-  clear: handle => clearTimeout(handle as ReturnType<typeof setTimeout>),
-};
+export { realTimers };
+export type { Timers };
 
 export interface ClientOptions {
   openLink: OpenLink;

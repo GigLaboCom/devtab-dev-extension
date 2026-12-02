@@ -2,8 +2,8 @@
  * The provider `disk` (D59; D58 — the default): the scratches are files in the companion's folder of scratches, and the
  * page reaches them only by the companion's methods `scratch.*` (the contract's
  * ../api/companion-api-v1/methods/scratch.*.schema.json; ./diskWire.ts) and only by the companion's `id`, never by a
- * path. The one module that knows their wire. The calls go through the page's backend (the section's one port,
- * ../backend.ts): a method the companion's `welcome` does not list is refused there and never sent, and `unavailable()`
+ * path. The one module that knows their wire. The calls go through the page's backend (over the worker's one
+ * connection, ../backend.ts): a method the companion's `welcome` does not list is refused there and never sent, and `unavailable()`
  * asks the same list — and the connection —, so the engine waits (`no-companion`, `not-offered`) instead of failing.
  *
  * A text is written from the version it was read at (`baseVersion`, an opaque string compared only for equality): one

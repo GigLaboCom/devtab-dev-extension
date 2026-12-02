@@ -102,5 +102,5 @@ export interface OpenedFiles {
   onRequested(listener: (token: string) => void): () => void;
 }
 
-/** Makes the seam over the page's backend (the one port the section holds). */
+/** Makes the seam over the page's backend (the worker's one connection). */
 export type OpenedFilesFactory = ((backend: ProjectBackend) => OpenedFiles) & { readonly id: string };

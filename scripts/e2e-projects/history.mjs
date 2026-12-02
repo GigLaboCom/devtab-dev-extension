@@ -121,23 +121,23 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
   const saves = calls(mark, 'file.save');
   const saverHost = saves.at(-1)?.pid;
   await sleep(600);
+  // Over the extension's one connection (the service worker's): no host of its own, and the host stays.
   const saverEnded = logOf().some(r => r.pid === saverHost && r.event === 'stdin-end');
   await shoot(page, 'projects-history-compare-saved-light-wide.png');
   check(
-    'projects: «Open in Compare code» — the version on the left, the current file on the right as the project’s file; edited there, Save writes it back (file.save from the version shown, a port of its own, let go)',
+    'projects: «Open in Compare code» — the version on the left, the current file on the right as the project’s file; edited there, Save writes it back (file.save from the version shown, over the extension’s one connection — no port of its own)',
     names[0].startsWith('readme.md (External change') &&
       names[1] === 'readme.md' &&
       projectBadge === 1 &&
       saves.length === 1 &&
       saves[0].params.path === 'docs/readme.md' &&
       typeof saves[0].params.baseHash === 'string' &&
-      !hostsBefore.has(saverHost) &&
-      saverEnded,
+      hostsBefore.has(saverHost) &&
+      !saverEnded,
     `${names.join(' ↔ ')}; ${JSON.stringify(saves.map(s => ({ pid: s.pid, ...s.params })))}; ended ${saverEnded}`,
   );
 
   // ---- a restore, asked with the comparison shown, written from the version shown, undone ---------------------------
-  // The page's own host (fresh) knows nothing of the save above: its file still holds the vectors' text.
   await openFile('src/new.txt');
   await typeInEditor(['X']);
   await page.locator('.kit-projects-save[data-state="saved"]').waitFor({ timeout: 15_000 });
