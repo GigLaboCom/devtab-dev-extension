@@ -171,6 +171,8 @@ const RULES = [
     ['shell'],
   ],
   [/^extension\/src\/app\/(App\.|main\.tsx|index\.html|app\.css)/, ['shell', 'start']],
+  // Each tab tells the service worker where it is (D63): where a file or a scratch the companion opens goes.
+  [/^extension\/src\/(app\/tabPresence|shared\/tabWire)\./, ['shell', 'projects']],
   [/^extension\/src\/shared\/theme\//, ['themes']],
   [/^extension\/src\/app\/(useTheme\.ts|ThemePicker\.tsx)$/, ['themes']],
   [/^packages\/(dna|theme|ui)\//, ['themes', 'shell']],
