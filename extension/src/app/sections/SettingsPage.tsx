@@ -15,7 +15,8 @@
  *   Appearance            the theme (the only place it is chosen); the breadcrumb (where the shell draws the page)
  *   Editor                how the editors indent and show code, generally and by language, the profiles (Pro) —
  *                         app/settings/EditorSettingsGroup.tsx, D39; and what a project decides (its own profile, its
- *                         `.editorconfig`), said where it is chosen
+ *                         `.editorconfig`), said where it is chosen; «Code navigation» in a project's files (Off / By
+ *                         name, D64 — src/editorSettings/navigation.ts)
  *   Shortcuts             the user's keyboard shortcuts for every action (ShortcutSettings.tsx)
  *   Projects & Companion  the connection, the page's own settings for a file that arrives, and what the companion
  *                         decides — shown with the command that changes it, never set from here

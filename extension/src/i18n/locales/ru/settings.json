@@ -36,7 +36,11 @@
     "profile": "Собственный профиль проекта",
     "profileHint": "Выбирается в индикаторе отступа у файла проекта; проект его запоминает.",
     "editorconfig": ".editorconfig проекта",
-    "editorconfigHint": "Определяет, как делаются отступы в файлах проекта; индикатор отступа сообщает, когда это так."
+    "editorconfigHint": "Определяет, как делаются отступы в файлах проекта; индикатор отступа сообщает, когда это так.",
+    "navigation": "Code navigation",
+    "navigationHint": "From a name in a project’s file to where it is declared. By name: looked up by the name in the companion’s index of the project.",
+    "navigationOff": "Off",
+    "navigationByName": "By name (index)"
   },
   "newTab": {
     "label": "Новая вкладка открывает",
@@ -335,6 +339,9 @@
     },
     "editorconfig": {
       "description": "Собственный файл проекта определяет, как делаются отступы в его файлах."
+    },
+    "code-navigation": {
+      "description": "Go from a name to where it is declared: off, or by name through the project’s index."
     },
     "shortcuts": {
       "description": "Клавиши для каждого раздела, инструмента и команды на страницах этого расширения."

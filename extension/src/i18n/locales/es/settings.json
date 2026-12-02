@@ -36,7 +36,11 @@
     "profile": "El perfil propio de un proyecto",
     "profileHint": "Se elige en el indicador de sangría de un archivo del proyecto; el proyecto lo conserva.",
     "editorconfig": "El .editorconfig de un proyecto",
-    "editorconfigHint": "Decide la sangría de los archivos del proyecto; el indicador de sangría avisa cuando lo hace."
+    "editorconfigHint": "Decide la sangría de los archivos del proyecto; el indicador de sangría avisa cuando lo hace.",
+    "navigation": "Code navigation",
+    "navigationHint": "From a name in a project’s file to where it is declared. By name: looked up by the name in the companion’s index of the project.",
+    "navigationOff": "Off",
+    "navigationByName": "By name (index)"
   },
   "newTab": {
     "label": "Una pestaña nueva abre",
@@ -330,6 +334,9 @@
     },
     "editorconfig": {
       "description": "Un archivo propio del proyecto decide la sangría de sus archivos."
+    },
+    "code-navigation": {
+      "description": "Go from a name to where it is declared: off, or by name through the project’s index."
     },
     "shortcuts": {
       "description": "Una tecla para cada sección, herramienta y comando de las páginas de esta extensión."

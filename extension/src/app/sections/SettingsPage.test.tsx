@@ -8,6 +8,7 @@
 import { App } from '../App';
 import { FOUND_MS, areaOf, settingEntries } from '../settings/catalog';
 import { fixedSource } from '@src/edition/fixed';
+import { CODE_NAVIGATION_KEY } from '@src/editorSettings/navigation';
 import { memoryHistoryHost } from '@src/history/behaviors';
 import { ownNewTab } from '@src/newTab/ownNewTab';
 import { SHELL_KEY } from '@src/shell/settings';
@@ -240,6 +241,61 @@ describe('the finder finds the settings', { timeout: 30_000 }, () => {
       fireEvent.change(field, { target: { value: 'breadcrumb' } });
       expect(screen.getAllByRole('option')[0]!.textContent).toContain('Setting · Appearance');
     });
+  });
+});
+
+describe('«Code navigation» (D64)', { timeout: 30_000 }, () => {
+  const row = () =>
+    settle(() => {
+      const found = document.querySelector<HTMLElement>('[data-setting="code-navigation"]');
+      if (!found) throw new Error('no row «Code navigation»');
+      return found;
+    });
+  const choiceOf = async () => {
+    const found = await row();
+    return within(found).getByRole('radio', { checked: true }).textContent;
+  };
+
+  it('stands in Editor → In a project with Off and By name; By name is chosen while nothing is stored', async () => {
+    const { storage } = setup('#/settings/editor');
+    const found = await row();
+    const group = within(found).getByRole('radiogroup', { name: 'Code navigation' });
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map(r => r.textContent),
+    ).toEqual(['Off', 'By name (index)']);
+    await settle(async () => expect(await choiceOf()).toBe('By name (index)'));
+    expect(found.closest('[data-settings="editor-projects"]')).toBeTruthy();
+    // Language servers are not offered (D64: hidden until the probe and the owner's choice).
+    expect(found.textContent).not.toMatch(/precise|language server/i);
+    expect(storage.rows.has(CODE_NAVIGATION_KEY)).toBe(false);
+  });
+
+  it('a choice is kept at once under its key; a stored choice is what the row shows', async () => {
+    const { storage } = setup('#/settings/editor');
+    await settle(async () => expect(await choiceOf()).toBe('By name (index)'));
+    await act(async () => fireEvent.click(within(await row()).getByRole('radio', { name: 'Off' })));
+    await settle(() => expect(storage.rows.get(CODE_NAVIGATION_KEY)).toBe('off'));
+    expect(await choiceOf()).toBe('Off');
+    cleanup();
+    setup('#/settings/editor', { [CODE_NAVIGATION_KEY]: 'off' });
+    await settle(async () => expect(await choiceOf()).toBe('Off'));
+  });
+
+  it('follows a change made on another page', async () => {
+    const { storage } = setup('#/settings/editor');
+    await settle(async () => expect(await choiceOf()).toBe('By name (index)'));
+    await act(async () => storage.area.set({ [CODE_NAVIGATION_KEY]: 'off' }));
+    await settle(async () => expect(await choiceOf()).toBe('Off'));
+  });
+
+  it('the search finds it by what people call it', async () => {
+    setup('#/settings/general');
+    await selected();
+    type('go to declaration');
+    const list = await settle(() => screen.getByRole('listbox', { name: 'Matching settings' }));
+    expect(within(list).getAllByRole('option')[0]!.textContent).toContain('Code navigation');
   });
 });
 
