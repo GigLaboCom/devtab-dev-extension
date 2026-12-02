@@ -4,7 +4,7 @@
 import { decodeBase64, decodeImageInput, describeImage, formatOutput, svgActiveIn, svgDimensions } from './index';
 import { ascii, concat, makeFtyp, randomBytes, seeded, utf8 } from './testing/images';
 import { bytesToBase64, parseBase64 } from '@workspace/tools-shared/base64';
-import { GROWTH_BOUND, timeGrowth } from '@workspace/tools-shared/time-growth';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { LineLength, OutputForm } from './index';
 
@@ -85,11 +85,11 @@ describe('the fast Base64 path', () => {
 describe('linear on the worst inputs (a megabyte each)', () => {
   /**
    * The shape of the cost: 1 MiB against sixteen inputs of 64 KiB — a linear scan about 1, a quadratic one about 16.
-   * The work is regular expressions over the whole text and `atob`, where no step is counted: `timeGrowth`, a ratio
-   * of times taken in alternation, never milliseconds.
+   * The work is regular expressions over the whole text and `atob`: `growth` counts the characters they cover, and
+   * recheck judges each expression (none may backtrack).
    */
   const ratio = (make: (n: number) => string, run: (text: string) => unknown): number =>
-    timeGrowth(run, make, 64 * 1024, { factor: 16 });
+    growth(run, make, 64 * 1024, { factor: 16 });
   it.each([
     ['many unclosed entity declarations', (n: number) => '<!ENTITY a '.repeat(n / 11)],
     ['many event-like words', (n: number) => ' on'.repeat(n / 3)],

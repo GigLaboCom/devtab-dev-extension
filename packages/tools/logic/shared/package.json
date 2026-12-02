@@ -1,7 +1,7 @@
 {
   "name": "@workspace/tools-shared",
   "version": "0.1.0",
-  "description": "Pure code shared by the tools and their hosts (D14): randomness (random), bytes as hex (hex), Base64 (base64), instants for people (time), the exact JSON scanner (json-scan), a strict DER reader (der), how deep markup nests before the HTML parser sees it (html-depth), a test of an algorithm's growth in counted steps (growth; time-growth for work inside a regular expression or a built-in) — the modules the tool specifications name — and the tool history (D17): the record envelope, the filter model, the HistoryStore seam with its in-memory default and shared contract suite, the archive format, the cipher seam (WebCrypto) and the history factory every tool records through.",
+  "description": "Pure code shared by the tools and their hosts (D14): randomness (random), bytes as hex (hex), Base64 (base64), instants for people (time), the exact JSON scanner (json-scan), a strict DER reader (der), how deep markup nests before the HTML parser sees it (html-depth), a test of an algorithm's growth counted in steps and in the characters regular expressions and built-in searches cover, each regular expression judged by recheck (growth) — the modules the tool specifications name — and the tool history (D17): the record envelope, the filter model, the HistoryStore seam with its in-memory default and shared contract suite, the archive format, the cipher seam (WebCrypto) and the history factory every tool records through.",
   "private": true,
   "type": "module",
   "exports": {
@@ -14,7 +14,6 @@
     "./json-scan": "./json-scan.ts",
     "./random": "./random.ts",
     "./time": "./time.ts",
-    "./time-growth": "./time-growth.ts",
     "./history": "./history/index.ts",
     "./history/contract": "./history/contract.ts"
   },
@@ -27,6 +26,7 @@
   "devDependencies": {
     "@extension/tsconfig": "workspace:*",
     "@types/node": "^22.20.1",
+    "recheck": "4.6.2",
     "typescript": "^5.9.3",
     "vitest": "^4.1.10"
   }

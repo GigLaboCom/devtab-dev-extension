@@ -1,7 +1,8 @@
 /**
  * docs/tools/specs/json-schema.md §5 п. 32 and §12: many violations (kept to a bound, all copied), and the shape of the
  * work — linear in the document for validation, `uniqueItems` and the format checks — measured as growth in counted
- * steps, not milliseconds (`@workspace/tools-shared/growth`; the format checks, regular expressions, by `time-growth`).
+ * steps, not milliseconds (`@workspace/tools-shared/growth`; the format checks' regular expressions by the characters
+ * they cover, each judged by recheck).
  */
 import { checkDocument } from './check';
 import { compileSchemas } from './compile';
@@ -9,7 +10,6 @@ import { checkFormat } from './formats';
 import { MAX_ROWS, MAX_VIOLATIONS, Session } from './run';
 import { growth, GROWTH_BOUND } from '@workspace/tools-shared/growth';
 import { parseJsonTree } from '@workspace/tools-shared/json-scan';
-import { timeGrowth } from '@workspace/tools-shared/time-growth';
 import { describe, expect, it } from 'vitest';
 import type { JsonNode } from '@workspace/tools-shared/json-scan';
 
@@ -114,17 +114,12 @@ describe('the shape of the work', () => {
     ).toBeLessThan(GROWTH_BOUND);
   });
 
-  // A format check written as code is counted in steps (`growth`); one that is a single regular expression has no
-  // steps to count — `growth` refuses it — and only that one is a ratio of times (`timeGrowth`, taken in alternation,
-  // never milliseconds).
-  const shapeOf = (run: (s: string) => unknown, make: (n: number) => string): number => {
-    try {
-      return growth(run, make, 20_000);
-    } catch (error) {
-      if (!String(error).includes('not in counted')) throw error;
-      return timeGrowth(run, make, 20_000, { rounds: 3 });
-    }
-  };
+  // A format check written as code is counted in steps; one that is a regular expression, by the characters the
+  // expression covers — and recheck judges the expression: it must not backtrack (`growth`).
+  // Some checks answer from a bounded part by design — host names (253 characters) and IPv6 addresses (45) by their
+  // length first, a date-time at its first `T`, an address at its last `@` — so no least amount of work is required.
+  const shapeOf = (f: string, make: (n: number) => string): number =>
+    growth(s => checkFormat(f, s), make, 20_000, { units: () => 0 });
   it('every format check is linear on hostile strings', { timeout: 120_000 }, () => {
     const shapes = [
       (n: number) => 'a'.repeat(n),
@@ -148,7 +143,7 @@ describe('the shape of the work', () => {
       'ipv6',
     ]) {
       for (const shape of shapes) {
-        const g = shapeOf(s => checkFormat(f, s), shape);
+        const g = shapeOf(f, shape);
         expect([f, shape(8), g < GROWTH_BOUND]).toEqual([f, shape(8), true]);
       }
     }

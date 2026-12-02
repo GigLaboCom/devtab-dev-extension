@@ -43,7 +43,7 @@ import {
   utf8,
 } from './testing/images';
 import { bytesToBase64 } from '@workspace/tools-shared/base64';
-import { GROWTH_BOUND, timeGrowth } from '@workspace/tools-shared/time-growth';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { DecodeImageResult, DecodedImage } from './index';
 
@@ -269,9 +269,10 @@ describe('§7 detectBase64Image', () => {
   it('a megabyte of the worst input is one pass', { timeout: 60_000 }, () => {
     const worst = (n: number) => `iVBORw0KGgo${'A '.repeat(n / 2)}!`;
     expect(detectBase64Image(worst(1024 * 1024))).toBe(false);
-    // The shape of the cost: a megabyte against eight inputs of 128 Ki — linear about 1, quadratic about 8. The work is
-    // two regular expressions over the whole text, where no step is counted: `timeGrowth`, a ratio of times.
-    expect(timeGrowth(detectBase64Image, worst, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
+    // The shape of the cost: a megabyte against eight inputs of 128 Ki — linear about 1, quadratic about 8, counted:
+    // the work is two regular expressions over the whole text, so `growth` counts the characters they cover and has
+    // recheck judge them (they must not backtrack).
+    expect(growth(detectBase64Image, worst, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
   });
 });
 

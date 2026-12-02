@@ -12,3 +12,13 @@ allowBuilds:
 
 patchedDependencies:
   '@radix-ui/react-select@2.4.1': patches/@radix-ui__react-select@2.4.1.patch
+
+# recheck (the tests' check of regular expressions, packages/tools/logic/shared/growth.ts) runs its pure JavaScript
+# build only; its native and Java builds are optional and never used.
+ignoredOptionalDependencies:
+  - recheck-jar
+  - recheck-linux-arm64
+  - recheck-linux-x64
+  - recheck-macos-arm64
+  - recheck-macos-x64
+  - recheck-windows-x64

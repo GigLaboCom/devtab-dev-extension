@@ -12,7 +12,6 @@ import {
 import { DUMP_MESSAGE, parseHex } from './parse';
 import { GROWTH_BOUND, countSteps, growth } from '@workspace/tools-shared/growth';
 import { bytesToHex } from '@workspace/tools-shared/hex';
-import { timeGrowth } from '@workspace/tools-shared/time-growth';
 import { describe, expect, it } from 'vitest';
 import type { HexFormat, HexOptions, TextEncodingId } from './logic';
 
@@ -538,8 +537,8 @@ describe('hexDump by table: the same text as before (properties)', () => {
 });
 
 describe('§12 and long input: linear time, bounded expressions', () => {
-  // Counted in steps, never in milliseconds (`growth`, `countSteps`): the same answer on every machine. A step that is
-  // one built-in call (a regular expression over the whole text) has no steps to count; `growth` refuses it.
+  // Counted, never timed (`growth`, `countSteps`): the same answer on every machine. A regular expression over the
+  // whole text counts the characters it covers, and recheck judges it (it must not backtrack).
   it('the dump check and the reader on 300,000 characters of the worst kinds: linear', { timeout: 120_000 }, () => {
     // One line that starts like a hexdump -C line and has no `|`; one like xxd's that never gets its ": ".
     const shapes: Array<(n: number) => string> = [
@@ -549,17 +548,7 @@ describe('§12 and long input: linear time, bounded expressions', () => {
       n => ' ,'.repeat(n / 2),
       n => '\\x41'.repeat(n / 4),
     ];
-    // A shape the reader takes in one regular expression has no steps to count (`growth` refuses it): only that one is
-    // a ratio of times (`timeGrowth`, taken in alternation, never milliseconds).
-    const shapeOf = (make: (n: number) => string): number => {
-      try {
-        return growth(parseHex, make, 37_500);
-      } catch (error) {
-        if (!String(error).includes('not in counted')) throw error;
-        return timeGrowth(parseHex, make, 37_500);
-      }
-    };
-    for (const make of shapes) expect(shapeOf(make)).toBeLessThan(GROWTH_BOUND);
+    for (const make of shapes) expect(growth(parseHex, make, 37_500)).toBeLessThan(GROWTH_BOUND);
     const almostDump = shapes[0]!(300_000);
     const oddLong = shapes[2]!(300_000);
     expect(parseError(almostDump).message).toBe('odd number of hex digits in "4"');

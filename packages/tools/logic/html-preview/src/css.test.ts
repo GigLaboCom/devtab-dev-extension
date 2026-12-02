@@ -4,7 +4,6 @@
 // (`url(#id)`) stay in the properties that take them without a fetch.
 import { attributeLoads, cleanCss, cssLoads } from './css';
 import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
-import { timeGrowth } from '@workspace/tools-shared/time-growth';
 import { describe, expect, it } from 'vitest';
 
 const sheet = (css: string) => cleanCss(css, 'sheet');
@@ -212,12 +211,9 @@ describe('cleanCss on large and hostile inputs', () => {
     ['an unterminated string', (n: number) => `a{b:"${'x'.repeat(n)}`],
     ['escapes', (n: number) => 'a{b:' + '\\75'.repeat(n / 3)],
     ['declarations', (n: number) => 'a{' + 'color:red;'.repeat(n / 10) + '}'],
-  ])('%s: linear — a megabyte costs about what eight times 128 Ki do', { timeout: 60_000 }, (name, make) => {
-    if (name === 'an unterminated comment') {
-      // The comment's end is looked for by `indexOf`, where no step is counted: a ratio of times (`timeGrowth`, taken
-      // in alternation, never milliseconds).
-      expect(timeGrowth(sheet, make, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
-    } else expect(growth(sheet, make, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
+  ])('%s: linear — a megabyte costs about what eight times 128 Ki do', { timeout: 60_000 }, (_name, make) => {
+    // An unterminated comment's end is looked for by `indexOf`: `growth` counts the characters it scans.
+    expect(growth(sheet, make, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
     expect(loadsAnything(sheet(make(1024 * 1024)).css)).toBe(false);
   });
 });
