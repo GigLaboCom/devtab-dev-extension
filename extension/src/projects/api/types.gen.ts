@@ -947,6 +947,16 @@ export type ProjectsChanged = Record<string, never>;
 /** `server.restarted`: a new server is ready; read again what is shown. No data. Sent once, to every page connected at that moment (`project` null), when the server inside a `devtabd` that just started becomes ready: until then that page's reads were answered `server-restarting`. A server that fails ends `devtabd` (the page sees its connection end and connects again); a page that connects after the server is ready gets nothing. */
 export type ServerRestarted = Record<string, never>;
 
+/** One language of the page's editor, as the page names it in `hello.languages` (D62): its id (what a scratch keeps), its name as the page shows it, and the file extensions the page gives it, the first being the one a file of it is saved with. The companion keeps the last list a page sent and the menu bar shows it. */
+export interface ScratchLanguage {
+  /** Its file extensions without the dot, lowercase, the first the one a file of it is saved with (at most `limits.maxScratchLanguageExtensions`; may be empty). */
+  extensions?: string[];
+  /** The language's id, as a scratch keeps it (`text`, `python`, …). */
+  id: string;
+  /** Its name as the page shows it, in the page's language (1 to `limits.maxScratchLanguageLabelChars` characters, no control, invisible or bidirectional character). */
+  label: string;
+}
+
 /** Every limit of the API, as `welcome.limits` announces them: the values this companion enforces (the defaults are in `docs/api.md`). */
 export interface AnnouncedLimits {
   /** Bytes sniffed for a NUL to call a file binary. */
@@ -985,6 +995,12 @@ export interface AnnouncedLimits {
   maxRequestBytes: number;
   /** Largest text of a scratch, in bytes of UTF-8 (`too-large` above it). */
   maxScratchBytes: number;
+  /** Most file extensions of one language in `hello.languages` (a list with more is not kept). */
+  maxScratchLanguageExtensions: number;
+  /** Longest name of a language in `hello.languages`, in characters (a list with a longer one is not kept). */
+  maxScratchLanguageLabelChars: number;
+  /** Most languages in `hello.languages` (a longer list is not kept). */
+  maxScratchLanguages: number;
   /** Longest name of a scratch, without its extension, in characters (`invalid-params` above it). */
   maxScratchNameChars: number;
   /** Most scratches the companion keeps on disk (`too-many-scratches` for one more). */
@@ -1253,6 +1269,7 @@ export type ClientFrame =
       api: number[];
       extension: string;
       install?: string | null;
+      languages?: ScratchLanguage[] | null;
       type: 'hello';
     }
   | {

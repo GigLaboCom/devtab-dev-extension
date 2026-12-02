@@ -1,4 +1,4 @@
-09717ffee0a5b9665c1716b54109f919a0ab099619add436c42113dd49ac3a24  companion-api-v1/envelope.schema.json
+1ba121ea4db5b26f63eba74f60ddf25163da3ad35a826de76431a93d5ac49727  companion-api-v1/envelope.schema.json
 4c9a4b34367a3beadefd888075f763a39222b9ebf102b6fca4b8afd0b320c5cb  companion-api-v1/errors.json
 b6c161e5250f38f6f18e0ef4a5609ebce284507ced529a9887cb4efcb4bae57b  companion-api-v1/events.schema.json
 5868cf38ef77d910cb9903956efec6696961a70545350c7044247524fa4e4372  companion-api-v1/methods/companion.pause.schema.json
@@ -78,7 +78,7 @@ d970d7ea6b639cb3d515e6e7bd95c68d1f51db0a9c5b11130303da99c544db00  companion-api-
 89cc828cf336c4d676292a50c0167fa42540354c22b90bb28c7a52971373415f  companion-api-v1/vectors/git.rollback.json
 c3a09c84bbc12c692326ee56a9d2a8715cfca157ca866a8c87a63342ceda3fed  companion-api-v1/vectors/git.status.json
 046cb9f6147a5f40b90fef138d0861323af3e69610050c4fc1d0d766ddcf4c21  companion-api-v1/vectors/git.undoCommit.json
-e3b8d83391b26b0df547f0e5decdcef4b7a47cb62e835f382c9db5e0e3ce97f2  companion-api-v1/vectors/hello.json
+d26c5228417361ef7542c3dd98d9c1442b158799585c62367387c29366cb5497  companion-api-v1/vectors/hello.json
 ae77528d917e33e78c6ad379a9ea35c93721082a083675124c01810506fc3ce1  companion-api-v1/vectors/history.content.json
 c7768688b4fd59ffc68e49c78774b98360452aa7b32c3b81b95b1fdf2527dac2  companion-api-v1/vectors/history.file.json
 1fa2034851ea7ff6568190d5d997ea9ed9f6eadcd69805ab81f09de3ecf59933  companion-api-v1/vectors/history.project.json
