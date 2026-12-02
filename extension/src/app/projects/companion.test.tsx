@@ -96,7 +96,7 @@ describe('the section and the companion', () => {
 
   it('not installed, not running, another version, no project: each said as text', async () => {
     const cases = [
-      ['not-installed', () => make(true).fake, 'The companion is not installed. It runs on macOS only.'],
+      ['not-installed', () => make(true).fake, 'The companion is not installed. It runs on macOS and Linux.'],
       ['not-running', () => make(true, { mode: 'not-running' }).fake, 'devtab doctor'],
       ['version-mismatch', () => make(true, { mode: 'version' }).fake, 'update the extension'],
       ['ready-empty', () => make(true, { mode: 'empty' }).fake, 'cd <project> && devtab add'],
