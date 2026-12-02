@@ -309,7 +309,7 @@ describe('Validate', () => {
     expect(last.kind === 'validate' && last.request.document).toBe('"a"');
   });
 
-  it('more than 1,000 violations: 1,000 rows, 200 a frame, the line, Copy takes all', async () => {
+  it('more than 1,000 violations: 1,000 rows, 200 a frame, the line, Copy takes all', { timeout: 60_000 }, async () => {
     // The rows are built 200 an animation frame (ViolationRows): the frames are stepped one by one on fake timers, so
     // the test counts frames, not how many of them a machine manages in a given time.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });

@@ -45,6 +45,9 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     // What jsdom lacks and the pages use (Blob.text, scrollIntoView).
     setupFiles: ['src/test/setup.ts'],
+    // Only against a hang: a page test waits by turns and the test's clock (src/test/settle.ts), and the time a loaded
+    // machine takes to render is not what it checks.
+    testTimeout: 60_000,
     // Process CSS read as text (`?raw`), so the style check in src/dna.test.ts lints the files and not '' (by default
     // vitest stubs CSS) — as in the second sibling extension. Only those: a plain CSS import (the shell's shell.css)
     // would be inserted into jsdom, whose parser does not take `@layer` with a nested `@media`.

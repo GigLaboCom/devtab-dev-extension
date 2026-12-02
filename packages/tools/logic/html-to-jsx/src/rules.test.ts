@@ -9,6 +9,7 @@ import {
   reactAttributeName,
   styleToObject,
 } from './index.ts';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AttributeNames, JsxOptions } from './index.ts';
 
@@ -524,24 +525,25 @@ describe('limits (§12): no recursion, no quadratic step', () => {
     expect(large / Math.max(small, 1)).toBeLessThan(12);
   }, 60_000);
 
-  it('a megabyte of the worst inputs for the scanners stays fast', () => {
-    const mb = 1 << 20;
-    const cases = [
-      `<p onclick="x()${' '.repeat(mb)};">t</p>`,
-      `<p onclick="${'// c\n'.repeat(mb / 5)}x()">t</p>`,
-      `<p style="color: red${' '.repeat(mb)}x">t</p>`,
-      `<p style="${'a:b;'.repeat(mb / 4)}">t</p>`,
-      `<p>${'&amp;'.repeat(mb / 5)}</p>`,
-      `<p>${' {} '.repeat(mb / 4)}</p>`,
-      `<p title="${'"'.repeat(1)}${'&amp;x'.repeat(mb / 6)}">t</p>`,
-      `<pre>${'`${'.repeat(mb / 3)}</pre>`,
-      `${'<!--'.repeat(mb / 4)}`,
-      `${'<b>a</b> '.repeat(mb / 9)}`,
-    ];
-    for (const markup of cases) {
-      const started = performance.now();
-      convert(markup);
-      expect(performance.now() - started, markup.slice(0, 40)).toBeLessThan(8000);
-    }
-  }, 60_000);
+  it(
+    'a megabyte of the worst inputs for the scanners grows with its size, not its square',
+    { timeout: 600_000 },
+    () => {
+      // `growth`: eight times the input against eight inputs, in V8's counted steps — the same on every machine; the
+      // limit only stops a hang.
+      const cases: Array<(n: number) => string> = [
+        n => `<p onclick="x()${' '.repeat(n)};">t</p>`,
+        n => `<p onclick="${'// c\n'.repeat(n / 5)}x()">t</p>`,
+        n => `<p style="color: red${' '.repeat(n)}x">t</p>`,
+        n => `<p style="${'a:b;'.repeat(n / 4)}">t</p>`,
+        n => `<p>${'&amp;'.repeat(n / 5)}</p>`,
+        n => `<p>${' {} '.repeat(n / 4)}</p>`,
+        n => `<p title="${'"'.repeat(1)}${'&amp;x'.repeat(n / 6)}">t</p>`,
+        n => `<pre>${'`${'.repeat(n / 3)}</pre>`,
+        n => `${'<!--'.repeat(n / 4)}`,
+        n => `${'<b>a</b> '.repeat(n / 9)}`,
+      ];
+      for (const make of cases) expect(growth(convert, make, 32 * 1024), make(40)).toBeLessThan(GROWTH_BOUND);
+    },
+  );
 });

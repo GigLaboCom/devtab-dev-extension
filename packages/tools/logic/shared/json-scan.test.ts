@@ -3,6 +3,7 @@
  * every error of docs/tools/specs/json.md §5 п. 6 and §10 with its place. Moved here from the yaml-json tool, which wrote
  * the first version of this reader; its cases are kept.
  */
+import { GROWTH_BOUND, growth } from './growth';
 import {
   JSON_NUMBER,
   MAX_DEPTH,
@@ -368,27 +369,26 @@ describe('scanJson', () => {
     }
   });
 
-  it('is linear: a megabyte of the worst inputs in well under a second each', () => {
-    const MB = 1024 * 1024;
-    const worst = [
-      `"${'\\\\'.repeat(MB / 2)}"`, // escapes only
-      `"${'a'.repeat(MB)}"`, // one long string
-      `[${'0,'.repeat(MB / 2)}0]`, // many small numbers
-      `{${Array.from({ length: 50_000 }, (_, i) => `"k${i % 7}":${i}`).join(',')}}`, // duplicate keys galore
-      `${'['.repeat(1000)}${']'.repeat(1000)}`.repeat(1).padEnd(MB, ' '), // deep, then whitespace
-      `[1,${'/* x */'.repeat(MB / 8)}2]`, // comments (allowed below)
-      `[${'1'.repeat(MB)}]`, // one huge integer
+  it('is linear: a megabyte of the worst inputs, counted in steps', { timeout: 120_000 }, () => {
+    // `growth`: a megabyte against eight inputs of 128 Ki, in V8's counted steps — linear about 1, the same everywhere.
+    const worst: Array<((n: number) => string) & { units?: (n: number) => number }> = [
+      n => `"${'\\\\'.repeat(n / 2)}"`, // escapes only
+      n => `"${'a'.repeat(n)}"`, // one long string
+      n => `[${'0,'.repeat(n / 2)}0]`, // many small numbers
+      n => `{${Array.from({ length: n / 20 }, (_, i) => `"k${i % 7}":${i}`).join(',')}}`, // duplicate keys galore
+      n => `${'['.repeat(1000)}${']'.repeat(1000)}`.padEnd(n, ' '), // deep, then whitespace
+      // comments (allowed below): a comment's end is looked for at once (`indexOf`), so one unit is a comment
+      Object.assign((n: number) => `[1,${'/* x */'.repeat(n / 8)}2]`, { units: (n: number) => n / 8 }),
+      n => `[${'1'.repeat(n)}]`, // one huge integer
     ];
-    for (const text of worst) {
-      const t0 = performance.now();
-      const r = scanJson(text, { allowComments: true });
-      expect(r.ok, text.slice(0, 40)).toBe(true);
-      expect(performance.now() - t0).toBeLessThan(1_000);
+    const scan = (text: string) => scanJson(text, { allowComments: true });
+    for (const make of worst) {
+      expect(scan(make(1024 * 1024)).ok, make(40)).toBe(true);
+      expect(growth(scan, make, 128 * 1024, { units: make.units }), make(40)).toBeLessThan(GROWTH_BOUND);
     }
-    const unterminated = `[${'"a",'.repeat(MB / 4)}/* never closed`;
-    const t0 = performance.now();
-    expect(scanJson(unterminated, { allowComments: true }).ok).toBe(false);
-    expect(performance.now() - t0).toBeLessThan(1_000);
+    const unterminated = (n: number) => `[${'"a",'.repeat(n / 4)}/* never closed`;
+    expect(scan(unterminated(1024 * 1024)).ok).toBe(false);
+    expect(growth(scan, unterminated, 128 * 1024)).toBeLessThan(GROWTH_BOUND);
   });
 
   it('a long input with long strings is read in linear time', () => {
