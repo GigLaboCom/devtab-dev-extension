@@ -38,6 +38,8 @@ export interface ScriptedCompanion {
     options?: { stream?: string[]; pauseMs?: number; hang?: boolean; apply?: boolean; message?: string },
   ): void;
   setConfirm(answer: Confirm): void;
+  /** The person ran `devtab add --write` (`write` false: `devtab add`) in the project's folder. */
+  addInTerminal(project?: string, write?: boolean): void;
   /** The person ran `devtab push-allow` in the project's folder. */
   allowPush(project?: string): void;
   setIdentity(identity: { name: string; email: string } | null): void;

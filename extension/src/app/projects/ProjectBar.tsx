@@ -7,6 +7,8 @@
  * companion's own window — while it waits the bar says so and offers Cancel (`cancel` closes the window, §4.9). A
  * companion without a window answers with the command to run in Terminal instead, shown verbatim with one sentence;
  * a decline, a window already open, a request too soon after a decline — each said in the page's words (./errors.ts).
+ * When the class then changes from elsewhere (the command run in Terminal: `project.changed`, `projects.changed`), that
+ * note gives way to «writable now» / «read only now».
  * Making it read only is at once. Removing asks here first (the project leaves the list; its folder and history stay).
  */
 import { errorText, toneOf } from './errors';
@@ -85,6 +87,18 @@ export const ProjectBar = ({
   // The cancel of a request still waiting when the bar goes (another project, the section left).
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
+  // The class changed from outside the bar — the command run in Terminal, the companion's window, another tab: what
+  // the bar said about changing it (the command to run, a decline) is settled now, so it says the class instead.
+  const shownClass = useRef(project.class);
+  useEffect(() => {
+    if (shownClass.current === project.class) return;
+    shownClass.current = project.class;
+    setSaid(s =>
+      s && s.kind === 'class' && s.tone !== 'success'
+        ? { said: { text: project.class === 'mine' ? TEXT.madeMine : TEXT.madeView }, tone: 'success', kind: 'class' }
+        : s,
+    );
+  }, [project.class]);
 
   const change = async (): Promise<void> => {
     const abort = new AbortController();

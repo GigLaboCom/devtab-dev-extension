@@ -1704,6 +1704,19 @@ export const createCompanion = ({
     setConfirm(answer) {
       confirm = answer;
     },
+    /**
+     * The person ran `devtab add --write` (or `devtab add`, `write` false) in the project's folder: its class is set in
+     * the terminal, told as the companion tells any change of class (`project.changed`, then `projects.changed`).
+     */
+    addInTerminal(id = PROJECT, write = true) {
+      const p = projects.get(id);
+      if (!p) return;
+      p.cls = write ? 'mine' : 'view';
+      p.via = 'terminal';
+      changed = true;
+      tell('project.changed', id, { class: p.cls, via: 'terminal' });
+      tell('projects.changed', null, {});
+    },
     /** The person ran `devtab push-allow` in the project's folder: its pushes go without asking. */
     allowPush(id = PROJECT) {
       const p = projects.get(id);

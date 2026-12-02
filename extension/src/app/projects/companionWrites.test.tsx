@@ -203,6 +203,23 @@ describe('adding a project and its class (row 4.5)', () => {
     });
     expect(said.textContent).toBe('cd ~/fx/repo && devtab add --write');
   });
+
+  it('the command run in Terminal: the class says so, and the note with the command gives way to «writable now»', async () => {
+    make();
+    show({ section: 'projects', project: PROJECT });
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Make read only' })));
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Make writable…' })));
+    await settle(() => expect(document.querySelector('[data-said="class"] [data-command]')).not.toBeNull());
+    // The person runs the command; the companion tells `project.changed` and `projects.changed`, as it does.
+    act(() => fake.companion.addInTerminal(PROJECT));
+    const shown = () => document.querySelector('.kit-projects-class');
+    await settle(() => expect(shown()?.getAttribute('data-class')).toBe('mine'));
+    expect(shown()?.textContent).toContain('set in the terminal');
+    expect(screen.getByRole('button', { name: 'Make read only' })).toBeTruthy();
+    await settle(() => expect(document.querySelector('[data-said="class"] [data-command]')).toBeNull());
+    expect(document.querySelector('[data-said="class"]')?.textContent).toBe(TEXT.madeMine);
+    expect(document.querySelector('[data-said="class"]')?.getAttribute('data-tone')).toBe('success');
+  });
 });
 
 describe('saving (row 5.4)', () => {
