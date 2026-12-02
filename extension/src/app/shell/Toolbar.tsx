@@ -8,6 +8,7 @@
  */
 import { SHELL_TEXT } from './text';
 import { ariaKeys, keyLabel } from '@src/shared/keyLabels';
+import { destinationTitle } from '@src/tools/words';
 import { SearchIcon } from 'lucide-react';
 import type { Destination } from '@src/shared/destinations';
 import type { KeyChord } from '@src/shared/keys';
@@ -24,22 +25,26 @@ export interface ToolbarProps {
   trail?: readonly Destination[];
 }
 
+/** The places' names are the sidebar's: a tool's in the page's language (src/tools/words.ts, D55). */
 const Breadcrumb = ({ trail }: { trail: readonly Destination[] }): ReactElement => (
   <nav className="kit-breadcrumb" aria-label={SHELL_TEXT.toolbar.breadcrumb}>
     <ol className="kit-breadcrumb-list">
-      {trail.map((place, i) => (
-        <li key={place.id} className="kit-breadcrumb-item">
-          {i < trail.length - 1 ? (
-            <a className="kit-breadcrumb-link" href={place.hash} title={place.title}>
-              {place.title}
-            </a>
-          ) : (
-            <span className="kit-breadcrumb-page" aria-current="page" title={place.title}>
-              {place.title}
-            </span>
-          )}
-        </li>
-      ))}
+      {trail.map((place, i) => {
+        const title = destinationTitle(place);
+        return (
+          <li key={place.id} className="kit-breadcrumb-item">
+            {i < trail.length - 1 ? (
+              <a className="kit-breadcrumb-link" href={place.hash} title={title}>
+                {title}
+              </a>
+            ) : (
+              <span className="kit-breadcrumb-page" aria-current="page" title={title}>
+                {title}
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   </nav>
 );

@@ -10,6 +10,8 @@ import { THEME_STORAGE_KEY } from '@extension/theme';
 import { fixedSource } from '@src/edition/fixed';
 import { licensedSource } from '@src/edition/licensed';
 import { memoryHistoryHost } from '@src/history/behaviors';
+import { IMPLEMENTED_LOCALE_CODES } from '@src/i18n/languages';
+import { setLocale } from '@src/i18n/text';
 import { browserNewTab } from '@src/newTab/browserNewTab';
 import { ownNewTab } from '@src/newTab/ownNewTab';
 import { SHELL_CACHE_KEY, SHELL_KEY } from '@src/shell/settings';
@@ -867,6 +869,21 @@ describe('the breadcrumb', () => {
     expect(document.querySelector('.kit-shell')!.getAttribute('data-breadcrumb')).toBe('on');
     // The headings are still there (shell.css only hides them from the eye).
     expect(screen.getByRole('heading', { name: 'Tools', level: 1 })).toBeTruthy();
+  });
+
+  it('in another language: a tool’s name is the sidebar’s, translated, not the catalogue’s English', async () => {
+    for (const code of IMPLEMENTED_LOCALE_CODES) {
+      await setLocale(code);
+      setup('#/tools/password');
+      await waitFor(() => expect(document.querySelector('.kit-breadcrumb-page')).toBeTruthy());
+      const sidebar = document.querySelector('.kit-nav-sub-item[aria-current="page"] .kit-nav-label')!.textContent;
+      const current = document.querySelector('.kit-breadcrumb-page')!;
+      expect([code, current.textContent, current.getAttribute('title')]).toEqual([code, sidebar, sidebar]);
+      if (code !== 'en') expect(current.textContent, code).not.toBe('Password Generator');
+      cleanup();
+      window.localStorage.clear();
+    }
+    await setLocale('en');
   });
 
   it('a section alone is its name, not a link; an unknown tool is Tools', async () => {
