@@ -151,13 +151,10 @@ describe('limits against a hostile pattern', () => {
     const pattern = `${'*a'.repeat(200)}*b`;
     const path = 'a'.repeat(4000);
     const spent = { steps: 0, exhausted: false };
-    const started = performance.now();
     expect(compileGlob(pattern).matches(path, { spent })).toBe(false);
-    const ms = performance.now() - started;
-    // Checked once per character: past the budget by at most one character's states.
+    // Counted, never timed: checked once per character, past the budget by at most one character's states.
     expect(spent.steps).toBeLessThanOrEqual(MATCH_BUDGET + 5000);
     expect(spent.exhausted).toBe(true);
-    expect(ms).toBeLessThan(1000);
     // Within the budget the same kind of pattern answers right.
     expect(compileGlob('*a*a*a*b').matches(`${'a'.repeat(50)}b`)).toBe(true);
     expect(compileGlob('*a*a*a*b').matches('a'.repeat(50))).toBe(false);

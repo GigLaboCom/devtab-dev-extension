@@ -126,8 +126,8 @@ describe('ties', () => {
   });
 });
 
-describe('time', () => {
-  it('500 places, a query per key press: well under a frame', () => {
+describe('many places', () => {
+  it('500 places, a query per key press: what each finds, best first', () => {
     const many: Destination[] = Array.from({ length: 500 }, (_, i) => ({
       id: `tools/t${i}`,
       kind: 'tool',
@@ -138,10 +138,22 @@ describe('time', () => {
       parent: 'tools',
     }));
     const queries = ['b', 'ba', 'bas', 'b64', 'pswd', 'pasword', 'regex tool', 'zzzz', 'generator 42'];
-    const started = performance.now();
-    for (let round = 0; round < 5; round++) for (const q of queries) matchDestinations(q, many, many.length);
-    const perQuery = (performance.now() - started) / (5 * queries.length);
-    // Recorded in docs/extension-structure.md §18.10; the bound is generous for a busy test machine.
-    expect(perQuery, `${perQuery.toFixed(2)} ms per query over 500 places`).toBeLessThan(50);
+    // What each query finds over 500 places, best first. The time per query is recorded in docs/extension-structure.md
+    // §18.10, measured, not checked here: a test checks the behaviour, never the machine's speed.
+    const found = queries.map(q => {
+      const list = matchDestinations(q, many, many.length);
+      return [q, list.length, list.slice(0, 2).map(m => m.destination.id)];
+    });
+    expect(found).toEqual([
+      ['b', 100, ['tools/t0', 'tools/t5']],
+      ['ba', 100, ['tools/t0', 'tools/t5']],
+      ['bas', 100, ['tools/t0', 'tools/t5']],
+      ['b64', 0, []],
+      ['pswd', 100, ['tools/t2', 'tools/t7']],
+      ['pasword', 100, ['tools/t2', 'tools/t7']],
+      ['regex tool', 100, ['tools/t4', 'tools/t9']],
+      ['zzzz', 0, []],
+      ['generator 42', 11, ['tools/t42', 'tools/t420']],
+    ]);
   });
 });

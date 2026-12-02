@@ -163,11 +163,9 @@ describe('detectIndent: the indentation a text already uses', () => {
   });
 
   it('a huge or hostile text is judged by its start, within bounds', () => {
-    // 200 000 lines: only the first 10 000 count, and it ends in time.
+    // 200 000 lines: only the first 10 000 count (the bounds below show what is not read; no clock).
     const huge = `${lines(0, 2, 4, 2)}\n`.repeat(50_000);
-    const started = performance.now();
     expect(detectIndent(huge)).toEqual({ indentStyle: 'space', indentSize: 2 });
-    expect(performance.now() - started).toBeLessThan(500);
     // Past the line limit, a different indentation is not read.
     const head = `${lines(0, '\t', '\t', '\t', '\t', '\t')}\n`;
     const tail = `${lines(0, 4, 8, 4)}\n`.repeat(DETECT_MAX_LINES);
