@@ -144,7 +144,7 @@
     "noPermission": "Não conectado. Este navegador não permitiu que a extensão converse com o app complementar.",
     "noPermissionExamples": "Não conectado. Até que esteja, Projetos mostra projetos de exemplo. Este navegador não permitiu que a extensão converse com o app complementar.",
     "connecting": "Conectando…",
-    "notInstalled": "Não conectado: o app complementar não está instalado. Ele só funciona no macOS.",
+    "notInstalled": "Não conectado: o app complementar não está instalado. Ele funciona no macOS e no Linux.",
     "notRunning": "Não conectado: o app complementar está instalado, mas não está em execução.",
     "versionCompanion": "Não conectado: o app complementar é mais antigo que esta extensão. Atualize o app complementar.",
     "versionExtension": "Não conectado: esta extensão é mais antiga que o app complementar. Atualize a extensão.",

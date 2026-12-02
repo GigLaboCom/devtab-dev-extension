@@ -144,7 +144,7 @@
     "noPermission": "Non connecté. Ce navigateur n’a pas autorisé l’extension à communiquer avec l’app compagnon.",
     "noPermissionExamples": "Non connecté. En attendant, Projets affiche des projets d’exemple. Ce navigateur n’a pas autorisé l’extension à communiquer avec l’app compagnon.",
     "connecting": "Connexion…",
-    "notInstalled": "Non connecté : l’app compagnon n’est pas installée. Elle fonctionne uniquement sous macOS.",
+    "notInstalled": "Non connecté : l’app compagnon n’est pas installée. Elle fonctionne sous macOS et Linux.",
     "notRunning": "Non connecté : l’app compagnon est installée mais ne s’exécute pas.",
     "versionCompanion": "Non connecté : l’app compagnon est plus ancienne que cette extension. Mettez l’app compagnon à jour.",
     "versionExtension": "Non connecté : cette extension est plus ancienne que l’app compagnon. Mettez l’extension à jour.",

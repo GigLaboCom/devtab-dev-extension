@@ -8,7 +8,7 @@
   "connectDenied": "Chrome no lo permitió.",
   "connecting": "Conectando…",
   "checkAgain": "Volver a comprobar",
-  "notInstalled": "La app complementaria no está instalada. Solo funciona en macOS.",
+  "notInstalled": "La app complementaria no está instalada. Funciona en macOS y Linux.",
   "notRunning": "La app complementaria está instalada, pero no se está ejecutando.",
   "retryIn": "Se reintentará en {seconds} s.",
   "updateCompanion": "La app complementaria es más antigua que esta extensión: actualiza la app complementaria.",

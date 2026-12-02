@@ -8,7 +8,7 @@
   "connectDenied": "Chrome ne l’a pas autorisé.",
   "connecting": "Connexion…",
   "checkAgain": "Vérifier à nouveau",
-  "notInstalled": "L’app compagnon n’est pas installée. Elle fonctionne uniquement sous macOS.",
+  "notInstalled": "L’app compagnon n’est pas installée. Elle fonctionne sous macOS et Linux.",
   "notRunning": "L’app compagnon est installée mais ne s’exécute pas.",
   "retryIn": "Nouvel essai dans {seconds} s.",
   "updateCompanion": "L’app compagnon est plus ancienne que cette extension : mettez l’app compagnon à jour.",

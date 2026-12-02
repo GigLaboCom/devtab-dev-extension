@@ -8,7 +8,7 @@
   "connectDenied": "Chrome did not allow it.",
   "connecting": "Connecting…",
   "checkAgain": "Check again",
-  "notInstalled": "The companion is not installed. It runs on macOS only.",
+  "notInstalled": "The companion is not installed. It runs on macOS and Linux.",
   "notRunning": "The companion is installed but not running.",
   "retryIn": "Trying again in {seconds} s.",
   "updateCompanion": "The companion is older than this extension: update the companion.",
