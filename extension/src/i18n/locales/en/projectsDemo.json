@@ -1,5 +1,5 @@
 {
   "badge": "Example",
   "notice": "This is an example with invented projects. Nothing here is on your computer, and nothing is kept: a reload starts it again.",
-  "companion": "With the DevTab.Dev Companion installed (macOS), this section shows the projects you add on your computer: their files, changes, commits and local history."
+  "companion": "With the DevTab.Dev Companion installed (macOS or Linux), this section shows the projects you add on your computer: their files, changes, commits and local history."
 }

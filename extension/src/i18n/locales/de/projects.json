@@ -8,7 +8,7 @@
   "connectDenied": "Chrome hat es nicht erlaubt.",
   "connecting": "Wird verbunden…",
   "checkAgain": "Erneut prüfen",
-  "notInstalled": "Die Begleit-App ist nicht installiert. Sie läuft nur unter macOS.",
+  "notInstalled": "Die Begleit-App ist nicht installiert. Sie läuft unter macOS und Linux.",
   "notRunning": "Die Begleit-App ist installiert, läuft aber nicht.",
   "retryIn": "Neuer Versuch in {seconds} s.",
   "updateCompanion": "Die Begleit-App ist älter als diese Erweiterung: Aktualisieren Sie die Begleit-App.",

@@ -141,7 +141,7 @@
     "noPermission": "Not connected. This browser has not allowed the extension to talk to the companion.",
     "noPermissionExamples": "Not connected. Until it is, Projects shows example projects. This browser has not allowed the extension to talk to the companion.",
     "connecting": "Connecting…",
-    "notInstalled": "Not connected: the companion is not installed. It runs on macOS only.",
+    "notInstalled": "Not connected: the companion is not installed. It runs on macOS and Linux.",
     "notRunning": "Not connected: the companion is installed but not running.",
     "versionCompanion": "Not connected: the companion is older than this extension. Update the companion.",
     "versionExtension": "Not connected: this extension is older than the companion. Update the extension.",

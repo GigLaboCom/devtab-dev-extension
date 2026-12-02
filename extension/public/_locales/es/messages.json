@@ -4,7 +4,7 @@
     "description": "The product's name in the store and in Chrome: never translated."
   },
   "extensionDescription": {
-    "message": "Compara código lado a lado en un editor real, con herramientas offline. Revisar cambios locales en vivo requiere la app para macOS.",
+    "message": "Compara código lado a lado en un editor real, con herramientas offline. Revisar cambios locales en vivo: app para macOS o Linux.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }
