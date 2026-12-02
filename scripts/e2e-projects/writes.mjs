@@ -197,7 +197,8 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
   await typeInEditor(['Space', 'b']);
   await waitSave('pending', 5_000);
   await page.keyboard.press('Meta+s');
-  await waitSave('saved', 900);
+  // «At once» is the call's reason, not a race with the autosave's second: an autosave would say 'auto'.
+  await waitSave('saved');
   const explicit = calls(mark, 'file.save');
   check(
     'projects: an edit saves itself through file.save (the version read as baseHash); ⌘S saves at once',
