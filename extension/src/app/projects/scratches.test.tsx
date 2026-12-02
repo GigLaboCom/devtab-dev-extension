@@ -15,7 +15,7 @@ import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT, compareNames, fileName } from '@src/projects/scratch/store';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { ScratchStore } from '@src/projects/scratch/store';
 import type { ToViewer } from '@src/shared/viewerProtocol';
@@ -331,13 +331,20 @@ describe('an open scratch', () => {
     const editor = fakeEditor();
     await editor.attach();
     await waitFor(() => expect(editor.last('viewer/show-file')).toBeTruthy());
-    editor.type('b');
-    // The pause of the typing has been answered (the text read back), then the person leaves before the autosave.
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
-    });
-    expect(screen.getByRole('status').textContent).toBe('Edited');
-    unmount();
+    // The autosave's pause runs on the test's clock: it never ends before the person leaves, however slow the machine.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      editor.type('b');
+      // The pause of the typing has been answered (the text read back), then the person leaves before the autosave.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByRole('status').textContent).toBe('Edited');
+      expect(await store.read(s.id)).toBe('a');
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
     await waitFor(async () => expect(await store.read(s.id)).toBe('b'));
   });
 

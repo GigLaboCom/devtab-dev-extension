@@ -21,7 +21,7 @@ import { fakeChrome, fakeStorage } from '@src/test/fakes';
 import { FREE, PRO, switchableSource } from '@src/test/switchableSource';
 import { TOOLS } from '@src/tools/registry';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AppDeps } from './App';
 import type { PermissionsApi } from './useStart';
 import type { NewTabOverride } from '@src/newTab/override';
@@ -64,6 +64,25 @@ const enter = () => fireEvent.keyDown(field(), { key: 'Enter' });
 const paste = (text: string) =>
   fireEvent.paste(field(), { clipboardData: { getData: (kind: string) => (kind === 'text/plain' ? text : '') } });
 const row = (name: string) => screen.queryByRole('region', { name });
+
+/**
+ * The code the page loads lazily — the shell, the start page's parts, the tools' `detect`, the tools opened here — is
+ * loaded once before the tests, awaited as promises. A test's waits are then for the page (a render, a resolved
+ * promise), never for the first transform of a module, which takes seconds on a loaded machine and would race the
+ * waits' deadline. The page still loads each lazily, in the same order: the modules are only there already.
+ */
+beforeAll(async () => {
+  await Promise.all([
+    import('./Shell'),
+    import('./sections/ProjectsPage'),
+    import('@src/history/behaviors'),
+    import('@src/tools/detectors'),
+    import('@src/shortcuts/startKeys'),
+    import('./settings/catalog'),
+    ...Object.values(import.meta.glob('../start/parts/*.run.ts')).map(load => load()),
+    ...TOOLS.filter(t => ['json', 'uuid'].includes(t.id)).map(t => t.load()),
+  ]);
+}, 600_000); // only against a hang: the loads are awaited, not timed
 
 afterEach(() => {
   // Unmounted, not only removed: a mounted shell keeps its window listeners (the palette's shortcut).

@@ -17,7 +17,8 @@ import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { TURN_MS, resolved, settle } from '@src/test/settle';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Route } from '../route';
 import type { ProjectBackend } from '@src/projects/backend';
@@ -93,7 +94,7 @@ const fakeEditor = () => {
   return {
     inbox,
     attach: async (): Promise<void> => {
-      frame = await waitFor(() => {
+      frame = await settle(() => {
         const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
         if (!found?.contentWindow) throw new Error('no editor frame yet');
         return found;
@@ -124,20 +125,26 @@ const openFile = async (path: string) => {
   show({ section: 'projects', project: PROJECT, path });
   const editor = fakeEditor();
   await editor.attach();
-  await waitFor(() => expect(editor.inbox.some(m => m.type === 'viewer/show-file')).toBe(true));
-  await waitFor(() => expect(saveState()?.textContent).toBe('Saved'));
+  await settle(() => expect(editor.inbox.some(m => m.type === 'viewer/show-file')).toBe(true));
+  await settle(() => expect(saveState()?.textContent).toBe('Saved'));
   return editor;
 };
 
+// The fake companion's answers come after a pause, and edits save after the autosave's: on the test's clock, which
+// `settle` moves on turn by turn — never a race with the machine's speed.
 beforeEach(() => {
   window.location.hash = '#/projects';
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('adding a project and its class (row 4.5)', () => {
   const addDialog = async () => {
-    fireEvent.click(await screen.findByRole('button', { name: /^Add project/ }));
-    return screen.findByRole('dialog', { name: 'Add a project' });
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Add project/ })));
+    return settle(() => screen.getByRole('dialog', { name: 'Add a project' }));
   };
   const add = (dialog: HTMLElement, path: string) => {
     fireEvent.change(within(dialog).getByLabelText('Full path of the folder'), { target: { value: path } });
@@ -149,11 +156,11 @@ describe('adding a project and its class (row 4.5)', () => {
     show({ section: 'projects' });
     const dialog = await addDialog();
     add(dialog, 'relative/path');
-    expect(await within(dialog).findByText(/Type the full path, starting with \//)).toBeTruthy();
+    expect(await settle(() => within(dialog).getByText(/Type the full path, starting with \//))).toBeTruthy();
     expect(sentCalls('project.requestAdd')).toHaveLength(0);
     add(dialog, `${TRUSTED_ROOT}/second`);
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/projects\/p_[a-z0-9]+$/));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a project' })).toBeNull());
+    await settle(() => expect(window.location.hash).toMatch(/^#\/projects\/p_[a-z0-9]+$/));
+    await settle(() => expect(screen.queryByRole('dialog', { name: 'Add a project' })).toBeNull());
   });
 
   it('outside without the companion’s window: the command for Terminal, verbatim, with one sentence', async () => {
@@ -162,7 +169,7 @@ describe('adding a project and its class (row 4.5)', () => {
     const dialog = await addDialog();
     add(dialog, '/elsewhere/app');
     // Said as a hint (role status), not an error: the companion only says where to do it instead.
-    const note = await within(dialog).findByRole('status');
+    const note = await settle(() => within(dialog).getByRole('status'));
     expect(note.querySelector('[data-command]')?.textContent).toBe('cd /elsewhere/app && devtab add');
     expect(note.textContent).toContain('cannot ask you in a window');
   });
@@ -172,9 +179,9 @@ describe('adding a project and its class (row 4.5)', () => {
     show({ section: 'projects' });
     const dialog = await addDialog();
     add(dialog, '/elsewhere/waiting');
-    expect(await within(dialog).findByText('Confirm in the companion’s window.', {}, { timeout: 3000 })).toBeTruthy();
+    expect(await settle(() => within(dialog).getByText('Confirm in the companion’s window.'))).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() =>
+    await settle(() =>
       expect(fake.ports.flatMap(p => p.sent).some(f => (f as { type?: string }).type === 'cancel')).toBe(true),
     );
   });
@@ -182,13 +189,13 @@ describe('adding a project and its class (row 4.5)', () => {
   it('read only at once («made read only by you»); writable again: the command, since there is no window', async () => {
     make();
     show({ section: 'projects', project: PROJECT });
-    const makeView = await screen.findByRole('button', { name: 'Make read only' });
+    const makeView = await settle(() => screen.getByRole('button', { name: 'Make read only' }));
     expect(document.querySelector('.kit-projects-class')?.textContent).toContain('via fx');
     fireEvent.click(makeView);
-    await waitFor(() => expect(document.querySelector('.kit-projects-class')?.getAttribute('data-class')).toBe('view'));
+    await settle(() => expect(document.querySelector('.kit-projects-class')?.getAttribute('data-class')).toBe('view'));
     expect(document.querySelector('.kit-projects-class')?.textContent).toContain('made read only by you');
-    fireEvent.click(await screen.findByRole('button', { name: 'Make writable…' }));
-    const said = await waitFor(() => {
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Make writable…' })));
+    const said = await settle(() => {
       const found = document.querySelector('[data-said="class"] [data-command]');
       if (!found) throw new Error('not said yet');
       return found;
@@ -202,8 +209,8 @@ describe('saving (row 5.4)', () => {
     make();
     const editor = await openFile('src/new.txt');
     editor.type('a new file, edited\n');
-    await waitFor(() => expect(sentCalls('file.save')).toHaveLength(1));
-    await waitFor(() => expect(saveState()?.textContent).toBe('Saved'));
+    await settle(() => expect(sentCalls('file.save')).toHaveLength(1));
+    await settle(() => expect(saveState()?.textContent).toBe('Saved'));
   });
 
   it('a change on disk under an unsaved edit: the three choices; «Keep mine» writes over from the disk’s version', async () => {
@@ -211,11 +218,11 @@ describe('saving (row 5.4)', () => {
     const editor = await openFile('src/new.txt');
     fake.companion.changeOnDisk(PROJECT, 'src/new.txt', 'theirs\n');
     editor.type('mine\n');
-    await screen.findByText('The file changed on disk while you were editing it.');
+    await settle(() => screen.getByText('The file changed on disk while you were editing it.'));
     expect(saveState()?.textContent).toBe('Not saved: conflict');
     fireEvent.click(screen.getByRole('button', { name: 'Keep mine' }));
-    await waitFor(() => expect(saveState()?.textContent).toBe('Saved'));
-    expect((await backend.call('file.read', { project: PROJECT, path: 'src/new.txt' })).text).toBe('mine\n');
+    await settle(() => expect(saveState()?.textContent).toBe('Saved'));
+    expect((await resolved(backend.call('file.read', { project: PROJECT, path: 'src/new.txt' }))).text).toBe('mine\n');
   });
 
   it('an outside change before a keystroke’s edit reached the page: still a conflict, the keystroke not replaced', async () => {
@@ -223,7 +230,7 @@ describe('saving (row 5.4)', () => {
     const editor = await openFile('src/new.txt');
     editor.typeUnreported('typed just now\n');
     fake.companion.changeOnDisk(PROJECT, 'src/new.txt', 'theirs\n');
-    await screen.findByText('The file changed on disk while you were editing it.');
+    await settle(() => screen.getByText('The file changed on disk while you were editing it.'));
     expect(screen.queryByText('Updated from disk')).toBeNull();
   });
 
@@ -231,7 +238,7 @@ describe('saving (row 5.4)', () => {
     make();
     const editor = await openFile('latin1.txt');
     editor.type('snow ☃');
-    await waitFor(() =>
+    await settle(() =>
       expect(document.querySelector('[data-refused]')?.textContent).toBe(
         'Not saved: The text has characters windows-1252 cannot hold. Nothing was written.',
       ),
@@ -242,28 +249,30 @@ describe('saving (row 5.4)', () => {
   it('deleting without a Trash says so plainly; a new file is created and opened', async () => {
     make();
     show({ section: 'projects', project: PROJECT, path: 'src/new.txt' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete…' }));
-    expect(await screen.findByText(/cannot move files to the Trash yet/)).toBeTruthy();
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Delete…' })));
+    expect(await settle(() => screen.getByText(/cannot move files to the Trash yet/))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'New file…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'New file' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'New file' }));
     const field = within(dialog).getByLabelText('Path in the project') as HTMLInputElement;
     expect(field.value).toBe('src/');
     fireEvent.change(field, { target: { value: 'src/made.txt' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
-    await waitFor(() => expect(window.location.hash).toBe(`#/projects/${PROJECT}/src%2Fmade.txt`));
+    await settle(() => expect(window.location.hash).toBe(`#/projects/${PROJECT}/src%2Fmade.txt`));
     fireEvent.click(screen.getByRole('button', { name: 'New file…' }));
-    const again = await screen.findByRole('dialog', { name: 'New file' });
+    const again = await settle(() => screen.getByRole('dialog', { name: 'New file' }));
     fireEvent.change(within(again).getByLabelText('Path in the project'), { target: { value: '.env.local' } });
     fireEvent.click(within(again).getByRole('button', { name: 'Create' }));
-    expect(await within(again).findByText('This file holds secrets: it is read only from the page.')).toBeTruthy();
+    expect(
+      await settle(() => within(again).getByText('This file holds secrets: it is read only from the page.')),
+    ).toBeTruthy();
   });
 });
 
 describe('committing (row 6.5)', () => {
   const commitView = async () => {
-    fireEvent.click(await screen.findByRole('button', { name: /^Commit/, pressed: false }));
-    const panel = await screen.findByRole('region', { name: 'Commit' });
-    await within(panel).findByRole('group', { name: 'Changes' });
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Commit/, pressed: false })));
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
+    await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
     return panel;
   };
 
@@ -272,8 +281,8 @@ describe('committing (row 6.5)', () => {
     show({ section: 'projects', project: PROJECT });
     const panel = await commitView();
     fireEvent.click(within(panel).getByRole('button', { name: /^src\/app\.txt/ }));
-    const chunks = await within(panel).findByRole('group', { name: 'Chunks of src/app.txt' });
-    await waitFor(() => expect(within(chunks).getAllByRole('checkbox')).toHaveLength(3));
+    const chunks = await settle(() => within(panel).getByRole('group', { name: 'Chunks of src/app.txt' }));
+    await settle(() => expect(within(chunks).getAllByRole('checkbox')).toHaveLength(3));
     // Only the second chunk: the first and the third unchecked.
     fireEvent.click(within(chunks).getAllByRole('checkbox')[0]!);
     fireEvent.click(within(chunks).getAllByRole('checkbox')[2]!);
@@ -284,13 +293,17 @@ describe('committing (row 6.5)', () => {
     fireEvent.change(within(panel).getByPlaceholderText('Commit message'), {
       target: { value: 'Change line 15 only' },
     });
+    const statusReads = sentCalls('git.status').length;
     fireEvent.click(within(panel).getByRole('button', { name: 'Commit' }));
-    await within(panel).findByText(/^Committed 1 file as /);
+    await settle(() => within(panel).getByText(/^Committed 1 file as /));
+    // Undo undoes the HEAD the page knows: the new commit's, once the status read after the commit has come back.
+    await settle(() => expect(sentCalls('git.status').length).toBeGreaterThan(statusReads));
+    await act(() => vi.advanceTimersByTimeAsync(TURN_MS));
     expect(panel.querySelector('[data-output]')?.textContent).toContain('pre-commit: passed');
     const commit = sentCalls('git.commit').at(-1) as { params: { selection: unknown } };
     expect(commit.params.selection).toEqual([{ path: 'src/app.txt', chunks: [1] }]);
-    fireEvent.click(await within(panel).findByRole('button', { name: 'Undo last commit' }));
-    await within(panel).findByText('The last commit is undone; its changes are back.');
+    fireEvent.click(await settle(() => within(panel).getByRole('button', { name: 'Undo last commit' })));
+    await settle(() => within(panel).getByText('The last commit is undone; its changes are back.'));
     expect((within(panel).getByPlaceholderText('Commit message') as HTMLTextAreaElement).value).toBe(
       'Change line 15 only',
     );
@@ -301,10 +314,10 @@ describe('committing (row 6.5)', () => {
     show({ section: 'projects', project: PROJECT });
     const panel = await commitView();
     // The vectors' repository: HEAD is a commit no remote branch has — the companion says it can be undone.
-    expect(await within(panel).findByRole('button', { name: 'Undo last commit' })).toBeTruthy();
+    expect(await settle(() => within(panel).getByRole('button', { name: 'Undo last commit' }))).toBeTruthy();
     // Read only: the companion says no (`not-mine`); the action goes, and the class already says why.
     fireEvent.click(screen.getByRole('button', { name: 'Make read only' }));
-    await waitFor(() => expect(within(panel).queryByRole('button', { name: 'Undo last commit' })).toBeNull());
+    await settle(() => expect(within(panel).queryByRole('button', { name: 'Undo last commit' })).toBeNull());
     expect(panel.querySelector('[data-undo-reason]')).toBeNull();
   });
 
@@ -320,7 +333,7 @@ describe('committing (row 6.5)', () => {
     );
     fireEvent.change(within(panel).getByPlaceholderText('Commit message'), { target: { value: 'Try' } });
     fireEvent.click(within(panel).getByRole('button', { name: 'Commit' }));
-    const note = await waitFor(() => {
+    const note = await settle(() => {
       const found = panel.querySelector('[data-said="hook-tool-missing"]');
       if (!found) throw new Error('not said yet');
       return found as HTMLElement;
@@ -332,7 +345,7 @@ describe('committing (row 6.5)', () => {
     ]);
     expect(panel.querySelector('[data-output]')?.textContent).toBe('pre-commit: npx: command not found\n');
     fireEvent.click(within(note).getByRole('button', { name: 'Capture the environment again…' }));
-    await waitFor(() =>
+    await settle(() =>
       expect(panel.querySelector('[data-said="capture"] [data-command]')?.textContent).toBe('devtab env capture'),
     );
     // The message and the checks stay.
@@ -348,7 +361,7 @@ describe('committing (row 6.5)', () => {
       'This companion cannot push yet.',
     );
     fireEvent.click(within(panel).getByRole('button', { name: 'Rollback…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Rollback' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Rollback' }));
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
     expect(within(dialog).getByText(/added files stay on disk/)).toBeTruthy();
   });
@@ -356,11 +369,11 @@ describe('committing (row 6.5)', () => {
 
 describe('pushing (row 6a.3)', () => {
   const pushDialog = async () => {
-    fireEvent.click(await screen.findByRole('button', { name: /^Commit/, pressed: false }));
-    const panel = await screen.findByRole('region', { name: 'Commit' });
-    fireEvent.click(await within(panel).findByRole('button', { name: 'Push…' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Push' });
-    await within(dialog).findByText('main → origin/main');
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Commit/, pressed: false })));
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
+    fireEvent.click(await settle(() => within(panel).getByRole('button', { name: 'Push…' })));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Push' }));
+    await settle(() => within(dialog).getByText('main → origin/main'));
     return dialog;
   };
 
@@ -373,7 +386,7 @@ describe('pushing (row 6a.3)', () => {
     expect(within(dialog).getByText('Second commit')).toBeTruthy();
     expect(within(dialog).getByText('First commit')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
-    const note = await waitFor(() => {
+    const note = await settle(() => {
       const found = dialog.querySelector('[data-said="confirmation-unavailable"]');
       if (!found) throw new Error('not said yet');
       return found as HTMLElement;
@@ -385,7 +398,7 @@ describe('pushing (row 6a.3)', () => {
     fake.companion.allowPush();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
     expect(
-      await within(dialog).findByText('Pushed 2 commits to origin/main. The upstream is now origin/main.'),
+      await settle(() => within(dialog).getByText('Pushed 2 commits to origin/main. The upstream is now origin/main.')),
     ).toBeTruthy();
     expect(dialog.querySelector('[data-output]')?.textContent).toContain('[new branch]');
     expect(sentCalls('git.push').at(-1)).toMatchObject({
@@ -399,9 +412,9 @@ describe('pushing (row 6a.3)', () => {
   it('a companion without push: Commit and Push… inactive with one line, and nothing asked of it', async () => {
     make({ methods: 'stage7' });
     show({ section: 'projects', project: PROJECT });
-    fireEvent.click(await screen.findByRole('button', { name: /^Commit/, pressed: false }));
-    const panel = await screen.findByRole('region', { name: 'Commit' });
-    await within(panel).findByRole('group', { name: 'Changes' });
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Commit/, pressed: false })));
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
+    await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
     expect((within(panel).getByRole('button', { name: 'Commit and Push…' }) as HTMLButtonElement).disabled).toBe(true);
     expect(panel.querySelector('[data-push-offered="no"]')?.textContent).toBe(TEXT.push.notOffered);
     expect(within(panel).queryByRole('button', { name: 'Push…' })).toBeNull();

@@ -23,7 +23,8 @@ import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { settle } from '@src/test/settle';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { ProjectEditorSettingsFactory } from '@src/editorSettings/project';
@@ -52,7 +53,7 @@ const fakeEditor = () => {
   return {
     inbox,
     attach: async (): Promise<void> => {
-      frame = await waitFor(() => {
+      frame = await settle(() => {
         const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
         if (!found?.contentWindow) throw new Error('no editor frame yet');
         return found;
@@ -123,10 +124,10 @@ const behaviorsOf = (
   projectSettings: edition === 'pro' ? projectSettings : noProjectEditorSettings,
 });
 
-const indicator = () => screen.findByRole('button', { name: /^Indentation:/ });
+const indicator = () => settle(() => screen.getByRole('button', { name: /^Indentation:/ }));
 const openPopup = async () => {
   fireEvent.click(await indicator());
-  return screen.findByRole('dialog', { name: 'Indentation of this file' });
+  return settle(() => screen.getByRole('dialog', { name: 'Indentation of this file' }));
 };
 
 const openProjectFile = async (behaviors: EditorSettingsBehaviors, path: string, project = GARDEN) => {
@@ -134,7 +135,7 @@ const openProjectFile = async (behaviors: EditorSettingsBehaviors, path: string,
   render(<ProjectsPage route={parseRoute(window.location.hash)} behaviors={projects()} editorSettings={behaviors} />);
   const editor = fakeEditor();
   await editor.attach();
-  const opened = await waitFor(() => {
+  const opened = await settle(() => {
     const message = editor.all('viewer/show-file').find(m => m.request.path === path);
     if (!message) throw new Error('not opened yet');
     return message;
@@ -150,7 +151,7 @@ const openScratch = async (behaviors: EditorSettingsBehaviors, language: string,
   render(<ProjectsPage route={parseRoute(window.location.hash)} behaviors={projects()} editorSettings={behaviors} />);
   const editor = fakeEditor();
   await editor.attach();
-  await waitFor(() => expect(editor.all('viewer/show-file')).toHaveLength(1));
+  await settle(() => expect(editor.all('viewer/show-file')).toHaveLength(1));
   return editor;
 };
 
@@ -182,15 +183,15 @@ describe('a project’s .editorconfig (Pro)', () => {
     expect((await indicator()).textContent).toBe('Spaces: 4EditorConfig');
     const popup = await openPopup();
     fireEvent.click(within(popup).getByRole('radio', { name: '8' }));
-    await waitFor(async () => expect((await indicator()).textContent).toBe('Spaces: 8this file'));
+    await settle(async () => expect((await indicator()).textContent).toBe('Spaces: 8this file'));
     expect(editor.all('viewer/set-editor-settings').at(-1)?.settings.indentSize).toBe(8);
     fireEvent.click(within(popup).getByRole('button', { name: 'Back to automatic' }));
-    await waitFor(async () => expect((await indicator()).textContent).toBe('Spaces: 4EditorConfig'));
+    await settle(async () => expect((await indicator()).textContent).toBe('Spaces: 4EditorConfig'));
   });
 
   it('the .editorconfig changed on disk (the files.changed event): the open file takes the new values at once', async () => {
     const { editor } = await openProjectFile(behaviorsOf('pro'), 'Cargo.toml');
-    await waitFor(async () => expect((await indicator()).textContent).toBe('Spaces: 2EditorConfig'));
+    await settle(async () => expect((await indicator()).textContent).toBe('Spaces: 2EditorConfig'));
     const before = editor.all('viewer/set-editor-settings').length;
     act(() =>
       backend!.controls.changeOnDisk(
@@ -199,7 +200,7 @@ describe('a project’s .editorconfig (Pro)', () => {
         'root = true\n[*.toml]\nindent_style = tab\ntab_width = 3\n',
       ),
     );
-    await waitFor(async () => expect((await indicator()).textContent).toBe('Tab: 3EditorConfig'));
+    await settle(async () => expect((await indicator()).textContent).toBe('Tab: 3EditorConfig'));
     expect(editor.all('viewer/set-editor-settings').slice(before).at(-1)?.settings).toMatchObject({
       indentStyle: 'tab',
       indentSize: 3,
@@ -212,7 +213,7 @@ describe('a project’s .editorconfig (Pro)', () => {
     const { opened } = await openProjectFile(behaviorsOf('pro'), 'Cargo.toml');
     expect(opened.request.editor?.indentSize).toBe(2);
     act(() => backend!.controls.changeOnDisk(GARDEN, '.editorconfig', '[x]\n'.repeat(1001)));
-    await waitFor(async () => expect((await indicator()).dataset.source).not.toBe('project'));
+    await settle(async () => expect((await indicator()).dataset.source).not.toBe('project'));
     const popup = await openPopup();
     expect(popup.querySelector('[data-project-note="problem"]')?.textContent).toBe(
       '.editorconfig is over the limits read here, so the project’s settings are not used.',
@@ -232,11 +233,11 @@ describe('a project’s .editorconfig (Pro)', () => {
     area.rows.set(EDITOR_PROFILES_KEY, { ...made.record, active: DEFAULT_PROFILE });
     const behaviors = behaviorsOf('pro', area, noProjectEditorSettings);
     await openProjectFile(behaviors, 'Cargo.toml');
-    await waitFor(async () => expect((await indicator()).textContent).toBe('Spaces: 4default'));
+    await settle(async () => expect((await indicator()).textContent).toBe('Spaces: 4default'));
     const popup = await openPopup();
     await act(async () => fireEvent.click(within(popup).getByRole('combobox', { name: 'Profile of this project' })));
-    await act(async () => fireEvent.click(await screen.findByRole('option', { name: 'Narrow' })));
-    await waitFor(async () => expect((await indicator()).textContent).toBe('Spaces: 3Narrow'));
+    await act(async () => fireEvent.click(await settle(() => screen.getByRole('option', { name: 'Narrow' }))));
+    await settle(async () => expect((await indicator()).textContent).toBe('Spaces: 3Narrow'));
     const stored = await behaviors.profiles!.load();
     expect(stored.projects).toEqual({ [GARDEN]: 'ep_narrow0001' });
     expect(stored.active).toBe(DEFAULT_PROFILE);
@@ -248,52 +249,52 @@ describe('profiles in Settings → Editor (Pro)', () => {
     const behaviors = behaviorsOf('pro');
     const editor = await openScratch(behaviors, 'rust', 'fn main() {}\n');
     render(<EditorSettingsGroup behaviors={behaviors} />);
-    await screen.findByRole('heading', { name: 'Profiles', level: 3 });
+    await settle(() => screen.getByRole('heading', { name: 'Profiles', level: 3 }));
     const names = () => [...document.querySelectorAll<HTMLElement>('[data-profile]')].map(r => r.textContent);
     expect(names()).toEqual(['Default']);
     // A new profile from the active one; it becomes the active one.
     fireEvent.change(screen.getByRole('textbox', { name: 'New profile' }), { target: { value: 'Work' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-    await screen.findByText('Created “Work”.');
+    await settle(() => screen.getByText('Created “Work”.'));
     const record = async () => behaviors.profiles!.load();
     const work = (await record()).profiles[0]!;
     expect((await record()).active).toBe(work.id);
     // Its values change, the Default set’s stay; the open editor takes them.
     await act(async () => fireEvent.click(screen.getByRole('combobox', { name: 'Indent size' })));
-    await act(async () => fireEvent.click(await screen.findByRole('option', { name: '2' })));
-    await waitFor(async () => expect((await record()).profiles[0]?.base.indentSize).toBe(2));
+    await act(async () => fireEvent.click(await settle(() => screen.getByRole('option', { name: '2' }))));
+    await settle(async () => expect((await record()).profiles[0]?.base.indentSize).toBe(2));
     expect((await behaviors.store.load()).base.indentSize).toBe(4);
-    await waitFor(() => expect(editor.all('viewer/set-editor-settings').at(-1)?.settings.indentSize).toBe(2));
+    await settle(() => expect(editor.all('viewer/set-editor-settings').at(-1)?.settings.indentSize).toBe(2));
     expect((await indicator()).textContent).toBe('Spaces: 2Work');
     // Back to Default: the editor follows at once.
     fireEvent.click(screen.getByRole('radio', { name: 'Use Default' }));
-    await waitFor(() => expect(editor.all('viewer/set-editor-settings').at(-1)?.settings.indentSize).toBe(4));
+    await settle(() => expect(editor.all('viewer/set-editor-settings').at(-1)?.settings.indentSize).toBe(4));
     // Rename, with a refusal first.
     fireEvent.click(screen.getByRole('button', { name: 'Rename Work' }));
     const field = screen.getByRole('textbox', { name: 'New name for Work' });
     expect(document.activeElement).toBe(field);
     fireEvent.change(field, { target: { value: 'default' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await screen.findByText('Not renamed: there is already a profile named “default”.');
+    await settle(() => screen.getByText('Not renamed: there is already a profile named “default”.'));
     fireEvent.change(field, { target: { value: 'Office' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(names()).toEqual(['Default', 'Office']));
+    await settle(() => expect(names()).toEqual(['Default', 'Office']));
     // Duplicate, then delete the copy (asked first).
     fireEvent.click(screen.getByRole('button', { name: 'Duplicate Office' }));
-    await waitFor(() => expect(names()).toEqual(['Default', 'Office', 'Office (2)']));
+    await settle(() => expect(names()).toEqual(['Default', 'Office', 'Office (2)']));
     expect(screen.queryByRole('button', { name: 'Delete Default' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Rename Default' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Office (2)' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete the profile “Office (2)”?' });
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Delete the profile “Office (2)”?' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(names()).toEqual(['Default', 'Office']));
-    await screen.findByText('Deleted “Office (2)”.');
+    await settle(() => expect(names()).toEqual(['Default', 'Office']));
+    await settle(() => screen.getByText('Deleted “Office (2)”.'));
   });
 
   it('export makes a profile file; import checks it — a hostile file is refused in one line, a good one added', async () => {
     const behaviors = behaviorsOf('pro');
     render(<EditorSettingsGroup behaviors={behaviors} />);
-    await screen.findByRole('heading', { name: 'Profiles', level: 3 });
+    await settle(() => screen.getByRole('heading', { name: 'Profiles', level: 3 }));
     const saved: string[] = [];
     const create = URL.createObjectURL;
     const click = HTMLAnchorElement.prototype.click;
@@ -306,8 +307,8 @@ describe('profiles in Settings → Editor (Pro)', () => {
     };
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Export Default' }));
-      await screen.findByText('Saved as default.editor-profile.json.');
-      await waitFor(() => expect(saved).toHaveLength(1));
+      await settle(() => screen.getByText('Saved as default.editor-profile.json.'));
+      await settle(() => expect(saved).toHaveLength(1));
       expect(downloads).toEqual(['default.editor-profile.json']);
     } finally {
       URL.createObjectURL = create;
@@ -325,11 +326,13 @@ describe('profiles in Settings → Editor (Pro)', () => {
         await new Promise(resolve => setTimeout(resolve, 20));
       });
     await give('{"format":"devtab-editor-profile","version":1,"profile":[]}');
-    await screen.findByText('Not imported: the file is not an editor profile exported from this extension.');
+    await settle(() =>
+      screen.getByText('Not imported: the file is not an editor profile exported from this extension.'),
+    );
     await give('<script>alert(1)</script>');
-    await screen.findByText('Not imported: the file is not JSON.');
+    await settle(() => screen.getByText('Not imported: the file is not JSON.'));
     await give(saved[0]!);
-    await screen.findByText('Imported “Default (2)”.');
+    await settle(() => screen.getByText('Imported “Default (2)”.'));
     const record = await behaviors.profiles!.load();
     expect(record.profiles.map(p => p.name)).toEqual(['Default (2)']);
     expect(record.active).toBe(DEFAULT_PROFILE);
@@ -340,20 +343,20 @@ describe('the free edition', () => {
   it('Settings → Editor: one quiet line where the profiles would be, nothing else of them; Default as before', async () => {
     const behaviors = behaviorsOf('free');
     render(<EditorSettingsGroup behaviors={behaviors} />);
-    await screen.findByRole('heading', { name: 'Editor', level: 2 });
+    await settle(() => screen.getByRole('heading', { name: 'Editor', level: 2 }));
     const line = document.querySelector('[data-editor-profiles]');
     expect(line?.getAttribute('data-editor-profiles')).toBe('excluded');
     expect(line?.textContent).toBe('Profiles are part of Pro.');
     expect(screen.queryByRole('heading', { name: 'Profiles' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Create' })).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Tabs' }));
-    await waitFor(async () => expect((await behaviors.store.load()).base.indentStyle).toBe('tab'));
+    await settle(async () => expect((await behaviors.store.load()).base.indentStyle).toBe('tab'));
   });
 
   it('a project file: no .editorconfig is read, the indicator is as before, and its popup says so in one line', async () => {
     const { opened } = await openProjectFile(behaviorsOf('free'), 'Cargo.toml');
     // The line is there for a project whose root, as the Files tree listed it, has an `.editorconfig`.
-    await screen.findByRole('treeitem', { name: /\.editorconfig/ });
+    await settle(() => screen.getByRole('treeitem', { name: /\.editorconfig/ }));
     expect(opened.request.editor?.indentSize).toBe(4);
     const button = await indicator();
     expect(button.dataset.source).not.toBe('project');
@@ -368,7 +371,7 @@ describe('the free edition', () => {
 
   it('a project without an .editorconfig in its root: nothing about Pro in the popup, and nothing read for it', async () => {
     await openProjectFile(behaviorsOf('free'), 'src/server.ts', 'p_demo0ledgr');
-    await screen.findByRole('treeitem', { name: /package\.json/ });
+    await settle(() => screen.getByRole('treeitem', { name: /package\.json/ }));
     const popup = await openPopup();
     expect(popup.querySelector('[data-project-note]')).toBeNull();
     expect(popup.textContent).not.toContain('Pro');
