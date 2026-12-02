@@ -167,7 +167,7 @@ const processMemory = profile => {
   }
 };
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   const facts = (report.base64File = {});
@@ -712,11 +712,11 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
         bytesOk &&
         bytesSize === LARGE &&
         copyDisabled &&
-        truncated.endsWith('Too large to copy: Save saves all.') &&
-        encodeFrame < 500 &&
-        decodeFrame < 500,
+        truncated.endsWith('Too large to copy: Save saves all.'),
       JSON.stringify(facts.large),
     );
+    time(`${T}: longest frame while the large file encodes`, encodeFrame, 500);
+    time(`${T}: longest frame while the large file decodes`, decodeFrame, 500);
   }
 
   // ---- History (D17): a chosen file is kept as a blob without its name, opens back; a private key never

@@ -22,7 +22,7 @@ import {
 
 const T = 'Data Units';
 
-export default async ({ ctx, base, check, shoot, report }) => {
+export default async ({ ctx, base, check, time, shoot, report }) => {
   const p = await ctx.newPage();
   await p.setViewportSize({ width: 1280, height: 2200 });
   p.on('console', m => {
@@ -161,10 +161,11 @@ export default async ({ ctx, base, check, shoot, report }) => {
     }, longest);
     const bits = (await rows()).bits ?? '';
     check(
-      `${T}: the longest value (197 characters, 1e100 QB) — 42 exact rows in ${ms.toFixed(0)} ms`,
-      bits.replace(/,/g, '').length === 191 + 130 && ms < 1000,
+      `${T}: the longest value (197 characters, 1e100 QB) — 42 exact rows`,
+      bits.replace(/,/g, '').length === 191 + 130,
       `${ms.toFixed(1)} ms; bits ${bits.length} characters`,
     );
+    time(`${T}: the longest value to its rows`, ms, 1000);
     report.measurements = { ...(report.measurements ?? {}), 'data-units longest value → rows (ms)': ms };
 
     // Transfer time.

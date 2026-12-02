@@ -122,7 +122,7 @@ const HOSTILE = [
 
 const show = s => JSON.stringify(s).slice(0, 90);
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const origin = extensionOrigin(base);
   const frame = page.locator('[data-slot="tool-page"]');
   const input = page.locator('#html-to-jsx-input');
@@ -525,7 +525,6 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
         t4m.out > 0 &&
         deep.status === 'Input nests elements more than 512 levels deep.' &&
         deep.out === 0 &&
-        deep.longest < 200 &&
         deep510.out > 0 &&
         mega.out > 0 &&
         refusal === 'Input is larger than 4 MB.' &&
@@ -533,6 +532,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
         largeLine === 'Large input: press Convert (Ctrl+Enter).',
       `0.05 MiB ${t50k.tool} ms; 256 Ki ${t256.tool} ms (parse ${t256.parse}, field ${t256.field}, longest ${t256.longest}); 1 MiB ${t1m.tool} ms (field ${t1m.field}); 2 MiB ${t2m.tool} ms; 4 MiB ${t4m.tool} ms (parse ${t4m.parse}, field ${t4m.field}, longest task ${t4m.longest}); 1 MiB longest task ${t1m.longest}, 2 MiB ${t2m.longest}; 10,000 levels refused in ${deep.tool} ms (longest task ${deep.longest}; Chrome would nest ${deepTree.depth} of them, the deepest holding ${deepTree.widest} as siblings); 510 levels ${deep510.tool} ms; 1 MB of paragraphs ${mega.tool} ms`,
     );
+    time(`${T}: longest task while 10,000 levels are refused`, deep.longest, 200);
     await setInput('');
 
     // D17: a copied result is in the tool's history and opens back into the tool.

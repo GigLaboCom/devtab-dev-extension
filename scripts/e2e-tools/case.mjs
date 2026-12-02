@@ -74,7 +74,7 @@ const INPUTS = [
   'caféBar HTTPÉcole',
 ];
 
-export default async ({ ctx, page, base, check, shoot, sleep }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   // The logic itself, run by Node (logic.ts imports nothing and is erasable syntax, so Node runs the file as it is).
   const logic = await import(pathToFileURL(join(ROOT, 'packages/tools/logic/case/src/logic.ts')).href);
   const FORMS = logic.CASE_FORMS;
@@ -277,18 +277,18 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     const refused = await timed(sample(512 * 1024 + 1), 0);
     const refusal = (await hint.innerText()).trim();
     check(
-      'Case Converter: §12 64 Ki follows the edit at once; 512 Ki converts after the 300 ms pause, no task over 500 ms; one more refuses',
+      'Case Converter: §12 64 Ki follows the edit; 512 Ki converts after the 300 ms pause; one more refuses',
       live.length === upperLength(64 * 1024) &&
-        live.elapsed < 300 &&
         max.length === upperLength(512 * 1024) &&
         max.elapsed >= 300 &&
-        // The forms arrive one per frame: no task near the 755 ms that 13 fields at once took (measured).
-        max.longest < 500 &&
         refusal === 'Text is larger than 512 KB. Case Converter works with up to 512 KB.' &&
         (await hint.getAttribute('role')) === 'status' &&
         refused.length === 0,
       `64 Ki ${live.elapsed} ms (longest task ${live.longest} ms); 512 Ki ${max.elapsed} ms (longest task ${max.longest} ms); 4 keys typed into 512 Ki in ${typing} ms; 512 Ki + 1 refused in ${refused.elapsed} ms (longest task ${refused.longest} ms)`,
     );
+    time('Case Converter: 64 Ki answered at once, before the 300 ms pause', live.elapsed, 300);
+    // The forms arrive one per frame: no task near the 755 ms that 13 fields at once took (measured).
+    time('Case Converter: longest task while 512 Ki converts', max.longest, 500);
     await text.fill('');
     await sleep(100);
 

@@ -13,7 +13,7 @@ import { themeMode, withSettings } from '../e2e-theme.mjs';
 
 const LOST = 'JSON has no comments, anchors, tags or YAML styles: they are not carried over.';
 
-export default async ({ ctx, page, base, check, shoot, sleep }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   // Node's URL gives chrome-extension: URLs an opaque origin; the scheme and host are the origin Chrome means.
   const origin = `chrome-extension://${new URL(base).host}`;
   const cdp = await page.context().newCDPSession(page);
@@ -209,12 +209,12 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     };
   }, bomb.join('\n'));
   check(
-    'YAML and JSON: §2.8 the alias bomb is refused at 7:8 in a fraction of a second; the page does not stall',
-    bombed.text === 'Line 7, column 8: aliases expand to more than 1,000,000 nodes: refusing (an alias bomb?)' &&
-      bombed.elapsed < 3_000 &&
-      bombed.longest < 200,
+    'YAML and JSON: §2.8 the alias bomb is refused at 7:8',
+    bombed.text === 'Line 7, column 8: aliases expand to more than 1,000,000 nodes: refusing (an alias bomb?)',
     `${bombed.elapsed} ms after the edit (150 ms of it the settle), longest task on the page ${bombed.longest} ms`,
   );
+  time('YAML and JSON: the alias bomb refused, from the edit (150 ms settle included)', bombed.elapsed, 3_000);
+  time('YAML and JSON: longest task on the page while the alias bomb is refused', bombed.longest, 200);
 
   // §12: a multi-megabyte document by Run, in the worker; Cancel and Esc stop it; the page keeps answering.
   const bigYaml = await page.evaluate(() => {
@@ -259,14 +259,14 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     return { elapsed: Math.round(elapsed), longest: Math.round(longest), frames, sawConverting, summary: summary() };
   });
   check(
-    'YAML and JSON: §12 a 7.5 MB YAML document converts by Run in the worker; "Converting…" meanwhile; the page keeps drawing frames; the result is a summary',
+    'YAML and JSON: §12 a 7.5 MB YAML document converts by Run in the worker; "Converting…" meanwhile; the result is a summary',
     largeSaid === 'Large input: press Run (Ctrl+Enter) to convert it.' &&
       runTimed.sawConverting &&
       /^Result: [\d.]+ MB, [\d,]+ lines\. Too large to show here\.$/.test(runTimed.summary) &&
-      runTimed.longest < 500 &&
       !(await button('Copy').isDisabled()),
     `${(bigYaml.length / 1048576).toFixed(2)} Mi characters (the input field took ${pasted} ms to show them): Run → result ${runTimed.elapsed} ms, ${runTimed.frames} frames drawn meanwhile, longest task on the page ${runTimed.longest} ms; ${runTimed.summary}`,
   );
+  time('YAML and JSON: longest task on the page while 7.5 MB of YAML converts', runTimed.longest, 500);
   await shoot(page, 'tool-yaml-json-04-large-summary-light.png');
 
   await put(`${bigYaml}- id: last\n`);

@@ -58,7 +58,7 @@ const SAMPLES = {
   ClickHouse: ['select {id:UInt32} as a # c', lines('SELECT', '  {id:UInt32} AS a # c')],
 };
 
-export default async ({ ctx, page, base, check, shoot, sleep }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   const requests = [];
   const workers = [];
   const workerConsole = [];
@@ -449,15 +449,15 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     [pgUrl, big],
   );
   check(
-    `${T}: §2.6, §12 a megabyte of SQL formats by Run in the worker — "Formatting…" meanwhile, the page keeps drawing frames`,
+    `${T}: §2.6, §12 a megabyte of SQL formats by Run in the worker — "Formatting…" meanwhile`,
     largeSaid === LARGE &&
       mega.sawFormatting &&
       mega.lines > 80_000 &&
-      mega.longest < 1_500 &&
       workerOnly.ok &&
       !(await button('Copy').isDisabled()),
     `${(big.length / 1048576).toFixed(2)} Mi characters (setting the input field: ${pasted} ms); Run → result shown ${mega.elapsed} ms, ${mega.frames} frames meanwhile, longest task on the page ${mega.longest} ms (the result field filled with ${mega.lines} lines); the worker's work alone ${workerOnly.ms} ms for ${workerOnly.chars} characters`,
   );
+  time(`${T}: longest task on the page while a megabyte of SQL formats`, mega.longest, 1_500);
   await settledShot(shoot, page, 'tool-sql-format-04-megabyte-light.png');
 
   await put(`${big}select 1;`);
@@ -523,7 +523,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     r => r.lines > 1 || NESTED.test(r.status) || r.status === TOO_DEEP,
   );
   check(
-    `${T}: pathological inputs — nesting up to 200 brackets formats, deeper is refused in words at once (MAX_NESTING), never a crash; 200 nested subqueries (§12) format; an IN list of 200 000 values formats by Run into a summary; the page never stalls`,
+    `${T}: pathological inputs — nesting up to 200 brackets formats, deeper is refused in words at once (MAX_NESTING), never a crash; 200 nested subqueries (§12) format; an IN list of 200 000 values formats by Run into a summary`,
     formattedOrRefused &&
       deep['100 parentheses'].lines > 100 &&
       deep['200 subqueries'].lines > 200 &&
@@ -532,8 +532,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
       NESTED.test(deep['1000 parentheses'].status) &&
       NESTED.test(deep['5000 parentheses'].status) &&
       NESTED.test(deep['400 subqueries'].status) &&
-      /^Result: [\d.]+ MB, 200,007 lines\. Too large to show here\.$/.test(inList.summary) &&
-      Math.max(inList.longest, ...Object.values(deep).map(r => r.longest)) < 1_500,
+      /^Result: [\d.]+ MB, 200,007 lines\. Too large to show here\.$/.test(inList.summary),
     `${Object.entries(deep)
       .map(
         ([k, r]) =>
@@ -542,6 +541,11 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
       .join(
         '; ',
       )}; IN (200 000 values, 1.4 MB): ${inList.elapsed} ms, ${inList.summary} (longest ${inList.longest} ms)`,
+  );
+  time(
+    `${T}: longest task on the page over the pathological inputs`,
+    Math.max(inList.longest, ...Object.values(deep).map(r => r.longest)),
+    1_500,
   );
   await put('');
 

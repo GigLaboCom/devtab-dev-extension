@@ -23,7 +23,7 @@ const ID = 'lorem-ipsum';
 const CLASSIC = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
 const LINE = /^([\d,]+) words? · ([\d,]+) characters?$/;
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const opened = [];
   const open = async hash => {
     const p = await ctx.newPage();
@@ -265,8 +265,8 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     report.loremIpsumLarge = large;
     const ms = x => `${Math.round(x)} ms`;
     check(
-      `${T}: the largest texts (10,000 words, 1,000 sentences, 100 paragraphs) are shown at once and the page answers the next edit`,
-      Object.values(large).every(m => Math.max(...m.runs) < 1_000 && m.answered < 1_000) &&
+      `${T}: the largest texts (10,000 words, 1,000 sentences, 100 paragraphs) are shown and the page answers the next edit`,
+      Object.values(large).every(m => m.runs.length > 0 && typeof m.answered === 'number') &&
         n(large.Words.status.match(LINE)?.[1] ?? '0') === 10_000,
       Object.entries(large)
         .map(
@@ -275,6 +275,10 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
         )
         .join('; '),
     );
+    for (const [unit, m] of Object.entries(large)) {
+      time(`${T}: the largest text in ${unit}, edit to painted (slowest run)`, Math.max(...m.runs), 1_000);
+      time(`${T}: the next edit answered after the largest text in ${unit}`, m.answered, 1_000);
+    }
 
     // D17: Generate writes one entry in clear — the settings, no text — and Recent entries opens it back.
     await fresh();

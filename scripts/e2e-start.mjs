@@ -6,7 +6,7 @@
 //     Tab page and, at ?options#/settings, the options page; with most visited off the extension holds no topSites;
 //   - a new tab (chrome.tabs.create with no address — what Chrome opens for Ctrl/Cmd+T) is the start page, titled
 //     "New Tab", and loads none of the page's lazy chunks, the editor page or the wasm; its first paint and the
-//     moment its field listens are timed over 20 opens against a budget;
+//     moment its field listens are timed over 20 opens and reported against a budget (not checked: D61);
 //   - typing a tool's name and Enter opens the tool; pasting JSON opens the JSON tool with it; Enter on other text
 //     hands it to Chrome's search API — the tab goes to the search engine's address, answered here, so the check
 //     needs no network — and nothing leaves the page while typing;
@@ -35,16 +35,20 @@ import { fileURLToPath } from 'node:url';
 
 const WIDE = { width: 1440, height: 900 };
 const NARROW = { width: 420, height: 900 };
-/** Budgets for a new tab in headless Chrome for Testing (p90 of 20 opens, ms); measured 60 and 39 at the start. */
+/**
+ * Budgets for a new tab in headless Chrome for Testing (p90 of 20 opens, ms); measured 60 and 39 at the start. Goals
+ * reported against, not thresholds of a check (D61): defaults.md §4 lists them (scripts/defaults.mjs reads the names).
+ */
 const FIRST_PAINT_BUDGET = 150;
 const READY_BUDGET = 150;
 
 const quantile = (values, q) => {
+  if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   return +sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))].toFixed(1);
 };
 
-export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, sleep }) => {
+export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
   const opened = [];
   const watch = p => {
@@ -206,7 +210,17 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
   const runs = [];
   for (let i = 0; i < 21; i++) {
     const p = await newTab();
-    await sleep(150);
+    // Both marks are awaited, not slept for: a loaded machine paints later, it does not paint never. The limit is only
+    // against a hang; a mark still missing then is what the check below names.
+    await p
+      .waitForFunction(
+        () =>
+          performance.getEntriesByName('first-contentful-paint').length > 0 &&
+          performance.getEntriesByName('start-ready').length > 0,
+        null,
+        { timeout: 10_000 },
+      )
+      .catch(() => {});
     const t = await p.evaluate(() => ({
       fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
       ready: performance.getEntriesByName('start-ready')[0]?.startTime,
@@ -222,10 +236,24 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, shoot, report, 
     }),
   );
   report.startTiming = { opens: runs.length, ...timing };
+  const what = ours ? 'a new tab' : 'the start page by its address';
   check(
-    `${ours ? 'a new tab' : 'the start page by its address'} paints within ${FIRST_PAINT_BUDGET} ms and its field listens within ${READY_BUDGET} ms (p90 of 20 opens)`,
-    timing.fcp.p90 <= FIRST_PAINT_BUDGET && timing.ready.p90 <= READY_BUDGET,
-    `first paint median ${timing.fcp.median} / p90 ${timing.fcp.p90} ms; field ready median ${timing.ready.median} / p90 ${timing.ready.p90} ms`,
+    `${what} paints and its field listens on every one of ${runs.length} opens`,
+    runs.length === 20 && runs.every(r => typeof r.fcp === 'number' && typeof r.ready === 'number'),
+    `${runs.filter(r => typeof r.fcp === 'number').length} first paints, ` +
+      `${runs.filter(r => typeof r.ready === 'number').length} field-ready marks`,
+  );
+  time(
+    `${what}: first paint, p90 of ${runs.length} opens`,
+    timing.fcp.p90,
+    FIRST_PAINT_BUDGET,
+    `median ${timing.fcp.median}, max ${timing.fcp.max} ms`,
+  );
+  time(
+    `${what}: its field listens, p90 of ${runs.length} opens`,
+    timing.ready.p90,
+    READY_BUDGET,
+    `median ${timing.ready.median}, max ${timing.ready.max} ms`,
   );
 
   // Assembled from what is kept: what loads when, no layout jump, the sets of pieces, a paste before `detect`.

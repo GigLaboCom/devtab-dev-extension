@@ -13,7 +13,7 @@
 //     that tab forward instead of opening another, and use our blank new tab when it is the current one; Escape closes
 //     it; it opens in the chosen theme (dark) and follows a change while open; it loads none of the main page's or the
 //     editor's scripts and no wasm, and its diagnostics only after its first paint; no console errors; its first
-//     paint is timed over 10 opens against a budget;
+//     paint is timed over 10 opens and reported against a budget (not checked: D61);
 //   - incognito (the extension allowed there, spanning mode): the menu opens in an incognito window and every item
 //     opens our page in a regular window — Tools (and a second time, the same tab), the start page, Settings.
 // Screenshots: the popup, light and dark (toolbar-menu-01-light.png, toolbar-menu-02-dark.png).
@@ -24,15 +24,19 @@ import { at, readDefinitions } from './read-definitions.mjs';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** p90 of the popup's first paint over 10 opens in headless Chrome for Testing, ms. */
+/**
+ * p90 of the popup's first paint over 10 opens in headless Chrome for Testing, ms. A goal reported against, not the
+ * threshold of a check (D61): defaults.md §4 lists it (scripts/defaults.mjs reads the name).
+ */
 const POPUP_PAINT_BUDGET = 150;
 
 const quantile = (values, q) => {
+  if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   return +sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))].toFixed(1);
 };
 
-export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report, sleep }) => {
+export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
   const button = await readDefinitions(`
     import { toolbarButton } from ${at('extension/src/toolbar/index.ts')};
@@ -382,7 +386,8 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
   for (let i = 0; i < 11; i++) {
     const p = await openPopup(anchorUrl);
     const t = await p.evaluate(async () => {
-      for (let j = 0; j < 100 && !performance.getEntriesByName('first-contentful-paint').length; j++) {
+      // Awaited up to a limit only against a hang (10 s): a loaded machine paints later, it does not paint never.
+      for (let j = 0; j < 1000 && !performance.getEntriesByName('first-contentful-paint').length; j++) {
         await new Promise(r => setTimeout(r, 10));
       }
       return {
@@ -419,9 +424,15 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
     heavy.length ? heavy.join(', ') : `${loads.length} files, ${bytes} bytes: ${loads.join(' ')}`,
   );
   check(
-    `the menu paints within ${POPUP_PAINT_BUDGET} ms (p90 of ${timing.opens} opens)`,
-    timing.p90 <= POPUP_PAINT_BUDGET,
-    `first paint median ${timing.median} / p90 ${timing.p90} / max ${timing.max} ms`,
+    `the menu paints on every one of ${paints.length} opens`,
+    paints.length === 10 && fcp.length === paints.length,
+    `${fcp.length} first paints`,
+  );
+  time(
+    `the menu: first paint, p90 of ${timing.opens} opens`,
+    timing.p90,
+    POPUP_PAINT_BUDGET,
+    `median ${timing.median}, max ${timing.max} ms`,
   );
 
   await anchor.close();

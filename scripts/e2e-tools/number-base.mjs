@@ -19,7 +19,7 @@ import {
 const T = 'Number Bases';
 const LABELS = ['Binary', 'Octal', 'Decimal', 'Hexadecimal'];
 
-export default async ({ ctx, page, base, check, shoot }) => {
+export default async ({ ctx, page, base, check, time, shoot }) => {
   const field = label => page.locator(`input#number-base-${label.toLowerCase()}`);
   const baseField = page.locator('input#number-base-base');
   const radix = page.getByRole('textbox', { name: 'Base', exact: true });
@@ -185,11 +185,14 @@ export default async ({ ctx, page, base, check, shoot }) => {
     await radix.fill('36');
 
     // §12 — 10,000 digits recompute as they are typed; 10,001 are refused.
+    // The time is reported, not checked; the deadline is only against a hang (null: the result never came).
     const timed = async (fill, done) => {
       const started = Date.now();
       await fill();
-      await page.waitForFunction(done, null, { timeout: 5000 });
-      return Date.now() - started;
+      return page
+        .waitForFunction(done, null, { timeout: 30_000 })
+        .then(() => Date.now() - started)
+        .catch(() => null);
     };
     const decimalDigits = `9${'7'.repeat(9_999)}`;
     const decimalMs = await timed(
@@ -204,9 +207,11 @@ export default async ({ ctx, page, base, check, shoot }) => {
     const tooLong = await message('binary');
     check(
       `${T}: 10,000 digits are converted as typed; 10,001 are too long (§12)`,
-      decimalMs < 2000 && zMs < 2000 && tooLong === 'Column 10001: too long: up to 10,000 digits',
+      decimalMs !== null && zMs !== null && tooLong === 'Column 10001: too long: up to 10,000 digits',
       `10,000 decimal digits ${decimalMs} ms, 10,000 base-36 digits ${zMs} ms (fill and render)`,
     );
+    time(`${T}: 10,000 decimal digits converted (fill and render)`, decimalMs, 2000);
+    time(`${T}: 10,000 base-36 digits converted (fill and render)`, zMs, 2000);
     await field('Binary').fill('');
 
     // Saved parameters (D21): 8 bits chosen above (kept while Minus sign turns Width off), Uppercase and N chosen now

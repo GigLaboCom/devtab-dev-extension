@@ -62,7 +62,7 @@ const storageDump = page =>
     return parts.join('\n');
   });
 
-export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
+export default async ({ ctx, page, base, check, time, shoot, sleep, report }) => {
   const requests = [];
   const onRequest = r => requests.push(r.url());
   page.on('request', onRequest);
@@ -166,11 +166,13 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     const gaps = await page.evaluate(() => globalThis.__keysFrames());
     const longest = Math.round(Math.max(...gaps.slice(1)));
     report.keys = { ...(report.keys ?? {}), rsa4096Ms: elapsed, longestFrameMs: longest, busyShown: sawBusy };
+    const made = await page.evaluate(() => document.querySelector('[data-summary]')?.textContent);
     check(
-      `${T}: RSA 4096 — the browser makes it while the page answers (longest frame ${longest} ms, ${elapsed} ms in all)`,
-      longest < 200,
+      `${T}: RSA 4096 — the browser makes it`,
+      made === 'RSA 4096-bit key pair',
       `${elapsed} ms, longest frame ${longest} ms, "Generating…" seen: ${sawBusy}`,
     );
+    time(`${T}: longest frame while RSA 4096 is made`, longest, 200, `${elapsed} ms in all`);
     await page.locator('[data-show-private]').click();
     secrets.push((await page.getByLabel('Private key', { exact: true }).inputValue()).split('\n')[5]);
     await page.locator('[data-show-private]').click();

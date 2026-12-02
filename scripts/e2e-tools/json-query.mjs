@@ -98,7 +98,7 @@ export default async args => {
   }
 };
 
-const run = async ({ ctx, page, base, check, shoot, report }) => {
+const run = async ({ ctx, page, base, check, time, shoot, report }) => {
   const workers = [];
   page.on('worker', w => {
     const seen = { url: w.url(), closedAt: null };
@@ -286,13 +286,13 @@ const run = async ({ ctx, page, base, check, shoot, report }) => {
   const bigCopy = await copied();
   report.jsonQuery = { megabyte: { chars: big.length, field, tool, frames, copyMs, copied: bigCopy.length } };
   check(
-    'JSON Query: §12 a 1 MB document with $..* — all results counted, 1,000 rows built without a long frame, Copy values copies all',
+    'JSON Query: §12 a 1 MB document with $..* — all results counted, 1,000 rows built, Copy values copies all',
     /^[\d,]+ results$/.test(bigStatus) &&
       /^Showing 1,000 of [\d,]+ results\.$/.test(bigRows) &&
-      bigCopy.startsWith('[\n  {\n    "id": 0,') &&
-      frames.max < 200,
+      bigCopy.startsWith('[\n  {\n    "id": 0,'),
     `${big.length} characters: text box ${field} ms; query → count ${tool.shown} ms, 1,000 rows ${tool.built} ms; longest frame gap ${frames.max} ms, longest task ${frames.longest} ms; ${bigStatus}; Copy values ${copyMs} ms, ${bigCopy.length} characters`,
   );
+  time('JSON Query: longest frame gap while 1,000 rows of a 1 MB document are built', frames.max, 200);
 
   // §12: the largest document taken, 16 Mi characters: the text box's cost, then the worker reading it and a query;
   // one character more is refused at once.
@@ -375,36 +375,49 @@ const run = async ({ ctx, page, base, check, shoot, report }) => {
     return Math.round(performance.now() - t);
   });
   const runningShown = (await statusText()).includes('Running…');
-  await page.locator('[data-stopped]').waitFor({ timeout: 5_000 });
+  // The deadline is only against a hang: the time to the message is reported below, not checked.
+  const stopped = await page
+    .locator('[data-stopped]')
+    .waitFor({ timeout: 30_000 })
+    .then(() => true)
+    .catch(() => false);
   const stoppedMs = Date.now() - startedAt;
   const quadratic = await stopFrames(page);
-  const stoppedText = (await page.locator('[data-stopped] [role="alert"]').innerText()).trim();
+  const stoppedText = stopped ? (await page.locator('[data-stopped] [role="alert"]').innerText()).trim() : '';
   check(
     'JSON Query: §2.7 a filter with a descendant query on a deep document is stopped after 1 second and says why',
     stoppedText ===
       'Stopped after 1 second: the query takes too long on this document. Descendant queries inside a filter (?@..x) and patterns such as (a+)+ in match() or search() often cause this.' &&
-      (await button('Allow 10 seconds').count()) === 1 &&
-      stoppedMs < 3_000,
+      (await button('Allow 10 seconds').count()) === 1,
     `${stoppedMs} ms from the edit to the message`,
   );
+  time('JSON Query: a filter with a descendant query, from the edit to "Stopped"', stoppedMs, 3_000);
   check(
-    'JSON Query: the page answers while the query runs, and says Running…',
-    clickMs < 200 && quadratic.max < 150 && runningShown,
+    'JSON Query: the page says Running… while the query runs',
+    runningShown,
     `focus answered in ${clickMs} ms; longest frame gap ${quadratic.max} ms; longest task ${quadratic.longest} ms`,
   );
+  time('JSON Query: focus answered while the query runs', clickMs, 200);
+  time('JSON Query: longest frame gap while the query runs', quadratic.max, 150);
   await shootAll('tool-json-query-03-stopped-light.png');
 
   // A pattern that backtracks: (a+)+b on 40 a's and a '!', once per candidate.
   await setValue('#json-query-document', JSON.stringify([`${'a'.repeat(40)}!`]));
   await query.fill("$[?match(@, '(a+)+b')]");
   const t0 = Date.now();
-  await page.locator('[data-stopped]').waitFor({ timeout: 5_000 });
+  // Only against a hang, as above.
+  const patternStopped = await page
+    .locator('[data-stopped]')
+    .waitFor({ timeout: 30_000 })
+    .then(() => true)
+    .catch(() => false);
   const patternMs = Date.now() - t0;
   check(
     'JSON Query: a pattern that backtracks is stopped at the limit too',
-    patternMs < 3_000,
+    patternStopped,
     `${patternMs} ms from the edit to the message`,
   );
+  time('JSON Query: a pattern that backtracks, from the edit to "Stopped"', patternMs, 3_000);
   report.jsonQuery.stopped = { quadraticMs: stoppedMs, patternMs, clickMs, frames: quadratic };
 
   // Dark theme screenshots of the same states.
