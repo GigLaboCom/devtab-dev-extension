@@ -18,6 +18,7 @@ import { startBehaviors } from '@src/start/behaviors';
 import { RECENT_KEY, SETTINGS_KEY, SHORTCUTS_KEY, START_CACHE_KEY } from '@src/start/settings';
 import { settled } from '@src/start/tileSources';
 import { fakeChrome, fakeStorage } from '@src/test/fakes';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { idle, settle } from '@src/test/settle';
 import { FREE, PRO, switchableSource } from '@src/test/switchableSource';
 import { TOOLS } from '@src/tools/registry';
@@ -72,18 +73,7 @@ const row = (name: string) => screen.queryByRole('region', { name });
  * promise), never for the first transform of a module, which takes seconds on a loaded machine and would race the
  * waits' deadline. The page still loads each lazily, in the same order: the modules are only there already.
  */
-beforeAll(async () => {
-  await Promise.all([
-    import('./Shell'),
-    import('./sections/ProjectsPage'),
-    import('@src/history/behaviors'),
-    import('@src/tools/detectors'),
-    import('@src/shortcuts/startKeys'),
-    import('./settings/catalog'),
-    ...Object.values(import.meta.glob('../start/parts/*.run.ts')).map(load => load()),
-    ...TOOLS.filter(t => ['json', 'uuid'].includes(t.id)).map(t => t.load()),
-  ]);
-}, 600_000); // only against a hang: the loads are awaited, not timed
+beforeAll(() => preloadPage(['base64', 'hash', 'json', 'uuid']), PRELOAD_LIMIT);
 
 afterEach(() => {
   // Unmounted, not only removed: a mounted shell keeps its window listeners (the palette's shortcut).

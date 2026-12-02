@@ -1,7 +1,7 @@
 /**
  * The code the extension's pages load lazily — the shell, the projects page, the history, the tools' `detect`, the
- * start page's parts and keys, the settings' catalog and the companion's settings — loaded once, before a test file's
- * tests (`beforeAll`, awaited). A test's waits (`settle`, which counts turns) are then for the page — a render, a
+ * start page's parts and keys, the settings' catalog, the companion's settings, Compare's examples and saver — loaded
+ * once, before a test file's tests (`beforeAll`, awaited). A test's waits (`settle`, which counts turns) are then for the page — a render, a
  * resolved promise — never for the first transform of a module, which takes a number of turns that depends on the
  * machine. The page still loads each lazily, in the same order: the modules are only there already.
  */
@@ -14,6 +14,8 @@ export const preloadPage = async (tools: readonly string[] = []): Promise<void> 
     import('@src/app/settings/catalog'),
     import('@src/app/settings/companion/CompanionSettings'),
     import('@src/app/start/ShortcutForm'),
+    import('@src/compare/examples.data'),
+    import('@src/projects/compareSaver'),
     import('@src/history/behaviors'),
     import('@src/tools/detectors'),
     import('@src/shortcuts/startKeys'),
