@@ -29,6 +29,8 @@ type Source = 'route' | 'event' | 'pending';
 
 const CONNECTED = new Set(['ready', 'ready-empty', 'not-initialised']);
 
+const atKey = (project: string, path: string): string => `${project}\n${path}`;
+
 export interface OpenedFilesView {
   /** The seam, when the section has files opened from the system at all. */
   files: OpenedFiles | null;
@@ -51,6 +53,8 @@ export interface OpenedFilesView {
   known(id: string): OpenedFile | undefined;
   /** Where the caret goes in a file just claimed (taken once). */
   takeAt(id: string): OpenedAt | null;
+  /** Where the caret goes in a project's file just claimed (taken once), as `takeAt` for a file of no project. */
+  takeProjectAt(project: string, path: string): OpenedAt | null;
   reload(): void;
   forget(id: string): Promise<void>;
 }
@@ -86,6 +90,8 @@ export const useOpenedFiles = ({
   const [settings, setSettingsState] = useState<OpenFilesSettings | null>(null);
   const [note, setNote] = useState<OpenedFilesView['note']>(null);
   const claimed = useRef(new Map<string, { file: OpenedFile; at: OpenedAt | null }>());
+  // A project's file claimed with a line: by project and path, until its editor takes it.
+  const projectAt = useRef(new Map<string, OpenedAt>());
   const waiting = useRef<{ token: string; source: Source }[]>([]);
   const handled = useRef(new Set<string>());
   const [waitingN, setWaitingN] = useState(0);
@@ -202,6 +208,8 @@ export const useOpenedFiles = ({
           } else {
             aFile = true;
             const { project, path } = claim;
+            if (claim.at && path) projectAt.current.set(atKey(project, path), claim.at);
+            else projectAt.current.delete(atKey(project, path));
             opened = () => go(routeHash({ section: 'projects', project, ...(path && { path }) }));
           }
         } catch (error) {
@@ -258,6 +266,11 @@ export const useOpenedFiles = ({
     claimed.current.set(id, { ...entry, at: null });
     return at;
   }, []);
+  const takeProjectAt = useCallback((project: string, path: string) => {
+    const at = projectAt.current.get(atKey(project, path)) ?? null;
+    projectAt.current.delete(atKey(project, path));
+    return at;
+  }, []);
   const forget = useCallback(
     async (id: string) => {
       if (!files) return;
@@ -279,6 +292,7 @@ export const useOpenedFiles = ({
     note,
     known,
     takeAt,
+    takeProjectAt,
     reload,
     forget,
   };

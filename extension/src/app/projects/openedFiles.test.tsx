@@ -345,6 +345,38 @@ describe('a file arriving', () => {
     await settle(() => expect(window.location.hash).toBe('#/projects/p_abcdefgh23/src%2Fapp.txt'));
   });
 
+  it('a file inside an added project: the caret on its line and column, as for a file of no project', async () => {
+    const editor = fakeEditor();
+    const made = open('#/projects');
+    await connected();
+    const { token } = made.fake.companion.offerFile({
+      project: 'p_abcdefgh23',
+      path: 'src/app.txt',
+      line: 3,
+      column: 2,
+    });
+    made.fake.emit('open.requested', null, { token });
+    await settle(() => expect(window.location.hash).toBe('#/projects/p_abcdefgh23/src%2Fapp.txt'));
+    await editor.attach();
+    await settle(() => expect(editor.last('viewer/show-file')?.request.path).toBe('src/app.txt'));
+    await settle(() =>
+      expect(editor.last('viewer/reveal-line')).toEqual({ type: 'viewer/reveal-line', line: 3, column: 2 }),
+    );
+    // In the file shown, not before it (a file shown after the line would put the caret back at its top).
+    const types = editor.inbox.map(m => m.type);
+    expect(types.lastIndexOf('viewer/reveal-line')).toBeGreaterThan(types.lastIndexOf('viewer/show-file'));
+    // Taken once: the same file opened again from the tree goes to its top, as a file of no project does.
+    const count = (type: ToViewer['type']): number => editor.inbox.filter(m => m.type === type).length;
+    const reveals = count('viewer/reveal-line');
+    const shows = count('viewer/show-file');
+    window.location.hash = '#/projects/p_abcdefgh23';
+    await settle(() => screen.getByText('Open a file from the tree.'));
+    window.location.hash = '#/projects/p_abcdefgh23/src%2Fapp.txt';
+    await settle(() => expect(count('viewer/show-file')).toBeGreaterThan(shows));
+    await idle();
+    expect(count('viewer/reveal-line')).toBe(reveals);
+  });
+
   it('an expired token: one sentence, nothing opened', async () => {
     const made = setup();
     made.fake.companion.offerFile({ token: TOKEN });

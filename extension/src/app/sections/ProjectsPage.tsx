@@ -67,6 +67,7 @@ import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { PanelView } from '@src/projects/layout';
+import type { OpenedAt } from '@src/projects/openFiles/files';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
 import type { FrameKeys } from '@src/shared/keys';
 import type { ReactElement } from 'react';
@@ -109,6 +110,7 @@ const Workspace = ({
   editorSettings,
   generation,
   onProjectChanged,
+  takeAt,
 }: {
   backend: ProjectBackend;
   project: ProjectSummary;
@@ -121,8 +123,10 @@ const Workspace = ({
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
+  /** Where the caret goes in a file of this project just opened from the system (taken once). */
+  takeAt?(path: string): OpenedAt | null;
 }): ReactElement => {
-  const workspace = useWorkspace(backend, project, path, onProjectChanged, generation);
+  const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt);
   // When the person last left this project: the history's «Since your last visit» (§7.5).
   const lastVisit = useLastVisit(behaviors.lastSeen, project.id, backend.capabilities().demo);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -448,6 +452,7 @@ const Projects = ({
           editorSettings={editorSettings}
           generation={generation}
           onProjectChanged={reload}
+          takeAt={target => opened.takeProjectAt(project.id, target)}
         />
       ) : (
         <>
