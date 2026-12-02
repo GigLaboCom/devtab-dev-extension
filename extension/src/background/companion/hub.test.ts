@@ -360,6 +360,19 @@ describe('one connection to the companion for every page', () => {
       expect(openTab.mock.calls).toEqual([[`#/projects/open/${token}`]]);
     });
 
+    it('the register knows no tab yet (a page reports itself after its first content): the Projects page that told its activity', async () => {
+      const { place, shown } = placement('last-active', null);
+      const { fake, page, openTab } = setup({ openFiles: true, place });
+      const a = page(1);
+      await a.start();
+      await told(a, true, 9_000);
+      const got = listen(a);
+      fake.emit('open.requested', null, { token });
+      await settle();
+      expect(got).toEqual([{ token }]);
+      expect([shown, openTab.mock.calls]).toEqual([[], []]);
+    });
+
     it('no tab of ours open: a new tab; a malformed token: nothing at all', async () => {
       const { place } = placement('last-active', null);
       const { fake, world, openTab } = setup({ openFiles: true, place });
