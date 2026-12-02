@@ -222,16 +222,16 @@
       "debug": "Tout"
     },
     "scratchesTitle": "Brouillons",
-    "scratchesSyncIntro": "Projects keeps scratch files in this browser and shows them there, with the companion or without. What is turned on here is kept in step with them: a change made here goes there, one made there comes here, and a change made in both places keeps both versions.",
+    "scratchesSyncIntro": "Projets conserve les brouillons dans ce navigateur et les affiche à partir de là, avec l’app compagnon ou sans elle. Ce qui est activé ici est tenu à jour avec eux : une modification faite ici va là-bas, une modification faite là-bas vient ici, et une modification faite aux deux endroits conserve les deux versions.",
     "scratchesSyncOption": {
-      "disk": "Sync with the disk (companion)",
-      "sync": "Sync with Chrome sync"
+      "disk": "Synchroniser avec le disque (app compagnon)",
+      "sync": "Synchroniser avec la synchronisation Chrome"
     },
-    "scratchesHere": "Always kept in this browser profile: up to {count} scratches of up to {chars} characters each.",
+    "scratchesHere": "Toujours conservés dans ce profil du navigateur : jusqu’à {count} brouillons de {chars} caractères chacun au plus.",
     "scratchesSyncNow": {
-      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
-      "not-offered": "This companion does not keep scratches yet: changes go to the disk once it is updated.",
-      "no-sync": "This page has no Chrome sync."
+      "no-companion": "L’app compagnon n’est pas connectée : les modifications iront sur le disque dès qu’elle le sera.",
+      "not-offered": "Cette app compagnon ne conserve pas encore les brouillons : les modifications iront sur le disque une fois qu’elle sera mise à jour.",
+      "no-sync": "Cette page n’a pas de synchronisation Chrome."
     },
     "scratchesPlaceAbout": {
       "disk": "Des fichiers dans le dossier de brouillons de l’app compagnon sur cet ordinateur. L’app compagnon est nécessaire.",
@@ -368,7 +368,7 @@
       "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."
     },
     "scratches-sync": {
-      "description": "Which places scratch files are synced with: the disk by the companion, Chrome sync."
+      "description": "Avec quels endroits les brouillons sont synchronisés : le disque par l’app compagnon, la synchronisation Chrome."
     },
     "companion-browser-log": {
       "description": "Si l’app compagnon accepte le diagnostic du navigateur ; se change avec devtab log dans Terminal."

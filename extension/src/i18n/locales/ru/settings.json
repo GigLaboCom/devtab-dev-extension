@@ -227,16 +227,16 @@
       "debug": "Всё"
     },
     "scratchesTitle": "Черновики",
-    "scratchesSyncIntro": "Projects keeps scratch files in this browser and shows them there, with the companion or without. What is turned on here is kept in step with them: a change made here goes there, one made there comes here, and a change made in both places keeps both versions.",
+    "scratchesSyncIntro": "Раздел «Проекты» хранит черновики в этом браузере и показывает их оттуда — с компаньоном и без него. Всё, что включено здесь, синхронизируется с ними: изменение здесь попадает туда, изменение там попадает сюда, а если изменили в обоих местах, сохраняются обе версии.",
     "scratchesSyncOption": {
-      "disk": "Sync with the disk (companion)",
-      "sync": "Sync with Chrome sync"
+      "disk": "Синхронизация с диском (компаньон)",
+      "sync": "Синхронизация Chrome"
     },
-    "scratchesHere": "Always kept in this browser profile: up to {count} scratches of up to {chars} characters each.",
+    "scratchesHere": "Всегда хранятся в этом профиле браузера: до {count} черновиков длиной до {chars} знаков каждый.",
     "scratchesSyncNow": {
-      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
-      "not-offered": "This companion does not keep scratches yet: changes go to the disk once it is updated.",
-      "no-sync": "This page has no Chrome sync."
+      "no-companion": "Компаньон не подключён: изменения попадут на диск, когда он подключится.",
+      "not-offered": "Этот компаньон ещё не хранит черновики: изменения попадут на диск после его обновления.",
+      "no-sync": "У этой страницы нет синхронизации Chrome."
     },
     "scratchesPlaceAbout": {
       "disk": "Файлы в папке черновиков компаньона на этом компьютере. Нужен компаньон.",
@@ -373,7 +373,7 @@
       "description": "Отправляет ли этот браузер свою диагностику в журнал компаньона: выключено, ошибки, предупреждения или всё."
     },
     "scratches-sync": {
-      "description": "Which places scratch files are synced with: the disk by the companion, Chrome sync."
+      "description": "С какими местами синхронизируются черновики: с диском через компаньон, с синхронизацией Chrome."
     },
     "companion-browser-log": {
       "description": "Принимает ли компаньон диагностику из браузера; меняется командой devtab log в Terminal."

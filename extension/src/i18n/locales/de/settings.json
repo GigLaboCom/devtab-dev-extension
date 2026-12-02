@@ -217,16 +217,16 @@
       "debug": "Alles"
     },
     "scratchesTitle": "Scratch-Dateien",
-    "scratchesSyncIntro": "Projects keeps scratch files in this browser and shows them there, with the companion or without. What is turned on here is kept in step with them: a change made here goes there, one made there comes here, and a change made in both places keeps both versions.",
+    "scratchesSyncIntro": "„Projekte“ bewahrt Scratch-Dateien in diesem Browser auf und zeigt sie von dort an, mit der Begleit-App oder ohne sie. Was hier eingeschaltet ist, wird mit ihnen abgeglichen: Eine Änderung hier geht dorthin, eine Änderung dort kommt hierher, und eine Änderung an beiden Orten behält beide Versionen.",
     "scratchesSyncOption": {
-      "disk": "Sync with the disk (companion)",
-      "sync": "Sync with Chrome sync"
+      "disk": "Mit der Festplatte synchronisieren (Begleit-App)",
+      "sync": "Mit der Chrome-Synchronisierung synchronisieren"
     },
-    "scratchesHere": "Always kept in this browser profile: up to {count} scratches of up to {chars} characters each.",
+    "scratchesHere": "Immer in diesem Browserprofil aufbewahrt: bis zu {count} Scratch-Dateien mit je bis zu {chars} Zeichen.",
     "scratchesSyncNow": {
-      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
-      "not-offered": "This companion does not keep scratches yet: changes go to the disk once it is updated.",
-      "no-sync": "This page has no Chrome sync."
+      "no-companion": "Die Begleit-App ist nicht verbunden: Änderungen gehen auf die Festplatte, sobald sie verbunden ist.",
+      "not-offered": "Diese Begleit-App bewahrt noch keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist.",
+      "no-sync": "Diese Seite hat keine Chrome-Synchronisierung."
     },
     "scratchesPlaceAbout": {
       "disk": "Dateien im Scratch-Ordner der Begleit-App auf diesem Computer. Die Begleit-App ist nötig.",
@@ -363,7 +363,7 @@
       "description": "Ob dieser Browser seine Diagnose an das Protokoll der Begleit-App sendet: aus, Fehler, Warnungen oder alles."
     },
     "scratches-sync": {
-      "description": "Which places scratch files are synced with: the disk by the companion, Chrome sync."
+      "description": "Mit welchen Orten Scratch-Dateien synchronisiert werden: der Festplatte über die Begleit-App, der Chrome-Synchronisierung."
     },
     "companion-browser-log": {
       "description": "Ob die Begleit-App Diagnose aus dem Browser annimmt; geändert mit devtab log im Terminal."

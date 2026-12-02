@@ -222,16 +222,16 @@
       "debug": "Todo"
     },
     "scratchesTitle": "Borradores",
-    "scratchesSyncIntro": "Projects keeps scratch files in this browser and shows them there, with the companion or without. What is turned on here is kept in step with them: a change made here goes there, one made there comes here, and a change made in both places keeps both versions.",
+    "scratchesSyncIntro": "Proyectos guarda los borradores en este navegador y los muestra desde ahí, con la app complementaria o sin ella. Lo que se activa aquí se mantiene al día con ellos: un cambio hecho aquí pasa allí, uno hecho allí viene aquí, y un cambio hecho en ambos sitios conserva las dos versiones.",
     "scratchesSyncOption": {
-      "disk": "Sync with the disk (companion)",
-      "sync": "Sync with Chrome sync"
+      "disk": "Sincronizar con el disco (app complementaria)",
+      "sync": "Sincronizar con la sincronización de Chrome"
     },
-    "scratchesHere": "Always kept in this browser profile: up to {count} scratches of up to {chars} characters each.",
+    "scratchesHere": "Siempre se guardan en este perfil del navegador: hasta {count} borradores de hasta {chars} caracteres cada uno.",
     "scratchesSyncNow": {
-      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
-      "not-offered": "This companion does not keep scratches yet: changes go to the disk once it is updated.",
-      "no-sync": "This page has no Chrome sync."
+      "no-companion": "La app complementaria no está conectada: los cambios pasarán al disco cuando se conecte.",
+      "not-offered": "Esta app complementaria todavía no guarda borradores: los cambios pasarán al disco cuando se actualice.",
+      "no-sync": "Esta página no tiene la sincronización de Chrome."
     },
     "scratchesPlaceAbout": {
       "disk": "Archivos en la carpeta de borradores de la app complementaria en este ordenador. Hace falta la app complementaria.",
@@ -368,7 +368,7 @@
       "description": "Si este navegador envía su diagnóstico al registro de la app complementaria: desactivado, errores, advertencias o todo."
     },
     "scratches-sync": {
-      "description": "Which places scratch files are synced with: the disk by the companion, Chrome sync."
+      "description": "Con qué lugares se sincronizan los borradores: el disco mediante la app complementaria, la sincronización de Chrome."
     },
     "companion-browser-log": {
       "description": "Si la app complementaria acepta el diagnóstico del navegador; se cambia con devtab log en Terminal."

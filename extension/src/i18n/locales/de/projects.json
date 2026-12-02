@@ -309,50 +309,50 @@
   "scratchSyncFull": "Nicht gespeichert: Die Chrome-Synchronisierung fasst etwa {max} für alle Scratch-Dateien zusammen. Löschen Sie eine Scratch-Datei, laden Sie diese herunter oder bewahren Sie Scratch-Dateien auf der Festplatte auf (Einstellungen).",
   "scratchSync": {
     "disk": {
-      "synced": "Synced with the disk: the companion keeps them on this computer too.",
-      "syncing": "Syncing with the disk…",
-      "failed": "Not synced with the disk: {error}. It is tried again in a while.",
-      "connecting": "Reaching the companion to sync with the disk…",
-      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
-      "not-offered": "This companion does not keep scratches: changes go to the disk once it is updated."
+      "synced": "Mit der Festplatte synchronisiert: Die Begleit-App bewahrt sie auch auf diesem Computer auf.",
+      "syncing": "Synchronisierung mit der Festplatte …",
+      "failed": "Nicht mit der Festplatte synchronisiert: {error}. Es wird in Kürze erneut versucht.",
+      "connecting": "Verbindung zur Begleit-App für die Synchronisierung mit der Festplatte …",
+      "no-companion": "Die Begleit-App ist nicht verbunden: Änderungen gehen auf die Festplatte, sobald sie verbunden ist.",
+      "not-offered": "Diese Begleit-App bewahrt keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist."
     },
     "sync": {
-      "synced": "Synced with Chrome sync.",
-      "syncedRoom": "Synced with Chrome sync: {used} of {max} used.",
-      "syncing": "Syncing with Chrome sync…",
-      "failed": "Not synced with Chrome sync: {error}. It is tried again in a while.",
-      "no-sync": "This page has no Chrome sync: changes stay in this browser."
+      "synced": "Mit der Chrome-Synchronisierung synchronisiert.",
+      "syncedRoom": "Mit der Chrome-Synchronisierung synchronisiert: {used} von {max} belegt.",
+      "syncing": "Synchronisierung mit der Chrome-Synchronisierung …",
+      "failed": "Nicht mit der Chrome-Synchronisierung synchronisiert: {error}. Es wird in Kürze erneut versucht.",
+      "no-sync": "Diese Seite hat keine Chrome-Synchronisierung: Änderungen bleiben in diesem Browser."
     }
   },
-  "scratchesOnlyHere": "Kept in this browser only: no sync is turned on (Settings → Projects & Companion).",
+  "scratchesOnlyHere": "Nur in diesem Browser aufbewahrt: Es ist keine Synchronisierung eingeschaltet (Einstellungen → Projekte & Begleit-App).",
   "scratchNotThere": {
-    "disk": "Not on disk: {name} — {reason}.",
-    "sync": "Not in Chrome sync: {name} — {reason}."
+    "disk": "Nicht auf der Festplatte: {name} — {reason}.",
+    "sync": "Nicht in der Chrome-Synchronisierung: {name} — {reason}."
   },
   "scratchNotHere": {
-    "disk": "On disk but not here: {name} — {reason}.",
-    "sync": "In Chrome sync but not here: {name} — {reason}."
+    "disk": "Auf der Festplatte, aber nicht hier: {name} — {reason}.",
+    "sync": "In der Chrome-Synchronisierung, aber nicht hier: {name} — {reason}."
   },
   "syncReason": {
-    "too-many": "{max} scratches are kept at most",
-    "too-large-here": "longer than {max} characters",
-    "too-large-there": "larger than the {max} kept there",
-    "full": "the extension’s storage in this browser is full",
-    "sync-full": "Chrome sync keeps about {max} for all scratches together",
-    "missing": "it is not there any more"
+    "too-many": "es werden höchstens {max} Scratch-Dateien aufbewahrt",
+    "too-large-here": "länger als {max} Zeichen",
+    "too-large-there": "größer als die dort möglichen {max}",
+    "full": "der Speicher der Erweiterung in diesem Browser ist voll",
+    "sync-full": "die Chrome-Synchronisierung fasst etwa {max} für alle Scratch-Dateien zusammen",
+    "missing": "sie ist dort nicht mehr vorhanden"
   },
-  "scratchConflictCopy": "{name} was changed in two places: the other version is kept as {copy}.",
-  "scratchCopiedHere": "This scratch was changed elsewhere meanwhile: that version is kept as {copy}.",
+  "scratchConflictCopy": "{name} wurde an zwei Orten geändert: Die andere Version wurde als {copy} gespeichert.",
+  "scratchCopiedHere": "Diese Scratch-Datei wurde inzwischen anderswo geändert: Diese Version wurde als {copy} gespeichert.",
   "scratchesNotShown": {
-    "one": "{count} scratch kept {place} is not synced here.",
-    "other": "{count} scratches kept {place} are not synced here."
+    "one": "{count} Scratch-Datei, die {place} aufbewahrt wird, wird hier nicht synchronisiert.",
+    "other": "{count} Scratch-Dateien, die {place} aufbewahrt werden, werden hier nicht synchronisiert."
   },
-  "turnOnScratchSync": "Turn on sync",
+  "turnOnScratchSync": "Synchronisierung einschalten",
   "turnOnScratchSyncTitle": {
-    "disk": "Keep scratches in step with the disk too, as Settings → Projects & Companion does",
-    "sync": "Keep scratches in step with Chrome sync too, as Settings → Projects & Companion does"
+    "disk": "Scratch-Dateien auch mit der Festplatte abgleichen, wie es Einstellungen → Projekte & Begleit-App tut",
+    "sync": "Scratch-Dateien auch mit der Chrome-Synchronisierung abgleichen, wie es Einstellungen → Projekte & Begleit-App tut"
   },
-  "deleteScratchBodySynced": "It is deleted here and wherever scratches are synced (the companion keeps the file in its trash for 30 days). To keep a copy, download it first.",
+  "deleteScratchBodySynced": "Sie wird hier und überall gelöscht, wo Scratch-Dateien synchronisiert werden (die Begleit-App behält die Datei 30 Tage im Papierkorb). Um eine Kopie zu behalten, laden Sie sie vorher herunter.",
 
   "newScratchTitle": "Neue Scratch-Datei",
   "switchView": "Zwischen Datei und Diff wechseln",

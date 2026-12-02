@@ -331,52 +331,52 @@
   "scratchSyncFull": "Не сохранено: синхронизация Chrome вмещает около {max} на все черновики вместе. Удалите черновик, скачайте этот или храните черновики на диске (настройки).",
   "scratchSync": {
     "disk": {
-      "synced": "Synced with the disk: the companion keeps them on this computer too.",
-      "syncing": "Syncing with the disk…",
-      "failed": "Not synced with the disk: {error}. It is tried again in a while.",
-      "connecting": "Reaching the companion to sync with the disk…",
-      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
-      "not-offered": "This companion does not keep scratches: changes go to the disk once it is updated."
+      "synced": "Синхронизировано с диском: компаньон хранит их и на этом компьютере.",
+      "syncing": "Синхронизация с диском…",
+      "failed": "Не синхронизировано с диском: {error}. Попытка повторится через некоторое время.",
+      "connecting": "Подключение к компаньону для синхронизации с диском…",
+      "no-companion": "Компаньон не подключён: изменения попадут на диск, когда он подключится.",
+      "not-offered": "Этот компаньон не хранит черновики: изменения попадут на диск после его обновления."
     },
     "sync": {
-      "synced": "Synced with Chrome sync.",
-      "syncedRoom": "Synced with Chrome sync: {used} of {max} used.",
-      "syncing": "Syncing with Chrome sync…",
-      "failed": "Not synced with Chrome sync: {error}. It is tried again in a while.",
-      "no-sync": "This page has no Chrome sync: changes stay in this browser."
+      "synced": "Синхронизировано через синхронизацию Chrome.",
+      "syncedRoom": "Синхронизировано через синхронизацию Chrome: занято {used} из {max}.",
+      "syncing": "Синхронизация через Chrome…",
+      "failed": "Не синхронизировано через синхронизацию Chrome: {error}. Попытка повторится через некоторое время.",
+      "no-sync": "У этой страницы нет синхронизации Chrome: изменения остаются в этом браузере."
     }
   },
-  "scratchesOnlyHere": "Kept in this browser only: no sync is turned on (Settings → Projects & Companion).",
+  "scratchesOnlyHere": "Хранятся только в этом браузере: ни одна синхронизация не включена (Настройки → Проекты и компаньон).",
   "scratchNotThere": {
-    "disk": "Not on disk: {name} — {reason}.",
-    "sync": "Not in Chrome sync: {name} — {reason}."
+    "disk": "Нет на диске: {name} — {reason}.",
+    "sync": "Нет в синхронизации Chrome: {name} — {reason}."
   },
   "scratchNotHere": {
-    "disk": "On disk but not here: {name} — {reason}.",
-    "sync": "In Chrome sync but not here: {name} — {reason}."
+    "disk": "Есть на диске, но нет здесь: {name} — {reason}.",
+    "sync": "Есть в синхронизации Chrome, но нет здесь: {name} — {reason}."
   },
   "syncReason": {
-    "too-many": "{max} scratches are kept at most",
-    "too-large-here": "longer than {max} characters",
-    "too-large-there": "larger than the {max} kept there",
-    "full": "the extension’s storage in this browser is full",
-    "sync-full": "Chrome sync keeps about {max} for all scratches together",
-    "missing": "it is not there any more"
+    "too-many": "хранится не больше {max} черновиков",
+    "too-large-here": "длиннее {max} знаков",
+    "too-large-there": "больше, чем вмещает это место ({max})",
+    "full": "хранилище расширения в этом браузере заполнено",
+    "sync-full": "синхронизация Chrome вмещает около {max} на все черновики вместе",
+    "missing": "его там больше нет"
   },
-  "scratchConflictCopy": "{name} was changed in two places: the other version is kept as {copy}.",
-  "scratchCopiedHere": "This scratch was changed elsewhere meanwhile: that version is kept as {copy}.",
+  "scratchConflictCopy": "{name} изменили в двух местах: другая версия сохранена как {copy}.",
+  "scratchCopiedHere": "Пока вы работали, этот черновик изменили в другом месте: та версия сохранена как {copy}.",
   "scratchesNotShown": {
-    "one": "{count} scratch kept {place} is not synced here.",
-    "few": "{count} scratches kept {place} are not synced here.",
-    "many": "{count} scratches kept {place} are not synced here.",
-    "other": "{count} scratches kept {place} are not synced here."
+    "one": "{count} черновик, хранящийся {place}, здесь не синхронизируется.",
+    "few": "{count} черновика, хранящихся {place}, здесь не синхронизируются.",
+    "many": "{count} черновиков, хранящихся {place}, здесь не синхронизируются.",
+    "other": "{count} черновиков, хранящихся {place}, здесь не синхронизируются."
   },
-  "turnOnScratchSync": "Turn on sync",
+  "turnOnScratchSync": "Включить синхронизацию",
   "turnOnScratchSyncTitle": {
-    "disk": "Keep scratches in step with the disk too, as Settings → Projects & Companion does",
-    "sync": "Keep scratches in step with Chrome sync too, as Settings → Projects & Companion does"
+    "disk": "Синхронизировать черновики и с диском, как это делают Настройки → Проекты и компаньон",
+    "sync": "Синхронизировать черновики и через синхронизацию Chrome, как это делают Настройки → Проекты и компаньон"
   },
-  "deleteScratchBodySynced": "It is deleted here and wherever scratches are synced (the companion keeps the file in its trash for 30 days). To keep a copy, download it first.",
+  "deleteScratchBodySynced": "Он будет удалён здесь и везде, где черновики синхронизируются (компаньон держит файл в корзине 30 дней). Чтобы сохранить копию, сначала скачайте его.",
 
   "newScratchTitle": "Новый черновик",
   "switchView": "Переключить файл и сравнение",

@@ -222,16 +222,16 @@
       "debug": "Tudo"
     },
     "scratchesTitle": "Rascunhos",
-    "scratchesSyncIntro": "Projects keeps scratch files in this browser and shows them there, with the companion or without. What is turned on here is kept in step with them: a change made here goes there, one made there comes here, and a change made in both places keeps both versions.",
+    "scratchesSyncIntro": "Projetos guarda os rascunhos neste navegador e os mostra a partir dele, com o app complementar ou sem ele. O que está ativado aqui é mantido em dia com eles: uma alteração feita aqui vai para lá, uma feita lá vem para cá, e uma alteração feita nos dois lugares mantém as duas versões.",
     "scratchesSyncOption": {
-      "disk": "Sync with the disk (companion)",
-      "sync": "Sync with Chrome sync"
+      "disk": "Sincronizar com o disco (app complementar)",
+      "sync": "Sincronizar com a sincronização do Chrome"
     },
-    "scratchesHere": "Always kept in this browser profile: up to {count} scratches of up to {chars} characters each.",
+    "scratchesHere": "Sempre guardados neste perfil do navegador: até {count} rascunhos de até {chars} caracteres cada.",
     "scratchesSyncNow": {
-      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
-      "not-offered": "This companion does not keep scratches yet: changes go to the disk once it is updated.",
-      "no-sync": "This page has no Chrome sync."
+      "no-companion": "O app complementar não está conectado: as alterações vão para o disco quando ele se conectar.",
+      "not-offered": "Este app complementar ainda não guarda rascunhos: as alterações vão para o disco quando ele for atualizado.",
+      "no-sync": "Esta página não tem a sincronização do Chrome."
     },
     "scratchesPlaceAbout": {
       "disk": "Arquivos na pasta de rascunhos do app complementar neste computador. Precisa do app complementar.",
@@ -368,7 +368,7 @@
       "description": "Se este navegador envia o diagnóstico ao registro do app complementar: desativado, erros, avisos ou tudo."
     },
     "scratches-sync": {
-      "description": "Which places scratch files are synced with: the disk by the companion, Chrome sync."
+      "description": "Com quais lugares os rascunhos são sincronizados: o disco pelo app complementar, a sincronização do Chrome."
     },
     "companion-browser-log": {
       "description": "Se o app complementar aceita o diagnóstico do navegador; muda com devtab log no Terminal."
