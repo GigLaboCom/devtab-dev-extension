@@ -51,7 +51,7 @@ import type { Clipboard } from '@src/compare/clipboard';
 import type { SideSaver } from '@src/compare/sideSaver';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { Autosave, SaveState } from '@src/projects/autosave';
-import type { ScratchInfo, ScratchRefusal, ScratchStore } from '@src/projects/scratch/store';
+import type { ScratchInfo, ScratchPlace, ScratchRefusal, ScratchStore } from '@src/projects/scratch/store';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
@@ -67,6 +67,8 @@ class NotKept extends Error {
 export interface ScratchViewProps {
   id: string;
   store: ScratchStore;
+  /** Where `store` keeps it (D58): what deleting says; absent — this browser. */
+  place?: ScratchPlace | null;
   saver: SideSaver;
   frameKeys?: FrameKeys;
   /** The user's shortcuts as the section gets them; absent: no keys. */
@@ -88,6 +90,7 @@ const saveText = (state: SaveState): string =>
 export const ScratchView = ({
   id,
   store,
+  place,
   saver,
   frameKeys,
   keys,
@@ -465,7 +468,12 @@ export const ScratchView = ({
           </div>
         </section>
       </div>
-      <DeleteScratchDialog scratch={deleting} onCancel={() => setDeleting(null)} onDelete={s => void remove(s)} />
+      <DeleteScratchDialog
+        scratch={deleting}
+        inBrowser={!place || place === 'local'}
+        onCancel={() => setDeleting(null)}
+        onDelete={s => void remove(s)}
+      />
       {info && (
         <LanguagePicker
           open={picking}

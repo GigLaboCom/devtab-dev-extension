@@ -15,6 +15,7 @@ import { createConnection } from '@src/projects/connection';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { noDemo } from '@src/projects/noDemo';
 import { projectSaver } from '@src/projects/projectSaver';
+import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -53,7 +54,7 @@ const behaviors = (): ProjectsBehaviors => ({
   autosaveDelayMs: 20,
   layout: SidePanels,
   layoutMemory: memoryLayout(),
-  scratchStore: store,
+  scratches: onlyScratches(store),
   scratchSaver: recordingSaver(),
   fileSaver: projectSaver,
 });

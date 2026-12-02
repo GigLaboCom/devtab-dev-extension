@@ -68,7 +68,8 @@
  *                              .kit-projects-item / .kit-projects-folder (-name, -path, -meta), .kit-projects-empty,
  *                              .kit-projects-command (a command to type); the scratch files' group (D34):
  *                              .kit-projects-scratch-new («New scratch…»), .kit-projects-scratch-language (an open
- *                              scratch's language), .kit-projects-scratch (a list item: the link and its delete button);
+ *                              scratch's language), .kit-projects-scratch (a list item: the link and its delete button),
+ *                              .kit-projects-scratch-elsewhere (scratches kept in another place and «Move here», D58);
  *                              files opened from the system (D42): .kit-projects-opened (a list item: the link and
  *                              «Forget»), .kit-projects-opened-settings, .kit-projects-opened-setting
  *   .kit-projects-bar          a project's or a scratch's bar: -back, -title (a scratch's in place of it while renamed:
@@ -1393,6 +1394,13 @@
 
   .kit-projects-scratch-language {
     min-width: calc(var(--spacing) * 36);
+  }
+
+  .kit-projects-scratch-elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
   }
 
   .kit-projects-scratch {

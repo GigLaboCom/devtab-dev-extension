@@ -15,8 +15,12 @@
  *                    panel with Files and Commit, the editor, History and Find in files below (`SidePanels`)
  *   LayoutMemory     where that arrangement remembers its panels (./layoutMemory.ts): chrome.storage.local with a
  *                    localStorage copy for the first render
- *   ScratchStore     where the scratch files are kept (./scratch/store.ts, D34): chrome.storage.local (./scratch/
- *                    storage.ts), the page's memory where the page has no extension storage; no companion either way
+ *   ScratchStore     where the scratch files are kept (./scratch/store.ts, D34, D58): the factory (./scratch/factory.ts)
+ *                    makes each place — on disk through the companion's draft methods `scratch.*` (./scratch/disk.ts,
+ *                    the default), Chrome's sync (./scratch/sync.ts), chrome.storage.local (./scratch/storage.ts, the
+ *                    page's memory where there is no extension storage) —, and the person's choice
+ *                    (./scratch/place.ts, chrome.storage.local) picks one; this browser's while the place chosen cannot
+ *                    be had
  *   SideSaver        how a scratch is downloaded: «Compare code»'s seam (../compare/sideSaver.ts) — Save as through the
  *                    browser's file picker, a download where it has none; and how a project's file is saved: the same
  *                    seam's `projectSaver` (./projectSaver.ts) — `file.save` from the version the edit started from
@@ -48,7 +52,8 @@ import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
 import { projectSaver } from './projectSaver';
-import { chromeScratches } from './scratch/storage';
+import { chromeScratchStores } from './scratch/factory';
+import { chromeScratchPlace } from './scratch/place';
 import { SidePanels } from '../app/projects/SidePanels';
 import { navigatorClipboard } from '../compare/clipboard';
 import { chooseSaver } from '../compare/sideSaver';
@@ -66,7 +71,7 @@ import type { OwnTab } from './openFiles/ownTab';
 import type { OpenedFileSaverFactory } from './openFiles/saver';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
 import type { ProjectSaverFactory } from './projectSaver';
-import type { ScratchStore } from './scratch/store';
+import type { ScratchBehaviors } from './scratch/factory';
 import type { StandInNoticeProps } from './standIn';
 import type { ComponentType } from 'react';
 
@@ -80,8 +85,8 @@ export interface ProjectsBehaviors {
   layout: WorkspaceLayout;
   /** Where the arrangement remembers its panels. */
   layoutMemory: LayoutMemory;
-  /** Where the scratch files are kept (D34). */
-  scratchStore: ScratchStore;
+  /** Where the scratch files are kept (D34, D58): the factory of the places and the person's choice. */
+  scratches: ScratchBehaviors;
   /** How a scratch is downloaded. */
   scratchSaver: SideSaver;
   /** How a project's file is saved (row 5.4). */
@@ -157,7 +162,7 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
   autosaveDelayMs: AUTOSAVE_DELAY_MS,
   layout: SidePanels,
   layoutMemory: chromeLayoutMemory(),
-  scratchStore: chromeScratches(),
+  scratches: { stores: chromeScratchStores(), place: chromeScratchPlace() },
   scratchSaver: chooseSaver(window),
   fileSaver: projectSaver,
   clipboard: navigatorClipboard(window.navigator.clipboard),

@@ -21,6 +21,7 @@ import { memoryEditorArea, memoryEditorSettings } from '@src/editorSettings/stor
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
+import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -107,7 +108,7 @@ const projects = (): ProjectsBehaviors => ({
   autosaveDelayMs: 20,
   layout: SidePanels,
   layoutMemory: memoryLayout(),
-  scratchStore: scratches,
+  scratches: onlyScratches(scratches),
   scratchSaver: recordingSaver(),
   fileSaver: projectSaver,
 });

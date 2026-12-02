@@ -12,11 +12,14 @@
  * centre, History and Find in files below — src/app/projects/SidePanels.tsx). `#/projects` is the list of projects,
  * the scratch files and the trusted folders.
  *
- * Scratch files (D34; `#/projects/scratches/<id>` opens one) belong to no project: they come from the root's
- * `ScratchStore`, not from the backend, so they are there in every state of the connection — with no permission, no
- * companion, the demo shown, or while it connects — and an open scratch shows neither the demo's notice nor the
- * connection. Whether the section has them is the edition's (`scratches`, src/edition): without them neither the
- * group nor a scratch's address is shown, and what was kept is left as it is.
+ * Scratch files (D34; `#/projects/scratches/<id>` opens one) belong to no project. Where they are kept is the person's
+ * choice (D58; ./../projects/useScratches.ts over the root's factory, src/projects/scratch/factory.ts): on disk by the
+ * companion — the default —, in Chrome's sync, or in this browser; while the place chosen cannot be had (no companion
+ * connected, the demo shown) they are kept in this browser and the group says so, so they are there in every state of
+ * the connection. Only while the companion is still being reached does the page wait (a scratch on disk is never said
+ * to be missing meanwhile). An open scratch shows neither the demo's notice nor the connection. Whether the section has
+ * them is the edition's (`scratches`, src/edition): without them neither the group nor a scratch's address is shown,
+ * and what was kept is left as it is.
  *
  * Files opened from the system (D42; `#/projects/files/<id>` opens one, `#/projects/open/<token>` brings one that waits)
  * come from the root's `openFiles` (src/projects/openFiles/) over the same backend, only while the companion offers
@@ -42,13 +45,14 @@ import { ProjectBar } from '../projects/ProjectBar';
 import { NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
+import { ScratchAt } from '../projects/ScratchAt';
 import { ScratchGroup } from '../projects/ScratchGroup';
-import { ScratchView } from '../projects/ScratchView';
 import { SearchPanel } from '../projects/SearchPanel';
 import { TEXT, scratchRefusal } from '../projects/text';
 import { TrustedFolders } from '../projects/TrustedFolders';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
+import { useScratches } from '../projects/useScratches';
 import { useWorkspace } from '../projects/useWorkspace';
 import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
@@ -321,8 +325,10 @@ const Projects = ({
   // The scratch just made: it opens with the keyboard in the editor.
   const made = useRef<string | null>(null);
 
+  // Where scratches are kept now (D58): the person's choice, or this browser while it cannot be had.
+  const scratchesNow = useScratches(behaviors.scratches, backend, status);
   // The language popup of a new scratch: the language the last one was made in is offered first.
-  const store = behaviors.scratchStore;
+  const store = scratchesNow.store;
   const [picker, setPicker] = useState<{ open: boolean; problem: string | null; busy: boolean; chose: boolean }>({
     open: false,
     problem: null,
@@ -332,6 +338,7 @@ const Projects = ({
   const [lastLanguage, setLastLanguage] = useState<string | null>(null);
   const openPicker = useCallback(() => {
     setPicker({ open: true, problem: null, busy: false, chose: false });
+    if (!store) return setLastLanguage(null);
     store.list().then(
       list => setLastLanguage(list.lastLanguage),
       () => setLastLanguage(null),
@@ -344,6 +351,8 @@ const Projects = ({
     return onAsk(id => id === NEW_SCRATCH && take(id) && openPicker());
   }, [scratches, openPicker]);
   const create = async (language: string): Promise<void> => {
+    // Not before the page knows where scratches are kept (the companion still being reached): the popup waits.
+    if (!store) return;
     setPicker(p => ({ ...p, busy: true, problem: null }));
     const result = await store.create(language);
     if (!result.ok) {
@@ -377,10 +386,10 @@ const Projects = ({
         </p>
       )}
       {scratch ? (
-        <ScratchView
+        <ScratchAt
           key={scratch}
           id={scratch}
-          store={behaviors.scratchStore}
+          scratches={scratchesNow}
           saver={behaviors.scratchSaver}
           frameKeys={frameKeys}
           keys={keys}
@@ -402,7 +411,7 @@ const Projects = ({
           takeAt={opened.takeAt}
           edition={openFiles}
           saver={behaviors.openFiles!.saver}
-          scratchStore={scratches ? behaviors.scratchStore : undefined}
+          scratchStore={scratches ? (store ?? undefined) : undefined}
           onForget={opened.forget}
           canForget={opened.offered && opened.files.can('forget')}
           frameKeys={frameKeys}
@@ -457,7 +466,7 @@ const Projects = ({
               )}
               {scratches && (
                 <ScratchGroup
-                  store={behaviors.scratchStore}
+                  scratches={scratchesNow}
                   onNew={openPicker}
                   newHint={hintOf(keys, NEW_SCRATCH, TEXT.newScratchTitle)}
                 />
@@ -484,7 +493,7 @@ const Projects = ({
           title={TEXT.newScratchTitle}
           first={lastLanguage}
           problem={picker.problem}
-          busy={picker.busy}
+          busy={picker.busy || !store}
           onChoose={language => void create(language)}
           onChosenClose={picker.chose}
         />

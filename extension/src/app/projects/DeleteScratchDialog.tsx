@@ -19,16 +19,23 @@ import type { ReactElement } from 'react';
 export interface DeleteScratchDialogProps {
   /** The scratch asked about; null: the dialog is closed. */
   scratch: ScratchInfo | null;
+  /** Whether the scratch is kept in this browser (D58): what the dialog says leaves; default: it is. */
+  inBrowser?: boolean;
   onCancel(): void;
   onDelete(scratch: ScratchInfo): void;
 }
 
-export const DeleteScratchDialog = ({ scratch, onCancel, onDelete }: DeleteScratchDialogProps): ReactElement => (
+export const DeleteScratchDialog = ({
+  scratch,
+  inBrowser = true,
+  onCancel,
+  onDelete,
+}: DeleteScratchDialogProps): ReactElement => (
   <Dialog open={scratch !== null} onOpenChange={open => !open && onCancel()}>
     <DialogContent>
       <DialogHeader>
         <DialogTitle>{scratch ? TEXT.deleteScratchTitle(printable(fileName(scratch))) : ''}</DialogTitle>
-        <DialogDescription>{TEXT.deleteScratchBody}</DialogDescription>
+        <DialogDescription>{inBrowser ? TEXT.deleteScratchBody : TEXT.deleteScratchBodyKept}</DialogDescription>
       </DialogHeader>
       <DialogFooter>
         <Button variant="outline" onClick={onCancel}>
