@@ -8,6 +8,7 @@ import { mountMenu } from './menu';
 import { createDebug } from '@extension/logger';
 import { startLanguage } from '@src/i18n/boot';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
+import { afterContentfulPaint } from '@src/start/tileSources';
 import { pageOpener } from '@src/toolbar';
 
 const debug = createDebug('extension:popup');
@@ -32,8 +33,20 @@ startLanguage({ area: chrome.storage.local, win: window, root: document.document
   );
 
 // The menu's records, and what nobody caught here, wait in the session area for the Projects page (src/shared/diagnostics):
-// loaded after the rows, never with them.
-void import('@src/shared/diagnostics/install').then(m => m.installChromeDiagnostics('popup', window, window));
+// a chunk of its own, asked for only once the rows are painted — asked for at once, it came before the menu's first
+// paint and competed with it (as on the main page, src/app/main.tsx).
+void afterContentfulPaint()
+  .then(() =>
+    // A click that closes the menu right after its first paint can close it while the chunk is on its way: the fetch
+    // fails, and there is nothing left here to record.
+    import('@src/shared/diagnostics/install').catch(() => null),
+  )
+  .then(m => {
+    if (!m) return;
+    // When the chunk arrived, for the e2e check of the menu (scripts/e2e-toolbar.mjs): after the first paint.
+    globalThis.performance?.mark?.('diagnostics');
+    m.installChromeDiagnostics('popup', window, window);
+  });
 
 // theme-boot.js painted the copy before the first paint; this follows the real choice and every change.
 watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChanged, win: window }, ({ theme }) =>

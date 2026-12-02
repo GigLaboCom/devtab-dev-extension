@@ -12,7 +12,8 @@
 //     popup; "Tools" and "Compare code" open the main page at their route next to the current tab, a second time bring
 //     that tab forward instead of opening another, and use our blank new tab when it is the current one; Escape closes
 //     it; it opens in the chosen theme (dark) and follows a change while open; it loads none of the main page's or the
-//     editor's scripts and no wasm; no console errors; its first paint is timed over 10 opens against a budget;
+//     editor's scripts and no wasm, and its diagnostics only after its first paint; no console errors; its first
+//     paint is timed over 10 opens against a budget;
 //   - incognito (the extension allowed there, spanning mode): the menu opens in an incognito window and every item
 //     opens our page in a regular window — Tools (and a second time, the same tab), the start page, Settings.
 // Screenshots: the popup, light and dark (toolbar-menu-01-light.png, toolbar-menu-02-dark.png).
@@ -362,6 +363,20 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, shoot, report
   await byAddress.goto(popupUrl);
   await byAddress.locator('[data-item]').first().waitFor();
   await byAddress.waitForLoadState('load');
+  // Its diagnostics chunk is asked for only once the rows are painted (src/popup/main.ts marks its arrival): an order,
+  // not a time — the mark is later than the first contentful paint however fast the machine is.
+  await byAddress
+    .waitForFunction(() => performance.getEntriesByName('diagnostics').length > 0, null, { timeout: 10_000 })
+    .catch(() => {});
+  const order = await byAddress.evaluate(() => ({
+    paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
+    diagnostics: performance.getEntriesByName('diagnostics')[0]?.startTime ?? null,
+  }));
+  check(
+    'the menu loads its diagnostics only after its first paint',
+    order.paint !== null && order.diagnostics !== null && order.diagnostics >= order.paint,
+    `first contentful paint ${order.paint?.toFixed(1)} ms, diagnostics ${order.diagnostics?.toFixed(1)} ms`,
+  );
   await byAddress.close();
   const paints = [];
   for (let i = 0; i < 11; i++) {

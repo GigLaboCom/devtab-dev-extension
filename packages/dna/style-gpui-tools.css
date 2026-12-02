@@ -93,8 +93,10 @@
     @apply flex min-w-0 flex-col gap-1;
   }
 
+  /* The name and the pane's buttons; in a narrow pane (another language, an 800 px window) the buttons go to a line of
+     their own instead of pushing the page wider. */
   .kit-tool-pane-head {
-    @apply flex min-h-6 items-center justify-between gap-2;
+    @apply flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1;
   }
 
   .kit-tool-message {

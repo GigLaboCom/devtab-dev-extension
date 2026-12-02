@@ -19,17 +19,13 @@ import { revealIn } from '../finder/reveal';
 import { iconOf } from '@src/app/destinationIcons';
 import { ariaKeys, keyLabel } from '@src/shared/keyLabels';
 import { currentOf } from '@src/shell/trail';
-import { toolTitle } from '@src/tools/words';
+import { destinationTitle } from '@src/tools/words';
 import { ChevronRightIcon } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Destination } from '@src/shared/destinations';
 import type { KeyChord } from '@src/shared/keys';
 import type { ShellSettings } from '@src/shell/settings';
 import type { ReactElement } from 'react';
-
-/** A place's name; a tool's in the page's language where the tool has catalogues (src/tools/words.ts, D55). */
-const titleOf = (place: Destination): string =>
-  place.kind === 'tool' ? toolTitle({ id: place.id.slice('tools/'.length), title: place.title }) : place.title;
 
 export interface SidebarNavProps {
   /** The current route's hash (`#/tools/json`). */
@@ -121,9 +117,9 @@ export const SidebarNav = ({
                     <a
                       className="kit-nav-sub-item"
                       href={child.hash}
-                      {...hintOf(titleOf(child), keyOf(child.id), mac)}
+                      {...hintOf(destinationTitle(child), keyOf(child.id), mac)}
                       aria-current={current?.id === child.id ? 'page' : undefined}>
-                      <span className="kit-nav-label">{titleOf(child)}</span>
+                      <span className="kit-nav-label">{destinationTitle(child)}</span>
                     </a>
                   </li>
                 ))}

@@ -11,6 +11,7 @@
 import { defineArea } from '@src/i18n/text';
 import { EN, LOADERS } from 'virtual:tool-words';
 import type { Catalogue } from '@src/i18n/text';
+import type { Destination } from '@src/shared/destinations';
 import type { HistoryDeclaration } from '@workspace/tools-host';
 
 // The catalogue's English is the build's JSON: its shape is the engine's (messages and groups of messages).
@@ -30,6 +31,13 @@ const word = (id: string, path: string, english: string): string => {
 
 /** A tool's title in the page's language. */
 export const toolTitle = (tool: { id: string; title: string }): string => word(tool.id, 'definition.title', tool.title);
+
+/**
+ * A place's name as the shell shows it — the sidebar, the breadcrumb: a tool's in the page's language (its destination
+ * carries the catalogue's English, src/shared/destinations.ts), a section's as it is (already in the page's language).
+ */
+export const destinationTitle = (place: Destination): string =>
+  place.kind === 'tool' ? toolTitle({ id: place.id.slice('tools/'.length), title: place.title }) : place.title;
 
 /** The line under a tool's title in the page's language. */
 export const toolSummary = (tool: { id: string; summary: string }): string =>

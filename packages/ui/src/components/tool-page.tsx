@@ -139,7 +139,7 @@ export const ToolPane = ({ label, htmlFor, actions, className, children, ...prop
         ) : (
           <span className="cn-label flex items-center">{label}</span>
         )}
-        {actions && <div className="flex items-center gap-1">{actions}</div>}
+        {actions && <div className="ms-auto flex flex-wrap items-center gap-1">{actions}</div>}
       </div>
     )}
     {children}

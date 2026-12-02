@@ -97,7 +97,9 @@ const KeptHistoryPanel = ({ host, source, onOpen }: PanelProps): ReactElement =>
                   {formatClock(entry.time)}
                 </span>
                 <span className="kit-history-entry-kind">{kindTitle(host.sources, entry.owner, entry.kind)}</span>
-                <span className="kit-history-entry-label">
+                <span
+                  className="kit-history-entry-label"
+                  title={entry.encrypted ? HISTORY_TEXT.list.encryptedEntry : (entry.label ?? undefined)}>
                   {entry.encrypted && <LockIcon aria-label={HISTORY_TEXT.list.encrypted} />}
                   {entry.encrypted ? HISTORY_TEXT.list.encryptedEntry : (entry.label ?? '')}
                 </span>
