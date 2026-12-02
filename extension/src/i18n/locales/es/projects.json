@@ -313,36 +313,36 @@
   "scratchStorageFull": "No guardado: el almacenamiento de la extensión en este navegador está lleno. Elimina un borrador o descarga este.",
   "scratchDeletedElsewhere": "No guardado: este borrador se eliminó en otra pestaña. Descárgalo para conservarlo.",
   "scratchNotSaved": "No guardado: {message}",
-  "scratchesHintDisk": "Files of no project, kept on this computer by the companion.",
-  "scratchesHintSync": "Files of no project, kept in Chrome sync: they follow you to your other computers signed in to Chrome.",
+  "scratchesHintDisk": "Archivos sin proyecto, guardados en este ordenador por la app complementaria.",
+  "scratchesHintSync": "Archivos sin proyecto, guardados en la sincronización de Chrome: te siguen a tus otros ordenadores con la sesión de Chrome iniciada.",
   "scratchesFallback": {
-    "no-companion": "Kept in this browser for now: the companion is not connected. Where scratches are kept is chosen in Settings.",
-    "not-offered": "Kept in this browser for now: this companion does not keep scratches yet. Update it, or choose another place in Settings.",
-    "no-sync": "Kept in this browser: this page has no Chrome sync."
+    "no-companion": "Guardados por ahora en este navegador: la app complementaria no está conectada. Dónde se guardan los borradores se elige en Configuración.",
+    "not-offered": "Guardados por ahora en este navegador: esta app complementaria todavía no guarda borradores. Actualízala o elige otro lugar en Configuración.",
+    "no-sync": "Guardados en este navegador: esta página no tiene sincronización de Chrome."
   },
-  "scratchesRoom": "{used} of {max} of Chrome sync used.",
+  "scratchesRoom": "{used} de {max} de la sincronización de Chrome en uso.",
   "scratchesElsewhere": {
-    "one": "{count} scratch is kept {place}.",
-    "many": "{count} scratches are kept {place}.",
-    "other": "{count} scratches are kept {place}."
+    "one": "{count} borrador se guarda {place}.",
+    "many": "{count} borradores se guardan {place}.",
+    "other": "{count} borradores se guardan {place}."
   },
   "scratchPlace": {
-    "disk": "on disk by the companion",
-    "sync": "in Chrome sync",
-    "local": "in this browser"
+    "disk": "en el disco por la app complementaria",
+    "sync": "en la sincronización de Chrome",
+    "local": "en este navegador"
   },
-  "moveScratchesHere": "Move here",
-  "moveScratchesTitle": "Move the scratches kept {place} to where scratches are kept now",
+  "moveScratchesHere": "Mover aquí",
+  "moveScratchesTitle": "Mover los borradores guardados {place} a donde se guardan ahora los borradores",
   "scratchesMoved": {
-    "one": "{count} scratch moved.",
-    "many": "{count} scratches moved.",
-    "other": "{count} scratches moved."
+    "one": "{count} borrador movido.",
+    "many": "{count} borradores movidos.",
+    "other": "{count} borradores movidos."
   },
-  "scratchNotMoved": "{name} stayed where it was: {reason}",
-  "scratchDoubled": "{name} was copied, but stays where it was too: {reason}",
-  "scratchConflict": "Not saved: this scratch changed elsewhere (another tab, or its file on disk). Download it to keep this text, then open it again.",
-  "scratchSyncFull": "Not saved: Chrome sync keeps about {max} for all scratches together. Delete a scratch, download this one, or keep scratches on disk (Settings).",
-  "deleteScratchBodyKept": "Its text is deleted. To keep a copy, download it first.",
+  "scratchNotMoved": "{name} se quedó donde estaba: {reason}",
+  "scratchDoubled": "{name} se copió, pero también se queda donde estaba: {reason}",
+  "scratchConflict": "No guardado: este borrador cambió en otro lugar (otra pestaña, o su archivo en el disco). Descárgalo para conservar este texto y ábrelo de nuevo.",
+  "scratchSyncFull": "No guardado: la sincronización de Chrome admite unos {max} para todos los borradores juntos. Elimina un borrador, descarga este o guarda los borradores en el disco (Configuración).",
+  "deleteScratchBodyKept": "Su texto se elimina. Para conservar una copia, descárgalo primero.",
 
   "newScratchTitle": "Nuevo borrador",
   "switchView": "Alternar archivo y diff",

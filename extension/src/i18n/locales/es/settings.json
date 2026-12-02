@@ -221,24 +221,24 @@
       "warn": "Advertencias",
       "debug": "Todo"
     },
-    "scratchesTitle": "Scratches",
-    "scratchesIntro": "Where the Projects section keeps scratch files. The ones kept elsewhere are moved with a button in the Scratches group, never by themselves.",
-    "scratchesPlace": "Keep scratches",
-    "scratchesPlaceHint": "On disk by default. While the companion is not connected, new scratches are kept in this browser, and Projects says so.",
+    "scratchesTitle": "Borradores",
+    "scratchesIntro": "Dónde guarda la sección Proyectos los borradores. Los guardados en otro lugar se mueven con un botón del grupo Borradores, nunca por sí solos.",
+    "scratchesPlace": "Guardar los borradores",
+    "scratchesPlaceHint": "En el disco por defecto. Mientras la app complementaria no esté conectada, los borradores nuevos se guardan en este navegador, y Proyectos lo indica.",
     "scratchesPlaceOption": {
-      "disk": "On disk (companion)",
-      "sync": "In Chrome sync",
-      "local": "In this browser"
+      "disk": "En el disco (app complementaria)",
+      "sync": "En la sincronización de Chrome",
+      "local": "En este navegador"
     },
     "scratchesPlaceAbout": {
-      "disk": "Files in the companion’s folder of scratches on this computer. Needs the companion.",
-      "sync": "Chrome copies them to your other computers signed in to Chrome with sync on. About {max} for all scratches together — some 2,000 lines of code.",
-      "local": "Only in this browser profile: up to {count} scratches of up to {chars} characters each."
+      "disk": "Archivos en la carpeta de borradores de la app complementaria en este ordenador. Hace falta la app complementaria.",
+      "sync": "Chrome los copia a tus otros ordenadores con la sesión de Chrome iniciada y la sincronización activada. Unos {max} para todos los borradores juntos: unas 2000 líneas de código.",
+      "local": "Solo en este perfil del navegador: hasta {count} borradores de hasta {chars} caracteres cada uno."
     },
     "scratchesNow": {
-      "no-companion": "Kept in this browser for now: the companion is not connected.",
-      "not-offered": "Kept in this browser for now: this companion does not keep scratches yet.",
-      "no-sync": "Kept in this browser: this page has no Chrome sync."
+      "no-companion": "Guardados por ahora en este navegador: la app complementaria no está conectada.",
+      "not-offered": "Guardados por ahora en este navegador: esta app complementaria todavía no guarda borradores.",
+      "no-sync": "Guardados en este navegador: esta página no tiene sincronización de Chrome."
     },
     "browserLog": "Diagnóstico del navegador",
     "browserLogOff": "No se acepta: la app complementaria no escribe nada de lo que envía el navegador.",
@@ -371,7 +371,7 @@
       "description": "Si este navegador envía su diagnóstico al registro de la app complementaria: desactivado, errores, advertencias o todo."
     },
     "scratches-place": {
-      "description": "Where scratch files are kept: on disk by the companion, in Chrome sync, or in this browser."
+      "description": "Dónde se guardan los borradores: en el disco por la app complementaria, en la sincronización de Chrome o en este navegador."
     },
     "companion-browser-log": {
       "description": "Si la app complementaria acepta el diagnóstico del navegador; se cambia con devtab log en Terminal."

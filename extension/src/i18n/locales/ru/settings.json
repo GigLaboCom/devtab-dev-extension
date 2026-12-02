@@ -226,24 +226,24 @@
       "warn": "Предупреждения",
       "debug": "Всё"
     },
-    "scratchesTitle": "Scratches",
-    "scratchesIntro": "Where the Projects section keeps scratch files. The ones kept elsewhere are moved with a button in the Scratches group, never by themselves.",
-    "scratchesPlace": "Keep scratches",
-    "scratchesPlaceHint": "On disk by default. While the companion is not connected, new scratches are kept in this browser, and Projects says so.",
+    "scratchesTitle": "Черновики",
+    "scratchesIntro": "Где раздел «Проекты» хранит черновики. Хранящиеся в другом месте переносятся кнопкой в группе «Черновики», сами они не переносятся никогда.",
+    "scratchesPlace": "Хранить черновики",
+    "scratchesPlaceHint": "По умолчанию на диске. Пока компаньон не подключён, новые черновики хранятся в этом браузере, и раздел «Проекты» об этом говорит.",
     "scratchesPlaceOption": {
-      "disk": "On disk (companion)",
-      "sync": "In Chrome sync",
-      "local": "In this browser"
+      "disk": "На диске (компаньон)",
+      "sync": "В синхронизации Chrome",
+      "local": "В этом браузере"
     },
     "scratchesPlaceAbout": {
-      "disk": "Files in the companion’s folder of scratches on this computer. Needs the companion.",
-      "sync": "Chrome copies them to your other computers signed in to Chrome with sync on. About {max} for all scratches together — some 2,000 lines of code.",
-      "local": "Only in this browser profile: up to {count} scratches of up to {chars} characters each."
+      "disk": "Файлы в папке черновиков компаньона на этом компьютере. Нужен компаньон.",
+      "sync": "Chrome копирует их на другие ваши компьютеры, где вы вошли в Chrome с включённой синхронизацией. Около {max} на все черновики вместе — примерно 2000 строк кода.",
+      "local": "Только в этом профиле браузера: до {count} черновиков, каждый до {chars} символов."
     },
     "scratchesNow": {
-      "no-companion": "Kept in this browser for now: the companion is not connected.",
-      "not-offered": "Kept in this browser for now: this companion does not keep scratches yet.",
-      "no-sync": "Kept in this browser: this page has no Chrome sync."
+      "no-companion": "Пока хранятся в этом браузере: компаньон не подключён.",
+      "not-offered": "Пока хранятся в этом браузере: этот компаньон ещё не хранит черновики.",
+      "no-sync": "Хранятся в этом браузере: у этой страницы нет синхронизации Chrome."
     },
     "browserLog": "Диагностика из браузера",
     "browserLogOff": "Не принимается: компаньон ничего не записывает из того, что присылает браузер.",
@@ -376,7 +376,7 @@
       "description": "Отправляет ли этот браузер свою диагностику в журнал компаньона: выключено, ошибки, предупреждения или всё."
     },
     "scratches-place": {
-      "description": "Where scratch files are kept: on disk by the companion, in Chrome sync, or in this browser."
+      "description": "Где хранятся черновики: на диске у компаньона, в синхронизации Chrome или в этом браузере."
     },
     "companion-browser-log": {
       "description": "Принимает ли компаньон диагностику из браузера; меняется командой devtab log в Terminal."

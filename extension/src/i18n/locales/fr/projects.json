@@ -313,36 +313,36 @@
   "scratchStorageFull": "Non enregistré : l’espace de stockage de l’extension dans ce navigateur est plein. Supprimez un brouillon, ou téléchargez celui-ci.",
   "scratchDeletedElsewhere": "Non enregistré : ce brouillon a été supprimé dans un autre onglet. Téléchargez-le pour le garder.",
   "scratchNotSaved": "Non enregistré : {message}",
-  "scratchesHintDisk": "Files of no project, kept on this computer by the companion.",
-  "scratchesHintSync": "Files of no project, kept in Chrome sync: they follow you to your other computers signed in to Chrome.",
+  "scratchesHintDisk": "Des fichiers sans projet, conservés sur cet ordinateur par l’app compagnon.",
+  "scratchesHintSync": "Des fichiers sans projet, conservés dans la synchronisation Chrome : ils vous suivent sur vos autres ordinateurs connectés à Chrome.",
   "scratchesFallback": {
-    "no-companion": "Kept in this browser for now: the companion is not connected. Where scratches are kept is chosen in Settings.",
-    "not-offered": "Kept in this browser for now: this companion does not keep scratches yet. Update it, or choose another place in Settings.",
-    "no-sync": "Kept in this browser: this page has no Chrome sync."
+    "no-companion": "Conservés pour l’instant dans ce navigateur : l’app compagnon n’est pas connectée. L’endroit où les brouillons sont conservés se choisit dans les Paramètres.",
+    "not-offered": "Conservés pour l’instant dans ce navigateur : cette app compagnon ne conserve pas encore de brouillons. Mettez-la à jour ou choisissez un autre endroit dans les Paramètres.",
+    "no-sync": "Conservés dans ce navigateur : cette page n’a pas la synchronisation Chrome."
   },
-  "scratchesRoom": "{used} of {max} of Chrome sync used.",
+  "scratchesRoom": "{used} sur {max} de la synchronisation Chrome utilisés.",
   "scratchesElsewhere": {
-    "one": "{count} scratch is kept {place}.",
-    "many": "{count} scratches are kept {place}.",
-    "other": "{count} scratches are kept {place}."
+    "one": "{count} brouillon est conservé {place}.",
+    "many": "{count} de brouillons sont conservés {place}.",
+    "other": "{count} brouillons sont conservés {place}."
   },
   "scratchPlace": {
-    "disk": "on disk by the companion",
-    "sync": "in Chrome sync",
-    "local": "in this browser"
+    "disk": "sur le disque par l’app compagnon",
+    "sync": "dans la synchronisation Chrome",
+    "local": "dans ce navigateur"
   },
-  "moveScratchesHere": "Move here",
-  "moveScratchesTitle": "Move the scratches kept {place} to where scratches are kept now",
+  "moveScratchesHere": "Déplacer ici",
+  "moveScratchesTitle": "Déplacer les brouillons conservés {place} là où les brouillons sont conservés maintenant",
   "scratchesMoved": {
-    "one": "{count} scratch moved.",
-    "many": "{count} scratches moved.",
-    "other": "{count} scratches moved."
+    "one": "{count} brouillon déplacé.",
+    "many": "{count} de brouillons déplacés.",
+    "other": "{count} brouillons déplacés."
   },
-  "scratchNotMoved": "{name} stayed where it was: {reason}",
-  "scratchDoubled": "{name} was copied, but stays where it was too: {reason}",
-  "scratchConflict": "Not saved: this scratch changed elsewhere (another tab, or its file on disk). Download it to keep this text, then open it again.",
-  "scratchSyncFull": "Not saved: Chrome sync keeps about {max} for all scratches together. Delete a scratch, download this one, or keep scratches on disk (Settings).",
-  "deleteScratchBodyKept": "Its text is deleted. To keep a copy, download it first.",
+  "scratchNotMoved": "{name} est resté là où il était : {reason}",
+  "scratchDoubled": "{name} a été copié, mais reste aussi là où il était : {reason}",
+  "scratchConflict": "Non enregistré : ce brouillon a changé ailleurs (un autre onglet, ou son fichier sur le disque). Téléchargez-le pour garder ce texte, puis rouvrez-le.",
+  "scratchSyncFull": "Non enregistré : la synchronisation Chrome conserve environ {max} pour tous les brouillons ensemble. Supprimez un brouillon, téléchargez celui-ci ou conservez les brouillons sur le disque (Paramètres).",
+  "deleteScratchBodyKept": "Son texte est supprimé. Pour garder une copie, téléchargez-le d’abord.",
 
   "newScratchTitle": "Nouveau brouillon",
   "switchView": "Basculer entre fichier et diff",

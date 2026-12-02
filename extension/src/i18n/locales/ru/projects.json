@@ -324,38 +324,38 @@
   "scratchStorageFull": "Не сохранено: хранилище расширения в этом браузере заполнено. Удалите черновик или скачайте этот.",
   "scratchDeletedElsewhere": "Не сохранено: этот черновик удалён в другой вкладке. Скачайте его, чтобы сохранить.",
   "scratchNotSaved": "Не сохранено: {message}",
-  "scratchesHintDisk": "Files of no project, kept on this computer by the companion.",
-  "scratchesHintSync": "Files of no project, kept in Chrome sync: they follow you to your other computers signed in to Chrome.",
+  "scratchesHintDisk": "Файлы вне проектов, хранятся на этом компьютере компаньоном.",
+  "scratchesHintSync": "Файлы вне проектов, хранятся в синхронизации Chrome: они следуют за вами на другие компьютеры, где вы вошли в Chrome.",
   "scratchesFallback": {
-    "no-companion": "Kept in this browser for now: the companion is not connected. Where scratches are kept is chosen in Settings.",
-    "not-offered": "Kept in this browser for now: this companion does not keep scratches yet. Update it, or choose another place in Settings.",
-    "no-sync": "Kept in this browser: this page has no Chrome sync."
+    "no-companion": "Пока хранятся в этом браузере: компаньон не подключён. Где хранить черновики, выбирается в настройках.",
+    "not-offered": "Пока хранятся в этом браузере: этот компаньон ещё не хранит черновики. Обновите его или выберите другое место в настройках.",
+    "no-sync": "Хранятся в этом браузере: у этой страницы нет синхронизации Chrome."
   },
-  "scratchesRoom": "{used} of {max} of Chrome sync used.",
+  "scratchesRoom": "Занято {used} из {max} синхронизации Chrome.",
   "scratchesElsewhere": {
-    "one": "{count} scratch is kept {place}.",
-    "few": "{count} scratches are kept {place}.",
-    "many": "{count} scratches are kept {place}.",
-    "other": "{count} scratches are kept {place}."
+    "one": "{count} черновик хранится {place}.",
+    "few": "{count} черновика хранятся {place}.",
+    "many": "{count} черновиков хранятся {place}.",
+    "other": "{count} черновиков хранятся {place}."
   },
   "scratchPlace": {
-    "disk": "on disk by the companion",
-    "sync": "in Chrome sync",
-    "local": "in this browser"
+    "disk": "на диске у компаньона",
+    "sync": "в синхронизации Chrome",
+    "local": "в этом браузере"
   },
-  "moveScratchesHere": "Move here",
-  "moveScratchesTitle": "Move the scratches kept {place} to where scratches are kept now",
+  "moveScratchesHere": "Перенести сюда",
+  "moveScratchesTitle": "Перенести черновики, хранящиеся {place}, туда, где черновики хранятся сейчас",
   "scratchesMoved": {
-    "one": "{count} scratch moved.",
-    "few": "{count} scratches moved.",
-    "many": "{count} scratches moved.",
-    "other": "{count} scratches moved."
+    "one": "Перенесён {count} черновик.",
+    "few": "Перенесено {count} черновика.",
+    "many": "Перенесено {count} черновиков.",
+    "other": "Перенесено {count} черновиков."
   },
-  "scratchNotMoved": "{name} stayed where it was: {reason}",
-  "scratchDoubled": "{name} was copied, but stays where it was too: {reason}",
-  "scratchConflict": "Not saved: this scratch changed elsewhere (another tab, or its file on disk). Download it to keep this text, then open it again.",
-  "scratchSyncFull": "Not saved: Chrome sync keeps about {max} for all scratches together. Delete a scratch, download this one, or keep scratches on disk (Settings).",
-  "deleteScratchBodyKept": "Its text is deleted. To keep a copy, download it first.",
+  "scratchNotMoved": "{name} остался на прежнем месте: {reason}",
+  "scratchDoubled": "{name} скопирован, но остался и на прежнем месте: {reason}",
+  "scratchConflict": "Не сохранено: этот черновик изменили в другом месте (другая вкладка или его файл на диске). Скачайте его, чтобы сохранить этот текст, затем откройте снова.",
+  "scratchSyncFull": "Не сохранено: синхронизация Chrome вмещает около {max} на все черновики вместе. Удалите черновик, скачайте этот или храните черновики на диске (настройки).",
+  "deleteScratchBodyKept": "Его текст будет удалён. Чтобы сохранить копию, сначала скачайте его.",
 
   "newScratchTitle": "Новый черновик",
   "switchView": "Переключить файл и сравнение",
