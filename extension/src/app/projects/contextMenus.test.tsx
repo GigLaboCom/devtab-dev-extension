@@ -18,7 +18,7 @@ import { memoryScratches } from '@src/projects/scratch/storage';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Route } from '../route';
 import type { Clipboard } from '@src/compare/clipboard';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
@@ -343,14 +343,23 @@ describe('the history', () => {
 });
 
 describe('the scratches', () => {
-  it('a scratch: Open and Delete… — its own question', async () => {
+  it('a scratch: Open, Open in new tab — its address in a tab of its own — and Delete… — its own question', async () => {
     const made = await replica.create('typescript');
     if (!made.ok) throw new Error('no scratch');
     show({ section: 'projects' });
     const list = await settle(() => screen.getByRole('list', { name: TEXT.scratchesTitle }));
     const link = within(list).getByRole('link');
     expect(rightClick(link)).toBe(true);
-    expect(items()).toEqual(['open', 'delete']);
+    expect(items()).toEqual(['open', 'open-in-new-tab', 'delete']);
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    await choose('open-in-new-tab');
+    expect(opened).toHaveBeenCalledWith(
+      new URL(`#/projects/scratches/${made.value.id}`, window.location.href).href,
+      '_blank',
+      'noopener',
+    );
+    opened.mockRestore();
+    rightClick(link);
     await choose('delete');
     expect(await settle(() => screen.getByRole('dialog'))).toBeTruthy();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: TEXT.cancel }));

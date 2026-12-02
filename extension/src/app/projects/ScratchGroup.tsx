@@ -17,8 +17,9 @@
  * keeps scratches not here is counted, with «Turn on sync» — what D58's «Move here» became: the engine then brings them
  * here, nothing is moved by hand.
  *
- * A scratch's right click, Shift+F10 or menu key opens the page's own menu (D65), not Chrome's link menu: Open and
- * Delete… — the same question as its button.
+ * A scratch's right click, Shift+F10 or menu key opens the page's own menu (D65), not Chrome's link menu: Open, Open
+ * in new tab — the link's address in a tab of its own, as Chrome's menu did — and Delete… — the same question as its
+ * button.
  */
 import { DeleteScratchDialog } from './DeleteScratchDialog';
 import { TEXT, formatSize, formatTime, printable, scratchRefusal, syncReason } from './text';
@@ -111,6 +112,14 @@ export const ScratchGroup = ({ scratches, onNew, newHint }: ScratchGroupProps): 
         id: 'open',
         label: TEXT.menu.open,
         onSelect: () => go(routeHash({ section: 'projects', scratch: scratch.id })),
+      },
+      {
+        id: 'open-in-new-tab',
+        label: TEXT.menu.openInNewTab,
+        onSelect: () => {
+          const address = new URL(routeHash({ section: 'projects', scratch: scratch.id }), window.location.href);
+          window.open(address.href, '_blank', 'noopener');
+        },
       },
       'separator',
       { id: 'delete', label: TEXT.deleteScratch, destructive: true, onSelect: () => setDeleting(scratch) },

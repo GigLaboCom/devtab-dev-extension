@@ -66,6 +66,7 @@
     "versions": "Version actions",
     "scratches": "Scratch actions",
     "open": "Open",
+    "openInNewTab": "Open in new tab",
     "showChanges": "Show changes",
     "noChanges": "The file has no changes.",
     "copyPath": "Copy path",
