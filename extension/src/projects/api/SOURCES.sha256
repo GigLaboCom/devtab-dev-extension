@@ -1,5 +1,5 @@
-e1e51c835ba6520b26f879e91d7084ec2cc65da344df9788f3bc8c569b2d89c4  companion-api-v1/envelope.schema.json
-4c9a4b34367a3beadefd888075f763a39222b9ebf102b6fca4b8afd0b320c5cb  companion-api-v1/errors.json
+8da61c1832db1c120cb556bd8372e8b519aadf0acd3d1529b2867a6d623ffa45  companion-api-v1/envelope.schema.json
+8858ba06f54e3b0839944264032df6ab282449b9fc2905dec5155df98b91c951  companion-api-v1/errors.json
 4c11b76666913fa4d71625a0969b1aa958862c54bc842037b0adcbb7968b20c0  companion-api-v1/events.schema.json
 5868cf38ef77d910cb9903956efec6696961a70545350c7044247524fa4e4372  companion-api-v1/methods/companion.pause.schema.json
 054fcc53ec8364e30d9b76b3010ff0cac9629c32173acac0455644faf36d0353  companion-api-v1/methods/companion.state.schema.json
@@ -8,7 +8,7 @@ c751b7957e7e08fbd1ea9a6314d6d5eb1ded7ebeb512597f086a9bedd458c799  companion-api-
 562b6460b17ce051701625f23c6c299de9523f99a81b169f6d1c1f569172121f  companion-api-v1/methods/events.subscribe.schema.json
 559defa65e70b079385d11a429008d2560f9441f7bb21009dbc971b06cae8e3f  companion-api-v1/methods/events.unsubscribe.schema.json
 6ae407f16fa7a7551fc6cf1c5f800b4d2bf4d2ddea061c57205447adca5ada87  companion-api-v1/methods/file.create.schema.json
-bf081893fa298d40803914989c512eb5048af4bd290004cf55a60a3e59c2c9d7  companion-api-v1/methods/file.delete.schema.json
+47f4d550759ed1b0f01512e615b60be11eabdef483c8feb749835bfb8612ceab  companion-api-v1/methods/file.delete.schema.json
 f5e07b17c55593559835bb3c552db4f64a5f37fc3b871423ca4da85c013b2f11  companion-api-v1/methods/file.read.schema.json
 f4ecde7126659c9e92b7c3ccd771ca15fe800a4c91445b562e1d81f9f2282fe0  companion-api-v1/methods/file.rename.schema.json
 1d9543f3c05f4572dcc84d821a293507200b86ffeafef068cc79b47d6e84ea32  companion-api-v1/methods/file.save.schema.json

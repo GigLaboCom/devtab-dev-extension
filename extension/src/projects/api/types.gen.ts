@@ -1133,7 +1133,7 @@ export interface ContractMethods {
   'events.unsubscribe': { params: ProjectParams; result: Empty; stream: never };
   /** Creates a file (and missing folders on the way) with a text; never over an existing one. Scope: mine. */
   'file.create': { params: CreateParams; result: Created; stream: never };
-  /** Moves a file or folder to the Trash, or refuses with nothing deleted. This version has no Trash: it answers `trash-unavailable`, is not listed in `welcome.methods`, and `companion.state.deletePolicy` is `unavailable`. Scope: mine. */
+  /** Moves a file or folder to the Trash (on Windows the Recycle Bin), or refuses with nothing deleted. Where the companion has no Trash — macOS and Linux in this version — it answers `trash-unavailable`, is not listed in `welcome.methods`, and `companion.state.deletePolicy` is `unavailable`. Scope: mine. */
   'file.delete': { params: DeleteParams; result: Deleted; stream: never };
   /** The text of a file (secrets too, flagged); binary and too large files are refused. Scope: project. */
   'file.read': { params: PathParams; result: FileText; stream: never };
