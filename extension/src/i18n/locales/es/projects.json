@@ -137,13 +137,13 @@
   "commitReadOnly": "Este proyecto es de solo lectura: sus cambios y diffs se pueden ver, pero no se puede hacer commit.",
   "commitNotOffered": "Esta app complementaria todavía no puede hacer commit: los cambios y diffs se pueden ver.",
   "refresh": "Actualizar",
-  "rollback": "Revertir…",
+  "rollback": "Discard changes…",
   "showDiff": "Mostrar diff",
   "expandAll": "Expandir todo",
   "collapseAll": "Contraer todo",
   "groupByFolder": "Agrupar por carpeta",
   "changes": "Cambios",
-  "unversioned": "Archivos sin versionar",
+  "unversioned": "New files",
   "clean": "Sin cambios.",
   "stagedOutside": "Preparado en la terminal",
   "conflicted": "Conflicto: resuélvelo en la terminal",
@@ -160,74 +160,116 @@
   "chunksOf": "Fragmentos de {path}",
   "chunk": {
     "removed": "Fragmento {index}: eliminado después de la línea {start}",
+    "line": "Chunk {index}: line {from}",
     "lines": "Fragmento {index}: líneas {from}–{to}"
   },
   "message": "Mensaje del commit",
   "recentMessages": "Mensajes recientes",
-  "runHooks": "Ejecutar hooks de Git",
   "hooksSkipped": "Omite pre-commit y commit-msg; prepare-commit-msg y post-commit se siguen ejecutando.",
-  "branchLine": {
-    "line": "{branch} → {upstream}",
-    "ahead": "{branch} → {upstream} · {ahead} pendientes de push",
-    "noUpstream": "sin upstream"
-  },
   "noIdentity": "Git no tiene nombre ni correo electrónico para los commits. Defínelos en la terminal:",
-  "checked": {
-    "files": {
-      "one": "{count} archivo marcado",
-      "many": "{count} archivos marcados",
-      "other": "{count} archivos marcados"
-    },
-    "withChunks": "{files}, {chunks}",
-    "chunks": {
-      "one": "{count} fragmento",
-      "many": "{count} fragmentos",
-      "other": "{count} fragmentos"
-    }
-  },
   "commit": "Hacer commit",
   "commitAndPush": "Hacer commit y push…",
   "cancel": "Cancelar",
   "committing": "Haciendo commit…",
-  "committed": {
-    "one": "Se hizo commit de {count} archivo como {sha}.",
-    "many": "Se hizo commit de {count} archivos como {sha}.",
-    "other": "Se hizo commit de {count} archivos como {sha}."
-  },
-  "undoCommit": "Deshacer el último commit",
-  "undone": "El último commit se deshizo; sus cambios han vuelto.",
+  "undoCommit": "Undo",
+  "undone": "Commit undone: its changes and message are back.",
   "staleSelection": "Hay archivos que cambiaron desde que se mostraron. La lista está actualizada; vuelve a marcarlos.",
-  "hookFailed": "{hook} falló. No se hizo commit de nada.",
+  "hookFailed": "{hook} stopped the commit.",
   "hookToolMissing": "{hook} no encontró {tool}. No se hizo commit de nada.",
   "hookTimeout": "Un hook se quedó sin tiempo y se detuvo. No se hizo commit de nada.",
   "commitCancelled": "El commit se canceló. No se hizo commit de nada.",
   "commitInterrupted": "La conexión con la app complementaria terminó durante el commit. No se sabe si se hizo: no se volvió a intentar. Revisa los cambios cuando vuelva la app complementaria.",
 
-  "rollbackTitle": "Revertir",
-  "rollbackSummary": "Se descartarán todos los cambios hechos en estos archivos desde el último commit.",
-  "rollbackDeleteAdded": "Eliminar las copias locales de los archivos añadidos",
-  "rollbackTrash": "Los archivos eliminados van a la Papelera.",
-  "rollbackRun": "Revertir",
-  "rolledBack": {
-    "one": "Se revirtió {count} archivo.",
-    "many": "Se revirtieron {count} archivos.",
-    "other": "Se revirtieron {count} archivos."
+  "commitWhat": {
+    "files": {
+      "one": "{count} file",
+      "many": "{count} files",
+      "other": "{count} files"
+    },
+    "parts": {
+      "one": "{count} part",
+      "many": "{count} parts",
+      "other": "{count} parts"
+    },
+    "both": "{files} and {parts}"
   },
-  "undoRollback": "Deshacer la reversión",
+  "commitTo": {
+    "to": "Commit {what} to {branch}",
+    "plain": "Commit {what}"
+  },
+  "commitWhyNot": {
+    "nothing": "Check the files to commit",
+    "message": "Write a message first"
+  },
+  "commitAs": "as {name}",
+  "commitAsTitle": "{who} — from your git config",
+  "runsHooks": "runs your git hooks",
+  "runsHooksTitle": "{hooks} run before the commit, as in your terminal.",
+  "commitMore": "More ways to commit",
+  "skipHooks": "Skip hooks for the next commit",
+  "commitWithoutHooks": "Commit without hooks…",
+  "commitWithoutHooksTitle": "Commit without hooks?",
+  "commitWithoutHooksRun": "Commit without hooks",
+  "committedTo": {
+    "to": "Committed “{summary}” to {branch}.",
+    "plain": "Committed “{summary}”."
+  },
+  "committedFiles": {
+    "one": "{count} file",
+    "many": "{count} files",
+    "other": "{count} files"
+  },
+  "committedSha": "Commit {sha}",
+  "undoOther": "Undo last commit…",
+  "undoOtherTitle": "Undo the last commit?",
+  "undoOtherBy": "by {author} · {time} · {sha}",
+  "undoOtherBody": "Its changes come back as uncommitted changes; its message comes back to the message box.",
+  "undoOtherNotPushed": "It isn’t pushed, so nothing changes on {host}.",
+  "discardBack": "back to the last commit",
+  "discardNewKept": "new file, kept",
+  "discardNewTrash": "new file → Trash",
+  "discardNothing": "Nothing to discard: new files are kept.",
+  "discardUndone": {
+    "one": "The file is back as it was.",
+    "many": "The {count} files are back as they were.",
+    "other": "The {count} files are back as they were."
+  },
+  "pushRow": {
+    "one": "↑ {count} commit to push to {host}",
+    "many": "↑ {count} commits to push to {host}",
+    "other": "↑ {count} commits to push to {host}"
+  },
+  "publishRow": "{branch} isn’t on {host} yet.",
+  "publishRun": "Publish branch",
+  "publishTitle": "Publish branch",
+  "publishBody": "This push creates it there and links the two.",
+  "behindRow": {
+    "one": "↓ {host} has {count} new commit on {branch} (as of your last fetch). Pull it in the terminal first:",
+    "many": "↓ {host} has {count} new commits on {branch} (as of your last fetch). Pull them in the terminal first:",
+    "other": "↓ {host} has {count} new commits on {branch} (as of your last fetch). Pull them in the terminal first:"
+  },
+  "lastCommit": "Last commit",
+  "now": "Now",
+
+  "rollbackTitle": {
+    "one": "Discard changes in {count} file?",
+    "many": "Discard changes in {count} files?",
+    "other": "Discard changes in {count} files?"
+  },
+  "rollbackDeleteAdded": "Move new files to the Trash",
+  "rollbackRun": "Discard",
+  "rolledBack": {
+    "one": "Discarded changes in {count} file.",
+    "many": "Discarded changes in {count} files.",
+    "other": "Discarded changes in {count} files."
+  },
 
   "pushTitle": "Push",
   "pushRun": "Push",
-  "pushOpen": "Push…",
   "push": {
     "reading": "Leyendo lo que se enviaría con push…",
     "target": "{branch} → {target}",
     "host": "en {host}",
-    "setsUpstream": "Se establecerá el upstream.",
-    "behind": {
-      "one": "En tu último fetch, la rama remota tenía {count} commit que esta rama no tiene.",
-      "many": "En tu último fetch, la rama remota tenía {count} commits que esta rama no tiene.",
-      "other": "En tu último fetch, la rama remota tenía {count} commits que esta rama no tiene."
-    },
     "firstTime": "Este es el primer push de este proyecto a {remote}: la app complementaria te pide que lo permitas primero.",
     "commits": {
       "more": "Más de {count} commits; los primeros {count}:",
@@ -243,14 +285,14 @@
     "awaiting": "Permite el push en la ventana de la app complementaria.",
     "close": "Cerrar",
     "pushed": {
-      "upToDate": "{target} ya estaba actualizado.",
+      "upToDate": "{host} already had everything on {branch}.",
       "pushed": {
-        "one": "Se hizo push de {count} commit a {target}.",
-        "many": "Se hizo push de {count} commits a {target}.",
-        "other": "Se hizo push de {count} commits a {target}."
+        "one": "Pushed {count} commit to {host} ({branch}).",
+        "many": "Pushed {count} commits to {host} ({branch}).",
+        "other": "Pushed {count} commits to {host} ({branch})."
       }
     },
-    "upstreamSet": "El upstream ahora es {upstream}.",
+    "upstreamSet": "The branch is published as {upstream}.",
     "notOffered": "Esta app complementaria todavía no puede hacer push.",
     "rejected": "La rama remota tiene commits que esta rama no tiene. Haz pull en la terminal y vuelve a hacer push.",
     "remoteRejected": "El remoto rechazó el push: un hook del servidor o una rama protegida. Su salida:",
@@ -258,7 +300,7 @@
     "needsInput": "Git o ssh querían preguntar algo: un nombre de usuario, una contraseña, la frase de contraseña de una clave o una clave de host. La página nunca responde a eso. Haz push en la terminal:",
     "noRemote": "El proyecto no tiene ningún remoto al que hacer push. Añade uno en la terminal:",
     "ambiguous": "La rama no tiene upstream y nada elige uno de los remotos ({remotes}). Define el upstream en la terminal:",
-    "detached": "HEAD está separado: no hay ninguna rama para hacer push.",
+    "detached": "You’re not on a branch, so there is nothing to push.",
     "timeout": "El push duró más de {limit} y se detuvo, junto con todo lo que había iniciado.",
     "network": "No se pudo contactar con el remoto. No se hizo push de nada.",
     "hookFailed": "{hook} detuvo el push. No se hizo push de nada.",
@@ -440,8 +482,6 @@
   "deleteFileTitle": "¿Eliminar {path}?",
   "deleteFileBody": "Va a la Papelera; la app complementaria guarda antes una copia.",
   "deleteRun": "Eliminar",
-
-  "hooksWillRun": "Hooks que se ejecutan: {hooks}",
   "hooksWereSkipped": "Omitidos: {hooks}.",
   "indexKept": "Una versión distinta preparada en la terminal se queda en el índice: {paths}.",
   "hookChangedCommit": "Un hook cambió lo que se incluyó en el commit: {paths}.",
@@ -449,9 +489,9 @@
   "hookOutput": "Salida de git y de los hooks",
   "retry": "Reintentar",
   "captureAgain": "Volver a capturar el entorno…",
-  "undoCommitTitle": "Deshacer el último commit",
-  "rollbackNoTrash": "La app complementaria todavía no puede mover archivos a la Papelera: los archivos añadidos se quedan en el disco.",
-  "rollbackBefore": "La app complementaria guarda antes el texto actual de cada archivo como «Antes de revertir».",
+  "undoCommitTitle": "Undo this commit",
+  "rollbackNoTrash": "The companion cannot move files to the Trash yet: new files stay on disk.",
+  "rollbackBefore": "You can undo this: the companion keeps a copy of each file first.",
 
   "errors": {
     "invalidParams": "La app complementaria no aceptó la solicitud.",
@@ -492,7 +532,7 @@
     },
     "aHook": "Un hook",
     "aProgram": "un programa",
-    "hookFailedNext": "Corrige lo que indica y vuelve a hacer commit, o desmarca «Ejecutar hooks de Git» para omitir pre-commit y commit-msg.",
+    "hookFailedNext": "Nothing was committed; your message and checks are kept.",
     "hookToolPath": {
       "captured": "La app complementaria ejecuta los hooks con el PATH capturado {when}. Añade la carpeta de la herramienta o revisa el hook:",
       "none": "La app complementaria ejecuta los hooks con un PATH predeterminado: no se capturó ningún entorno. Añade la carpeta de la herramienta o revisa el hook:"

@@ -323,7 +323,7 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
   const commit = page.getByRole('region', { name: 'Commit' });
   await commit.getByRole('group', { name: 'Changes' }).waitFor({ timeout: 10_000 });
   // Nothing checked, then the second hunk of src/app.txt only.
-  for (const group of ['Changes', 'Unversioned Files']) {
+  for (const group of ['Changes', 'New files']) {
     const box = commit.getByRole('checkbox', { name: group, exact: true });
     if ((await box.count()) && (await box.getAttribute('data-state')) !== 'unchecked') {
       await box.click();
@@ -336,56 +336,68 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
   await chunks.getByRole('checkbox').nth(2).waitFor({ timeout: 10_000 });
   await chunks.getByRole('checkbox').nth(1).click();
   await commit.getByPlaceholder('Commit message').fill('Change line 15 only');
-  const checkedLine = await commit.getByText(/files? checked/).innerText();
-  const hooksLine = await commit.locator('[data-hooks]').innerText();
+  const checkedLine = await commit.locator('[data-commit]').innerText();
+  const hooksLine = (await commit.locator('[data-hooks]').getAttribute('title')) ?? '';
   await shots('commit-hunks');
   mark = logOf().length;
-  await commit.getByRole('button', { name: 'Commit', exact: true }).click();
-  await commit.locator('[data-output]').waitFor({ timeout: 5_000 });
-  await commit.getByText(/^Committed 1 file as [0-9a-f]{7}\./).waitFor({ timeout: 15_000 });
-  const output = await commit.locator('[data-output]').innerText();
+  await commit.locator('[data-commit]').click();
+  const live = commit.locator('[data-output][role="log"]');
+  await live.waitFor({ timeout: 5_000 });
+  const liveRole = await live.getAttribute('aria-live');
+  await commit.getByText(/^Committed “Change line 15 only” to /).waitFor({ timeout: 15_000 });
+  // Once it went, the output is folded away in the strip.
+  const output = (await commit.locator('[data-last] [data-output]').textContent()) ?? '';
   const sentCommit = calls(mark, 'git.commit')[0]?.params;
   await shots('commit-output');
   check(
-    'projects: a commit of one chosen hunk — the selection and expect sent, the hook’s output streamed into a live region',
-    checkedLine === '1 file checked, 1 chunk' &&
+    'projects: a commit of one chosen hunk — the button names it, the selection and expect sent, the hook’s output streamed into a live region, then folded',
+    /^Commit 1 part to /.test(checkedLine) &&
       hooksLine.includes('pre-commit') &&
       output.includes('pre-commit: passed') &&
       JSON.stringify(sentCommit?.selection) === JSON.stringify([{ path: 'src/app.txt', chunks: [1] }]) &&
       sentCommit?.runHooks === true &&
       /^[0-9a-f]{40}$/.test(sentCommit?.expect?.headSha ?? '') &&
       sentCommit?.expect?.files?.[0]?.path === 'src/app.txt' &&
-      (await commit.locator('[data-output]').getAttribute('role')) === 'log',
+      liveRole === 'polite',
     `${checkedLine}; ${hooksLine}; ${JSON.stringify(sentCommit?.selection)}; ${output.replace(/\n/g, ' / ')}`,
   );
 
   // ---- undo the commit ---------------------------------------------------------------------------------------------
-  await commit.getByRole('button', { name: 'Undo last commit' }).click();
-  await commit.getByText('The last commit is undone; its changes are back.').waitFor({ timeout: 10_000 });
+  await commit.getByRole('button', { name: 'Undo', exact: true }).click();
+  await commit.getByText('Commit undone: its changes and message are back.').waitFor({ timeout: 10_000 });
   const back = await commit.getByPlaceholder('Commit message').inputValue();
+  const undoLeft = await commit.getByRole('button', { name: 'Undo', exact: true }).count();
   await shots('undo-commit');
   check(
-    'projects: «Undo last commit» (offered for the commit this page made) undoes it; the message comes back',
-    back === 'Change line 15 only' && calls(mark, 'git.undoCommit').length === 1,
-    back,
+    'projects: Undo (offered for the commit this page made) undoes it; the message comes back; no other commit offered',
+    back === 'Change line 15 only' && calls(mark, 'git.undoCommit').length === 1 && undoLeft === 0,
+    `${back}; Undo ${undoLeft}`,
   );
 
   // ---- hooks off ---------------------------------------------------------------------------------------------------
-  await commit.getByRole('checkbox', { name: 'Run Git hooks' }).click();
+  await commit.getByRole('button', { name: 'More ways to commit' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Skip hooks for the next commit' }).click();
   const skipsLine = await commit.getByText(/^Skips pre-commit and commit-msg/).innerText();
   const appBox = commit.getByRole('checkbox', { name: 'src/app.txt', exact: true });
   if ((await appBox.getAttribute('data-state')) !== 'checked') await appBox.click();
   if ((await appBox.getAttribute('data-state')) !== 'checked') await appBox.click();
   mark = logOf().length;
-  await commit.getByRole('button', { name: 'Commit', exact: true }).click();
+  await commit.locator('[data-commit]').click();
   const skipped = await commit
-    .getByText(/^Committed 1 file as [0-9a-f]{7}\. Skipped: pre-commit\./)
+    .locator('[data-last="committed"]')
+    .filter({ hasText: 'Skipped: pre-commit.' })
     .innerText({ timeout: 15_000 });
-  const hooksAgain = await commit.getByRole('checkbox', { name: 'Run Git hooks' }).getAttribute('data-state');
+  const hooksAgain = {
+    runs: await commit.locator('[data-hooks]').count(),
+    skips: await commit.locator('[data-hooks-skipped]').count(),
+  };
   check(
-    'projects: «Run Git hooks» unchecked says what it skips, commits with runHooks:false (hooksSkipped said), and is on again after',
-    skipsLine.length > 0 && calls(mark, 'git.commit')[0]?.params.runHooks === false && hooksAgain === 'checked',
-    `${skipped}; after: ${hooksAgain}`,
+    'projects: «Skip hooks for the next commit» (the menu by the button) says what it skips, commits with runHooks:false (hooksSkipped said), and is off again after',
+    skipsLine.length > 0 &&
+      calls(mark, 'git.commit')[0]?.params.runHooks === false &&
+      hooksAgain.runs === 1 &&
+      hooksAgain.skips === 0,
+    `${skipped}; after: ${JSON.stringify(hooksAgain)}`,
   );
 
   // ---- every commit error of §6.1–§6.8 -------------------------------------------------------------------------------
@@ -394,7 +406,7 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
       'hook-failed',
       { hook: 'pre-commit', exitCode: 1, output: 'lint: 1 problem\n' },
       ['lint: 1 problem\n'],
-      'pre-commit failed. Nothing was committed.',
+      'pre-commit stopped the commit. Nothing was committed; your message and checks are kept.',
     ],
     [
       'hook-tool-missing',
@@ -433,7 +445,7 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
     if ((await readme.getAttribute('data-state')) !== 'checked') await readme.click();
     command({ failNext: { method: 'git.commit', code, data, stream, pauseMs: 120 } });
     await settle();
-    await commit.getByRole('button', { name: 'Commit', exact: true }).click();
+    await commit.locator('[data-commit]').click();
     const note = said(commit, code);
     await note.waitFor({ timeout: 10_000 });
     const text = await note.innerText();
@@ -469,7 +481,7 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
   });
   await settle();
   mark = logOf().length;
-  await commit.getByRole('button', { name: 'Commit', exact: true }).click();
+  await commit.locator('[data-commit]').click();
   await commit.getByRole('button', { name: 'Cancel', exact: true }).click({ timeout: 5_000 });
   const cancelled = await said(commit, 'cancelled').innerText({ timeout: 10_000 });
   await sleep(300);
@@ -496,10 +508,10 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
     identityCommand,
   );
 
-  // ---- rollback: no Trash, the line instead of «Delete local copies»; a file back to HEAD ------------------------------
+  // ---- discard: no Trash, the line instead of «Move new files to the Trash»; a file back to HEAD, a new file kept --------
   await commit.getByRole('button', { name: 'Refresh' }).click();
   await commit.getByRole('group', { name: 'Changes' }).waitFor({ timeout: 10_000 });
-  for (const group of ['Changes', 'Unversioned Files']) {
+  for (const group of ['Changes', 'New files']) {
     const box = commit.getByRole('checkbox', { name: group, exact: true });
     if ((await box.count()) && (await box.getAttribute('data-state')) !== 'unchecked') {
       await box.click();
@@ -507,25 +519,28 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
     }
   }
   await commit.getByRole('checkbox', { name: 'docs/readme.md', exact: true }).click();
-  await commit.getByRole('button', { name: 'Rollback…' }).click();
-  const rollback = page.getByRole('dialog', { name: 'Rollback' });
+  await commit.getByRole('checkbox', { name: 'src/new.txt', exact: true }).click();
+  await commit.getByRole('button', { name: 'Discard changes…' }).click();
+  const rollback = page.getByRole('dialog', { name: 'Discard changes in 2 files?' });
   const noTrashLine = await rollback.locator('[data-no-trash]').innerText();
+  const whatHappens = await rollback.locator('[data-discard-what]').allInnerTexts();
   const deleteBox = await rollback.getByRole('checkbox').count();
   await shots('rollback');
   mark = logOf().length;
-  await rollback.getByRole('button', { name: 'Rollback', exact: true }).click();
-  await said(commit, 'rolled-back').waitFor({ timeout: 10_000 });
+  await rollback.getByRole('button', { name: 'Discard', exact: true }).click();
+  await commit.locator('[data-last="discarded"]').waitFor({ timeout: 10_000 });
   await commit
     .getByRole('checkbox', { name: 'docs/readme.md', exact: true })
     .waitFor({ state: 'detached', timeout: 10_000 });
   const sentRollback = calls(mark, 'git.rollback')[0]?.params;
   check(
-    'projects: Rollback — the files, no «Delete local copies» without a Trash (one line why); the file leaves the changes',
+    'projects: Discard changes — each file and what happens to it, no «Move new files» box without a Trash (one line why); the file leaves the changes, the new one is kept',
     deleteBox === 0 &&
-      noTrashLine.includes('added files stay on disk') &&
-      JSON.stringify(sentRollback?.paths) === '["docs/readme.md"]' &&
+      noTrashLine.includes('new files stay on disk') &&
+      JSON.stringify(whatHappens) === JSON.stringify(['back to the last commit', 'new file, kept']) &&
+      JSON.stringify(sentRollback?.paths) === '["docs/readme.md","src/new.txt"]' &&
       sentRollback?.deleteAdded === false,
-    `${noTrashLine}; ${JSON.stringify(sentRollback)}`,
+    `${noTrashLine}; ${JSON.stringify(whatHappens)}; ${JSON.stringify(sentRollback)}`,
   );
 
   // ---- an older companion (stage 3): reads, and every write inactive ----------------------------------------------------

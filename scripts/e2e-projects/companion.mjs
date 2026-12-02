@@ -1187,9 +1187,12 @@ export const createCompanion = ({
           paths: [],
         });
       const status = statusOf(p);
+      // Against what `git.status` answered: the vectors' status until something changes (their binary file's bytes
+      // hash is the real one, which this companion does not compute).
+      const served = p.status && !changed ? p.status.files : status;
       const stale = selection
         .map(({ path }) => {
-          const now = status.find(f => f.path === path);
+          const now = served.find(f => f.path === path);
           const was = shown.get(path);
           return (now?.diskHash ?? null) === (was.diskHash ?? null) &&
             (now?.diskHash != null || (now?.diskBytesHash ?? null) === (was.diskBytesHash ?? null))

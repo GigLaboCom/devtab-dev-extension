@@ -1,13 +1,14 @@
 /**
  * The project's tree (§8.4 «Дерево»): folders read as they are opened, ignored entries dimmed (Р18), secrets marked read
- * only (Р19), files that run code marked (Р25), a link that leads out of the project shown and never followed. A
- * folder is read again when the project's files change. Above it, the file actions (./FileActions.tsx): new file, new
+ * only (Р19), files that run code marked (Р25), a link that leads out of the project shown and never followed; a file
+ * changed since the last commit carries its colour and letter, and a folder holding one its colour, as in an editor
+ * (`git.status`, D65). A folder is read again when the project's files change. Above it, the file actions (./FileActions.tsx): new file, new
  * folder, rename, delete.
  */
 import { FileActions } from './FileActions';
 import { TEXT, printable } from './text';
 import { ChevronDownIcon, ChevronRightIcon, FileIcon, FolderIcon, LinkIcon } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Workspace } from './useWorkspace';
 import type { TreeEntry, TreeListing } from '@src/projects/types';
 import type { ReactElement } from 'react';
@@ -35,8 +36,19 @@ const Marks = ({ entry }: { entry: TreeEntry }): ReactElement => (
 );
 
 export const ProjectTree = ({ workspace }: { workspace: Workspace }): ReactElement => {
-  const { backend, project, version, path: current, open, noteRoot } = workspace;
+  const { backend, project, version, path: current, open, noteRoot, status } = workspace;
   const [folders, setFolders] = useState<Record<string, Folder>>({});
+  // What changed since the last commit: each file's kind, and the folders that hold a changed file.
+  const changes = useMemo(() => {
+    const files = new Map<string, string>();
+    const holding = new Set<string>();
+    for (const file of status?.files ?? []) {
+      files.set(file.path, file.change);
+      for (let at = file.path.lastIndexOf('/'); at > 0; at = file.path.lastIndexOf('/', at - 1))
+        holding.add(file.path.slice(0, at));
+    }
+    return { files, holding };
+  }, [status]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(['']));
 
   const load = useCallback(
@@ -103,6 +115,11 @@ export const ProjectTree = ({ workspace }: { workspace: Workspace }): ReactEleme
           const isOpen = isDir && expanded.has(entry.path);
           const Icon = isDir ? FolderIcon : entry.kind === 'symlink' ? LinkIcon : FileIcon;
           const Chevron = isOpen ? ChevronDownIcon : ChevronRightIcon;
+          const change = isDir
+            ? changes.holding.has(entry.path)
+              ? 'inside'
+              : undefined
+            : changes.files.get(entry.path);
           return (
             <li
               key={entry.path}
@@ -115,6 +132,7 @@ export const ProjectTree = ({ workspace }: { workspace: Workspace }): ReactEleme
                 className="kit-projects-row"
                 data-path={entry.path}
                 data-ignored={entry.ignored ? '' : undefined}
+                data-change={change}
                 aria-current={entry.path === current ? 'true' : undefined}
                 title={entry.ignored ? TEXT.markIgnored : undefined}
                 disabled={entry.link === 'outside'}
@@ -126,6 +144,11 @@ export const ProjectTree = ({ workspace }: { workspace: Workspace }): ReactEleme
                   {printable(entry.name)}
                 </span>
                 <Marks entry={entry} />
+                {change && change !== 'inside' && (
+                  <span className="kit-projects-change-letter" title={TEXT.changeKind(change)}>
+                    {TEXT.changeLetters[change] ?? ''}
+                  </span>
+                )}
               </button>
               {isOpen && (
                 <ul className="kit-projects-tree-group" role="group">

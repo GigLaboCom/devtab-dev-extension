@@ -1,10 +1,12 @@
 // «Projects»: push (the companion's specification §6.9, §12 row 6а.3), in the built extension against the fake host
 // (./fake-host.mjs, the scripted companion of ./companion.mjs), run by scripts/e2e-projects.mjs: the push window on the
-// companion's data — the branch and where it goes, «the upstream will be set», the commits that go —; the first push
-// without the person's permission (the companion's command for the terminal; its window that cannot show the address;
-// its window answered yes and no); every refusal of §6.9 in the page's words, with the command only where the
-// companion names one; Cancel while it runs; the push that goes, its output streamed; «Commit and Push…»; a read-only
-// project and a companion without push (one line, nothing asked). The remote is the scripted companion's: nothing
+// companion's data — the branch and where it goes, «Publish branch» while it is not on the remote, the commits that go
+// —; the first push without the person's permission (the companion's command for the terminal; its window that cannot
+// show the address; its window answered yes and no); every refusal of §6.9 in the page's words, with the command only
+// where the companion names one; a detached HEAD and no remote said by the Commit view's push line; Cancel while it
+// runs; the push that goes, its output streamed; «Commit and Push…» from the menu by the commit button; the ordinary
+// push in one click, without the window (D65); a read-only project and a companion without push (one line, nothing
+// asked). The remote is the scripted companion's: nothing
 // leaves the machine. Screenshots of the new states, light and dark, wide and narrow.
 
 /* global document, window -- page.evaluate callbacks run in the page */
@@ -59,12 +61,14 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
     if ((await commitSwitch.getAttribute('aria-pressed')) !== 'true') await commitSwitch.click();
     await commit.waitFor({ timeout: 10_000 });
   };
-  const dialog = page.getByRole('dialog', { name: 'Push' });
-  const pushButton = dialog.getByRole('button', { name: 'Push', exact: true });
-  /** The push window, opened from the Commit view's «Push…», once it shows where the branch goes. */
+  // «Publish branch» while the branch is not on the remote, «Push» after.
+  const dialog = page.getByRole('dialog', { name: /^(Push|Publish branch)$/ });
+  const pushButton = dialog.getByRole('button', { name: /^(Push|Publish branch)$/ });
+  const pushLine = commit.locator('[data-push-line]');
+  /** The push window, opened from the Commit view's push line, once it shows where the branch goes. */
   const openPush = async () => {
     await showCommit();
-    await commit.getByRole('button', { name: 'Push…', exact: true }).click();
+    await pushLine.getByRole('button').first().click();
     await dialog.locator('[data-push-target]').filter({ hasText: '→' }).waitFor({ timeout: 10_000 });
   };
   const closePush = async () => {
@@ -89,7 +93,9 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
     await page.waitForFunction(
       () => {
         const d = document.querySelector('[role="dialog"]');
-        const b = [...(d?.querySelectorAll('button') ?? [])].find(x => x.textContent.trim() === 'Push');
+        const b = [...(d?.querySelectorAll('button') ?? [])].find(x =>
+          ['Push', 'Publish branch'].includes(x.textContent.trim()),
+        );
         return b && !b.disabled;
       },
       null,
@@ -117,9 +123,9 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
     outgoing: calls(mark, 'git.outgoing').length,
   };
   check(
-    'push: the window shows the branch → remote/branch, «the upstream will be set», the first push’s permission, the commits that go (git.outgoing)',
+    'push: «Publish branch» opens the window: the branch → remote/branch, what publishing does, the first push’s permission, the commits that go (git.outgoing)',
     shown.target === 'main → origin/main' &&
-      shown.upstream === 'The upstream will be set.' &&
+      shown.upstream === 'main isn’t on origin yet. This push creates it there and links the two.' &&
       shown.first.includes('first push of this project to origin') &&
       JSON.stringify(shown.commits) === JSON.stringify(['Second commit', 'First commit']) &&
       shown.outgoing >= 1,
@@ -255,10 +261,10 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
       .join(' | ') || `${results.length} refusals`,
   );
 
-  // ---- no branch to push, no remote: what git.outgoing answers, Push inactive -------------------------------------------
+  // ---- no branch to push, no remote: what git.outgoing answers, said by the push line; no push -----------------------------
   const outgoingRefusals = [];
   for (const [code, data, words, wantedCommand] of [
-    ['push-detached', undefined, 'HEAD is detached', null],
+    ['push-detached', undefined, 'You’re not on a branch', null],
     [
       'push-remote-ambiguous',
       { remotes: ['origin', 'mirror'], command: 'cd ~/fx/repo && git push --set-upstream REMOTE main' },
@@ -266,24 +272,36 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
       'cd ~/fx/repo && git push --set-upstream REMOTE main',
     ],
   ]) {
-    await closePush();
+    if (await dialog.count()) await closePush();
     command({ failNext: { method: 'git.outgoing', code, data } });
     await settle();
     await showCommit();
-    await commit.getByRole('button', { name: 'Push…', exact: true }).click();
-    const said = await saidOf('read');
+    await commit.getByRole('button', { name: 'Refresh' }).click();
+    const note = commit.locator('[data-said="push-refused"]');
+    // The line of the refusal before is replaced when the new answer comes.
+    await note
+      .filter({ hasText: words })
+      .waitFor({ timeout: 10_000 })
+      .catch(() => undefined);
+    const said = await note.evaluate(el => ({
+      text: el.querySelector('.kit-projects-said-text')?.textContent ?? '',
+      command: el.querySelector('[data-command]')?.textContent ?? null,
+    }));
     outgoingRefusals.push([
       code,
-      said.text.includes(words) && said.command === wantedCommand && (await pushButton.isDisabled()),
+      said.text.includes(words) && said.command === wantedCommand && (await pushLine.count()) === 0,
       said,
     ]);
+    if (code === 'push-remote-ambiguous') await shots('push-refused');
   }
   check(
-    'push: a detached HEAD and a remote no rule chooses, as git.outgoing answers — said, with the companion’s command, Push inactive',
+    'push: a detached HEAD and a remote no rule chooses, as git.outgoing answers — said by the push line, with the companion’s command, no push',
     outgoingRefusals.every(([, ok]) => ok),
     JSON.stringify(outgoingRefusals),
   );
-  await closePush();
+  // Read again: the line is back.
+  await commit.getByRole('button', { name: 'Refresh' }).click();
+  await pushLine.waitFor({ timeout: 10_000 });
 
   // ---- Cancel while it runs: the push stops; a click beside the window does not stop it ---------------------------------
   await openPush();
@@ -324,24 +342,31 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
   await shots('push-done');
   await closePush();
   await sleep(500);
-  const pushLeft = await commit.getByRole('button', { name: 'Push…', exact: true }).count();
+  const pushLeft = await pushLine.count();
+  const strip = await commit.locator('[data-last="pushed"]').innerText();
   check(
-    'push: it goes — git’s output streamed in a live region, «Pushed 2 commits to origin/main», the upstream set; Push… gone from the Commit view',
+    'push: it goes — git’s output streamed in a live region, «Pushed 2 commits to origin (main)», the branch published; said in the strip, no push line left',
     pushed.tone === 'success' &&
-      pushed.text === 'Pushed 2 commits to origin/main. The upstream is now origin/main.' &&
+      pushed.text === 'Pushed 2 commits to origin (main). The branch is published as origin/main.' &&
+      strip.includes(pushed.text) &&
       pushedOutput.includes('[new branch]') &&
       closeShown >= 1 &&
       pushLeft === 0 &&
       calls(mark, 'git.push').length === 1,
-    `${JSON.stringify(pushed)}; ${pushedOutput.replace(/\n/g, ' / ')}; Push… ${pushLeft}`,
+    `${JSON.stringify(pushed)}; ${pushedOutput.replace(/\n/g, ' / ')}; push line ${pushLeft}; ${strip}`,
   );
 
   // ---- «Commit and Push…»: the commit, then the window with the new commit ------------------------------------------------
   await showCommit();
   await commit.getByRole('group', { name: 'Changes' }).waitFor({ timeout: 10_000 });
   await commit.getByPlaceholder('Commit message').fill('Push from the page');
-  await commit.getByRole('button', { name: 'Commit and Push…' }).click();
-  await commit.getByText(/^Committed \d+ files? as [0-9a-f]{7}\./).waitFor({ timeout: 15_000 });
+  await commit.getByRole('button', { name: 'More ways to commit' }).click();
+  await page.getByRole('menuitem', { name: 'Commit and Push…' }).click();
+  // The window comes up over the view (which is then hidden from the accessibility tree): the strip by its attribute.
+  await page
+    .locator('[data-last="committed"]')
+    .filter({ hasText: 'Committed “Push from the page” to main.' })
+    .waitFor({ timeout: 15_000 });
   await dialog.locator('[data-push-target]').filter({ hasText: '→' }).waitFor({ timeout: 10_000 });
   const afterCommit = {
     commits: await dialog.locator('.kit-projects-commit-summary').allInnerTexts(),
@@ -349,13 +374,38 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
   };
   const second = await pushAndSay('pushed');
   check(
-    'push: «Commit and Push…» commits, then opens the window with the new commit (the upstream already set) and pushes it',
+    'push: «Commit and Push…» (the menu by the commit button) commits, then opens the window with the new commit (the branch already published) and pushes it',
     JSON.stringify(afterCommit.commits) === JSON.stringify(['Push from the page']) &&
       afterCommit.upstream === 0 &&
-      second.text === 'Pushed 1 commit to origin/main.',
+      second.text === 'Pushed 1 commit to origin (main).',
     `${JSON.stringify(afterCommit)}; ${second.text}`,
   );
   await closePush();
+
+  // ---- the ordinary push: one click in the Commit view, no window, what came of it in the strip -----------------------------
+  command({ changeOnDisk: { project: PROJECT, path: 'src/app.txt', text: 'Changed for one click.\n' } });
+  await settle();
+  await commit.getByRole('checkbox', { name: 'src/app.txt' }).waitFor({ timeout: 10_000 });
+  await commit.getByPlaceholder('Commit message').fill('One click');
+  await commit.locator('[data-commit]').click();
+  await commit.getByText('Committed “One click” to main.').waitFor({ timeout: 15_000 });
+  await pushLine.filter({ hasText: '↑ 1 commit to push to origin' }).waitFor({ timeout: 10_000 });
+  await shots('push-line');
+  mark = logOf().length;
+  await pushLine.getByRole('button', { name: 'Push', exact: true }).click();
+  const oneClick = commit.locator('[data-last="pushed"]');
+  await oneClick.waitFor({ timeout: 15_000 });
+  const ordinary = {
+    strip: await oneClick.innerText(),
+    window: await dialog.count(),
+    pushes: calls(mark, 'git.push').length,
+    outgoing: calls(mark, 'git.outgoing').length,
+  };
+  check(
+    'push: the ordinary push (the branch on the remote, pushes allowed, not behind) is one click — no window, said in the strip',
+    ordinary.strip.startsWith('Pushed 1 commit to origin (main).') && ordinary.window === 0 && ordinary.pushes === 1,
+    JSON.stringify(ordinary),
+  );
 
   // ---- one push per project in the interval the companion announces --------------------------------------------------------
   await restart({ mode: 'normal' });
@@ -406,15 +456,20 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
   await showCommit();
   await commit.getByRole('group', { name: 'Changes' }).waitFor({ timeout: 10_000 });
   await sleep(300);
+  await commit.getByRole('button', { name: 'More ways to commit' }).click();
+  const andPush = page.getByRole('menuitem', { name: 'Commit and Push…' });
+  await andPush.waitFor({ timeout: 5_000 });
+  const disabled = (await andPush.getAttribute('data-disabled')) !== null;
+  await page.keyboard.press('Escape');
   const older = {
-    disabled: await commit.getByRole('button', { name: 'Commit and Push…' }).isDisabled(),
+    disabled,
     line: await commit.locator('[data-push-offered="no"]').innerText(),
-    push: await commit.getByRole('button', { name: 'Push…', exact: true }).count(),
+    push: await pushLine.count(),
     asked: calls(mark, 'git.outgoing').length + calls(mark, 'git.push').length,
   };
   await shots('push-not-offered');
   check(
-    'push: a companion without git.outgoing and git.push — «Commit and Push…» inactive with one line, no Push…, nothing asked',
+    'push: a companion without git.outgoing and git.push — «Commit and Push…» inactive with one line, no push line, nothing asked',
     older.disabled && older.line === 'This companion cannot push yet.' && older.push === 0 && older.asked === 0,
     JSON.stringify(older),
   );

@@ -1,7 +1,7 @@
 /**
  * Push (§6.9; IntelliJ's Push Commits window): what the companion says a push of the current branch would send —
- * `branch → remote/branch`, whether the upstream is set by it, the commits that go (at most 100, `git.outgoing`) — with
- * Push and Cancel; while it runs, git's output as it streams and Cancel; then what came of it. Nothing is chosen here:
+ * `branch → remote/branch`, whether the push publishes the branch (sets its upstream; the window is then «Publish
+ * branch»), the commits that go (at most 100, `git.outgoing`) — with Push and Cancel; while it runs, git's output as it streams and Cancel; then what came of it. Nothing is chosen here:
  * the remote, the branch and every flag are the companion's (second version: another branch, another remote, force).
  *
  * The push goes with what the window showed (`expect`: HEAD, the remote, the branch), so a repository that moved since
@@ -11,6 +11,10 @@
  * refusal is said in the page's words (./errors.ts) with the command the companion named for the terminal, verbatim,
  * and git's output where there is one. A push is never tried again by itself: one whose connection ended is said, not
  * repeated.
+ *
+ * The window is for the push out of the ordinary (D65): the first push to a remote, a branch to publish, a branch behind
+ * its remote at the last fetch, a branch that goes by another name there, and «Commit and Push…». An ordinary push is
+ * one click in the Commit view (./CommitPanel.tsx), which takes the words for what came of it from here.
  */
 import { errorText, toneOf } from './errors';
 import { WAIT_SAID_AFTER_MS } from './PathDialog';
@@ -29,21 +33,51 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Said } from './errors';
 import type { Workspace } from './useWorkspace';
-import type { Outgoing } from '@src/projects/types';
+import type { Outgoing, PushResult } from '@src/projects/types';
 import type { ReactElement } from 'react';
 
 export interface PushDialogProps {
   workspace: Workspace;
   open: boolean;
   onOpenChange(open: boolean): void;
+  /** A push went: what came of it, said in the Commit view too. */
+  onPushed?(said: string): void;
 }
 
 type Result = { tone: 'info' | 'success' | 'error'; said: Said; kind: string };
 
 /** Codes after which what would be pushed is read again: the repository may differ from what the window showed. */
-const READ_AGAIN = new Set(['stale-selection', 'cancelled', 'push-rejected', 'push-timeout', 'not-running']);
+export const READ_AGAIN = new Set(['stale-selection', 'cancelled', 'push-rejected', 'push-timeout', 'not-running']);
 
-export const PushDialog = ({ workspace, open, onOpenChange }: PushDialogProps): ReactElement => {
+/** Where a push goes, as people name it: the remote's host, or the remote's name when it has none (a local path). */
+export const hostOf = (outgoing: Outgoing): string => printable(outgoing.host ?? outgoing.remote);
+
+/** What came of a push, in the page's words: how many commits went where, and the branch published when it was. */
+export const pushedText = (pushed: PushResult, outgoing: Outgoing): string =>
+  [
+    TEXT.push.pushed(pushed.pushed, hostOf(outgoing), printable(outgoing.branch)),
+    pushed.setUpstream ? TEXT.push.upstreamSet(printable(`${outgoing.remote}/${outgoing.target}`)) : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+/** The push of what `outgoing` showed, its output streamed. */
+export const pushShown = (
+  workspace: Workspace,
+  outgoing: Outgoing & { headSha: string },
+  signal: AbortSignal,
+  onStream: (text: string) => void,
+): Promise<PushResult> =>
+  workspace.backend.call(
+    'git.push',
+    {
+      project: workspace.project.id,
+      expect: { headSha: outgoing.headSha, remote: outgoing.remote, branch: outgoing.branch },
+    },
+    { signal, onStream: part => onStream(part.text) },
+  );
+
+export const PushDialog = ({ workspace, open, onOpenChange, onPushed }: PushDialogProps): ReactElement => {
   const { backend, project } = workspace;
   const [outgoing, setOutgoing] = useState<Outgoing | null>(null);
   const [reading, setReading] = useState(false);
@@ -102,6 +136,11 @@ export const PushDialog = ({ workspace, open, onOpenChange }: PushDialogProps): 
   const goes = outgoing ? outgoing.commits.length > 0 || outgoing.setUpstream : false;
   const done = result?.kind === 'pushed';
   const target = outgoing ? `${outgoing.remote}/${outgoing.target}` : '';
+  // Kept while the window shows what came of the publishing, so its title does not change under it.
+  const [publishes, setPublishes] = useState(false);
+  useEffect(() => {
+    if (outgoing && !done) setPublishes(outgoing.setUpstream);
+  }, [outgoing, done]);
 
   const push = async (): Promise<void> => {
     if (!outgoing?.headSha || running) return;
@@ -112,26 +151,15 @@ export const PushDialog = ({ workspace, open, onOpenChange }: PushDialogProps): 
     setResult(null);
     let streamed = false;
     try {
-      const pushed = await backend.call(
-        'git.push',
-        {
-          project: project.id,
-          expect: { headSha: outgoing.headSha, remote: outgoing.remote, branch: outgoing.branch },
-        },
-        {
-          signal: controller.signal,
-          onStream: part => {
-            streamed = true;
-            setOutput(o => o + part.text);
-          },
-        },
-      );
-      const said = [
-        TEXT.push.pushed(pushed.pushed, printable(target)),
-        pushed.setUpstream ? TEXT.push.upstreamSet(printable(target)) : null,
-      ];
-      setResult({ tone: 'success', said: { text: said.filter(Boolean).join(' ') }, kind: 'pushed' });
+      const shown = { ...outgoing, headSha: outgoing.headSha };
+      const pushed = await pushShown(workspace, shown, controller.signal, text => {
+        streamed = true;
+        setOutput(o => o + text);
+      });
+      const said = pushedText(pushed, shown);
+      setResult({ tone: 'success', said: { text: said }, kind: 'pushed' });
       setOutgoing(o => (o ? { ...o, commits: [], more: false, setUpstream: false, upstream: target } : o));
+      onPushed?.(said);
       workspace.refresh();
     } catch (error) {
       const code = isCompanionError(error) ? error.code : 'failed';
@@ -162,7 +190,7 @@ export const PushDialog = ({ workspace, open, onOpenChange }: PushDialogProps): 
       }}>
       <DialogContent className="kit-projects-push" showCloseButton={!running}>
         <DialogHeader>
-          <DialogTitle>{TEXT.pushTitle}</DialogTitle>
+          <DialogTitle>{publishes ? TEXT.publishTitle : TEXT.pushTitle}</DialogTitle>
           <DialogDescription data-push-target="">
             {outgoing
               ? `${TEXT.push.target(printable(outgoing.branch), printable(target))}${
@@ -177,12 +205,13 @@ export const PushDialog = ({ workspace, open, onOpenChange }: PushDialogProps): 
           <>
             {outgoing.setUpstream && (
               <p className="kit-projects-part-hint" data-push="upstream">
-                {TEXT.push.setsUpstream}
+                {`${TEXT.publishRow(printable(outgoing.branch), hostOf(outgoing))} ${TEXT.publishBody}`}
               </p>
             )}
             {!!outgoing.behindAtLastFetch && (
               <p className="kit-projects-part-hint" data-push="behind">
-                {TEXT.push.behind(outgoing.behindAtLastFetch)}
+                {TEXT.behindRow(outgoing.behindAtLastFetch, hostOf(outgoing), printable(outgoing.branch))}{' '}
+                <code className="kit-projects-command">{TEXT.pullCommand}</code>
               </p>
             )}
             {!outgoing.allowed && goes && (
@@ -235,7 +264,7 @@ export const PushDialog = ({ workspace, open, onOpenChange }: PushDialogProps): 
           </Button>
           {!done && (
             <Button disabled={running || reading || !goes} onClick={() => void push()}>
-              {running ? TEXT.push.pushing : TEXT.pushRun}
+              {running ? TEXT.push.pushing : publishes ? TEXT.publishRun : TEXT.pushRun}
             </Button>
           )}
         </DialogFooter>

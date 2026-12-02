@@ -115,8 +115,7 @@ describe('errorText', () => {
       { hook: 'pre-commit', exitCode: 1, output: '\u001b[31merror\u001b[0m <x>' },
       'commit',
     );
-    expect(failed.text).toContain('pre-commit failed');
-    expect(failed.text).toContain('Run Git hooks');
+    expect(failed.text).toBe('pre-commit stopped the commit. Nothing was committed; your message and checks are kept.');
     expect(failed.output).toBe('error <x>');
     const missing = said(
       'hook-tool-missing',

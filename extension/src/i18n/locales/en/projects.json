@@ -133,13 +133,13 @@
   "commitReadOnly": "This project is read only: its changes and diffs can be looked at, not committed.",
   "commitNotOffered": "This companion cannot commit yet: the changes and diffs can be looked at.",
   "refresh": "Refresh",
-  "rollback": "Rollback…",
+  "rollback": "Discard changes…",
   "showDiff": "Show diff",
   "expandAll": "Expand all",
   "collapseAll": "Collapse all",
   "groupByFolder": "Group by folder",
   "changes": "Changes",
-  "unversioned": "Unversioned Files",
+  "unversioned": "New files",
   "clean": "No changes.",
   "stagedOutside": "Staged in the terminal",
   "conflicted": "Conflict: resolve it in the terminal",
@@ -156,69 +156,108 @@
   "chunksOf": "Chunks of {path}",
   "chunk": {
     "removed": "Chunk {index}: removed after line {start}",
+    "line": "Chunk {index}: line {from}",
     "lines": "Chunk {index}: lines {from}–{to}"
   },
   "message": "Commit message",
   "recentMessages": "Recent messages",
-  "runHooks": "Run Git hooks",
   "hooksSkipped": "Skips pre-commit and commit-msg; prepare-commit-msg and post-commit still run.",
-  "branchLine": {
-    "line": "{branch} → {upstream}",
-    "ahead": "{branch} → {upstream} · {ahead} to push",
-    "noUpstream": "no upstream"
-  },
   "noIdentity": "Git has no name or e-mail for commits. Set them in the terminal:",
-  "checked": {
-    "files": {
-      "one": "{count} file checked",
-      "other": "{count} files checked"
-    },
-    "withChunks": "{files}, {chunks}",
-    "chunks": {
-      "one": "{count} chunk",
-      "other": "{count} chunks"
-    }
-  },
   "commit": "Commit",
   "commitAndPush": "Commit and Push…",
   "cancel": "Cancel",
   "committing": "Committing…",
-  "committed": {
-    "one": "Committed {count} file as {sha}.",
-    "other": "Committed {count} files as {sha}."
-  },
-  "undoCommit": "Undo last commit",
-  "undone": "The last commit is undone; its changes are back.",
+  "undoCommit": "Undo",
+  "undone": "Commit undone: its changes and message are back.",
   "staleSelection": "Files changed since they were shown. The list is updated; check them again.",
-  "hookFailed": "{hook} failed. Nothing was committed.",
+  "hookFailed": "{hook} stopped the commit.",
   "hookToolMissing": "{hook} did not find {tool}. Nothing was committed.",
   "hookTimeout": "A hook ran out of time and was stopped. Nothing was committed.",
   "commitCancelled": "The commit was cancelled. Nothing was committed.",
   "commitInterrupted": "The connection to the companion ended during the commit. Whether it was made is not known: it was not tried again. Look at the changes when the companion is back.",
 
-  "rollbackTitle": "Rollback",
-  "rollbackSummary": "All changes made to these files since the last commit will be discarded.",
-  "rollbackDeleteAdded": "Delete local copies of added files",
-  "rollbackTrash": "Deleted files go to the Trash.",
-  "rollbackRun": "Rollback",
-  "rolledBack": {
-    "one": "Rolled back {count} file.",
-    "other": "Rolled back {count} files."
+  "commitWhat": {
+    "files": {
+      "one": "{count} file",
+      "other": "{count} files"
+    },
+    "parts": {
+      "one": "{count} part",
+      "other": "{count} parts"
+    },
+    "both": "{files} and {parts}"
   },
-  "undoRollback": "Undo rollback",
+  "commitTo": {
+    "to": "Commit {what} to {branch}",
+    "plain": "Commit {what}"
+  },
+  "commitWhyNot": {
+    "nothing": "Check the files to commit",
+    "message": "Write a message first"
+  },
+  "commitAs": "as {name}",
+  "commitAsTitle": "{who} — from your git config",
+  "runsHooks": "runs your git hooks",
+  "runsHooksTitle": "{hooks} run before the commit, as in your terminal.",
+  "commitMore": "More ways to commit",
+  "skipHooks": "Skip hooks for the next commit",
+  "commitWithoutHooks": "Commit without hooks…",
+  "commitWithoutHooksTitle": "Commit without hooks?",
+  "commitWithoutHooksRun": "Commit without hooks",
+  "committedTo": {
+    "to": "Committed “{summary}” to {branch}.",
+    "plain": "Committed “{summary}”."
+  },
+  "committedFiles": {
+    "one": "{count} file",
+    "other": "{count} files"
+  },
+  "committedSha": "Commit {sha}",
+  "undoOther": "Undo last commit…",
+  "undoOtherTitle": "Undo the last commit?",
+  "undoOtherBy": "by {author} · {time} · {sha}",
+  "undoOtherBody": "Its changes come back as uncommitted changes; its message comes back to the message box.",
+  "undoOtherNotPushed": "It isn’t pushed, so nothing changes on {host}.",
+  "discardBack": "back to the last commit",
+  "discardNewKept": "new file, kept",
+  "discardNewTrash": "new file → Trash",
+  "discardNothing": "Nothing to discard: new files are kept.",
+  "discardUndone": {
+    "one": "The file is back as it was.",
+    "other": "The {count} files are back as they were."
+  },
+  "pushRow": {
+    "one": "↑ {count} commit to push to {host}",
+    "other": "↑ {count} commits to push to {host}"
+  },
+  "publishRow": "{branch} isn’t on {host} yet.",
+  "publishRun": "Publish branch",
+  "publishTitle": "Publish branch",
+  "publishBody": "This push creates it there and links the two.",
+  "behindRow": {
+    "one": "↓ {host} has {count} new commit on {branch} (as of your last fetch). Pull it in the terminal first:",
+    "other": "↓ {host} has {count} new commits on {branch} (as of your last fetch). Pull them in the terminal first:"
+  },
+  "lastCommit": "Last commit",
+  "now": "Now",
+
+  "rollbackTitle": {
+    "one": "Discard changes in {count} file?",
+    "other": "Discard changes in {count} files?"
+  },
+  "rollbackDeleteAdded": "Move new files to the Trash",
+  "rollbackRun": "Discard",
+  "rolledBack": {
+    "one": "Discarded changes in {count} file.",
+    "other": "Discarded changes in {count} files."
+  },
 
   "pushTitle": "Push",
   "pushRun": "Push",
-  "pushOpen": "Push…",
   "push": {
     "reading": "Reading what would be pushed…",
     "target": "{branch} → {target}",
     "host": "on {host}",
-    "setsUpstream": "The upstream will be set.",
-    "behind": {
-      "one": "At your last fetch the remote branch had {count} commit this branch does not.",
-      "other": "At your last fetch the remote branch had {count} commits this branch does not."
-    },
     "firstTime": "This is the first push of this project to {remote}: the companion asks you to allow it first.",
     "commits": {
       "more": "More than {count} commits; the first {count}:",
@@ -233,13 +272,13 @@
     "awaiting": "Allow the push in the companion’s window.",
     "close": "Close",
     "pushed": {
-      "upToDate": "{target} was already up to date.",
+      "upToDate": "{host} already had everything on {branch}.",
       "pushed": {
-        "one": "Pushed {count} commit to {target}.",
-        "other": "Pushed {count} commits to {target}."
+        "one": "Pushed {count} commit to {host} ({branch}).",
+        "other": "Pushed {count} commits to {host} ({branch})."
       }
     },
-    "upstreamSet": "The upstream is now {upstream}.",
+    "upstreamSet": "The branch is published as {upstream}.",
     "notOffered": "This companion cannot push yet.",
     "rejected": "The remote branch has commits this branch does not. Pull in the terminal, then push again.",
     "remoteRejected": "The remote refused the push: a hook of the server or a protected branch. Its output:",
@@ -247,7 +286,7 @@
     "needsInput": "Git or ssh wanted to ask something — a user name, a password, a key’s passphrase or a host key. The page never answers those. Push in the terminal:",
     "noRemote": "The project has no remote to push to. Add one in the terminal:",
     "ambiguous": "The branch has no upstream, and nothing chooses one of the remotes ({remotes}). Set the upstream in the terminal:",
-    "detached": "HEAD is detached: there is no branch to push.",
+    "detached": "You’re not on a branch, so there is nothing to push.",
     "timeout": "The push ran longer than {limit} and was stopped, with everything it started.",
     "network": "The remote could not be reached. Nothing was pushed.",
     "hookFailed": "{hook} stopped the push. Nothing was pushed.",
@@ -427,8 +466,6 @@
   "deleteFileTitle": "Delete {path}?",
   "deleteFileBody": "It goes to the Trash; the companion keeps a copy of it first.",
   "deleteRun": "Delete",
-
-  "hooksWillRun": "Hooks that run: {hooks}",
   "hooksWereSkipped": "Skipped: {hooks}.",
   "indexKept": "A different version staged in the terminal stays in the index: {paths}.",
   "hookChangedCommit": "A hook changed what was committed: {paths}.",
@@ -436,9 +473,9 @@
   "hookOutput": "Output of git and the hooks",
   "retry": "Try again",
   "captureAgain": "Capture the environment again…",
-  "undoCommitTitle": "Undo last commit",
-  "rollbackNoTrash": "The companion cannot move files to the Trash yet: added files stay on disk.",
-  "rollbackBefore": "The companion keeps each file’s current text as “Before rollback” first.",
+  "undoCommitTitle": "Undo this commit",
+  "rollbackNoTrash": "The companion cannot move files to the Trash yet: new files stay on disk.",
+  "rollbackBefore": "You can undo this: the companion keeps a copy of each file first.",
 
   "errors": {
     "invalidParams": "The companion did not take the request.",
@@ -479,7 +516,7 @@
     },
     "aHook": "A hook",
     "aProgram": "a program",
-    "hookFailedNext": "Fix what it reports and commit again, or uncheck “Run Git hooks” to skip pre-commit and commit-msg.",
+    "hookFailedNext": "Nothing was committed; your message and checks are kept.",
     "hookToolPath": {
       "captured": "The companion runs hooks with the PATH captured {when}. Add the tool’s folder, or check the hook:",
       "none": "The companion runs hooks with a default PATH: no environment was captured. Add the tool’s folder, or check the hook:"

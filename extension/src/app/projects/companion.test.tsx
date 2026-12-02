@@ -120,7 +120,7 @@ describe('the section and the companion', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Commit/, pressed: false }));
     const commit = await settle(() => screen.getByRole('region', { name: 'Commit' }));
     // Nothing that would fail: the changes, and one line instead of the commit.
-    expect(within(commit).queryByRole('button', { name: 'Commit' })).toBeNull();
+    expect(commit.querySelector('[data-commit]')).toBeNull();
     expect(within(commit).queryByRole('checkbox')).toBeNull();
     expect(within(commit).getByText(/cannot commit yet: the changes and diffs can be looked at/)).toBeTruthy();
     // The vectors' project is writable through its trusted folder; an older companion still cannot change it.

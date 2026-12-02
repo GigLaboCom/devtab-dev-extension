@@ -493,8 +493,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     const groups = await commit.locator('.kit-projects-change-group-title').allInnerTexts();
     const files = await commit.locator('.kit-projects-change .kit-projects-row-name').allInnerTexts();
     check(
-      'projects: the changes (git.status) in «Changes» and «Unversioned Files»',
-      groups.includes('Changes') && groups.includes('Unversioned Files') && files.includes('src/app.txt'),
+      'projects: the changes (git.status) in «Changes» and «New files»',
+      groups.includes('Changes') && groups.includes('New files') && files.includes('src/app.txt'),
       `${groups.join(', ')}: ${files.join(', ')}`,
     );
     await commit.getByRole('button', { name: /^src\/app\.txt/ }).click();

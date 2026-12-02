@@ -366,13 +366,14 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
       { summary: 'Add the accounts endpoint', author: 'Demo Developer', ago: 3 * DAY, pushed: true },
       {
         summary: 'Format amounts with their currency',
-        author: 'Demo Reviewer',
+        author: 'Demo Developer',
         ago: DAY + 2 * HOUR,
         pushed: false,
       },
+      // The last commit is a colleague's, not pushed: the page undoes it only after a window names it (D65).
       {
         summary: 'Answer 404 with a formatted zero',
-        author: 'Demo Developer',
+        author: 'Demo Reviewer',
         ago: DAY,
         pushed: false,
         before: {
