@@ -59,6 +59,23 @@
     "other": "{label}, {count} archivos modificados"
   },
   "showHistory": "Mostrar historial",
+  "menu": {
+    "changes": "Change actions",
+    "versions": "Version actions",
+    "scratches": "Scratch actions",
+    "open": "Open",
+    "showChanges": "Show changes",
+    "noChanges": "The file has no changes.",
+    "copyPath": "Copy path",
+    "copyRelativePath": "Copy relative path",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "discardChanges": "Discard changes…",
+    "openFile": "Open file",
+    "fileDeleted": "The file is deleted.",
+    "copy": "Copy",
+    "notCopied": "Not copied: {detail}"
+  },
 
   "treeLabel": "Archivos",
   "loading": "Cargando…",

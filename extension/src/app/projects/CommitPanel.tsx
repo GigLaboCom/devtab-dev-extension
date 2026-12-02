@@ -32,6 +32,7 @@ import { errorText, toneOf } from './errors';
 import { PushDialog, READ_AGAIN, hostOf, pushShown, pushedText } from './PushDialog';
 import { RollbackDialog } from './RollbackDialog';
 import { SaidNote } from './SaidNote';
+import { useStatusMenu } from './statusMenu';
 import { TEXT, nameList, printable, terminalText } from './text';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { isCompanionError } from '@src/projects/types';
@@ -397,7 +398,23 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     }
   };
 
-  const rollbackPaths = checkedFiles.length ? checkedFiles.map(f => f.path) : selected ? [selected] : [];
+  // The changes' own menu (./statusMenu.ts, D65); its «Discard changes…» asks about the one file it was opened on.
+  const statusMenu = useStatusMenu({
+    files,
+    readOnly,
+    discards: can('git.rollback'),
+    asking: rollbackOpen,
+    onShowDiff: select,
+    onOpen: path => workspace.open(path),
+    onDiscard: () => setRollbackOpen(true),
+  });
+  const rollbackPaths = statusMenu.only
+    ? [statusMenu.only]
+    : checkedFiles.length
+      ? checkedFiles.map(f => f.path)
+      : selected
+        ? [selected]
+        : [];
   const addedPaths = new Set(files.filter(f => wholeOnly(f)).map(f => f.path));
   const rollback = async (deleteAdded: boolean): Promise<void> => {
     setRollbackOpen(false);
@@ -502,7 +519,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const folders = [...new Set(files.map(f => folderOf(f.path)))];
 
   const fileRow = (file: StatusFile): ReactElement => (
-    <li key={file.path} className="kit-projects-change" data-change={file.change}>
+    <li key={file.path} className="kit-projects-change" data-change={file.change} data-path={file.path}>
       {!readOnly && (
         <Checkbox
           aria-label={file.path}
@@ -602,7 +619,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
         </div>
       </div>
 
-      <div className="kit-projects-changes">
+      <div className="kit-projects-changes" {...statusMenu.area}>
         {status && groups.length === 0 && <p className="kit-projects-tree-note">{TEXT.clean}</p>}
         {groups.map(group => {
           const on = group.files.filter(checkable);
@@ -654,6 +671,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
             </div>
           );
         })}
+        {statusMenu.menu}
       </div>
 
       {selected && hunks && (

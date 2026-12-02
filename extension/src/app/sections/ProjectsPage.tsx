@@ -171,7 +171,17 @@ const Workspace = ({
         activate={activate}
         hintOf={(view, title) => hintOf(keys, viewKeys[view], title)}
         parts={{
-          files: <ProjectTree workspace={workspace} />,
+          files: (
+            <ProjectTree
+              workspace={workspace}
+              clipboard={behaviors.clipboard}
+              onShowHistory={target => {
+                workspace.open(target);
+                setHistoryAsked(n => n + 1);
+                ask('history');
+              }}
+            />
+          ),
           commit: <CommitPanel workspace={workspace} keys={keys} />,
           editor: (
             <EditorPane
@@ -188,7 +198,14 @@ const Workspace = ({
               }}
             />
           ),
-          history: <HistoryPanel key={historyAsked} workspace={workspace} lastVisit={lastVisit} />,
+          history: (
+            <HistoryPanel
+              key={historyAsked}
+              workspace={workspace}
+              lastVisit={lastVisit}
+              clipboard={behaviors.clipboard}
+            />
+          ),
           find: <SearchPanel workspace={workspace} />,
         }}
       />

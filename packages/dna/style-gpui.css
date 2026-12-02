@@ -150,6 +150,12 @@
     @apply ring-foreground/10 bg-popover text-popover-foreground flex max-w-125 min-w-32 flex-col gap-0.5 rounded-md p-1 shadow-md ring-1;
   }
 
+  /* The point the kit's context menu opens at (@workspace/ui/context-menu: the menu is anchored to an element): fixed,
+     empty, never pressed; where it is comes inline (left, top). */
+  .cn-context-menu-anchor {
+    @apply pointer-events-none fixed size-0;
+  }
+
   .cn-context-menu-item {
     @apply focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-disabled:text-muted-foreground data-disabled:opacity-100 h-6.5 gap-1 rounded-md px-2 py-0 text-sm data-inset:pl-7 [&_svg:not([class*='size-'])]:size-3;
   }

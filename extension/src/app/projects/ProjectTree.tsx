@@ -4,13 +4,24 @@
  * changed since the last commit carries its colour and letter, and a folder holding one its colour, as in an editor
  * (`git.status`, D65). A folder is read again when the project's files change. Above it, the file actions (./FileActions.tsx): new file, new
  * folder, rename, delete.
+ *
+ * A right click on a row, Shift+F10 or the menu key opens the page's own menu (D65), as an editor's project view has
+ * one: a file — Open, Show changes, Show history, Copy path (the project's `~/…` place and the path), Copy relative path,
+ * and in a writable project Rename… and Delete…; a folder — New file… and New folder… in it (writable), the two copies,
+ * Collapse or Expand; the empty space under the rows — a new file or folder at the root. A write the companion does
+ * not offer is inactive with why; a read-only project has none. The dialogs are the file actions', on the row the menu
+ * was opened on. The actions above the tree and the notes keep Chrome's menu.
  */
 import { FileActions } from './FileActions';
 import { TEXT, printable } from './text';
+import { useContextMenu } from '@workspace/ui/context-menu';
 import { ChevronDownIcon, ChevronRightIcon, FileIcon, FolderIcon, LinkIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FileAsk, FileRequest } from './FileActions';
 import type { Workspace } from './useWorkspace';
-import type { TreeEntry, TreeListing } from '@src/projects/types';
+import type { Clipboard } from '@src/compare/clipboard';
+import type { Method, TreeEntry, TreeListing } from '@src/projects/types';
+import type { ContextMenuEntry } from '@workspace/ui/context-menu';
 import type { ReactElement } from 'react';
 
 type Folder = { state: 'loading' } | { state: 'ready'; listing: TreeListing } | { state: 'failed'; message: string };
@@ -35,7 +46,19 @@ const Marks = ({ entry }: { entry: TreeEntry }): ReactElement => (
   </>
 );
 
-export const ProjectTree = ({ workspace }: { workspace: Workspace }): ReactElement => {
+/** Where a path of the project is on the computer, as the page knows it: the project's `~/…` place and the path. */
+export const placeOf = (displayPath: string, path: string): string =>
+  path ? `${displayPath.replace(/\/+$/, '')}/${path}` : displayPath;
+
+export interface ProjectTreeProps {
+  workspace: Workspace;
+  /** The menu's copies (seam `Clipboard`); absent: the menu has no copies. */
+  clipboard?: Clipboard;
+  /** «Show history» of a file: it opens and the History panel shows its history; absent: not offered. */
+  onShowHistory?: (path: string) => void;
+}
+
+export const ProjectTree = ({ workspace, clipboard, onShowHistory }: ProjectTreeProps): ReactElement => {
   const { backend, project, version, path: current, open, noteRoot, status } = workspace;
   const [folders, setFolders] = useState<Record<string, Folder>>({});
   // What changed since the last commit: each file's kind, and the folders that hold a changed file.
@@ -50,6 +73,9 @@ export const ProjectTree = ({ workspace }: { workspace: Workspace }): ReactEleme
     return { files, holding };
   }, [status]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(['']));
+  // A dialog of the file actions asked for from the menu, and a copy that failed.
+  const [request, setRequest] = useState<FileRequest | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const load = useCallback(
     (path: string) => {
@@ -96,6 +122,103 @@ export const ProjectTree = ({ workspace }: { workspace: Workspace }): ReactEleme
       }
       return next;
     });
+
+  // ---- the context menu (D65) ----
+  const mine = project.class === 'mine';
+  const asks = (ask: FileAsk, path: string) => () => setRequest(r => ({ ask, path, n: (r?.n ?? 0) + 1 }));
+  /** A write: only in a writable project; inactive, with why, where the companion does not offer it. */
+  const write = (id: string, method: Method, label: string, run: () => void): ContextMenuEntry[] =>
+    mine
+      ? [
+          {
+            id,
+            label,
+            onSelect: run,
+            disabled: !workspace.can(method),
+            title: workspace.can(method) ? undefined : TEXT.notOffered,
+          },
+        ]
+      : [];
+  const copy = (text: string): void => {
+    setProblem(null);
+    clipboard
+      ?.write(text)
+      .catch((error: unknown) =>
+        setProblem(TEXT.menu.notCopied(error instanceof Error ? error.message : String(error))),
+      );
+  };
+  const copies = (path: string, relative: boolean): ContextMenuEntry[] =>
+    clipboard
+      ? [
+          { id: 'copy-path', label: TEXT.menu.copyPath, onSelect: () => copy(placeOf(project.displayPath, path)) },
+          ...(relative
+            ? [{ id: 'copy-relative-path', label: TEXT.menu.copyRelativePath, onSelect: () => copy(path) }]
+            : []),
+        ]
+      : [];
+  const entryOf = (path: string): TreeEntry | undefined => {
+    for (const folder of Object.values(folders))
+      if (folder.state === 'ready') {
+        const found = folder.listing.entries.find(e => e.path === path);
+        if (found) return found;
+      }
+    return undefined;
+  };
+  const entriesOf = (entry: TreeEntry): ContextMenuEntry[] => {
+    const at = entry.path;
+    if (entry.link === 'outside') return copies(at, true);
+    if (entry.kind === 'dir') {
+      const isOpen = expanded.has(at);
+      return [
+        ...write('new-file', 'file.create', TEXT.newFile, asks('file', at)),
+        ...write('new-folder', 'folder.create', TEXT.newFolder, asks('folder', at)),
+        'separator',
+        ...copies(at, true),
+        'separator',
+        {
+          id: isOpen ? 'collapse' : 'expand',
+          label: isOpen ? TEXT.menu.collapse : TEXT.menu.expand,
+          onSelect: () => toggle(at),
+        },
+      ];
+    }
+    const changed = workspace.status?.files.some(f => f.path === at) ?? false;
+    return [
+      { id: 'open', label: TEXT.menu.open, onSelect: () => open(at) },
+      {
+        id: 'show-changes',
+        label: TEXT.menu.showChanges,
+        disabled: !changed,
+        title: changed ? undefined : TEXT.menu.noChanges,
+        onSelect: () => open(at, { kind: 'diff' }),
+      },
+      ...(onShowHistory && workspace.can('history.file')
+        ? [{ id: 'show-history', label: TEXT.showHistory, onSelect: () => onShowHistory(at) }]
+        : []),
+      'separator',
+      ...copies(at, true),
+      'separator',
+      ...write('rename', 'file.rename', TEXT.renameFile, asks('rename', at)),
+      // Deleting without a Trash says so when chosen, as the button does.
+      ...(mine ? [{ id: 'delete', label: TEXT.deleteFile, destructive: true, onSelect: asks('delete', at) }] : []),
+    ];
+  };
+  const menu = useContextMenu(target => {
+    // The actions above the tree and what they said keep Chrome's menu.
+    if (target.closest('.kit-projects-file-actions, [role="status"]')) return null;
+    const row = target.closest<HTMLElement>('[data-path]');
+    if (row) {
+      const entry = entryOf(row.dataset.path!);
+      return entry ? entriesOf(entry) : null;
+    }
+    // The space under the rows: the project's root.
+    return [
+      ...write('new-file', 'file.create', TEXT.newFile, asks('file', '')),
+      ...write('new-folder', 'folder.create', TEXT.newFolder, asks('folder', '')),
+      'separator',
+      ...copies('', false),
+    ];
+  }, TEXT.fileActions);
 
   const renderFolder = (path: string): ReactElement => {
     const folder = folders[path];
@@ -164,11 +287,17 @@ export const ProjectTree = ({ workspace }: { workspace: Workspace }): ReactEleme
   };
 
   return (
-    <nav className="kit-projects-tree-frame" aria-label={TEXT.treeLabel}>
-      <FileActions workspace={workspace} />
+    <nav className="kit-projects-tree-frame" aria-label={TEXT.treeLabel} {...menu.area}>
+      <FileActions workspace={workspace} request={request} />
+      {problem && (
+        <p className="kit-projects-tree-note" data-tone="error" role="status">
+          {problem}
+        </p>
+      )}
       <ul className="kit-projects-tree" role="tree" aria-label={TEXT.treeLabel} data-takes-keyboard="">
         {renderFolder('')}
       </ul>
+      {menu.menu}
     </nav>
   );
 };

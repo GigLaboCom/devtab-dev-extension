@@ -173,6 +173,10 @@ const words = textOf(
       restoreNotEncodable: (m: Message, encoding: string) => m({ encoding }),
       compareFailed: (m: Message, text: string) => m({ text }),
     },
+    /** The page's own context menus (D65): what a right click offers on a row. */
+    menu: {
+      notCopied: (m: Message, detail: string) => m({ detail }),
+    },
     openFiles: {
       forgetOf: (m: Message, name: string) => m({ name }),
       forgetConfirm: (m: Message, name: string) => m({ name }),

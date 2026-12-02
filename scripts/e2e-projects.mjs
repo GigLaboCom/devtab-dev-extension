@@ -45,6 +45,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
 import { runCompanionDiagnostics } from './e2e-projects/diagnostics.mjs';
+import { runContextMenus } from './e2e-projects/contextMenus.mjs';
 import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
@@ -453,6 +454,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       marks.ignored === '' && marks.secret === 1 && marks.linkOut && marks.linkMark === 1 && marks.git === 0,
       JSON.stringify(marks),
     );
+
+    // ---- the page's own context menus (D65; ./e2e-projects/contextMenus.mjs) --------------------------------------------
+    await runContextMenus({ page, check, shoot });
 
     // ---- a file ----------------------------------------------------------------------------------------------------------
     const frame = page.locator('iframe.kit-projects-frame');
