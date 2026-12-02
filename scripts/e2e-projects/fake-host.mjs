@@ -7,7 +7,7 @@
 // Steered through a folder (DEVTAB_FAKE_HOST_DIR, set by the wrapper the e2e writes):
 //   mode.json      read at start: { "mode": "normal" | "empty" | "fresh" | "version" | "not-running", "hostile", "big",
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
-//                  "openFiles", "disk", "opened", "log" }
+//                  "openFiles", "disk", "opened", "log", "scratches" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -101,6 +101,7 @@ process.stdin.on('data', data => {
       'page.activity',
       'git.push',
       'log.write',
+      'scratch.write',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};

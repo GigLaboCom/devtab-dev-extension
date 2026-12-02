@@ -116,6 +116,8 @@ const code = await load(
   import { AUTOSAVE_DELAY_MS } from ${at('extension/src/projects/autosave.ts')};
   import { SCRATCH_MAX_COUNT, SCRATCH_MAX_CHARS, SCRATCH_NAME_MAX, SCRATCH_DEFAULT_NAME, SCRATCH_DEFAULT_LANGUAGE } from ${at('extension/src/projects/scratch/store.ts')};
   import { SCRATCHES_KEY, SCRATCH_TEXT_PREFIX } from ${at('extension/src/projects/scratch/storage.ts')};
+  import { SCRATCH_PLACE_DEFAULT, SCRATCH_PLACE_KEY } from ${at('extension/src/projects/scratch/place.ts')};
+  import { SYNC_SCRATCH_BYTES, SYNC_PART_BYTES, SYNC_WRITE_GAP_MS, SYNC_ENTRY_PREFIX, SYNC_PART_PREFIX, SYNC_LAST_KEY } from ${at('extension/src/projects/scratch/sync.ts')};
   import { OPEN_FILES_DEFAULTS, OPEN_FILES_REUSE_TAB_KEY, OPEN_FILES_BRING_FORWARD_KEY, OPEN_FILES_OPENED_KEY } from ${at('extension/src/projects/openFiles/settings.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
@@ -159,7 +161,9 @@ const code = await load(
       NARROW_BELOW: PANELS.NARROW_BELOW, RESIZE_STEP: PANELS.RESIZE_STEP, RESIZE_STEP_LARGE: PANELS.RESIZE_STEP_LARGE },
     scratches: { MAX_COUNT: SCRATCH_MAX_COUNT, MAX_CHARS: SCRATCH_MAX_CHARS, NAME_MAX: SCRATCH_NAME_MAX, name: SCRATCH_DEFAULT_NAME,
       language: labelOf(SCRATCH_DEFAULT_LANGUAGE), languages: LANGUAGES.filter(l => l.id !== 'text').length, key: SCRATCHES_KEY, textPrefix: SCRATCH_TEXT_PREFIX,
-      autosaveMs: AUTOSAVE_DELAY_MS, inPro: editionFor({ kind: 'fixed', edition: 'pro' }).scratches, inFree: editionFor({ kind: 'fixed', edition: 'free' }).scratches },
+      autosaveMs: AUTOSAVE_DELAY_MS, inPro: editionFor({ kind: 'fixed', edition: 'pro' }).scratches, inFree: editionFor({ kind: 'fixed', edition: 'free' }).scratches,
+      place: SCRATCH_PLACE_DEFAULT, placeKey: SCRATCH_PLACE_KEY, sync: { bytes: SYNC_SCRATCH_BYTES, part: SYNC_PART_BYTES, gapMs: SYNC_WRITE_GAP_MS,
+        entry: SYNC_ENTRY_PREFIX, parts: SYNC_PART_PREFIX, last: SYNC_LAST_KEY } },
     openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).openFiles, inFree: editionFor({ kind: 'fixed', edition: 'free' }).openFiles },
     diagnostics: { send: DIAGNOSTICS_DEFAULT, key: DIAGNOSTICS_KEY, levels: DIAGNOSTICS_LEVELS, ring: [RING_RECORDS, RING_BYTES],
@@ -453,9 +457,21 @@ out.push(
     [
       [
         'Где',
-        'группа «Scratches» на главной раздела, рядом со списком проектов; без компаньона, в любом состоянии подключения',
+        'группа «Scratches» на главной раздела, рядом со списком проектов; в любом состоянии подключения',
         '—',
         '—',
+      ],
+      [
+        'Где хранятся (D58)',
+        `\`${sc.place}\` — на диске у компаньона (черновые методы \`scratch.*\`); выбор — Settings → Projects & Companion → Scratches: на диске, в синхронизации Chrome, в этом браузере; место недоступно (компаньона нет, он не держит скретчи, нет синхронизации) — в этом браузере, и группа говорит почему; пока компаньон подключается — ждёт`,
+        'перенос между местами — только кнопкой «Move here»: копия, проверка чтением, затем удаление; занятое имя — копия с новым именем',
+        `\`${sc.placeKey}\` в \`chrome.storage.local\``,
+      ],
+      [
+        'Синхронизация Chrome (D58)',
+        `запись скретча и куски его текста; записи не чаще одной в ${sc.sync.gapMs} мс`,
+        `все скретчи вместе — не больше ${sc.sync.bytes.toLocaleString('ru-RU')} байт из 102 400; кусок — не больше ${sc.sync.part.toLocaleString('ru-RU')} байт (ключ 8 192)`,
+        `\`chrome.storage.sync\`: \`${sc.sync.last}\`, \`${sc.sync.entry}<id>\`, \`${sc.sync.parts}<id>.<n>\``,
       ],
       [
         'Язык нового скретча',
