@@ -15,7 +15,8 @@ interface Parts {
 // RFC 3986 appendix B: no nested repetition, linear.
 const PARTS = /^(?:([A-Za-z][A-Za-z0-9+.-]*):)?(?:\/\/([^/?#]*))?([^?#]*)(?:\?([^#]*))?(?:#(.*))?$/s;
 
-const parse = (uri: string): Parts => {
+/** The five parts of a URI reference by appendix B; a part that is absent is `null` (the path is always there). */
+export const parseUri = (uri: string): Parts => {
   const m = PARTS.exec(uri)!;
   return {
     scheme: m[1] ?? null,
@@ -64,9 +65,9 @@ const recompose = (p: Parts): string =>
 
 /** The target URI of `ref` against `base` (RFC 3986 §5.2.2, strict). */
 export const resolveUri = (ref: string, base: string): string => {
-  const r = parse(ref);
+  const r = parseUri(ref);
   if (r.scheme !== null) return recompose({ ...r, path: removeDotSegments(r.path) });
-  const b = parse(base);
+  const b = parseUri(base);
   const t: Parts = { scheme: b.scheme, authority: null, path: '', query: null, fragment: r.fragment };
   if (r.authority !== null) {
     t.authority = r.authority;

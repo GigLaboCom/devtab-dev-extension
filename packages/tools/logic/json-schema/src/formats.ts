@@ -1,5 +1,6 @@
 import { draftRank } from './drafts';
 import { aLabelLength, labelPasses, punycodeDecode } from './idna';
+import { parseUri } from './uri';
 import type { Draft } from './drafts';
 /**
  * The formats the tool checks when `Check formats` is on (docs/tools/specs/json-schema.md §5 п. 24). Every check is
@@ -144,21 +145,44 @@ const email = (s: string, idn: boolean): boolean => {
 const PCT = '%[0-9A-Fa-f]{2}';
 const UNRES = "A-Za-z0-9\\-._~!$&'()*+,;=";
 const UCS = '\\u{A0}-\\u{D7FF}\\u{F900}-\\u{FDCF}\\u{FDF0}-\\u{FFEF}\\u{10000}-\\u{EFFFD}';
-const uriRe = (iri: boolean, relative: boolean): RegExp => {
+/**
+ * The parts of RFC 3986 §3 (RFC 3987 for IRIs), each one anchored expression. The reference is split first by
+ * appendix B (`parseUri`): every part ends at a delimiter its own characters never contain, so checking the parts one
+ * by one accepts exactly what one expression over the whole reference would. Small expressions also let the tests'
+ * analyser (recheck, `growth`) prove each one linear in well under a second.
+ */
+const uriParts = (iri: boolean) => {
   const c = `[${UNRES}${iri ? UCS : ''}]`;
   const pchar = `(?:${c}|${PCT}|[:@])`;
   const userinfo = `(?:${c}|${PCT}|:)*`;
   const host = `(?:\\[[0-9A-Fa-f:.vV]+\\]|(?:${c}|${PCT})*)`;
-  const authority = `(?:${userinfo}@)?${host}(?::\\d*)?`;
   const path = `(?:/${pchar}*)*`;
   const query = `(?:${pchar}|[/?]${iri ? `|[\\u{E000}-\\u{F8FF}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]` : ''})*`;
   const fragment = `(?:${pchar}|[/?])*`;
-  const hier = `(?://${authority}${path}|/(?:${pchar}+${path})?|${pchar}+${path}|)`;
-  const scheme = '[A-Za-z][A-Za-z0-9+.-]*';
-  const relPart = `(?://${authority}${path}|/(?:${pchar}+${path})?|(?:${c}|${PCT}|@)+${path}|)`;
-  const absolute = `${scheme}:${hier}(?:\\?${query})?(?:#${fragment})?`;
-  const rel = `${relPart}(?:\\?${query})?(?:#${fragment})?`;
-  return new RegExp(`^(?:${absolute}${relative ? `|${rel}` : ''})$`, 'u');
+  const whole = (part: string): RegExp => new RegExp(`^${part}$`, 'u');
+  return {
+    authority: whole(`(?:${userinfo}@)?${host}(?::\\d*)?`),
+    /** After an authority: empty or from a `/`. */
+    afterAuthority: whole(path),
+    /** With a scheme and no authority: absolute (`/a`), rootless (`a:b`) or empty. */
+    rooted: whole(`/?(?:${pchar}+${path})?`),
+    /** A relative reference without an authority: absolute, or a first segment without `:`, or empty. */
+    noScheme: whole(`(?:/(?:${pchar}+${path})?|(?:${c}|${PCT}|@)+${path}|)`),
+    query: whole(query),
+    fragment: whole(fragment),
+  };
+};
+const URI_PARTS = uriParts(false);
+const IRI_PARTS = uriParts(true);
+const uriLike = (s: string, iri: boolean, relative: boolean): boolean => {
+  const { scheme, authority, path, query, fragment } = parseUri(s);
+  if (scheme === null && !relative) return false;
+  const parts = iri ? IRI_PARTS : URI_PARTS;
+  const pathOk =
+    authority !== null
+      ? parts.authority.test(authority) && parts.afterAuthority.test(path)
+      : (scheme !== null ? parts.rooted : parts.noScheme).test(path);
+  return pathOk && (query === null || parts.query.test(query)) && (fragment === null || parts.fragment.test(fragment));
 };
 const ipLiteralOk = (s: string): boolean => {
   const open = s.indexOf('//[');
@@ -168,10 +192,6 @@ const ipLiteralOk = (s: string): boolean => {
   const inner = s.slice(open + 3, close);
   return /^v[0-9A-Fa-f]+\./i.test(inner) || ipv6(inner);
 };
-const URI = uriRe(false, false);
-const URI_REF = uriRe(false, true);
-const IRI = uriRe(true, false);
-const IRI_REF = uriRe(true, true);
 
 const uriTemplate = (s: string): boolean => {
   let i = 0;
@@ -226,10 +246,10 @@ const CHECKS: Record<string, (s: string, draft: Draft) => boolean> = {
   'idn-hostname': idnHostname,
   ipv4,
   ipv6,
-  uri: s => URI.test(s) && ipLiteralOk(s),
-  'uri-reference': s => URI_REF.test(s) && ipLiteralOk(s),
-  iri: s => IRI.test(s) && ipLiteralOk(s),
-  'iri-reference': s => IRI_REF.test(s) && ipLiteralOk(s),
+  uri: s => uriLike(s, false, false) && ipLiteralOk(s),
+  'uri-reference': s => uriLike(s, false, true) && ipLiteralOk(s),
+  iri: s => uriLike(s, true, false) && ipLiteralOk(s),
+  'iri-reference': s => uriLike(s, true, true) && ipLiteralOk(s),
   'uri-template': uriTemplate,
   'json-pointer': s => JSON_POINTER.test(s),
   'relative-json-pointer': s => RELATIVE_POINTER.test(s),
