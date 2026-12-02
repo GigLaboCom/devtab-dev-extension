@@ -62,21 +62,21 @@
   },
   "showHistory": "Показать историю",
   "menu": {
-    "changes": "Change actions",
-    "versions": "Version actions",
-    "scratches": "Scratch actions",
-    "open": "Open",
-    "openInNewTab": "Open in new tab",
-    "showChanges": "Show changes",
-    "noChanges": "The file has no changes.",
-    "copyPath": "Copy path",
-    "copyRelativePath": "Copy relative path",
-    "collapse": "Collapse",
-    "expand": "Expand",
-    "openFile": "Open file",
-    "fileDeleted": "The file is deleted.",
-    "copyText": "Copy text",
-    "notCopied": "Not copied: {detail}"
+    "changes": "Действия с изменениями",
+    "versions": "Действия с версиями",
+    "scratches": "Действия с черновиками",
+    "open": "Открыть",
+    "openInNewTab": "Открыть в новой вкладке",
+    "showChanges": "Показать изменения",
+    "noChanges": "В файле нет изменений.",
+    "copyPath": "Копировать путь",
+    "copyRelativePath": "Копировать относительный путь",
+    "collapse": "Свернуть",
+    "expand": "Развернуть",
+    "openFile": "Открыть файл",
+    "fileDeleted": "Файл удалён.",
+    "copyText": "Копировать текст",
+    "notCopied": "Не скопировано: {detail}"
   },
 
   "treeLabel": "Файлы",
@@ -158,13 +158,13 @@
   "commitReadOnly": "Этот проект только для чтения: его изменения и сравнения можно просматривать, но не коммитить.",
   "commitNotOffered": "Этот компаньон пока не умеет коммитить: изменения и сравнения можно просматривать.",
   "refresh": "Обновить",
-  "rollback": "Discard changes…",
+  "rollback": "Отбросить изменения…",
   "showDiff": "Показать сравнение",
   "expandAll": "Развернуть всё",
   "collapseAll": "Свернуть всё",
   "groupByFolder": "Группировать по папкам",
   "changes": "Изменения",
-  "unversioned": "New files",
+  "unversioned": "Новые файлы",
   "clean": "Изменений нет.",
   "stagedOutside": "Проиндексировано в терминале",
   "conflicted": "Конфликт: разрешите его в терминале",
@@ -181,7 +181,7 @@
   "chunksOf": "Фрагменты файла {path}",
   "chunk": {
     "removed": "Фрагмент {index}: удалено после строки {start}",
-    "line": "Chunk {index}: line {from}",
+    "line": "Фрагмент {index}: строка {from}",
     "lines": "Фрагмент {index}: строки {from}–{to}"
   },
   "message": "Сообщение коммита",
@@ -192,10 +192,10 @@
   "commitAndPush": "Закоммитить и отправить…",
   "cancel": "Отмена",
   "committing": "Коммит…",
-  "undoCommit": "Undo",
-  "undone": "Commit undone: its changes and message are back.",
+  "undoCommit": "Отменить",
+  "undone": "Коммит отменён: его изменения и сообщение вернулись.",
   "staleSelection": "Файлы изменились с тех пор, как были показаны. Список обновлён; отметьте их снова.",
-  "hookFailed": "{hook} stopped the commit.",
+  "hookFailed": "{hook} остановил коммит.",
   "hookToolMissing": "{hook} не нашёл {tool}. Ничего не закоммичено.",
   "hookTimeout": "Хук не уложился во время и был остановлен. Ничего не закоммичено.",
   "commitCancelled": "Коммит отменён. Ничего не закоммичено.",
@@ -203,94 +203,94 @@
 
   "commitWhat": {
     "files": {
-      "one": "{count} file",
-      "few": "{count} files",
-      "many": "{count} files",
-      "other": "{count} files"
+      "one": "{count} файл",
+      "few": "{count} файла",
+      "many": "{count} файлов",
+      "other": "{count} файла"
     },
     "parts": {
-      "one": "{count} part",
-      "few": "{count} parts",
-      "many": "{count} parts",
-      "other": "{count} parts"
+      "one": "{count} часть",
+      "few": "{count} части",
+      "many": "{count} частей",
+      "other": "{count} части"
     },
-    "both": "{files} and {parts}"
+    "both": "{files} и {parts}"
   },
   "commitTo": {
-    "to": "Commit {what} to {branch}",
-    "plain": "Commit {what}"
+    "to": "Закоммитить {what} в {branch}",
+    "plain": "Закоммитить {what}"
   },
   "commitWhyNot": {
-    "nothing": "Check the files to commit",
-    "message": "Write a message first"
+    "nothing": "Отметьте файлы для коммита",
+    "message": "Сначала напишите сообщение"
   },
-  "commitAs": "as {name}",
-  "commitAsTitle": "{who} — from your git config",
-  "runsHooks": "runs your git hooks",
-  "runsHooksTitle": "{hooks} run before the commit, as in your terminal.",
-  "commitMore": "More ways to commit",
-  "skipHooks": "Skip hooks for the next commit",
-  "commitWithoutHooks": "Commit without hooks…",
-  "commitWithoutHooksTitle": "Commit without hooks?",
-  "commitWithoutHooksRun": "Commit without hooks",
+  "commitAs": "как {name}",
+  "commitAsTitle": "{who} — из вашей конфигурации git",
+  "runsHooks": "запускает ваши git-хуки",
+  "runsHooksTitle": "{hooks} запускаются перед коммитом, как в вашем терминале.",
+  "commitMore": "Другие способы коммита",
+  "skipHooks": "Пропустить хуки при следующем коммите",
+  "commitWithoutHooks": "Закоммитить без хуков…",
+  "commitWithoutHooksTitle": "Закоммитить без хуков?",
+  "commitWithoutHooksRun": "Закоммитить без хуков",
   "committedTo": {
-    "to": "Committed “{summary}” to {branch}.",
-    "plain": "Committed “{summary}”."
+    "to": "«{summary}» закоммичено в {branch}.",
+    "plain": "«{summary}» закоммичено."
   },
   "committedFiles": {
-    "one": "{count} file",
-    "few": "{count} files",
-    "many": "{count} files",
-    "other": "{count} files"
+    "one": "{count} файл",
+    "few": "{count} файла",
+    "many": "{count} файлов",
+    "other": "{count} файла"
   },
-  "committedSha": "Commit {sha}",
-  "undoOther": "Undo last commit…",
-  "undoOtherTitle": "Undo the last commit?",
-  "undoOtherBy": "by {author} · {time} · {sha}",
-  "undoOtherBody": "Its changes come back as uncommitted changes; its message comes back to the message box.",
-  "undoOtherNotPushed": "It isn’t pushed, so nothing changes on {host}.",
-  "discardBack": "back to the last commit",
-  "discardNewKept": "new file, kept",
-  "discardNewTrash": "new file → Trash",
-  "discardNothing": "Nothing to discard: new files are kept.",
+  "committedSha": "Коммит {sha}",
+  "undoOther": "Отменить последний коммит…",
+  "undoOtherTitle": "Отменить последний коммит?",
+  "undoOtherBy": "автор: {author} · {time} · {sha}",
+  "undoOtherBody": "Его изменения вернутся как незакоммиченные; его сообщение вернётся в поле сообщения.",
+  "undoOtherNotPushed": "Он не отправлен, поэтому на {host} ничего не изменится.",
+  "discardBack": "обратно к последнему коммиту",
+  "discardNewKept": "новый файл, сохраняется",
+  "discardNewTrash": "новый файл → Корзина",
+  "discardNothing": "Отбрасывать нечего: новые файлы сохраняются.",
   "discardUndone": {
-    "one": "The file is back as it was.",
-    "few": "The {count} files are back as they were.",
-    "many": "The {count} files are back as they were.",
-    "other": "The {count} files are back as they were."
+    "one": "Файл снова такой, каким был.",
+    "few": "{count} файла снова такие, какими были.",
+    "many": "{count} файлов снова такие, какими были.",
+    "other": "{count} файла снова такие, какими были."
   },
   "pushRow": {
-    "one": "↑ {count} commit to push to {host}",
-    "few": "↑ {count} commits to push to {host}",
-    "many": "↑ {count} commits to push to {host}",
-    "other": "↑ {count} commits to push to {host}"
+    "one": "↑ {count} коммит для отправки на {host}",
+    "few": "↑ {count} коммита для отправки на {host}",
+    "many": "↑ {count} коммитов для отправки на {host}",
+    "other": "↑ {count} коммита для отправки на {host}"
   },
-  "publishRow": "{branch} isn’t on {host} yet.",
-  "publishRun": "Publish branch",
-  "publishTitle": "Publish branch",
-  "publishBody": "This push creates it there and links the two.",
+  "publishRow": "Ветки {branch} на {host} ещё нет.",
+  "publishRun": "Опубликовать ветку",
+  "publishTitle": "Опубликовать ветку",
+  "publishBody": "Этот push создаст её там и свяжет их.",
   "behindRow": {
-    "one": "↓ {host} has {count} new commit on {branch} (as of your last fetch). Pull it in the terminal first:",
-    "few": "↓ {host} has {count} new commits on {branch} (as of your last fetch). Pull them in the terminal first:",
-    "many": "↓ {host} has {count} new commits on {branch} (as of your last fetch). Pull them in the terminal first:",
-    "other": "↓ {host} has {count} new commits on {branch} (as of your last fetch). Pull them in the terminal first:"
+    "one": "↓ На {host} {count} новый коммит в {branch} (по состоянию на ваш последний fetch). Сначала выполните pull в терминале:",
+    "few": "↓ На {host} {count} новых коммита в {branch} (по состоянию на ваш последний fetch). Сначала выполните pull в терминале:",
+    "many": "↓ На {host} {count} новых коммитов в {branch} (по состоянию на ваш последний fetch). Сначала выполните pull в терминале:",
+    "other": "↓ На {host} {count} новых коммита в {branch} (по состоянию на ваш последний fetch). Сначала выполните pull в терминале:"
   },
-  "lastCommit": "Last commit",
-  "now": "Now",
+  "lastCommit": "Последний коммит",
+  "now": "Сейчас",
 
   "rollbackTitle": {
-    "one": "Discard changes in {count} file?",
-    "few": "Discard changes in {count} files?",
-    "many": "Discard changes in {count} files?",
-    "other": "Discard changes in {count} files?"
+    "one": "Отбросить изменения в {count} файле?",
+    "few": "Отбросить изменения в {count} файлах?",
+    "many": "Отбросить изменения в {count} файлах?",
+    "other": "Отбросить изменения в {count} файлах?"
   },
-  "rollbackDeleteAdded": "Move new files to the Trash",
-  "rollbackRun": "Discard",
+  "rollbackDeleteAdded": "Переместить новые файлы в Корзину",
+  "rollbackRun": "Отбросить",
   "rolledBack": {
-    "one": "Discarded changes in {count} file.",
-    "few": "Discarded changes in {count} files.",
-    "many": "Discarded changes in {count} files.",
-    "other": "Discarded changes in {count} files."
+    "one": "Отброшены изменения в {count} файле.",
+    "few": "Отброшены изменения в {count} файлах.",
+    "many": "Отброшены изменения в {count} файлах.",
+    "other": "Отброшены изменения в {count} файлах."
   },
 
   "pushTitle": "Push",
@@ -315,15 +315,15 @@
     "awaiting": "Разрешите push в окне компаньона.",
     "close": "Закрыть",
     "pushed": {
-      "upToDate": "{host} already had everything on {branch}.",
+      "upToDate": "На {host} уже было всё из {branch}.",
       "pushed": {
-        "one": "Pushed {count} commit to {host} ({branch}).",
-        "few": "Pushed {count} commits to {host} ({branch}).",
-        "many": "Pushed {count} commits to {host} ({branch}).",
-        "other": "Pushed {count} commits to {host} ({branch})."
+        "one": "Отправлен {count} коммит на {host} ({branch}).",
+        "few": "Отправлено {count} коммита на {host} ({branch}).",
+        "many": "Отправлено {count} коммитов на {host} ({branch}).",
+        "other": "Отправлено {count} коммита на {host} ({branch})."
       }
     },
-    "upstreamSet": "The branch is published as {upstream}.",
+    "upstreamSet": "Ветка опубликована как {upstream}.",
     "notOffered": "Этот компаньон пока не умеет делать push.",
     "rejected": "В удалённой ветке есть коммиты, которых нет в этой ветке. Выполните pull в терминале, затем снова push.",
     "remoteRejected": "Удалённый репозиторий отклонил push: хук сервера или защищённая ветка. Его вывод:",
@@ -331,7 +331,7 @@
     "needsInput": "Git или ssh хотел что-то спросить — имя пользователя, пароль, парольную фразу ключа или ключ хоста. Страница никогда на такое не отвечает. Выполните push в терминале:",
     "noRemote": "У проекта нет удалённого репозитория для push. Добавьте его в терминале:",
     "ambiguous": "У ветки нет upstream, и ничто не выбирает один из удалённых репозиториев ({remotes}). Задайте upstream в терминале:",
-    "detached": "You’re not on a branch, so there is nothing to push.",
+    "detached": "Вы не на ветке, поэтому отправлять нечего.",
     "timeout": "Push шёл дольше, чем {limit}, и был остановлен вместе со всем, что он запустил.",
     "network": "Не удалось связаться с удалённым репозиторием. Ничего не отправлено.",
     "hookFailed": "{hook} остановил push. Ничего не отправлено.",
@@ -522,9 +522,9 @@
   "hookOutput": "Вывод git и хуков",
   "retry": "Повторить",
   "captureAgain": "Снова получить окружение…",
-  "undoCommitTitle": "Undo this commit",
-  "rollbackNoTrash": "The companion cannot move files to the Trash yet: new files stay on disk.",
-  "rollbackBefore": "You can undo this: the companion keeps a copy of each file first.",
+  "undoCommitTitle": "Отменить этот коммит",
+  "rollbackNoTrash": "Компаньон пока не умеет перемещать файлы в Корзину: новые файлы остаются на диске.",
+  "rollbackBefore": "Это можно отменить: компаньон сначала сохраняет копию каждого файла.",
 
   "errors": {
     "invalidParams": "Компаньон не принял запрос.",
@@ -565,7 +565,7 @@
     },
     "aHook": "Хук",
     "aProgram": "нужную программу",
-    "hookFailedNext": "Nothing was committed; your message and checks are kept.",
+    "hookFailedNext": "Ничего не закоммичено; ваше сообщение и отметки сохранены.",
     "hookToolPath": {
       "captured": "Компаньон запускает хуки с PATH, полученным {when}. Добавьте папку программы или проверьте хук:",
       "none": "Компаньон запускает хуки с PATH по умолчанию: окружение не было получено. Добавьте папку программы или проверьте хук:"
