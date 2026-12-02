@@ -1,6 +1,7 @@
 /**
  * Where the answer depends on the engine's Unicode data (docs/tools/specs/string-inspector.md §15 item 1): what Node
- * 22.20 (Unicode 16.0, ICU 77.1) gives, pinned here, with what Chrome 159 (Unicode 17) gives for the same input —
+ * 22.20 (Unicode 16.0, ICU 77.1; 22.21 the same — `.nvmrc` pins 22.21.1) gives, pinned here, with what Chrome 159
+ * (Unicode 17) gives for the same input —
  * measured by the e2e module (scripts/e2e-tools/string-inspector.mjs, its list EXPECTED_DIFFERENCES) and by a probe of
  * every code point. The tool shows what the browser makes of the text; these tests make a Node upgrade fail loudly
  * here rather than quietly change the others.
@@ -19,7 +20,9 @@ import { describe, expect, it } from 'vitest';
 
 describe('the engine the unit tests run on', () => {
   it('is Node with Unicode 16.0 (the e2e module checks Chrome 159: 17.0 or later)', () => {
-    expect(process.versions.unicode).toBe('16.0');
+    expect(process.versions.unicode, `Node ${process.version}: the tests run on the Node of .nvmrc (nvm use)`).toBe(
+      '16.0',
+    );
     expect(unicodeVersion()).toBe('16.0');
   });
 });
