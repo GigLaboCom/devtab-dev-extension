@@ -487,19 +487,24 @@ describe('§5.2: no modulo bias — χ² of the raw draws recovered from the tex
     expect(chiSquare(moduloCounts(10, 1_000_000, aesStream('lengths')))).toBeGreaterThan(3 * CRITICAL[10]!);
   }, 60_000);
 
-  it('sentences per paragraph (3 + RI(4)) are uniform; 4 divides 256, so byte % 4 would be too', () => {
-    const perParagraph = Array<number>(4).fill(0);
-    const source = aesStream('per-paragraph');
-    for (let k = 0; k < 400; k++) {
-      const t = generate(
-        settings({ unit: 'paragraphs', count: LIMITS.paragraphs, startWithLorem: false }),
-        source,
-      ).text;
-      for (const p of t.split('\n\n')) perParagraph[p.split('.').length - 1 - 3]!++;
-    }
-    expect(perParagraph.reduce((a, b) => a + b, 0)).toBe(40_000);
-    expect(chiSquare(perParagraph)).toBeLessThan(CRITICAL[4]!);
-  });
+  // 40 000 paragraphs, counted: the limit only stops a hang.
+  it(
+    'sentences per paragraph (3 + RI(4)) are uniform; 4 divides 256, so byte % 4 would be too',
+    { timeout: 120_000 },
+    () => {
+      const perParagraph = Array<number>(4).fill(0);
+      const source = aesStream('per-paragraph');
+      for (let k = 0; k < 400; k++) {
+        const t = generate(
+          settings({ unit: 'paragraphs', count: LIMITS.paragraphs, startWithLorem: false }),
+          source,
+        ).text;
+        for (const p of t.split('\n\n')) perParagraph[p.split('.').length - 1 - 3]!++;
+      }
+      expect(perParagraph.reduce((a, b) => a + b, 0)).toBe(40_000);
+      expect(chiSquare(perParagraph)).toBeLessThan(CRITICAL[4]!);
+    },
+  );
 
   it('over the browser’s source too (false failure: 1 in 10⁶)', () => {
     const counts = Array<number>(62).fill(0);

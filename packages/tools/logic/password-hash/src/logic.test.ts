@@ -59,9 +59,13 @@ describe('Argon2: the reference implementation’s vectors (phc-winner-argon2 sr
     [4, 1 << 8, 2, 'password', 'somesalt', '4ff5ce2769a1d7f4c8a491df09d41a9fbe90e5eb02155a13e4c01e20cd4eab61'],
     [7, 65536, 1, 'differentpassword', 'somesalt', '14ae8da01afea8700c2358dcef7c5358d9021282bd88663a4562f59fb74d22ee'],
     [8, 65536, 1, 'password', 'diffsalt', 'b0357cccfbef91f3860b0dba447b2348cbefecadaf990abfe9cc40726c521271'],
-  ])('row %i: Argon2i m=%i p=%i', async (_row, m, p, password, s, expected) => {
-    expect(hex(await argon2Hash(enc.encode(password), enc.encode(s), argon('argon2i', m, 2, p), 32))).toBe(expected);
-  });
+  ])(
+    'row %i: Argon2i m=%i p=%i',
+    async (_row, m, p, password, s, expected) => {
+      expect(hex(await argon2Hash(enc.encode(password), enc.encode(s), argon('argon2i', m, 2, p), 32))).toBe(expected);
+    },
+    120_000, // only against a hang: row 2 hashes through 256 MiB, a fixed amount of work, however long it takes
+  );
   it('rows 5, 6: Argon2i t=1 and t=4', async () => {
     expect(hex(await argon2Hash(pw, salt, argon('argon2i', 65536, 1, 1), 32))).toBe(
       'd168075c4d985e13ebeae560cf8b94c3b5d8a16c51916b6f4ac2da3ac11bbecf',
