@@ -261,9 +261,9 @@ describe('the changes', () => {
     expect(menu().getAttribute('aria-label')).toBe(TEXT.menu.changes);
     await choose('discard');
     const dialog = await settle(() => screen.getByRole('dialog'));
-    expect([...dialog.querySelectorAll('.kit-projects-dialog-list li')].map(li => li.textContent)).toEqual([
-      'src/server.ts',
-    ]);
+    expect(
+      [...dialog.querySelectorAll('.kit-projects-dialog-list li .kit-projects-row-name')].map(name => name.textContent),
+    ).toEqual(['src/server.ts']);
     fireEvent.click(within(dialog).getByRole('button', { name: TEXT.cancel }));
     await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
 
