@@ -8,6 +8,7 @@ import { getLocale, onLocaleChange } from '@src/i18n/text';
 import { startBehaviors } from '@src/start/behaviors';
 import { switchedOn } from '@src/start/part';
 import { initialState } from '@src/start/store';
+import { afterContentfulPaint } from '@src/start/tileSources';
 import { InLocale } from '@workspace/i18n/react';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -104,7 +105,14 @@ startLanguage(languageDeps)
       </StrictMode>,
     );
     // The page's records, and what nobody caught here, wait in the session area for the companion (src/shared/
-    // diagnostics) — the Projects section sends its own itself while it is open. A chunk of its own, after the first
-    // render: nothing of it is in the start page's first load.
-    void import('@src/shared/diagnostics/install').then(m => m.installChromeDiagnostics('page', window, window));
+    // diagnostics) — the Projects section sends its own itself while it is open. A chunk of its own, asked for only
+    // once the first content is painted: requested right after render() it came about 30 ms before the start page's
+    // first paint, competing with it.
+    void afterContentfulPaint()
+      .then(() => import('@src/shared/diagnostics/install'))
+      .then(m => {
+        // When the chunk arrived, for the e2e check of the start page (as the parts mark theirs: src/start/part.ts).
+        globalThis.performance?.mark?.('diagnostics');
+        m.installChromeDiagnostics('page', window, window);
+      });
   });
