@@ -14,10 +14,12 @@ import {
   SCRATCH_MAX_CHARS,
   SCRATCH_MAX_COUNT,
   byName,
+  freeName,
   knownLanguage,
   newName,
   parseName,
   scratchId,
+  seedName,
 } from './store';
 import type { ScratchInfo, ScratchList, ScratchRefusal, ScratchResult, ScratchStore } from './store';
 
@@ -134,8 +136,11 @@ export const areaScratches = (area: ScratchArea, options: ScratchStoreOptions): 
         const text: unknown = (await area.get(textKey(id)))[textKey(id)];
         return typeof text === 'string' ? text : '';
       }),
-    create: language =>
+    create: (language, seed) =>
       serial(async (): Promise<ScratchResult<ScratchInfo>> => {
+        const text = seed?.text ?? '';
+        if (text.length > SCRATCH_MAX_CHARS)
+          return refused({ kind: 'too-large', max: SCRATCH_MAX_CHARS, chars: text.length });
         try {
           const list = await readList();
           if (list.items.length >= SCRATCH_MAX_COUNT) return refused({ kind: 'too-many', max: SCRATCH_MAX_COUNT });
@@ -143,15 +148,15 @@ export const areaScratches = (area: ScratchArea, options: ScratchStoreOptions): 
           const at = now();
           const item: ScratchInfo = {
             id: makeId(),
-            name: newName(list.items, known),
+            name: seed ? freeName(list.items, seedName(seed), known) : newName(list.items, known),
             language: known,
             createdMs: at,
             updatedMs: at,
-            chars: 0,
+            chars: text.length,
           };
           await area.set({
             [SCRATCHES_KEY]: { ...list, lastLanguage: known, items: [...list.items, item] },
-            [textKey(item.id)]: '',
+            [textKey(item.id)]: text,
           });
           return { ok: true, value: item };
         } catch (error) {

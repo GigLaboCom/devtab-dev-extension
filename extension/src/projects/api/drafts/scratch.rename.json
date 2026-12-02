@@ -1,0 +1,18 @@
+[
+  {
+    "request": {
+      "id": 158,
+      "method": "scratch.rename",
+      "params": {
+        "id": "s_k3v9q2m7xa",
+        "name": "probe"
+      },
+      "type": "call"
+    },
+    "response": {
+      "id": 158,
+      "result": {},
+      "type": "result"
+    }
+  }
+]

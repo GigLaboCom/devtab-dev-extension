@@ -12,7 +12,7 @@ import { formatDateTime, formatList, formatNumber } from '../../i18n/format';
 import en from '../../i18n/locales/en/projects.json';
 import { defineArea, textOf } from '../../i18n/text';
 import type { Message } from '../../i18n/text';
-import type { ScratchRefusal } from '../../projects/scratch/store';
+import type { ScratchPlace, ScratchRefusal } from '../../projects/scratch/store';
 
 const area = defineArea('projects', en, code => import(`../../i18n/locales/${code}/projects.json`));
 
@@ -90,6 +90,15 @@ const words = textOf(
     tooManyScratches: (m: Message, max: number) => m({ max }),
     scratchTooLarge: (m: Message, max: number) => m({ max }),
     scratchNotSaved: (m: Message, message: string) => m({ message }),
+    /** Where scratches are kept (D58): how full Chrome's sync is, sizes as `size` writes them. */
+    scratchesRoom: (m: Message, used: string, max: string) => m({ used, max }),
+    scratchesElsewhere: (m: Message, count: number, place: ScratchPlace) =>
+      m({ count, place: m.at(`scratchPlace.${place}`) }),
+    moveScratchesTitle: (m: Message, place: ScratchPlace) => m({ place: m.at(`scratchPlace.${place}`) }),
+    scratchesMoved: (m: Message, count: number) => m({ count }),
+    scratchNotMoved: (m: Message, name: string, reason: string) => m({ name, reason }),
+    scratchDoubled: (m: Message, name: string, reason: string) => m({ name, reason }),
+    scratchSyncFull: (m: Message, max: string) => m({ max }),
     languageOf: (m: Message, name: string) => m({ name }),
     noLanguage: (m: Message, query: string) => m({ query }),
     failed: (m: Message, message: string) => m({ message }),
@@ -184,7 +193,7 @@ export const TEXT = words as Omit<typeof words, 'errors' | 'openFiles'> & {
   readonly openFiles: Omit<typeof words.openFiles, 'readOnly'> & { readonly readOnly: ByWord };
 };
 
-/** What a scratch store's refusal says (D34): what was not kept, and what the person can do. */
+/** What a scratch store's refusal says (D34, D58): what was not kept, and what the person can do. */
 export const scratchRefusal = (refusal: ScratchRefusal): string => {
   switch (refusal.kind) {
     case 'too-many':
@@ -195,6 +204,10 @@ export const scratchRefusal = (refusal: ScratchRefusal): string => {
       return TEXT.scratchStorageFull;
     case 'missing':
       return TEXT.scratchDeletedElsewhere;
+    case 'conflict':
+      return TEXT.scratchConflict;
+    case 'sync-full':
+      return TEXT.scratchSyncFull(formatSize(refusal.maxBytes));
     case 'failed':
       return TEXT.scratchNotSaved(refusal.message);
   }

@@ -1,0 +1,32 @@
+[
+  {
+    "request": {
+      "id": 150,
+      "method": "scratch.list",
+      "params": {},
+      "type": "call"
+    },
+    "response": {
+      "id": 150,
+      "result": [
+        {
+          "id": "s_k3v9q2m7xa",
+          "language": "python",
+          "modified": 1796145327402,
+          "name": "scratch",
+          "size": 13,
+          "version": "v1-7f3a"
+        },
+        {
+          "id": "s_b4n8r2t6yc",
+          "language": "markdown",
+          "modified": 1796145300000,
+          "name": "notes",
+          "size": 0,
+          "version": "v1-0000"
+        }
+      ],
+      "type": "result"
+    }
+  }
+]

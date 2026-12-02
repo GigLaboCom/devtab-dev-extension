@@ -302,6 +302,34 @@
   "scratchStorageFull": "Not saved: the extension’s storage in this browser is full. Delete a scratch, or download this one.",
   "scratchDeletedElsewhere": "Not saved: this scratch was deleted in another tab. Download it to keep it.",
   "scratchNotSaved": "Not saved: {message}",
+  "scratchesHintDisk": "Files of no project, kept on this computer by the companion.",
+  "scratchesHintSync": "Files of no project, kept in Chrome sync: they follow you to your other computers signed in to Chrome.",
+  "scratchesFallback": {
+    "no-companion": "Kept in this browser for now: the companion is not connected. Where scratches are kept is chosen in Settings.",
+    "not-offered": "Kept in this browser for now: this companion does not keep scratches yet. Update it, or choose another place in Settings.",
+    "no-sync": "Kept in this browser: this page has no Chrome sync."
+  },
+  "scratchesRoom": "{used} of {max} of Chrome sync used.",
+  "scratchesElsewhere": {
+    "one": "{count} scratch is kept {place}.",
+    "other": "{count} scratches are kept {place}."
+  },
+  "scratchPlace": {
+    "disk": "on disk by the companion",
+    "sync": "in Chrome sync",
+    "local": "in this browser"
+  },
+  "moveScratchesHere": "Move here",
+  "moveScratchesTitle": "Move the scratches kept {place} to where scratches are kept now",
+  "scratchesMoved": {
+    "one": "{count} scratch moved.",
+    "other": "{count} scratches moved."
+  },
+  "scratchNotMoved": "{name} stayed where it was: {reason}",
+  "scratchDoubled": "{name} was copied, but stays where it was too: {reason}",
+  "scratchConflict": "Not saved: this scratch changed elsewhere (another tab, or its file on disk). Download it to keep this text, then open it again.",
+  "scratchSyncFull": "Not saved: Chrome sync keeps about {max} for all scratches together. Delete a scratch, download this one, or keep scratches on disk (Settings).",
+  "deleteScratchBodyKept": "Its text is deleted. To keep a copy, download it first.",
 
   "newScratchTitle": "New scratch file",
   "switchView": "Switch file and diff",

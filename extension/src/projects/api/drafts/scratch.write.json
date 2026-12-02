@@ -1,0 +1,117 @@
+[
+  {
+    "request": {
+      "id": 153,
+      "method": "scratch.write",
+      "params": {
+        "language": "rust",
+        "name": "scratch",
+        "text": ""
+      },
+      "type": "call"
+    },
+    "response": {
+      "id": 153,
+      "result": {
+        "id": "s_m2p7w4d9qe",
+        "version": "v1-0000"
+      },
+      "type": "result"
+    }
+  },
+  {
+    "request": {
+      "id": 154,
+      "method": "scratch.write",
+      "params": {
+        "baseVersion": "v1-7f3a",
+        "id": "s_k3v9q2m7xa",
+        "language": "python",
+        "name": "scratch",
+        "text": "print('hello')\n"
+      },
+      "type": "call"
+    },
+    "response": {
+      "id": 154,
+      "result": {
+        "id": "s_k3v9q2m7xa",
+        "version": "v2-91c0"
+      },
+      "type": "result"
+    }
+  },
+  {
+    "request": {
+      "id": 155,
+      "method": "scratch.write",
+      "params": {
+        "baseVersion": "v1-7f3a",
+        "id": "s_k3v9q2m7xa",
+        "language": "python",
+        "name": "scratch",
+        "text": "print(1)\n"
+      },
+      "type": "call"
+    },
+    "response": {
+      "error": {
+        "code": "conflict",
+        "message": "the scratch changed since that version",
+        "data": {
+          "currentVersion": "v2-91c0"
+        }
+      },
+      "id": 155,
+      "type": "error"
+    }
+  },
+  {
+    "request": {
+      "id": 156,
+      "method": "scratch.write",
+      "params": {
+        "language": "text",
+        "name": "big",
+        "text": "…"
+      },
+      "type": "call"
+    },
+    "response": {
+      "error": {
+        "code": "too-large",
+        "message": "the text is above the limit of a scratch",
+        "data": {
+          "limit": 1048576,
+          "size": 2097152
+        }
+      },
+      "id": 156,
+      "type": "error"
+    }
+  },
+  {
+    "request": {
+      "id": 157,
+      "method": "scratch.write",
+      "params": {
+        "language": "text",
+        "name": "scratch_20",
+        "text": ""
+      },
+      "type": "call"
+    },
+    "response": {
+      "error": {
+        "code": "too-many-files",
+        "message": "the companion keeps at most 100 scratches",
+        "data": {
+          "limit": 100,
+          "size": 100
+        }
+      },
+      "id": 157,
+      "type": "error"
+    }
+  }
+]

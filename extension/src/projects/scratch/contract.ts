@@ -1,7 +1,9 @@
 /**
  * The contract of seam `ScratchStore` (./store.ts): one suite every implementation passes (./scratch.test.ts runs it on
- * the extension's storage and on the page's memory). It names no implementation: what outlives the page is asked of
- * the harness (`reopen` — the same storage read by a new page), and only where the store says it `keeps`.
+ * the extension's storage, the page's memory, Chrome's sync and the companion's disk). It names no implementation:
+ * what outlives the page is asked of the harness (`reopen` — the same storage read by a new page), and only where the
+ * store says it `keeps`; how long a text the place can hold is the harness's `fits` (Chrome's sync holds less than the
+ * page's own bound).
  */
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT, compareNames, fileName } from './store';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +13,8 @@ export interface ScratchStoreHarness {
   store: ScratchStore;
   /** The same storage as a new page reads it (a reload, the browser's restart). */
   reopen(): ScratchStore;
+  /** The longest text the place holds (default: `SCRATCH_MAX_CHARS`). */
+  fits?: number;
 }
 
 const value = <T>(result: ScratchResult<T>): T => {
@@ -109,16 +113,33 @@ export const scratchStoreContract = (name: string, make: () => ScratchStoreHarne
     });
 
     it(`keeps a text of at most ${SCRATCH_MAX_CHARS} units: a longer one is refused and the stored one stays`, async () => {
-      const { store } = make();
+      const harness = make();
+      const { store } = harness;
+      const fits = 'x'.repeat(Math.min(harness.fits ?? SCRATCH_MAX_CHARS, SCRATCH_MAX_CHARS));
       const a = value(await store.create('text'));
-      const fits = 'x'.repeat(SCRATCH_MAX_CHARS);
-      expect(value(await store.write(a.id, fits)).chars).toBe(SCRATCH_MAX_CHARS);
-      expect(await store.write(a.id, `${fits}y`)).toEqual({
+      expect(value(await store.write(a.id, fits)).chars).toBe(fits.length);
+      const over = 'x'.repeat(SCRATCH_MAX_CHARS + 1);
+      expect(await store.write(a.id, over)).toEqual({
         ok: false,
         refused: { kind: 'too-large', max: SCRATCH_MAX_CHARS, chars: SCRATCH_MAX_CHARS + 1 },
       });
       expect(await store.read(a.id)).toBe(fits);
-      expect((await store.list()).scratches[0]?.chars).toBe(SCRATCH_MAX_CHARS);
+      expect((await store.list()).scratches[0]?.chars).toBe(fits.length);
+    });
+
+    it('makes a scratch from a seed: its name and text; a name that is there gets the first free one', async () => {
+      const { store } = make();
+      const a = value(await store.create('python', { name: 'probe', text: 'print(1)\n' }));
+      const b = value(await store.create('python', { name: 'probe', text: 'print(2)\n' }));
+      const c = value(await store.create('text', { name: 'query.sql', text: 'select 1' }));
+      expect([a, b, c].map(fileName)).toEqual(['probe.py', 'probe_1.py', 'query.sql.txt']);
+      expect(await store.read(b.id)).toBe('print(2)\n');
+      expect(b.chars).toBe(9);
+      expect(await store.create('text', { name: 'big', text: 'x'.repeat(SCRATCH_MAX_CHARS + 1) })).toEqual({
+        ok: false,
+        refused: { kind: 'too-large', max: SCRATCH_MAX_CHARS, chars: SCRATCH_MAX_CHARS + 1 },
+      });
+      expect((await store.list()).scratches).toHaveLength(3);
     });
 
     it('calls made together run one after another: a rename does not undo an autosave, nor the other way', async () => {

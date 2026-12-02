@@ -1,0 +1,81 @@
+{
+  "draft": "DRAFT, not the companion's: written by the extension from the sketch of docs tasks/scratch-storage.md (D58) before the companion has the method. Replaced by the companion's own file when the contract is copied again (scripts/contract-sync.mjs); this folder then goes.",
+  "method": "scratch.list",
+  "params": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "`scratch.list` parameters: none.",
+    "properties": {},
+    "required": [],
+    "title": "ScratchListParams",
+    "type": "object"
+  },
+  "result": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+      "ScratchId": {
+        "description": "The companion's id of the scratch: what every later call names; never a path.",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+        "type": "string"
+      },
+      "ScratchName": {
+        "description": "The name without its extension (the file's extension is the language's); UTF-8, at most 100 characters, no path separator or control character.",
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "ScratchLanguage": {
+        "description": "A language id of the page's editor (`text`, `python`, `rust`, …); an unknown one is kept as plain text.",
+        "maxLength": 32,
+        "minLength": 1,
+        "type": "string"
+      },
+      "ScratchVersion": {
+        "description": "An opaque version of the scratch's text: passed back as `baseVersion`, never taken apart.",
+        "minLength": 1,
+        "type": "string"
+      },
+      "ScratchSummary": {
+        "additionalProperties": false,
+        "description": "One scratch as the list names it.",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/ScratchId"
+          },
+          "name": {
+            "$ref": "#/$defs/ScratchName"
+          },
+          "language": {
+            "$ref": "#/$defs/ScratchLanguage"
+          },
+          "size": {
+            "description": "The text's size in bytes (UTF-8).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "modified": {
+            "description": "When the text or the name last changed (ms since the epoch).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "$ref": "#/$defs/ScratchVersion"
+          }
+        },
+        "required": ["id", "name", "language", "size", "modified", "version"],
+        "title": "ScratchSummary",
+        "type": "object"
+      }
+    },
+    "description": "Every scratch the companion keeps, in no particular order.",
+    "items": {
+      "$ref": "#/$defs/ScratchSummary"
+    },
+    "title": "ScratchList",
+    "type": "array"
+  },
+  "scope": "companion",
+  "summary": "DRAFT. Lists the scratches kept in the companion's folder of scratches: id, name, language, size, time and version; never a path."
+}
