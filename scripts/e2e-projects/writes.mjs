@@ -196,7 +196,7 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
   mark = logOf().length;
   await typeInEditor(['Space', 'b']);
   await waitSave('pending', 5_000);
-  await page.keyboard.press('Meta+s');
+  await page.keyboard.press('ControlOrMeta+s');
   await waitSave('saved', 900);
   const explicit = calls(mark, 'file.save');
   check(

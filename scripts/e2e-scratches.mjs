@@ -13,6 +13,7 @@
 /* global document, window, location, chrome, addEventListener, removeEventListener, createImageBitmap, OffscreenCanvas -- page.evaluate callbacks run in the pages */
 
 import { readFileSync } from 'node:fs';
+import { EDITOR_KEYS } from './e2e-platform.mjs';
 import { themeMode } from './e2e-theme.mjs';
 
 // The store's limits and records (extension/src/projects/scratch/store.ts, storage.ts).
@@ -448,7 +449,7 @@ export const runScratchesChecks = async ({ ctx, id, check, shoot, report, sleep 
   await editorShows(0);
   const box = await frame.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + 30);
-  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
+  await page.keyboard.press(EDITOR_KEYS.toEnd);
   await page.keyboard.type('y'.repeat(30), { delay: 10 });
   const tooLong = page.locator('.kit-projects-save[data-state="refused"]');
   await tooLong.waitFor({ timeout: 15_000 });

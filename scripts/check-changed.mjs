@@ -186,6 +186,11 @@ const RULES = [
   [/^scripts\/e2e-keys\.mjs$/, ['project-keys']],
   [/^scripts\/e2e-editor-settings\.mjs$/, ['editor-settings']],
   [/^scripts\/e2e-editor-strip\.mjs$/, ['editor-strip']],
+  // The keys of the system the check runs on: the steps that press them.
+  [
+    /^scripts\/e2e-platform\.mjs$/,
+    ['compare', 'editor-settings', 'editor-strip', 'scratches', 'project-keys', 'projects'],
+  ],
   [/^scripts\/e2e-projects-demo\.mjs$/, ['projects-demo']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],

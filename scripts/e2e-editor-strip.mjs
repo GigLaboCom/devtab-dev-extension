@@ -11,11 +11,11 @@
 
 /* global document, location, addEventListener, removeEventListener, chrome -- page.evaluate callbacks run in the pages */
 
-const MAC = process.platform === 'darwin';
-const MOD = MAC ? 'Meta' : 'Control';
+import { EDITOR_KEYS, MOD } from './e2e-platform.mjs';
+
 const KEY = {
   undo: `${MOD}+KeyZ`,
-  redo: MAC ? 'Meta+Shift+KeyZ' : 'Control+KeyY',
+  redo: EDITOR_KEYS.redo,
   selectAll: `${MOD}+KeyA`,
   copy: `${MOD}+KeyC`,
   cut: `${MOD}+KeyX`,
@@ -23,7 +23,7 @@ const KEY = {
   indent: `${MOD}+BracketRight`,
   outdent: `${MOD}+BracketLeft`,
   find: `${MOD}+KeyF`,
-  start: MAC ? 'Meta+ArrowUp' : 'Control+Home',
+  start: EDITOR_KEYS.toStart,
 };
 const NAMES = {
   save: 'Save now',
