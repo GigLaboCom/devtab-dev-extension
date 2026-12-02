@@ -221,6 +221,25 @@
       "warn": "Avertissements",
       "debug": "Tout"
     },
+    "scratchesTitle": "Scratches",
+    "scratchesIntro": "Where the Projects section keeps scratch files. The ones kept elsewhere are moved with a button in the Scratches group, never by themselves.",
+    "scratchesPlace": "Keep scratches",
+    "scratchesPlaceHint": "On disk by default. While the companion is not connected, new scratches are kept in this browser, and Projects says so.",
+    "scratchesPlaceOption": {
+      "disk": "On disk (companion)",
+      "sync": "In Chrome sync",
+      "local": "In this browser"
+    },
+    "scratchesPlaceAbout": {
+      "disk": "Files in the companion’s folder of scratches on this computer. Needs the companion.",
+      "sync": "Chrome copies them to your other computers signed in to Chrome with sync on. About {max} for all scratches together — some 2,000 lines of code.",
+      "local": "Only in this browser profile: up to {count} scratches of up to {chars} characters each."
+    },
+    "scratchesNow": {
+      "no-companion": "Kept in this browser for now: the companion is not connected.",
+      "not-offered": "Kept in this browser for now: this companion does not keep scratches yet.",
+      "no-sync": "Kept in this browser: this page has no Chrome sync."
+    },
     "browserLog": "Diagnostic du navigateur",
     "browserLogOff": "Non accepté : l’app compagnon n’écrit rien de ce que le navigateur envoie.",
     "browserLogOn": "Accepté et écrit dans le journal de l’app compagnon.",
@@ -350,6 +369,9 @@
     },
     "companion-diagnostics": {
       "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."
+    },
+    "scratches-place": {
+      "description": "Where scratch files are kept: on disk by the companion, in Chrome sync, or in this browser."
     },
     "companion-browser-log": {
       "description": "Si l’app compagnon accepte le diagnostic du navigateur ; se change avec devtab log dans Terminal."

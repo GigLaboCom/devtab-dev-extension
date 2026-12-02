@@ -9,6 +9,7 @@ import { CompanionSettings } from './CompanionSettings';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
+import { memoryScratchPlace } from '@src/projects/scratch/place';
 import { memoryDiagnosticsSetting } from '@src/shared/diagnostics/setting';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -37,7 +38,12 @@ const gate = (granted: boolean) => {
   return { permission, state };
 };
 
-const make = (granted: boolean, options: Parameters<typeof fakeCompanion>[0] = {}, examples = true) => {
+const make = (
+  granted: boolean,
+  options: Parameters<typeof fakeCompanion>[0] = {},
+  examples = true,
+  scratches?: CompanionLink['scratches'],
+) => {
   const fake = fakeCompanion(options);
   const chrome = gate(granted);
   const openFiles = memoryOpenFilesSettings();
@@ -53,6 +59,7 @@ const make = (granted: boolean, options: Parameters<typeof fakeCompanion>[0] = {
     examples,
     openFiles,
     diagnostics,
+    ...(scratches && { scratches }),
   };
   render(<CompanionSettings link={() => link} />);
   return { fake, chrome, openFiles, diagnostics, link };
@@ -231,5 +238,38 @@ describe('Settings → Projects & Companion', () => {
     await waitFor(() => expect(line('browserLog')).toBeTruthy());
     expect(line('browserLog')!.textContent).toContain('Not accepted');
     expect(line('browserLog')!.textContent).toContain('devtab log browser on');
+  });
+
+  it('scratches (D58): where they are kept, disk by default, what each place holds, why disk is not in force', async () => {
+    const place = memoryScratchPlace();
+    make(true, {}, true, { place, sync: true });
+    const row = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="scratches-place"]')!);
+    await waitFor(() => expect(row.getAttribute('data-place')).toBe('disk'));
+    const choice = within(row).getByRole('combobox', { name: 'Keep scratches' });
+    expect(choice.textContent).toBe('On disk (companion)');
+    expect(row.textContent).toContain('Files in the companion’s folder of scratches on this computer.');
+    // This companion does not keep scratches yet: they are kept in this browser meanwhile.
+    await waitFor(() => expect(row.getAttribute('data-now')).toBe('not-offered'));
+    expect(row.textContent).toContain('this companion does not keep scratches yet');
+    await act(async () => {
+      fireEvent.click(choice);
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('option', { name: 'In Chrome sync' }));
+    });
+    expect(place.place).toBe('sync');
+    expect(row.textContent).toContain('About 96.0 KB for all scratches together');
+    expect(row.getAttribute('data-now')).toBeNull();
+    await act(async () => place.set('local'));
+    expect(row.textContent).toContain('up to 20 scratches of up to 262,144 characters each');
+    cleanup();
+    // A companion that keeps them: nothing to say.
+    make(true, { scratches: true }, true, { place: memoryScratchPlace(), sync: true });
+    const kept = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="scratches-place"]')!);
+    await waitFor(() => expect(kept.getAttribute('data-place')).toBe('disk'));
+    await waitFor(() =>
+      expect(document.querySelector('[data-setting="companion-connection"]')?.getAttribute('data-state')).toBe('ready'),
+    );
+    expect(kept.getAttribute('data-now')).toBeNull();
   });
 });

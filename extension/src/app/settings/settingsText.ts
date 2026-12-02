@@ -113,5 +113,11 @@ export const SETTINGS_TEXT = textOf(area, {
     /** The most detail the companion accepts from the browser, in words. */
     browserLogUpTo: (m: Message, level: 'debug' | 'info' | 'warn' | 'error') =>
       m({ level: m.at(`companion.browserLogLevel.${level}`) }),
+    /** What each place for scratches keeps (D58): Chrome sync's room, this browser's limits. */
+    scratchesPlaceAbout: (
+      m: Message,
+      place: 'disk' | 'sync' | 'local',
+      values: { max: string; count: number; chars: string },
+    ) => m.sub(place, values),
   },
 });

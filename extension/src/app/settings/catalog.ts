@@ -143,6 +143,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'companion-limits': () => SETTINGS_TEXT.companion.limits,
   'companion-diagnostics': () => SETTINGS_TEXT.companion.diagnosticsSend,
   'companion-browser-log': () => SETTINGS_TEXT.companion.browserLog,
+  'scratches-place': () => SETTINGS_TEXT.companion.scratchesPlace,
   'history-on': () => SETTINGS_TEXT.history.on,
   'history-retention': () => SETTINGS_TEXT.history.retention,
   'history-budget': () => SETTINGS_TEXT.history.budget,
@@ -347,6 +348,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'companion',
       words: ['diagnostics', 'log', 'logs', 'errors', 'debug', 'send', 'companion'],
       anchor: ['[data-setting="companion-diagnostics"]'],
+    },
+    {
+      id: 'scratches-place',
+      block: 'companion',
+      words: ['scratch', 'scratches', 'storage', 'disk', 'sync', 'chrome sync', 'keep', 'where'],
+      anchor: ['[data-setting="scratches-place"]'],
     },
     {
       id: 'trusted-folders',

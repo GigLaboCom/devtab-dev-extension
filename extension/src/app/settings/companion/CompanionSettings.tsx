@@ -10,6 +10,10 @@
  *   Diagnostics            the page's own «Send diagnostics to the companion» (Off, Errors, Warnings, Everything; Off by
  *                          default — src/shared/diagnostics/setting.ts): what the Projects section sends and what the
  *                          other parts keep for it. Whether the companion accepts them is a line of the next group
+ *   Scratches              where the Projects section keeps scratch files (D58; src/projects/scratch/place.ts): on disk
+ *                          by the companion — the default —, in Chrome sync (with what fits there), or in this browser
+ *                          (with its limits); and, when the place chosen cannot be had now, that they are kept in this
+ *                          browser meanwhile and why. Moving the ones kept elsewhere is the Scratches group's button
  *   Set in the companion   what the companion decides, shown and never set: each thing it reports, in plain words, with
  *                          the exact `devtab` command beside it and a copy button (./lines.ts). Not connected: one quiet
  *                          paragraph on where those settings live
@@ -18,10 +22,15 @@
  * as the Projects section asks them (src/projects/companionReport.ts). No switch here pretends to change the companion.
  */
 import { companionLines } from './lines';
-import { printable } from '../../projects/text';
+import { formatNumber } from '../../../i18n/format';
+import { formatSize, printable } from '../../projects/text';
 import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
+import { SCRATCH_METHODS } from '@src/projects/scratch/diskWire';
+import { isScratchPlace } from '@src/projects/scratch/place';
+import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT, SCRATCH_PLACES } from '@src/projects/scratch/store';
+import { SYNC_SCRATCH_BYTES } from '@src/projects/scratch/sync';
 import { DIAGNOSTICS_LEVELS, isDiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -34,6 +43,7 @@ import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { CompanionReport } from '@src/projects/companionReport';
 import type { OpenFilesSettings } from '@src/projects/openFiles/settings';
+import type { ScratchPlace } from '@src/projects/scratch/store';
 import type { DiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import type { ReactElement } from 'react';
 
@@ -192,6 +202,36 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
     void link.diagnostics.set(value);
   };
 
+  // Where scratches are kept (D58): the store the Projects section follows, followed live.
+  const [scratchPlace, setScratchPlace] = useState<ScratchPlace | null>(null);
+  useEffect(() => {
+    if (!link.scratches) return;
+    let live = true;
+    const { place } = link.scratches;
+    void place.get().then(p => live && setScratchPlace(p));
+    const stop = place.subscribe?.(p => live && setScratchPlace(p));
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [link]);
+  const chooseScratchPlace = (value: string): void => {
+    if (!isScratchPlace(value) || !link.scratches) return;
+    setScratchPlace(value);
+    void link.scratches.place.set(value);
+  };
+  const keepsScratches = SCRATCH_METHODS.every(m => connection.welcome()?.methods.includes(m) ?? false);
+  const scratchesNow =
+    scratchPlace === 'disk' && !status.connecting
+      ? !connected
+        ? 'no-companion'
+        : keepsScratches
+          ? null
+          : 'not-offered'
+      : scratchPlace === 'sync' && link.scratches && !link.scratches.sync
+        ? 'no-sync'
+        : null;
+
   const granted = status.state !== 'no-permission';
   const command = commandOf(status);
   const lines = report ? companionLines(report) : [];
@@ -332,6 +372,66 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
           </div>
         </div>
       </section>
+
+      {link.scratches && (
+        <section
+          className="kit-settings-group"
+          aria-labelledby="settings-companion-scratches"
+          data-settings="scratches">
+          <h2 id="settings-companion-scratches" className="kit-settings-group-title">
+            {T.scratchesTitle}
+          </h2>
+          <p className="kit-settings-hint kit-settings-intro">{T.scratchesIntro}</p>
+          <div
+            className="kit-settings-row"
+            data-setting="scratches-place"
+            data-place={scratchPlace ?? undefined}
+            data-now={scratchesNow ?? undefined}>
+            <div className="kit-settings-text">
+              <span id="settings-scratches-place" className="kit-settings-label">
+                {T.scratchesPlace}
+              </span>
+              <span id="settings-scratches-place-hint" className="kit-settings-hint">
+                {T.scratchesPlaceHint}
+              </span>
+              {scratchPlace && (
+                <span className="kit-settings-hint" data-scratch-place-about="">
+                  {T.scratchesPlaceAbout(scratchPlace, {
+                    max: formatSize(SYNC_SCRATCH_BYTES),
+                    count: SCRATCH_MAX_COUNT,
+                    chars: formatNumber(SCRATCH_MAX_CHARS),
+                  })}
+                </span>
+              )}
+              {scratchesNow && (
+                <span className="kit-settings-note" role="status">
+                  {T.scratchesNow[scratchesNow]}
+                </span>
+              )}
+            </div>
+            <div className="kit-settings-controls">
+              <Select
+                value={scratchPlace ?? 'disk'}
+                disabled={scratchPlace === null}
+                onValueChange={chooseScratchPlace}>
+                <SelectTrigger
+                  aria-labelledby="settings-scratches-place"
+                  aria-describedby="settings-scratches-place-hint"
+                  className="w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCRATCH_PLACES.map(place => (
+                    <SelectItem key={place} value={place}>
+                      {T.scratchesPlaceOption[place]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section
         className="kit-settings-group"
