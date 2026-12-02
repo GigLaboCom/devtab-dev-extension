@@ -6,6 +6,10 @@
  * In a read-only project, or with a companion that does not offer the write, the action is inactive with why. Deleting
  * goes to the Trash or does not happen: a companion without a Trash does not offer `file.delete`, and the action then
  * says so plainly — delete the file in Finder or the terminal — rather than failing.
+ *
+ * The tree's context menu (./ProjectTree.tsx, D65) asks for the same dialogs on the row it was opened on (`request`): a
+ * new file or folder in that folder, that file renamed or deleted — not the open file. Renaming or deleting the open
+ * file follows it as the buttons do; another file leaves the editor as it is.
  */
 import { errorText } from './errors';
 import { PathDialog } from './PathDialog';
@@ -22,20 +26,39 @@ import {
   DialogTitle,
 } from '@workspace/ui/dialog';
 import { FilePlusIcon, FolderPlusIcon, PencilIcon, Trash2Icon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Said } from './errors';
 import type { Workspace } from './useWorkspace';
 import type { Method } from '@src/projects/types';
 import type { ReactElement } from 'react';
 
-type Asking = 'file' | 'folder' | 'rename' | 'delete' | null;
+export type FileAsk = 'file' | 'folder' | 'rename' | 'delete';
+type Asking = FileAsk | null;
+
+/** A dialog asked for from the tree's menu: on a folder (`file`, `folder`) or a file (`rename`, `delete`). */
+export interface FileRequest {
+  ask: FileAsk;
+  path: string;
+  /** A new number for each request, so the same one can be asked twice. */
+  n: number;
+}
 
 const folderOf = (path: string | undefined): string =>
   path && path.includes('/') ? `${path.slice(0, path.lastIndexOf('/'))}/` : '';
 
-export const FileActions = ({ workspace }: { workspace: Workspace }): ReactElement => {
+export const FileActions = ({
+  workspace,
+  request = null,
+}: {
+  workspace: Workspace;
+  request?: FileRequest | null;
+}): ReactElement => {
   const { backend, project, path, can } = workspace;
   const [asking, setAsking] = useState<Asking>(null);
+  // The row a menu asked about (a folder for a new file or folder, else a file); undefined: the buttons, the open file.
+  const [target, setTarget] = useState<string | undefined>(undefined);
+  const file = target ?? path;
+  const where = target === undefined ? folderOf(path) : target ? `${target}/` : '';
   const [said, setSaid] = useState<{ said: Said; tone: 'success' | 'error' | 'info' } | null>(null);
   const mine = project.class === 'mine';
   /** Why an action is inactive, or null when it is not. */
@@ -72,12 +95,26 @@ export const FileActions = ({ workspace }: { workspace: Workspace }): ReactEleme
   const trash = workspace.trash;
   const deleteReason = !mine ? TEXT.writeReadOnly : !path ? TEXT.noOpenFile : null;
 
+  // A dialog the menu asked for; deleting without a Trash says so, as the button does.
+  useEffect(() => {
+    if (!request) return;
+    setTarget(request.path);
+    if (request.ask === 'delete' && !trash) setSaid({ said: { text: TEXT.noTrash }, tone: 'info' });
+    else setAsking(request.ask);
+    // Only a new request asks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request?.n]);
+  const ask = (what: FileAsk): void => {
+    setTarget(undefined);
+    setAsking(what);
+  };
+
   return (
     <div className="kit-projects-file-actions">
       <div className="kit-projects-commit-tools" role="toolbar" aria-label={TEXT.fileActions}>
-        {action('file.create', TEXT.newFile, FilePlusIcon, () => setAsking('file'))}
-        {action('folder.create', TEXT.newFolder, FolderPlusIcon, () => setAsking('folder'))}
-        {action('file.rename', TEXT.renameFile, PencilIcon, () => setAsking('rename'), true)}
+        {action('file.create', TEXT.newFile, FilePlusIcon, () => ask('file'))}
+        {action('folder.create', TEXT.newFolder, FolderPlusIcon, () => ask('folder'))}
+        {action('file.rename', TEXT.renameFile, PencilIcon, () => ask('rename'), true)}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -87,7 +124,7 @@ export const FileActions = ({ workspace }: { workspace: Workspace }): ReactEleme
           }
           disabled={deleteReason !== null}
           data-trash={trash ? '' : undefined}
-          onClick={() => (trash ? setAsking('delete') : setSaid({ said: { text: TEXT.noTrash }, tone: 'info' }))}>
+          onClick={() => (trash ? ask('delete') : setSaid({ said: { text: TEXT.noTrash }, tone: 'info' }))}>
           <Trash2Icon aria-hidden="true" />
         </Button>
       </div>
@@ -98,7 +135,7 @@ export const FileActions = ({ workspace }: { workspace: Workspace }): ReactEleme
         onOpenChange={open => setAsking(open ? 'file' : null)}
         title={TEXT.newFileTitle}
         label={TEXT.pathInProject}
-        initial={folderOf(path)}
+        initial={where}
         action={TEXT.create}
         run={async target => {
           await backend.call('file.create', { project: project.id, path: target, text: '' });
@@ -111,38 +148,38 @@ export const FileActions = ({ workspace }: { workspace: Workspace }): ReactEleme
         onOpenChange={open => setAsking(open ? 'folder' : null)}
         title={TEXT.newFolderTitle}
         label={TEXT.pathInProject}
-        initial={folderOf(path)}
+        initial={where}
         action={TEXT.create}
         run={async target => {
           await backend.call('folder.create', { project: project.id, path: target.replace(/\/+$/, '') });
           done(TEXT.created(printable(target)));
         }}
       />
-      {path && (
+      {file && (
         <PathDialog
           open={asking === 'rename'}
           onOpenChange={open => setAsking(open ? 'rename' : null)}
-          title={TEXT.renameTitle(printable(path))}
+          title={TEXT.renameTitle(printable(file))}
           label={TEXT.pathInProject}
-          initial={path}
+          initial={file}
           action={TEXT.renameRun}
-          run={async target => {
-            if (target === path) return;
-            await backend.call('file.rename', { project: project.id, from: path, to: target });
-            done(TEXT.renamed(printable(path), printable(target)));
-            go(routeHash({ section: 'projects', project: project.id, path: target }));
+          run={async to => {
+            if (to === file) return;
+            await backend.call('file.rename', { project: project.id, from: file, to });
+            done(TEXT.renamed(printable(file), printable(to)));
+            if (file === path) go(routeHash({ section: 'projects', project: project.id, path: to }));
           }}
         />
       )}
-      {path && trash && (
+      {file && trash && (
         <DeleteFileDialog
-          path={path}
+          path={file}
           open={asking === 'delete'}
           onOpenChange={open => setAsking(open ? 'delete' : null)}
           onDelete={async () => {
-            await backend.call('file.delete', { project: project.id, path });
-            done(TEXT.deleted(printable(path)));
-            go(routeHash({ section: 'projects', project: project.id }));
+            await backend.call('file.delete', { project: project.id, path: file });
+            done(TEXT.deleted(printable(file)));
+            if (file === path) go(routeHash({ section: 'projects', project: project.id }));
           }}
         />
       )}
