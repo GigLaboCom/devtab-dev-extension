@@ -427,9 +427,10 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   // ---- the methods --------------------------------------------------------------------------------------------
 
   type OpenFileMethod = Extract<Method, `openFile.${string}`> | 'page.activity';
-  // The methods only a companion has: files opened from the system (D42), and the page's diagnostics (`log.write`, only
-  // while the person turned it on). The demo offers none of them.
-  type CompanionOnly = OpenFileMethod | 'log.write';
+  // The methods only a companion has: files opened from the system (D42), scratches on disk (`scratch.*`, D58: the
+  // demo's page keeps its scratches in the browser), and the page's diagnostics (`log.write`, only while the person
+  // turned it on). The demo offers none of them.
+  type CompanionOnly = OpenFileMethod | Extract<Method, `scratch.${string}`> | 'log.write';
   type Handler<M extends Method> = (params: Params<M>, opts: CallOptions<M>) => Result<M> | Promise<Result<M>>;
   const summaryOf = (p: Project): ProjectSummary => ({
     id: p.seed.id,

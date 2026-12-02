@@ -112,6 +112,9 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     }
     case 'too-many-files':
       return { text: E.tooManyFiles(num(data.size) ?? 0, num(data.limit) ?? 2000) };
+    case 'too-many-scratches':
+      // The scratches' own sentence, as the group says the refusal `too-many` of any place.
+      return { text: TEXT.tooManyScratches(num(data.limit) ?? 200) };
     case 'conflict':
       return { text: context === 'restore' ? TEXT.history.restoreConflict : TEXT.conflictNotice };
     case 'exists':
