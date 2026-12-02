@@ -166,8 +166,12 @@
     "ownTitle": "Cuando llega un archivo",
     "ownIntro": "Esta página decide esto por sí misma, para los archivos que la app complementaria envía aquí.",
     "ownIntroFree": "Esta página decide esto por sí misma, para los archivos que la app complementaria envía aquí.",
-    "reuseTab": "Abrirlo en esta pestaña",
-    "reuseTabHint": "Desactivado: cada archivo se abre en una pestaña nueva propia.",
+    "openIn": "Abrir archivos y borradores en",
+    "openInHint": "Si no hay ninguna pestaña de DevTab.Dev abierta, se abre una nueva.",
+    "openInChoice": {
+      "last-active": "La última pestaña activa de DevTab.Dev",
+      "new-tab": "Una pestaña nueva"
+    },
     "bringForward": "Traer esta ventana al frente",
     "bringForwardHint": "Cuando llega un archivo mientras estás en otro sitio.",
     "decidesTitle": "Definido en la app complementaria",
@@ -343,8 +347,8 @@
     "companion-permission": {
       "description": "Si Chrome permite que esta extensión hable con la app complementaria, y cómo retirar el permiso."
     },
-    "open-files-tab": {
-      "description": "Un archivo que envía la app complementaria se abre en esta pestaña o en una nueva."
+    "open-files-in": {
+      "description": "Los archivos y borradores que abre la app complementaria van a la última pestaña de DevTab.Dev que usaste o a una nueva."
     },
     "open-files-forward": {
       "description": "La ventana pasa al frente cuando llega un archivo."

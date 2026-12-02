@@ -52,18 +52,29 @@ const words = textOf(
     chunk: (m: Message, index: number, start: number, lines: number) =>
       lines === 0
         ? m.sub('removed', { index: String(index + 1), start: String(start) })
-        : m.sub('lines', { index: String(index + 1), from: String(start + 1), to: String(start + lines) }),
-    branchLine: (m: Message, branch: string, upstream: string | null, ahead: number) => {
-      const params = { branch, upstream: upstream ?? m.sub('noUpstream') };
-      return ahead ? m.sub('ahead', { ...params, ahead }) : m.sub('line', params);
+        : lines === 1
+          ? m.sub('line', { index: String(index + 1), from: String(start + 1) })
+          : m.sub('lines', { index: String(index + 1), from: String(start + 1), to: String(start + lines) }),
+    /** What a commit takes, as its button names it: whole files and parts of files. */
+    commitWhat: (m: Message, files: number, parts: number) => {
+      const whole = m.sub('files', { count: files });
+      const some = m.sub('parts', { count: parts });
+      return files && parts ? m.sub('both', { files: whole, parts: some }) : parts ? some : whole;
     },
-    checked: (m: Message, files: number, chunks: number) => {
-      const checkedFiles = m.sub('files', { count: files });
-      return chunks
-        ? m.sub('withChunks', { files: checkedFiles, chunks: m.sub('chunks', { count: chunks }) })
-        : checkedFiles;
-    },
-    committed: (m: Message, files: number, sha: string) => m({ count: files, sha }),
+    /** The commit button: what it takes and the branch it goes to (none on a detached HEAD). */
+    commitTo: (m: Message, what: string, branch: string | null) =>
+      branch ? m.sub('to', { what, branch }) : m.sub('plain', { what }),
+    commitAs: (m: Message, name: string) => m({ name }),
+    commitAsTitle: (m: Message, who: string) => m({ who }),
+    runsHooksTitle: (m: Message, hooks: string) => m({ hooks }),
+    committedTo: (m: Message, summary: string, branch: string | null) =>
+      branch ? m.sub('to', { summary, branch }) : m.sub('plain', { summary }),
+    committedSha: (m: Message, sha: string) => m({ sha }),
+    undoOtherBy: (m: Message, author: string, time: string, sha: string) => m({ author, time, sha }),
+    undoOtherNotPushed: (m: Message, host: string) => m({ host }),
+    pushRow: (m: Message, count: number, host: string) => m({ count, host }),
+    publishRow: (m: Message, branch: string, host: string) => m({ branch, host }),
+    behindRow: (m: Message, count: number, host: string, branch: string) => m({ count, host, branch }),
     hookFailed: (m: Message, hook: string) => m({ hook }),
     hookToolMissing: (m: Message, hook: string, tool: string) => m({ hook, tool }),
     push: {
@@ -72,8 +83,8 @@ const words = textOf(
       firstTime: (m: Message, remote: string) => m({ remote }),
       commits: (m: Message, n: number, more: boolean) =>
         more ? m.sub('more', { count: n }) : m.sub('list', { count: n }),
-      pushed: (m: Message, n: number, target: string) =>
-        n === 0 ? m.sub('upToDate', { target }) : m.sub('pushed', { count: n, target }),
+      pushed: (m: Message, n: number, host: string, branch: string) =>
+        n === 0 ? m.sub('upToDate', { host, branch }) : m.sub('pushed', { count: n, host, branch }),
       upstreamSet: (m: Message, upstream: string) => m({ upstream }),
       ambiguous: (m: Message, remotes: string) => m({ remotes }),
       timeout: (m: Message, limit: string) => m({ limit }),
@@ -135,7 +146,6 @@ const words = textOf(
     renamed: (m: Message, from: string, to: string) => m({ from, to }),
     deleted: (m: Message, path: string) => m({ path }),
     deleteFileTitle: (m: Message, path: string) => m({ path }),
-    hooksWillRun: (m: Message, hooks: string) => m({ hooks }),
     hooksWereSkipped: (m: Message, hooks: string) => m({ hooks }),
     indexKept: (m: Message, paths: string) => m({ paths }),
     hookChangedCommit: (m: Message, paths: string) => m({ paths }),
@@ -163,6 +173,10 @@ const words = textOf(
       restoreNotEncodable: (m: Message, encoding: string) => m({ encoding }),
       compareFailed: (m: Message, text: string) => m({ text }),
     },
+    /** The page's own context menus (D65): what a right click offers on a row. */
+    menu: {
+      notCopied: (m: Message, detail: string) => m({ detail }),
+    },
     openFiles: {
       forgetOf: (m: Message, name: string) => m({ name }),
       forgetConfirm: (m: Message, name: string) => m({ name }),
@@ -180,10 +194,20 @@ const words = textOf(
     openFileCommand: 'devtab open <file>',
     pathAddCommand: (project: string) => `devtab env path-add --project ${project} <folder>`,
     doctorCommitCommand: (project: string) => `devtab doctor --commit ${project}`,
+    pullCommand: 'git pull',
     /** What stands for the project's id in a command when the page does not know it. */
     projectPlaceholder: '<project>',
     // Git's own names.
     head: 'HEAD',
+    /** The letter a changed file carries in the Files tree, as editors and `git status --short` write it. */
+    changeLetters: {
+      modified: 'M',
+      added: 'A',
+      deleted: 'D',
+      renamed: 'R',
+      conflicted: '!',
+      untracked: 'U',
+    } as Readonly<Record<string, string>>,
     prePushHook: 'pre-push',
     mergeOperation: 'merge',
     // Keys and the glyphs of the search's toggles, as the keyboard and the editors write them.

@@ -1,7 +1,8 @@
 /**
  * The companion as every page of ours reaches it — the Projects section (./behaviors.ts) and Settings → Projects &
- * Companion: one connection per page (./connection.ts) over Chrome's Native Messaging port, with this installation's
- * number, asking Chrome for the permission only from a click. Settings gets a little more: a way to give the permission
+ * Companion: the extension's one connection, which the service worker holds over Chrome's Native Messaging port with
+ * this installation's number (src/background/companion), seen through a port of `chrome.runtime`
+ * (./relayConnection.ts); the permission is asked for only from a click. Settings gets a little more: a way to give the permission
  * back, whether this build shows example projects while no companion is connected (seam `StandIn`), and the page's own
  * settings for files the companion sends (`OpenFilesSettings`) — the same store the Projects section reads — and whether
  * the extension sends its diagnostics to the companion (src/shared/diagnostics/setting.ts), the setting the Projects
@@ -11,11 +12,10 @@
  * companion's `welcome`, `companion.state` and `locations.list` (./companionReport.ts) and shows the command.
  */
 import { standIn } from './index';
-import { nativeLink } from './companion/link';
-import { chromeCompanionInstall } from './companionInstall';
-import { createConnection } from './connection';
+import { COMPANION_PORT } from './companion/relayWire';
 import { chromeOpenFilesSettings } from './openFiles/settings';
 import { chromePermission } from './permission';
+import { createRelayConnection } from './relayConnection';
 import { chromeScratchProviders } from './scratch/providers';
 import { chromeDiagnosticsSetting } from '../shared/diagnostics/setting';
 import type { DiagnosticsSetting } from '../shared/diagnostics/setting';
@@ -24,23 +24,9 @@ import type { OpenFilesSettingsStore } from './openFiles/settings';
 import type { PermissionGate } from './permission';
 import type { ScratchProvidersSetting } from './scratch/providers';
 
-const extensionVersion = (): string => {
-  try {
-    return chrome.runtime.getManifest().version;
-  } catch {
-    return '0.0.0';
-  }
-};
-
-/** A new connection for one page; nothing is opened until `start()` finds the permission held. */
+/** The page's view of the worker's connection; `start()` asks the worker to connect when it has not. */
 export const companionConnection = (permission: PermissionGate = chromePermission()): CompanionConnection =>
-  createConnection({
-    permission,
-    openLink: nativeLink,
-    extension: extensionVersion(),
-    install: chromeCompanionInstall(),
-    reload: () => location.reload(),
-  });
+  createRelayConnection({ permission, connect: () => chrome.runtime.connect({ name: COMPANION_PORT }) });
 
 /** What Settings → Projects & Companion is given. */
 export interface CompanionLink {

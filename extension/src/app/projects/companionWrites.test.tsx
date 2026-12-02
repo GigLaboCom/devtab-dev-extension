@@ -203,6 +203,23 @@ describe('adding a project and its class (row 4.5)', () => {
     });
     expect(said.textContent).toBe('cd ~/fx/repo && devtab add --write');
   });
+
+  it('the command run in Terminal: the class says so, and the note with the command gives way to «writable now»', async () => {
+    make();
+    show({ section: 'projects', project: PROJECT });
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Make read only' })));
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Make writable…' })));
+    await settle(() => expect(document.querySelector('[data-said="class"] [data-command]')).not.toBeNull());
+    // The person runs the command; the companion tells `project.changed` and `projects.changed`, as it does.
+    act(() => fake.companion.addInTerminal(PROJECT));
+    const shown = () => document.querySelector('.kit-projects-class');
+    await settle(() => expect(shown()?.getAttribute('data-class')).toBe('mine'));
+    expect(shown()?.textContent).toContain('set in the terminal');
+    expect(screen.getByRole('button', { name: 'Make read only' })).toBeTruthy();
+    await settle(() => expect(document.querySelector('[data-said="class"] [data-command]')).toBeNull());
+    expect(document.querySelector('[data-said="class"]')?.textContent).toBe(TEXT.madeMine);
+    expect(document.querySelector('[data-said="class"]')?.getAttribute('data-tone')).toBe('success');
+  });
 });
 
 describe('saving (row 5.4)', () => {
@@ -269,6 +286,18 @@ describe('saving (row 5.4)', () => {
   });
 });
 
+/** The menu by the commit button, opened from the keyboard as Radix opens it. */
+const commitMenu = (panel: HTMLElement): HTMLElement => {
+  act(() => {
+    fireEvent.keyDown(within(panel).getByRole('button', { name: 'More ways to commit' }), { key: 'Enter' });
+  });
+  return screen.getByRole('menu');
+};
+
+/** The commit button, whatever it says it commits. */
+const commitButton = (panel: HTMLElement): HTMLButtonElement =>
+  panel.querySelector<HTMLButtonElement>('[data-commit]')!;
+
 describe('committing (row 6.5)', () => {
   const commitView = async () => {
     fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Commit/, pressed: false })));
@@ -290,35 +319,48 @@ describe('committing (row 6.5)', () => {
     // docs/readme.md is checked too by default (a tracked change): leave it out.
     fireEvent.click(within(panel).getByRole('checkbox', { name: 'docs/readme.md' }));
     fireEvent.click(within(panel).getByRole('checkbox', { name: 'gone.txt' }));
-    expect(within(panel).getByText('1 file checked, 1 chunk')).toBeTruthy();
+    // New files are checked too (D65): leave them out, all at once.
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'New files' }));
+    expect(commitButton(panel).getAttribute('title')).toBe('Write a message first');
     fireEvent.change(within(panel).getByPlaceholderText('Commit message'), {
       target: { value: 'Change line 15 only' },
     });
     const statusReads = sentCalls('git.status').length;
-    fireEvent.click(within(panel).getByRole('button', { name: 'Commit' }));
-    await settle(() => within(panel).getByText(/^Committed 1 file as /));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Commit 1 part to main' }));
+    await settle(() => within(panel).getByText('Committed “Change line 15 only” to main.'));
     // Undo undoes the HEAD the page knows: the new commit's, once the status read after the commit has come back.
     await settle(() => expect(sentCalls('git.status').length).toBeGreaterThan(statusReads));
     await act(() => vi.advanceTimersByTimeAsync(TURN_MS));
     expect(panel.querySelector('[data-output]')?.textContent).toContain('pre-commit: passed');
     const commit = sentCalls('git.commit').at(-1) as { params: { selection: unknown } };
     expect(commit.params.selection).toEqual([{ path: 'src/app.txt', chunks: [1] }]);
-    fireEvent.click(await settle(() => within(panel).getByRole('button', { name: 'Undo last commit' })));
-    await settle(() => within(panel).getByText('The last commit is undone; its changes are back.'));
+    fireEvent.click(await settle(() => within(panel).getByRole('button', { name: 'Undo' })));
+    await settle(() => within(panel).getByText('Commit undone: its changes and message are back.'));
     expect((within(panel).getByPlaceholderText('Commit message') as HTMLTextAreaElement).value).toBe(
       'Change line 15 only',
     );
+    // Undone once: the strip offers no other commit.
+    expect(within(panel).queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(sentCalls('git.undoCommit')).toHaveLength(1);
   });
 
-  it('«Undo last commit» as the companion says beforehand (headUndoable): offered for a HEAD this page did not make', async () => {
+  it('a last commit this page did not make: no Undo button; the menu asks first, naming the commit', async () => {
     make();
     show({ section: 'projects', project: PROJECT });
     const panel = await commitView();
     // The vectors' repository: HEAD is a commit no remote branch has — the companion says it can be undone.
-    expect(await settle(() => within(panel).getByRole('button', { name: 'Undo last commit' }))).toBeTruthy();
-    // Read only: the companion says no (`not-mine`); the action goes, and the class already says why.
+    await settle(() => within(panel).getByText('main isn’t on origin yet.'));
+    expect(within(panel).queryByRole('button', { name: 'Undo' })).toBeNull();
+    fireEvent.click(within(commitMenu(panel)).getByRole('menuitem', { name: 'Undo last commit…' }));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Undo the last commit?' }));
+    expect(within(dialog).getByText('“Second commit”')).toBeTruthy();
+    expect(within(dialog).getByText(/^by Fixture · .* · a5c8a8f$/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sentCalls('git.undoCommit')).toEqual([]);
+    // Read only: the companion says no (`not-mine`); nothing of the commit is drawn, and the class already says why.
     fireEvent.click(screen.getByRole('button', { name: 'Make read only' }));
-    await settle(() => expect(within(panel).queryByRole('button', { name: 'Undo last commit' })).toBeNull());
+    await settle(() => expect(within(panel).queryByRole('button', { name: 'More ways to commit' })).toBeNull());
     expect(panel.querySelector('[data-undo-reason]')).toBeNull();
   });
 
@@ -333,7 +375,7 @@ describe('committing (row 6.5)', () => {
       { stream: ['pre-commit: npx: command not found\n'], pauseMs: 1 },
     );
     fireEvent.change(within(panel).getByPlaceholderText('Commit message'), { target: { value: 'Try' } });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Commit' }));
+    fireEvent.click(commitButton(panel));
     const note = await settle(() => {
       const found = panel.querySelector('[data-said="hook-tool-missing"]');
       if (!found) throw new Error('not said yet');
@@ -353,40 +395,58 @@ describe('committing (row 6.5)', () => {
     expect((within(panel).getByPlaceholderText('Commit message') as HTMLTextAreaElement).value).toBe('Try');
   });
 
-  it('rollback without a Trash: no «delete added» box, one line why; Commit and Push… inactive with why', async () => {
+  it('discard without a Trash: no «move new files» box, one line why; only new files kept: nothing to discard', async () => {
     // A companion of stage 7: no push yet.
     make({ methods: 'stage7' });
     show({ section: 'projects', project: PROJECT });
     const panel = await commitView();
-    expect(within(panel).getByRole('button', { name: 'Commit and Push…' }).getAttribute('title')).toBe(
+    expect(within(commitMenu(panel)).getByRole('menuitem', { name: 'Commit and Push…' }).getAttribute('title')).toBe(
       'This companion cannot push yet.',
     );
-    fireEvent.click(within(panel).getByRole('button', { name: 'Rollback…' }));
-    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Rollback' }));
+    act(() => {
+      fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Discard changes…' }));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: /^Discard changes in \d+ files\?$/ }));
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
-    expect(within(dialog).getByText(/added files stay on disk/)).toBeTruthy();
+    expect(within(dialog).getByText(/new files stay on disk/)).toBeTruthy();
+    expect(within(dialog).getAllByText('back to the last commit').length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText('new file, kept').length).toBeGreaterThan(0);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // Only a new file checked, and new files kept: Discard would change nothing, so it is inactive and says so.
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Changes' }));
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'New files' }));
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'src/new.txt' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Discard changes…' }));
+    const only = await settle(() => screen.getByRole('dialog', { name: 'Discard changes in 1 file?' }));
+    expect(within(only).getByText('Nothing to discard: new files are kept.')).toBeTruthy();
+    expect((within(only).getByRole('button', { name: 'Discard' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
 describe('pushing (row 6a.3)', () => {
+  /** The branch is not on the remote yet: «Publish branch» opens the window, which says so. */
   const pushDialog = async () => {
     fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Commit/, pressed: false })));
     const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
-    fireEvent.click(await settle(() => within(panel).getByRole('button', { name: 'Push…' })));
-    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Push' }));
+    fireEvent.click(await settle(() => within(panel).getByRole('button', { name: 'Publish branch' })));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Publish branch' }));
     await settle(() => within(dialog).getByText('main → origin/main'));
-    return dialog;
+    return { panel, dialog };
   };
 
   it('the first push: allowed in the terminal with the companion’s command, then pushed with its output streamed', async () => {
     make();
     show({ section: 'projects', project: PROJECT });
-    const dialog = await pushDialog();
-    expect(within(dialog).getByText(TEXT.push.setsUpstream)).toBeTruthy();
+    const { panel, dialog } = await pushDialog();
+    expect(
+      within(dialog).getByText('main isn’t on origin yet. This push creates it there and links the two.'),
+    ).toBeTruthy();
     expect(within(dialog).getByText(TEXT.push.firstTime('origin'))).toBeTruthy();
     expect(within(dialog).getByText('Second commit')).toBeTruthy();
     expect(within(dialog).getByText('First commit')).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish branch' }));
     const note = await settle(() => {
       const found = dialog.querySelector('[data-said="confirmation-unavailable"]');
       if (!found) throw new Error('not said yet');
@@ -397,16 +457,17 @@ describe('pushing (row 6a.3)', () => {
     expect(note.querySelector('[data-command]')?.textContent).toBe('cd ~/fx/repo && devtab push-allow origin');
     // The person ran it in the terminal: the push goes.
     fake.companion.allowPush();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
-    expect(
-      await settle(() => within(dialog).getByText('Pushed 2 commits to origin/main. The upstream is now origin/main.')),
-    ).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish branch' }));
+    const pushed = 'Pushed 2 commits to origin (main). The branch is published as origin/main.';
+    expect(await settle(() => within(dialog).getByText(pushed))).toBeTruthy();
+    // Said in the Commit view's strip too, where it stays after the window is closed.
+    expect(panel.querySelector('[data-last="pushed"]')?.textContent).toContain(pushed);
     expect(dialog.querySelector('[data-output]')?.textContent).toContain('[new branch]');
     expect(sentCalls('git.push').at(-1)).toMatchObject({
       params: { project: PROJECT, expect: { remote: 'origin', branch: 'main' } },
     });
     // Push is gone; Cancel became Close (beside the window's own close button).
-    expect(within(dialog).queryByRole('button', { name: 'Push' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Publish branch' })).toBeNull();
     expect(within(dialog).getAllByRole('button', { name: 'Close' })).toHaveLength(2);
   });
 
@@ -416,9 +477,11 @@ describe('pushing (row 6a.3)', () => {
     fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Commit/, pressed: false })));
     const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
     await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
-    expect((within(panel).getByRole('button', { name: 'Commit and Push…' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      within(commitMenu(panel)).getByRole('menuitem', { name: 'Commit and Push…' }).getAttribute('data-disabled'),
+    ).toBe('');
     expect(panel.querySelector('[data-push-offered="no"]')?.textContent).toBe(TEXT.push.notOffered);
-    expect(within(panel).queryByRole('button', { name: 'Push…' })).toBeNull();
+    expect(panel.querySelector('[data-push-line]')).toBeNull();
     expect(sentCalls('git.outgoing')).toEqual([]);
     expect(sentCalls('git.push')).toEqual([]);
   });

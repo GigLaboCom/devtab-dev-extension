@@ -1,7 +1,10 @@
 /**
- * Rollback (§6.8; IntelliJ's Rollback window): the files to bring back to HEAD and «Delete local copies of added files»,
- * off by default; added files then go to the Trash. Undone by restoring each file's «Before rollback» point. Where the
- * companion has no Trash (it does not offer `file.delete`), the box is not there and one line says added files stay.
+ * Discard changes (§6.8; IntelliJ's Rollback, in the words of the other programs — D65): each file with what happens
+ * to it — back to the last commit, or, for a new file, kept or moved to the Trash — and «Move new files to the Trash»,
+ * off by default. It says first that this can be undone: the companion keeps each file's text as «Before rollback»
+ * first, and the Commit view's Undo restores those points. Where the companion has no Trash (it does not offer
+ * `file.delete`), the box is not there and one line says new files stay. When nothing would change — only new files,
+ * all kept — Discard is inactive and says so, rather than doing nothing.
  */
 import { TEXT, printable } from './text';
 import { Button } from '@workspace/ui/button';
@@ -20,15 +23,27 @@ import type { ReactElement } from 'react';
 
 export interface RollbackDialogProps {
   paths: readonly string[];
-  /** Whether added files can go to the Trash. */
+  /** The paths among them that are new files (not in the last commit): kept, or moved to the Trash. */
+  added?: ReadonlySet<string>;
+  /** Whether new files can go to the Trash. */
   trash: boolean;
   open: boolean;
   onOpenChange(open: boolean): void;
   onRollback(deleteAdded: boolean): void;
 }
 
-export const RollbackDialog = ({ paths, trash, open, onOpenChange, onRollback }: RollbackDialogProps): ReactElement => {
+export const RollbackDialog = ({
+  paths,
+  added = new Set(),
+  trash,
+  open,
+  onOpenChange,
+  onRollback,
+}: RollbackDialogProps): ReactElement => {
   const [deleteAdded, setDeleteAdded] = useState(false);
+  const trashes = trash && deleteAdded;
+  const anyAdded = paths.some(path => added.has(path));
+  const nothing = !trashes && paths.every(path => added.has(path));
   return (
     <Dialog
       open={open}
@@ -38,38 +53,48 @@ export const RollbackDialog = ({ paths, trash, open, onOpenChange, onRollback }:
       }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{TEXT.rollbackTitle}</DialogTitle>
-          <DialogDescription>{TEXT.rollbackSummary}</DialogDescription>
+          <DialogTitle>{TEXT.rollbackTitle(paths.length)}</DialogTitle>
+          <DialogDescription>{TEXT.rollbackBefore}</DialogDescription>
         </DialogHeader>
-        <ul className="kit-projects-dialog-list">
+        <ul className="kit-projects-dialog-list" data-discard="">
           {paths.map(path => (
-            <li key={path}>{printable(path)}</li>
+            <li key={path} className="kit-projects-discard-row">
+              <span className="kit-projects-row-name">{printable(path)}</span>
+              <span className="kit-projects-item-meta" data-discard-what="">
+                {added.has(path) ? (trashes ? TEXT.discardNewTrash : TEXT.discardNewKept) : TEXT.discardBack}
+              </span>
+            </li>
           ))}
         </ul>
-        {trash ? (
-          <div className="kit-projects-check">
-            <Checkbox
-              id="rollback-delete-added"
-              checked={deleteAdded}
-              onCheckedChange={v => setDeleteAdded(v === true)}
-            />
-            <Label htmlFor="rollback-delete-added">{TEXT.rollbackDeleteAdded}</Label>
-          </div>
-        ) : (
-          <p className="kit-projects-part-hint" data-no-trash="">
-            {TEXT.rollbackNoTrash}
+        {anyAdded &&
+          (trash ? (
+            <div className="kit-projects-check">
+              <Checkbox
+                id="rollback-delete-added"
+                checked={deleteAdded}
+                onCheckedChange={v => setDeleteAdded(v === true)}
+              />
+              <Label htmlFor="rollback-delete-added">{TEXT.rollbackDeleteAdded}</Label>
+            </div>
+          ) : (
+            <p className="kit-projects-part-hint" data-no-trash="">
+              {TEXT.rollbackNoTrash}
+            </p>
+          ))}
+        {nothing && (
+          <p className="kit-projects-part-hint" data-discard-nothing="">
+            {TEXT.discardNothing}
           </p>
         )}
-        {trash && deleteAdded && <p className="kit-projects-part-hint">{TEXT.rollbackTrash}</p>}
-        <p className="kit-projects-part-hint">{TEXT.rollbackBefore}</p>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {TEXT.cancel}
           </Button>
           <Button
-            variant="destructive"
+            disabled={nothing}
+            title={nothing ? TEXT.discardNothing : undefined}
             onClick={() => {
-              onRollback(trash && deleteAdded);
+              onRollback(trashes);
               setDeleteAdded(false);
             }}>
             {TEXT.rollbackRun}

@@ -1,0 +1,119 @@
+/**
+ * The page's side of the register of our tabs (./tabPresence.ts, D63): where the page is, said at once and on each
+ * change; the worker's order to show an address; a port that closes (the worker asleep) attached again, a little later
+ * each time after a short one. The port, the window, the document and the clock are the test's.
+ */
+import { TAB_ATTACH_AGAIN_MS, tellWhereThisTabIs } from './tabPresence';
+import { describe, expect, it } from 'vitest';
+import type { TabPort } from '@src/shared/tabWire';
+
+const setup = (options: { focused?: boolean; failConnect?: boolean } = {}) => {
+  const clock = { now: 10_000 };
+  const timers = new Map<number, { run: () => void; ms: number }>();
+  let next = 1;
+  const win = Object.assign(new EventTarget(), { location: { hash: '#/start' } });
+  const doc = Object.assign(new EventTarget(), {
+    visibilityState: 'visible' as DocumentVisibilityState,
+    hasFocus: () => options.focused ?? true,
+  });
+  const ports: { said: unknown[]; order(m: unknown): void; close(): void; closedByPage: boolean }[] = [];
+  const connect = (): TabPort => {
+    if (options.failConnect) throw new Error('Extension context invalidated.');
+    const message = new Set<(m: unknown) => void>();
+    const gone = new Set<() => void>();
+    const made = {
+      said: [] as unknown[],
+      closedByPage: false,
+      order: (m: unknown) => message.forEach(l => l(m)),
+      close: () => gone.forEach(l => l()),
+    };
+    ports.push(made);
+    return {
+      postMessage: m => void made.said.push(m),
+      disconnect: () => void (made.closedByPage = true),
+      onMessage: { addListener: l => void message.add(l) },
+      onDisconnect: { addListener: l => void gone.add(l) },
+    };
+  };
+  const stop = tellWhereThisTabIs({
+    connect,
+    win: win as never,
+    doc: doc as never,
+    now: () => clock.now,
+    timers: {
+      set: (run, ms) => (timers.set(next, { run, ms }), next++),
+      clear: t => void timers.delete(t as number),
+    },
+  });
+  const fire = (): number | undefined => {
+    const [id, timer] = [...timers][0] ?? [];
+    if (!timer) return undefined;
+    timers.delete(id!);
+    timer.run();
+    return timer.ms;
+  };
+  return { clock, win, doc, ports, stop, fire, timers };
+};
+
+describe('a tab tells the worker where it is', () => {
+  it('at once: its address, seen, focused now; and on each change of the address, the visibility and the focus', () => {
+    const { clock, win, doc, ports } = setup();
+    expect(ports).toHaveLength(1);
+    expect(ports[0]!.said).toEqual([{ t: 'where', hash: '#/start', visible: true, focusedAt: 10_000 }]);
+    win.location.hash = '#/tools/json';
+    win.dispatchEvent(new Event('hashchange'));
+    doc.visibilityState = 'hidden';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    clock.now = 12_000;
+    doc.visibilityState = 'visible';
+    win.dispatchEvent(new Event('focus'));
+    expect(ports[0]!.said.slice(1)).toEqual([
+      { t: 'where', hash: '#/tools/json', visible: true, focusedAt: 10_000 },
+      { t: 'where', hash: '#/tools/json', visible: false, focusedAt: 10_000 },
+      { t: 'where', hash: '#/tools/json', visible: true, focusedAt: 12_000 },
+    ]);
+  });
+
+  it('a page opened in the background says it was never focused', () => {
+    const { ports } = setup({ focused: false });
+    expect(ports[0]!.said[0]).toMatchObject({ focusedAt: 0 });
+  });
+
+  it('the worker’s order: a Projects address is shown; anything else is not', () => {
+    const { win, ports } = setup();
+    ports[0]!.order({ t: 'go', hash: '#/settings/general' });
+    ports[0]!.order({ t: 'go', hash: 'https://example.invalid/' });
+    ports[0]!.order('go');
+    expect(win.location.hash).toBe('#/start');
+    ports[0]!.order({ t: 'go', hash: '#/projects/open/0123456789abcdef0123456789abcdef' });
+    expect(win.location.hash).toBe('#/projects/open/0123456789abcdef0123456789abcdef');
+  });
+
+  it('the worker went to sleep: attached again at once; ports that keep closing at once wait a little longer each time', () => {
+    const { clock, ports, fire } = setup();
+    clock.now += 5_000;
+    ports[0]!.close();
+    expect(fire()).toBe(0);
+    expect(ports).toHaveLength(2);
+    expect(ports[1]!.said).toHaveLength(1);
+    const waits: (number | undefined)[] = [];
+    for (let i = 0; i < 5; i++) {
+      ports.at(-1)!.close();
+      waits.push(fire());
+    }
+    expect(waits).toEqual([...TAB_ATTACH_AGAIN_MS.slice(1), TAB_ATTACH_AGAIN_MS.at(-1)]);
+  });
+
+  it('the undo closes the port and listens no more; no worker at all: nothing, no error', () => {
+    const made = setup();
+    made.stop();
+    expect(made.ports[0]!.closedByPage).toBe(true);
+    made.win.dispatchEvent(new Event('hashchange'));
+    expect(made.ports[0]!.said).toHaveLength(1);
+    made.ports[0]!.close();
+    expect(made.fire()).toBeUndefined();
+    const none = setup({ failConnect: true });
+    expect(none.ports).toHaveLength(0);
+    expect(none.timers.size).toBe(0);
+  });
+});

@@ -9,8 +9,11 @@
  * announce the methods.
  *
  * While the companion offers it, the page tells it its visibility and focus (`page.activity`) as soon as it is
- * connected and on every change: the companion hands a file (`open.requested`) only to a page that told it. When a file arrives the page brings its own tab and window forward
- * (`openFiles.bringForward`), or — with `openFiles.reuseTab` off — hands the token to a new tab of its own.
+ * connected and on every change: the companion hands a file (`open.requested`) only to a page that told it. Which tab
+ * gets it is the service worker's choice, by the setting «Open files and scratches in» (`openFiles.openIn`, D63;
+ * src/background/companion/hub.ts). When a file arrives the page brings its own tab and window forward
+ * (`openFiles.bringForward`). A token may also be a scratch the companion opened (its menu bar's New Scratch): it opens
+ * at the scratch's address (`#/projects/scratches/<id>`).
  */
 import { errorLine } from './errors';
 import { TEXT } from './text';
@@ -138,15 +141,8 @@ export const useOpenedFiles = ({
   // A file the companion hands to this page while it is connected.
   useEffect(() => {
     if (!files || !offered) return;
-    return files.onRequested(token => {
-      if (settingsRef.current && !settingsRef.current.reuseTab) {
-        handled.current.add(token);
-        void behaviors?.tab.openTab(`#/projects/open/${token}`);
-        return;
-      }
-      enqueue([token], 'event');
-    });
-  }, [files, offered, demo, behaviors, enqueue]);
+    return files.onRequested(token => enqueue([token], 'event'));
+  }, [files, offered, demo, enqueue]);
 
   // Files that waited for a page to connect.
   useEffect(() => {
@@ -187,17 +183,24 @@ export const useOpenedFiles = ({
       let opened: (() => void) | null = null;
       let failed: string | null = null;
       let forward = false;
+      // A file (not a scratch) opened here: from then on the «Files» group shows.
+      let aFile = false;
       while (waiting.current.length) {
         const { token, source } = waiting.current.shift()!;
         handled.current.add(token);
         try {
           const claim = await files.claim(token);
           forward ||= source !== 'route';
-          if (claim.kind === 'file') {
+          if (claim.kind === 'scratch') {
+            const { scratch } = claim;
+            opened = () => go(routeHash({ section: 'projects', scratch }));
+          } else if (claim.kind === 'file') {
+            aFile = true;
             claimed.current.set(claim.file.id, { file: claim.file, at: claim.at });
             const id = claim.file.id;
             opened = () => go(routeHash({ section: 'projects', file: id }));
           } else {
+            aFile = true;
             const { project, path } = claim;
             opened = () => go(routeHash({ section: 'projects', project, ...(path && { path }) }));
           }
@@ -209,9 +212,11 @@ export const useOpenedFiles = ({
       claiming.current = false;
       setNote(failed ? { text: failed, tone: 'error' } : null);
       if (opened) {
-        void behaviors?.settings.set({ opened: true });
-        setSettingsState(s => (s ? { ...s, opened: true } : s));
-        reload();
+        if (aFile) {
+          void behaviors?.settings.set({ opened: true });
+          setSettingsState(s => (s ? { ...s, opened: true } : s));
+          reload();
+        }
         opened();
         if (forward && (settingsRef.current?.bringForward ?? true)) void behaviors?.tab.bringForward();
       }

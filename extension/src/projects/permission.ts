@@ -24,7 +24,7 @@ export interface PermissionGate {
   contains(): Promise<boolean>;
   /** Shows Chrome's prompt; call it straight from a click handler, before any `await`. */
   request(): Promise<boolean>;
-  /** Whether this page can open a port now (`connectNative` appears once the permission is granted). */
+  /** Whether this context can open a port now (Chrome adds the port's function once the permission is granted). */
   usable(): boolean;
   onAdded(listener: () => void): () => void;
   onRemoved(listener: () => void): () => void;
@@ -48,10 +48,15 @@ const listen = (event: unknown, listener: () => void): (() => void) => {
   return () => target.removeListener(on);
 };
 
-export const chromePermission = (): PermissionGate => ({
+/**
+ * Chrome's permission. `usable` says whether this context can open the port: the service worker, which holds the one
+ * port, passes ./companion/link.ts's answer; a page never opens one (it asks for the permission and tells the worker),
+ * so by default the question does not hold it back.
+ */
+export const chromePermission = (usable: () => boolean = () => true): PermissionGate => ({
   contains: () => chrome.permissions.contains(wanted).catch(() => false),
   request: () => chrome.permissions.request(wanted).catch(() => false),
-  usable: () => typeof chrome.runtime.connectNative === 'function',
+  usable,
   onAdded: listener => listen(chrome.permissions.onAdded, listener),
   onRemoved: listener => listen(chrome.permissions.onRemoved, listener),
   remove: () => chrome.permissions.remove(wanted).catch(() => false),

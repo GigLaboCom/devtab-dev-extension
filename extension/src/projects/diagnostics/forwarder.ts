@@ -27,7 +27,7 @@ import { REMOTE_SLOT } from '../../shared/diagnostics/install';
 import { createLogRing } from '../../shared/diagnostics/ring';
 import { randomId } from '../../shared/diagnostics/session';
 import { thresholdOf } from '../../shared/diagnostics/setting';
-import { realTimers } from '../companion/client';
+import { realTimers } from '../companion/timers';
 import { isCompanionError } from '../types';
 import { passes, recordOf, setLogSink } from '@extension/logger';
 import type { DiagnosticRecord, LogRing } from '../../shared/diagnostics/ring';

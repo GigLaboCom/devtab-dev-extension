@@ -73,8 +73,9 @@ const setup = (
     answer?: boolean;
     mode?: 'normal' | 'empty' | 'fresh' | 'version' | 'not-running';
     methods?: 'all' | 'stage3';
-    companion?: { contentFlag?: boolean; limits?: Record<string, number> };
+    companion?: { contentFlag?: boolean; limits?: Record<string, number>; helloLanguages?: 'take' | 'refuse' };
     install?: CompanionInstall;
+    languages?: ConnectionDeps['languages'];
   } = {},
 ) => {
   const permission = fakePermission(options.granted ?? true, options.answer ?? true);
@@ -91,6 +92,7 @@ const setup = (
     openLink: events => links.open(events),
     extension: '1.2.3',
     ...(options.install && { install: options.install }),
+    ...(options.languages && { languages: options.languages }),
     reload,
     timers: clock.timers,
   };
@@ -378,6 +380,60 @@ describe('the installation’s number in `hello` (D42, the companion’s step O3
     const { connection, fake } = setup();
     await connection.start();
     expect(helloOf(fake.ports[0]!)).toEqual({ type: 'hello', extension: '1.2.3', api: [1] });
+  });
+});
+
+describe('the languages of the editor in `hello` (D62, `hello.languages`)', () => {
+  const LIST = [
+    { id: 'text', label: 'Plain text', extensions: ['txt'] },
+    { id: 'rust', label: 'Rust', extensions: ['rs'] },
+  ];
+  const languages = () => Promise.resolve(LIST);
+  const said = (port: { sent: unknown[] }) => (port.sent[0] as Record<string, unknown>).languages;
+
+  it('a companion that takes them: said in every handshake, after a lost port too', async () => {
+    const { connection, fake, clock } = setup({ languages });
+    await connection.start();
+    expect(connection.status().state).toBe('ready');
+    expect(said(fake.ports[0]!)).toEqual(LIST);
+    fake.ports[0]!.lose();
+    await settle();
+    clock.fire();
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(fake.companion.languagesSaid).toEqual([LIST, LIST]);
+  });
+
+  it('a companion before the field: one more handshake at once without it, `ready`, no state in between; not sent again', async () => {
+    const { connection, fake, clock, states } = setup({ languages, companion: { helloLanguages: 'refuse' } });
+    await connection.start();
+    expect(connection.status().state).toBe('ready');
+    expect(fake.companion.languagesSaid).toEqual([LIST, null]);
+    expect(states).toEqual(['no-permission…', 'ready']);
+    // A lost port: the next handshake goes without the field — no refusal again.
+    fake.ports.at(-1)!.lose();
+    await settle();
+    clock.fire();
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(fake.companion.languagesSaid).toEqual([LIST, null, null]);
+  });
+
+  it('another refusal is not taken for the field: no second handshake without it', async () => {
+    const { connection, fake } = setup({ languages, mode: 'not-running' });
+    await connection.start();
+    expect(connection.status().state).toBe('not-running');
+    expect(fake.companion.languagesSaid).toEqual([LIST]);
+  });
+
+  it('a list that cannot be made, and a page without the seam: the handshake goes without it', async () => {
+    const failing = setup({ languages: () => Promise.reject(new Error('no list')) });
+    await failing.connection.start();
+    expect(failing.connection.status().state).toBe('ready');
+    expect(failing.fake.companion.languagesSaid).toEqual([null]);
+    const none = setup();
+    await none.connection.start();
+    expect(none.fake.companion.languagesSaid).toEqual([null]);
   });
 });
 

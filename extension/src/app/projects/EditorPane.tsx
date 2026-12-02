@@ -397,7 +397,10 @@ export const EditorPane = ({
           }));
           setContent({
             kind: 'diff',
-            title: TEXT.comparing(wanted.kind === 'diff' ? TEXT.head : wanted.label, TEXT.current),
+            title:
+              wanted.kind === 'diff'
+                ? TEXT.comparing(TEXT.lastCommit, TEXT.now)
+                : TEXT.comparing(wanted.label, TEXT.current),
           });
         }
         postReveal();
@@ -432,6 +435,23 @@ export const EditorPane = ({
     // `view` is followed by its key: a new object for the same view does not load again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, path, key]);
+
+  // A commit or its undo — here or in the terminal — moves HEAD: a diff with HEAD is shown again against the new one, so a
+  // file just committed does not keep showing the changes that went into the commit.
+  const headSha = workspace.status?.headSha ?? null;
+  const seenHead = useRef(headSha);
+  useEffect(() => {
+    if (headSha === seenHead.current) return;
+    seenHead.current = headSha;
+    if (!path || view.kind !== 'diff' || contentRef.current.kind !== 'diff') return;
+    let live = true;
+    void load(path, view, () => live);
+    return () => {
+      live = false;
+    };
+    // HEAD alone: what the diff is opened with is followed by the opening itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headSha]);
 
   /** The disk's text of the open file, shown in its place (nothing was unsaved). */
   const showDisk = useCallback(

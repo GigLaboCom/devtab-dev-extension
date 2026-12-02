@@ -126,8 +126,9 @@ export default defineManifest({
   // install; a build without it shows no warning at all.
   // The main page's sections declare theirs the same way (src/app/sectionPermissions.ts): the Projects section's
   // `nativeMessaging`, OPTIONAL — no install warning; asked for only when the person presses «Connect the companion»
-  // (src/projects/permission.ts; the companion's specification §8.3, Р3). The page of that section is the only place that
-  // opens the port; scripts/validate-build.sh refuses it as required, undeclared, or in code outside that page's chunk.
+  // (src/projects/permission.ts; the companion's specification §8.3, Р3). The service worker holds the extension's one
+  // port (src/background/companion) and the pages reach it through ports of chrome.runtime; scripts/validate-build.sh
+  // refuses the permission as required or undeclared, and the port in code outside the service worker.
   // Not requested: clipboardRead / clipboardWrite (navigator.clipboard
   // writeText works on an extension page from a click; «Compare code»'s Paste reads after Chrome's own prompt, and the
   // keyboard's paste needs nothing — src/compare/clipboard.ts), host permissions, scripting, sidePanel, contextMenus.

@@ -4,11 +4,16 @@
  * question before a restore, and what the panel says after an action with «Undo restore». ./HistoryPanel.tsx puts them
  * together over a project's feeds and ./OpenedFileHistory.tsx over the copies of a file opened from the computer; each
  * makes its own calls, the parts draw the same panel for both.
+ *
+ * A row's right click, Shift+F10 or menu key opens the page's own menu (D65) with the row's actions — Compare with
+ * current, Open in Compare code, Restore…, and Copy text (the version's text) where the panel offers it; a point
+ * without a text shows them inactive, saying why.
  */
 import { SaidNote } from './SaidNote';
 import { TEXT, formatSize, formatTime, printable } from './text';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
+import { useContextMenu } from '@workspace/ui/context-menu';
 import {
   Dialog,
   DialogContent,
@@ -18,6 +23,7 @@ import {
   DialogTitle,
 } from '@workspace/ui/dialog';
 import type { Said } from './errors';
+import type { ContextMenuEntry } from '@workspace/ui/context-menu';
 import type { ReactElement } from 'react';
 
 /** What a row shows of a point, whoever's it is. */
@@ -49,6 +55,8 @@ export interface HistoryPointRowProps {
   onOpenInCompare?: () => void;
   /** «Restore…»; absent: not offered. `why`: inactive, and why (its tooltip). */
   restore?: { run(): void; why?: string | null };
+  /** «Copy text» in the row's menu: the version's text to the clipboard; absent: not offered. */
+  onCopy?: () => void;
 }
 
 export const HistoryPointRow = ({
@@ -61,51 +69,87 @@ export const HistoryPointRow = ({
   onCompare,
   onOpenInCompare,
   restore,
-}: HistoryPointRowProps): ReactElement => (
-  <li className="kit-projects-point" data-source={point.source} data-text={text ? undefined : 'none'}>
-    {pick && (
-      <Checkbox
-        aria-label={pointName(point)}
-        disabled={!text}
-        checked={pick.checked}
-        onCheckedChange={on => pick.onChange(on === true)}
-      />
-    )}
-    <span className="kit-projects-point-time">{formatTime(point.timeMs)}</span>
-    {mark && <span className="kit-projects-mark">{mark}</span>}
-    <span className="kit-projects-point-label">{printable(point.label)}</span>
-    {path !== undefined && <span className="kit-projects-point-path">{printable(path)}</span>}
-    {size !== null && text && <span className="kit-projects-item-meta">{formatSize(size)}</span>}
-    {!text && (
-      <span className="kit-projects-item-meta" title={TEXT.history.noContentTitle}>
-        {TEXT.history.noContent}
-      </span>
-    )}
-    {text && (
-      <span className="kit-projects-point-actions">
-        <Button size="sm" variant="ghost" onClick={onCompare}>
-          {TEXT.compareWithCurrent}
-        </Button>
-        {onOpenInCompare && (
-          <Button size="sm" variant="ghost" onClick={onOpenInCompare}>
-            {TEXT.history.openInCompare}
+  onCopy,
+}: HistoryPointRowProps): ReactElement => {
+  // The row's menu (D65): its actions; without a text each is inactive, and says why.
+  const none = text ? undefined : TEXT.history.noContentTitle;
+  const menu = useContextMenu(
+    (): ContextMenuEntry[] => [
+      { id: 'compare', label: TEXT.compareWithCurrent, onSelect: onCompare, disabled: !text, title: none },
+      ...(onOpenInCompare
+        ? [
+            {
+              id: 'open-in-compare',
+              label: TEXT.history.openInCompare,
+              onSelect: onOpenInCompare,
+              disabled: !text,
+              title: none,
+            },
+          ]
+        : []),
+      ...(restore
+        ? [
+            {
+              id: 'restore',
+              label: TEXT.restore,
+              onSelect: restore.run,
+              disabled: !text || !!restore.why,
+              title: none ?? restore.why ?? undefined,
+            },
+          ]
+        : []),
+      'separator',
+      ...(onCopy ? [{ id: 'copy', label: TEXT.menu.copyText, onSelect: onCopy, disabled: !text, title: none }] : []),
+    ],
+    pointName(point),
+  );
+  return (
+    <li className="kit-projects-point" data-source={point.source} data-text={text ? undefined : 'none'} {...menu.area}>
+      {pick && (
+        <Checkbox
+          aria-label={pointName(point)}
+          disabled={!text}
+          checked={pick.checked}
+          onCheckedChange={on => pick.onChange(on === true)}
+        />
+      )}
+      <span className="kit-projects-point-time">{formatTime(point.timeMs)}</span>
+      {mark && <span className="kit-projects-mark">{mark}</span>}
+      <span className="kit-projects-point-label">{printable(point.label)}</span>
+      {path !== undefined && <span className="kit-projects-point-path">{printable(path)}</span>}
+      {size !== null && text && <span className="kit-projects-item-meta">{formatSize(size)}</span>}
+      {!text && (
+        <span className="kit-projects-item-meta" title={TEXT.history.noContentTitle}>
+          {TEXT.history.noContent}
+        </span>
+      )}
+      {text && (
+        <span className="kit-projects-point-actions">
+          <Button size="sm" variant="ghost" onClick={onCompare}>
+            {TEXT.compareWithCurrent}
           </Button>
-        )}
-        {restore && (
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-haspopup="dialog"
-            disabled={!!restore.why}
-            title={restore.why ?? undefined}
-            onClick={restore.run}>
-            {TEXT.restore}
-          </Button>
-        )}
-      </span>
-    )}
-  </li>
-);
+          {onOpenInCompare && (
+            <Button size="sm" variant="ghost" onClick={onOpenInCompare}>
+              {TEXT.history.openInCompare}
+            </Button>
+          )}
+          {restore && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-haspopup="dialog"
+              disabled={!!restore.why}
+              title={restore.why ?? undefined}
+              onClick={restore.run}>
+              {TEXT.restore}
+            </Button>
+          )}
+        </span>
+      )}
+      {menu.menu}
+    </li>
+  );
+};
 
 /** «Compare the two selected»: active with two points picked, which it gives older first. */
 export const CompareSelected = <P extends { timeMs: number }>({

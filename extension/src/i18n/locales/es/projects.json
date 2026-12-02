@@ -59,6 +59,23 @@
     "other": "{label}, {count} archivos modificados"
   },
   "showHistory": "Mostrar historial",
+  "menu": {
+    "changes": "Acciones de los cambios",
+    "versions": "Acciones de las versiones",
+    "scratches": "Acciones de los borradores",
+    "open": "Abrir",
+    "openInNewTab": "Abrir en una pestaña nueva",
+    "showChanges": "Mostrar cambios",
+    "noChanges": "El archivo no tiene cambios.",
+    "copyPath": "Copiar ruta",
+    "copyRelativePath": "Copiar ruta relativa",
+    "collapse": "Contraer",
+    "expand": "Expandir",
+    "openFile": "Abrir archivo",
+    "fileDeleted": "El archivo está eliminado.",
+    "copyText": "Copiar texto",
+    "notCopied": "No se copió: {detail}"
+  },
 
   "treeLabel": "Archivos",
   "loading": "Cargando…",
@@ -137,13 +154,13 @@
   "commitReadOnly": "Este proyecto es de solo lectura: sus cambios y diffs se pueden ver, pero no se puede hacer commit.",
   "commitNotOffered": "Esta app complementaria todavía no puede hacer commit: los cambios y diffs se pueden ver.",
   "refresh": "Actualizar",
-  "rollback": "Revertir…",
+  "rollback": "Descartar cambios…",
   "showDiff": "Mostrar diff",
   "expandAll": "Expandir todo",
   "collapseAll": "Contraer todo",
   "groupByFolder": "Agrupar por carpeta",
   "changes": "Cambios",
-  "unversioned": "Archivos sin versionar",
+  "unversioned": "Archivos nuevos",
   "clean": "Sin cambios.",
   "stagedOutside": "Preparado en la terminal",
   "conflicted": "Conflicto: resuélvelo en la terminal",
@@ -160,74 +177,116 @@
   "chunksOf": "Fragmentos de {path}",
   "chunk": {
     "removed": "Fragmento {index}: eliminado después de la línea {start}",
+    "line": "Fragmento {index}: línea {from}",
     "lines": "Fragmento {index}: líneas {from}–{to}"
   },
   "message": "Mensaje del commit",
   "recentMessages": "Mensajes recientes",
-  "runHooks": "Ejecutar hooks de Git",
   "hooksSkipped": "Omite pre-commit y commit-msg; prepare-commit-msg y post-commit se siguen ejecutando.",
-  "branchLine": {
-    "line": "{branch} → {upstream}",
-    "ahead": "{branch} → {upstream} · {ahead} pendientes de push",
-    "noUpstream": "sin upstream"
-  },
   "noIdentity": "Git no tiene nombre ni correo electrónico para los commits. Defínelos en la terminal:",
-  "checked": {
-    "files": {
-      "one": "{count} archivo marcado",
-      "many": "{count} archivos marcados",
-      "other": "{count} archivos marcados"
-    },
-    "withChunks": "{files}, {chunks}",
-    "chunks": {
-      "one": "{count} fragmento",
-      "many": "{count} fragmentos",
-      "other": "{count} fragmentos"
-    }
-  },
   "commit": "Hacer commit",
   "commitAndPush": "Hacer commit y push…",
   "cancel": "Cancelar",
   "committing": "Haciendo commit…",
-  "committed": {
-    "one": "Se hizo commit de {count} archivo como {sha}.",
-    "many": "Se hizo commit de {count} archivos como {sha}.",
-    "other": "Se hizo commit de {count} archivos como {sha}."
-  },
-  "undoCommit": "Deshacer el último commit",
-  "undone": "El último commit se deshizo; sus cambios han vuelto.",
+  "undoCommit": "Deshacer",
+  "undone": "Commit deshecho: sus cambios y su mensaje han vuelto.",
   "staleSelection": "Hay archivos que cambiaron desde que se mostraron. La lista está actualizada; vuelve a marcarlos.",
-  "hookFailed": "{hook} falló. No se hizo commit de nada.",
+  "hookFailed": "{hook} detuvo el commit.",
   "hookToolMissing": "{hook} no encontró {tool}. No se hizo commit de nada.",
   "hookTimeout": "Un hook se quedó sin tiempo y se detuvo. No se hizo commit de nada.",
   "commitCancelled": "El commit se canceló. No se hizo commit de nada.",
   "commitInterrupted": "La conexión con la app complementaria terminó durante el commit. No se sabe si se hizo: no se volvió a intentar. Revisa los cambios cuando vuelva la app complementaria.",
 
-  "rollbackTitle": "Revertir",
-  "rollbackSummary": "Se descartarán todos los cambios hechos en estos archivos desde el último commit.",
-  "rollbackDeleteAdded": "Eliminar las copias locales de los archivos añadidos",
-  "rollbackTrash": "Los archivos eliminados van a la Papelera.",
-  "rollbackRun": "Revertir",
-  "rolledBack": {
-    "one": "Se revirtió {count} archivo.",
-    "many": "Se revirtieron {count} archivos.",
-    "other": "Se revirtieron {count} archivos."
+  "commitWhat": {
+    "files": {
+      "one": "{count} archivo",
+      "many": "{count} de archivos",
+      "other": "{count} archivos"
+    },
+    "parts": {
+      "one": "{count} parte",
+      "many": "{count} de partes",
+      "other": "{count} partes"
+    },
+    "both": "{files} y {parts}"
   },
-  "undoRollback": "Deshacer la reversión",
+  "commitTo": {
+    "to": "Hacer commit de {what} en {branch}",
+    "plain": "Hacer commit de {what}"
+  },
+  "commitWhyNot": {
+    "nothing": "Marca los archivos para el commit",
+    "message": "Escribe primero un mensaje"
+  },
+  "commitAs": "como {name}",
+  "commitAsTitle": "{who} — de tu configuración de git",
+  "runsHooks": "ejecuta tus hooks de git",
+  "runsHooksTitle": "{hooks} se ejecutan antes del commit, como en tu terminal.",
+  "commitMore": "Más formas de hacer commit",
+  "skipHooks": "Omitir los hooks en el próximo commit",
+  "commitWithoutHooks": "Hacer commit sin hooks…",
+  "commitWithoutHooksTitle": "¿Hacer commit sin hooks?",
+  "commitWithoutHooksRun": "Hacer commit sin hooks",
+  "committedTo": {
+    "to": "Commit de «{summary}» hecho en {branch}.",
+    "plain": "Commit de «{summary}» hecho."
+  },
+  "committedFiles": {
+    "one": "{count} archivo",
+    "many": "{count} de archivos",
+    "other": "{count} archivos"
+  },
+  "committedSha": "Commit {sha}",
+  "undoOther": "Deshacer el último commit…",
+  "undoOtherTitle": "¿Deshacer el último commit?",
+  "undoOtherBy": "de {author} · {time} · {sha}",
+  "undoOtherBody": "Sus cambios vuelven como cambios sin commit; su mensaje vuelve al cuadro de mensaje.",
+  "undoOtherNotPushed": "No se ha hecho push, así que no cambia nada en {host}.",
+  "discardBack": "de vuelta al último commit",
+  "discardNewKept": "archivo nuevo, se conserva",
+  "discardNewTrash": "archivo nuevo → Papelera",
+  "discardNothing": "No hay nada que descartar: los archivos nuevos se conservan.",
+  "discardUndone": {
+    "one": "El archivo ha vuelto a estar como estaba.",
+    "many": "Los {count} archivos han vuelto a estar como estaban.",
+    "other": "Los {count} archivos han vuelto a estar como estaban."
+  },
+  "pushRow": {
+    "one": "↑ {count} commit para hacer push a {host}",
+    "many": "↑ {count} commits para hacer push a {host}",
+    "other": "↑ {count} commits para hacer push a {host}"
+  },
+  "publishRow": "{branch} aún no está en {host}.",
+  "publishRun": "Publicar rama",
+  "publishTitle": "Publicar rama",
+  "publishBody": "Este push la crea allí y enlaza las dos.",
+  "behindRow": {
+    "one": "↓ {host} tiene {count} commit nuevo en {branch} (según tu último fetch). Haz pull primero en la terminal:",
+    "many": "↓ {host} tiene {count} commits nuevos en {branch} (según tu último fetch). Haz pull primero en la terminal:",
+    "other": "↓ {host} tiene {count} commits nuevos en {branch} (según tu último fetch). Haz pull primero en la terminal:"
+  },
+  "lastCommit": "Último commit",
+  "now": "Ahora",
+
+  "rollbackTitle": {
+    "one": "¿Descartar los cambios de {count} archivo?",
+    "many": "¿Descartar los cambios de {count} archivos?",
+    "other": "¿Descartar los cambios de {count} archivos?"
+  },
+  "rollbackDeleteAdded": "Mover los archivos nuevos a la Papelera",
+  "rollbackRun": "Descartar",
+  "rolledBack": {
+    "one": "Se descartaron los cambios de {count} archivo.",
+    "many": "Se descartaron los cambios de {count} archivos.",
+    "other": "Se descartaron los cambios de {count} archivos."
+  },
 
   "pushTitle": "Push",
   "pushRun": "Push",
-  "pushOpen": "Push…",
   "push": {
     "reading": "Leyendo lo que se enviaría con push…",
     "target": "{branch} → {target}",
     "host": "en {host}",
-    "setsUpstream": "Se establecerá el upstream.",
-    "behind": {
-      "one": "En tu último fetch, la rama remota tenía {count} commit que esta rama no tiene.",
-      "many": "En tu último fetch, la rama remota tenía {count} commits que esta rama no tiene.",
-      "other": "En tu último fetch, la rama remota tenía {count} commits que esta rama no tiene."
-    },
     "firstTime": "Este es el primer push de este proyecto a {remote}: la app complementaria te pide que lo permitas primero.",
     "commits": {
       "more": "Más de {count} commits; los primeros {count}:",
@@ -243,14 +302,14 @@
     "awaiting": "Permite el push en la ventana de la app complementaria.",
     "close": "Cerrar",
     "pushed": {
-      "upToDate": "{target} ya estaba actualizado.",
+      "upToDate": "{host} ya tenía todo en {branch}.",
       "pushed": {
-        "one": "Se hizo push de {count} commit a {target}.",
-        "many": "Se hizo push de {count} commits a {target}.",
-        "other": "Se hizo push de {count} commits a {target}."
+        "one": "Se hizo push de {count} commit a {host} ({branch}).",
+        "many": "Se hizo push de {count} commits a {host} ({branch}).",
+        "other": "Se hizo push de {count} commits a {host} ({branch})."
       }
     },
-    "upstreamSet": "El upstream ahora es {upstream}.",
+    "upstreamSet": "La rama está publicada como {upstream}.",
     "notOffered": "Esta app complementaria todavía no puede hacer push.",
     "rejected": "La rama remota tiene commits que esta rama no tiene. Haz pull en la terminal y vuelve a hacer push.",
     "remoteRejected": "El remoto rechazó el push: un hook del servidor o una rama protegida. Su salida:",
@@ -258,7 +317,7 @@
     "needsInput": "Git o ssh querían preguntar algo: un nombre de usuario, una contraseña, la frase de contraseña de una clave o una clave de host. La página nunca responde a eso. Haz push en la terminal:",
     "noRemote": "El proyecto no tiene ningún remoto al que hacer push. Añade uno en la terminal:",
     "ambiguous": "La rama no tiene upstream y nada elige uno de los remotos ({remotes}). Define el upstream en la terminal:",
-    "detached": "HEAD está separado: no hay ninguna rama para hacer push.",
+    "detached": "No estás en ninguna rama, así que no hay nada de lo que hacer push.",
     "timeout": "El push duró más de {limit} y se detuvo, junto con todo lo que había iniciado.",
     "network": "No se pudo contactar con el remoto. No se hizo push de nada.",
     "hookFailed": "{hook} detuvo el push. No se hizo push de nada.",
@@ -440,8 +499,6 @@
   "deleteFileTitle": "¿Eliminar {path}?",
   "deleteFileBody": "Va a la Papelera; la app complementaria guarda antes una copia.",
   "deleteRun": "Eliminar",
-
-  "hooksWillRun": "Hooks que se ejecutan: {hooks}",
   "hooksWereSkipped": "Omitidos: {hooks}.",
   "indexKept": "Una versión distinta preparada en la terminal se queda en el índice: {paths}.",
   "hookChangedCommit": "Un hook cambió lo que se incluyó en el commit: {paths}.",
@@ -449,9 +506,9 @@
   "hookOutput": "Salida de git y de los hooks",
   "retry": "Reintentar",
   "captureAgain": "Volver a capturar el entorno…",
-  "undoCommitTitle": "Deshacer el último commit",
-  "rollbackNoTrash": "La app complementaria todavía no puede mover archivos a la Papelera: los archivos añadidos se quedan en el disco.",
-  "rollbackBefore": "La app complementaria guarda antes el texto actual de cada archivo como «Antes de revertir».",
+  "undoCommitTitle": "Deshacer este commit",
+  "rollbackNoTrash": "La app complementaria todavía no puede mover archivos a la Papelera: los archivos nuevos se quedan en el disco.",
+  "rollbackBefore": "Puedes deshacerlo: la app complementaria guarda antes una copia de cada archivo.",
 
   "errors": {
     "invalidParams": "La app complementaria no aceptó la solicitud.",
@@ -492,7 +549,7 @@
     },
     "aHook": "Un hook",
     "aProgram": "un programa",
-    "hookFailedNext": "Corrige lo que indica y vuelve a hacer commit, o desmarca «Ejecutar hooks de Git» para omitir pre-commit y commit-msg.",
+    "hookFailedNext": "No se hizo commit de nada; tu mensaje y tus marcas se conservan.",
     "hookToolPath": {
       "captured": "La app complementaria ejecuta los hooks con el PATH capturado {when}. Añade la carpeta de la herramienta o revisa el hook:",
       "none": "La app complementaria ejecuta los hooks con un PATH predeterminado: no se capturó ningún entorno. Añade la carpeta de la herramienta o revisa el hook:"
@@ -577,7 +634,11 @@
     "forgetOf": "Olvidar {name}",
     "forgetTitle": "Quitarlo de esta lista y eliminar las copias que guarda la app complementaria. El archivo en sí se queda como está.",
     "settingsTitle": "Cuando llega un archivo",
-    "reuseTab": "Abrirlo en esta pestaña",
+    "openIn": "Abrir archivos y borradores en",
+    "openInChoice": {
+      "last-active": "La última pestaña activa de DevTab.Dev",
+      "new-tab": "Una pestaña nueva"
+    },
     "bringForward": "Traer esta ventana al frente",
     "commandHint": "Para abrir un archivo aquí desde Terminal:",
     "copyToScratch": "Copiar a un borrador",

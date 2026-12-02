@@ -207,10 +207,14 @@ describe('Settings → Projects & Companion', () => {
 
   it('when a file arrives: the page’s own two settings, in the store the Projects section reads, both ways', async () => {
     const { openFiles } = make(false);
-    const reuse = await settle(() => screen.getByRole('switch', { name: 'Open it in this tab' }));
-    await settle(() => expect(reuse.getAttribute('aria-checked')).toBe('true'));
-    await act(async () => fireEvent.click(reuse));
-    expect(openFiles.kept.reuseTab).toBe(false);
+    const row = await settle(() => document.querySelector<HTMLElement>('[data-setting="open-files-in"]')!);
+    await settle(() => expect(row.getAttribute('data-open-in')).toBe('last-active'));
+    const choice = within(row).getByRole('combobox', { name: 'Open files and scratches in' });
+    expect(choice.textContent).toBe('The last active DevTab.Dev tab');
+    await act(async () => fireEvent.click(choice));
+    await act(async () => fireEvent.click(screen.getByRole('option', { name: 'A new tab' })));
+    expect(openFiles.kept.openIn).toBe('new-tab');
+    await settle(() => expect(row.getAttribute('data-open-in')).toBe('new-tab'));
     // Changed elsewhere (the Projects section's «Files» group): the same value here.
     await act(async () => openFiles.set({ bringForward: false }));
     expect(screen.getByRole('switch', { name: 'Bring this window to the front' }).getAttribute('aria-checked')).toBe(

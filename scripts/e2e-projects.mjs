@@ -45,6 +45,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
 import { runCompanionDiagnostics } from './e2e-projects/diagnostics.mjs';
+import { runContextMenus } from './e2e-projects/contextMenus.mjs';
 import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
@@ -95,6 +96,14 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
           .filter(Boolean)
           .map(line => JSON.parse(line))
       : [];
+  /** The hosts running now: started and not exited (the log's own words). */
+  const alive = () => {
+    const running = new Set();
+    for (const r of logOf())
+      if (r.event === 'start') running.add(r.pid);
+      else if (r.event === 'exit') running.delete(r.pid);
+    return running.size;
+  };
   const wrapper = join(host, 'host.sh');
   writeFileSync(
     wrapper,
@@ -167,6 +176,18 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         .and(page.locator('[aria-pressed]'));
     const bar = page => page.getByRole('group', { name: 'Companion' });
     const starts = () => logOf().filter(r => r.event === 'start').length;
+    /**
+     * The fake host set to `mode`, and the one running now let go: the extension holds ONE connection, in its service
+     * worker, whatever page opens or closes, so a page opened for another mode meets the running host unless it exits;
+     * the worker then wins its port back from a host started with the new mode.
+     */
+    const freshMode = async mode => {
+      setMode(mode);
+      if (!alive()) return;
+      const before = starts();
+      command({ exit: true });
+      for (let i = 0; i < 100 && starts() <= before; i++) await sleep(100);
+    };
     /**
      * `server.restarted` → reconnecting while the page reads again → ready (a check the step also runs alone: ALONE).
      * «reconnecting» lasts as long as the list's answer takes. Answered at once, the page may take it before it draws
@@ -350,6 +371,23 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     );
     await shoot(page, 'projects-companion-list.png');
 
+    // ---- three tabs: one connection (the service worker's), every tab sees the companion -----------------------------
+    {
+      const hostsBefore = starts();
+      const hellosBefore = logOf().filter(r => r.event === 'in' && r.type === 'hello').length;
+      const more = [await open('#/projects'), await open('#/projects')];
+      await Promise.all(more.map(p => waitState(p, 'ready')));
+      const seen = await Promise.all([page, ...more].map(p => connection(p)));
+      const hosts = starts() - hostsBefore;
+      const hellos = logOf().filter(r => r.event === 'in' && r.type === 'hello').length - hellosBefore;
+      for (const p of more) await p.close();
+      check(
+        'projects: three tabs — every one sees the companion, over one port (no new host, no new `hello`)',
+        seen.every(s => s === 'ready') && hosts === 0 && hellos === 0,
+        `${seen.join(', ')}; ${hosts} host(s) started, ${hellos} hello(s) for the two new tabs`,
+      );
+    }
+
     // ---- Settings → Projects & Companion, connected: what the companion decides, with the commands ----------------------
     const areaReady = await companionArea({
       ctx,
@@ -378,7 +416,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       JSON.stringify(areaReady),
     );
     // A companion that reports less: never set up, an older welcome with two limits.
-    setMode({ mode: 'fresh', contentFlag: false });
+    await freshMode({ mode: 'fresh', contentFlag: false });
     const areaLess = await companionArea({
       ctx,
       base,
@@ -388,7 +426,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       sleep,
       errors,
     });
-    setMode({ mode: 'normal' });
+    await freshMode({ mode: 'normal' });
     check(
       'settings: a companion that reports less has those lines absent, not guessed (no rule for files that run by themselves, no second limit); `devtab init` said',
       !areaLess.lines.executes &&
@@ -397,8 +435,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         areaLess.row.includes('devtab init'),
       JSON.stringify(areaLess),
     );
-    // Its hosts have exited before the section's next command (a command goes to the host that reads it first).
-    await sleep(1_000);
+    // The worker's connection is back on a host with projects before the section's next command.
+    await waitState(page, 'ready');
 
     // ---- a project: its tree ------------------------------------------------------------------------------------------------
     await page.getByRole('link', { name: /^repo/ }).click();
@@ -416,6 +454,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       marks.ignored === '' && marks.secret === 1 && marks.linkOut && marks.linkMark === 1 && marks.git === 0,
       JSON.stringify(marks),
     );
+
+    // ---- the page's own context menus (D65; ./e2e-projects/contextMenus.mjs) --------------------------------------------
+    await runContextMenus({ page, check, shoot });
 
     // ---- a file ----------------------------------------------------------------------------------------------------------
     const frame = page.locator('iframe.kit-projects-frame');
@@ -456,8 +497,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     const groups = await commit.locator('.kit-projects-change-group-title').allInnerTexts();
     const files = await commit.locator('.kit-projects-change .kit-projects-row-name').allInnerTexts();
     check(
-      'projects: the changes (git.status) in «Changes» and «Unversioned Files»',
-      groups.includes('Changes') && groups.includes('Unversioned Files') && files.includes('src/app.txt'),
+      'projects: the changes (git.status) in «Changes» and «New files»',
+      groups.includes('Changes') && groups.includes('New files') && files.includes('src/app.txt'),
       `${groups.join(', ')}: ${files.join(', ')}`,
     );
     await commit.getByRole('button', { name: /^src\/app\.txt/ }).click();
@@ -631,10 +672,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- diagnostics for the companion (`log.write`, docs: research/logging.md §3.6): after F6, which holds that
     // nothing but reads was ever called before it -------------------------------------------------------------------------
-    await runCompanionDiagnostics({ ctx, base, check, sleep, logOf, setMode });
+    await runCompanionDiagnostics({ ctx, base, check, sleep, logOf, setMode: freshMode });
 
     // ---- scratches on disk by the companion (D58, the contract's `scratch.*`) -----------------------------------------
-    await runScratchesOnDisk({ ctx, base, check, logOf, setMode });
+    await runScratchesOnDisk({ ctx, base, check, logOf, setMode: freshMode });
 
     // ---- stages 4–6: classes, adding, writing files, committing (rows 4.5, 5.4, 6.5) ------------------------------------
     await runCompanionWrites({ page, check, shoot, sleep, command, logOf, setMode, waitState });
@@ -672,7 +713,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       waitState,
     });
 
-    // ---- the permission removed: the page closes its port ------------------------------------------------------------------
+    // ---- the permission removed: the worker closes its port ------------------------------------------------------------------
     const live = logOf()
       .filter(r => r.event === 'start')
       .at(-1).pid;
@@ -682,7 +723,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await sleep(1_000);
     const ended = logOf().some(r => r.pid === live && r.event === 'stdin-end');
     check(
-      'projects: the permission removed → «no permission», the demo, and the page closed its port',
+      'projects: the permission removed → «no permission», the demo, and the worker closed its port',
       ended,
       `host ${live}`,
     );
@@ -723,6 +764,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       reconnected && (await page.getByRole('link', { name: /^repo/ }).count()) === 1,
       await connection(page),
     );
+    // The store build's worker keeps its connection when the tab closes: given back, so the other builds' hosts below
+    // take the commands (a command goes to the host that reads it first).
+    await page.evaluate(() => chrome.permissions.remove({ permissions: ['nativeMessaging'] }));
+    await waitState(page, 'no-permission');
     await page.close();
 
     // ---- the free build's opened file (D42): read only, «Copy to a scratch» --------------------------------------------

@@ -421,7 +421,6 @@ export const runCompanionOpenedFiles = async ({
   await go('#/projects');
 
   // ---- «Open in Compare code»: the copy and the current file, whose side saves back through the companion -----------
-  // Last: leaving the section lets the port go, and the fake host of the next port knows none of the files above.
   command({ openFile: { name: 'plan.md', displayPath: '~/notes/plan.md', text: '# Plan\n\n- now\n', emit: true } });
   await fileOpened('plan.md');
   const planId = await page.evaluate(() => decodeURIComponent(location.hash.split('/')[3]));
@@ -462,26 +461,22 @@ export const runCompanionOpenedFiles = async ({
   await side('new').locator('[data-badge="modified"]').waitFor({ timeout: 10_000 });
   await side('new').locator('[data-action="save"]').click();
   await page
-    .locator('.kit-compare-notice[data-tone="error"], .kit-compare-notice', { hasText: 'Not saved' })
+    .locator('.kit-compare-notice', { hasText: /^(Saved|Not saved)/ })
     .first()
-    .waitFor({
-      timeout: 20_000,
-    });
+    .waitFor({ timeout: 20_000 });
   const saved = calls(mark, 'openFile.save').at(-1);
   const notice = await page.locator('.kit-compare-notice').innerText();
   await shoot(page, 'open-files-history-compare-code-light-wide.png');
-  // The fake host keeps its opened files in the memory of each process: the fresh host of that Save has none, so it
-  // answers `not-found`, which the page says in its words. The saving itself (the method, the file, the version, a port
-  // of its own) is what is checked here; a Save that writes is checked in the unit tests (projects/compareSaver.test.ts).
+  // The Save goes over the extension's one connection (the service worker's): the host that opened the file answers it.
   check(
-    'open files: «Open in Compare code» — the copy on the left, the current file on the right as the opened file; Save sends openFile.save {file, baseHash} on a port of its own',
+    'open files: «Open in Compare code» — the copy on the left, the current file on the right as the opened file; Save sends openFile.save {file, baseHash} over the extension’s one connection and writes',
     names[0].startsWith('plan.md (Before save') &&
       names[1] === 'plan.md' &&
       badge === 'Opened file' &&
       saved?.params?.file === planId &&
       typeof saved?.params?.baseHash === 'string' &&
-      !hostsBefore.has(saved?.pid) &&
-      notice.startsWith('Not saved'),
+      hostsBefore.has(saved?.pid) &&
+      notice.startsWith('Saved'),
     `${names.join(' ↔ ')}; ${JSON.stringify(saved?.params)}; ${notice}`,
   );
   await go('#/projects');
@@ -630,6 +625,10 @@ export const runOpenedFilesFree = async ({
     );
     await shots('free-group');
   } finally {
+    // This build's service worker holds a connection of its own: given back, so the next build's host takes the
+    // commands that follow (a command goes to the host that reads it first).
+    await page.evaluate(() => chrome.permissions.remove({ permissions: ['nativeMessaging'] })).catch(() => undefined);
+    await sleep(500);
     await page.close();
   }
   check('open files (free): no console error or page error', errors.length === 0, errors.join(' | '));
@@ -770,6 +769,10 @@ export const runOpenedFilePopover = async ({
       JSON.stringify({ said, actions, inside, back }),
     );
   } finally {
+    // This build's service worker holds a connection of its own: given back, so the next build's host takes the
+    // commands that follow (a command goes to the host that reads it first).
+    await page.evaluate(() => chrome.permissions.remove({ permissions: ['nativeMessaging'] })).catch(() => undefined);
+    await sleep(500);
     await page.close();
   }
   check('open files (popover): no console error or page error', errors.length === 0, errors.join(' | '));

@@ -21,12 +21,14 @@
 #       (extension/src/projects/permission.ts)
 #   11  no remote hosts in the built JS beyond a short allowlist (Chrome Web Store: no remotely hosted code)
 #   12  CSP exactly the one manifest.config.ts declares (spikes/extension-e2e's minimum + the iframe pair); no inline
-#       scripts or styles; a service worker that loads no DOM code; Native Messaging code (`connectNative`,
-#       `nativeMessaging`) only in the Projects page's chunk and what it imports statically (found by its marker
-#       DEVTAB_PROJECTS_CHUNK), none reachable from the service worker, the start route, the popup or the editor page,
-#       and no `sendNativeMessage` at all — hygiene that keeps the code in one place, not a boundary: the permission
-#       holds for the whole origin, and the companion's supervisor is what protects (the companion's specification
-#       §8.7, S17)
+#       scripts or styles; a service worker that loads no DOM code; the Native Messaging port (`connectNative`) only
+#       in the service worker and what it loads — it holds the extension's one connection to the companion
+#       (extension/src/background/companion), the pages reach it through ports of chrome.runtime —, never reachable
+#       from the start route, the popup, the editor page or the Projects page's chunk (found by its marker
+#       DEVTAB_PROJECTS_CHUNK); the permission's name (`nativeMessaging`, asked for from a click) only there and in
+#       what the Projects page's chunk imports statically; and no `sendNativeMessage` at all — hygiene that keeps the
+#       code in one place, not a boundary: the permission holds for the whole origin, and the companion's supervisor
+#       is what protects (the companion's specification §8.7, S17)
 #   13  the editor module: exactly one .wasm — the one packages/review-wasm/pkg holds (sha256) — loaded by the editor
 #       page only; the main page's chunks stay free of it (D3: the wasm loads lazily, the tools never wait for it).
 #       Which module is the highlighter's choice (extension/src/highlighter as written, or the DEVTAB_VARIANT the build
@@ -686,8 +688,8 @@ else
     pass "no unexpected remote hosts in built JS; no remote src/href in HTML"
 fi
 
-# Check 12: CSP, inline code, the service worker, Native Messaging only in the Projects page's chunk
-echo "Check 12: CSP, no inline scripts or styles, a DOM-free service worker, Native Messaging only in the Projects chunk..."
+# Check 12: CSP, inline code, the service worker, the Native Messaging port only in the service worker
+echo "Check 12: CSP, no inline scripts or styles, a DOM-free service worker, the Native Messaging port only in the service worker..."
 BUILD_ERRORS=()
 EXPECTED_CSP="$(cd "$ROOT/extension" && node --input-type=module -e '
   const src = (await import("node:fs")).readFileSync("manifest.config.ts", "utf8");
@@ -735,42 +737,56 @@ if [ -n "$SW" ] && [ -f "$INSPECT_DIR/$SW" ]; then
         fi
     done < <(walk_chunks "$(norm "$INSPECT_DIR/$SW")")
 fi
-# Native Messaging code lives in the Projects page's chunk and what it loads — hygiene, not a boundary (S17): the
-# permission holds for the whole origin. The chunk is the one that carries the page's marker (ProjectsPage.tsx).
+# The Native Messaging port lives in the service worker, which holds the extension's one connection to the companion;
+# the permission's name may also be in what the Projects page loads statically (its click asks for it). Hygiene, not a
+# boundary (S17): the permission holds for the whole origin.
+PORT_REFS=$(grep -rlE 'connectNative' "$INSPECT_DIR" --include='*.js' --include='*.mjs' 2>/dev/null | sort || true)
 NM_REFS=$(grep -rlE 'connectNative|sendNativeMessage|nativeMessaging' "$INSPECT_DIR" --include='*.js' --include='*.mjs' 2>/dev/null | sort || true)
 SEND_REFS=$(grep -rlE 'sendNativeMessage' "$INSPECT_DIR" --include='*.js' --include='*.mjs' 2>/dev/null || true)
-[ -z "$SEND_REFS" ] || BUILD_ERRORS+=("sendNativeMessage is used (the page holds a port; nothing sends one-off messages): $(echo "$SEND_REFS" | tr '\n' ' ')")
+[ -z "$SEND_REFS" ] || BUILD_ERRORS+=("sendNativeMessage is used (the service worker holds a port; nothing sends one-off messages): $(echo "$SEND_REFS" | tr '\n' ' ')")
 mapfile -t PROJECTS_CHUNK < <(grep -rlF 'DEVTAB_PROJECTS_CHUNK' "$INSPECT_DIR" --include='*.js' 2>/dev/null | sort)
 if [ ${#PROJECTS_CHUNK[@]} -ne 1 ]; then
     BUILD_ERRORS+=("the Projects page's chunk (marker DEVTAB_PROJECTS_CHUNK) is not exactly one file: ${#PROJECTS_CHUNK[@]} found")
 elif [ -n "$NM_REFS" ]; then
+    SW_REACH=""
+    [ -n "$SW" ] && [ -f "$INSPECT_DIR/$SW" ] && SW_REACH="$(walk_chunks "$(norm "$INSPECT_DIR/$SW")" | sort -u)"
     # Static imports only: through the shared chunks the page imports, `import(…)` reaches every lazy chunk of the
     # app (the tools among them), so walk_chunks would let any of them through.
     PROJECTS_REACH="$(static_chunks "$(norm "${PROJECTS_CHUNK[0]}")" | sort -u)"
-    # What may never reach Native Messaging code: the service worker, the start route (static imports, as Check 15
-    # counts it), the popup and the editor page (everything they load).
-    FORBIDDEN_REACH="$({
-        [ -n "$SW" ] && [ -f "$INSPECT_DIR/$SW" ] && walk_chunks "$(norm "$INSPECT_DIR/$SW")" | sed 's/$/	the service worker/'
+    # What may never reach the port: the pages — the start route (static imports, as Check 15 counts it), the popup,
+    # the editor page (everything they load) and the Projects page's chunk (statically). The start route, the popup and
+    # the editor page never reach the permission's name either.
+    PAGES_REACH="$({
         [ -f "$INSPECT_DIR/$APP_PAGE" ] && static_chunks $(page_scripts "$INSPECT_DIR/$APP_PAGE") | sed 's/$/	the start route/'
         [ -n "$TOOLBAR_POPUP" ] && [ -f "$INSPECT_DIR/$TOOLBAR_POPUP" ] \
             && walk_chunks $(page_scripts "$INSPECT_DIR/$TOOLBAR_POPUP") | sed 's/$/	the popup/'
         [ -f "$INSPECT_DIR/$VIEWER_PAGE" ] && walk_chunks $(page_scripts "$INSPECT_DIR/$VIEWER_PAGE") | sed 's/$/	the editor page/'
     } | sort -u)"
+    PROJECTS_TAGGED="$(sed 's/$/	the Projects page/' <<<"$PROJECTS_REACH")"
     while IFS= read -r f; do
         [ -n "$f" ] || continue
         f="$(norm "$f")"
-        grep -qxF "$f" <<<"$PROJECTS_REACH" \
-            || BUILD_ERRORS+=("Native Messaging code outside the Projects page's chunk: ${f#"$INSPECT_DIR"/}")
-        while IFS=$'\t' read -r reached from; do
-            [ "$reached" = "$f" ] && BUILD_ERRORS+=("Native Messaging code reachable from $from: ${f#"$INSPECT_DIR"/}")
-        done <<<"$FORBIDDEN_REACH"
+        if grep -qxF "$f" <<<"$PORT_REFS"; then
+            grep -qxF "$f" <<<"$SW_REACH" \
+                || BUILD_ERRORS+=("the Native Messaging port outside the service worker: ${f#"$INSPECT_DIR"/}")
+            while IFS=$'\t' read -r reached from; do
+                [ "$reached" = "$f" ] && BUILD_ERRORS+=("the Native Messaging port reachable from $from: ${f#"$INSPECT_DIR"/}")
+            done <<<"$PAGES_REACH"$'\n'"$PROJECTS_TAGGED"
+        else
+            grep -qxF "$f" <<<"$SW_REACH"$'\n'"$PROJECTS_REACH" \
+                || BUILD_ERRORS+=("Native Messaging code outside the service worker and the Projects page's chunk: ${f#"$INSPECT_DIR"/}")
+            while IFS=$'\t' read -r reached from; do
+                [ "$reached" = "$f" ] && BUILD_ERRORS+=("Native Messaging code reachable from $from: ${f#"$INSPECT_DIR"/}")
+            done <<<"$PAGES_REACH"
+        fi
     done <<<"$NM_REFS"
+    [ -n "$PORT_REFS" ] || BUILD_ERRORS+=("no Native Messaging port in the service worker: the extension's connection to the companion is missing")
 fi
 if [ ${#BUILD_ERRORS[@]} -gt 0 ]; then
     fail "build invariants:"
     printf '  - %s\n' "${BUILD_ERRORS[@]}"
 else
-    pass "CSP as declared (default-src 'none' + the iframe pair); no inline scripts/styles; DOM-free service worker; Native Messaging code only in the Projects chunk: $(echo "$NM_REFS" | sed "s#^$INSPECT_DIR/##" | tr '\n' ' ')"
+    pass "CSP as declared (default-src 'none' + the iframe pair); no inline scripts/styles; DOM-free service worker; the Native Messaging port only in the service worker: $(echo "$PORT_REFS" | sed "s#^$INSPECT_DIR/##" | tr '\n' ' ')"
 fi
 
 # Check 13: the editor module — one .wasm, the expected one, loaded by the editor page only

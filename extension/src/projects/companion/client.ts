@@ -11,9 +11,11 @@
  */
 import { ChunkError, Chunks } from './chunks';
 import { errorCode, serverFrame } from './link';
+import { realTimers } from './timers';
 import { CompanionError } from '../types';
-import type { AnnouncedLimits, ErrorCode, ServerFrame } from '../api/types.gen';
+import type { AnnouncedLimits, ErrorCode, ScratchLanguage, ServerFrame } from '../api/types.gen';
 import type { LinkClosed, OpenLink } from './link';
+import type { Timers } from './timers';
 
 /** The API versions this page speaks. */
 export const API_VERSIONS: readonly number[] = [1];
@@ -27,6 +29,11 @@ export interface Welcome {
   server: string;
   platform: string;
   methods: string[];
+  /**
+   * The events this companion sends (`scratch.changed` among them: no need to ask `scratch.list` on a timer, D63);
+   * absent from a companion older than the field.
+   */
+  events?: string[];
   /** A companion older than the full list announces only these two; the rest may be absent. */
   limits: Pick<AnnouncedLimits, 'maxRequestBytes' | 'maxTextBytes'> & Partial<AnnouncedLimits>;
 }
@@ -63,15 +70,8 @@ export interface CompanionClient {
   readonly malformed: number;
 }
 
-export interface Timers {
-  set(run: () => void, ms: number): unknown;
-  clear(handle: unknown): void;
-}
-
-export const realTimers: Timers = {
-  set: (run, ms) => setTimeout(run, ms),
-  clear: handle => clearTimeout(handle as ReturnType<typeof setTimeout>),
-};
+export { realTimers };
+export type { Timers };
 
 export interface ClientOptions {
   openLink: OpenLink;
@@ -79,6 +79,11 @@ export interface ClientOptions {
   extension: string;
   /** This installation's number for `hello.install` (../companionInstall.ts); absent: the handshake goes without it. */
   install?: string;
+  /**
+   * The languages of the page's editor for `hello.languages` (D62): the list a scratch's language is chosen from in the
+   * companion's menu bar. Absent: the handshake goes without it (a companion before the field refuses it).
+   */
+  languages?: readonly ScratchLanguage[];
   api?: readonly number[];
   handshakeMs?: number;
   timers?: Timers;
@@ -163,6 +168,8 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
             platform: frame.platform,
             methods: frame.methods,
             limits: frame.limits,
+            ...(Array.isArray(frame.events) &&
+              frame.events.every(e => typeof e === 'string') && { events: [...frame.events] }),
           };
           if (!(options.api ?? API_VERSIONS).includes(frame.api)) {
             finish(
@@ -330,5 +337,6 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
       extension: options.extension,
       api: [...(options.api ?? API_VERSIONS)],
       ...(options.install !== undefined && { install: options.install }),
+      ...(options.languages !== undefined && { languages: options.languages.map(l => ({ ...l })) }),
     });
   });

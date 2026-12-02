@@ -57,6 +57,23 @@
     "other": "{label}, {count} geänderte Dateien"
   },
   "showHistory": "Verlauf anzeigen",
+  "menu": {
+    "changes": "Aktionen für Änderungen",
+    "versions": "Aktionen für Versionen",
+    "scratches": "Aktionen für Scratch-Dateien",
+    "open": "Öffnen",
+    "openInNewTab": "In neuem Tab öffnen",
+    "showChanges": "Änderungen anzeigen",
+    "noChanges": "Die Datei hat keine Änderungen.",
+    "copyPath": "Pfad kopieren",
+    "copyRelativePath": "Relativen Pfad kopieren",
+    "collapse": "Einklappen",
+    "expand": "Ausklappen",
+    "openFile": "Datei öffnen",
+    "fileDeleted": "Die Datei ist gelöscht.",
+    "copyText": "Text kopieren",
+    "notCopied": "Nicht kopiert: {detail}"
+  },
 
   "treeLabel": "Dateien",
   "loading": "Wird geladen…",
@@ -133,13 +150,13 @@
   "commitReadOnly": "Dieses Projekt ist schreibgeschützt: Seine Änderungen und Diffs können angesehen, aber nicht committet werden.",
   "commitNotOffered": "Diese Begleit-App kann noch nicht committen: Die Änderungen und Diffs können angesehen werden.",
   "refresh": "Aktualisieren",
-  "rollback": "Zurücksetzen…",
+  "rollback": "Änderungen verwerfen…",
   "showDiff": "Diff anzeigen",
   "expandAll": "Alle aufklappen",
   "collapseAll": "Alle zuklappen",
   "groupByFolder": "Nach Ordner gruppieren",
   "changes": "Änderungen",
-  "unversioned": "Nicht versionierte Dateien",
+  "unversioned": "Neue Dateien",
   "clean": "Keine Änderungen.",
   "stagedOutside": "Im Terminal gestagt",
   "conflicted": "Konflikt: Lösen Sie ihn im Terminal",
@@ -156,69 +173,108 @@
   "chunksOf": "Abschnitte von {path}",
   "chunk": {
     "removed": "Abschnitt {index}: entfernt nach Zeile {start}",
+    "line": "Abschnitt {index}: Zeile {from}",
     "lines": "Abschnitt {index}: Zeilen {from}–{to}"
   },
   "message": "Commit-Nachricht",
   "recentMessages": "Letzte Nachrichten",
-  "runHooks": "Git-Hooks ausführen",
   "hooksSkipped": "Überspringt pre-commit und commit-msg; prepare-commit-msg und post-commit laufen trotzdem.",
-  "branchLine": {
-    "line": "{branch} → {upstream}",
-    "ahead": "{branch} → {upstream} · {ahead} zu pushen",
-    "noUpstream": "kein Upstream"
-  },
   "noIdentity": "Git hat keinen Namen und keine E-Mail-Adresse für Commits. Legen Sie sie im Terminal fest:",
-  "checked": {
-    "files": {
-      "one": "{count} Datei ausgewählt",
-      "other": "{count} Dateien ausgewählt"
-    },
-    "withChunks": "{files}, {chunks}",
-    "chunks": {
-      "one": "{count} Abschnitt",
-      "other": "{count} Abschnitte"
-    }
-  },
   "commit": "Committen",
   "commitAndPush": "Committen und pushen…",
   "cancel": "Abbrechen",
   "committing": "Wird committet…",
-  "committed": {
-    "one": "{count} Datei als {sha} committet.",
-    "other": "{count} Dateien als {sha} committet."
-  },
-  "undoCommit": "Letzten Commit rückgängig machen",
-  "undone": "Der letzte Commit ist rückgängig gemacht; seine Änderungen sind zurück.",
+  "undoCommit": "Rückgängig",
+  "undone": "Commit rückgängig gemacht: Änderungen und Nachricht sind zurück.",
   "staleSelection": "Dateien haben sich geändert, seit sie angezeigt wurden. Die Liste ist aktualisiert; wählen Sie sie erneut aus.",
-  "hookFailed": "{hook} ist fehlgeschlagen. Nichts wurde committet.",
+  "hookFailed": "{hook} hat den Commit gestoppt.",
   "hookToolMissing": "{hook} hat {tool} nicht gefunden. Nichts wurde committet.",
   "hookTimeout": "Ein Hook hat das Zeitlimit überschritten und wurde gestoppt. Nichts wurde committet.",
   "commitCancelled": "Der Commit wurde abgebrochen. Nichts wurde committet.",
   "commitInterrupted": "Die Verbindung zur Begleit-App endete während des Commits. Ob er erstellt wurde, ist nicht bekannt: Er wurde nicht erneut versucht. Sehen Sie sich die Änderungen an, wenn die Begleit-App zurück ist.",
 
-  "rollbackTitle": "Zurücksetzen",
-  "rollbackSummary": "Alle Änderungen an diesen Dateien seit dem letzten Commit werden verworfen.",
-  "rollbackDeleteAdded": "Lokale Kopien hinzugefügter Dateien löschen",
-  "rollbackTrash": "Gelöschte Dateien kommen in den Papierkorb.",
-  "rollbackRun": "Zurücksetzen",
-  "rolledBack": {
-    "one": "{count} Datei zurückgesetzt.",
-    "other": "{count} Dateien zurückgesetzt."
+  "commitWhat": {
+    "files": {
+      "one": "{count} Datei",
+      "other": "{count} Dateien"
+    },
+    "parts": {
+      "one": "{count} Teil",
+      "other": "{count} Teile"
+    },
+    "both": "{files} und {parts}"
   },
-  "undoRollback": "Zurücksetzen rückgängig machen",
+  "commitTo": {
+    "to": "{what} nach {branch} committen",
+    "plain": "{what} committen"
+  },
+  "commitWhyNot": {
+    "nothing": "Dateien zum Committen auswählen",
+    "message": "Zuerst eine Nachricht schreiben"
+  },
+  "commitAs": "als {name}",
+  "commitAsTitle": "{who} — aus Ihrer Git-Konfiguration",
+  "runsHooks": "führt Ihre Git-Hooks aus",
+  "runsHooksTitle": "{hooks} laufen vor dem Commit, wie in Ihrem Terminal.",
+  "commitMore": "Weitere Möglichkeiten zum Committen",
+  "skipHooks": "Hooks beim nächsten Commit überspringen",
+  "commitWithoutHooks": "Ohne Hooks committen…",
+  "commitWithoutHooksTitle": "Ohne Hooks committen?",
+  "commitWithoutHooksRun": "Ohne Hooks committen",
+  "committedTo": {
+    "to": "„{summary}“ nach {branch} committet.",
+    "plain": "„{summary}“ committet."
+  },
+  "committedFiles": {
+    "one": "{count} Datei",
+    "other": "{count} Dateien"
+  },
+  "committedSha": "Commit {sha}",
+  "undoOther": "Letzten Commit rückgängig machen…",
+  "undoOtherTitle": "Den letzten Commit rückgängig machen?",
+  "undoOtherBy": "von {author} · {time} · {sha}",
+  "undoOtherBody": "Seine Änderungen kommen als nicht committete Änderungen zurück; seine Nachricht kommt zurück ins Nachrichtenfeld.",
+  "undoOtherNotPushed": "Er ist nicht gepusht, daher ändert sich auf {host} nichts.",
+  "discardBack": "zurück auf den letzten Commit",
+  "discardNewKept": "neue Datei, bleibt erhalten",
+  "discardNewTrash": "neue Datei → Papierkorb",
+  "discardNothing": "Nichts zu verwerfen: Neue Dateien bleiben erhalten.",
+  "discardUndone": {
+    "one": "Die Datei ist wieder so, wie sie war.",
+    "other": "Die {count} Dateien sind wieder so, wie sie waren."
+  },
+  "pushRow": {
+    "one": "↑ {count} Commit zum Pushen nach {host}",
+    "other": "↑ {count} Commits zum Pushen nach {host}"
+  },
+  "publishRow": "{branch} ist noch nicht auf {host}.",
+  "publishRun": "Branch veröffentlichen",
+  "publishTitle": "Branch veröffentlichen",
+  "publishBody": "Dieser Push legt ihn dort an und verknüpft beide.",
+  "behindRow": {
+    "one": "↓ {host} hat {count} neuen Commit auf {branch} (Stand Ihres letzten Fetch). Führen Sie zuerst im Terminal einen Pull aus:",
+    "other": "↓ {host} hat {count} neue Commits auf {branch} (Stand Ihres letzten Fetch). Führen Sie zuerst im Terminal einen Pull aus:"
+  },
+  "lastCommit": "Letzter Commit",
+  "now": "Jetzt",
+
+  "rollbackTitle": {
+    "one": "Änderungen in {count} Datei verwerfen?",
+    "other": "Änderungen in {count} Dateien verwerfen?"
+  },
+  "rollbackDeleteAdded": "Neue Dateien in den Papierkorb verschieben",
+  "rollbackRun": "Verwerfen",
+  "rolledBack": {
+    "one": "Änderungen in {count} Datei verworfen.",
+    "other": "Änderungen in {count} Dateien verworfen."
+  },
 
   "pushTitle": "Push",
   "pushRun": "Push",
-  "pushOpen": "Push…",
   "push": {
     "reading": "Wird gelesen, was gepusht würde…",
     "target": "{branch} → {target}",
     "host": "auf {host}",
-    "setsUpstream": "Der Upstream wird festgelegt.",
-    "behind": {
-      "one": "Bei Ihrem letzten Fetch hatte der Remote-Branch {count} Commit, den dieser Branch nicht hat.",
-      "other": "Bei Ihrem letzten Fetch hatte der Remote-Branch {count} Commits, die dieser Branch nicht hat."
-    },
     "firstTime": "Dies ist der erste Push dieses Projekts zu {remote}: Die Begleit-App bittet Sie, ihn zuerst zu erlauben.",
     "commits": {
       "more": "Mehr als {count} Commits; die ersten {count}:",
@@ -233,13 +289,13 @@
     "awaiting": "Erlauben Sie den Push im Fenster der Begleit-App.",
     "close": "Schließen",
     "pushed": {
-      "upToDate": "{target} war bereits auf dem neuesten Stand.",
+      "upToDate": "{host} hatte bereits alles auf {branch}.",
       "pushed": {
-        "one": "{count} Commit zu {target} gepusht.",
-        "other": "{count} Commits zu {target} gepusht."
+        "one": "{count} Commit nach {host} ({branch}) gepusht.",
+        "other": "{count} Commits nach {host} ({branch}) gepusht."
       }
     },
-    "upstreamSet": "Der Upstream ist jetzt {upstream}.",
+    "upstreamSet": "Der Branch ist veröffentlicht als {upstream}.",
     "notOffered": "Diese Begleit-App kann noch nicht pushen.",
     "rejected": "Der Remote-Branch hat Commits, die dieser Branch nicht hat. Führen Sie im Terminal einen Pull aus und pushen Sie dann erneut.",
     "remoteRejected": "Das Remote hat den Push abgelehnt: ein Hook des Servers oder ein geschützter Branch. Seine Ausgabe:",
@@ -247,7 +303,7 @@
     "needsInput": "Git oder ssh wollte etwas fragen – einen Benutzernamen, ein Passwort, die Passphrase eines Schlüssels oder einen Host-Schlüssel. Die Seite beantwortet so etwas nie. Pushen Sie im Terminal:",
     "noRemote": "Das Projekt hat kein Remote, zu dem gepusht werden kann. Fügen Sie im Terminal eines hinzu:",
     "ambiguous": "Der Branch hat keinen Upstream, und nichts wählt eines der Remotes ({remotes}). Legen Sie den Upstream im Terminal fest:",
-    "detached": "HEAD ist losgelöst: Es gibt keinen Branch zum Pushen.",
+    "detached": "Sie sind auf keinem Branch, daher gibt es nichts zu pushen.",
     "timeout": "Der Push lief länger als {limit} und wurde gestoppt, mit allem, was er gestartet hatte.",
     "network": "Das Remote war nicht erreichbar. Nichts wurde gepusht.",
     "hookFailed": "{hook} hat den Push gestoppt. Nichts wurde gepusht.",
@@ -427,8 +483,6 @@
   "deleteFileTitle": "{path} löschen?",
   "deleteFileBody": "Sie kommt in den Papierkorb; die Begleit-App behält vorher eine Kopie davon.",
   "deleteRun": "Löschen",
-
-  "hooksWillRun": "Hooks, die laufen: {hooks}",
   "hooksWereSkipped": "Übersprungen: {hooks}.",
   "indexKept": "Eine im Terminal gestagte abweichende Version bleibt im Index: {paths}.",
   "hookChangedCommit": "Ein Hook hat geändert, was committet wurde: {paths}.",
@@ -436,9 +490,9 @@
   "hookOutput": "Ausgabe von Git und den Hooks",
   "retry": "Erneut versuchen",
   "captureAgain": "Umgebung erneut erfassen…",
-  "undoCommitTitle": "Letzten Commit rückgängig machen",
-  "rollbackNoTrash": "Die Begleit-App kann Dateien noch nicht in den Papierkorb verschieben: Hinzugefügte Dateien bleiben auf der Festplatte.",
-  "rollbackBefore": "Die Begleit-App bewahrt zuerst den aktuellen Text jeder Datei als „Vor dem Zurücksetzen“ auf.",
+  "undoCommitTitle": "Diesen Commit rückgängig machen",
+  "rollbackNoTrash": "Die Begleit-App kann Dateien noch nicht in den Papierkorb verschieben: Neue Dateien bleiben auf der Festplatte.",
+  "rollbackBefore": "Das lässt sich rückgängig machen: Die Begleit-App behält zuvor eine Kopie jeder Datei.",
 
   "errors": {
     "invalidParams": "Die Begleit-App hat die Anfrage nicht angenommen.",
@@ -479,7 +533,7 @@
     },
     "aHook": "Ein Hook",
     "aProgram": "ein Programm",
-    "hookFailedNext": "Beheben Sie, was er meldet, und committen Sie erneut, oder deaktivieren Sie „Git-Hooks ausführen“, um pre-commit und commit-msg zu überspringen.",
+    "hookFailedNext": "Nichts wurde committet; Ihre Nachricht und Ihre Auswahl bleiben erhalten.",
     "hookToolPath": {
       "captured": "Die Begleit-App führt Hooks mit dem am {when} erfassten PATH aus. Fügen Sie den Ordner des Tools hinzu oder prüfen Sie den Hook:",
       "none": "Die Begleit-App führt Hooks mit einem Standard-PATH aus: Es wurde keine Umgebung erfasst. Fügen Sie den Ordner des Tools hinzu oder prüfen Sie den Hook:"
@@ -564,7 +618,11 @@
     "forgetOf": "{name} vergessen",
     "forgetTitle": "Aus dieser Liste entfernen und die Kopien der Begleit-App davon löschen. Die Datei selbst bleibt unverändert.",
     "settingsTitle": "Wenn eine Datei ankommt",
-    "reuseTab": "In diesem Tab öffnen",
+    "openIn": "Dateien und Scratch-Dateien öffnen in",
+    "openInChoice": {
+      "last-active": "Der zuletzt aktive DevTab.Dev-Tab",
+      "new-tab": "Ein neuer Tab"
+    },
     "bringForward": "Dieses Fenster nach vorn holen",
     "commandHint": "Um eine Datei vom Terminal aus hier zu öffnen:",
     "copyToScratch": "In eine Scratch-Datei kopieren",

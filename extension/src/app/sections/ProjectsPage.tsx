@@ -171,7 +171,17 @@ const Workspace = ({
         activate={activate}
         hintOf={(view, title) => hintOf(keys, viewKeys[view], title)}
         parts={{
-          files: <ProjectTree workspace={workspace} />,
+          files: (
+            <ProjectTree
+              workspace={workspace}
+              clipboard={behaviors.clipboard}
+              onShowHistory={target => {
+                workspace.open(target);
+                setHistoryAsked(n => n + 1);
+                ask('history');
+              }}
+            />
+          ),
           commit: <CommitPanel workspace={workspace} keys={keys} />,
           editor: (
             <EditorPane
@@ -188,7 +198,14 @@ const Workspace = ({
               }}
             />
           ),
-          history: <HistoryPanel key={historyAsked} workspace={workspace} lastVisit={lastVisit} />,
+          history: (
+            <HistoryPanel
+              key={historyAsked}
+              workspace={workspace}
+              lastVisit={lastVisit}
+              clipboard={behaviors.clipboard}
+            />
+          ),
           find: <SearchPanel workspace={workspace} />,
         }}
       />
@@ -227,7 +244,8 @@ export const ProjectsPage = ({
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
   const arrivals = useArrivals(route.open);
-  // One backend for the page's life in the section, holding the one port; let go when the section closes (§8.2).
+  // One backend for the page's life in the section, over the worker's one connection (its own port of chrome.runtime
+  // to the service worker, src/projects/relayConnection.ts); let go when the section closes.
   // Made in an effect, not during render: what the effect's cleanup disposed is never used again.
   const [backend, setBackend] = useState<ProjectBackend | null>(null);
   useEffect(() => {

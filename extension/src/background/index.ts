@@ -2,10 +2,14 @@
  * The service worker: the toolbar button's click, when the chosen button has no popup (src/toolbar/index.ts; with a
  * popup Chrome sends no click and nothing listens), and the licence (src/background/licence) with the plans list.
  * The network is only there, only to the licence configuration's origin (src/licence), only with a licence — or for the
- * plans list when the person asks; the store build's configuration has no origin yet, so nothing is ever sent. No DOM,
- * no Native Messaging (the Projects section shows its demo until the companion exists).
+ * plans list when the person asks; the store build's configuration has no origin yet, so nothing is ever sent. And the
+ * extension's one connection to the companion (src/background/companion): the Native Messaging port every page of ours
+ * uses through a port of its own to this worker; and the register of our tabs (src/background/tabs, D63), where a file or
+ * a scratch the companion opens goes. No DOM.
  */
+import { startCompanionWorker } from './companion';
 import { startLicence } from './licence';
+import { startTabRegistry } from './tabs';
 import { createDebug } from '@extension/logger';
 import { licence } from '@src/licence';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
@@ -26,3 +30,11 @@ listenForClicks(
 
 // At the script's first run, so a message or an event that woke the worker reaches its listener.
 startLicence({ chrome, config: licence });
+
+// The companion's one port, at the same first run: a page's port that woke the worker reaches the hub. Chrome's own
+// start wakes the worker too (the listener is the reason it does), so a companion turned on is connected with the
+// browser, before any page of ours is opened.
+// The register of our tabs (D63), at the same first run: which tab the person used last, where a file or a scratch the
+// companion opens goes.
+startCompanionWorker(chrome, startTabRegistry(chrome));
+chrome.runtime.onStartup.addListener(() => undefined);

@@ -2,8 +2,8 @@
  * The provider `disk` (D59; D58 — the default): the scratches are files in the companion's folder of scratches, and the
  * page reaches them only by the companion's methods `scratch.*` (the contract's
  * ../api/companion-api-v1/methods/scratch.*.schema.json; ./diskWire.ts) and only by the companion's `id`, never by a
- * path. The one module that knows their wire. The calls go through the page's backend (the section's one port,
- * ../backend.ts): a method the companion's `welcome` does not list is refused there and never sent, and `unavailable()`
+ * path. The one module that knows their wire. The calls go through the page's backend (over the worker's one
+ * connection, ../backend.ts): a method the companion's `welcome` does not list is refused there and never sent, and `unavailable()`
  * asks the same list — and the connection —, so the engine waits (`no-companion`, `not-offered`) instead of failing.
  *
  * A text is written from the version it was read at (`baseVersion`, an opaque string compared only for equality): one
@@ -16,9 +16,13 @@
  * companion would (`too-large`); a name is one the copy made by the companion's rules (./store.ts `parseName`,
  * `nameProblem`), cut to its `maxScratchNameChars`, so none the page sends is refused.
  *
+ * Each change in the folder — by a page, the companion's menu bar, the terminal or another program — is the companion's
+ * event `scratch.changed` (D63), where its `welcome.events` names it: told to the engine with the scratch's state, and
+ * the engine then asks no more on a timer (`pushes()`). An older companion sends none: the engine lists the folder
+ * every period, as before.
+ *
  * What `scratch.*` lacks for sync is said in tasks/scratch-replica.done.md: no way to name the new scratch's id (the
- * copy's id and the companion's differ for a scratch made in the browser), no `baseVersion` on delete and rename, no
- * event when the folder changes (the engine lists it now and then).
+ * copy's id and the companion's differ for a scratch made in the browser), no `baseVersion` on delete and rename.
  */
 import { SCRATCH_ID, SCRATCH_METHODS, summaryOf, textOf } from './diskWire';
 import { SCRATCH_NAME_MAX, limitName, nameProblem } from './store';
@@ -26,11 +30,33 @@ import { companionShown } from '../backend';
 import { isCompanionError } from '../types';
 import type { ProjectBackend } from '../backend';
 import type { ScratchMethod, ScratchSummary } from './diskWire';
-import type { ProviderAnswer, RemoteScratch, RemoteText, ScratchSyncProvider, ScratchUnavailable } from './provider';
+import type {
+  ProviderAnswer,
+  RemoteChangeSaid,
+  RemoteScratch,
+  RemoteText,
+  ScratchSyncProvider,
+  ScratchUnavailable,
+} from './provider';
 import type { ScratchRefusal } from './store';
 
 /** What the provider needs of the page's backend. */
-export type ScratchBackend = Pick<ProjectBackend, 'call' | 'capabilities' | 'status' | 'onState'>;
+export type ScratchBackend = Pick<ProjectBackend, 'call' | 'capabilities' | 'status' | 'onState' | 'subscribe'>;
+
+/** The companion's event of a scratch that changed in its folder (D63). */
+export const SCRATCH_CHANGED = 'scratch.changed';
+
+const nullableText = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
+/** What `scratch.changed` says, or null when it is not in the contract's shape. */
+export const changeOf = (data: unknown): RemoteChangeSaid | null => {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
+  const { id, deleted, version, name, language } = data as Record<string, unknown>;
+  if (typeof id !== 'string' || !SCRATCH_ID.test(id) || typeof deleted !== 'boolean') return null;
+  return deleted
+    ? { id, deleted, version: null, name: null, language: null }
+    : { id, deleted, version: nullableText(version), name: nullableText(name), language: nullableText(language) };
+};
 
 const unreadable = (method: ScratchMethod): Error =>
   new Error(`the companion answered ${method} in a shape this page does not read`);
@@ -182,6 +208,18 @@ export const diskProvider = (backend: ScratchBackend): ScratchSyncProvider => {
       }
       return { ok: true, value: null };
     },
-    subscribe: listener => backend.onState(listener),
+    subscribe(listener) {
+      const undoState = backend.onState(() => listener());
+      const undoEvent = backend.subscribe(null, event => {
+        if (event.name !== SCRATCH_CHANGED) return;
+        const said = changeOf(event.data);
+        if (said) listener(said);
+      });
+      return () => {
+        undoState();
+        undoEvent();
+      };
+    },
+    pushes: () => backend.capabilities().events?.includes(SCRATCH_CHANGED) === true,
   };
 };

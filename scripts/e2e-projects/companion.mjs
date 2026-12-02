@@ -47,7 +47,11 @@
 // on disk now, the mode and the reason the rules give them now).
 //
 // `installs` is what each `hello` said in `install` (step O3), oldest first: the number as the companion would keep it,
-// or null — none sent, or not in the contract's shape (the companion ignores such a one).
+// or null — none sent, or not in the contract's shape (the companion ignores such a one). `languagesSaid` is what each
+// `hello` said in `languages` (D62), or null; `helloLanguages: 'refuse'` is a companion before that field: it answers a
+// `hello` with it `invalid-params` and announces none of the field's limits. A companion whose welcome names the event
+// `scratch.changed` (the contract's welcome vector does) sends it on each change of a scratch (D63);
+// `scratchEvents: false` is one before the event: its welcome names no events.
 //
 // `log: '<level>'` is a companion that accepts records from the browser (`[browser] accept = true`, `devtab log browser
 // on`) up to that level: it offers `log.write` (the companion's stage Л2), says the level in `companion.state.log`, and
@@ -298,6 +302,8 @@ export const createCompanion = ({
   logRate = 600,
   scratches = false,
   scratchesAtStart = [],
+  helloLanguages = 'take',
+  scratchEvents = true,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -348,6 +354,12 @@ export const createCompanion = ({
     ...offeredWelcome,
     limits: contentFlag ? { ...offeredWelcome.limits, ...announced } : { maxRequestBytes, maxTextBytes, ...announced },
   };
+  // A companion before `scratch.changed` names no events in its welcome (the field came with it).
+  if (!scratchEvents) delete welcome.events;
+  // A companion before `hello.languages` announces none of its limits.
+  if (helloLanguages === 'refuse')
+    for (const key of ['maxScratchLanguages', 'maxScratchLanguageLabelChars', 'maxScratchLanguageExtensions'])
+      delete welcome.limits[key];
   const historyPage = welcome.limits.maxHistoryPage ?? 500;
   /**
    * An answer as this companion gives it: without the points' `content` when it is older than the field;
@@ -660,6 +672,8 @@ export const createCompanion = ({
   let lastSend = null;
   /** `hello.install` of each handshake (null: none, or malformed). */
   const installs = [];
+  /** `hello.languages` of each handshake (null: none sent). */
+  const languagesSaid = [];
   /** The batches of records `log.write` took, in order; the level its answers name. */
   const logs = [];
   let logLevel = log || 'off';
@@ -1173,9 +1187,12 @@ export const createCompanion = ({
           paths: [],
         });
       const status = statusOf(p);
+      // Against what `git.status` answered: the vectors' status until something changes (their binary file's bytes
+      // hash is the real one, which this companion does not compute).
+      const served = p.status && !changed ? p.status.files : status;
       const stale = selection
         .map(({ path }) => {
-          const now = status.find(f => f.path === path);
+          const now = served.find(f => f.path === path);
           const was = shown.get(path);
           return (now?.diskHash ?? null) === (was.diskHash ?? null) &&
             (now?.diskHash != null || (now?.diskBytesHash ?? null) === (was.diskBytesHash ?? null))
@@ -1530,7 +1547,16 @@ export const createCompanion = ({
   for (const spec of openedAtStart) opened.offer({ ...spec, claimed: true });
 
   // Scratches on disk (D58): answered only where `scratches` announces them.
-  const scratchFolder = scratchMethods({ error, now, limits: welcome.limits });
+  // Each change of a scratch goes to the page as the event `scratch.changed` (D63), after the answer that made it —
+  // where the welcome names the event (`scratchEvents`).
+  const scratchFolder = scratchMethods({
+    error,
+    now,
+    limits: welcome.limits,
+    changed: data => {
+      if (welcome.events?.includes('scratch.changed')) queueMicrotask(() => tell('scratch.changed', null, data));
+    },
+  });
   Object.assign(methods, scratchFolder.methods);
   for (const spec of scratchesAtStart) scratchFolder.add(spec);
 
@@ -1543,6 +1569,7 @@ export const createCompanion = ({
     projects,
     subscribed,
     installs,
+    languagesSaid,
     logs,
     /** What the answers of `log.write` name from now on. */
     setLogLevel(level) {
@@ -1555,6 +1582,14 @@ export const createCompanion = ({
         installs.push(
           typeof frame.install === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(frame.install) ? frame.install : null,
         );
+        languagesSaid.push(frame.languages === undefined ? null : copy(frame.languages));
+        // A companion before the field reads `hello` strictly: an unknown field is `invalid-params`, and it hangs up.
+        if (helloLanguages === 'refuse' && frame.languages !== undefined)
+          return send({
+            type: 'error',
+            id: null,
+            error: { code: 'invalid-params', message: 'unknown field `languages` in hello' },
+          });
         if (mode === 'not-running')
           return send({
             type: 'error',
@@ -1672,6 +1707,19 @@ export const createCompanion = ({
     setConfirm(answer) {
       confirm = answer;
     },
+    /**
+     * The person ran `devtab add --write` (or `devtab add`, `write` false) in the project's folder: its class is set in
+     * the terminal, told as the companion tells any change of class (`project.changed`, then `projects.changed`).
+     */
+    addInTerminal(id = PROJECT, write = true) {
+      const p = projects.get(id);
+      if (!p) return;
+      p.cls = write ? 'mine' : 'view';
+      p.via = 'terminal';
+      changed = true;
+      tell('project.changed', id, { class: p.cls, via: 'terminal' });
+      tell('projects.changed', null, {});
+    },
     /** The person ran `devtab push-allow` in the project's folder: its pushes go without asking. */
     allowPush(id = PROJECT) {
       const p = projects.get(id);
@@ -1683,6 +1731,19 @@ export const createCompanion = ({
     },
     /** A file opened from the system (step O2), and its one-time token: `{ token, file }`. */
     offerFile: spec => opened.offer(spec),
+    /** A scratch the companion opened (D63: New Scratch, `devtab scratch new`): its token, claimed as `kind: "scratch"`. */
+    offerScratch: id =>
+      opened.offer({
+        scratch: scratchFolder.summaryOf(id) ?? {
+          id,
+          name: 'scratch',
+          language: 'text',
+          size: 0,
+          created: now(),
+          modified: now(),
+          version: '0000000000000000',
+        },
+      }).token,
     changeOpenedOnDisk: (file, text) => opened.changeOnDisk(file, text),
     replaceOpened: file => opened.replace(file),
     /** A copy in an opened file's history (`content: false`: noted without its text); the point back. */

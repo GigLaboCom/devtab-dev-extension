@@ -289,6 +289,12 @@ test('the Settings page: its tabs and search are the shell’s step; its compani
   assert.deepEqual(plan('extension/src/app/settings/catalog.ts', 'scripts/e2e-settings.mjs').full, []);
 });
 
+test('the tab that tells the worker where it is (D63): the shell’s step and the projects’ (where openings go)', () => {
+  assert.deepEqual(plan('extension/src/app/tabPresence.ts').e2e, ['projects', 'shell']);
+  assert.deepEqual(plan('extension/src/shared/tabWire.ts').e2e, ['projects', 'shell']);
+  assert.deepEqual(plan('extension/src/app/tabPresence.ts').full, []);
+});
+
 test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {
   assert.deepEqual(plan('extension/src/i18n/locales/de/history.json').e2e, ['history', 'languages']);
   assert.deepEqual(plan('extension/src/i18n/locales/ru/projectsDemo.json').e2e, [

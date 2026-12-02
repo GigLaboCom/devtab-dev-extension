@@ -1,14 +1,16 @@
 /**
- * The page's connection to the companion and its states (the companion's specification §8.2, §8.3, §8.5). The page of
- * the Projects section holds the one port (opened on entering the section, closed on leaving it and with the tab); the
- * service worker takes no part.
+ * The connection to the companion and its states (the companion's specification §8.2, §8.3, §8.5). The extension holds
+ * ONE: the service worker runs this state machine over the one Native Messaging port (src/background/companion), and
+ * every page of ours sees it through a port of `chrome.runtime` (./relayConnection.ts, the same interface) — three
+ * tabs are one port to the relay, not three. What follows is the worker's view; a page mirrors it.
  *
- *   no-permission     `nativeMessaging` is not granted: the demo, and «Connect the companion» (a click asks Chrome;
- *                     granted but no `connectNative` on this page yet → the page reloads, finding 8)
+ *   no-permission     `nativeMessaging` is not granted: the demo, and «Connect the companion» (a click on a page asks
+ *                     Chrome, the worker connects once it is granted)
  *   not-installed     Chrome finds no host (no manifest, no program — finding 6), or the host does not allow this
  *                     extension
  *   not-running       the relay could not reach the supervisor (its `not-running` before it exits, finding 7), or the
- *                     supervisor is full: tried again every 5 s by itself. Reached from a lost connection it is `held`:
+ *                     supervisor is full: tried again every 5 s by itself while a page is there to see it
+ *                     (`keepTrying`). Reached from a lost connection it is `held`:
  *                     the page keeps the companion's projects, what is open and its unsaved edits (not the demo) and
  *                     what the companion offered, while every call fails at once. The hold lasts until a companion
  *                     answers again: a state reached while holding — the companion removed (`not-installed`), the
@@ -24,11 +26,12 @@
  *                     pause; the page reads everything again once a new `hello` is answered, as it did for
  *                     `server.restarted`
  * `paused` is typed but not reached (no companion version pauses its writes yet). `projects.changed` — a project added
- * or removed — reads the list again, so an added first project turns `ready-empty` into `ready`. The permission removed in chrome://extensions → `no-permission`, and the page closes its port
- * itself: Chrome does not close an open one (finding 8).
+ * or removed — reads the list again, so an added first project turns `ready-empty` into `ready`. The permission removed
+ * in chrome://extensions → `no-permission`, and the port is closed here: Chrome does not close an open one (finding 8).
  */
 import { API_VERSIONS, openClient, realTimers } from './companion/client';
 import { CompanionError } from './types';
+import type { ScratchLanguage } from './api/types.gen';
 import type { ConnectionStatus } from './backend';
 import type { CompanionClient, CompanionEventFrame, Handshake, Timers, Welcome } from './companion/client';
 import type { OpenLink } from './companion/link';
@@ -47,8 +50,25 @@ export interface ConnectionDeps {
   extension: string;
   /** This installation's number, said in every `hello` (./companionInstall.ts); absent or null: said without it. */
   install?: CompanionInstall;
-  /** Reloads the section's page (after a grant, when `connectNative` has not appeared). */
-  reload(): void;
+  /**
+   * The languages of the page's editor, said in every `hello` (D62, `hello.languages`); absent, null or failing: said
+   * without them. A companion before the field refuses a `hello` that has it (`invalid-params`, before its `welcome`):
+   * the connection then shakes hands again at once without it, and leaves it out until this connection is made again
+   * or a companion announces the field's limits (`welcome.limits.maxScratchLanguages`) — one more handshake per start
+   * of the worker with an older companion, never a loop.
+   */
+  languages?: () => Promise<readonly ScratchLanguage[] | null>;
+  /**
+   * Reloads the page (after a grant, when `connectNative` has not appeared on it — finding 8); absent (the service
+   * worker, which cannot reload itself): it connects anyway, and a port that cannot be opened says `no-permission`.
+   */
+  reload?(): void;
+  /**
+   * Whether `not-running` is tried again on its timer; absent: always. The worker's answer is «while a page is
+   * attached»: with none, nobody waits for the companion, and the worker tries again when one comes (or at its next
+   * start) instead of starting the relay every 5 s in the background.
+   */
+  keepTrying?: () => boolean;
   retryMs?: number;
   reconnectMs?: readonly number[];
   timers?: Timers;
@@ -80,6 +100,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   const now = deps.now ?? Date.now;
   const retryMs = deps.retryMs ?? RETRY_MS;
   const reconnectMs = deps.reconnectMs ?? RECONNECT_MS;
+  const keepTrying = deps.keepTrying ?? (() => true);
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
   const eventListeners = new Set<(event: CompanionEventFrame) => void>();
   let current: ConnectionStatus = { state: 'no-permission', connecting: true };
@@ -93,6 +114,8 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   let disposed = false;
   let generation = 0;
   let waiters: { resolve(client: CompanionClient): void; reject(error: CompanionError): void }[] = [];
+  /** False once a companion refused `hello.languages`; true again when one announces the field's limits. */
+  let takesLanguages = true;
 
   /** The page holds on to a companion it was connected to: winning its port back, or `held`. */
   const holding = (): boolean => current.state === 'reconnecting' || current.held === true;
@@ -155,6 +178,16 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     return { state: 'not-running', connecting: false, detail: reason.message, retryAt: now() + retryMs };
   };
 
+  /** The list for `hello.languages`, unless this companion did not take it; any failure only leaves it out. */
+  const languagesOf = async (): Promise<readonly ScratchLanguage[] | null> => {
+    if (!takesLanguages || !deps.languages) return null;
+    try {
+      return await deps.languages();
+    } catch {
+      return null;
+    }
+  };
+
   /** The number for `hello`, made at the first connection; any failure of its storage only leaves it out. */
   const installNumber = async (): Promise<string | null> => {
     try {
@@ -171,14 +204,24 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     set({ ...current, connecting: true });
     attempt = (async () => {
       const install = await installNumber();
+      const languages = await languagesOf();
       // Left, or the permission removed, while the storage answered: no port is opened for nothing.
       if (disposed || mine !== generation) return;
-      const { handshake, client: next } = await openClient({
-        openLink: deps.openLink,
-        extension: deps.extension,
-        ...(install !== null && { install }),
-        timers,
-      });
+      const shake = (withLanguages: boolean) =>
+        openClient({
+          openLink: deps.openLink,
+          extension: deps.extension,
+          ...(install !== null && { install }),
+          ...(withLanguages && languages && { languages }),
+          timers,
+        });
+      let { handshake, client: next } = await shake(true);
+      if (languages && handshake.kind === 'refused' && handshake.code === 'invalid-params') {
+        // A companion before `hello.languages`: the same handshake again at once, without the field (once).
+        takesLanguages = false;
+        if (disposed || mine !== generation) return;
+        ({ handshake, client: next } = await shake(false));
+      }
       if (disposed || mine !== generation) {
         next?.close();
         return;
@@ -195,11 +238,13 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
         // A companion the page was connected to stopped: the page holds on to what it showed while it tries again, and
         // while it cannot (removed, another version): what is open waits for a companion that answers.
         set(held(status));
-        if (status.state === 'not-running') later(() => void connect(), retryMs);
+        if (status.state === 'not-running' && keepTrying()) later(() => void connect(), retryMs);
         return;
       }
       client = next;
       lastWelcome = next.welcome;
+      // A companion that announces the field's limits takes it: the next `hello` says the languages again.
+      if (next.welcome.limits.maxScratchLanguages !== undefined) takesLanguages = true;
       lost = 0;
       next.onEvent(event => {
         if (event.name === 'server.restarted') void relist(next);
@@ -290,7 +335,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       // First thing in the click: Chrome takes a request only inside the user's gesture.
       const granted = await deps.permission.request();
       if (!granted || disposed) return false;
-      if (!deps.permission.usable()) deps.reload();
+      if (!deps.permission.usable() && deps.reload) deps.reload();
       else await connect();
       return true;
     },

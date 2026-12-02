@@ -16,13 +16,18 @@
  * (the other version kept as a copy with a new name) are each a line. A provider not turned on that can be reached and
  * keeps scratches not here is counted, with «Turn on sync» — what D58's «Move here» became: the engine then brings them
  * here, nothing is moved by hand.
+ *
+ * A scratch's right click, Shift+F10 or menu key opens the page's own menu (D65), not Chrome's link menu: Open, Open
+ * in new tab — the link's address in a tab of its own, as Chrome's menu did — and Delete… — the same question as its
+ * button.
  */
 import { DeleteScratchDialog } from './DeleteScratchDialog';
 import { TEXT, formatSize, formatTime, printable, scratchRefusal, syncReason } from './text';
-import { routeHash } from '../route';
+import { go, routeHash } from '../route';
 import { labelOf } from '@src/compare/languages';
 import { fileName } from '@src/projects/scratch/store';
 import { Button } from '@workspace/ui/button';
+import { useContextMenu } from '@workspace/ui/context-menu';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { KeyHint } from '../shell/sectionKeys';
@@ -97,6 +102,30 @@ export const ScratchGroup = ({ scratches, onNew, newHint }: ScratchGroupProps): 
     setProblem(done.ok ? null : scratchRefusal(done.refused));
   };
 
+  // A scratch's own menu (D65).
+  const menu = useContextMenu(target => {
+    const id = target.closest<HTMLElement>('[data-scratch]')?.dataset.scratch;
+    const scratch = list?.scratches.find(s => s.id === id);
+    if (!scratch) return null;
+    return [
+      {
+        id: 'open',
+        label: TEXT.menu.open,
+        onSelect: () => go(routeHash({ section: 'projects', scratch: scratch.id })),
+      },
+      {
+        id: 'open-in-new-tab',
+        label: TEXT.menu.openInNewTab,
+        onSelect: () => {
+          const address = new URL(routeHash({ section: 'projects', scratch: scratch.id }), window.location.href);
+          window.open(address.href, '_blank', 'noopener');
+        },
+      },
+      'separator',
+      { id: 'delete', label: TEXT.deleteScratch, destructive: true, onSelect: () => setDeleting(scratch) },
+    ];
+  }, TEXT.menu.scratches);
+
   const shown = status.providers.filter(p => p.id === 'disk' || p.id === 'sync');
   return (
     <section className="kit-projects-home-part" aria-labelledby="scratches-title" data-scratch-sync-on={on?.join(',')}>
@@ -162,11 +191,11 @@ export const ScratchGroup = ({ scratches, onNew, newHint }: ScratchGroupProps): 
       )}
       {list && list.scratches.length === 0 && <p className="kit-projects-part-hint">{TEXT.noScratches}</p>}
       {list && list.scratches.length > 0 && (
-        <ul className="kit-projects-list" aria-label={TEXT.scratchesTitle}>
+        <ul className="kit-projects-list" aria-label={TEXT.scratchesTitle} {...menu.area}>
           {list.scratches.map(scratch => {
             const name = printable(fileName(scratch));
             return (
-              <li key={scratch.id} className="kit-projects-scratch">
+              <li key={scratch.id} className="kit-projects-scratch" data-scratch={scratch.id}>
                 <a
                   className="kit-projects-item"
                   href={routeHash({ section: 'projects', scratch: scratch.id })}
@@ -188,6 +217,7 @@ export const ScratchGroup = ({ scratches, onNew, newHint }: ScratchGroupProps): 
           })}
         </ul>
       )}
+      {menu.menu}
       <DeleteScratchDialog
         scratch={deleting}
         synced={!!on?.length}

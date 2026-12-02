@@ -49,8 +49,13 @@ const setup = ({
   scratches = true,
   held = true,
   on = ['disk'] as ScratchProviderId[],
-}: { scratches?: boolean; held?: boolean; on?: ScratchProviderId[] } = {}) => {
-  const fake = fakeCompanion({ scratches, wait: () => new Promise(resolve => setTimeout(resolve, 1)) });
+  scratchEvents = true,
+}: { scratches?: boolean; held?: boolean; on?: ScratchProviderId[]; scratchEvents?: boolean } = {}) => {
+  const fake = fakeCompanion({
+    scratches,
+    scratchEvents,
+    wait: () => new Promise(resolve => setTimeout(resolve, 1)),
+  });
   const backend = chosenBackend(
     createConnection({ permission: gate(held), openLink: fake.openLink, extension: '1', reload: vi.fn() }),
     demoBackend({ wait: () => Promise.resolve() }),
@@ -158,6 +163,76 @@ describe('the copy of the scratches and its sync, on the page', () => {
     const id = made.fake.companion.addScratch({ name: 'scratch', language: 'rust', text: 'fn main() {}\n' });
     show(made, `#/projects/scratches/${id}`);
     await settle(() => expect(screen.getAllByText('scratch.rs').length).toBeGreaterThan(0));
+    expect(screen.queryByText('This scratch no longer exists.')).toBeNull();
+  });
+
+  it('an address to a scratch made on disk after the page synced asks the companion at once, not at the next period (D63)', async () => {
+    // A companion before `scratch.changed`: nothing tells the page but the address.
+    const made = show(setup({ scratchEvents: false }));
+    const scratches = await group();
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
+    const lists = () =>
+      made.fake.ports.flatMap(p => p.sent).filter(f => (f as { method?: string }).method === 'scratch.list');
+    const before = lists().length;
+    // The companion's menu bar made it a moment ago and sent this tab here; no event says so (an older companion).
+    const id = made.fake.companion.addScratch({ name: 'fresh', language: 'rust', text: 'fn main() {}\n' });
+    act(() => {
+      window.location.hash = `#/projects/scratches/${id}`;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    // `settle` moves the test's clock 10 ms a turn, 50 turns at most: far below the engine's pause and its period.
+    await settle(() => expect(screen.getAllByText('fresh.rs').length).toBeGreaterThan(0));
+    expect(screen.queryByText('This scratch no longer exists.')).toBeNull();
+    expect(lists().length).toBe(before + 1);
+  });
+
+  it('`scratch.changed` brings a scratch made on disk at once; no list on a timer while the companion sends it (D63)', async () => {
+    const made = show(setup());
+    const scratches = await group();
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
+    const lists = () =>
+      made.fake.ports.flatMap(p => p.sent).filter(f => (f as { method?: string }).method === 'scratch.list');
+    // A minute on the test's clock: the period (30 s) passes twice, and nothing is asked.
+    const before = lists().length;
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    expect(lists().length).toBe(before);
+    // The companion's menu bar makes one: its event, and the page has it within a few turns.
+    made.fake.companion.addScratch({ name: 'pushed', language: 'python', text: 'print(1)\n' });
+    await settle(() => within(scratches).getByText('pushed.py'));
+    expect(lists().length).toBe(before + 1);
+    // The page's own write comes back as an event; once it is there, nothing more is asked (the engine's own test
+    // holds that such an event makes no pass: src/projects/scratch/engine.test.ts).
+    await act(async () => void (await made.replica.create('go', { name: 'mine', text: 'package main\n' })));
+    await settle(() => expect(made.fake.companion.scratchFiles.size).toBe(2), 300);
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
+    const after = lists().length;
+    await act(async () => vi.advanceTimersByTimeAsync(5_000));
+    expect(lists().length).toBe(after);
+  });
+
+  it('a companion before `scratch.changed`: the list is asked every period, as before', async () => {
+    const made = show(setup({ scratchEvents: false }));
+    const scratches = await group();
+    await settle(() => expect(diskLine(scratches)?.getAttribute('data-state')).toBe('synced'));
+    const lists = () =>
+      made.fake.ports.flatMap(p => p.sent).filter(f => (f as { method?: string }).method === 'scratch.list');
+    const before = lists().length;
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+    await settle(() => expect(lists().length).toBe(before + 1));
+  });
+
+  it('said to be gone while no companion could be asked, the scratch opens once it reaches the copy (another tab’s pass)', async () => {
+    const made = show(setup({ held: false }), '#/projects/scratches/s_abcdefgh23');
+    await settle(() => screen.getByText('This scratch no longer exists.'));
+    await act(async () => {
+      await made.replica.sync.adopt(
+        { name: 'late', language: 'go', text: 'package main\n' },
+        'disk',
+        { remoteId: 's_abcdefgh23', version: 'v1', name: 'late', language: 'go', hash: 'h' },
+        's_abcdefgh23',
+      );
+    });
+    await settle(() => expect(screen.getAllByText('late.go').length).toBeGreaterThan(0));
     expect(screen.queryByText('This scratch no longer exists.')).toBeNull();
   });
 

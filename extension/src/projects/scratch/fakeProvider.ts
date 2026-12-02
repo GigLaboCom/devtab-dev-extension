@@ -5,7 +5,14 @@
  * the factory, no network): the engine takes it with no change.
  */
 import { SCRATCH_ID_SHAPE, scratchId } from './store';
-import type { ProviderAnswer, RemoteScratch, RemoteText, ScratchSyncProvider, ScratchUnavailable } from './provider';
+import type {
+  ProviderAnswer,
+  RemoteChangeSaid,
+  RemoteScratch,
+  RemoteText,
+  ScratchSyncProvider,
+  ScratchUnavailable,
+} from './provider';
 import type { ScratchProviderId } from './store';
 
 export interface FakeProvider extends ScratchSyncProvider {
@@ -23,8 +30,8 @@ export interface FakeProvider extends ScratchSyncProvider {
   add(spec: { name?: string; language?: string; text?: string; id?: string }): string;
   /** Another place's deletion. */
   drop(id: string): void;
-  /** The listeners of `subscribe`, told now. */
-  tell(): void;
+  /** The listeners of `subscribe`, told now — with one scratch's state when given (as the companion's event says it). */
+  tell(said?: RemoteChangeSaid): void;
 }
 
 export interface FakeProviderOptions {
@@ -37,12 +44,14 @@ export interface FakeProviderOptions {
   maxChars?: number;
   /** Whether a rename moves the version (Chrome sync's does; the companion's does not). */
   renameMovesVersion?: boolean;
+  /** Whether it tells every change itself (`pushes()`: the companion with `scratch.changed`). */
+  pushes?: boolean;
 }
 
 export const fakeProvider = (options: FakeProviderOptions = {}): FakeProvider => {
   const files = new Map<string, RemoteText>();
   const failing = new Map<string, string>();
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(said?: RemoteChangeSaid) => void>();
   const calls: Record<string, number> = { list: 0, read: 0, create: 0, write: 0, remove: 0 };
   let versions = 0;
   let clock = 1_000;
@@ -138,6 +147,7 @@ export const fakeProvider = (options: FakeProviderOptions = {}): FakeProvider =>
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    pushes: () => options.pushes === true,
     failNext(method, message = `${method} failed`) {
       failing.set(method, message);
     },
@@ -159,8 +169,8 @@ export const fakeProvider = (options: FakeProviderOptions = {}): FakeProvider =>
     drop(id) {
       files.delete(id);
     },
-    tell() {
-      for (const listener of [...listeners]) listener();
+    tell(said) {
+      for (const listener of [...listeners]) listener(said);
     },
   };
   return provider;

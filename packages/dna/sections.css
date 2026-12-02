@@ -90,7 +90,8 @@
  *                              .kit-projects-bottom-head (switches, .kit-projects-panel-hide), .kit-projects-bottom-body
  *     .kit-projects-tree-frame > .kit-projects-tree (.kit-projects-tree-group nested, .kit-projects-node,
  *                              .kit-projects-tree-note[data-tone]); .kit-projects-row[data-ignored][aria-current]
- *                              (.kit-projects-row-name, .kit-projects-row-gap), .kit-projects-mark[data-mark]
+ *                              [data-change] (.kit-projects-row-name, .kit-projects-row-gap), .kit-projects-mark[data-mark],
+ *                              .kit-projects-change-letter (a changed file's letter)
  *     .kit-projects-editor     .kit-projects-editor-bar (-path, -title, -tools, .kit-projects-save[data-state]),
  *                              .kit-projects-conflict, .kit-projects-refused (why a file was not saved),
  *                              .kit-projects-editor-view > .kit-projects-frame and
@@ -98,8 +99,11 @@
  *     .kit-projects-commit     .kit-projects-commit-head (-tools), .kit-projects-changes > .kit-projects-change-group
  *                              (-head, -title, .kit-projects-change-list > .kit-projects-change[data-change] with
  *                              .kit-projects-change-kind, .kit-projects-change-folder), .kit-projects-chunks >
- *                              .kit-projects-chunk, .kit-projects-message, .kit-projects-check, .kit-projects-commit-line,
- *                              .kit-projects-commit-actions, .kit-projects-output (a hook's or git's output)
+ *                              .kit-projects-chunk, .kit-projects-message, .kit-projects-check,
+ *                              .kit-projects-commit-actions (.kit-projects-commit-split: the button and its menu),
+ *                              .kit-projects-last[data-last] (what was done last: -head, -icon, -text, -output),
+ *                              .kit-projects-push-line[data-push-line] (-text), .kit-projects-output (a hook's or git's
+ *                              output); .kit-projects-discard-row and .kit-projects-undo-commit in their dialogs
  *   in the bottom panel:       .kit-projects-search (-form, .kit-projects-results >
  *                              .kit-projects-result-file, .kit-projects-result-line (-number, -text), .kit-projects-match)
  *                              or .kit-projects-history (-bar, .kit-projects-points > .kit-projects-point[data-source]
@@ -2041,17 +2045,118 @@
     gap: calc(var(--spacing) * 2);
   }
 
-  .kit-projects-commit-line {
-    margin: 0;
-    color: var(--muted-foreground);
-    font-size: var(--text-xs);
-    overflow-wrap: anywhere;
-  }
-
   .kit-projects-commit-actions {
     display: flex;
     flex-wrap: wrap;
     gap: calc(var(--spacing) * 2);
+  }
+
+  /* The commit button and its menu, one control: the button gives way, the menu's arrow keeps its width. */
+  .kit-projects-commit-split {
+    display: flex;
+    min-width: 0;
+    gap: 1px;
+  }
+
+  .kit-projects-commit-split > :first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* What was done last: one line with its Undo, quiet details under it, the output folded. */
+  .kit-projects-last {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-projects-last-head {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1.5);
+  }
+
+  .kit-projects-last-icon {
+    flex: none;
+    width: calc(var(--spacing) * 3.5);
+    height: calc(var(--spacing) * 3.5);
+    color: var(--success);
+  }
+
+  .kit-projects-last-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .kit-projects-last-output > summary {
+    color: var(--muted-foreground);
+    cursor: default;
+  }
+
+  .kit-projects-last-output > .kit-projects-output {
+    margin-block-start: calc(var(--spacing) * 1);
+  }
+
+  /* What waits to be pushed, and its one action. */
+  .kit-projects-push-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    padding-block-start: calc(var(--spacing) * 2);
+    border-block-start: 1px solid var(--border);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-projects-push-line-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .kit-projects-discard-row {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-discard-row > .kit-projects-item-meta {
+    margin-inline-start: auto;
+    white-space: nowrap;
+  }
+
+  .kit-projects-undo-commit > p {
+    margin: 0;
+  }
+
+  /* A file changed since the last commit in the Files tree: its colour and letter, as an editor shows them. */
+  .kit-projects-row[data-change='modified'] > .kit-projects-row-name,
+  .kit-projects-row[data-change='renamed'] > .kit-projects-row-name,
+  .kit-projects-row[data-change='inside'] > .kit-projects-row-name {
+    color: var(--warning);
+  }
+
+  .kit-projects-row[data-change='added'] > .kit-projects-row-name,
+  .kit-projects-row[data-change='untracked'] > .kit-projects-row-name {
+    color: var(--success);
+  }
+
+  .kit-projects-row[data-change='conflicted'] > .kit-projects-row-name {
+    color: var(--destructive);
+  }
+
+  .kit-projects-change-letter {
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline-end: calc(var(--spacing) * 1);
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
   }
 
   .kit-projects-output {

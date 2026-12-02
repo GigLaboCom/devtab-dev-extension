@@ -1,29 +1,43 @@
 /**
- * Seam `OpenFilesSettings` — what the page keeps about files opened from the system (docs/research/open-with.md §5.4,
- * the two settings that live in the extension; everything else — which entries are on, which browser and profile, which
+ * Seam `OpenFilesSettings` — what the extension keeps about files opened from the system and scratches the companion
+ * opens (docs/research/open-with.md §5.4, D63; everything else — which entries are on, which browser and profile, which
  * file types — is the companion's, set in the terminal):
  *
- *   reuseTab      a file the companion hands to a connected page opens in that page's tab (true), or in a new tab of
- *                 its own (false)
- *   bringForward  the page brings its tab and window forward when a file arrives
+ *   openIn        where a file or a scratch the companion opens goes: `last-active` — the DevTab.Dev tab the person
+ *                 used last (the default, as an editor's «open in the existing window»), whatever it shows; `new-tab` —
+ *                 a new tab of its own. With no tab of ours open: a new tab (Chrome open), or the companion starts the
+ *                 browser (Chrome closed). The service worker chooses (src/background/companion/hub.ts).
+ *   bringForward  the tab and its window come forward when a file arrives
  *   opened        a file was opened here once: from then on the «Files» group shows even when its list is empty
  *
  * One key each in `chrome.storage.local`; the page's memory where there is none. A failed write only loses the memory.
+ * `openIn` replaced the switch «Open it in this tab» (`openFiles.reuseTab`): a stored «off» there reads as `new-tab`
+ * until `openIn` is set.
  */
 
 /** chrome.storage.local keys. */
+export const OPEN_FILES_OPEN_IN_KEY = 'openFiles.openIn';
+/** The former switch, read only while `openIn` is not stored. */
 export const OPEN_FILES_REUSE_TAB_KEY = 'openFiles.reuseTab';
 export const OPEN_FILES_BRING_FORWARD_KEY = 'openFiles.bringForward';
 export const OPEN_FILES_OPENED_KEY = 'openFiles.opened';
 
+/** Where a file or a scratch the companion opens goes. */
+export type OpenIn = 'last-active' | 'new-tab';
+export const OPEN_IN: readonly OpenIn[] = ['last-active', 'new-tab'];
+
 export interface OpenFilesSettings {
-  reuseTab: boolean;
+  openIn: OpenIn;
   bringForward: boolean;
   opened: boolean;
 }
 
-/** The defaults (D22): the same tab, brought forward; nothing opened yet. */
-export const OPEN_FILES_DEFAULTS: Readonly<OpenFilesSettings> = { reuseTab: true, bringForward: true, opened: false };
+/** The defaults (D22, D63): the tab used last, brought forward; nothing opened yet. */
+export const OPEN_FILES_DEFAULTS: Readonly<OpenFilesSettings> = {
+  openIn: 'last-active',
+  bringForward: true,
+  opened: false,
+};
 
 export interface OpenFilesSettingsStore {
   get(): Promise<OpenFilesSettings>;
@@ -32,17 +46,27 @@ export interface OpenFilesSettingsStore {
   subscribe?(listener: (settings: OpenFilesSettings) => void): () => void;
 }
 
-const KEYS: Record<keyof OpenFilesSettings, string> = {
-  reuseTab: OPEN_FILES_REUSE_TAB_KEY,
+const KEYS = {
+  openIn: OPEN_FILES_OPEN_IN_KEY,
   bringForward: OPEN_FILES_BRING_FORWARD_KEY,
   opened: OPEN_FILES_OPENED_KEY,
-};
+} as const satisfies Record<keyof OpenFilesSettings, string>;
+const READ = [...Object.values(KEYS), OPEN_FILES_REUSE_TAB_KEY];
 
 const fromStored = (stored: Record<string, unknown>): OpenFilesSettings => {
-  const flag = (name: keyof OpenFilesSettings): boolean =>
+  const flag = (name: 'bringForward' | 'opened'): boolean =>
     typeof stored[KEYS[name]] === 'boolean' ? (stored[KEYS[name]] as boolean) : OPEN_FILES_DEFAULTS[name];
-  return { reuseTab: flag('reuseTab'), bringForward: flag('bringForward'), opened: flag('opened') };
+  const openIn = OPEN_IN.includes(stored[KEYS.openIn] as OpenIn)
+    ? (stored[KEYS.openIn] as OpenIn)
+    : stored[OPEN_FILES_REUSE_TAB_KEY] === false
+      ? 'new-tab'
+      : OPEN_FILES_DEFAULTS.openIn;
+  return { openIn, bringForward: flag('bringForward'), opened: flag('opened') };
 };
+
+/** Whether a value may be stored under the setting's key. */
+const storable = (name: string, value: unknown): boolean =>
+  name === 'openIn' ? OPEN_IN.includes(value as OpenIn) : name in KEYS && typeof value === 'boolean';
 
 /** chrome.storage's change event, as the store listens to it. */
 type StorageEvents = Pick<chrome.storage.StorageChangedEvent, 'addListener' | 'removeListener'>;
@@ -55,7 +79,7 @@ export const storedOpenFilesSettings = (
   const get = async (): Promise<OpenFilesSettings> => {
     try {
       const found = area();
-      return found ? fromStored(await found.get(Object.values(KEYS))) : { ...OPEN_FILES_DEFAULTS };
+      return found ? fromStored(await found.get(READ)) : { ...OPEN_FILES_DEFAULTS };
     } catch {
       return { ...OPEN_FILES_DEFAULTS };
     }
@@ -63,7 +87,7 @@ export const storedOpenFilesSettings = (
   return {
     get,
     async set(change) {
-      const entries = Object.entries(change).filter(([, v]) => typeof v === 'boolean');
+      const entries = Object.entries(change).filter(([k, v]) => storable(k, v));
       if (!entries.length) return;
       try {
         await area()?.set(Object.fromEntries(entries.map(([k, v]) => [KEYS[k as keyof OpenFilesSettings], v])));
@@ -74,7 +98,7 @@ export const storedOpenFilesSettings = (
     subscribe(listener) {
       const target = events?.();
       if (!target) return () => undefined;
-      const keys = Object.values(KEYS);
+      const keys = READ;
       const on = (changes: Record<string, chrome.storage.StorageChange>, name: string): void => {
         if (name === 'local' && keys.some(k => k in changes)) void get().then(listener);
       };

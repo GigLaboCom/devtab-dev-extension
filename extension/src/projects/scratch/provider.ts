@@ -7,7 +7,9 @@
  * equality, that move with every change of the text (a rename may keep it: the companion's does) —, reads one, makes
  * one, writes one from the version it was read at (`conflict` with the version it has now, nothing written, when it
  * changed meanwhile), and deletes one. Whether it can be reached now is `unavailable()`; `subscribe` tells when that or
- * its scratches change, so the engine goes again. Every implementation passes the same suite (./providerContract.ts).
+ * its scratches change, so the engine goes again — with what changed, when the provider says it (the companion's event
+ * `scratch.changed`, D63). A provider that tells every change of its scratches by itself (`pushes()`) is not asked on a
+ * timer; one that does not is asked every period. Every implementation passes the same suite (./providerContract.ts).
  */
 import type { ScratchRefusal, ScratchProviderId, ScratchRoom } from './store';
 
@@ -38,6 +40,18 @@ export interface RemoteText extends RemoteScratch {
  * (`no-sync`); the provider is not built yet (`not-built`: the DevTab.Dev server).
  */
 export type ScratchUnavailable = 'connecting' | 'no-companion' | 'not-offered' | 'no-sync' | 'not-built';
+
+/**
+ * One scratch that changed there, as the provider says it (the companion's `scratch.changed`): its state now — or gone
+ * (`deleted`, the rest null). The engine skips a pass for a state the copy already has (its own write, told back).
+ */
+export interface RemoteChangeSaid {
+  id: string;
+  deleted: boolean;
+  version: string | null;
+  name: string | null;
+  language: string | null;
+}
 
 /** A provider's answer: done; changed there meanwhile (its version now); or refused, with why. */
 export type ProviderAnswer<T> =
@@ -72,6 +86,15 @@ export interface ScratchSyncProvider {
   remove(id: string): Promise<ProviderAnswer<null>>;
   /** How full it is, where its quota is small enough to say (Chrome sync). */
   room?(): Promise<ScratchRoom | null>;
-  /** Its reach or its scratches changed (the companion connected; another computer wrote Chrome sync); the undo. */
-  subscribe?(listener: () => void): () => void;
+  /**
+   * Its reach or its scratches changed (the companion connected; another computer wrote Chrome sync) — with the one
+   * scratch that changed, when the provider says which; the undo.
+   */
+  subscribe?(listener: (said?: RemoteChangeSaid) => void): () => void;
+  /**
+   * Whether it tells every change of its scratches by itself, through `subscribe` (the companion that names
+   * `scratch.changed` in its `welcome.events`; Chrome sync's change event): then it is asked again only when it says so
+   * and when it can be reached again, not every period. Absent: false.
+   */
+  pushes?(): boolean;
 }

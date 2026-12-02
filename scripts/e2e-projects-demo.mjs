@@ -180,23 +180,66 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   );
 
   // ---- commit what is checked, and undo it -----------------------------------------------------------------------
+  const pushLine = commit.locator('[data-push-line="push"]');
+  await pushLine.waitFor({ timeout: 10_000 });
+  const before = {
+    button: await commit.locator('[data-commit]').innerText(),
+    as: await commit.locator('[data-commit-as]').innerText(),
+    push: await pushLine.locator('.kit-projects-push-line-text').innerText(),
+    // The remote branch and the author's address are details: in tooltips, not on the panel.
+    details: /origin\/main|@example\.invalid/.test(await commit.innerText()),
+  };
+  check(
+    'projects: the button says what it commits and where, «as» whom under it; what waits to be pushed, one line',
+    /^Commit \d+ files to main$/.test(before.button) &&
+      before.as === 'as Demo Developer · runs your git hooks' &&
+      before.push === '↑ 2 commits to push to git.example.invalid' &&
+      !before.details,
+    JSON.stringify(before),
+  );
   await commit.getByPlaceholder('Commit message').fill('Route invoices');
   await sleep(400);
   await shoot(page, 'projects-commit-light.png');
-  await commit.getByRole('button', { name: 'Commit', exact: true }).click();
-  const committed = commit.getByText(/^Committed \d+ files as [0-9a-f]{7}\.$/);
+  await commit.locator('[data-commit]').click();
+  const committed = commit.getByText('Committed “Route invoices” to main.', { exact: true });
   await committed.waitFor({ timeout: 15_000 });
-  const output = await commit.locator('.kit-projects-output').innerText();
+  // After a commit that went the hooks' output is folded away in the strip.
+  const folded = commit.locator('[data-last="committed"] details');
+  const output = (await folded.locator('.kit-projects-output').textContent()) ?? '';
+  const open = await folded.evaluate(el => el.open);
   await commit.getByRole('checkbox', { name: 'README.md' }).waitFor({ state: 'detached', timeout: 10_000 });
   check(
-    'projects: Commit commits the checked files with the hooks’ output; they leave the changes',
-    output.includes('pre-commit: passed'),
-    `${await committed.innerText()} ${output.split('\n').join(' / ')}`,
+    'projects: Commit commits the checked files, the hooks’ output folded in the strip; they leave the changes',
+    output.includes('pre-commit: passed') && !open,
+    `${await committed.innerText()} ${output.split('\n').join(' / ')}; open ${open}`,
   );
-  await commit.getByRole('button', { name: 'Undo last commit' }).click();
+  await sleep(300);
+  await shoot(page, 'projects-committed-light.png');
+  await commit.getByRole('button', { name: 'Undo', exact: true }).click();
   await commit.getByRole('checkbox', { name: 'README.md' }).waitFor({ timeout: 10_000 });
+  await commit.getByText('Commit undone: its changes and message are back.').waitFor({ timeout: 10_000 });
   const message = await commit.getByPlaceholder('Commit message').inputValue();
-  check('projects: Undo last commit brings the files and the message back', message === 'Route invoices', message);
+  const undoLeft = await commit.getByRole('button', { name: 'Undo', exact: true }).count();
+  check(
+    'projects: Undo undoes that commit, brings the files and the message back, and offers no other commit',
+    message === 'Route invoices' && undoLeft === 0,
+    `${message}; Undo ${undoLeft}`,
+  );
+  // The last commit now is a colleague's, not pushed: the menu asks, naming it, before it would undo it.
+  await commit.getByRole('button', { name: 'More ways to commit' }).click();
+  await page.getByRole('menuitem', { name: 'Undo last commit…' }).click();
+  const undoAsk = page.getByRole('dialog', { name: 'Undo the last commit?' });
+  await undoAsk.waitFor({ timeout: 5_000 });
+  const asked = await undoAsk.innerText();
+  await sleep(300);
+  await shoot(page, 'projects-undo-other-light.png');
+  await undoAsk.getByRole('button', { name: 'Cancel' }).click();
+  await undoAsk.waitFor({ state: 'detached', timeout: 5_000 });
+  check(
+    'projects: a commit this page did not make is undone only through the menu, after a window names it',
+    asked.includes('“Answer 404 with a formatted zero”') && asked.includes('by Demo Reviewer'),
+    asked.split('\n').join(' / '),
+  );
 
   // ---- the view that shows, pressed, collapses its panel ----------------------------------------------------------
   await commitSwitch.click();
@@ -351,9 +394,11 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return el === hit || el.contains(hit) || hit === el.parentElement;
       };
-      const buttons = [...commitView.querySelectorAll('button')].filter(b =>
-        ['Commit', 'Commit and Push…', 'Undo last commit', 'Push…'].includes(b.textContent.trim()),
-      );
+      const buttons = [
+        commitView.querySelector('[data-commit]'),
+        commitView.querySelector('[aria-label="More ways to commit"]'),
+        commitView.querySelector('[data-push-line] button'),
+      ].filter(Boolean);
       return {
         overflowX: main.scrollWidth > main.clientWidth + 1 || document.documentElement.scrollWidth > vw + 1,
         sectionInside: document.querySelector('.kit-projects').getBoundingClientRect().bottom <= vh + 1,
@@ -375,10 +420,10 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
     const fit = await fits();
     result[`fit${width}`] = fit;
     check(
-      `projects: at ${width}×${height} nothing overflows; the Commit window’s four buttons are whole in the viewport`,
+      `projects: at ${width}×${height} nothing overflows; Commit, its menu and Push are whole in the viewport`,
       !fit.overflowX &&
         fit.sectionInside &&
-        fit.buttons.length === 4 &&
+        fit.buttons.length === 3 &&
         fit.buttons.every(([, ok]) => ok) &&
         fit.switches &&
         fit.editor >= 320,
@@ -401,7 +446,7 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
     checkboxes: await commit.getByRole('checkbox').count(),
     message: await commit.getByRole('textbox').count(),
     buttons: await commit.getByRole('button', { name: /^Commit/ }).count(),
-    rollback: await commit.getByRole('button', { name: 'Rollback…' }).count(),
+    rollback: await commit.getByRole('button', { name: 'Discard changes…' }).count(),
   };
   check(
     'projects: a read-only project’s Commit view shows its changes and diffs, one line of why, no commit controls',

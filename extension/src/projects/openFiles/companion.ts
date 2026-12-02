@@ -5,11 +5,12 @@
  * seam's own types, read here field by field: an answer in a shape this module cannot read is an `internal` error,
  * never a crash, and an unknown mark is no mark.
  *
- * The calls go through the page's backend (the section's one port, ../backend.ts): a method the companion's `welcome`
- * does not list is refused there with `unknown-method` and never sent. `offered()` asks the same list, so the page does
- * not even try. The event comes with the companion's own events (`subscribe(null, …)`); the companion sends it only to
- * a connection that has told it `page.activity`.
+ * The calls go through the page's backend (over the worker's one connection, ../backend.ts): a method the companion's
+ * `welcome` does not list is refused there with `unknown-method` and never sent. `offered()` asks the same list, so the
+ * page does not even try. The event comes with the companion's own events (`subscribe(null, …)`): the worker hands it
+ * to the page that told the latest focus with `page.activity` (src/background/companion/hub.ts), or opens a page.
  */
+import { summaryOf } from '../scratch/diskWire';
 import { CompanionError } from '../types';
 import type { ProjectBackend } from '../backend';
 import type { Method } from '../types';
@@ -111,6 +112,11 @@ export const companionOpenedFiles: OpenedFilesFactory = Object.assign(
         if (answer.kind === 'file') {
           const file = fileOf(answer);
           if (file) return { kind: 'file', file, at };
+        }
+        if (answer.kind === 'scratch') {
+          // The scratch as `scratch.list` gives it (D63); the page opens it by its id.
+          const scratch = summaryOf(answer.scratch);
+          if (scratch) return { kind: 'scratch', scratch: scratch.id };
         }
         if (
           answer.kind === 'project' &&

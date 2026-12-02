@@ -27,6 +27,7 @@ import { formatSize, printable } from '../../projects/text';
 import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
+import { OPEN_IN } from '@src/projects/openFiles/settings';
 import { SCRATCH_METHODS } from '@src/projects/scratch/diskWire';
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from '@src/projects/scratch/store';
 import { SYNC_SCRATCH_BYTES } from '@src/projects/scratch/sync';
@@ -41,12 +42,14 @@ import type { CompanionLine } from './lines';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { CompanionReport } from '@src/projects/companionReport';
-import type { OpenFilesSettings } from '@src/projects/openFiles/settings';
+import type { OpenFilesSettings, OpenIn } from '@src/projects/openFiles/settings';
 import type { ScratchProviderId } from '@src/projects/scratch/store';
 import type { DiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import type { ReactElement } from 'react';
 
 const T = SETTINGS_TEXT.companion;
+
+const isOpenIn = (value: string): value is OpenIn => OPEN_IN.includes(value as OpenIn);
 
 export interface CompanionSettingsProps {
   /** Makes the page's link to the companion (tests give a fake); default: Chrome's. */
@@ -118,7 +121,7 @@ const Line = ({ line }: { line: CompanionLine }): ReactElement => (
 );
 
 export const CompanionSettings = ({ link: make = defaultLink }: CompanionSettingsProps): ReactElement => {
-  // One link for the tab's life, holding at most one port; let go when the tab closes. Made in an effect: what the
+  // One link for the tab's life, over the worker's one connection; let go when the tab closes. Made in an effect: what the
   // cleanup disposed is never used again.
   const [link, setLink] = useState<CompanionLink | null>(null);
   useEffect(() => {
@@ -305,32 +308,59 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
           {T.ownTitle}
         </h2>
         <p className="kit-settings-hint kit-settings-intro">{T.ownIntro}</p>
-        {(
-          [
-            ['reuseTab', 'open-files-tab', T.reuseTab, T.reuseTabHint],
-            ['bringForward', 'open-files-forward', T.bringForward, T.bringForwardHint],
-          ] as const
-        ).map(([field, id, label, hint]) => (
-          <div key={field} className="kit-settings-row" data-setting={id}>
-            <div className="kit-settings-text">
-              <Label htmlFor={`settings-${id}`} className="kit-settings-label">
-                {label}
-              </Label>
-              <span id={`settings-${id}-hint`} className="kit-settings-hint">
-                {hint}
-              </span>
-            </div>
-            <div className="kit-settings-controls">
-              <Switch
-                id={`settings-${id}`}
-                aria-describedby={`settings-${id}-hint`}
-                checked={own?.[field] ?? false}
-                disabled={!own}
-                onCheckedChange={value => setOwnSetting({ [field]: value })}
-              />
-            </div>
+        <div className="kit-settings-row" data-setting="open-files-in" data-open-in={own?.openIn}>
+          <div className="kit-settings-text">
+            <span id="settings-open-files-in" className="kit-settings-label">
+              {T.openIn}
+            </span>
+            <span id="settings-open-files-in-hint" className="kit-settings-hint">
+              {T.openInHint}
+            </span>
           </div>
-        ))}
+          <div className="kit-settings-controls">
+            <Select
+              value={own?.openIn ?? 'last-active'}
+              disabled={!own}
+              onValueChange={value => isOpenIn(value) && setOwnSetting({ openIn: value })}>
+              <SelectTrigger
+                aria-labelledby="settings-open-files-in"
+                aria-describedby="settings-open-files-in-hint"
+                className="w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {OPEN_IN.map(where => (
+                  <SelectItem key={where} value={where}>
+                    {T.openInChoice[where]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        {([['bringForward', 'open-files-forward', T.bringForward, T.bringForwardHint]] as const).map(
+          ([field, id, label, hint]) => (
+            <div key={field} className="kit-settings-row" data-setting={id}>
+              <div className="kit-settings-text">
+                <Label htmlFor={`settings-${id}`} className="kit-settings-label">
+                  {label}
+                </Label>
+                <span id={`settings-${id}-hint`} className="kit-settings-hint">
+                  {hint}
+                </span>
+              </div>
+              <div className="kit-settings-controls">
+                <Switch
+                  id={`settings-${id}`}
+                  aria-describedby={`settings-${id}-hint`}
+                  checked={own?.[field] ?? false}
+                  disabled={!own}
+                  onCheckedChange={value => setOwnSetting({ [field]: value })}
+                />
+              </div>
+            </div>
+          ),
+        )}
       </section>
 
       <section

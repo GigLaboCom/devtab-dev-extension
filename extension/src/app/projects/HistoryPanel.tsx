@@ -16,7 +16,8 @@
  * (./errors.ts).
  *
  * The rows, «Compare the two selected», the restore's question and the note with «Undo restore» are ./historyParts.tsx,
- * shared with the history of a file opened from the computer (./OpenedFileHistory.tsx).
+ * shared with the history of a file opened from the computer (./OpenedFileHistory.tsx). A row's own menu (D65) adds
+ * «Copy»: the version's text (`history.content`) to the clipboard.
  */
 import { errorText, toneOf } from './errors';
 import { CompareSelected, HistoryNoteView, HistoryPointRow, RestoreDialog, pickPoint, pointName } from './historyParts';
@@ -31,6 +32,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Said } from './errors';
 import type { HistoryNote } from './historyParts';
 import type { Workspace } from './useWorkspace';
+import type { Clipboard } from '@src/compare/clipboard';
 import type { FilePoint, HistoryGap, ProjectPoint } from '@src/projects/types';
 import type { ReactElement } from 'react';
 
@@ -75,11 +77,13 @@ export interface HistoryPanelProps {
   workspace: Workspace;
   /** When the person last left this project (ms), or null: never, or not known. */
   lastVisit?: number | null;
+  /** The rows' «Copy» (seam `Clipboard`); absent: not offered. */
+  clipboard?: Clipboard;
 }
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 
-export const HistoryPanel = ({ workspace, lastVisit = null }: HistoryPanelProps): ReactElement => {
+export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: HistoryPanelProps): ReactElement => {
   const { backend, project, path, version, state } = workspace;
   const offers = {
     file: workspace.can('history.file'),
@@ -230,6 +234,16 @@ export const HistoryPanel = ({ workspace, lastVisit = null }: HistoryPanelProps)
       go(routeHash({ section: 'compare' }));
     } catch (error) {
       if (live.current) setNote({ said: errorText(error, 'read', project.id), tone: 'error', kind: 'compare' });
+    }
+  };
+
+  // A version's text to the clipboard (the row's menu); a refusal is said as a read's.
+  const copy = async (point: Point): Promise<void> => {
+    try {
+      const { text } = await backend.call('history.content', { project: project.id, point: point.point });
+      await clipboard!.write(text);
+    } catch (error) {
+      if (live.current) setNote({ said: errorText(error, 'read', project.id), tone: 'error', kind: 'copy' });
     }
   };
 
@@ -423,6 +437,7 @@ export const HistoryPanel = ({ workspace, lastVisit = null }: HistoryPanelProps)
                 onCompare={() => compare(point)}
                 {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
                 {...(canRestore && { restore: { run: () => void ask(point) } })}
+                {...(clipboard && { onCopy: () => void copy(point) })}
               />
             );
           })}

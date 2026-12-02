@@ -258,9 +258,9 @@ describe('the panels', () => {
     expect(within(panel).getByText(/its changes and diffs can be looked at, not committed/)).toBeTruthy();
     expect(within(panel).queryByRole('checkbox')).toBeNull();
     expect(within(panel).queryByRole('textbox')).toBeNull();
-    expect(within(panel).queryByRole('button', { name: 'Commit' })).toBeNull();
-    expect(within(panel).queryByRole('button', { name: 'Commit and Push…' })).toBeNull();
-    expect(within(panel).queryByRole('button', { name: 'Rollback…' })).toBeNull();
+    expect(panel.querySelector('[data-commit]')).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'More ways to commit' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Discard changes…' })).toBeNull();
     // A changed file still opens its diff, and its chunks are listed to jump to.
     fireEvent.click(within(panel).getByRole('button', { name: /^src\/server\.ts/ }));
     const chunks = await settle(() => within(panel).getByRole('group', { name: 'Chunks of src/server.ts' }));

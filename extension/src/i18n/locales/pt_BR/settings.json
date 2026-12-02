@@ -166,8 +166,12 @@
     "ownTitle": "Quando um arquivo chega",
     "ownIntro": "Esta página decide isto por conta própria, para arquivos que o app complementar envia para cá.",
     "ownIntroFree": "Esta página decide isto por conta própria, para arquivos que o app complementar envia para cá.",
-    "reuseTab": "Abrir nesta guia",
-    "reuseTabHint": "Desativado: cada arquivo abre em uma nova guia própria.",
+    "openIn": "Abrir arquivos e rascunhos em",
+    "openInHint": "Sem nenhuma guia do DevTab.Dev aberta, uma nova guia é aberta.",
+    "openInChoice": {
+      "last-active": "A última guia ativa do DevTab.Dev",
+      "new-tab": "Uma nova guia"
+    },
     "bringForward": "Trazer esta janela para a frente",
     "bringForwardHint": "Quando um arquivo chega enquanto você está em outro lugar.",
     "decidesTitle": "Definido no app complementar",
@@ -343,8 +347,8 @@
     "companion-permission": {
       "description": "Se o Chrome deixa esta extensão conversar com o app complementar, e como retirar isso."
     },
-    "open-files-tab": {
-      "description": "Um arquivo que o app complementar envia abre nesta guia ou em uma nova."
+    "open-files-in": {
+      "description": "Os arquivos e rascunhos que o app complementar abre vão para a última guia do DevTab.Dev que você usou ou para uma nova guia."
     },
     "open-files-forward": {
       "description": "A janela vem para a frente quando um arquivo chega."

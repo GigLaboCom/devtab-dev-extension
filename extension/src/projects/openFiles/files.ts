@@ -44,9 +44,13 @@ export interface OpenedAt {
   column?: number;
 }
 
-/** What a token turned out to be: a file of no project, or a file of an added project (opened as the project's). */
+/**
+ * What a token turned out to be: a file of no project, a file of an added project (opened as the project's), or a
+ * scratch the companion opened (D63: New Scratch in its menu bar, `devtab scratch`) — opened at its address.
+ */
 export type Claim =
   | { kind: 'file'; file: OpenedFile; at: OpenedAt | null }
+  | { kind: 'scratch'; scratch: string }
   | {
       kind: 'project';
       project: string;
@@ -102,5 +106,5 @@ export interface OpenedFiles {
   onRequested(listener: (token: string) => void): () => void;
 }
 
-/** Makes the seam over the page's backend (the one port the section holds). */
+/** Makes the seam over the page's backend (the worker's one connection). */
 export type OpenedFilesFactory = ((backend: ProjectBackend) => OpenedFiles) & { readonly id: string };
