@@ -392,10 +392,11 @@ describe('scanJson', () => {
   });
 
   it('a long input with long strings is read in linear time', () => {
-    const text = JSON.stringify(Array.from({ length: 2000 }, (_, i) => ({ [`k${i}`]: 'x'.repeat(150), n: i })));
-    const t0 = performance.now();
-    expect(parseJsonTree(text).ok).toBe(true);
-    expect(performance.now() - t0).toBeLessThan(5_000);
+    const text = (n: number) =>
+      JSON.stringify(Array.from({ length: n }, (_, i) => ({ [`k${i}`]: 'x'.repeat(150), n: i })));
+    expect(parseJsonTree(text(2000)).ok).toBe(true);
+    // Counted, never timed (`growth`): 2,000 objects against eight texts of 250, in steps.
+    expect(growth(parseJsonTree, text, 250)).toBeLessThan(GROWTH_BOUND);
   });
 });
 

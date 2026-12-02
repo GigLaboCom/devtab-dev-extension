@@ -11,6 +11,7 @@ import {
   parseTable,
 } from './index.ts';
 import { NAMED_REFERENCES } from './namedReferences.generated.ts';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { EncodeOptions, ReferenceTable } from './index.ts';
@@ -324,59 +325,53 @@ describe('§7 detectHtmlEntities', () => {
   });
 });
 
-// The limits are generous on purpose: the suite runs beside the whole workspace's tests. A quadratic scan of 300,000
-// characters would take minutes, not a second; alone, each shape takes a few milliseconds to a few dozen.
+// Counted, never timed (`growth`): 300,000 characters against eight inputs of 37,500 — linear about 1, quadratic about
+// 8 — in steps and in the characters the regular expressions cover, each expression judged by recheck.
 describe('§12 bounds: linear on large inputs with many ampersands', () => {
-  const time = (fn: () => void): number => {
-    const start = performance.now();
-    fn();
-    return performance.now() - start;
-  };
-  const shapes = {
-    ampersands: '&'.repeat(300_000),
-    'names without semicolons': '&a'.repeat(150_000),
-    'long unknown names': `&${'b'.repeat(299_998)};`,
-    'legacy prefix then letters': `&not${'x'.repeat(299_996)}`,
-    'hashes without digits': '&#x'.repeat(100_000),
-    'long numbers': `&#${'9'.repeat(299_998)}`,
-    'mixed references': '&amp;&lt;&#233;&#x1F600;&copy &unknown;&'.repeat(7_500),
+  const shapes: Record<string, (n: number) => string> = {
+    ampersands: n => '&'.repeat(n),
+    'names without semicolons': n => '&a'.repeat(n / 2),
+    'long unknown names': n => `&${'b'.repeat(n - 2)};`,
+    'legacy prefix then letters': n => `&not${'x'.repeat(n - 4)}`,
+    'hashes without digits': n => '&#x'.repeat(n / 3),
+    'long numbers': n => `&#${'9'.repeat(n - 2)}`,
+    'mixed references': n => '&amp;&lt;&#233;&#x1F600;&copy &unknown;&'.repeat(n / 40),
   };
   it.each(Object.entries(shapes))(
-    '300,000 characters of %s: decode, containsReferences, encode under 1.5 s',
-    (_, text) => {
-      expect(text.length).toBeGreaterThanOrEqual(299_999);
-      expect(text.length).toBeLessThanOrEqual(300_000);
-      const ms = time(() => {
+    '300,000 characters of %s: decode, containsReferences, encode — linear',
+    (_, make) => {
+      expect(make(300_000).length).toBeGreaterThanOrEqual(299_999);
+      expect(make(300_000).length).toBeLessThanOrEqual(300_000);
+      const all = (text: string): void => {
         decodeHtml(text, table);
         decodeHtml(text, table, { context: 'attribute' });
         containsReferences(text, table);
         encodeHtml(text, DEC);
         encodeHtml(text, ONLY);
-      });
-      expect(ms).toBeLessThan(1500);
+      };
+      expect(growth(all, make, 37_500)).toBeLessThan(GROWTH_BOUND);
     },
   );
-  it('detect on 64 Ki of the worst shapes: under 500 ms each', () => {
-    for (const text of [
-      `${'&'.repeat(65_535)}x`,
-      '&a'.repeat(32_768),
-      `&${'a'.repeat(31)}`.repeat(2_048),
-      '&#1234567'.repeat(7_281),
+  it('detect on 64 Ki of the worst shapes: no, and linear', () => {
+    for (const make of [
+      (n: number) => `${'&'.repeat(n - 1)}x`,
+      (n: number) => '&a'.repeat(n / 2),
+      (n: number) => `&${'a'.repeat(31)}`.repeat(n / 32),
+      (n: number) => '&#1234567'.repeat(n / 9),
     ]) {
-      let answer = true;
-      expect(time(() => (answer = detectHtmlEntities(text)))).toBeLessThan(500);
-      expect(answer).toBe(false);
+      expect(detectHtmlEntities(make(65_536))).toBe(false);
+      expect(growth(detectHtmlEntities, make, 8_192)).toBeLessThan(GROWTH_BOUND);
     }
   });
-  it(`the limits: live up to ${LIVE_INPUT}, refused above ${MAX_INPUT}; 5 Mi decodes and encodes in Node under 5 s`, () => {
+  it(`the limits: live up to ${LIVE_INPUT}, refused above ${MAX_INPUT}; 5 Mi decodes and encodes in Node, linearly`, () => {
     expect(LIVE_INPUT).toBe(1_048_576);
     expect(MAX_INPUT).toBe(5_242_880);
     const big = '&lt;p&gt;Tom &amp; Jerry &copy 2024 &#x1F600;&unknown;'.repeat(100_000).slice(0, MAX_INPUT);
     expect(big).toHaveLength(MAX_INPUT);
-    const ms = time(() => {
-      decodeHtml(big, table);
-      encodeHtml(big, HEX);
-    });
-    expect(ms).toBeLessThan(5000);
+    const both = (text: string): number => decodeHtml(text, table).text.length + encodeHtml(text, HEX).text.length;
+    expect(both(big)).toBeGreaterThan(MAX_INPUT);
+    // The shape is counted up to the live limit (counting slows the code; the shape is the same above it).
+    const text = (n: number) => big.slice(0, n);
+    expect(growth(both, text, LIVE_INPUT / 8)).toBeLessThan(GROWTH_BOUND);
   });
 });

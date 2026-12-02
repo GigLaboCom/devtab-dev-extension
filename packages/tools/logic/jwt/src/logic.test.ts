@@ -48,6 +48,7 @@ import {
   T_PS256,
   T_RS256,
 } from './fixtures';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { relativeTime } from '@workspace/tools-shared/time';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Decoded, KeyInput, Verification } from './index';
@@ -481,16 +482,27 @@ describe('§5.1 preparation and splitting', () => {
     expect(decodeToken('   \n')).toEqual({ ok: false, message: '' });
   });
 
-  it('decodes a long token quickly, and refuses long junk without hanging (no backtracking)', () => {
-    const big = `${T1.split('.')[0]}.${'A'.repeat(300_000)}.${T1.split('.')[2]}`;
-    const t0 = performance.now();
-    expect(decodeToken(big).ok).toBe(true);
-    expect(detectJwt(big)).toBe(true);
-    expect(detectJwt(`eyJ${'a.'.repeat(150_000)}`)).toBe(false);
-    expect(detectJwt(`eyJ${'-'.repeat(300_000)}!`)).toBe(false);
-    expect(decodeToken(`${' '.repeat(150_000)}x${' '.repeat(150_000)}`).ok).toBe(false);
-    expect(detectJwt(`Bearer${' '.repeat(300_000)}x`)).toBe(false);
-    expect(performance.now() - t0).toBeLessThan(2000);
+  it('decodes a long token, and refuses long junk, in linear work (no backtracking)', () => {
+    const token = (n: number) => `${T1.split('.')[0]}.${'A'.repeat(n)}.${T1.split('.')[2]}`;
+    const junk: Array<[(n: number) => string, (text: string) => unknown]> = [
+      [n => `eyJ${'a.'.repeat(n / 2)}`, detectJwt],
+      [n => `eyJ${'-'.repeat(n)}!`, detectJwt],
+      [n => `${' '.repeat(n / 2)}x${' '.repeat(n / 2)}`, decodeToken],
+      [n => `Bearer${' '.repeat(n)}x`, detectJwt],
+    ];
+    expect(decodeToken(token(300_000)).ok).toBe(true);
+    expect(detectJwt(token(300_000))).toBe(true);
+    expect(detectJwt(junk[0]![0](300_000))).toBe(false);
+    expect(detectJwt(junk[1]![0](300_000))).toBe(false);
+    expect(decodeToken(junk[2]![0](300_000)).ok).toBe(false);
+    expect(detectJwt(junk[3]![0](300_000))).toBe(false);
+    // Counted, never timed (`growth`): 300,000 characters against eight of 37,500 — linear about 1, quadratic about 8 —
+    // in steps and in the characters the regular expressions cover, each expression judged by recheck. Junk may be
+    // refused early, so it needs no least amount of work per character.
+    expect(growth(decodeToken, token, 37_500)).toBeLessThan(GROWTH_BOUND);
+    expect(growth(detectJwt, token, 37_500)).toBeLessThan(GROWTH_BOUND);
+    for (const [make, run] of junk)
+      expect(growth(run, make, 37_500, { units: () => 0 }), make(12)).toBeLessThan(GROWTH_BOUND);
   });
 });
 
@@ -652,16 +664,19 @@ describe('§5.4 keys', () => {
   });
 
   it('long key input is read in linear time, whatever its shape', () => {
-    const t0 = performance.now();
-    const long = ' '.repeat(150_000);
+    // Counted, never timed (`growth`): 300,000 characters against eight of 37,500 — linear about 1, quadratic about 8 —
+    // in steps and in the characters the regular expressions and built-in searches cover, each expression judged by
+    // recheck. A refusal may come early, so no least amount of work per character is required.
+    const shapes: Array<[(n: number) => string, (text: string) => unknown]> = [];
     for (const format of ['text', 'base64', 'hex', 'jwk'] as const) {
-      parseKey(secret(`${long}x${long}`, format));
-      parseKey(secret(`{${long}"kty"`, format));
+      shapes.push([n => `${' '.repeat(n / 2)}x${' '.repeat(n / 2)}`, text => parseKey(secret(text, format))]);
+      shapes.push([n => `{${' '.repeat(n)}"kty"`, text => parseKey(secret(text, format))]);
     }
-    parseKey(secret(`{"kty":"oct","k":"${'='.repeat(300_000)}x"}`, 'jwk'));
-    parseKey(pub(`-----BEGIN ${'A'.repeat(300_000)}`));
-    parseKey(pub(`{"keys":[${'{},'.repeat(100_000)}{}]}`));
-    expect(performance.now() - t0).toBeLessThan(2000);
+    shapes.push([n => `{"kty":"oct","k":"${'='.repeat(n)}x"}`, text => parseKey(secret(text, 'jwk'))]);
+    shapes.push([n => `-----BEGIN ${'A'.repeat(n)}`, text => parseKey(pub(text))]);
+    shapes.push([n => `{"keys":[${'{},'.repeat(n / 3)}{}]}`, text => parseKey(pub(text))]);
+    for (const [make, read] of shapes)
+      expect(growth(read, make, 37_500, { units: () => 0 }), make(12)).toBeLessThan(GROWTH_BOUND);
   });
 
   it('a hex secret error leaves the signature not verified', async () => {

@@ -15,6 +15,7 @@ import {
   sanitizeHtml,
   serializeSanitized,
 } from '.';
+import { countWork } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { RemovedCounts } from '.';
 
@@ -209,10 +210,11 @@ describe('§5.5 the line «Not shown»', () => {
 
 describe('§7 detection on large and odd inputs', () => {
   it('reads the start only: a megabyte answers at once, and a document after 1 Ki of spaces is not one', () => {
-    const start = performance.now();
-    expect(detectHtmlDocument(`<!doctype html>${'x'.repeat(4 * MAX_INPUT)}`)).toBe(true);
+    const huge = `<!doctype html>${'x'.repeat(4 * MAX_INPUT)}`;
+    expect(detectHtmlDocument(huge)).toBe(true);
     expect(detectHtmlDocument(`${' '.repeat(2048)}<html>`)).toBe(false);
-    expect(performance.now() - start).toBeLessThan(1000);
+    // Counted, never timed (`countWork`): the start only — no work per character of the megabytes.
+    expect(countWork(() => detectHtmlDocument(huge))).toBeLessThan(10_000);
   });
 
   it('a byte order mark and line breaks before the document are trimmed', () => {

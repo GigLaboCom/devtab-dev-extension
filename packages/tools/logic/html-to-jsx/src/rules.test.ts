@@ -509,21 +509,15 @@ describe('limits (§12): no recursion, no quadratic step', () => {
   }, 60_000);
 
   it('100,000 levels of a tree built by hand convert without a stack overflow, in linear time', () => {
-    const time = (depth: number): number => {
-      const document = chain(depth);
-      const started = performance.now();
-      const out = htmlToJsx('<div>', { component: false }, () => document, names).text;
-      const ms = performance.now() - started;
-      expect(out.match(/<div>/g)).toHaveLength(depth);
-      expect(out.split('\n')).toHaveLength(2 * depth + 2);
-      return ms;
-    };
-    time(10_000);
-    const small = time(25_000);
-    const large = time(100_000);
-    // Four times the depth: linear would be about 4×; quadratic 16×. The bound leaves room for a loaded machine.
-    expect(large / Math.max(small, 1)).toBeLessThan(12);
-  }, 60_000);
+    const convert = (document: ReturnType<typeof chain>): string =>
+      htmlToJsx('<div>', { component: false }, () => document, names).text;
+    const out = convert(chain(100_000));
+    expect(out.match(/<div>/g)).toHaveLength(100_000);
+    expect(out.split('\n')).toHaveLength(2 * 100_000 + 2);
+    // Counted, never timed (`growth`): 100,000 levels against eight trees of 12,500 — linear about 1, quadratic about
+    // 8.
+    expect(growth(convert, chain, 12_500)).toBeLessThan(GROWTH_BOUND);
+  });
 
   it(
     'a megabyte of the worst inputs for the scanners grows with its size, not its square',

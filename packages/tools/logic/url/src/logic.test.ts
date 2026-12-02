@@ -9,6 +9,7 @@ import {
   paramsToJson,
   parseUrl,
 } from './index';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { EncodeStyle, ParseResult, PartKey, UrlPart } from './index';
 
@@ -608,17 +609,28 @@ describe('§12 limits: the functions take any input', () => {
     expect(decodeUrl(encoded, { plusAsSpace: false }).text).toBe(big);
   });
   it('stays linear on long runs: spaces inside, letters before a colon (a quadratic pattern would take minutes)', () => {
-    const started = Date.now();
-    const spaces = `https://example.com/${' '.repeat(1024 * 1024 - 21)}x`;
-    expect(parseUrl(spaces).ok).toBe(true);
-    expect(isBlankUrl(` ${'a'.repeat(1024 * 1024)} `)).toBe(false);
-    expect(detectUrl(`${'a'.repeat(65535)}:`)).toBe(false);
-    expect(parseUrl(`${'a'.repeat(1024 * 1024)} b`)).toEqual({
+    const spaces = (n: number) => `https://example.com/${' '.repeat(n - 21)}x`;
+    const blank = (n: number) => ` ${'a'.repeat(n)} `;
+    const colon = (n: number) => `${'a'.repeat(n - 1)}:`;
+    const letters = (n: number) => `${'a'.repeat(n)} b`;
+    expect(parseUrl(spaces(1024 * 1024)).ok).toBe(true);
+    expect(isBlankUrl(blank(1024 * 1024))).toBe(false);
+    expect(detectUrl(colon(65_536))).toBe(false);
+    expect(parseUrl(letters(1024 * 1024))).toEqual({
       ok: false,
       message: NOT_ABSOLUTE,
       reason: 'not-absolute',
     });
-    expect(Date.now() - started).toBeLessThan(5000);
+    // Counted, never timed (`growth`): the large input against eight an eighth its size — linear about 1, quadratic
+    // about 8 — in steps and in the characters the regular expressions cover, each expression judged by recheck. The
+    // parsing itself is the platform's `URL` (a built-in call nothing counts), so no least amount of work is required.
+    for (const [run, make, size] of [
+      [parseUrl, spaces, 128 * 1024],
+      [isBlankUrl, blank, 128 * 1024],
+      [detectUrl, colon, 8 * 1024],
+      [parseUrl, letters, 128 * 1024],
+    ] as const)
+      expect(growth(run, make, size, { units: () => 0 }), make(30)).toBeLessThan(GROWTH_BOUND);
   });
   it('parses a URL with 60,000 parameters and writes their JSON', () => {
     const query = Array.from({ length: 60000 }, (_, i) => `k${i % 100}=v${i}`).join('&');

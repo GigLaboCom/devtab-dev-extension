@@ -1,5 +1,6 @@
 /** detectYaml (docs/tools/specs/yaml-json.md §7): the table of §7, the inputs of the other tools, long input. */
 import { detectYaml } from './detect';
+import { GROWTH_BOUND, countWork, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 
 describe('detectYaml', () => {
@@ -75,13 +76,21 @@ describe('detectYaml', () => {
   it('long input is answered at once and over 1 Mi it is not ours', () => {
     const long = `a: ${'x'.repeat(300_000)}\nb: ${'y: '.repeat(100_000)}`;
     const prose = 'word: '.repeat(60_000);
-    const t0 = performance.now();
+    const over = `a: 1\nb: 2\n${'c'.repeat(1024 * 1024)}`;
     expect(detectYaml(long)).toBe(true);
     expect(detectYaml(prose)).toBe(false);
     expect(detectYaml(`a: 1\nb: ${'"'.repeat(300_000)}`)).toBe(true);
     expect(detectYaml(`a: 1\n${' '.repeat(300_000)}x\nb: 2`)).toBe(true);
-    expect(detectYaml(`a: 1\nb: 2\n${'c'.repeat(1024 * 1024)}`)).toBe(false);
-    // A guard against runaway matching (seconds), not a speed test.
-    expect(performance.now() - t0).toBeLessThan(1_000);
+    expect(detectYaml(over)).toBe(false);
+    // Counted, never timed: no runaway matching on these shapes (`growth`, each expression judged by recheck; detect
+    // may stop early, so no least amount of work per character), and over 1 Mi refused by the length (`countWork`).
+    for (const make of [
+      (n: number) => `a: ${'x'.repeat(n / 2)}\nb: ${'y: '.repeat(n / 6)}`,
+      (n: number) => 'word: '.repeat(n / 6),
+      (n: number) => `a: 1\nb: ${'"'.repeat(n)}`,
+      (n: number) => `a: 1\n${' '.repeat(n)}x\nb: 2`,
+    ])
+      expect(growth(detectYaml, make, 37_500, { units: () => 0 }), make(12)).toBeLessThan(GROWTH_BOUND);
+    expect(countWork(() => detectYaml(over))).toBeLessThan(1_000);
   });
 });

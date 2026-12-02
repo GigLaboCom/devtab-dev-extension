@@ -15,6 +15,7 @@ import {
   parseNumber,
   radixOf,
 } from './logic';
+import { GROWTH_BOUND, countWork, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { FormatOptions, NumberOptions, ParseResult, Radix, Width } from './logic';
 
@@ -494,11 +495,10 @@ describe('§7: detectNumberBase', () => {
     expect(detectNumberBase(`-0x${'f'.repeat(10_002)}`)).toBe(false);
   });
 
-  it('is one linear pass on a long paste', () => {
+  it('answers a long paste at once: refused by its length (counted, not timed)', () => {
     const long = `0x${'f'.repeat(1_000_000)}g`;
-    const started = performance.now();
-    for (let i = 0; i < 10; i++) detectNumberBase(long);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(detectNumberBase(long)).toBe(false);
+    expect(countWork(() => detectNumberBase(long))).toBeLessThan(1_000);
   });
 
   it('a handed text opens in the field of its prefix, else Decimal', () => {
@@ -589,31 +589,34 @@ describe('round trip: any value → any base → back is the same value', () => 
 });
 
 describe('§12: limits and speed', () => {
-  it('a 300,000-character text is one bounded pass, whatever it holds', () => {
-    const cases: Array<[string, Radix]> = [
-      [repeat('9', 300_000), 10],
-      [repeat('_', 300_000), 16],
-      [`${repeat('1 ', 150_000)}x`, 2],
-      [repeat('1,000', 60_000), 10],
-      [repeat('z', 300_000), 36],
+  it('a 300,000-character text is one linear pass, whatever it holds', () => {
+    // Counted, never timed (`growth`): 300,000 characters against eight texts of 37,500 — linear about 1, quadratic
+    // about 8. The reader stops at the first character it refuses or at MAX_DIGITS digits, so no least amount of work
+    // per character is required.
+    const cases: Array<[(n: number) => string, Radix]> = [
+      [n => repeat('9', n), 10],
+      [n => repeat('_', n), 16],
+      [n => `${repeat('1 ', n / 2)}x`, 2],
+      [n => repeat('1,000', n / 5), 10],
+      [n => repeat('z', n), 36],
     ];
-    for (const [text, radix] of cases) {
-      const started = performance.now();
-      const r = parseNumber(text, radix, SIGN);
-      expect(performance.now() - started, `${text.slice(0, 8)}… in base ${radix}`).toBeLessThan(200);
-      expect(r.ok).toBe(false);
+    for (const [make, radix] of cases) {
+      expect(parseNumber(make(300_000), radix, SIGN).ok).toBe(false);
+      const read = (text: string) => parseNumber(text, radix, SIGN);
+      expect(growth(read, make, 37_500, { units: () => 0 }), `${make(8)} in base ${radix}`).toBeLessThan(GROWTH_BOUND);
     }
   });
 
-  it('10,000 decimal digits: parsed and written in five bases well inside one frame budget', () => {
+  it('10,000 decimal digits: parsed and written in five bases; one digit more is refused', () => {
+    // The conversions are BigInt's own (built-in calls nothing counts): what bounds their cost is the input's size,
+    // MAX_DIGITS, so that is what is checked — not a time.
     const digits = `9${repeat('7', MAX_DIGITS - 1)}`;
-    const started = performance.now();
     const v = value(digits, 10)!;
-    for (const radix of [2, 8, 10, 16, 36]) formatNumber(v, radix, { ...FORMAT, grouped: true });
+    for (const radix of [2, 8, 10, 16, 36])
+      expect(formatNumber(v, radix, { ...FORMAT, grouped: true }).copy.length).toBeGreaterThan(0);
     numberDetails(v, { ...SIGN, uppercase: false });
-    // About 3 ms on a quiet machine. The bound is loose on purpose: beside the workspace's other test tasks this took
-    // over 100 ms, and what it guards against is the wrong algorithm (seconds), not a slow moment.
-    expect(performance.now() - started).toBeLessThan(1000);
+    const over = parseNumber(`${digits}7`, 10, SIGN);
+    expect(over.ok ? null : over.error.reason).toEqual({ code: 'too-long', max: MAX_DIGITS });
     const z = value(repeat('z', MAX_DIGITS), 36)!;
     expect(z.toString(36)).toBe(repeat('z', MAX_DIGITS));
   });

@@ -8,6 +8,7 @@
  * names its seed and repeats.
  */
 import { printJson } from './logic';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { scanJson } from '@workspace/tools-shared/json-scan';
 import { describe, expect, it } from 'vitest';
 import { isDeepStrictEqual } from 'node:util';
@@ -288,13 +289,16 @@ describe('formatting and minifying never change a value', () => {
   it(
     'a large generated document: the tokens stay, in linear time',
     () => {
-      const g: Gen = { rnd: random(31), comments: false };
-      const parts: string[] = [];
-      for (let k = 0; k < 3000; k++) parts.push(document(g, 40, 8));
-      const text = `[${parts.join(',')}]`;
-      const t0 = performance.now();
-      promise(text, false);
-      expect(performance.now() - t0).toBeLessThan(20_000);
+      // Counted, never timed (`growth`): 3,000 documents against eight texts of 375 — linear about 1, quadratic about
+      // 8. Each text is drawn with its own seed; the promise is checked on every one.
+      let seed = 31;
+      const text = (n: number): string => {
+        const g: Gen = { rnd: random(seed++), comments: false };
+        const parts: string[] = [];
+        for (let k = 0; k < n; k++) parts.push(document(g, 40, 8));
+        return `[${parts.join(',')}]`;
+      };
+      expect(growth(t => promise(t, false), text, 375, { units: n => n * 40 })).toBeLessThan(GROWTH_BOUND);
     },
     SLOW,
   );

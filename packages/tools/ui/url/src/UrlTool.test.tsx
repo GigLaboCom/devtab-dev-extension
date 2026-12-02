@@ -1,11 +1,12 @@
 import { definition } from './definition';
 import { detect } from './detect';
 import { urlHistory } from './history';
-import { carriesCredentials } from './record';
+import { USER_INFO, carriesCredentials } from './record';
 import { urlSettings } from './settings';
 import UrlTool from './UrlTool';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fixedLocale, memoryHost } from '@workspace/tools-host';
+import { judgeRegExp } from '@workspace/tools-shared/growth';
 import { MAX_SHOWN_CHARS } from '@workspace/ui/result-field';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToolHost } from '@workspace/tools-host';
@@ -339,11 +340,10 @@ describe('the URL tool’s history', () => {
     expect(carriesCredentials('https://token@example.com/')).toBe(true);
     expect(carriesCredentials('x', 'postgres://admin:secret@db/app')).toBe(true);
     expect(carriesCredentials('https://example.com/@user', 'mailto:dev@example.com', 'a@b')).toBe(false);
-    // Linear on a long input: a URL of 1 Mi letters is read at once.
-    const started = Date.now();
     expect(carriesCredentials(`https://example.com/?q=${'a'.repeat(1024 * 1024)}`)).toBe(false);
     expect(carriesCredentials(`${'a'.repeat(1024 * 1024)}://u@h`)).toBe(true);
-    expect(Date.now() - started).toBeLessThan(2000);
+    // Linear on a long input, proved rather than timed: the one regular expression is judged by recheck.
+    expect(judgeRegExp(USER_INFO).status).toBe('safe');
   });
 
   it('commits on Swap and on copying the result, and opens an entry again when the host asks', async () => {

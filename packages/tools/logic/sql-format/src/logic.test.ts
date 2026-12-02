@@ -19,6 +19,7 @@ import {
   libraryOptions,
   mapLibraryError,
 } from './index';
+import { GROWTH_BOUND, countWork, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 
 describe('dialects and defaults (§4)', () => {
@@ -359,11 +360,13 @@ describe('detectSql (§7)', () => {
     expect(detectSql(`select * from t ${'x'.repeat(1024 * 1024)}`)).toBe(false);
   });
 
-  it('is cheap on the worst input it can get (a shape bound, not milliseconds)', () => {
-    const worst = `update ${'a.'.repeat(500_000)}`;
-    const started = performance.now();
-    for (let i = 0; i < 3; i++) detectSql(worst);
-    expect(performance.now() - started).toBeLessThan(2_000);
+  it('is cheap on the worst input it can get (counted, not timed)', () => {
+    const worst = (n: number) => `update ${'a.'.repeat(n / 2)}`;
+    expect(detectSql(worst(1_000_000))).toBe(false);
+    // Only the first 4 Ki characters are read: a megabyte costs no more work than 8 Ki (`countWork`).
+    expect(countWork(() => detectSql(worst(1_000_000)))).toBeLessThanOrEqual(
+      countWork(() => detectSql(worst(8 * 1024))),
+    );
   });
 });
 
@@ -395,17 +398,12 @@ describe('sqlTokens and firstChange: the token check of the promise', () => {
   });
 
   it('is linear: a megabyte compared with itself', () => {
-    const text = "select a, 'b''c', /* d */ 1.5 -- e\n".repeat(30_000);
-    const started = performance.now();
-    expect(
-      firstChange(
-        text,
-        text.toUpperCase().replaceAll("'B''C'", "'b''c'").replaceAll('/* D */', '/* d */').replaceAll('-- E', '-- e'),
-        'sql',
-        false,
-      ),
-    ).toBeNull();
-    expect(performance.now() - started).toBeLessThan(5_000);
+    const text = (n: number) => "select a, 'b''c', /* d */ 1.5 -- e\n".repeat(n);
+    const upper = (t: string) =>
+      t.toUpperCase().replaceAll("'B''C'", "'b''c'").replaceAll('/* D */', '/* d */').replaceAll('-- E', '-- e');
+    expect(firstChange(text(30_000), upper(text(30_000)), 'sql', false)).toBeNull();
+    // Counted, never timed (`growth`): 30,000 lines against eight texts of 3,750.
+    expect(growth(t => firstChange(t, upper(t), 'sql', false), text, 3_750)).toBeLessThan(GROWTH_BOUND);
   });
 });
 
@@ -437,9 +435,9 @@ describe('holdsCredentials: what the history keeps only encrypted (§15)', () =>
   });
 
   it('stays linear on 2 MiB of the worst kind (bounded repetitions)', () => {
-    const worst = `${'a'.repeat(1024 * 1024)}${'password '.repeat(100_000)}`;
-    const started = performance.now();
-    expect(holdsCredentials(worst)).toBe(false);
-    expect(performance.now() - started).toBeLessThan(2_000);
+    const worst = (n: number) => `${'a'.repeat(n / 2)}${'password '.repeat(n / 18)}`;
+    expect(holdsCredentials(worst(2 * 1024 * 1024))).toBe(false);
+    // Counted, never timed (`growth`): 2 MiB against eight texts of 256 Ki, each expression judged by recheck.
+    expect(growth(holdsCredentials, worst, 256 * 1024)).toBeLessThan(GROWTH_BOUND);
   });
 });

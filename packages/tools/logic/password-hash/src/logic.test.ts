@@ -19,6 +19,7 @@ import {
   verifyPassword,
 } from './index';
 import { decodeBcrypt64, encodeAb64, encodeB64, encodeH64, decodeH64, decodeAb64, decodeB64 } from './encoding';
+import { GROWTH_BOUND, growth } from '@workspace/tools-shared/growth';
 import { describe, expect, it, vi } from 'vitest';
 import type { Params, ParsedHash } from './index';
 
@@ -642,12 +643,14 @@ describe('detectPasswordHash (§7) — row 51', () => {
     '0 9 * * 1-5',
     'x'.repeat(2000),
   ])('does not recognise %s', text => expect(detectPasswordHash(text)).toBe(false));
-  it('is linear: a megabyte of dollars and letters answers at once', () => {
-    const big = '$2b$'.repeat(250_000);
-    const began = performance.now();
-    expect(detectPasswordHash(big)).toBe(false);
-    expect(parseHash(big).ok).toBe(false);
-    expect(performance.now() - began).toBeLessThan(500);
+  it('is linear: a megabyte of dollars and letters, counted', () => {
+    const dollars = (n: number) => '$2b$'.repeat(n / 4);
+    expect(detectPasswordHash(dollars(1_000_000))).toBe(false);
+    expect(parseHash(dollars(1_000_000)).ok).toBe(false);
+    // Counted, never timed (`growth`): a megabyte against eight inputs of 125,000 characters, each expression judged by
+    // recheck; a refusal may come early, so no least amount of work per character is required.
+    expect(growth(detectPasswordHash, dollars, 125_000, { units: () => 0 })).toBeLessThan(GROWTH_BOUND);
+    expect(growth(parseHash, dollars, 125_000, { units: () => 0 })).toBeLessThan(GROWTH_BOUND);
   });
 });
 

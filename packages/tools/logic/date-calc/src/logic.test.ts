@@ -22,6 +22,7 @@ import {
   total,
   zoneRow,
 } from './index';
+import { countWork } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 import type { Duration, Moment, Operation } from './index';
 
@@ -540,12 +541,14 @@ describe('§7 detectDateCalc', () => {
     ])
       expect(detectDateCalc(t), JSON.stringify(t)).toBe(false);
   });
-  it('is linear on a long paste', () => {
-    const long = `P${'1'.repeat(1_000_000)}D`;
-    const started = performance.now();
-    expect(detectDateCalc(long)).toBe(false);
-    expect(detectDateCalc(`2024-03-01\n${'x'.repeat(1_000_000)}`)).toBe(false);
-    expect(performance.now() - started).toBeLessThan(500);
+  it('answers a long paste at once (counted, not timed)', () => {
+    const duration = (n: number) => `P${'1'.repeat(n)}D`;
+    const dateThenText = (n: number) => `2024-03-01\n${'x'.repeat(n)}`;
+    expect(detectDateCalc(duration(1_000_000))).toBe(false);
+    expect(detectDateCalc(dateThenText(1_000_000))).toBe(false);
+    // Refused past the longest pair by the length: at once, no work per character.
+    expect(countWork(() => detectDateCalc(duration(1_000_000)))).toBeLessThan(1_000);
+    expect(countWork(() => detectDateCalc(dateThenText(1_000_000)))).toBeLessThan(1_000);
   });
   it('hands text over to the part that reads it (§3)', () => {
     expect(handOver('P3DT4H')).toEqual({ part: 'add', duration: 'P3DT4H' });

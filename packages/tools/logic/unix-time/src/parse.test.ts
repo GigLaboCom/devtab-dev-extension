@@ -16,6 +16,7 @@ import {
   parseInput,
   unitByDigits,
 } from './parse';
+import { countWork } from '@workspace/tools-shared/growth';
 import { formatIsoInZone, formatIsoUtc } from '@workspace/tools-shared/time';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { ParsedInput, UnitOption } from './parse';
@@ -542,9 +543,12 @@ describe('§10 «Отказы»', () => {
       `${'1 '.repeat(100)}`,
       `2023-11-14T22:13:20.${'1'.repeat(170)}Z`,
     ];
-    const start = performance.now();
-    for (const text of shapes) parse(text, 'Europe/Berlin');
-    expect(performance.now() - start).toBeLessThan(500);
+    // Counted, never timed (`countWork`): bounded patterns and length checks — far below one unit per character.
+    for (const text of shapes)
+      expect(
+        countWork(() => parse(text, 'Europe/Berlin')),
+        text.slice(0, 30),
+      ).toBeLessThan(10_000);
   });
 });
 

@@ -3,6 +3,7 @@
  * comma-separated text is also prose, code and lists, and the first tool that says yes is opened without a question.
  */
 import { detectCsv } from './logic';
+import { countWork } from '@workspace/tools-shared/growth';
 import { describe, expect, it } from 'vitest';
 
 describe('detectCsv', () => {
@@ -44,12 +45,12 @@ describe('detectCsv', () => {
 
   it('reads only the start of a long text', () => {
     const long = `id,name\n${'1,Ann\n'.repeat(200_000)}`;
-    const started = performance.now();
     expect(detectCsv(long)).toBe(true);
     // A broken record after the first 64 Ki characters changes nothing.
     expect(detectCsv(`${long}"broken`)).toBe(true);
-    expect(performance.now() - started).toBeLessThan(5_000);
-  }, 60_000);
+    // Counted, never timed (`countWork`): 1.2 MB cost no more than 128 Ki — only the first 64 Ki are read.
+    expect(countWork(() => detectCsv(long))).toBeLessThanOrEqual(countWork(() => detectCsv(long.slice(0, 128 * 1024))));
+  });
 
   it('the other tools’ inputs are not CSV', () => {
     for (const text of [

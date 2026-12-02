@@ -10,6 +10,7 @@ import { detectCron } from './detect';
 import { MAX_INPUT, parseCron, RUN_COUNTS } from './parse';
 import { formatRunWhen, gapEndMs, nextRuns, whyNoRuns } from './runs';
 import { errorText, NOTE_TEXTS, noRunsText, readAsText, runsText } from './texts';
+import { GROWTH_BOUND, countWork, growth } from '@workspace/tools-shared/growth';
 import { formatIsoUtc, wallTimeToEpochMs } from '@workspace/tools-shared/time';
 import { toString as cronstrue } from 'cronstrue';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -500,16 +501,17 @@ describe('§10, daylight saving time (§5.5)', () => {
 });
 
 describe('§10, no runs, the horizon and speed', () => {
+  // Counted, never timed (`countWork`): a search over the 400-year cycle takes a few units of work per day of it; one
+  // by the minute would take hundreds of millions.
+  const CYCLE_DAYS = 146_097;
   it.each([
     ['0 0 30 2 *', 30],
     ['0 0 31 4,6,9,11 *', 31],
   ])('%s: no runs in 400 years, no-such-day %i, quickly', (text, day) => {
     const cron = parse(text);
-    const start = performance.now();
     expect(nextRuns(cron, NOW, 'UTC', 10)).toEqual([]);
-    const ms = performance.now() - start;
     expect(whyNoRuns(cron, NOW, 'UTC')).toEqual({ kind: 'no-such-day', day });
-    expect(ms).toBeLessThan(500);
+    expect(countWork(() => nextRuns(cron, NOW, 'UTC', 10))).toBeLessThan(10 * CYCLE_DAYS);
   });
 
   it('0 0 0 1 1 ? 2020: past, 2020', () => {
@@ -540,9 +542,8 @@ describe('§10, no runs, the horizon and speed', () => {
 
   it('0 0 L-30 2 *: never, after the whole 400-year cycle', () => {
     const cron = parse('0 0 L-30 2 *');
-    const start = performance.now();
     expect(nextRuns(cron, NOW, 'UTC', 10)).toEqual([]);
-    expect(performance.now() - start).toBeLessThan(500);
+    expect(countWork(() => nextRuns(cron, NOW, 'UTC', 10))).toBeLessThan(10 * CYCLE_DAYS);
     expect(whyNoRuns(cron, NOW, 'UTC')).toEqual({ kind: 'never' });
     expect(noRunsText({ kind: 'never' })).toBe('This never runs: no matching day in a full 400-year calendar cycle.');
   });
@@ -563,10 +564,13 @@ describe('§10, no runs, the horizon and speed', () => {
     expect(dates('0 0 */29 2 1', { count: 10 }).every(d => d.endsWith('-02-01'))).toBe(true);
   });
 
-  it('* * * * * *, Runs 50: 18:30:01 … 18:30:50, quickly', () => {
-    const start = performance.now();
+  it('* * * * * *, Runs 50: 18:30:01 … 18:30:50, without a scan', () => {
     const list = runs('* * * * * *', { count: 50 });
-    expect(performance.now() - start).toBeLessThan(100);
+    // Counted (`countWork`): fifty runs cost about what ten do — the search does not walk the seconds between.
+    const cron = parse('* * * * * *');
+    expect(countWork(() => nextRuns(cron, NOW, 'UTC', 50))).toBeLessThan(
+      2 * countWork(() => nextRuns(cron, NOW, 'UTC', 10)),
+    );
     expect(list).toHaveLength(50);
     expect(formatRunWhen(list[0]!.epochMs, 'UTC', true)).toBe('Thu 2026-11-19 18:30:01 UTC');
     expect(formatRunWhen(list[49]!.epochMs, 'UTC', true)).toBe('Thu 2026-11-19 18:30:50 UTC');
@@ -1007,21 +1011,24 @@ describe('limits and long input (§12)', () => {
 
   it('a megabyte of input is read and refused in linear time', () => {
     const cases = [
-      '1,'.repeat(500_000),
-      `${'*'.repeat(1_000_000)} * * * *`,
-      `${' '.repeat(1_000_000)}x`,
-      `0 0 * * ${'1-'.repeat(500_000)}`,
-      `0 0 ${'L'.repeat(1_000_000)} * *`,
-      `0 3 * * * ${'a'.repeat(1_000_000)}`,
-      `${'@'.repeat(1_000_000)}`,
-      `* * * * ${'MON#'.repeat(250_000)}`,
+      (n: number) => '1,'.repeat(n / 2),
+      (n: number) => `${'*'.repeat(n)} * * * *`,
+      (n: number) => `${' '.repeat(n)}x`,
+      (n: number) => `0 0 * * ${'1-'.repeat(n / 2)}`,
+      (n: number) => `0 0 ${'L'.repeat(n)} * *`,
+      (n: number) => `0 3 * * * ${'a'.repeat(n)}`,
+      (n: number) => `${'@'.repeat(n)}`,
+      (n: number) => `* * * * ${'MON#'.repeat(n / 4)}`,
     ];
-    for (const text of cases) {
-      const start = performance.now();
+    // Counted, never timed (`growth`): a megabyte against eight inputs of 125,000 characters — linear about 1,
+    // quadratic about 8 — in steps and in the characters the regular expressions cover, each expression judged by
+    // recheck. A refusal may come early, so no least amount of work per character is required.
+    const both = (text: string): void => {
       parseCron(text, 'auto');
       detectCron(text);
-      expect(performance.now() - start, text.slice(0, 20)).toBeLessThan(500);
-    }
+    };
+    for (const make of cases)
+      expect(growth(both, make, 125_000, { units: () => 0 }), make(20)).toBeLessThan(GROWTH_BOUND);
   });
 });
 
@@ -1133,12 +1140,19 @@ describe('the next runs equal the plain rule of §5.8 item 3 — every wall time
     30_000,
   );
 
-  it('an every-second expression on the days the clocks change takes milliseconds, not a scan of the day', () => {
+  it('an every-second expression on the days the clocks change costs what it does on any day, not a scan of the day', () => {
+    // Counted, never timed (`countWork`): the day of the change against the same hour a week before. A repeated hour
+    // costs a few times more (each run's offset is worked out); a scan of the day's 86,400 seconds would cost thousands
+    // of times more.
     const cron = parse('* * * * * *');
     for (const [zone, iso] of changes) {
-      const start = performance.now();
-      nextRuns(cron, at(iso) + 30 * 60_000, zone, 50);
-      expect(performance.now() - start, `${zone} ${iso}`).toBeLessThan(50);
+      const week = 7 * 86_400_000;
+      nextRuns(cron, at(iso) + 30 * 60_000 - week, zone, 50);
+      const ordinary = countWork(() => nextRuns(cron, at(iso) + 30 * 60_000 - week, zone, 50));
+      expect(
+        countWork(() => nextRuns(cron, at(iso) + 30 * 60_000, zone, 50)),
+        `${zone} ${iso}`,
+      ).toBeLessThan(10 * ordinary);
     }
   });
 });
