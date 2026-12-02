@@ -184,14 +184,18 @@ moved.
   the test waits for runs on fake timers (`vi.useFakeTimers`, `advanceTimersByTimeAsync`, `advanceTimersToNextFrame`)
   and the test steps it; it never races a real timer (`setTimeout(…, 0)` against an autosave of 20 ms).
 - **Waits count turns, not milliseconds.** In the extension's page tests `settle` (`src/test/settle.ts`) tries the
-  check after each turn of React's work and the promises, moving a fake clock when there is one, and fails after a
-  number of turns. Code loaded lazily is loaded before the tests (`beforeAll`, awaited), so no wait races the first
-  transform of a module.
-- **Growth is counted in steps.** "Linear, not quadratic" is `growth` (`@workspace/tools-shared/growth`): V8's counts
-  of executed blocks, the same on every machine; the package preloads `@workspace/tools-shared/count-steps` in its
-  `vitest.config.ts`. Work inside one regular expression or built-in call has no steps to count: `growth` refuses it,
-  and only then a test uses `time-growth`, a ratio of times taken in alternation — the one remaining exception, never
-  a bound in milliseconds.
+  check after each turn — React's work and the promises, then one task of the event loop, or a fake clock moved on —
+  and fails after a number of turns; `idle` lets a number of turns pass before a check that something did not happen.
+  No `waitFor`, `findBy…` or pause on the wall clock (`setTimeout(r, 50)`). Code loaded lazily is loaded before the
+  tests (`preloadPage` in `src/test/preload.ts`, in `beforeAll`), so no wait races the first transform of a module; a
+  timer with a delay (an autosave, a reconnection, a mark that goes after a moment) runs on fake timers.
+- **Growth is counted.** "Linear, not quadratic" is `growth` (`@workspace/tools-shared/growth`): V8's counts of
+  executed blocks, plus the characters each regular expression and built-in search (`indexOf`, `includes`, `atob`)
+  covers — the same on every machine; the package preloads `@workspace/tools-shared/count-steps` in its
+  `vitest.config.ts`. Every regular expression that runs over a text growing with the input is judged by recheck, an
+  automaton analysis with no time limit: a backtracking one fails the test with its attack string. "Answers at once"
+  is `countWork` below a bound that does not grow with the input. Work in a built-in nothing counts (`BigInt`, `URL`,
+  `JSON.parse`) is bounded by the input's size limit, and the test checks the limit.
 - **Property tests count their cases.** A fixed seed and a fixed number of cases; fewer cases rather than a race with
   the default timeout.
 - **A timeout only stops a hang.** When a test does much work, its limit is generous and says so in a comment ("only
