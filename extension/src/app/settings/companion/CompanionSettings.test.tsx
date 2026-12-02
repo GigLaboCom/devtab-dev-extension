@@ -9,7 +9,7 @@ import { CompanionSettings } from './CompanionSettings';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
-import { memoryScratchPlace } from '@src/projects/scratch/place';
+import { memoryScratchProviders } from '@src/projects/scratch/providers';
 import { memoryDiagnosticsSetting } from '@src/shared/diagnostics/setting';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -240,36 +240,48 @@ describe('Settings → Projects & Companion', () => {
     expect(line('browserLog')!.textContent).toContain('devtab log browser on');
   });
 
-  it('scratches (D58): where they are kept, disk by default, what each place holds, why disk is not in force', async () => {
-    const place = memoryScratchPlace();
-    make(true, {}, true, { place, sync: true });
-    const row = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="scratches-place"]')!);
-    await waitFor(() => expect(row.getAttribute('data-place')).toBe('disk'));
-    const choice = within(row).getByRole('combobox', { name: 'Keep scratches' });
-    expect(choice.textContent).toBe('On disk (companion)');
-    expect(row.textContent).toContain('Files in the companion’s folder of scratches on this computer.');
-    // This companion does not keep scratches yet: they are kept in this browser meanwhile.
-    await waitFor(() => expect(row.getAttribute('data-now')).toBe('not-offered'));
-    expect(row.textContent).toContain('this companion does not keep scratches yet');
+  it('scratches (D59): what they are synced with — the disk on by default, Chrome sync —, this browser always, why the disk waits', async () => {
+    const providers = memoryScratchProviders();
+    make(true, {}, true, { providers, sync: true });
+    const disk = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="scratches-sync-disk"]')!);
+    const sync = document.querySelector<HTMLElement>('[data-setting="scratches-sync-sync"]')!;
+    await waitFor(() => expect(disk.getAttribute('data-on')).toBe('true'));
+    expect(sync.getAttribute('data-on')).toBe('false');
+    expect(within(disk).getByRole('switch', { name: 'Sync with the disk (companion)' })).toBeTruthy();
+    expect(disk.textContent).toContain('Files in the companion’s folder of scratches on this computer.');
+    expect(sync.textContent).toContain('About 96.0 KB for all scratches together');
+    expect(document.querySelector('[data-scratches-here]')?.textContent).toBe(
+      'Always kept in this browser profile: up to 200 scratches of up to 262,144 characters each.',
+    );
+    // This companion does not keep scratches yet: the changes go to the disk once it is updated.
+    await waitFor(() => expect(disk.getAttribute('data-now')).toBe('not-offered'));
+    expect(disk.textContent).toContain('This companion does not keep scratches yet');
     await act(async () => {
-      fireEvent.click(choice);
+      fireEvent.click(within(sync).getByRole('switch', { name: 'Sync with Chrome sync' }));
     });
+    expect(providers.providers).toEqual(['disk', 'sync']);
+    expect(sync.getAttribute('data-now')).toBeNull();
     await act(async () => {
-      fireEvent.click(await screen.findByRole('option', { name: 'In Chrome sync' }));
+      fireEvent.click(within(disk).getByRole('switch', { name: 'Sync with the disk (companion)' }));
     });
-    expect(place.place).toBe('sync');
-    expect(row.textContent).toContain('About 96.0 KB for all scratches together');
-    expect(row.getAttribute('data-now')).toBeNull();
-    await act(async () => place.set('local'));
-    expect(row.textContent).toContain('up to 20 scratches of up to 262,144 characters each');
+    expect(providers.providers).toEqual(['sync']);
+    expect(disk.getAttribute('data-now')).toBeNull();
+    // Changed elsewhere (another tab): followed.
+    await act(async () => providers.set([]));
+    expect(sync.getAttribute('data-on')).toBe('false');
     cleanup();
     // A companion that keeps them: nothing to say.
-    make(true, { scratches: true }, true, { place: memoryScratchPlace(), sync: true });
-    const kept = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="scratches-place"]')!);
-    await waitFor(() => expect(kept.getAttribute('data-place')).toBe('disk'));
+    make(true, { scratches: true }, true, { providers: memoryScratchProviders(), sync: true });
+    const kept = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="scratches-sync-disk"]')!);
     await waitFor(() =>
       expect(document.querySelector('[data-setting="companion-connection"]')?.getAttribute('data-state')).toBe('ready'),
     );
     expect(kept.getAttribute('data-now')).toBeNull();
+    cleanup();
+    // A page without Chrome sync, its sync turned on: said.
+    make(true, { scratches: true }, true, { providers: memoryScratchProviders(['sync']), sync: false });
+    const none = await waitFor(() => document.querySelector<HTMLElement>('[data-setting="scratches-sync-sync"]')!);
+    await waitFor(() => expect(none.getAttribute('data-now')).toBe('no-sync'));
+    expect(none.textContent).toContain('This page has no Chrome sync.');
   });
 });

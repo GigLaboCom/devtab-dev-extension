@@ -222,23 +222,20 @@
       "debug": "Tudo"
     },
     "scratchesTitle": "Rascunhos",
-    "scratchesIntro": "Onde a seção Projetos guarda os rascunhos. Os guardados em outro lugar são movidos com um botão no grupo Rascunhos, nunca por conta própria.",
-    "scratchesPlace": "Guardar rascunhos",
-    "scratchesPlaceHint": "No disco por padrão. Enquanto o app complementar não estiver conectado, os rascunhos novos são guardados neste navegador, e Projetos avisa.",
-    "scratchesPlaceOption": {
-      "disk": "No disco (app complementar)",
-      "sync": "Na sincronização do Chrome",
-      "local": "Neste navegador"
+    "scratchesSyncIntro": "Projects keeps scratch files in this browser and shows them there, with the companion or without. What is turned on here is kept in step with them: a change made here goes there, one made there comes here, and a change made in both places keeps both versions.",
+    "scratchesSyncOption": {
+      "disk": "Sync with the disk (companion)",
+      "sync": "Sync with Chrome sync"
+    },
+    "scratchesHere": "Always kept in this browser profile: up to {count} scratches of up to {chars} characters each.",
+    "scratchesSyncNow": {
+      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
+      "not-offered": "This companion does not keep scratches yet: changes go to the disk once it is updated.",
+      "no-sync": "This page has no Chrome sync."
     },
     "scratchesPlaceAbout": {
       "disk": "Arquivos na pasta de rascunhos do app complementar neste computador. Precisa do app complementar.",
-      "sync": "O Chrome os copia para seus outros computadores com login no Chrome e a sincronização ativada. Cerca de {max} para todos os rascunhos juntos — cerca de 2.000 linhas de código.",
-      "local": "Somente neste perfil do navegador: até {count} rascunhos de até {chars} caracteres cada."
-    },
-    "scratchesNow": {
-      "no-companion": "Guardados por ora neste navegador: o app complementar não está conectado.",
-      "not-offered": "Guardados por ora neste navegador: este app complementar ainda não guarda rascunhos.",
-      "no-sync": "Guardados neste navegador: esta página não tem a sincronização do Chrome."
+      "sync": "O Chrome os copia para seus outros computadores com login no Chrome e a sincronização ativada. Cerca de {max} para todos os rascunhos juntos — cerca de 2.000 linhas de código."
     },
     "browserLog": "Diagnóstico do navegador",
     "browserLogOff": "Não aceito: o app complementar não grava nada do que o navegador envia.",
@@ -370,8 +367,8 @@
     "companion-diagnostics": {
       "description": "Se este navegador envia o diagnóstico ao registro do app complementar: desativado, erros, avisos ou tudo."
     },
-    "scratches-place": {
-      "description": "Onde os rascunhos são guardados: no disco pelo app complementar, na sincronização do Chrome ou neste navegador."
+    "scratches-sync": {
+      "description": "Which places scratch files are synced with: the disk by the companion, Chrome sync."
     },
     "companion-browser-log": {
       "description": "Se o app complementar aceita o diagnóstico do navegador; muda com devtab log no Terminal."

@@ -5,7 +5,7 @@
  * back, whether this build shows example projects while no companion is connected (seam `StandIn`), and the page's own
  * settings for files the companion sends (`OpenFilesSettings`) — the same store the Projects section reads — and whether
  * the extension sends its diagnostics to the companion (src/shared/diagnostics/setting.ts), the setting the Projects
- * section follows, and where scratches are kept (./scratch/place.ts, D58), which it follows too.
+ * section follows, and which providers scratches are synced with (./scratch/providers.ts, D59), which it follows too.
  *
  * Settings never changes what the companion allows (docs: companion.md §3.3, research/open-with.md §5.3): it reads the
  * companion's `welcome`, `companion.state` and `locations.list` (./companionReport.ts) and shows the command.
@@ -16,13 +16,13 @@ import { chromeCompanionInstall } from './companionInstall';
 import { createConnection } from './connection';
 import { chromeOpenFilesSettings } from './openFiles/settings';
 import { chromePermission } from './permission';
-import { chromeScratchPlace } from './scratch/place';
+import { chromeScratchProviders } from './scratch/providers';
 import { chromeDiagnosticsSetting } from '../shared/diagnostics/setting';
 import type { DiagnosticsSetting } from '../shared/diagnostics/setting';
 import type { CompanionConnection } from './connection';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
 import type { PermissionGate } from './permission';
-import type { ScratchPlaceSetting } from './scratch/place';
+import type { ScratchProvidersSetting } from './scratch/providers';
 
 const extensionVersion = (): string => {
   try {
@@ -54,10 +54,10 @@ export interface CompanionLink {
   /** «Send diagnostics to the companion». */
   diagnostics: DiagnosticsSetting;
   /**
-   * Where scratches are kept (D58), the setting the Projects section follows, and whether this page has Chrome's sync;
-   * absent: no such setting is shown.
+   * Which providers scratches are synced with (D59), the setting the Projects section follows, and whether this page
+   * has Chrome's sync; absent: no such setting is shown.
    */
-  scratches?: { place: ScratchPlaceSetting; sync: boolean };
+  scratches?: { providers: ScratchProvidersSetting; sync: boolean };
 }
 
 export const companionLink = (): CompanionLink => {
@@ -69,7 +69,7 @@ export const companionLink = (): CompanionLink => {
     openFiles: chromeOpenFilesSettings(),
     diagnostics: chromeDiagnosticsSetting(),
     scratches: {
-      place: chromeScratchPlace(),
+      providers: chromeScratchProviders(),
       sync: typeof chrome !== 'undefined' && chrome.storage?.sync !== undefined,
     },
   };
