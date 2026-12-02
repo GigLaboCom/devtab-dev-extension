@@ -635,6 +635,24 @@ export type ReadReason = 'secret' | 'executes' | 'remote' | 'not-utf8' | 'read-o
 
 export type ProjectClass = 'view' | 'mine';
 
+/** One scratch, as `scratch.list` gives it (by name, as a tree of files sorts). */
+export interface ScratchSummary {
+  /** When it was made (ms since the epoch). */
+  created: number;
+  /** The companion's id: `s_` and 10 base32 characters. */
+  id: string;
+  /** The language of the page's editor. */
+  language: string;
+  /** When its text last changed, from the page or outside it (ms since the epoch). */
+  modified: number;
+  /** The name, without its extension. */
+  name: string;
+  /** The text's size in bytes (UTF-8). */
+  size: number;
+  /** The version of its text: an opaque string, compared only for equality; the next write's `baseVersion`. A rename keeps it; a change of the text, from the page or outside it, gives a new one. */
+  version: string;
+}
+
 /** Parameters naming an open file. */
 export interface FileParams {
   file: string;
@@ -712,6 +730,8 @@ export interface FileSaved {
 export interface PageActivityParams {
   /** When the page last got the focus (ms since the epoch). */
   focusedAt: number;
+  /** The kinds of openings beyond `file` and `project` this connection claims: `scratch` (a scratch made or opened from the terminal or the menu bar comes to it as `open.requested`, its claim answering `kind: scratch`). A word the companion does not know is skipped. Send it only to a companion whose `welcome.events` names `scratch.changed`: an older one refuses the parameter. */
+  opens?: string[] | null;
   visible: boolean;
 }
 
@@ -781,24 +801,6 @@ export type ProjectRunState = 'open' | 'error' | 'missing';
 /** Parameters naming a scratch. */
 export interface ScratchParams {
   id: string;
-}
-
-/** One scratch, as `scratch.list` gives it (by name, as a tree of files sorts). */
-export interface ScratchSummary {
-  /** When it was made (ms since the epoch). */
-  created: number;
-  /** The companion's id: `s_` and 10 base32 characters. */
-  id: string;
-  /** The language of the page's editor. */
-  language: string;
-  /** When its text last changed, from the page or outside it (ms since the epoch). */
-  modified: number;
-  /** The name, without its extension. */
-  name: string;
-  /** The text's size in bytes (UTF-8). */
-  size: number;
-  /** The version of its text: an opaque string, compared only for equality; the next write's `baseVersion`. A rename keeps it; a change of the text, from the page or outside it, gives a new one. */
-  version: string;
 }
 
 /** `scratch.read`: a scratch and its text. */
@@ -927,7 +929,7 @@ export interface HistoryGap {
   to: number;
 }
 
-/** `open.requested`: a person opened a file (`devtab open`) and this page was chosen to show it. Claim the token with `openFile.claim`. */
+/** `open.requested`: a person opened a file (`devtab open`), or made or opened a scratch (`devtab scratch new`, the menu bar's New Scratch…, `devtab scratch open`; only to a page that named `scratch` in `page.activity.opens`), and this page was chosen to show it. Claim the token with `openFile.claim`. */
 export interface OpenRequested {
   /** One-time, `limits.openTokenMs` long, only for a page of the same extension. */
   token: string;
@@ -943,6 +945,20 @@ export interface ProjectChanged {
 
 /** `projects.changed`: a project was added or removed, a class changed, or a trusted folder was added, changed or removed; read `projects.list` and `locations.list` again. No data. */
 export type ProjectsChanged = Record<string, never>;
+
+/** `scratch.changed`: a scratch on disk was made, written, renamed or deleted — by a page, by `devtab scratch new` or the menu bar's New Scratch…, by a change of the scratches' folder, or by an edit in the folder outside the page (the companion watches the folder). The same state is not sent twice. Read the scratch again (`scratch.read`) when `version` is not the one the page has; drop it when `deleted`. */
+export interface ScratchChanged {
+  /** The scratch is gone (deleted, or its file removed outside the page); `version`, `name` and `language` are null then. */
+  deleted: boolean;
+  /** The scratch's id: `s_` and 10 base32 characters. */
+  id: string;
+  /** Its language now. */
+  language?: string | null;
+  /** Its name now, without its extension. */
+  name?: string | null;
+  /** The version of its text now, as `scratch.list` gives it (a rename keeps it). */
+  version?: string | null;
+}
 
 /** `server.restarted`: a new server is ready; read again what is shown. No data. Sent once, to every page connected at that moment (`project` null), when the server inside a `devtabd` that just started becomes ready: until then that page's reads were answered `server-restarting`. A server that fails ends `devtabd` (the page sees its connection end and connects again); a page that connects after the server is ready gets nothing. */
 export type ServerRestarted = Record<string, never>;
@@ -1192,6 +1208,11 @@ export interface ContractMethods {
           name: string;
           path: string;
           project: string;
+        }
+      | {
+          kind: 'scratch';
+          /** The scratch as `scratch.list` gives it. */
+          scratch: ScratchSummary;
         };
     stream: never;
   };
@@ -1211,7 +1232,7 @@ export interface ContractMethods {
   'openFile.restore': { params: FileRestoreParams; result: FileRestored; stream: never };
   /** Writes an open file's new text if the file is still the version `baseHash` names (else `conflict`); a "before" copy first; keeps its byte order mark and line ends. Scope: file-edit. */
   'openFile.save': { params: FileSaveParams; result: FileSaved; stream: never };
-  /** The page tells whether it is visible and when it last got the focus; `open.requested` goes to the page with the latest focus, and never to one that did not report. Scope: companion. */
+  /** The page tells whether it is visible and when it last got the focus, and (`opens`) whether it claims scratches too; `open.requested` goes to the page with the latest focus, never to one that did not report, and for a scratch only to a page that named `scratch`. Scope: companion. */
   'page.activity': { params: PageActivityParams; result: Empty; stream: never };
   /** Removes a project from the companion at once; nothing in its folder is touched, its history stays. Scope: project. */
   'project.remove': { params: ProjectParams; result: Empty; stream: never };
@@ -1253,12 +1274,14 @@ export interface ContractEvents {
   'git.changed': GitChanged;
   /** The companion did not watch the project for a while (stopped, also when its server failed, or project removed); it reconciled the files on its return: the history may miss versions from `from` to `to`. */
   'history.gap': HistoryGap;
-  /** Sent to one connection (`project` null): a person opened a file and this page reported the latest focus (`page.activity`); claim `token` with `openFile.claim`. */
+  /** Sent to one connection (`project` null): a person opened a file, or made or opened a scratch, and this page reported the latest focus (`page.activity`; for a scratch, only a page that named `scratch` in its `opens`); claim `token` with `openFile.claim`. */
   'open.requested': OpenRequested;
   /** The project's class or state changed (for example, its folder went missing). */
   'project.changed': ProjectChanged;
   /** Sent to every connection (`project` null): a project was added or removed, a class changed, or a trusted folder changed; read `projects.list` and `locations.list` again. */
   'projects.changed': ProjectsChanged;
+  /** Sent to every connection (`project` null): a scratch on disk was made, written, renamed or deleted — by a page (the one that wrote it too), from the terminal or the menu bar, by a change of the scratches' folder, or outside the page in the folder; read it again when `version` changed, drop it when `deleted`. The same state is not sent twice. Its name in `welcome.events` tells the page it need not ask `scratch.list` on a timer. */
+  'scratch.changed': ScratchChanged;
   /** Sent once to every connection past `hello` at that moment (`project` null), when the server of a `devtabd` that just started becomes ready: reads answered `server-restarting` until then work now; read again what is shown. A server that fails ends `devtabd` and the connection (`not-running`); a page that connects after the server is ready gets nothing. */
   'server.restarted': ServerRestarted;
 }
@@ -1290,6 +1313,8 @@ export type ServerFrame =
       api: number;
       /** The companion's version. */
       companion: string;
+      /** The events this companion sends (`scratch.changed` among them: the page need not ask `scratch.list` on a timer). A companion older than this field sent none. */
+      events: string[];
       /** Every limit, with the value this companion enforces. */
       limits: AnnouncedLimits;
       /** The methods this companion offers; the extension hides what is missing. */
@@ -1396,6 +1421,7 @@ export const CONTRACT_EVENTS = [
   'open.requested',
   'project.changed',
   'projects.changed',
+  'scratch.changed',
   'server.restarted',
 ] as const;
 
