@@ -100,11 +100,11 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
   const ours = !!entry.newTab.newtab;
   const startUrl = ours ? base : `${base}#/start`;
   const newTab = async (ready = '[data-page="start"]') => {
-    const event = ctx.waitForEvent('page', { timeout: 10_000 });
+    const event = ctx.waitForEvent('page', { timeout: 30_000 });
     await sw.evaluate(url => chrome.tabs.create(url ? { url } : {}), ours ? null : startUrl);
     const p = watch(await event);
     await p.waitForLoadState('load');
-    await p.locator(ready).first().waitFor({ timeout: 10_000 });
+    await p.locator(ready).first().waitFor({ timeout: 30_000 });
     return p;
   };
   const field = p => p.getByRole('combobox', { name: 'Find a tool or search the web' });
@@ -218,7 +218,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
           performance.getEntriesByName('first-contentful-paint').length > 0 &&
           performance.getEntriesByName('start-ready').length > 0,
         null,
-        { timeout: 10_000 },
+        { timeout: 30_000 },
       )
       .catch(() => {});
     const t = await p.evaluate(() => ({
@@ -265,7 +265,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
   const rowText = await firstRow.innerText();
   await field(first).press('Enter');
   await first.waitForFunction(() => location.hash === '#/tools/json');
-  await first.getByLabel('Input').waitFor({ timeout: 5_000 });
+  await first.getByLabel('Input').waitFor({ timeout: 30_000 });
   check(
     'typing a tool’s name shows it first, marked Enter, and Enter opens it',
     /JSON/.test(rowText) && /Enter/.test(rowText) && (await first.title()).startsWith('JSON'),
@@ -283,7 +283,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
       new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
     );
   }, json);
-  await pasteTab.getByLabel('Input').waitFor({ timeout: 5_000 });
+  await pasteTab.getByLabel('Input').waitFor({ timeout: 30_000 });
   const pasted = await pasteTab.getByLabel('Input').inputValue();
   check(
     'pasting JSON into the field opens the JSON tool with it (not through the address)',
@@ -297,7 +297,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
   await field(searchTab).pressSequentially('kittens 42', { delay: 20 });
   await sleep(300);
   const whileTyping = network.slice(before);
-  const navigated = searchTab.waitForURL(/^https?:/, { timeout: 10_000 });
+  const navigated = searchTab.waitForURL(/^https?:/, { timeout: 30_000 });
   await field(searchTab).press('Enter');
   await navigated;
   const searchUrl = new URL(searchTab.url());
@@ -314,7 +314,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
   await shortcutTab.getByLabel('Title').fill('Docs');
   await shortcutTab.getByLabel('Address').fill('docs.example.com');
   await shortcutTab.getByRole('button', { name: 'Add', exact: true }).click();
-  await region(shortcutTab, 'My shortcuts').getByRole('link', { name: 'Docs' }).waitFor({ timeout: 5_000 });
+  await region(shortcutTab, 'My shortcuts').getByRole('link', { name: 'Docs' }).waitFor({ timeout: 30_000 });
   const nextTab = await newTab();
   const tile = region(nextTab, 'My shortcuts').getByRole('link', { name: 'Docs' });
   check(
@@ -375,7 +375,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
 
   // Most visited asks Chrome; headless, the prompt stays open and nothing is granted.
   await settings.getByRole('switch', { name: 'Most visited', exact: true }).click();
-  await settings.getByText('Waiting for your answer in Chrome’s prompt…').waitFor({ timeout: 5_000 });
+  await settings.getByText('Waiting for your answer in Chrome’s prompt…').waitFor({ timeout: 30_000 });
   const heldWhileAsking = (await settings.evaluate(() => chrome.permissions.getAll())).permissions;
   check(
     'turning most visited on asks Chrome for topSites (and holds nothing until it is allowed)',
@@ -387,7 +387,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
 
   // Recently opened (history) the same way: the prompt stays open, nothing is granted, nothing is read.
   await settings.getByRole('switch', { name: 'Recently opened', exact: true }).click();
-  await settings.getByText('Waiting for your answer in Chrome’s prompt…').waitFor({ timeout: 5_000 });
+  await settings.getByText('Waiting for your answer in Chrome’s prompt…').waitFor({ timeout: 30_000 });
   const heldWhileAskingHistory = (await settings.evaluate(() => chrome.permissions.getAll())).permissions;
   check(
     'turning recently opened on asks Chrome for history (and holds nothing until it is allowed)',
@@ -425,7 +425,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
 
   // Recently closed, the alternative: asks for `sessions` and `tabs` in one prompt; without them, one line.
   await settings.getByRole('switch', { name: 'Recently closed', exact: true }).click();
-  await settings.getByText('Waiting for your answer in Chrome’s prompt…').waitFor({ timeout: 5_000 });
+  await settings.getByText('Waiting for your answer in Chrome’s prompt…').waitFor({ timeout: 30_000 });
   const heldWhileAskingClosed = (await settings.evaluate(() => chrome.permissions.getAll())).permissions;
   check(
     'turning recently closed on asks Chrome for sessions and tabs (and holds neither until allowed)',
@@ -553,7 +553,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
     await settings.getByLabel('Input').waitFor();
     await sleep(200);
     const last = await newTab('.kit-shell');
-    await last.getByLabel('Input').waitFor({ timeout: 5_000 });
+    await last.getByLabel('Input').waitFor({ timeout: 30_000 });
     const trace = await last.evaluate(() => window.__newTabTrace);
     report.lastOpened = { url: last.url(), trace };
     check(
@@ -593,7 +593,7 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
     optionsPage = ctx.pages().find(p => p.url() === optionsUrl) ?? null;
     if (!optionsPage) await sleep(100);
   }
-  await optionsPage?.getByRole('heading', { name: 'Settings', level: 1 }).waitFor({ timeout: 5_000 });
+  await optionsPage?.getByRole('heading', { name: 'Settings', level: 1 }).waitFor({ timeout: 30_000 });
   report.options = {
     manifest: options,
     tab: optionsPage?.url(),

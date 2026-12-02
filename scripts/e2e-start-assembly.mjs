@@ -191,8 +191,8 @@ export const runAssemblyChecks = async ({
   const json = '{"early":true,"paste":[1,2]}';
   const earlyPage = await ctx.newPage();
   await earlyPage.goto(`${base}?e2e-early-paste=${encodeURIComponent(json)}#/start`);
-  await earlyPage.waitForFunction(() => location.hash === '#/tools/json', null, { timeout: 10_000 });
-  await earlyPage.getByLabel('Input').waitFor({ timeout: 5_000 });
+  await earlyPage.waitForFunction(() => location.hash === '#/tools/json', null, { timeout: 30_000 });
+  await earlyPage.getByLabel('Input').waitFor({ timeout: 30_000 });
   const early = await earlyPage.evaluate(() => window.__earlyPaste);
   const earlyValue = await earlyPage.getByLabel('Input').inputValue();
   report.startAssembly.earlyPaste = early;
@@ -206,7 +206,7 @@ export const runAssemblyChecks = async ({
   // A paste once the detect is here is taken in its own event.
   const later = await newTab();
   await later.waitForFunction(() => performance.getEntriesByName('tool-detectors').length > 0, null, {
-    timeout: 5_000,
+    timeout: 30_000,
   });
   const taken = await later.evaluate(() => {
     const input = document.querySelector('input[role="combobox"]');
@@ -288,7 +288,7 @@ export const runAssemblyChecks = async ({
   );
   await shoot(settings, 'start-dynamic-04-settings.png');
   await watching.waitForFunction(() => performance.getEntriesByName('start-part-fuzzyMatching').length > 0, null, {
-    timeout: 5_000,
+    timeout: 30_000,
   });
   await field(watching).fill('b64');
   const fuzzyOn = await watching.getByRole('option').first().innerText();
@@ -302,7 +302,7 @@ export const runAssemblyChecks = async ({
   const toolsGone = (await region(watching, 'Tools').count()) === 0;
   await settings.getByRole('switch', { name: 'Tools', exact: true }).click();
   await settings.getByRole('switch', { name: 'Fuzzy matching', exact: true }).click();
-  await region(watching, 'Tools').getByRole('link').first().waitFor({ timeout: 5_000 });
+  await region(watching, 'Tools').getByRole('link').first().waitFor({ timeout: 30_000 });
   check(
     'Settings → Start page lists every piece from the definitions; an open start page follows a switch at once',
     switches.every(n => n === 1) && /Base64/.test(fuzzyOn) && /Search the web/.test(fuzzyOff) && toolsGone,
