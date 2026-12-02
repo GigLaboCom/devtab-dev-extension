@@ -38,6 +38,24 @@ export const afterFirstPaint = (): Promise<void> =>
     else next();
   });
 
+/**
+ * Resolves once the browser has painted the page's first content (the `first-contentful-paint` entry; a frame and a task
+ * where the browser does not report paints) — so what loads after it never competes with the first paint.
+ */
+export const afterContentfulPaint = (): Promise<void> =>
+  new Promise(resolve => {
+    if (typeof PerformanceObserver !== 'function' || !PerformanceObserver.supportedEntryTypes?.includes('paint')) {
+      afterFirstPaint().then(resolve);
+      return;
+    }
+    const observer = new PerformanceObserver(list => {
+      if (!list.getEntriesByName('first-contentful-paint').length) return;
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe({ type: 'paint', buffered: true });
+  });
+
 /** A web address as a URL, or null when it is not an http(s) page (our pages, chrome://, files, nothing). */
 export const webPage = (address: string | undefined): URL | null => {
   try {

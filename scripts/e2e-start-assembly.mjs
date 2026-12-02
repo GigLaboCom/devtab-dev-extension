@@ -1,9 +1,10 @@
 // The start page assembled from what is kept (D16, docs/research/start-route-budget.md), run by scripts/e2e-start.mjs:
 //   - what a new tab loads after its first load: only the code of the parts that are on (`<id>.run`) and what they
-//     import, the shortcut listener and — when pasted text may need them — the tools' `detect`; never the shell, the
-//     tools' definitions or components, a part that is off, the editor or the wasm;
+//     import, the shortcut listener, the page's diagnostics and — when pasted text may need them — the tools'
+//     `detect`; never the shell, the tools' definitions or components, a part that is off, the editor or the wasm;
 //   - when: the parts' code (performance marks `start-part-<id>`) against the first paint; the `idle` parts (fuzzy
-//     matching, opening a tool for pasted text) and the detectors only after it;
+//     matching, opening a tool for pasted text), the detectors and the page's diagnostics (mark `diagnostics`) only
+//     after it;
 //   - no layout jump: the layout shifts of the first 1.5 s add up to 0 — with the default set, with everything off
 //     but the field, with everything switched on;
 //   - a paste at the very first moment, before the tools' `detect` has arrived, still opens the tool;
@@ -123,6 +124,7 @@ export const runAssemblyChecks = async ({
             .map(m => [m.name.slice('start-part-'.length), +m.startTime.toFixed(1)]),
         ),
         detectors: mark('tool-detectors'),
+        diagnostics: mark('diagnostics'),
         rows: [...document.querySelectorAll('.kit-tile-rows > [data-row]')].map(r => ({
           id: r.dataset.row,
           busy: r.getAttribute('aria-busy') === 'true',
@@ -144,6 +146,8 @@ export const runAssemblyChecks = async ({
       ...graph.named('startKeys'),
       // The settings as places of the field (extension/src/app/settings/catalog.ts), after the first paint.
       ...graph.named('catalog'),
+      // The page's diagnostics (extension/src/shared/diagnostics/install.ts), whatever is on, after the first paint.
+      ...graph.named('install'),
       ...(on.some(p => p.id === 'recognisePaste')
         ? [...graph.named('detectors'), ...graph.named('toolRecogniser')]
         : []),
@@ -167,12 +171,14 @@ export const runAssemblyChecks = async ({
   const idle = defaults.filter(p => p.loadAt === 'idle');
   const startNow = defaults.filter(p => p.loadAt === 'start');
   check(
-    'default start page: every part that is on has its code; the idle ones and the tools’ detect only after the first paint',
+    'default start page: every part that is on has its code; the idle ones, the tools’ detect and the diagnostics only after the first paint',
     defaults.every(p => typeof defTiming.parts[p.id] === 'number') &&
       idle.every(p => defTiming.parts[p.id] > defTiming.fcp) &&
-      defTiming.detectors > defTiming.fcp,
+      defTiming.detectors > defTiming.fcp &&
+      defTiming.diagnostics > defTiming.fcp,
     `first paint ${defTiming.fcp?.toFixed(1)} ms; ${startNow.map(p => `${p.id} ${defTiming.parts[p.id]}`).join(', ')}; ` +
-      `idle: ${idle.map(p => `${p.id} ${defTiming.parts[p.id]}`).join(', ')}; detect ${defTiming.detectors?.toFixed(1)} ms`,
+      `idle: ${idle.map(p => `${p.id} ${defTiming.parts[p.id]}`).join(', ')}; detect ${defTiming.detectors?.toFixed(1)} ms; ` +
+      `diagnostics ${defTiming.diagnostics?.toFixed(1)} ms`,
   );
   check(
     'default start page: no layout jump while the parts arrive (layout shifts add up to 0), the rows filled',

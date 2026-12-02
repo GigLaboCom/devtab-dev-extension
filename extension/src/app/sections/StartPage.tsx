@@ -22,7 +22,7 @@ import { createDebug } from '@extension/logger';
 import { DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { pageContext, partState, partsToLoad, rowsInOrder } from '@src/start/part';
 import { START_TEXT } from '@src/start/text';
-import { afterFirstPaint } from '@src/start/tileSources';
+import { afterContentfulPaint, afterFirstPaint } from '@src/start/tileSources';
 import { buttonVariants } from '@workspace/ui/button-variants';
 import { PlusIcon, SettingsIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -166,24 +166,6 @@ const ReservedRow = ({ part, count }: { part: RowPart; count?: number }): ReactE
     )}
   </section>
 );
-
-/**
- * Resolves once the browser has painted the page's first content (the `first-contentful-paint` entry; a frame and a task
- * where the browser does not report paints) — so what loads after it never competes with the first paint.
- */
-const afterContentfulPaint = (): Promise<void> =>
-  new Promise(resolve => {
-    if (typeof PerformanceObserver !== 'function' || !PerformanceObserver.supportedEntryTypes?.includes('paint')) {
-      afterFirstPaint().then(resolve);
-      return;
-    }
-    const observer = new PerformanceObserver(list => {
-      if (!list.getEntriesByName('first-contentful-paint').length) return;
-      observer.disconnect();
-      resolve();
-    });
-    observer.observe({ type: 'paint', buffered: true });
-  });
 
 /** Resolves when the page is idle (or after a short wait where it never says so). */
 const whenIdle = (): Promise<void> =>

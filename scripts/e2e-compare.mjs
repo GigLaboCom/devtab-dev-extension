@@ -28,6 +28,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { EDITOR_KEYS, MOD } from './e2e-platform.mjs';
 import { at, readDefinitions, ROOT } from './read-definitions.mjs';
 import { themeMode } from './e2e-theme.mjs';
 import { recordedErrors } from './e2e-tools.mjs';
@@ -532,7 +533,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
     const pressed = await action(page, 'new', 'edit').getAttribute('aria-pressed');
     const beforeEdit = await numbers(page);
     e0 = await edits();
-    await typeInto('new', ['Meta+ArrowUp', 'Z', 'Z']);
+    await typeInto('new', [EDITOR_KEYS.toStart, 'Z', 'Z']);
     await editShown(e0);
     const afterEdit = await numbers(page);
     const editedText = await sideText(page, 'new');
@@ -545,14 +546,14 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
       `${JSON.stringify(beforeEdit)} → ${JSON.stringify(afterEdit)}; first line now ${JSON.stringify(editedText.split('\n')[0])}`,
     );
     await shoot(page, 'compare-06-editing-light.png');
-    // Undo and redo (the Mac bindings the module adds; Ctrl on other systems is gpui-kit's own).
+    // Undo and redo (on a Mac the bindings the module adds; Ctrl on other systems, gpui-kit's own; e2e-platform.mjs).
     e0 = await edits();
-    await page.keyboard.press('Meta+Z');
+    await page.keyboard.press(`${MOD}+Z`);
     await editShown(e0);
     const undone = await sideText(page, 'new');
     const undoneBadges = await badges(page, 'new');
     e0 = await edits();
-    await page.keyboard.press('Meta+Shift+Z');
+    await page.keyboard.press(EDITOR_KEYS.redo);
     await editShown(e0);
     const redone = await sideText(page, 'new');
     check(
@@ -561,14 +562,14 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
       `undo ${JSON.stringify(undone.split('\n')[0])}, redo ${JSON.stringify(redone.split('\n')[0])}`,
     );
     // Select all and copy inside the editor; the keyboard's paste (the browser's paste event, no permission).
-    await page.keyboard.press('Meta+A');
-    await page.keyboard.press('Meta+C');
+    await page.keyboard.press(`${MOD}+A`);
+    await page.keyboard.press(`${MOD}+C`);
     await sleep(200);
     const copiedInEditor = await clipboard.read(page);
     await clipboard.write(page, 'pasted by the keyboard\n');
     e0 = await edits();
-    await page.keyboard.press('Meta+A');
-    await page.keyboard.press('Meta+V');
+    await page.keyboard.press(`${MOD}+A`);
+    await page.keyboard.press(`${MOD}+V`);
     await editShown(e0);
     const pastedText = await sideText(page, 'new');
     check(
@@ -700,7 +701,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
     await action(page, 'new', 'edit').click();
     await sleep(200);
     e0 = await edits();
-    await typeInto('new', ['Meta+ArrowUp', 'Z']);
+    await typeInto('new', [EDITOR_KEYS.toStart, 'Z']);
     await editShown(e0);
     await shoot(page, 'compare-13-editing-dark.png');
     await action(page, 'new', 'edit').click();
@@ -733,7 +734,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
     const plainPoint = await pointOn(plain, 'new');
     await plain.mouse.click(plainPoint.x, plainPoint.y - 200);
     const p0 = await plain.evaluate(() => globalThis.__answers.filter(m => m.shown?.cause === 'edit').length);
-    await plain.keyboard.press('Meta+ArrowUp');
+    await plain.keyboard.press(EDITOR_KEYS.toStart);
     await plain.keyboard.type('// saved');
     await plain.keyboard.press('Enter');
     await plain.waitForFunction(n => globalThis.__answers.filter(m => m.shown?.cause === 'edit').length > n, p0, {
@@ -760,7 +761,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
     await plain.keyboard.type('x');
     await sleep(400);
     const keyDownload = plain.waitForEvent('download', { timeout: 10_000 });
-    await plain.keyboard.press('Meta+S');
+    await plain.keyboard.press(`${MOD}+S`);
     const keySaved = await keyDownload.catch(e => ({ error: String(e) }));
     check(
       'compare: ⌘S inside the editor saves the side being edited',

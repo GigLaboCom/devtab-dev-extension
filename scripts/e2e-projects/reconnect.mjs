@@ -141,7 +141,7 @@ export const runCompanionReconnect = async ({ page, check, shoot, sleep, command
     `${JSON.stringify({ during, after, reads })}; ${await states()}`,
   );
   mark = logOf().length;
-  await page.keyboard.press('Meta+s');
+  await page.keyboard.press('ControlOrMeta+s');
   await waitSave('saved', 10_000);
   const saved = calls(mark, 'file.save');
   check(

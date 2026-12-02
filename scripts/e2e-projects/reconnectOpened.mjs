@@ -134,7 +134,7 @@ export const runOpenedFileReconnect = async ({ page, check, shoot, sleep, comman
   const cut = calls(mark, 'openFile.save').length;
   await shoot(page, 'open-files-reconnect-interrupted.png');
   const before = logOf().length;
-  await page.keyboard.press('Meta+s');
+  await page.keyboard.press('ControlOrMeta+s');
   await waitSave('saved');
   const saved = calls(before, 'openFile.save');
   check(

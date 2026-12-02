@@ -59,6 +59,14 @@ test('the editor’s settings run every step with an editor and their own; Setti
   assert.deepEqual(plan('extension/src/app/settings/EditorSettingsGroup.tsx').e2e, ['editor-settings', 'shell']);
   assert.deepEqual(plan('scripts/e2e-editor-settings.mjs').e2e, ['editor-settings']);
   assert.deepEqual(plan('scripts/e2e-editor-strip.mjs').e2e, ['editor-strip']);
+  assert.deepEqual(plan('scripts/e2e-platform.mjs').e2e, [
+    'compare',
+    'editor-settings',
+    'editor-strip',
+    'project-keys',
+    'projects',
+    'scratches',
+  ]);
   assert.deepEqual(plan('extension/src/app/editor/EditorStrip.tsx').e2e, editors);
   assert.deepEqual(plan('extension/src/app/projects/EditorPane.tsx').e2e, [
     'editor-strip',

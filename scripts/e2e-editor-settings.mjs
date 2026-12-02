@@ -27,6 +27,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EDITOR_KEYS } from './e2e-platform.mjs';
 import { themeMode } from './e2e-theme.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,9 +47,7 @@ const SCRATCHES = [
   },
   { id: 's_edset0rs00', name: 'live', language: 'rust', text: '' },
 ];
-const MOVE_TO_START = process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home';
-const MOVE_TO_END = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End';
-const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
+const { toStart: MOVE_TO_START, toEnd: MOVE_TO_END, lineEnd: LINE_END } = EDITOR_KEYS;
 
 export const runEditorSettingsChecks = async ({ ctx, id, check, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
