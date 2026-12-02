@@ -19,7 +19,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
-import type { ScratchStore } from '@src/projects/scratch/store';
+import type { ScratchReplica } from '@src/projects/scratch/storage';
 import type { KeyChord } from '@src/shared/keys';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
@@ -31,7 +31,7 @@ globalThis.ResizeObserver ??= class {
 
 const LEDGER = 'p_demo0ledgr';
 
-let store: ScratchStore;
+let store: ScratchReplica;
 let saver: ReturnType<typeof recordingSaver>;
 let targets: ReturnType<typeof createTargets>;
 let keys: SectionKeys;

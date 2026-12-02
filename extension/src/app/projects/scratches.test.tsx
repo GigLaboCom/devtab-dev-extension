@@ -18,7 +18,7 @@ import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT, compareNames, fileName } from '@s
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
-import type { ScratchStore } from '@src/projects/scratch/store';
+import type { ScratchReplica } from '@src/projects/scratch/storage';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 globalThis.ResizeObserver ??= class {
@@ -82,7 +82,7 @@ const fakeEditor = () => {
 };
 
 let area: ReturnType<typeof memoryArea>;
-let store: ScratchStore;
+let store: ScratchReplica;
 let saver: ReturnType<typeof recordingSaver>;
 const behaviors = (): ProjectsBehaviors => ({
   backend: Object.assign(() => demoBackend({ wait: () => Promise.resolve() }), { id: 'demo' }),

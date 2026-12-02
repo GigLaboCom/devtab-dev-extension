@@ -12,12 +12,12 @@
  * centre, History and Find in files below — src/app/projects/SidePanels.tsx). `#/projects` is the list of projects,
  * the scratch files and the trusted folders.
  *
- * Scratch files (D34; `#/projects/scratches/<id>` opens one) belong to no project. Where they are kept is the person's
- * choice (D58; ./../projects/useScratches.ts over the root's factory, src/projects/scratch/factory.ts): on disk by the
- * companion — the default —, in Chrome's sync, or in this browser; while the place chosen cannot be had (no companion
- * connected, the demo shown) they are kept in this browser and the group says so, so they are there in every state of
- * the connection. Only while the companion is still being reached does the page wait (a scratch on disk is never said
- * to be missing meanwhile). An open scratch shows neither the demo's notice nor the connection. Whether the section has
+ * Scratch files (D34; `#/projects/scratches/<id>` opens one) belong to no project. Their one list is the copy in this
+ * browser (D59; ./../projects/useScratches.ts), there in every state of the connection; the sync engine keeps it in
+ * step with the providers the person turned on — the disk by the companion (the default), Chrome sync — and the group
+ * says how that stands. A scratch an address names that is not here yet (the companion's shortcut made it on disk) is
+ * waited for while a provider is being reached. An open scratch shows neither the demo's notice nor the connection.
+ * Whether the section has
  * them is the edition's (`scratches`, src/edition): without them neither the group nor a scratch's address is shown,
  * and what was kept is left as it is.
  *
@@ -325,7 +325,7 @@ const Projects = ({
   // The scratch just made: it opens with the keyboard in the editor.
   const made = useRef<string | null>(null);
 
-  // Where scratches are kept now (D58): the person's choice, or this browser while it cannot be had.
+  // The copy of the scratches and its sync (D59).
   const scratchesNow = useScratches(behaviors.scratches, backend, status);
   // The language popup of a new scratch: the language the last one was made in is offered first.
   const store = scratchesNow.store;
@@ -338,7 +338,6 @@ const Projects = ({
   const [lastLanguage, setLastLanguage] = useState<string | null>(null);
   const openPicker = useCallback(() => {
     setPicker({ open: true, problem: null, busy: false, chose: false });
-    if (!store) return setLastLanguage(null);
     store.list().then(
       list => setLastLanguage(list.lastLanguage),
       () => setLastLanguage(null),
@@ -351,8 +350,6 @@ const Projects = ({
     return onAsk(id => id === NEW_SCRATCH && take(id) && openPicker());
   }, [scratches, openPicker]);
   const create = async (language: string): Promise<void> => {
-    // Not before the page knows where scratches are kept (the companion still being reached): the popup waits.
-    if (!store) return;
     setPicker(p => ({ ...p, busy: true, problem: null }));
     const result = await store.create(language);
     if (!result.ok) {
@@ -411,7 +408,7 @@ const Projects = ({
           takeAt={opened.takeAt}
           edition={openFiles}
           saver={behaviors.openFiles!.saver}
-          scratchStore={scratches ? (store ?? undefined) : undefined}
+          scratchStore={scratches ? store : undefined}
           onForget={opened.forget}
           canForget={opened.offered && opened.files.can('forget')}
           frameKeys={frameKeys}
@@ -493,7 +490,7 @@ const Projects = ({
           title={TEXT.newScratchTitle}
           first={lastLanguage}
           problem={picker.problem}
-          busy={picker.busy || !store}
+          busy={picker.busy}
           onChoose={language => void create(language)}
           onChosenClose={picker.chose}
         />

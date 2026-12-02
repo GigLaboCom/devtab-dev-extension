@@ -22,7 +22,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
-import type { ScratchStore } from '@src/projects/scratch/store';
+import type { ScratchReplica } from '@src/projects/scratch/storage';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 globalThis.ResizeObserver ??= class {
@@ -76,7 +76,7 @@ const fakeEditor = () => {
   };
 };
 
-let scratches: ScratchStore;
+let scratches: ScratchReplica;
 let settings: EditorSettingsBehaviors;
 const projects = (): ProjectsBehaviors => ({
   backend: Object.assign(() => demoBackend({ wait: () => Promise.resolve() }), { id: 'demo' }),

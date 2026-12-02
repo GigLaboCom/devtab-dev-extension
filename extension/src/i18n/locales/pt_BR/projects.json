@@ -313,36 +313,58 @@
   "scratchStorageFull": "Não salvo: o armazenamento da extensão neste navegador está cheio. Exclua um rascunho ou baixe este.",
   "scratchDeletedElsewhere": "Não salvo: este rascunho foi excluído em outra guia. Baixe-o para mantê-lo.",
   "scratchNotSaved": "Não salvo: {message}",
-  "scratchesHintDisk": "Arquivos sem projeto, guardados neste computador pelo app complementar.",
-  "scratchesHintSync": "Arquivos sem projeto, guardados na sincronização do Chrome: eles seguem você para seus outros computadores com login no Chrome.",
-  "scratchesFallback": {
-    "no-companion": "Guardados por ora neste navegador: o app complementar não está conectado. Onde os rascunhos são guardados é escolhido em Configurações.",
-    "not-offered": "Guardados por ora neste navegador: este app complementar ainda não guarda rascunhos. Atualize-o ou escolha outro lugar em Configurações.",
-    "no-sync": "Guardados neste navegador: esta página não tem a sincronização do Chrome."
-  },
-  "scratchesRoom": "{used} de {max} da sincronização do Chrome em uso.",
-  "scratchesElsewhere": {
-    "one": "{count} rascunho é guardado {place}.",
-    "many": "{count} rascunhos são guardados {place}.",
-    "other": "{count} rascunhos são guardados {place}."
-  },
   "scratchPlace": {
     "disk": "no disco pelo app complementar",
-    "sync": "na sincronização do Chrome",
-    "local": "neste navegador"
+    "sync": "na sincronização do Chrome"
   },
-  "moveScratchesHere": "Mover para cá",
-  "moveScratchesTitle": "Mover os rascunhos guardados {place} para onde os rascunhos são guardados agora",
-  "scratchesMoved": {
-    "one": "{count} rascunho movido.",
-    "many": "{count} rascunhos movidos.",
-    "other": "{count} rascunhos movidos."
-  },
-  "scratchNotMoved": "{name} ficou onde estava: {reason}",
-  "scratchDoubled": "{name} foi copiado, mas também continua onde estava: {reason}",
-  "scratchConflict": "Não salvo: este rascunho mudou em outro lugar (outra aba, ou o arquivo dele no disco). Baixe-o para manter este texto e abra-o de novo.",
   "scratchSyncFull": "Não salvo: a sincronização do Chrome comporta cerca de {max} para todos os rascunhos juntos. Exclua um rascunho, baixe este ou guarde os rascunhos no disco (Configurações).",
-  "deleteScratchBodyKept": "O texto dele é excluído. Para manter uma cópia, baixe-o antes.",
+  "scratchSync": {
+    "disk": {
+      "synced": "Synced with the disk: the companion keeps them on this computer too.",
+      "syncing": "Syncing with the disk…",
+      "failed": "Not synced with the disk: {error}. It is tried again in a while.",
+      "connecting": "Reaching the companion to sync with the disk…",
+      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
+      "not-offered": "This companion does not keep scratches: changes go to the disk once it is updated."
+    },
+    "sync": {
+      "synced": "Synced with Chrome sync.",
+      "syncedRoom": "Synced with Chrome sync: {used} of {max} used.",
+      "syncing": "Syncing with Chrome sync…",
+      "failed": "Not synced with Chrome sync: {error}. It is tried again in a while.",
+      "no-sync": "This page has no Chrome sync: changes stay in this browser."
+    }
+  },
+  "scratchesOnlyHere": "Kept in this browser only: no sync is turned on (Settings → Projects & Companion).",
+  "scratchNotThere": {
+    "disk": "Not on disk: {name} — {reason}.",
+    "sync": "Not in Chrome sync: {name} — {reason}."
+  },
+  "scratchNotHere": {
+    "disk": "On disk but not here: {name} — {reason}.",
+    "sync": "In Chrome sync but not here: {name} — {reason}."
+  },
+  "syncReason": {
+    "too-many": "{max} scratches are kept at most",
+    "too-large-here": "longer than {max} characters",
+    "too-large-there": "larger than the {max} kept there",
+    "full": "the extension’s storage in this browser is full",
+    "sync-full": "Chrome sync keeps about {max} for all scratches together",
+    "missing": "it is not there any more"
+  },
+  "scratchConflictCopy": "{name} was changed in two places: the other version is kept as {copy}.",
+  "scratchCopiedHere": "This scratch was changed elsewhere meanwhile: that version is kept as {copy}.",
+  "scratchesNotShown": {
+    "one": "{count} scratch kept {place} is not synced here.",
+    "many": "{count} scratches kept {place} are not synced here.",
+    "other": "{count} scratches kept {place} are not synced here."
+  },
+  "turnOnScratchSync": "Turn on sync",
+  "turnOnScratchSyncTitle": {
+    "disk": "Keep scratches in step with the disk too, as Settings → Projects & Companion does",
+    "sync": "Keep scratches in step with Chrome sync too, as Settings → Projects & Companion does"
+  },
+  "deleteScratchBodySynced": "It is deleted here and wherever scratches are synced (the companion keeps the file in its trash for 30 days). To keep a copy, download it first.",
 
   "newScratchTitle": "Novo rascunho",
   "switchView": "Alternar entre arquivo e diff",

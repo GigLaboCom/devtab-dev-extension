@@ -30,7 +30,7 @@ import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { ProjectEditorSettingsFactory } from '@src/editorSettings/project';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { DemoBackend } from '@src/projects/demo/backend';
-import type { ScratchStore } from '@src/projects/scratch/store';
+import type { ScratchReplica } from '@src/projects/scratch/storage';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 globalThis.ResizeObserver ??= class {
@@ -87,7 +87,7 @@ const fakeEditor = () => {
   };
 };
 
-let scratches: ScratchStore;
+let scratches: ScratchReplica;
 let backend: DemoBackend | null;
 /** Every path the demo was asked to read. */
 let reads: string[];

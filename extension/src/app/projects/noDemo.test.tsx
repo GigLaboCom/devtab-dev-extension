@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { PermissionGate } from '@src/projects/permission';
-import type { ScratchStore } from '@src/projects/scratch/store';
+import type { ScratchReplica } from '@src/projects/scratch/storage';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 globalThis.ResizeObserver ??= class {
@@ -46,7 +46,7 @@ const gate = (granted: boolean) => {
 };
 
 let backend: ProjectBackend;
-let store: ScratchStore;
+let store: ScratchReplica;
 const behaviors = (): ProjectsBehaviors => ({
   // As the root makes it with this stand-in: no demo backend, no notice.
   backend: Object.assign(() => backend, { id: 'companion' }),

@@ -313,36 +313,58 @@
   "scratchStorageFull": "Non enregistré : l’espace de stockage de l’extension dans ce navigateur est plein. Supprimez un brouillon, ou téléchargez celui-ci.",
   "scratchDeletedElsewhere": "Non enregistré : ce brouillon a été supprimé dans un autre onglet. Téléchargez-le pour le garder.",
   "scratchNotSaved": "Non enregistré : {message}",
-  "scratchesHintDisk": "Des fichiers sans projet, conservés sur cet ordinateur par l’app compagnon.",
-  "scratchesHintSync": "Des fichiers sans projet, conservés dans la synchronisation Chrome : ils vous suivent sur vos autres ordinateurs connectés à Chrome.",
-  "scratchesFallback": {
-    "no-companion": "Conservés pour l’instant dans ce navigateur : l’app compagnon n’est pas connectée. L’endroit où les brouillons sont conservés se choisit dans les Paramètres.",
-    "not-offered": "Conservés pour l’instant dans ce navigateur : cette app compagnon ne conserve pas encore de brouillons. Mettez-la à jour ou choisissez un autre endroit dans les Paramètres.",
-    "no-sync": "Conservés dans ce navigateur : cette page n’a pas la synchronisation Chrome."
-  },
-  "scratchesRoom": "{used} sur {max} de la synchronisation Chrome utilisés.",
-  "scratchesElsewhere": {
-    "one": "{count} brouillon est conservé {place}.",
-    "many": "{count} de brouillons sont conservés {place}.",
-    "other": "{count} brouillons sont conservés {place}."
-  },
   "scratchPlace": {
     "disk": "sur le disque par l’app compagnon",
-    "sync": "dans la synchronisation Chrome",
-    "local": "dans ce navigateur"
+    "sync": "dans la synchronisation Chrome"
   },
-  "moveScratchesHere": "Déplacer ici",
-  "moveScratchesTitle": "Déplacer les brouillons conservés {place} là où les brouillons sont conservés maintenant",
-  "scratchesMoved": {
-    "one": "{count} brouillon déplacé.",
-    "many": "{count} de brouillons déplacés.",
-    "other": "{count} brouillons déplacés."
-  },
-  "scratchNotMoved": "{name} est resté là où il était : {reason}",
-  "scratchDoubled": "{name} a été copié, mais reste aussi là où il était : {reason}",
-  "scratchConflict": "Non enregistré : ce brouillon a changé ailleurs (un autre onglet, ou son fichier sur le disque). Téléchargez-le pour garder ce texte, puis rouvrez-le.",
   "scratchSyncFull": "Non enregistré : la synchronisation Chrome conserve environ {max} pour tous les brouillons ensemble. Supprimez un brouillon, téléchargez celui-ci ou conservez les brouillons sur le disque (Paramètres).",
-  "deleteScratchBodyKept": "Son texte est supprimé. Pour garder une copie, téléchargez-le d’abord.",
+  "scratchSync": {
+    "disk": {
+      "synced": "Synced with the disk: the companion keeps them on this computer too.",
+      "syncing": "Syncing with the disk…",
+      "failed": "Not synced with the disk: {error}. It is tried again in a while.",
+      "connecting": "Reaching the companion to sync with the disk…",
+      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
+      "not-offered": "This companion does not keep scratches: changes go to the disk once it is updated."
+    },
+    "sync": {
+      "synced": "Synced with Chrome sync.",
+      "syncedRoom": "Synced with Chrome sync: {used} of {max} used.",
+      "syncing": "Syncing with Chrome sync…",
+      "failed": "Not synced with Chrome sync: {error}. It is tried again in a while.",
+      "no-sync": "This page has no Chrome sync: changes stay in this browser."
+    }
+  },
+  "scratchesOnlyHere": "Kept in this browser only: no sync is turned on (Settings → Projects & Companion).",
+  "scratchNotThere": {
+    "disk": "Not on disk: {name} — {reason}.",
+    "sync": "Not in Chrome sync: {name} — {reason}."
+  },
+  "scratchNotHere": {
+    "disk": "On disk but not here: {name} — {reason}.",
+    "sync": "In Chrome sync but not here: {name} — {reason}."
+  },
+  "syncReason": {
+    "too-many": "{max} scratches are kept at most",
+    "too-large-here": "longer than {max} characters",
+    "too-large-there": "larger than the {max} kept there",
+    "full": "the extension’s storage in this browser is full",
+    "sync-full": "Chrome sync keeps about {max} for all scratches together",
+    "missing": "it is not there any more"
+  },
+  "scratchConflictCopy": "{name} was changed in two places: the other version is kept as {copy}.",
+  "scratchCopiedHere": "This scratch was changed elsewhere meanwhile: that version is kept as {copy}.",
+  "scratchesNotShown": {
+    "one": "{count} scratch kept {place} is not synced here.",
+    "many": "{count} scratches kept {place} are not synced here.",
+    "other": "{count} scratches kept {place} are not synced here."
+  },
+  "turnOnScratchSync": "Turn on sync",
+  "turnOnScratchSyncTitle": {
+    "disk": "Keep scratches in step with the disk too, as Settings → Projects & Companion does",
+    "sync": "Keep scratches in step with Chrome sync too, as Settings → Projects & Companion does"
+  },
+  "deleteScratchBodySynced": "It is deleted here and wherever scratches are synced (the companion keeps the file in its trash for 30 days). To keep a copy, download it first.",
 
   "newScratchTitle": "Nouveau brouillon",
   "switchView": "Basculer entre fichier et diff",

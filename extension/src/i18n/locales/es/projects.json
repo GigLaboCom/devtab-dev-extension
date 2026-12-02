@@ -313,36 +313,58 @@
   "scratchStorageFull": "No guardado: el almacenamiento de la extensión en este navegador está lleno. Elimina un borrador o descarga este.",
   "scratchDeletedElsewhere": "No guardado: este borrador se eliminó en otra pestaña. Descárgalo para conservarlo.",
   "scratchNotSaved": "No guardado: {message}",
-  "scratchesHintDisk": "Archivos sin proyecto, guardados en este ordenador por la app complementaria.",
-  "scratchesHintSync": "Archivos sin proyecto, guardados en la sincronización de Chrome: te siguen a tus otros ordenadores con la sesión de Chrome iniciada.",
-  "scratchesFallback": {
-    "no-companion": "Guardados por ahora en este navegador: la app complementaria no está conectada. Dónde se guardan los borradores se elige en Configuración.",
-    "not-offered": "Guardados por ahora en este navegador: esta app complementaria todavía no guarda borradores. Actualízala o elige otro lugar en Configuración.",
-    "no-sync": "Guardados en este navegador: esta página no tiene sincronización de Chrome."
-  },
-  "scratchesRoom": "{used} de {max} de la sincronización de Chrome en uso.",
-  "scratchesElsewhere": {
-    "one": "{count} borrador se guarda {place}.",
-    "many": "{count} borradores se guardan {place}.",
-    "other": "{count} borradores se guardan {place}."
-  },
   "scratchPlace": {
     "disk": "en el disco por la app complementaria",
-    "sync": "en la sincronización de Chrome",
-    "local": "en este navegador"
+    "sync": "en la sincronización de Chrome"
   },
-  "moveScratchesHere": "Mover aquí",
-  "moveScratchesTitle": "Mover los borradores guardados {place} a donde se guardan ahora los borradores",
-  "scratchesMoved": {
-    "one": "{count} borrador movido.",
-    "many": "{count} borradores movidos.",
-    "other": "{count} borradores movidos."
-  },
-  "scratchNotMoved": "{name} se quedó donde estaba: {reason}",
-  "scratchDoubled": "{name} se copió, pero también se queda donde estaba: {reason}",
-  "scratchConflict": "No guardado: este borrador cambió en otro lugar (otra pestaña, o su archivo en el disco). Descárgalo para conservar este texto y ábrelo de nuevo.",
   "scratchSyncFull": "No guardado: la sincronización de Chrome admite unos {max} para todos los borradores juntos. Elimina un borrador, descarga este o guarda los borradores en el disco (Configuración).",
-  "deleteScratchBodyKept": "Su texto se elimina. Para conservar una copia, descárgalo primero.",
+  "scratchSync": {
+    "disk": {
+      "synced": "Synced with the disk: the companion keeps them on this computer too.",
+      "syncing": "Syncing with the disk…",
+      "failed": "Not synced with the disk: {error}. It is tried again in a while.",
+      "connecting": "Reaching the companion to sync with the disk…",
+      "no-companion": "The companion is not connected: changes go to the disk when it connects.",
+      "not-offered": "This companion does not keep scratches: changes go to the disk once it is updated."
+    },
+    "sync": {
+      "synced": "Synced with Chrome sync.",
+      "syncedRoom": "Synced with Chrome sync: {used} of {max} used.",
+      "syncing": "Syncing with Chrome sync…",
+      "failed": "Not synced with Chrome sync: {error}. It is tried again in a while.",
+      "no-sync": "This page has no Chrome sync: changes stay in this browser."
+    }
+  },
+  "scratchesOnlyHere": "Kept in this browser only: no sync is turned on (Settings → Projects & Companion).",
+  "scratchNotThere": {
+    "disk": "Not on disk: {name} — {reason}.",
+    "sync": "Not in Chrome sync: {name} — {reason}."
+  },
+  "scratchNotHere": {
+    "disk": "On disk but not here: {name} — {reason}.",
+    "sync": "In Chrome sync but not here: {name} — {reason}."
+  },
+  "syncReason": {
+    "too-many": "{max} scratches are kept at most",
+    "too-large-here": "longer than {max} characters",
+    "too-large-there": "larger than the {max} kept there",
+    "full": "the extension’s storage in this browser is full",
+    "sync-full": "Chrome sync keeps about {max} for all scratches together",
+    "missing": "it is not there any more"
+  },
+  "scratchConflictCopy": "{name} was changed in two places: the other version is kept as {copy}.",
+  "scratchCopiedHere": "This scratch was changed elsewhere meanwhile: that version is kept as {copy}.",
+  "scratchesNotShown": {
+    "one": "{count} scratch kept {place} is not synced here.",
+    "many": "{count} scratches kept {place} are not synced here.",
+    "other": "{count} scratches kept {place} are not synced here."
+  },
+  "turnOnScratchSync": "Turn on sync",
+  "turnOnScratchSyncTitle": {
+    "disk": "Keep scratches in step with the disk too, as Settings → Projects & Companion does",
+    "sync": "Keep scratches in step with Chrome sync too, as Settings → Projects & Companion does"
+  },
+  "deleteScratchBodySynced": "It is deleted here and wherever scratches are synced (the companion keeps the file in its trash for 30 days). To keep a copy, download it first.",
 
   "newScratchTitle": "Nuevo borrador",
   "switchView": "Alternar archivo y diff",
