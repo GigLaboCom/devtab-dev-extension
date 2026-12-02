@@ -173,6 +173,36 @@ runs: the tests of a hundred packages and every end-to-end step prove nothing ab
 - Say in the report which checks ran and which were left out by this rule, so that "passed" never means more than
   what ran.
 
+## Tests: Behaviour, Never the Machine's Speed
+
+A test checks what the code does — a result, a number of steps, the order of events, a fake clock — never whether
+the machine was fast enough. A test that passes on a free machine and fails on a slower or loaded one is broken, and
+raising its timeout, its `waitFor` deadline or its threshold only hides that: the dependency on speed is removed, not
+moved.
+
+- **Time in the page's code is the test's clock.** A pause, an autosave, a debounce, a worker's answer or a frame that
+  the test waits for runs on fake timers (`vi.useFakeTimers`, `advanceTimersByTimeAsync`, `advanceTimersToNextFrame`)
+  and the test steps it; it never races a real timer (`setTimeout(…, 0)` against an autosave of 20 ms).
+- **Waits count turns, not milliseconds.** In the extension's page tests `settle` (`src/test/settle.ts`) tries the
+  check after each turn of React's work and the promises, moving a fake clock when there is one, and fails after a
+  number of turns. Code loaded lazily is loaded before the tests (`beforeAll`, awaited), so no wait races the first
+  transform of a module.
+- **Growth is counted in steps.** "Linear, not quadratic" is `growth` (`@workspace/tools-shared/growth`): V8's counts
+  of executed blocks, the same on every machine; the package preloads `@workspace/tools-shared/count-steps` in its
+  `vitest.config.ts`. Work inside one regular expression or built-in call has no steps to count: `growth` refuses it,
+  and only then a test uses `time-growth`, a ratio of times taken in alternation — the one remaining exception, never
+  a bound in milliseconds.
+- **Property tests count their cases.** A fixed seed and a fixed number of cases; fewer cases rather than a race with
+  the default timeout.
+- **A timeout only stops a hang.** When a test does much work, its limit is generous and says so in a comment ("only
+  against a hang"); it is never what the test checks.
+- **End-to-end checks report times, they do not pass on them.** Frame gaps, long tasks and durations go into the
+  check's details and the report; what passes or fails is the behaviour (the page answers, the work is in the worker,
+  the result is right, the call's reason).
+- **What the tests compare with does not depend on the system.** A reference made by another program (OpenSSL's
+  output, a shell's reading) is recorded once with its version, or limited to what every version agrees on; the Node
+  of the unit tests is pinned in `.nvmrc` (its Unicode data).
+
 ## Commits
 
 Adopted from the owner's grid project. The hooks are plain git hooks in `.githooks/`, no hooks manager:
