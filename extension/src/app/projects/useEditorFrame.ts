@@ -1,7 +1,8 @@
 /**
  * The editor page in the Projects section's iframe (src/viewer/, the same module as «Compare code»): what the section
  * sends it (shared/viewerProtocol.ts) and what it answers. Messages wait until the editor has drawn; a full
- * replacement (two texts, one file) drops what waited before it. Only the answer to the latest request that changes
+ * replacement (two texts, one file) drops what waited before it, and one that gives the editor the keyboard does not
+ * take it from where the person put it meanwhile (`deferredFocus`). Only the answer to the latest request that changes
  * what is shown is taken, and the user's edits (no id) always are. The strip of the editor's buttons runs the editor's
  * commands through it (`command`, answered by `viewer/done` or `viewer/error`) and greys its buttons by what the module
  * last said the sides offer (`standing`).
@@ -54,10 +55,32 @@ export interface EditorFrameHooks {
 
 const REPLACING = new Set<string>(['viewer/compare', 'viewer/show-diff', 'viewer/show-file'] satisfies Replacing[]);
 
+/** Whether the message gives the editor the keyboard. */
+const focuses = (message: ToViewer): boolean =>
+  message.type === 'viewer/focus' || (message.type === 'viewer/set-editable' && message.focus);
+
+/**
+ * A message that waited for the editor to draw, as it goes once it has: one that gives the editor the keyboard does
+ * not take it from where the person put it meanwhile — a field typed in, a menu opened (`asked`: what had the focus
+ * when it was asked) — and keeps the rest of what it says; null: nothing left to send.
+ */
+export const deferredFocus = (
+  message: ToViewer,
+  asked: Element | null,
+  now: Element | null,
+  frame: Element | null,
+): ToViewer | null => {
+  const moved = now !== null && now !== asked && now !== frame && now !== now.ownerDocument.body;
+  if (!moved || !focuses(message)) return message;
+  return message.type === 'viewer/set-editable' ? { ...message, focus: false } : null;
+};
+
 export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): EditorFrame => {
   const frame = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
   const outbox = useRef<ToViewer[]>([]);
+  // What had the focus when a message that gives the editor the keyboard was put in the outbox.
+  const askedAt = useRef(new WeakMap<ToViewer, Element | null>());
   const nextId = useRef(0);
   const latest = useRef(0);
   const reads = useRef(new Map<number, { resolve: (text: string) => void; reject: (error: Error) => void }>());
@@ -75,11 +98,11 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
 
   const send = (message: ToViewer): void => frame.current?.contentWindow?.postMessage(message, location.origin);
   const post = useCallback((message: ToViewer) => {
-    if (readyRef.current) send(message);
-    else
-      outbox.current = REPLACING.has(message.type)
-        ? [...outbox.current.filter(keepsThroughReplacement), message]
-        : [...outbox.current, message];
+    if (readyRef.current) return send(message);
+    if (focuses(message)) askedAt.current.set(message, document.activeElement);
+    outbox.current = REPLACING.has(message.type)
+      ? [...outbox.current.filter(keepsThroughReplacement), message]
+      : [...outbox.current, message];
   }, []);
   const request = useCallback(
     (make: (id: number) => Request) => {
@@ -129,8 +152,15 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
         case 'viewer/ready':
           readyRef.current = true;
           setReady(true);
-          for (const message of [{ type: 'viewer/keys', keys: keysRef.current } as ToViewer, ...outbox.current])
-            send(message);
+          for (const waited of [{ type: 'viewer/keys', keys: keysRef.current } as ToViewer, ...outbox.current]) {
+            const message = deferredFocus(
+              waited,
+              askedAt.current.get(waited) ?? null,
+              document.activeElement,
+              frame.current,
+            );
+            if (message) send(message);
+          }
           outbox.current = [];
           return;
         case 'viewer/shown':

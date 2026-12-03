@@ -10,7 +10,8 @@
  * entering the editor (gpui-web would swallow the drop: it cancels drops on its canvas), a drop that reached the
  * editor anyway, the main page's shortcuts (⌘S would otherwise open the browser's "Save page"), and Tab leaving the
  * editor — at once from a read-only side, after Escape from one being edited, where Tab indents. While the main page
- * has a modal open, this page takes no focus (focusGuard.ts).
+ * has a modal open this page takes no focus, and otherwise only while its frame holds the keyboard, a press lands in it
+ * or the main page asks — never by the module's own doing (focusGuard.ts).
  *
  * The strip of the editor's buttons on the main page runs the editor's commands here (`viewer/command`): this page takes
  * the focus, as a key pressed in it would have it — given back to the element that last had the keyboard here
@@ -21,7 +22,7 @@
  */
 import './viewer.css';
 import { captureClipboardWrites } from './clipboardCapture';
-import { behindModal, guardFocus } from './focusGuard';
+import { behindModal, guardFocus, mayTakeKeyboard } from './focusGuard';
 import { reportUnlessLeaving, watchPageLife } from './pageLife';
 import { VIEWER_TEXT } from './text';
 import { createDebug } from '@extension/logger';
@@ -66,8 +67,22 @@ const language = startLanguage({ area: chrome.storage.local, win: window, root: 
     if (placeholder && !placeholder.hidden && !failed) placeholder.textContent = VIEWER_TEXT.loading;
   });
 
-// First, before the module can focus anything: no focus while the main page has a modal open (focusGuard.ts).
-guardFocus(window, behindModal(window));
+// First, before the module can focus anything: no focus while the main page has a modal open, and none the module
+// takes by itself — only while the frame holds the keyboard, a press lands in it, or the main page asks (`asking`);
+// otherwise it would take the keyboard from whatever the person is doing on the main page (focusGuard.ts).
+let asked = false;
+const modal = behindModal(window);
+const may = mayTakeKeyboard(window, () => asked);
+guardFocus(window, () => modal() || !may());
+/** Runs what the main page asked for that gives this page the keyboard. */
+const asking = <T>(run: () => T): T => {
+  asked = true;
+  try {
+    return run();
+  } finally {
+    asked = false;
+  }
+};
 // Whether the page is going away: a load it interrupts is not the editor's failure (pageLife.ts).
 const life = watchPageLife(window);
 
@@ -81,11 +96,12 @@ document.addEventListener(
   },
   true,
 );
-const takeKeyboard = (): void => {
-  window.focus();
-  const active = document.activeElement;
-  if ((!active || active === document.body) && keyTarget?.isConnected) keyTarget.focus({ preventScroll: true });
-};
+const takeKeyboard = (): void =>
+  asking(() => {
+    window.focus();
+    const active = document.activeElement;
+    if ((!active || active === document.body) && keyTarget?.isConnected) keyTarget.focus({ preventScroll: true });
+  });
 
 const main = async (): Promise<void> => {
   let controller: ReviewController | null = null;
@@ -117,11 +133,18 @@ const main = async (): Promise<void> => {
         return c.markSaved(message.side, message.text);
       case 'viewer/set-editable':
         editable[message.side] = message.editable;
-        if (message.focus) window.focus();
-        return c.setEditable(message.side, message.editable, message.focus);
+        if (!message.focus) return c.setEditable(message.side, message.editable, false);
+        // The main page asks: this page takes the keyboard now; the module's own focus follows on its next frame, while
+        // the frame holds it.
+        return asking(() => {
+          window.focus();
+          c.setEditable(message.side, message.editable, true);
+        });
       case 'viewer/focus':
-        window.focus();
-        return c.focusSide(message.side);
+        return asking(() => {
+          window.focus();
+          c.focusSide(message.side);
+        });
       case 'viewer/read':
         try {
           toParent({ type: 'viewer/text', id: message.id, side: message.side, text: c.sideText(message.side) });
