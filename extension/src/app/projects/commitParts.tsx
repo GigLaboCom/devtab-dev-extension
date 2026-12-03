@@ -1,7 +1,7 @@
 /**
  * The parts of the git history (D71) that do not know where they stand: how a commit is named in one line, its refs,
- * a list of changed files (a commit's, or two revisions'), and one revision of a block's history. ./CommitsPanel.tsx
- * puts them together; each takes what it shows and says what was chosen.
+ * a list of changed files (a commit's, or two revisions') with its notes, and one revision of a block's history.
+ * ./CommitsPanel.tsx puts them together; each takes what it shows and says what was chosen.
  */
 import { TEXT, formatTime, printable } from './text';
 import { Button } from '@workspace/ui/button';
@@ -43,6 +43,14 @@ export const CommitRefs = ({
     </span>
   );
 };
+
+/** Under a list of files: how many changed outside the project, and that the list stops short (`truncated`: its length). */
+export const FileNotes = ({ outside, truncated }: { outside: number; truncated: number | null }): ReactElement => (
+  <>
+    {outside > 0 && <p className="kit-projects-note">{TEXT.log.outside(outside)}</p>}
+    {truncated !== null && <p className="kit-projects-note">{TEXT.log.truncated(truncated)}</p>}
+  </>
+);
 
 export interface ChangedFilesProps {
   files: readonly ChangedFile[];

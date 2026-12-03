@@ -255,6 +255,7 @@ const budgets = {
   historyGaps: budget('extension/src/app/projects/HistoryPanel.tsx', 'GAPS_SHOWN'),
   logPage: budget('extension/src/app/projects/CommitsPanel.tsx', 'LOG_PAGE'),
   logFilterPause: budget('extension/src/app/projects/CommitsPanel.tsx', 'FILTER_PAUSE_MS'),
+  mergeParents: budget('extension/src/app/projects/mergeFiles.ts', 'MAX_MERGE_PARENTS_SHOWN'),
   lastSeenKey: /LAST_SEEN_PREFIX = '([^']+)'/.exec(src('extension/src/projects/lastSeen.ts'))?.[1] ?? '',
   installKey: /COMPANION_INSTALL_KEY = '([^']+)'/.exec(src('extension/src/projects/companionInstall.ts'))?.[1] ?? '',
   companionAttach: (
@@ -953,6 +954,11 @@ out.push(
         'Projects: Git log — фильтр по тексту и автору спрашивается после паузы в наборе (Enter — сразу)',
         `${budgets.logFilterPause} мс`,
         '`extension/src/app/projects/CommitsPanel.tsx`',
+      ],
+      [
+        'Projects: Git log — у слияния изменения против родителей показаны для первых (против остальных не спрашиваются)',
+        `${budgets.mergeParents}`,
+        '`extension/src/app/projects/mergeFiles.ts`',
       ],
       [
         'Projects: разрывы истории («компаньон не работал с … по …») — показано не больше',

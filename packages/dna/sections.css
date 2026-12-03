@@ -2352,6 +2352,19 @@
     min-width: 0;
   }
 
+  /* A merge's files: the switch between all parents and each one wraps when the parents do not fit in a line. */
+  .kit-projects-log-merge {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+  }
+
+  .kit-projects-log-merge-switch {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
   .kit-projects-log-commits,
   .kit-projects-log-files {
     display: flex;
