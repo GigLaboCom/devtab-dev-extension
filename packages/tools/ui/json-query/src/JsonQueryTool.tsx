@@ -47,8 +47,7 @@ import type { QueryState } from './entries';
 import type { QueryEditPayload, QueryResultPayload } from './history';
 import type { Taken } from './ResultRows';
 import type { JobResult } from './runner';
-import type { QueryReason } from '@workspace/tool-logic-json-query';
-import type { JsonErrorInfo } from '@workspace/tool-logic-json-query';
+import type { JsonErrorInfo, QueryReason } from '@workspace/tool-logic-json-query';
 import type { ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 
