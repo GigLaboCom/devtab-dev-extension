@@ -14,6 +14,8 @@
 //! - [`navigation`]: the jump from a name to where it is declared (D64, «by name») — which name stands at a place, and
 //!   what the host says about it; the host finds the declarations;
 //! - [`alignment`]: the blank rows that keep both sides level;
+//! - [`blame`]: who last changed each line of a file, as the host found it out (D71), and which commit a row of the
+//!   edited text belongs to;
 //! - [`sides`]: which side the user may edit and whether its text moved away from what was loaded or saved;
 //! - [`editor_commands`]: the editor's own commands a host runs from its buttons (undo, copy, find, …), the one table of
 //!   their keys, and what a side offers them (editable, empty, a selection);
@@ -26,6 +28,7 @@
 //! Everything but the view is free of gpui: `cargo test --no-default-features` checks the seams without building it.
 
 pub mod alignment;
+pub mod blame;
 pub mod compare;
 pub mod completion;
 pub mod editor_commands;
@@ -36,6 +39,8 @@ pub mod lines;
 pub mod navigation;
 pub mod sides;
 
+#[cfg(feature = "view")]
+mod blame_view;
 #[cfg(feature = "view")]
 mod completion_view;
 #[cfg(feature = "view")]
@@ -52,6 +57,7 @@ mod view;
 use gpui_platform as _;
 
 pub use alignment::DiffSide;
+pub use blame::{Blame, BlameCommit};
 pub use compare::{CompareOptions, Comparison, UnknownVariant};
 pub use completion::{CompletionLevel, CompletionOptions, HostAsk};
 #[cfg(feature = "view")]

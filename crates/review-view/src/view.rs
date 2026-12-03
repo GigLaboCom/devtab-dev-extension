@@ -29,8 +29,8 @@ use std::{cell::RefCell, ops::Range, rc::Rc, sync::Arc, time::Duration};
 
 use gpui::{
     Action, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, InteractiveElement as _, IntoElement,
-    KeyBinding, NoAction, ParentElement as _, Pixels, Render, SharedString, Styled as _, Subscription, Task, Window,
-    div, px,
+    KeyBinding, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent, NoAction, ParentElement as _, Pixels,
+    Render, SharedString, Styled as _, Subscription, Task, Window, canvas, div, px,
 };
 use gpui_component::{
     ActiveTheme as _, Rope, RopeExt as _, Side, h_flex,
@@ -44,6 +44,8 @@ use web_time::Instant;
 
 use crate::{
     alignment::DiffSide,
+    blame::Blame,
+    blame_view::{BlameModel, COLUMN_WIDTH, HoveredCommitLines, card, paint_column, row_at},
     compare::{CompareOptions, Comparison, UnknownVariant},
     completion::CompletionOptions,
     completion_view::{CompletionHost, CompletionState, SideCompletion},
@@ -209,6 +211,8 @@ pub enum ReviewEvent {
     Recompared(Shown),
     /// What the sides offer the editor's commands changed (old side first): editable, empty, a selection.
     Standing([CommandStanding; 2]),
+    /// The person clicked a line in the blame's column: the id the host gave that line's commit (D71).
+    BlameCommit(String),
 }
 
 /// gpui-kit's own action for an editor command — the value its keymap binds to the command's key. `None` for Paste,
@@ -292,7 +296,9 @@ pub struct ReviewView {
     completion: Rc<RefCell<CompletionState>>,
     /// Navigation (D64): what the host said, shared with both editors' providers and hooks.
     navigation: Rc<RefCell<NavigationState>>,
-    _collections: [LineDecorationCollection; 2],
+    /// Blame (D71): what the host said, read by the column beside a file alone and the tint of the hovered commit.
+    blame: Rc<BlameModel>,
+    _collections: [LineDecorationCollection; 3],
     _subscriptions: Vec<Subscription>,
 }
 
@@ -344,6 +350,10 @@ impl ReviewView {
         };
         let (old_editor, old_collection) = side_editor(DiffSide::Old, window, cx);
         let (editor, new_collection) = side_editor(DiffSide::New, window, cx);
+        let blame = Rc::new(BlameModel::default());
+        let blame_collection = editor.update(cx, |state, cx| {
+            state.create_line_decorations_collection(Rc::new(HoveredCommitLines { model: blame.clone() }), cx)
+        });
 
         let mut subscriptions = vec![
             // Wheel scrolling notifies the scrolled editor; re-render to carry it to the other side. A new selection or
@@ -400,7 +410,8 @@ impl ReviewView {
             standing: None,
             completion,
             navigation: Rc::new(RefCell::new(NavigationState::new(navigation_host))),
-            _collections: [old_collection, new_collection],
+            blame,
+            _collections: [old_collection, new_collection, blame_collection],
             _subscriptions: subscriptions,
         }
     }
@@ -457,6 +468,34 @@ impl ReviewView {
     }
 
     /// The options navigation follows now.
+    /// Blame beside a file alone (D71), or none: the host's commits in its words and one a line of the text it asked
+    /// about. Edits made since are carried over — a line typed since belongs to no commit. The diff layout draws none;
+    /// new texts (a file, a comparison) take it away.
+    pub fn set_blame(&mut self, blame: Option<Blame>, cx: &mut Context<Self>) {
+        self.blame.set(blame);
+        self.follow_blame(cx);
+        self.editor(DiffSide::New).update(cx, |_, cx| cx.notify());
+        cx.notify();
+    }
+
+    /// Whether a blame is shown (in the file layout).
+    pub fn blame_on(&self) -> bool {
+        self.blame.is_on()
+    }
+
+    /// The blame's lines carried to the editor's text as it is now.
+    fn follow_blame(&mut self, cx: &mut Context<Self>) {
+        if let Some(text) = self.blame.text() {
+            let now = self.text(DiffSide::New, cx);
+            let hunks = if now == text {
+                Vec::new()
+            } else {
+                self.active.line_hunks(&text, &now)
+            };
+            self.blame.set_hunks(hunks);
+        }
+    }
+
     pub fn navigation(&self) -> NavigationOptions {
         self.navigation.borrow().options.clone()
     }
@@ -510,6 +549,7 @@ impl ReviewView {
         cx: &mut Context<Self>,
     ) -> Result<Shown, UnknownVariant> {
         self.active = self.comparison.with_options(options)?;
+        self.blame.set(None);
         self.lay_out(Layout::Diff);
         let Texts {
             path,
@@ -661,6 +701,22 @@ impl ReviewView {
         self.recompare(ShownCause::Request, cx)
     }
 
+    /// The 0-based lines the side's selection covers, both included (the caret's line without a selection); a
+    /// selection that ends at the start of a line does not take that line.
+    pub fn selected_lines(&self, side: DiffSide, cx: &gpui::App) -> (u32, u32) {
+        let state = self.editor(side).read(cx);
+        let range = state.selected_range();
+        let text = state.text();
+        let start = text.offset_to_point(range.start);
+        let end = text.offset_to_point(range.end);
+        let last = if range.end > range.start && end.column == 0 && end.row > start.row {
+            end.row - 1
+        } else {
+            end.row
+        };
+        (start.row as u32, last as u32)
+    }
+
     /// A side's text as it is now, edits included.
     pub fn text(&self, side: DiffSide, cx: &gpui::App) -> String {
         self.editor(side).read(cx).text().to_string()
@@ -693,6 +749,7 @@ impl ReviewView {
             diagnostics,
         } = document;
         self.set_language_of_editors(language, cx);
+        self.blame.set(None);
         self.lay_out(Layout::Diff);
         self.apply_looks(window, cx);
         let stats = DiffStats::of(&hunks);
@@ -741,6 +798,8 @@ impl ReviewView {
             read_only,
         } = document;
         self.lay_out(Layout::File);
+        // Another text: a blame of the one before would stand by the wrong lines (the host sends one for this).
+        self.blame.set(None);
         self.active = self.comparison.clone();
         self.path = path.into();
         self.set_language_of_editors(language, cx);
@@ -956,6 +1015,7 @@ impl ReviewView {
         let stats = DiffStats::of(&hunks);
         self.hunks = hunks;
         self.model.set(self.drawn_hunks(), &old_text, &new_text);
+        self.follow_blame(cx);
         self.refresh_sides(cx);
         let sides = [
             self.sides.state(DiffSide::Old, &old_text),
@@ -1060,6 +1120,78 @@ fn editor_pane(state: &Entity<EditorState>, editable: bool, font_size: Option<f3
     div().flex_1().min_w_0().h_full().child(editor)
 }
 
+impl ReviewView {
+    /// A file alone with the blame's column on its left. The editor comes first in the tree and the column after it,
+    /// placed over the room left for it: the column is painted from the rows the editor laid out in the same frame.
+    fn blamed_file(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+        let editor = self.editor(DiffSide::New).clone();
+        let (model, painted) = (self.blame.clone(), self.editor(DiffSide::New).clone());
+        let column = div()
+            .id("blame")
+            .absolute()
+            .top_0()
+            .left_0()
+            .bottom_0()
+            .w(COLUMN_WIDTH)
+            .border_r_1()
+            .border_color(cx.theme().border)
+            .bg(cx.theme().background)
+            .text_xs()
+            .cursor_pointer()
+            .on_mouse_move(cx.listener(move |view, event: &MouseMoveEvent, _, cx| {
+                let row = row_at(&editor, event.position.y, cx);
+                if view.blame.hover(row) {
+                    view.editor(DiffSide::New).update(cx, |_, cx| cx.notify());
+                    cx.notify();
+                }
+            }))
+            .on_mouse_exit(cx.listener(|view, _: &MouseExitEvent, _, cx| {
+                if view.blame.hover(None) {
+                    view.editor(DiffSide::New).update(cx, |_, cx| cx.notify());
+                    cx.notify();
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|view, event: &MouseDownEvent, _, cx| {
+                    let row = row_at(view.editor(DiffSide::New), event.position.y, cx);
+                    if let Some(id) = row.and_then(|row| view.blame.id_of_row(row)) {
+                        cx.stop_propagation();
+                        cx.emit(ReviewEvent::BlameCommit(id));
+                    }
+                }),
+            )
+            .child(
+                canvas(
+                    |_, _, _| (),
+                    move |bounds, _, window, cx| paint_column(&model, &painted, bounds, window, cx),
+                )
+                .size_full(),
+            );
+        let card = card(&self.blame, self.editor(DiffSide::New), cx);
+        div()
+            .relative()
+            .flex()
+            .flex_1()
+            .min_h_0()
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .ml(COLUMN_WIDTH)
+                    .child(editor_pane(
+                        self.editor(DiffSide::New),
+                        self.sides.editable(DiffSide::New),
+                        self.font_size,
+                    )),
+            )
+            .child(column)
+            .children(card)
+    }
+}
+
 impl Render for ReviewView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if !self.first_frame_reported {
@@ -1078,6 +1210,7 @@ impl Render for ReviewView {
         }
         self.synchronize_scroll(cx);
         let panes = match self.layout {
+            Layout::File if self.blame.is_on() => self.blamed_file(cx),
             Layout::File => h_flex().flex_1().min_h_0().child(editor_pane(
                 self.editor(DiffSide::New),
                 self.sides.editable(DiffSide::New),
@@ -1410,6 +1543,32 @@ mod editing_tests {
         assert_eq!(o.text(DiffSide::New), "c\n");
         // Two texts compared: the diff layout again.
         assert_eq!(o.compare("a\n", "b\n").layout, Layout::Diff);
+    }
+
+    #[gpui::test]
+    fn a_blame_follows_the_edits_and_a_new_text_takes_it_away(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        show_file(&mut o, "a\nb\nc\n", false);
+        let blame: Blame = serde_json::from_str(
+            r#"{"text":"a\nb\nc\n","commits":[{"id":"one"},{"id":"two"}],"lines":[0,1,null,null]}"#,
+        )
+        .unwrap();
+        o.view.update(o.cx, |view, cx| view.set_blame(Some(blame), cx));
+        o.draw();
+        let ids = |o: &mut Opened<'_>| -> Vec<Option<String>> {
+            o.cx.read(|cx| (0..4).map(|row| o.view.read(cx).blame.id_of_row(row)).collect())
+        };
+        assert_eq!(ids(&mut o), [Some("one".into()), Some("two".into()), None, None]);
+        // A line typed above: it belongs to no commit, the rest move down with it.
+        o.focus(DiffSide::New);
+        o.cx.simulate_input("new\n");
+        o.pause(RECOMPARE_DELAY);
+        assert_eq!(ids(&mut o), [None, Some("one".into()), Some("two".into()), None]);
+        // The selection's lines: the caret's line alone.
+        assert_eq!(o.cx.read(|cx| o.view.read(cx).selected_lines(DiffSide::New, cx)), (1, 1));
+        // Another file: the blame goes.
+        show_file(&mut o, "z\n", false);
+        assert!(!o.cx.read(|cx| o.view.read(cx).blame_on()));
     }
 
     #[gpui::test]
