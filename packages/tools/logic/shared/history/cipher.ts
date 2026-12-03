@@ -427,25 +427,56 @@ export const passwordCipher = (deps: {
   const notify = () => listeners.forEach(l => l());
   const active = (): Keyring | undefined => [...rings.values()].find(k => k.wrap.by === 'password');
 
-  const loadKeys = async () => {
-    const raw = await deps.holder.get();
-    const next = new Map<string, DataKeys>();
-    for (const [kid, bytes] of raw) if (rings.has(kid)) next.set(kid, await dataKeys(kid, bytes));
-    keys = next;
-  };
+  /**
+   * The state is written by a refresh (and by `write`, for a lock, below). A refresh reads the keyrings and the
+   * holder's raw keys, derives the keys, and only then puts rings and keys in place together. Refreshes overlap (each
+   * change of the holder starts one, an opening page starts one, every change made here ends with one), so each takes a
+   * ticket of a generation: one that finishes after a newer one has started drops what it read — it may be older than
+   * what the newer one reads — and waits for the newest instead, so `await refresh()` still means "the state is read".
+   * A lock written at once (`write`) takes a generation too, so no refresh begun before it brings the keys back. The
+   * same pattern as the history's opening in the extension (src/history/behaviors.ts) and the compare page's example.
+   */
+  let generation = 0;
+  /** The newest refresh and its ticket (a `write` takes a generation, but is no refresh to wait for). */
+  let newest: Promise<void> = Promise.resolve();
+  let newestTicket = 0;
 
-  const refresh = async () => {
+  const read = async () => {
     const lines = await deps.keyrings.keyrings();
-    const next = new Map<string, Keyring>();
+    const nextRings = new Map<string, Keyring>();
     for (const [kid, line] of lines) {
       try {
-        next.set(kid, parseKeyring(line));
+        nextRings.set(kid, parseKeyring(line));
       } catch {
         // a damaged keyring opens nothing; its records stay locked
       }
     }
-    rings = next;
-    await loadKeys();
+    const raw = await deps.holder.get();
+    const nextKeys = new Map<string, DataKeys>();
+    for (const [kid, bytes] of raw) if (nextRings.has(kid)) nextKeys.set(kid, await dataKeys(kid, bytes));
+    return { nextRings, nextKeys };
+  };
+
+  const refresh = (): Promise<void> => {
+    const ticket = ++generation;
+    newestTicket = ticket;
+    newest = (async () => {
+      const { nextRings, nextKeys } = await read();
+      if (ticket !== generation) {
+        if (newestTicket !== ticket) await newest;
+        return;
+      }
+      rings = nextRings;
+      keys = nextKeys;
+      notify();
+    })();
+    return newest;
+  };
+
+  /** A change that does not wait for the store (a lock): written at once, in a generation of its own. */
+  const write = (apply: () => void) => {
+    generation++;
+    apply();
     notify();
   };
 
@@ -455,12 +486,12 @@ export const passwordCipher = (deps: {
   });
 
   /** Raw keys of the active keyring and of every keyring adopted under an opened one. */
-  const openAll = async (activeRaw: Uint8Array<ArrayBuffer>, ring: Keyring) => {
+  const openAll = async (activeRaw: Uint8Array<ArrayBuffer>, ring: Keyring, among: Map<string, Keyring> = rings) => {
     const raw = new Map<string, Uint8Array<ArrayBuffer>>([[ring.kid, activeRaw]]);
     let grew = true;
     while (grew) {
       grew = false;
-      for (const k of rings.values()) {
+      for (const k of among.values()) {
         if (raw.has(k.kid) || !raw.has(k.wrap.by)) continue;
         try {
           raw.set(k.kid, await unwrapAdopted(k, await dataKeys(k.wrap.by, raw.get(k.wrap.by)!)));
@@ -502,10 +533,8 @@ export const passwordCipher = (deps: {
       if (active()) throw new Error('a master password is already set');
       const { keyring, raw } = await createKeyring(password, now(), iterations);
       await deps.keyrings.putKeyring(keyring.kid, keyringLine(keyring));
-      rings.set(keyring.kid, keyring);
       await deps.holder.set(new Map([[keyring.kid, raw]]));
-      await loadKeys();
-      notify();
+      await refresh();
     },
     unlock: async password => {
       const ring = active();
@@ -514,13 +543,13 @@ export const passwordCipher = (deps: {
       const raw = await unlockKeyring(ring, password);
       unlockMs = performance.now() - t0;
       await deps.holder.set(await openAll(raw, ring));
-      await loadKeys();
-      notify();
+      await refresh();
     },
     lock: async () => {
       await deps.holder.clear();
-      keys = new Map();
-      notify();
+      write(() => {
+        keys = new Map();
+      });
     },
     changePassword: async (current, next) => {
       const ring = active();
@@ -528,15 +557,15 @@ export const passwordCipher = (deps: {
       const raw = await unlockKeyring(ring, current);
       const rewrapped = await rewrapKeyring(ring, raw, next, iterations);
       await deps.keyrings.putKeyring(ring.kid, keyringLine(rewrapped));
-      rings.set(ring.kid, rewrapped);
-      notify();
+      await refresh();
     },
     removePassword: async () => {
       for (const kid of rings.keys()) await deps.keyrings.deleteKeyring(kid);
-      rings = new Map();
       await deps.holder.clear();
-      keys = new Map();
-      notify();
+      write(() => {
+        rings = new Map();
+        keys = new Map();
+      });
     },
     adopt: async (foreign, password, children) => {
       const ring = active();
@@ -544,14 +573,14 @@ export const passwordCipher = (deps: {
       const by = activeKeys();
       const raw = await unlockKeyring(foreign, password);
       const adopted = await adoptKeyring(foreign, raw, by);
+      const among = new Map(rings);
       for (const k of [adopted, ...children]) {
         await deps.keyrings.putKeyring(k.kid, keyringLine(k));
-        rings.set(k.kid, k);
+        among.set(k.kid, k);
       }
       const held = await deps.holder.get();
-      await deps.holder.set(new Map([...held, ...(await openAll(held.get(ring.kid)!, ring))]));
-      await loadKeys();
-      notify();
+      await deps.holder.set(new Map([...held, ...(await openAll(held.get(ring.kid)!, ring, among))]));
+      await refresh();
     },
     activeKeyring: active,
     lastUnlockMs: () => unlockMs,
