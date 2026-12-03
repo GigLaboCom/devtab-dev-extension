@@ -9,6 +9,8 @@
 //! - [`hunks`]: the hunks the view draws, in OpenIDEA's `vcs_line_hunks` shape;
 //! - [`line_differ`]: the `LineDiffer` seam and its built-in implementations;
 //! - [`compare`]: the implementations one comparison runs with, and options naming built-ins as data;
+//! - [`completion`]: completion without anyone else's help (D66, level 1) — the words of the texts and the language's
+//!   keywords, their order, and what the host says about it;
 //! - [`alignment`]: the blank rows that keep both sides level;
 //! - [`sides`]: which side the user may edit and whether its text moved away from what was loaded or saved;
 //! - [`editor_commands`]: the editor's own commands a host runs from its buttons (undo, copy, find, …), the one table of
@@ -23,6 +25,7 @@
 
 pub mod alignment;
 pub mod compare;
+pub mod completion;
 pub mod editor_commands;
 pub mod editor_settings;
 pub mod hunks;
@@ -30,6 +33,8 @@ pub mod line_differ;
 pub mod lines;
 pub mod sides;
 
+#[cfg(feature = "view")]
+mod completion_view;
 #[cfg(feature = "view")]
 mod diff_view;
 #[cfg(feature = "grammar-files")]
@@ -43,6 +48,9 @@ use gpui_platform as _;
 
 pub use alignment::DiffSide;
 pub use compare::{CompareOptions, Comparison, UnknownVariant};
+pub use completion::{CompletionLevel, CompletionOptions};
+#[cfg(feature = "view")]
+pub use completion_view::{CompletionHost, HOST_DELAY, HostQuery};
 pub use editor_commands::{CommandStanding, EditorCommand};
 pub use editor_settings::{EditorLook, EditorSettings, IndentStyle, SideEditorSettings};
 pub use hunks::{DiffStats, HunkKind, LineHunk};
@@ -50,6 +58,6 @@ pub use line_differ::{HistogramLineDiffer, LineDiffer, MyersLineDiffer};
 pub use sides::{SideState, Sides};
 #[cfg(feature = "view")]
 pub use view::{
-    DiffDocument, FileDocument, Layout, RECOMPARE_DELAY, ReviewEvent, ReviewView, ReviewViewBuilder, Shown, ShownCause,
-    Texts, bind_module_keys, command_action,
+    COMPLETION_KEY, DiffDocument, FileDocument, Layout, RECOMPARE_DELAY, ReviewEvent, ReviewView, ReviewViewBuilder,
+    Shown, ShownCause, Texts, bind_module_keys, command_action,
 };
