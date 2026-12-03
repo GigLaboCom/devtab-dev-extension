@@ -169,3 +169,87 @@ describe('the section and the companion', () => {
     expect(await settle(() => screen.getByRole('note'))).toBeTruthy();
   });
 });
+
+/**
+ * The page's own `projects.list` held until the test lets it go — the connection's own (which decides `ready` or
+ * `ready-empty` before the state is said) goes to the companion's client directly and is not held. Each held asking
+ * remembers which source it was asked of.
+ */
+const holdingLists = (of: ProjectBackend) => {
+  const held: { demo: boolean; release(): void }[] = [];
+  let holding = false;
+  const wrapped: ProjectBackend = {
+    get name() {
+      return of.name;
+    },
+    connect: () => of.connect(),
+    capabilities: () => of.capabilities(),
+    call: (method, params, options) => {
+      const answer = of.call(method, params, options);
+      if (method !== 'projects.list' || !holding) return answer;
+      const demo = of.capabilities().demo;
+      return new Promise((resolve, reject) => {
+        held.push({ demo, release: () => void answer.then(resolve, reject) });
+      });
+    },
+    subscribe: (project, onEvent) => of.subscribe(project, onEvent),
+    onState: listener => of.onState(listener),
+    status: () => of.status(),
+    requestPermission: () => of.requestPermission(),
+    retry: () => of.retry(),
+    dispose: () => of.dispose(),
+  };
+  return { backend: wrapped, held, hold: (on: boolean) => void (holding = on) };
+};
+
+describe('the source of the projects changes', () => {
+  const section = () => document.querySelector<HTMLElement>('section.kit-projects')!;
+  const text = () => section().textContent ?? '';
+  const DEMO = ['ledger-api', 'settlement-worker'];
+
+  it('between the companion’s `hello` and its answer to `projects.list`: «Loading…», no project of the demo', async () => {
+    make(false);
+    const lists = holdingLists(backend);
+    backend = lists.backend;
+    page({ section: 'projects' });
+    await settle(() => expect(text()).toContain('ledger-api'));
+    lists.hold(true);
+    fireEvent.click(within(connection()).getByRole('button', { name: 'Connect the companion' }));
+    // The companion said `hello` and the state: the page asked for its list, which has not come.
+    await settle(() => expect(section().dataset.connection).toBe('ready'));
+    expect(section().dataset.backend).toBe('companion');
+    await settle(() => expect(lists.held.some(h => !h.demo)).toBe(true));
+    for (const name of DEMO) expect(text()).not.toContain(name);
+    expect(screen.queryByRole('link', { name: /^repo/ })).toBeNull();
+    expect(section().querySelector('[data-loading]')?.textContent).toContain('Loading…');
+    // The answer comes: the companion's projects, and «Loading…» gone.
+    lists.held.splice(0).forEach(h => h.release());
+    await settle(() => expect(screen.getByRole('link', { name: /^repo/ })).toBeTruthy());
+    expect(section().querySelector('[data-loading]')).toBeNull();
+    for (const name of DEMO) expect(text()).not.toContain(name);
+  });
+
+  it('back to the demo while the companion’s answer is on its way: the late answer is dropped, the demo’s shown', async () => {
+    const { chrome } = make(true);
+    const lists = holdingLists(backend);
+    backend = lists.backend;
+    lists.hold(true);
+    page({ section: 'projects' });
+    await settle(() => expect(section().dataset.connection).toBe('ready'));
+    await settle(() => expect(lists.held.some(h => !h.demo)).toBe(true));
+    const companions = lists.held.splice(0);
+    // The permission taken back: the demo stands behind the page, and its list is asked for (held too).
+    act(() => chrome.remove());
+    await settle(() => expect(section().dataset.backend).toBe('demo'));
+    await settle(() => expect(lists.held.some(h => h.demo)).toBe(true));
+    // The companion's answer arrives after all: not shown under the demo.
+    companions.forEach(h => h.release());
+    for (let i = 0; i < 5; i++) await act(() => new Promise(next => setTimeout(next, 0)));
+    expect(screen.queryByRole('link', { name: /^repo/ })).toBeNull();
+    expect(screen.queryByText(/^Failed/)).toBeNull();
+    expect(section().querySelector('[data-loading]')).not.toBeNull();
+    lists.held.splice(0).forEach(h => h.release());
+    await settle(() => expect(text()).toContain('ledger-api'));
+    expect(screen.queryByRole('link', { name: /^repo/ })).toBeNull();
+  });
+});
