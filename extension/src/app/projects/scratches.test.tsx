@@ -203,6 +203,31 @@ describe('the Scratches group', () => {
     expect(screen.queryByRole('dialog', { name: 'New scratch file' })).toBeNull();
   });
 
+  it('a scratch just made, renamed before the editor has drawn: the editor does not take the keyboard from the field', async () => {
+    const { rerender } = open('#/projects');
+    const group = await settle(() => screen.getByRole('region', { name: 'Scratches' }));
+    await settle(() =>
+      expect(within(group).getByRole('button', { name: 'New scratch…' }).hasAttribute('disabled')).toBe(false),
+    );
+    await act(async () => {
+      fireEvent.click(within(group).getByRole('button', { name: 'New scratch…' }));
+    });
+    const popup = await settle(() => screen.getByRole('dialog', { name: 'New scratch file' }));
+    await act(async () => {
+      fireEvent.keyDown(within(popup).getByRole('combobox', { name: 'Filter languages' }), { key: 'Enter' });
+    });
+    follow(rerender);
+    // The scratch is shown while the editor still starts; the person goes on to rename it.
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Rename…' })));
+    const field = screen.getByRole('textbox', { name: 'Scratch name' });
+    await settle(() => expect(document.activeElement).toBe(field));
+    const editor = fakeEditor();
+    await editor.attach();
+    await settle(() => expect(editor.last('viewer/set-editable')).toMatchObject({ editable: true, focus: false }));
+    expect(editor.inbox.some(m => m.type === 'viewer/focus')).toBe(false);
+    expect(document.activeElement).toBe(field);
+  });
+
   it('the popup: ↑ / ↓ move the choice, a word or an extension narrows it; Escape closes it, nothing made', async () => {
     open('#/projects');
     const group = await settle(() => screen.getByRole('region', { name: 'Scratches' }));
