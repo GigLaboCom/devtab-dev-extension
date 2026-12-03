@@ -348,6 +348,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     setMode({ mode: 'empty' });
     await bar(page).getByRole('button', { name: 'Check again' }).click();
     await waitState(page, 'ready-empty');
+    // The state comes with the companion's `hello`, its empty list with the answer to `projects.list` after it: until
+    // then the page still shows the demo's list. The empty list's command is what it waits for, not the state.
+    await page.locator('.kit-projects-empty .kit-projects-command').waitFor({ timeout: 10_000 });
     const empty = await page.locator('.kit-projects-home').innerText();
     check(
       'projects: connected without a project → «ready-empty», saying how to add one',
