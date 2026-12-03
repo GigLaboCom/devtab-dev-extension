@@ -219,6 +219,76 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       backend.dispose();
     });
 
+    it('reads the git history in a project of either class: log, commit, revisions, a file, blame, a block (D71)', async () => {
+      const { backend, projects, offers } = await open();
+      const methods: Method[] = [
+        'git.refs',
+        'git.log',
+        'git.show',
+        'git.changes',
+        'git.diff',
+        'git.fileAt',
+        'git.blame',
+      ];
+      if (!methods.every(offers)) return backend.dispose();
+      for (const project of projects.filter(p => p.state === 'open')) {
+        const refs = await backend.call('git.refs', { project: project.id });
+        if (!refs.repository) continue;
+        const { commits } = await backend.call('git.log', { project: project.id, limit: 2 });
+        if (!commits.length) continue;
+        const newest = commits[0]!;
+        expect(newest.sha).toMatch(/^[0-9a-f]{40,64}$/);
+        expect(newest.short).toBe(newest.sha.slice(0, newest.short.length));
+        expect(typeof newest.mine).toBe('boolean');
+        // A page of two, then the rest from its cursor: no commit twice.
+        const all = await backend.call('git.log', { project: project.id, limit: 200 });
+        expect(all.commits.slice(0, commits.length).map(c => c.sha)).toEqual(commits.map(c => c.sha));
+        expect(new Set(all.commits.map(c => c.sha)).size).toBe(all.commits.length);
+        // A commit, its files against its first parent; each file's two sides.
+        const shown = await backend.call('git.show', { project: project.id, sha: newest.sha });
+        expect(shown.sha).toBe(newest.sha);
+        expect(shown.message.startsWith(newest.summary)).toBe(true);
+        for (const file of shown.files.slice(0, 3)) {
+          const diff = await backend.call('git.diff', {
+            project: project.id,
+            to: newest.sha,
+            path: file.path,
+            ...(file.renamedFrom && { oldPath: file.renamedFrom }),
+          });
+          expect(diff.new.exists).toBe(file.change !== 'deleted');
+          expect(diff.old.exists).toBe(file.change !== 'added');
+          expect(diff.secret).toBe(file.secret);
+          const at = await backend.call('git.fileAt', { project: project.id, rev: newest.sha, path: file.path });
+          expect(at.exists).toBe(file.change !== 'deleted');
+        }
+        // Since the oldest listed commit up to now; a commit that is not there.
+        const oldest = all.commits.at(-1)!;
+        const since = await backend.call('git.changes', { project: project.id, from: oldest.sha, to: 'now' });
+        expect(since.to).toBe('now');
+        expect(since.from).toBe(oldest.sha);
+        expect(JSON.stringify([shown, since])).not.toMatch(absolute);
+        await rejects(backend.call('git.show', { project: project.id, sha: 'f'.repeat(40) }), 'not-found');
+        await rejects(backend.call('git.show', { project: project.id, sha: 'not-a-sha' }), 'invalid-params');
+        await rejects(backend.call('git.log', { project: project.id, path: '../outside' }), 'invalid-path');
+        // Blame of a changed text file: one entry a line, each an index of its commits or null.
+        const text = shown.files.find(f => f.change !== 'deleted' && !f.secret && f.added !== 0);
+        if (text) {
+          const blame = await backend.call('git.blame', { project: project.id, path: text.path, rev: newest.sha });
+          for (const line of blame.lines) if (line !== null) expect(blame.commits[line]).toBeDefined();
+          if (offers('git.blockHistory')) {
+            const block = await backend.call('git.blockHistory', {
+              project: project.id,
+              path: text.path,
+              start: 0,
+              end: 0,
+            });
+            expect(Array.isArray(block.revisions)).toBe(true);
+          }
+        }
+      }
+      backend.dispose();
+    });
+
     it('refuses every write in a «view» project, and a write to a secret or into .git anywhere', async () => {
       const { backend, mine, view, offers } = await open();
       if (view) {

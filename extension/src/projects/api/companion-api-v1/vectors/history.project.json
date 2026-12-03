@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 35,
+      "id": 56,
       "method": "history.project",
       "params": {
         "limit": 10,
@@ -10,7 +10,7 @@
       "type": "call"
     },
     "response": {
-      "id": 35,
+      "id": 56,
       "result": {
         "deleted": [],
         "next": null,
@@ -31,7 +31,7 @@
   },
   {
     "request": {
-      "id": 59,
+      "id": 80,
       "method": "history.project",
       "params": {
         "project": "p_abcdefgh23",
@@ -40,7 +40,7 @@
       "type": "call"
     },
     "response": {
-      "id": 59,
+      "id": 80,
       "result": {
         "deleted": [
           "notes/new.txt"

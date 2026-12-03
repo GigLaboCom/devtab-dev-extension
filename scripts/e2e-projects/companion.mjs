@@ -49,6 +49,10 @@
 // of each file it writes. `failNext('git.fetch', 'fetch-failed', { reason })` and `failNext('git.pull', …)` fail the
 // next one.
 //
+// The git history (D71): `git.refs`, `git.log`, `git.show`, `git.changes`, `git.diff`, `git.fileAt`, `git.blame` and
+// `git.blockHistory` answer from the same repository (./gitHistoryMethods.mjs): the vectors' commits from HEAD down and
+// the page's own; `gitHistory: false` is a companion before them (it lists none). By default only with `methods: 'all'`.
+//
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
 // `requestOpen(token, send)` sends `open.requested` (only after the page told `page.activity`), `changeOpenedOnDisk(file,
@@ -93,10 +97,11 @@
 // `changeScratchOnDisk(id, text)` is another program's edit, and `scratchFiles` is the folder (id → `{ id, name,
 // language, text, created, modified, version }`).
 
+import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 
-export { OPEN_FILE_METHODS, SCRATCH_METHODS };
+export { GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS };
 
 const PROJECT = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
@@ -161,6 +166,7 @@ const STATEFUL = new Set([
   ...OPEN_FILE_METHODS,
   ...PUSH_METHODS,
   ...FETCH_METHODS,
+  ...GIT_HISTORY_METHODS,
   'git.identity',
   'file.delete',
 ]);
@@ -347,6 +353,7 @@ export const createCompanion = ({
   symbols = true,
   symbolIndex = null,
   indexing: indexingAtStart = false,
+  gitHistory = offered === 'all',
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -390,10 +397,12 @@ export const createCompanion = ({
           !LOG_METHODS.includes(m) &&
           !SCRATCH_METHODS.includes(m) &&
           !FETCH_METHODS.includes(m) &&
+          !GIT_HISTORY_METHODS.includes(m) &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
       ),
       ...(fetches ? FETCH_METHODS : []),
+      ...(gitHistory ? GIT_HISTORY_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
@@ -1864,6 +1873,22 @@ export const createCompanion = ({
       retryAfterMs: over ? waitFor(over) : null,
     };
   };
+
+  // The git history (D71): answered only where `gitHistory` announces it, from the repository above.
+  Object.assign(
+    methods,
+    gitHistoryMethods({
+      projectOf,
+      error,
+      checkPath,
+      secret: path => SECRET.test(path),
+      mine: author => author === identity?.name,
+      lineHunks,
+      hashOf,
+      readDisk: (p, path) => textOf(p, path).text,
+      wait,
+    }),
+  );
 
   // Files opened from the system (step O2): answered only where `openFiles` announces them.
   const opened = openFileMethods({ error, hashOf, now });

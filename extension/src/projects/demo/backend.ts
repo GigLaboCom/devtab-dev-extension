@@ -13,6 +13,7 @@
 import { completeNames, completePaths } from './completions';
 import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from './data';
 import { applyHunks, lineHunks, textHash } from './diff';
+import { gitHistory } from './gitHistory';
 import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
 import { CompanionError } from '../types';
 import type { CallOptions, ConnectionState, ProjectBackend } from '../backend';
@@ -41,6 +42,7 @@ import type {
   Via,
 } from '../types';
 import type { DemoFile, DemoProjectSeed } from './data';
+import type { HistorySource } from './gitHistory';
 
 /** The limits of the API (§5.5). */
 export const LIMITS = {
@@ -339,6 +341,17 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   });
   /** Whether the person made it: the demo's commits name their author only, so by the identity's name. */
   const mine = (author: string): boolean => author === identity?.name;
+  // The git history (D71): read from the commits, HEAD and the disk the demo keeps, by the companion's rules.
+  const history = gitHistory({ fail, checkPath, secret: isSecretPath, mine });
+  const historyOf = (p: Project): HistorySource => ({
+    commits: p.commits,
+    head: p.head,
+    disk: p.disk,
+    branch: p.seed.branch,
+    upstream: p.upstream,
+    ...(p.seed.mainAt !== undefined && { mainAt: p.seed.mainAt }),
+    ignored: path => isIgnored(p, path),
+  });
   /** No remote to push to: what the companion answers, with the command that adds one in a terminal. */
   const noRemote = (p: Project): never =>
     fail('push-remote-ambiguous', 'the project has no remote', {
@@ -792,6 +805,20 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         (onDisk as string | undefined) ?? '',
       ).map(({ start, lines, oldStart, oldLines }, index) => ({ index, start, lines, oldStart, oldLines }));
       return { hunks, headHash, diskHash, chunkable: true };
+    },
+    // ---- the git history (D71): reads, in a project «view» too -----------------------------------------------
+    'git.refs': ({ project }) => history.refs(historyOf(projectOf(project))),
+    'git.log': params => history.log(historyOf(projectOf(params.project)), params),
+    'git.show': ({ project, sha }) => history.show(historyOf(projectOf(project)), sha),
+    'git.changes': ({ project, ...params }) => history.changes(historyOf(projectOf(project)), params),
+    'git.diff': ({ project, ...params }) => history.diff(historyOf(projectOf(project)), params),
+    'git.fileAt': ({ project, rev, path }) => history.fileAt(historyOf(projectOf(project)), rev, path),
+    'git.blame': ({ project, ...params }) => history.blame(historyOf(projectOf(project)), params),
+    'git.blockHistory': async ({ project, ...params }, opts) => {
+      const p = projectOf(project);
+      await wait(60);
+      cancelled(opts.signal);
+      return history.blockHistory(historyOf(p), params);
     },
     'git.outgoing': ({ project }) => {
       const p = projectOf(project);

@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 123,
+      "id": 144,
       "method": "log.write",
       "params": {
         "records": [
@@ -30,13 +30,13 @@
         },
         "message": "this companion does not offer that method"
       },
-      "id": 123,
+      "id": 144,
       "type": "error"
     }
   },
   {
     "request": {
-      "id": 124,
+      "id": 145,
       "method": "log.write",
       "params": {
         "records": [
@@ -69,7 +69,7 @@
       "type": "call"
     },
     "response": {
-      "id": 124,
+      "id": 145,
       "result": {
         "accepted": 2,
         "dropped": 0,
@@ -81,7 +81,7 @@
   },
   {
     "request": {
-      "id": 125,
+      "id": 146,
       "method": "log.write",
       "params": {
         "records": [
@@ -113,7 +113,7 @@
       "type": "call"
     },
     "response": {
-      "id": 125,
+      "id": 146,
       "result": {
         "accepted": 1,
         "dropped": 2,
@@ -125,7 +125,7 @@
   },
   {
     "request": {
-      "id": 127,
+      "id": 148,
       "method": "log.write",
       "params": {
         "records": [
@@ -159,7 +159,7 @@
       "type": "call"
     },
     "response": {
-      "id": 127,
+      "id": 148,
       "result": {
         "accepted": 1,
         "dropped": 1,
@@ -171,7 +171,7 @@
   },
   {
     "request": {
-      "id": 128,
+      "id": 149,
       "method": "log.write",
       "params": {
         "records": [
@@ -200,7 +200,7 @@
         },
         "message": "too many records from the browser; retry later"
       },
-      "id": 128,
+      "id": 149,
       "type": "error"
     }
   }

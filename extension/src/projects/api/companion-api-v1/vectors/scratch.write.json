@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 131,
+      "id": 152,
       "method": "scratch.write",
       "params": {
         "language": "python",
@@ -11,7 +11,7 @@
       "type": "call"
     },
     "response": {
-      "id": 131,
+      "id": 152,
       "result": {
         "created": 0,
         "id": "s_<ID>",
@@ -26,7 +26,7 @@
   },
   {
     "request": {
-      "id": 134,
+      "id": 155,
       "method": "scratch.write",
       "params": {
         "baseVersion": "<VERSION>",
@@ -36,7 +36,7 @@
       "type": "call"
     },
     "response": {
-      "id": 134,
+      "id": 155,
       "result": {
         "created": 0,
         "id": "s_<ID>",
@@ -51,7 +51,7 @@
   },
   {
     "request": {
-      "id": 135,
+      "id": 156,
       "method": "scratch.write",
       "params": {
         "baseVersion": "<VERSION>",
@@ -68,13 +68,13 @@
         },
         "message": "the scratch changed since that version; nothing was written"
       },
-      "id": 135,
+      "id": 156,
       "type": "error"
     }
   },
   {
     "request": {
-      "id": 136,
+      "id": 157,
       "method": "scratch.write",
       "params": {
         "language": "text",
@@ -91,7 +91,7 @@
         },
         "message": "a scratch's name holds no control, invisible or bidirectional character and none of / \\ : * ? \" < > |"
       },
-      "id": 136,
+      "id": 157,
       "type": "error"
     }
   }

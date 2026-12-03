@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 82,
+      "id": 103,
       "method": "git.pull",
       "params": {
         "project": "p_abcdefgh23"
@@ -9,7 +9,7 @@
       "type": "call"
     },
     "response": {
-      "id": 82,
+      "id": 103,
       "result": {
         "branch": "main",
         "files": 0,
@@ -22,7 +22,7 @@
   },
   {
     "request": {
-      "id": 84,
+      "id": 105,
       "method": "git.pull",
       "params": {
         "project": "p_abcdefgh23"
@@ -38,13 +38,13 @@
         },
         "message": "an incoming file is a secret by its name, and the companion never writes secrets from the page; pull in a terminal"
       },
-      "id": 84,
+      "id": 105,
       "type": "error"
     }
   },
   {
     "request": {
-      "id": 86,
+      "id": 107,
       "method": "git.pull",
       "params": {
         "project": "p_abcdefgh23"
@@ -52,7 +52,7 @@
       "type": "call"
     },
     "response": {
-      "id": 86,
+      "id": 107,
       "result": {
         "branch": "main",
         "files": 1,

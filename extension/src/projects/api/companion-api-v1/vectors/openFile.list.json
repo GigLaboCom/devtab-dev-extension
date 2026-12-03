@@ -1,13 +1,13 @@
 [
   {
     "request": {
-      "id": 107,
+      "id": 128,
       "method": "openFile.list",
       "params": {},
       "type": "call"
     },
     "response": {
-      "id": 107,
+      "id": 128,
       "result": [
         {
           "displayPath": "~/notes/todo.md",

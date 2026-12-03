@@ -1,0 +1,26 @@
+[
+  {
+    "request": {
+      "id": 53,
+      "method": "git.blockHistory",
+      "params": {
+        "end": 3,
+        "path": "docs/readme.md",
+        "project": "p_abcdefgh23",
+        "start": 0
+      },
+      "type": "call"
+    },
+    "response": {
+      "error": {
+        "code": "invalid-params",
+        "data": {
+          "field": "end"
+        },
+        "message": "the block ends after the file's last line"
+      },
+      "id": 53,
+      "type": "error"
+    }
+  }
+]

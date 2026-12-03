@@ -9,6 +9,7 @@ export declare const FETCH_METHODS: string[];
 export declare const OPEN_FILE_METHODS: string[];
 export declare const LOG_METHODS: string[];
 export declare const SCRATCH_METHODS: string[];
+export declare const GIT_HISTORY_METHODS: string[];
 export declare const SYMBOL_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
 export declare const HOSTILE_STRINGS: Record<'name' | 'branch' | 'file' | 'label' | 'line', string>;
@@ -168,4 +169,6 @@ export declare const createCompanion: (options?: {
   symbolIndex?: SymbolDeclaration[] | null;
   /** The server is still building its index as it starts: `symbols.find` finds nothing and says so. */
   indexing?: boolean;
+  /** `false`: a companion before the git history (D71) — it lists no `git.refs`, `git.log`, … The default: `methods: 'all'`. */
+  gitHistory?: boolean;
 }) => ScriptedCompanion;

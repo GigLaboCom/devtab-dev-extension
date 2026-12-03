@@ -313,6 +313,118 @@ export interface FoundFile {
   score: number;
 }
 
+/** `git.blame` parameters. */
+export interface GitBlameParams {
+  path: string;
+  project: string;
+  /** The file in this commit (`"HEAD"` or an id); absent: the file now. */
+  rev?: string | null;
+  /** The editor's text of the file, saved or not (up to `limits.maxTextBytes`), instead of the file on disk; only without `rev`. */
+  text?: string | null;
+}
+
+/** `git.blame`. */
+export interface GitBlame {
+  /** Each commit once, in the order of its first line. */
+  commits: BlameCommit[];
+  /** One per line of the text: the index of its commit in `commits`; null for a line not committed yet. */
+  lines: (number | null)[];
+}
+
+/** One commit of `git.blame`. */
+export interface BlameCommit {
+  author: string;
+  /** The author's name is the repository's `user.name` (the server's blame has no addresses). */
+  mine: boolean;
+  sha: string;
+  /** The first 7 characters of the id. */
+  short: string;
+  summary: string;
+  timeMs: number;
+}
+
+/** `git.blockHistory` parameters. */
+export interface GitBlockHistoryParams {
+  /** The last line of the block, from 0, included. */
+  end: number;
+  path: string;
+  project: string;
+  /** The first line of the block, from 0. */
+  start: number;
+  /** As `git.blame.text`. */
+  text?: string | null;
+}
+
+/** `git.blockHistory`. */
+export interface GitBlockHistory {
+  /** The block's lines in HEAD (first, last); null when none of them is committed. */
+  headLines?: [number, number] | null;
+  /** Newest first. */
+  revisions: BlockRevision[];
+  /** More commits than `limits.maxBlockRevisions`: the oldest are not listed. */
+  truncated: boolean;
+}
+
+/** One commit of `git.blockHistory`. */
+export interface BlockRevision {
+  /** The block after the commit. */
+  after: string;
+  /** The first line of the block after the commit, from 0. */
+  afterLine: number;
+  author: string;
+  /** The block before the commit; empty when the commit added it. */
+  before: string;
+  /** The first line of the block before the commit, from 0. */
+  beforeLine: number;
+  mine: boolean;
+  /** The file's path in this commit (before a later rename); null when it was outside the project. */
+  path?: string | null;
+  sha: string;
+  short: string;
+  summary: string;
+  timeMs: number;
+}
+
+/** `git.changes` parameters. */
+export interface GitChangesParams {
+  /** The old side, `"HEAD"` or an id; absent: the first parent of `to`, and HEAD when `to` is `"now"`. */
+  from?: string | null;
+  /** The old side is the best common ancestor of `from` and `to` (`git merge-base`; of `from` and HEAD when `to` is `"now"`): what was done on `to`'s side since the branches parted. Needs `from`. */
+  mergeBase?: boolean;
+  project: string;
+  /** The new side: `"now"` (the files on disk), `"HEAD"` or an id. */
+  to: string;
+}
+
+/** `git.changes`. */
+export interface GitChanges {
+  /** By path. With `to: "now"`: the tracked files whose content on disk differs from `from` (new untracked files are in `git.status`), renames not found, lines not counted. */
+  files: GitFileChange[];
+  /** The old side's whole id; null when it is empty (before the first commit). */
+  from?: string | null;
+  outside: number;
+  /** The new side's whole id, or `"now"`. */
+  to: string;
+  truncated: boolean;
+}
+
+/** One file of `git.show` and `git.changes`. */
+export interface GitFileChange {
+  /** Lines added (`git diff --numstat`; a binary file counts 0); null when not counted (the first commit, the files on disk). */
+  added?: number | null;
+  change: GitChange;
+  path: string;
+  /** Lines removed, as `added`. */
+  removed?: number | null;
+  /** The old path of a renamed file; null otherwise, and when the old path is outside the project. */
+  renamedFrom?: string | null;
+  /** A secret by its name, as `git.status.secret`. */
+  secret: boolean;
+}
+
+/** How a file changed between two revisions. */
+export type GitChange = 'added' | 'modified' | 'deleted' | 'renamed';
+
 /** `git.commit` parameters. */
 export interface CommitParams {
   expect: CommitExpect;
@@ -367,6 +479,43 @@ export interface CommitOutput {
   text: string;
 }
 
+/** `git.diff` parameters. */
+export interface GitDiffParams {
+  /** As `git.changes.from`. */
+  from?: string | null;
+  /** As `git.changes.mergeBase`. */
+  mergeBase?: boolean;
+  /** The file on the old side when it was renamed (`renamedFrom`); absent: `path`. */
+  oldPath?: string | null;
+  /** The file on the new side. */
+  path: string;
+  project: string;
+  /** As `git.changes.to`. */
+  to: string;
+}
+
+/** `git.diff`: the two texts of one file and their hunks, as `diff.sides`. */
+export interface GitDiff {
+  flags: GitDiffFlags;
+  from?: string | null;
+  hunks: Hunk[];
+  new: Side;
+  old: Side;
+  /** A secret by its name, as `file.read.secret`. */
+  secret: boolean;
+  to: string;
+}
+
+/** `git.diff.flags`. */
+export interface GitDiffFlags {
+  /** One side is binary: both texts are null and there are no hunks. */
+  binary: boolean;
+  /** The file on disk has CRLF line ends (`to: "now"` only). */
+  crlf: boolean;
+  /** The file on disk is UTF-8 (`to: "now"`; true otherwise). */
+  utf8: boolean;
+}
+
 /** `git.fetch` parameters. */
 export interface FetchParams {
   project: string;
@@ -388,6 +537,28 @@ export interface Fetched {
   remote: string;
   /** The current branch's upstream (`origin/main`); null without one or on a detached HEAD. */
   upstream?: string | null;
+}
+
+/** `git.fileAt` parameters. */
+export interface GitFileAtParams {
+  path: string;
+  project: string;
+  /** `"HEAD"` or a commit's id. */
+  rev: string;
+}
+
+/** `git.fileAt`. */
+export interface GitFileAt {
+  binary: boolean;
+  /** False: no such file in that commit (a folder there is no file). */
+  exists: boolean;
+  /** SHA-256 (hex) of the text, as `file.read.hash`; null without a text. */
+  hash?: string | null;
+  secret: boolean;
+  /** The commit's whole id. */
+  sha: string;
+  /** Null when the file does not exist there or is binary. */
+  text?: string | null;
 }
 
 /** `git.hunks`. */
@@ -423,6 +594,60 @@ export interface Signing {
   enabled: boolean;
   format?: string | null;
 }
+
+/** `git.log` parameters. */
+export interface GitLogParams {
+  /** Only commits whose author's name or address holds this text (without case; 1 to 200 characters). */
+  author?: string | null;
+  /** `next` of the page before, with the same other parameters. */
+  cursor?: string | null;
+  /** 1 to `limits.maxLogPage`; 50 when absent. */
+  limit?: number | null;
+  /** A file or folder of the project (it may be gone from disk); absent: the whole project. A file's log follows its renames. */
+  path?: string | null;
+  project: string;
+  /** The commit the log starts from, `"HEAD"` or an id; absent: HEAD and every branch. */
+  ref?: string | null;
+  /** Only commits whose message holds this text (without case; 1 to 200 characters). */
+  text?: string | null;
+}
+
+/** `git.log`. */
+export interface GitLog {
+  /** Newest first, a child always before its parents. */
+  commits: CommitInfo[];
+  /** The cursor of the next page; null on the last one. Pages are counted by position: commits made between two pages can repeat one already listed (the page drops repeats by `sha`). */
+  next?: string | null;
+}
+
+/** A commit as the log lists it. */
+export interface CommitInfo {
+  /** The author's name. */
+  author: string;
+  /** The author's address is the repository's `user.email`, as `git.status.head.mine`. */
+  mine: boolean;
+  /** The parents' ids, the first parent first; none for the first commit. */
+  parents: string[];
+  /** The branches, tags and `HEAD` on this commit. */
+  refs: CommitRef[];
+  /** The whole id (40 hexadecimal characters, 64 in a SHA-256 repository). */
+  sha: string;
+  /** The abbreviated id, as git abbreviates it in this repository. */
+  short: string;
+  /** The first line of the message. */
+  summary: string;
+  /** The author's time. */
+  timeMs: number;
+}
+
+/** A name on a commit. */
+export interface CommitRef {
+  kind: RefKind;
+  name: string;
+}
+
+/** What a name on a commit is. */
+export type RefKind = 'head' | 'branch' | 'tag';
 
 /** `git.messages`: the project's recent commit messages, newest first (at most 20). */
 export interface CommitMessages {
@@ -517,6 +742,49 @@ export interface PushOutput {
   text: string;
 }
 
+/** `git.refs`. */
+export interface GitRefs {
+  /** The current branch first, then the most recently changed. */
+  branches: GitBranch[];
+  head: GitHead;
+  /** The branch to compare a branch with ("what was done in this branch", `git.changes` with `mergeBase`): the first of `main`, `master`, `origin/main`, `origin/master` that exists and is not checked out; null otherwise. */
+  main?: string | null;
+  /** Whether the project is in a git repository; false: every list is empty. */
+  repository: boolean;
+  /** By name. */
+  tags: GitTag[];
+  /** More branches and tags than `limits.maxGitRefs` together: the rest are not listed. */
+  truncated: boolean;
+}
+
+/** One branch of `git.refs`. */
+export interface GitBranch {
+  /** The branch checked out. */
+  current: boolean;
+  /** `main`, or a remote's `origin/main`. */
+  name: string;
+  remote: boolean;
+  /** Its commit: what the page sends as `ref`, `from` or `to`. */
+  sha: string;
+  /** The upstream of a local branch (`origin/main`); null without one, and for a remote branch. */
+  upstream?: string | null;
+}
+
+/** `git.refs.head`. */
+export interface GitHead {
+  /** The current branch; null when HEAD is detached. */
+  branch?: string | null;
+  /** The commit checked out; null before the first commit. */
+  sha?: string | null;
+}
+
+/** One tag of `git.refs`. */
+export interface GitTag {
+  name: string;
+  /** The commit it names (an annotated tag peeled to its commit). */
+  sha: string;
+}
+
 /** `git.rollback` parameters. */
 export interface RollbackParams {
   /** "Delete local copies of added files": new files go to the Trash (through the deletion policy). */
@@ -539,6 +807,33 @@ export interface RolledBack {
   rolledBack: string[];
   /** New files moved to the Trash. */
   trashed: string[];
+}
+
+/** `git.show` parameters. */
+export interface GitShowParams {
+  project: string;
+  /** `"HEAD"` or a commit's id. */
+  sha: string;
+}
+
+/** `git.show`. */
+export interface GitShow {
+  author: string;
+  /** What the commit changed against its first parent (a merge: against its first parent; the first commit: every file added), by path. */
+  files: GitFileChange[];
+  /** The whole message. */
+  message: string;
+  mine: boolean;
+  /** Files changed outside the project (a project inside a larger repository): counted, not listed. */
+  outside: number;
+  parents: string[];
+  refs: CommitRef[];
+  sha: string;
+  short: string;
+  summary: string;
+  timeMs: number;
+  /** More files than `limits.maxGitFiles`: the rest are not listed. */
+  truncated: boolean;
 }
 
 /** `git.status`. */
@@ -1209,6 +1504,10 @@ export interface AnnouncedLimits {
   editSessionMs: number;
   /** Longest a fetch with ssh and the credential helper may take, in milliseconds: then git and everything it started are stopped (`fetch-failed`, `reason: timeout`). */
   fetchTimeoutMs: number;
+  /** Most lines `git.blame` annotates (`too-large` above it). */
+  maxBlameLines: number;
+  /** Most commits of one `git.blockHistory` answer (`truncated` above it). */
+  maxBlockRevisions: number;
   /** Most browser connections open at once, for the whole supervisor. */
   maxBrowserConnections: number;
   /** Most paths in one `files.changed` event (`more` above it). */
@@ -1223,14 +1522,20 @@ export interface AnnouncedLimits {
   maxFolderFiles: number;
   /** Largest frame the supervisor sends; longer messages are cut into `chunk` frames. */
   maxFrameBytes: number;
+  /** Most files of one `git.show` or `git.changes` answer (`truncated` above it). */
+  maxGitFiles: number;
   /** Most paths one `git.commit` or `git.rollback` names (`invalid-params` above it). */
   maxGitPaths: number;
+  /** Most branches and tags together in `git.refs` (`truncated` above it). */
+  maxGitRefs: number;
   /** Most points on one page of `history.project`. */
   maxHistoryPage: number;
   /** Most bytes of a hook's output in an error's `data.output` (the end is kept, the cut marked); also of git's output in the errors of `git.push`. */
   maxHookOutputBytes: number;
   /** Most bytes of git's and the hooks' output streamed by one `git.commit` or `git.push` (the rest is not streamed). */
   maxHookStreamBytes: number;
+  /** The largest `limit` of `git.log` (one page of the log). */
+  maxLogPage: number;
   /** Most open files the companion keeps (`openFile.list`); opening one more drops the one opened longest ago, and with it the page's right to it. */
   maxOpenFiles: number;
   /** Most nodes of one `symbols.outline` answer, all levels together (`complete: false` above it). */
@@ -1390,14 +1695,26 @@ export interface ContractMethods {
   'files.find': { params: FindParams; result: FoundFile[]; stream: never };
   /** Creates a folder (and missing folders on the way); never over an existing one. Scope: mine. */
   'folder.create': { params: PathParams; result: Written; stream: never };
+  /** Who wrote each line of a file — now, or in a commit — and in which commit; the lines not committed yet. Scope: project. */
+  'git.blame': { params: GitBlameParams; result: GitBlame; stream: never };
+  /** The commits that changed a block of lines of a file, newest first, with the block before and after each; `cancel` stops it. Scope: project. */
+  'git.blockHistory': { params: GitBlockHistoryParams; result: GitBlockHistory; stream: never };
+  /** The files that differ between two revisions — a commit and another, a commit and the files on disk (`now`), or what a branch did since it parted from another (`mergeBase`). Scope: project. */
+  'git.changes': { params: GitChangesParams; result: GitChanges; stream: never };
   /** Commits the checked files and hunks (counted from HEAD) with the companion's own git, in a temporary index; the person's index keeps what they staged. Hooks run as in a terminal unless `runHooks` is false. Streams the output of git and the hooks; cancellable. Scope: mine. */
   'git.commit': { params: CommitParams; result: CommitResult; stream: CommitOutput };
+  /** Both texts of one file between two revisions and their hunks, as `diff.sides` gives them. Scope: project. */
+  'git.diff': { params: GitDiffParams; result: GitDiff; stream: never };
   /** Fetches one remote (the upstream's, by default) with the person's own git and credentials, only where pushes of the project are allowed already, running no hook of the project; answers how far the branch is from its upstream now and how many commits came. Cancellable. Scope: mine. */
   'git.fetch': { params: FetchParams; result: Fetched; stream: never };
+  /** The text of one file in a commit. Scope: project. */
+  'git.fileAt': { params: GitFileAtParams; result: GitFileAt; stream: never };
   /** The hunks of a file, HEAD against the disk. Scope: project. */
   'git.hunks': { params: PathParams; result: GitHunks; stream: never };
   /** git's user name and email and whether commits are signed. Scope: project. */
   'git.identity': { params: ProjectParams; result: GitIdentity; stream: never };
+  /** The commits of the project, a folder or a file, newest first, page by page; from one commit or from HEAD and every branch; by text of the message and by author. Scope: project. */
+  'git.log': { params: GitLogParams; result: GitLog; stream: never };
   /** The project's recent commit messages, newest first (at most 20). Scope: project. */
   'git.messages': { params: ProjectParams; result: CommitMessages; stream: never };
   /** What a push of the current branch would send and where: the remote, the branch on it, whether the upstream is set, the outgoing commits (at most 100), whether the person already allowed pushes there. Reads only; no network. Scope: mine. */
@@ -1406,8 +1723,12 @@ export interface ContractMethods {
   'git.pull': { params: ProjectParams; result: Pulled; stream: never };
   /** Pushes the current branch to its upstream (or, without one, sets it) with the person's own git and credentials: never forced, never skipping `pre-push`, never tags. The first push of a project to a remote's address waits for the person's permission. Streams git's output with credentials replaced by `***` and the home folder written `~`; cancellable. Scope: mine. */
   'git.push': { params: PushParams; result: Pushed; stream: PushOutput };
+  /** The branches and tags of the project's repository with their commits, the current branch, and the branch to compare a branch with (`main`). Scope: project. */
+  'git.refs': { params: ProjectParams; result: GitRefs; stream: never };
   /** Brings files back to HEAD, whole, through the write policy and with a "before" copy of each; new files leave the index, and go to the Trash only with `deleteAdded`. Scope: mine. */
   'git.rollback': { params: RollbackParams; result: RolledBack; stream: never };
+  /** One commit: its whole message and the files it changed against its first parent, with lines added and removed. Scope: project. */
+  'git.show': { params: GitShowParams; result: GitShow; stream: never };
   /** Changed and unversioned files, grouped as in a commit window; whether HEAD can be undone. Scope: project. */
   'git.status': { params: ProjectParams; result: GitStatus; stream: never };
   /** Undoes the last commit of the current branch when no remote branch has it: its changes become uncommitted again, its message comes back. `git.status.headUndoable` tells beforehand. Scope: mine. */
@@ -1629,15 +1950,23 @@ export const CONTRACT_METHODS = [
   'file.save',
   'files.find',
   'folder.create',
+  'git.blame',
+  'git.blockHistory',
+  'git.changes',
   'git.commit',
+  'git.diff',
   'git.fetch',
+  'git.fileAt',
   'git.hunks',
   'git.identity',
+  'git.log',
   'git.messages',
   'git.outgoing',
   'git.pull',
   'git.push',
+  'git.refs',
   'git.rollback',
+  'git.show',
   'git.status',
   'git.undoCommit',
   'history.content',

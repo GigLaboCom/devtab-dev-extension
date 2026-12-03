@@ -1,26 +1,26 @@
 [
   {
     "request": {
-      "id": 118,
+      "id": 139,
       "method": "companion.pause",
       "params": {},
       "type": "call"
     },
     "response": {
-      "id": 118,
+      "id": 139,
       "result": {},
       "type": "result"
     }
   },
   {
     "request": {
-      "id": 119,
+      "id": 140,
       "method": "companion.pause",
       "params": {},
       "type": "call"
     },
     "response": {
-      "id": 119,
+      "id": 140,
       "result": {},
       "type": "result"
     }
