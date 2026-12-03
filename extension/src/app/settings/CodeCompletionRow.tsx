@@ -1,5 +1,5 @@
 /**
- * «Code completion» (D66): Off, or Words — the default —, from the store the shell's editor settings name
+ * «Code completion» (D66): Off, or Words and project names — the default —, from the store the shell's editor settings name
  * (src/editorSettings/completion.ts), followed live. It holds in every editor (level 1), not only in a project's, so it
  * stands among the general rows of Settings → Editor (./EditorSettingsGroup.tsx), above the values a profile keeps: the
  * choice is the page's, not a profile's (D66, «Умолчания по вопросам части 1–2»). Which source each choice makes is
@@ -25,9 +25,8 @@ export const CodeCompletionRow = ({ setting }: { setting: CodeCompletionSetting 
       stop?.();
     };
   }, [setting]);
-  // `words` reads «Words» while there is no level 2 (D66, «Умолчания по вопросам части 1–2»): return «Words and project
-  // names» (catalogue `settings`, `editorCompletion.words`, and `hint` with `entries.code-completion.description`) when
-  // level 2 appears — the project's names through the companion (docs: tasks/ext-completion.md, part 3).
+  // `words` reads «Words and project names» now that level 2 is there — the project's names and paths through the
+  // companion (D66; docs: tasks/ext-completion.md, part 3); it read «Words» before it. The key and the value stay.
   const words: Record<CodeCompletion, string> = { off: T.off, words: T.words };
   return (
     <div className="kit-settings-row" data-setting="code-completion" data-choice={choice ?? undefined}>

@@ -219,7 +219,17 @@ const AFTER_PARTS: readonly SettingEntry[] = (
     {
       id: 'code-completion',
       block: 'editor',
-      words: ['completion', 'autocomplete', 'suggestions', 'intellisense', 'keywords', 'words', 'editor'],
+      words: [
+        'completion',
+        'autocomplete',
+        'suggestions',
+        'intellisense',
+        'keywords',
+        'words',
+        'names',
+        'paths',
+        'editor',
+      ],
       anchor: ['[data-setting="code-completion"]'],
     },
     {

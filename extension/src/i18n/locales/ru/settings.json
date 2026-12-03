@@ -44,9 +44,9 @@
   },
   "editorCompletion": {
     "label": "Автодополнение кода",
-    "hint": "Подсказки при вводе в любом редакторе: слова открытого текста и ключевые слова языка.",
+    "hint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords. In a project’s file, also the project’s names and the paths in strings, from the companion.",
     "off": "Выкл.",
-    "words": "Слова"
+    "words": "Words and project names"
   },
   "newTab": {
     "label": "Новая вкладка открывает",
@@ -350,7 +350,7 @@
       "description": "Переход от имени к месту, где оно объявлено: выключен или по имени через индекс проекта."
     },
     "code-completion": {
-      "description": "Подсказки слов при вводе: выключены или слова открытого текста и ключевые слова языка."
+      "description": "Suggest while typing: off, or words of the open text, the language’s keywords, and in a project its names and paths."
     },
     "shortcuts": {
       "description": "Клавиши для каждого раздела, инструмента и команды на страницах этого расширения."
