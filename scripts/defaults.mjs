@@ -131,6 +131,7 @@ const code = await load(
   import { DETECT_MAX_LINES, DETECT_MAX_CHARS, DETECT_MIN_LINES, DETECT_MAX_INDENT } from ${at('extension/src/editorSettings/detect.ts')};
   import { EDITOR_SETTINGS_KEY } from ${at('extension/src/editorSettings/storage.ts')};
   import { CODE_NAVIGATION, CODE_NAVIGATION_DEFAULT, CODE_NAVIGATION_KEY } from ${at('extension/src/editorSettings/navigation.ts')};
+  import { CODE_COMPLETION, CODE_COMPLETION_DEFAULT, CODE_COMPLETION_KEY } from ${at('extension/src/editorSettings/completion.ts')};
   import * as PROFILES from ${at('extension/src/editorSettings/profiles.ts')};
   import { EDITOR_PROFILES_KEY } from ${at('extension/src/editorSettings/profilesStore.ts')};
   import * as EC_PARSE from ${at('extension/src/editorSettings/editorconfig/parse.ts')};
@@ -179,6 +180,7 @@ const code = await load(
         languages: EDITOR.LANGUAGES_MAX, chars: EDITOR.RECORD_MAX_CHARS },
       detect: { DETECT_MAX_LINES, DETECT_MAX_CHARS, DETECT_MIN_LINES, DETECT_MAX_INDENT },
       navigation: { choice: CODE_NAVIGATION_DEFAULT, choices: CODE_NAVIGATION, key: CODE_NAVIGATION_KEY },
+      completion: { choice: CODE_COMPLETION_DEFAULT, choices: CODE_COMPLETION, key: CODE_COMPLETION_KEY },
       // Which edition has profiles and reads a project's .editorconfig: what each names (nothing is read to ask).
       profiles: { key: EDITOR_PROFILES_KEY, version: PROFILES.EDITOR_PROFILES_VERSION, max: PROFILES.PROFILES_MAX, nameMax: PROFILES.PROFILE_NAME_MAX,
         projectsMax: PROFILES.PROJECTS_MAX, chars: PROFILES.PROFILES_RECORD_MAX_CHARS, fileMax: PROFILES.PROFILE_FILE_MAX_BYTES,
@@ -710,6 +712,12 @@ out.push(
         `\`${ed.navigation.choice}\` — по имени через индекс сервера компаньона (пока заглушка «нет данных», сам переход — задача \`ext-nav-index\`)`,
         `${ed.navigation.choices.map(c => `\`${c}\``).join(' / ')}; способ через языковые серверы в настройке не показан до пробы и выбора владельца; при \`off\` — ни ⌘-клика, ни подчёркивания, ни запросов \`symbols.*\``,
         `\`${ed.navigation.key}\` (отдельный ключ, не в \`${ed.key}\`)`,
+      ],
+      [
+        '«Code completion» — список дополнений при наборе, во всех редакторах страницы (D66)',
+        `\`${ed.completion.choice}\` — слова открытого текста и другой стороны, ключевые слова языка (уровень 1, в модуле редактора); имена проекта через компаньон (уровень 2) — только в файле проекта и когда у компаньона есть методы (пока нет)`,
+        `${ed.completion.choices.map(c => `\`${c}\``).join(' / ')}; точное (языковые серверы, уровень 3) в настройке не показано; при \`off\` модуль не получает поставщика — ни списка, ни вопросов; Ctrl+Space — список без набора`,
+        `\`${ed.completion.key}\` (отдельный ключ, не в \`${ed.key}\`)`,
       ],
       [
         'Издание',

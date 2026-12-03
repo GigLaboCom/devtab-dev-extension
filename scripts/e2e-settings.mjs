@@ -3,7 +3,8 @@
 // place, the tab chosen last opened again by `#/settings`, the page's search (a match from another tab, Enter opening it
 // scrolled to and marked, no match in one sentence, Escape), the finder — the palette (⌘K / Ctrl+K) and the start
 // page's field — opening a setting the same way, a deep link to a setting, an old link (History's «Settings»), «Code
-// navigation» (D64: By name by default, Off kept across a reload), and a narrow window where the tabs scroll sideways
+// navigation» (D64: By name by default, Off kept across a reload), «Code completion» (D66: Words and project names by
+// default, Off kept across a reload), and a narrow window where the tabs scroll sideways
 // and the page does not. Screenshots of every tab and of the search, light and dark, wide and narrow
 // (`settings-<area>-<scheme>-<width>.png`, `settings-search-<scheme>-<width>.png`). Run by scripts/e2e-shell.mjs (the
 // `shell` step). The companion's tab against the scripted companion: scripts/e2e-projects/settings.mjs.
@@ -294,6 +295,46 @@ export const runSettingsChecks = async ({ ctx, id, check, shoot, report, sleep }
       navAfter.choice === 'off' &&
       navAfter.stored === 'off',
     JSON.stringify(result.codeNavigation),
+  );
+
+  // ---- «Code completion» (D66): next to «Code navigation»; Words and project names by default, Off kept after a reload --
+  const compl = await open('#/settings/editor/code-completion');
+  const complMarked = await found(compl, '[data-setting="code-completion"]');
+  const complRow = compl.locator('[data-setting="code-completion"]');
+  await compl.waitForFunction(() => document.querySelector('[data-setting="code-completion"]')?.dataset.choice, null, {
+    timeout: 10_000,
+  });
+  const complBefore = {
+    choice: await complRow.getAttribute('data-choice'),
+    options: await complRow.getByRole('radio').allInnerTexts(),
+    afterNavigation: await complRow.evaluate(
+      row => row.previousElementSibling?.getAttribute('data-setting') === 'code-navigation',
+    ),
+  };
+  await complRow.getByRole('radio', { name: 'Off', exact: true }).click();
+  await compl.waitForFunction(
+    () => document.querySelector('[data-setting="code-completion"]')?.dataset.choice === 'off',
+  );
+  await compl.reload();
+  await compl.waitForFunction(() => document.querySelector('[data-setting="code-completion"]')?.dataset.choice, null, {
+    timeout: 15_000,
+  });
+  const complAfter = {
+    choice: await complRow.getAttribute('data-choice'),
+    stored: await compl.evaluate(async () => (await chrome.storage.local.get('codeCompletion')).codeCompletion),
+  };
+  await compl.evaluate(() => chrome.storage.local.remove('codeCompletion'));
+  await compl.close();
+  result.codeCompletion = { complMarked, before: complBefore, after: complAfter };
+  check(
+    'settings: «Code completion» stands after «Code navigation» with Off and Words and project names, the latter chosen while nothing is stored; Off is kept (`codeCompletion`) and shown again after a reload',
+    complMarked &&
+      complBefore.choice === 'words' &&
+      JSON.stringify(complBefore.options) === JSON.stringify(['Off', 'Words and project names']) &&
+      complBefore.afterNavigation &&
+      complAfter.choice === 'off' &&
+      complAfter.stored === 'off',
+    JSON.stringify(result.codeCompletion),
   );
 
   // ---- a narrow window: the tabs scroll sideways, the page does not ---------------------------------------------------
