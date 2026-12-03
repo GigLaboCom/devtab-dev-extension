@@ -59,6 +59,88 @@ export interface ServerState {
 
 export type ServerRunState = 'running' | 'restarting' | 'refused';
 
+/** `completion.names` parameters: the word being typed, for names the server's index of the project parsed out of its files (nothing of the project runs). */
+export interface CompletionNamesParams {
+  /** At most `maxCompletionItems`; 50 when absent. */
+  limit?: number | null;
+  /** The file being edited, relative to the root: its own declarations are left out (the editor offers the words of its open text itself). It need not exist on disk. */
+  path?: string | null;
+  /** The start of the word: up to `maxCompletionPrefixChars` characters, letters, digits, `_`, `$` or `-`, after at most one leading `.` or `#` (the index keeps a CSS class as `.card`, an id as `#top`). Matched without case; a name is offered only when it is longer. */
+  prefix: string;
+  project: string;
+}
+
+/** `completion.names` result. By name only: the index knows no types, so after `repo.` it offers names from the whole project, not the members of `repo`. */
+export interface CompletionNames {
+  /** Every name of the project that continues the prefix is here: the index is built and nothing was cut at `limit`. False while the server still indexes the project (asking again later may find more). */
+  complete: boolean;
+  items: NameItem[];
+}
+
+/** One name of `completion.names`: the first declaration of that name in the server's order (a name declared in many files is offered once). */
+export interface NameItem {
+  /** The class, module or type it is declared in, when the index knows one. */
+  container?: string | null;
+  kind: SymbolKind;
+  name: string;
+  /** The file it is declared in, relative to the root. */
+  path: string;
+}
+
+/** The kind of a declaration, as the server's index names it. */
+export type SymbolKind =
+  | 'file'
+  | 'module'
+  | 'namespace'
+  | 'package'
+  | 'class'
+  | 'interface'
+  | 'struct'
+  | 'enum'
+  | 'enum-member'
+  | 'trait'
+  | 'function'
+  | 'method'
+  | 'constructor'
+  | 'field'
+  | 'property'
+  | 'variable'
+  | 'constant'
+  | 'type-parameter'
+  | 'type-alias'
+  | 'macro'
+  | 'event'
+  | 'operator'
+  | 'key'
+  | 'unknown';
+
+/** `completion.paths` parameters: a path being typed in a string of a file of the project. */
+export interface CompletionPathsParams {
+  /** The file the path is typed in, relative to the root (its folder must exist; the file need not). */
+  from: string;
+  /** At most `maxCompletionItems`; 50 when absent. */
+  limit?: number | null;
+  /** The path typed so far, up to `maxPathBytes`: relative to the folder of `from` (and, unless it starts with `.`, to the root as well); one starting with `/` is relative to the root. The entries offered are those of the folder before its last `/` whose names start with what follows it, matched without case. */
+  prefix: string;
+  project: string;
+}
+
+/** `completion.paths` result: folders first, then files, by name without case. Only inside the project; never `.git`, a secret, a symlink that leads out of the project; a name starting with `.` only when the typed part after the last `/` starts with `.`. */
+export interface CompletionPaths {
+  /** Nothing was cut at `limit`. */
+  complete: boolean;
+  items: PathItem[];
+}
+
+/** One entry of `completion.paths`. */
+export interface PathItem {
+  kind: PathItemKind;
+  name: string;
+}
+
+/** The kind of an entry of `completion.paths` (a symlink inside the project is offered as what it leads to). */
+export type PathItemKind = 'file' | 'dir';
+
 /** `diff.sides` parameters. */
 export interface DiffParams {
   base: DiffBase;
@@ -1039,6 +1121,8 @@ export interface AnnouncedLimits {
   binarySniffBytes: number;
   /** Longest a commit with its hooks (and `devtab doctor --commit`) may take, in milliseconds: then git and everything it started are stopped (`hook-timeout`). */
   commitTimeoutMs: number;
+  /** Calls of `completion.names` and `completion.paths` per second, for the whole supervisor (`rate-limited` above it). Counted apart from `readsPerSecond`: the editor asks while the person types, and neither budget eats the other. */
+  completionsPerSecond: number;
   /** Least free space on the volume of the companion's state or of the project (`disk-low` below it). */
   diskFloorBytes: number;
   /** A file's editing session ends after this many milliseconds without a write to it; a new session starts with a new "before" copy. */
@@ -1049,6 +1133,10 @@ export interface AnnouncedLimits {
   maxBrowserConnections: number;
   /** Most paths in one `files.changed` event (`more` above it). */
   maxChangedPaths: number;
+  /** Most items of one `completion.names` or `completion.paths` answer (and the largest `limit` either takes). */
+  maxCompletionItems: number;
+  /** Longest prefix of `completion.names`, in characters. */
+  maxCompletionPrefixChars: number;
   /** Most results of `files.find`. */
   maxFindResults: number;
   /** Most files in a folder that is renamed or deleted (`too-many-files` above it). */
@@ -1190,6 +1278,10 @@ export interface ContractMethods {
   'companion.pause': { params: NoParams; result: Empty; stream: never };
   /** The companion's state: versions, server state, problems. Scope: companion. */
   'companion.state': { params: NoParams; result: CompanionState; stream: never };
+  /** Names of the project that continue the word being typed, from the server's index (parsed out of the files; nothing of the project runs). By name, not by type; one item per name; the edited file's own declarations and secret files left out. Its own rate (`completionsPerSecond`); a success leaves no line in the journal. Scope: project. */
+  'completion.names': { params: CompletionNamesParams; result: CompletionNames; stream: never };
+  /** Files and folders that continue a path being typed in a file of the project: only inside the project, never `.git`, a secret or a symlink out; dot names only when asked for. Its own rate (`completionsPerSecond`); a success leaves no line in the journal. Scope: project. */
+  'completion.paths': { params: CompletionPathsParams; result: CompletionPaths; stream: never };
   /** Both sides of a file's diff: HEAD, the index, a commit or a history point against the disk. Scope: project. */
   'diff.sides': { params: DiffParams; result: DiffSides; stream: never };
   /** Asks to capture the environment from the login shell again; only after the person confirms in the companion's window (`devtab env capture` in a terminal needs none). Scope: companion. */
@@ -1430,6 +1522,8 @@ export type ServerFrame =
 export const CONTRACT_METHODS = [
   'companion.pause',
   'companion.state',
+  'completion.names',
+  'completion.paths',
   'diff.sides',
   'env.requestCapture',
   'events.subscribe',
