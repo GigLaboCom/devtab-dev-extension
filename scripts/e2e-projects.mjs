@@ -14,7 +14,9 @@
 //   and an older companion with every write inactive), completion's level 2 (./e2e-projects/completion.mjs, D66: the
 //   project's names and the paths in strings through the companion, its `rate-limited`, the time it takes), navigation
 //   by name (./e2e-projects/navigation.mjs, D64: ⌘-click and the key, one declaration, several, none, the index still
-//   being built, «Back», the file's structure, a companion without the methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and
+//   being built, «Back», the file's structure, a companion without the methods), the git history
+//   (./e2e-projects/gitHistory.mjs, D71: the Git log, a commit, revisions compared, blame drawn and clicked, a block's
+//   history, a companion without the methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
 //   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
 //   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
@@ -52,6 +54,7 @@ import { runCompanionDiagnostics } from './e2e-projects/diagnostics.mjs';
 import { runContextMenus } from './e2e-projects/contextMenus.mjs';
 import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
+import { runCompanionGitHistory } from './e2e-projects/gitHistory.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { runCompanionNavigation } from './e2e-projects/navigation.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
@@ -696,6 +699,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- stage 7: the local history, restore, clearing, «Open in Compare code» (row 7.5) ---------------------------
     await runCompanionHistory({ page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the git history (D71): the log, a commit, revisions compared, blame, a block's history ---------------------
+    await runCompanionGitHistory({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });
