@@ -120,11 +120,19 @@ export const runScratchesOnDisk = async ({ ctx, base, check, logOf, setMode }) =
       JSON.stringify({ shown, read }),
     );
     // A name with what the companion refuses (a direction override, `:`, a dot at the end) reaches it as one it keeps.
+    // Renamed at once, as the name shows, maybe before the editor has started: its start must not take the keyboard
+    // from the field (it used to, and the rename ended — viewer/focusGuard.ts); once the editor has drawn, the field is
+    // still there with the keyboard.
+    const editorBefore = (await tab.locator('iframe.kit-projects-frame').getAttribute('data-ready')) !== null;
     await tab.getByRole('button', { name: 'Rename…' }).click();
     const field = tab.getByRole('textbox', { name: 'Scratch name' });
     await field.waitFor({ timeout: 5_000 });
-    await field.fill('my\u202Enotes: draft..md');
-    await field.press('Enter');
+    await tab.locator('iframe.kit-projects-frame[data-ready]').waitFor({ timeout: 30_000 });
+    const fieldAfterEditor = (await field.count()) === 1 && (await field.evaluate(f => f === document.activeElement));
+    if (fieldAfterEditor) {
+      await field.fill('my\u202Enotes: draft..md');
+      await field.press('Enter');
+    }
     const renamedShown = await tab
       .getByRole('heading', { name: 'mynotes_ draft.md', level: 1 })
       .waitFor({ timeout: 10_000 })
@@ -135,12 +143,13 @@ export const runScratchesOnDisk = async ({ ctx, base, check, logOf, setMode }) =
       .filter(c => c.params?.id === shortcut)
       .at(-1)?.params;
     check(
-      'projects: a rename goes to the disk as a name the companion keeps (scratch.rename, no character it refuses)',
-      renamedShown &&
+      'projects: a rename goes to the disk as a name the companion keeps (scratch.rename, no character it refuses); the field keeps the keyboard while the editor starts',
+      fieldAfterEditor &&
+        renamedShown &&
         renamed?.id === shortcut &&
         renamed?.name === 'mynotes_ draft' &&
         renamed?.language === 'markdown',
-      JSON.stringify({ renamedShown, renamed }),
+      JSON.stringify({ editorBefore, fieldAfterEditor, renamedShown, renamed }),
     );
   } finally {
     await forgetCopy(tab).catch(() => undefined);

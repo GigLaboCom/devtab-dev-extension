@@ -1,8 +1,9 @@
 // «Projects»: the page's own context menus (decision D65), in the built extension against the fake host, run by
 // scripts/e2e-projects.mjs on the companion's writable project: a right click on a folder of the tree opens the page's
-// menu — not Chrome's: the event is taken — with the folder's items; Escape closes it and gives the focus back to the
-// row; Shift+F10 on a focused row opens it from the keyboard with its first item focused; a right click on a changed file
-// in the Commit view offers Show diff, Open file and Discard changes…; the commit message field keeps Chrome's menu.
+// menu — not Chrome's: the event is taken — with the folder's items, and the editor starting beside it does not close
+// it; Escape closes it and gives the focus back to the row; Shift+F10 on a focused row opens it from the keyboard with
+// its first item focused; a right click on a changed file in the Commit view offers Show diff, Open file and Discard
+// changes…; the commit message field keeps Chrome's menu.
 // Nothing is chosen: the items' actions are the unit tests' (extension/src/app/projects/contextMenus.test.tsx).
 
 /* global document, window -- page.evaluate callbacks run in the page */
@@ -26,10 +27,16 @@ export const runContextMenus = async ({ page, check, shoot }) => {
   const menu = page.getByRole('menu');
   const tree = page.getByRole('tree', { name: 'Files' });
 
-  // A folder of the tree, right-clicked.
+  // A folder of the tree, right-clicked — at once, as the tree shows, maybe before the editor beside it has started. The
+  // editor's start must not take the keyboard from the menu (it used to: gpui-web focuses its text input as it makes
+  // its window, and the menu closed — viewer/focusGuard.ts): once the editor has drawn, the menu is still open.
+  const editorBefore = (await page.locator('iframe.kit-projects-frame').getAttribute('data-ready')) !== null;
   await tree.locator('[data-path="src"]').click({ button: 'right' });
   await menu.waitFor({ timeout: 10_000 });
+  await page.locator('iframe.kit-projects-frame[data-ready]').waitFor({ timeout: 30_000 });
   const folder = {
+    editorBefore,
+    openAfterEditor: await menu.isVisible(),
     taken: await lastTaken(page),
     items: await itemsOf(page),
     label: await menu.getAttribute('aria-label'),
@@ -45,8 +52,9 @@ export const runContextMenus = async ({ page, check, shoot }) => {
       () => page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80) ?? null),
     );
   check(
-    'projects: a right click on a folder of the tree opens the page’s menu, not Chrome’s, with the folder’s items; Escape closes it, the focus back on the row',
-    folder.taken === true &&
+    'projects: a right click on a folder of the tree opens the page’s menu, not Chrome’s, with the folder’s items, still open once the editor has drawn; Escape closes it, the focus back on the row',
+    folder.openAfterEditor &&
+      folder.taken === true &&
       folder.items.join() === 'new-file,new-folder,copy-path,copy-relative-path,expand' &&
       back === 'src',
     `${JSON.stringify(folder)}; the focus on ${back}`,
