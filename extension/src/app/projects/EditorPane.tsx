@@ -36,6 +36,7 @@ import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
 import { EDITOR_TEXT } from '../editor/text';
+import { useEditorCompletion } from '../editor/useEditorCompletion';
 import { useEditorIndent } from '../editor/useEditorIndent';
 import { routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
@@ -156,6 +157,8 @@ export const EditorPane = ({
   });
   const { request, post, read } = editor;
   const indent = useEditorIndent(editorSettings, post, 'text', project.id);
+  // Completion (D66): level 1, and level 2 for the project's files once the companion has the methods.
+  useEditorCompletion(editorSettings, post, project.id);
   const indentRef = useRef(indent);
   indentRef.current = indent;
   const { profiles } = indent;

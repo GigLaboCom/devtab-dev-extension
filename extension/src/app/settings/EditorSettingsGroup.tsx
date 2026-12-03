@@ -11,7 +11,11 @@
  * profile's in the profiles' record. Where it has none, its Pro notice stands in the block's place (src/proNotice, place
  * `settings-editor`: one quiet line by default) and the values are the Default set's (D40). A project's `.editorconfig` (stage 3, Pro) has no switch here: it is said where it decides,
  * in the indent indicator of a project's file.
+ *
+ * «Code completion» (D66) stands first among the rows: it holds in every editor and is the page's choice, not a
+ * profile's, so it is above the profiles and the values (./CodeCompletionRow.tsx).
  */
+import { CodeCompletionRow } from './CodeCompletionRow';
 import { EditorSettingsProfiles } from './EditorSettingsProfiles';
 import { EDITOR_TEXT } from '../editor/text';
 import { profileIn, useEditorProfiles } from '../editor/useEditorIndent';
@@ -121,6 +125,8 @@ export const EditorSettingsGroup = ({ behaviors }: EditorSettingsGroupProps): Re
       </h2>
       <p className="kit-settings-intro kit-settings-hint">{EDITOR_TEXT.intro}</p>
       {!behaviors.store.keeps && <p className="kit-settings-hint">{EDITOR_TEXT.inMemory}</p>}
+      {/* The page's choice, in every editor, kept apart from the values a profile keeps (D66). */}
+      {behaviors.completion && <CodeCompletionRow setting={behaviors.completion} />}
       {profiles.included && behaviors.profiles ? (
         <>
           <EditorSettingsProfiles

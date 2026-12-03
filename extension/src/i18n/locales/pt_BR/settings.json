@@ -42,6 +42,12 @@
     "navigationOff": "Desativada",
     "navigationByName": "Por nome (índice)"
   },
+  "editorCompletion": {
+    "label": "Preenchimento automático de código",
+    "hint": "Sugestões enquanto você digita, em qualquer editor: palavras do texto aberto e palavras-chave da linguagem.",
+    "off": "Desativado",
+    "words": "Palavras"
+  },
   "newTab": {
     "label": "Uma nova guia abre",
     "hint": "A página inicial, ou a ferramenta ou seção que você abriu por último.",
@@ -337,6 +343,9 @@
     },
     "code-navigation": {
       "description": "Ir de um nome até onde ele é declarado: desativada, ou por nome pelo índice do projeto."
+    },
+    "code-completion": {
+      "description": "Sugere palavras ao digitar: desativado, ou palavras do texto aberto e palavras-chave da linguagem."
     },
     "shortcuts": {
       "description": "Uma tecla para cada seção, ferramenta e comando nas páginas desta extensão."

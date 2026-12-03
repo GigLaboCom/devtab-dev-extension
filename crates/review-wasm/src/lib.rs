@@ -34,6 +34,10 @@
 //!   keyboard and gpui-kit's action is dispatched to it. What Copy and Cut write goes to the platform's clipboard
 //!   synchronously, inside this call (the editor page hands it to the main page); `paste_text(side, text)` — the text
 //!   the page read from the clipboard, inserted over the selection as one edit;
+//! - `set_completion(options_json)` — whether and how both editors complete what is typed (D66):
+//!   `{level: "off" | "words", host?, labels?: {word?, keyword?, otherSide?, host?}}` (review-view's `completion`). The
+//!   module starts Off: no list until the page says. `host` lets the module ask the page for more names (level 2);
+//!   `completion_answer(id, names_json)` — the page's answer to `completion-request` `id`: a JSON array of names;
 //! - with the feature `grammar-files` (the mixed highlighter build), `grammar_abi()`, `register_grammar(entry_json,
 //!   language)` and `function_table()`: grammars that arrive as files while the page runs (src/grammars.rs).
 //!
@@ -43,14 +47,21 @@
 //! and `updateMs` `null` for `show_diff` and `set_mode`; `cause` `request` for a call above, `edit` when the user's edit
 //! was compared once the typing paused; `sides.old` / `sides.new` = `{editable, modified, empty}`; `mode` `file` or
 //! `diff`), `standing` (detail: JSON `{old, new}` = `{editable, empty, selection}`, whenever one of them changes: what
-//! the sides offer the editor's commands — flags, never text) and `error` (a theme file that does not parse).
+//! the sides offer the editor's commands — flags, never text), `error` (a theme file that does not parse) and, only
+//! while completion's options say `host`, `completion-request` (detail: JSON `{id, side, prefix, line, column,
+//! language}` — the caret's 0-based line and UTF-16 column, after a pause in the typing) and `completion-cancel`
+//! (detail: JSON `{id}` — a newer keystroke or a moved caret made the question stale; its answer would be dropped).
 #![cfg(target_family = "wasm")]
 
 use std::{
     borrow::Cow,
     cell::{Cell, RefCell},
+    collections::HashMap,
+    future::Future,
+    pin::Pin,
     rc::Rc,
     sync::Arc,
+    task::{Context as TaskContext, Poll, Waker},
 };
 
 use gpui::*;
@@ -60,8 +71,9 @@ use gpui_component::{
     theme::{Theme, ThemeMode, ThemeRegistry, ThemeSet},
 };
 use review_view::{
-    CommandStanding, CompareOptions, DiffDocument, DiffSide, EditorCommand, EditorSettings, FileDocument, Layout,
-    LineHunk, ReviewEvent, ReviewView, Shown, SideEditorSettings, Texts,
+    CommandStanding, CompareOptions, CompletionHost, CompletionOptions, DiffDocument, DiffSide, EditorCommand,
+    EditorSettings, FileDocument, HostQuery, Layout, LineHunk, ReviewEvent, ReviewView, Shown, SideEditorSettings,
+    Texts,
 };
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
@@ -84,6 +96,9 @@ thread_local! {
     /// (its `ThemeRegistry`) exists only once `launch` has run. `launch` applies it; `None` once launched.
     static PENDING_THEME: RefCell<Option<PendingTheme>> = const { RefCell::new(None) };
     static LAUNCHED: Cell<bool> = const { Cell::new(false) };
+    /// Completion's questions to the page that wait for an answer (level 2), by id.
+    static QUESTIONS: RefCell<HashMap<u32, Rc<RefCell<Answer>>>> = RefCell::new(HashMap::new());
+    static NEXT_QUESTION: Cell<u32> = const { Cell::new(0) };
 }
 
 // ---- host page boundary -------------------------------------------------------------------
@@ -294,6 +309,83 @@ fn with_view<R>(
             },
         )
     })
+}
+
+// ---- completion's level 2: the page answers ------------------------------------------------
+
+/// The most names one answer brings in; the list shows fewer.
+const MAX_ANSWER: usize = 200;
+
+#[derive(Default)]
+struct Answer {
+    names: Option<Vec<String>>,
+    waker: Option<Waker>,
+}
+
+/// A question waiting for the page's `completion_answer`. Dropped before the answer — a newer keystroke replaced it —
+/// it tells the page the question is stale (`completion-cancel`).
+struct Question {
+    id: u32,
+    answer: Rc<RefCell<Answer>>,
+    answered: bool,
+}
+
+impl Future for Question {
+    type Output = Vec<String>;
+
+    fn poll(mut self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<Vec<String>> {
+        let names = self.answer.borrow_mut().names.take();
+        match names {
+            Some(names) => {
+                self.answered = true;
+                Poll::Ready(names)
+            }
+            None => {
+                self.answer.borrow_mut().waker = Some(cx.waker().clone());
+                Poll::Pending
+            }
+        }
+    }
+}
+
+impl Drop for Question {
+    fn drop(&mut self) {
+        QUESTIONS.with(|questions| questions.borrow_mut().remove(&self.id));
+        if !self.answered {
+            notify_host_later("completion-cancel", serde_json::json!({ "id": self.id }).to_string());
+        }
+    }
+}
+
+/// Seam `CompletionHost` on a web page: the question goes out as an event, the answer comes back through
+/// `completion_answer`.
+struct PageCompletionHost;
+
+impl CompletionHost for PageCompletionHost {
+    fn ask(&self, query: HostQuery, cx: &mut App) -> Task<Vec<String>> {
+        let id = NEXT_QUESTION.get().wrapping_add(1);
+        NEXT_QUESTION.set(id);
+        let answer = Rc::new(RefCell::new(Answer::default()));
+        QUESTIONS.with(|questions| questions.borrow_mut().insert(id, answer.clone()));
+        notify_host_later(
+            "completion-request",
+            serde_json::json!({
+                "id": id,
+                "side": query.side.name(),
+                "prefix": query.prefix,
+                "line": query.line,
+                "column": query.column,
+                "language": query.language,
+            })
+            .to_string(),
+        );
+        let question = Question {
+            id,
+            answer,
+            answered: false,
+        };
+        cx.spawn(async move |_| question.await)
+    }
 }
 
 // ---- theme --------------------------------------------------------------------------------
@@ -527,6 +619,37 @@ pub fn paste_text(side: String, text: String) -> Result<(), JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn set_completion(options_json: String) -> Result<(), JsValue> {
+    let options: CompletionOptions =
+        serde_json::from_str(&options_json).map_err(|err| JsValue::from_str(&format!("set_completion: {err}")))?;
+    with_view("set_completion", |view, _, cx| {
+        view.set_completion(options, cx);
+        Ok(())
+    })
+}
+
+/// The page's answer to a `completion-request`. An answer to a question no longer waiting (cancelled, answered) is
+/// dropped without a word: the page may well answer after it was told.
+#[wasm_bindgen]
+pub fn completion_answer(id: u32, names_json: String) -> Result<(), JsValue> {
+    let mut names: Vec<String> =
+        serde_json::from_str(&names_json).map_err(|err| JsValue::from_str(&format!("completion_answer: {err}")))?;
+    names.truncate(MAX_ANSWER);
+    let Some(answer) = QUESTIONS.with(|questions| questions.borrow().get(&id).cloned()) else {
+        return Ok(());
+    };
+    let waker = {
+        let mut answer = answer.borrow_mut();
+        answer.names = Some(names);
+        answer.waker.take()
+    };
+    if let Some(waker) = waker {
+        waker.wake();
+    }
+    Ok(())
+}
+
+#[wasm_bindgen]
 pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
     console_error_panic_hook::set_once();
     gpui_web::init_logging();
@@ -621,7 +744,12 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
 
         cx.open_window(WindowOptions::default(), |window, cx| {
             // The composition root of the comparison: every seam at its default.
-            let view = cx.new(|cx| ReviewView::builder().build(window, cx));
+            // Completion's level 2 is the page's to answer (D66), asked only when its options say so.
+            let view = cx.new(|cx| {
+                ReviewView::builder()
+                    .with_completion_host(Rc::new(PageCompletionHost))
+                    .build(window, cx)
+            });
             cx.subscribe(&view, |_, event, _| match event {
                 ReviewEvent::FirstFrame => notify_host_later("first-frame", String::new()),
                 // The user's edit, compared once the typing paused: the page learns the counts and which side is

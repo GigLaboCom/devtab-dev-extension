@@ -131,5 +131,10 @@
   "stripMore": "Mais",
   "stripCopyAllEmpty": "Nada para copiar: o texto está vazio.",
   "stripWrapSideBySide": "Lado a lado, as linhas não quebram: elas ficam alinhadas com o outro lado.",
-  "stripNotCopied": "Não copiado: {reason}"
+  "stripNotCopied": "Não copiado: {reason}",
+
+  "completionWord": "palavra",
+  "completionKeyword": "palavra-chave",
+  "completionOtherSide": "outro lado",
+  "completionProjectNames": "nomes do projeto"
 }

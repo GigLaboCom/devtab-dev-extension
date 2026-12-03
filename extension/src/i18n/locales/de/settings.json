@@ -42,6 +42,12 @@
     "navigationOff": "Aus",
     "navigationByName": "Nach Name (Index)"
   },
+  "editorCompletion": {
+    "label": "Code-Vervollständigung",
+    "hint": "Vorschläge während der Eingabe, in jedem Editor: Wörter des geöffneten Textes und die Schlüsselwörter der Sprache.",
+    "off": "Aus",
+    "words": "Wörter"
+  },
   "newTab": {
     "label": "Ein neuer Tab öffnet",
     "hint": "Die Startseite oder das Tool bzw. den Bereich, das Sie zuletzt geöffnet haben.",
@@ -332,6 +338,9 @@
     },
     "code-navigation": {
       "description": "Vom Namen zur Stelle, an der er deklariert ist: aus oder nach Name über den Index des Projekts."
+    },
+    "code-completion": {
+      "description": "Wörter beim Tippen vorschlagen: aus, oder Wörter des geöffneten Textes und Schlüsselwörter der Sprache."
     },
     "shortcuts": {
       "description": "Eine Taste für jeden Bereich, jedes Tool und jeden Befehl auf den Seiten dieser Erweiterung."

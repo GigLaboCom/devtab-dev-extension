@@ -131,5 +131,10 @@
   "stripMore": "More",
   "stripCopyAllEmpty": "Nothing to copy: the text is empty.",
   "stripWrapSideBySide": "Side by side, lines do not wrap: they stay level with the other side.",
-  "stripNotCopied": "Not copied: {reason}"
+  "stripNotCopied": "Not copied: {reason}",
+
+  "completionWord": "word",
+  "completionKeyword": "keyword",
+  "completionOtherSide": "other side",
+  "completionProjectNames": "project names"
 }

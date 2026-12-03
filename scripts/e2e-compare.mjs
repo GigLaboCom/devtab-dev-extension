@@ -577,6 +577,45 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
       copiedInEditor === editedText && pastedText === 'pasted by the keyboard\n',
       `copied ${copiedInEditor.length} characters; side now ${JSON.stringify(pastedText)}`,
     );
+    // Completion (D66, level 1, the default «Words»): the editor's own list, drawn on the canvas, of
+    // the words of this side, the other side's and the language's keywords (Python: `pass`), this side's nearest first.
+    // «pa»: pasted, pass — ↓ and Enter take the second; « pa» again: pass (now the nearest word), pasted — Tab takes the
+    // first; Escape closes the list, and Enter is a line break again. Typing pauses between keys as a person's does.
+    const typeSlowly = async text => {
+      for (const key of text) {
+        await page.keyboard.type(key);
+        await sleep(60);
+      }
+      await sleep(250);
+    };
+    await page.keyboard.press(EDITOR_KEYS.toEnd);
+    e0 = await edits();
+    await typeSlowly('pa');
+    await shoot(page, 'compare-06b-completion-light.png');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await sleep(250);
+    const afterEnter = await sideText(page, 'new');
+    await typeSlowly(' pa');
+    await page.keyboard.press('Tab');
+    await sleep(250);
+    const afterTab = await sideText(page, 'new');
+    await typeSlowly(' pa');
+    await page.keyboard.press('Escape');
+    await sleep(150);
+    await page.keyboard.press('Enter');
+    await editShown(e0);
+    const afterEscape = await sideText(page, 'new');
+    report.compare.completion = { afterEnter, afterTab, afterEscape };
+    check(
+      'compare: completion — typing offers this side’s words (the nearest first) and the language’s keywords; ↓ Enter takes the second, Tab the first, Escape closes the list and Enter breaks the line again',
+      afterEnter === `${pastedText}pass` &&
+        afterTab === `${pastedText}pass pass` &&
+        afterEscape === `${pastedText}pass pass pa\n`,
+      JSON.stringify(report.compare.completion),
+    );
+    const keptText = afterEscape;
+
     await action(page, 'new', 'edit').click();
     await sleep(300);
     e0 = await edits();
@@ -585,7 +624,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
     check(
       'compare: back to read-only, the text stays and typing is refused again',
       (await action(page, 'new', 'edit').getAttribute('aria-pressed')) === 'false' &&
-        (await sideText(page, 'new')) === pastedText &&
+        (await sideText(page, 'new')) === keptText &&
         (await edits()) === e0,
       await notice(page),
     );

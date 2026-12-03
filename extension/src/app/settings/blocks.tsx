@@ -2,7 +2,8 @@
  * What draws each block of the Settings page (./catalog.ts): a record over the block ids, so a block without a renderer
  * does not compile. The existing parts are drawn as they are — the editor's settings and profiles, the shortcuts, the
  * history, the licence and the plans, the tools' setting —, the small blocks that were inline in SettingsPage.tsx are
- * here (with «Code navigation» in «In a project», D64), and «Projects & Companion» is a chunk of its own
+ * here (with «Code navigation» in «In a project», D64; «Code completion» holds in every editor and stands among the
+ * general rows of Editor, ./CodeCompletionRow.tsx, D66), and «Projects & Companion» is a chunk of its own
  * (./companion/CompanionSettings.tsx), loaded when its tab opens.
  * What a block says where the edition leaves its feature out is its Pro notice (src/proNotice): a block names its
  * feature and place, never words of its own.

@@ -1,6 +1,8 @@
 import type {
   CommandStanding,
   CompareRequest,
+  CompletionOptions,
+  CompletionRequest,
   DiffPayload,
   DiffShown,
   EditorCommand,
@@ -67,6 +69,13 @@ export interface ReviewController {
   /** The side whose editor has the keyboard; null before the first frame or when neither has it. */
   focusedSide: () => Side | null;
   setTheme: (theme: ThemeArgs) => void;
+  /**
+   * Whether and how both editors complete what is typed (D66), from now on. Unlike the other calls it is a setting,
+   * not part of what is shown: one given before the first frame is kept through a replacement and applied first.
+   */
+  setCompletion: (options: CompletionOptions) => void;
+  /** The page's names for a `completion-request` (level 2); an answer to a stale question is dropped by the module. */
+  answerCompletion: (id: number, names: readonly string[]) => void;
   /** Feed of the module's `__reviewEvent` calls. */
   onModuleEvent: (name: string, detail: string) => void;
   readonly ready: boolean;
@@ -133,6 +142,36 @@ const parseStanding = (detail: string): EditorStanding | null => {
 
 const sideOrNull = (name: string | undefined): Side | null => (name === 'old' || name === 'new' ? name : null);
 
+const parseCompletionRequest = (detail: string): CompletionRequest | null => {
+  try {
+    const value: unknown = JSON.parse(detail);
+    if (!isObject(value)) return null;
+    const side = sideOrNull(typeof value.side === 'string' ? value.side : undefined);
+    const { id, prefix, line, column, language } = value;
+    if (
+      side === null ||
+      typeof id !== 'number' ||
+      typeof prefix !== 'string' ||
+      typeof line !== 'number' ||
+      typeof column !== 'number' ||
+      typeof language !== 'string'
+    )
+      return null;
+    return { id, side, prefix, line, column, language };
+  } catch {
+    return null;
+  }
+};
+
+const parseId = (detail: string): number | null => {
+  try {
+    const value: unknown = JSON.parse(detail);
+    return isObject(value) && typeof value.id === 'number' ? value.id : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * The editor's lifecycle without the wasm (testable): `run()` opens a window and draws an empty view; only after the
  * first frame does the module take texts (spikes/extension-e2e, finding 11). Until then the calls wait in order — a
@@ -142,6 +181,8 @@ const sideOrNull = (name: string | undefined): Side | null => (name === 'old' ||
 export const createReviewController = (module: ReviewModule, hooks: ControllerHooks = {}): ReviewController => {
   let ready = false;
   let waiting: Array<() => void> = [];
+  // Completion's options given before the first frame: a setting, so no replacement drops it.
+  let completion: CompletionOptions | null = null;
 
   const call = (send: () => void): void => {
     try {
@@ -230,6 +271,13 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
     setTheme({ dark, name, json }) {
       call(() => module.set_theme(dark, name, json));
     },
+    setCompletion(options) {
+      if (!ready) completion = options;
+      else call(() => module.set_completion(JSON.stringify(options)));
+    },
+    answerCompletion(id, names) {
+      if (ready) call(() => module.completion_answer(id, JSON.stringify(names)));
+    },
     onModuleEvent(name, detail) {
       if (name === 'first-frame') {
         if (ready) return;
@@ -238,6 +286,11 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
         // through; what waited is then dropped, as it would only paint over it.
         const queued = waiting;
         waiting = [];
+        if (completion) {
+          const options = completion;
+          completion = null;
+          call(() => module.set_completion(JSON.stringify(options)));
+        }
         const before = replaced;
         hooks.onEvent?.({ name });
         if (replaced === before) for (const send of queued) call(send);
@@ -251,6 +304,13 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
         else hooks.onError?.(new Error(`the editor reported an unreadable standing: ${detail}`));
       } else if (name === 'error') {
         hooks.onEvent?.({ name, message: detail });
+      } else if (name === 'completion-request') {
+        const request = parseCompletionRequest(detail);
+        if (request) hooks.onEvent?.({ name, request });
+        else hooks.onError?.(new Error(`the editor asked an unreadable completion question: ${detail}`));
+      } else if (name === 'completion-cancel') {
+        const id = parseId(detail);
+        if (id !== null) hooks.onEvent?.({ name, id });
       }
     },
   };

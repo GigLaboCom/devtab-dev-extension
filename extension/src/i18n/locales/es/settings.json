@@ -42,6 +42,12 @@
     "navigationOff": "Desactivada",
     "navigationByName": "Por nombre (índice)"
   },
+  "editorCompletion": {
+    "label": "Autocompletado de código",
+    "hint": "Sugerencias mientras escribes, en cualquier editor: palabras del texto abierto y palabras clave del lenguaje.",
+    "off": "Desactivado",
+    "words": "Palabras"
+  },
   "newTab": {
     "label": "Una pestaña nueva abre",
     "hint": "La página de inicio, o la herramienta o sección que abriste por última vez.",
@@ -337,6 +343,9 @@
     },
     "code-navigation": {
       "description": "Ir de un nombre a donde se declara: desactivada, o por nombre mediante el índice del proyecto."
+    },
+    "code-completion": {
+      "description": "Sugiere palabras al escribir: desactivado, o palabras del texto abierto y palabras clave del lenguaje."
     },
     "shortcuts": {
       "description": "Una tecla para cada sección, herramienta y comando de las páginas de esta extensión."

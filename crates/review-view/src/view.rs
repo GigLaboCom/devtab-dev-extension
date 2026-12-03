@@ -25,11 +25,12 @@
 //! with its text, read by the host ([`ReviewView::paste_text`]). Whether a side is editable, empty or has a selection
 //! is reported whenever it changes ([`ReviewEvent::Standing`]) — flags, never text.
 
-use std::{ops::Range, rc::Rc, sync::Arc, time::Duration};
+use std::{cell::RefCell, ops::Range, rc::Rc, sync::Arc, time::Duration};
 
 use gpui::{
-    Action, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, IntoElement, KeyBinding, NoAction,
-    ParentElement as _, Pixels, Render, SharedString, Styled as _, Subscription, Task, Window, div, px,
+    Action, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, InteractiveElement as _, IntoElement,
+    KeyBinding, NoAction, ParentElement as _, Pixels, Render, SharedString, Styled as _, Subscription, Task, Window,
+    div, px,
 };
 use gpui_component::{
     ActiveTheme as _, Rope, RopeExt as _, Side, h_flex,
@@ -44,6 +45,8 @@ use web_time::Instant;
 use crate::{
     alignment::DiffSide,
     compare::{CompareOptions, Comparison, UnknownVariant},
+    completion::CompletionOptions,
+    completion_view::{CompletionHost, CompletionState, SideCompletion},
     diff_view::{ChangedLines, DiffModel, DiffSpacers},
     editor_commands::{CommandStanding, EditorCommand, key_of},
     editor_settings::{EditorLook, EditorSettings, IndentStyle, font_size_after},
@@ -56,10 +59,14 @@ use crate::{
 /// pause as gpui-kit's highlighter waits before it parses an edited document.
 pub const RECOMPARE_DELAY: Duration = Duration::from_millis(150);
 
+/// The key that asks for completion without typing (D66).
+pub const COMPLETION_KEY: &str = "ctrl-space";
+
 /// Assembles a [`ReviewView`]: the implementation behind each seam of the comparison.
 #[derive(Default)]
 pub struct ReviewViewBuilder {
     comparison: Comparison,
+    completion_host: Option<Rc<dyn CompletionHost>>,
 }
 
 impl ReviewViewBuilder {
@@ -69,8 +76,15 @@ impl ReviewViewBuilder {
         self
     }
 
+    /// Who answers completion's level 2 (D66): the host, asked only when its options say so. Default: nobody — the
+    /// editors complete from their own texts alone.
+    pub fn with_completion_host(mut self, host: Rc<dyn CompletionHost>) -> Self {
+        self.completion_host = Some(host);
+        self
+    }
+
     pub fn build(self, window: &mut Window, cx: &mut Context<ReviewView>) -> ReviewView {
-        ReviewView::new(self.comparison, window, cx)
+        ReviewView::new(self.comparison, self.completion_host, window, cx)
     }
 }
 
@@ -210,6 +224,12 @@ pub fn command_action(command: EditorCommand) -> Option<Box<dyn Action>> {
 /// unbound elsewhere.
 pub fn bind_module_keys(mac: bool, cx: &mut App) {
     let context = Some("Input");
+    // gpui-kit binds no key to ask for completion without typing; Ctrl+Space, as in most editors, on every platform.
+    cx.bind_keys([KeyBinding::new(
+        COMPLETION_KEY,
+        input::ShowCompletions,
+        Some("Input && mode == editor"),
+    )]);
     if !mac {
         let paste = key_of(EditorCommand::Paste, false).expect("the table names Paste's key");
         cx.bind_keys([KeyBinding::new(paste, NoAction, context)]);
@@ -258,6 +278,8 @@ pub struct ReviewView {
     /// What each side offered its commands when the host was last told; `None` before it was told anything, so the
     /// first standing is always told (the host starts knowing nothing).
     standing: Option<[CommandStanding; 2]>,
+    /// Completion (D66): what the host said, shared with both editors' providers.
+    completion: Rc<RefCell<CompletionState>>,
     _collections: [LineDecorationCollection; 2],
     _subscriptions: Vec<Subscription>,
 }
@@ -269,7 +291,12 @@ impl ReviewView {
         ReviewViewBuilder::default()
     }
 
-    fn new(comparison: Comparison, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(
+        comparison: Comparison,
+        completion_host: Option<Rc<dyn CompletionHost>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let model = Rc::new(DiffModel::default());
 
         let side_editor = |side: DiffSide, window: &mut Window, cx: &mut Context<Self>| {
@@ -334,6 +361,11 @@ impl ReviewView {
             );
         }
 
+        let completion = Rc::new(RefCell::new(CompletionState::new(
+            [&old_editor, &editor],
+            completion_host,
+        )));
+
         Self {
             active: comparison.clone(),
             comparison,
@@ -353,6 +385,7 @@ impl ReviewView {
             wrapping: [false; 2],
             font_size: None,
             standing: None,
+            completion,
             _collections: [old_collection, new_collection],
             _subscriptions: subscriptions,
         }
@@ -360,6 +393,52 @@ impl ReviewView {
 
     fn editor(&self, side: DiffSide) -> &Entity<EditorState> {
         &self.editors[side.index()]
+    }
+
+    fn lay_out(&mut self, layout: Layout) {
+        self.layout = layout;
+        self.completion.borrow_mut().both_shown = layout == Layout::Diff;
+    }
+
+    /// Whether and how the editors complete what is typed (D66), both sides alike, from now on. Off takes the provider
+    /// away: no list, no question to the host. An open list closes when the options change.
+    pub fn set_completion(&mut self, options: CompletionOptions, cx: &mut Context<Self>) {
+        let offers = options.offers();
+        self.completion.borrow_mut().options = options;
+        for side in DiffSide::BOTH {
+            let provider: Option<Rc<dyn gpui_component::input::CompletionProvider>> =
+                offers.then(|| Rc::new(SideCompletion::new(self.completion.clone(), side)) as _);
+            self.editor(side).update(cx, |state, cx| {
+                state.dismiss_lsp_overlays(cx);
+                state.lsp_mut().completion_provider = provider;
+            });
+        }
+    }
+
+    /// The options completion follows now.
+    pub fn completion(&self) -> CompletionOptions {
+        self.completion.borrow().options.clone()
+    }
+
+    /// Enter and Tab take the list's choice. gpui-kit's list takes Enter itself, but lets the key go on as typed text
+    /// (a line break before the choice); Tab it does not take at all (it would indent). Both are taken here, before
+    /// the editor sees them.
+    fn accept_completion(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        for editor in &self.editors {
+            if editor.read(cx).completion_menu_state().open {
+                return editor.update(cx, |state, cx| {
+                    state.route_overlay_action(
+                        Box::new(input::Enter {
+                            secondary: false,
+                            shift: false,
+                        }),
+                        window,
+                        cx,
+                    )
+                });
+            }
+        }
+        false
     }
 
     /// Compares two texts with this view's comparison, or with the built-in variants `options` names, and shows them.
@@ -373,7 +452,7 @@ impl ReviewView {
         cx: &mut Context<Self>,
     ) -> Result<Shown, UnknownVariant> {
         self.active = self.comparison.with_options(options)?;
-        self.layout = Layout::Diff;
+        self.lay_out(Layout::Diff);
         let Texts {
             path,
             language,
@@ -556,7 +635,7 @@ impl ReviewView {
             diagnostics,
         } = document;
         self.set_language_of_editors(language, cx);
-        self.layout = Layout::Diff;
+        self.lay_out(Layout::Diff);
         self.apply_looks(window, cx);
         let stats = DiffStats::of(&hunks);
         self.hunks = hunks.clone();
@@ -603,7 +682,7 @@ impl ReviewView {
             text,
             read_only,
         } = document;
-        self.layout = Layout::File;
+        self.lay_out(Layout::File);
         self.active = self.comparison.clone();
         self.path = path.into();
         self.set_language_of_editors(language, cx);
@@ -626,7 +705,7 @@ impl ReviewView {
                 state.set_scroll_offset(offset, cx);
             });
         }
-        self.layout = layout;
+        self.lay_out(layout);
         self.apply_looks(window, cx);
         let [old_text, new_text] = DiffSide::BOTH.map(|side| self.text(side, cx));
         self.model.set(self.drawn_hunks(), &old_text, &new_text);
@@ -779,6 +858,7 @@ impl ReviewView {
         for editor in &self.editors {
             editor.update(cx, |state, cx| state.set_highlighter(language.clone(), cx));
         }
+        self.completion.borrow_mut().language = language.clone();
         self.language = language;
     }
 
@@ -961,6 +1041,18 @@ impl Render for ReviewView {
         };
         v_flex()
             .size_full()
+            // Before the editor's own Tab (indent) and Enter (a line break): with the completion list open, they take its
+            // choice and nothing else.
+            .capture_action(cx.listener(|view, _: &input::IndentInline, window, cx| {
+                if view.accept_completion(window, cx) {
+                    cx.stop_propagation();
+                }
+            }))
+            .capture_action(cx.listener(|view, enter: &input::Enter, window, cx| {
+                if !enter.secondary && view.accept_completion(window, cx) {
+                    cx.stop_propagation();
+                }
+            }))
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .child(panes)
@@ -1672,5 +1764,317 @@ mod editing_tests {
         assert!(o.view.update(o.cx, |view, cx| view.grammar_arrived("test-late", cx)));
         o.draw();
         assert_eq!(o.text(DiffSide::New), "[2]\n");
+    }
+}
+
+#[cfg(all(test, feature = "view-tests"))]
+mod completion_tests {
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
+
+    use gpui::{TestAppContext, VisualTestContext};
+
+    use super::*;
+    use crate::completion_view::{HOST_DELAY, HostQuery};
+
+    struct Opened<'a> {
+        view: Entity<ReviewView>,
+        cx: &'a mut VisualTestContext,
+    }
+
+    impl Opened<'_> {
+        fn draw(&mut self) {
+            VisualTestContext::update(self.cx, |window, cx| window.draw(cx).clear(cx));
+        }
+
+        fn settle(&mut self) {
+            self.cx.run_until_parked();
+            self.draw();
+        }
+
+        fn pause(&mut self, time: Duration) {
+            self.cx.executor().advance_clock(time);
+            self.settle();
+        }
+
+        /// Both texts in `language`, the new side editable with the caret at `line`'s start.
+        fn edit(&mut self, language: &str, old: &str, new: &str, line: u32) {
+            let texts = Texts {
+                path: "a".into(),
+                language: language.into(),
+                old_text: old.into(),
+                new_text: new.into(),
+            };
+            self.view.update_in(self.cx, |view, window, cx| {
+                view.compare(texts, &CompareOptions::default(), window, cx).unwrap();
+                view.set_editable(DiffSide::New, true, true, window, cx);
+                view.editor(DiffSide::New).update(cx, |state, cx| {
+                    state.set_cursor_position(lsp_types::Position::new(line, 0), window, cx)
+                });
+            });
+            self.settle();
+        }
+
+        fn complete(&mut self, json: &str) {
+            let options: CompletionOptions = serde_json::from_str(json).unwrap();
+            self.view.update(self.cx, |view, cx| view.set_completion(options, cx));
+            self.settle();
+        }
+
+        fn layout(&mut self, layout: Layout) {
+            self.view
+                .update_in(self.cx, |view, window, cx| view.set_layout(layout, window, cx));
+            self.settle();
+        }
+
+        fn typed(&mut self, text: &str) {
+            self.cx.simulate_input(text);
+            self.settle();
+        }
+
+        fn keys(&mut self, keys: &str) {
+            self.cx.simulate_keystrokes(keys);
+            self.settle();
+        }
+
+        /// The list of the new side: `None` when it is closed, else its labels with their grey words.
+        fn list(&mut self) -> Option<Vec<(String, Option<String>)>> {
+            self.cx.read(|cx| {
+                let view = self.view.read(cx);
+                let menu = view.editor(DiffSide::New).read(cx).completion_menu_state();
+                menu.open.then(|| {
+                    menu.items
+                        .iter()
+                        .map(|item| (item.label.clone(), item.detail.clone()))
+                        .collect()
+                })
+            })
+        }
+
+        fn labels(&mut self) -> Vec<String> {
+            self.list()
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(label, _)| label)
+                .collect()
+        }
+
+        fn text(&mut self) -> String {
+            self.cx.read(|cx| self.view.read(cx).text(DiffSide::New, cx))
+        }
+
+        fn has_provider(&mut self) -> bool {
+            self.cx.read(|cx| {
+                let view = self.view.read(cx);
+                DiffSide::BOTH.map(|side| view.editor(side).read(cx).lsp().completion_provider.is_some())
+                    == [true, true]
+            })
+        }
+    }
+
+    const WORDS: &str = r#"{"level":"words","labels":{"word":"word","keyword":"keyword","otherSide":"other side"}}"#;
+
+    fn open_with(cx: &mut TestAppContext, host: Option<Rc<dyn CompletionHost>>) -> Opened<'_> {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            bind_module_keys(cfg!(target_os = "macos"), cx);
+        });
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            let builder = ReviewView::builder();
+            match host {
+                Some(host) => builder.with_completion_host(host),
+                None => builder,
+            }
+            .build(window, cx)
+        });
+        let mut opened = Opened { view, cx };
+        opened.draw();
+        opened
+    }
+
+    fn open(cx: &mut TestAppContext) -> Opened<'_> {
+        open_with(cx, None)
+    }
+
+    #[gpui::test]
+    fn there_is_no_list_until_the_host_says_and_none_once_it_says_off(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        o.edit("rust", "items\n", "itemCount = 1\n\n", 1);
+        assert!(!o.has_provider());
+        o.typed("i");
+        assert_eq!(o.list(), None);
+        o.complete(WORDS);
+        assert!(o.has_provider());
+        o.typed("t");
+        assert!(o.list().is_some());
+        // Off: the list closes and the editors have no provider at all.
+        o.complete(r#"{"level":"off"}"#);
+        assert_eq!(o.list(), None);
+        assert!(!o.has_provider());
+        o.typed("e");
+        assert_eq!(o.list(), None);
+        assert_eq!(o.text(), "itemCount = 1\nite\n");
+    }
+
+    #[gpui::test]
+    fn the_list_has_the_text_s_words_the_keywords_and_the_other_side_s_words(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        o.complete(WORDS);
+        o.edit("rust", "items\n", "itemCount = 1\n\n", 1);
+        o.typed("i");
+        let word = |label: &str, detail: &str| (label.to_owned(), Some(detail.to_owned()));
+        assert_eq!(
+            o.list().unwrap(),
+            vec![
+                word("itemCount", "word"),
+                word("if", "keyword"),
+                word("impl", "keyword"),
+                word("in", "keyword"),
+                word("items", "other side"),
+            ]
+        );
+        // One file alone: the other side is not on screen, its words are not offered.
+        o.keys("escape");
+        o.layout(Layout::File);
+        o.typed("t");
+        assert_eq!(o.labels(), ["itemCount"]);
+    }
+
+    #[gpui::test]
+    fn arrows_enter_tab_and_escape_work_the_list(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        o.complete(WORDS);
+        o.edit("text", "", "alpha alphabet\n\n", 1);
+        o.typed("al");
+        // The nearer word first.
+        assert_eq!(o.labels(), ["alphabet", "alpha"]);
+        // ↓ and Enter: the second, in place of what was typed.
+        o.keys("down enter");
+        assert_eq!(o.list(), None);
+        assert_eq!(o.text(), "alpha alphabet\nalpha\n");
+        // Tab: the first; Tab does not indent while the list is open.
+        o.keys("enter");
+        o.typed("al");
+        assert_eq!(o.labels(), ["alpha", "alphabet"]);
+        o.keys("tab");
+        assert_eq!(o.text(), "alpha alphabet\nalpha\nalpha\n");
+        // Escape closes the list and leaves the text; a space closes it as well.
+        o.keys("enter");
+        o.typed("al");
+        assert!(o.list().is_some());
+        o.keys("escape");
+        assert_eq!(o.list(), None);
+        assert_eq!(o.text(), "alpha alphabet\nalpha\nalpha\nal\n");
+        o.typed("p");
+        assert!(o.list().is_some());
+        o.typed(" ");
+        assert_eq!(o.list(), None);
+        // With the list closed, Tab indents as before.
+        o.keys("tab");
+        assert_eq!(o.text(), "alpha alphabet\nalpha\nalpha\nalp   \n");
+    }
+
+    #[gpui::test]
+    fn ctrl_space_asks_without_typing(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        o.complete(WORDS);
+        o.edit("text", "", "alpha beta\n\n", 1);
+        o.keys(COMPLETION_KEY);
+        assert_eq!(o.labels(), ["beta", "alpha"]);
+    }
+
+    /// A host that records its questions, answers after `latency` and counts the questions dropped unanswered.
+    struct FakeHost {
+        asked: RefCell<Vec<HostQuery>>,
+        dropped: Rc<Cell<usize>>,
+        names: Vec<String>,
+        latency: Duration,
+    }
+
+    struct Unanswered {
+        dropped: Rc<Cell<usize>>,
+        answered: Cell<bool>,
+    }
+
+    impl Drop for Unanswered {
+        fn drop(&mut self) {
+            if !self.answered.get() {
+                self.dropped.set(self.dropped.get() + 1);
+            }
+        }
+    }
+
+    impl CompletionHost for FakeHost {
+        fn ask(&self, query: HostQuery, cx: &mut App) -> Task<Vec<String>> {
+            self.asked.borrow_mut().push(query);
+            let names = self.names.clone();
+            let latency = self.latency;
+            let guard = Unanswered {
+                dropped: self.dropped.clone(),
+                answered: Cell::new(false),
+            };
+            cx.spawn(async move |cx| {
+                cx.background_executor().timer(latency).await;
+                guard.answered.set(true);
+                names
+            })
+        }
+    }
+
+    fn fake_host(names: &[&str]) -> Rc<FakeHost> {
+        Rc::new(FakeHost {
+            asked: RefCell::new(Vec::new()),
+            dropped: Rc::new(Cell::new(0)),
+            names: names.iter().map(|n| n.to_string()).collect(),
+            // Longer than the pause before a question: a keystroke can come while the host is still answering.
+            latency: HOST_DELAY * 2,
+        })
+    }
+
+    #[gpui::test]
+    fn the_host_is_asked_after_a_pause_once_and_a_stale_question_is_dropped(cx: &mut TestAppContext) {
+        let host = fake_host(&["itemRepository", "itemCount"]);
+        let mut o = open_with(cx, Some(host.clone()));
+        o.edit("rust", "", "itemCount = 1\n\n", 1);
+        // Words alone: the host is never asked.
+        o.complete(WORDS);
+        o.typed("it");
+        o.pause(HOST_DELAY * 4);
+        assert!(host.asked.borrow().is_empty());
+        o.keys("escape");
+
+        o.complete(r#"{"level":"words","host":true,"labels":{"host":"project names"}}"#);
+        // A burst of typing: nobody is asked while it goes on.
+        o.typed("e");
+        o.pause(HOST_DELAY / 3);
+        o.typed("m");
+        o.pause(HOST_DELAY / 3);
+        assert!(host.asked.borrow().is_empty(), "asked before the typing paused");
+        // The pause: one question, for the word as it is now, at the caret.
+        o.pause(HOST_DELAY);
+        assert_eq!(
+            *host.asked.borrow(),
+            [HostQuery {
+                side: DiffSide::New,
+                prefix: "item".into(),
+                line: 1,
+                column: 4,
+                language: "rust".into(),
+            }]
+        );
+        // A keystroke before the answer: that question is dropped unanswered, the next one is asked after its pause.
+        o.typed("R");
+        assert_eq!(host.dropped.get(), 1);
+        o.pause(HOST_DELAY);
+        assert_eq!(host.asked.borrow().len(), 2);
+        o.pause(host.latency);
+        // The host's names that start with the word join the list, signed as the host's.
+        assert_eq!(
+            o.list().unwrap(),
+            vec![("itemRepository".to_owned(), Some("project names".to_owned()))]
+        );
+        assert_eq!(host.dropped.get(), 1);
     }
 }

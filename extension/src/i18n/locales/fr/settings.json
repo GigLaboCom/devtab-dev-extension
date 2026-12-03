@@ -42,6 +42,12 @@
     "navigationOff": "Désactivée",
     "navigationByName": "Par nom (index)"
   },
+  "editorCompletion": {
+    "label": "Complétion du code",
+    "hint": "Suggestions pendant la saisie, dans chaque éditeur : mots du texte ouvert et mots-clés du langage.",
+    "off": "Désactivée",
+    "words": "Mots"
+  },
   "newTab": {
     "label": "Un nouvel onglet ouvre",
     "hint": "La page de démarrage, ou l’outil ou la section que vous avez ouvert en dernier.",
@@ -337,6 +343,9 @@
     },
     "code-navigation": {
       "description": "Aller d’un nom à l’endroit où il est déclaré : désactivée, ou par nom via l’index du projet."
+    },
+    "code-completion": {
+      "description": "Suggérer des mots pendant la saisie : désactivée, ou mots du texte ouvert et mots-clés du langage."
     },
     "shortcuts": {
       "description": "Une touche pour chaque section, outil et commande sur les pages de cette extension."

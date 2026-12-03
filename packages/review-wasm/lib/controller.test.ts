@@ -45,6 +45,8 @@ const fakeModule = () => {
     set_editor_settings: (json, side) => void calls.push(`settings ${side ?? 'both'} ${json}`),
     run_command: (side, command) => void calls.push(`command ${side} ${command}`),
     paste_text: (side, text) => void calls.push(`paste ${side} ${JSON.stringify(text)}`),
+    set_completion: json => void calls.push(`completion ${json}`),
+    completion_answer: (id, json) => void calls.push(`answer ${id} ${json}`),
   };
   return { module, calls };
 };
@@ -283,5 +285,46 @@ describe('createReviewController', () => {
     c.onModuleEvent('error', 'theme json: expected value');
     c.onModuleEvent('unknown', '');
     expect(events).toEqual([{ name: 'first-frame' }, { name: 'error', message: 'theme json: expected value' }]);
+  });
+
+  it('keeps the completion options given before the first frame through a replacement and applies them first', () => {
+    const { module, calls } = fakeModule();
+    const c = createReviewController(module);
+    c.setCompletion({ level: 'off' });
+    c.setCompletion({ level: 'words', labels: { keyword: 'keyword' } });
+    c.compare(request('a.rs'));
+    // Nothing reaches the module before the first frame; the latest options win.
+    expect(calls).toEqual([]);
+    c.onModuleEvent('first-frame', '');
+    expect(calls).toEqual(['completion {"level":"words","labels":{"keyword":"keyword"}}', 'compare a.rs']);
+    // Afterwards straight through.
+    c.setCompletion({ level: 'off' });
+    expect(calls.at(-1)).toBe('completion {"level":"off"}');
+  });
+
+  it('passes the questions of level 2 on and the answers back', () => {
+    const { module, calls } = fakeModule();
+    const events: ReviewEvent[] = [];
+    const onError = vi.fn();
+    const c = createReviewController(module, { onEvent: e => events.push(e), onError });
+    // An answer before the first frame has no question to answer.
+    c.answerCompletion(1, ['x']);
+    c.onModuleEvent('first-frame', '');
+    c.onModuleEvent(
+      'completion-request',
+      JSON.stringify({ id: 7, side: 'new', prefix: 'ite', line: 3, column: 5, language: 'rust' }),
+    );
+    c.onModuleEvent('completion-cancel', '{"id":7}');
+    c.onModuleEvent('completion-request', '{"id":8}');
+    expect(events.slice(1)).toEqual([
+      {
+        name: 'completion-request',
+        request: { id: 7, side: 'new', prefix: 'ite', line: 3, column: 5, language: 'rust' },
+      },
+      { name: 'completion-cancel', id: 7 },
+    ]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    c.answerCompletion(8, ['itemCount', 'items']);
+    expect(calls).toEqual(['answer 8 ["itemCount","items"]']);
   });
 });

@@ -42,6 +42,12 @@
     "navigationOff": "Off",
     "navigationByName": "By name (index)"
   },
+  "editorCompletion": {
+    "label": "Code completion",
+    "hint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords.",
+    "off": "Off",
+    "words": "Words"
+  },
   "newTab": {
     "label": "A new tab opens",
     "hint": "The start page, or the tool or section you opened last.",
@@ -332,6 +338,9 @@
     },
     "code-navigation": {
       "description": "Go from a name to where it is declared: off, or by name through the project’s index."
+    },
+    "code-completion": {
+      "description": "Suggest words while typing: off, or words of the open text and the language’s keywords."
     },
     "shortcuts": {
       "description": "A key for every section, tool and command on this extension’s pages."
