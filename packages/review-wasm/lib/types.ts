@@ -168,6 +168,41 @@ export interface CommandStanding {
 /** The `standing` event's detail: both sides, whenever one of them changes. */
 export type EditorStanding = Record<Side, CommandStanding>;
 
+/**
+ * `set_completion(options_json)` (crates/review-view/src/completion.rs, decision D66): whether and how both editors
+ * complete what is typed. `off` — no list, nothing computed (the module starts so); `words` — the words of the texts and
+ * the language's keywords (level 1, in the module itself). `host` lets the module ask the page for more names (level 2:
+ * a project's names through the companion) with `completion-request`; the page answers with `completion_answer`.
+ */
+export type CompletionLevel = 'off' | 'words';
+
+/** The small grey word beside each kind of candidate in the list, in the page's language; a kind left out has none. */
+export interface CompletionLabels {
+  word?: string;
+  keyword?: string;
+  otherSide?: string;
+  host?: string;
+}
+
+export interface CompletionOptions {
+  level: CompletionLevel;
+  host?: boolean;
+  labels?: CompletionLabels;
+}
+
+/**
+ * The module's question for level 2 (only while the options say `host`), after a pause in the typing: names that start
+ * with `prefix` at the caret (0-based line, UTF-16 column) of a side.
+ */
+export interface CompletionRequest {
+  id: number;
+  side: Side;
+  prefix: string;
+  line: number;
+  column: number;
+  language: string;
+}
+
 /** `run(options_json)`. */
 export interface RunOptions {
   dark: boolean;
@@ -182,14 +217,19 @@ export interface RunOptions {
 }
 
 /** What the module calls back through `globalThis.__reviewEvent(name, detail)`. */
-export type ReviewEventName = 'first-frame' | 'shown' | 'standing' | 'error';
+export type ReviewEventName =
+  'first-frame' | 'shown' | 'standing' | 'error' | 'completion-request' | 'completion-cancel';
 
 /** The module's events as the controller passes them on. */
 export type ReviewEvent =
   | { name: 'first-frame' }
   | { name: 'shown'; shown: DiffShown }
   | { name: 'standing'; standing: EditorStanding }
-  | { name: 'error'; message: string };
+  | { name: 'error'; message: string }
+  /** Level 2 of completion: a question for the page, answered with `answerCompletion`. */
+  | { name: 'completion-request'; request: CompletionRequest }
+  /** The question is stale (a newer keystroke): its answer would be dropped; the page may stop asking. */
+  | { name: 'completion-cancel'; id: number };
 
 /** The exports, as the host wrapper calls them. A refused call throws. */
 export interface ReviewModule {
@@ -212,6 +252,8 @@ export interface ReviewModule {
   set_editor_settings: (settingsJson: string, side: Side | undefined) => void;
   run_command: (side: Side, command: EditorCommand) => void;
   paste_text: (side: Side, text: string) => void;
+  set_completion: (optionsJson: string) => void;
+  completion_answer: (id: number, namesJson: string) => void;
 }
 
 /**

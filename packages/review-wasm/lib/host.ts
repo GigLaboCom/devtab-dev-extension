@@ -8,6 +8,7 @@
 import { createReviewController } from './controller';
 import init, {
   compare_texts,
+  completion_answer,
   focus_side,
   focused_side,
   mark_saved,
@@ -16,6 +17,7 @@ import init, {
   reveal_line,
   run,
   run_command,
+  set_completion,
   set_editable,
   set_editor_settings,
   set_language,
@@ -58,6 +60,8 @@ export const startReview = async (options: RunOptions, hooks: ControllerHooks = 
       set_editor_settings,
       run_command,
       paste_text,
+      set_completion,
+      completion_answer,
     },
     hooks,
   );
