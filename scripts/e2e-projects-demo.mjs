@@ -567,10 +567,10 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await sleep(600);
   await shoot(page, 'projects-blame-light.png');
   const blameBox = await frame.boundingBox();
-  // The second line (the import of accounts) is the commit that added the endpoint: a click on it in the column.
-  await page.mouse.click(blameBox.x + 60, blameBox.y + 40);
+  // The first line (the import of createServer) came with the first commit: a click on it in the column.
+  await page.mouse.click(blameBox.x + 60, blameBox.y + 20);
   const fromBlame = await gitLog
-    .locator('[data-commit] .kit-projects-log-title', { hasText: 'Add the accounts endpoint' })
+    .locator('[data-commit] .kit-projects-log-title', { hasText: 'Start the ledger service' })
     .waitFor({ timeout: 10_000 })
     .then(
       () => true,
