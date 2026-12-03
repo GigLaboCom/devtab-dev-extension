@@ -4,10 +4,14 @@
 // two sides in the editor (`git.diff`); «Show changes since this commit» compares it with the disk (`git.changes`);
 // Blame draws the column beside the file in the editor module (`git.blame`) and a click on its first line shows that
 // line's commit in the Git log — the module's column itself, from the page's words; «History of these lines» lists
-// the commits that changed the line under the caret (`git.blockHistory`); a companion without the methods asks nothing
-// and says so in one line, with no Blame. Screenshots: the log with a commit, the comparison, blame, a block's history.
+// the commits that changed the line under the caret (`git.blockHistory`); a merge shows the files changed against all
+// its parents and against each one (`git.changes` from the second parent), a file opening against the parent chosen; a
+// companion without the methods asks nothing and says so in one line, with no Blame. Screenshots: the log with a commit,
+// the comparison, blame, a block's history, a merge.
 
 /* global document, location -- page.evaluate callbacks run in the page */
+
+import { MERGE, SIDE } from './gitHistoryMethods.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const FIRST = '0c7a861fca255928ca618426f5393578e9d2d984';
@@ -141,6 +145,60 @@ export const runCompanionGitHistory = async ({ page, check, shoot, sleep, comman
     blockCalls.some(c => c.params?.path === 'src/app.txt' && c.params?.start === 9 && c.params?.end === 9) &&
       JSON.stringify(blockCommits) === JSON.stringify(['Second commit']),
     `${JSON.stringify(blockCommits)} · ${JSON.stringify(blockCalls.map(c => c.params))}`,
+  );
+
+  // ---- a merge: against all its parents, against each one, a file against the parent chosen ------------------------
+  await freshHost({ mode: 'normal', merge: true });
+  from = logOf().length;
+  await go(`#/projects/${PROJECT}`);
+  await openLog();
+  await log.locator(`[data-sha="${MERGE}"] button`).first().click();
+  const merge = log.locator(`[data-commit="${MERGE}"]`);
+  const pathsOf = () => merge.locator('.kit-projects-log-file-path').allInnerTexts();
+  await merge.locator('[data-merge-view="all"] .kit-projects-log-file').first().waitFor({ timeout: 10_000 });
+  const against = await merge.locator('[data-against]').allInnerTexts();
+  const allFiles = await pathsOf();
+  await shoot(page, 'projects-git-merge-all.png');
+  await merge.locator('[data-against="2"]').click();
+  await merge.locator('[data-merge-view="2"] .kit-projects-log-file').first().waitFor({ timeout: 10_000 });
+  const secondFiles = await pathsOf();
+  await shoot(page, 'projects-git-merge-parent.png');
+  const mergeShows = calls(from, 'git.show').filter(c => c.params?.sha === MERGE);
+  const mergeChanges = calls(from, 'git.changes');
+  check(
+    'git history: a merge — «Changed against all parents» and a switch item per parent; the second parent’s files (git.changes)',
+    JSON.stringify(against) ===
+      JSON.stringify([
+        'Changed against all parents',
+        `Parent 1 · ${FIRST.slice(0, 7)}`,
+        `Parent 2 · ${SIDE.slice(0, 7)}`,
+      ]) &&
+      JSON.stringify(allFiles) === JSON.stringify(['docs/readme.md']) &&
+      JSON.stringify(secondFiles) === JSON.stringify(['crlf.txt', 'docs/readme.md']) &&
+      mergeShows.length === 1 &&
+      mergeChanges.length === 1 &&
+      mergeChanges[0].params?.from === SIDE &&
+      mergeChanges[0].params?.to === MERGE,
+    `${JSON.stringify(against)} · ${JSON.stringify(allFiles)} · ${JSON.stringify(secondFiles)} · ${JSON.stringify(
+      mergeChanges.map(c => c.params),
+    )}`,
+  );
+  from = logOf().length;
+  await merge.locator('.kit-projects-log-file', { hasText: 'docs/readme.md' }).click();
+  await page.locator('iframe.kit-projects-frame[data-mode="diff"]').waitFor({ timeout: 15_000 });
+  await page
+    .locator('.kit-projects-editor-title', { hasText: 'parent 2' })
+    .waitFor({ timeout: 10_000 })
+    .catch(() => {});
+  const mergeTitle = await page.locator('.kit-projects-editor-title').innerText();
+  const mergeDiffs = calls(from, 'git.diff');
+  await sleep(300);
+  await shoot(page, 'projects-git-merge-diff.png');
+  check(
+    'git history: a merge’s file chosen against parent 2 opens its sides from that parent in the editor (git.diff)',
+    mergeDiffs.some(c => c.params?.from === SIDE && c.params?.to === MERGE && c.params?.path === 'docs/readme.md') &&
+      mergeTitle === `parent 2 of ${MERGE.slice(0, 7)} ↔ ${MERGE.slice(0, 7)}`,
+    `${mergeTitle} · ${JSON.stringify(mergeDiffs.map(c => c.params))}`,
   );
 
   // ---- a companion before the git history ------------------------------------------------------------------------

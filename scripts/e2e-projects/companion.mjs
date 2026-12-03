@@ -52,6 +52,7 @@
 // The git history (D71): `git.refs`, `git.log`, `git.show`, `git.changes`, `git.diff`, `git.fileAt`, `git.blame` and
 // `git.blockHistory` answer from the same repository (./gitHistoryMethods.mjs): the vectors' commits from HEAD down and
 // the page's own; `gitHistory: false` is a companion before them (it lists none). By default only with `methods: 'all'`.
+// `merge: true` puts a merge of two parents under the newest of the vectors' commits.
 //
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
@@ -354,6 +355,7 @@ export const createCompanion = ({
   symbolIndex = null,
   indexing: indexingAtStart = false,
   gitHistory = offered === 'all',
+  merge = false,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -1887,6 +1889,7 @@ export const createCompanion = ({
       hashOf,
       readDisk: (p, path) => textOf(p, path).text,
       wait,
+      merge,
     }),
   );
 
