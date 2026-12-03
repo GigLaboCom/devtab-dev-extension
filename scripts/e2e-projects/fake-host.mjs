@@ -113,6 +113,12 @@ process.stdin.on('data', data => {
       'completion.paths',
       'symbols.find',
       'symbols.outline',
+      'git.log',
+      'git.show',
+      'git.changes',
+      'git.diff',
+      'git.blame',
+      'git.blockHistory',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};
