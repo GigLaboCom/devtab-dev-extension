@@ -558,8 +558,14 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
       /^before [0-9a-f]{7} ↔ [0-9a-f]{7}$/.test(gitTitle),
     `${JSON.stringify(logged)} · ${gitTitle}`,
   );
-  // Blame of the file: the button pressed, the column drawn (the editor's own; seen on the screenshot).
+  // Blame of the file: the button pressed, the column drawn (the editor's own; seen on the screenshot). The file itself
+  // again: the editor still shows its two sides of that commit under the same address.
+  await page.goto(ledger);
+  await page.waitForFunction(() => document.querySelector('.kit-projects-editor-path')?.textContent === '', null, {
+    timeout: 10_000,
+  });
   await page.goto(`${ledger}/src%2Fserver.ts`);
+  await page.locator('[data-blame="off"]').waitFor({ timeout: 15_000 });
   await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
   await editorShows(0);
   await page.getByRole('button', { name: 'Blame', exact: true }).click();
@@ -579,7 +585,7 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   check('projects: Blame draws its column; a click on a line shows that line’s commit in the Git log', fromBlame);
   // A branch: what it changed since it left main.
   await page.goto(`${base}#/projects/p_demo0tides`);
-  await page.locator('.kit-projects-tree').waitFor({ timeout: 10_000 });
+  await page.locator('.kit-projects-editor').waitFor({ timeout: 10_000 });
   if (!(await pressed('Git log'))) await switchOf('Git log').click();
   await gitLog.getByRole('button', { name: 'Changes in lunar-period' }).click();
   const branchShown = gitLog.locator('[data-compare]');
