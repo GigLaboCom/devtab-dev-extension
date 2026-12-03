@@ -17,9 +17,9 @@ import { formatNumber } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
 import { showKey } from '@workspace/tool-logic-json-query';
+import type { DocumentFacts } from './runner';
 import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
-import type { DocumentFacts } from './runner';
 import type { Expect, PatternNote, QueryError, QueryReason } from '@workspace/tool-logic-json-query';
 
 const area = defineArea('tool-json-query', en, code => import(`../locales/${code}.json`));

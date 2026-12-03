@@ -19,6 +19,7 @@ import { jsonCsvHistory } from './history';
 import { createRunner } from './runner';
 import { jsonCsvSettings, nameOfDelimiter, optionsOfSaved, savedOfOptions } from './settings';
 import { WORDS, errorWords, megabytesWords, noteWords, tableWords } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT,
   MAX_INPUT,
@@ -29,7 +30,6 @@ import {
   measureText,
   withBom,
 } from '@workspace/tool-logic-json-csv';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';

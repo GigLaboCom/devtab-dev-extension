@@ -8,10 +8,10 @@
  */
 import { colorDraft, isColorPayload } from './entries';
 import { colorHistory } from './history';
-import { WORDS, gamutWords, parseWords, ratioWords } from './text';
 import { ContrastSample, Swatch } from './swatches';
-import { colorName, contrast, convertColor, parseColor, pickerValue } from '@workspace/tool-logic-color';
+import { WORDS, gamutWords, parseWords, ratioWords } from './text';
 import { useLocale, useText } from '@workspace/i18n/react';
+import { colorName, contrast, convertColor, parseColor, pickerValue } from '@workspace/tool-logic-color';
 import { ToolLanguage, useRestore, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';

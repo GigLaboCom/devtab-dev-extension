@@ -21,6 +21,8 @@ import { ResultRows } from './ResultRows';
 import { QueryRunner } from './runner';
 import { startJsonQueryWorker } from './startWorker';
 import { WORDS, countInline, countWords, documentWords, patternWords, queryErrorWords, refusalWords } from './text';
+import { formatNumber } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   DEBOUNCE_MS,
   detectJsonQuery,
@@ -32,8 +34,6 @@ import {
   shortQuery,
   TIMEOUT_MS,
 } from '@workspace/tool-logic-json-query';
-import { formatNumber } from '@workspace/i18n/format';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';

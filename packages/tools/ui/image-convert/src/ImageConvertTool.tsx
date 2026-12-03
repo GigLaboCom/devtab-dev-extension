@@ -10,15 +10,17 @@
  * pixels or name (entries.ts). Saved parameters (D21, settings.ts): every control but the files.
  */
 import { draftOf, readEntry } from './entries';
+import { sayOf } from './failure';
 import { imageConvertHistory } from './history';
 import { runConvert, runIcons } from './jobs';
-import { sayOf } from './failure';
 import { saveBlob } from './page';
 import { NumberField, ResultLine, SourceLine } from './parts';
 import { createRunner, Cancelled } from './runner';
 import { imageConvertSettings } from './settings';
 import { pastedSvg, readSource } from './sources';
 import { WORDS, sayWords, sizeWords } from './text';
+import { formatNumber } from '@workspace/i18n/format';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   FORMAT_LABELS,
   ICO_SIZES,
@@ -33,8 +35,6 @@ import {
   looksLikeSvgText,
   parseWhole,
 } from '@workspace/tool-logic-image-convert';
-import { formatNumber } from '@workspace/i18n/format';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';

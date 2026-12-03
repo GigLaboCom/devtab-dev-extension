@@ -15,6 +15,7 @@ import { entryLabel, excerpt, isFormat, isMode, isScope, unknownWords } from './
 import { htmlEntitiesHistory } from './history';
 import { htmlEntitiesSettings } from './settings';
 import { WORDS } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT,
   MAX_INPUT,
@@ -25,7 +26,6 @@ import {
   loadReferenceTable,
   mayContainNames,
 } from '@workspace/tool-logic-html-entities';
-import { useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';

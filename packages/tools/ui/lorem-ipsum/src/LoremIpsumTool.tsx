@@ -54,8 +54,8 @@ import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions, ToolPane } from '@workspace/ui/tool-page';
 import { cn } from '@workspace/ui/utils';
 import { memo, useRef, useState } from 'react';
-import type { LoremFormat, LoremResult, LoremSettings, LoremUnit } from '@workspace/tool-logic-lorem-ipsum';
 import type { LoremIpsumText } from './text';
+import type { LoremFormat, LoremResult, LoremSettings, LoremUnit } from '@workspace/tool-logic-lorem-ipsum';
 import type { AutoCopyOutcome, RecordingStatus, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 

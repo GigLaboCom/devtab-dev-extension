@@ -7,8 +7,8 @@
 import { recogniseFormat } from './formats';
 import { BASE64_HINT, HEX_HINT, placed } from './messages';
 import { parseBase64 } from '@workspace/tools-shared/base64';
-import type { Base64Reason } from '@workspace/tools-shared/base64';
 import type { HexWhy } from './messages';
+import type { Base64Reason } from '@workspace/tools-shared/base64';
 
 export type { Base64Reason };
 

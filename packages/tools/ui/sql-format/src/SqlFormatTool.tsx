@@ -43,8 +43,8 @@ import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/too
 import { CircleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SqlFormatPayload } from './entries';
-import type { SqlFormatText } from './text';
 import type { WorkerLike } from './runner';
+import type { SqlFormatText } from './text';
 import type { SqlDialect, SqlIndent, SqlLayout, SqlOptions, SqlResult } from '@workspace/tool-logic-sql-format';
 import type { HistoryDraft, ToolProps } from '@workspace/tools-host';
 import type { ReactElement } from 'react';

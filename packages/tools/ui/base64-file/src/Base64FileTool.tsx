@@ -29,6 +29,7 @@ import {
   sizeWords,
   typeName,
 } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   COPY_MAX_CHARS,
   FIELD_MAX_CHARS,
@@ -55,7 +56,6 @@ import {
   textEncodingOf,
   textFileName,
 } from '@workspace/tool-logic-base64-file';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';

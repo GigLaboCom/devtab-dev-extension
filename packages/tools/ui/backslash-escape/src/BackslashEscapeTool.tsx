@@ -19,6 +19,7 @@ import { EMPTY, TOO_LARGE, toOutcome } from './outcome';
 import { backslashEscapeSettings } from './settings';
 import { WORDS, noteWords, problemWords } from './text';
 import { runJob } from './work';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   DIALECTS,
   DIALECT_NAMES,
@@ -27,7 +28,6 @@ import {
   SETTLE_MS,
   quotesFor,
 } from '@workspace/tool-logic-backslash-escape';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';

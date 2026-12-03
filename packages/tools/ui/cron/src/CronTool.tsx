@@ -18,6 +18,7 @@ import { cronHistory } from './history';
 import { NextRuns } from './Runs';
 import { cronSettings } from './settings';
 import { WORDS, describeLocale, errorWords, parseFailure, readAsWords } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   browserTimeZone,
   describeCron,
@@ -28,7 +29,6 @@ import {
   RUN_COUNTS,
   zoneOptions,
 } from '@workspace/tool-logic-cron';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Combobox } from '@workspace/ui/combobox';
 import { CopyButton } from '@workspace/ui/copy-button';

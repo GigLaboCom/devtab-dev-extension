@@ -18,6 +18,7 @@ import { createFormatter, NO_WORKERS } from './formatter';
 import { codeFormatHistory } from './history';
 import { codeFormatSettings } from './settings';
 import { WORDS, errorWords, sayWords, sizeWords, timedOutWords, tooLargeWords } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   LANGUAGES,
   LANGUAGE_EXTENSIONS,
@@ -34,7 +35,6 @@ import {
   isPlaced,
   languageOfFile,
 } from '@workspace/tool-logic-code-format';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';

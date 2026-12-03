@@ -4,8 +4,8 @@
  * unquoted field is an ordinary character; spaces around values belong to them. One pass, no regular expression on the
  * input, no recursion: linear in the text.
  */
-import { DELIMITERS, SAMPLE_RECORDS } from './types';
 import { fail } from './reason';
+import { DELIMITERS, SAMPLE_RECORDS } from './types';
 import type { CsvError, CsvRecord, Delimiter } from './types';
 
 const QUOTE = 34;

@@ -22,7 +22,6 @@ import {
   two,
   weekdayOfDay,
 } from './clock';
-import type { Say } from './say';
 import {
   formatIsoInZone,
   formatOffset,
@@ -30,6 +29,7 @@ import {
   wallTimeToEpochMs,
   zoneOffsetMs,
 } from '@workspace/tools-shared/time';
+import type { Say } from './say';
 
 /** A moment and the zone it is read, counted and shown in (the picker's, or the one in brackets). */
 export interface Moment {

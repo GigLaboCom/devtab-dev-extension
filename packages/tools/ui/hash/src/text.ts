@@ -15,8 +15,8 @@ import { formatNumber } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
 import { rateMegabytes, remainingParts, sizeParts } from '@workspace/tool-logic-hash';
-import type { Message } from '@workspace/i18n/text';
 import type { LocaleCode } from '@workspace/i18n/languages';
+import type { Message } from '@workspace/i18n/text';
 import type { DecodeReason } from '@workspace/tool-logic-hash';
 
 const area = defineArea('tool-hash', en, code => import(`../locales/${code}.json`));

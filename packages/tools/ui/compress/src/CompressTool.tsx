@@ -28,6 +28,7 @@ import {
   shortSizeWords,
   sizeWords,
 } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   BROTLI_QUALITIES,
   LIVE_INPUT,
@@ -51,7 +52,6 @@ import {
   textBytes,
   textHints,
 } from '@workspace/tool-logic-compress';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
@@ -64,8 +64,8 @@ import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, CompressPayload } from './entries';
-import type { CompressText, Reason } from './text';
 import type { Work } from './runner';
+import type { CompressText, Reason } from './text';
 import type {
   Collected,
   CompressInput,

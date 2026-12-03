@@ -24,6 +24,7 @@ import { copyPng, pngOf, saveText, saveUrl, useObjectUrl } from './image';
 import { Facts, Preview } from './parts';
 import { base64ImageSettings } from './settings';
 import { WORDS, inputErrorWords, noteWords, problemWords, refusalWords, sayWords, truncatedWords } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT_CHARS,
   MAX_IMAGE_BYTES,
@@ -38,7 +39,6 @@ import {
   previewRefused,
   toDataUri,
 } from '@workspace/tool-logic-base64-image';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';

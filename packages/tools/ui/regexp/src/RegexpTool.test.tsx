@@ -1,9 +1,9 @@
 import { definition } from './definition';
 import { draft } from './entries';
 import RegexpTool from './RegexpTool';
-import { WORDS } from './text';
 import { RegexpRunner } from './runner';
 import { regexpSettings } from './settings';
+import { WORDS } from './text';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { runRegexp } from '@workspace/tool-logic-regexp';
 import { fixedLocale, memoryHost } from '@workspace/tools-host';

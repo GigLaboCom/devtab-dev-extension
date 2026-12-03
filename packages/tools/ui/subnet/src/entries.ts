@@ -3,8 +3,8 @@
  * list and what is searched, and the reading of an entry back into the page. Loaded with the component.
  */
 import { numberIn, plural } from './text';
-import type { SubnetText } from './text';
 import type { ExplainPayload, MatchPayload, SplitPayload, SummarizePayload } from './history';
+import type { SubnetText } from './text';
 import type { HistoryDraft } from '@workspace/tools-host';
 
 export type Task = 'explain' | 'match' | 'split' | 'summarize';

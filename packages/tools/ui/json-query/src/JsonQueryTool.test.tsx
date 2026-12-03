@@ -1,7 +1,7 @@
 import { definition } from './definition';
-import en from '../locales/en.json';
 import JsonQueryTool from './JsonQueryTool';
 import { QueryRunner } from './runner';
+import en from '../locales/en.json';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { documentNotes, readDocument, runQuery } from '@workspace/tool-logic-json-query';
 import { fixedLocale, memoryHost } from '@workspace/tools-host';
