@@ -160,10 +160,21 @@ export const runSettingsChecks = async ({ ctx, id, check, shoot, report, sleep }
   const opened = await waitHash(page, '#/settings/editor');
   const marked = await found(page, '[data-setting="softWrap"]');
   const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-setting'));
-  const inView = await page.evaluate(() => {
-    const r = document.querySelector('[data-setting="softWrap"]').getBoundingClientRect();
-    return r.top >= 0 && r.bottom <= window.innerHeight;
-  });
+  // The row is scrolled into view, smoothly where the browser does: waited for, limited only against a hang (a row
+  // that needs no scroll is there at once; one lower down, as since «Code completion»'s longer hint, a moment later).
+  const inView = await page
+    .waitForFunction(
+      () => {
+        const r = document.querySelector('[data-setting="softWrap"]').getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= window.innerHeight;
+      },
+      null,
+      { timeout: 5_000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
   await shoot(page, 'settings-search-found-light-wide.png');
   await search(page).fill('zqxjv');
   const none = await page.getByRole('status').filter({ hasText: 'No setting matches' }).innerText();
