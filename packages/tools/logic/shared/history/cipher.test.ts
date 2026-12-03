@@ -17,7 +17,7 @@ import {
 } from './cipher';
 import { memoryStore } from './memoryStore';
 import { describe, expect, it } from 'vitest';
-import type { RecordIdentity } from './cipher';
+import type { CipherState, KeyHolder, KeyringStore, PasswordVault, RecordIdentity } from './cipher';
 
 const identity = (over: Partial<RecordIdentity> = {}): RecordIdentity => ({
   v: 1,
@@ -229,5 +229,144 @@ describe('passwordCipher: set, lock, unlock, change, across two pages', () => {
     await here.unlock('our passphrase here');
     expect(await here.openRecord(identity(), sealed)).toEqual({ payload: 'theirs' });
     expect(here.activeKeyring()!.kid).not.toBe(theirRing.kid);
+  });
+});
+
+describe('passwordCipher: a refresh that finishes late does not undo a newer state', () => {
+  /**
+   * A read whose next call can be held: it reads at once, keeps what it read (`read` resolves then) and gives it only
+   * on `release()`, so the order "an older read finishes after a newer one" is made by the test, not by time.
+   */
+  interface Held {
+    read: Promise<void>;
+    release(): void;
+  }
+  const holdable = <T>(source: () => Promise<T>) => {
+    let next: { wait: Promise<void>; read(): void } | undefined;
+    return {
+      read: async (): Promise<T> => {
+        const held = next;
+        next = undefined;
+        const value = await source();
+        if (held) {
+          held.read();
+          await held.wait;
+        }
+        return value;
+      },
+      holdNext: (): Held => {
+        let release!: () => void;
+        let read!: () => void;
+        const wait = new Promise<void>(resolve => (release = resolve));
+        const wasRead = new Promise<void>(resolve => (read = resolve));
+        next = { wait, read };
+        return { read: wasRead, release };
+      },
+    };
+  };
+
+  const heldKeyrings = (store: KeyringStore) => {
+    const lines = holdable(() => store.keyrings());
+    const keyrings: KeyringStore = {
+      keyrings: lines.read,
+      putKeyring: (kid, line) => store.putKeyring(kid, line),
+      deleteKeyring: kid => store.deleteKeyring(kid),
+    };
+    return { keyrings, holdNext: lines.holdNext };
+  };
+
+  const heldHolder = (holder: KeyHolder) => {
+    const keys = holdable(() => holder.get());
+    return { holder: { ...holder, get: keys.read } satisfies KeyHolder, holdNext: keys.holdNext };
+  };
+
+  /** Resolves once `vault.state()` is `state`: at once or on one of its notifications. */
+  const vaultState = (vault: PasswordVault, state: CipherState) =>
+    new Promise<void>(resolve => {
+      if (vault.state() === state) return resolve();
+      const off = vault.subscribe(() => {
+        if (vault.state() !== state) return;
+        off();
+        resolve();
+      });
+    });
+
+  it('another page set a password while this page’s opening read was held: the opening read is dropped', async () => {
+    const store = memoryStore();
+    const holder = memoryKeyHolder();
+    const held = heldKeyrings(store);
+    const pageA = passwordCipher({ keyrings: held.keyrings, holder, iterations: 1000 });
+    const pageB = passwordCipher({ keyrings: store, holder, iterations: 1000 });
+    await pageB.refresh();
+
+    const opening = held.holdNext();
+    const refreshing = pageA.refresh();
+    await opening.read; // the store had no keyring yet
+    await pageB.setPassword('correct horse battery'); // the holder tells page A: a newer refresh, not held
+    await vaultState(pageA, 'unlocked');
+
+    opening.release();
+    await refreshing;
+    expect(pageA.state()).toBe('unlocked');
+    expect(pageA.hasPassword()).toBe(true);
+  });
+
+  it('the page set a password while its own opening read was held: the opening read is dropped', async () => {
+    const store = memoryStore();
+    const held = heldKeyrings(store);
+    const page = passwordCipher({ keyrings: held.keyrings, holder: memoryKeyHolder(), iterations: 1000 });
+
+    const opening = held.holdNext();
+    const refreshing = page.refresh();
+    await opening.read;
+    await page.setPassword('correct horse battery');
+    expect(page.state()).toBe('unlocked');
+
+    opening.release();
+    await refreshing;
+    expect(page.state()).toBe('unlocked');
+    expect(page.activeKeyring()?.kid).toBe([...(await store.keyrings()).keys()][0]);
+  });
+
+  it('a lock is not undone by a refresh that read the key before it', async () => {
+    const held = heldHolder(memoryKeyHolder());
+    const page = passwordCipher({ keyrings: memoryStore(), holder: held.holder, iterations: 1000 });
+    await page.refresh();
+    await page.setPassword('correct horse battery');
+
+    const before = held.holdNext();
+    const refreshing = page.refresh();
+    await before.read; // the refresh has the key in hand
+    await page.lock();
+    expect(page.state()).toBe('locked');
+
+    before.release();
+    await refreshing;
+    expect(page.state()).toBe('locked');
+  });
+
+  it('an overtaken `await refresh()` waits for the newest read and ends with it in place', async () => {
+    const store = memoryStore();
+    const holder = memoryKeyHolder();
+    const held = heldKeyrings(store);
+    const pageA = passwordCipher({ keyrings: held.keyrings, holder, iterations: 1000 });
+    const pageB = passwordCipher({ keyrings: store, holder, iterations: 1000 });
+    await pageB.refresh();
+
+    const older = held.holdNext();
+    const refreshing = pageA.refresh();
+    await older.read;
+    const newer = held.holdNext();
+    await pageB.setPassword('correct horse battery'); // page A's newer refresh starts, and is held too
+    await newer.read;
+    let done = false;
+    void refreshing.then(() => (done = true));
+    older.release();
+    // The older read has nothing to derive (no keyring yet): one turn is more than it needs to finish.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(done).toBe(false); // dropped, and waiting for the newer one
+    newer.release();
+    await refreshing;
+    expect(pageA.state()).toBe('unlocked');
   });
 });
