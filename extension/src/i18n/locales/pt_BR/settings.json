@@ -43,10 +43,10 @@
     "navigationByName": "Por nome (índice)"
   },
   "editorCompletion": {
-    "label": "Code completion",
-    "hint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords.",
-    "off": "Off",
-    "words": "Words"
+    "label": "Preenchimento automático de código",
+    "hint": "Sugestões enquanto você digita, em qualquer editor: palavras do texto aberto e palavras-chave da linguagem.",
+    "off": "Desativado",
+    "words": "Palavras"
   },
   "newTab": {
     "label": "Uma nova guia abre",
@@ -345,7 +345,7 @@
       "description": "Ir de um nome até onde ele é declarado: desativada, ou por nome pelo índice do projeto."
     },
     "code-completion": {
-      "description": "Suggest words while typing: off, or words of the open text and the language’s keywords."
+      "description": "Sugere palavras ao digitar: desativado, ou palavras do texto aberto e palavras-chave da linguagem."
     },
     "shortcuts": {
       "description": "Uma tecla para cada seção, ferramenta e comando nas páginas desta extensão."

@@ -133,8 +133,8 @@
   "stripWrapSideBySide": "Nebeneinander werden Zeilen nicht umgebrochen: Sie bleiben auf gleicher Höhe mit der anderen Seite.",
   "stripNotCopied": "Nicht kopiert: {reason}",
 
-  "completionWord": "word",
-  "completionKeyword": "keyword",
-  "completionOtherSide": "other side",
-  "completionProjectNames": "project names"
+  "completionWord": "Wort",
+  "completionKeyword": "Schlüsselwort",
+  "completionOtherSide": "andere Seite",
+  "completionProjectNames": "Projektnamen"
 }

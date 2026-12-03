@@ -133,8 +133,8 @@
   "stripWrapSideBySide": "Côte à côte, les lignes ne sont pas renvoyées à la ligne : elles restent alignées sur l’autre côté.",
   "stripNotCopied": "Non copié : {reason}",
 
-  "completionWord": "word",
-  "completionKeyword": "keyword",
-  "completionOtherSide": "other side",
-  "completionProjectNames": "project names"
+  "completionWord": "mot",
+  "completionKeyword": "mot-clé",
+  "completionOtherSide": "autre côté",
+  "completionProjectNames": "noms du projet"
 }

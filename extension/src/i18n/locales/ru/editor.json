@@ -133,8 +133,8 @@
   "stripWrapSideBySide": "При сравнении бок о бок строки не переносятся: они остаются на одном уровне с другой стороной.",
   "stripNotCopied": "Не скопировано: {reason}",
 
-  "completionWord": "word",
-  "completionKeyword": "keyword",
-  "completionOtherSide": "other side",
-  "completionProjectNames": "project names"
+  "completionWord": "слово",
+  "completionKeyword": "ключевое слово",
+  "completionOtherSide": "другая сторона",
+  "completionProjectNames": "имена проекта"
 }

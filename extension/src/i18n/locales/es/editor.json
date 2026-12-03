@@ -133,8 +133,8 @@
   "stripWrapSideBySide": "En paralelo, las líneas no se ajustan: quedan alineadas con el otro lado.",
   "stripNotCopied": "No copiado: {reason}",
 
-  "completionWord": "word",
-  "completionKeyword": "keyword",
-  "completionOtherSide": "other side",
-  "completionProjectNames": "project names"
+  "completionWord": "palabra",
+  "completionKeyword": "palabra clave",
+  "completionOtherSide": "otro lado",
+  "completionProjectNames": "nombres del proyecto"
 }
