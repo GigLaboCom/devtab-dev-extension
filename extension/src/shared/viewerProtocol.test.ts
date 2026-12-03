@@ -136,4 +136,18 @@ describe('viewer protocol', () => {
     expect(keepsThroughReplacement({ type: 'viewer/set-completion', options: { level: 'off' } })).toBe(true);
     expect(keepsThroughReplacement({ type: 'viewer/set-editor-settings', settings: {} })).toBe(false);
   });
+
+  it('level 2 of completion: the editor’s question and its cancel go up, the page’s answer goes down', () => {
+    const request = { id: 3, side: 'new', kind: 'paths', prefix: './s', line: 0, column: 4, language: 'tsx' };
+    expect(isFromViewer({ type: 'viewer/completion-request', request })).toBe(true);
+    expect(isFromViewer({ type: 'viewer/completion-request', request: { ...request, kind: 'names' } })).toBe(true);
+    expect(isFromViewer({ type: 'viewer/completion-request', request: { ...request, kind: 'types' } })).toBe(false);
+    expect(isFromViewer({ type: 'viewer/completion-request', request: { ...request, side: 'left' } })).toBe(false);
+    expect(isFromViewer({ type: 'viewer/completion-cancel', id: 3 })).toBe(true);
+    expect(isFromViewer({ type: 'viewer/completion-cancel' })).toBe(false);
+    expect(isToViewer({ type: 'viewer/completion-answer', id: 3, names: ['src/', 'app.ts'] })).toBe(true);
+    expect(isToViewer({ type: 'viewer/completion-answer', id: 3, names: [1] })).toBe(false);
+    // A replacement makes the question stale: its answer does not wait through one.
+    expect(keepsThroughReplacement({ type: 'viewer/completion-answer', id: 3, names: [] })).toBe(false);
+  });
 });

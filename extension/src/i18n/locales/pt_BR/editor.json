@@ -136,5 +136,6 @@
   "completionWord": "palavra",
   "completionKeyword": "palavra-chave",
   "completionOtherSide": "outro lado",
-  "completionProjectNames": "nomes do projeto"
+  "completionProjectNames": "nomes do projeto",
+  "completionPath": "path"
 }

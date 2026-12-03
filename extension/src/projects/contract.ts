@@ -148,6 +148,39 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       backend.dispose();
     });
 
+    it('completes a project’s names and the paths in its strings by the contract’s rules (D66, level 2)', async () => {
+      const { backend, any, offers } = await open();
+      if (!any || !offers('completion.names') || !offers('completion.paths')) return backend.dispose();
+      const files = (await walk(backend, any.id)).filter(e => e.kind === 'file');
+      // Names: longer than the prefix, starting with it without case, one item a name, never a secret file's.
+      for (const prefix of ['a', 'S', 'co']) {
+        const { items, complete } = await backend.call('completion.names', { project: any.id, prefix, limit: 100 });
+        expect(typeof complete).toBe('boolean');
+        expect(new Set(items.map(i => i.name)).size).toBe(items.length);
+        for (const item of items) {
+          expect(item.name.length).toBeGreaterThan(prefix.length);
+          expect(item.name.toLowerCase().startsWith(prefix.toLowerCase())).toBe(true);
+          expect(typeof item.path).toBe('string');
+          expect(files.find(f => f.path === item.path)?.secret ?? false).toBe(false);
+        }
+        expect(JSON.stringify(items)).not.toMatch(absolute);
+      }
+      await rejects(backend.call('completion.names', { project: any.id, prefix: 'a.b' }), 'invalid-params');
+      await rejects(backend.call('completion.names', { project: any.id, prefix: '' }), 'invalid-params');
+      // Paths: the folder of `from` holds `from` itself; folders first; never `.git` or a secret.
+      const from = files.find(f => !f.secret && !f.name.startsWith('.') && !f.path.split('/').some(s => s === '.git'));
+      expect(from).toBeDefined();
+      const { items } = await backend.call('completion.paths', { project: any.id, from: from!.path, prefix: './' });
+      expect(items.map(i => i.name)).toContain(from!.name);
+      expect(items.some(i => i.name.toLowerCase() === '.git')).toBe(false);
+      const firstFile = items.findIndex(i => i.kind === 'file');
+      if (firstFile >= 0) expect(items.slice(firstFile).every(i => i.kind === 'file')).toBe(true);
+      const dots = await backend.call('completion.paths', { project: any.id, from: from!.path, prefix: '/' });
+      expect(dots.items.some(i => i.name.startsWith('.'))).toBe(false);
+      await rejects(backend.call('completion.paths', { project: any.id, from: '', prefix: 'a' }), 'invalid-params');
+      backend.dispose();
+    });
+
     it('refuses every write in a «view» project, and a write to a secret or into .git anywhere', async () => {
       const { backend, mine, view, offers } = await open();
       if (view) {
