@@ -65,9 +65,8 @@ export class SshError extends Error {
   }
 }
 
-function truncatedField(field: string): SshError {
-  return new SshError(`The key data ends inside its "${field}" field (truncated?).`, { code: 'ssh-truncated', field });
-}
+const truncatedField = (field: string): SshError =>
+  new SshError(`The key data ends inside its "${field}" field (truncated?).`, { code: 'ssh-truncated', field });
 
 const u32 = (n: number): Uint8Array => Uint8Array.of(n >>> 24, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);
 export const sshString = (bytes: Uint8Array | string): Uint8Array => {
