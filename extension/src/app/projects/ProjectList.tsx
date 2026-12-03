@@ -123,3 +123,20 @@ export const NoCompanionProjects = (): ReactElement => (
     </div>
   </section>
 );
+
+/**
+ * In the list's place while its source has not answered yet — at the first reading, and after the source changed (the
+ * demo gave way to the companion, or back): «Loading…», never the projects of the source before.
+ */
+export const LoadingProjects = (): ReactElement => (
+  <section className="kit-projects-home-part" aria-labelledby="projects-list-title" aria-busy="true" data-loading="">
+    <div className="kit-projects-part-head">
+      <h2 id="projects-list-title" className="kit-projects-part-title">
+        {TEXT.projectsTitle}
+      </h2>
+    </div>
+    <p className="kit-projects-note" role="status">
+      {TEXT.loading}
+    </p>
+  </section>
+);

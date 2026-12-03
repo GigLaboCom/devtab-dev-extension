@@ -3,7 +3,9 @@
  * section's composition root names (src/projects/behaviors.ts) — the companion's projects once it is connected, the
  * demo's invented ones before; in a build without the demo (seam `StandIn`, src/projects/standIn.ts) none before: the
  * list's place says where projects come from, the connection bar says the state and its action, and everything that
- * needs no companion (scratch files) is there as always. A chunk of its own, loaded when the section opens
+ * needs no companion (scratch files) is there as always. When the source changes (the demo gives way to the companion,
+ * or back) the list is emptied at once and says «Loading…» until the new source answers: the state the bar shows never
+ * stands over the projects of the source before. A chunk of its own, loaded when the section opens
  * (Shell.tsx), so neither the start page nor the shell carries it — and the only place of the extension's Native
  * Messaging code (§8.7: Check 12 of scripts/validate-build.sh finds this chunk by `DEVTAB_PROJECTS_CHUNK`).
  *
@@ -42,7 +44,7 @@ import { HistoryPanel } from '../projects/HistoryPanel';
 import { LanguagePicker } from '../projects/LanguagePicker';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
-import { NoCompanionProjects, ProjectList } from '../projects/ProjectList';
+import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
 import { ScratchAt } from '../projects/ScratchAt';
@@ -98,6 +100,12 @@ interface Lists {
   /** Whether the backend lists trusted folders (a companion of this stage does not). */
   folders: boolean;
 }
+
+/** Whose data stands behind the page's lists: the demo's, the companion's, or nobody's (`data-backend`). */
+type Source = 'demo' | 'companion' | 'none';
+
+const sourceOf = (backend: ProjectBackend): Source =>
+  backend.capabilities().demo ? 'demo' : companionShown(backend.status()) ? 'companion' : 'none';
 
 const Workspace = ({
   backend,
@@ -294,15 +302,23 @@ const Projects = ({
   // connected — nothing is asked for and no project is shown.
   const listed = demo || companionShown(status);
   const [generation, setGeneration] = useState(0);
+  // The source the lists are asked of, and the count of the askings an answer still belongs to: the source changed
+  // (the demo gave way to the companion, or back) or the connection came back — an answer asked before is dropped.
+  const asked = useRef<{ source: Source; n: number }>({ source: sourceOf(backend), n: 0 });
 
   const reload = useCallback(() => {
     const folders = backend.capabilities().methods.includes('locations.list');
+    const mine = asked.current.n;
     Promise.all([backend.call('projects.list', {}), folders ? backend.call('locations.list', {}) : []]).then(
       ([projects, locations]) => {
+        if (asked.current.n !== mine) return;
         setFailed(null);
         setLists({ projects, locations, folders });
       },
-      (e: unknown) => setFailed(e instanceof Error ? e.message : String(e)),
+      (e: unknown) => {
+        if (asked.current.n !== mine) return;
+        setFailed(e instanceof Error ? e.message : String(e));
+      },
     );
   }, [backend]);
 
@@ -313,7 +329,20 @@ const Projects = ({
       setStatus(next);
       // Back from a lost port or a restarted server, or now connected: read everything again.
       const connected = next.state === 'ready' || next.state === 'ready-empty' || next.state === 'not-initialised';
-      if (connected && previous !== next.state) {
+      const again = connected && previous !== next.state;
+      // Another source: its lists are not the ones shown — nothing is shown («Loading…») until it answers, never the
+      // projects of the source before (the demo's for a moment after the companion's `hello`). The connection back
+      // with the same companion keeps what is shown (D51: an open project and its unsaved edits stay) and only drops
+      // the answers asked of the connection before.
+      const source = sourceOf(backend);
+      if (source !== asked.current.source) {
+        asked.current = { source, n: asked.current.n + 1 };
+        setLists(null);
+        setFailed(null);
+      } else if (again) {
+        asked.current = { source, n: asked.current.n + 1 };
+      }
+      if (again) {
         setGeneration(g => g + 1);
       }
       previous = next.state;
@@ -465,9 +494,10 @@ const Projects = ({
               <p className="kit-section-hint">{TEXT.hint}</p>
             </div>
           </header>
-          {(lists || !listed || scratches || opened.visible) && (
+          {(lists || !listed || !failed || scratches || opened.visible) && (
             <div className="kit-projects-home">
               {!listed && <NoCompanionProjects />}
+              {listed && !lists && !failed && <LoadingProjects />}
               {listed && lists && (
                 <ProjectList
                   projects={lists.projects}
