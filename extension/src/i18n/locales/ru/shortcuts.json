@@ -17,7 +17,7 @@
     "projectsFiles": "Панель файлов",
     "projectsCommit": "Панель коммита",
     "projectsHistory": "Панель истории",
-    "projectsLog": "Git log panel",
+    "projectsLog": "Панель Git log",
     "projectsFind": "Найти в файлах",
     "projectsGoToFile": "Перейти к файлу",
     "projectsNextChange": "Следующее изменение",
