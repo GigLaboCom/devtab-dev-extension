@@ -14,8 +14,8 @@
  *   CodeNavigationSetting  the page's «Code navigation» (./navigation.ts, D64): Off or By name (the default), one key
  *                          in chrome.storage.local; the source it names is seam `NavigationSource`
  *                          (src/projects/navigation.ts)
- *   CodeCompletionSetting  the page's «Code completion» (./completion.ts, D66): Off or Words and project names (the
- *                          default), one key in chrome.storage.local
+ *   CodeCompletionSetting  the page's «Code completion» (./completion.ts, D66): Off or Words (the default; «Words and
+ *                          project names» when level 2 appears), one key in chrome.storage.local
  *   CompletionSource       what the editors complete from (./completionSource.ts, D66): the factory `completionSource`
  *                          makes the source the setting names — Off, or level 1 in every editor and level 2 at a
  *                          project's file where the companion has the methods (none yet)

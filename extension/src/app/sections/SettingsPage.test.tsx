@@ -312,7 +312,7 @@ describe('«Code completion» (D66)', { timeout: 30_000 }, () => {
     return within(found).getByRole('radio', { checked: true }).textContent;
   };
 
-  it('stands next to «Code navigation» with Off and Words and project names; the latter while nothing is stored', async () => {
+  it('stands first among the general rows of Editor, not in «In a project», with Off and Words; the latter while nothing is stored', async () => {
     const { storage } = setup('#/settings/editor');
     const found = await row();
     const group = within(found).getByRole('radiogroup', { name: 'Code completion' });
@@ -320,9 +320,14 @@ describe('«Code completion» (D66)', { timeout: 30_000 }, () => {
       within(group)
         .getAllByRole('radio')
         .map(r => r.textContent),
-    ).toEqual(['Off', 'Words and project names']);
-    await settle(async () => expect(await choiceOf()).toBe('Words and project names'));
-    expect(found.previousElementSibling?.getAttribute('data-setting')).toBe('code-navigation');
+    ).toEqual(['Off', 'Words']);
+    await settle(async () => expect(await choiceOf()).toBe('Words'));
+    // It holds in every editor (D66): among the general rows, before the values a profile keeps.
+    expect(found.closest('[data-settings="editor"]')).toBeTruthy();
+    expect(found.closest('[data-settings="editor-projects"]')).toBeNull();
+    const indent = document.querySelector('[data-settings="editor"] [data-setting="indentStyle"]')!;
+    expect(found.compareDocumentPosition(indent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('[data-settings="editor-projects"] [data-setting="code-navigation"]')).toBeTruthy();
     // The precise level is not offered (D64, D66: language servers run the project's code).
     expect(found.textContent).not.toMatch(/precise|language server/i);
     expect(storage.rows.has(CODE_COMPLETION_KEY)).toBe(false);
@@ -330,12 +335,12 @@ describe('«Code completion» (D66)', { timeout: 30_000 }, () => {
 
   it('a choice is kept at once under its key, read back after a reload, and followed from another page', async () => {
     const { storage } = setup('#/settings/editor');
-    await settle(async () => expect(await choiceOf()).toBe('Words and project names'));
+    await settle(async () => expect(await choiceOf()).toBe('Words'));
     await act(async () => fireEvent.click(within(await row()).getByRole('radio', { name: 'Off' })));
     await settle(() => expect(storage.rows.get(CODE_COMPLETION_KEY)).toBe('off'));
     expect(await choiceOf()).toBe('Off');
     await act(async () => storage.area.set({ [CODE_COMPLETION_KEY]: 'words' }));
-    await settle(async () => expect(await choiceOf()).toBe('Words and project names'));
+    await settle(async () => expect(await choiceOf()).toBe('Words'));
     cleanup();
     setup('#/settings/editor', { [CODE_COMPLETION_KEY]: 'off' });
     await settle(async () => expect(await choiceOf()).toBe('Off'));

@@ -1,6 +1,6 @@
 /**
  * «Code completion» at the page's editors (D66): the setting reaches every editor as data (`viewer/set-completion`) —
- * a scratch, a project's file — Words and project names by default, Off without a reload; level 2 is asked for only at
+ * a scratch, a project's file — Words by default, Off without a reload; level 2 is asked for only at
  * a project's file and only where the companion's methods are there (none yet, so never in the shipped page); without
  * the setting nothing is sent and the module stays Off. The editor page in the iframe is played by a fake that records
  * what the section posts.

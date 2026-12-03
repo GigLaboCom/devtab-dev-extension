@@ -2,7 +2,8 @@
  * What draws each block of the Settings page (./catalog.ts): a record over the block ids, so a block without a renderer
  * does not compile. The existing parts are drawn as they are — the editor's settings and profiles, the shortcuts, the
  * history, the licence and the plans, the tools' setting —, the small blocks that were inline in SettingsPage.tsx are
- * here (with «Code navigation» and «Code completion» in «In a project», D64, D66), and «Projects & Companion» is a chunk of its own
+ * here (with «Code navigation» in «In a project», D64; «Code completion» holds in every editor and stands among the
+ * general rows of Editor, ./CodeCompletionRow.tsx, D66), and «Projects & Companion» is a chunk of its own
  * (./companion/CompanionSettings.tsx), loaded when its tab opens.
  * What a block says where the edition leaves its feature out is its Pro notice (src/proNotice): a block names its
  * feature and place, never words of its own.
@@ -17,7 +18,6 @@ import { ShortcutSettings } from '../sections/ShortcutSettings';
 import { ThemePicker } from '../ThemePicker';
 import { ToolSettings } from '../tools/ToolSettings';
 import { compareActions } from '@src/compare/actions';
-import { CODE_COMPLETION, isCodeCompletion } from '@src/editorSettings/completion';
 import { CODE_NAVIGATION, isCodeNavigation } from '@src/editorSettings/navigation';
 import { languageSource } from '@src/i18n';
 import { browserLanguages, readChoiceCopy } from '@src/i18n/choice';
@@ -37,7 +37,6 @@ import type { PlansChoice } from './PlansPart';
 import type { ThemePref } from '@extension/theme';
 import type { SourceState } from '@src/edition/source';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
-import type { CodeCompletion, CodeCompletionSetting } from '@src/editorSettings/completion';
 import type { CodeNavigation, CodeNavigationSetting } from '@src/editorSettings/navigation';
 import type { HistoryHost } from '@src/history/behaviors';
 import type { LanguageChoice } from '@src/i18n/choice';
@@ -240,59 +239,6 @@ const CodeNavigationRow = ({ setting }: { setting: CodeNavigationSetting }): Rea
   );
 };
 
-/**
- * «Code completion» (D66): Off, or Words and project names — the default —, from the store the shell's editor settings
- * name (src/editorSettings/completion.ts), followed live. It holds in every editor (level 1), not only in a project's;
- * which source each choice makes is seam `CompletionSource` (src/editorSettings/completionSource.ts); this row only
- * keeps the choice. A third choice (precise, language servers) is hidden: the list of choices is `CODE_COMPLETION`.
- */
-const CodeCompletionRow = ({ setting }: { setting: CodeCompletionSetting }): ReactElement => {
-  const T = SETTINGS_TEXT.editorProjects;
-  const [choice, setChoice] = useState<CodeCompletion | null>(null);
-  useEffect(() => {
-    let live = true;
-    void setting.get().then(value => live && setChoice(value));
-    const stop = setting.subscribe?.(value => live && setChoice(value));
-    return () => {
-      live = false;
-      stop?.();
-    };
-  }, [setting]);
-  const words: Record<CodeCompletion, string> = { off: T.completionOff, words: T.completionWords };
-  return (
-    <div className="kit-settings-row" data-setting="code-completion" data-choice={choice ?? undefined}>
-      <div className="kit-settings-text">
-        <span id="settings-code-completion" className="kit-settings-label">
-          {T.completion}
-        </span>
-        <span id="settings-code-completion-hint" className="kit-settings-hint">
-          {T.completionHint}
-        </span>
-      </div>
-      <ToggleGroup
-        type="single"
-        variant="segmented"
-        size="sm"
-        aria-labelledby="settings-code-completion"
-        aria-describedby="settings-code-completion-hint"
-        disabled={choice === null}
-        value={choice ?? ''}
-        onValueChange={(value: string) => {
-          // Radix offers '' when the pressed item is pressed again; one is always chosen.
-          if (!isCodeCompletion(value)) return;
-          setChoice(value);
-          void setting.set(value);
-        }}>
-        {CODE_COMPLETION.map(value => (
-          <ToggleGroupItem key={value} value={value}>
-            {words[value]}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </div>
-  );
-};
-
 const EditorProjectsBlock = ({ features, editorSettings }: BlockContext): ReactElement => {
   const T = SETTINGS_TEXT.editorProjects;
   return (
@@ -322,7 +268,6 @@ const EditorProjectsBlock = ({ features, editorSettings }: BlockContext): ReactE
         </div>
       </div>
       {editorSettings?.navigation && <CodeNavigationRow setting={editorSettings.navigation} />}
-      {editorSettings?.completion && <CodeCompletionRow setting={editorSettings.completion} />}
     </Group>
   );
 };

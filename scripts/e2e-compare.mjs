@@ -577,7 +577,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
       copiedInEditor === editedText && pastedText === 'pasted by the keyboard\n',
       `copied ${copiedInEditor.length} characters; side now ${JSON.stringify(pastedText)}`,
     );
-    // Completion (D66, level 1, the default «Words and project names»): the editor's own list, drawn on the canvas, of
+    // Completion (D66, level 1, the default «Words»): the editor's own list, drawn on the canvas, of
     // the words of this side, the other side's and the language's keywords (Python: `pass`), this side's nearest first.
     // «pa»: pasted, pass — ↓ and Enter take the second; « pa» again: pass (now the nearest word), pasted — Tab takes the
     // first; Escape closes the list, and Enter is a line break again. Typing pauses between keys as a person's does.

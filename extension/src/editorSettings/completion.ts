@@ -1,5 +1,5 @@
 /**
- * The page's own setting «Code completion» (Settings → Editor, next to «Code navigation»; decision D66): whether the
+ * The page's own setting «Code completion» (Settings → Editor, among the general rows; decision D66): whether the
  * editors offer a list of completions while typing — `off`, or `words`, the default: the words of the open texts and
  * the language's keywords in every editor (a project's file, a file outside projects, a scratch, both sides of «Compare
  * code»), and in a project also the project's names through the companion, where it offers them. One key in
@@ -20,7 +20,7 @@ export const CODE_COMPLETION_KEY = 'codeCompletion';
  * imports — through language servers, which need a project the companion's code server trusts, so the project's own
  * code runs; the same lock as «Code navigation»'s third way (docs: tasks/companion-nav-lsp-probe.md). When it is chosen:
  * add `'precise'` here and to `CODE_COMPLETION` below (the setting then lists it, with its words in the catalogue
- * `settings`, `editorProjects.completionPrecise`), and its source to `COMPLETION_SOURCES` in ./completionSource.ts —
+ * `settings`, `editorCompletion.precise`), and its source to `COMPLETION_SOURCES` in ./completionSource.ts —
  * the page around them does not change.
  */
 export type CodeCompletion = 'off' | 'words'; // | 'precise' — hidden: language servers run the project's code (D64, D66)
@@ -32,7 +32,11 @@ export const CODE_COMPLETION: readonly CodeCompletion[] = [
   // 'precise', — language servers: hidden (D64, D66, see `CodeCompletion`)
 ];
 
-/** The default (D66: «Words and project names»). */
+/**
+ * The default (D66). The setting calls it «Words» while there is no level 2 — return «Words and project names» when
+ * level 2 appears (D66, «Умолчания по вопросам части 1–2»; the words are in app/settings/CodeCompletionRow.tsx). The
+ * key and the stored value `words` stay as they are: only the words change.
+ */
 export const CODE_COMPLETION_DEFAULT: CodeCompletion = 'words';
 
 export const isCodeCompletion = (value: unknown): value is CodeCompletion =>

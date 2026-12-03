@@ -40,11 +40,13 @@
     "navigation": "Navigation dans le code",
     "navigationHint": "D’un nom dans un fichier du projet jusqu’à l’endroit où il est déclaré. Par nom : le nom est recherché dans l’index du projet de l’app compagnon.",
     "navigationOff": "Désactivée",
-    "navigationByName": "Par nom (index)",
-    "completion": "Code completion",
-    "completionHint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords. In a project, also names from the companion’s index of the project.",
-    "completionOff": "Off",
-    "completionWords": "Words and project names"
+    "navigationByName": "Par nom (index)"
+  },
+  "editorCompletion": {
+    "label": "Code completion",
+    "hint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords.",
+    "off": "Off",
+    "words": "Words"
   },
   "newTab": {
     "label": "Un nouvel onglet ouvre",
@@ -343,7 +345,7 @@
       "description": "Aller d’un nom à l’endroit où il est déclaré : désactivée, ou par nom via l’index du projet."
     },
     "code-completion": {
-      "description": "Suggest words while typing: off, or words of the open text, keywords and a project’s names."
+      "description": "Suggest words while typing: off, or words of the open text and the language’s keywords."
     },
     "shortcuts": {
       "description": "Une touche pour chaque section, outil et commande sur les pages de cette extension."

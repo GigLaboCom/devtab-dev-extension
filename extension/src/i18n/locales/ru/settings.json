@@ -40,11 +40,13 @@
     "navigation": "Навигация по коду",
     "navigationHint": "От имени в файле проекта к месту, где оно объявлено. По имени: имя ищется в индексе проекта у компаньона.",
     "navigationOff": "Выкл.",
-    "navigationByName": "По имени (индекс)",
-    "completion": "Code completion",
-    "completionHint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords. In a project, also names from the companion’s index of the project.",
-    "completionOff": "Off",
-    "completionWords": "Words and project names"
+    "navigationByName": "По имени (индекс)"
+  },
+  "editorCompletion": {
+    "label": "Code completion",
+    "hint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords.",
+    "off": "Off",
+    "words": "Words"
   },
   "newTab": {
     "label": "Новая вкладка открывает",
@@ -348,7 +350,7 @@
       "description": "Переход от имени к месту, где оно объявлено: выключен или по имени через индекс проекта."
     },
     "code-completion": {
-      "description": "Suggest words while typing: off, or words of the open text, keywords and a project’s names."
+      "description": "Suggest words while typing: off, or words of the open text and the language’s keywords."
     },
     "shortcuts": {
       "description": "Клавиши для каждого раздела, инструмента и команды на страницах этого расширения."
