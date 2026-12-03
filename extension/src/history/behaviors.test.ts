@@ -8,8 +8,8 @@ import { FREE, PRO, switchableSource } from '../test/switchableSource';
 import { memoryStore } from '@workspace/tools-shared/history';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import type { HistoryChrome } from './behaviors';
-import type { HistoryDeclaration, HistoryStore } from '@workspace/tools-shared/history';
+import type { HistoryChrome, HistoryHost } from './behaviors';
+import type { CipherState, HistoryDeclaration, HistoryStore } from '@workspace/tools-shared/history';
 
 type Listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => void;
 
@@ -83,6 +83,34 @@ const settle = () => new Promise(r => setTimeout(r, 0));
 const until = async (ready: () => boolean) => {
   for (let turns = 0; !ready(); await settle()) if (++turns > 1_000) throw new Error('not ready after 1,000 turns');
 };
+/**
+ * The page's opening has read the master password's keyrings: the vault's first notification (its opening refreshes
+ * the vault). Call it right after `historyHost`, before the opening can finish. A password set before then could be
+ * overwritten by the opening's older read, and how long the opening takes is the machine's business.
+ */
+const vaultOpened = (host: HistoryHost) =>
+  new Promise<void>(resolve => {
+    const stop = host.vault.subscribe(() => {
+      stop();
+      resolve();
+    });
+  });
+/**
+ * Resolves when the page's vault is in `state` — now or at one of its notifications. Another page's unlock or lock
+ * reaches this one through chrome.storage.session; the page then reads the keyrings from IndexedDB and derives its keys
+ * with WebCrypto (HKDF, on Node's thread pool: real time, not turns). So a test waits for the page to say so, not for a
+ * number of turns.
+ */
+const vaultState = (host: HistoryHost, state: CipherState) =>
+  new Promise<void>(resolve => {
+    const check = () => {
+      if (host.vault.state() !== state) return;
+      stop();
+      resolve();
+    };
+    const stop = host.vault.subscribe(check);
+    check();
+  });
 
 const countRecords = (factory: IDBFactory) =>
   new Promise<number>((resolve, reject) => {
@@ -154,9 +182,9 @@ describe('the history composition root', () => {
     const env = { chrome: api, storage: { indexedDB: { factory, keyRange: IDBKeyRange } }, tools: TOOLS };
     const pageA = historyHost(env);
     const pageB = historyHost(env);
-    await settle();
+    await Promise.all([pageA, pageB].map(vaultOpened));
     await pageA.vault.setPassword('a throwaway test passphrase');
-    await settle();
+    await vaultState(pageB, 'unlocked');
     expect(pageB.vault.state()).toBe('unlocked');
     const held = session.rows.get(SESSION_KEYS_KEY) as { keys: Record<string, string> };
     expect(Object.keys(held.keys)).toEqual([pageA.vault.activeKid()]);
@@ -172,7 +200,7 @@ describe('the history composition root', () => {
     });
 
     await pageA.vault.lock();
-    await settle();
+    await vaultState(pageB, 'locked');
     expect(pageB.vault.state()).toBe('locked');
     expect(session.rows.has(SESSION_KEYS_KEY)).toBe(false);
     expect(await secret.open(id)).toEqual({ ok: false, reason: 'locked' });
@@ -187,7 +215,7 @@ describe('the history composition root', () => {
       tools: TOOLS,
       now: () => t,
     });
-    await settle();
+    await vaultOpened(host);
     await host.vault.setPassword('a throwaway test passphrase');
     t += 14 * 60_000;
     host.touch();
@@ -209,7 +237,7 @@ describe('the history composition root', () => {
       tools: TOOLS,
       now: () => t,
     });
-    await settle();
+    await vaultOpened(host);
     await host.vault.setPassword('a throwaway test passphrase');
     t += 60_000;
     host.touch(); // reads the keys, then writes its mark…
@@ -410,9 +438,8 @@ describe('the history root follows the source on an open page', () => {
       tools: TOOLS,
       source,
     });
-    await settle();
+    await vaultOpened(host);
     await host.vault.setPassword('a throwaway test passphrase');
-    await settle();
     expect(session.rows.has(SESSION_KEYS_KEY)).toBe(true);
     const history = host.factory.forOwner('json', DECLARATION);
     expect(history.status().gate).toBe('on');
