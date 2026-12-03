@@ -131,5 +131,10 @@
   "stripMore": "Ещё",
   "stripCopyAllEmpty": "Нечего копировать: текст пуст.",
   "stripWrapSideBySide": "При сравнении бок о бок строки не переносятся: они остаются на одном уровне с другой стороной.",
-  "stripNotCopied": "Не скопировано: {reason}"
+  "stripNotCopied": "Не скопировано: {reason}",
+
+  "completionWord": "word",
+  "completionKeyword": "keyword",
+  "completionOtherSide": "other side",
+  "completionProjectNames": "project names"
 }

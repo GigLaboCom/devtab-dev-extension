@@ -131,6 +131,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'project-profile': () => SETTINGS_TEXT.editorProjects.profile,
   editorconfig: () => SETTINGS_TEXT.editorProjects.editorconfig,
   'code-navigation': () => SETTINGS_TEXT.editorProjects.navigation,
+  'code-completion': () => SETTINGS_TEXT.editorProjects.completion,
   shortcuts: () => SETTINGS_TEXT.shortcuts.title,
   'shortcuts-reset': () => SETTINGS_TEXT.shortcuts.resetAll,
   'companion-connection': () => SETTINGS_TEXT.companion.connection,
@@ -307,6 +308,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'editor-projects',
       words: ['navigation', 'go to declaration', 'definition', 'jump', 'symbols', 'index', 'cmd click', 'editor'],
       anchor: ['[data-setting="code-navigation"]'],
+    },
+    {
+      id: 'code-completion',
+      block: 'editor-projects',
+      words: ['completion', 'autocomplete', 'suggestions', 'intellisense', 'keywords', 'words', 'editor'],
+      anchor: ['[data-setting="code-completion"]'],
     },
     {
       id: 'shortcuts',

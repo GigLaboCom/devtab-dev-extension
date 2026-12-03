@@ -7,7 +7,7 @@
  * last said the sides offer (`standing`).
  */
 import { TEXT } from './text';
-import { isFromViewer } from '@src/shared/viewerProtocol';
+import { isFromViewer, keepsThroughReplacement } from '@src/shared/viewerProtocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DiffShown, EditorStanding, Side } from '@extension/review-wasm';
 import type { KeyChord, ToViewer, ViewerCommand } from '@src/shared/viewerProtocol';
@@ -76,7 +76,10 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
   const send = (message: ToViewer): void => frame.current?.contentWindow?.postMessage(message, location.origin);
   const post = useCallback((message: ToViewer) => {
     if (readyRef.current) send(message);
-    else outbox.current = REPLACING.has(message.type) ? [message] : [...outbox.current, message];
+    else
+      outbox.current = REPLACING.has(message.type)
+        ? [...outbox.current.filter(keepsThroughReplacement), message]
+        : [...outbox.current, message];
   }, []);
   const request = useCallback(
     (make: (id: number) => Request) => {

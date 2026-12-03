@@ -16,7 +16,8 @@
  *   Editor                how the editors indent and show code, generally and by language, the profiles (Pro) —
  *                         app/settings/EditorSettingsGroup.tsx, D39; and what a project decides (its own profile, its
  *                         `.editorconfig`), said where it is chosen; «Code navigation» in a project's files (Off / By
- *                         name, D64 — src/editorSettings/navigation.ts)
+ *                         name, D64 — src/editorSettings/navigation.ts); «Code completion» in every editor (Off / Words
+ *                         and project names, D66 — src/editorSettings/completion.ts)
  *   Shortcuts             the user's keyboard shortcuts for every action (ShortcutSettings.tsx)
  *   Projects & Companion  the connection, the page's own settings for a file that arrives, and what the companion
  *                         decides — shown with the command that changes it, never set from here

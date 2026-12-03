@@ -40,7 +40,11 @@
     "navigation": "Navegación por el código",
     "navigationHint": "Desde un nombre en un archivo del proyecto hasta donde se declara. Por nombre: se busca el nombre en el índice del proyecto de la app complementaria.",
     "navigationOff": "Desactivada",
-    "navigationByName": "Por nombre (índice)"
+    "navigationByName": "Por nombre (índice)",
+    "completion": "Code completion",
+    "completionHint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords. In a project, also names from the companion’s index of the project.",
+    "completionOff": "Off",
+    "completionWords": "Words and project names"
   },
   "newTab": {
     "label": "Una pestaña nueva abre",
@@ -337,6 +341,9 @@
     },
     "code-navigation": {
       "description": "Ir de un nombre a donde se declara: desactivada, o por nombre mediante el índice del proyecto."
+    },
+    "code-completion": {
+      "description": "Suggest words while typing: off, or words of the open text, keywords and a project’s names."
     },
     "shortcuts": {
       "description": "Una tecla para cada sección, herramienta y comando de las páginas de esta extensión."

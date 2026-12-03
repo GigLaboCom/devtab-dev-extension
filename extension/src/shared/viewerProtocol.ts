@@ -20,10 +20,15 @@
  * `viewer/done` with its id — with `copied`, the text a Copy or Cut took, which the page puts on the clipboard (its
  * click is the activation) — or `viewer/error`. What the sides offer those commands comes up whenever it changes
  * (`viewer/standing`): flags, never text.
+ *
+ * Completion (D66) is told as data, `viewer/set-completion` — Off or the words of the texts — whenever the page's
+ * setting changes; the editor completes by itself (level 1). Level 2, the editor asking the page for a project's names,
+ * has no messages here yet: no source asks for it until the companion lists its methods.
  */
 import type { KeyChord } from './keys';
 import type {
   CompareRequest,
+  CompletionOptions,
   DiffPayload,
   DiffShown,
   EditorCommand,
@@ -69,7 +74,15 @@ export type ToViewer =
   /** How a side's editor (both without `side`) indents and shows its text from now on; no answer. */
   | { type: 'viewer/set-editor-settings'; side?: Side; settings: EditorSettings }
   /** One of the editor's commands on a side, as its key runs it; Paste carries the page's clipboard text. */
-  | { type: 'viewer/command'; id: number; side: Side; command: ViewerCommand; text?: string };
+  | { type: 'viewer/command'; id: number; side: Side; command: ViewerCommand; text?: string }
+  /**
+   * Whether and how both editors complete what is typed (D66), from now on; no answer. A setting, not part of what is
+   * shown: a replacing request that waits does not drop it (`keepsThroughReplacement`).
+   */
+  | { type: 'viewer/set-completion'; options: CompletionOptions };
+
+/** A message that waits for the editor with a replacing request after it, instead of being dropped by it. */
+export const keepsThroughReplacement = (message: ToViewer): boolean => message.type === 'viewer/set-completion';
 
 /** What `viewer/command` may run: the editor's own commands, and Paste with the page's text. */
 export type ViewerCommand = EditorCommand | 'paste';
@@ -186,6 +199,8 @@ export const isToViewer = (data: unknown): data is ToViewer => {
       return isIndex(data.index);
     case 'viewer/set-editor-settings':
       return (data.side === undefined || isSide(data.side)) && isObject(data.settings);
+    case 'viewer/set-completion':
+      return isObject(data.options) && typeof data.options.level === 'string';
     case 'viewer/command':
       return (
         isId(data.id) &&

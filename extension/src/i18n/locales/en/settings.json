@@ -40,7 +40,11 @@
     "navigation": "Code navigation",
     "navigationHint": "From a name in a project’s file to where it is declared. By name: looked up by the name in the companion’s index of the project.",
     "navigationOff": "Off",
-    "navigationByName": "By name (index)"
+    "navigationByName": "By name (index)",
+    "completion": "Code completion",
+    "completionHint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords. In a project, also names from the companion’s index of the project.",
+    "completionOff": "Off",
+    "completionWords": "Words and project names"
   },
   "newTab": {
     "label": "A new tab opens",
@@ -332,6 +336,9 @@
     },
     "code-navigation": {
       "description": "Go from a name to where it is declared: off, or by name through the project’s index."
+    },
+    "code-completion": {
+      "description": "Suggest words while typing: off, or words of the open text, keywords and a project’s names."
     },
     "shortcuts": {
       "description": "A key for every section, tool and command on this extension’s pages."

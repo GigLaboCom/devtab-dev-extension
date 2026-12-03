@@ -1,4 +1,4 @@
-import { chordOf, isFromViewer, isMac, isToViewer, sameChord } from './viewerProtocol';
+import { chordOf, isFromViewer, isMac, isToViewer, keepsThroughReplacement, sameChord } from './viewerProtocol';
 import { describe, expect, it } from 'vitest';
 
 const texts = { path: 'a.rs', language: 'rust', oldText: 'a\n', newText: 'b\n' };
@@ -126,5 +126,14 @@ describe('viewer protocol', () => {
     expect(sameChord(chordOf(event, true), { key: 's', mod: true, shift: true })).toBe(true);
     expect(isMac({ platform: 'MacIntel', userAgent: '' })).toBe(true);
     expect(isMac({ platform: 'Win32', userAgent: '' })).toBe(false);
+  });
+
+  it('completion is told as data and waits through a replacement, unlike what a replacement paints over', () => {
+    expect(isToViewer({ type: 'viewer/set-completion', options: { level: 'words', host: false } })).toBe(true);
+    expect(isToViewer({ type: 'viewer/set-completion', options: { level: 'off' } })).toBe(true);
+    expect(isToViewer({ type: 'viewer/set-completion', options: {} })).toBe(false);
+    expect(isToViewer({ type: 'viewer/set-completion' })).toBe(false);
+    expect(keepsThroughReplacement({ type: 'viewer/set-completion', options: { level: 'off' } })).toBe(true);
+    expect(keepsThroughReplacement({ type: 'viewer/set-editor-settings', settings: {} })).toBe(false);
   });
 });

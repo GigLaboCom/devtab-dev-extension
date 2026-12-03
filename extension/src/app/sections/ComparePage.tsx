@@ -21,6 +21,7 @@ import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
 import { EDITOR_TEXT } from '../editor/text';
+import { useEditorCompletion } from '../editor/useEditorCompletion';
 import { useEditorIndent } from '../editor/useEditorIndent';
 import { routeHash } from '../route';
 import { useOffer } from '../shell/sectionKeys';
@@ -43,7 +44,7 @@ import { COMPARE_TEXT } from '@src/compare/text';
 import { DEFAULT_PROFILE } from '@src/editorSettings/profiles';
 import { keyLabel } from '@src/shared/keyLabels';
 import { VIEWER_PAGE } from '@src/shared/pages';
-import { chordOf, isFromViewer, isMac, sameChord } from '@src/shared/viewerProtocol';
+import { chordOf, isFromViewer, isMac, keepsThroughReplacement, sameChord } from '@src/shared/viewerProtocol';
 import { Button } from '@workspace/ui/button';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
@@ -163,7 +164,11 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
 
   const post = useCallback((message: ToViewer) => {
     if (viewerReady.current) frame.current?.contentWindow?.postMessage(message, location.origin);
-    else outbox.current = message.type === 'viewer/compare' ? [message] : [...outbox.current, message];
+    else
+      outbox.current =
+        message.type === 'viewer/compare'
+          ? [...outbox.current.filter(keepsThroughReplacement), message]
+          : [...outbox.current, message];
   }, []);
   // The user changed a shortcut (on any page): the editor hands up the new set from now on.
   const frameKeyList = frameKeys?.keys;
@@ -210,6 +215,8 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
     [post, read],
   );
   const indent = useEditorIndent(editorSettings, post, DEFAULT_LANGUAGE);
+  // Completion (D66): level 1 on both sides; no project here, so never level 2.
+  useEditorCompletion(editorSettings, post);
   const indentRef = useRef(indent);
   indentRef.current = indent;
   // The side whose indicator a shortcut opened.

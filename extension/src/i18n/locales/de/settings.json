@@ -40,7 +40,11 @@
     "navigation": "Code-Navigation",
     "navigationHint": "Von einem Namen in einer Datei des Projekts zu der Stelle, an der er deklariert ist. Nach Name: Der Name wird im Index des Projekts bei der Begleit-App nachgeschlagen.",
     "navigationOff": "Aus",
-    "navigationByName": "Nach Name (Index)"
+    "navigationByName": "Nach Name (Index)",
+    "completion": "Code completion",
+    "completionHint": "Suggestions while you type, in every editor: words of the open text and the language’s keywords. In a project, also names from the companion’s index of the project.",
+    "completionOff": "Off",
+    "completionWords": "Words and project names"
   },
   "newTab": {
     "label": "Ein neuer Tab öffnet",
@@ -332,6 +336,9 @@
     },
     "code-navigation": {
       "description": "Vom Namen zur Stelle, an der er deklariert ist: aus oder nach Name über den Index des Projekts."
+    },
+    "code-completion": {
+      "description": "Suggest words while typing: off, or words of the open text, keywords and a project’s names."
     },
     "shortcuts": {
       "description": "Eine Taste für jeden Bereich, jedes Tool und jeden Befehl auf den Seiten dieser Erweiterung."

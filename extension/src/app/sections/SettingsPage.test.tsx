@@ -8,6 +8,7 @@
 import { App } from '../App';
 import { FOUND_MS, areaOf, settingEntries } from '../settings/catalog';
 import { fixedSource } from '@src/edition/fixed';
+import { CODE_COMPLETION_KEY } from '@src/editorSettings/completion';
 import { CODE_NAVIGATION_KEY } from '@src/editorSettings/navigation';
 import { memoryHistoryHost } from '@src/history/behaviors';
 import { ownNewTab } from '@src/newTab/ownNewTab';
@@ -296,6 +297,56 @@ describe('«Code navigation» (D64)', { timeout: 30_000 }, () => {
     type('go to declaration');
     const list = await settle(() => screen.getByRole('listbox', { name: 'Matching settings' }));
     expect(within(list).getAllByRole('option')[0]!.textContent).toContain('Code navigation');
+  });
+});
+
+describe('«Code completion» (D66)', { timeout: 30_000 }, () => {
+  const row = () =>
+    settle(() => {
+      const found = document.querySelector<HTMLElement>('[data-setting="code-completion"]');
+      if (!found) throw new Error('no row «Code completion»');
+      return found;
+    });
+  const choiceOf = async () => {
+    const found = await row();
+    return within(found).getByRole('radio', { checked: true }).textContent;
+  };
+
+  it('stands next to «Code navigation» with Off and Words and project names; the latter while nothing is stored', async () => {
+    const { storage } = setup('#/settings/editor');
+    const found = await row();
+    const group = within(found).getByRole('radiogroup', { name: 'Code completion' });
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map(r => r.textContent),
+    ).toEqual(['Off', 'Words and project names']);
+    await settle(async () => expect(await choiceOf()).toBe('Words and project names'));
+    expect(found.previousElementSibling?.getAttribute('data-setting')).toBe('code-navigation');
+    // The precise level is not offered (D64, D66: language servers run the project's code).
+    expect(found.textContent).not.toMatch(/precise|language server/i);
+    expect(storage.rows.has(CODE_COMPLETION_KEY)).toBe(false);
+  });
+
+  it('a choice is kept at once under its key, read back after a reload, and followed from another page', async () => {
+    const { storage } = setup('#/settings/editor');
+    await settle(async () => expect(await choiceOf()).toBe('Words and project names'));
+    await act(async () => fireEvent.click(within(await row()).getByRole('radio', { name: 'Off' })));
+    await settle(() => expect(storage.rows.get(CODE_COMPLETION_KEY)).toBe('off'));
+    expect(await choiceOf()).toBe('Off');
+    await act(async () => storage.area.set({ [CODE_COMPLETION_KEY]: 'words' }));
+    await settle(async () => expect(await choiceOf()).toBe('Words and project names'));
+    cleanup();
+    setup('#/settings/editor', { [CODE_COMPLETION_KEY]: 'off' });
+    await settle(async () => expect(await choiceOf()).toBe('Off'));
+  });
+
+  it('the search finds it by what people call it', async () => {
+    setup('#/settings/general');
+    await selected();
+    type('autocomplete');
+    const list = await settle(() => screen.getByRole('listbox', { name: 'Matching settings' }));
+    expect(within(list).getAllByRole('option')[0]!.textContent).toContain('Code completion');
   });
 });
 

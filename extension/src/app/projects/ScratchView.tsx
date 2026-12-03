@@ -34,6 +34,7 @@ import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
 import { EDITOR_TEXT } from '../editor/text';
+import { useEditorCompletion } from '../editor/useEditorCompletion';
 import { useEditorIndent } from '../editor/useEditorIndent';
 import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
@@ -149,6 +150,8 @@ export const ScratchView = ({
   const { request, post, read } = editor;
   readRef.current = read;
   const indent = useEditorIndent(editorSettings, post);
+  // Completion (D66): level 1 — no project here.
+  useEditorCompletion(editorSettings, post);
   const indentRef = useRef(indent);
   indentRef.current = indent;
   const [indentOpen, setIndentOpen] = useState(false);
