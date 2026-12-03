@@ -28,10 +28,17 @@
  * section's Save, the very action of ⌘S (`flush('explicit')`), greyed with the reason when the file is read only or
  * there is nothing new to save. Its Wrap long lines and Show whitespace are a choice for this file over the saved
  * settings, kept like the indicator's (the file and diff views of one path share it).
+ *
+ * Navigation by name (D64; ./useEditorNavigation.ts): while the file itself is shown and «Code navigation» is not Off,
+ * ⌘-click (Ctrl-click) on a name and «Go to declaration» open where it is declared — one place at once, several in a
+ * list (./SymbolPicker.tsx), none as a quiet line in the bar —; «Back to where I was» returns, «File structure» lists
+ * what the file declares. Only with a companion that lists the index's methods; with an older one the keys say so.
  */
 import { errorLine } from './errors';
+import { SymbolPicker } from './SymbolPicker';
 import { TEXT, formatSize, formatTime, printable } from './text';
 import { useEditorFrame } from './useEditorFrame';
+import { useEditorNavigation } from './useEditorNavigation';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
@@ -46,6 +53,7 @@ import { decidingFiles } from '@src/editorSettings/project';
 import { createAutosave } from '@src/projects/autosave';
 import { backendCompletions, offersCompletions } from '@src/projects/completions';
 import { toLineHunks } from '@src/projects/hunks';
+import { backendSymbols, offersSymbols } from '@src/projects/symbols';
 import { isCompanionError } from '@src/projects/types';
 import { VIEWER_PAGE } from '@src/shared/pages';
 import { isMac, sameChord } from '@src/shared/viewerProtocol';
@@ -59,6 +67,7 @@ import type { Clipboard } from '@src/compare/clipboard';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { ProjectEditorSettings, ProjectFiles, ProjectSettings } from '@src/editorSettings/project';
 import type { Autosave, SaveState } from '@src/projects/autosave';
+import type { NavigationSourceFactory } from '@src/projects/navigation';
 import type { ProjectSaverFactory } from '@src/projects/projectSaver';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
@@ -87,6 +96,8 @@ export interface EditorPaneProps {
   fileSaver: ProjectSaverFactory;
   /** The editor strip's clipboard (seam `Clipboard`); absent: no strip. */
   clipboard?: Clipboard;
+  /** Makes the source behind «Code navigation» (seam `NavigationSource`, D64); absent: the default factory. */
+  navigation?: NavigationSourceFactory;
 }
 
 const saveText = (state: SaveState): string => {
@@ -127,6 +138,7 @@ export const EditorPane = ({
   editorSettings,
   fileSaver,
   clipboard,
+  navigation: navigationFactory,
 }: EditorPaneProps): ReactElement => {
   const { backend, project, path, view, reveal, changed, generation } = workspace;
   const [content, setContent] = useState<Content>({ kind: 'none' });
@@ -156,6 +168,7 @@ export const EditorPane = ({
     },
     onError: message => workspace.setError(message),
     onCompletion: message => completionAsk.current(message),
+    onDeclaration: request => declare.current(request),
   });
   const { request, post, read } = editor;
   const indent = useEditorIndent(editorSettings, post, 'text', project.id);
@@ -185,6 +198,25 @@ export const EditorPane = ({
   });
   const completionAsk = useRef(completion.ask);
   completionAsk.current = completion.ask;
+  // Navigation by name (D64): with the companion's symbol methods, where it lists them (followed like completion's).
+  const offersNavigation = offersSymbols(backend.capabilities().methods);
+  const symbols = useMemo(() => (offersNavigation ? backendSymbols(backend) : undefined), [backend, offersNavigation]);
+  const navigation = useEditorNavigation(editorSettings, navigationFactory, post, keys, {
+    backend,
+    project: project.id,
+    path,
+    showing: content.kind === 'file',
+    symbols,
+    open: (target, at) => workspace.open(target, { kind: 'file' }, at),
+    say: setNote,
+    onJump: place => {
+      // For the e2e: where the latest jump sent the caret.
+      const el = frameRef.current;
+      if (el) el.dataset.navigated = `${place.path}:${place.line}:${place.column}`;
+    },
+  });
+  const declare = useRef(navigation.declare);
+  declare.current = navigation.declare;
   const indentRef = useRef(indent);
   indentRef.current = indent;
   const { profiles } = indent;
@@ -855,6 +887,7 @@ export const EditorPane = ({
           data-mode={editor.shown?.mode}
           data-changes={editor.shown?.changes}
           data-modified={editor.shown?.sides.new.modified ? '' : undefined}
+          data-back={navigation.backSteps || undefined}
         />
         {(content.kind === 'none' || content.kind === 'card' || editor.failed) && (
           <div className="kit-projects-card">
@@ -862,6 +895,13 @@ export const EditorPane = ({
           </div>
         )}
       </div>
+      <SymbolPicker
+        places={navigation.picker?.places ?? null}
+        title={navigation.picker?.title ?? ''}
+        where={navigation.picker?.where ?? 'path'}
+        onChoose={navigation.choose}
+        onClose={navigation.closePicker}
+      />
     </section>
   );
 };

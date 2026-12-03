@@ -25,6 +25,9 @@
     "projectsCommitChecked": "Valider",
     "projectsUndoCommit": "Annuler le dernier commit",
     "projectsAddProject": "Ajouter un projet",
-    "editorIndentation": "Indentation de ce fichier"
+    "editorIndentation": "Indentation de ce fichier",
+    "editorGoToDeclaration": "Go to declaration",
+    "editorBack": "Back to where I was",
+    "editorFileStructure": "File structure"
   }
 }

@@ -741,5 +741,20 @@
   "noDemo": {
     "notConnected": "L’app compagnon n’est pas connectée.",
     "projects": "Vos projets apparaissent ici dès que DevTab.Dev Companion est connecté sur votre ordinateur."
+  },
+  "navigation": {
+    "declarationsTitle": "Declarations of {name}",
+    "outlineTitle": "Structure of {file}",
+    "filter": "Filter",
+    "filterPlaceholder": "Type to filter",
+    "noMatch": "Nothing matches “{query}”.",
+    "notFound": "No declaration of {name} in the project",
+    "indexing": "The project’s index is still being built: try again in a moment",
+    "noAnswer": "The companion did not say where it is declared",
+    "unavailable": "Go to declaration needs a companion with the project’s index",
+    "outlineEmpty": "Nothing in this file is known to the project’s index",
+    "outlineNoAnswer": "The companion did not give this file’s structure",
+    "notInProject": "Go to declaration works in a project’s files",
+    "line": "line {line}"
   }
 }

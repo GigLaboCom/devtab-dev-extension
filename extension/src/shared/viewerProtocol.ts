@@ -27,18 +27,26 @@
  * (`viewer/completion-request`: a project's names, or the paths that continue one typed in a string); the page answers
  * with `viewer/completion-answer`, or not at all when it has nothing. A question the editor no longer wants (a newer
  * keystroke) comes up as `viewer/completion-cancel`: the page stops asking for it, and an answer sent anyway is dropped.
+ *
+ * Navigation (D64, «by name») is told as data too, `viewer/set-navigation` — whether the editors offer the jump from a
+ * name to where it is declared: only at a project's file, with a companion that lists the index's methods, the setting
+ * not Off. On, a ⌘-click (Ctrl-click) on a name comes up as `viewer/declaration-request`, and so does the page's key,
+ * sent down as `viewer/go-to-declaration` for the name at a side's caret; the page finds the declarations and shows
+ * them (a jump, a list, a quiet line). Nothing answers the request.
  */
 import type { KeyChord } from './keys';
 import type {
   CompareRequest,
   CompletionOptions,
   CompletionRequest,
+  DeclarationRequest,
   DiffPayload,
   DiffShown,
   EditorCommand,
   EditorSettings,
   EditorStanding,
   FileRequest,
+  NavigationOptions,
   Side,
   SideRequest,
   ViewMode,
@@ -85,10 +93,18 @@ export type ToViewer =
    */
   | { type: 'viewer/set-completion'; options: CompletionOptions }
   /** The page's answer to `viewer/completion-request` `id` (level 2): names, for paths a folder's with `/` after it. */
-  | { type: 'viewer/completion-answer'; id: number; names: string[] };
+  | { type: 'viewer/completion-answer'; id: number; names: string[] }
+  /**
+   * Whether both editors offer the jump to a declaration (D64), from now on; no answer. A setting like completion's:
+   * a replacing request that waits does not drop it.
+   */
+  | { type: 'viewer/set-navigation'; options: NavigationOptions }
+  /** The page's key «Go to declaration»: the name at the side's caret comes up as `viewer/declaration-request`. */
+  | { type: 'viewer/go-to-declaration'; side: Side };
 
 /** A message that waits for the editor with a replacing request after it, instead of being dropped by it. */
-export const keepsThroughReplacement = (message: ToViewer): boolean => message.type === 'viewer/set-completion';
+export const keepsThroughReplacement = (message: ToViewer): boolean =>
+  message.type === 'viewer/set-completion' || message.type === 'viewer/set-navigation';
 
 /** What `viewer/command` may run: the editor's own commands, and Paste with the page's text. */
 export type ViewerCommand = EditorCommand | 'paste';
@@ -123,6 +139,8 @@ export type FromViewer =
   | { type: 'viewer/completion-request'; request: CompletionRequest }
   /** The editor no longer wants the answer to that question. */
   | { type: 'viewer/completion-cancel'; id: number }
+  /** A name followed with ⌘-click (Ctrl-click) or the key (only while navigation is on): where is it declared. */
+  | { type: 'viewer/declaration-request'; request: DeclarationRequest }
   | GrammarNote;
 
 /**
@@ -213,6 +231,10 @@ export const isToViewer = (data: unknown): data is ToViewer => {
       return isObject(data.options) && typeof data.options.level === 'string';
     case 'viewer/completion-answer':
       return isId(data.id) && Array.isArray(data.names) && data.names.every(name => typeof name === 'string');
+    case 'viewer/set-navigation':
+      return isObject(data.options) && typeof data.options.declarations === 'boolean';
+    case 'viewer/go-to-declaration':
+      return isSide(data.side);
     case 'viewer/command':
       return (
         isId(data.id) &&
@@ -259,6 +281,16 @@ export const isFromViewer = (data: unknown): data is FromViewer => {
       );
     case 'viewer/completion-cancel':
       return isId(data.id);
+    case 'viewer/declaration-request':
+      return (
+        isObject(data.request) &&
+        isSide(data.request.side) &&
+        typeof data.request.name === 'string' &&
+        data.request.name !== '' &&
+        isIndex(data.request.line) &&
+        isIndex(data.request.column) &&
+        typeof data.request.language === 'string'
+      );
     case 'viewer/grammar':
       return (
         typeof data.language === 'string' &&

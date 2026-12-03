@@ -212,6 +212,15 @@ const words = textOf(
       forgetOf: (m: Message, name: string) => m({ name }),
       forgetConfirm: (m: Message, name: string) => m({ name }),
     },
+    /** Navigation by name (D64): the jump's list, the file's structure and the quiet lines. */
+    navigation: {
+      declarationsTitle: (m: Message, name: string) => m({ name }),
+      outlineTitle: (m: Message, file: string) => m({ file }),
+      noMatch: (m: Message, query: string) => m({ query }),
+      notFound: (m: Message, name: string) => m({ name }),
+      /** A 1-based line, as editors number them. */
+      line: (m: Message, line: number) => m({ line: formatNumber(line, { useGrouping: false }) }),
+    },
   },
   {
     // Commands for the terminal, shown verbatim and copyable: never translated.

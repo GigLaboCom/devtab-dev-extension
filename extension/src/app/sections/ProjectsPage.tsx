@@ -196,6 +196,7 @@ const Workspace = ({
               autosaveDelayMs={behaviors.autosaveDelayMs}
               fileSaver={behaviors.fileSaver}
               clipboard={behaviors.clipboard}
+              navigation={behaviors.navigation}
               onShowHistory={() => {
                 setHistoryAsked(n => n + 1);
                 ask('history');
