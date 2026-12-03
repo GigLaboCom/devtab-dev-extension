@@ -7,7 +7,7 @@ export * from './moment';
 export * from './duration';
 export * from './calendar';
 export * from './zones';
-export * from './say';
+export type * from './say';
 export { MAX_INPUT, OUT_OF_RANGE, clockChanges, clockChangeText, lengthOf, lengthWords } from './clock';
 export type { ClockChange } from './clock';
 // The component imports only its own logic: the shared pieces it needs come through here.
