@@ -252,9 +252,74 @@
   "publishTitle": "Branch veröffentlichen",
   "publishBody": "Dieser Push legt ihn dort an und verknüpft beide.",
   "behindRow": {
-    "one": "↓ {host} hat {count} neuen Commit auf {branch} (Stand Ihres letzten Fetch). Führen Sie zuerst im Terminal einen Pull aus:",
-    "other": "↓ {host} hat {count} neue Commits auf {branch} (Stand Ihres letzten Fetch). Führen Sie zuerst im Terminal einen Pull aus:"
+    "one": "↓ {host} hat {count} neuen Commit auf {branch} ({when}).",
+    "other": "↓ {host} hat {count} neue Commits auf {branch} ({when})."
   },
+  "behindPull": {
+    "one": "Führen Sie zuerst im Terminal einen Pull aus:",
+    "other": "Führen Sie zuerst im Terminal einen Pull aus:"
+  },
+  "fetchedAt": {
+    "at": "Stand Ihres letzten Fetch, {time}",
+    "unknown": "Stand Ihres letzten Fetch",
+    "never": "noch kein Fetch"
+  },
+  "fetchLine": {
+    "at": "Nichts Neues auf {host}, Stand Ihres letzten Fetch, {time}.",
+    "unknown": "Nichts Neues auf {host}, Stand Ihres letzten Fetch.",
+    "never": "{host} wurde noch nicht auf neue Commits geprüft."
+  },
+  "fetchRun": "Auf neue Commits prüfen",
+  "fetchRunTitle": "Fetch von {host}: neue Commits ansehen, ohne Ihre Dateien zu ändern.",
+  "fetching": "Prüfen …",
+  "fetched": {
+    "none": "{host} geprüft: nichts Neues auf {branch}.",
+    "some": {
+      "one": "{host} geprüft: {count} neuer Commit auf {branch}.",
+      "other": "{host} geprüft: {count} neue Commits auf {branch}."
+    }
+  },
+  "pullRun": "Pull",
+  "pullRunTitle": "Die neuen Commits von {host} in {branch} übernehmen: ein Fast-Forward, Ihre Änderungen bleiben.",
+  "pulling": "Pull läuft …",
+  "pulled": {
+    "upToDate": "Nichts zu holen: {branch} hatte schon alles von {host}.",
+    "pulled": {
+      "one": "{count} Commit von {host} in {branch} gepullt.",
+      "other": "{count} Commits von {host} in {branch} gepullt."
+    }
+  },
+  "you": "Ihnen",
+  "undoOtherNotOnRemote": "Er ist auf keinem Remote, daher ändert sich anderswo nichts.",
+  "secretChange": "Geheim",
+  "secretChangeTitle": "Diese Datei enthält Geheimnisse: Sie wird nicht für den Commit ausgewählt, solange Sie sie nicht selbst auswählen, und „Änderungen verwerfen“ lässt sie unberührt.",
+  "fetch": {
+    "network": "{host} ist nicht erreichbar. Es wurde nichts abgerufen.",
+    "authFailed": "{host} hat die Zugangsdaten Ihres Git (Credential-Helper oder SSH-Agent) nicht akzeptiert. Führen Sie einmal im Terminal einen Fetch aus, um sie einzurichten.",
+    "needsInput": "Git oder SSH wollte etwas fragen – einen Benutzernamen, ein Passwort, die Passphrase eines Schlüssels oder einen Host-Schlüssel. Die Seite beantwortet das nie. Führen Sie den Fetch im Terminal aus:",
+    "timeout": "Der Fetch lief länger als {limit} und wurde abgebrochen.",
+    "other": "Git konnte von {host} nichts fetchen. Führen Sie den Fetch im Terminal aus, um den Grund zu sehen:",
+    "noRemote": "Es gibt kein Remote zum Prüfen, oder mehrere, und nichts wählt zwischen ihnen. Sehen Sie sie im Terminal an:",
+    "notAllowed": "Die Seite prüft nur ein Remote, auf das Pushes dieses Projekts erlaubt sind. Erlauben Sie dort Pushes im Terminal und prüfen Sie dann erneut:",
+    "address": "Dieses Remote holt von einem anderen Host als dem, auf den Pushes erlaubt sind, deshalb prüft die Seite es nicht. Führen Sie den Fetch im Terminal aus:",
+    "wait": "Dieses Projekt wurde gerade erst geprüft. Prüfen Sie in {seconds} s erneut.",
+    "cancelled": "Die Prüfung wurde abgebrochen.",
+    "retry": "Erneut prüfen"
+  },
+  "pull": {
+    "diverged": "Auf {branch} gibt es eigene Commits, die {host} nicht hat, daher ist das kein Fast-Forward. Führen Sie den Pull im Terminal aus, wo Git mergen oder rebasen kann:",
+    "wouldOverwrite": "Ein Pull würde Ihre Änderungen in {paths} überschreiben. Committen oder verwerfen Sie sie zuerst, oder führen Sie den Pull im Terminal aus:",
+    "detached": "Sie sind auf keinem Branch, daher gibt es nichts zu pullen.",
+    "noUpstream": "Für {branch} wurde kein Upstream gefetcht. Führen Sie den Pull im Terminal aus:",
+    "operation": "Ein Merge, Rebase, Cherry-Pick oder Revert läuft gerade. Schließen Sie ihn zuerst im Terminal ab:",
+    "filter": "Eine Datei dieses Pulls läuft durch einen Filter des Repositorys (zum Beispiel Git LFS), den die Seite nicht ausführt. Führen Sie den Pull im Terminal aus:",
+    "secret": "Eine Datei dieses Pulls enthält Geheimnisse, und die Seite schreibt solche nie. Führen Sie den Pull im Terminal aus:",
+    "tooManyFiles": "Dieser Pull bringt zu viele Dateien für die Seite mit. Führen Sie den Pull im Terminal aus:",
+    "other": "Dieser Pull lässt sich nicht von der Seite aus ausführen. Führen Sie den Pull im Terminal aus:",
+    "interrupted": "Die Verbindung zur Begleit-App endete während des Pulls. Ob er abgeschlossen wurde, ist nicht bekannt: Sehen Sie sich die Änderungen an, sobald die Begleit-App wieder da ist.",
+    "cancelled": "Der Pull wurde abgebrochen. Es wurde nichts geändert."
+  },
+
   "lastCommit": "Letzter Commit",
   "now": "Jetzt",
 
@@ -518,6 +583,9 @@
     "nothingSelected": "Nichts zu committen: Die ausgewählten Dateien enthalten keine Änderung gegenüber HEAD.",
     "hunksUnsupported": "{path} kann nur als Ganzes committet werden: {why}. Wählen Sie die ganze Datei aus.",
     "thisFile": "Diese Datei",
+    "theRemote": "Remote",
+    "theBranch": "Branch",
+    "someFiles": "einige Dateien",
     "hunkReasons": {
       "binary": "sie ist binär",
       "not-utf8": "sie ist kein UTF-8",

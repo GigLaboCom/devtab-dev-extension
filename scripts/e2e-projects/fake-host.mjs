@@ -7,7 +7,7 @@
 // Steered through a folder (DEVTAB_FAKE_HOST_DIR, set by the wrapper the e2e writes):
 //   mode.json      read at start: { "mode": "normal" | "empty" | "fresh" | "version" | "not-running", "hostile", "big",
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
-//                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart" }
+//                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -21,7 +21,8 @@
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
 //                  5 s — and says `not-running` again while the companion is down), { "allowPush": true } (the
-//                  person ran `devtab push-allow`), { "hold": { "method": m } } (the calls of `m` wait unanswered,
+//                  person ran `devtab push-allow`), { "pushElsewhere": { project, commits } } (someone else pushed
+//                  to the remote's branch: what a fetch brings, ./companion.mjs), { "hold": { "method": m } } (the calls of `m` wait unanswered,
 //                  in order, until { "release": true } answers them: a state the page is in while it waits for an
 //                  answer lasts as long as the check needs to see it; a command holding both runs `hold` first)
 //   down-until     written by `stop`: until when the companion is down (ms since the epoch)
@@ -192,6 +193,7 @@ setInterval(() => {
       }
     }
     if (command.allowPush) companion.allowPush();
+    if (command.pushElsewhere) companion.pushElsewhere(command.pushElsewhere.project, command.pushElsewhere.commits);
     if (command.stop) {
       writeFileSync(join(DIR, 'down-until'), String(Date.now() + (command.stop.forMs ?? 0)));
       notRunning('the companion stopped; run `devtab doctor`');

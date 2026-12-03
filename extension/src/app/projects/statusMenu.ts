@@ -2,7 +2,7 @@
  * The Commit view's changes, their own menu (D65): a right click on a changed file, Shift+F10 or the menu key offers
  * what an editor's changes list offers — Show diff, Open file (not for a deleted one), and in a project that commits
  * Discard changes… on that file alone: the panel's own question (./RollbackDialog.tsx) with that one path, whatever is
- * checked. A folder's row, a group's title and the space around keep Chrome's menu.
+ * checked (inactive on a file that holds secrets). A folder's row, a group's title and the space around keep Chrome's menu.
  */
 import { TEXT } from './text';
 import { useContextMenu } from '@workspace/ui/context-menu';
@@ -57,13 +57,15 @@ export const useStatusMenu = ({
         title: gone ? TEXT.menu.fileDeleted : undefined,
       },
     ];
+    // A secret is never discarded from the page (D65 p. 4).
+    const secret = file.secret === true;
     if (!readOnly)
       entries.push('separator', {
         id: 'discard',
         label: TEXT.rollback,
         destructive: true,
-        disabled: !discards,
-        title: discards ? undefined : TEXT.notOffered,
+        disabled: !discards || secret,
+        title: secret ? TEXT.secretChangeTitle : discards ? undefined : TEXT.notOffered,
         onSelect: () => {
           setOnly(file.path);
           onDiscard();

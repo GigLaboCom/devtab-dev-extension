@@ -9,7 +9,7 @@ import { CONTRACT_METHODS } from './api/types.gen';
 import { WRITE_METHODS, isCompanionError } from './types';
 import { describe, expect, it } from 'vitest';
 import type { ProjectBackend } from './backend';
-import type { CompanionEvent, ErrorCode, Method, ProjectSummary, TreeEntry } from './types';
+import type { CompanionEvent, ErrorCode, Method, ProjectSummary, Result, TreeEntry } from './types';
 
 export interface ProjectBackendHarness {
   backend: ProjectBackend;
@@ -330,6 +330,34 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       });
       expect(gone.trashed).toEqual([path]);
       await rejects(backend.call('file.read', { project: mine.id, path }), 'not-found');
+      backend.dispose();
+    });
+
+    it('fetches only when asked and pulls only a fast-forward: answers in the contract’s shape, or its refusals', async () => {
+      const { backend, mine, view, offers } = await open();
+      if (!offers('git.fetch') || !offers('git.pull')) return;
+      if (view) {
+        await rejects(backend.call('git.fetch', { project: view.id }), 'not-mine');
+        await rejects(backend.call('git.pull', { project: view.id }), 'not-mine');
+      }
+      if (!mine) return;
+      const fetched = await backend.call('git.fetch', { project: mine.id }).catch((e: unknown) => e);
+      if (isCompanionError(fetched)) {
+        // Nothing ran (no remote, not one pushes are allowed to) or git could not: the command for the terminal.
+        expect(['fetch-unavailable', 'fetch-failed']).toContain(fetched.code);
+        expect(typeof fetched.data?.command).toBe('string');
+      } else {
+        const done = fetched as Result<'git.fetch'>;
+        expect(done.received).toBeLessThanOrEqual(done.behind);
+        const state = await backend.call('project.state', { project: mine.id });
+        expect([state.ahead, state.behind]).toEqual([done.ahead, done.behind]);
+        expect(state.lastFetchMs).toBe(done.lastFetchMs);
+      }
+      const pulled = await backend.call('git.pull', { project: mine.id }).catch((e: unknown) => e);
+      if (isCompanionError(pulled)) {
+        expect(pulled.code).toBe('pull-unavailable');
+        expect(typeof pulled.data?.reason).toBe('string');
+      } else expect((pulled as Result<'git.pull'>).pulled).toBeGreaterThanOrEqual(0);
       backend.dispose();
     });
 

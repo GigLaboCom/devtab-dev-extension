@@ -285,6 +285,29 @@ export interface CommitOutput {
   text: string;
 }
 
+/** `git.fetch` parameters. */
+export interface FetchParams {
+  project: string;
+  /** The remote to fetch, by name; without it, the remote of the current branch's upstream, else the only remote, else `origin`. */
+  remote?: string | null;
+}
+
+/** `git.fetch`: what came. */
+export interface Fetched {
+  /** As `project.state.ahead`, after the fetch. */
+  ahead: number;
+  /** As `project.state.behind`, after the fetch. */
+  behind: number;
+  /** As `project.state.lastFetchMs`, after the fetch. */
+  lastFetchMs?: number | null;
+  /** How many of `behind` came with this fetch (`behind` after less `behind` before, at least 0). */
+  received: number;
+  /** The remote fetched. */
+  remote: string;
+  /** The current branch's upstream (`origin/main`); null without one or on a detached HEAD. */
+  upstream?: string | null;
+}
+
 /** `git.hunks`. */
 export interface GitHunks {
   /** Whether hunks can be selected one by one. */
@@ -328,7 +351,7 @@ export interface CommitMessages {
 export interface Outgoing {
   /** The person already allowed pushes of this project to this remote's address (the companion's window or `devtab push-allow`); when false, the first `git.push` asks in the companion's window, or — without a window — answers `confirmation-unavailable` naming the command. */
   allowed: boolean;
-  /** Commits of the upstream the branch does not have, as of the person's last fetch (the companion does not fetch); null without an upstream. */
+  /** Commits of the upstream the branch does not have, as of the last fetch (`git.fetch` or the person's; nothing is fetched before a push); null without an upstream. */
   behindAtLastFetch?: number | null;
   /** The current branch. */
   branch: string;
@@ -354,6 +377,8 @@ export interface Outgoing {
 export interface OutgoingCommit {
   /** The author's name. */
   author: string;
+  /** The author's address is the repository's `user.email`, as `git.status.head.mine`. Absent from older companions. */
+  mine?: boolean;
   sha: string;
   /** The abbreviated id, as git abbreviates it in this repository. */
   short: string;
@@ -361,6 +386,20 @@ export interface OutgoingCommit {
   summary: string;
   /** The author's time. */
   timeMs: number;
+}
+
+/** `git.pull`: the fast-forward made. */
+export interface Pulled {
+  /** The current branch. */
+  branch: string;
+  /** The files changed on disk. */
+  files: number;
+  /** HEAD now. */
+  headSha: string;
+  /** The commits that came into the branch (0 when it had them all). */
+  pulled: number;
+  /** Its upstream (`origin/main`). */
+  upstream: string;
 }
 
 /** `git.push` parameters: only what the page saw. The remote, the branches and every flag are the companion's. */
@@ -424,6 +463,8 @@ export interface RolledBack {
 export interface GitStatus {
   branch?: string | null;
   files: StatusFile[];
+  /** The last commit (HEAD), for the window that undoes it: read with the companion's own git, guarded, in a writable project only. Null in a read-only project (no git of the companion's runs there), on a branch without commits, or when git could not tell. Absent from older companions. */
+  head?: HeadCommit | null;
   headSha?: string | null;
   /** Why not, when `headUndoable` is false; null when it is true. */
   headUndoReason?: HeadUndoReason | null;
@@ -441,6 +482,8 @@ export interface StatusFile {
   group: StatusGroup;
   path: string;
   renamedFrom?: string | null;
+  /** A secret by its name — the policy of `tree.list.secret` (`.env`, keys; not a template such as `.env.example`; the person's own names too), for every kind of change, a deleted file's too. The page does not check it for a commit by default and leaves it out of a rollback. Absent from older companions. */
+  secret?: boolean;
   /** The index holds a version of this file other than HEAD's (staged from a terminal). */
   stagedOutside: boolean;
 }
@@ -448,6 +491,21 @@ export interface StatusFile {
 export type Change = 'modified' | 'added' | 'deleted' | 'renamed' | 'conflicted' | 'untracked';
 
 export type StatusGroup = 'changes' | 'unversioned';
+
+/** The last commit of `git.status.head`. */
+export interface HeadCommit {
+  /** The author's name. */
+  author: string;
+  /** The author's address is the repository's `user.email` (ASCII letters compared without case, spaces around dropped); false without `user.email`. */
+  mine: boolean;
+  sha: string;
+  /** The abbreviated id, as git abbreviates it in this repository. */
+  short: string;
+  /** The first line of the message. */
+  summary: string;
+  /** The author's time. */
+  timeMs: number;
+}
 
 /** Why HEAD cannot be undone (`git.status.headUndoReason`). `detached`, `root`, `merge` and `pushed` are the `reason` that `git.undoCommit` answers with `undo-unavailable`. */
 export type HeadUndoReason = 'not-mine' | 'detached' | 'root' | 'merge' | 'pushed' | 'unknown';
@@ -760,7 +818,7 @@ export interface ClassResult {
 export interface ProjectStateResult {
   /** Commits on HEAD that the upstream's remote-tracking branch does not have; 0 without an upstream. Counted up to 10 000 (10 000 means that many or more) in a walk of at most 20 000 commits: when the walk ends first, as on a branch far from its upstream, a count under 10 000 is at least what it says. */
   ahead: number;
-  /** Commits on the upstream's remote-tracking branch that HEAD does not have, as of the person's last fetch (the companion never fetches); 0 without an upstream. Counted as `ahead` is: 10 000 means that many or more, and when the walk ends first a count under it is at least what it says. */
+  /** Commits on the upstream's remote-tracking branch that HEAD does not have, as of the last fetch (`git.fetch` or the person's; the companion never fetches on its own); 0 without an upstream. Counted as `ahead` is: 10 000 means that many or more, and when the walk ends first a count under it is at least what it says. */
   behind: number;
   branch?: string | null;
   class: ProjectClass;
@@ -770,6 +828,8 @@ export interface ProjectStateResult {
   hooks: string[];
   /** Whether the repository sets `core.hooksPath`. */
   hooksPath: boolean;
+  /** When the repository was last fetched — by `git.fetch` or by the person — as the time `FETCH_HEAD` of this working tree was written (ms since the epoch); null when it never was. Read from the repository's files, in any class; nothing runs. `behind` counts from that fetch. */
+  lastFetchMs?: number | null;
   /** The trusted folder the project lies in (`~/…`); null outside trusted folders. */
   location?: string | null;
   /** That folder's name. */
@@ -935,7 +995,7 @@ export interface OpenRequested {
   token: string;
 }
 
-/** `project.changed`: the project's class or state changed. */
+/** `project.changed`: the project's class or state changed, or what `project.state` says changed after a `git.fetch` or `git.pull` of the page (no data then: read `project.state` again). */
 export interface ProjectChanged {
   class?: ProjectClass | null;
   state?: ProjectRunState | null;
@@ -983,6 +1043,8 @@ export interface AnnouncedLimits {
   diskFloorBytes: number;
   /** A file's editing session ends after this many milliseconds without a write to it; a new session starts with a new "before" copy. */
   editSessionMs: number;
+  /** Longest a fetch with ssh and the credential helper may take, in milliseconds: then git and everything it started are stopped (`fetch-failed`, `reason: timeout`). */
+  fetchTimeoutMs: number;
   /** Most browser connections open at once, for the whole supervisor. */
   maxBrowserConnections: number;
   /** Most paths in one `files.changed` event (`more` above it). */
@@ -1031,6 +1093,8 @@ export interface AnnouncedLimits {
   maxTextBytes: number;
   /** Most entries of one `tree.list` answer (`truncated` above it). */
   maxTreeEntries: number;
+  /** Least time between the start of two fetches of one project, in milliseconds (`rate-limited` sooner). */
+  minFetchIntervalMs: number;
   /** Least time between the start of two pushes of one project, in milliseconds (`rate-limited` sooner). */
   minPushIntervalMs: number;
   /** Least time between two `file.save` of one file, in milliseconds (`rate-limited` sooner). */
@@ -1099,6 +1163,9 @@ export type ErrorCode =
   | 'push-detached'
   | 'push-timeout'
   | 'push-network'
+  | 'fetch-unavailable'
+  | 'fetch-failed'
+  | 'pull-unavailable'
   | 'confirmation-declined'
   | 'confirmation-unavailable'
   | 'confirmation-busy'
@@ -1147,6 +1214,8 @@ export interface ContractMethods {
   'folder.create': { params: PathParams; result: Written; stream: never };
   /** Commits the checked files and hunks (counted from HEAD) with the companion's own git, in a temporary index; the person's index keeps what they staged. Hooks run as in a terminal unless `runHooks` is false. Streams the output of git and the hooks; cancellable. Scope: mine. */
   'git.commit': { params: CommitParams; result: CommitResult; stream: CommitOutput };
+  /** Fetches one remote (the upstream's, by default) with the person's own git and credentials, only where pushes of the project are allowed already, running no hook of the project; answers how far the branch is from its upstream now and how many commits came. Cancellable. Scope: mine. */
+  'git.fetch': { params: FetchParams; result: Fetched; stream: never };
   /** The hunks of a file, HEAD against the disk. Scope: project. */
   'git.hunks': { params: PathParams; result: GitHunks; stream: never };
   /** git's user name and email and whether commits are signed. Scope: project. */
@@ -1155,6 +1224,8 @@ export interface ContractMethods {
   'git.messages': { params: ProjectParams; result: CommitMessages; stream: never };
   /** What a push of the current branch would send and where: the remote, the branch on it, whether the upstream is set, the outgoing commits (at most 100), whether the person already allowed pushes there. Reads only; no network. Scope: mine. */
   'git.outgoing': { params: ProjectParams; result: Outgoing; stream: never };
+  /** Fast-forwards the current branch to its upstream as of the last fetch, when the branch has no commits of its own and nothing on disk would be overwritten; a "before" copy of every file it changes first; runs no hook; never merges or rebases. No network. Scope: mine. */
+  'git.pull': { params: ProjectParams; result: Pulled; stream: never };
   /** Pushes the current branch to its upstream (or, without one, sets it) with the person's own git and credentials: never forced, never skipping `pre-push`, never tags. The first push of a project to a remote's address waits for the person's permission. Streams git's output with credentials replaced by `***` and the home folder written `~`; cancellable. Scope: mine. */
   'git.push': { params: PushParams; result: Pushed; stream: PushOutput };
   /** Brings files back to HEAD, whole, through the write policy and with a "before" copy of each; new files leave the index, and go to the Trash only with `deleteAdded`. Scope: mine. */
@@ -1276,7 +1347,7 @@ export interface ContractEvents {
   'history.gap': HistoryGap;
   /** Sent to one connection (`project` null): a person opened a file, or made or opened a scratch, and this page reported the latest focus (`page.activity`; for a scratch, only a page that named `scratch` in its `opens`); claim `token` with `openFile.claim`. */
   'open.requested': OpenRequested;
-  /** The project's class or state changed (for example, its folder went missing). */
+  /** The project's class or state changed (for example, its folder went missing), or — with no data — what `project.state` says changed after the page's `git.fetch` or `git.pull`: read it again. */
   'project.changed': ProjectChanged;
   /** Sent to every connection (`project` null): a project was added or removed, a class changed, or a trusted folder changed; read `projects.list` and `locations.list` again. */
   'projects.changed': ProjectsChanged;
@@ -1371,10 +1442,12 @@ export const CONTRACT_METHODS = [
   'files.find',
   'folder.create',
   'git.commit',
+  'git.fetch',
   'git.hunks',
   'git.identity',
   'git.messages',
   'git.outgoing',
+  'git.pull',
   'git.push',
   'git.rollback',
   'git.status',
@@ -1460,6 +1533,9 @@ export const CONTRACT_ERRORS = {
   'push-detached': 'push',
   'push-timeout': 'push',
   'push-network': 'push',
+  'fetch-unavailable': 'fetch',
+  'fetch-failed': 'fetch',
+  'pull-unavailable': 'fetch',
   'confirmation-declined': 'classes',
   'confirmation-unavailable': 'classes',
   'confirmation-busy': 'classes',

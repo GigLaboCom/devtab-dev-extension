@@ -261,10 +261,78 @@
   "publishTitle": "Publicar branch",
   "publishBody": "Este push o cria lá e liga os dois.",
   "behindRow": {
-    "one": "↓ {host} tem {count} novo commit em {branch} (até o seu último fetch). Faça pull no terminal primeiro:",
-    "many": "↓ {host} tem {count} novos commits em {branch} (até o seu último fetch). Faça pull no terminal primeiro:",
-    "other": "↓ {host} tem {count} novos commits em {branch} (até o seu último fetch). Faça pull no terminal primeiro:"
+    "one": "↓ {host} tem {count} novo commit em {branch} ({when}).",
+    "many": "↓ {host} tem {count} novos commits em {branch} ({when}).",
+    "other": "↓ {host} tem {count} novos commits em {branch} ({when})."
   },
+  "behindPull": {
+    "one": "Faça pull no terminal primeiro:",
+    "many": "Faça pull no terminal primeiro:",
+    "other": "Faça pull no terminal primeiro:"
+  },
+  "fetchedAt": {
+    "at": "até o seu último fetch, {time}",
+    "unknown": "até o seu último fetch",
+    "never": "nenhum fetch ainda"
+  },
+  "fetchLine": {
+    "at": "Nada novo em {host} até o seu último fetch, {time}.",
+    "unknown": "Nada novo em {host} até o seu último fetch.",
+    "never": "{host} ainda não foi verificado quanto a novos commits."
+  },
+  "fetchRun": "Verificar novos commits",
+  "fetchRunTitle": "Fetch de {host}: veja os novos commits sem alterar seus arquivos.",
+  "fetching": "Verificando…",
+  "fetched": {
+    "none": "{host} verificado: nada novo em {branch}.",
+    "some": {
+      "one": "{host} verificado: {count} novo commit em {branch}.",
+      "many": "{host} verificado: {count} novos commits em {branch}.",
+      "other": "{host} verificado: {count} novos commits em {branch}."
+    }
+  },
+  "pullRun": "Pull",
+  "pullRunTitle": "Trazer os novos commits de {host} para {branch}: um fast-forward, suas alterações ficam.",
+  "pulling": "Fazendo pull…",
+  "pulled": {
+    "upToDate": "Nada a trazer: {branch} já tinha tudo de {host}.",
+    "pulled": {
+      "one": "Pull de {count} commit de {host} para {branch}.",
+      "many": "Pull de {count} commits de {host} para {branch}.",
+      "other": "Pull de {count} commits de {host} para {branch}."
+    }
+  },
+  "you": "você",
+  "undoOtherNotOnRemote": "Ele não está em nenhum remoto, então nada muda em outro lugar.",
+  "secretChange": "Secreto",
+  "secretChangeTitle": "Este arquivo contém segredos: ele não é marcado para o commit a menos que você o marque, e “Descartar alterações” não mexe nele.",
+  "fetch": {
+    "network": "Não foi possível alcançar {host}. Nada foi obtido.",
+    "authFailed": "{host} não aceitou as credenciais do seu git (o assistente de credenciais ou o agente ssh). Faça um fetch uma vez no terminal para configurá-las.",
+    "needsInput": "O git ou o ssh quis perguntar algo — um nome de usuário, uma senha, a frase secreta de uma chave ou uma chave de host. A página nunca responde a isso. Faça o fetch no terminal:",
+    "timeout": "O fetch demorou mais de {limit} e foi interrompido.",
+    "other": "O git não conseguiu fazer fetch de {host}. Faça o fetch no terminal para ver o motivo:",
+    "noRemote": "Não há remoto para verificar, ou há mais de um e nada escolhe entre eles. Veja-os no terminal:",
+    "notAllowed": "A página verifica apenas um remoto para o qual os pushes deste projeto são permitidos. Permita pushes lá no terminal e verifique de novo:",
+    "address": "Este remoto faz fetch de outro host que não aquele para o qual os pushes são permitidos, então a página não o verifica. Faça o fetch no terminal:",
+    "wait": "Este projeto foi verificado há pouco. Verifique de novo em {seconds} s.",
+    "cancelled": "A verificação foi cancelada.",
+    "retry": "Verificar de novo"
+  },
+  "pull": {
+    "diverged": "Em {branch} há commits próprios que {host} não tem, então isso não é um fast-forward. Faça pull no terminal, onde o git pode fazer merge ou rebase:",
+    "wouldOverwrite": "Um pull sobrescreveria suas alterações em {paths}. Faça commit ou descarte-as primeiro, ou faça pull no terminal:",
+    "detached": "Você não está em nenhuma branch, então não há nada para trazer.",
+    "noUpstream": "Em {branch} não há upstream com fetch feito. Faça pull no terminal:",
+    "operation": "Um merge, rebase, cherry-pick ou revert está em andamento. Termine-o primeiro no terminal:",
+    "filter": "Um arquivo deste pull passa por um filtro do repositório (Git LFS, por exemplo), que a página não executa. Faça pull no terminal:",
+    "secret": "Um arquivo deste pull contém segredos, e a página nunca os grava. Faça pull no terminal:",
+    "tooManyFiles": "Este pull traz arquivos demais para a página. Faça pull no terminal:",
+    "other": "Este pull não pode ser feito pela página. Faça pull no terminal:",
+    "interrupted": "A conexão com o app complementar terminou durante o pull. Não se sabe se ele foi concluído: veja as alterações quando o app complementar voltar.",
+    "cancelled": "O pull foi cancelado. Nada foi alterado."
+  },
+
   "lastCommit": "Último commit",
   "now": "Agora",
 
@@ -534,6 +602,9 @@
     "nothingSelected": "Nada para o commit: os arquivos marcados não têm alterações em relação ao HEAD.",
     "hunksUnsupported": "{path} só pode ir inteiro para o commit: {why}. Marque o arquivo inteiro.",
     "thisFile": "Este arquivo",
+    "theRemote": "remoto",
+    "theBranch": "branch",
+    "someFiles": "alguns arquivos",
     "hunkReasons": {
       "binary": "é binário",
       "not-utf8": "não é UTF-8",

@@ -74,7 +74,38 @@ const words = textOf(
     undoOtherNotPushed: (m: Message, host: string) => m({ host }),
     pushRow: (m: Message, count: number, host: string) => m({ count, host }),
     publishRow: (m: Message, branch: string, host: string) => m({ branch, host }),
-    behindRow: (m: Message, count: number, host: string, branch: string) => m({ count, host, branch }),
+    /** The remote's commits the branch does not have, and as of when (`fetchedAt`). */
+    behindRow: (m: Message, count: number, host: string, branch: string, when: string) =>
+      m({ count, host, branch, when }),
+    behindPull: (m: Message, count: number) => m({ count }),
+    /** As of when the page knows what the remote has: the last fetch's time, a fetch of unknown time, or none. */
+    fetchedAt: (m: Message, time: string | null | undefined) =>
+      typeof time === 'string' ? m.sub('at', { time }) : time === null ? m.sub('never') : m.sub('unknown'),
+    /** Nothing new on the remote, as of the last fetch (`fetchedAt`'s three cases). */
+    fetchLine: (m: Message, host: string, time: string | null | undefined) =>
+      typeof time === 'string'
+        ? m.sub('at', { host, time })
+        : time === null
+          ? m.sub('never', { host })
+          : m.sub('unknown', { host }),
+    fetchRunTitle: (m: Message, host: string) => m({ host }),
+    fetched: (m: Message, count: number, host: string, branch: string) =>
+      count === 0 ? m.sub('none', { host, branch }) : m.sub('some', { count, host, branch }),
+    pullRunTitle: (m: Message, host: string, branch: string) => m({ host, branch }),
+    pulled: (m: Message, n: number, host: string, branch: string) =>
+      n === 0 ? m.sub('upToDate', { host, branch }) : m.sub('pulled', { count: n, host, branch }),
+    fetch: {
+      network: (m: Message, host: string) => m({ host }),
+      authFailed: (m: Message, host: string) => m({ host }),
+      timeout: (m: Message, limit: string) => m({ limit }),
+      other: (m: Message, host: string) => m({ host }),
+      wait: (m: Message, seconds: number) => m({ seconds }),
+    },
+    pull: {
+      diverged: (m: Message, branch: string, host: string) => m({ branch, host }),
+      wouldOverwrite: (m: Message, paths: string) => m({ paths }),
+      noUpstream: (m: Message, branch: string) => m({ branch }),
+    },
     hookFailed: (m: Message, hook: string) => m({ hook }),
     hookToolMissing: (m: Message, hook: string, tool: string) => m({ hook, tool }),
     push: {

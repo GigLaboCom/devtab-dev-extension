@@ -8,6 +8,7 @@ import { groupProjects } from './ProjectList';
 import { SidePanels } from './SidePanels';
 import { ProjectsPage } from '../sections/ProjectsPage';
 import { demoBackend } from '@src/projects/demo/backend';
+import { DEMO_PROJECTS } from '@src/projects/demo/data';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
 import { onlyScratches } from '@src/projects/scratch/factory';
@@ -20,6 +21,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Route } from '../route';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { DemoBackend } from '@src/projects/demo/backend';
+import type { DemoProjectSeed } from '@src/projects/demo/data';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 // The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
@@ -561,6 +563,9 @@ describe('the Commit window', () => {
     const dialog = await settle(() => screen.getByRole('dialog', { name: 'Push' }));
     expect(await settle(() => within(dialog).getByText('Ship and push'))).toBeTruthy();
     expect(within(dialog).getByText('main → origin/main on git.example.invalid')).toBeTruthy();
+    // The person's own commits say «you»; a colleague's, the name.
+    expect(within(dialog).getAllByText(/^you · /)).toHaveLength(2);
+    expect(within(dialog).getByText(/^Demo Reviewer · /)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Push' }));
     expect(
       await settle(() => within(dialog).getByText('Pushed 3 commits to git.example.invalid (main).')),
@@ -568,18 +573,153 @@ describe('the Commit window', () => {
     expect(lastStrip(panel)?.textContent).toContain('Pushed 3 commits to git.example.invalid (main).');
   });
 
-  it('behind its remote at the last fetch: one line with the command to pull, before any push', async () => {
-    const panel = await commitWindow('p_demo0settl');
-    const note = await settle(() => {
+  /** The line of the remote's commits this branch does not have. */
+  const behindLine = (panel: HTMLElement) =>
+    settle(() => {
       const found = panel.querySelector<HTMLElement>('[data-said="behind"]');
       if (!found) throw new Error('not said yet');
       return found;
     });
-    expect(note.textContent).toContain(
-      '↓ git.example.invalid has 2 new commits on main (as of your last fetch). Pull them in the terminal first:',
+
+  it('behind its remote: as of the last fetch and its time, «Check for new commits» fetches, «Pull» brings them in', async () => {
+    const panel = await commitWindow('p_demo0settl');
+    const note = await behindLine(panel);
+    expect(note.querySelector('.kit-projects-said-text')?.textContent).toMatch(
+      /^↓ git\.example\.invalid has 2 new commits on main \(as of your last fetch, .+\)\.$/,
+    );
+    // Nothing of its own to push: a fast-forward, a button — not the terminal.
+    expect(note.querySelector('[data-command]')).toBeNull();
+    expect(panel.querySelector('[data-push-line]')).toBeNull();
+    fireEvent.click(within(note).getByRole('button', { name: 'Check for new commits' }));
+    // The fetch brought one more: the line now counts three.
+    expect(
+      await settle(() => within(panel).getByText('Checked git.example.invalid: 1 new commit on main.')),
+    ).toBeTruthy();
+    await settle(() => expect(panel.querySelector('[data-said="behind"]')?.textContent ?? '').toContain('has 3 new'));
+    fireEvent.click(within(await behindLine(panel)).getByRole('button', { name: 'Pull' }));
+    expect(
+      await settle(() => within(panel).getByText('Pulled 3 commits from git.example.invalid into main.')),
+    ).toBeTruthy();
+    await settle(() => expect(panel.querySelector('[data-said="behind"]')).toBeNull());
+    // Nothing new now, as of that fetch; the files are the remote's.
+    const line = await settle(() => {
+      const found = panel.querySelector<HTMLElement>('[data-fetch-line]');
+      if (!found) throw new Error('not said yet');
+      return found;
+    });
+    expect(line.textContent).toMatch(
+      /^Nothing new on git\.example\.invalid as of your last fetch, .+\.Check for new commits$/,
+    );
+    expect((await backend.call('file.read', { project: 'p_demo0settl', path: 'worker/retry.go' })).text).toContain(
+      'func Retry',
+    );
+    expect((await backend.call('git.status', { project: 'p_demo0settl' })).files).toEqual([]);
+  });
+
+  it('a fetch that does not reach the remote: one line, «Check again» beside it', async () => {
+    backend.controls.failNextFetch('network');
+    const panel = await commitWindow('p_demo0settl');
+    fireEvent.click(within(await behindLine(panel)).getByRole('button', { name: 'Check for new commits' }));
+    const failed = await settle(() =>
+      within(panel).getByText('git.example.invalid could not be reached. Nothing was fetched.'),
+    );
+    const again = within(failed.closest<HTMLElement>('[data-said]')!).getByRole('button', { name: 'Check again' });
+    fireEvent.click(again);
+    expect(
+      await settle(() => within(panel).getByText('Checked git.example.invalid: 1 new commit on main.')),
+    ).toBeTruthy();
+    expect(within(panel).queryByText(/could not be reached/)).toBeNull();
+  });
+
+  it('a pull that would overwrite a changed file: refused with why and the command for the terminal', async () => {
+    const panel = await commitWindow('p_demo0settl');
+    backend.controls.changeOnDisk('p_demo0settl', 'main.go', 'package main\n');
+    fireEvent.click(within(await behindLine(panel)).getByRole('button', { name: 'Pull' }));
+    const said = await settle(() => {
+      const found = panel.querySelector<HTMLElement>('[data-said="pull-pull-unavailable"]');
+      if (!found) throw new Error('not said yet');
+      return found;
+    });
+    expect(said.textContent).toContain(
+      'Pulling would overwrite your changes in main.go. Commit or discard them first, or pull in the terminal:',
+    );
+    expect(said.querySelector('[data-command]')?.textContent).toBe(
+      'cd ~/work/teams/payments/settlement-worker && git pull --ff-only',
+    );
+    expect((await backend.call('git.status', { project: 'p_demo0settl' })).files.map(f => f.path)).toEqual(['main.go']);
+  });
+
+  it('behind with commits of its own to push: no Pull — the command for the terminal, and the fetch beside it', async () => {
+    backend = demoBackend({
+      wait: () => Promise.resolve(),
+      projects: DEMO_PROJECTS.map((p): DemoProjectSeed =>
+        p.id === 'p_demo0settl'
+          ? { ...p, commits: [...p.commits, { summary: 'Mine', author: 'Demo Developer', ago: 5, pushed: false }] }
+          : p,
+      ),
+    });
+    const panel = await commitWindow('p_demo0settl');
+    const note = await behindLine(panel);
+    expect(note.textContent).toMatch(/\(as of your last fetch, .+\)\. Pull them in the terminal first:/);
+    expect(note.querySelector('[data-command]')?.textContent).toBe('git pull');
+    expect(within(note).queryByRole('button', { name: 'Pull' })).toBeNull();
+    expect(within(note).getByRole('button', { name: 'Check for new commits' })).toBeTruthy();
+  });
+
+  it('a companion without fetch and pull: the line with the command to pull, as before, and no buttons', async () => {
+    backend = demoBackend({ wait: () => Promise.resolve(), without: ['git.fetch', 'git.pull'] });
+    const panel = await commitWindow('p_demo0settl');
+    const note = await behindLine(panel);
+    expect(note.textContent).toMatch(
+      /^↓ git\.example\.invalid has 2 new commits on main \(as of your last fetch, .+\)\. Pull them in the terminal first:/,
     );
     expect(note.querySelector('[data-command]')?.textContent).toBe('git pull');
+    expect(within(note).queryByRole('button', { name: 'Pull' })).toBeNull();
+    expect(within(note).queryByRole('button', { name: 'Check for new commits' })).toBeNull();
+    expect(panel.querySelector('[data-fetch-line]')).toBeNull();
     expect(panel.querySelector('[data-push-line]')).toBeNull();
+  });
+
+  it('nothing new as of the last fetch: a quiet line with «Check for new commits»; never fetched says so', async () => {
+    backend = demoBackend({
+      wait: () => Promise.resolve(),
+      projects: DEMO_PROJECTS.map((p): DemoProjectSeed => (p.id === LEDGER ? { ...p, fetchedAgo: null } : p)),
+    });
+    const panel = await commitWindow();
+    const line = await settle(() => {
+      const found = panel.querySelector<HTMLElement>('[data-fetch-line]');
+      if (!found) throw new Error('not said yet');
+      return found;
+    });
+    expect(line.textContent).toBe('git.example.invalid wasn’t checked for new commits yet.Check for new commits');
+    fireEvent.click(within(line).getByRole('button', { name: 'Check for new commits' }));
+    expect(
+      await settle(() => within(panel).getByText('Checked git.example.invalid: nothing new on main.')),
+    ).toBeTruthy();
+    await settle(() =>
+      expect(panel.querySelector('[data-fetch-line]')?.textContent).toMatch(
+        /^Nothing new on git\.example\.invalid as of your last fetch, /,
+      ),
+    );
+  });
+
+  it('a file that holds secrets: a lock, not checked, left out of Discard changes', async () => {
+    const panel = await commitWindow('p_demo0tides');
+    const box = await settle(() => within(panel).getByRole('checkbox', { name: '.env.local' }));
+    expect(box.getAttribute('data-state')).toBe('unchecked');
+    const row = box.closest<HTMLElement>('[data-path]')!;
+    const lock = row.querySelector<HTMLElement>('[data-mark="secret"]');
+    expect(lock?.textContent).toBe('Secret');
+    expect(lock?.querySelector('svg')).not.toBeNull();
+    expect(lock?.getAttribute('title')).toMatch(/^This file holds secrets/);
+    expect(commitButton(panel).textContent).toBe('Commit 1 file to lunar-period');
+    // Checked by hand, it is committed like any file, and still not discarded.
+    fireEvent.click(box);
+    expect(commitButton(panel).textContent).toBe('Commit 2 files to lunar-period');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Discard changes…' }));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Discard changes in 1 file?' }));
+    expect(within(dialog).getByText('tide/predict.py')).toBeTruthy();
+    expect(within(dialog).queryByText('.env.local')).toBeNull();
   });
 
   it('a branch not on the remote yet: «Publish branch» opens the window that says what it does', async () => {
@@ -621,6 +761,49 @@ describe('the Commit window', () => {
 });
 
 describe('whether the last commit can be undone', () => {
+  it('a last commit made elsewhere with no remote: named by `git.status.head` — «you» for the person’s own', async () => {
+    backend = demoBackend({
+      wait: () => Promise.resolve(),
+      projects: DEMO_PROJECTS.map((p): DemoProjectSeed =>
+        p.id === 'p_demo0garden'
+          ? {
+              ...p,
+              commits: [
+                ...p.commits,
+                {
+                  summary: 'Water the garden',
+                  author: 'Demo Developer',
+                  ago: 60,
+                  pushed: false,
+                  before: { 'src/main.rs': 'fn main() {}\n' },
+                },
+              ],
+            }
+          : p,
+      ),
+    });
+    show({ section: 'projects', project: 'p_demo0garden' });
+    await showView(/^Commit/);
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
+    await settle(() => expect(panel.querySelector('[data-said="push-refused"]')).not.toBeNull());
+    act(() => {
+      fireEvent.keyDown(within(panel).getByRole('button', { name: 'More ways to commit' }), { key: 'Enter' });
+    });
+    fireEvent.click(
+      await settle(() => within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Undo last commit…' })),
+    );
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Undo the last commit?' }));
+    expect(within(dialog).getByText('“Water the garden”')).toBeTruthy();
+    expect(within(dialog).getByText(/^by you · .+ · [0-9a-f]{7}$/)).toBeTruthy();
+    expect(within(dialog).getByText('It isn’t on any remote, so nothing changes elsewhere.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Undo' }));
+    await settle(() =>
+      expect((within(panel).getByPlaceholderText('Commit message') as HTMLTextAreaElement).value).toBe(
+        'Water the garden',
+      ),
+    );
+  });
+
   it('a commit this page did not make — the first of a branch, with no remote to name it: no Undo, no line why', async () => {
     show({ section: 'projects', project: 'p_demo0garden' });
     await showView(/^Commit/);

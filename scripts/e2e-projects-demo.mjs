@@ -463,6 +463,74 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await page.getByRole('button', { name: 'Make writable…' }).click();
   await page.getByRole('button', { name: 'Make read only' }).waitFor({ timeout: 10_000 });
 
+  // ---- fetch and pull (D65 p. 7–8): settlement-worker is behind its remote, with nothing of its own to push ----------------
+  await page.goto(`${base}#/projects/p_demo0settl`);
+  await page.locator('.kit-projects').waitFor({ timeout: 15_000 });
+  if (!(await pressed(/^Commit/))) await switchOf(/^Commit/).click();
+  const behindRow = commit.locator('[data-said="behind"]');
+  await behindRow.waitFor({ timeout: 10_000 });
+  const behindBefore = await behindRow.locator('.kit-projects-said-text').innerText();
+  await behindRow.getByRole('button', { name: 'Check for new commits' }).click();
+  await commit
+    .locator('[data-fetched]')
+    .filter({ hasText: 'Checked git.example.invalid: 1 new commit on main.' })
+    .waitFor({
+      timeout: 10_000,
+    });
+  await behindRow.filter({ hasText: 'has 3 new commits' }).waitFor({ timeout: 10_000 });
+  const behindAfter = await behindRow.locator('.kit-projects-said-text').innerText();
+  await sleep(300);
+  await shoot(page, 'projects-fetch-behind-light.png');
+  check(
+    'projects: behind the remote — «as of your last fetch» and its time; «Check for new commits» fetches and says what came',
+    /^↓ git\.example\.invalid has 2 new commits on main \(as of your last fetch, [^)]+\)\.$/.test(behindBefore) &&
+      /^↓ git\.example\.invalid has 3 new commits on main \(as of your last fetch, [^)]+\)\.$/.test(behindAfter),
+    `${behindBefore} → ${behindAfter}`,
+  );
+  await behindRow.getByRole('button', { name: 'Pull', exact: true }).click();
+  const pulled = commit.locator('[data-last="pulled"]');
+  await pulled.waitFor({ timeout: 10_000 });
+  const fetchLine = commit.locator('[data-fetch-line]');
+  await fetchLine.waitFor({ timeout: 10_000 });
+  const afterPull = {
+    strip: await pulled.innerText(),
+    behind: await behindRow.count(),
+    line: await fetchLine.locator('.kit-projects-push-line-text').innerText(),
+  };
+  await sleep(300);
+  await shoot(page, 'projects-pull-done-light.png');
+  check(
+    'projects: «Pull» (a fast-forward, nothing of its own to push) brings them in, said in the strip; then nothing new as of that fetch',
+    afterPull.strip.startsWith('Pulled 3 commits from git.example.invalid into main.') &&
+      afterPull.behind === 0 &&
+      /^Nothing new on git\.example\.invalid as of your last fetch, .+\.$/.test(afterPull.line),
+    JSON.stringify(afterPull),
+  );
+
+  // ---- a file that holds secrets: a lock, not checked (D65 p. 4) ---------------------------------------------------------
+  await page.goto(`${base}#/projects/p_demo0tides`);
+  await page.locator('.kit-projects').waitFor({ timeout: 15_000 });
+  if (!(await pressed(/^Commit/))) await switchOf(/^Commit/).click();
+  const secretBox = commit.getByRole('checkbox', { name: '.env.local' });
+  await secretBox.waitFor({ timeout: 10_000 });
+  const secretRow = commit.locator('[data-path=".env.local"]');
+  const secret = {
+    state: await secretBox.getAttribute('data-state'),
+    mark: await secretRow.locator('[data-mark="secret"]').innerText(),
+    lock: await secretRow.locator('[data-mark="secret"] svg').count(),
+    button: await commit.locator('[data-commit]').innerText(),
+  };
+  await sleep(300);
+  await shoot(page, 'projects-commit-secret-light.png');
+  check(
+    'projects: a new file that holds secrets carries a lock and is not checked; the commit counts without it',
+    secret.state === 'unchecked' &&
+      secret.mark === 'Secret' &&
+      secret.lock === 1 &&
+      secret.button === 'Commit 1 file to lunar-period',
+    JSON.stringify(secret),
+  );
+
   // ---- a narrow window: the side panel starts collapsed -----------------------------------------------------------------
   await page.setViewportSize({ width: 800, height: 700 });
   await page.goto(`${ledger}/src%2Fserver.ts`);
