@@ -181,6 +181,44 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       backend.dispose();
     });
 
+    it('finds where names are declared and outlines a file by the contract’s rules (D64, by name)', async () => {
+      const { backend, any, offers } = await open();
+      if (!any || !offers('symbols.find') || !offers('symbols.outline')) return backend.dispose();
+      const files = (await walk(backend, any.id)).filter(e => e.kind === 'file');
+      // What the index knows: some names found loosely, then each asked exactly gives only declarations named so.
+      const loose = await backend.call('symbols.find', { project: any.id, name: 'a', exact: false, limit: 20 });
+      expect(typeof loose.indexing).toBe('boolean');
+      expect(loose.items.length).toBeLessThanOrEqual(20);
+      for (const name of new Set(loose.items.map(i => i.name))) {
+        const found = await backend.call('symbols.find', { project: any.id, name });
+        expect(found.items.length).toBeGreaterThan(0);
+        for (const item of found.items) {
+          expect(item.name).toBe(name);
+          expect(item.range.start.line).toBeGreaterThanOrEqual(0);
+          expect(item.range.start.col).toBeGreaterThanOrEqual(0);
+          expect(files.find(f => f.path === item.path)?.secret ?? false).toBe(false);
+        }
+        expect(JSON.stringify(found.items)).not.toMatch(absolute);
+      }
+      await rejects(backend.call('symbols.find', { project: any.id, name: 'Repo.saveAll' }), 'invalid-params');
+      await rejects(backend.call('symbols.find', { project: any.id, name: '' }), 'invalid-params');
+      // An outline: a tree whose names are where its selection ranges say; a secret file has none.
+      const declaring = loose.items.find(i => files.some(f => f.path === i.path && !f.secret));
+      if (declaring) {
+        const { items, complete } = await backend.call('symbols.outline', { project: any.id, path: declaring.path });
+        expect(complete).toBe(true);
+        for (const item of items) {
+          expect(Array.isArray(item.children)).toBe(true);
+          expect(item.selectionRange.start.line).toBeGreaterThanOrEqual(item.range.start.line);
+        }
+      }
+      const secret = files.find(f => f.secret);
+      if (secret)
+        expect((await backend.call('symbols.outline', { project: any.id, path: secret.path })).items).toEqual([]);
+      await rejects(backend.call('symbols.outline', { project: any.id, path: '../outside.txt' }), 'invalid-path');
+      backend.dispose();
+    });
+
     it('refuses every write in a «view» project, and a write to a secret or into .git anywhere', async () => {
       const { backend, mine, view, offers } = await open();
       if (view) {

@@ -43,6 +43,13 @@ export type CompletionNames = Contract.CompletionNames;
 export type CompletionPaths = Contract.CompletionPaths;
 export type PathItem = Contract.PathItem;
 export type SymbolKind = Contract.SymbolKind;
+export type SymbolsFound = Contract.SymbolsFound;
+export type SymbolItem = Contract.SymbolItem;
+export type SymbolsOutline = Contract.SymbolsOutline;
+export type OutlineItem = Contract.OutlineItem;
+export type SymbolsStatus = Contract.SymbolsStatus;
+/** A place in a text: 0-based line, UTF-16 column. */
+export type TextPos = Contract.TextPos;
 export type SearchParams = Contract.SearchParams;
 /** One file's matches, streamed. `ranges` are UTF-16 columns of the line. */
 export type SearchHit = Contract.SearchFile;

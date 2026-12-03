@@ -9,6 +9,7 @@ export declare const FETCH_METHODS: string[];
 export declare const OPEN_FILE_METHODS: string[];
 export declare const LOG_METHODS: string[];
 export declare const SCRATCH_METHODS: string[];
+export declare const SYMBOL_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
 export declare const HOSTILE_STRINGS: Record<'name' | 'branch' | 'file' | 'label' | 'line', string>;
 
@@ -63,6 +64,10 @@ export interface ScriptedCompanion {
   ): string | null;
   requestOpen(token: string, send: (frame: Frame) => void): boolean;
   expireTokens(): void;
+  /** D64: the server's index of declarations from now on. */
+  setSymbols(list: SymbolDeclaration[]): void;
+  /** D64: the server starts (true) or ends (false) building its index; `symbols.changed` to the subscribed pages. */
+  setIndexing(on: boolean, project?: string): void;
   /** D58 (`scratches: true`): a scratch in the companion's folder, as its shortcut makes one. */
   addScratch(spec?: { id?: string; name?: string; language?: string; text?: string }): string;
   /** Another program's edit of a scratch's file: a write from the older version meets `conflict`. */
@@ -75,6 +80,15 @@ export interface ScriptedCompanion {
     activity: { visible: boolean; focusedAt: number | null }[];
     files: Map<string, { text: string; saves: number }>;
   };
+}
+
+/** A declaration of the scripted server's index (D64), as `symbols.find` answers it. */
+export interface SymbolDeclaration {
+  name: string;
+  kind: string;
+  container?: string;
+  path: string;
+  range: { start: { line: number; col: number }; end: { line: number; col: number } };
 }
 
 export interface OfferedFile {
@@ -148,4 +162,10 @@ export declare const createCompanion: (options?: {
    * companion of `methods: 'all'` has them, an older stage does not.
    */
   fetches?: boolean;
+  /** `false`: a companion before navigation by name (D64) — it lists no `symbols.*`. */
+  symbols?: boolean;
+  /** The server's index of declarations as it starts; the default: the contract's vectors' (`symbols.find.json`). */
+  symbolIndex?: SymbolDeclaration[] | null;
+  /** The server is still building its index as it starts: `symbols.find` finds nothing and says so. */
+  indexing?: boolean;
 }) => ScriptedCompanion;

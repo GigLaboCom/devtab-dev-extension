@@ -34,7 +34,7 @@ const limitOf = (limit: number | null | undefined): number =>
 
 const isGit = (path: string): boolean => path === '.git' || path.startsWith('.git/');
 
-/** What the patterns read as declarations, with the kind each one names. */
+/** What the patterns read as declarations, with the kind each one names; each match ends with the name. */
 const DECLARATIONS: readonly [RegExp, SymbolKind][] = [
   [/\b(?:async\s+)?function\s*\*?\s+([A-Za-z_$][\w$]*)/g, 'function'],
   [/\b(?:fn|def|func)\s+([A-Za-z_][\w]*)/g, 'function'],
@@ -43,20 +43,31 @@ const DECLARATIONS: readonly [RegExp, SymbolKind][] = [
   [/\b(?:struct)\s+([A-Za-z_][\w]*)/g, 'struct'],
   [/\benum\s+([A-Za-z_$][\w$]*)/g, 'enum'],
   [/\btrait\s+([A-Za-z_][\w]*)/g, 'trait'],
-  [/\btype\s+([A-Za-z_$][\w$]*)\s*[=<]/g, 'type-alias'],
+  [/\btype\s+([A-Za-z_$][\w$]*)(?=\s*[=<])/g, 'type-alias'],
   [/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g, 'variable'],
   [/\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?([A-Za-z_][\w]*)/gi, 'struct'],
 ];
 /** A CSS class or id at the start of a selector. */
 const CSS_SELECTOR = /(?:^|[\s,{}>+~])([.#][A-Za-z_-][\w-]*)(?=[^{};]*\{)/gm;
 
-const declarationsOf = (path: string, text: string): { name: string; kind: SymbolKind }[] => {
-  const found: { name: string; kind: SymbolKind }[] = [];
+/** A declaration the patterns found: its name, kind and where the name starts in the text (UTF-16 index). */
+export interface DemoDeclaration {
+  name: string;
+  kind: SymbolKind;
+  at: number;
+}
+
+/** Where the captured name starts: the match's end minus the name (every pattern ends with its name). */
+const nameStart = (m: RegExpMatchArray): number => m.index! + m[0].length - m[1]!.length;
+
+export const declarationsOf = (path: string, text: string): DemoDeclaration[] => {
+  const found: DemoDeclaration[] = [];
   if (/\.(css|scss)$/.test(path)) {
-    for (const m of text.matchAll(CSS_SELECTOR)) found.push({ name: m[1]!, kind: 'class' });
+    for (const m of text.matchAll(CSS_SELECTOR)) found.push({ name: m[1]!, kind: 'class', at: nameStart(m) });
     return found;
   }
-  for (const [pattern, kind] of DECLARATIONS) for (const m of text.matchAll(pattern)) found.push({ name: m[1]!, kind });
+  for (const [pattern, kind] of DECLARATIONS)
+    for (const m of text.matchAll(pattern)) found.push({ name: m[1]!, kind, at: nameStart(m) });
   return found;
 };
 

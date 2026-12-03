@@ -13,6 +13,7 @@
 import { completeNames, completePaths } from './completions';
 import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from './data';
 import { applyHunks, lineHunks, textHash } from './diff';
+import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
 import { CompanionError } from '../types';
 import type { CallOptions, ConnectionState, ProjectBackend } from '../backend';
 import type {
@@ -641,6 +642,14 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       checkPath(params.from, 'from');
       return completePaths(completionFiles(p), params);
     },
+    // Navigation by name (D64): the same "index" as completion's (./symbols.ts).
+    'symbols.find': params => findSymbols(completionFiles(projectOf(params.project)), params),
+    'symbols.outline': ({ project, path }) => {
+      const p = projectOf(project);
+      checkPath(path);
+      return outlineSymbols(completionFiles(p), path);
+    },
+    'symbols.status': ({ project }) => symbolStatus(completionFiles(projectOf(project))),
     'files.find': ({ project, query, limit }) => {
       const p = projectOf(project);
       const wanted = query.toLowerCase().replace(/\s+/g, '');

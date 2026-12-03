@@ -7,7 +7,8 @@
 // Steered through a folder (DEVTAB_FAKE_HOST_DIR, set by the wrapper the e2e writes):
 //   mode.json      read at start: { "mode": "normal" | "empty" | "fresh" | "version" | "not-running", "hostile", "big",
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
-//                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches", "completions" }
+//                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches", "completions",
+//                  "symbols", "symbolIndex", "indexing" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -16,7 +17,9 @@
 //                  { "openFile": { …file, "emit": true|false } } (a file opened from the system; `emit` sends
 //                  `open.requested` if the page told `page.activity`), { "changeOpenedOnDisk": { file, text } },
 //                  { "replaceOpened": { file } }, { "openedPoint": { file, label, text, content } } (a copy in an
-//                  opened file's history), { "expireTokens": true },
+//                  opened file's history), { "expireTokens": true }, { "symbols": [declarations] } (the server's
+//                  index from now on, D64), { "indexing": true|false } (the server starts or ends building its index:
+//                  `symbols.changed`),
 //                  { "exit": true } (the port is lost without a word),
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
@@ -29,7 +32,8 @@
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
 //                  commit, a rollback, a save — a text by its length —, of adding a project, of a push and of
 //                  `log.write` — the records the page sent —, of `scratch.write` (a text by its length), `scratch.read`,
-//                  `scratch.rename`, `completion.names` and `completion.paths`; `install` of a `hello`), each call held
+//                  `scratch.rename`, `completion.names`, `completion.paths`, `symbols.find` and `symbols.outline`;
+//                  `install` of a `hello`), each call held
 //                  and released, stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
 import { appendFileSync, existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -107,6 +111,8 @@ process.stdin.on('data', data => {
       'scratch.rename',
       'completion.names',
       'completion.paths',
+      'symbols.find',
+      'symbols.outline',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};
@@ -183,6 +189,8 @@ setInterval(() => {
       companion.openedPoint(file, spec);
     }
     if (command.expireTokens) companion.expireTokens();
+    if (command.symbols) companion.setSymbols(command.symbols);
+    if ('indexing' in command) companion.setIndexing(command.indexing);
     if (command.event) {
       const { name: event, project, data } = command.event;
       log({ event: 'emit', name: event, sent: companion.emit(event, project, data, send) });

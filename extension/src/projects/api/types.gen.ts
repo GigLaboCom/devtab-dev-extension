@@ -1014,6 +1014,86 @@ export interface SearchMatch {
   text: string;
 }
 
+/** `symbols.find` parameters: where a name is declared, from the server's index of the project (parsed out of its files; nothing of the project runs). Navigation by name (D64): the index knows no types. */
+export interface SymbolsFindParams {
+  /** Only declarations whose name equals `name`, case and all (the default); `false` gives what the server's fuzzy search found, best first. */
+  exact?: boolean | null;
+  /** Only these kinds; every kind when absent. */
+  kinds?: SymbolKind[] | null;
+  /** At most `maxSymbolItems`; 50 when absent. */
+  limit?: number | null;
+  /** The name: up to `maxSymbolNameChars` characters, letters, digits, `_`, `$` or `-`, after at most one leading `.` or `#` (a CSS class `.card`, an id `#top`). */
+  name: string;
+  project: string;
+}
+
+/** `symbols.find` result: every declaration found, in the server's order. Never one outside the root, under `.git` or in a file with a secret's name. */
+export interface SymbolsFound {
+  /** Every match is here: the index is built, the server gave fewer than the companion asked for and nothing was cut at `limit`. */
+  complete: boolean;
+  /** The server still builds the index: the name may be found later (`symbols.changed` tells when it is built). */
+  indexing: boolean;
+  items: SymbolItem[];
+}
+
+/** One declaration of `symbols.find`. */
+export interface SymbolItem {
+  /** The class, module or type it is declared in, when the index knows one. */
+  container?: string | null;
+  kind: SymbolKind;
+  name: string;
+  /** The file it is declared in, relative to the root. */
+  path: string;
+  /** Its name in that file: where a jump lands. */
+  range: TextRange;
+}
+
+/** A half-open range `[start, end)` of a text. */
+export interface TextRange {
+  end: TextPos;
+  start: TextPos;
+}
+
+/** A place in a text: 0-based line, column in UTF-16 code units (as `search.start` counts them). */
+export interface TextPos {
+  col: number;
+  line: number;
+}
+
+/** `symbols.outline` result: the declarations of one file, as a tree, from its syntax (no language server runs). Empty for a file with a secret's name, a file the server finds too large to parse and a language it does not parse. */
+export interface SymbolsOutline {
+  /** Nothing was cut at `maxOutlineItems` nodes. */
+  complete: boolean;
+  items: OutlineItem[];
+}
+
+/** One node of `symbols.outline`. */
+export interface OutlineItem {
+  children: OutlineItem[];
+  /** What the server adds to the name (a signature), when it gives something. */
+  detail?: string | null;
+  kind: SymbolKind;
+  name: string;
+  /** The whole declaration. */
+  range: TextRange;
+  /** Its name: where a jump lands. */
+  selectionRange: TextRange;
+  visibility?: Visibility | null;
+}
+
+/** The visibility a declaration spells out (or its language's convention), when the outline knows it. */
+export type Visibility = 'public' | 'protected' | 'private' | 'package';
+
+/** `symbols.status` result, and the data of the event `symbols.changed`: the state of the server's index of the project. */
+export interface SymbolsStatus {
+  /** Files in the index. */
+  files: number;
+  /** The index is still being built (first scan, or files changed on disk being parsed again). */
+  indexing: boolean;
+  /** Declarations in the index. */
+  symbols: number;
+}
+
 /** `tree.list`. */
 export interface TreeList {
   entries: TreeEntry[];
@@ -1153,6 +1233,8 @@ export interface AnnouncedLimits {
   maxHookStreamBytes: number;
   /** Most open files the companion keeps (`openFile.list`); opening one more drops the one opened longest ago, and with it the page's right to it. */
   maxOpenFiles: number;
+  /** Most nodes of one `symbols.outline` answer, all levels together (`complete: false` above it). */
+  maxOutlineItems: number;
   /** Longest path, in bytes. */
   maxPathBytes: number;
   /** Most openings waiting for a page at once (`devtab open` is refused above it). */
@@ -1177,6 +1259,10 @@ export interface AnnouncedLimits {
   maxSearchMatches: number;
   /** Longest path segment, in bytes. */
   maxSegmentBytes: number;
+  /** Most items of one `symbols.find` answer (and the largest `limit` it takes). */
+  maxSymbolItems: number;
+  /** Longest `name` of `symbols.find`, in characters. */
+  maxSymbolNameChars: number;
   /** Largest text of a file, a diff side or a history point, in bytes (`too-large` above it). */
   maxTextBytes: number;
   /** Most entries of one `tree.list` answer (`truncated` above it). */
@@ -1421,6 +1507,12 @@ export interface ContractMethods {
   'scratch.write': { params: ScratchWriteParams; result: ScratchSummary; stream: never };
   /** Text search in the project, streamed per file; cancellable. Scope: project. */
   'search.start': { params: SearchParams; result: SearchDone; stream: SearchFile };
+  /** Where a name is declared, from the server's index of the project (parsed out of the files; nothing of the project runs): every declaration with its file and the range of its name; exact names by default. By name, not by type; never a declaration outside the project, under `.git` or in a secret file. Scope: project. */
+  'symbols.find': { params: SymbolsFindParams; result: SymbolsFound; stream: never };
+  /** The declarations of one file as a tree, from its syntax (no language server runs); the path rules and refusals of `file.read`; empty for a secret file. Scope: project. */
+  'symbols.outline': { params: PathParams; result: SymbolsOutline; stream: never };
+  /** Whether the server still builds its index of the project, and its counts; `symbols.changed` tells when it changes. Scope: project. */
+  'symbols.status': { params: ProjectParams; result: SymbolsStatus; stream: never };
   /** The entries of one folder (.git left out, symlinks out of the project shown as leaves). Scope: project. */
   'tree.list': { params: PathParams; result: TreeList; stream: never };
 }
@@ -1447,6 +1539,8 @@ export interface ContractEvents {
   'scratch.changed': ScratchChanged;
   /** Sent once to every connection past `hello` at that moment (`project` null), when the server of a `devtabd` that just started becomes ready: reads answered `server-restarting` until then work now; read again what is shown. A server that fails ends `devtabd` and the connection (`not-running`); a page that connects after the server is ready gets nothing. */
   'server.restarted': ServerRestarted;
+  /** The state of the server's index of the project, as `symbols.status` answers it: sent when it starts building, when it is built and after each batch of changed files it parsed again. Once `indexing` is false, ask again what `symbols.find` answered while it was true. */
+  'symbols.changed': SymbolsStatus;
 }
 
 /** A frame from the extension. */
@@ -1575,6 +1669,9 @@ export const CONTRACT_METHODS = [
   'scratch.rename',
   'scratch.write',
   'search.start',
+  'symbols.find',
+  'symbols.outline',
+  'symbols.status',
   'tree.list',
 ] as const;
 
@@ -1590,6 +1687,7 @@ export const CONTRACT_EVENTS = [
   'projects.changed',
   'scratch.changed',
   'server.restarted',
+  'symbols.changed',
 ] as const;
 
 /** Every error code (errors.json), with the version of the companion that first sends it. */
