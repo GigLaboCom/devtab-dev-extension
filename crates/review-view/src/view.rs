@@ -1565,7 +1565,10 @@ mod editing_tests {
         o.pause(RECOMPARE_DELAY);
         assert_eq!(ids(&mut o), [None, Some("one".into()), Some("two".into()), None]);
         // The selection's lines: the caret's line alone.
-        assert_eq!(o.cx.read(|cx| o.view.read(cx).selected_lines(DiffSide::New, cx)), (1, 1));
+        assert_eq!(
+            o.cx.read(|cx| o.view.read(cx).selected_lines(DiffSide::New, cx)),
+            (1, 1)
+        );
         // Another file: the blame goes.
         show_file(&mut o, "z\n", false);
         assert!(!o.cx.read(|cx| o.view.read(cx).blame_on()));
