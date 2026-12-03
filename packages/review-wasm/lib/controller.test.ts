@@ -49,6 +49,8 @@ const fakeModule = () => {
     completion_answer: (id, json) => void calls.push(`answer ${id} ${json}`),
     set_navigation: json => void calls.push(`navigation ${json}`),
     go_to_declaration: side => void calls.push(`declaration ${side}`),
+    set_blame: json => void calls.push(`blame ${json}`),
+    selected_lines: side => (side === 'new' ? '{"start":2,"end":5}' : 'nonsense'),
   };
   return { module, calls };
 };
@@ -374,5 +376,29 @@ describe('createReviewController', () => {
       },
     ]);
     expect(onError).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends a blame after the file it is for, passes the commit clicked on, and reads the selected lines', () => {
+    const { module, calls } = fakeModule();
+    const events: ReviewEvent[] = [];
+    const c = createReviewController(module, { onEvent: e => events.push(e) });
+    const blame = {
+      text: 'x\n',
+      commits: [{ id: 'abc1234', label: 'you · now', tip: 'Fix', age: 0 }],
+      lines: [0, null],
+    };
+    c.showFile({ path: 'a.ts', language: 'typescript', text: 'x\n', readOnly: false });
+    c.setBlame(blame);
+    expect(() => c.selectedLines('new')).toThrow(/first frame/);
+    c.onModuleEvent('first-frame', '');
+    expect(calls).toEqual(['file a.ts', `blame ${JSON.stringify(blame)}`]);
+    c.setBlame(null);
+    expect(calls.at(-1)).toBe('blame null');
+    c.onModuleEvent('blame-commit', '{"id":"abc1234"}');
+    c.onModuleEvent('blame-commit', '{"id":""}');
+    c.onModuleEvent('blame-commit', 'nonsense');
+    expect(events.slice(1)).toEqual([{ name: 'blame-commit', id: 'abc1234' }]);
+    expect(c.selectedLines('new')).toEqual({ start: 2, end: 5 });
+    expect(() => c.selectedLines('old')).toThrow();
   });
 });

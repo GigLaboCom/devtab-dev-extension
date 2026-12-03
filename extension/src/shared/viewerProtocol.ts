@@ -33,9 +33,16 @@
  * not Off. On, a ⌘-click (Ctrl-click) on a name comes up as `viewer/declaration-request`, and so does the page's key,
  * sent down as `viewer/go-to-declaration` for the name at a side's caret; the page finds the declarations and shows
  * them (a jump, a list, a quiet line). Nothing answers the request.
+ *
+ * Blame (D71) goes down as data, `viewer/set-blame` — who last changed each line of the file shown alone, in the
+ * page's words, or `null` for none; it waits behind the file it is for, and a new text takes it away in the editor. A
+ * click on a line of its column comes up as `viewer/blame-commit` with the id the page gave that line's commit. The
+ * history of a block of lines asks which lines the selection covers: `viewer/read-selection`, answered by
+ * `viewer/selection` (or `viewer/error` with the same id).
  */
 import type { KeyChord } from './keys';
 import type {
+  BlamePayload,
   CompareRequest,
   CompletionOptions,
   CompletionRequest,
@@ -100,7 +107,11 @@ export type ToViewer =
    */
   | { type: 'viewer/set-navigation'; options: NavigationOptions }
   /** The page's key «Go to declaration»: the name at the side's caret comes up as `viewer/declaration-request`. */
-  | { type: 'viewer/go-to-declaration'; side: Side };
+  | { type: 'viewer/go-to-declaration'; side: Side }
+  /** Blame beside the file shown alone (D71), or none; no answer. */
+  | { type: 'viewer/set-blame'; blame: BlamePayload | null }
+  /** Which lines a side's selection covers: answered by `viewer/selection` with the same id. */
+  | { type: 'viewer/read-selection'; id: number; side: Side };
 
 /** A message that waits for the editor with a replacing request after it, instead of being dropped by it. */
 export const keepsThroughReplacement = (message: ToViewer): boolean =>
@@ -141,6 +152,10 @@ export type FromViewer =
   | { type: 'viewer/completion-cancel'; id: number }
   /** A name followed with ⌘-click (Ctrl-click) or the key (only while navigation is on): where is it declared. */
   | { type: 'viewer/declaration-request'; request: DeclarationRequest }
+  /** A line of the blame's column clicked: the id the page gave its commit. */
+  | { type: 'viewer/blame-commit'; id: string }
+  /** The lines a side's selection covers (0-based, both included), for `viewer/read-selection`. */
+  | { type: 'viewer/selection'; id: number; side: Side; start: number; end: number }
   | GrammarNote;
 
 /**
@@ -235,6 +250,16 @@ export const isToViewer = (data: unknown): data is ToViewer => {
       return isObject(data.options) && typeof data.options.declarations === 'boolean';
     case 'viewer/go-to-declaration':
       return isSide(data.side);
+    case 'viewer/set-blame':
+      return (
+        data.blame === null ||
+        (isObject(data.blame) &&
+          typeof data.blame.text === 'string' &&
+          Array.isArray(data.blame.commits) &&
+          Array.isArray(data.blame.lines))
+      );
+    case 'viewer/read-selection':
+      return isId(data.id) && isSide(data.side);
     case 'viewer/command':
       return (
         isId(data.id) &&
@@ -291,6 +316,10 @@ export const isFromViewer = (data: unknown): data is FromViewer => {
         isIndex(data.request.column) &&
         typeof data.request.language === 'string'
       );
+    case 'viewer/blame-commit':
+      return typeof data.id === 'string' && data.id !== '';
+    case 'viewer/selection':
+      return isId(data.id) && isSide(data.side) && isIndex(data.start) && isIndex(data.end);
     case 'viewer/grammar':
       return (
         typeof data.language === 'string' &&

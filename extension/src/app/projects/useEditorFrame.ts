@@ -7,7 +7,8 @@
  * commands through it (`command`, answered by `viewer/done` or `viewer/error`) and greys its buttons by what the module
  * last said the sides offer (`standing`). Completion's questions of level 2 and their cancels go to `onCompletion`
  * (../editor/useEditorCompletion.ts answers them). A name followed with ⌘-click or the key goes to `onDeclaration`
- * (./useEditorNavigation.ts finds where it is declared).
+ * (./useEditorNavigation.ts finds where it is declared). A line of the blame's column clicked goes to `onBlameCommit`
+ * (D71); `selection` asks which lines a side's selection covers (the history of a block of lines).
  */
 import { TEXT } from './text';
 import { isFromViewer, keepsThroughReplacement } from '@src/shared/viewerProtocol';
@@ -34,6 +35,8 @@ export interface EditorFrame {
   post(message: Exclude<ToViewer, Request> | Request): void;
   /** The text of a side as the editor holds it now. */
   read(side: 'old' | 'new'): Promise<string>;
+  /** The 0-based lines a side's selection covers, both included (the caret's line without a selection). */
+  selection(side: 'old' | 'new'): Promise<{ start: number; end: number }>;
   /** What the sides offer the editor's commands, as the module last said (nothing before it has: all off). */
   standing: EditorStanding;
   /** Runs an editor command on a side (Paste with its text); `copied`: what a Copy or Cut took. */
@@ -57,6 +60,8 @@ export interface EditorFrameHooks {
   onCompletion?(message: Extract<FromViewer, { type: 'viewer/completion-request' | 'viewer/completion-cancel' }>): void;
   /** A name followed with ⌘-click (Ctrl-click) or the key (D64). */
   onDeclaration?(request: Extract<FromViewer, { type: 'viewer/declaration-request' }>['request']): void;
+  /** A line of the blame's column clicked (D71): the id the page gave its commit. */
+  onBlameCommit?(id: string): void;
 }
 
 const REPLACING = new Set<string>(['viewer/compare', 'viewer/show-diff', 'viewer/show-file'] satisfies Replacing[]);
@@ -90,6 +95,9 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
   const nextId = useRef(0);
   const latest = useRef(0);
   const reads = useRef(new Map<number, { resolve: (text: string) => void; reject: (error: Error) => void }>());
+  const selections = useRef(
+    new Map<number, { resolve: (lines: { start: number; end: number }) => void; reject: (error: Error) => void }>(),
+  );
   const commands = useRef(
     new Map<number, { resolve: (done: { copied?: string }) => void; reject: (error: Error) => void }>(),
   );
@@ -125,6 +133,17 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
         const id = ++nextId.current;
         reads.current.set(id, { resolve, reject });
         send({ type: 'viewer/read', id, side });
+      }),
+    [],
+  );
+
+  const selection = useCallback(
+    (side: 'old' | 'new') =>
+      new Promise<{ start: number; end: number }>((resolve, reject) => {
+        if (!readyRef.current) return reject(new Error(TEXT.editorLoading));
+        const id = ++nextId.current;
+        selections.current.set(id, { resolve, reject });
+        send({ type: 'viewer/read-selection', id, side });
       }),
     [],
   );
@@ -178,6 +197,13 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
           reads.current.get(data.id)?.resolve(data.text);
           reads.current.delete(data.id);
           return;
+        case 'viewer/selection':
+          selections.current.get(data.id)?.resolve({ start: data.start, end: data.end });
+          selections.current.delete(data.id);
+          return;
+        case 'viewer/blame-commit':
+          hooksRef.current.onBlameCommit?.(data.id);
+          return;
         case 'viewer/standing':
           setStanding(data.standing);
           return;
@@ -187,11 +213,14 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
           return;
         case 'viewer/error': {
           const pending =
-            data.id !== undefined ? (reads.current.get(data.id) ?? commands.current.get(data.id)) : undefined;
+            data.id !== undefined
+              ? (reads.current.get(data.id) ?? commands.current.get(data.id) ?? selections.current.get(data.id))
+              : undefined;
           if (pending) {
             pending.reject(new Error(data.message));
             reads.current.delete(data.id!);
             commands.current.delete(data.id!);
+            selections.current.delete(data.id!);
           } else if (data.id === undefined && !readyRef.current) setFailed(data.message);
           else if (data.id === undefined || data.id === latest.current) hooksRef.current.onError?.(data.message);
           return;
@@ -214,5 +243,17 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  return { frame, ready, failed, shown: shown.shown, shownCount: shown.count, request, post, read, standing, command };
+  return {
+    frame,
+    ready,
+    failed,
+    shown: shown.shown,
+    shownCount: shown.count,
+    request,
+    post,
+    read,
+    selection,
+    standing,
+    command,
+  };
 };

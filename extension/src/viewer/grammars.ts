@@ -177,5 +177,7 @@ export const withGrammars = (controller: ReviewController, loader: GrammarLoader
   answerCompletion: (id, names) => controller.answerCompletion(id, names),
   setNavigation: options => controller.setNavigation(options),
   goToDeclaration: side => controller.goToDeclaration(side),
+  setBlame: blame => controller.setBlame(blame),
+  selectedLines: side => controller.selectedLines(side),
   onModuleEvent: (name, detail) => controller.onModuleEvent(name, detail),
 });

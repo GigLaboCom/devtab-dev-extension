@@ -25,6 +25,8 @@ import init, {
   reveal_line,
   run,
   run_command,
+  selected_lines,
+  set_blame,
   set_completion,
   set_editable,
   set_editor_settings,
@@ -76,6 +78,8 @@ export const startReview = async (
       completion_answer,
       set_navigation,
       go_to_declaration,
+      set_blame,
+      selected_lines,
     },
     hooks,
   );

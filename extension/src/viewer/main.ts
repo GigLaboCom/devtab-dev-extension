@@ -152,6 +152,16 @@ const main = async (): Promise<void> => {
           toParent({ type: 'viewer/error', id: message.id, message: String(error) });
         }
         return;
+      case 'viewer/read-selection':
+        try {
+          const { start, end } = c.selectedLines(message.side);
+          toParent({ type: 'viewer/selection', id: message.id, side: message.side, start, end });
+        } catch (error) {
+          toParent({ type: 'viewer/error', id: message.id, message: String(error) });
+        }
+        return;
+      case 'viewer/set-blame':
+        return c.setBlame(message.blame);
       case 'viewer/keys':
         shortcuts = message.keys;
         return;
@@ -307,6 +317,8 @@ const main = async (): Promise<void> => {
           toParent({ type: 'viewer/completion-request', request: event.request });
         } else if (event.name === 'completion-cancel') {
           toParent({ type: 'viewer/completion-cancel', id: event.id });
+        } else if (event.name === 'blame-commit') {
+          toParent({ type: 'viewer/blame-commit', id: event.id });
         } else if (event.name === 'declaration-request') {
           // A name followed (D64): the main page finds where it is declared and shows it.
           toParent({ type: 'viewer/declaration-request', request: event.request });
