@@ -39,6 +39,10 @@ export type TreeEntry = Contract.TreeEntry;
 export type TreeListing = Contract.TreeList;
 export type FileText = Contract.FileText;
 export type FoundFile = Contract.FoundFile;
+export type CompletionNames = Contract.CompletionNames;
+export type CompletionPaths = Contract.CompletionPaths;
+export type PathItem = Contract.PathItem;
+export type SymbolKind = Contract.SymbolKind;
 export type SearchParams = Contract.SearchParams;
 /** One file's matches, streamed. `ranges` are UTF-16 columns of the line. */
 export type SearchHit = Contract.SearchFile;

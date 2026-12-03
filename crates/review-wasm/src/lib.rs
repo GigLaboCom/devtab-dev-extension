@@ -35,9 +35,11 @@
 //!   synchronously, inside this call (the editor page hands it to the main page); `paste_text(side, text)` — the text
 //!   the page read from the clipboard, inserted over the selection as one edit;
 //! - `set_completion(options_json)` — whether and how both editors complete what is typed (D66):
-//!   `{level: "off" | "words", host?, labels?: {word?, keyword?, otherSide?, host?}}` (review-view's `completion`). The
-//!   module starts Off: no list until the page says. `host` lets the module ask the page for more names (level 2);
-//!   `completion_answer(id, names_json)` — the page's answer to `completion-request` `id`: a JSON array of names;
+//!   `{level: "off" | "words", host?, labels?: {word?, keyword?, otherSide?, host?, path?}}` (review-view's
+//!   `completion`). The module starts Off: no list until the page says. `host` lets the module ask the page (level 2):
+//!   a project's names, or the paths that continue one typed in a string;
+//!   `completion_answer(id, names_json)` — the page's answer to `completion-request` `id`: a JSON array of names (for
+//!   paths, the entries' names, a folder's with `/` after it);
 //! - with the feature `grammar-files` (the mixed highlighter build), `grammar_abi()`, `register_grammar(entry_json,
 //!   language)` and `function_table()`: grammars that arrive as files while the page runs (src/grammars.rs).
 //!
@@ -48,8 +50,9 @@
 //! was compared once the typing paused; `sides.old` / `sides.new` = `{editable, modified, empty}`; `mode` `file` or
 //! `diff`), `standing` (detail: JSON `{old, new}` = `{editable, empty, selection}`, whenever one of them changes: what
 //! the sides offer the editor's commands — flags, never text), `error` (a theme file that does not parse) and, only
-//! while completion's options say `host`, `completion-request` (detail: JSON `{id, side, prefix, line, column,
-//! language}` — the caret's 0-based line and UTF-16 column, after a pause in the typing) and `completion-cancel`
+//! while completion's options say `host`, `completion-request` (detail: JSON `{id, side, kind, prefix, line, column,
+//! language}` — `kind` `names` or `paths`, the caret's 0-based line and UTF-16 column, after a pause in the typing) and
+//! `completion-cancel`
 //! (detail: JSON `{id}` — a newer keystroke or a moved caret made the question stale; its answer would be dropped).
 #![cfg(target_family = "wasm")]
 
@@ -372,6 +375,7 @@ impl CompletionHost for PageCompletionHost {
             serde_json::json!({
                 "id": id,
                 "side": query.side.name(),
+                "kind": query.ask.name(),
                 "prefix": query.prefix,
                 "line": query.line,
                 "column": query.column,

@@ -48,7 +48,7 @@ use gpui_platform as _;
 
 pub use alignment::DiffSide;
 pub use compare::{CompareOptions, Comparison, UnknownVariant};
-pub use completion::{CompletionLevel, CompletionOptions};
+pub use completion::{CompletionLevel, CompletionOptions, HostAsk};
 #[cfg(feature = "view")]
 pub use completion_view::{CompletionHost, HOST_DELAY, HostQuery};
 pub use editor_commands::{CommandStanding, EditorCommand};

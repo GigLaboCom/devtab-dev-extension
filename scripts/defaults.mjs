@@ -132,6 +132,7 @@ const code = await load(
   import { EDITOR_SETTINGS_KEY } from ${at('extension/src/editorSettings/storage.ts')};
   import { CODE_NAVIGATION, CODE_NAVIGATION_DEFAULT, CODE_NAVIGATION_KEY } from ${at('extension/src/editorSettings/navigation.ts')};
   import { CODE_COMPLETION, CODE_COMPLETION_DEFAULT, CODE_COMPLETION_KEY } from ${at('extension/src/editorSettings/completion.ts')};
+  import { PROJECT_NAMES_LIMIT } from ${at('extension/src/editorSettings/completionSource.ts')};
   import * as PROFILES from ${at('extension/src/editorSettings/profiles.ts')};
   import { EDITOR_PROFILES_KEY } from ${at('extension/src/editorSettings/profilesStore.ts')};
   import * as EC_PARSE from ${at('extension/src/editorSettings/editorconfig/parse.ts')};
@@ -180,7 +181,7 @@ const code = await load(
         languages: EDITOR.LANGUAGES_MAX, chars: EDITOR.RECORD_MAX_CHARS },
       detect: { DETECT_MAX_LINES, DETECT_MAX_CHARS, DETECT_MIN_LINES, DETECT_MAX_INDENT },
       navigation: { choice: CODE_NAVIGATION_DEFAULT, choices: CODE_NAVIGATION, key: CODE_NAVIGATION_KEY },
-      completion: { choice: CODE_COMPLETION_DEFAULT, choices: CODE_COMPLETION, key: CODE_COMPLETION_KEY },
+      completion: { choice: CODE_COMPLETION_DEFAULT, choices: CODE_COMPLETION, key: CODE_COMPLETION_KEY, limit: PROJECT_NAMES_LIMIT },
       // Which edition has profiles and reads a project's .editorconfig: what each names (nothing is read to ask).
       profiles: { key: EDITOR_PROFILES_KEY, version: PROFILES.EDITOR_PROFILES_VERSION, max: PROFILES.PROFILES_MAX, nameMax: PROFILES.PROFILE_NAME_MAX,
         projectsMax: PROFILES.PROJECTS_MAX, chars: PROFILES.PROFILES_RECORD_MAX_CHARS, fileMax: PROFILES.PROFILE_FILE_MAX_BYTES,
@@ -715,7 +716,7 @@ out.push(
       ],
       [
         '«Code completion» — список дополнений при наборе, во всех редакторах страницы (D66)',
-        `\`${ed.completion.choice}\` — слова открытого текста и другой стороны, ключевые слова языка (уровень 1, в модуле редактора); имена проекта через компаньон (уровень 2) — только в файле проекта и когда у компаньона есть методы (пока нет)`,
+        `\`${ed.completion.choice}\` — слова открытого текста и другой стороны, ключевые слова языка (уровень 1, в модуле редактора); имена проекта и пути в строках через компаньон (уровень 2, \`completion.names\`, \`completion.paths\`) — только в файле проекта и когда компаньон перечисляет оба метода в \`welcome.methods\`; до ${ed.completion.limit} за вопрос, после паузы в наборе 150 мс (\`HOST_DELAY\` модуля редактора), устаревший вопрос отменяется`,
         `${ed.completion.choices.map(c => `\`${c}\``).join(' / ')}; точное (языковые серверы, уровень 3) в настройке не показано; при \`off\` модуль не получает поставщика — ни списка, ни вопросов; Ctrl+Space — список без набора`,
         `\`${ed.completion.key}\` (отдельный ключ, не в \`${ed.key}\`)`,
       ],

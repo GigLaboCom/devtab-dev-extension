@@ -70,6 +70,13 @@
 // keeps the records it wrote in `logs`, one entry a batch, in order; `setLogLevel(level)` changes what it takes and
 // what its answers name (`off` included); `logRate` is its rate for the whole companion, records a minute (600).
 //
+// Completion (D66, level 2): `completion.names` answers from an index seeded with the names the contract's vectors list
+// (`completion.names.json`: the server's index as the vectors saw it, with the files they are declared in) — one item a
+// name, longer than the prefix and starting with it without case, the edited file's own left out; `completion.paths`
+// from the repository's files by the contract's rules (the folder of `from`, and the root unless the path starts with
+// `.`; folders first; never `.git`, a secret or a link out of the project; a dot name only when asked for). Both offered
+// as the welcome vector lists them; `completions: false` is a companion before them (it lists neither).
+//
 // `scratches: true` is a companion that keeps scratches on disk (D58): it offers `scratch.*` as the contract has them
 // (./scratchMethods.mjs), within its welcome's `maxScratches`, `maxScratchBytes` and `maxScratchNameChars` (`limits`
 // replaces them); `scratchesAtStart` are in its folder as it starts (`[{ name, language, text }]`: what its shortcut
@@ -148,6 +155,9 @@ const STATEFUL = new Set([
   'git.identity',
   'file.delete',
 ]);
+
+/** Completion's level 2 (D66): a project's names and the paths in strings. */
+export const COMPLETION_METHODS = ['completion.names', 'completion.paths'];
 
 /** The trusted folder of the scripted repository, as an absolute path typed on the page would be inside it. */
 export const TRUSTED_ROOT = '/srv/fixtures/fx';
@@ -321,6 +331,7 @@ export const createCompanion = ({
   helloLanguages = 'take',
   scratchEvents = true,
   fetches = offered === 'all',
+  completions = true,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -363,7 +374,8 @@ export const createCompanion = ({
           !OPEN_FILE_METHODS.includes(m) &&
           !LOG_METHODS.includes(m) &&
           !SCRATCH_METHODS.includes(m) &&
-          !FETCH_METHODS.includes(m),
+          !FETCH_METHODS.includes(m) &&
+          (completions || !COMPLETION_METHODS.includes(m)),
       ),
       ...(fetches ? FETCH_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
@@ -405,6 +417,11 @@ export const createCompanion = ({
     if (r?.text !== undefined && r.hash) knownHashes.set(r.text, r.hash);
   }
   const hashOf = text => knownHashes.get(text) ?? fnv(text);
+  /** The server's index of names as the vectors saw it (`completion.names.json`), in their order, one item a name. */
+  const nameIndex = [];
+  for (const v of vectors['completion.names.json'] ?? [])
+    for (const item of v.response?.result?.items ?? [])
+      if (!nameIndex.some(known => known.name === item.name)) nameIndex.push(copy(item));
 
   let changedAtStart = false;
   /** The commits the vectors' `git.outgoing` lists from the repository's HEAD down, newest first. */
@@ -927,6 +944,82 @@ export const createCompanion = ({
           found.push({ ignored: !!file.ignored, indices, path, score: 1000 - path.length });
       }
       return found.sort((a, b) => b.score - a.score).slice(0, Math.min(limit ?? 100, 100));
+    },
+    // Completion (D66, level 2; the contract's methods/completion.*.schema.json).
+    'completion.names': ({ project: id, prefix, path, limit }) => {
+      projectOf(id);
+      if (typeof prefix !== 'string' || !/^[.#]?[\p{L}\p{N}_$-]{1,64}$/u.test(prefix))
+        throw error(
+          'invalid-params',
+          'the prefix must be 1 to 64 letters, digits, _, $ or -, after at most one leading . or #',
+          { field: 'prefix' },
+        );
+      if (path != null) checkPath(path);
+      const most = Math.min(Math.max(1, limit ?? 50), welcome.limits.maxCompletionItems ?? 100);
+      const wanted = prefix.toLowerCase();
+      const seen = new Set();
+      const items = [];
+      for (const item of nameIndex) {
+        if (item.path === path || seen.has(item.name)) continue;
+        if (item.name.length <= prefix.length || !item.name.toLowerCase().startsWith(wanted)) continue;
+        seen.add(item.name);
+        items.push(copy(item));
+      }
+      return { items: items.slice(0, most), complete: items.length <= most };
+    },
+    'completion.paths': ({ project: id, from, prefix, limit }) => {
+      const p = projectOf(id);
+      if (typeof from !== 'string' || from === '')
+        throw error('invalid-params', 'from must name a file of the project', { field: 'from' });
+      checkPath(from);
+      // eslint-disable-next-line no-control-regex
+      if (typeof prefix !== 'string' || prefix.includes('\\') || /[\u0000-\u001f]/.test(prefix))
+        throw error('invalid-params', 'the prefix must be a path with / between its names', { field: 'prefix' });
+      const visible = [...p.files].filter(([path, file]) => file.link !== 'outside' && !path.startsWith('.git/'));
+      const fromDir = from.includes('/') ? from.slice(0, from.lastIndexOf('/')) : '';
+      if (fromDir && !visible.some(([path]) => path.startsWith(`${fromDir}/`)))
+        throw error('not-found', 'the folder of `from` does not exist');
+      const slash = prefix.lastIndexOf('/');
+      const typed = slash < 0 ? '' : prefix.slice(0, slash);
+      const rest = prefix.slice(slash + 1).toLowerCase();
+      const bases = prefix.startsWith('/') ? [''] : prefix.startsWith('.') ? [fromDir] : [fromDir, ''];
+      const found = new Map();
+      for (const base of bases) {
+        const parts = base ? base.split('/') : [];
+        let above = false;
+        for (const segment of typed.split('/')) {
+          if (segment === '' || segment === '.') continue;
+          if (segment === '..') {
+            if (!parts.length) above = true;
+            parts.pop();
+          } else parts.push(segment);
+        }
+        if (above) continue;
+        const under = parts.length ? `${parts.join('/')}/` : '';
+        for (const [path, file] of visible) {
+          if (!path.startsWith(under)) continue;
+          const tail = path.slice(under.length);
+          const name = tail.split('/')[0];
+          const kind = tail.includes('/') ? 'dir' : 'file';
+          if (
+            found.has(name) ||
+            name.toLowerCase() === '.git' ||
+            (kind === 'file' && (file.secret || SECRET.test(path)))
+          )
+            continue;
+          if (name.startsWith('.') && !rest.startsWith('.')) continue;
+          if (name.toLowerCase().startsWith(rest)) found.set(name, kind);
+        }
+      }
+      const items = [...found]
+        .map(([name, kind]) => ({ kind, name }))
+        .sort(
+          (a, b) =>
+            Number(b.kind === 'dir') - Number(a.kind === 'dir') ||
+            a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+        );
+      const most = Math.min(Math.max(1, limit ?? 50), welcome.limits.maxCompletionItems ?? 100);
+      return { items: items.slice(0, most), complete: items.length <= most };
     },
     'search.start': async (params, { id, send, cancelled }) => {
       const p = projectOf(params.project);

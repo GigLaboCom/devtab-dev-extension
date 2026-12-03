@@ -14,6 +14,11 @@
 //!   language's keywords, the other editor, the host); within this text, the nearest to the caret first; then by name.
 //! - One request reads at most [`SCAN_LIMIT`] bytes of each text, around the caret: a long file costs no more than a
 //!   long window of it, whatever its size.
+//!
+//! Level 2 asks the host one of two things ([`HostAsk`]): a project's names for the word being typed
+//! ([`host_name_prefix`]: in CSS with its `-`, and the `.` of a class or the `#` of an id, as the companion's index keeps
+//! them), or — while the caret is inside a string that looks like a path ([`path_in_string`]) — the files and folders
+//! that continue it. Inside such a string the list is the host's paths alone: the words of the text are no paths.
 
 use std::{collections::HashMap, ops::Range};
 
@@ -52,6 +57,8 @@ pub struct CompletionLabels {
     pub other_side: Option<String>,
     #[serde(default)]
     pub host: Option<String>,
+    #[serde(default)]
+    pub path: Option<String>,
 }
 
 /// What the host says about completion, for both editors of the view.
@@ -82,6 +89,7 @@ impl CompletionOptions {
             Origin::Keyword => self.labels.keyword.as_deref(),
             Origin::OtherSide => self.labels.other_side.as_deref(),
             Origin::Host => self.labels.host.as_deref(),
+            Origin::Path => self.labels.path.as_deref(),
         }
     }
 }
@@ -97,6 +105,112 @@ pub enum Origin {
     OtherSide,
     /// The host (level 2: a project's names).
     Host,
+    /// The host (level 2: the files and folders that continue a path typed in a string).
+    Path,
+}
+
+/// What the host is asked for (level 2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HostAsk {
+    /// A project's names that continue the word being typed (the companion's `completion.names`).
+    Names,
+    /// The files and folders that continue a path typed in a string (the companion's `completion.paths`).
+    Paths,
+}
+
+impl HostAsk {
+    pub fn name(self) -> &'static str {
+        match self {
+            HostAsk::Names => "names",
+            HostAsk::Paths => "paths",
+        }
+    }
+}
+
+/// The longest prefix of a name the host is asked for, in characters (the companion's `maxCompletionPrefixChars`).
+pub const MAX_HOST_PREFIX: usize = 64;
+/// The longest path typed in a string the host is asked about, in bytes (the companion takes up to `maxPathBytes`).
+pub const MAX_PATH_PREFIX: usize = 1024;
+
+/// The start of a name as the host is asked for it (level 2), from `before` — the caret's line up to the caret: the
+/// word being typed; in CSS (`css`) with `-` inside it and the `.` of a class or the `#` of an id in front of it, as
+/// the companion's index keeps them (`.card`, `#top`). None when there is no word, or one longer than the companion
+/// takes.
+pub fn host_name_prefix<'a>(before: &'a str, language: &str) -> Option<&'a str> {
+    let css = language == "css";
+    let len: usize = before
+        .chars()
+        .rev()
+        .take_while(|c| is_word_char(*c) || (css && *c == '-'))
+        .map(char::len_utf8)
+        .sum();
+    if len == 0 {
+        return None;
+    }
+    let mut start = before.len() - len;
+    if css && matches!(before[..start].chars().next_back(), Some('.' | '#')) {
+        start -= 1;
+    }
+    let prefix = &before[start..];
+    (prefix.chars().count() <= MAX_HOST_PREFIX).then_some(prefix)
+}
+
+/// Languages where `'` opens a character, not a string.
+fn single_quote_is_a_char(language: &str) -> bool {
+    matches!(
+        language,
+        "rust" | "go" | "java" | "kotlin" | "c" | "cpp" | "csharp" | "swift"
+    )
+}
+
+/// Whether `lead` ends with `word` standing alone (not the end of a longer word).
+fn ends_with_word(lead: &str, word: &str) -> bool {
+    lead.strip_suffix(word).is_some_and(|rest| {
+        !rest
+            .chars()
+            .next_back()
+            .is_some_and(|c| is_word_char(c) || c == '$' || c == '.')
+    })
+}
+
+/// The path typed so far, when the caret stands inside a string that looks like one (level 2 asks the host for the
+/// files and folders that continue it). `before` is the caret's line up to the caret. A string looks like a path when
+/// what is typed in it starts with `./` or `../`, or when it follows `import`, `from`, `require(`, `import(` or
+/// `@import` (`import x from '`, `import './a.css'`, `export * from "`). A line is all it reads: a string that began on
+/// an earlier line is not seen. None outside a string, inside an interpolation of a template string, with a backslash
+/// or a control character typed, or past [`MAX_PATH_PREFIX`].
+pub fn path_in_string<'a>(before: &'a str, language: &str) -> Option<&'a str> {
+    let single = !single_quote_is_a_char(language);
+    let mut open: Option<(char, usize)> = None;
+    let mut escaped = false;
+    for (at, c) in before.char_indices() {
+        match open {
+            Some((quote, _)) => {
+                if escaped {
+                    escaped = false;
+                } else if c == '\\' {
+                    escaped = true;
+                } else if c == quote {
+                    open = None;
+                }
+            }
+            None if c == '"' || c == '`' || (c == '\'' && single) => open = Some((c, at)),
+            None => {}
+        }
+    }
+    let (quote, at) = open?;
+    let typed = &before[at + 1..];
+    if typed.len() > MAX_PATH_PREFIX
+        || typed.chars().any(|c| c == '\\' || c.is_control())
+        || (quote == '`' && typed.contains("${"))
+    {
+        return None;
+    }
+    let lead = before[..at].trim_end();
+    let imports = ["import", "from", "require(", "import(", "@import"]
+        .iter()
+        .any(|word| ends_with_word(lead, word));
+    (typed.starts_with("./") || typed.starts_with("../") || imports).then_some(typed)
 }
 
 /// One entry of the list.
@@ -251,22 +365,17 @@ impl Collector {
         }
     }
 
-    /// Names the host gave (level 2). The host chose them for the prefix; one that does not start with it is left out
-    /// all the same.
-    pub fn host_names<'a>(&mut self, names: impl IntoIterator<Item = &'a str>) {
+    /// Names the host gave (level 2), from `origin` (its names, or its paths), in the host's order — which they keep
+    /// among themselves (the companion's: the best match first; folders before files). The host chose them for the
+    /// prefix; one that does not start with it is left out all the same.
+    pub fn host_names<'a>(&mut self, names: impl IntoIterator<Item = &'a str>, origin: Origin) {
         let prefix: Vec<char> = self.prefix.chars().collect();
-        for name in names {
+        for (at, name) in names.into_iter().enumerate() {
             let mut chars = name.chars();
             let matches = name.chars().count() > prefix.len()
                 && prefix.iter().all(|p| chars.next().is_some_and(|c| same_letter(*p, c)));
             if matches {
-                self.add(
-                    name,
-                    Rank {
-                        origin: Origin::Host,
-                        distance: 0,
-                    },
-                );
+                self.add(name, Rank { origin, distance: at });
             }
         }
     }
@@ -456,7 +565,7 @@ mod tests {
         collector.words(["Result rest"], 0, Origin::Word, Some(100));
         collector.keywords("rust");
         collector.words(["record rest"], 0, Origin::OtherSide, None);
-        collector.host_names(["renderer", "re", "other"]);
+        collector.host_names(["renderer", "re", "other"], Origin::Host);
         let list = collector.finish();
         assert_eq!(labels(&list), ["rest", "ref", "return", "record", "renderer", "Result"]);
         // «rest» is in both texts: it keeps its best origin.
@@ -516,5 +625,61 @@ mod tests {
         assert!(serde_json::from_str::<CompletionOptions>(r#"{"level":"precise"}"#).is_err());
         assert!(serde_json::from_str::<CompletionOptions>(r#"{"level":"words","extra":1}"#).is_err());
         assert_eq!(CompletionOptions::default().level, CompletionLevel::Off);
+    }
+
+    #[test]
+    fn a_name_is_asked_for_by_the_word_and_in_css_with_its_dash_dot_or_hash() {
+        assert_eq!(host_name_prefix("let x = repoS", "typescript"), Some("repoS"));
+        // Outside CSS a dot or a dash ends the word: after `repo.` the host is asked for the word after it.
+        assert_eq!(host_name_prefix("repo.sav", "typescript"), Some("sav"));
+        assert_eq!(host_name_prefix("a-b", "typescript"), Some("b"));
+        assert_eq!(host_name_prefix("repo.", "typescript"), None);
+        assert_eq!(host_name_prefix("", "rust"), None);
+        // CSS: the index keeps `.card-title`, `#top`.
+        assert_eq!(host_name_prefix("  .card-ti", "css"), Some(".card-ti"));
+        assert_eq!(host_name_prefix("a#to", "css"), Some("#to"));
+        assert_eq!(host_name_prefix("color: re", "css"), Some("re"));
+        // Only one leading dot.
+        assert_eq!(host_name_prefix("..card", "css"), Some(".card"));
+        // Longer than the companion takes: not asked.
+        let long = "a".repeat(MAX_HOST_PREFIX + 1);
+        assert_eq!(host_name_prefix(&long, "rust"), None);
+        assert_eq!(
+            host_name_prefix(&long[1..], "rust").map(str::len),
+            Some(MAX_HOST_PREFIX)
+        );
+    }
+
+    #[test]
+    fn a_path_is_a_string_that_starts_with_a_dot_slash_or_follows_an_import() {
+        let ts = |line| path_in_string(line, "typescript");
+        assert_eq!(ts("const a = './"), Some("./"));
+        assert_eq!(ts("x(\"../src/ap"), Some("../src/ap"));
+        assert_eq!(ts("import { a } from '"), Some(""));
+        assert_eq!(ts("import { a } from 'rea"), Some("rea"));
+        assert_eq!(ts("import './sty"), Some("./sty"));
+        assert_eq!(ts("export * from \"/src/"), Some("/src/"));
+        assert_eq!(ts("const m = require('lo"), Some("lo"));
+        assert_eq!(ts("await import(`./pa"), Some("./pa"));
+        assert_eq!(path_in_string("@import 'base", "css"), Some("base"));
+        // A string that is no path, a closed string, no string at all.
+        assert_eq!(ts("const a = 'hello"), None);
+        assert_eq!(ts("const a = './x' + "), None);
+        assert_eq!(ts("const a = ./x"), None);
+        assert_eq!(ts("const platform = 'darwin"), None);
+        // `from` must be a word of its own.
+        assert_eq!(ts("x.from('a"), None);
+        // An escaped quote does not close the string; a backslash typed in the path is not asked about.
+        assert_eq!(ts("s = 'it\\'s ./"), None);
+        assert_eq!(ts("s = './a\\b"), None);
+        assert_eq!(ts("s = `./${dir"), None);
+        // In Rust `'` is a character (or a lifetime): only `"` opens a string.
+        assert_eq!(
+            path_in_string("fn f<'a>(s: &'a str) { open(\"./da", "rust"),
+            Some("./da")
+        );
+        assert_eq!(path_in_string("let c = '.", "rust"), None);
+        let long = format!("'./{}", "a".repeat(MAX_PATH_PREFIX));
+        assert_eq!(ts(&long), None);
     }
 }

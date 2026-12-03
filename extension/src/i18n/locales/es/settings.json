@@ -44,9 +44,9 @@
   },
   "editorCompletion": {
     "label": "Autocompletado de código",
-    "hint": "Sugerencias mientras escribes, en cualquier editor: palabras del texto abierto y palabras clave del lenguaje.",
+    "hint": "Sugerencias mientras escribes, en cualquier editor: palabras del texto abierto y palabras clave del lenguaje. En un archivo de un proyecto, también los nombres del proyecto y las rutas en las cadenas, desde la app complementaria.",
     "off": "Desactivado",
-    "words": "Palabras"
+    "words": "Palabras y nombres del proyecto"
   },
   "newTab": {
     "label": "Una pestaña nueva abre",
@@ -345,7 +345,7 @@
       "description": "Ir de un nombre a donde se declara: desactivada, o por nombre mediante el índice del proyecto."
     },
     "code-completion": {
-      "description": "Sugiere palabras al escribir: desactivado, o palabras del texto abierto y palabras clave del lenguaje."
+      "description": "Sugiere al escribir: desactivado, o palabras del texto abierto, palabras clave del lenguaje y, en un proyecto, sus nombres y rutas."
     },
     "shortcuts": {
       "description": "Una tecla para cada sección, herramienta y comando de las páginas de esta extensión."

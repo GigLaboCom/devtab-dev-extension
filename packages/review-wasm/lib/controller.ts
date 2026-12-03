@@ -147,9 +147,10 @@ const parseCompletionRequest = (detail: string): CompletionRequest | null => {
     const value: unknown = JSON.parse(detail);
     if (!isObject(value)) return null;
     const side = sideOrNull(typeof value.side === 'string' ? value.side : undefined);
-    const { id, prefix, line, column, language } = value;
+    const { id, kind, prefix, line, column, language } = value;
     if (
       side === null ||
+      (kind !== 'names' && kind !== 'paths') ||
       typeof id !== 'number' ||
       typeof prefix !== 'string' ||
       typeof line !== 'number' ||
@@ -157,7 +158,7 @@ const parseCompletionRequest = (detail: string): CompletionRequest | null => {
       typeof language !== 'string'
     )
       return null;
-    return { id, side, prefix, line, column, language };
+    return { id, side, kind, prefix, line, column, language };
   } catch {
     return null;
   }

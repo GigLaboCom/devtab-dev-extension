@@ -33,9 +33,8 @@ export const CODE_COMPLETION: readonly CodeCompletion[] = [
 ];
 
 /**
- * The default (D66). The setting calls it «Words» while there is no level 2 — return «Words and project names» when
- * level 2 appears (D66, «Умолчания по вопросам части 1–2»; the words are in app/settings/CodeCompletionRow.tsx). The
- * key and the stored value `words` stay as they are: only the words change.
+ * The default (D66): «Words and project names» in the setting (app/settings/CodeCompletionRow.tsx) — it read «Words»
+ * until level 2 came. The key and the stored value `words` stay as they were: only the words changed.
  */
 export const CODE_COMPLETION_DEFAULT: CodeCompletion = 'words';
 

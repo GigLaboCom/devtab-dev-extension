@@ -44,9 +44,9 @@
   },
   "editorCompletion": {
     "label": "Complétion du code",
-    "hint": "Suggestions pendant la saisie, dans chaque éditeur : mots du texte ouvert et mots-clés du langage.",
+    "hint": "Suggestions pendant la saisie, dans chaque éditeur : mots du texte ouvert et mots-clés du langage. Dans un fichier de projet, aussi les noms du projet et les chemins dans les chaînes, fournis par l’app compagnon.",
     "off": "Désactivée",
-    "words": "Mots"
+    "words": "Mots et noms du projet"
   },
   "newTab": {
     "label": "Un nouvel onglet ouvre",
@@ -345,7 +345,7 @@
       "description": "Aller d’un nom à l’endroit où il est déclaré : désactivée, ou par nom via l’index du projet."
     },
     "code-completion": {
-      "description": "Suggérer des mots pendant la saisie : désactivée, ou mots du texte ouvert et mots-clés du langage."
+      "description": "Suggérer pendant la saisie : désactivée, ou mots du texte ouvert, mots-clés du langage et, dans un projet, ses noms et ses chemins."
     },
     "shortcuts": {
       "description": "Une touche pour chaque section, outil et commande sur les pages de cette extension."

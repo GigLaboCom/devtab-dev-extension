@@ -312,18 +312,31 @@ describe('createReviewController', () => {
     c.onModuleEvent('first-frame', '');
     c.onModuleEvent(
       'completion-request',
-      JSON.stringify({ id: 7, side: 'new', prefix: 'ite', line: 3, column: 5, language: 'rust' }),
+      JSON.stringify({ id: 7, side: 'new', kind: 'names', prefix: 'ite', line: 3, column: 5, language: 'rust' }),
+    );
+    c.onModuleEvent(
+      'completion-request',
+      JSON.stringify({ id: 9, side: 'new', kind: 'paths', prefix: './s', line: 0, column: 9, language: 'tsx' }),
     );
     c.onModuleEvent('completion-cancel', '{"id":7}');
     c.onModuleEvent('completion-request', '{"id":8}');
+    // A question of a kind the page does not know is unreadable too.
+    c.onModuleEvent(
+      'completion-request',
+      JSON.stringify({ id: 10, side: 'new', kind: 'types', prefix: 'a', line: 0, column: 1, language: 'rust' }),
+    );
     expect(events.slice(1)).toEqual([
       {
         name: 'completion-request',
-        request: { id: 7, side: 'new', prefix: 'ite', line: 3, column: 5, language: 'rust' },
+        request: { id: 7, side: 'new', kind: 'names', prefix: 'ite', line: 3, column: 5, language: 'rust' },
+      },
+      {
+        name: 'completion-request',
+        request: { id: 9, side: 'new', kind: 'paths', prefix: './s', line: 0, column: 9, language: 'tsx' },
       },
       { name: 'completion-cancel', id: 7 },
     ]);
-    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(2);
     c.answerCompletion(8, ['itemCount', 'items']);
     expect(calls).toEqual(['answer 8 ["itemCount","items"]']);
   });

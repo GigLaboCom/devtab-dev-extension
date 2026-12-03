@@ -174,6 +174,8 @@ const main = async (): Promise<void> => {
         return c.setEditorSettings(message.settings, message.side);
       case 'viewer/set-completion':
         return c.setCompletion(message.options);
+      case 'viewer/completion-answer':
+        return c.answerCompletion(message.id, message.names);
       case 'viewer/command': {
         // As a key pressed here: the keyboard is in this page, and in the side's editor.
         takeKeyboard();
@@ -288,10 +290,12 @@ const main = async (): Promise<void> => {
           toParent({ type: 'viewer/ready' });
         } else if (event.name === 'standing') {
           toParent({ type: 'viewer/standing', standing: event.standing });
-        } else if (event.name === 'completion-request' || event.name === 'completion-cancel') {
-          // Level 2 of completion (D66): asked only while the options say `host`, which no source says until the
-          // companion lists its completion methods. When one does, these go up to the main page, which answers with
-          // seam CompletionSource (`projectNames`) and the module's `completion_answer`.
+        } else if (event.name === 'completion-request') {
+          // Level 2 of completion (D66): asked only while the options say `host` (a project's file, a companion with
+          // the methods). The main page asks seam CompletionSource and answers with `viewer/completion-answer`.
+          toParent({ type: 'viewer/completion-request', request: event.request });
+        } else if (event.name === 'completion-cancel') {
+          toParent({ type: 'viewer/completion-cancel', id: event.id });
         } else if (event.name === 'shown') {
           // The user's edit, compared once the typing paused, answers no request.
           if (event.shown.cause === 'edit') toParent({ type: 'viewer/shown', shown: event.shown });

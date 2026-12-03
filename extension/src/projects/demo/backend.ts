@@ -10,6 +10,7 @@
  * (a save then meets `conflict`), a hook that fails with its output streamed, a hook's tool not found, a hook that runs
  * out of time, a rejected push, a fetch that does not reach the remote, a pause of the companion.
  */
+import { completeNames, completePaths } from './completions';
 import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from './data';
 import { applyHunks, lineHunks, textHash } from './diff';
 import { CompanionError } from '../types';
@@ -315,6 +316,11 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     emit({ name: 'history.appeared', project, data: { paths } });
   };
 
+  /** A project's files on disk as completion reads them. */
+  const completionFiles = (p: Project) => ({
+    entries: () => [...p.disk].map(([path, file]) => [path, isText(file) ? file : null] as const),
+    secret: isSecretPath,
+  });
   const projectOf = (id: ProjectId): Project => {
     const project = projects.get(id);
     if (!project || !project.present) return fail('not-found', `no project ${String(id)}`);
@@ -623,6 +629,17 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         secret: isSecretPath(path),
         protected: protectedRule(path) !== undefined,
       };
+    },
+    // Completion's level 2 (D66): the demo's "index" is what a few patterns find in its text files (./completions.ts).
+    'completion.names': params => {
+      const p = projectOf(params.project);
+      if (params.path != null) checkPath(params.path);
+      return completeNames(completionFiles(p), params);
+    },
+    'completion.paths': params => {
+      const p = projectOf(params.project);
+      checkPath(params.from, 'from');
+      return completePaths(completionFiles(p), params);
     },
     'files.find': ({ project, query, limit }) => {
       const p = projectOf(project);

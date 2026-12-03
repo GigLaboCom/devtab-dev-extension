@@ -11,7 +11,8 @@
 //   (./e2e-projects/diagnostics.mjs: none to a companion without `log.write`, an uncaught error, a rejection and another
 //   part's record to one with it); then stages 4–6 (./e2e-projects/writes.mjs: trusted
 //   folders, adding, classes, saving, conflicts, the write policy's refusals, committing, its errors, undo, rollback,
-//   and an older companion with every write inactive) and stage 7 (./e2e-projects/history.mjs: the history, restore and
+//   and an older companion with every write inactive), completion's level 2 (./e2e-projects/completion.mjs, D66: the
+//   project's names and the paths in strings through the companion, its `rate-limited`, the time it takes) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
 //   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
 //   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
@@ -43,7 +44,8 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
+import { COMPLETION_METHODS, HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
+import { runCompanionCompletion } from './e2e-projects/completion.mjs';
 import { runCompanionDiagnostics } from './e2e-projects/diagnostics.mjs';
 import { runContextMenus } from './e2e-projects/contextMenus.mjs';
 import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
@@ -598,7 +600,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     }
     // The reads of stage 3, the two of stages 4–6 that change nothing (the trusted folders, the recent messages) and
     // what a push would send (stage 6a: read with the companion's guarded git, no network).
-    const reads = [...METHODS, 'locations.list', 'git.messages', 'git.outgoing'];
+    const reads = [...METHODS, ...COMPLETION_METHODS, 'locations.list', 'git.messages', 'git.outgoing'];
     const methods = [
       ...new Set(
         logOf()
@@ -679,6 +681,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- stages 4–6: classes, adding, writing files, committing (rows 4.5, 5.4, 6.5) ------------------------------------
     await runCompanionWrites({ page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- completion's level 2 (D66): the project's names and paths through the companion ------------------------------
+    await runCompanionCompletion({ page, check, shoot, sleep, command, logOf, setMode, waitState, report });
 
     // ---- stage 7: the local history, restore, clearing, «Open in Compare code» (row 7.5) ---------------------------
     await runCompanionHistory({ page, check, shoot, sleep, command, logOf, setMode, waitState });

@@ -22,13 +22,17 @@
  * (`viewer/standing`): flags, never text.
  *
  * Completion (D66) is told as data, `viewer/set-completion` — Off or the words of the texts — whenever the page's
- * setting changes; the editor completes by itself (level 1). Level 2, the editor asking the page for a project's names,
- * has no messages here yet: no source asks for it until the companion lists its methods.
+ * setting changes; the editor completes by itself (level 1). Level 2 — only where the options say `host`: a project's
+ * file, with a companion that lists its completion methods — is the editor asking the page, after a pause in the typing
+ * (`viewer/completion-request`: a project's names, or the paths that continue one typed in a string); the page answers
+ * with `viewer/completion-answer`, or not at all when it has nothing. A question the editor no longer wants (a newer
+ * keystroke) comes up as `viewer/completion-cancel`: the page stops asking for it, and an answer sent anyway is dropped.
  */
 import type { KeyChord } from './keys';
 import type {
   CompareRequest,
   CompletionOptions,
+  CompletionRequest,
   DiffPayload,
   DiffShown,
   EditorCommand,
@@ -79,7 +83,9 @@ export type ToViewer =
    * Whether and how both editors complete what is typed (D66), from now on; no answer. A setting, not part of what is
    * shown: a replacing request that waits does not drop it (`keepsThroughReplacement`).
    */
-  | { type: 'viewer/set-completion'; options: CompletionOptions };
+  | { type: 'viewer/set-completion'; options: CompletionOptions }
+  /** The page's answer to `viewer/completion-request` `id` (level 2): names, for paths a folder's with `/` after it. */
+  | { type: 'viewer/completion-answer'; id: number; names: string[] };
 
 /** A message that waits for the editor with a replacing request after it, instead of being dropped by it. */
 export const keepsThroughReplacement = (message: ToViewer): boolean => message.type === 'viewer/set-completion';
@@ -113,6 +119,10 @@ export type FromViewer =
   | { type: 'viewer/standing'; standing: EditorStanding }
   /** A command ran; `copied`: what a Copy or Cut took, for the page to put on the clipboard. */
   | { type: 'viewer/done'; id: number; copied?: string }
+  /** Level 2 of completion: the editor asks the page (only while its options say `host`). */
+  | { type: 'viewer/completion-request'; request: CompletionRequest }
+  /** The editor no longer wants the answer to that question. */
+  | { type: 'viewer/completion-cancel'; id: number }
   | GrammarNote;
 
 /**
@@ -201,6 +211,8 @@ export const isToViewer = (data: unknown): data is ToViewer => {
       return (data.side === undefined || isSide(data.side)) && isObject(data.settings);
     case 'viewer/set-completion':
       return isObject(data.options) && typeof data.options.level === 'string';
+    case 'viewer/completion-answer':
+      return isId(data.id) && Array.isArray(data.names) && data.names.every(name => typeof name === 'string');
     case 'viewer/command':
       return (
         isId(data.id) &&
@@ -236,6 +248,17 @@ export const isFromViewer = (data: unknown): data is FromViewer => {
       return isObject(data.standing) && isFlags(data.standing.old) && isFlags(data.standing.new);
     case 'viewer/done':
       return isId(data.id) && (data.copied === undefined || typeof data.copied === 'string');
+    case 'viewer/completion-request':
+      return (
+        isObject(data.request) &&
+        isId(data.request.id) &&
+        isSide(data.request.side) &&
+        (data.request.kind === 'names' || data.request.kind === 'paths') &&
+        typeof data.request.prefix === 'string' &&
+        typeof data.request.language === 'string'
+      );
+    case 'viewer/completion-cancel':
+      return isId(data.id);
     case 'viewer/grammar':
       return (
         typeof data.language === 'string' &&

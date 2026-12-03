@@ -44,6 +44,7 @@ import { labelOf, languageOfFile } from '@src/compare/languages';
 import { DEFAULT_PROFILE, DEFAULT_PROFILE_NAME, chooseForProject, nameOf } from '@src/editorSettings/profiles';
 import { decidingFiles } from '@src/editorSettings/project';
 import { createAutosave } from '@src/projects/autosave';
+import { backendCompletions, offersCompletions } from '@src/projects/completions';
 import { toLineHunks } from '@src/projects/hunks';
 import { isCompanionError } from '@src/projects/types';
 import { VIEWER_PAGE } from '@src/shared/pages';
@@ -154,11 +155,36 @@ export const EditorPane = ({
       if (shown.cause === 'edit' && contentRef.current.kind === 'file') autosave.current?.edited();
     },
     onError: message => workspace.setError(message),
+    onCompletion: message => completionAsk.current(message),
   });
   const { request, post, read } = editor;
   const indent = useEditorIndent(editorSettings, post, 'text', project.id);
-  // Completion (D66): level 1, and level 2 for the project's files once the companion has the methods.
-  useEditorCompletion(editorSettings, post, project.id);
+  // Completion (D66): level 1, and level 2 — the project's names and paths — at its files where the companion lists the
+  // methods (a later welcome may: followed through the capabilities on each render).
+  const offersCompletion = offersCompletions(backend.capabilities().methods);
+  const completions = useMemo(
+    () => (offersCompletion ? backendCompletions(backend) : undefined),
+    [backend, offersCompletion],
+  );
+  const frameRef = editor.frame;
+  const onCompletionAnswer = useCallback(
+    (ms: number) => {
+      // For the e2e (D61): how many answers, and how long the companion's latest took.
+      const el = frameRef.current;
+      if (!el) return;
+      el.dataset.completionAnswers = String(Number(el.dataset.completionAnswers ?? 0) + 1);
+      el.dataset.completionMs = String(Math.round(ms));
+    },
+    [frameRef],
+  );
+  const completion = useEditorCompletion(editorSettings, post, {
+    project: project.id,
+    path,
+    ...(completions && { completions }),
+    onAnswer: onCompletionAnswer,
+  });
+  const completionAsk = useRef(completion.ask);
+  completionAsk.current = completion.ask;
   const indentRef = useRef(indent);
   indentRef.current = indent;
   const { profiles } = indent;

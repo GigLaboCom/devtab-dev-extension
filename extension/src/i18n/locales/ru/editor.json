@@ -136,5 +136,6 @@
   "completionWord": "слово",
   "completionKeyword": "ключевое слово",
   "completionOtherSide": "другая сторона",
-  "completionProjectNames": "имена проекта"
+  "completionProjectNames": "имена проекта",
+  "completionPath": "путь"
 }

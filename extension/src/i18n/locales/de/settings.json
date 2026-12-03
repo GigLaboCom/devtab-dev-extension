@@ -44,9 +44,9 @@
   },
   "editorCompletion": {
     "label": "Code-Vervollständigung",
-    "hint": "Vorschläge während der Eingabe, in jedem Editor: Wörter des geöffneten Textes und die Schlüsselwörter der Sprache.",
+    "hint": "Vorschläge während der Eingabe, in jedem Editor: Wörter des geöffneten Textes und die Schlüsselwörter der Sprache. In einer Datei eines Projekts auch die Namen des Projekts und die Pfade in Zeichenketten, von der Begleit-App.",
     "off": "Aus",
-    "words": "Wörter"
+    "words": "Wörter und Projektnamen"
   },
   "newTab": {
     "label": "Ein neuer Tab öffnet",
@@ -340,7 +340,7 @@
       "description": "Vom Namen zur Stelle, an der er deklariert ist: aus oder nach Name über den Index des Projekts."
     },
     "code-completion": {
-      "description": "Wörter beim Tippen vorschlagen: aus, oder Wörter des geöffneten Textes und Schlüsselwörter der Sprache."
+      "description": "Beim Tippen vorschlagen: aus, oder Wörter des geöffneten Textes, Schlüsselwörter der Sprache und in einem Projekt dessen Namen und Pfade."
     },
     "shortcuts": {
       "description": "Eine Taste für jeden Bereich, jedes Tool und jeden Befehl auf den Seiten dieser Erweiterung."

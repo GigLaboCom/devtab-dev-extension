@@ -5,13 +5,14 @@
  * take it from where the person put it meanwhile (`deferredFocus`). Only the answer to the latest request that changes
  * what is shown is taken, and the user's edits (no id) always are. The strip of the editor's buttons runs the editor's
  * commands through it (`command`, answered by `viewer/done` or `viewer/error`) and greys its buttons by what the module
- * last said the sides offer (`standing`).
+ * last said the sides offer (`standing`). Completion's questions of level 2 and their cancels go to `onCompletion`
+ * (../editor/useEditorCompletion.ts answers them).
  */
 import { TEXT } from './text';
 import { isFromViewer, keepsThroughReplacement } from '@src/shared/viewerProtocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DiffShown, EditorStanding, Side } from '@extension/review-wasm';
-import type { KeyChord, ToViewer, ViewerCommand } from '@src/shared/viewerProtocol';
+import type { FromViewer, KeyChord, ToViewer, ViewerCommand } from '@src/shared/viewerProtocol';
 import type { RefObject } from 'react';
 
 type Request = Extract<ToViewer, { id: number }>;
@@ -51,6 +52,8 @@ export interface EditorFrameHooks {
   onShown?(shown: DiffShown): void;
   /** An error of the latest request. */
   onError?(message: string): void;
+  /** Completion's question of level 2 (D66), or its cancel. */
+  onCompletion?(message: Extract<FromViewer, { type: 'viewer/completion-request' | 'viewer/completion-cancel' }>): void;
 }
 
 const REPLACING = new Set<string>(['viewer/compare', 'viewer/show-diff', 'viewer/show-file'] satisfies Replacing[]);
@@ -192,6 +195,10 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
         }
         case 'viewer/key':
           hooksRef.current.onKey?.(data.chord);
+          return;
+        case 'viewer/completion-request':
+        case 'viewer/completion-cancel':
+          hooksRef.current.onCompletion?.(data);
           return;
         default:
         // Drops and drags belong to «Compare code»; a grammar's note is the editor's own.
