@@ -40,6 +40,7 @@ import { OpenedFileHistory, historyRefusal } from './OpenedFileHistory';
 import { Splitter } from './Splitter';
 import { TEXT, printable, scratchRefusal } from './text';
 import { useEditorFrame } from './useEditorFrame';
+import { useCodeNavigation } from './useEditorNavigation';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
@@ -231,6 +232,8 @@ export const OpenedFileView = ({
   const indent = useEditorIndent(editorSettings, post);
   // Completion (D66): level 1 — no project here.
   useEditorCompletion(editorSettings, post);
+  const navigationChoice = useCodeNavigation(editorSettings);
+  const notInProject = (): void => setNote({ text: TEXT.navigation.notInProject, tone: 'info' });
   const indentRef = useRef(indent);
   indentRef.current = indent;
   const [indentOpen, setIndentOpen] = useState(false);
@@ -582,6 +585,9 @@ export const OpenedFileView = ({
   useOffer(keys, {
     'editor:indentation': !!open && indent.enabled && (() => setIndentOpen(true)),
     'projects:history': history && (() => showHistory(!historyOpen)),
+    // Navigation by name lives in a project's files (D64): here its keys say so, and nothing is asked.
+    'editor:go-to-declaration': !!open && navigationChoice === 'byName' && notInProject,
+    'editor:file-structure': !!open && navigationChoice === 'byName' && notInProject,
   });
 
   // An edit kept where the page cannot write it: no save state of its own is said, only why it stays.

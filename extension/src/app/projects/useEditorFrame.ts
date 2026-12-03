@@ -6,7 +6,8 @@
  * what is shown is taken, and the user's edits (no id) always are. The strip of the editor's buttons runs the editor's
  * commands through it (`command`, answered by `viewer/done` or `viewer/error`) and greys its buttons by what the module
  * last said the sides offer (`standing`). Completion's questions of level 2 and their cancels go to `onCompletion`
- * (../editor/useEditorCompletion.ts answers them).
+ * (../editor/useEditorCompletion.ts answers them). A name followed with ⌘-click or the key goes to `onDeclaration`
+ * (./useEditorNavigation.ts finds where it is declared).
  */
 import { TEXT } from './text';
 import { isFromViewer, keepsThroughReplacement } from '@src/shared/viewerProtocol';
@@ -54,6 +55,8 @@ export interface EditorFrameHooks {
   onError?(message: string): void;
   /** Completion's question of level 2 (D66), or its cancel. */
   onCompletion?(message: Extract<FromViewer, { type: 'viewer/completion-request' | 'viewer/completion-cancel' }>): void;
+  /** A name followed with ⌘-click (Ctrl-click) or the key (D64). */
+  onDeclaration?(request: Extract<FromViewer, { type: 'viewer/declaration-request' }>['request']): void;
 }
 
 const REPLACING = new Set<string>(['viewer/compare', 'viewer/show-diff', 'viewer/show-file'] satisfies Replacing[]);
@@ -199,6 +202,9 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
         case 'viewer/completion-request':
         case 'viewer/completion-cancel':
           hooksRef.current.onCompletion?.(data);
+          return;
+        case 'viewer/declaration-request':
+          hooksRef.current.onDeclaration?.(data.request);
           return;
         default:
         // Drops and drags belong to «Compare code»; a grammar's note is the editor's own.

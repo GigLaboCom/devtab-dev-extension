@@ -25,6 +25,9 @@
     "projectsCommitChecked": "Committen",
     "projectsUndoCommit": "Letzten Commit rückgängig machen",
     "projectsAddProject": "Projekt hinzufügen",
-    "editorIndentation": "Einrückung dieser Datei"
+    "editorIndentation": "Einrückung dieser Datei",
+    "editorGoToDeclaration": "Zur Deklaration springen",
+    "editorBack": "Zurück zur vorherigen Stelle",
+    "editorFileStructure": "Dateistruktur"
   }
 }

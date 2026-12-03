@@ -25,6 +25,9 @@
     "projectsCommitChecked": "Закоммитить",
     "projectsUndoCommit": "Отменить последний коммит",
     "projectsAddProject": "Добавить проект",
-    "editorIndentation": "Отступы этого файла"
+    "editorIndentation": "Отступы этого файла",
+    "editorGoToDeclaration": "Перейти к объявлению",
+    "editorBack": "Назад, где я был",
+    "editorFileStructure": "Структура файла"
   }
 }

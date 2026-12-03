@@ -406,6 +406,9 @@ describe('the commands of a section (D38)', () => {
       'projects:undo-commit': null,
       'projects:add-project': null,
       'editor:indentation': null,
+      'editor:go-to-declaration': '⌘B',
+      'editor:back': '⌥⌘[',
+      'editor:file-structure': '⌘F12',
       'open:projects': '⌥⇧⌘L',
     });
     expect(shown(false)).toEqual({
@@ -426,6 +429,9 @@ describe('the commands of a section (D38)', () => {
       'projects:undo-commit': null,
       'projects:add-project': null,
       'editor:indentation': null,
+      'editor:go-to-declaration': 'Ctrl+B',
+      'editor:back': null,
+      'editor:file-structure': 'Ctrl+F12',
       'open:projects': 'Ctrl+Shift+L',
     });
   });

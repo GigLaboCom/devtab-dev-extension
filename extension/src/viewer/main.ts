@@ -176,6 +176,17 @@ const main = async (): Promise<void> => {
         return c.setCompletion(message.options);
       case 'viewer/completion-answer':
         return c.answerCompletion(message.id, message.names);
+      case 'viewer/set-navigation':
+        return c.setNavigation(message.options);
+      case 'viewer/go-to-declaration':
+        // As the key pressed here: the keyboard is in this page, and in the side's editor, whose caret names the name.
+        takeKeyboard();
+        try {
+          c.goToDeclaration(message.side);
+        } catch (error) {
+          toParent({ type: 'viewer/error', message: String(error) });
+        }
+        return;
       case 'viewer/command': {
         // As a key pressed here: the keyboard is in this page, and in the side's editor.
         takeKeyboard();
@@ -296,6 +307,9 @@ const main = async (): Promise<void> => {
           toParent({ type: 'viewer/completion-request', request: event.request });
         } else if (event.name === 'completion-cancel') {
           toParent({ type: 'viewer/completion-cancel', id: event.id });
+        } else if (event.name === 'declaration-request') {
+          // A name followed (D64): the main page finds where it is declared and shows it.
+          toParent({ type: 'viewer/declaration-request', request: event.request });
         } else if (event.name === 'shown') {
           // The user's edit, compared once the typing paused, answers no request.
           if (event.shown.cause === 'edit') toParent({ type: 'viewer/shown', shown: event.shown });

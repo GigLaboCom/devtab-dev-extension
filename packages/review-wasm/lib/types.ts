@@ -213,6 +213,28 @@ export interface CompletionRequest {
   language: string;
 }
 
+/**
+ * `set_navigation(options_json)` (crates/review-view/src/navigation.rs, decision D64, «by name»): whether both editors
+ * offer the jump from a name to where it is declared. `declarations` — the name under the pointer held with ⌘ (Ctrl
+ * elsewhere) is underlined, and a click on it (or `go_to_declaration`, the page's key, for the name at the caret) tells
+ * the page `declaration-request`. The module starts without it: no underline, no click, no key.
+ */
+export interface NavigationOptions {
+  declarations: boolean;
+}
+
+/**
+ * The name the person followed (⌘-click, Ctrl-click or the key), where it starts in a side's text: 0-based line, UTF-16
+ * column; the page finds its declarations.
+ */
+export interface DeclarationRequest {
+  side: Side;
+  name: string;
+  line: number;
+  column: number;
+  language: string;
+}
+
 /** `run(options_json)`. */
 export interface RunOptions {
   dark: boolean;
@@ -228,7 +250,7 @@ export interface RunOptions {
 
 /** What the module calls back through `globalThis.__reviewEvent(name, detail)`. */
 export type ReviewEventName =
-  'first-frame' | 'shown' | 'standing' | 'error' | 'completion-request' | 'completion-cancel';
+  'first-frame' | 'shown' | 'standing' | 'error' | 'completion-request' | 'completion-cancel' | 'declaration-request';
 
 /** The module's events as the controller passes them on. */
 export type ReviewEvent =
@@ -239,7 +261,9 @@ export type ReviewEvent =
   /** Level 2 of completion: a question for the page, answered with `answerCompletion`. */
   | { name: 'completion-request'; request: CompletionRequest }
   /** The question is stale (a newer keystroke): its answer would be dropped; the page may stop asking. */
-  | { name: 'completion-cancel'; id: number };
+  | { name: 'completion-cancel'; id: number }
+  /** A name followed (only while navigation's options say `declarations`): the page finds where it is declared. */
+  | { name: 'declaration-request'; request: DeclarationRequest };
 
 /** The exports, as the host wrapper calls them. A refused call throws. */
 export interface ReviewModule {
@@ -264,6 +288,8 @@ export interface ReviewModule {
   paste_text: (side: Side, text: string) => void;
   set_completion: (optionsJson: string) => void;
   completion_answer: (id: number, namesJson: string) => void;
+  set_navigation: (optionsJson: string) => void;
+  go_to_declaration: (side: Side) => void;
 }
 
 /**

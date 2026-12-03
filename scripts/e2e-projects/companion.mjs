@@ -77,6 +77,15 @@
 // `.`; folders first; never `.git`, a secret or a link out of the project; a dot name only when asked for). Both offered
 // as the welcome vector lists them; `completions: false` is a companion before them (it lists neither).
 //
+// Navigation by name (D64): `symbols.find` answers from an index seeded with the declarations the contract's vectors
+// list (`symbols.find.json`), or with `symbolIndex` (`[{ name, kind, container?, path, range }]`; `setSymbols(list)`
+// replaces it while it runs) — every declaration whose name equals the name (`exact`, the default) or has it in it
+// without case, secrets and `.git` left out; `symbols.outline` reads the file as `file.read` does (its refusals) and
+// gives the vectors' outline of that path, else the index's declarations in it, flat; `symbols.status` its state.
+// `indexing: true` is a server still building its index: `symbols.find` finds nothing and says so; `setIndexing(false)`
+// ends it and sends `symbols.changed`. Offered as the welcome vector lists them; `symbols: false` is a companion before
+// them (it lists none).
+//
 // `scratches: true` is a companion that keeps scratches on disk (D58): it offers `scratch.*` as the contract has them
 // (./scratchMethods.mjs), within its welcome's `maxScratches`, `maxScratchBytes` and `maxScratchNameChars` (`limits`
 // replaces them); `scratchesAtStart` are in its folder as it starts (`[{ name, language, text }]`: what its shortcut
@@ -158,6 +167,9 @@ const STATEFUL = new Set([
 
 /** Completion's level 2 (D66): a project's names and the paths in strings. */
 export const COMPLETION_METHODS = ['completion.names', 'completion.paths'];
+
+/** The methods of navigation by name (D64). */
+export const SYMBOL_METHODS = ['symbols.find', 'symbols.outline', 'symbols.status'];
 
 /** The trusted folder of the scripted repository, as an absolute path typed on the page would be inside it. */
 export const TRUSTED_ROOT = '/srv/fixtures/fx';
@@ -332,6 +344,9 @@ export const createCompanion = ({
   scratchEvents = true,
   fetches = offered === 'all',
   completions = true,
+  symbols = true,
+  symbolIndex = null,
+  indexing: indexingAtStart = false,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -375,7 +390,8 @@ export const createCompanion = ({
           !LOG_METHODS.includes(m) &&
           !SCRATCH_METHODS.includes(m) &&
           !FETCH_METHODS.includes(m) &&
-          (completions || !COMPLETION_METHODS.includes(m)),
+          (completions || !COMPLETION_METHODS.includes(m)) &&
+          (symbols || !SYMBOL_METHODS.includes(m)),
       ),
       ...(fetches ? FETCH_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
@@ -422,6 +438,18 @@ export const createCompanion = ({
   for (const v of vectors['completion.names.json'] ?? [])
     for (const item of v.response?.result?.items ?? [])
       if (!nameIndex.some(known => known.name === item.name)) nameIndex.push(copy(item));
+
+  /** The server's index of declarations (D64): the vectors' (`symbols.find.json`), or the caller's. */
+  let symbolList = symbolIndex ? copy(symbolIndex) : [];
+  if (!symbolIndex)
+    for (const v of vectors['symbols.find.json'] ?? [])
+      for (const item of v.response?.result?.items ?? [])
+        if (!symbolList.some(k => k.name === item.name && k.path === item.path)) symbolList.push(copy(item));
+  /** The vectors' outlines, by path. */
+  const outlines = new Map();
+  for (const v of vectors['symbols.outline.json'] ?? [])
+    if (v.response?.result && v.request?.params?.path) outlines.set(v.request.params.path, v.response.result);
+  let indexing = indexingAtStart;
 
   let changedAtStart = false;
   /** The commits the vectors' `git.outgoing` lists from the repository's HEAD down, newest first. */
@@ -1020,6 +1048,48 @@ export const createCompanion = ({
         );
       const most = Math.min(Math.max(1, limit ?? 50), welcome.limits.maxCompletionItems ?? 100);
       return { items: items.slice(0, most), complete: items.length <= most };
+    },
+    // Navigation by name (D64; the contract's methods/symbols.*.schema.json).
+    'symbols.find': ({ project: id, name, exact, kinds, limit }) => {
+      const p = projectOf(id);
+      if (typeof name !== 'string' || !/^[.#]?[\p{L}\p{N}_$-]{1,256}$/u.test(name))
+        throw error(
+          'invalid-params',
+          'the name must be 1 to 256 letters, digits, _, $ or -, after at most one leading . or #',
+          { field: 'name' },
+        );
+      if (indexing) return { items: [], indexing: true, complete: false };
+      const most = Math.min(Math.max(1, limit ?? 50), welcome.limits.maxSymbolItems ?? 200);
+      const wanted = name.toLowerCase();
+      const items = symbolList.filter(
+        item =>
+          (exact === false ? item.name.toLowerCase().includes(wanted) : item.name === name) &&
+          (!kinds?.length || kinds.includes(item.kind)) &&
+          !item.path.startsWith('.git/') &&
+          !p.files.get(item.path)?.secret,
+      );
+      return { items: copy(items.slice(0, most)), indexing: false, complete: items.length <= most };
+    },
+    'symbols.outline': ({ project: id, path }) => {
+      const file = textOf(projectOf(id), path);
+      if (file.secret) return { items: [], complete: true };
+      const known = outlines.get(path);
+      if (known) return copy(known);
+      const items = symbolList
+        .filter(item => item.path === path)
+        .map(item => ({
+          name: item.name,
+          kind: item.kind,
+          range: item.range,
+          selectionRange: item.range,
+          children: [],
+        }));
+      return { items: copy(items), complete: true };
+    },
+    'symbols.status': ({ project: id }) => {
+      const p = projectOf(id);
+      const files = [...p.files.values()].filter(f => f.text !== undefined && !f.secret).length;
+      return { indexing, files, symbols: indexing ? 0 : symbolList.length };
     },
     'search.start': async (params, { id, send, cancelled }) => {
       const p = projectOf(params.project);
@@ -1926,6 +1996,17 @@ export const createCompanion = ({
       if (project !== null && !subscribed.has(project)) return false;
       out(send, { type: 'event', name, project, data });
       return true;
+    },
+    /** The server's index of declarations from now on (D64): `[{ name, kind, container?, path, range }]`. */
+    setSymbols(list) {
+      symbolList = copy(list);
+    },
+    /** The server starts (true) or ends (false) building its index: `symbols.changed` to the subscribed pages. */
+    setIndexing(on, id = PROJECT) {
+      indexing = on;
+      const p = projects.get(id);
+      const files = p ? [...p.files.values()].filter(f => f.text !== undefined && !f.secret).length : 0;
+      tell('symbols.changed', id, { indexing, files, symbols: indexing ? 0 : symbolList.length });
     },
     /** A file appears on disk (for the e2e's `files.changed`). */
     addFile(id, path, text) {

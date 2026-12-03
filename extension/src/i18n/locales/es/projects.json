@@ -741,5 +741,20 @@
   "noDemo": {
     "notConnected": "La app complementaria no está conectada.",
     "projects": "Tus proyectos aparecen aquí en cuanto DevTab.Dev Companion está conectado en tu ordenador."
+  },
+  "navigation": {
+    "declarationsTitle": "Declaraciones de {name}",
+    "outlineTitle": "Estructura de {file}",
+    "filter": "Filtrar",
+    "filterPlaceholder": "Escribe para filtrar",
+    "noMatch": "Nada coincide con «{query}».",
+    "notFound": "No hay ninguna declaración de {name} en el proyecto",
+    "indexing": "El índice del proyecto aún se está creando: inténtalo de nuevo en un momento",
+    "noAnswer": "La app complementaria no indicó dónde se declara",
+    "unavailable": "Ir a la declaración necesita una app complementaria con el índice del proyecto",
+    "outlineEmpty": "El índice del proyecto no conoce nada de este archivo",
+    "outlineNoAnswer": "La app complementaria no dio la estructura de este archivo",
+    "notInProject": "Ir a la declaración funciona en los archivos de un proyecto",
+    "line": "línea {line}"
   }
 }

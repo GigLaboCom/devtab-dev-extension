@@ -12,7 +12,9 @@
 //   part's record to one with it); then stages 4–6 (./e2e-projects/writes.mjs: trusted
 //   folders, adding, classes, saving, conflicts, the write policy's refusals, committing, its errors, undo, rollback,
 //   and an older companion with every write inactive), completion's level 2 (./e2e-projects/completion.mjs, D66: the
-//   project's names and the paths in strings through the companion, its `rate-limited`, the time it takes) and stage 7 (./e2e-projects/history.mjs: the history, restore and
+//   project's names and the paths in strings through the companion, its `rate-limited`, the time it takes), navigation
+//   by name (./e2e-projects/navigation.mjs, D64: ⌘-click and the key, one declaration, several, none, the index still
+//   being built, «Back», the file's structure, a companion without the methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
 //   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
 //   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
@@ -51,6 +53,7 @@ import { runContextMenus } from './e2e-projects/contextMenus.mjs';
 import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
+import { runCompanionNavigation } from './e2e-projects/navigation.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
 import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
@@ -345,6 +348,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     setMode({ mode: 'empty' });
     await bar(page).getByRole('button', { name: 'Check again' }).click();
     await waitState(page, 'ready-empty');
+    // The state comes with the companion's `hello`, its empty list with the answer to `projects.list` after it: until
+    // then the page still shows the demo's list. The empty list's command is what it waits for, not the state.
+    await page.locator('.kit-projects-empty .kit-projects-command').waitFor({ timeout: 10_000 });
     const empty = await page.locator('.kit-projects-home').innerText();
     check(
       'projects: connected without a project → «ready-empty», saying how to add one',
@@ -684,6 +690,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- completion's level 2 (D66): the project's names and paths through the companion ------------------------------
     await runCompanionCompletion({ page, check, shoot, sleep, command, logOf, setMode, waitState, report });
+
+    // ---- navigation by name (D64): where a name is declared, through the companion's index ---------------------------
+    await runCompanionNavigation({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- stage 7: the local history, restore, clearing, «Open in Compare code» (row 7.5) ---------------------------
     await runCompanionHistory({ page, check, shoot, sleep, command, logOf, setMode, waitState });

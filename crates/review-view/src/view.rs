@@ -52,6 +52,8 @@ use crate::{
     editor_settings::{EditorLook, EditorSettings, IndentStyle, font_size_after},
     hunks::{DiffStats, LineHunk},
     line_differ::LineDiffer,
+    navigation::NavigationOptions,
+    navigation_view::{NameDefinition, NavigationHost, NavigationState, show_document},
     sides::{SideState, Sides},
 };
 
@@ -67,6 +69,7 @@ pub const COMPLETION_KEY: &str = "ctrl-space";
 pub struct ReviewViewBuilder {
     comparison: Comparison,
     completion_host: Option<Rc<dyn CompletionHost>>,
+    navigation_host: Option<Rc<dyn NavigationHost>>,
 }
 
 impl ReviewViewBuilder {
@@ -83,8 +86,15 @@ impl ReviewViewBuilder {
         self
     }
 
+    /// Who finds where a name is declared (D64, «by name»): the host, told of a ⌘-click (Ctrl-click) or the key only
+    /// when its options say so. Default: nobody — the editors offer no jump.
+    pub fn with_navigation_host(mut self, host: Rc<dyn NavigationHost>) -> Self {
+        self.navigation_host = Some(host);
+        self
+    }
+
     pub fn build(self, window: &mut Window, cx: &mut Context<ReviewView>) -> ReviewView {
-        ReviewView::new(self.comparison, self.completion_host, window, cx)
+        ReviewView::new(self.comparison, self.completion_host, self.navigation_host, window, cx)
     }
 }
 
@@ -280,6 +290,8 @@ pub struct ReviewView {
     standing: Option<[CommandStanding; 2]>,
     /// Completion (D66): what the host said, shared with both editors' providers.
     completion: Rc<RefCell<CompletionState>>,
+    /// Navigation (D64): what the host said, shared with both editors' providers and hooks.
+    navigation: Rc<RefCell<NavigationState>>,
     _collections: [LineDecorationCollection; 2],
     _subscriptions: Vec<Subscription>,
 }
@@ -294,6 +306,7 @@ impl ReviewView {
     fn new(
         comparison: Comparison,
         completion_host: Option<Rc<dyn CompletionHost>>,
+        navigation_host: Option<Rc<dyn NavigationHost>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -386,6 +399,7 @@ impl ReviewView {
             font_size: None,
             standing: None,
             completion,
+            navigation: Rc::new(RefCell::new(NavigationState::new(navigation_host))),
             _collections: [old_collection, new_collection],
             _subscriptions: subscriptions,
         }
@@ -418,6 +432,50 @@ impl ReviewView {
     /// The options completion follows now.
     pub fn completion(&self) -> CompletionOptions {
         self.completion.borrow().options.clone()
+    }
+
+    /// Whether the editors offer the jump to a declaration (D64), both sides alike, from now on: the name under the
+    /// pointer held with ⌘ (Ctrl elsewhere) underlined, a click on it and the key handed to the host. Off takes the
+    /// provider and the hook away: no underline, no click, no question.
+    pub fn set_navigation(&mut self, options: NavigationOptions, cx: &mut Context<Self>) {
+        let offers = options.offers();
+        self.navigation.borrow_mut().options = options;
+        for side in DiffSide::BOTH {
+            let provider: Option<Rc<dyn gpui_component::input::DefinitionProvider>> = offers.then(|| {
+                Rc::new(NameDefinition {
+                    state: self.navigation.clone(),
+                }) as _
+            });
+            let hook = offers.then(|| show_document(self.navigation.clone(), side));
+            self.editor(side).update(cx, |state, cx| {
+                state.clear_hover_state(cx);
+                let lsp = state.lsp_mut();
+                lsp.definition_provider = provider;
+                lsp.show_document = hook;
+            });
+        }
+    }
+
+    /// The options navigation follows now.
+    pub fn navigation(&self) -> NavigationOptions {
+        self.navigation.borrow().options.clone()
+    }
+
+    /// Follows the name at the caret of a side, as its key would (the host's «Go to declaration»): the side's editor
+    /// takes the keyboard and gpui-kit's Go to Definition runs from there — the host is told, if a name stands at the
+    /// caret. Refused while navigation is off.
+    pub fn go_to_declaration(
+        &mut self,
+        side: DiffSide,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        if !self.navigation.borrow().options.offers() {
+            return Err("go_to_declaration: navigation is off".into());
+        }
+        self.focus(side, window, cx);
+        window.dispatch_action(Box::new(input::GoToDefinition), cx);
+        Ok(())
     }
 
     /// Enter and Tab take the list's choice. gpui-kit's list takes Enter itself, but lets the key go on as typed text
@@ -859,6 +917,7 @@ impl ReviewView {
             editor.update(cx, |state, cx| state.set_highlighter(language.clone(), cx));
         }
         self.completion.borrow_mut().language = language.clone();
+        self.navigation.borrow_mut().language = language.clone();
         self.language = language;
     }
 
@@ -2163,5 +2222,191 @@ mod completion_tests {
         o.pause(HOST_DELAY * 4);
         assert!(host.asked.borrow().is_empty());
         assert_eq!(o.labels(), ["done", "declare", "default", "delete"]);
+    }
+}
+
+#[cfg(all(test, feature = "view-tests"))]
+mod navigation_tests {
+    use std::{cell::RefCell, rc::Rc};
+
+    use gpui::{Bounds, Modifiers, Pixels, TestAppContext, VisualTestContext};
+
+    use super::*;
+    use crate::navigation_view::DeclarationQuery;
+
+    #[derive(Default)]
+    struct FakeHost {
+        told: RefCell<Vec<DeclarationQuery>>,
+    }
+
+    impl NavigationHost for FakeHost {
+        fn declaration(&self, query: DeclarationQuery, _: &mut App) {
+            self.told.borrow_mut().push(query);
+        }
+    }
+
+    struct Opened<'a> {
+        view: Entity<ReviewView>,
+        host: Rc<FakeHost>,
+        cx: &'a mut VisualTestContext,
+    }
+
+    impl Opened<'_> {
+        fn settle(&mut self) {
+            self.cx.run_until_parked();
+            VisualTestContext::update(self.cx, |window, cx| window.draw(cx).clear(cx));
+        }
+
+        fn show(&mut self, language: &str, text: &str) {
+            let document = FileDocument {
+                path: "a".into(),
+                language: language.into(),
+                text: text.into(),
+                read_only: true,
+            };
+            self.view
+                .update_in(self.cx, |view, window, cx| view.show_file(document, window, cx));
+            self.settle();
+        }
+
+        fn navigate(&mut self, json: &str) {
+            let options: NavigationOptions = serde_json::from_str(json).unwrap();
+            self.view.update(self.cx, |view, cx| view.set_navigation(options, cx));
+            self.settle();
+        }
+
+        fn caret(&mut self, line: u32, character: u32) {
+            self.view.update_in(self.cx, |view, window, cx| {
+                view.editor(DiffSide::New).update(cx, |state, cx| {
+                    state.set_cursor_position(lsp_types::Position::new(line, character), window, cx)
+                });
+            });
+            self.settle();
+        }
+
+        fn key(&mut self) -> Result<(), String> {
+            let done = self.view.update_in(self.cx, |view, window, cx| {
+                view.go_to_declaration(DiffSide::New, window, cx)
+            });
+            self.settle();
+            done
+        }
+
+        /// Where `range` of the new side's text is drawn, in the window.
+        fn bounds(&mut self, range: std::ops::Range<usize>) -> Bounds<Pixels> {
+            self.cx.read(|cx| {
+                self.view
+                    .read(cx)
+                    .editor(DiffSide::New)
+                    .read(cx)
+                    .range_to_bounds(&range)
+                    .expect("the range is laid out")
+            })
+        }
+
+        fn secondary(&mut self) -> Modifiers {
+            self.cx.read(Modifiers::secondary_key)
+        }
+
+        fn has_provider(&mut self) -> [bool; 2] {
+            self.cx.read(|cx| {
+                let view = self.view.read(cx);
+                DiffSide::BOTH.map(|side| {
+                    let lsp = view.editor(side).read(cx).lsp();
+                    lsp.definition_provider.is_some() && lsp.show_document.is_some()
+                })
+            })
+        }
+
+        fn told(&self) -> Vec<(String, u32, u32, String)> {
+            self.host
+                .told
+                .borrow()
+                .iter()
+                .map(|q| (q.name.clone(), q.line, q.column, q.language.clone()))
+                .collect()
+        }
+    }
+
+    fn open(cx: &mut TestAppContext) -> Opened<'_> {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            bind_module_keys(cfg!(target_os = "macos"), cx);
+        });
+        let host = Rc::new(FakeHost::default());
+        let given = host.clone();
+        let (view, cx) =
+            cx.add_window_view(|window, cx| ReviewView::builder().with_navigation_host(given).build(window, cx));
+        let mut opened = Opened { view, host, cx };
+        opened.settle();
+        opened
+    }
+
+    const TEXT: &str = "fn main() {\n    let größe = compute_total(1);\n}\n";
+
+    #[gpui::test]
+    fn the_key_hands_the_host_the_name_at_the_caret(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        o.show("rust", TEXT);
+        // The module starts off: no provider, the key is refused, nobody is told.
+        assert_eq!(o.has_provider(), [false, false]);
+        o.caret(1, 20);
+        assert!(o.key().is_err());
+        assert!(o.told().is_empty());
+
+        o.navigate(r#"{"declarations":true}"#);
+        assert_eq!(o.has_provider(), [true, true]);
+        o.caret(1, 20);
+        o.key().unwrap();
+        // Line 1, the name's start in UTF-16 units (größe is five of them).
+        assert_eq!(o.told(), [("compute_total".to_owned(), 1, 16, "rust".to_owned())]);
+        // Right after a name: still that name. On a keyword, on blank space: nothing.
+        o.caret(1, 13);
+        o.key().unwrap();
+        o.caret(0, 1);
+        o.key().unwrap();
+        o.caret(1, 2);
+        o.key().unwrap();
+        assert_eq!(o.told().len(), 2);
+        assert_eq!(o.told()[1].0, "größe");
+    }
+
+    #[gpui::test]
+    fn a_click_with_the_command_key_hands_the_host_the_name_under_the_pointer(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        o.show("rust", TEXT);
+        o.navigate(r#"{"declarations":true}"#);
+        let start = TEXT.find("compute_total").unwrap();
+        let at = o.bounds(start + 3..start + 4).center();
+        let cmd = o.secondary();
+        // Moved over with the key held, the name is underlined; a click follows it.
+        o.cx.simulate_mouse_move(at, None, cmd);
+        o.settle();
+        o.cx.simulate_click(at, cmd);
+        o.settle();
+        assert_eq!(o.told(), [("compute_total".to_owned(), 1, 16, "rust".to_owned())]);
+        // A plain click only moves the caret.
+        o.cx.simulate_mouse_move(at, None, Modifiers::none());
+        o.cx.simulate_click(at, Modifiers::none());
+        o.settle();
+        assert_eq!(o.told().len(), 1);
+    }
+
+    #[gpui::test]
+    fn off_takes_the_jump_away(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        o.show("rust", TEXT);
+        o.navigate(r#"{"declarations":true}"#);
+        o.navigate(r#"{"declarations":false}"#);
+        assert_eq!(o.has_provider(), [false, false]);
+        let start = TEXT.find("compute_total").unwrap();
+        let at = o.bounds(start + 3..start + 4).center();
+        let cmd = o.secondary();
+        o.cx.simulate_mouse_move(at, None, cmd);
+        o.cx.simulate_click(at, cmd);
+        o.settle();
+        o.caret(1, 20);
+        assert!(o.key().is_err());
+        assert!(o.told().is_empty());
     }
 }

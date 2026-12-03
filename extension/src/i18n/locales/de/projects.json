@@ -722,5 +722,20 @@
   "noDemo": {
     "notConnected": "Die Begleit-App ist nicht verbunden.",
     "projects": "Ihre Projekte erscheinen hier, sobald DevTab.Dev Companion auf Ihrem Computer verbunden ist."
+  },
+  "navigation": {
+    "declarationsTitle": "Deklarationen von {name}",
+    "outlineTitle": "Struktur von {file}",
+    "filter": "Filtern",
+    "filterPlaceholder": "Zum Filtern tippen",
+    "noMatch": "Nichts passt zu „{query}“.",
+    "notFound": "Keine Deklaration von {name} im Projekt",
+    "indexing": "Der Index des Projekts wird noch aufgebaut: Versuchen Sie es gleich noch einmal",
+    "noAnswer": "Die Begleit-App hat nicht gesagt, wo es deklariert ist",
+    "unavailable": "Zur Deklaration springen braucht eine Begleit-App mit dem Index des Projekts",
+    "outlineEmpty": "Der Index des Projekts kennt nichts in dieser Datei",
+    "outlineNoAnswer": "Die Begleit-App hat die Struktur dieser Datei nicht geliefert",
+    "notInProject": "Zur Deklaration springen funktioniert in den Dateien eines Projekts",
+    "line": "Zeile {line}"
   }
 }

@@ -25,6 +25,9 @@
     "projectsCommitChecked": "Fazer commit",
     "projectsUndoCommit": "Desfazer último commit",
     "projectsAddProject": "Adicionar projeto",
-    "editorIndentation": "Recuo deste arquivo"
+    "editorIndentation": "Recuo deste arquivo",
+    "editorGoToDeclaration": "Ir para a declaração",
+    "editorBack": "Voltar para onde eu estava",
+    "editorFileStructure": "Estrutura do arquivo"
   }
 }

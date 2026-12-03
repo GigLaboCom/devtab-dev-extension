@@ -40,6 +40,11 @@
 //!   a project's names, or the paths that continue one typed in a string;
 //!   `completion_answer(id, names_json)` — the page's answer to `completion-request` `id`: a JSON array of names (for
 //!   paths, the entries' names, a folder's with `/` after it);
+//! - `set_navigation(options_json)` — whether both editors offer the jump from a name to where it is declared (D64,
+//!   «by name»): `{declarations: bool}` (review-view's `navigation`). The module starts without it: no underline under
+//!   the pointer held with ⌘ (Ctrl elsewhere), no click, no key. On, a ⌘-click (Ctrl-click) on a name — and
+//!   `go_to_declaration(side)`, the page's key, for the name at a side's caret (the side's editor takes the keyboard) —
+//!   tells the page `declaration-request`; the page finds the declarations and shows them;
 //! - with the feature `grammar-files` (the mixed highlighter build), `grammar_abi()`, `register_grammar(entry_json,
 //!   language)` and `function_table()`: grammars that arrive as files while the page runs (src/grammars.rs).
 //!
@@ -53,7 +58,9 @@
 //! while completion's options say `host`, `completion-request` (detail: JSON `{id, side, kind, prefix, line, column,
 //! language}` — `kind` `names` or `paths`, the caret's 0-based line and UTF-16 column, after a pause in the typing) and
 //! `completion-cancel`
-//! (detail: JSON `{id}` — a newer keystroke or a moved caret made the question stale; its answer would be dropped).
+//! (detail: JSON `{id}` — a newer keystroke or a moved caret made the question stale; its answer would be dropped), and,
+//! only while navigation's options say `declarations`, `declaration-request` (detail: JSON `{side, name, line, column,
+//! language}` — the name followed, where it starts: 0-based line, UTF-16 column).
 #![cfg(target_family = "wasm")]
 
 use std::{
@@ -74,9 +81,9 @@ use gpui_component::{
     theme::{Theme, ThemeMode, ThemeRegistry, ThemeSet},
 };
 use review_view::{
-    CommandStanding, CompareOptions, CompletionHost, CompletionOptions, DiffDocument, DiffSide, EditorCommand,
-    EditorSettings, FileDocument, HostQuery, Layout, LineHunk, ReviewEvent, ReviewView, Shown, SideEditorSettings,
-    Texts,
+    CommandStanding, CompareOptions, CompletionHost, CompletionOptions, DeclarationQuery, DiffDocument, DiffSide,
+    EditorCommand, EditorSettings, FileDocument, HostQuery, Layout, LineHunk, NavigationHost, NavigationOptions,
+    ReviewEvent, ReviewView, Shown, SideEditorSettings, Texts,
 };
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
@@ -392,6 +399,27 @@ impl CompletionHost for PageCompletionHost {
     }
 }
 
+// ---- navigation: the page finds the declarations ----------------------------------------------
+
+/// Seam `NavigationHost` on a web page: the name followed goes out as an event; the page answers with what it shows.
+struct PageNavigationHost;
+
+impl NavigationHost for PageNavigationHost {
+    fn declaration(&self, query: DeclarationQuery, _: &mut App) {
+        notify_host_later(
+            "declaration-request",
+            serde_json::json!({
+                "side": query.side.name(),
+                "name": query.name,
+                "line": query.line,
+                "column": query.column,
+                "language": query.language,
+            })
+            .to_string(),
+        );
+    }
+}
+
 // ---- theme --------------------------------------------------------------------------------
 
 /// Applies a theme and restores the bundled fonts: a theme file may name system fonts, and the browser has none.
@@ -654,6 +682,24 @@ pub fn completion_answer(id: u32, names_json: String) -> Result<(), JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn set_navigation(options_json: String) -> Result<(), JsValue> {
+    let options: NavigationOptions =
+        serde_json::from_str(&options_json).map_err(|err| JsValue::from_str(&format!("set_navigation: {err}")))?;
+    with_view("set_navigation", |view, _, cx| {
+        view.set_navigation(options, cx);
+        Ok(())
+    })
+}
+
+#[wasm_bindgen]
+pub fn go_to_declaration(side: String) -> Result<(), JsValue> {
+    let side = side_named("go_to_declaration", &side)?;
+    with_view("go_to_declaration", |view, window, cx| {
+        view.go_to_declaration(side, window, cx)
+    })
+}
+
+#[wasm_bindgen]
 pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
     console_error_panic_hook::set_once();
     gpui_web::init_logging();
@@ -748,10 +794,12 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
 
         cx.open_window(WindowOptions::default(), |window, cx| {
             // The composition root of the comparison: every seam at its default.
-            // Completion's level 2 is the page's to answer (D66), asked only when its options say so.
+            // Completion's level 2 is the page's to answer (D66), asked only when its options say so; so is where a name is
+            // declared (D64), told only when navigation's options say so.
             let view = cx.new(|cx| {
                 ReviewView::builder()
                     .with_completion_host(Rc::new(PageCompletionHost))
+                    .with_navigation_host(Rc::new(PageNavigationHost))
                     .build(window, cx)
             });
             cx.subscribe(&view, |_, event, _| match event {

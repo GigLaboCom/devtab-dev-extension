@@ -146,6 +146,11 @@ export const COMMANDS: readonly CommandDefinition[] = [
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
   command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),
+  // D64: the jump from a name to where it is declared, the way back, and the list of what the open file declares —
+  // offered at a project's file while «Code navigation» is not Off.
+  command('editor:go-to-declaration', 'editorGoToDeclaration', 'editor', ['definition', 'jump', 'navigate', 'symbol']),
+  command('editor:back', 'editorBack', 'editor', ['navigate back', 'return', 'previous place']),
+  command('editor:file-structure', 'editorFileStructure', 'editor', ['outline', 'symbols', 'members', 'go to symbol']),
 ];
 
 /**
@@ -182,6 +187,14 @@ export const COMMAND_DEFAULTS: Readonly<Record<string, DefaultKey>> = {
   // in the editor, and offered only while the keyboard is in the Commit view. Undo last commit and Add project have no
   // key in either IDE: none here.
   'projects:commit-checked': { key: 'enter', code: 'Enter', mod: true, shift: false },
+  // D64. Go to declaration: IntelliJ's ⌘B / Ctrl+B — free in Chrome and in the editor on both. VS Code's F12 has no
+  // command modifier (a key without one is never bound, and it is the DevTools' key on Windows and Linux).
+  'editor:go-to-declaration': plain('KeyB', 'b'),
+  // Back: IntelliJ's ⌘[ is the editor's Outdent and the browser's Back on a Mac — with ⌥ there; elsewhere IntelliJ's
+  // Ctrl+Alt+← is Ctrl+Alt (AltGr), VS Code's Alt+← is the browser's Back and Ctrl+Shift+← selects by word: none.
+  'editor:back': { mac: { key: '[', code: 'BracketLeft', mod: true, shift: false, alt: true }, other: null },
+  // File structure: IntelliJ's ⌘F12 / Ctrl+F12, free on both (VS Code's ⇧⌘O is Chrome's bookmark manager).
+  'editor:file-structure': plain('F12', 'f12'),
 };
 
 export const shortcutActions = (

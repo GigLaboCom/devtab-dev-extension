@@ -30,6 +30,7 @@ import { DeleteScratchDialog } from './DeleteScratchDialog';
 import { LanguagePicker } from './LanguagePicker';
 import { TEXT, printable, scratchRefusal } from './text';
 import { useEditorFrame } from './useEditorFrame';
+import { useCodeNavigation } from './useEditorNavigation';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
@@ -152,6 +153,8 @@ export const ScratchView = ({
   const indent = useEditorIndent(editorSettings, post);
   // Completion (D66): level 1 — no project here.
   useEditorCompletion(editorSettings, post);
+  const navigationChoice = useCodeNavigation(editorSettings);
+  const notInProject = (): void => setNote({ text: TEXT.navigation.notInProject, tone: 'info' });
   const indentRef = useRef(indent);
   indentRef.current = indent;
   const [indentOpen, setIndentOpen] = useState(false);
@@ -344,6 +347,9 @@ export const ScratchView = ({
     'scratch:language': !!info && (() => setPicking(true)),
     'scratch:delete': !!info && (() => setDeleting(info)),
     'editor:indentation': !!info && indent.enabled && (() => setIndentOpen(true)),
+    // Navigation by name lives in a project's files (D64): here its keys say so, and nothing is asked.
+    'editor:go-to-declaration': !!info && navigationChoice === 'byName' && notInProject,
+    'editor:file-structure': !!info && navigationChoice === 'byName' && notInProject,
   });
 
   const state = refused ? 'refused' : saveState.kind;

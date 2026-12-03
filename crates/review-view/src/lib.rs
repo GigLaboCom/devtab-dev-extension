@@ -11,6 +11,8 @@
 //! - [`compare`]: the implementations one comparison runs with, and options naming built-ins as data;
 //! - [`completion`]: completion without anyone else's help (D66, level 1) — the words of the texts and the language's
 //!   keywords, their order, and what the host says about it;
+//! - [`navigation`]: the jump from a name to where it is declared (D64, «by name») — which name stands at a place, and
+//!   what the host says about it; the host finds the declarations;
 //! - [`alignment`]: the blank rows that keep both sides level;
 //! - [`sides`]: which side the user may edit and whether its text moved away from what was loaded or saved;
 //! - [`editor_commands`]: the editor's own commands a host runs from its buttons (undo, copy, find, …), the one table of
@@ -31,6 +33,7 @@ pub mod editor_settings;
 pub mod hunks;
 pub mod line_differ;
 pub mod lines;
+pub mod navigation;
 pub mod sides;
 
 #[cfg(feature = "view")]
@@ -39,6 +42,8 @@ mod completion_view;
 mod diff_view;
 #[cfg(feature = "grammar-files")]
 pub mod grammars;
+#[cfg(feature = "view")]
+mod navigation_view;
 #[cfg(feature = "view")]
 mod view;
 
@@ -55,6 +60,9 @@ pub use editor_commands::{CommandStanding, EditorCommand};
 pub use editor_settings::{EditorLook, EditorSettings, IndentStyle, SideEditorSettings};
 pub use hunks::{DiffStats, HunkKind, LineHunk};
 pub use line_differ::{HistogramLineDiffer, LineDiffer, MyersLineDiffer};
+pub use navigation::NavigationOptions;
+#[cfg(feature = "view")]
+pub use navigation_view::{DeclarationQuery, NavigationHost};
 pub use sides::{SideState, Sides};
 #[cfg(feature = "view")]
 pub use view::{
