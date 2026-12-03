@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 104,
+      "id": 83,
       "method": "git.fetch",
       "params": {
         "project": "p_abcdefgh23"
@@ -9,7 +9,7 @@
       "type": "call"
     },
     "response": {
-      "id": 104,
+      "id": 83,
       "result": {
         "ahead": 0,
         "behind": 1,
@@ -23,7 +23,7 @@
   },
   {
     "request": {
-      "id": 106,
+      "id": 85,
       "method": "git.fetch",
       "params": {
         "project": "p_abcdefgh23"
@@ -31,7 +31,7 @@
       "type": "call"
     },
     "response": {
-      "id": 106,
+      "id": 85,
       "result": {
         "ahead": 0,
         "behind": 2,
@@ -45,7 +45,7 @@
   },
   {
     "request": {
-      "id": 108,
+      "id": 87,
       "method": "git.fetch",
       "params": {
         "project": "p_abcdefgh23",
@@ -63,7 +63,7 @@
         },
         "message": "`nope` is not a remote of this repository; nothing was fetched"
       },
-      "id": 108,
+      "id": 87,
       "type": "error"
     }
   }

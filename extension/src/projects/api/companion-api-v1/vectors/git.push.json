@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 98,
+      "id": 77,
       "method": "git.push",
       "params": {
         "expect": {
@@ -22,13 +22,13 @@
         },
         "message": "the first push of this project to `origin` needs your permission, and the companion cannot show its window; run `cd ~/fx/repo && devtab push-allow origin` in a terminal, then push again"
       },
-      "id": 98,
+      "id": 77,
       "type": "error"
     }
   },
   {
     "request": {
-      "id": 100,
+      "id": 79,
       "method": "git.push",
       "params": {
         "expect": {
@@ -48,13 +48,13 @@
         },
         "message": "HEAD, the branch or the remote changed since the page showed the push; nothing was pushed. Read it again"
       },
-      "id": 100,
+      "id": 79,
       "type": "error"
     }
   },
   {
     "request": {
-      "id": 101,
+      "id": 80,
       "method": "git.push",
       "params": {
         "expect": {
@@ -67,7 +67,7 @@
       "type": "call"
     },
     "response": {
-      "id": 101,
+      "id": 80,
       "result": {
         "branch": "main",
         "pushed": 3,
@@ -81,7 +81,7 @@
         "data": {
           "text": "To file://~/remote.git\n*\trefs/heads/main:refs/heads/main\t[new branch]\nbranch 'main' set up to track 'origin/main'.\nDone\n"
         },
-        "id": 101,
+        "id": 80,
         "seq": 0,
         "type": "stream"
       }

@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 57,
+      "id": 36,
       "method": "git.amend",
       "params": {
         "project": "p_abcdefgh23"
@@ -16,7 +16,7 @@
         },
         "message": "this companion does not offer that method"
       },
-      "id": 57,
+      "id": 36,
       "type": "error"
     }
   }

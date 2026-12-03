@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 97,
+      "id": 76,
       "method": "git.outgoing",
       "params": {
         "project": "p_abcdefgh23"
@@ -9,7 +9,7 @@
       "type": "call"
     },
     "response": {
-      "id": 97,
+      "id": 76,
       "result": {
         "allowed": false,
         "behindAtLastFetch": null,
@@ -53,7 +53,7 @@
   },
   {
     "request": {
-      "id": 99,
+      "id": 78,
       "method": "git.outgoing",
       "params": {
         "project": "p_abcdefgh23"
@@ -61,7 +61,7 @@
       "type": "call"
     },
     "response": {
-      "id": 99,
+      "id": 78,
       "result": {
         "allowed": true,
         "behindAtLastFetch": null,
@@ -105,7 +105,7 @@
   },
   {
     "request": {
-      "id": 102,
+      "id": 81,
       "method": "git.outgoing",
       "params": {
         "project": "p_abcdefgh23"
@@ -113,7 +113,7 @@
       "type": "call"
     },
     "response": {
-      "id": 102,
+      "id": 81,
       "result": {
         "allowed": true,
         "behindAtLastFetch": 0,

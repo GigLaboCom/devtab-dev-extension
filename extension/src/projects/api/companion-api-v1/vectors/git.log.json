@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 34,
+      "id": 2,
       "method": "git.log",
       "params": {
         "project": "p_abcdefgh23"
@@ -9,7 +9,7 @@
       "type": "call"
     },
     "response": {
-      "id": 34,
+      "id": 2,
       "result": {
         "commits": [
           {
@@ -51,7 +51,7 @@
   },
   {
     "request": {
-      "id": 35,
+      "id": 3,
       "method": "git.log",
       "params": {
         "limit": 1,
@@ -61,7 +61,7 @@
       "type": "call"
     },
     "response": {
-      "id": 35,
+      "id": 3,
       "result": {
         "commits": [
           {
@@ -93,7 +93,7 @@
   },
   {
     "request": {
-      "id": 36,
+      "id": 4,
       "method": "git.log",
       "params": {
         "cursor": "o1",
@@ -104,7 +104,7 @@
       "type": "call"
     },
     "response": {
-      "id": 36,
+      "id": 4,
       "result": {
         "commits": [
           {
@@ -125,7 +125,7 @@
   },
   {
     "request": {
-      "id": 37,
+      "id": 5,
       "method": "git.log",
       "params": {
         "project": "p_abcdefgh23",
@@ -134,7 +134,7 @@
       "type": "call"
     },
     "response": {
-      "id": 37,
+      "id": 5,
       "result": {
         "commits": [
           {
@@ -166,7 +166,7 @@
   },
   {
     "request": {
-      "id": 38,
+      "id": 6,
       "method": "git.log",
       "params": {
         "project": "p_abcdefgh23",
@@ -182,7 +182,7 @@
         },
         "message": "a revision is HEAD or 7 to 64 hexadecimal characters (a branch or a tag by its commit from git.refs)"
       },
-      "id": 38,
+      "id": 6,
       "type": "error"
     }
   }

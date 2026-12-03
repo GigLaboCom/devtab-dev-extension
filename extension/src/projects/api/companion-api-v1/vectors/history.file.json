@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 54,
+      "id": 33,
       "method": "history.file",
       "params": {
         "path": "docs/readme.md",
@@ -10,7 +10,7 @@
       "type": "call"
     },
     "response": {
-      "id": 54,
+      "id": 33,
       "result": {
         "gaps": [],
         "points": [
@@ -45,7 +45,7 @@
   },
   {
     "request": {
-      "id": 55,
+      "id": 34,
       "method": "history.file",
       "params": {
         "path": "link-in",
@@ -58,13 +58,13 @@
         "code": "not-found",
         "message": "no such file or folder in the project"
       },
-      "id": 55,
+      "id": 34,
       "type": "error"
     }
   },
   {
     "request": {
-      "id": 79,
+      "id": 58,
       "method": "history.file",
       "params": {
         "path": "notes/new.txt",
@@ -73,7 +73,7 @@
       "type": "call"
     },
     "response": {
-      "id": 79,
+      "id": 58,
       "result": {
         "gaps": [],
         "points": [

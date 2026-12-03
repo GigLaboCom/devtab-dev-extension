@@ -1,13 +1,13 @@
 [
   {
     "request": {
-      "id": 124,
+      "id": 103,
       "method": "openFile.pending",
       "params": {},
       "type": "call"
     },
     "response": {
-      "id": 124,
+      "id": 103,
       "result": {
         "tokens": [
           "<TOKEN>"

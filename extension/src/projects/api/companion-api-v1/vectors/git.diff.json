@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 44,
+      "id": 12,
       "method": "git.diff",
       "params": {
         "path": "docs/readme.md",
@@ -11,7 +11,7 @@
       "type": "call"
     },
     "response": {
-      "id": 44,
+      "id": 12,
       "result": {
         "flags": {
           "binary": false,
@@ -43,7 +43,7 @@
   },
   {
     "request": {
-      "id": 45,
+      "id": 13,
       "method": "git.diff",
       "params": {
         "from": "HEAD",
@@ -54,7 +54,7 @@
       "type": "call"
     },
     "response": {
-      "id": 45,
+      "id": 13,
       "result": {
         "flags": {
           "binary": false,
@@ -98,7 +98,7 @@
   },
   {
     "request": {
-      "id": 46,
+      "id": 14,
       "method": "git.diff",
       "params": {
         "path": "image.bin",
@@ -108,7 +108,7 @@
       "type": "call"
     },
     "response": {
-      "id": 46,
+      "id": 14,
       "result": {
         "flags": {
           "binary": true,

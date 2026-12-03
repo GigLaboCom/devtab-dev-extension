@@ -1,7 +1,7 @@
 [
   {
     "request": {
-      "id": 39,
+      "id": 7,
       "method": "git.show",
       "params": {
         "project": "p_abcdefgh23",
@@ -10,7 +10,7 @@
       "type": "call"
     },
     "response": {
-      "id": 39,
+      "id": 7,
       "result": {
         "author": "Fixture",
         "files": [
@@ -50,7 +50,7 @@
   },
   {
     "request": {
-      "id": 40,
+      "id": 8,
       "method": "git.show",
       "params": {
         "project": "p_abcdefgh23",
@@ -63,7 +63,7 @@
         "code": "not-found",
         "message": "no such commit"
       },
-      "id": 40,
+      "id": 8,
       "type": "error"
     }
   }
