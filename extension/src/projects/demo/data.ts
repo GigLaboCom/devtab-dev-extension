@@ -75,6 +75,8 @@ export interface DemoProjectSeed {
   readonly stagedOutside?: readonly string[];
   readonly conflicted?: readonly string[];
   readonly commits: readonly DemoCommitSeed[];
+  /** The index in `commits` a branch `main` stays at: the project's branch left it there (D71, «changes in this branch»). */
+  readonly mainAt?: number;
   readonly history: readonly DemoPointSeed[];
   readonly gaps?: readonly DemoGapSeed[];
   readonly messages: readonly string[];
@@ -144,11 +146,23 @@ export const start = () =>
   }).listen(PORT);
 `;
 
+/** The server before it had the accounts endpoint, and answered 404 with nothing (the history of src/server.ts). */
+const SERVER_START = SERVER_HEAD.replace("import { accounts } from '@/routes/accounts';\n", '')
+  .replace(
+    "    if (request.url?.startsWith('/accounts')) {\n      accounts(request, response);\n      return;\n    }\n",
+    '',
+  )
+  .replace('    response.end(formatAmount(0));\n', "    response.end('');\n");
+
 const SERVER_EARLIER = SERVER_DISK.replace("    response.end('not found');\n", '    response.end(formatAmount(0));\n');
 
 const CURRENCY = `/** Formats an amount of minor units (cents) for a statement line. */
 export const formatAmount = (minor: number, currency = 'EUR'): string =>
   \`\${(minor / 100).toFixed(2)} \${currency}\`;
+`;
+
+const CURRENCY_EARLIER = `/** Formats an amount of minor units (cents) for a statement line. */
+export const formatAmount = (minor: number): string => (minor / 100).toFixed(2);
 `;
 
 const MONEY = `/** Formats an amount of minor units (cents) for a statement line. */
@@ -388,12 +402,20 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     renames: { 'src/money.ts': 'src/currency.ts' },
     stagedOutside: ['package.json'],
     commits: [
-      { summary: 'Add the accounts endpoint', author: 'Demo Developer', ago: 3 * DAY, pushed: true },
+      { summary: 'Start the ledger service', author: 'Demo Reviewer', ago: 5 * DAY, pushed: true },
+      {
+        summary: 'Add the accounts endpoint',
+        author: 'Demo Developer',
+        ago: 3 * DAY,
+        pushed: true,
+        before: { 'src/routes/accounts.ts': null, 'src/server.ts': SERVER_START },
+      },
       {
         summary: 'Format amounts with their currency',
         author: 'Demo Developer',
         ago: DAY + 2 * HOUR,
         pushed: false,
+        before: { 'src/currency.ts': CURRENCY_EARLIER },
       },
       // The last commit is a colleague's, not pushed: the page undoes it only after a window names it (D65).
       {
@@ -487,8 +509,16 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     conflicted: ['tide/stations.csv'],
     commits: [
       { summary: 'Predict from the last two highs', author: 'Demo Developer', ago: 2 * DAY, pushed: true },
-      { summary: 'Name the harbour stations', author: 'Demo Developer', ago: 5 * HOUR, pushed: false },
+      {
+        summary: 'Name the harbour stations',
+        author: 'Demo Developer',
+        ago: 5 * HOUR,
+        pushed: false,
+        before: { 'tide/stations.csv': 'id,name\n1,North\n2,South\n' },
+      },
     ],
+    // The branch left main at its first commit: «Changes in this branch» compares with it (D71).
+    mainAt: 0,
     history: [{ path: 'tide/predict.py', label: 'Saved', source: 'server', ago: 12, text: PREDICT_DISK }],
     messages: ['Name the harbour stations'],
   },
@@ -527,7 +557,19 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     head: NOTES_HEAD,
     disk: NOTES_HEAD,
     ignore: [],
-    commits: [{ summary: 'Collect the first patterns', author: 'Demo Developer', ago: 9 * DAY, pushed: true }],
+    commits: [
+      { summary: 'Collect the first patterns', author: 'Demo Developer', ago: 9 * DAY, pushed: true },
+      {
+        summary: 'Add the semantic version pattern',
+        author: 'Demo Reviewer',
+        ago: 3 * DAY,
+        pushed: true,
+        before: {
+          'patterns.md':
+            '# Patterns\n\n- ISO date: `\\d{4}-\\d{2}-\\d{2}` — 2026-01-31\n- Hex colour: `#[0-9a-fA-F]{6}` — #a1b2c3\n',
+        },
+      },
+    ],
     history: [],
     messages: [],
   },

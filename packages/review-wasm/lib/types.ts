@@ -235,6 +235,26 @@ export interface DeclarationRequest {
   language: string;
 }
 
+/**
+ * `set_blame(blame_json)` (crates/review-view/src/blame.rs, decision D71): who last changed each line of the file shown
+ * alone, drawn in a column on its left. `text` is the text the page asked about (edits made since are carried over: a
+ * line typed since belongs to no commit); `commits` are in the page's words — `label` beside their lines, `tip` (lines
+ * by `\n`) on a card while the pointer is over them, `age` 0 for the newest to 1 for the oldest (the strength of the
+ * mark), `id` what a click hands back (`blame-commit`); `lines` one a line of `text`, an index into `commits` or null
+ * (not committed yet). A new text (a file, a comparison) takes the blame away.
+ */
+export interface BlamePayload {
+  text: string;
+  commits: { id: string; label: string; tip: string; age: number }[];
+  lines: (number | null)[];
+}
+
+/** `selected_lines(side)`: the 0-based lines a side's selection covers, both included. */
+export interface SelectedLines {
+  start: number;
+  end: number;
+}
+
 /** `run(options_json)`. */
 export interface RunOptions {
   dark: boolean;
@@ -250,7 +270,14 @@ export interface RunOptions {
 
 /** What the module calls back through `globalThis.__reviewEvent(name, detail)`. */
 export type ReviewEventName =
-  'first-frame' | 'shown' | 'standing' | 'error' | 'completion-request' | 'completion-cancel' | 'declaration-request';
+  | 'first-frame'
+  | 'shown'
+  | 'standing'
+  | 'error'
+  | 'completion-request'
+  | 'completion-cancel'
+  | 'declaration-request'
+  | 'blame-commit';
 
 /** The module's events as the controller passes them on. */
 export type ReviewEvent =
@@ -263,7 +290,9 @@ export type ReviewEvent =
   /** The question is stale (a newer keystroke): its answer would be dropped; the page may stop asking. */
   | { name: 'completion-cancel'; id: number }
   /** A name followed (only while navigation's options say `declarations`): the page finds where it is declared. */
-  | { name: 'declaration-request'; request: DeclarationRequest };
+  | { name: 'declaration-request'; request: DeclarationRequest }
+  /** A line of the blame's column clicked: the id the page gave its commit (D71). */
+  | { name: 'blame-commit'; id: string };
 
 /** The exports, as the host wrapper calls them. A refused call throws. */
 export interface ReviewModule {
@@ -290,6 +319,8 @@ export interface ReviewModule {
   completion_answer: (id: number, namesJson: string) => void;
   set_navigation: (optionsJson: string) => void;
   go_to_declaration: (side: Side) => void;
+  set_blame: (blameJson: string) => void;
+  selected_lines: (side: Side) => string;
 }
 
 /**

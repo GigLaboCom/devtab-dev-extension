@@ -11,6 +11,9 @@
 // dragged across the editor's iframe (the editor still `ready`); the layout read back after a reload; a search opening
 // the bottom panel; a read-only project's Commit view; nothing cut off at 1280×800 and 1024×700 (the Commit window's
 // buttons whole in the viewport); a narrow window starting with the side panel collapsed.
+//
+// The git history (D71): the Git log of the bottom panel, a commit's file in the editor, Blame's column and a click on
+// it, a branch's changes since it left main.
 
 /* global document, location, MutationObserver, chrome -- page.evaluate callbacks run in the pages */
 
@@ -529,6 +532,71 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
       secret.lock === 1 &&
       secret.button === 'Commit 1 file to lunar-period',
     JSON.stringify(secret),
+  );
+
+  // ---- the git history (D71): the Git log, a commit's file, a branch since it left main, blame ------------------------
+  await page.goto(`${ledger}/src%2Fserver.ts`);
+  await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
+  await editorShows(0);
+  if (!(await pressed('Git log'))) await switchOf('Git log').click();
+  const gitLog = page.getByRole('region', { name: 'Git log' });
+  await gitLog.locator('.kit-projects-log-commit').first().waitFor({ timeout: 10_000 });
+  const logged = await gitLog.locator('.kit-projects-log-commits .kit-projects-log-summary').allInnerTexts();
+  await gitLog.locator('.kit-projects-log-commit', { hasText: 'Add the accounts endpoint' }).locator('button').click();
+  const accounts = gitLog.locator('[data-commit]');
+  await accounts.locator('.kit-projects-log-file').first().waitFor({ timeout: 10_000 });
+  const shownBefore = await shownCount();
+  await accounts.locator('.kit-projects-log-file', { hasText: 'src/server.ts' }).click();
+  await editorShows(shownBefore, 'diff');
+  const gitTitle = await page.locator('.kit-projects-editor-title').innerText();
+  await sleep(400);
+  await shoot(page, 'projects-git-log-light.png');
+  check(
+    'projects: the Git log lists the demo’s commits; a commit’s file opens its two sides in the editor',
+    logged.length === 4 &&
+      logged[0] === 'Answer 404 with a formatted zero' &&
+      /^before [0-9a-f]{7} ↔ [0-9a-f]{7}$/.test(gitTitle),
+    `${JSON.stringify(logged)} · ${gitTitle}`,
+  );
+  // Blame of the file: the button pressed, the column drawn (the editor's own; seen on the screenshot). The file itself
+  // again: the editor still shows its two sides of that commit under the same address.
+  await page.goto(ledger);
+  await page.waitForFunction(() => document.querySelector('.kit-projects-editor-path')?.textContent === '', null, {
+    timeout: 10_000,
+  });
+  await page.goto(`${ledger}/src%2Fserver.ts`);
+  await page.locator('[data-blame="off"]').waitFor({ timeout: 15_000 });
+  await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
+  await editorShows(0);
+  await page.getByRole('button', { name: 'Blame', exact: true }).click();
+  await page.locator('[data-blame="on"]').waitFor({ timeout: 10_000 });
+  await sleep(600);
+  await shoot(page, 'projects-blame-light.png');
+  const blameBox = await frame.boundingBox();
+  // The first line (the import of createServer) came with the first commit: a click on it in the column.
+  await page.mouse.click(blameBox.x + 60, blameBox.y + 20);
+  const fromBlame = await gitLog
+    .locator('[data-commit] .kit-projects-log-title', { hasText: 'Start the ledger service' })
+    .waitFor({ timeout: 10_000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  check('projects: Blame draws its column; a click on a line shows that line’s commit in the Git log', fromBlame);
+  // A branch: what it changed since it left main.
+  await page.goto(`${base}#/projects/p_demo0tides`);
+  await page.locator('.kit-projects-editor').waitFor({ timeout: 10_000 });
+  if (!(await pressed('Git log'))) await switchOf('Git log').click();
+  await gitLog.getByRole('button', { name: 'Changes in lunar-period' }).click();
+  const branchShown = gitLog.locator('[data-compare]');
+  await branchShown.locator('.kit-projects-log-file').first().waitFor({ timeout: 10_000 });
+  const branchFiles = await branchShown.locator('.kit-projects-log-file-path').allInnerTexts();
+  await sleep(300);
+  await shoot(page, 'projects-git-branch-light.png');
+  check(
+    'projects: «Changes in <branch>» lists what the branch changed since it left main, with what is not committed',
+    JSON.stringify(branchFiles) === JSON.stringify(['tide/predict.py', 'tide/stations.csv']),
+    JSON.stringify(branchFiles),
   );
 
   // ---- a narrow window: the side panel starts collapsed -----------------------------------------------------------------

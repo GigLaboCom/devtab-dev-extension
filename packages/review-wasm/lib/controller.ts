@@ -1,4 +1,5 @@
 import type {
+  BlamePayload,
   CommandStanding,
   CompareRequest,
   CompletionOptions,
@@ -13,6 +14,7 @@ import type {
   NavigationOptions,
   ReviewEvent,
   ReviewModule,
+  SelectedLines,
   Side,
   SideRequest,
   SideShown,
@@ -88,6 +90,13 @@ export interface ReviewController {
    * a `declaration-request` comes back if a name stands there. Throws before the first frame or while navigation is off.
    */
   goToDeclaration: (side: Side) => void;
+  /**
+   * Blame beside the file shown alone (D71), or none (`null`). Part of what is shown: it waits like the rest, after the
+   * file it is for; a new file or comparison takes it away in the module.
+   */
+  setBlame: (blame: BlamePayload | null) => void;
+  /** The 0-based lines a side's selection covers. Throws before the first frame or when the module refuses. */
+  selectedLines: (side: Side) => SelectedLines;
   /** Feed of the module's `__reviewEvent` calls. */
   onModuleEvent: (name: string, detail: string) => void;
   readonly ready: boolean;
@@ -192,6 +201,15 @@ const parseDeclarationRequest = (detail: string): DeclarationRequest | null => {
     )
       return null;
     return { side, name, line, column, language };
+  } catch {
+    return null;
+  }
+};
+
+const parseBlameId = (detail: string): string | null => {
+  try {
+    const value: unknown = JSON.parse(detail);
+    return isObject(value) && typeof value.id === 'string' && value.id ? value.id : null;
   } catch {
     return null;
   }
@@ -322,6 +340,16 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
       requireReady('go_to_declaration');
       module.go_to_declaration(side);
     },
+    setBlame(blame) {
+      whenReady(() => module.set_blame(JSON.stringify(blame)));
+    },
+    selectedLines(side) {
+      requireReady('selected_lines');
+      const value: unknown = JSON.parse(module.selected_lines(side));
+      if (!isObject(value) || typeof value.start !== 'number' || typeof value.end !== 'number')
+        throw new Error(`selected_lines: an unreadable answer`);
+      return { start: value.start, end: value.end };
+    },
     onModuleEvent(name, detail) {
       if (name === 'first-frame') {
         if (ready) return;
@@ -364,6 +392,9 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
         const request = parseDeclarationRequest(detail);
         if (request) hooks.onEvent?.({ name, request });
         else hooks.onError?.(new Error(`the editor followed an unreadable name: ${detail}`));
+      } else if (name === 'blame-commit') {
+        const id = parseBlameId(detail);
+        if (id !== null) hooks.onEvent?.({ name, id });
       }
     },
   };

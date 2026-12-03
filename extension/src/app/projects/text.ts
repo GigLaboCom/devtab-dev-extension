@@ -204,6 +204,34 @@ const words = textOf(
       restoreNotEncodable: (m: Message, encoding: string) => m({ encoding }),
       compareFailed: (m: Message, text: string) => m({ text }),
     },
+    /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
+    log: {
+      by: (m: Message, who: string, time: string) => m({ who, time }),
+      branchChanges: (m: Message, branch: string) => m({ branch }),
+      branchChangesTitle: (m: Message, branch: string, main: string) => m({ branch, main }),
+      compareWith: (m: Message, sha: string) => m({ sha }),
+      copied: (m: Message, sha: string) => m({ sha }),
+      notCopied: (m: Message, detail: string) => m({ detail }),
+      shaTitle: (m: Message, sha: string) => m({ sha }),
+      files: (m: Message, count: number) => m({ count }),
+      outside: (m: Message, count: number) => m({ count }),
+      truncated: (m: Message, count: number) => m({ count }),
+      changesSince: (m: Message, sha: string) => m({ sha }),
+      changesBetween: (m: Message, from: string, to: string) => m({ from, to }),
+      changesInBranch: (m: Message, branch: string, main: string) => m({ branch, main }),
+      before: (m: Message, sha: string) => m({ sha }),
+      branchBase: (m: Message, main: string, branch: string) => m({ main, branch }),
+      secretShown: (m: Message, path: string) => m({ path }),
+      renamedFrom: (m: Message, path: string) => m({ path }),
+      lines: (m: Message, added: number, removed: number) => m({ added, removed }),
+      blameFailed: (m: Message, detail: string) => m({ detail }),
+      // Line numbers as the editor writes them: from 1, no thousands separator.
+      blockTitle: (m: Message, start: number, end: number, path: string) =>
+        m({ count: end - start + 1, from: String(start + 1), to: String(end + 1), path }),
+      blockTruncated: (m: Message, count: number) => m({ count }),
+      /** The kind of a commit's change, in a word (the letter is `changeLetters`). */
+      change: (m: Message, change: string) => m.sub(change),
+    },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {
       notCopied: (m: Message, detail: string) => m({ detail }),

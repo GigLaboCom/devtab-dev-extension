@@ -45,6 +45,10 @@
 //!   the pointer held with ⌘ (Ctrl elsewhere), no click, no key. On, a ⌘-click (Ctrl-click) on a name — and
 //!   `go_to_declaration(side)`, the page's key, for the name at a side's caret (the side's editor takes the keyboard) —
 //!   tells the page `declaration-request`; the page finds the declarations and shows them;
+//! - `set_blame(blame_json)` — blame beside the file alone (D71): `{text, commits: [{id, label, tip, age}], lines}` —
+//!   the text the page asked about, its commits in the page's words, one entry a line (an index or null) — or `null`
+//!   for none; edits made since are carried over. A click on a line tells the page `blame-commit` (detail: JSON `{id}`);
+//! - `selected_lines(side)` — the 0-based lines a side's selection covers, JSON `{start, end}`;
 //! - with the feature `grammar-files` (the mixed highlighter build), `grammar_abi()`, `register_grammar(entry_json,
 //!   language)` and `function_table()`: grammars that arrive as files while the page runs (src/grammars.rs).
 //!
@@ -81,9 +85,9 @@ use gpui_component::{
     theme::{Theme, ThemeMode, ThemeRegistry, ThemeSet},
 };
 use review_view::{
-    CommandStanding, CompareOptions, CompletionHost, CompletionOptions, DeclarationQuery, DiffDocument, DiffSide,
-    EditorCommand, EditorSettings, FileDocument, HostQuery, Layout, LineHunk, NavigationHost, NavigationOptions,
-    ReviewEvent, ReviewView, Shown, SideEditorSettings, Texts,
+    Blame, CommandStanding, CompareOptions, CompletionHost, CompletionOptions, DeclarationQuery, DiffDocument,
+    DiffSide, EditorCommand, EditorSettings, FileDocument, HostQuery, Layout, LineHunk, NavigationHost,
+    NavigationOptions, ReviewEvent, ReviewView, Shown, SideEditorSettings, Texts,
 };
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
@@ -691,6 +695,29 @@ pub fn set_navigation(options_json: String) -> Result<(), JsValue> {
     })
 }
 
+/// Blame beside the file alone (D71): `{text, commits: [{id, label, tip, age}], lines}` (review-view's `blame`), or
+/// `null` for none. A click on a line of the column tells the page `blame-commit` with the commit's id.
+#[wasm_bindgen]
+pub fn set_blame(blame_json: String) -> Result<(), JsValue> {
+    let blame: Option<Blame> =
+        serde_json::from_str(&blame_json).map_err(|err| JsValue::from_str(&format!("set_blame: {err}")))?;
+    with_view("set_blame", |view, _, cx| {
+        view.set_blame(blame, cx);
+        Ok(())
+    })
+}
+
+/// The 0-based lines a side's selection covers, both included: JSON `{start, end}` (the caret's line alone without a
+/// selection).
+#[wasm_bindgen]
+pub fn selected_lines(side: String) -> Result<String, JsValue> {
+    let side = side_named("selected_lines", &side)?;
+    with_view("selected_lines", |view, _, cx| {
+        let (start, end) = view.selected_lines(side, cx);
+        Ok(format!("{{\"start\":{start},\"end\":{end}}}"))
+    })
+}
+
 #[wasm_bindgen]
 pub fn go_to_declaration(side: String) -> Result<(), JsValue> {
     let side = side_named("go_to_declaration", &side)?;
@@ -809,6 +836,10 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
                 ReviewEvent::Recompared(shown) => notify_host_later("shown", shown_detail(shown)),
                 // A selection made or gone, a side made editable, a text emptied: the page greys its buttons by it.
                 ReviewEvent::Standing(standing) => notify_host_later("standing", standing_detail(standing)),
+                // A line of the blame's column clicked: the page shows that commit.
+                ReviewEvent::BlameCommit(id) => {
+                    notify_host_later("blame-commit", serde_json::json!({ "id": id }).to_string())
+                }
             })
             .detach();
             VIEW.with(|slot| *slot.borrow_mut() = Some((window.window_handle(), view.downgrade())));

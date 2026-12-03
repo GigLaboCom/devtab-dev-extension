@@ -102,6 +102,25 @@ export type PushResult = Contract.Pushed;
 export type Fetched = Contract.Fetched;
 export type Pulled = Contract.Pulled;
 
+/** The git history (D71): refs, the log, a commit, revisions compared, a file at a revision, blame, a block's history. */
+export type GitRefs = Contract.GitRefs;
+export type CommitInfo = Contract.CommitInfo;
+export type CommitRef = Contract.CommitRef;
+export type GitLog = Contract.GitLog;
+export type LogParams = Contract.GitLogParams;
+export type ChangedFile = Contract.GitFileChange;
+export type FileChangeKind = Contract.GitChange;
+export type CommitShown = Contract.GitShow;
+export type GitChanges = Contract.GitChanges;
+export type ChangesParams = Contract.GitChangesParams;
+export type GitDiff = Contract.GitDiff;
+export type GitDiffParams = Contract.GitDiffParams;
+export type FileAt = Contract.GitFileAt;
+export type GitBlame = Contract.GitBlame;
+export type BlameCommit = Contract.BlameCommit;
+export type BlockHistory = Contract.GitBlockHistory;
+export type BlockRevision = Contract.BlockRevision;
+
 // ---- the methods ------------------------------------------------------------------------------------------------
 
 /** Every method of the first version: the contract's. */

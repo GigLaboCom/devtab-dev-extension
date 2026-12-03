@@ -33,7 +33,15 @@
  * ⌘-click (Ctrl-click) on a name and «Go to declaration» open where it is declared — one place at once, several in a
  * list (./SymbolPicker.tsx), none as a quiet line in the bar —; «Back to where I was» returns, «File structure» lists
  * what the file declares. Only with a companion that lists the index's methods; with an older one the keys say so.
+ *
+ * The git history (D71): the file between two revisions (`revs`, from the Commits view — `git.diff`), and, at the file
+ * itself, «Blame» — who last changed each line, in a column on the editor's left (the module draws it from the page's
+ * words, ./commitParts.tsx); over a line, its commit's card; a click shows the commit (`onShowCommit`). The blame is asked
+ * again when the file is shown, saved or HEAD moves; edits in between are carried over by the module. «History of these
+ * lines» asks the Commits view for the commits that changed the lines the selection covers (`onShowBlock`). Neither for
+ * a secret, nor without a companion that lists the methods.
  */
+import { byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
 import { SymbolPicker } from './SymbolPicker';
 import { TEXT, formatSize, formatTime, printable } from './text';
@@ -59,16 +67,18 @@ import { VIEWER_PAGE } from '@src/shared/pages';
 import { isMac, sameChord } from '@src/shared/viewerProtocol';
 import { Button } from '@workspace/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
-import { HistoryIcon } from 'lucide-react';
+import { GitCommitVerticalIcon, HistoryIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { EditorView, Workspace } from './useWorkspace';
+import type { BlamePayload } from '@extension/review-wasm';
 import type { Clipboard } from '@src/compare/clipboard';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { ProjectEditorSettings, ProjectFiles, ProjectSettings } from '@src/editorSettings/project';
 import type { Autosave, SaveState } from '@src/projects/autosave';
 import type { NavigationSourceFactory } from '@src/projects/navigation';
 import type { ProjectSaverFactory } from '@src/projects/projectSaver';
+import type { GitBlame } from '@src/projects/types';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
@@ -98,7 +108,30 @@ export interface EditorPaneProps {
   clipboard?: Clipboard;
   /** Makes the source behind «Code navigation» (seam `NavigationSource`, D64); absent: the default factory. */
   navigation?: NavigationSourceFactory;
+  /** A commit chosen in the blame's column (D71): the Commits view shows it; without it, the column is not offered. */
+  onShowCommit?: (sha: string) => void;
+  /** «History of these lines» (D71): the commits that changed a block of the open file; absent, not offered. */
+  onShowBlock?: (block: { path: string; start: number; end: number; text?: string }) => void;
 }
+
+/** A blame in the module's terms: the page's words for each commit, how old each is among them, the lines. */
+export const blamePayload = (blame: GitBlame, text: string): BlamePayload => {
+  const times = blame.commits.map(c => c.timeMs);
+  const newest = Math.max(...times);
+  const oldest = Math.min(...times);
+  return {
+    text,
+    commits: blame.commits.map(c => ({
+      id: c.sha,
+      label: byLine(c),
+      tip: [printable(c.summary), `${whoOf(c)} · ${formatTime(c.timeMs)}`, `${c.short} · ${TEXT.log.blameClick}`].join(
+        '\n',
+      ),
+      age: newest === oldest ? 0 : (newest - c.timeMs) / (newest - oldest),
+    })),
+    lines: blame.lines,
+  };
+};
 
 const saveText = (state: SaveState): string => {
   switch (state.kind) {
@@ -127,7 +160,9 @@ const viewKey = (view: EditorView): string =>
     ? `point:${view.point}`
     : view.kind === 'points'
       ? `points:${view.a.point}:${view.b.point}`
-      : view.kind;
+      : view.kind === 'revs'
+        ? `revs:${view.from ?? ''}:${view.to}:${view.oldPath ?? ''}:${view.mergeBase ? 'base' : ''}`
+        : view.kind;
 
 export const EditorPane = ({
   workspace,
@@ -139,6 +174,8 @@ export const EditorPane = ({
   fileSaver,
   clipboard,
   navigation: navigationFactory,
+  onShowCommit,
+  onShowBlock,
 }: EditorPaneProps): ReactElement => {
   const { backend, project, path, view, reveal, changed, generation } = workspace;
   const [content, setContent] = useState<Content>({ kind: 'none' });
@@ -169,7 +206,14 @@ export const EditorPane = ({
     onError: message => workspace.setError(message),
     onCompletion: message => completionAsk.current(message),
     onDeclaration: request => declare.current(request),
+    onBlameCommit: sha => showCommitRef.current?.(sha),
   });
+  const showCommitRef = useRef(onShowCommit);
+  showCommitRef.current = onShowCommit;
+  // Blame (D71): on for the open file until another opens; asked again on each `blameTick` (shown, saved, HEAD moved).
+  const [blameOn, setBlameOn] = useState(false);
+  const [blameTick, setBlameTick] = useState(0);
+  const [blameNote, setBlameNote] = useState<string | null>(null);
   const { request, post, read } = editor;
   const indent = useEditorIndent(editorSettings, post, 'text', project.id);
   // Completion (D66): level 1, and level 2 — the project's names and paths — at its files where the companion lists the
@@ -367,6 +411,7 @@ export const EditorPane = ({
       diskInDiff.current = null;
       setContent({ kind: 'file', readOnly, runsCode: !!file.protected });
       setSaveState({ kind: 'saved' });
+      setBlameTick(t => t + 1);
       if (readOnly !== null) return;
       session.current = `${target}:${Date.now().toString(36)}`;
       const saver = fileSaver(backend, project.id, target, file.hash, { session: session.current });
@@ -378,6 +423,7 @@ export const EditorPane = ({
         save: (text, baseHash, reason) => saver.write(text, baseHash, reason),
         onSaved: (text, _hash, marked) => {
           request(id => ({ type: 'viewer/mark-saved', id, side: 'new', text }));
+          setBlameTick(t => t + 1);
           // The companion names what marks a file as running code on each write (a hooks folder too, which a read
           // does not): the mark stays once it was given.
           if (marked) setContent(c => (c.kind === 'file' && !c.runsCode ? { ...c, runsCode: true } : c));
@@ -431,6 +477,39 @@ export const EditorPane = ({
               TEXT.pointName(wanted.b.label, formatTime(wanted.b.timeMs)),
             ),
           });
+        } else if (wanted.kind === 'revs') {
+          const [sides, settings] = await Promise.all([
+            backend.call('git.diff', {
+              project: project.id,
+              path: target,
+              to: wanted.to,
+              ...(wanted.from !== undefined && { from: wanted.from }),
+              ...(wanted.oldPath !== undefined && { oldPath: wanted.oldPath }),
+              ...(wanted.mergeBase && { mergeBase: true }),
+            }),
+            projectFor(target),
+          ]);
+          if (!ticket()) return;
+          if (sides.secret) return setContent({ kind: 'card', text: TEXT.log.secretShown(printable(target)) });
+          if (sides.flags.binary) return setContent({ kind: 'card', text: TEXT.binary('') });
+          const oldText = sides.old.text ?? '';
+          const newText = sides.new.text ?? '';
+          // The right side is the disk's only for `now`: back to the file keeps it then.
+          diskInDiff.current = wanted.to === 'now' && sides.new.exists ? newText : null;
+          const editorSettings = openIndent({ old: oldText, new: newText }, target, settings);
+          request(id => ({
+            type: 'viewer/show-diff',
+            id,
+            payload: {
+              path: target,
+              language,
+              oldText,
+              newText,
+              hunks: toLineHunks(oldText, sides.hunks),
+              ...(editorSettings && { editor: editorSettings }),
+            },
+          }));
+          setContent({ kind: 'diff', title: wanted.title });
         } else {
           const base = wanted.kind === 'diff' ? ('HEAD' as const) : { point: wanted.point };
           const [sides, settings] = await Promise.all([
@@ -516,6 +595,67 @@ export const EditorPane = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [headSha]);
 
+  // ---- blame (D71) --------------------------------------------------------------------------------------------
+  const fileShown = content.kind === 'file';
+  const secretShown = content.kind === 'file' && content.readOnly === TEXT.readOnlySecret;
+  const blameOffered = !!onShowCommit && workspace.can('git.blame') && fileShown && !secretShown && !!path;
+  // Another file: its blame is off until asked for.
+  useEffect(() => {
+    setBlameOn(false);
+    setBlameNote(null);
+  }, [path]);
+  // HEAD moved (a commit, a pull, an undo): the lines may belong to another commit now.
+  useEffect(() => {
+    if (blameOn) setBlameTick(t => t + 1);
+    // HEAD alone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headSha]);
+  const blameWanted = blameOn && blameOffered;
+  const blameSent = useRef(false);
+  useEffect(() => {
+    if (!blameWanted || !path) {
+      if (blameSent.current) post({ type: 'viewer/set-blame', blame: null });
+      blameSent.current = false;
+      return;
+    }
+    let live = true;
+    void (async () => {
+      // The text the editor holds: what is unsaved is asked about as it is (the disk's lines would not stand by it).
+      const shownText = await read('new').catch(() => null);
+      const saved = autosave.current?.savedText ?? null;
+      const unsaved = shownText !== null && saved !== null && shownText !== saved;
+      const blame = await backend.call('git.blame', {
+        project: project.id,
+        path,
+        ...(unsaved && { text: shownText }),
+      });
+      if (!live) return;
+      const text = shownText ?? saved ?? '';
+      post({ type: 'viewer/set-blame', blame: blamePayload(blame, text) });
+      blameSent.current = true;
+      setBlameNote(null);
+    })().catch((error: unknown) => {
+      if (live) setBlameNote(TEXT.log.blameFailed(errorLine(error, 'read', project.id)));
+    });
+    return () => {
+      live = false;
+    };
+    // `blameTick` says when to ask again; what is asked about is read then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blameWanted, path, blameTick]);
+  const showBlock = async (): Promise<void> => {
+    if (!path || !onShowBlock) return;
+    try {
+      const lines = await editor.selection('new');
+      const shownText = await read('new').catch(() => null);
+      const saved = autosave.current?.savedText ?? null;
+      const unsaved = shownText !== null && saved !== null && shownText !== saved;
+      onShowBlock({ path, start: lines.start, end: lines.end, ...(unsaved && { text: shownText }) });
+    } catch (error) {
+      workspace.setError(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   /** The disk's text of the open file, shown in its place (nothing was unsaved). */
   const showDisk = useCallback(
     (target: string, text: string) => {
@@ -532,6 +672,7 @@ export const EditorPane = ({
         },
       }));
       setNote(TEXT.updatedFromDisk);
+      setBlameTick(t => t + 1);
     },
     [openIndent, request],
   );
@@ -754,6 +895,11 @@ export const EditorPane = ({
           </span>
         )}
         {note && <span className="kit-projects-note">{note}</span>}
+        {blameNote && blameOn && (
+          <span className="kit-projects-note" data-blame-note="">
+            {blameNote}
+          </span>
+        )}
         <span className="kit-projects-editor-tools">
           {indicated && path && (
             <IndentIndicator
@@ -813,6 +959,28 @@ export const EditorPane = ({
           {content.kind === 'diff' && view.kind !== 'diff' && (
             <Button variant="ghost" size="sm" onClick={() => workspace.setView({ kind: 'file' })}>
               {TEXT.backToFile}
+            </Button>
+          )}
+          {blameOffered && (
+            <Button
+              variant={blameOn ? 'secondary' : 'ghost'}
+              size="sm"
+              aria-pressed={blameOn}
+              data-blame={blameOn ? 'on' : 'off'}
+              title={blameOn ? TEXT.log.blameHide : TEXT.log.blameTitle}
+              onClick={() => setBlameOn(on => !on)}>
+              {TEXT.log.blame}
+            </Button>
+          )}
+          {blameOffered && onShowBlock && workspace.can('git.blockHistory') && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              data-block-history=""
+              aria-label={TEXT.log.blockHistory}
+              title={TEXT.log.blockHistoryTitle}
+              onClick={() => void showBlock()}>
+              <GitCommitVerticalIcon aria-hidden="true" />
             </Button>
           )}
           {path && onShowHistory && (

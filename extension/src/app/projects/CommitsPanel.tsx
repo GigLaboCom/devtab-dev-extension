@@ -1,0 +1,706 @@
+/**
+ * The Commits view of the bottom panel (D71, roadmap 3B): the project's git history, read only — in a project «view»
+ * too. On the left the log, newest first, a page at a time («Show more»): the whole project, the open file, or a path the
+ * Files tree asked for; found by a part of the message and of the author's name. On the right what was chosen:
+ *
+ * - **a commit** — its whole message, who and when, the files it changed against its first parent (a merge's too)
+ *   with the lines' numbers; a file chosen shows its two sides in the editor;
+ * - **two revisions compared** — a commit and now («Show changes since this commit»), two commits (⌘-click or Ctrl-click
+ *   the second, or «Compare with …» in its menu), or the branch and where it left the main branch («Changes in
+ *   <branch>»: what was done in this branch, with what is not committed yet);
+ * - **a block's history** — the commits that changed the lines the editor's selection covers («History of these
+ *   lines», D71 `vcs_block_history`), each opening its change of the file at those lines.
+ *
+ * Who made a commit is «you» for the person's own (D65); the sha, the full time and the author's name are in the
+ * tooltip. A commit's right click, Shift+F10 or the menu key opens the page's menu (D65): Show changes, Show changes
+ * since this commit, Compare with the chosen one, Copy commit hash. Only with a companion that lists the methods
+ * (`git.log`, `git.show`, `git.changes`, `git.diff`, `git.refs`); otherwise one sentence and no call.
+ */
+import { BlockRevisionRow, ChangedFiles, CommitRefs, byLine, whoOf } from './commitParts';
+import { errorLine } from './errors';
+import { TEXT, formatTime, printable } from './text';
+import { Button } from '@workspace/ui/button';
+import { useContextMenu } from '@workspace/ui/context-menu';
+import { Input } from '@workspace/ui/input';
+import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
+import { XIcon } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Workspace } from './useWorkspace';
+import type { Clipboard } from '@src/compare/clipboard';
+import type {
+  BlockHistory,
+  ChangedFile,
+  CommitInfo,
+  CommitShown,
+  GitChanges,
+  GitRefs,
+  Method,
+} from '@src/projects/types';
+import type { ContextMenuEntry } from '@workspace/ui/context-menu';
+import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
+
+/** Commits on one page of the log: within every companion's `limits.maxLogPage`. */
+export const LOG_PAGE = 50;
+/** How long typing in a filter pauses before the log is asked again. */
+export const FILTER_PAUSE_MS = 300;
+
+/** The methods the view needs; without one of them it says so and asks nothing. */
+export const LOG_METHODS: readonly Method[] = ['git.refs', 'git.log', 'git.show', 'git.changes', 'git.diff'];
+
+/** What another part asks the view to show. */
+export type LogRequest =
+  | { kind: 'commit'; sha: string }
+  | { kind: 'path'; path: string }
+  | { kind: 'block'; path: string; start: number; end: number; text?: string };
+
+/** A request, with a new `n` each time (the same one asked twice is shown twice). */
+export type LogAsk = LogRequest & { n: number };
+
+type Scope = { kind: 'project' } | { kind: 'file' } | { kind: 'path'; path: string };
+
+/** Two revisions compared: `to` a commit or `now`; without `from`, the first parent of `to`. */
+interface Comparison {
+  from?: string;
+  to: string;
+  mergeBase?: boolean;
+  title: string;
+  /** What the editor's title names the old side. */
+  oldName: string;
+  newName: string;
+}
+
+type Detail =
+  | { kind: 'commit'; sha: string }
+  | ({ kind: 'compare' } & Comparison)
+  | { kind: 'block'; path: string; start: number; end: number; text?: string };
+
+export interface CommitsPanelProps {
+  workspace: Workspace;
+  ask?: LogAsk | null;
+  /** The commits' «Copy commit hash» (seam `Clipboard`); absent: not offered. */
+  clipboard?: Clipboard;
+}
+
+interface Log {
+  commits: CommitInfo[];
+  next: string | null;
+  /** What it was asked for: a page of another question is dropped. */
+  key: string;
+}
+
+const sameCommits = (a: readonly CommitInfo[], b: readonly CommitInfo[]): CommitInfo[] => {
+  const seen = new Set(a.map(c => c.sha));
+  return [...a, ...b.filter(c => !seen.has(c.sha))];
+};
+
+export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelProps): ReactElement => {
+  const { backend, project, path, generation } = workspace;
+  const offered = LOG_METHODS.every(method => workspace.can(method));
+  const [scope, setScope] = useState<Scope>({ kind: 'project' });
+  const [typed, setTyped] = useState({ text: '', author: '' });
+  const [filters, setFilters] = useState({ text: '', author: '' });
+  const [log, setLog] = useState<Log | null>(null);
+  const [refs, setRefs] = useState<GitRefs | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const headSha = workspace.status?.headSha ?? null;
+
+  const scopePath = scope.kind === 'project' ? null : scope.kind === 'file' ? (path ?? null) : scope.path;
+  const key = JSON.stringify([project.id, scopePath, filters.text, filters.author]);
+  const keyRef = useRef(key);
+  keyRef.current = key;
+
+  // Another part asks (the blame's commit, the tree's «Show commits», the editor's block of lines).
+  const askedN = useRef(0);
+  useEffect(() => {
+    if (!ask || ask.n === askedN.current) return;
+    askedN.current = ask.n;
+    if (ask.kind === 'commit') {
+      setSelected(ask.sha);
+      setDetail({ kind: 'commit', sha: ask.sha });
+    } else if (ask.kind === 'path') setScope({ kind: 'path', path: ask.path });
+    else
+      setDetail({
+        kind: 'block',
+        path: ask.path,
+        start: ask.start,
+        end: ask.end,
+        ...(ask.text !== undefined && { text: ask.text }),
+      });
+  }, [ask]);
+
+  // A filter is asked for once the typing pauses; Enter asks at once.
+  useEffect(() => {
+    if (typed.text === filters.text && typed.author === filters.author) return;
+    const timer = setTimeout(() => setFilters(typed), FILTER_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [typed, filters]);
+
+  const page = useCallback(
+    (cursor: string | null) =>
+      backend.call('git.log', {
+        project: project.id,
+        limit: LOG_PAGE,
+        ...(scopePath !== null && { path: scopePath }),
+        ...(filters.text && { text: filters.text }),
+        ...(filters.author && { author: filters.author }),
+        ...(cursor !== null && { cursor }),
+      }),
+    [backend, project.id, scopePath, filters],
+  );
+
+  // The first page, again when HEAD moves (a commit, a pull — here or in the terminal) or the connection comes back.
+  useEffect(() => {
+    if (!offered) return;
+    if (scope.kind === 'file' && !path) {
+      setLog({ commits: [], next: null, key });
+      return;
+    }
+    let live = true;
+    setFailed(null);
+    page(null).then(
+      answer => live && setLog({ commits: answer.commits, next: answer.next ?? null, key }),
+      (error: unknown) => live && setFailed(errorLine(error, 'read', project.id)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [offered, page, key, headSha, generation, scope.kind, path, project.id]);
+
+  useEffect(() => {
+    if (!offered) return;
+    let live = true;
+    backend.call('git.refs', { project: project.id }).then(
+      answer => live && setRefs(answer),
+      () => live && setRefs(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [offered, backend, project.id, headSha, generation]);
+
+  const more = async (): Promise<void> => {
+    if (!log?.next) return;
+    const asked = key;
+    try {
+      const answer = await page(log.next);
+      if (keyRef.current !== asked) return;
+      setLog(l =>
+        l && l.key === asked ? { ...l, commits: sameCommits(l.commits, answer.commits), next: answer.next ?? null } : l,
+      );
+    } catch (error) {
+      setFailed(errorLine(error, 'read', project.id));
+    }
+  };
+
+  const commits = useMemo(() => (log?.key === key ? log.commits : []), [log, key]);
+  const current = refs?.head.branch ?? null;
+
+  const copy = async (sha: string, short: string): Promise<void> => {
+    try {
+      await clipboard!.write(sha);
+      setSaid(TEXT.log.copied(short));
+    } catch (error) {
+      setSaid(TEXT.log.notCopied(error instanceof Error ? error.message : String(error)));
+    }
+  };
+
+  /** Two commits of the list compared, the older on the left. */
+  const compareTwo = (a: CommitInfo, b: CommitInfo): void => {
+    const ai = commits.findIndex(c => c.sha === a.sha);
+    const bi = commits.findIndex(c => c.sha === b.sha);
+    const [older, newer] = ai > bi ? [a, b] : [b, a];
+    setDetail({
+      kind: 'compare',
+      from: older.sha,
+      to: newer.sha,
+      title: TEXT.log.changesBetween(older.short, newer.short),
+      oldName: older.short,
+      newName: newer.short,
+    });
+  };
+  const since = (commit: CommitInfo): void =>
+    setDetail({
+      kind: 'compare',
+      from: commit.sha,
+      to: 'now',
+      title: TEXT.log.changesSince(commit.short),
+      oldName: commit.short,
+      newName: TEXT.now,
+    });
+  const show = (commit: CommitInfo): void => {
+    setSelected(commit.sha);
+    setDetail({ kind: 'commit', sha: commit.sha });
+  };
+  const chosen = commits.find(c => c.sha === selected) ?? null;
+
+  const menu = useContextMenu((target): ContextMenuEntry[] | null => {
+    const sha = target.closest<HTMLElement>('[data-sha]')?.dataset.sha;
+    const commit = commits.find(c => c.sha === sha);
+    if (!commit) return null;
+    return [
+      { id: 'show-changes', label: TEXT.log.showChanges, onSelect: () => show(commit) },
+      { id: 'show-changes-since', label: TEXT.log.showChangesSince, onSelect: () => since(commit) },
+      ...(chosen && chosen.sha !== commit.sha
+        ? [
+            {
+              id: 'compare-with',
+              label: TEXT.log.compareWith(chosen.short),
+              onSelect: () => compareTwo(chosen, commit),
+            },
+          ]
+        : []),
+      ...(clipboard
+        ? [
+            'separator' as const,
+            { id: 'copy-hash', label: TEXT.log.copyHash, onSelect: () => void copy(commit.sha, commit.short) },
+          ]
+        : []),
+    ];
+  }, TEXT.log.commitActions);
+
+  const onRowClick =
+    (commit: CommitInfo) =>
+    (event: MouseEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && chosen && chosen.sha !== commit.sha) compareTwo(chosen, commit);
+      else show(commit);
+    };
+  // The arrows move between the commits, as a list's do; the commit under the keyboard is shown.
+  const onListKey = (event: KeyboardEvent<HTMLUListElement>): void => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const at = commits.findIndex(c => c.sha === selected);
+    const next = commits[Math.max(0, Math.min(commits.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))];
+    if (!next) return;
+    event.preventDefault();
+    show(next);
+    event.currentTarget.querySelector<HTMLElement>(`[data-sha="${next.sha}"] button`)?.focus();
+  };
+
+  // The menu's keys (Shift+F10, the menu key) and the arrows, on the list that holds the commits' buttons.
+  const listArea = {
+    onContextMenu: menu.area.onContextMenu,
+    onKeyDown: (event: KeyboardEvent<HTMLUListElement>) => {
+      onListKey(event);
+      menu.area.onKeyDown(event);
+    },
+  };
+
+  if (!offered)
+    return (
+      <section className="kit-projects-log" aria-label={TEXT.log.title}>
+        <p className="kit-projects-tree-note" data-log="not-offered">
+          {TEXT.log.notOffered}
+        </p>
+      </section>
+    );
+
+  const branch = refs?.head.branch ?? null;
+  const mainSha = refs?.main ? (refs.branches.find(b => b.name === refs.main)?.sha ?? null) : null;
+  const branchChanges =
+    refs?.repository && branch && refs.main && mainSha && branch !== refs.main
+      ? {
+          kind: 'compare' as const,
+          from: mainSha,
+          to: 'now',
+          mergeBase: true,
+          title: TEXT.log.changesInBranch(printable(branch), printable(refs.main)),
+          oldName: TEXT.log.branchBase(printable(refs.main), printable(branch)),
+          newName: TEXT.now,
+        }
+      : null;
+  const filtered = !!(filters.text || filters.author);
+
+  return (
+    <section className="kit-projects-log" aria-label={TEXT.log.title}>
+      <div className="kit-projects-log-bar">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={scope.kind}
+          aria-label={TEXT.log.scopeLabel}
+          onValueChange={value => {
+            if (value === 'project' || value === 'file') setScope({ kind: value });
+          }}>
+          <ToggleGroupItem value="project">{TEXT.log.scopeProject}</ToggleGroupItem>
+          <ToggleGroupItem value="file">{TEXT.log.scopeFile}</ToggleGroupItem>
+          {scope.kind === 'path' && (
+            <ToggleGroupItem value="path" data-log-path={scope.path}>
+              {printable(scope.path)}
+            </ToggleGroupItem>
+          )}
+        </ToggleGroup>
+        <form
+          className="kit-projects-log-filters"
+          onSubmit={event => {
+            event.preventDefault();
+            setFilters(typed);
+          }}>
+          <Input
+            type="search"
+            aria-label={TEXT.log.filterText}
+            placeholder={TEXT.log.filterText}
+            value={typed.text}
+            onChange={event => setTyped(t => ({ ...t, text: event.target.value }))}
+          />
+          <Input
+            type="search"
+            aria-label={TEXT.log.filterAuthor}
+            placeholder={TEXT.log.filterAuthor}
+            value={typed.author}
+            onChange={event => setTyped(t => ({ ...t, author: event.target.value }))}
+          />
+          {/* Enter in a field asks at once. */}
+          <button type="submit" hidden />
+        </form>
+        {(filtered || typed.text || typed.author) && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setTyped({ text: '', author: '' });
+              setFilters({ text: '', author: '' });
+            }}>
+            <XIcon aria-hidden="true" />
+            {TEXT.log.clearFilters}
+          </Button>
+        )}
+        {branchChanges && (
+          <Button
+            size="sm"
+            variant="outline"
+            data-branch-changes=""
+            title={TEXT.log.branchChangesTitle(printable(branch!), printable(refs!.main!))}
+            onClick={() => setDetail(branchChanges)}>
+            {TEXT.log.branchChanges(printable(branch!))}
+          </Button>
+        )}
+        {said && (
+          <span className="kit-projects-note" role="status" data-log-said="">
+            {said}
+          </span>
+        )}
+      </div>
+      {failed && (
+        <p className="kit-projects-note" data-tone="error" role="alert">
+          {failed}
+        </p>
+      )}
+      <div className="kit-projects-log-body">
+        <div className="kit-projects-log-list">
+          {refs && !refs.repository ? (
+            <p className="kit-projects-tree-note" data-log="not-repository">
+              {TEXT.log.notRepository}
+            </p>
+          ) : scope.kind === 'file' && !path ? (
+            <p className="kit-projects-tree-note">{TEXT.log.scopeNoFile}</p>
+          ) : log?.key !== key ? (
+            <p className="kit-projects-tree-note">{TEXT.log.loading}</p>
+          ) : commits.length === 0 ? (
+            <p className="kit-projects-tree-note" data-log="empty">
+              {filtered ? TEXT.log.noMatches : TEXT.log.noCommits}
+            </p>
+          ) : (
+            <ul className="kit-projects-log-commits" aria-label={TEXT.log.listLabel} {...listArea}>
+              {commits.map(commit => (
+                <li
+                  key={commit.sha}
+                  className="kit-projects-log-commit"
+                  data-sha={commit.sha}
+                  data-selected={commit.sha === selected ? '' : undefined}
+                  data-mine={commit.mine ? '' : undefined}>
+                  <button
+                    type="button"
+                    className="kit-projects-log-commit-main"
+                    aria-current={commit.sha === selected ? 'true' : undefined}
+                    title={`${TEXT.log.shaTitle(commit.short)} · ${printable(commit.author)} · ${formatTime(commit.timeMs)}`}
+                    onClick={onRowClick(commit)}>
+                    <span className="kit-projects-log-summary">{printable(commit.summary)}</span>
+                    <CommitRefs refs={commit.refs} current={current} />
+                    <span className="kit-projects-log-meta">{byLine(commit)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {log?.key === key && log.next && (
+            <Button size="sm" variant="ghost" className="kit-projects-history-more" onClick={() => void more()}>
+              {TEXT.log.showMore}
+            </Button>
+          )}
+          {menu.menu}
+        </div>
+        <div className="kit-projects-log-detail">
+          {detail?.kind === 'commit' ? (
+            <CommitDetail
+              key={detail.sha}
+              workspace={workspace}
+              sha={detail.sha}
+              current={current}
+              onSince={since}
+              {...(clipboard && { onCopy: (sha: string, short: string) => void copy(sha, short) })}
+            />
+          ) : detail?.kind === 'compare' ? (
+            <ComparisonDetail key={JSON.stringify(detail)} workspace={workspace} comparison={detail} />
+          ) : detail?.kind === 'block' ? (
+            <BlockDetail
+              key={JSON.stringify(detail)}
+              workspace={workspace}
+              block={detail}
+              onShowCommit={sha => {
+                setSelected(sha);
+                setDetail({ kind: 'commit', sha });
+              }}
+              {...(clipboard && { onCopy: (sha: string, short: string) => void copy(sha, short) })}
+            />
+          ) : (
+            <p className="kit-projects-tree-note">
+              {TEXT.log.pick} {commits.length > 1 && TEXT.log.compareHint}
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/** Opens a changed file's two sides in the editor. */
+const openFile = (workspace: Workspace, file: ChangedFile, comparison: Comparison): void =>
+  workspace.open(file.path, {
+    kind: 'revs',
+    to: comparison.to,
+    ...(comparison.from !== undefined && { from: comparison.from }),
+    ...(comparison.mergeBase && { mergeBase: true }),
+    ...(file.renamedFrom && { oldPath: file.renamedFrom }),
+    title: TEXT.comparing(comparison.oldName, comparison.newName),
+  });
+
+const FileNotes = ({ outside, truncated }: { outside: number; truncated: number | null }): ReactElement => (
+  <>
+    {outside > 0 && <p className="kit-projects-note">{TEXT.log.outside(outside)}</p>}
+    {truncated !== null && <p className="kit-projects-note">{TEXT.log.truncated(truncated)}</p>}
+  </>
+);
+
+const CommitDetail = ({
+  workspace,
+  sha,
+  current,
+  onSince,
+  onCopy,
+}: {
+  workspace: Workspace;
+  sha: string;
+  current: string | null;
+  onSince(commit: CommitInfo): void;
+  onCopy?: (sha: string, short: string) => void;
+}): ReactElement => {
+  const { backend, project } = workspace;
+  const [shown, setShown] = useState<CommitShown | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    backend.call('git.show', { project: project.id, sha }).then(
+      answer => live && setShown(answer),
+      (error: unknown) => live && setFailed(errorLine(error, 'read', project.id)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [backend, project.id, sha]);
+  if (failed)
+    return (
+      <p className="kit-projects-note" data-tone="error" role="alert">
+        {failed}
+      </p>
+    );
+  if (!shown) return <p className="kit-projects-tree-note">{TEXT.log.loading}</p>;
+  const body = shown.message.split('\n').slice(1).join('\n').trim();
+  const comparison: Comparison = {
+    to: shown.sha,
+    title: shown.summary,
+    oldName: TEXT.log.before(shown.short),
+    newName: shown.short,
+  };
+  return (
+    <div className="kit-projects-log-shown" data-commit={shown.sha}>
+      <h3 className="kit-projects-log-title">{printable(shown.summary)}</h3>
+      <p className="kit-projects-log-meta">
+        <span title={printable(shown.author)}>{whoOf(shown)}</span> · {formatTime(shown.timeMs)} ·{' '}
+        <span className="kit-projects-log-sha" title={shown.sha}>
+          {shown.short}
+        </span>
+        <CommitRefs refs={shown.refs} current={current} />
+      </p>
+      {body && <pre className="kit-projects-log-message">{printable(body)}</pre>}
+      <div className="kit-projects-log-actions">
+        <Button size="sm" variant="ghost" onClick={() => onSince(shown)}>
+          {TEXT.log.showChangesSince}
+        </Button>
+        {onCopy && (
+          <Button size="sm" variant="ghost" onClick={() => onCopy(shown.sha, shown.short)}>
+            {TEXT.log.copyHash}
+          </Button>
+        )}
+      </div>
+      {shown.parents.length > 1 && <p className="kit-projects-note">{TEXT.log.merge}</p>}
+      {shown.parents.length === 0 && <p className="kit-projects-note">{TEXT.log.firstCommit}</p>}
+      <p className="kit-projects-log-count">
+        {shown.files.length ? TEXT.log.files(shown.files.length) : TEXT.log.noFiles}
+      </p>
+      <ChangedFiles
+        files={shown.files}
+        active={workspace.view.kind === 'revs' && workspace.view.to === shown.sha ? workspace.path : undefined}
+        onOpen={file => openFile(workspace, file, comparison)}
+        onOpenCurrent={target => workspace.open(target)}
+      />
+      <FileNotes outside={shown.outside} truncated={shown.truncated ? shown.files.length : null} />
+    </div>
+  );
+};
+
+const ComparisonDetail = ({
+  workspace,
+  comparison,
+}: {
+  workspace: Workspace;
+  comparison: Comparison;
+}): ReactElement => {
+  const { backend, project } = workspace;
+  const [changes, setChanges] = useState<GitChanges | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    backend
+      .call('git.changes', {
+        project: project.id,
+        to: comparison.to,
+        ...(comparison.from !== undefined && { from: comparison.from }),
+        ...(comparison.mergeBase && { mergeBase: true }),
+      })
+      .then(
+        answer => live && setChanges(answer),
+        (error: unknown) => live && setFailed(errorLine(error, 'read', project.id)),
+      );
+    return () => {
+      live = false;
+    };
+  }, [backend, project.id, comparison.from, comparison.to, comparison.mergeBase]);
+  // The files' sides from the old side the companion settled on (the merge base, for a branch).
+  const settled: Comparison | null = changes
+    ? { ...comparison, ...(changes.from != null && { from: changes.from }), mergeBase: false }
+    : null;
+  return (
+    <div className="kit-projects-log-shown" data-compare={`${comparison.from ?? ''}..${comparison.to}`}>
+      <h3 className="kit-projects-log-title">{comparison.title}</h3>
+      {comparison.to === 'now' && <p className="kit-projects-note">{TEXT.log.nowNote}</p>}
+      {failed ? (
+        <p className="kit-projects-note" data-tone="error" role="alert">
+          {failed}
+        </p>
+      ) : !changes || !settled ? (
+        <p className="kit-projects-tree-note">{TEXT.log.loading}</p>
+      ) : (
+        <>
+          <p className="kit-projects-log-count">
+            {changes.files.length ? TEXT.log.files(changes.files.length) : TEXT.log.noFiles}
+          </p>
+          <ChangedFiles
+            files={changes.files}
+            active={workspace.view.kind === 'revs' && workspace.view.to === changes.to ? workspace.path : undefined}
+            onOpen={file => openFile(workspace, file, settled)}
+            onOpenCurrent={target => workspace.open(target)}
+          />
+          <FileNotes outside={changes.outside} truncated={changes.truncated ? changes.files.length : null} />
+        </>
+      )}
+    </div>
+  );
+};
+
+const BlockDetail = ({
+  workspace,
+  block,
+  onShowCommit,
+  onCopy,
+}: {
+  workspace: Workspace;
+  block: { path: string; start: number; end: number; text?: string };
+  onShowCommit(sha: string): void;
+  onCopy?: (sha: string, short: string) => void;
+}): ReactElement => {
+  const { backend, project } = workspace;
+  const [history, setHistory] = useState<BlockHistory | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const offered = workspace.can('git.blockHistory');
+  useEffect(() => {
+    if (!offered) return;
+    const abort = new AbortController();
+    backend
+      .call(
+        'git.blockHistory',
+        {
+          project: project.id,
+          path: block.path,
+          start: block.start,
+          end: block.end,
+          ...(block.text !== undefined && { text: block.text }),
+        },
+        { signal: abort.signal },
+      )
+      .then(
+        answer => !abort.signal.aborted && setHistory(answer),
+        (error: unknown) => !abort.signal.aborted && setFailed(errorLine(error, 'read', project.id)),
+      );
+    // A block asked for anew (or the view left) cancels the one before: the server's work stops.
+    return () => abort.abort();
+  }, [offered, backend, project.id, block.path, block.start, block.end, block.text]);
+  return (
+    <div className="kit-projects-log-shown" data-block={`${block.path}:${block.start}-${block.end}`}>
+      <h3 className="kit-projects-log-title">{TEXT.log.blockTitle(block.start, block.end, printable(block.path))}</h3>
+      {!offered ? (
+        <p className="kit-projects-tree-note">{TEXT.notOffered}</p>
+      ) : failed ? (
+        <p className="kit-projects-note" data-tone="error" role="alert">
+          {failed}
+        </p>
+      ) : !history ? (
+        <p className="kit-projects-tree-note">{TEXT.log.loading}</p>
+      ) : history.headLines === null && history.revisions.length === 0 ? (
+        <p className="kit-projects-tree-note">{TEXT.log.blockNotCommitted}</p>
+      ) : history.revisions.length === 0 ? (
+        <p className="kit-projects-tree-note">{TEXT.log.blockEmpty}</p>
+      ) : (
+        <>
+          <ul className="kit-projects-log-commits">
+            {history.revisions.map(revision => (
+              <BlockRevisionRow
+                key={revision.sha}
+                revision={revision}
+                onOpen={() =>
+                  revision.path != null &&
+                  workspace.open(
+                    revision.path,
+                    {
+                      kind: 'revs',
+                      to: revision.sha,
+                      title: TEXT.comparing(TEXT.log.before(revision.short), revision.short),
+                    },
+                    { line: revision.afterLine },
+                  )
+                }
+                onShowCommit={() => onShowCommit(revision.sha)}
+                {...(onCopy && { onCopy: () => onCopy(revision.sha, revision.short) })}
+              />
+            ))}
+          </ul>
+          {history.truncated && (
+            <p className="kit-projects-note">{TEXT.log.blockTruncated(history.revisions.length)}</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+};

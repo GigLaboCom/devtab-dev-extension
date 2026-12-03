@@ -133,7 +133,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('scratch:delete', 'scratchDelete', 'scratch', ['remove']),
   command('projects:files', 'projectsFiles', 'projects', ['tree', 'explorer', 'project']),
   command('projects:commit', 'projectsCommit', 'projects', ['changes', 'git', 'stage']),
-  command('projects:history', 'projectsHistory', 'projects', ['local history', 'git log']),
+  command('projects:history', 'projectsHistory', 'projects', ['local history']),
+  // D71: the git history's view; no default key — IntelliJ's ⌘9 opens its Git window, and ⌥⇧⌘9 is History's here.
+  command('projects:log', 'projectsLog', 'projects', ['git log', 'commits', 'blame', 'branch']),
   command('projects:find', 'projectsFind', 'projects', ['search', 'grep']),
   command('projects:go-to-file', 'projectsGoToFile', 'projects', ['quick open', 'open file']),
   command('projects:next-change', 'projectsNextChange', 'projects', ['diff', 'hunk']),

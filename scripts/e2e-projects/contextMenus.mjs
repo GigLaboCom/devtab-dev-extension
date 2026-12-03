@@ -55,7 +55,7 @@ export const runContextMenus = async ({ page, check, shoot }) => {
     'projects: a right click on a folder of the tree opens the page’s menu, not Chrome’s, with the folder’s items, still open once the editor has drawn; Escape closes it, the focus back on the row',
     folder.openAfterEditor &&
       folder.taken === true &&
-      folder.items.join() === 'new-file,new-folder,copy-path,copy-relative-path,expand' &&
+      folder.items.join() === 'new-file,new-folder,show-commits,copy-path,copy-relative-path,expand' &&
       back === 'src',
     `${JSON.stringify(folder)}; the focus on ${back}`,
   );
