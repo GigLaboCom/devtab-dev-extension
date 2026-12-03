@@ -171,8 +171,9 @@ export type EditorStanding = Record<Side, CommandStanding>;
 /**
  * `set_completion(options_json)` (crates/review-view/src/completion.rs, decision D66): whether and how both editors
  * complete what is typed. `off` — no list, nothing computed (the module starts so); `words` — the words of the texts and
- * the language's keywords (level 1, in the module itself). `host` lets the module ask the page for more names (level 2:
- * a project's names through the companion) with `completion-request`; the page answers with `completion_answer`.
+ * the language's keywords (level 1, in the module itself). `host` lets the module ask the page (level 2, through the
+ * companion) with `completion-request`: a project's names for the word being typed, or — the caret inside a string that
+ * looks like a path — the files and folders that continue it; the page answers with `completion_answer`.
  */
 export type CompletionLevel = 'off' | 'words';
 
@@ -181,7 +182,10 @@ export interface CompletionLabels {
   word?: string;
   keyword?: string;
   otherSide?: string;
+  /** A project's names (level 2). */
   host?: string;
+  /** A file or folder that continues a path typed in a string (level 2). */
+  path?: string;
 }
 
 export interface CompletionOptions {
@@ -190,13 +194,19 @@ export interface CompletionOptions {
   labels?: CompletionLabels;
 }
 
+/** What the module asks the page for: a project's names, or the entries that continue a path typed in a string. */
+export type CompletionAsk = 'names' | 'paths';
+
 /**
- * The module's question for level 2 (only while the options say `host`), after a pause in the typing: names that start
- * with `prefix` at the caret (0-based line, UTF-16 column) of a side.
+ * The module's question for level 2 (only while the options say `host`), after a pause in the typing, at the caret
+ * (0-based line, UTF-16 column) of a side: `names` — names that start with `prefix` (in CSS with the class's `.` or the
+ * id's `#`); `paths` — `prefix` is the path typed so far in a string, and the answer is the names of the entries of the
+ * folder before its last `/` that start with what follows it, a folder's with `/` after it.
  */
 export interface CompletionRequest {
   id: number;
   side: Side;
+  kind: CompletionAsk;
   prefix: string;
   line: number;
   column: number;
