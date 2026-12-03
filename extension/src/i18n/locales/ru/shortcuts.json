@@ -26,8 +26,8 @@
     "projectsUndoCommit": "Отменить последний коммит",
     "projectsAddProject": "Добавить проект",
     "editorIndentation": "Отступы этого файла",
-    "editorGoToDeclaration": "Go to declaration",
-    "editorBack": "Back to where I was",
-    "editorFileStructure": "File structure"
+    "editorGoToDeclaration": "Перейти к объявлению",
+    "editorBack": "Назад, где я был",
+    "editorFileStructure": "Структура файла"
   }
 }

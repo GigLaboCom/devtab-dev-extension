@@ -26,8 +26,8 @@
     "projectsUndoCommit": "Deshacer el último commit",
     "projectsAddProject": "Añadir proyecto",
     "editorIndentation": "Sangría de este archivo",
-    "editorGoToDeclaration": "Go to declaration",
-    "editorBack": "Back to where I was",
-    "editorFileStructure": "File structure"
+    "editorGoToDeclaration": "Ir a la declaración",
+    "editorBack": "Volver a donde estaba",
+    "editorFileStructure": "Estructura del archivo"
   }
 }
