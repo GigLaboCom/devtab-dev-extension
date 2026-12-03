@@ -3,12 +3,14 @@ import type {
   CompareRequest,
   CompletionOptions,
   CompletionRequest,
+  DeclarationRequest,
   DiffPayload,
   DiffShown,
   EditorCommand,
   EditorSettings,
   EditorStanding,
   FileRequest,
+  NavigationOptions,
   ReviewEvent,
   ReviewModule,
   Side,
@@ -76,6 +78,16 @@ export interface ReviewController {
   setCompletion: (options: CompletionOptions) => void;
   /** The page's names for a `completion-request` (level 2); an answer to a stale question is dropped by the module. */
   answerCompletion: (id: number, names: readonly string[]) => void;
+  /**
+   * Whether both editors offer the jump to a declaration (D64), from now on. A setting like completion's: one given
+   * before the first frame is kept through a replacement and applied first.
+   */
+  setNavigation: (options: NavigationOptions) => void;
+  /**
+   * Follows the name at a side's caret, as the page's key «Go to declaration» (the side's editor takes the keyboard);
+   * a `declaration-request` comes back if a name stands there. Throws before the first frame or while navigation is off.
+   */
+  goToDeclaration: (side: Side) => void;
   /** Feed of the module's `__reviewEvent` calls. */
   onModuleEvent: (name: string, detail: string) => void;
   readonly ready: boolean;
@@ -164,6 +176,27 @@ const parseCompletionRequest = (detail: string): CompletionRequest | null => {
   }
 };
 
+const parseDeclarationRequest = (detail: string): DeclarationRequest | null => {
+  try {
+    const value: unknown = JSON.parse(detail);
+    if (!isObject(value)) return null;
+    const side = sideOrNull(typeof value.side === 'string' ? value.side : undefined);
+    const { name, line, column, language } = value;
+    if (
+      side === null ||
+      typeof name !== 'string' ||
+      !name ||
+      typeof line !== 'number' ||
+      typeof column !== 'number' ||
+      typeof language !== 'string'
+    )
+      return null;
+    return { side, name, line, column, language };
+  } catch {
+    return null;
+  }
+};
+
 const parseId = (detail: string): number | null => {
   try {
     const value: unknown = JSON.parse(detail);
@@ -184,6 +217,8 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
   let waiting: Array<() => void> = [];
   // Completion's options given before the first frame: a setting, so no replacement drops it.
   let completion: CompletionOptions | null = null;
+  // Navigation's options given before the first frame, kept the same way.
+  let navigation: NavigationOptions | null = null;
 
   const call = (send: () => void): void => {
     try {
@@ -279,6 +314,14 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
     answerCompletion(id, names) {
       if (ready) call(() => module.completion_answer(id, JSON.stringify(names)));
     },
+    setNavigation(options) {
+      if (!ready) navigation = options;
+      else call(() => module.set_navigation(JSON.stringify(options)));
+    },
+    goToDeclaration(side) {
+      requireReady('go_to_declaration');
+      module.go_to_declaration(side);
+    },
     onModuleEvent(name, detail) {
       if (name === 'first-frame') {
         if (ready) return;
@@ -291,6 +334,11 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
           const options = completion;
           completion = null;
           call(() => module.set_completion(JSON.stringify(options)));
+        }
+        if (navigation) {
+          const options = navigation;
+          navigation = null;
+          call(() => module.set_navigation(JSON.stringify(options)));
         }
         const before = replaced;
         hooks.onEvent?.({ name });
@@ -312,6 +360,10 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
       } else if (name === 'completion-cancel') {
         const id = parseId(detail);
         if (id !== null) hooks.onEvent?.({ name, id });
+      } else if (name === 'declaration-request') {
+        const request = parseDeclarationRequest(detail);
+        if (request) hooks.onEvent?.({ name, request });
+        else hooks.onError?.(new Error(`the editor followed an unreadable name: ${detail}`));
       }
     },
   };

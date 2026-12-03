@@ -47,6 +47,8 @@ const fakeModule = () => {
     paste_text: (side, text) => void calls.push(`paste ${side} ${JSON.stringify(text)}`),
     set_completion: json => void calls.push(`completion ${json}`),
     completion_answer: (id, json) => void calls.push(`answer ${id} ${json}`),
+    set_navigation: json => void calls.push(`navigation ${json}`),
+    go_to_declaration: side => void calls.push(`declaration ${side}`),
   };
   return { module, calls };
 };
@@ -339,5 +341,38 @@ describe('createReviewController', () => {
     expect(onError).toHaveBeenCalledTimes(2);
     c.answerCompletion(8, ['itemCount', 'items']);
     expect(calls).toEqual(['answer 8 ["itemCount","items"]']);
+  });
+
+  it('keeps the navigation options given before the first frame, and passes the names followed on', () => {
+    const { module, calls } = fakeModule();
+    const events: ReviewEvent[] = [];
+    const onError = vi.fn();
+    const c = createReviewController(module, { onEvent: e => events.push(e), onError });
+    c.setNavigation({ declarations: true });
+    c.showFile({ path: 'a.ts', language: 'typescript', text: 'x\n', readOnly: false });
+    // The key needs the editor drawn.
+    expect(() => c.goToDeclaration('new')).toThrow(/first frame/);
+    expect(calls).toEqual([]);
+    c.onModuleEvent('first-frame', '');
+    expect(calls).toEqual(['navigation {"declarations":true}', 'file a.ts']);
+    c.goToDeclaration('new');
+    c.setNavigation({ declarations: false });
+    expect(calls.slice(2)).toEqual(['declaration new', 'navigation {"declarations":false}']);
+    c.onModuleEvent(
+      'declaration-request',
+      JSON.stringify({ side: 'new', name: 'computeTotal', line: 4, column: 11, language: 'typescript' }),
+    );
+    c.onModuleEvent(
+      'declaration-request',
+      JSON.stringify({ side: 'new', name: '', line: 0, column: 0, language: 'x' }),
+    );
+    c.onModuleEvent('declaration-request', '{"side":"middle"}');
+    expect(events.slice(1)).toEqual([
+      {
+        name: 'declaration-request',
+        request: { side: 'new', name: 'computeTotal', line: 4, column: 11, language: 'typescript' },
+      },
+    ]);
+    expect(onError).toHaveBeenCalledTimes(2);
   });
 });
