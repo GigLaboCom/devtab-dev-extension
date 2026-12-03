@@ -270,80 +270,80 @@
   "publishTitle": "Опубликовать ветку",
   "publishBody": "Этот push создаст её там и свяжет их.",
   "behindRow": {
-    "one": "↓ {host} has {count} new commit on {branch} ({when}).",
-    "few": "↓ {host} has {count} new commits on {branch} ({when}).",
-    "many": "↓ {host} has {count} new commits on {branch} ({when}).",
-    "other": "↓ {host} has {count} new commits on {branch} ({when})."
+    "one": "↓ На {host} {count} новый коммит в {branch} ({when}).",
+    "few": "↓ На {host} {count} новых коммита в {branch} ({when}).",
+    "many": "↓ На {host} {count} новых коммитов в {branch} ({when}).",
+    "other": "↓ На {host} {count} новых коммита в {branch} ({when})."
   },
   "behindPull": {
-    "one": "Pull it in the terminal first:",
-    "few": "Pull them in the terminal first:",
-    "many": "Pull them in the terminal first:",
-    "other": "Pull them in the terminal first:"
+    "one": "Сначала выполните pull в терминале:",
+    "few": "Сначала выполните pull в терминале:",
+    "many": "Сначала выполните pull в терминале:",
+    "other": "Сначала выполните pull в терминале:"
   },
   "fetchedAt": {
-    "at": "as of your last fetch, {time}",
-    "unknown": "as of your last fetch",
-    "never": "never fetched"
+    "at": "по состоянию на ваш последний fetch, {time}",
+    "unknown": "по состоянию на ваш последний fetch",
+    "never": "fetch ещё не выполнялся"
   },
   "fetchLine": {
-    "at": "Nothing new on {host} as of your last fetch, {time}.",
-    "unknown": "Nothing new on {host} as of your last fetch.",
-    "never": "{host} wasn’t checked for new commits yet."
+    "at": "На {host} ничего нового по состоянию на ваш последний fetch, {time}.",
+    "unknown": "На {host} ничего нового по состоянию на ваш последний fetch.",
+    "never": "Новые коммиты на {host} ещё не проверялись."
   },
-  "fetchRun": "Check for new commits",
-  "fetchRunTitle": "Fetch from {host}: see its new commits without changing your files.",
-  "fetching": "Checking…",
+  "fetchRun": "Проверить новые коммиты",
+  "fetchRunTitle": "Fetch с {host}: увидеть его новые коммиты, не меняя ваши файлы.",
+  "fetching": "Проверка…",
   "fetched": {
-    "none": "Checked {host}: nothing new on {branch}.",
+    "none": "Проверено {host}: в {branch} ничего нового.",
     "some": {
-      "one": "Checked {host}: {count} new commit on {branch}.",
-      "few": "Checked {host}: {count} new commits on {branch}.",
-      "many": "Checked {host}: {count} new commits on {branch}.",
-      "other": "Checked {host}: {count} new commits on {branch}."
+      "one": "Проверено {host}: {count} новый коммит в {branch}.",
+      "few": "Проверено {host}: {count} новых коммита в {branch}.",
+      "many": "Проверено {host}: {count} новых коммитов в {branch}.",
+      "other": "Проверено {host}: {count} новых коммита в {branch}."
     }
   },
   "pullRun": "Pull",
-  "pullRunTitle": "Bring the new commits of {host} into {branch}: a fast-forward, your changes stay.",
-  "pulling": "Pulling…",
+  "pullRunTitle": "Влить новые коммиты {host} в {branch}: перемотка вперёд, ваши изменения остаются.",
+  "pulling": "Выполняется pull…",
   "pulled": {
-    "upToDate": "{branch} already had everything from {host}.",
+    "upToDate": "Забирать нечего: в {branch} уже было всё, что есть на {host}.",
     "pulled": {
-      "one": "Pulled {count} commit from {host} into {branch}.",
-      "few": "Pulled {count} commits from {host} into {branch}.",
-      "many": "Pulled {count} commits from {host} into {branch}.",
-      "other": "Pulled {count} commits from {host} into {branch}."
+      "one": "Выполнен pull: {count} коммит с {host} в {branch}.",
+      "few": "Выполнен pull: {count} коммита с {host} в {branch}.",
+      "many": "Выполнен pull: {count} коммитов с {host} в {branch}.",
+      "other": "Выполнен pull: {count} коммита с {host} в {branch}."
     }
   },
-  "you": "you",
-  "undoOtherNotOnRemote": "It isn’t on any remote, so nothing changes elsewhere.",
-  "secretChange": "Secret",
-  "secretChangeTitle": "This file holds secrets: it isn’t checked for the commit unless you check it, and Discard changes leaves it alone.",
+  "you": "вы",
+  "undoOtherNotOnRemote": "Его нет ни на одном удалённом репозитории, поэтому больше нигде ничего не изменится.",
+  "secretChange": "Секрет",
+  "secretChangeTitle": "В этом файле секреты: он не отмечен для коммита, пока вы сами его не отметите, а «Отбросить изменения» его не трогает.",
   "fetch": {
-    "network": "{host} could not be reached. Nothing was fetched.",
-    "authFailed": "{host} did not accept the credentials of your git (its credential helper or ssh agent). Fetch once in the terminal to set them up.",
-    "needsInput": "Git or ssh wanted to ask something — a user name, a password, a key’s passphrase or a host key. The page never answers those. Fetch in the terminal:",
-    "timeout": "The fetch ran longer than {limit} and was stopped.",
-    "other": "Git could not fetch from {host}. Fetch in the terminal to see why:",
-    "noRemote": "There is no remote to check, or more than one and nothing chooses between them. See them in the terminal:",
-    "notAllowed": "The page checks only a remote that pushes of this project are allowed to. Allow pushes there in the terminal, then check again:",
-    "address": "This remote fetches from another host than the one pushes are allowed to, so the page does not check it. Fetch in the terminal:",
-    "wait": "This project was checked a moment ago. Check again in {seconds} s.",
-    "cancelled": "The check was cancelled.",
-    "retry": "Check again"
+    "network": "{host} недоступен. Ничего не получено.",
+    "authFailed": "{host} не принял учётные данные вашего git (его помощник учётных данных или ssh-агент). Выполните fetch в терминале один раз, чтобы их настроить.",
+    "needsInput": "Git или ssh хотел что-то спросить — имя пользователя, пароль, парольную фразу ключа или ключ хоста. Страница на такое никогда не отвечает. Выполните fetch в терминале:",
+    "timeout": "Fetch шёл дольше {limit} и был остановлен.",
+    "other": "Git не смог выполнить fetch с {host}. Выполните fetch в терминале, чтобы увидеть причину:",
+    "noRemote": "Нет удалённого репозитория для проверки, или их несколько, и выбрать между ними нечем. Посмотрите их в терминале:",
+    "notAllowed": "Страница проверяет только тот удалённый репозиторий, на который разрешены push этого проекта. Разрешите там push в терминале и проверьте снова:",
+    "address": "Этот удалённый репозиторий получает данные с другого хоста, чем тот, на который разрешены push, поэтому страница его не проверяет. Выполните fetch в терминале:",
+    "wait": "Этот проект только что проверяли. Проверьте снова через {seconds} с.",
+    "cancelled": "Проверка отменена.",
+    "retry": "Проверить снова"
   },
   "pull": {
-    "diverged": "{branch} has commits of its own that {host} doesn’t, so this isn’t a fast-forward. Pull in the terminal, where git can merge or rebase:",
-    "wouldOverwrite": "Pulling would overwrite your changes in {paths}. Commit or discard them first, or pull in the terminal:",
-    "detached": "You’re not on a branch, so there is nothing to pull.",
-    "noUpstream": "{branch} has no upstream that was fetched. Pull in the terminal:",
-    "operation": "A merge, rebase, cherry-pick or revert is in progress. Finish it in the terminal first:",
-    "filter": "A file that comes with this pull goes through a filter of the repository (Git LFS, say), which the page does not run. Pull in the terminal:",
-    "secret": "A file that comes with this pull holds secrets, and the page never writes those. Pull in the terminal:",
-    "tooManyFiles": "Too many files come with this pull for the page. Pull in the terminal:",
-    "other": "This pull can’t be done from the page. Pull in the terminal:",
-    "interrupted": "The connection to the companion ended during the pull. Whether it finished is not known: look at the changes when the companion is back.",
-    "cancelled": "The pull was cancelled. Nothing was changed."
+    "diverged": "В {branch} есть собственные коммиты, которых нет на {host}, поэтому это не перемотка вперёд. Выполните pull в терминале, где git сможет слить или перебазировать:",
+    "wouldOverwrite": "Pull перезаписал бы ваши изменения в {paths}. Сначала закоммитьте или отбросьте их, либо выполните pull в терминале:",
+    "detached": "Вы не на ветке, так что тянуть нечего.",
+    "noUpstream": "Для {branch} нет upstream, с которого выполнялся fetch. Выполните pull в терминале:",
+    "operation": "Идёт слияние, перебазирование, cherry-pick или revert. Сначала завершите его в терминале:",
+    "filter": "Файл из этого pull проходит через фильтр репозитория (например, Git LFS), а страница фильтры не запускает. Выполните pull в терминале:",
+    "secret": "Файл из этого pull содержит секреты, а страница их никогда не записывает. Выполните pull в терминале:",
+    "tooManyFiles": "В этом pull слишком много файлов для страницы. Выполните pull в терминале:",
+    "other": "Этот pull нельзя выполнить со страницы. Выполните pull в терминале:",
+    "interrupted": "Связь с компаньоном оборвалась во время pull. Закончился ли он, неизвестно: посмотрите изменения, когда компаньон вернётся.",
+    "cancelled": "Pull отменён. Ничего не изменено."
   },
 
   "lastCommit": "Последний коммит",
@@ -621,9 +621,9 @@
     "nothingSelected": "Нечего коммитить: в отмеченных файлах нет изменений относительно HEAD.",
     "hunksUnsupported": "{path} можно закоммитить только целиком: {why}. Отметьте файл целиком.",
     "thisFile": "Этот файл",
-    "theRemote": "the remote",
-    "theBranch": "the branch",
-    "someFiles": "some files",
+    "theRemote": "удалённый репозиторий",
+    "theBranch": "ветка",
+    "someFiles": "некоторые файлы",
     "hunkReasons": {
       "binary": "он двоичный",
       "not-utf8": "он не в UTF-8",
