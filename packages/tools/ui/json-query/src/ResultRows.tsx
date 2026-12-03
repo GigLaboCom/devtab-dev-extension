@@ -4,9 +4,9 @@
  * its rows: 200 with the render, 200 more per animation frame, each row memoised. A row's value is copied indented by
  * 2, sliced from the values' text at the moment of the press; a row past the copy limit has no value to copy.
  */
-import { valueOfRow } from '@workspace/tool-logic-json-query';
 import { WORDS } from './text';
 import { useText } from '@workspace/i18n/react';
+import { valueOfRow } from '@workspace/tool-logic-json-query';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { TableCell, TableRow } from '@workspace/ui/table';
 import { memo, useEffect, useState } from 'react';

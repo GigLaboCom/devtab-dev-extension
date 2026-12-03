@@ -12,8 +12,8 @@
 import { draftOf, formLabel, isForm } from './entries';
 import { caseHistory } from './history';
 import { WORDS } from './text';
-import { CASE_FORMS, LIVE_INPUT, MAX_INPUT, SETTLE_MS, convertAll } from '@workspace/tool-logic-case';
 import { useText } from '@workspace/i18n/react';
+import { CASE_FORMS, LIVE_INPUT, MAX_INPUT, SETTLE_MS, convertAll } from '@workspace/tool-logic-case';
 import { ToolLanguage, useRestore, useToolHistory } from '@workspace/tools-host';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Label } from '@workspace/ui/label';

@@ -6,10 +6,10 @@
  */
 import { evaluate } from './evaluate';
 import { parseQuery } from './parse';
-import type { QueryReason } from './parse';
 import { writePath } from './paths';
 import { previewValue, printValue } from './print';
 import { parseJsonTree } from '@workspace/tools-shared/json-scan';
+import type { QueryReason } from './parse';
 import type { JsonErrorInfo, JsonNode, JsonNotes } from '@workspace/tools-shared/json-scan';
 
 /** Characters of a document taken at all. */

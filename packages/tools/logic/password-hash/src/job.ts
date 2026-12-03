@@ -5,8 +5,8 @@
 import { hashPassword, verifyPassword } from './compute';
 import { failureMessage, failureReason } from './messages';
 import { parseHash } from './parse';
-import type { FailureReason } from './messages';
 import type { HashRequest } from './compute';
+import type { FailureReason } from './messages';
 
 export type Job =
   { op: 'hash'; request: HashRequest } | { op: 'verify'; password: string; hash: string; secret?: string };

@@ -5,9 +5,9 @@
  * style contract do not govern, as the Color tool's swatch), not tokens. 256 × 256 by class; `crispEdges` keeps every
  * module sharp at whatever scale the browser picks.
  */
-import { DARK, LIGHT, sideOf, svgPath } from '@workspace/tool-logic-qr';
 import { WORDS } from './text';
 import { useText } from '@workspace/i18n/react';
+import { DARK, LIGHT, sideOf, svgPath } from '@workspace/tool-logic-qr';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 

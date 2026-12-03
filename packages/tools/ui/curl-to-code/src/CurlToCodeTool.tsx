@@ -20,6 +20,7 @@ import { curlToCodeHistory } from './history';
 import { createRunner } from './runner';
 import { curlToCodeSettings } from './settings';
 import { WORDS, curlReasonWords, groupWords, warningWords } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT,
   MAX_INPUT,
@@ -28,7 +29,6 @@ import {
   isTarget,
   loadGenerator,
 } from '@workspace/tool-logic-curl-to-code';
-import { useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';

@@ -3,6 +3,7 @@
  * reading an entry back. An entry comes from storage and maybe from an older or edited file, so it is checked field by
  * field and against its settings, never trusted.
  */
+import { generatedLabel } from './text';
 import {
   DEFAULTS,
   ENCODING_ORDER,
@@ -11,7 +12,6 @@ import {
   fitsSettings,
   parseWholeNumber,
 } from '@workspace/tool-logic-random-string';
-import { generatedLabel } from './text';
 import type { RandomStringPayload } from './history';
 import type { RandomStringText } from './text';
 import type { Encoding, Generated, Mode, Preset, Settings } from '@workspace/tool-logic-random-string';

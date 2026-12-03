@@ -1,8 +1,8 @@
 // reasons.ts reads the English of messages.ts back into codes; this keeps the two in step: every builder and constant
 // the tool can show under the field or among a certificate's warnings must still be recognised.
-import { describe, expect, it } from 'vitest';
 import * as M from './messages';
 import { describeMessage, warningReason } from './reasons';
+import { describe, expect, it } from 'vitest';
 
 describe('describeMessage recognises the messages of messages.ts', () => {
   const constants: ReadonlyArray<[string, string]> = [

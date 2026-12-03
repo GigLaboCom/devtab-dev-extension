@@ -16,6 +16,7 @@ import { draftOf, readEntry } from './entries';
 import { htmlToJsxHistory } from './history';
 import { htmlToJsxSettings } from './settings';
 import { WORDS, noteWords } from './text';
+import { useLocale, useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT,
   MAX_INPUT,
@@ -24,7 +25,6 @@ import {
   loadAttributeNames,
   nestingDepth,
 } from '@workspace/tool-logic-html-to-jsx';
-import { useLocale, useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';

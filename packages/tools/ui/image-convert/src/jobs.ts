@@ -3,8 +3,8 @@
  * SVGs drawn on the page first; each result or failure reported as it comes, the history entry at the end. A job stops
  * when the runner is cancelled (Cancel, Clear, the other task, leaving the page).
  */
-import { drawSvg, drawSvgSquare, loadSvg } from './page';
 import { sayOf } from './failure';
+import { drawSvg, drawSvgSquare, loadSvg } from './page';
 import { Cancelled } from './runner';
 import { iconFiles, iconMarkup, outputName, planSize, uniqueNames } from '@workspace/tool-logic-image-convert';
 import type { ConvertOptions, IconResult } from './convert.worker';

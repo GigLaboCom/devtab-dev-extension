@@ -14,8 +14,8 @@
  * - If the image does not load: `The preview could not be shown.` — the result stays (also what would remain if a
  *   later Chrome stopped loading `blob:` images under `'self'`).
  */
-import en from '../locales/en.json';
 import { WORDS } from './text';
+import en from '../locales/en.json';
 import { useText } from '@workspace/i18n/react';
 import { useEffect, useId, useState } from 'react';
 import type { ReactElement } from 'react';

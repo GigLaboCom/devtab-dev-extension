@@ -1,7 +1,7 @@
-import en from '../locales/en.json';
 import { definition } from './definition';
 import HtmlPreviewTool from './HtmlPreviewTool';
 import { htmlPreviewSettings } from './settings';
+import en from '../locales/en.json';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
   BASE_CSS,

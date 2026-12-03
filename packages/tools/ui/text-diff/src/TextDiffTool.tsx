@@ -5,8 +5,8 @@
  * — gets a line saying where the tool leads and that it is not here. It hands nothing over and records nothing: the
  * texts are brought to «Compare code» itself (§3, §14 question 1).
  */
-import en from '../locales/en.json';
 import { WORDS } from './text';
+import en from '../locales/en.json';
 import { useText } from '@workspace/i18n/react';
 import { DESTINATION, REPLACES_ADDRESS } from '@workspace/tool-logic-text-diff';
 import { navigationOf, ToolLanguage } from '@workspace/tools-host';

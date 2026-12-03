@@ -12,7 +12,6 @@ import {
   formatYear,
   zoneOffsetMs,
 } from '@workspace/tools-shared/time';
-
 import type { Length } from './say';
 
 export const DAY_MS = 86_400_000;

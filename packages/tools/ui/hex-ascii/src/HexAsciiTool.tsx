@@ -26,6 +26,7 @@ import {
 import { hexAsciiHistory } from './history';
 import { hexAsciiSettings } from './settings';
 import { WORDS, controlsWords, formatLabel, invalidWords, placedWords } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   LIVE_INPUT,
   MAX_HEX_INPUT,
@@ -37,7 +38,6 @@ import {
   showControls,
   textToBytes,
 } from '@workspace/tool-logic-hex-ascii';
-import { useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';

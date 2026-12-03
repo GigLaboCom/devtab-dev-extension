@@ -48,10 +48,10 @@ import {
   zlibDictionary,
   zstdDamaged,
 } from './messages';
-import type { Why } from './messages';
 import type { BrotliCompress, WasmSource } from './codecs';
 import type { Direction, Format, FormatChoice } from './formats';
 import type { GzipHeader } from './gzipHeader';
+import type { Why } from './messages';
 
 /** Where the input comes from: a file (a Blob, read by slices) or bytes in memory. */
 export interface ByteSource {

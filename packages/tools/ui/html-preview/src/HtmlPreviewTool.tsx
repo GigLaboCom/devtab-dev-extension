@@ -15,6 +15,7 @@ import { WIDTHS, entryLabel, excerpt, isWidth, readPayload } from './entries';
 import { htmlPreviewHistory } from './history';
 import { htmlPreviewSettings } from './settings';
 import { WORDS, removedWords } from './text';
+import { useText } from '@workspace/i18n/react';
 import {
   FRAME_POLICY,
   LIVE_INPUT,
@@ -26,7 +27,6 @@ import {
   sanitizeHtml,
   serializeSanitized,
 } from '@workspace/tool-logic-html-preview';
-import { useText } from '@workspace/i18n/react';
 import { ToolLanguage, useRestore, useSavedSettings, useToolHistory } from '@workspace/tools-host';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { FramedDocument } from '@workspace/ui/framed-document';

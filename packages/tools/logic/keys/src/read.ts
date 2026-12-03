@@ -21,8 +21,8 @@ import { readOpensshPrivate, readSshBlob, SshError, unsupportedType } from './ss
 import { parseBase64 } from '@workspace/tools-shared/base64';
 import { parseJsonTree } from '@workspace/tools-shared/json-scan';
 import type { Shape } from './asn1';
-import type { KeyReason } from './reasons';
 import type { PemBlock } from './pem';
+import type { KeyReason } from './reasons';
 import type { ReadItem, ReadKey, ReadResult, SourceForm } from './types';
 
 /** Text larger than this is refused (§12). */

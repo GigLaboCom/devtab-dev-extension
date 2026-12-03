@@ -55,9 +55,9 @@ import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { ToolMessage, ToolOptions } from '@workspace/ui/tool-page';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Fields } from './entries';
+import type { RandomStringText } from './text';
 import type { Encoding, FieldError, Generated, Preset, Settings } from '@workspace/tool-logic-random-string';
 import type { ToolProps } from '@workspace/tools-host';
-import type { RandomStringText } from './text';
 import type { ReactElement, ReactNode } from 'react';
 
 /** Up to this many strings each is a row with its own copy button; more are one field (docs/tools/README.md). */

@@ -12,8 +12,8 @@ import { ToolMessage } from '@workspace/ui/tool-page';
 import { cn } from '@workspace/ui/utils';
 import { CircleCheckIcon, CircleHelpIcon, CircleXIcon, ClockIcon, TriangleAlertIcon } from 'lucide-react';
 import { useMemo } from 'react';
-import type { ClaimTime, Part, TimeStatus, Verification } from '@workspace/tool-logic-jwt';
 import type { JwtText } from './text';
+import type { ClaimTime, Part, TimeStatus, Verification } from '@workspace/tool-logic-jwt';
 import type { ReactElement, ReactNode } from 'react';
 
 export type Shown = Verification | { state: 'checking' };

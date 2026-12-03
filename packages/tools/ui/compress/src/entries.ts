@@ -4,8 +4,8 @@
  */
 import { sizesWords } from './text';
 import { MAX_KEPT_INPUT } from '@workspace/tool-logic-compress';
-import type { LocaleCode } from '@workspace/i18n/languages';
 import type { CompressText } from './text';
+import type { LocaleCode } from '@workspace/i18n/languages';
 import type {
   CompressInput,
   DecompressInput,

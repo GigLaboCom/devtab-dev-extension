@@ -15,9 +15,9 @@ import { formatList } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
 import { DIALECT_NAMES } from '@workspace/tool-logic-backslash-escape';
+import type { Note, Problem } from './outcome';
 import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
-import type { Note, Problem } from './outcome';
 import type { UnescapeReason } from '@workspace/tool-logic-backslash-escape';
 
 const area = defineArea('tool-backslash-escape', en, code => import(`../locales/${code}.json`));

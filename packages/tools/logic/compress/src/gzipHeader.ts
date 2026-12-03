@@ -3,8 +3,8 @@
  * stream; written when Compress keeps a file's name and time (docs/tools/specs/compress.md §5.4, §5.5).
  */
 import { GZIP_HEADER_CUT, NOT_GZIP, gzipFlags, gzipMethod } from './messages';
-import type { Why } from './messages';
 import { formatIsoUtc } from '@workspace/tools-shared/time';
+import type { Why } from './messages';
 
 export interface GzipHeader {
   /** FNAME and FCOMMENT as text (UTF-8 when valid, else ISO 8859-1). */

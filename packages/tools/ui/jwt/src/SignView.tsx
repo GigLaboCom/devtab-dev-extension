@@ -21,8 +21,8 @@ import { Textarea } from '@workspace/ui/textarea';
 import { ToolMessage, ToolPane, ToolPanes } from '@workspace/ui/tool-page';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { SecretFormat, SignResult } from '@workspace/tool-logic-jwt';
 import type { JwtText } from './text';
+import type { SecretFormat, SignResult } from '@workspace/tool-logic-jwt';
 import type { HistoryRecorder, RecordingStatus } from '@workspace/tools-host';
 import type { ReactElement } from 'react';
 

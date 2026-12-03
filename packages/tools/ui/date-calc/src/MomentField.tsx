@@ -4,8 +4,8 @@
  * The page uses it four times: From, To, Start, Moment.
  */
 import { WORDS, sayWords } from './text';
-import { browserTimeZone, nowText, zoneOptions } from '@workspace/tool-logic-date-calc';
 import { useLocale, useText } from '@workspace/i18n/react';
+import { browserTimeZone, nowText, zoneOptions } from '@workspace/tool-logic-date-calc';
 import { Button } from '@workspace/ui/button';
 import { Combobox } from '@workspace/ui/combobox';
 import { Input } from '@workspace/ui/input';
