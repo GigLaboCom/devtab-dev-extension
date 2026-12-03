@@ -21,6 +21,15 @@ export interface DemoCommitSeed {
   readonly before?: Readonly<Record<string, string | null>>;
 }
 
+/** A commit on the remote branch that the project's branch does not have (it was pushed by someone else). */
+export interface DemoRemoteCommitSeed {
+  readonly summary: string;
+  readonly author: string;
+  readonly ago: number;
+  /** What it changes: each file's new text (null: deleted). */
+  readonly files: Readonly<Record<string, string | null>>;
+}
+
 export interface DemoPointSeed {
   readonly path: string;
   readonly label: string;
@@ -48,7 +57,12 @@ export interface DemoProjectSeed {
   readonly remote: string | null;
   /** `remote/branch`, or null when the branch has no upstream yet. */
   readonly upstream: string | null;
+  /** How many of `remoteCommits` (the oldest) the last fetch brought: the commits the branch is behind by. */
   readonly behind: number;
+  /** The remote branch's commits the branch does not have, oldest first; those past `behind` come with a fetch. */
+  readonly remoteCommits?: readonly DemoRemoteCommitSeed[];
+  /** Minutes before the page opened since the last fetch; null or absent: never fetched. */
+  readonly fetchedAgo?: number | null;
   readonly hooks: readonly string[];
   /** What HEAD holds. */
   readonly head: Readonly<Record<string, DemoFile>>;
@@ -273,6 +287,14 @@ const WORKER_HEAD: Record<string, DemoFile> = {
   'README.md': "# settlement-worker\n\nSettles the day's batches of the demo ledger.\n",
 };
 
+const WORKER_RETRY =
+  'package worker\n\n// Retry settles a batch again once when the first try fails.\nfunc Retry(settle func() error) error {\n\tif err := settle(); err != nil {\n\t\treturn settle()\n\t}\n\treturn nil\n}\n';
+const WORKER_MAIN_LEFT = String(WORKER_HEAD['main.go']).replace(
+  'settling %d batches',
+  'settling %d batches, none left over',
+);
+const WORKER_README_RETRY = `${String(WORKER_HEAD['README.md'])}\nA batch that fails is tried once more before it is reported.\n`;
+
 // ---- tide-tracker: Self, a branch with no upstream, a conflict ---------------------------------------------------
 
 const PREDICT_HEAD = `"""Predicts the next high tide from the last two."""
@@ -307,6 +329,8 @@ const TIDE_HEAD: Record<string, DemoFile> = {
 
 const TIDE_DISK: Record<string, DemoFile> = {
   ...TIDE_HEAD,
+  // A new file that holds secrets (invented): shown with a lock, not checked, never discarded from the page (D65).
+  '.env.local': '# Demo only: nothing here is real.\nTIDE_API_TOKEN=xxxxxxxxxxxxxxxx\n',
   'tide/predict.py': PREDICT_DISK,
   'tide/stations.csv':
     'id,name\n1,Harbour North\n<<<<<<< HEAD\n2,Harbour South\n=======\n2,South Pier\n>>>>>>> stations\n',
@@ -356,6 +380,7 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     remote: 'origin',
     upstream: 'origin/main',
     behind: 0,
+    fetchedAgo: 2 * HOUR,
     hooks: ['pre-commit', 'commit-msg'],
     head: LEDGER_HEAD,
     disk: LEDGER_DISK,
@@ -413,6 +438,29 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     remote: 'origin',
     upstream: 'origin/main',
     behind: 2,
+    fetchedAgo: 3 * HOUR,
+    // A colleague pushed three commits: the last fetch brought two, «Check for new commits» brings the third, «Pull»
+    // brings them in (the branch has nothing of its own to push, so it is a fast-forward).
+    remoteCommits: [
+      {
+        summary: 'Retry a batch once before giving up',
+        author: 'Demo Reviewer',
+        ago: 4 * HOUR,
+        files: { 'worker/retry.go': WORKER_RETRY },
+      },
+      {
+        summary: 'Say how many batches are left',
+        author: 'Demo Reviewer',
+        ago: 3 * HOUR + 30,
+        files: { 'main.go': WORKER_MAIN_LEFT },
+      },
+      {
+        summary: 'Describe the retry in the README',
+        author: 'Demo Reviewer',
+        ago: 40,
+        files: { 'README.md': WORKER_README_RETRY },
+      },
+    ],
     hooks: [],
     head: WORKER_HEAD,
     disk: WORKER_HEAD,
@@ -474,6 +522,7 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     remote: 'origin',
     upstream: 'origin/main',
     behind: 0,
+    fetchedAgo: DAY,
     hooks: [],
     head: NOTES_HEAD,
     disk: NOTES_HEAD,

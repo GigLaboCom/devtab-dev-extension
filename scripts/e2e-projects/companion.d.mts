@@ -5,6 +5,7 @@ export declare const METHODS: string[];
 export declare const WRITE_METHODS: string[];
 export declare const HISTORY_METHODS: string[];
 export declare const PUSH_METHODS: string[];
+export declare const FETCH_METHODS: string[];
 export declare const OPEN_FILE_METHODS: string[];
 export declare const LOG_METHODS: string[];
 export declare const SCRATCH_METHODS: string[];
@@ -42,6 +43,11 @@ export interface ScriptedCompanion {
   addInTerminal(project?: string, write?: boolean): void;
   /** The person ran `devtab push-allow` in the project's folder. */
   allowPush(project?: string): void;
+  /** Someone else pushed to the remote's branch: commits a fetch brings (oldest first), each file's text or null. */
+  pushElsewhere(
+    project?: string,
+    commits?: { message: string; author?: string; timeMs?: number; files?: Record<string, string | null> }[],
+  ): void;
   setIdentity(identity: { name: string; email: string } | null): void;
   gap(project: string, from: number, to: number, paths?: number): void;
   /** Step O2 (`openFiles: true`): a file opened as «Open With» would, and its one-time token. */
@@ -136,4 +142,10 @@ export declare const createCompanion: (options?: {
    * its welcome names the events of the contract's vector, and each change of a scratch is sent as `scratch.changed`.
    */
   scratchEvents?: boolean;
+  /**
+   * `false`: a companion before the commit flow's steps 2–3 (D65) — no `git.fetch`, no `git.pull`, none of the fields
+   * `project.state.lastFetchMs`, `git.status.head`, `StatusFile.secret`, `git.outgoing.commits[].mine`. The default: a
+   * companion of `methods: 'all'` has them, an older stage does not.
+   */
+  fetches?: boolean;
 }) => ScriptedCompanion;

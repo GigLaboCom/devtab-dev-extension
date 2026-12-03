@@ -6,6 +6,8 @@
  * what it commits and where — «Commit 3 files to main» — with «as <name>» under it (the address, the hooks' names in
  * the tooltips) and a menu beside it: «Commit and Push…», «Skip hooks for the next commit», and «Undo last commit…» for
  * a last commit this page did not make. No confirmation before a commit (§6.2): it can be undone while not pushed.
+ * A file whose name says it holds secrets carries a lock: it is not checked unless the person checks it, and Discard
+ * changes leaves it out (D65 p. 4).
  *
  * What was last done stays in one strip under the button until the next action: the commit with Undo — for that commit
  * only, while it is HEAD and not pushed; once undone, the strip says so and offers no other —, the discarded changes
@@ -15,9 +17,13 @@
  * Below, what waits to be pushed, one line with its action: «↑ 2 commits to push to <host>» with Push — one click when
  * the push is ordinary (the branch is on the remote under its name, pushes there are allowed, it was not behind at the
  * last fetch), the push window otherwise (./PushDialog.tsx); «<branch> isn't on <host> yet» with «Publish branch»; the
- * remote's commits this branch does not have, as of the last fetch, with the command to pull them; no remote, with the
- * command to add one. The remote branch and the host are details: in the tooltip and in the window. A companion that
- * does not push (before stage 6a) shows the action inactive with one line, and is asked nothing about it.
+ * remote's commits this branch does not have, as of the last fetch (and its time), with Pull — a fast-forward, offered
+ * only while the branch has nothing of its own to push — or else the command to pull them in the terminal; no remote,
+ * with the command to add one. «Check for new commits» fetches, on a click only (D65 p. 7): beside the commits to pull,
+ * or on a quiet line saying there was nothing new as of the last fetch. A fetch says what it found under its line; a
+ * pull says what it brought in the strip; a refusal of either is one line with what to do. The remote branch and the
+ * host are details: in the tooltip and in the window. A companion that does not push (before stage 6a) shows the action
+ * inactive with one line, and is asked nothing about it; one without `git.fetch` or `git.pull` shows the line as before.
  * A project that cannot commit (read only, or a companion that does not offer it) shows its changes, their diffs and
  * chunks, and one line saying why there is nothing more: no checkboxes, no message, no branch, no buttons (D35).
  *
@@ -29,7 +35,7 @@
  */
 import { SkipHooksDialog, UndoCommitDialog } from './CommitDialogs';
 import { errorText, toneOf } from './errors';
-import { PushDialog, READ_AGAIN, hostOf, pushShown, pushedText } from './PushDialog';
+import { PushDialog, READ_AGAIN, fetchedTime, hostOf, pushShown, pushedText } from './PushDialog';
 import { RollbackDialog } from './RollbackDialog';
 import { SaidNote } from './SaidNote';
 import { useStatusMenu } from './statusMenu';
@@ -56,6 +62,7 @@ import {
   ChevronsUpDownIcon,
   FileDiffIcon,
   FolderTreeIcon,
+  LockIcon,
   RefreshCwIcon,
   Undo2Icon,
 } from 'lucide-react';
@@ -67,6 +74,7 @@ import type {
   CommitSelection,
   FileHunks,
   GitIdentity,
+  Head,
   Outgoing,
   OutgoingCommit,
   StatusFile,
@@ -83,6 +91,8 @@ type Note = {
   retry?: boolean;
   capture?: boolean;
   withoutHooks?: boolean;
+  /** A fetch that did not reach the remote: «Check again» beside it. */
+  fetchAgain?: boolean;
 };
 
 /** What was done last, said in the strip under the button until the next action. */
@@ -91,9 +101,12 @@ type Last =
   | { kind: 'undone' }
   | { kind: 'discarded'; files: number }
   | { kind: 'discard-undone'; files: number }
-  | { kind: 'pushed'; text: string };
+  | { kind: 'pushed'; text: string }
+  | { kind: 'pulled'; text: string };
 
 const checkable = (file: StatusFile): boolean => file.change !== 'conflicted';
+/** Checked when it appears: a secret is not (D65 p. 4), the person may check it. */
+const checkedFirst = (file: StatusFile): boolean => checkable(file) && file.secret !== true;
 
 /** The checkbox's state for a file. */
 const stateOf = (check: Check | undefined): boolean | 'indeterminate' =>
@@ -134,6 +147,10 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const [skipHooks, setSkipHooks] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pushing, setPushing] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const [pulling, setPulling] = useState(false);
+  // What the last fetch found, said under its line until the next action.
+  const [fetched, setFetched] = useState<string | null>(null);
   const [output, setOutput] = useState<string[]>([]);
   const [note, setNote] = useState<Note | null>(null);
   // What was done last; a commit of this page is the only one its strip may undo.
@@ -146,7 +163,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   // Whether what waits to be pushed was read once: the line about the remote waits for the remote's host.
   const [outgoingRead, setOutgoingRead] = useState(false);
   // A last commit this page did not make, asked about before it is undone; and one hook failure, committed without them.
-  const [undoAsk, setUndoAsk] = useState<OutgoingCommit | null>(null);
+  const [undoAsk, setUndoAsk] = useState<Head | OutgoingCommit | null>(null);
   const [skipAsk, setSkipAsk] = useState(false);
   // The HEADs the companion would not undo.
   const [notUndoable, setNotUndoable] = useState<ReadonlySet<string>>(new Set());
@@ -154,8 +171,16 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const [focused, setFocused] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const pushAbort = useRef<AbortController | null>(null);
-  // Leaving the project (or the page) while a push runs cancels it: nothing would be left to show what came of it.
-  useEffect(() => () => pushAbort.current?.abort(), []);
+  const fetchAbort = useRef<AbortController | null>(null);
+  // Leaving the project (or the page) while a push or a fetch runs cancels it: nothing would be left to show what came
+  // of it. A pull is not: it writes files, and the companion finishes it.
+  useEffect(
+    () => () => {
+      pushAbort.current?.abort();
+      fetchAbort.current?.abort();
+    },
+    [],
+  );
   // A note that appears is brought into view, to its end: in a short panel it may land below the fold.
   const noteFrame = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -211,7 +236,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
       for (const file of files) {
         const kept = previous.get(file.path);
         if (kept !== undefined) next.set(file.path, kept);
-        else if (mine && !seen.current.has(file.path) && checkable(file)) next.set(file.path, 'all');
+        else if (mine && !seen.current.has(file.path) && checkedFirst(file)) next.set(file.path, 'all');
         seen.current.add(file.path);
       }
       for (const path of [...seen.current]) if (!files.some(f => f.path === path)) seen.current.delete(path);
@@ -274,7 +299,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const runningHooks = (state?.hooks ?? []).filter(h => h === 'pre-commit' || h === 'commit-msg');
   const hooksShown = runningHooks.length > 0;
   const hasMessage = message.trim().length > 0;
-  const canCommit = mine && !busy && !pushing && checkedFiles.length > 0 && hasMessage && !!identity?.email;
+  const canCommit = mine && !busy && !pushing && !pulling && checkedFiles.length > 0 && hasMessage && !!identity?.email;
   const branch = state?.branch ?? status?.branch ?? null;
   const wholeFiles = checkedFiles.filter(f => checks.get(f.path) === 'all').length;
   const commitLabel = checkedFiles.length
@@ -296,10 +321,16 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   // Why not, said quietly in the strip of a commit made here that cannot be undone (the first of a branch).
   const undoReason = ownHead && told && !status!.headUndoable ? headUndoText(status!.headUndoReason ?? null) : null;
   // A last commit made elsewhere is undone only through the menu, after a window names it: its message and author
-  // come from what waits to be pushed (HEAD, not pushed, is the first of it).
-  const headCommit = outgoing && outgoing.commits[0]?.sha === head ? outgoing.commits[0]! : null;
+  // come from `git.status.head` (with no remote too), or from what waits to be pushed (HEAD, not pushed, is the first of
+  // it) for a companion older than that field.
+  const headCommit: Head | OutgoingCommit | null =
+    status?.head && status.head.sha === head
+      ? status.head
+      : outgoing && outgoing.commits[0]?.sha === head
+        ? outgoing.commits[0]!
+        : null;
   const otherUndoable =
-    !ownHead && headCommit !== null && undoes && (told ? status!.headUndoable : outgoing!.commits.length > 0);
+    !ownHead && headCommit !== null && undoes && (told ? status!.headUndoable : (outgoing?.commits.length ?? 0) > 0);
   // What waits to be pushed, and whether a click pushes it: the push window is for what is out of the ordinary (D65).
   const behind = state?.behind || outgoing?.behindAtLastFetch || 0;
   const toPush = outgoing
@@ -310,7 +341,15 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const ordinaryPush =
     !!outgoing?.headSha && outgoing.allowed && !outgoing.setUpstream && !behind && outgoing.target === outgoing.branch;
   const host = outgoing ? hostOf(outgoing) : printable(state?.upstream?.split('/')[0] ?? '');
-  const busyAny = busy || pushing;
+  const busyAny = busy || pushing || fetching || pulling;
+  // Fetch and pull (D65 p. 7–8): each where the companion offers it, for a branch that has an upstream to fetch from.
+  const upstream = outgoing ? (outgoing.setUpstream ? null : (outgoing.upstream ?? null)) : (state?.upstream ?? null);
+  const fetches = can('git.fetch') && upstream !== null;
+  // A fast-forward only: offered while the branch has nothing of its own to push.
+  const pulls = can('git.pull') && upstream !== null && behind > 0 && !(state?.ahead ?? 0) && toPush === 0;
+  // As of when the page knows what the remote has: the last fetch's time, never, or unknown (an older companion).
+  const fetchTime = fetchedTime(state?.lastFetchMs);
+  const remoteWords = { host, branch: printable(branch ?? '') };
 
   const commit = async (andPush: boolean, skip = skipHooks): Promise<void> => {
     if (!status || !canCommit) return;
@@ -323,6 +362,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     setBusy(true);
     setOutput([]);
     setLast(null);
+    setFetched(null);
     setNote({ tone: 'info', kind: 'committing', said: { text: TEXT.committing } });
     try {
       const done = await backend.call(
@@ -380,6 +420,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
       setMessage(done.message);
       setOutput([]);
       setNote(null);
+      setFetched(null);
       setLast({ kind: 'undone' });
       workspace.refresh();
     } catch (error) {
@@ -408,18 +449,23 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     onOpen: path => workspace.open(path),
     onDiscard: () => setRollbackOpen(true),
   });
-  const rollbackPaths = statusMenu.only
-    ? [statusMenu.only]
-    : checkedFiles.length
-      ? checkedFiles.map(f => f.path)
-      : selected
-        ? [selected]
-        : [];
+  // A secret is never discarded from the page (D65 p. 4): the companion would refuse to write it anyway.
+  const discardable = (path: string): boolean => fileOf(path)?.secret !== true;
+  const rollbackPaths = (
+    statusMenu.only
+      ? [statusMenu.only]
+      : checkedFiles.length
+        ? checkedFiles.map(f => f.path)
+        : selected
+          ? [selected]
+          : []
+  ).filter(discardable);
   const addedPaths = new Set(files.filter(f => wholeOnly(f)).map(f => f.path));
   const rollback = async (deleteAdded: boolean): Promise<void> => {
     setRollbackOpen(false);
     setOutput([]);
     setLast(null);
+    setFetched(null);
     try {
       const done = await backend.call('git.rollback', {
         project: project.id,
@@ -481,6 +527,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     setPushing(true);
     setOutput([]);
     setLast(null);
+    setFetched(null);
     setNote({ tone: 'info', kind: 'pushing', said: { text: TEXT.push.pushing } });
     let streamed = false;
     try {
@@ -506,6 +553,73 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     }
   };
   const push = (): void => (ordinaryPush ? void pushNow() : setPushOpen(true));
+
+  // «Check for new commits»: a fetch, on this click only (D65 p. 7). What it found is said under its line; the commits
+  // to pull and the time of the fetch come with the state read again.
+  const fetchNow = async (): Promise<void> => {
+    if (busyAny) return;
+    const controller = new AbortController();
+    fetchAbort.current = controller;
+    setFetching(true);
+    setFetched(null);
+    setNote(null);
+    try {
+      const done = await backend.call('git.fetch', { project: project.id }, { signal: controller.signal });
+      setFetched(TEXT.fetched(done.received, host, printable(branch ?? '')));
+      workspace.refresh();
+    } catch (error) {
+      const code = isCompanionError(error) ? error.code : 'failed';
+      setNote({
+        tone: code === 'cancelled' ? 'info' : toneOf(error),
+        kind: `fetch-${code}`,
+        said: errorText(error, 'fetch', project.id, remoteWords),
+        fetchAgain: fetchAgain(error),
+      });
+    } finally {
+      setFetching(false);
+      fetchAbort.current = null;
+    }
+  };
+
+  // «Pull»: a fast-forward to what the last fetch brought (D65 p. 8; no network), said in the strip. A refusal (not a
+  // fast-forward, changes it would overwrite) says why with the command for the terminal.
+  const pullNow = async (): Promise<void> => {
+    if (busyAny) return;
+    setPulling(true);
+    setOutput([]);
+    setLast(null);
+    setFetched(null);
+    setNote({ tone: 'info', kind: 'pulling', said: { text: TEXT.pulling } });
+    try {
+      const done = await backend.call('git.pull', { project: project.id });
+      setNote(null);
+      setLast({ kind: 'pulled', text: TEXT.pulled(done.pulled, host, printable(done.branch)) });
+    } catch (error) {
+      const code = isCompanionError(error) ? error.code : 'failed';
+      setNote({ tone: toneOf(error), kind: `pull-${code}`, said: errorText(error, 'pull', project.id, remoteWords) });
+    } finally {
+      setPulling(false);
+      workspace.refresh();
+    }
+  };
+  /** What the last fetch found, under the line it was asked from. */
+  const fetchedNote = (
+    <p className="kit-projects-part-hint" data-fetched="" role="status">
+      {fetched}
+    </p>
+  );
+  /** The fetch's button, where it goes: beside the commits to pull, or on its own quiet line. */
+  const fetchButton = (
+    <Button
+      size="sm"
+      variant="ghost"
+      data-fetch=""
+      disabled={busyAny}
+      title={TEXT.fetchRunTitle(host)}
+      onClick={() => void fetchNow()}>
+      {fetching ? TEXT.fetching : TEXT.fetchRun}
+    </Button>
+  );
 
   useOffer(keys, {
     'projects:commit-checked': focused && canCommit && (() => void commit(false)),
@@ -541,6 +655,12 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
         {file.stagedOutside && (
           <span className="kit-projects-mark" data-mark="staged">
             {TEXT.stagedOutside}
+          </span>
+        )}
+        {file.secret && (
+          <span className="kit-projects-mark" data-mark="secret" title={TEXT.secretChangeTitle}>
+            <LockIcon aria-hidden="true" className="kit-projects-mark-icon" />
+            {TEXT.secretChange}
           </span>
         )}
       </button>
@@ -816,7 +936,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
               {TEXT.push.notOffered}
             </p>
           )}
-          {(busyAny || (output.length > 0 && !last)) && (
+          {(busy || pushing || (output.length > 0 && !last)) && (
             <pre
               className="kit-projects-output"
               role="log"
@@ -841,6 +961,11 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
                   {TEXT.commitWithoutHooks}
                 </Button>
               )}
+              {note.fetchAgain && fetches && (
+                <Button size="sm" variant="outline" disabled={busyAny} onClick={() => void fetchNow()}>
+                  {TEXT.fetch.retry}
+                </Button>
+              )}
               {note.capture && can('env.requestCapture') && (
                 <Button size="sm" variant="ghost" onClick={() => void capture()}>
                   {TEXT.captureAgain}
@@ -851,9 +976,10 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
           {last && (
             <div className="kit-projects-last" data-last={last.kind} role="status">
               <div className="kit-projects-last-head">
-                {(last.kind === 'committed' || last.kind === 'discarded' || last.kind === 'pushed') && (
-                  <CheckIcon aria-hidden="true" className="kit-projects-last-icon" />
-                )}
+                {(last.kind === 'committed' ||
+                  last.kind === 'discarded' ||
+                  last.kind === 'pushed' ||
+                  last.kind === 'pulled') && <CheckIcon aria-hidden="true" className="kit-projects-last-icon" />}
                 <p
                   className="kit-projects-last-text"
                   title={last.kind === 'committed' ? TEXT.committedSha(last.sha.slice(0, 7)) : undefined}>
@@ -894,11 +1020,30 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
           )}
           {behind > 0 && branch !== null && outgoingRead && (
             <SaidNote
-              said={{ text: TEXT.behindRow(behind, host, printable(branch)), command: TEXT.pullCommand }}
+              said={
+                pulls
+                  ? { text: TEXT.behindRow(behind, host, printable(branch), TEXT.fetchedAt(fetchTime)) }
+                  : {
+                      text: `${TEXT.behindRow(behind, host, printable(branch), TEXT.fetchedAt(fetchTime))} ${TEXT.behindPull(behind)}`,
+                      command: TEXT.pullCommand,
+                    }
+              }
               tone="info"
-              kind="behind"
-            />
+              kind="behind">
+              {pulls && (
+                <Button
+                  size="sm"
+                  data-pull=""
+                  disabled={busyAny}
+                  title={TEXT.pullRunTitle(host, printable(branch))}
+                  onClick={() => void pullNow()}>
+                  {pulling ? TEXT.pulling : TEXT.pullRun}
+                </Button>
+              )}
+              {fetches && fetchButton}
+            </SaidNote>
           )}
+          {fetched && behind > 0 && fetchedNote}
           {pushes && outgoing && (outgoing.setUpstream || toPush > 0) && (
             <div
               className="kit-projects-push-line"
@@ -922,6 +1067,16 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
             </div>
           )}
           {pushes && outgoingRefusal && <SaidNote said={outgoingRefusal} tone="info" kind="push-refused" />}
+          {/* Nothing new as of the last fetch: below the push, a quiet line with the check. */}
+          {behind === 0 && fetches && branch !== null && outgoingRead && (
+            <div className="kit-projects-push-line" data-fetch-line="">
+              <span className="kit-projects-push-line-text kit-projects-part-hint">
+                {TEXT.fetchLine(host, fetchTime)}
+              </span>
+              {fetchButton}
+            </div>
+          )}
+          {fetched && behind === 0 && fetchedNote}
           {/* The end of what was said: brought into view when a note appears. */}
           <div ref={noteFrame} />
         </>
@@ -947,7 +1102,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
       />
       <UndoCommitDialog
         commit={undoAsk}
-        host={host}
+        host={host || null}
         onCancel={() => setUndoAsk(null)}
         onUndo={commit => void undo(commit.sha)}
       />
@@ -989,6 +1144,7 @@ const lastText = (last: Last): string => {
     case 'discard-undone':
       return TEXT.discardUndone(last.files);
     case 'pushed':
+    case 'pulled':
       return last.text;
   }
 };
@@ -1002,6 +1158,11 @@ const expected = (file: StatusFile): { path: string; diskHash: string | null; di
   diskHash: file.diskHash ?? null,
   ...(file.diskBytesHash != null && { diskBytesHash: file.diskBytesHash }),
 });
+
+/** A fetch that may go if tried again: the remote not reached, out of time, the companion gone meanwhile. */
+const fetchAgain = (error: unknown): boolean =>
+  isCompanionError(error, 'not-running') ||
+  (isCompanionError(error, 'fetch-failed') && (error.data?.reason === 'network' || error.data?.reason === 'timeout'));
 
 /** A failed commit, said: the page's words by the code, what to do, the hook's output when none was streamed. */
 const commitNote = (error: unknown, project: string): Note => {

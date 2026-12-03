@@ -5,8 +5,10 @@
 // show the address; its window answered yes and no); every refusal of §6.9 in the page's words, with the command only
 // where the companion names one; a detached HEAD and no remote said by the Commit view's push line; Cancel while it
 // runs; the push that goes, its output streamed; «Commit and Push…» from the menu by the commit button; the ordinary
-// push in one click, without the window (D65); a read-only project and a companion without push (one line, nothing
-// asked). The remote is the scripted companion's: nothing
+// push in one click, without the window (D65); «you» for the person's own commits; «Check for new commits» on the click
+// only, the commits it brought, «Pull» (a fast-forward), a fetch that does not reach the remote and a pull refused for
+// a changed file (D65 p. 7–8); a new secret file locked and unchecked; a read-only project and a companion without push
+// (one line, nothing asked). The remote is the scripted companion's: nothing
 // leaves the machine. Screenshots of the new states, light and dark, wide and narrow.
 
 /* global document, window -- page.evaluate callbacks run in the page */
@@ -108,8 +110,9 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
     return saidOf(kind);
   };
 
-  // A companion of its own for push: pushes without waiting between them (the interval is checked once, below).
-  await restart({ mode: 'normal', limits: { minPushIntervalMs: 0 } });
+  // A companion of its own for push: pushes and fetches without waiting between them (the push's interval is checked
+  // once, below).
+  await restart({ mode: 'normal', limits: { minPushIntervalMs: 0, minFetchIntervalMs: 0 } });
   await go(`#/projects/${PROJECT}`);
 
   // ---- the window on the companion's data ------------------------------------------------------------------------------
@@ -370,12 +373,14 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
   await dialog.locator('[data-push-target]').filter({ hasText: '→' }).waitFor({ timeout: 10_000 });
   const afterCommit = {
     commits: await dialog.locator('.kit-projects-commit-summary').allInnerTexts(),
+    authors: await dialog.locator('.kit-projects-commit-row .kit-projects-item-meta').allInnerTexts(),
     upstream: await dialog.locator('[data-push="upstream"]').count(),
   };
   const second = await pushAndSay('pushed');
   check(
-    'push: «Commit and Push…» (the menu by the commit button) commits, then opens the window with the new commit (the branch already published) and pushes it',
+    'push: «Commit and Push…» (the menu by the commit button) commits, then opens the window with the new commit (the branch already published, «you» for its author) and pushes it',
     JSON.stringify(afterCommit.commits) === JSON.stringify(['Push from the page']) &&
+      afterCommit.authors[0]?.startsWith('you · ') &&
       afterCommit.upstream === 0 &&
       second.text === 'Pushed 1 commit to origin (main).',
     `${JSON.stringify(afterCommit)}; ${second.text}`,
@@ -405,6 +410,133 @@ export const runCompanionPush = async ({ page, check, shoot, sleep, command, log
     'push: the ordinary push (the branch on the remote, pushes allowed, not behind) is one click — no window, said in the strip',
     ordinary.strip.startsWith('Pushed 1 commit to origin (main).') && ordinary.window === 0 && ordinary.pushes === 1,
     JSON.stringify(ordinary),
+  );
+
+  // ---- fetch on the click only, then Pull — a fast-forward (D65 p. 7–8) ------------------------------------------------------
+  const fetchLine = commit.locator('[data-fetch-line]');
+  const behindRow = commit.locator('[data-said="behind"]');
+  /** Clicks «Check for new commits» where it stands, and waits for a word made after the click. */
+  const fetchAndSay = async where => {
+    await commit.evaluate(c =>
+      c.querySelectorAll('[data-fetched], [data-said]').forEach(n => n.setAttribute('data-old', '')),
+    );
+    await where.getByRole('button', { name: 'Check for new commits' }).click();
+    const fresh = commit.locator('[data-fetched]:not([data-old]), [data-said^="fetch-"]:not([data-old])').first();
+    await fresh.waitFor({ timeout: 15_000 });
+    return (await fresh.locator('.kit-projects-said-text').count())
+      ? fresh.locator('.kit-projects-said-text').innerText()
+      : fresh.innerText();
+  };
+  await fetchLine.waitFor({ timeout: 10_000 });
+  mark = logOf().length;
+  const never = await fetchLine.locator('.kit-projects-push-line-text').innerText();
+  command({
+    pushElsewhere: {
+      project: PROJECT,
+      commits: [
+        { message: 'Add the remote’s note', author: 'Someone Else', files: { 'remote.txt': 'from the remote\n' } },
+      ],
+    },
+  });
+  await settle();
+  const asked = calls(mark, 'git.fetch').length;
+  const came = await fetchAndSay(fetchLine);
+  await behindRow.waitFor({ timeout: 10_000 });
+  const behindText = await behindRow.locator('.kit-projects-said-text').innerText();
+  await shots('fetch-behind');
+  check(
+    'fetch: nothing asked before the click («never fetched»); «Check for new commits» fetches once and says what came; the line counts it, as of that fetch',
+    asked === 0 &&
+      never === 'origin wasn’t checked for new commits yet.' &&
+      came === 'Checked origin: 1 new commit on main.' &&
+      /^↓ origin has 1 new commit on main \(as of your last fetch, [^)]+\)\.$/.test(behindText) &&
+      calls(mark, 'git.fetch').length === 1,
+    `${never}; ${came}; ${behindText}`,
+  );
+  mark = logOf().length;
+  await behindRow.getByRole('button', { name: 'Pull', exact: true }).click();
+  const pulledStrip = commit.locator('[data-last="pulled"]');
+  await pulledStrip.waitFor({ timeout: 15_000 });
+  await fetchLine.waitFor({ timeout: 10_000 });
+  const pulled = {
+    strip: await pulledStrip.innerText(),
+    behind: await behindRow.count(),
+    line: await fetchLine.locator('.kit-projects-push-line-text').innerText(),
+    pulls: calls(mark, 'git.pull').length,
+    params: calls(mark, 'git.pull')[0]?.params ?? null,
+  };
+  await shots('pull-done');
+  check(
+    'pull: «Pull» (nothing of its own to push) fast-forwards once, said in the strip; no line of new commits left, nothing new as of the fetch',
+    pulled.strip.startsWith('Pulled 1 commit from origin into main.') &&
+      pulled.behind === 0 &&
+      /^Nothing new on origin as of your last fetch, .+\.$/.test(pulled.line) &&
+      pulled.pulls === 1,
+    JSON.stringify(pulled),
+  );
+  // A fetch that does not reach the remote: one line, «Check again» beside it.
+  command({
+    failNext: {
+      method: 'git.fetch',
+      code: 'fetch-failed',
+      data: { reason: 'network', output: 'fatal: unable to access' },
+    },
+  });
+  await settle();
+  const unreached = await fetchAndSay(fetchLine);
+  const again = await commit
+    .locator('[data-said="fetch-fetch-failed"]')
+    .getByRole('button', { name: 'Check again' })
+    .count();
+  await shots('fetch-failed');
+  check(
+    'fetch: the remote not reached — one line in the page’s words with git’s output, «Check again» beside it',
+    unreached === 'origin could not be reached. Nothing was fetched.' && again === 1,
+    `${unreached}; again ${again}`,
+  );
+  // A pull that would overwrite a changed file: refused with why and the command for the terminal.
+  command({
+    pushElsewhere: {
+      project: PROJECT,
+      commits: [
+        { message: 'Change the app on the remote', author: 'Someone Else', files: { 'src/app.txt': 'remote\n' } },
+      ],
+    },
+  });
+  command({ changeOnDisk: { project: PROJECT, path: 'src/app.txt', text: 'Changed here, not committed.\n' } });
+  await settle();
+  await commit.getByRole('button', { name: 'Check again' }).click();
+  await behindRow.waitFor({ timeout: 10_000 });
+  await commit.evaluate(c => c.querySelectorAll('[data-said]').forEach(n => n.setAttribute('data-old', '')));
+  await behindRow.getByRole('button', { name: 'Pull', exact: true }).click();
+  const refused = commit.locator('[data-said="pull-pull-unavailable"]:not([data-old])');
+  await refused.waitFor({ timeout: 15_000 });
+  const overwrite = {
+    text: await refused.locator('.kit-projects-said-text').innerText(),
+    command: await refused.locator('[data-command]').innerText(),
+  };
+  await shots('pull-refused');
+  check(
+    'pull: changed files a fetched commit changes — refused, why and the command for the terminal (nothing changed)',
+    overwrite.text ===
+      'Pulling would overwrite your changes in src/app.txt. Commit or discard them first, or pull in the terminal:' &&
+      overwrite.command === 'cd ~/fx/repo && git pull --ff-only',
+    JSON.stringify(overwrite),
+  );
+  // A new file that holds secrets: a lock, not checked.
+  command({ addFile: { project: PROJECT, path: '.env.local', text: 'TOKEN=dummy-value-for-tests\n' } });
+  command({ event: { name: 'files.changed', project: PROJECT, data: { more: false, paths: ['.env.local'] } } });
+  await settle();
+  const secretBox = commit.getByRole('checkbox', { name: '.env.local' });
+  await secretBox.waitFor({ timeout: 10_000 });
+  const secret = {
+    state: await secretBox.getAttribute('data-state'),
+    mark: await commit.locator('[data-path=".env.local"] [data-mark="secret"]').innerText(),
+  };
+  check(
+    'commit: a new file that holds secrets (StatusFile.secret) carries a lock and is not checked',
+    secret.state === 'unchecked' && secret.mark === 'Secret',
+    JSON.stringify(secret),
   );
 
   // ---- one push per project in the interval the companion announces --------------------------------------------------------

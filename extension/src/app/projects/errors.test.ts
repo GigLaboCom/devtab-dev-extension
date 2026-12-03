@@ -165,6 +165,76 @@ describe('errorText', () => {
     expect(said('confirmation-declined', {}, 'purge').text).toBe(TEXT.errors.confirmationDeclined);
   });
 
+  it('a fetch and a pull (D65 p. 7–8): each reason its own words, the remote named, the command where the companion names one', () => {
+    const remote = { host: 'git.example.invalid', branch: 'main' };
+    const as = (code: string, data: Record<string, unknown> | undefined, context: 'fetch' | 'pull') =>
+      errorText(new CompanionError(code as ErrorCode, MESSAGE, data), context, 'p_abcdefgh23', remote);
+    const F = TEXT.fetch;
+    const fetchCommand = 'cd ~/fx/repo && git fetch origin';
+    expect(
+      as('fetch-failed', { reason: 'network', command: fetchCommand, output: 'fatal: unable to access' }, 'fetch'),
+    ).toEqual({
+      text: F.network('git.example.invalid'),
+      output: 'fatal: unable to access',
+    });
+    expect(as('fetch-failed', { reason: 'auth', command: fetchCommand }, 'fetch').text).toBe(
+      F.authFailed('git.example.invalid'),
+    );
+    expect(as('fetch-failed', { reason: 'needs-input', command: fetchCommand, output: 'Password:' }, 'fetch')).toEqual({
+      text: F.needsInput,
+      command: fetchCommand,
+      output: 'Password:',
+    });
+    expect(as('fetch-failed', { reason: 'timeout', command: fetchCommand }, 'fetch').text).toBe(
+      F.timeout(TEXT.durationMinutes(2)),
+    );
+    expect(
+      as('fetch-failed', { reason: 'other', command: fetchCommand, output: 'fatal: x\u001b[0m' }, 'fetch'),
+    ).toEqual({
+      text: F.other('git.example.invalid'),
+      command: fetchCommand,
+      output: 'fatal: x',
+    });
+    expect(
+      as(
+        'fetch-unavailable',
+        { reason: 'not-allowed', remote: 'origin', command: 'cd ~/fx/repo && devtab push-allow origin' },
+        'fetch',
+      ),
+    ).toEqual({
+      text: F.notAllowed,
+      command: 'cd ~/fx/repo && devtab push-allow origin',
+    });
+    expect(
+      as('fetch-unavailable', { reason: 'no-remote', remote: null, command: 'cd ~/fx/repo && git remote -v' }, 'fetch')
+        .text,
+    ).toBe(F.noRemote);
+    expect(as('fetch-unavailable', { reason: 'address', command: fetchCommand }, 'fetch').text).toBe(F.address);
+    expect(as('rate-limited', { retryAfterMs: 4_200 }, 'fetch').text).toBe(F.wait(5));
+    expect(as('cancelled', {}, 'fetch').text).toBe(F.cancelled);
+    const G = TEXT.pull;
+    const command = 'cd ~/fx/repo && git pull --ff-only';
+    const pull = (reason: string, data: Record<string, unknown> = {}) =>
+      as('pull-unavailable', { reason, command, ...data }, 'pull');
+    expect(pull('diverged')).toEqual({ text: G.diverged('main', 'git.example.invalid'), command });
+    expect(pull('local-changes', { paths: ['a.txt', 'b\u001b.txt'] })).toEqual({
+      text: G.wouldOverwrite('a.txt, b␛.txt'),
+      command,
+    });
+    expect(pull('detached')).toEqual({ text: G.detached });
+    expect(pull('no-upstream')).toEqual({ text: G.noUpstream('main'), command });
+    expect(pull('operation').text).toBe(G.operation);
+    expect(pull('filter').text).toBe(G.filter);
+    expect(pull('too-many-files').text).toBe(G.tooManyFiles);
+    expect(pull('secret')).toEqual({ text: G.secret, command });
+    expect(pull('a-new-reason')).toEqual({ text: G.other, command });
+    expect(as('rate-limited', { retryAfterMs: 1000 }, 'pull').text).toBe(TEXT.errors.gitBusy(1));
+    expect(as('not-running', { interrupted: true }, 'pull').text).toBe(G.interrupted);
+    // A code the page has no words for yet still shows the command the companion named for a fetch or a pull.
+    expect(as('brand-new-code', { command }, 'pull')).toEqual({ text: TEXT.errors.other('brand-new-code'), command });
+    expect(said('brand-new-code', { command }).command).toBeUndefined();
+  });
+
   it('an error of the page itself, and a code no contract has yet', () => {
     expect(errorText(new Error('boom'), 'read').text).toBe(TEXT.failed('boom'));
     expect(said('brand-new-code').text).toBe(TEXT.errors.other('brand-new-code'));

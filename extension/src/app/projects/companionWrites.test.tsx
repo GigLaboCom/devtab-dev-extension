@@ -471,6 +471,41 @@ describe('pushing (row 6a.3)', () => {
     expect(within(dialog).getAllByRole('button', { name: 'Close' })).toHaveLength(2);
   });
 
+  it('fetch on the click only, then Pull — a fast-forward — with what it brought; neither asked before', async () => {
+    make();
+    fake.companion.allowPush();
+    show({ section: 'projects', project: PROJECT });
+    const { panel, dialog } = await pushDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish branch' }));
+    await settle(() => within(dialog).getByText(/^Pushed 2 commits to origin \(main\)\./));
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0]!);
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // Someone else pushes to main; the page knows nothing of it until the person asks.
+    fake.companion.pushElsewhere(PROJECT, [
+      { message: 'Add the remote’s note', author: 'Someone Else', files: { 'remote.txt': 'from the remote\n' } },
+    ]);
+    const line = await settle(() => {
+      const found = panel.querySelector<HTMLElement>('[data-fetch-line]');
+      if (!found) throw new Error('not drawn yet');
+      return found;
+    });
+    expect(line.textContent).toBe('origin wasn’t checked for new commits yet.Check for new commits');
+    expect(sentCalls('git.fetch')).toEqual([]);
+    fireEvent.click(within(line).getByRole('button', { name: 'Check for new commits' }));
+    await settle(() => within(panel).getByText('Checked origin: 1 new commit on main.'));
+    const behind = await settle(() => {
+      const found = panel.querySelector<HTMLElement>('[data-said="behind"]');
+      if (!found) throw new Error('not said yet');
+      return found;
+    });
+    expect(behind.textContent).toMatch(/^↓ origin has 1 new commit on main \(as of your last fetch, .+\)\./);
+    expect(sentCalls('git.pull')).toEqual([]);
+    fireEvent.click(within(behind).getByRole('button', { name: 'Pull' }));
+    await settle(() => within(panel).getByText('Pulled 1 commit from origin into main.'));
+    expect(sentCalls('git.pull')).toEqual([expect.objectContaining({ params: { project: PROJECT } })]);
+    await settle(() => expect(panel.querySelector('[data-said="behind"]')).toBeNull());
+  });
+
   it('a companion without push: Commit and Push… inactive with one line, and nothing asked of it', async () => {
     make({ methods: 'stage7' });
     show({ section: 'projects', project: PROJECT });

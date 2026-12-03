@@ -16,6 +16,7 @@
  * its remote at the last fetch, a branch that goes by another name there, and «Commit and Push…». An ordinary push is
  * one click in the Commit view (./CommitPanel.tsx), which takes the words for what came of it from here.
  */
+import { authorOf } from './CommitDialogs';
 import { errorText, toneOf } from './errors';
 import { WAIT_SAID_AFTER_MS } from './PathDialog';
 import { SaidNote } from './SaidNote';
@@ -60,6 +61,10 @@ export const pushedText = (pushed: PushResult, outgoing: Outgoing): string =>
   ]
     .filter(Boolean)
     .join(' ');
+
+/** The last fetch's time as the page writes it; null: never; undefined: a companion that does not say. */
+export const fetchedTime = (ms: number | null | undefined): string | null | undefined =>
+  typeof ms === 'number' ? formatTime(ms) : ms;
 
 /** The push of what `outgoing` showed, its output streamed. */
 export const pushShown = (
@@ -210,7 +215,12 @@ export const PushDialog = ({ workspace, open, onOpenChange, onPushed }: PushDial
             )}
             {!!outgoing.behindAtLastFetch && (
               <p className="kit-projects-part-hint" data-push="behind">
-                {TEXT.behindRow(outgoing.behindAtLastFetch, hostOf(outgoing), printable(outgoing.branch))}{' '}
+                {`${TEXT.behindRow(
+                  outgoing.behindAtLastFetch,
+                  hostOf(outgoing),
+                  printable(outgoing.branch),
+                  TEXT.fetchedAt(fetchedTime(workspace.state?.lastFetchMs)),
+                )} ${TEXT.behindPull(outgoing.behindAtLastFetch)}`}{' '}
                 <code className="kit-projects-command">{TEXT.pullCommand}</code>
               </p>
             )}
@@ -235,7 +245,7 @@ export const PushDialog = ({ workspace, open, onOpenChange, onPushed }: PushDial
                   <code className="kit-projects-command">{printable(commit.short)}</code>
                   <span className="kit-projects-commit-summary">{printable(commit.summary)}</span>
                   <span className="kit-projects-item-meta">
-                    {printable(commit.author)} · {formatTime(commit.timeMs)}
+                    {authorOf(commit)} · {formatTime(commit.timeMs)}
                   </span>
                 </li>
               ))}

@@ -261,10 +261,78 @@
   "publishTitle": "Publicar branch",
   "publishBody": "Este push o cria lá e liga os dois.",
   "behindRow": {
-    "one": "↓ {host} tem {count} novo commit em {branch} (até o seu último fetch). Faça pull no terminal primeiro:",
-    "many": "↓ {host} tem {count} novos commits em {branch} (até o seu último fetch). Faça pull no terminal primeiro:",
-    "other": "↓ {host} tem {count} novos commits em {branch} (até o seu último fetch). Faça pull no terminal primeiro:"
+    "one": "↓ {host} has {count} new commit on {branch} ({when}).",
+    "many": "↓ {host} has {count} new commits on {branch} ({when}).",
+    "other": "↓ {host} has {count} new commits on {branch} ({when})."
   },
+  "behindPull": {
+    "one": "Pull it in the terminal first:",
+    "many": "Pull them in the terminal first:",
+    "other": "Pull them in the terminal first:"
+  },
+  "fetchedAt": {
+    "at": "as of your last fetch, {time}",
+    "unknown": "as of your last fetch",
+    "never": "never fetched"
+  },
+  "fetchLine": {
+    "at": "Nothing new on {host} as of your last fetch, {time}.",
+    "unknown": "Nothing new on {host} as of your last fetch.",
+    "never": "{host} wasn’t checked for new commits yet."
+  },
+  "fetchRun": "Check for new commits",
+  "fetchRunTitle": "Fetch from {host}: see its new commits without changing your files.",
+  "fetching": "Checking…",
+  "fetched": {
+    "none": "Checked {host}: nothing new on {branch}.",
+    "some": {
+      "one": "Checked {host}: {count} new commit on {branch}.",
+      "many": "Checked {host}: {count} new commits on {branch}.",
+      "other": "Checked {host}: {count} new commits on {branch}."
+    }
+  },
+  "pullRun": "Pull",
+  "pullRunTitle": "Bring the new commits of {host} into {branch}: a fast-forward, your changes stay.",
+  "pulling": "Pulling…",
+  "pulled": {
+    "upToDate": "{branch} already had everything from {host}.",
+    "pulled": {
+      "one": "Pulled {count} commit from {host} into {branch}.",
+      "many": "Pulled {count} commits from {host} into {branch}.",
+      "other": "Pulled {count} commits from {host} into {branch}."
+    }
+  },
+  "you": "you",
+  "undoOtherNotOnRemote": "It isn’t on any remote, so nothing changes elsewhere.",
+  "secretChange": "Secret",
+  "secretChangeTitle": "This file holds secrets: it isn’t checked for the commit unless you check it, and Discard changes leaves it alone.",
+  "fetch": {
+    "network": "{host} could not be reached. Nothing was fetched.",
+    "authFailed": "{host} did not accept the credentials of your git (its credential helper or ssh agent). Fetch once in the terminal to set them up.",
+    "needsInput": "Git or ssh wanted to ask something — a user name, a password, a key’s passphrase or a host key. The page never answers those. Fetch in the terminal:",
+    "timeout": "The fetch ran longer than {limit} and was stopped.",
+    "other": "Git could not fetch from {host}. Fetch in the terminal to see why:",
+    "noRemote": "There is no remote to check, or more than one and nothing chooses between them. See them in the terminal:",
+    "notAllowed": "The page checks only a remote that pushes of this project are allowed to. Allow pushes there in the terminal, then check again:",
+    "address": "This remote fetches from another host than the one pushes are allowed to, so the page does not check it. Fetch in the terminal:",
+    "wait": "This project was checked a moment ago. Check again in {seconds} s.",
+    "cancelled": "The check was cancelled.",
+    "retry": "Check again"
+  },
+  "pull": {
+    "diverged": "{branch} has commits of its own that {host} doesn’t, so this isn’t a fast-forward. Pull in the terminal, where git can merge or rebase:",
+    "wouldOverwrite": "Pulling would overwrite your changes in {paths}. Commit or discard them first, or pull in the terminal:",
+    "detached": "You’re not on a branch, so there is nothing to pull.",
+    "noUpstream": "{branch} has no upstream that was fetched. Pull in the terminal:",
+    "operation": "A merge, rebase, cherry-pick or revert is in progress. Finish it in the terminal first:",
+    "filter": "A file that comes with this pull goes through a filter of the repository (Git LFS, say), which the page does not run. Pull in the terminal:",
+    "secret": "A file that comes with this pull holds secrets, and the page never writes those. Pull in the terminal:",
+    "tooManyFiles": "Too many files come with this pull for the page. Pull in the terminal:",
+    "other": "This pull can’t be done from the page. Pull in the terminal:",
+    "interrupted": "The connection to the companion ended during the pull. Whether it finished is not known: look at the changes when the companion is back.",
+    "cancelled": "The pull was cancelled. Nothing was changed."
+  },
+
   "lastCommit": "Último commit",
   "now": "Agora",
 
@@ -534,6 +602,9 @@
     "nothingSelected": "Nada para o commit: os arquivos marcados não têm alterações em relação ao HEAD.",
     "hunksUnsupported": "{path} só pode ir inteiro para o commit: {why}. Marque o arquivo inteiro.",
     "thisFile": "Este arquivo",
+    "theRemote": "the remote",
+    "theBranch": "the branch",
+    "someFiles": "some files",
     "hunkReasons": {
       "binary": "é binário",
       "not-utf8": "não é UTF-8",

@@ -47,6 +47,8 @@ export type ChangeGroup = Contract.StatusGroup;
 export type Change = Contract.Change;
 export type StatusFile = Contract.StatusFile;
 export type GitStatus = Contract.GitStatus;
+/** HEAD, as `git.status.head` names it: what a window asks about before the last commit is undone. */
+export type Head = Contract.HeadCommit;
 export type GitIdentity = Contract.GitIdentity;
 export type DiffBase = Contract.DiffBase;
 export type DiffSides = Contract.DiffSides;
@@ -85,6 +87,9 @@ export type Outgoing = Contract.Outgoing;
 export type OutgoingCommit = Contract.OutgoingCommit;
 export type PushParams = Contract.PushParams;
 export type PushResult = Contract.Pushed;
+/** What a fetch brought (`git.fetch`) and what a pull moved over (`git.pull`, fast-forward only). */
+export type Fetched = Contract.Fetched;
+export type Pulled = Contract.Pulled;
 
 // ---- the methods ------------------------------------------------------------------------------------------------
 
@@ -112,6 +117,8 @@ export const WRITE_METHODS: readonly Method[] = [
   'git.rollback',
   'git.undoCommit',
   'git.push',
+  'git.fetch',
+  'git.pull',
   'history.restore',
 ];
 

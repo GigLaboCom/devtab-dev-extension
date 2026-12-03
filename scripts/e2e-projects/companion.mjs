@@ -37,6 +37,18 @@
 // `devtab push-allow`. `failNext('git.push', code, data, { stream, hang })` fails the next push after its output; one
 // push per project in `limits.minPushIntervalMs`.
 //
+// Fetch and pull (the commit flow's step 3, D65 p. 7–8) and the fields of its step 2 (`project.state.lastFetchMs`,
+// `git.status.head`, `StatusFile.secret`, `git.outgoing.commits[].mine`): `fetches: false` is a companion before them —
+// it offers neither method and sends none of the fields. Otherwise `git.fetch` brings what `pushElsewhere(id, commits)`
+// put on the remote's branch (someone else's push; `[{ message, author, files: { path: text | null } }]`), only where
+// pushes are allowed (`fetch-unavailable` with `devtab push-allow` otherwise; no window), one a project in
+// `limits.minFetchIntervalMs`; and `git.pull` moves the branch over what the fetch brought, a fast-forward only, no
+// network: refused (`pull-unavailable`, with the command for the terminal) without an upstream (`no-upstream`), with
+// commits of its own (`diverged`), with changed files a fetched commit changes (`local-changes`), with a secret coming
+// (`secret`); a copy «Before pull»
+// of each file it writes. `failNext('git.fetch', 'fetch-failed', { reason })` and `failNext('git.pull', …)` fail the
+// next one.
+//
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
 // `requestOpen(token, send)` sends `open.requested` (only after the page told `page.activity`), `changeOpenedOnDisk(file,
@@ -118,6 +130,9 @@ export const HISTORY_METHODS = ['history.restore', 'history.requestPurge'];
 /** What stage 6a added (push) and the pause of writes that came with it. */
 export const PUSH_METHODS = ['git.outgoing', 'git.push', 'companion.pause'];
 
+/** What the commit flow's step 3 added: fetching, on the page's click only, and pulling, a fast-forward only. */
+export const FETCH_METHODS = ['git.fetch', 'git.pull'];
+
 /** Records from the browser (the companion's stage Л2): offered only while the person turned them on. */
 export const LOG_METHODS = ['log.write'];
 
@@ -129,6 +144,7 @@ const STATEFUL = new Set([
   ...HISTORY_METHODS,
   ...OPEN_FILE_METHODS,
   ...PUSH_METHODS,
+  ...FETCH_METHODS,
   'git.identity',
   'file.delete',
 ]);
@@ -304,6 +320,7 @@ export const createCompanion = ({
   scratchesAtStart = [],
   helloLanguages = 'take',
   scratchEvents = true,
+  fetches = offered === 'all',
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -342,8 +359,13 @@ export const createCompanion = ({
     ...copy(staged),
     methods: [
       ...staged.methods.filter(
-        m => !OPEN_FILE_METHODS.includes(m) && !LOG_METHODS.includes(m) && !SCRATCH_METHODS.includes(m),
+        m =>
+          !OPEN_FILE_METHODS.includes(m) &&
+          !LOG_METHODS.includes(m) &&
+          !SCRATCH_METHODS.includes(m) &&
+          !FETCH_METHODS.includes(m),
       ),
+      ...(fetches ? FETCH_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
@@ -396,7 +418,8 @@ export const createCompanion = ({
   const appText = vector('file.read.json', 0)?.result?.text ?? 'line 01 of the app\n';
   const headApp = vector('diff.sides.json', 0)?.result?.old?.text ?? appText;
   const projects = new Map();
-  const project = (id, seed) => projects.set(id, { id, ...seed });
+  // Fetch and pull (step 3): nothing on the remote's branch beyond the project's, never fetched — unless the seed says.
+  const project = (id, seed) => projects.set(id, { id, incoming: [], fetched: [], lastFetch: null, ...seed });
 
   const repoFiles = new Map([
     ['.env', { text: 'API_TOKEN=dummy-value-for-tests\n', secret: true, ignored: true }],
@@ -662,6 +685,7 @@ export const createCompanion = ({
   let changed = changedAtStart;
   let paused = false;
   const pushedAt = new Map();
+  const fetchedAt = new Map();
   const running = new Map();
   const subscribed = new Set();
   let confirm = confirmed;
@@ -706,7 +730,14 @@ export const createCompanion = ({
       if (disk?.ignored) continue;
       const diskHash = textFile(disk) ? hashOf(disk.text) : null;
       const diskBytesHash = disk && !disk.link && !textFile(disk) ? fnv(`bytes:${path}:${disk.size}`) : null;
-      const base = { diskBytesHash, diskHash, path, renamedFrom: null, stagedOutside: false };
+      const base = {
+        diskBytesHash,
+        diskHash,
+        path,
+        renamedFrom: null,
+        stagedOutside: false,
+        ...(fetches && { secret: SECRET.test(path) || !!disk?.secret }),
+      };
       if (head === undefined && disk !== undefined) out.push({ ...base, change: 'untracked', group: 'unversioned' });
       else if (head !== undefined && disk === undefined) out.push({ ...base, change: 'deleted', group: 'changes' });
       else if (typeof head === 'string' && textFile(disk) && head !== disk.text)
@@ -725,19 +756,34 @@ export const createCompanion = ({
     return { remote: p.remote, branch: p.summary.branch };
   };
   /** The commits a push would send, newest first: the page's not pushed yet, then the ones the vectors list. */
-  const outgoingOf = p => [
-    ...p.commits
-      .filter(c => !c.pushed)
-      .reverse()
-      .map(c => ({
-        author: c.author ?? 'Fixture Person',
-        sha: c.sha,
-        short: c.sha.slice(0, 7),
-        summary: c.message.split('\n')[0],
-        timeMs: c.timeMs ?? now(),
-      })),
-    ...(p.waiting ?? []),
-  ];
+  const outgoingOf = p =>
+    [
+      ...p.commits
+        .filter(c => !c.pushed)
+        .reverse()
+        .map(c => ({
+          author: c.author ?? 'Fixture Person',
+          sha: c.sha,
+          short: c.sha.slice(0, 7),
+          summary: c.message.split('\n')[0],
+          timeMs: c.timeMs ?? now(),
+        })),
+      ...(p.waiting ?? []),
+    ].map(c => (fetches ? { ...c, mine: c.mine ?? c.author === identity?.name } : c));
+  /** HEAD as `git.status.head` names it: a commit the page made or pulled, one the vectors list, or the vectors' HEAD. */
+  const headOf = p => {
+    const made = p.commits.find(c => c.sha === p.headSha);
+    const listed = (p.waiting ?? []).find(c => c.sha === p.headSha);
+    const author = made?.author ?? listed?.author ?? 'Fixture Person';
+    return {
+      author,
+      mine: author === identity?.name,
+      sha: p.headSha,
+      short: p.headSha.slice(0, 7),
+      summary: made ? made.message.split('\n')[0] : (listed?.summary ?? 'Fixture commit'),
+      timeMs: made?.timeMs ?? listed?.timeMs ?? 1767484800000,
+    };
+  };
   const isMine = p => (p.cls ?? p.summary.class) === 'mine';
   const summaryOf = p => ({ ...copy(p.summary), class: p.cls ?? p.summary.class, via: p.via ?? p.summary.via });
   const failing = method => {
@@ -827,8 +873,10 @@ export const createCompanion = ({
     'project.state': ({ project: id }) => {
       const p = projectOf(id);
       const state = (p.state && { ...copy(p.state), class: p.cls ?? p.state.class, via: p.via ?? p.state.via }) ?? null;
+      const fetchState = fetches && { behind: p.fetched.length, lastFetchMs: p.lastFetch };
       return (
-        state ?? {
+        (state && { ...state, ...fetchState }) ?? {
+          ...fetchState,
           ahead: 0,
           behind: 0,
           branch: p.summary.branch,
@@ -922,7 +970,15 @@ export const createCompanion = ({
     },
     'git.status': ({ project: id }) => {
       const p = projectOf(id);
-      if (p.status && !changed) return copy(p.status);
+      // The fields of the commit flow's step 2 where the vectors' answer has none of them.
+      if (p.status && !changed)
+        return fetches
+          ? {
+              head: headOf(p),
+              ...copy(p.status),
+              files: copy(p.status.files).map(f => ({ secret: SECRET.test(f.path), ...f })),
+            }
+          : copy(p.status);
       // Whether HEAD can be undone, by the rule `git.undoCommit` follows here (a commit of this page, still HEAD).
       const undoable = isMine(p) && p.commits.at(-1)?.sha === p.headSha && !p.commits.at(-1)?.pushed;
       return {
@@ -931,6 +987,7 @@ export const createCompanion = ({
         headSha: p.headSha,
         headUndoReason: undoable ? null : isMine(p) ? 'pushed' : 'not-mine',
         headUndoable: undoable,
+        ...(fetches && { head: headOf(p) }),
       };
     },
     'git.identity': () => ({
@@ -1353,7 +1410,7 @@ export const createCompanion = ({
       const commits = outgoingOf(p);
       return {
         allowed: !!p.allowed,
-        behindAtLastFetch: p.upstream ? 0 : null,
+        behindAtLastFetch: p.upstream ? p.fetched.length : null,
         branch: t.branch,
         commits: commits.slice(0, 100),
         headSha: p.headSha,
@@ -1448,6 +1505,110 @@ export const createCompanion = ({
       changed = true;
       tell('git.changed', id, {});
       return { message: last.message, paths: [...last.before.keys()] };
+    },
+    // ---- fetch and pull (the commit flow's step 3) -------------------------------------------------------------
+    // Fetch: only a remote pushes of the project are allowed to (no window: the command instead), no output, one start
+    // a project in `limits.minFetchIntervalMs` (a fetch that failed counts too).
+    'git.fetch': async ({ project: id }, { cancelled }) => {
+      if (paused) throw error('paused', 'writing is paused; nothing was fetched');
+      const p = projectOf(id);
+      if (!isMine(p)) throw error('not-mine', 'the project is read-only (view); this needs a writable one');
+      const folder = shellWord(p.summary.displayPath);
+      if (!p.remote)
+        throw error('fetch-unavailable', 'no remote to fetch from', {
+          reason: 'no-remote',
+          remote: null,
+          command: `cd ${folder} && git remote -v`,
+        });
+      if (!p.allowed)
+        throw error('fetch-unavailable', 'pushes to this remote are not allowed; nothing was fetched', {
+          reason: 'not-allowed',
+          remote: p.remote,
+          command: `cd ${folder} && devtab push-allow ${p.remote}`,
+        });
+      const interval = welcome.limits.minFetchIntervalMs ?? 10_000;
+      const since = now() - (fetchedAt.get(p.id) ?? -Infinity);
+      if (since < interval)
+        throw error('rate-limited', 'this project fetched a moment ago; fetch again later', {
+          retryAfterMs: Math.ceil(interval - since),
+        });
+      fetchedAt.set(p.id, now());
+      const failure = failing('git.fetch');
+      await wait(failure?.pauseMs ?? 150);
+      if (cancelled()) throw error('cancelled', 'the fetch was cancelled');
+      if (failure)
+        throw error(failure.code, failure.message ?? 'the fetch failed', {
+          command: `cd ${folder} && git fetch ${p.remote}`,
+          ...failure.data,
+        });
+      const before = p.fetched.length;
+      if (p.upstream) {
+        p.fetched.push(...p.incoming);
+        p.incoming = [];
+      }
+      p.lastFetch = now();
+      changed = true;
+      tell('project.changed', p.id, {});
+      return {
+        ahead: outgoingOf(p).length,
+        behind: p.fetched.length,
+        lastFetchMs: p.lastFetch,
+        received: p.fetched.length - before,
+        remote: p.remote,
+        upstream: p.upstream ?? null,
+      };
+    },
+    // Pull: a fast-forward to what the last fetch brought, no network, no output; a copy «Before pull» of each file.
+    'git.pull': ({ project: id }) => {
+      if (paused) throw error('paused', 'writing is paused; nothing was pulled');
+      const p = projectOf(id);
+      if (!isMine(p)) throw error('not-mine', 'the project is read-only (view); this needs a writable one');
+      const folder = shellWord(p.summary.displayPath);
+      const refuse = (reason, data = {}) =>
+        error('pull-unavailable', `no fast-forward (${reason}); nothing was changed`, {
+          reason,
+          command: `cd ${folder} && git pull${reason === 'diverged' ? '' : ' --ff-only'}`,
+          ...data,
+        });
+      if (!p.upstream) throw refuse('no-upstream');
+      if (outgoingOf(p).length && p.fetched.length) throw refuse('diverged');
+      const touched = [...new Set(p.fetched.flatMap(c => Object.keys(c.files)))];
+      // The companion never writes a secret from the page, a pull's neither.
+      if (touched.some(path => SECRET.test(path))) throw refuse('secret');
+      const dirty = new Set(statusOf(p).map(f => f.path));
+      const overwritten = touched.filter(path => dirty.has(path));
+      if (overwritten.length) throw refuse('local-changes', { paths: overwritten.slice(0, 100) });
+      const failure = failing('git.pull');
+      if (failure) throw error(failure.code, failure.message ?? 'the pull failed', failure.data);
+      const going = p.fetched;
+      for (const path of touched) if (textFile(p.files.get(path))) kept(p, path, 'Before pull', p.files.get(path).text);
+      for (const c of going) {
+        for (const [path, text] of Object.entries(c.files)) {
+          if (text === null) {
+            p.head.delete(path);
+            p.files.delete(path);
+          } else {
+            p.head.set(path, text);
+            p.files.set(path, { ...(p.files.get(path) ?? {}), text });
+          }
+        }
+        p.commits.push({ ...c, parent: p.headSha, before: new Map(), pushed: true });
+        p.headSha = c.sha;
+      }
+      p.fetched = [];
+      changed = true;
+      if (going.length) {
+        if (touched.length) wrote(p, touched);
+        tell('git.changed', p.id, {});
+        tell('project.changed', p.id, {});
+      }
+      return {
+        branch: p.summary.branch,
+        files: touched.length,
+        headSha: p.headSha,
+        pulled: going.length,
+        upstream: p.upstream,
+      };
     },
   });
 
@@ -1724,6 +1885,22 @@ export const createCompanion = ({
     allowPush(id = PROJECT) {
       const p = projects.get(id);
       if (p) p.allowed = true;
+    },
+    /**
+     * Someone else pushed to the remote's branch: commits (`{ message, author, files }`, oldest first) a fetch brings.
+     * The branch must be on the remote (a push of the page published it).
+     */
+    pushElsewhere(id = PROJECT, list = []) {
+      const p = projects.get(id);
+      if (!p) return;
+      for (const c of list)
+        p.incoming.push({
+          sha: sha(),
+          message: c.message,
+          author: c.author ?? 'Someone Else',
+          timeMs: c.timeMs ?? now(),
+          files: { ...(c.files ?? {}) },
+        });
     },
     /** git's name and e-mail (null: none, `identity-missing`). */
     setIdentity(next) {

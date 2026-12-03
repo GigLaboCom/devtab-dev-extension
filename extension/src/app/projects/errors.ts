@@ -36,7 +36,12 @@ export type ErrorContext =
   | 'restore'
   | 'purge'
   | 'claim'
-  | 'push';
+  | 'push'
+  | 'fetch'
+  | 'pull';
+
+/** How long a fetch may run before the companion stops it, when its refusal does not say (`limits.fetchTimeoutMs`). */
+const FETCH_TIMEOUT_MS = 120_000;
 
 const str = (value: unknown): string | null => (typeof value === 'string' && value.length > 0 ? value : null);
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
@@ -50,12 +55,21 @@ const duration = (ms: number | null): string => {
   return TEXT.durationSeconds(seconds(ms));
 };
 
+/** Where a fetch or a pull goes, and the branch: named by the sentences that say what came of one. */
+export interface RemoteWords {
+  host: string;
+  branch: string;
+}
+
 /** The page's words for an error of a call. Anything not from the companion is the page's own failure. */
-export const errorText = (error: unknown, context: ErrorContext, project?: string): Said => {
+export const errorText = (error: unknown, context: ErrorContext, project?: string, remote?: RemoteWords): Said => {
   if (!isCompanionError(error)) return { text: TEXT.failed(error instanceof Error ? error.message : String(error)) };
   const data = error.data ?? {};
   const E = TEXT.errors;
   const P = TEXT.push;
+  const F = TEXT.fetch;
+  const host = remote?.host ?? E.theRemote;
+  const branch = remote?.branch ?? E.theBranch;
   const command = str(data.command);
   const output = str(data.output);
   /** The output of git or a hook that goes with what is said, shown as text. */
@@ -121,6 +135,7 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
       return { text: E.exists };
     case 'stale-selection': {
       if (context === 'push') return { text: P.stale };
+      if (context === 'pull') return { text: E.staleHead };
       const paths = Array.isArray(data.paths) ? data.paths.filter((p): p is string => typeof p === 'string') : [];
       return { text: paths.length ? TEXT.staleSelection : E.staleHead };
     }
@@ -191,15 +206,28 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
         text:
           context === 'push'
             ? P.wait(wait)
-            : context === 'commit' || context === 'rollback' || context === 'undo'
-              ? E.gitBusy(wait)
-              : E.rateLimited(wait),
+            : context === 'fetch'
+              ? F.wait(wait)
+              : context === 'commit' || context === 'rollback' || context === 'undo' || context === 'pull'
+                ? E.gitBusy(wait)
+                : E.rateLimited(wait),
       };
     }
     case 'server-restarting':
       return { text: E.serverRestarting };
     case 'cancelled':
-      return { text: context === 'commit' ? TEXT.commitCancelled : context === 'push' ? P.cancelled : E.cancelled };
+      return {
+        text:
+          context === 'commit'
+            ? TEXT.commitCancelled
+            : context === 'push'
+              ? P.cancelled
+              : context === 'fetch'
+                ? F.cancelled
+                : context === 'pull'
+                  ? TEXT.pull.cancelled
+                  : E.cancelled,
+      };
     case 'trash-unavailable':
       return { text: E.trashUnavailable };
     case 'disk-low':
@@ -212,6 +240,7 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
       // Cut off on its way (the companion stopped): what it asked may or may not be done, and is not repeated.
       if (data.interrupted === true && context === 'push') return { text: P.interrupted };
       if (data.interrupted === true && context === 'commit') return { text: TEXT.commitInterrupted };
+      if (data.interrupted === true && context === 'pull') return { text: TEXT.pull.interrupted };
       return { text: E.notRunning };
     case 'unsupported-version':
       return { text: E.unsupportedVersion };
@@ -245,8 +274,62 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
       return { text: P.timeout(duration(num(data.afterMs))) };
     case 'push-network':
       return { text: P.network, ...withOutput };
+    // A fetch (D65 p. 7): nothing ran — no remote to choose, not one pushes are allowed to, another host —, or git ran
+    // and could not; the command for the terminal the companion named, git's output where there is one.
+    case 'fetch-unavailable': {
+      const reason = str(data.reason);
+      return {
+        text: reason === 'not-allowed' ? F.notAllowed : reason === 'address' ? F.address : F.noRemote,
+        ...withCommand,
+      };
+    }
+    case 'fetch-failed':
+      switch (str(data.reason)) {
+        case 'network':
+          return { text: F.network(host), ...withOutput };
+        case 'auth':
+          return { text: F.authFailed(host), ...withOutput };
+        case 'needs-input':
+          return { text: F.needsInput, ...withCommand, ...withOutput };
+        case 'timeout':
+          return { text: F.timeout(duration(num(data.afterMs) ?? FETCH_TIMEOUT_MS)) };
+        default:
+          return { text: F.other(host), ...withCommand, ...withOutput };
+      }
+    // A pull is a fast-forward or nothing (D65 p. 8): why not, with the command for the terminal the companion named.
+    case 'pull-unavailable': {
+      const paths = Array.isArray(data.paths) ? data.paths.filter((p): p is string => typeof p === 'string') : [];
+      const G = TEXT.pull;
+      switch (str(data.reason)) {
+        case 'diverged':
+          return { text: G.diverged(branch, host), ...withCommand };
+        case 'local-changes':
+          return {
+            text: G.wouldOverwrite(paths.length ? nameList(paths.map(printable)) : E.someFiles),
+            ...withCommand,
+          };
+        case 'detached':
+          return { text: G.detached };
+        case 'no-upstream':
+          return { text: G.noUpstream(branch), ...withCommand };
+        case 'operation':
+          return { text: G.operation, ...withCommand };
+        case 'filter':
+          return { text: G.filter, ...withCommand };
+        case 'secret':
+          return { text: G.secret, ...withCommand };
+        case 'too-many-files':
+          return { text: G.tooManyFiles, ...withCommand };
+        default:
+          return { text: G.other, ...withCommand };
+      }
+    }
     default:
-      return { text: E.other(printable(String(error.code))) };
+      // A code this page has no words for yet: a fetch's or a pull's still names the command for the terminal.
+      return {
+        text: E.other(printable(String(error.code))),
+        ...(context === 'fetch' || context === 'pull' ? withCommand : {}),
+      };
   }
 };
 

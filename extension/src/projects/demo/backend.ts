@@ -8,7 +8,7 @@
  *
  * Tests reach the states that need the outside world through `controls`: a file changed on disk while it is edited
  * (a save then meets `conflict`), a hook that fails with its output streamed, a hook's tool not found, a hook that runs
- * out of time, a rejected push, a pause of the companion.
+ * out of time, a rejected push, a fetch that does not reach the remote, a pause of the companion.
  */
 import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from './data';
 import { applyHunks, lineHunks, textHash } from './diff';
@@ -58,11 +58,15 @@ export type HookFailure =
 export type PushFailure =
   'push-rejected' | 'push-remote-rejected' | 'push-auth-failed' | 'push-needs-input' | 'push-timeout' | 'push-network';
 
+/** What the next fetch meets (`fetch-failed`, by its reason): the same git and credentials as a push. */
+export type FetchFailure = 'network' | 'auth' | 'needs-input' | 'timeout';
+
 export interface DemoControls {
   /** Someone else changed (or, with null, deleted) the file on disk: the next save from an older text conflicts. */
   changeOnDisk(project: ProjectId, path: string, text: string | null): void;
   failNextCommit(failure: HookFailure): void;
   failNextPush(code: PushFailure): void;
+  failNextFetch(code: FetchFailure): void;
   /** No `user.name` / `user.email` in git's configuration (null), or this identity. */
   setIdentity(identity: { name: string; email: string } | null): void;
   /** The companion's pause of writes (`devtab pause`), or its end. */
@@ -75,6 +79,8 @@ export interface DemoOptions {
   wait?: (ms: number) => Promise<void>;
   projects?: readonly DemoProjectSeed[];
   locations?: readonly TrustedLocation[];
+  /** Methods the demo does not offer, as a companion older than them (`welcome.methods`). */
+  without?: readonly Method[];
 }
 
 export type DemoBackend = ProjectBackend & { readonly controls: DemoControls };
@@ -87,6 +93,13 @@ interface Commit {
   timeMs: number;
   pushed: boolean;
   before: Map<string, DemoFile | null>;
+}
+
+interface RemoteCommit {
+  summary: string;
+  author: string;
+  timeMs: number;
+  files: Map<string, string | null>;
 }
 
 interface Point {
@@ -114,6 +127,10 @@ interface Project {
   commits: Commit[];
   upstream: string | null;
   behind: number;
+  /** The remote branch's commits the branch does not have, oldest first: the first `behind` are fetched. */
+  remote: RemoteCommit[];
+  /** When the last fetch was; null: never. */
+  lastFetch: number | null;
   points: Point[];
   /** The stretches the companion did not watch the project. */
   gaps: { from: number; to: number }[];
@@ -252,6 +269,13 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       commits,
       upstream: seed.upstream,
       behind: seed.behind,
+      remote: (seed.remoteCommits ?? []).map(c => ({
+        summary: c.summary,
+        author: c.author,
+        timeMs: ago(c.ago),
+        files: new Map(Object.entries(c.files)),
+      })),
+      lastFetch: seed.fetchedAgo == null ? null : ago(seed.fetchedAgo),
       points,
       gaps: (seed.gaps ?? []).map(g => ({ from: ago(g.fromAgo), to: ago(g.toAgo) })),
       messages: [...seed.messages],
@@ -264,6 +288,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   let paused = false;
   let nextCommitFailure: HookFailure | null = null;
   let nextPushFailure: PushFailure | null = null;
+  let nextFetchFailure: FetchFailure | null = null;
 
   const listeners = new Map<ProjectId | null, Set<(event: CompanionEvent) => void>>();
   const stateListeners = new Set<(state: ConnectionState) => void>();
@@ -297,6 +322,16 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   };
 
   const headSha = (p: Project): string => p.commits.at(-1)?.sha ?? '0'.repeat(40);
+  /** A commit as `git.outgoing` and `git.status.head` name it. */
+  const commitOf = (c: Commit) => ({
+    sha: c.sha,
+    short: c.sha.slice(0, 7),
+    summary: c.summary,
+    author: c.author,
+    timeMs: c.timeMs,
+  });
+  /** Whether the person made it: the demo's commits name their author only, so by the identity's name. */
+  const mine = (author: string): boolean => author === identity?.name;
   /** No remote to push to: what the companion answers, with the command that adds one in a terminal. */
   const noRemote = (p: Project): never =>
     fail('push-remote-ambiguous', 'the project has no remote', {
@@ -376,6 +411,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         stagedOutside: p.stagedOutside.has(path),
         diskHash,
         diskBytesHash,
+        secret: isSecretPath(path),
       });
       if (p.conflicted.has(path) && onDisk !== undefined) files.push(entry('conflicted'));
       else if (renamedFrom.has(path)) files.push(entry('renamed', renamedFrom.get(path)!));
@@ -475,6 +511,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         hooks: [...p.seed.hooks],
         hooksPath: p.seed.hooks.length > 0 && [...p.disk.keys()].some(path => path.startsWith('.husky/')),
         historyGaps: p.gaps.map(g => ({ ...g })),
+        lastFetchMs: p.lastFetch,
       };
     },
     'locations.list': () =>
@@ -659,6 +696,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         files: statusFiles(p),
         headUndoable: reason === null,
         headUndoReason: reason,
+        head: last ? { ...commitOf(last), mine: mine(last.author) } : null,
       };
     },
     'git.identity': ({ project }) => {
@@ -734,7 +772,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       const commits = p.commits
         .filter(c => !c.pushed)
         .reverse()
-        .map(c => ({ sha: c.sha, short: c.sha.slice(0, 7), summary: c.summary, author: c.author, timeMs: c.timeMs }));
+        .map(c => ({ ...commitOf(c), mine: mine(c.author) }));
       // As the companion: no rule chooses a remote — the same refusal as the push would give.
       const remote = p.seed.remote;
       if (!remote) return noRemote(p);
@@ -1029,6 +1067,105 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       return { pushed: going.length, remote, branch: p.seed.branch, setUpstream };
     },
 
+    // Fetch from the remote on the person's click (D65 p. 7), as the companion: no output, the remote's commits the last
+    // fetch did not bring come; how far the branch is from its upstream after, and how many came.
+    'git.fetch': async ({ project }, opts) => {
+      const p = projectOf(project);
+      if (p.class !== 'mine') fail('not-mine', 'the project is «view»: the page may not fetch');
+      if (paused) fail('paused', 'the companion has paused writes');
+      const remote = p.seed.remote;
+      const folder = shellWord(p.seed.displayPath);
+      if (!remote)
+        return fail('fetch-unavailable', 'the project has no remote', {
+          reason: 'no-remote',
+          remote: null,
+          command: `cd ${folder} && git remote -v`,
+        });
+      await wait(400);
+      cancelled(opts.signal);
+      const failure = nextFetchFailure;
+      nextFetchFailure = null;
+      if (failure)
+        fail('fetch-failed', `the fetch failed: ${failure}`, {
+          reason: failure,
+          command: `cd ${folder} && git fetch ${remote}`,
+          output: failure === 'network' ? `fatal: unable to access '${DEMO_REMOTE_HOST}': Could not resolve host` : '',
+        });
+      const before = p.behind;
+      if (p.upstream !== null) p.behind = p.remote.length;
+      p.lastFetch = now();
+      emit({ name: 'project.changed', project, data: {} });
+      return {
+        remote,
+        upstream: p.upstream,
+        ahead: p.commits.filter(c => !c.pushed).length,
+        behind: p.behind,
+        received: Math.max(0, p.behind - before),
+        lastFetchMs: p.lastFetch,
+      };
+    },
+    // Pull, a fast-forward only to what the last fetch brought (D65 p. 8; no network): refused with commits of its own
+    // or changed files a fetched commit changes, with the command for the terminal. A copy of each file it writes first.
+    'git.pull': ({ project }) => {
+      const p = projectOf(project);
+      if (p.class !== 'mine') fail('not-mine', 'the project is «view»: the page may not pull');
+      if (paused) fail('paused', 'the companion has paused writes');
+      const folder = shellWord(p.seed.displayPath);
+      const refuse = (reason: string, data: Record<string, unknown> = {}): never =>
+        fail('pull-unavailable', `no fast-forward: ${reason}`, {
+          reason,
+          command: `cd ${folder} && git pull${reason === 'diverged' ? '' : ' --ff-only'}`,
+          ...data,
+        });
+      if (p.upstream === null) refuse('no-upstream');
+      const coming = p.remote.slice(0, p.behind);
+      if (coming.length && p.commits.some(c => !c.pushed)) refuse('diverged');
+      const touched = [...new Set(coming.flatMap(c => [...c.files.keys()]))];
+      // The companion never writes a secret from the page, a pull's neither.
+      if (touched.some(isSecretPath)) refuse('secret');
+      const dirty = new Set(statusFiles(p).map(f => f.path));
+      const overwritten = touched.filter(path => dirty.has(path));
+      if (overwritten.length) refuse('local-changes', { paths: overwritten });
+      for (const path of touched) {
+        const current = p.disk.get(path);
+        if (isText(current)) point(p, path, 'Before pull', current);
+      }
+      for (const c of coming) {
+        for (const [path, text] of c.files) {
+          if (text === null) {
+            p.head.delete(path);
+            setDisk(p, path, null);
+          } else {
+            p.head.set(path, text);
+            setDisk(p, path, text);
+          }
+        }
+        p.commits.push({
+          sha: shaOf(`${project}:${c.summary}`),
+          summary: c.summary,
+          message: c.summary,
+          author: c.author,
+          timeMs: c.timeMs,
+          pushed: true,
+          before: new Map(),
+        });
+      }
+      p.remote = p.remote.slice(coming.length);
+      p.behind = 0;
+      if (touched.length) changed(project, touched);
+      if (coming.length) {
+        emit({ name: 'git.changed', project, data: {} });
+        emit({ name: 'project.changed', project, data: {} });
+      }
+      return {
+        branch: p.seed.branch,
+        upstream: p.upstream!,
+        pulled: coming.length,
+        files: touched.length,
+        headSha: headSha(p),
+      };
+    },
+
     // ---- history ----------------------------------------------------------------------------------------------
     'history.file': ({ project, path }) => {
       const p = projectOf(project);
@@ -1110,6 +1247,9 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     failNextPush(code) {
       nextPushFailure = code;
     },
+    failNextFetch(code) {
+      nextFetchFailure = code;
+    },
     setIdentity(next) {
       identity = next ? { ...next } : null;
     },
@@ -1129,9 +1269,15 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     // The demo needs no permission and has no companion to try again.
     requestPermission: () => Promise.resolve(false),
     retry: () => undefined,
-    capabilities: () => ({ methods: Object.keys(handlers) as Method[], historyPage: LIMITS.historyPage, demo: true }),
+    capabilities: () => ({
+      methods: (Object.keys(handlers) as Method[]).filter(m => !options.without?.includes(m)),
+      historyPage: LIMITS.historyPage,
+      demo: true,
+    }),
     async call<M extends Method>(method: M, params: Params<M>, opts: CallOptions<M> = {}): Promise<Result<M>> {
-      const handler = (handlers as unknown as Record<string, Handler<M> | undefined>)[method];
+      const handler = options.without?.includes(method)
+        ? undefined
+        : (handlers as unknown as Record<string, Handler<M> | undefined>)[method];
       if (!handler) return fail('unknown-method', `unknown method ${String(method)}`, { method: String(method) });
       if (typeof params !== 'object' || params === null) fail('invalid-params', 'params must be an object');
       // The page and the demo share no objects: what comes back is a copy, as a message over a port would be.

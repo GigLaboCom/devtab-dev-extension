@@ -424,6 +424,107 @@ describe('writing in memory', () => {
       ),
     ).toBe('push-remote-ambiguous');
   });
+
+  it('names HEAD, whose commits are the person’s, which changed files hold secrets, and when it last fetched', async () => {
+    const backend = open();
+    const status = await backend.call('git.status', { project: LEDGER });
+    expect(status.head).toMatchObject({
+      sha: status.headSha,
+      short: status.headSha!.slice(0, 7),
+      summary: 'Answer 404 with a formatted zero',
+      author: 'Demo Reviewer',
+      mine: false,
+    });
+    expect((await backend.call('git.outgoing', { project: LEDGER })).commits.map(c => [c.author, c.mine])).toEqual([
+      ['Demo Reviewer', false],
+      ['Demo Developer', true],
+    ]);
+    const tides = await backend.call('git.status', { project: TIDES });
+    expect(tides.files.filter(f => f.secret).map(f => f.path)).toEqual(['.env.local']);
+    expect(tides.files.filter(f => f.secret === false).length).toBeGreaterThan(0);
+    expect((await backend.call('project.state', { project: LEDGER })).lastFetchMs).toBe(
+      Date.UTC(2026, 10, 27, 12) - 2 * 60 * 60_000,
+    );
+    expect((await backend.call('project.state', { project: TIDES })).lastFetchMs).toBeNull();
+  });
+
+  it('fetches what the remote has beyond the last fetch; pulls it as a fast-forward with a copy before each file', async () => {
+    const backend = open();
+    const SETTL = 'p_demo0settl';
+    expect((await backend.call('project.state', { project: SETTL })).behind).toBe(2);
+    const fetched = await backend.call('git.fetch', { project: SETTL });
+    expect(fetched).toEqual({
+      remote: 'origin',
+      upstream: 'origin/main',
+      ahead: 0,
+      behind: 3,
+      received: 1,
+      lastFetchMs: Date.UTC(2026, 10, 27, 12),
+    });
+    const state = await backend.call('project.state', { project: SETTL });
+    expect([state.behind, state.lastFetchMs]).toEqual([3, Date.UTC(2026, 10, 27, 12)]);
+    expect((await backend.call('git.outgoing', { project: SETTL })).behindAtLastFetch).toBe(3);
+    const pulled = await backend.call('git.pull', { project: SETTL });
+    expect(pulled).toMatchObject({ branch: 'main', upstream: 'origin/main', pulled: 3, files: 3 });
+    expect((await backend.call('git.status', { project: SETTL })).head?.summary).toBe(
+      'Describe the retry in the README',
+    );
+    expect((await backend.call('project.state', { project: SETTL })).behind).toBe(0);
+    expect((await backend.call('file.read', { project: SETTL, path: 'README.md' })).text).toContain('tried once more');
+    const { points } = await backend.call('history.file', { project: SETTL, path: 'README.md' });
+    expect(points.map(p => p.label)).toContain('Before pull');
+    expect((await backend.call('git.pull', { project: SETTL })).pulled).toBe(0);
+  });
+
+  it('refuses a pull that is no fast-forward: commits of its own, changes it would overwrite; a fetch with no remote', async () => {
+    const backend = open();
+    const SETTL = 'p_demo0settl';
+    backend.controls.changeOnDisk(SETTL, 'main.go', 'package main\n');
+    expect(await codeOf(backend.call('git.pull', { project: SETTL }))).toBe('pull-unavailable');
+    expect(await dataOf(backend.call('git.pull', { project: SETTL }))).toEqual({
+      reason: 'local-changes',
+      paths: ['main.go'],
+      command: 'cd ~/work/teams/payments/settlement-worker && git pull --ff-only',
+    });
+    await backend.call('git.rollback', {
+      project: SETTL,
+      paths: ['main.go'],
+      deleteAdded: false,
+      expect: {
+        files: [
+          { path: 'main.go', diskHash: (await backend.call('git.status', { project: SETTL })).files[0]!.diskHash! },
+        ],
+      },
+    });
+    await backend.call('file.create', { project: SETTL, path: 'notes.txt', text: 'mine\n' });
+    const { headSha } = await backend.call('git.status', { project: SETTL });
+    const { diskHash } = (await backend.call('git.status', { project: SETTL })).files.find(
+      f => f.path === 'notes.txt',
+    )!;
+    await backend.call('git.commit', {
+      project: SETTL,
+      message: 'Mine',
+      selection: [{ path: 'notes.txt' }],
+      runHooks: false,
+      expect: { headSha, files: [{ path: 'notes.txt', diskHash }] },
+    });
+    expect(await dataOf(backend.call('git.pull', { project: SETTL }))).toMatchObject({ reason: 'diverged' });
+    expect(await dataOf(backend.call('git.fetch', { project: GARDEN }))).toEqual({
+      reason: 'no-remote',
+      remote: null,
+      command: 'cd ~/self/games/pixel-garden && git remote -v',
+    });
+    expect(await codeOf(backend.call('git.fetch', { project: NOTES }))).toBe('not-mine');
+    backend.controls.failNextFetch('network');
+    expect(await dataOf(backend.call('git.fetch', { project: SETTL }))).toMatchObject({ reason: 'network' });
+  });
+
+  it('a companion older than fetch and pull: neither offered, both `unknown-method`', async () => {
+    const backend = demoBackend({ wait: () => Promise.resolve(), without: ['git.fetch', 'git.pull'] });
+    expect(backend.capabilities().methods).not.toContain('git.fetch');
+    expect(backend.capabilities().methods).toContain('git.push');
+    expect(await codeOf(backend.call('git.pull', { project: LEDGER }))).toBe('unknown-method');
+  });
 });
 
 describe('the awkward states the controls reach', () => {

@@ -102,8 +102,10 @@
  *                              .kit-projects-chunk, .kit-projects-message, .kit-projects-check,
  *                              .kit-projects-commit-actions (.kit-projects-commit-split: the button and its menu),
  *                              .kit-projects-last[data-last] (what was done last: -head, -icon, -text, -output),
- *                              .kit-projects-push-line[data-push-line] (-text), .kit-projects-output (a hook's or git's
- *                              output); .kit-projects-discard-row and .kit-projects-undo-commit in their dialogs
+ *                              .kit-projects-push-line[data-push-line] (-text; [data-fetch-line] the same row for
+ *                              «Check for new commits»), .kit-projects-mark-icon (a secret's lock), .kit-projects-output
+ *                              (a hook's or git's output); .kit-projects-discard-row and .kit-projects-undo-commit in
+ *                              their dialogs
  *   in the bottom panel:       .kit-projects-search (-form, .kit-projects-results >
  *                              .kit-projects-result-file, .kit-projects-result-line (-number, -text), .kit-projects-match)
  *                              or .kit-projects-history (-bar, .kit-projects-points > .kit-projects-point[data-source]
@@ -1821,6 +1823,15 @@
   .kit-projects-mark[data-mark='secret'] {
     border-color: var(--status-warning-border);
     color: var(--warning);
+  }
+
+  /* The lock of a changed file that holds secrets (the Commit view, D65 p. 4): an icon the size of the mark's text. */
+  .kit-projects-mark-icon {
+    display: inline-block;
+    width: calc(var(--spacing) * 2.5);
+    height: calc(var(--spacing) * 2.5);
+    margin-inline-end: calc(var(--spacing) * 1);
+    vertical-align: -0.1em;
   }
 
   .kit-projects-mark[data-mark='runs-code'] {
