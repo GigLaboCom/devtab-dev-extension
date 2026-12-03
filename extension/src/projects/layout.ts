@@ -10,8 +10,8 @@
 
 /** The side panel's views: the project's files, or the Commit window (IntelliJ's Project and Commit tool windows). */
 export type SideView = 'files' | 'commit';
-/** The bottom panel's views: the local history, or find in files. */
-export type BottomView = 'history' | 'find';
+/** The bottom panel's views: the local history, the git history (D71), or find in files. */
+export type BottomView = 'history' | 'log' | 'find';
 /** Any view of either panel. */
 export type PanelView = SideView | BottomView;
 
@@ -46,7 +46,7 @@ export const DEFAULT_LAYOUT: ProjectsLayout = {
 };
 
 export const SIDE_VIEWS: readonly SideView[] = ['files', 'commit'];
-export const BOTTOM_VIEWS: readonly BottomView[] = ['history', 'find'];
+export const BOTTOM_VIEWS: readonly BottomView[] = ['history', 'log', 'find'];
 
 export const isSideView = (view: PanelView): view is SideView => (SIDE_VIEWS as readonly string[]).includes(view);
 

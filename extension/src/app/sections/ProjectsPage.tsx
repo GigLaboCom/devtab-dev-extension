@@ -37,6 +37,7 @@
  */
 import { AddProject } from '../projects/AddProject';
 import { CommitPanel } from '../projects/CommitPanel';
+import { CommitsPanel } from '../projects/CommitsPanel';
 import { ConnectionBar } from '../projects/ConnectionBar';
 import { EditorPane } from '../projects/EditorPane';
 import { FilesGroup } from '../projects/FilesGroup';
@@ -62,6 +63,7 @@ import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
 import { onAsk, take } from '@src/shortcuts/intent';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { LogAsk, LogRequest } from '../projects/CommitsPanel';
 import type { Route } from '../route';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { OpenFilesEdition } from '@src/edition/edition';
@@ -148,6 +150,7 @@ const Workspace = ({
     'projects:files': toggle('files'),
     'projects:commit': toggle('commit'),
     'projects:history': toggle('history'),
+    'projects:log': toggle('log'),
     'projects:find': toggle('find'),
     'projects:go-to-file': () => setQuickOpen(true),
   });
@@ -155,7 +158,14 @@ const Workspace = ({
     files: 'projects:files',
     commit: 'projects:commit',
     history: 'projects:history',
+    log: 'projects:log',
     find: 'projects:find',
+  };
+  // What the Commits view is asked to show (D71): a commit the blame named, the commits of a path, a block's history.
+  const [logAsk, setLogAsk] = useState<LogAsk | null>(null);
+  const askLog = (next: LogRequest): void => {
+    setLogAsk(a => ({ ...next, n: (a?.n ?? 0) + 1 }));
+    ask('log');
   };
   // Asking for a file's history shows the file's, whatever the history showed before.
   const [historyAsked, setHistoryAsked] = useState(0);
@@ -192,6 +202,9 @@ const Workspace = ({
                 setHistoryAsked(n => n + 1);
                 ask('history');
               }}
+              {...(workspace.can('git.log') && {
+                onShowCommits: (target: string) => askLog({ kind: 'path', path: target }),
+              })}
             />
           ),
           commit: <CommitPanel workspace={workspace} keys={keys} />,
@@ -209,6 +222,8 @@ const Workspace = ({
                 setHistoryAsked(n => n + 1);
                 ask('history');
               }}
+              onShowCommit={sha => askLog({ kind: 'commit', sha })}
+              onShowBlock={block => askLog({ kind: 'block', ...block })}
             />
           ),
           history: (
@@ -219,6 +234,7 @@ const Workspace = ({
               clipboard={behaviors.clipboard}
             />
           ),
+          log: <CommitsPanel workspace={workspace} ask={logAsk} clipboard={behaviors.clipboard} />,
           find: <SearchPanel workspace={workspace} />,
         }}
       />

@@ -253,6 +253,8 @@ const budgets = {
   companionWaitSaid: budget('extension/src/app/projects/PathDialog.tsx', 'WAIT_SAID_AFTER_MS'),
   historyPage: budget('extension/src/app/projects/HistoryPanel.tsx', 'HISTORY_PAGE'),
   historyGaps: budget('extension/src/app/projects/HistoryPanel.tsx', 'GAPS_SHOWN'),
+  logPage: budget('extension/src/app/projects/CommitsPanel.tsx', 'LOG_PAGE'),
+  logFilterPause: budget('extension/src/app/projects/CommitsPanel.tsx', 'FILTER_PAUSE_MS'),
   lastSeenKey: /LAST_SEEN_PREFIX = '([^']+)'/.exec(src('extension/src/projects/lastSeen.ts'))?.[1] ?? '',
   installKey: /COMPANION_INSTALL_KEY = '([^']+)'/.exec(src('extension/src/projects/companionInstall.ts'))?.[1] ?? '',
   companionAttach: (
@@ -941,6 +943,16 @@ out.push(
         'Projects: история проекта — точек за раз («Show more» — ещё столько же)',
         `${budgets.historyPage}`,
         '`extension/src/app/projects/HistoryPanel.tsx`',
+      ],
+      [
+        'Projects: Git log (D71) — коммитов за раз («Show more» — ещё столько же)',
+        `${budgets.logPage}`,
+        '`extension/src/app/projects/CommitsPanel.tsx`',
+      ],
+      [
+        'Projects: Git log — фильтр по тексту и автору спрашивается после паузы в наборе (Enter — сразу)',
+        `${budgets.logFilterPause} мс`,
+        '`extension/src/app/projects/CommitsPanel.tsx`',
       ],
       [
         'Projects: разрывы истории («компаньон не работал с … по …») — показано не больше',

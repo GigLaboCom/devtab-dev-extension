@@ -24,7 +24,12 @@ export type EditorView =
   /** A point of the file's history on the left, the file on disk on the right. */
   | { kind: 'point'; point: HistoryPoint; label: string }
   /** Two points of the history. */
-  | { kind: 'points'; a: FilePoint; b: FilePoint };
+  | { kind: 'points'; a: FilePoint; b: FilePoint }
+  /**
+   * The file between two revisions of the git history (D71): `to` a commit or `now` (the disk); without `from`, the
+   * first parent of `to`; `oldPath` the old side's path of a renamed file; `title` what the editor's bar says.
+   */
+  | { kind: 'revs'; from?: string; to: string; oldPath?: string; mergeBase?: boolean; title: string };
 
 export interface Reveal {
   line?: number;

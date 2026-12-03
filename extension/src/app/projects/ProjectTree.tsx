@@ -56,9 +56,11 @@ export interface ProjectTreeProps {
   clipboard?: Clipboard;
   /** «Show history» of a file: it opens and the History panel shows its history; absent: not offered. */
   onShowHistory?: (path: string) => void;
+  /** «Show commits» of a file or folder (D71): the Commits view shows the commits that changed it; absent: not offered. */
+  onShowCommits?: (path: string) => void;
 }
 
-export const ProjectTree = ({ workspace, clipboard, onShowHistory }: ProjectTreeProps): ReactElement => {
+export const ProjectTree = ({ workspace, clipboard, onShowHistory, onShowCommits }: ProjectTreeProps): ReactElement => {
   const { backend, project, version, path: current, open, noteRoot, status } = workspace;
   const [folders, setFolders] = useState<Record<string, Folder>>({});
   // What changed since the last commit: each file's kind, and the folders that hold a changed file.
@@ -164,6 +166,8 @@ export const ProjectTree = ({ workspace, clipboard, onShowHistory }: ProjectTree
       }
     return undefined;
   };
+  const commitsOf = (path: string): ContextMenuEntry[] =>
+    onShowCommits ? [{ id: 'show-commits', label: TEXT.menu.showCommits, onSelect: () => onShowCommits(path) }] : [];
   const entriesOf = (entry: TreeEntry): ContextMenuEntry[] => {
     const at = entry.path;
     if (entry.link === 'outside') return copies(at, true);
@@ -173,6 +177,7 @@ export const ProjectTree = ({ workspace, clipboard, onShowHistory }: ProjectTree
         ...write('new-file', 'file.create', TEXT.newFile, asks('file', at)),
         ...write('new-folder', 'folder.create', TEXT.newFolder, asks('folder', at)),
         'separator',
+        ...commitsOf(at),
         ...copies(at, true),
         'separator',
         {
@@ -195,6 +200,7 @@ export const ProjectTree = ({ workspace, clipboard, onShowHistory }: ProjectTree
       ...(onShowHistory && workspace.can('history.file')
         ? [{ id: 'show-history', label: TEXT.showHistory, onSelect: () => onShowHistory(at) }]
         : []),
+      ...commitsOf(at),
       'separator',
       ...copies(at, true),
       'separator',

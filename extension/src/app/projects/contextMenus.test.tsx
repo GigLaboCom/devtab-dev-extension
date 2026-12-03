@@ -141,13 +141,14 @@ beforeEach(async () => {
 afterEach(() => cleanup());
 
 describe('the tree', () => {
-  it('a file of a writable project: open, its changes and history, the two copies, rename and delete', async () => {
+  it('a file of a writable project: open, its changes, history and commits, the two copies, rename and delete', async () => {
     show({ section: 'projects', project: LEDGER });
     expect(rightClick(await treeRow('README.md'))).toBe(true);
     expect(items()).toEqual([
       'open',
       'show-changes',
       'show-history',
+      'show-commits',
       'copy-path',
       'copy-relative-path',
       'rename',
@@ -165,11 +166,11 @@ describe('the tree', () => {
     expect(menu().querySelector('[data-item="show-changes"]')!.getAttribute('title')).toBe(TEXT.menu.noChanges);
   });
 
-  it('a folder: a new file or folder in it, the copies, collapse; the space under the rows: the root', async () => {
+  it('a folder: a new file or folder in it, its commits, the copies, collapse; the space under the rows: the root', async () => {
     show({ section: 'projects', project: LEDGER });
     const src = await treeRow('src');
     rightClick(src);
-    expect(items()).toEqual(['new-file', 'new-folder', 'copy-path', 'copy-relative-path', 'expand']);
+    expect(items()).toEqual(['new-file', 'new-folder', 'show-commits', 'copy-path', 'copy-relative-path', 'expand']);
     await choose('expand');
     await treeRow('src/server.ts');
     rightClick(src);
@@ -217,7 +218,14 @@ describe('the tree', () => {
   it('a read-only project: no item that writes', async () => {
     show({ section: 'projects', project: NOTES });
     rightClick(await treeRow('README.md'));
-    expect(items()).toEqual(['open', 'show-changes (off)', 'show-history', 'copy-path', 'copy-relative-path']);
+    expect(items()).toEqual([
+      'open',
+      'show-changes (off)',
+      'show-history',
+      'show-commits',
+      'copy-path',
+      'copy-relative-path',
+    ]);
     act(() => void fireEvent.keyDown(menu(), { key: 'Escape' }));
     await settle(() => expect(screen.queryByRole('menu')).toBeNull());
     rightClick(screen.getByRole('tree', { name: 'Files' }));

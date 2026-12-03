@@ -15,6 +15,8 @@ export interface WorkspaceParts {
   commit: ReactNode;
   editor: ReactNode;
   history: ReactNode;
+  /** The git history (D71): the Commits view; absent, the panel has no such view. */
+  log?: ReactNode;
   find: ReactNode;
 }
 

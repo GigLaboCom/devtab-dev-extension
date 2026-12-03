@@ -2,7 +2,8 @@
  * The default `WorkspaceLayout` (D35): the arrangement IntelliJ IDEA and VS Code share. On the left one side panel with
  * two views — Files and Commit (IntelliJ's Project and Commit tool windows of one stripe, VS Code's Explorer and Source
  * Control of one side bar) — the Commit view's switch carrying the number of changed files; the editor in the centre,
- * taking what is left; below it a panel with History and Find in files, collapsed until it is wanted.
+ * taking what is left; below it a panel with History, Commits (the git history, D71, where the page gives it) and Find
+ * in files, collapsed until it is wanted.
  *
  * A view's switch is a toggle button (`aria-pressed`): pressed, the view shows; pressed again, its panel collapses —
  * both IDEs do this. A collapsed side panel leaves its switches as a narrow strip; a collapsed bottom panel leaves its
@@ -24,6 +25,7 @@ import {
   ChevronUpIcon,
   FilesIcon,
   GitCommitHorizontalIcon,
+  GitGraphIcon,
   HistoryIcon,
   PanelLeftCloseIcon,
   TextSearchIcon,
@@ -57,6 +59,13 @@ const BOTTOM: readonly { view: BottomView; label: string; Icon: LucideIcon }[] =
       return TEXT.historyLabel;
     },
     Icon: HistoryIcon,
+  },
+  {
+    view: 'log',
+    get label() {
+      return TEXT.log.title;
+    },
+    Icon: GitGraphIcon,
   },
   {
     view: 'find',
@@ -247,7 +256,11 @@ const SidePanelsLayout = ({ parts, changes, memory, reveal, activate, hintOf }: 
           style={{ height: bottom.open ? panels.bottomHeight : undefined }}>
           <div className="kit-projects-bottom-head">
             <div className="kit-projects-switches" role="group" aria-label={TEXT.bottomPanel}>
-              {switches(BOTTOM, bottom.open, bottom.view)}
+              {switches(
+                parts.log === undefined ? BOTTOM.filter(item => item.view !== 'log') : BOTTOM,
+                bottom.open,
+                bottom.view,
+              )}
             </div>
             <Button
               variant="ghost"
@@ -263,6 +276,7 @@ const SidePanelsLayout = ({ parts, changes, memory, reveal, activate, hintOf }: 
           </div>
           <div id="projects-bottom-body" className="kit-projects-bottom-body" hidden={!bottom.open}>
             {view('history', bottom.view === 'history', parts.history)}
+            {parts.log !== undefined && view('log', bottom.view === 'log', parts.log)}
             {view('find', bottom.view === 'find', parts.find)}
           </div>
         </div>

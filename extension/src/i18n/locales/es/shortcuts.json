@@ -17,6 +17,7 @@
     "projectsFiles": "Panel de archivos",
     "projectsCommit": "Panel de commit",
     "projectsHistory": "Panel de historial",
+    "projectsLog": "Git log panel",
     "projectsFind": "Buscar en archivos",
     "projectsGoToFile": "Ir a archivo",
     "projectsNextChange": "Cambio siguiente",
