@@ -1777,7 +1777,10 @@ mod completion_tests {
     use gpui::{TestAppContext, VisualTestContext};
 
     use super::*;
-    use crate::completion_view::{HOST_DELAY, HostQuery};
+    use crate::{
+        completion::HostAsk,
+        completion_view::{HOST_DELAY, HostQuery},
+    };
 
     struct Opened<'a> {
         view: Entity<ReviewView>,
@@ -2058,6 +2061,7 @@ mod completion_tests {
             *host.asked.borrow(),
             [HostQuery {
                 side: DiffSide::New,
+                ask: HostAsk::Names,
                 prefix: "item".into(),
                 line: 1,
                 column: 4,
@@ -2076,5 +2080,88 @@ mod completion_tests {
             vec![("itemRepository".to_owned(), Some("project names".to_owned()))]
         );
         assert_eq!(host.dropped.get(), 1);
+    }
+
+    const HOSTED: &str = r#"{"level":"words","host":true,"labels":{"host":"project names","path":"path"}}"#;
+
+    #[gpui::test]
+    fn inside_a_path_string_the_host_is_asked_for_paths_and_they_are_the_whole_list(cx: &mut TestAppContext) {
+        let host = fake_host(&["docs/", "data.json", "dist/", "other"]);
+        let mut o = open_with(cx, Some(host.clone()));
+        o.edit("typescript", "", "const done = 1;\n\n", 1);
+        o.complete(HOSTED);
+        o.typed("import x from './d");
+        o.pause(HOST_DELAY);
+        assert_eq!(
+            *host.asked.borrow(),
+            [HostQuery {
+                side: DiffSide::New,
+                ask: HostAsk::Paths,
+                prefix: "./d".into(),
+                line: 1,
+                column: 18,
+                language: "typescript".into(),
+            }]
+        );
+        o.pause(host.latency);
+        // The words of the text (`done`) are no paths: the list is the host's entries that start with `d`, in its order.
+        let path = |label: &str| (label.to_owned(), Some("path".to_owned()));
+        assert_eq!(o.list().unwrap(), vec![path("docs/"), path("data.json"), path("dist/")]);
+        // Taken: it replaces what follows the last `/` (the editor closed the quote itself).
+        o.keys("enter");
+        assert_eq!(o.text(), "const done = 1;\nimport x from './docs/'\n");
+        // A `/` typed in the path asks again, for the folder it names (an empty rest: every entry).
+        o.typed("a");
+        o.pause(HOST_DELAY);
+        assert_eq!(host.asked.borrow().last().unwrap().prefix, "./docs/a");
+        assert_eq!(host.asked.borrow().last().unwrap().ask, HostAsk::Paths);
+    }
+
+    #[gpui::test]
+    fn a_slash_typed_in_a_path_asks_for_the_folder_s_entries(cx: &mut TestAppContext) {
+        let host = fake_host(&["src/", "app.txt"]);
+        let mut o = open_with(cx, Some(host.clone()));
+        o.edit("text", "", "x\n\n", 1);
+        o.complete(HOSTED);
+        o.typed("see '../");
+        o.pause(HOST_DELAY + host.latency);
+        assert_eq!(host.asked.borrow().len(), 1);
+        assert_eq!(host.asked.borrow()[0].prefix, "../");
+        assert_eq!(o.labels(), ["src/", "app.txt"]);
+        o.keys("enter");
+        // Plain text closes no quote by itself.
+        assert_eq!(o.text(), "x\nsee '../src/\n");
+    }
+
+    #[gpui::test]
+    fn in_css_the_host_is_asked_with_the_class_s_dot_and_its_names_replace_it(cx: &mut TestAppContext) {
+        let host = fake_host(&[".card-title", ".card"]);
+        let mut o = open_with(cx, Some(host.clone()));
+        o.edit("css", "", "a {}\n\n", 1);
+        o.complete(HOSTED);
+        o.typed(".card-t");
+        o.pause(HOST_DELAY);
+        let asked = host.asked.borrow().last().cloned().unwrap();
+        assert_eq!((asked.ask, asked.prefix.as_str()), (HostAsk::Names, ".card-t"));
+        o.pause(host.latency);
+        // `.card` is no longer than what was typed: only `.card-title` continues it.
+        assert_eq!(
+            o.list().unwrap(),
+            vec![(".card-title".to_owned(), Some("project names".to_owned()))]
+        );
+        o.keys("enter");
+        assert_eq!(o.text(), "a {}\n.card-title\n");
+    }
+
+    #[gpui::test]
+    fn without_host_in_the_options_a_path_string_offers_the_words_as_anywhere(cx: &mut TestAppContext) {
+        let host = fake_host(&["docs/"]);
+        let mut o = open_with(cx, Some(host.clone()));
+        o.edit("typescript", "", "const done = 1;\n\n", 1);
+        o.complete(WORDS);
+        o.typed("'./d");
+        o.pause(HOST_DELAY * 4);
+        assert!(host.asked.borrow().is_empty());
+        assert_eq!(o.labels(), ["done", "declare", "default", "delete"]);
     }
 }
