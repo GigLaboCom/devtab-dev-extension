@@ -19,9 +19,12 @@ const declaration = (secret: boolean[]): HistoryDeclaration => ({
   never: 'test',
 });
 
+const TEST_ITERATIONS = 1000;
+
 const line = async (secret: boolean[], unlock = false) => {
   const tools = [{ id: 'probe', title: 'Probe', history: declaration(secret) }];
-  const host = memoryHistoryHost(tools);
+  // A small work factor for the master password (the app's host keeps 600 000; behaviors.test.ts checks it).
+  const host = memoryHistoryHost(tools, undefined, TEST_ITERATIONS);
   if (unlock) await host.vault.setPassword('a long enough master password');
   const source = host.sources.find(s => s.owner === 'probe')!;
   render(<ToolHistoryPanel host={host} source={source} onOpen={() => undefined} />);
@@ -47,7 +50,7 @@ describe('the history line on a tool’s page', () => {
 
   it('secret kinds only, unlocked: kept, encrypted', async () => {
     expect(await line([true], true)).toContain('this tool’s work is kept in this browser, encrypted');
-  }, 20_000);
+  });
 });
 
 describe('the history line in the free edition', () => {

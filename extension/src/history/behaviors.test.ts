@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { historyHost } from './behaviors';
+import { historyHost, memoryHistoryHost } from './behaviors';
 import { HISTORY_DB } from './idbStore';
 import { SESSION_KEYS_KEY } from './sessionKeyHolder';
 import { HISTORY_SETTINGS_KEY } from './settings';
@@ -85,8 +85,9 @@ const until = async (ready: () => boolean) => {
 };
 /**
  * The page's opening has read the master password's keyrings: the vault's first notification (its opening refreshes
- * the vault). Call it right after `historyHost`, before the opening can finish. A password set before then could be
- * overwritten by the opening's older read, and how long the opening takes is the machine's business.
+ * the vault). Call it right after `historyHost`, before the opening can finish. The vault drops an opening's read that
+ * finishes after a newer state (cipher.ts, the refresh's generation; its own tests in cipher.test.ts), so this wait is
+ * not what keeps a password set early; it keeps these tests about one thing at a time.
  */
 const vaultOpened = (host: HistoryHost) =>
   new Promise<void>(resolve => {
@@ -246,6 +247,23 @@ describe('the history composition root', () => {
     expect(session.rows.has(SESSION_KEYS_KEY)).toBe(false);
     await host.vault.refresh();
     expect(host.vault.state()).toBe('locked');
+  });
+});
+
+describe('the master password’s work factor', () => {
+  it('the hosts the app builds use 600 000 PBKDF2 iterations; only a test that passes its own gets fewer', async () => {
+    const { api } = fakeChrome();
+    const iterationsOf = async (host: HistoryHost) => {
+      await host.vault.refresh();
+      await host.vault.setPassword('a throwaway test passphrase');
+      return host.vault.activeKeyring()?.kdf?.iterations;
+    };
+    // As src/app/main.tsx and src/app/App.tsx build them: neither passes `iterations`.
+    expect(await iterationsOf(historyHost({ chrome: api, storage: { store: memoryStore() }, tools: TOOLS }))).toBe(
+      600_000,
+    );
+    expect(await iterationsOf(memoryHistoryHost(TOOLS))).toBe(600_000);
+    expect(await iterationsOf(memoryHistoryHost(TOOLS, undefined, 1000))).toBe(1000);
   });
 });
 

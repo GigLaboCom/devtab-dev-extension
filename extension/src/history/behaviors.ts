@@ -168,6 +168,11 @@ export interface HistoryEnvironment {
   now?: () => number;
   /** Which edition is in force; absent: fixedSource('pro') — today's default build. Tests pass one. */
   source?: EditionSource;
+  /**
+   * PBKDF2 iterations of a master password set or changed here; absent: the cipher's own (KDF_ITERATIONS, 600 000 —
+   * what the product uses). Tests pass a small number, so a password does not cost them real time.
+   */
+  iterations?: number;
 }
 
 type Holder = KeyHolder & { touch(): void; dispose(): void };
@@ -229,7 +234,7 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
   const stores = switchingStore(incognito ? memoryStore() : first.store);
   const holders = switchingHolder(holderFor(first.recording));
   const store = stores.store;
-  const vault = passwordCipher({ keyrings: store, holder: holders.holder, now });
+  const vault = passwordCipher({ keyrings: store, holder: holders.holder, now, iterations: env.iterations });
   const sources = historySources(env.tools);
 
   let unavailable = false;
@@ -447,6 +452,12 @@ const memoryChrome = (): HistoryChrome => {
   };
 };
 
-/** A history host that keeps everything in this page's memory: the default when the app is given none. `source` as in historyHost. */
-export const memoryHistoryHost = (tools: readonly Recordable[], source?: EditionSource): HistoryHost =>
-  historyHost({ chrome: memoryChrome(), storage: { store: memoryStore() }, tools, source });
+/**
+ * A history host that keeps everything in this page's memory: the default when the app is given none. `source` and
+ * `iterations` as in historyHost (the app passes neither; tests may).
+ */
+export const memoryHistoryHost = (
+  tools: readonly Recordable[],
+  source?: EditionSource,
+  iterations?: number,
+): HistoryHost => historyHost({ chrome: memoryChrome(), storage: { store: memoryStore() }, tools, source, iterations });
