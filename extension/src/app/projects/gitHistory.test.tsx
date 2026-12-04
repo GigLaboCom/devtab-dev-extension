@@ -9,6 +9,7 @@ import { DemoNotice } from './DemoNotice';
 import { SidePanels } from './SidePanels';
 import { TEXT } from './text';
 import { ProjectsPage } from '../sections/ProjectsPage';
+import { GRAPH_METHODS } from '@src/projects/api/draft';
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
@@ -151,7 +152,8 @@ const summaries = (view: HTMLElement): string[] =>
   [...view.querySelectorAll('.kit-projects-log-commits .kit-projects-log-summary')].map(s => s.textContent ?? '');
 
 beforeEach(() => {
-  backend = demoBackend({ wait: () => Promise.resolve() });
+  // The list of commits: a companion without the commit graph's methods (the table has its own tests, graphTable.test.tsx).
+  backend = demoBackend({ wait: () => Promise.resolve(), without: GRAPH_METHODS });
   written = [];
   window.location.hash = '#/projects';
 });

@@ -845,6 +845,23 @@
     "blockTruncated": "Somente os {count} commits mais recentes são listados.",
     "blockAdded": "adicionou estas linhas",
     "blockOutside": "fora deste projeto",
-    "showCommit": "Mostrar commit"
+    "showCommit": "Mostrar commit",
+    "columnCommit": "Commit",
+    "columnAuthor": "Author",
+    "columnDate": "Date",
+    "columnHash": "Hash",
+    "graphTruncated": "Showing the newest {count} commits.",
+    "graphShallow": "This clone has only part of the history.",
+    "graphOutside": "Older commits aren’t shown in the graph.",
+    "graphBoundary": "Older commits aren’t in this clone.",
+    "graphNotFound": "This commit isn’t in the graph.",
+    "graphStale": "The history changed while it was shown.",
+    "graphReload": "Reload",
+    "rowName": "{summary}, {who}, {time}",
+    "rowMerge": {
+      "one": ", a merge of {count} commit",
+      "many": ", a merge of {count} commits",
+      "other": ", a merge of {count} commits"
+    }
   }
 }

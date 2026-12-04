@@ -1,0 +1,159 @@
+/**
+ * The Git log's graph for one question (the project, the scope's path, the filters): the snapshot the companion opens
+ * (`git.graph.open`), the store of its rows (./rowStore.ts) and what goes wrong. A snapshot the companion dropped or
+ * that the history outran (`stale-snapshot`) is opened again once, silently; if the new one goes stale too within
+ * `STALE_AGAIN_MS`, or the refs kept changing while it was built, the view says so and offers «Reload».
+ */
+import { byLaneGeometryWith, longEdgeRowsOf } from './geometry';
+import { MAX_GRAPH_WINDOW, createRowStore } from './rowStore';
+import { errorLine } from '../errors';
+import { callGraph, staleReason } from '@src/projects/api/draft';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { GraphGeometry } from './geometry';
+import type { RowStore } from './rowStore';
+import type { GraphLimits, GraphOpen } from '@src/projects/api/draft';
+import type { ProjectBackend } from '@src/projects/backend';
+
+/** A second `stale-snapshot` within this long of the silent reopening is said, with «Reload». */
+export const STALE_AGAIN_MS = 10_000;
+
+export interface GraphQuery {
+  text: string;
+  author: string;
+  /** The scope's path; null: the whole project. */
+  path: string | null;
+}
+
+export type GraphState =
+  | { kind: 'loading' }
+  | { kind: 'not-repository' }
+  | { kind: 'open'; open: GraphOpen & { snapshot: string }; store: RowStore };
+
+export interface Graph {
+  state: GraphState;
+  /** The page's words for a failure, or null. */
+  failed: string | null;
+  /** The history changed while it was shown (twice), or kept changing: said, with «Reload». */
+  stale: boolean;
+  reload(): void;
+  geometry: GraphGeometry;
+  /** The row of a commit in the snapshot shown (`git.graph.find`); null: not in it. */
+  find(sha: string): Promise<number | null>;
+}
+
+export const useGraph = ({
+  backend,
+  project,
+  query,
+  generation,
+  enabled,
+  limits,
+}: {
+  backend: ProjectBackend;
+  project: string;
+  query: GraphQuery;
+  generation: number;
+  /** The companion offers the methods and the scope names something: otherwise nothing is asked. */
+  enabled: boolean;
+  limits: GraphLimits | undefined;
+}): Graph => {
+  // What was opened, for which question: another question shows «Loading…» until its own answer comes.
+  const [held, setHeld] = useState<{ asked: string; state: GraphState }>({ asked: '', state: { kind: 'loading' } });
+  const [failed, setFailed] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
+  const [opened, setOpened] = useState(0);
+  const reopenedAt = useRef<number | null>(null);
+  // The store shown: replaced (and forgotten) only when the next state comes, so a reopening does not blank the table.
+  const shown = useRef<RowStore | null>(null);
+  const adopt = useCallback((asked: string, next: GraphState) => {
+    const was = shown.current;
+    shown.current = next.kind === 'open' ? next.store : null;
+    if (was && was !== shown.current) was.invalidate();
+    setHeld({ asked, state: next });
+  }, []);
+  useEffect(() => () => shown.current?.invalidate(), []);
+  const window = limits?.maxGraphWindow ?? MAX_GRAPH_WINDOW;
+  const longEdges = longEdgeRowsOf(limits);
+  const geometry = useMemo(() => byLaneGeometryWith(longEdges), [longEdges]);
+  const { text, author, path } = query;
+
+  /** A snapshot went stale: opened again once silently; again within the pause, said. */
+  const wentStale = useCallback(() => {
+    const now = Date.now();
+    if (reopenedAt.current !== null && now - reopenedAt.current <= STALE_AGAIN_MS) {
+      setStale(true);
+      return;
+    }
+    reopenedAt.current = now;
+    setOpened(n => n + 1);
+  }, []);
+
+  // A new question starts afresh: the silent reopening is its own again.
+  const asked = JSON.stringify([project, text, author, path, generation]);
+  const askedBefore = useRef(asked);
+  useEffect(() => {
+    if (askedBefore.current === asked) return;
+    askedBefore.current = asked;
+    reopenedAt.current = null;
+    setStale(false);
+  }, [asked]);
+  const state: GraphState = held.asked === asked ? held.state : { kind: 'loading' };
+
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    const question = JSON.stringify([project, text, author, path, generation]);
+    setFailed(null);
+    callGraph(backend, 'git.graph.open', {
+      project,
+      order: 'date',
+      ...(text && { text }),
+      ...(author && { author }),
+      ...(path !== null && { path }),
+    }).then(
+      open => {
+        if (!live) return;
+        if (!open.repository || open.snapshot === null) return adopt(question, { kind: 'not-repository' });
+        const snapshot = open.snapshot;
+        const store = createRowStore({
+          total: open.rows,
+          window,
+          fetch: (start, count) => callGraph(backend, 'git.graph.rows', { project, snapshot, start, count }),
+          onStale: () => live && wentStale(),
+          onError: error => live && setFailed(errorLine(error, 'read', project)),
+        });
+        adopt(question, { kind: 'open', open: { ...open, snapshot }, store });
+      },
+      (error: unknown) => {
+        if (!live) return;
+        if (staleReason(error) === 'changing') setStale(true);
+        else setFailed(errorLine(error, 'read', project));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [enabled, backend, project, text, author, path, generation, opened, window, wentStale, adopt]);
+
+  const snapshot = state.kind === 'open' ? state.open.snapshot : null;
+  const find = useCallback(
+    async (sha: string): Promise<number | null> => {
+      if (snapshot === null) return null;
+      try {
+        return (await callGraph(backend, 'git.graph.find', { project, snapshot, sha })).row;
+      } catch (error) {
+        if (staleReason(error)) wentStale();
+        throw error;
+      }
+    },
+    [backend, project, snapshot, wentStale],
+  );
+
+  const reload = useCallback(() => {
+    reopenedAt.current = null;
+    setStale(false);
+    setOpened(n => n + 1);
+  }, []);
+
+  return { state, failed, stale, reload, geometry, find };
+};

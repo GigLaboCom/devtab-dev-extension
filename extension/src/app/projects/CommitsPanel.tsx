@@ -1,7 +1,9 @@
 /**
  * The Commits view of the bottom panel (D71, roadmap 3B): the project's git history, read only — in a project «view»
- * too. On the left the log, newest first, a page at a time («Show more»): the whole project, the open file, or a path the
- * Files tree asked for; found by a part of the message and of the author's name. On the right what was chosen:
+ * too. On the left the log, newest first: with a companion that offers the commit graph (`git.graph.*`), a table of
+ * the whole history with its graph, scrolled through in windows (./graph/GraphTable.tsx); otherwise a list a page at a
+ * time («Show more»). Either of the whole project, the open file, or a path the Files tree asked for; found by a part
+ * of the message and of the author's name. On the right what was chosen:
  *
  * - **a commit** — its whole message, who and when, the files it changed against its parent with the lines' numbers; a
  *   merge's against all its parents at once or against each one (./MergeChanges.tsx); a file chosen shows its two
@@ -19,14 +21,19 @@
  */
 import { BlockRevisionRow, ChangedFiles, CommitRefs, FileNotes, byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
+import { GraphTable, refsOf } from './graph/GraphTable';
+import { useGraph } from './graph/useGraph';
 import { MergeChanges } from './MergeChanges';
 import { TEXT, formatTime, printable } from './text';
+import { offersGraph, staleReason } from '@src/projects/api/draft';
 import { Button } from '@workspace/ui/button';
 import { useContextMenu } from '@workspace/ui/context-menu';
 import { Input } from '@workspace/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RowSource } from './graph/geometry';
+import type { GraphRow } from './graph/types';
 import type { Workspace } from './useWorkspace';
 import type { Clipboard } from '@src/compare/clipboard';
 import type {
@@ -95,9 +102,26 @@ const sameCommits = (a: readonly CommitInfo[], b: readonly CommitInfo[]): Commit
   return [...a, ...b.filter(c => !seen.has(c.sha))];
 };
 
+/** A row of the graph as the right side names a commit; its parents those of the rows the store holds. */
+const commitOfRow = (row: GraphRow, store: RowSource | null): CommitInfo => ({
+  sha: row.sha,
+  parents: row.parents.flatMap(edge => {
+    const sha = store?.get(edge.row)?.sha;
+    return sha === undefined ? [] : [sha];
+  }),
+  short: row.short,
+  summary: row.summary,
+  author: row.author,
+  mine: row.mine,
+  timeMs: row.timeMs,
+  refs: refsOf(row),
+});
+
 export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelProps): ReactElement => {
   const { backend, project, path, generation } = workspace;
   const offered = LOG_METHODS.every(method => workspace.can(method));
+  // The table with the graph, when the companion offers it; the list otherwise.
+  const graphed = offered && offersGraph(backend.capabilities().methods);
   const [scope, setScope] = useState<Scope>({ kind: 'project' });
   const [typed, setTyped] = useState({ text: '', author: '' });
   const [filters, setFilters] = useState({ text: '', author: '' });
@@ -114,6 +138,20 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
   const keyRef = useRef(key);
   keyRef.current = key;
 
+  const graph = useGraph({
+    backend,
+    project: project.id,
+    query: { text: filters.text, author: filters.author, path: scopePath },
+    generation,
+    enabled: graphed && !(scope.kind === 'file' && !path),
+    limits: backend.capabilities().graphLimits,
+  });
+  const store = graph.state.kind === 'open' ? graph.state.store : null;
+  // A commit asked for from elsewhere, to find in the graph; the row found, to put in the middle of the table.
+  const [seek, setSeek] = useState<{ sha: string; n: number } | null>(null);
+  const [reveal, setReveal] = useState<{ row: number; n: number } | null>(null);
+  const [notInGraph, setNotInGraph] = useState(false);
+
   // Another part asks (the blame's commit, the tree's «Show commits», the editor's block of lines).
   const askedN = useRef(0);
   useEffect(() => {
@@ -122,6 +160,8 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     if (ask.kind === 'commit') {
       setSelected(ask.sha);
       setDetail({ kind: 'commit', sha: ask.sha });
+      setNotInGraph(false);
+      if (graphed) setSeek({ sha: ask.sha, n: ask.n });
     } else if (ask.kind === 'path') setScope({ kind: 'path', path: ask.path });
     else
       setDetail({
@@ -131,7 +171,35 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
         end: ask.end,
         ...(ask.text !== undefined && { text: ask.text }),
       });
-  }, [ask]);
+  }, [ask, graphed]);
+
+  // The asked commit's row in the snapshot shown (again in a new one, when the old went stale on the way): in the
+  // middle of the table; not in the graph, said — its commit is shown all the same.
+  const { find } = graph;
+  const open = graph.state.kind === 'open';
+  // A row put in the middle belongs to its snapshot: a new table starts at its top.
+  const snapshot = graph.state.kind === 'open' ? graph.state.open.snapshot : null;
+  useEffect(() => setReveal(null), [snapshot]);
+  useEffect(() => {
+    if (!seek || !open) return;
+    let live = true;
+    find(seek.sha).then(
+      row => {
+        if (!live) return;
+        setSeek(null);
+        if (row === null) setNotInGraph(true);
+        else setReveal({ row, n: seek.n });
+      },
+      (error: unknown) => {
+        if (!live || staleReason(error)) return;
+        setSeek(null);
+        setFailed(errorLine(error, 'read', project.id));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [seek, open, find, project.id]);
 
   // A filter is asked for once the typing pauses; Enter asks at once.
   useEffect(() => {
@@ -155,7 +223,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
 
   // The first page, again when HEAD moves (a commit, a pull — here or in the terminal) or the connection comes back.
   useEffect(() => {
-    if (!offered) return;
+    if (!offered || graphed) return;
     if (scope.kind === 'file' && !path) {
       setLog({ commits: [], next: null, key });
       return;
@@ -169,7 +237,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     return () => {
       live = false;
     };
-  }, [offered, page, key, headSha, generation, scope.kind, path, project.id]);
+  }, [offered, graphed, page, key, headSha, generation, scope.kind, path, project.id]);
 
   useEffect(() => {
     if (!offered) return;
@@ -209,11 +277,11 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     }
   };
 
-  /** Two commits of the list compared, the older on the left. */
+  /** Where a commit stands, newest 0: its row in the graph, its place in the list. */
+  const rank = (sha: string): number => (store ? (store.rowOf(sha) ?? -1) : commits.findIndex(c => c.sha === sha));
+  /** Two commits compared, the older (lower in the table or the list) on the left. */
   const compareTwo = (a: CommitInfo, b: CommitInfo): void => {
-    const ai = commits.findIndex(c => c.sha === a.sha);
-    const bi = commits.findIndex(c => c.sha === b.sha);
-    const [older, newer] = ai > bi ? [a, b] : [b, a];
+    const [older, newer] = rank(a.sha) > rank(b.sha) ? [a, b] : [b, a];
     setDetail({
       kind: 'compare',
       from: older.sha,
@@ -235,13 +303,24 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
   const show = (commit: CommitInfo): void => {
     setSelected(commit.sha);
     setDetail({ kind: 'commit', sha: commit.sha });
+    setNotInGraph(false);
   };
-  const chosen = commits.find(c => c.sha === selected) ?? null;
-  const commitOf = useCallback((sha: string) => commits.find(c => c.sha === sha), [commits]);
+  /** A commit the table or the list holds. */
+  const commitOf = useCallback(
+    (sha: string): CommitInfo | undefined => {
+      if (!store) return commits.find(c => c.sha === sha);
+      const row = store.rowOf(sha);
+      const found = row === undefined ? undefined : store.get(row);
+      return found && commitOfRow(found, store);
+    },
+    [commits, store],
+  );
+  const chosen = (selected !== null && commitOf(selected)) || null;
 
   const menu = useContextMenu((target): ContextMenuEntry[] | null => {
-    const sha = target.closest<HTMLElement>('[data-sha]')?.dataset.sha;
-    const commit = commits.find(c => c.sha === sha);
+    // A row's own, or — from the table itself (its keys) — the chosen row's.
+    const sha = target.closest<HTMLElement>('[data-sha]')?.dataset.sha ?? (store ? selected : null);
+    const commit = sha ? commitOf(sha) : undefined;
     if (!commit) return null;
     return [
       { id: 'show-changes', label: TEXT.log.showChanges, onSelect: () => show(commit) },
@@ -386,14 +465,71 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
           </span>
         )}
       </div>
-      {failed && (
+      {(failed ?? (graphed ? graph.failed : null)) && (
         <p className="kit-projects-note" data-tone="error" role="alert">
-          {failed}
+          {failed ?? graph.failed}
+        </p>
+      )}
+      {graphed && graph.stale && (
+        <p className="kit-projects-note kit-projects-log-graph-stale" data-tone="error" role="alert" data-log="stale">
+          {TEXT.log.graphStale}
+          <Button size="sm" variant="outline" onClick={graph.reload}>
+            {TEXT.log.graphReload}
+          </Button>
         </p>
       )}
       <div className="kit-projects-log-body">
         <div className="kit-projects-log-list">
-          {refs && !refs.repository ? (
+          {graphed ? (
+            scope.kind === 'file' && !path ? (
+              <p className="kit-projects-tree-note">{TEXT.log.scopeNoFile}</p>
+            ) : graph.state.kind === 'not-repository' ? (
+              <p className="kit-projects-tree-note" data-log="not-repository">
+                {TEXT.log.notRepository}
+              </p>
+            ) : graph.state.kind === 'loading' ? (
+              <p className="kit-projects-tree-note">{TEXT.log.loading}</p>
+            ) : graph.state.open.rows === 0 ? (
+              <p className="kit-projects-tree-note" data-log="empty">
+                {filtered ? TEXT.log.noMatches : TEXT.log.noCommits}
+              </p>
+            ) : (
+              <>
+                {graph.state.open.truncated && (
+                  <p className="kit-projects-note" data-log="truncated">
+                    {TEXT.log.graphTruncated(graph.state.open.rows)}
+                  </p>
+                )}
+                {graph.state.open.shallow && (
+                  <p className="kit-projects-note" data-log="shallow">
+                    {TEXT.log.graphShallow}
+                  </p>
+                )}
+                {notInGraph && (
+                  <p className="kit-projects-note" data-log="not-in-graph">
+                    {TEXT.log.graphNotFound}
+                  </p>
+                )}
+                <GraphTable
+                  store={graph.state.store}
+                  geometry={graph.geometry}
+                  selected={selected}
+                  current={current}
+                  reveal={reveal}
+                  menu={menu.area}
+                  onChoose={(row, compare) => {
+                    const commit = commitOfRow(row, store);
+                    if (compare && chosen && chosen.sha !== commit.sha) compareTwo(chosen, commit);
+                    else show(commit);
+                  }}
+                  onShow={row => {
+                    if (selected === row.sha && detail?.kind === 'commit' && detail.sha === row.sha) return;
+                    show(commitOfRow(row, store));
+                  }}
+                />
+              </>
+            )
+          ) : refs && !refs.repository ? (
             <p className="kit-projects-tree-note" data-log="not-repository">
               {TEXT.log.notRepository}
             </p>
@@ -428,7 +564,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
               ))}
             </ul>
           )}
-          {log?.key === key && log.next && (
+          {!graphed && log?.key === key && log.next && (
             <Button size="sm" variant="ghost" className="kit-projects-history-more" onClick={() => void more()}>
               {TEXT.log.showMore}
             </Button>
@@ -461,7 +597,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             />
           ) : (
             <p className="kit-projects-tree-note">
-              {TEXT.log.pick} {commits.length > 1 && TEXT.log.compareHint}
+              {TEXT.log.pick} {(store ? store.total : commits.length) > 1 && TEXT.log.compareHint}
             </p>
           )}
         </div>

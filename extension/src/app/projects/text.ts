@@ -235,6 +235,10 @@ const words = textOf(
       blockTruncated: (m: Message, count: number) => m({ count }),
       /** The kind of a commit's change, in a word (the letter is `changeLetters`). */
       change: (m: Message, change: string) => m.sub(change),
+      graphTruncated: (m: Message, count: number) => m({ count }),
+      /** A row of the graph's table as a screen reader names it; a merge adds `rowMerge`. */
+      rowName: (m: Message, summary: string, who: string, time: string) => m({ summary, who, time }),
+      rowMerge: (m: Message, count: number) => m({ count }),
     },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {

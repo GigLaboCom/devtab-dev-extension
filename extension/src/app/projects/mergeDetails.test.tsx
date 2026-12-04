@@ -10,6 +10,7 @@ import { SidePanels } from './SidePanels';
 import { TEXT } from './text';
 import { parseRoute } from '../route';
 import { ProjectsPage } from '../sections/ProjectsPage';
+import { GRAPH_METHODS } from '@src/projects/api/draft';
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';
@@ -178,7 +179,8 @@ const fileButton = (shown: HTMLElement, path: string): HTMLElement =>
   )!;
 
 beforeEach(() => {
-  demo = demoBackend({ wait: () => Promise.resolve() });
+  // The list of commits: a companion without the commit graph's methods (a merge in the table: graphTable.test.tsx).
+  demo = demoBackend({ wait: () => Promise.resolve(), without: GRAPH_METHODS });
   calls = [];
   change = null;
   window.location.hash = '#/projects';
