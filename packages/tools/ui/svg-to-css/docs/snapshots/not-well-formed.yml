@@ -1,0 +1,21 @@
+- text: Output
+- combobox "Output": background-image
+- radiogroup "Encoding":
+  - radio "URL-encoded" [checked]
+  - radio "Base64"
+- checkbox "Minify" [checked]
+- text: Minify
+- button "Open file"
+- text: SVG
+- textbox "SVG":
+  - /placeholder: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">…</svg>
+  - text: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"> <g> <rect width="10" height="10"/> </svg>
+- status:
+  - 'button "Line 4, column 7: the SVG is not well-formed XML."'
+- text: CSS
+- button "Copy" [disabled]
+- textbox "CSS"
+- status:
+  - paragraph
+- text: Preview
+- figure

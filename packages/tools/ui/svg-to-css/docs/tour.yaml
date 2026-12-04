@@ -1,0 +1,117 @@
+# The SVG to CSS tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1, 3 and 5 (main), 4 (mask), 2 and 6 (errors) of the tool's
+# specification §2. «SVG», «CSS», «Base64» and the names of the outputs are not translated and not in the catalogue:
+# the fields and the Base64 button are found by their markers, the mask-image output by the select's typeahead (`m`).
+version: 1
+tool: svg-to-css
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: doc:svg
+        text: |-
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!-- Generator: a vector editor -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+            <rect width="10" height="10" fill="#ff0000"/>
+          </svg>
+        expect:
+          - at: doc:css
+            value: |-
+              background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%23ff0000'/%3E%3C/svg%3E");
+          - at: doc:facts
+            says: ui:messages.sizes
+            with:
+              count: 144
+              name: Base64
+              other: 174
+        shot: converted
+        hold: 8000
+      - id: base64
+        do: click
+        at: doc:base64
+        expect:
+          - at: doc:css
+            value: |-
+              background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMCAxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZmYwMDAwIi8+PC9zdmc+");
+          - at: doc:facts
+            says: ui:messages.sizesShorter
+            with:
+              count: 174
+              name: ui:options.urlEncoded
+              other: 144
+        shot: base64
+        hold: 6600
+      - id: copy
+        do: click
+        at:
+          at: kit:copy.copy
+          in: doc:pane.result
+        expect:
+          - copied: |-
+              background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMCAxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZmYwMDAwIi8+PC9zdmc+");
+        hold: 4000
+  - id: mask
+    steps:
+      - id: paste
+        do: paste
+        at: doc:svg
+        silent: true
+        text: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>
+        expect:
+          - at: doc:css
+            value: |-
+              background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='4'/%3E%3C/svg%3E");
+      - id: output
+        do: press
+        at: ui:options.output
+        keys: m
+        expect:
+          - at: doc:css
+            value: |-
+              mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='4'/%3E%3C/svg%3E");
+          - at: ui:panes.maskAlt
+            state: visible
+        focus: doc:pane.result
+        shot: mask
+        hold: 7800
+  - id: errors
+    steps:
+      - id: xmlns
+        do: paste
+        at: doc:svg
+        text: <svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#ff0000"/></svg>
+        expect:
+          - at: doc:facts
+            says: ui:notes.addedXmlns
+          - at: doc:css
+            value: |-
+              background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%23ff0000'/%3E%3C/svg%3E");
+        shot: xmlns-added
+        hold: 8600
+      - id: broken
+        do: paste
+        at: doc:svg
+        text: |-
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+            <g>
+              <rect width="10" height="10"/>
+          </svg>
+        expect:
+          - at: doc:status
+            says: ui:errors.notWellFormedAt
+            with:
+              line: 4
+              column: 7
+          - at: doc:css
+            value: ''
+        shot: not-well-formed
+        hold: 7500
