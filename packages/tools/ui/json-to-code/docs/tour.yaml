@@ -1,0 +1,107 @@
+# The JSON to Code tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1, 5 and 2 (main) and 4 (merge) of the tool's specification §2. The
+# language list's names are data, not words of the catalogue, and its items carry no marker: Go is picked by typing its
+# first letter on the closed list (the list's type-ahead), with no option to point at.
+version: 1
+tool: json-to-code
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.sample
+        text: '{"id":7,"name":"Ann","owner":{"login":"ann"}}'
+        expect:
+          - at: ui:panes.result
+            value: |
+              export interface Root {
+                id: number;
+                name: string;
+                owner: Owner;
+              }
+
+              export interface Owner {
+                login: string;
+              }
+        shot: typescript
+        hold: 5600
+      - id: root
+        do: type
+        at: ui:options.rootType
+        text: user profile
+        expect:
+          - at: ui:panes.result
+            value: |
+              export interface UserProfile {
+                id: number;
+                name: string;
+                owner: Owner;
+              }
+
+              export interface Owner {
+                login: string;
+              }
+        focus: ui:panes.result
+        hold: 3800
+      - id: go
+        do: press
+        at: ui:options.language
+        keys: g
+        expect:
+          - at: ui:panes.result
+            value: "type UserProfile struct {\n\tID    int64  `json:\"id\"`\n\tName  string `json:\"name\"`\n\tOwner Owner  `json:\"owner\"`\n}\n\ntype Owner struct {\n\tLogin string `json:\"login\"`\n}\n"
+        focus: ui:panes.result
+        shot: go
+        hold: 5000
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: "type UserProfile struct {\n\tID    int64  `json:\"id\"`\n\tName  string `json:\"name\"`\n\tOwner Owner  `json:\"owner\"`\n}\n\ntype Owner struct {\n\tLogin string `json:\"login\"`\n}\n"
+        hold: 3200
+  - id: merge
+    steps:
+      - id: samples
+        do: paste
+        at: ui:panes.sample
+        text: |-
+          {"event":"login","user":"ann","ok":true}
+          {"event":"login","user":"bob","ip":"10.0.0.7"}
+        expect:
+          - at: doc:panes
+            says: ui:notes.samples
+            with:
+              count: 2
+          - at: ui:panes.result
+            value: |
+              export interface Root {
+                event: string;
+                user: string;
+                ok?: boolean;
+                ip?: string;
+              }
+        shot: merged
+        hold: 6400
+      - id: export
+        do: click
+        at: ui:options.export
+        expect:
+          - at: ui:options.export
+            state: unchecked
+          - at: ui:panes.result
+            value: |
+              interface Root {
+                event: string;
+                user: string;
+                ok?: boolean;
+                ip?: string;
+              }
+        shot: no-export
+        hold: 4600

@@ -1,0 +1,20 @@
+- text: Language
+- combobox "Language": TypeScript
+- text: Root type
+- textbox "Root type":
+  - /placeholder: Root
+- text: Declaration
+- radiogroup "Declaration":
+  - radio "interface" [checked]
+  - radio "type"
+- checkbox "Export" [checked]
+- text: Export JSON sample
+- textbox "JSON sample":
+  - /placeholder: "{\"id\": 1, \"name\": \"Ann\"}"
+  - text: "{\"event\":\"login\",\"user\":\"ann\",\"ok\":true} {\"event\":\"login\",\"user\":\"bob\",\"ip\":\"10.0.0.7\"}"
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": "export interface Root { event: string; user: string; ok?: boolean; ip?: string; }"
+- status:
+  - paragraph: "2 samples merged: keys missing from some of them are optional."
