@@ -1002,6 +1002,11 @@ out.push(
         '`extension/src/app/projects/CommitsPanel.tsx`',
       ],
       [
+        'Projects: Git log с графом — порядок строк, с которым открывается вид (переключатель «By date» / «Merges grouped»; выбор помнится до закрытия страницы, не сохраняется; при смене выбранный коммит остаётся выбранным и встаёт посередине)',
+        `\`${/DEFAULT_ORDER: GraphOrder = '(\w+)'/.exec(src('extension/src/app/projects/graph/order.ts'))?.[1]}\` (по дате); не закрыто платностью`,
+        '`extension/src/app/projects/graph/order.ts`',
+      ],
+      [
         'Projects: Git log с графом — строка, колонка графа, кружок (у `HEAD` — кольцо на 1 больше), линия',
         `${budgets.graphRowHeight} px, ${budgets.graphLaneWidth} px, радиус ${budgets.graphNodeRadius} px, ${budgets.graphLineWidth} px`,
         '`extension/src/app/projects/graph/viewport.ts`, `GraphCell.tsx`',

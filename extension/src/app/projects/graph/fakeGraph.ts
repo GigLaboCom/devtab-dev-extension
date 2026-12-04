@@ -14,6 +14,7 @@ import type {
   ErrorCode,
   GitRefs,
   GraphOpen,
+  GraphOrder,
   GraphRef,
   GraphRow,
   GraphRows,
@@ -77,6 +78,28 @@ export const G_REAL: readonly NamedCommit[] = [
   { name: 'c00', parents: [], refs: [{ name: 'v0.1', kind: 'tag', current: false }] },
 ];
 
+/** G-REAL's commits by row in the order `grouped`: what a merge brought in right under it. */
+export const G_GROUPED: readonly string[] = [
+  'M2',
+  'L1',
+  'O',
+  'c1',
+  'b1',
+  'a1',
+  ...Array.from({ length: 32 }, (_, i) => `c${String(37 - i).padStart(2, '0')}`),
+  'M1',
+  'f2',
+  'f1',
+  'c05',
+  'c04',
+  'c03',
+  'c02',
+  'c01',
+  'c00',
+  'p2',
+  'p1',
+];
+
 /** When the commits of a test history were made: a minute apart, the newest first. */
 const BASE_MS = Date.UTC(2026, 10, 30, 12);
 
@@ -87,10 +110,12 @@ interface Model {
   find(sha: string): number | null;
   headRow: number | null;
   refs: GraphOpen['refs'];
+  /** The same history in the order `git.graph.open` asks for; absent: one order (a chain is the same in both). */
+  ordered?: (order: GraphOrder) => Model;
 }
 
 /** A history by name, laid out as the companion lays it out; a commit's summary is `Commit <name>`. */
-export const namedModel = (commits: readonly NamedCommit[]): Model => {
+export const namedModel = (commits: readonly NamedCommit[], order: GraphOrder = 'date'): Model => {
   const graph: GraphCommit[] = commits.map((c, i) => ({
     sha: nameSha(c.name),
     summary: `Commit ${c.name}`,
@@ -100,7 +125,7 @@ export const namedModel = (commits: readonly NamedCommit[]): Model => {
     parents: c.parents.map(p => ({ sha: nameSha(p), dashed: false })),
     refs: [...(c.refs ?? [])],
   }));
-  const layout = layOut(graph, graph[0]?.sha ?? null);
+  const layout = layOut(graph, graph[0]?.sha ?? null, order);
   return {
     total: layout.commits.length,
     row: r => rowOf(layout, r),
@@ -110,6 +135,7 @@ export const namedModel = (commits: readonly NamedCommit[]): Model => {
     },
     headRow: layout.headRow,
     refs: layout.commits.flatMap((c, row) => c.refs.map(ref => ({ ...ref, row }))),
+    ordered: other => namedModel(commits, other),
   };
 };
 
@@ -254,20 +280,23 @@ export const fakeGraphBackend = ({
           } satisfies GraphOpen;
         opened += 1;
         const snapshot = `g_${String(opened).padStart(10, '0')}`;
-        snapshots.set(snapshot, m);
+        const order = params.order === 'grouped' ? 'grouped' : 'date';
+        // The model is the history by date (a test may have shaped its rows); grouped, the same history laid out again.
+        const ordered = order === 'grouped' ? (m.ordered?.(order) ?? m) : m;
+        snapshots.set(snapshot, ordered);
         return {
           repository: true,
           snapshot,
-          rows: m.total,
+          rows: ordered.total,
           truncated: false,
-          order: 'date',
+          order,
           filtered: !!(params.text || params.author || params.path),
           reused: false,
-          headRow: m.headRow,
+          headRow: ordered.headRow,
           current: 'main',
           detached: false,
           shallow: false,
-          refs: m.refs,
+          refs: ordered.refs,
           refsTruncated: false,
         } satisfies GraphOpen;
       }

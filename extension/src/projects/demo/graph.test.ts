@@ -8,7 +8,7 @@
  */
 import { demoBackend } from './backend';
 import { fnv1a, keptOnly, layOut, nameSha } from './graph';
-import { G_REAL, namedModel } from '../../app/projects/graph/fakeGraph';
+import { G_GROUPED, G_REAL, namedModel } from '../../app/projects/graph/fakeGraph';
 import { companionBackend } from '../companion/backend';
 import { fakeCompanion } from '../companion/fakeLink';
 import { createConnection } from '../connection';
@@ -141,8 +141,6 @@ describe('the layout', () => {
     for (const [file, vectors] of GRAPH_VECTORS)
       for (const vector of vectors) {
         const asked = vector.request.params;
-        // The scripted companion lays its rows out in date order only: switching the order is a later step's.
-        if (asked.order === 'grouped') continue;
         const open = await backend.call('git.graph.open', { project, order: 'date' });
         const params: Record<string, unknown> = {
           ...asked,
@@ -164,9 +162,43 @@ describe('the layout', () => {
       'git.graph.containing',
       'git.graph.find',
       'git.graph.open',
+      'git.graph.open',
       'git.graph.rows',
       'git.graph.rows',
     ]);
+    backend.dispose();
+  });
+
+  it('G-REAL in the order grouped: a merge’s commits right under it, each commit with its lane, colour and parents', async () => {
+    const byName = (rows: readonly GraphRow[]) => {
+      const names = new Map(G_REAL.map(c => [nameSha(c.name), c.name]));
+      return rows.map(r => names.get(r.sha)!);
+    };
+    const backend = scripted();
+    await backend.connect();
+    const project = (await backend.call('projects.list', {}))[0]!.id;
+    const open = await backend.call('git.graph.open', { project, order: 'grouped' });
+    expect(open).toMatchObject({ order: 'grouped', rows: 49, headRow: 0 });
+    const scriptedRows = (
+      await backend.call('git.graph.rows', { project, snapshot: open.snapshot!, start: 0, count: 49 })
+    ).rows;
+    const model = namedModel(G_REAL, 'grouped');
+    const demoRows = Array.from({ length: model.total }, (_, r) => model.row(r));
+    for (const rows of [scriptedRows, demoRows]) {
+      expect(byName(rows)).toEqual(G_GROUPED);
+      const names = byName(rows);
+      const dated = namedModel(G_REAL);
+      for (const row of rows) {
+        const was = dated.row(dated.find(row.sha)!);
+        expect([row.lane, row.color], names[row.row]).toEqual([was.lane, was.color]);
+        expect(
+          row.parents.map(p => names[p.row]),
+          names[row.row],
+        ).toEqual(was.parents.map(p => G_REAL[p.row]!.name));
+      }
+      // Parents always below their children.
+      expect(rows.every(r => r.parents.every(p => p.row > r.row))).toBe(true);
+    }
     backend.dispose();
   });
 
