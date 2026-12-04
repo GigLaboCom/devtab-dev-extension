@@ -1,0 +1,44 @@
+- radiogroup "Task":
+  - radio "Convert"
+  - radio "Icons" [checked]
+- button "Clear"
+- group "favicon.ico":
+  - text: favicon.ico
+  - checkbox "16" [checked]
+  - text: "16"
+  - checkbox "32" [checked]
+  - text: "32"
+  - checkbox "48" [checked]
+  - text: "48"
+  - checkbox "64"
+  - text: "64"
+  - checkbox "128"
+  - text: "128"
+  - checkbox "256"
+  - text: "256"
+- text: ICO images
+- combobox "ICO images": PNG
+- group "PNG sets":
+  - text: PNG sets
+  - checkbox "Favicon" [checked]
+  - text: Favicon
+  - checkbox "Extension"
+  - text: Extension
+  - checkbox "PWA"
+  - text: PWA
+- text: Background
+- textbox "Background": "#ffffff"
+- button "Make icons"
+- text: Source Drop an image here, paste it, or
+- button "Choose image"
+- paragraph: A square image of 512 px or more, or an SVG, makes the sharpest icons
+- list "Source":
+  - listitem:
+    - paragraph: logo.svg
+    - paragraph: SVG · 24 × 24 · 258 bytes
+    - status:
+      - paragraph: "This SVG has no width and height: its own size comes from its viewBox (24 × 24)."
+- text: Icons
+- paragraph: Press Make icons to make the files.
+- paragraph: "Kept in the history: the settings and the images’ types and sizes — never the pictures or file names."
+- paragraph

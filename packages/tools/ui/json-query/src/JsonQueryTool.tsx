@@ -325,7 +325,7 @@ const JsonQueryBody = ({ input: initial, host, restore }: ToolProps): ReactEleme
           {refusalWords(TEXT, locale, shown)}
         </ToolMessage>
       ) : (
-        <p role="status" className="m-0 flex min-h-5 items-center gap-2 text-sm" data-status>
+        <p role="status" className="m-0 flex min-h-5 items-center gap-2 text-sm" data-status data-doc="status">
           <span>{status}</span>
           {slow && <span className="text-muted-foreground">{TEXT.running}</span>}
         </p>
@@ -342,7 +342,11 @@ const JsonQueryBody = ({ input: initial, host, restore }: ToolProps): ReactEleme
             value={document}
             onValueChange={next => edit({ document: next })}
           />
-          <ToolMessage tone={tooLong || currentDocError ? 'error' : 'note'} role="status" data-field="document">
+          <ToolMessage
+            tone={tooLong || currentDocError ? 'error' : 'note'}
+            role="status"
+            data-field="document"
+            data-doc="document-note">
             {tooLong ? (
               TEXT.status.documentTooLong
             ) : currentDocError ? (

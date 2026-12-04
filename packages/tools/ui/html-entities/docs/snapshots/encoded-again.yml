@@ -1,0 +1,17 @@
+- radiogroup "Direction":
+  - radio "Encode" [checked]
+  - radio "Decode"
+- text: Encode
+- combobox "Encode": Only & < > " '
+- text: Numbers as
+- combobox "Numbers as" [disabled]: Decimal
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Text to escape
+  - text: "&lt;p&gt;Tom &amp; Jerry&lt;/p&gt; &copy 2024 &nbps;"
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": "&amp;lt;p&amp;gt;Tom &amp;amp; Jerry&amp;lt;/p&amp;gt; &amp;copy 2024 &amp;nbps;"
+- status: "The input already contains HTML references. They are encoded again: &amp; becomes &amp;amp;."

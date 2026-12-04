@@ -1,0 +1,18 @@
+- radiogroup "Direction":
+  - radio "Encode" [checked]
+  - radio "Decode"
+- text: Alphabet
+- combobox "Alphabet": Standard
+- checkbox "Padding" [checked]
+- text: Padding Line length
+- combobox "Line length": No wrapping
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Text to encode
+  - text: subjects?_d
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": c3ViamVjdHM/X2Q=
+- status

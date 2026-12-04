@@ -1,0 +1,25 @@
+- text: Language
+- combobox "Language": Auto (JavaScript)
+- text: Indent
+- combobox "Indent": 2 spaces
+- text: Line width
+- combobox "Line width": "80"
+- button "Open file"
+- checkbox "Semicolons" [checked]
+- text: Semicolons Quotes
+- radiogroup "Quotes":
+  - radio "Double" [checked]
+  - radio "Single"
+- text: Trailing commas
+- combobox "Trailing commas": All
+- text: Code
+- textbox "Code":
+  - /placeholder: "Paste code: JavaScript, CSS, HTML, XML…"
+  - text: "const a = { b: 1,, };"
+- status:
+  - 'button "Line 2, column 8: Unexpected token"'
+- text: Formatted
+- button "Copy" [disabled]
+- button "Save" [disabled]
+- textbox "Formatted"
+- status

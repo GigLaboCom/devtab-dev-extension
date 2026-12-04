@@ -1,0 +1,113 @@
+# The Code Formatter's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 2 (main: a JavaScript function put in the project's style), 3 (a syntax
+# error with its place) and 4 (XML on one line) of the tool's specification §2. Nothing in the tool reads the clock.
+version: 1
+tool: code-format
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.code
+        text: 'function greet(name){const text="Hello, "+name;return text}'
+        expect:
+          - at: ui:options.language
+            says: ui:options.autoOf
+            with:
+              language: JavaScript
+          - at: ui:panes.formatted
+            value: |
+              function greet(name) {
+                const text = "Hello, " + name;
+                return text;
+              }
+        shot: formatted
+        hold: 6600
+      - id: quotes
+        do: click
+        at: ui:options.quoteSingle
+        expect:
+          - at: ui:panes.formatted
+            value: |
+              function greet(name) {
+                const text = 'Hello, ' + name;
+                return text;
+              }
+        focus: ui:panes.formatted
+        shot: single-quotes
+        hold: 5200
+      - id: semicolons
+        do: click
+        at: ui:options.semicolons
+        expect:
+          - at: ui:options.semicolons
+            state: unchecked
+          - at: ui:panes.formatted
+            value: |
+              function greet(name) {
+                const text = 'Hello, ' + name
+                return text
+              }
+        focus: ui:panes.formatted
+        shot: no-semicolons
+        hold: 5000
+  - id: error
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.code
+        text: |-
+          const a = {
+            b: 1,,
+          };
+        expect:
+          - at: doc:status
+            says: ui:status.errorAt
+            with:
+              line: 2
+              column: 8
+              message: Unexpected token
+        shot: error
+        hold: 7300
+  - id: xml
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.code
+        text: '<?xml version="1.0" encoding="UTF-8"?><note id="1"><to>Ann</to><body>Hi <b>there</b></body></note>'
+        expect:
+          - at: ui:options.language
+            says: ui:options.autoOf
+            with:
+              language: XML
+          - at: ui:panes.formatted
+            value: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <note id="1">
+                <to>Ann</to>
+                <body>Hi <b>there</b></body>
+              </note>
+        shot: xml
+        hold: 7000
+      - id: indent
+        do: choose
+        at: ui:options.indent
+        option: ui:options.spaces4
+        expect:
+          - at: ui:panes.formatted
+            value: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <note id="1">
+                  <to>Ann</to>
+                  <body>Hi <b>there</b></body>
+              </note>
+        focus: ui:panes.formatted
+        shot: xml-indent
+        hold: 4400

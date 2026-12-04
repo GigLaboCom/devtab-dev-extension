@@ -1,0 +1,62 @@
+- radiogroup "Task":
+  - radio "Explain" [checked]
+  - radio "Match"
+  - radio "Split"
+  - radio "Summarize"
+- text: Block
+- textbox "Block":
+  - /placeholder: 10.0.12.5/22 or 2001:db8::/48
+  - text: 10.0.12.5/22
+- paragraph: A CIDR block (10.0.12.0/22), an address with a netmask (10.0.12.0 255.255.252.0) or a wildcard mask (10.0.12.0 0.0.3.255), or one address.
+- status:
+  - paragraph: "Host bits are set: 10.0.12.5/22 is the address 10.0.12.5 in the block 10.0.12.0/22."
+- group "Block details":
+  - text: Network
+  - status "Network": 10.0.12.0/22
+  - button "Copy network"
+  - text: Netmask
+  - status "Netmask": 255.255.252.0
+  - button "Copy netmask"
+  - text: Wildcard mask
+  - status "Wildcard mask": 0.0.3.255
+  - button "Copy wildcard mask"
+  - text: Prefix length
+  - status "Prefix length": "22"
+  - button "Copy prefix length"
+  - text: First address
+  - status "First address": 10.0.12.0
+  - button "Copy first address"
+  - text: Last address
+  - status "Last address": 10.0.15.255
+  - button "Copy last address"
+  - text: Broadcast
+  - status "Broadcast": 10.0.15.255
+  - button "Copy broadcast"
+  - text: Usable hosts
+  - status "Usable hosts": 10.0.12.1 – 10.0.15.254
+  - button "Copy usable hosts"
+  - text: Usable host count
+  - status "Usable host count": 1,022
+  - button "Copy usable host count"
+  - text: All but the network and broadcast addresses. Addresses
+  - status "Addresses": 1,024 (2^10)
+  - button "Copy addresses"
+  - text: Address
+  - status "Address": 10.0.12.5
+  - button "Copy address"
+  - text: Binary
+  - status "Binary": 00001010.00000000.00001100.00000101
+  - button "Copy binary"
+  - text: The first 22 bits are the network, the last 10 the host. Integer
+  - status "Integer": "167775237"
+  - button "Copy integer"
+  - text: Hex
+  - status "Hex": "0x0a000c05"
+  - button "Copy hex"
+  - text: Reverse DNS name
+  - status "Reverse DNS name": 5.12.0.10.in-addr.arpa
+  - button "Copy reverse DNS name"
+  - text: "The name only: nothing is looked up. Kind"
+  - status "Kind": Private-Use
+  - button "Copy kind"
+  - text: "RFC 1918 · IANA IPv4 Special-Purpose Address Space: 10.0.0.0/8 · globally reachable: no"

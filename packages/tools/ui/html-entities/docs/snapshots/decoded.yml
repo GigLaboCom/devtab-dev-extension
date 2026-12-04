@@ -1,0 +1,13 @@
+- radiogroup "Direction":
+  - radio "Encode"
+  - radio "Decode" [checked]
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Text with &amp; and other references
+  - text: "&lt;p&gt;Tom &amp; Jerry&lt;/p&gt; &copy 2024 &nbps;"
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": <p>Tom & Jerry</p> © 2024 &nbps;
+- status: "Not recognised, left as is: &nbps;"

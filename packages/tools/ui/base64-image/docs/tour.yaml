@@ -1,0 +1,68 @@
+# The Base64 Image tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 (main: an icon into CSS) and scenario 4 (decode: a data URI that
+# declares another type) of the tool's specification §2. fixtures/logo.png is a 32 × 32 blue disc, 136 bytes, written
+# by a short Python script (a palette PNG, 1 bit per pixel, zlib level 9; the same bytes every run). The output forms'
+# names (CSS url(), HTML <img>) are not in the catalogue, so the main tour picks CSS url() with the keyboard: «c» on
+# the closed list Output chooses the item that starts with it, as a person typing ahead would.
+version: 1
+tool: base64-image
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: image
+        do: file
+        at: ui:drop.choose
+        fixture: logo.png
+        expect:
+          - at: ui:facts.ofImage
+            says: PNG (image/png)
+          - at: ui:panes.result
+            value: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAQMAAABJtOi3AAAABlBMVEX///8lY+sSTFThAAAAPUlEQVR42mNgQAPyP4BE/T8g8f8/AwPz//8HIAT7//8PGPj///8AIeT///9BGoHQCzYKYTLYIoiVYMtRAABhDUS5hb7kUgAAAABJRU5ErkJggg==
+        shot: encoded
+        hold: 5600
+      - id: css
+        do: press
+        at: ui:options.output
+        keys: c
+        expect:
+          - at: ui:panes.result
+            value: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAQMAAABJtOi3AAAABlBMVEX///8lY+sSTFThAAAAPUlEQVR42mNgQAPyP4BE/T8g8f8/AwPz//8HIAT7//8PGPj///8AIeT///9BGoHQCzYKYTLYIoiVYMtRAABhDUS5hb7kUgAAAABJRU5ErkJggg==")
+        focus: ui:panes.result
+        shot: css
+        hold: 5400
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAQMAAABJtOi3AAAABlBMVEX///8lY+sSTFThAAAAPUlEQVR42mNgQAPyP4BE/T8g8f8/AwPz//8HIAT7//8PGPj///8AIeT///9BGoHQCzYKYTLYIoiVYMtRAABhDUS5hb7kUgAAAABJRU5ErkJggg==")
+        hold: 3600
+  - id: decode
+    steps:
+      - id: mode
+        do: click
+        at: ui:options.decode
+        expect:
+          - at: ui:panes.input
+            state: visible
+        hold: 4000
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: data:image/gif;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAQMAAABJtOi3AAAABlBMVEX///8lY+sSTFThAAAAPUlEQVR42mNgQAPyP4BE/T8g8f8/AwPz//8HIAT7//8PGPj///8AIeT///9BGoHQCzYKYTLYIoiVYMtRAABhDUS5hb7kUgAAAABJRU5ErkJggg==
+        expect:
+          - at: ui:facts.ofImage
+            says: PNG (image/png)
+          - at: doc:panes
+            says: ui:messages.declaredMismatch
+            with:
+              declared: image/gif
+              type: PNG
+        shot: declared
+        hold: 6400

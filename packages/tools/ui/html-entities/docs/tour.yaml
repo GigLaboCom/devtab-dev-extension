@@ -1,0 +1,78 @@
+# The HTML Entities tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 2 and 3 (main) and 5, 1, 4 and 6 (decode) of the tool's
+# specification §2.
+version: 1
+tool: html-entities
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: <p>Tom & 'Jerry' — café</p>
+        expect:
+          - at: ui:panes.result
+            value: '&lt;p&gt;Tom &amp; &#39;Jerry&#39; — café&lt;/p&gt;'
+        focus: doc:pane.result
+        shot: encoded
+        hold: 6000
+      - id: scope
+        do: choose
+        at:
+          at: ui:options.scope
+          role: combobox
+        option: ui:scopes.nonAscii
+        expect:
+          - at: ui:panes.result
+            value: '&lt;p&gt;Tom &amp; &#39;Jerry&#39; &#8212; caf&#233;&lt;/p&gt;'
+        shot: non-ascii
+        hold: 5500
+      - id: format
+        do: choose
+        at: ui:options.numbersAs
+        option: ui:formats.hex
+        expect:
+          - at: ui:panes.result
+            value: '&lt;p&gt;Tom &amp; &#39;Jerry&#39; &#x2014; caf&#xE9;&lt;/p&gt;'
+        shot: hex
+        hold: 4000
+      - id: copy
+        do: click
+        at:
+          at: kit:copy.copy
+          in: doc:pane.result
+        expect:
+          - copied: '&lt;p&gt;Tom &amp; &#39;Jerry&#39; &#x2014; caf&#xE9;&lt;/p&gt;'
+        hold: 3200
+  - id: decode
+    steps:
+      - id: again
+        do: paste
+        at: ui:panes.input
+        text: '&lt;p&gt;Tom &amp; Jerry&lt;/p&gt; &copy 2024 &nbps;'
+        expect:
+          - at: ui:panes.result
+            value: '&amp;lt;p&amp;gt;Tom &amp;amp; Jerry&amp;lt;/p&amp;gt; &amp;copy 2024 &amp;nbps;'
+          - at: doc:pane.result
+            says: ui:notes.encodedAgain
+        shot: encoded-again
+        hold: 5200
+      - id: decode
+        do: click
+        at: ui:options.decode
+        expect:
+          - at: ui:panes.result
+            value: '<p>Tom & Jerry</p> © 2024 &nbps;'
+          - at: doc:pane.result
+            says: ui:notes.unknown
+            with:
+              names: '&nbps;'
+        shot: decoded
+        hold: 6900

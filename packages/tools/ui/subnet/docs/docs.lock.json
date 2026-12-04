@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "tool": "subnet",
+  "facts": "0729259b0e1d3e28",
+  "tours": {
+    "main": {
+      "source": "e8fe62803406cd35",
+      "checkpoints": {
+        "explained": "43a6dcaa560ed6e9",
+        "split": "54961e0db4304b30"
+      }
+    },
+    "count": {
+      "source": "871787dd9c8bee72",
+      "checkpoints": {
+        "split-count": "88a146384fec004a"
+      }
+    },
+    "match": {
+      "source": "9448f67d625aa2fe",
+      "checkpoints": {
+        "matched": "c2a686d9ea5846b5"
+      }
+    },
+    "summarize": {
+      "source": "5f90d10c8dfe7f02",
+      "checkpoints": {
+        "summarized": "bf4b67d55196250a"
+      }
+    }
+  },
+  "pages": {
+    "en": {
+      "front": "a53274ec9ea5dec2",
+      "sections": {
+        "_top": {
+          "text": "d240f01895264c62",
+          "refs": "0917a022a1104e0e"
+        },
+        "how": {
+          "text": "c31762f70fce6605",
+          "refs": "dbcaf5fd358ec211"
+        },
+        "steps": {
+          "text": "cc3ae244c6d2dce4",
+          "refs": "df08a0c088f38acd"
+        },
+        "settings": {
+          "text": "eac7553844d08383",
+          "refs": "aa0166bef3d9467b"
+        },
+        "limits": {
+          "text": "2378afb4fd3d0607",
+          "refs": "93b6571506e69d04"
+        },
+        "privacy": {
+          "text": "30f2b5a4b1ffe292",
+          "refs": "4650a78357f15afb"
+        },
+        "new-tab": {
+          "text": "0ec3284bedd6dc44",
+          "refs": "241a95032ba48577"
+        },
+        "related": {
+          "text": "a80875a5ef6ed01d",
+          "refs": "7f8b85dbb5bbf36c"
+        }
+      }
+    }
+  }
+}

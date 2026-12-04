@@ -461,7 +461,7 @@ const SubnetBody = ({ input: initial, host, restore }: ToolProps): ReactElement 
               </>
             )}
           </div>
-          <div id="subnet-split-message" role="status" data-field="split">
+          <div id="subnet-split-message" role="status" data-field="split" data-doc="split-status">
             {planState.kind === 'error' && (
               <ToolMessage tone="error" role={undefined}>
                 {planState.message}
@@ -558,7 +558,7 @@ const SubnetBody = ({ input: initial, host, restore }: ToolProps): ReactElement 
               <ListMessages report={match?.blocks} field="blocks" />
             </ToolPane>
           </ToolPanes>
-          <div role="status" className="flex items-center gap-2">
+          <div role="status" className="flex items-center gap-2" data-doc="match-status">
             {match && match.rows.length > 0 && (
               <span data-status="match">{matchWords(TEXT, match.inside, match.rows.length)}</span>
             )}

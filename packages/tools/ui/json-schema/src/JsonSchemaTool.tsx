@@ -498,7 +498,11 @@ const JsonSchemaBody = ({ input: initial, host, restore }: ToolProps): ReactElem
                 value={schema}
                 onValueChange={next => editValidate({ schema: next })}
               />
-              <ToolMessage tone={schemaTooLong || schemaError ? 'error' : 'note'} role="status" data-field="schema">
+              <ToolMessage
+                tone={schemaTooLong || schemaError ? 'error' : 'note'}
+                role="status"
+                data-field="schema"
+                data-doc="schema-note">
                 {schemaTooLong ? (
                   TEXT.messages.schemaTooLong(megabytes(MAX_SCHEMA))
                 ) : schemaError ? (
@@ -725,7 +729,7 @@ const JsonSchemaBody = ({ input: initial, host, restore }: ToolProps): ReactElem
           {refusal}
         </ToolMessage>
       ) : task === 'validate' ? (
-        <p role="status" className="m-0 flex min-h-5 items-center gap-2 text-sm" data-status>
+        <p role="status" className="m-0 flex min-h-5 items-center gap-2 text-sm" data-status data-doc="status">
           <span>{status}</span>
           {running}
         </p>

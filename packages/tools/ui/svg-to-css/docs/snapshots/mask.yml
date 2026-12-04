@@ -1,0 +1,25 @@
+- text: Output
+- combobox "Output": mask-image
+- radiogroup "Encoding":
+  - radio "URL-encoded" [checked]
+  - radio "Base64"
+- checkbox "Minify" [checked]
+- text: Minify
+- button "Open file"
+- text: SVG
+- textbox "SVG":
+  - /placeholder: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">…</svg>
+  - text: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>
+- status
+- text: CSS
+- button "Copy"
+- textbox "CSS": "mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='4'/%3E%3C/svg%3E\");"
+- status:
+  - paragraph: "126 characters · Base64: 154"
+- text: Preview
+- figure "As an image":
+  - img "Preview of the SVG"
+  - text: As an image
+- figure "As a mask":
+  - img "Preview of the SVG as a mask"
+  - text: As a mask

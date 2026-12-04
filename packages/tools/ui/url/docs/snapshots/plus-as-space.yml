@@ -1,0 +1,16 @@
+- radiogroup "Mode":
+  - radio "Encode"
+  - radio "Decode" [checked]
+  - radio "Parse"
+- checkbox "Decode + as space" [checked]
+- text: Decode + as space
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Text with %XX to decode
+  - text: name=John+Smith%21
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": name=John Smith!
+- status

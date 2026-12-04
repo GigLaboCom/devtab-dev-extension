@@ -1,0 +1,45 @@
+- text: Text
+- textbox "Text":
+  - /placeholder: Paste names or text, one per line
+  - text: XMLHttpRequest
+- status: Each line is converted on its own. Words split at spaces, punctuation, _ - . / and at case changes.
+- group "Cases":
+  - text: camelCase
+  - textbox "camelCase": xmlHttpRequest
+  - button "Copy camelCase": Copy
+  - text: PascalCase
+  - textbox "PascalCase": XmlHttpRequest
+  - button "Copy PascalCase": Copy
+  - text: snake_case
+  - textbox "snake_case": xml_http_request
+  - button "Copy snake_case": Copy
+  - text: CONSTANT_CASE
+  - textbox "CONSTANT_CASE": XML_HTTP_REQUEST
+  - button "Copy CONSTANT_CASE": Copy
+  - text: kebab-case
+  - textbox "kebab-case": xml-http-request
+  - button "Copy kebab-case": Copy
+  - text: UPPER-KEBAB-CASE
+  - textbox "UPPER-KEBAB-CASE": XML-HTTP-REQUEST
+  - button "Copy UPPER-KEBAB-CASE": Copy
+  - text: Train-Case
+  - textbox "Train-Case": Xml-Http-Request
+  - button "Copy Train-Case": Copy
+  - text: dot.case
+  - textbox "dot.case": xml.http.request
+  - button "Copy dot.case": Copy
+  - text: path/case
+  - textbox "path/case": xml/http/request
+  - button "Copy path/case": Copy
+  - text: Title Case
+  - textbox "Title Case": XML Http Request
+  - button "Copy Title Case": Copy
+  - text: Sentence case
+  - textbox "Sentence case": XML http request
+  - button "Copy Sentence case": Copy
+  - text: lower case
+  - textbox "lower case": xmlhttprequest
+  - button "Copy lower case": Copy
+  - text: UPPER CASE
+  - textbox "UPPER CASE": XMLHTTPREQUEST
+  - button "Copy UPPER CASE": Copy

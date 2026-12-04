@@ -1,0 +1,147 @@
+- text: Text
+- textbox "Text":
+  - /placeholder: Paste a string to inspect
+  - text: Привет мир
+- status
+- region "Summary":
+  - heading "Summary" [level=3]
+  - button "Copy summary"
+  - term: Characters
+  - definition: "10"
+  - term: Code points
+  - definition: "10"
+  - term: UTF-16 code units
+  - definition: "10"
+  - term: UTF-8 bytes
+  - definition: "19"
+  - term: UTF-16 bytes
+  - definition: "20"
+  - term: Words
+  - definition: "2"
+  - term: Lines
+  - definition: "1"
+  - term: Normalization
+  - definition: NFC and NFD
+  - paragraph: NFC leaves it as it is; NFD leaves it as it is; NFKC leaves it as it is; NFKD leaves it as it is.
+  - paragraph: Counted with this browser’s Unicode data (17.0 or later).
+- status "Warnings"
+- region "Visible text":
+  - heading "Visible text" [level=3]
+  - region "The text with its invisible characters marked": Привет мир
+- region "Characters":
+  - heading "Characters" [level=3]
+  - button "Copy table"
+  - region "Characters, one row per code point":
+    - table "Characters":
+      - rowgroup:
+        - row "# Char Code point Name Category Script UTF-8 UTF-16 Escape":
+          - columnheader "#"
+          - columnheader "Char"
+          - columnheader "Code point"
+          - columnheader "Name"
+          - columnheader "Category"
+          - columnheader "Script"
+          - columnheader "UTF-8"
+          - columnheader "UTF-16"
+          - columnheader "Escape"
+      - rowgroup:
+        - row "1 П U+041F — Lu Uppercase Letter Cyrillic D0 9F 041F \\u041F":
+          - cell "1"
+          - cell "П"
+          - cell "U+041F"
+          - cell "—"
+          - cell "Lu Uppercase Letter"
+          - cell "Cyrillic"
+          - cell "D0 9F"
+          - cell "041F"
+          - cell "\\u041F"
+        - row "2 р U+0440 — Ll Lowercase Letter Cyrillic D1 80 0440 \\u0440":
+          - cell "2"
+          - cell "р"
+          - cell "U+0440"
+          - cell "—"
+          - cell "Ll Lowercase Letter"
+          - cell "Cyrillic"
+          - cell "D1 80"
+          - cell "0440"
+          - cell "\\u0440"
+        - row "3 и U+0438 — Ll Lowercase Letter Cyrillic D0 B8 0438 \\u0438":
+          - cell "3"
+          - cell "и"
+          - cell "U+0438"
+          - cell "—"
+          - cell "Ll Lowercase Letter"
+          - cell "Cyrillic"
+          - cell "D0 B8"
+          - cell "0438"
+          - cell "\\u0438"
+        - row "4 в U+0432 — Ll Lowercase Letter Cyrillic D0 B2 0432 \\u0432":
+          - cell "4"
+          - cell "в"
+          - cell "U+0432"
+          - cell "—"
+          - cell "Ll Lowercase Letter"
+          - cell "Cyrillic"
+          - cell "D0 B2"
+          - cell "0432"
+          - cell "\\u0432"
+        - row "5 е U+0435 — Ll Lowercase Letter Cyrillic D0 B5 0435 \\u0435":
+          - cell "5"
+          - cell "е"
+          - cell "U+0435"
+          - cell "—"
+          - cell "Ll Lowercase Letter"
+          - cell "Cyrillic"
+          - cell "D0 B5"
+          - cell "0435"
+          - cell "\\u0435"
+        - row "6 т U+0442 — Ll Lowercase Letter Cyrillic D1 82 0442 \\u0442":
+          - cell "6"
+          - cell "т"
+          - cell "U+0442"
+          - cell "—"
+          - cell "Ll Lowercase Letter"
+          - cell "Cyrillic"
+          - cell "D1 82"
+          - cell "0442"
+          - cell "\\u0442"
+        - row "7 U+0020 SPACE Zs Space Separator Common 20 0020 \\u0020":
+          - cell "7"
+          - cell
+          - cell "U+0020"
+          - cell "SPACE"
+          - cell "Zs Space Separator"
+          - cell "Common"
+          - cell "20"
+          - cell "0020"
+          - cell "\\u0020"
+        - row "8 м U+043C — Ll Lowercase Letter Cyrillic D0 BC 043C \\u043C":
+          - cell "8"
+          - cell "м"
+          - cell "U+043C"
+          - cell "—"
+          - cell "Ll Lowercase Letter"
+          - cell "Cyrillic"
+          - cell "D0 BC"
+          - cell "043C"
+          - cell "\\u043C"
+        - row "9 и U+0438 — Ll Lowercase Letter Cyrillic D0 B8 0438 \\u0438":
+          - cell "9"
+          - cell "и"
+          - cell "U+0438"
+          - cell "—"
+          - cell "Ll Lowercase Letter"
+          - cell "Cyrillic"
+          - cell "D0 B8"
+          - cell "0438"
+          - cell "\\u0438"
+        - row "10 р U+0440 — Ll Lowercase Letter Cyrillic D1 80 0440 \\u0440":
+          - cell "10"
+          - cell "р"
+          - cell "U+0440"
+          - cell "—"
+          - cell "Ll Lowercase Letter"
+          - cell "Cyrillic"
+          - cell "D1 80"
+          - cell "0440"
+          - cell "\\u0440"

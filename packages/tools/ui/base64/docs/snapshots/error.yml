@@ -1,0 +1,14 @@
+- radiogroup "Direction":
+  - radio "Encode"
+  - radio "Decode" [checked]
+- paragraph: Accepts standard and URL-safe alphabets, with or without padding.
+- button "Swap" [disabled]
+- text: Input
+- textbox "Input":
+  - /placeholder: Base64 to decode
+  - text: YWRtaW46c2VjcmV0=
+- status: "Line 1, column 17: misplaced padding \"=\""
+- text: Result
+- button "Copy" [disabled]
+- textbox "Result"
+- status

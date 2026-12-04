@@ -1,0 +1,16 @@
+- radiogroup "Task":
+  - radio "Explain"
+  - radio "Match"
+  - radio "Split"
+  - radio "Summarize" [checked]
+- text: Blocks and ranges
+- textbox "Blocks and ranges":
+  - /placeholder: "10.0.0.0/24\n10.0.1.0/24\n192.168.0.5 - 192.168.0.20"
+  - text: 10.0.0.0/24 10.0.1.0/24 10.0.2.0/23 10.0.4.0/24
+- paragraph: "One per line or comma-separated: CIDR blocks, addresses with masks, single addresses, ranges a - b. Text after # is skipped."
+- status
+- text: Summary
+- button "Copy all"
+- status: 4 entries → 2 blocks · 1,280 addresses
+- textbox "Summary": 10.0.0.0/22 10.0.4.0/24
+- status

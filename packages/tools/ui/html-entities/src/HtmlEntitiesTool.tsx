@@ -298,6 +298,7 @@ const HtmlEntitiesBody = ({ input: initial, host, restore }: ToolProps): ReactEl
         <ToolPane
           label={TEXT.panes.result}
           htmlFor="html-entities-output"
+          doc="result"
           actions={<CopyButton value={outcome.output} onCopied={() => take('copy')} />}>
           <ResultField id="html-entities-output" className={code} spellCheck={false} value={outcome.output} />
           {outcome.notes.length === 0 ? (

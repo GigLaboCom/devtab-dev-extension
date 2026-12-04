@@ -1,0 +1,52 @@
+- text: Query
+- textbox "Query":
+  - /placeholder: $.store.book[?@.price < 10].title
+  - text: $.store.book[*].author
+- paragraph: "JSONPath as RFC 9535 defines it: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value()."
+- status
+- status: 4 results
+- text: Document
+- textbox "Document":
+  - /placeholder: "{\"store\": {\"book\": [{\"title\": \"Sayings of the Century\", \"price\": 8.95}]}}"
+  - text: "{ \"store\": { \"book\": [ { \"category\": \"reference\", \"author\": \"Nigel Rees\", \"title\": \"Sayings of the Century\", \"price\": 8.95 }, { \"category\": \"fiction\", \"author\": \"Evelyn Waugh\", \"title\": \"Sword of Honour\", \"price\": 12.99 }, { \"category\": \"fiction\", \"author\": \"Herman Melville\", \"title\": \"Moby Dick\", \"isbn\": \"0-553-21311-3\", \"price\": 8.99 }, { \"category\": \"fiction\", \"author\": \"J. R. R. Tolkien\", \"title\": \"The Lord of the Rings\", \"isbn\": \"0-395-19395-8\", \"price\": 22.99 } ], \"bicycle\": { \"color\": \"red\", \"price\": 399 } } }"
+- status
+- text: Results
+- button "Copy values"
+- button "Copy paths"
+- table "Results":
+  - rowgroup:
+    - row "# Path Value Copy":
+      - columnheader "#"
+      - columnheader "Path"
+      - columnheader "Value"
+      - columnheader "Copy"
+  - rowgroup:
+    - row "1 $['store']['book'][0]['author'] \"Nigel Rees\" Copy path 1 Copy value 1":
+      - cell "1"
+      - cell "$['store']['book'][0]['author']"
+      - cell "\"Nigel Rees\""
+      - cell "Copy path 1 Copy value 1":
+        - button "Copy path 1"
+        - button "Copy value 1"
+    - row "2 $['store']['book'][1]['author'] \"Evelyn Waugh\" Copy path 2 Copy value 2":
+      - cell "2"
+      - cell "$['store']['book'][1]['author']"
+      - cell "\"Evelyn Waugh\""
+      - cell "Copy path 2 Copy value 2":
+        - button "Copy path 2"
+        - button "Copy value 2"
+    - row "3 $['store']['book'][2]['author'] \"Herman Melville\" Copy path 3 Copy value 3":
+      - cell "3"
+      - cell "$['store']['book'][2]['author']"
+      - cell "\"Herman Melville\""
+      - cell "Copy path 3 Copy value 3":
+        - button "Copy path 3"
+        - button "Copy value 3"
+    - row "4 $['store']['book'][3]['author'] \"J. R. R. Tolkien\" Copy path 4 Copy value 4":
+      - cell "4"
+      - cell "$['store']['book'][3]['author']"
+      - cell "\"J. R. R. Tolkien\""
+      - cell "Copy path 4 Copy value 4":
+        - button "Copy path 4"
+        - button "Copy value 4"
+- status

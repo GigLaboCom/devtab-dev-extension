@@ -462,6 +462,7 @@ const YamlJsonBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
           <InputField
             ref={field}
             id="yaml-json-input"
+            data-doc="input"
             className={code}
             spellCheck={false}
             placeholder={toJson ? TEXT.sampleYaml : TEXT.sampleJson}
@@ -478,7 +479,7 @@ const YamlJsonBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
             }}
           />
           {/* Changes while typing: read out politely (status), as the JSON tool does — never as an alert. */}
-          <ToolMessage tone={tone} role="status" data-part="status" data-stale={stale || undefined}>
+          <ToolMessage tone={tone} role="status" data-part="status" data-doc="status" data-stale={stale || undefined}>
             {status}
           </ToolMessage>
         </ToolPane>
@@ -501,7 +502,14 @@ const YamlJsonBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
             </>
           }>
           {fits ? (
-            <Textarea id="yaml-json-output" className={code} spellCheck={false} readOnly value={output} />
+            <Textarea
+              id="yaml-json-output"
+              data-doc="output"
+              className={code}
+              spellCheck={false}
+              readOnly
+              value={output}
+            />
           ) : (
             <p className="m-0 text-sm text-muted-foreground" data-part="summary">
               {summary}

@@ -1,0 +1,28 @@
+- radiogroup "Direction":
+  - radio "Encode" [checked]
+  - radio "Decode"
+- text: Output
+- combobox "Output": Base64
+- text: Alphabet
+- combobox "Alphabet": Standard
+- checkbox "Padding" [checked]
+- text: Padding Line length
+- combobox "Line length": No wrapping
+- button "Clear"
+- text: File Drop a file here, paste it, or
+- button "Choose file"
+- paragraph: Any file, up to 2 GiB
+- term: File
+- definition: report.pdf
+- term: Type
+- definition: PDF document (application/pdf)
+- term: Size
+- definition: 21 bytes
+- term: Base64 length
+- definition: 28 characters
+- status
+- text: Result
+- button "Copy"
+- button "Save"
+- textbox "Result": JVBERi0xLjcKJeLjz9MKJSVFT0YK
+- status

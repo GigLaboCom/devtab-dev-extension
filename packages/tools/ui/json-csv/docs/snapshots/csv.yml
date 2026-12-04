@@ -1,0 +1,28 @@
+- radiogroup "Direction":
+  - radio "JSON → CSV" [checked]
+  - radio "CSV → JSON"
+- text: Delimiter
+- combobox "Delimiter": Comma
+- checkbox "Header row" [checked]
+- text: Header row
+- button "Swap"
+- button "Open file"
+- checkbox "Flatten nested objects" [checked]
+- text: Flatten nested objects Line breaks
+- combobox "Line breaks": CRLF
+- checkbox "Quote all fields"
+- text: Quote all fields
+- checkbox "Protect from formulas" [checked]
+- text: Protect from formulas
+- checkbox "Add BOM (for Excel)"
+- text: Add BOM (for Excel) JSON
+- textbox "JSON":
+  - /placeholder: "[{\"id\": 1, \"name\": \"Ann\"}]"
+  - text: "[{\"id\":1,\"name\":\"Ann\",\"address\":{\"city\":\"Paris\"}},{\"id\":2,\"name\":\"Bob\"}]"
+- status: Valid JSON
+- text: CSV
+- button "Copy"
+- button "Save"
+- textbox "CSV": id,name,address.city 1,Ann,Paris 2,Bob,
+- status: 2 rows × 3 columns.
+- status: "Not kept by CSV: 1 empty string or missing key (an empty cell, like null); nesting (put back only by \"Nest dotted headers\")."

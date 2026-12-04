@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "tool": "sql-format",
+  "facts": "0d4f41b59b74a9d6",
+  "tours": {
+    "main": {
+      "source": "aede01f46ec90a9e",
+      "checkpoints": {
+        "formatted": "07a971b71c1812ee",
+        "lower": "637faa7da04146a2",
+        "tabular": "0084346aa660f48f"
+      }
+    },
+    "unclosed": {
+      "source": "c587ae794991827f",
+      "checkpoints": {
+        "unclosed": "80b03fed00c8bfed"
+      }
+    },
+    "dialect": {
+      "source": "eb34e15c81903e2e",
+      "checkpoints": {
+        "dialect-error": "2115cf8656ddd689",
+        "dialect-postgresql": "5deba98bdc4b9734"
+      }
+    }
+  },
+  "pages": {
+    "en": {
+      "front": "29780d8fa479dafd",
+      "sections": {
+        "_top": {
+          "text": "34621164a0f92ed9",
+          "refs": "5cda84833a745024"
+        },
+        "how": {
+          "text": "b4bfea1f86d5449f",
+          "refs": "5592771ca3c3caa9"
+        },
+        "steps": {
+          "text": "ddebd84ad0a0e8ee",
+          "refs": "2284f318f1f83ed4"
+        },
+        "settings": {
+          "text": "e08323ad4317dfa9",
+          "refs": "ae3db5f147642c25"
+        },
+        "limits": {
+          "text": "2378afb4fd3d0607",
+          "refs": "93b6571506e69d04"
+        },
+        "privacy": {
+          "text": "30f2b5a4b1ffe292",
+          "refs": "4650a78357f15afb"
+        },
+        "new-tab": {
+          "text": "0ec3284bedd6dc44",
+          "refs": "241a95032ba48577"
+        },
+        "related": {
+          "text": "a80875a5ef6ed01d",
+          "refs": "7f8b85dbb5bbf36c"
+        }
+      }
+    }
+  }
+}

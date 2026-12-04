@@ -1,0 +1,88 @@
+# The Compress / Decompress tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions:
+# page.<code>.md, {#step.<tour>.<step>}. The stories are scenarios 1 (main: a gzip cookie in Base64), 4 (brotli, which
+# Auto cannot recognise) and 8 (compress text) of the tool's specification §2. The format list's values are the
+# formats' own names, not catalogue words: the brotli tour picks brotli by typing its first letter on the closed list.
+# Nothing in the tool reads the clock.
+version: 1
+tool: compress
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: H4sIAAAAAAAAA8tIzcnJBwCGphA2BQAAAA==
+        expect:
+          - at: ui:panes.result
+            value: hello
+          - at: doc:sizes
+            says: ui:facts.recognised
+            with:
+              format: gzip
+              signature: '1f 8b'
+              sizes: '25 bytes → 5 bytes · ratio 0.20 : 1'
+        shot: decompressed
+        hold: 7300
+      - id: header
+        do: show
+        at: ui:header.label
+        zoom: 1.4
+        shot: header
+        hold: 5900
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: hello
+        hold: 3600
+  - id: brotli
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: CwKAaGVsbG8D
+        expect:
+          - at: doc:status
+            says: ui:errors.notRecognised
+        shot: not-recognised
+        hold: 5400
+      - id: choose
+        do: press
+        at: ui:options.format
+        keys: b
+        expect:
+          - at: ui:panes.result
+            value: hello
+        focus: ui:panes.result
+        shot: brotli
+        hold: 4200
+  - id: compress
+    steps:
+      - id: direction
+        do: click
+        at: ui:options.compress
+        expect:
+          - at: ui:options.compress
+            state: checked
+        hold: 3600
+      - id: text
+        do: paste
+        at: ui:panes.input
+        text: hello
+        expect:
+          - at: ui:panes.result
+            value: H4sIAAAAAAAA/8tIzcnJBwCGphA2BQAAAA==
+          - at: doc:sizes
+            says: ui:facts.plain
+            with:
+              format: gzip
+              sizes: '5 bytes → 25 bytes · ratio 0.20 : 1'
+        shot: compressed
+        hold: 5600

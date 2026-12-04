@@ -1,0 +1,18 @@
+- text: Generate Type
+- combobox "Type": UUID v5 (name, SHA-1)
+- text: Format
+- combobox "Format": Standard
+- checkbox "Uppercase"
+- text: Uppercase Namespace
+- combobox "Namespace": DNS
+- text: Name
+- textbox "Name":
+  - /placeholder: www.example.com
+  - text: www.example.com
+- text: Result
+- button "Copy"
+- textbox "Generated identifiers": 2ed6657d-e927-568b-95e1-2665a8aea6a2
+- paragraph
+- text: Inspect Paste a UUID or ULID
+- textbox "Paste a UUID or ULID":
+  - /placeholder: 017f22e2-79b0-7cc3-98c4-dc0c0c07398f

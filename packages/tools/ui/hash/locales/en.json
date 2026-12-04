@@ -14,6 +14,7 @@
   "options": {
     "input": "Input",
     "output": "Output",
+    "hmac": "HMAC",
     "modeText": "Text",
     "modeFile": "File",
     "key": "Key",

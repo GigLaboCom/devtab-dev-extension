@@ -1,0 +1,19 @@
+- radiogroup "Direction":
+  - radio "YAML → JSON" [checked]
+  - radio "JSON → YAML"
+- text: YAML version
+- combobox "YAML version": YAML 1.2
+- text: Indent
+- combobox "Indent": 2 spaces
+- button "Swap"
+- button "Open file"
+- text: YAML
+- textbox "YAML":
+  - /placeholder: "key: value"
+  - text: "apiVersion: v1 kind: Pod metadata: name: web"
+- status: Valid YAML
+- text: JSON
+- button "Copy"
+- button "Save"
+- textbox "JSON": "{ \"apiVersion\": \"v1\", \"kind\": \"Pod\", \"metadata\": { \"name\": \"web\" } }"
+- status: "JSON has no comments, anchors, tags or YAML styles: they are not carried over."

@@ -1,0 +1,140 @@
+# The RegExp tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 2 (main), 3 (named) and 5 (stopped) of the tool's
+# specification §2. The tour «stopped» waits for the worker's real limit of 1 second: the page's clock is fixed, its
+# timers are not, so the check holds; it is not filmed.
+version: 1
+tool: regexp
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: text
+        do: paste
+        at: ui:panes.testText
+        text: from 2026-11-19 to 2026-12-01
+        expect:
+          - at: ui:panes.matchesInText
+            says: from 2026-11-19 to 2026-12-01
+        hold: 2000
+      - id: pattern
+        do: paste
+        at: ui:panes.pattern
+        text: (\d{4})-(\d{2})-(\d{2})
+        expect:
+          - at: doc:status
+            says: ui:status.matches
+            with:
+              count: 2
+          - at: ui:panes.groups
+            says: '"2026"'
+        shot: matches
+        hold: 4800
+      - id: select
+        do: click
+        at:
+          at: ui:table.matchNumber
+          role: button
+          with:
+            number: 2
+        expect:
+          - at: ui:panes.groups
+            says: '"01"'
+          - at: ui:panes.groups
+            says: 27–29
+        focus: ui:panes.groups
+        shot: groups
+        hold: 4600
+      - id: replace
+        do: click
+        at: ui:options.replace
+        silent: true
+        expect:
+          - at: ui:options.replace
+            state: checked
+        hold: 700
+      - id: replacement
+        do: paste
+        at: ui:panes.replaceWith
+        text: $3.$2.$1
+        expect:
+          - at: ui:panes.result
+            value: from 19.11.2026 to 01.12.2026
+        focus: ui:panes.result
+        shot: replaced
+        hold: 4900
+  - id: named
+    steps:
+      - id: text
+        do: paste
+        at: ui:panes.testText
+        text: mail ann@example.com, bob@test.org
+        silent: true
+        expect:
+          - at: ui:panes.matchesInText
+            says: mail ann@example.com, bob@test.org
+        hold: 700
+      - id: pattern
+        do: paste
+        at: ui:panes.pattern
+        text: (?<user>\w+)@(?<host>[\w.]+)
+        expect:
+          - at: doc:status
+            says: ui:status.matches
+            with:
+              count: 2
+          - at: ui:panes.groups
+            says: user
+          - at: ui:panes.groups
+            says: host
+        shot: named-groups
+        hold: 5000
+      - id: replace
+        do: click
+        at: ui:options.replace
+        silent: true
+        expect:
+          - at: ui:options.replace
+            state: checked
+        hold: 700
+      - id: replacement
+        do: paste
+        at: ui:panes.replaceWith
+        text: '$<host>: $<user>'
+        expect:
+          - at: ui:panes.result
+            value: 'mail example.com: ann, test.org: bob'
+        shot: named-replaced
+        hold: 6500
+  - id: stopped
+    steps:
+      - id: text
+        do: paste
+        at: ui:panes.testText
+        text: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab
+        silent: true
+        expect:
+          - at: ui:panes.matchesInText
+            says: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab
+        hold: 700
+      - id: pattern
+        do: paste
+        at: ui:panes.pattern
+        text: ^(a+)+$
+        expect:
+          - at: doc:stopped
+            says: ui:messages.stopped
+            with:
+              count: 1
+          - at:
+              at: ui:options.allowLong
+              with:
+                count: 10
+            state: visible
+        shot: stopped
+        hold: 7600

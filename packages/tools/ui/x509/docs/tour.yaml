@@ -1,0 +1,75 @@
+# The X.509 Certificate tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions:
+# page.<code>.md, {#step.<tour>.<step>}. The certificates in fixtures/ are the published samples LEAF and CA of the
+# tool's specification §10 (test certificates made for it; their private keys were never kept): public data, no
+# secret. The stories are scenario 1 (main) and a short form of scenarios 2 and 4 (chain: two certificates in one
+# text, the second expired) of the specification §2. The clock holds the relative times fixed; the expectations name
+# the dates as the certificate writes them (ISO 8601), which no language changes.
+version: 1
+tool: x509
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        fixture: leaf.pem
+        expect:
+          - at: ui:summary.label
+            says: test.example.com
+          - at: ui:validity.title
+            says: '2050-01-01T00:00:00Z'
+        focus: ui:summary.label
+        shot: read
+        hold: 6400
+      - id: validity
+        do: show
+        at: ui:validity.title
+        zoom: 1.3
+        shot: validity
+        hold: 5700
+      - id: fingerprint
+        do: click
+        at:
+          at: kit:copy.copyName
+          with:
+            name: SHA-256
+        expect:
+          - copied: '9A:0F:75:02:BB:18:B0:85:BB:8F:7C:81:F8:9A:05:CB:44:22:5A:D9:B7:48:50:01:7F:E2:C4:80:07:35:D9:BD'
+        hold: 5900
+  - id: chain
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        fixture: leaf-and-ca.pem
+        expect:
+          - at: ui:summary.label
+            says: ui:summary.notIssuedBy
+          - at:
+              at: ui:chain.certificateN
+              with:
+                number: 2
+            state: visible
+        shot: chain
+        hold: 9000
+      - id: second
+        do: click
+        at:
+          at: ui:chain.certificateN
+          with:
+            number: 2
+        expect:
+          - at: ui:summary.label
+            says: 'Test Root CA, "Quoted"'
+          - at: ui:validity.title
+            says: '2025-01-01T00:00:00Z'
+        focus: ui:summary.label
+        shot: expired
+        hold: 6400

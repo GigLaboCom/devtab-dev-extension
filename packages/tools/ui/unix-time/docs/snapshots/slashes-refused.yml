@@ -1,0 +1,61 @@
+- text: Timestamp or date
+- textbox "Timestamp or date" [invalid]:
+  - /placeholder: 1700000000, 1700000000000 or 2023-11-14T22:13:20Z
+  - text: 14/11/2023
+- button "Now"
+- button "Clear"
+- status:
+  - paragraph: Dates with / or . are not read, the order of day and month differs between countries. Write 2023-11-14.
+- text: Unit
+- combobox "Unit" [disabled]: Auto
+- text: Time zone
+- combobox "Time zone": UTC
+- paragraph: UTC+00:00 · Coordinated Universal Time
+- term: Seconds
+- definition
+- definition:
+  - button "Copy seconds" [disabled]
+- term: Milliseconds
+- definition
+- definition:
+  - button "Copy milliseconds" [disabled]
+- term: Microseconds
+- definition
+- definition:
+  - button "Copy microseconds" [disabled]
+- term: Nanoseconds
+- definition
+- definition:
+  - button "Copy nanoseconds" [disabled]
+- term: ISO 8601, UTC
+- definition
+- definition:
+  - button "Copy ISO 8601 in UTC" [disabled]
+- term: RFC 2822
+- definition
+- definition:
+  - button "Copy RFC 2822" [disabled]
+- term: HTTP date
+- definition
+- definition:
+  - button "Copy HTTP date" [disabled]
+- term: Readable
+- definition
+- definition:
+  - button "Copy readable date" [disabled]
+- term: Day of week
+- definition
+- definition:
+  - button "Copy day of week" [disabled]
+- term: Day of year
+- definition
+- definition:
+  - button "Copy day of year" [disabled]
+- term: ISO week date
+- definition
+- definition:
+  - button "Copy ISO week date" [disabled]
+- term: Relative
+- definition
+- definition:
+  - button "Copy relative time" [disabled]

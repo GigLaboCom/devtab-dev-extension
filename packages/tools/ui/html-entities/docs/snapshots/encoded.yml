@@ -1,0 +1,17 @@
+- radiogroup "Direction":
+  - radio "Encode" [checked]
+  - radio "Decode"
+- text: Encode
+- combobox "Encode": Only & < > " '
+- text: Numbers as
+- combobox "Numbers as" [disabled]: Decimal
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Text to escape
+  - text: <p>Tom & 'Jerry' — café</p>
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": "&lt;p&gt;Tom &amp; &#39;Jerry&#39; — café&lt;/p&gt;"
+- status

@@ -1,0 +1,37 @@
+- radiogroup "Task":
+  - radio "Convert" [checked]
+  - radio "Icons"
+- button "Clear"
+- text: Format
+- combobox "Format": WebP
+- text: Quality
+- spinbutton "Quality": "80"
+- checkbox "Lossless"
+- text: Lossless Size
+- combobox "Size": Width
+- text: Width
+- spinbutton "Width": "160"
+- text: px
+- checkbox "Allow enlarging"
+- text: Allow enlarging
+- button "Convert"
+- text: Images Drop images here, paste one, or
+- button "Choose images"
+- paragraph: PNG, JPEG, WebP, GIF, BMP, ICO, AVIF or SVG · up to 20 files, 100 megapixels each
+- list "Images":
+  - listitem:
+    - paragraph: screenshot.png
+    - paragraph: PNG · 320 × 200 · 5,951 bytes (5.8 KiB)
+    - button "Remove screenshot.png"
+    - status
+- text: Results
+- list "Results":
+  - listitem:
+    - img "Preview of screenshot.webp"
+    - paragraph: screenshot.webp
+    - paragraph: WebP · 160 × 100 · <volatile>
+    - button "Save screenshot.webp": Save
+    - status
+- paragraph: "Metadata is not copied: EXIF (camera, date and GPS location), comments and colour profiles are dropped. Colours are converted to sRGB."
+- paragraph: "Kept in the history: the settings and the images’ types and sizes — never the pictures or file names."
+- paragraph: Converted 1 image.

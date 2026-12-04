@@ -1,0 +1,16 @@
+- radiogroup "Direction":
+  - radio "Text to hex"
+  - radio "Hex to text" [checked]
+- text: Encoding
+- combobox "Encoding": UTF-8
+- button "Swap"
+- text: Hex
+- textbox "Hex":
+  - /placeholder: 48 65 6c 6c 6f, 0x48 or \x48
+  - text: 63 61 66 e9
+- status
+- status: 4 bytes
+- text: Text
+- button "Copy"
+- textbox "Text": caf�
+- status: "Not valid UTF-8 from byte 4: invalid bytes are shown as U+FFFD. ISO-8859-1 shows every byte as one character."

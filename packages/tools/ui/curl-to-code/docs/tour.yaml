@@ -1,0 +1,115 @@
+# The cURL to Code tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 2 (main: a command to fetch, then to Python), 5 (a shell
+# variable) and 7 (not a curl command) of the tool's specification §2. The Target list's values are the clients' own
+# names, not catalogue words: the main tour picks Python (requests) by typing P on the closed list (the first client
+# after JavaScript (fetch) whose name starts with P). Nothing in the tool reads the clock.
+version: 1
+tool: curl-to-code
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.command
+        text: >-
+          curl https://api.example.com/users -H 'Content-Type: application/json' -d '{"name":"Ada"}'
+        expect:
+          - at: ui:panes.code
+            value: |
+              const response = await fetch('https://api.example.com/users', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: '{"name":"Ada"}'
+              });
+        shot: fetch
+        hold: 6400
+      - id: python
+        do: press
+        at: ui:options.target
+        keys: P
+        expect:
+          - at: ui:options.target
+            says: Python (requests)
+          - at: ui:panes.code
+            value: |
+              import requests
+
+              headers = {
+                  'Content-Type': 'application/json',
+              }
+
+              data = '{"name":"Ada"}'
+
+              response = requests.post(
+                  'https://api.example.com/users',
+                  headers=headers,
+                  data=data,
+              )
+        focus: ui:panes.code
+        shot: python
+        hold: 5600
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: |
+              import requests
+
+              headers = {
+                  'Content-Type': 'application/json',
+              }
+
+              data = '{"name":"Ada"}'
+
+              response = requests.post(
+                  'https://api.example.com/users',
+                  headers=headers,
+                  data=data,
+              )
+        hold: 3600
+  - id: variables
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.command
+        text: 'curl https://api.example.com/me -H "Authorization: Bearer $TOKEN"'
+        expect:
+          - at: ui:panes.code
+            value: |
+              const response = await fetch('https://api.example.com/me', {
+                headers: {
+                  'Authorization': 'Bearer $TOKEN'
+                }
+              });
+          - at: doc:warnings
+            says: ui:warnings.shellVariables
+          - at: doc:warnings
+            says: ui:credentials.note
+        shot: variables
+        hold: 8000
+  - id: error
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.command
+        text: wget https://api.example.com/
+        expect:
+          - at: doc:status
+            says: ui:status.error
+            with:
+              line: 1
+              column: 1
+              message: ui:errors.notCurl
+          - at: ui:panes.code
+            value: ''
+        shot: not-curl
+        hold: 5900

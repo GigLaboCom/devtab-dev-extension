@@ -1,0 +1,65 @@
+- text: Timestamp or date
+- textbox "Timestamp or date":
+  - /placeholder: 1700000000, 1700000000000 or 2023-11-14T22:13:20Z
+  - text: "1700000000"
+- button "Now"
+- button "Clear"
+- status:
+  - paragraph: Read as seconds (10 digits).
+- text: Unit
+- combobox "Unit": Auto
+- text: Time zone
+- combobox "Time zone": Europe/Berlin
+- paragraph: UTC+01:00 · Central European Standard Time
+- term: Seconds
+- definition: "1700000000"
+- definition:
+  - button "Copy seconds"
+- term: Milliseconds
+- definition: "1700000000000"
+- definition:
+  - button "Copy milliseconds"
+- term: Microseconds
+- definition: "1700000000000000"
+- definition:
+  - button "Copy microseconds"
+- term: Nanoseconds
+- definition: "1700000000000000000"
+- definition:
+  - button "Copy nanoseconds"
+- term: ISO 8601, UTC
+- definition: 2023-11-14T22:13:20Z
+- definition:
+  - button "Copy ISO 8601 in UTC"
+- term: ISO 8601, Europe/Berlin
+- definition: 2023-11-14T23:13:20+01:00
+- definition:
+  - button "Copy ISO 8601 in Europe/Berlin"
+- term: RFC 2822
+- definition: Tue, 14 Nov 2023 23:13:20 +0100
+- definition:
+  - button "Copy RFC 2822"
+- term: HTTP date
+- definition: Tue, 14 Nov 2023 22:13:20 GMT
+- definition:
+  - button "Copy HTTP date"
+- term: Readable
+- definition: Nov 14, 2023, 11:13:20 PM GMT+1
+- definition:
+  - button "Copy readable date"
+- term: Day of week
+- definition: Tuesday
+- definition:
+  - button "Copy day of week"
+- term: Day of year
+- definition: "318"
+- definition:
+  - button "Copy day of year"
+- term: ISO week date
+- definition: 2023-W46-2
+- definition:
+  - button "Copy ISO week date"
+- term: Relative
+- definition: 3 years ago
+- definition:
+  - button "Copy relative time"

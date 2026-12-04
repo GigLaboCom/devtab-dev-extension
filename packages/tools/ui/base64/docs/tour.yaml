@@ -1,0 +1,83 @@
+# The Base64 tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 3 and 7 of the tool's specification §2: text encoded, then as
+# base64url without padding, then Swap back to the text (main); scenario 1 and a stray padding sign in Decode mode
+# (decode).
+version: 1
+tool: base64
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: subjects?_d
+        expect:
+          - at: ui:panes.result
+            value: c3ViamVjdHM/X2Q=
+        shot: encoded
+        hold: 3600
+      - id: alphabet
+        do: choose
+        at: ui:options.alphabet
+        option: ui:options.urlSafe
+        expect:
+          - at: ui:options.padding
+            state: unchecked
+          - at: ui:panes.result
+            value: c3ViamVjdHM_X2Q
+        focus: doc:pane.result
+        shot: url-safe
+        hold: 6600
+      - id: swap
+        do: click
+        at: ui:options.swap
+        expect:
+          - at: ui:options.decode
+            state: checked
+          - at: ui:panes.input
+            value: c3ViamVjdHM_X2Q
+          - at: ui:panes.result
+            value: subjects?_d
+        focus: doc:pane.result
+        shot: swapped
+        hold: 4800
+  - id: decode
+    steps:
+      - id: mode
+        do: click
+        at: ui:options.decode
+        silent: true
+        expect:
+          - at: ui:options.decode
+            state: checked
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: YWRtaW46c2VjcmV0
+        expect:
+          - at: ui:panes.result
+            value: admin:secret
+        shot: decoded
+        hold: 4500
+      - id: padding
+        do: type
+        at: ui:panes.input
+        text: '='
+        expect:
+          - at: doc:status
+            says: ui:messages.at
+            with:
+              line: 1
+              column: 17
+              message: ui:errors.misplacedPadding
+          - at: ui:panes.result
+            value: ''
+        shot: error
+        hold: 6600

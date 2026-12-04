@@ -1,0 +1,24 @@
+- radiogroup "Direction":
+  - radio "Encode"
+  - radio "Decode" [checked]
+- button "Clear"
+- text: Base64 or data URI
+- textbox "Base64 or data URI":
+  - /placeholder: data:image/png;base64,iVBORw0KGgo…
+  - text: data:image/gif;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAQMAAABJtOi3AAAABlBMVEX///8lY+sSTFThAAAAPUlEQVR42mNgQAPyP4BE/T8g8f8/AwPz//8HIAT7//8PGPj///8AIeT///9BGoHQCzYKYTLYIoiVYMtRAABhDUS5hb7kUgAAAABJRU5ErkJggg==
+- status
+- text: Image
+- img "Preview of the decoded image"
+- term: Type
+- definition: PNG (image/png)
+- term: Dimensions
+- definition: 32 × 32
+- term: Size
+- definition: 136 bytes
+- term: Base64 length
+- definition: 184 characters
+- status:
+  - paragraph: Declared image/gif, but the bytes are PNG.
+- button "Save image"
+- button "Copy data URI"
+- button "Copy image"

@@ -1,0 +1,118 @@
+# The YAML and JSON tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 (main: a Kubernetes manifest to JSON, minified, swapped back), 3
+# (anchors: merge keys of a Compose file) and 4 (error: an indentation slip) of the tool's specification §2. The error
+# text is the YAML library's own diagnosis, shown as it comes in every language.
+version: 1
+tool: yaml-json
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: doc:input
+        text: |-
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: web
+        expect:
+          - at: doc:status
+            says: ui:messages.valid
+            with:
+              name: YAML
+          - at: doc:output
+            value: |-
+              {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "metadata": {
+                  "name": "web"
+                }
+              }
+        focus: doc:panes
+        shot: converted
+        hold: 4500
+      - id: minify
+        do: choose
+        at: ui:options.indent
+        option: ui:options.minified
+        expect:
+          - at: doc:output
+            value: '{"apiVersion":"v1","kind":"Pod","metadata":{"name":"web"}}'
+        focus: doc:output
+        shot: minified
+        hold: 5100
+      - id: swap
+        do: click
+        at: ui:options.swap
+        expect:
+          - at: doc:status
+            says: ui:messages.valid
+            with:
+              name: JSON
+          - at: doc:output
+            value: |
+              apiVersion: v1
+              kind: Pod
+              metadata:
+                name: web
+        focus: doc:panes
+        shot: swapped
+        hold: 4200
+  - id: anchors
+    steps:
+      - id: merge
+        do: paste
+        at: doc:input
+        text: |-
+          x-defaults: &defaults
+            image: nginx:1.27
+            restart: always
+          services:
+            web:
+              <<: *defaults
+              restart: on-failure
+        expect:
+          - at: doc:page
+            says: ui:notes.aliasesExpanded
+          - at: doc:output
+            value: |-
+              {
+                "x-defaults": {
+                  "image": "nginx:1.27",
+                  "restart": "always"
+                },
+                "services": {
+                  "web": {
+                    "image": "nginx:1.27",
+                    "restart": "on-failure"
+                  }
+                }
+              }
+        shot: anchors
+        hold: 7900
+  - id: error
+    steps:
+      - id: indent
+        do: paste
+        at: doc:input
+        text: |-
+          a:
+            b: 1
+           c: 2
+        expect:
+          - at: doc:status
+            says: ui:messages.errorAt
+            with:
+              line: 3
+              column: 1
+              message: All mapping items must start at the same column
+        shot: error
+        hold: 6100

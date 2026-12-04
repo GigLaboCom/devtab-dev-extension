@@ -1,0 +1,20 @@
+- radiogroup "Task":
+  - radio "Validate"
+  - radio "Generate schema" [checked]
+- text: Draft
+- combobox "Draft": 2020-12
+- checkbox "Enums"
+- text: Enums
+- checkbox "Formats"
+- text: Formats
+- checkbox "No additional properties"
+- text: No additional properties Samples
+- textbox "Samples":
+  - /placeholder: "{\"id\": 1, \"name\": \"Ann\", \"tags\": [\"a\"]}"
+  - text: "{\"id\":1,\"name\":\"Ann\",\"email\":null} {\"id\":2,\"name\":\"Bob\",\"tags\":[\"a\"]}"
+- status
+- text: Schema
+- button "Copy"
+- button "Validate with it"
+- textbox "Schema": "{ \"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"object\", \"properties\": { \"id\": { \"type\": \"integer\" }, \"name\": { \"type\": \"string\" }, \"email\": { \"type\": \"null\" }, \"tags\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } } }, \"required\": [ \"id\", \"name\" ] }"
+- status: "2 samples merged: properties missing from some samples are not required."

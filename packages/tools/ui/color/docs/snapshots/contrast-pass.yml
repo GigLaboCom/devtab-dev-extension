@@ -1,0 +1,80 @@
+- text: Color
+- textbox "Color":
+  - /placeholder: "#ff8800, rgb(…), oklch(…)"
+  - text: "#767676"
+- textbox "Pick a colour": "#767676"
+- button "Pick from screen"
+- status
+- figure:
+  - 'img "Swatch: #767676"'
+- status
+- table "Formats":
+  - rowgroup:
+    - row "Format Value Copy":
+      - columnheader "Format"
+      - columnheader "Value"
+      - columnheader "Copy"
+  - rowgroup:
+    - 'row "HEX #767676 Copy"':
+      - cell "HEX"
+      - cell "#767676"
+      - cell "Copy HEX":
+        - button "Copy HEX": Copy
+    - row "RGB rgb(118 118 118) Copy":
+      - cell "RGB"
+      - cell "rgb(118 118 118)"
+      - cell "Copy RGB":
+        - button "Copy RGB": Copy
+    - row "HSL hsl(0 0% 46.3%) Copy":
+      - cell "HSL"
+      - cell "hsl(0 0% 46.3%)"
+      - cell "Copy HSL":
+        - button "Copy HSL": Copy
+    - row "HWB hwb(0 46.3% 53.7%) Copy":
+      - cell "HWB"
+      - cell "hwb(0 46.3% 53.7%)"
+      - cell "Copy HWB":
+        - button "Copy HWB": Copy
+    - row "LAB lab(49.64 0 0) Copy":
+      - cell "LAB"
+      - cell "lab(49.64 0 0)"
+      - cell "Copy LAB":
+        - button "Copy LAB": Copy
+    - row "LCH lch(49.64 0 0) Copy":
+      - cell "LCH"
+      - cell "lch(49.64 0 0)"
+      - cell "Copy LCH":
+        - button "Copy LCH": Copy
+    - row "OKLAB oklab(56.58% 0 0) Copy":
+      - cell "OKLAB"
+      - cell "oklab(56.58% 0 0)"
+      - cell "Copy OKLAB":
+        - button "Copy OKLAB": Copy
+    - row "OKLCH oklch(56.58% 0 0) Copy":
+      - cell "OKLCH"
+      - cell "oklch(56.58% 0 0)"
+      - cell "Copy OKLCH":
+        - button "Copy OKLCH": Copy
+    - row "Display P3 color(display-p3 0.4627 0.4627 0.4627) Copy":
+      - cell "Display P3"
+      - cell "color(display-p3 0.4627 0.4627 0.4627)"
+      - cell "Copy Display P3":
+        - button "Copy Display P3": Copy
+    - row "Name ≈ gray(ΔE 0.034) Copy":
+      - cell "Name"
+      - cell "≈ gray(ΔE 0.034)"
+      - cell "Copy Name":
+        - button "Copy Name": Copy
+- text: Contrast Background
+- textbox "Background": "#ffffff"
+- textbox "Pick a background colour": "#ffffff"
+- button "Swap colour and background": Swap
+- status
+- 'img "Sample: text #767676 on #ffffff"': Normal text Large text
+- paragraph: 4.54:1
+- list "WCAG checks":
+  - listitem: AA · normal text 4.5:1 Pass
+  - listitem: AA · large text 3:1 Pass
+  - listitem: AAA · normal text 7:1 Fail
+  - listitem: AAA · large text 4.5:1 Pass
+  - listitem: UI components and graphics 3:1 Pass

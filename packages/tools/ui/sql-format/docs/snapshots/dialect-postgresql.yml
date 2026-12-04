@@ -1,0 +1,22 @@
+- text: Dialect
+- combobox "Dialect": PostgreSQL
+- text: Keyword case
+- radiogroup "Keyword case":
+  - radio "UPPER" [checked]
+  - radio "lower"
+  - radio "Preserve"
+- text: Indent
+- combobox "Indent": 2 spaces
+- text: Layout
+- combobox "Layout": Standard
+- button "Open file"
+- text: SQL
+- textbox "SQL":
+  - /placeholder: select id, name from users where active = 1
+  - text: select created::date from t
+- status
+- text: Formatted
+- button "Copy"
+- button "Save"
+- textbox "Formatted": SELECT created::date FROM t
+- paragraph: Formatting doesn't check that the query is valid.

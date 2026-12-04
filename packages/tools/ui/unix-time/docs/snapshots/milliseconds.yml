@@ -1,0 +1,60 @@
+- text: Timestamp or date
+- textbox "Timestamp or date":
+  - /placeholder: 1700000000, 1700000000000 or 2023-11-14T22:13:20Z
+  - text: "1700000000"
+- button "Now"
+- button "Clear"
+- status
+- text: Unit
+- combobox "Unit": Milliseconds
+- text: Time zone
+- combobox "Time zone": UTC
+- paragraph: UTC+00:00 · Coordinated Universal Time
+- term: Seconds
+- definition: "1700000"
+- definition:
+  - button "Copy seconds"
+- term: Milliseconds
+- definition: "1700000000"
+- definition:
+  - button "Copy milliseconds"
+- term: Microseconds
+- definition: "1700000000000"
+- definition:
+  - button "Copy microseconds"
+- term: Nanoseconds
+- definition: "1700000000000000"
+- definition:
+  - button "Copy nanoseconds"
+- term: ISO 8601, UTC
+- definition: 1970-01-20T16:13:20Z
+- definition:
+  - button "Copy ISO 8601 in UTC"
+- term: RFC 2822
+- definition: Tue, 20 Jan 1970 16:13:20 +0000
+- definition:
+  - button "Copy RFC 2822"
+- term: HTTP date
+- definition: Tue, 20 Jan 1970 16:13:20 GMT
+- definition:
+  - button "Copy HTTP date"
+- term: Readable
+- definition: Jan 20, 1970, 4:13:20 PM UTC
+- definition:
+  - button "Copy readable date"
+- term: Day of week
+- definition: Tuesday
+- definition:
+  - button "Copy day of week"
+- term: Day of year
+- definition: "20"
+- definition:
+  - button "Copy day of year"
+- term: ISO week date
+- definition: 1970-W04-2
+- definition:
+  - button "Copy ISO week date"
+- term: Relative
+- definition: 56 years ago
+- definition:
+  - button "Copy relative time"

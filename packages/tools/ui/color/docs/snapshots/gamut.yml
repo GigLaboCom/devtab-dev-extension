@@ -1,0 +1,80 @@
+- text: Color
+- textbox "Color":
+  - /placeholder: "#ff8800, rgb(…), oklch(…)"
+  - text: oklch(70% 0.4 150)
+- textbox "Pick a colour": "#00c248"
+- button "Pick from screen"
+- status
+- figure "As written sRGB":
+  - 'img "Swatch: oklch(0.7 0.4 150) as written, #00c248 in sRGB"'
+- status: "Outside sRGB and Display P3. The sRGB formats show the closest colour by CSS Color 4 gamut mapping: #00c248. Browsers clip it instead: #00d600."
+- table "Formats":
+  - rowgroup:
+    - row "Format Value Copy":
+      - columnheader "Format"
+      - columnheader "Value"
+      - columnheader "Copy"
+  - rowgroup:
+    - 'row "HEX #00c248 Copy"':
+      - cell "HEX"
+      - cell "#00c248"
+      - cell "Copy HEX":
+        - button "Copy HEX": Copy
+    - row "RGB rgb(0 194 72) Copy":
+      - cell "RGB"
+      - cell "rgb(0 194 72)"
+      - cell "Copy RGB":
+        - button "Copy RGB": Copy
+    - row "HSL hsl(142.1 100% 38%) Copy":
+      - cell "HSL"
+      - cell "hsl(142.1 100% 38%)"
+      - cell "Copy HSL":
+        - button "Copy HSL": Copy
+    - row "HWB hwb(142.1 0% 23.9%) Copy":
+      - cell "HWB"
+      - cell "hwb(142.1 0% 23.9%)"
+      - cell "Copy HWB":
+        - button "Copy HWB": Copy
+    - row "LAB lab(69.76 -130.77 123.4) Copy":
+      - cell "LAB"
+      - cell "lab(69.76 -130.77 123.4)"
+      - cell "Copy LAB":
+        - button "Copy LAB": Copy
+    - row "LCH lch(69.76 179.8 136.66) Copy":
+      - cell "LCH"
+      - cell "lch(69.76 179.8 136.66)"
+      - cell "Copy LCH":
+        - button "Copy LCH": Copy
+    - row "OKLAB oklab(70% -0.3464 0.2) Copy":
+      - cell "OKLAB"
+      - cell "oklab(70% -0.3464 0.2)"
+      - cell "Copy OKLAB":
+        - button "Copy OKLAB": Copy
+    - row "OKLCH oklch(70% 0.4 150) Copy":
+      - cell "OKLCH"
+      - cell "oklch(70% 0.4 150)"
+      - cell "Copy OKLCH":
+        - button "Copy OKLCH": Copy
+    - row "Display P3 color(display-p3 0 0.7825 0.1942) Copy":
+      - cell "Display P3"
+      - cell "color(display-p3 0 0.7825 0.1942)"
+      - cell "Copy Display P3":
+        - button "Copy Display P3": Copy
+    - row "Name ≈ limegreen(ΔE 0.041) Copy":
+      - cell "Name"
+      - cell "≈ limegreen(ΔE 0.041)"
+      - cell "Copy Name":
+        - button "Copy Name": Copy
+- text: Contrast Background
+- textbox "Background": "#ffffff"
+- textbox "Pick a background colour": "#ffffff"
+- button "Swap colour and background": Swap
+- status
+- 'img "Sample: text #00c248 on #ffffff"': Normal text Large text
+- paragraph: 2.38:1
+- list "WCAG checks":
+  - listitem: AA · normal text 4.5:1 Fail
+  - listitem: AA · large text 3:1 Fail
+  - listitem: AAA · normal text 7:1 Fail
+  - listitem: AAA · large text 4.5:1 Fail
+  - listitem: UI components and graphics 3:1 Fail

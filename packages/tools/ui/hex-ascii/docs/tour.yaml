@@ -1,0 +1,92 @@
+# The Hex and Text tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 3 (main: text to hex, a format, back with Swap) and 4 (bytes
+# that are not UTF-8, read as ISO-8859-1) of the tool's specification §2. The Format and Encoding lists are chosen by
+# their first letter on the focused list (the list's own type-to-select): their entries are formats' samples and
+# encodings' names, not words of the catalogue. Nothing depends on the time; the clock is fixed anyway.
+version: 1
+tool: hex-ascii
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: text
+        do: paste
+        at: ui:panes.text
+        text: Hello, world
+        expect:
+          - at: doc:output
+            value: 48656c6c6f2c20776f726c64
+          - at: doc:bytes
+            says: ui:bytes
+            with:
+              count: 12
+        shot: plain
+        hold: 5000
+      - id: format
+        do: press
+        at: ui:options.format
+        keys: s
+        expect:
+          - at: doc:output
+            value: 48 65 6c 6c 6f 2c 20 77 6f 72 6c 64
+        shot: spaced
+        hold: 5400
+      - id: swap
+        do: click
+        at: ui:options.swap
+        expect:
+          - at: ui:options.toText
+            state: checked
+          - at: doc:input
+            value: 48 65 6c 6c 6f 2c 20 77 6f 72 6c 64
+          - at: ui:panes.text
+            value: Hello, world
+        shot: swapped
+        hold: 5000
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: Hello, world
+        hold: 3000
+  - id: encoding
+    steps:
+      - id: direction
+        do: click
+        at: ui:options.toText
+        expect:
+          - at: ui:options.toText
+            state: checked
+        hold: 3400
+      - id: bytes
+        do: paste
+        at: doc:input
+        text: 63 61 66 e9
+        expect:
+          - at: ui:panes.text
+            value: "caf�"
+          - at: doc:pane.result
+            says: ui:notes.invalidUtf8
+            with:
+              at: 4
+          - at: doc:bytes
+            says: ui:bytes
+            with:
+              count: 4
+        shot: not-utf8
+        hold: 5600
+      - id: latin1
+        do: press
+        at: ui:options.encoding
+        keys: i
+        expect:
+          - at: ui:panes.text
+            value: café
+        shot: latin1
+        hold: 4800

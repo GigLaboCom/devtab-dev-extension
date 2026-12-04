@@ -1,0 +1,83 @@
+# The String Inspector's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 3 (main), 5 (bidi) and 6 (lookalikes) of the tool's
+# specification §2. The texts hide characters on purpose; they are written as YAML escapes so that they can be seen
+# here: \u200B ZERO WIDTH SPACE, \u202E RIGHT-TO-LEFT OVERRIDE, \u202C POP DIRECTIONAL FORMATTING.
+version: 1
+tool: string-inspector
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: counts
+        do: paste
+        at: ui:panes.text
+        text: Привет мир
+        expect:
+          - at: doc:summary
+            says: '10'
+          - at: doc:summary
+            says: '19'
+          - at: doc:summary
+            says: '20'
+          - at: ui:panes.visibleRegion
+            state: visible
+        shot: counts
+        hold: 5400
+      - id: invisible
+        do: paste
+        at: ui:panes.text
+        text: "api\u200B_key"
+        expect:
+          - at: ui:panes.warnings
+            says: ui:warnings.invisible
+            with:
+              count: 1
+              list: ZWSP
+        shot: invisible
+        hold: 6300
+      - id: table
+        do: show
+        at: ui:panes.tableRegion
+        expect:
+          - at: ui:panes.tableRegion
+            says: U+200B
+        zoom: 1.3
+        shot: table
+        hold: 6400
+  - id: bidi
+    steps:
+      - id: controls
+        do: paste
+        at: ui:panes.text
+        text: "abc\u202Edef\u202C"
+        expect:
+          - at: ui:panes.warnings
+            says: ui:warnings.bidi
+            with:
+              list: RLO, PDF
+          - at: ui:panes.visibleRegion
+            state: visible
+        shot: bidi
+        hold: 6500
+  - id: lookalikes
+    steps:
+      - id: quotes
+        do: paste
+        at: ui:panes.text
+        text: “Hello” — world
+        expect:
+          - at: ui:panes.warnings
+            says: ui:warnings.lookalikes
+            with:
+              count: 3
+              list: '“ → ", ” → ", — → -'
+          - at: ui:panes.visibleRegion
+            state: visible
+        shot: lookalikes
+        hold: 6500

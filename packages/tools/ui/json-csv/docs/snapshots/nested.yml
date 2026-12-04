@@ -1,0 +1,25 @@
+- radiogroup "Direction":
+  - radio "JSON → CSV"
+  - radio "CSV → JSON" [checked]
+- text: Delimiter
+- combobox "Delimiter": Semicolon
+- checkbox "Header row" [checked]
+- text: Header row
+- button "Swap"
+- button "Open file"
+- checkbox "Detect types" [checked]
+- text: Detect types Empty cells
+- combobox "Empty cells": "null"
+- checkbox "Nest dotted headers" [checked]
+- text: Nest dotted headers Indent
+- combobox "Indent": 2 spaces
+- text: CSV
+- textbox "CSV":
+  - /placeholder: "id,name\n1,Ann"
+  - text: id;name;address.city 1;Ann;Paris 2;Bob;
+- status: "Valid CSV: 2 rows × 3 columns"
+- text: JSON
+- button "Copy"
+- button "Save"
+- textbox "JSON": "[ { \"id\": 1, \"name\": \"Ann\", \"address\": { \"city\": \"Paris\" } }, { \"id\": 2, \"name\": \"Bob\", \"address\": { \"city\": null } } ]"
+- status

@@ -1,0 +1,78 @@
+- text: Input
+- button "Clear"
+- textbox "Input":
+  - /placeholder: "-----BEGIN CERTIFICATE-----"
+  - text: "-----BEGIN CERTIFICATE----- MIICuzCCAmCgAwIBAgIIEjRWeJCrze8wCgYIKoZIzj0EAwIwXDELMAkGA1UEBhMC REUxGzAZBgNVBAoMEkV4YW1wbGUgVG9vbHMgVGVzdDEVMBMGA1UECwwMQ2VydGlm aWNhdGVzMRkwFwYDVQQDDBB0ZXN0LmV4YW1wbGUuY29tMCAXDTI1MTExOTEyMDAw MFoYDzIwNTAwMTAxMDAwMDAwWjBcMQswCQYDVQQGEwJERTEbMBkGA1UECgwSRXhh bXBsZSBUb29scyBUZXN0MRUwEwYDVQQLDAxDZXJ0aWZpY2F0ZXMxGTAXBgNVBAMM EHRlc3QuZXhhbXBsZS5jb20wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAS+jw/n RNgXonXiUfyochCS9ebzh2087mus7MKKFiNgjKbLICgrunhfCMEYNJfdrG/ALUVF ntOmFH5ECGhVpoYso4IBCDCCAQQwDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMC B4AwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMHAGA1UdEQRpMGeCEHRl c3QuZXhhbXBsZS5jb22CEioudGVzdC5leGFtcGxlLmNvbYcEwAACCocQIAENuAAA AAAAAAAAAAAAAYERYWRtaW5AZXhhbXBsZS5jb22GFGh0dHBzOi8vZXhhbXBsZS5j b20vMB0GA1UdDgQWBBTYC1JFVto8vdOkDwzFE9DzTSgbTzAfBgNVHSMEGDAWgBTY C1JFVto8vdOkDwzFE9DzTSgbTzATBgNVHSAEDDAKMAgGBmeBDAECATAKBggqhkjO PQQDAgNJADBGAiEA/mZIDMqvFamae4bsMrA6rjU16qYomWqWyzL3cYmuVQcCIQCM JhKt3UQfbNxjbdg3/DgDjaRcu8ImujxLc6/HORjasQ== -----END CERTIFICATE----- -----BEGIN CERTIFICATE----- MIIDMjCCAhqgAwIBAgIBATANBgkqhkiG9w0BAQsFADA5MR8wHQYDVQQDDBZUZXN0 IFJvb3QgQ0EsICJRdW90ZWQiMRYwFAYDVQQKDA1FeGFtcGxlK1Rvb2xzMB4XDTI0 MDEwMTAwMDAwMFoXDTI1MDEwMTAwMDAwMFowOTEfMB0GA1UEAwwWVGVzdCBSb290 IENBLCAiUXVvdGVkIjEWMBQGA1UECgwNRXhhbXBsZStUb29sczCCASIwDQYJKoZI hvcNAQEBBQADggEPADCCAQoCggEBANS2s/IREI3Hy5y49ZwaLe7Sa0UdQU1gp1m3 2ekTOqWV8034Fw44KqWa6pFTjmUsEzbo1SS1uM/DmDMWu41pvRZrjKvGXWGe0Ilr qqimQeW1dNyEMHFgxX6UWM3qaog4C0tayLMRKiRF1EFL6gvDXtTJwWgWJsSh3uZy mjIH0L85euErjYu/BxvE9u0pl6J29A2BfLW7gG5McN4vTPt+koSwpNG1ao0Pu01O XxMPiuaJuwp8RWeMtsO/XWqIVjO659zDpfZ5U3nJb03b6rx1nJjVXtmMoFX4kQZ5 0t12K4DmDtKrs85k1qsRkupsuRqVHjQcOqUJhqbH3o/+io9zaYsCAwEAAaNFMEMw EgYDVR0TAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFD4+ 1X4gFrmGG/5F/JLQ5dAIIPG/MA0GCSqGSIb3DQEBCwUAA4IBAQAudg26KV+RsY6G xKWdlKjiXk6XQk6ZbiwNY2rgFladbiJcC9+3R7BVtdgKAlCQWXbinZduwMhvGxsG EU+8wZ2csSnzelW0jwXGF8xAMZZdL7a0NZylQPqYCFrlW6hjDMRzrbUjHUcOjICr gL+f/nSD/Z4XfK3Q8VrU4qNJ17NEVilOwyP5JNF8OGyu4Q/vrXb44pvKnhLvn2px qvg9HeRpMesiMhnRjf3H/f68HOuA4i6yKaeko4qCDHb5OaYHtY1cwxEbS8ePLjtL yhDnV12z5PRTTMrD4SvXa9YUG7B/QM903DxqBeAs/odhkiDpjS0C7Fi5+DOpZtGl xf8h0gor -----END CERTIFICATE-----"
+- text: Drop a certificate file here or
+- button "Open file"
+- radiogroup "Certificate":
+  - radio "Certificate 1": "1"
+  - radio "Certificate 2" [checked]: "2"
+- text: 2 certificates
+- region "Summary":
+  - heading "Test Root CA, \"Quoted\"" [level=3]
+  - paragraph: Expired 1 year ago
+  - paragraph: CA certificate · Self-issued
+- heading "Subject" [level=4]
+- term: Common name
+- definition: Test Root CA, "Quoted"
+- term: Organization
+- definition: Example+Tools
+- text: RFC 4514
+- status "Subject (RFC 4514)": O=Example\+Tools,CN=Test Root CA\, \"Quoted\"
+- button "Copy subject"
+- heading "Issuer" [level=4]
+- term: Common name
+- definition: Test Root CA, "Quoted"
+- term: Organization
+- definition: Example+Tools
+- text: RFC 4514
+- status "Issuer (RFC 4514)": O=Example\+Tools,CN=Test Root CA\, \"Quoted\"
+- button "Copy issuer"
+- heading "Validity" [level=4]
+- term: Not before
+- definition: 2024-01-01T00:00:00Z Jan 1, 2024, 12:00:00 AM UTC 2 years ago
+- term: Not after
+- definition: 2025-01-01T00:00:00Z Jan 1, 2025, 12:00:00 AM UTC 1 year ago
+- term: Validity period
+- definition: 366 days
+- heading "Public key" [level=4]
+- paragraph: RSA 2048-bit, exponent 65537
+- text: SPKI SHA-256
+- status "SPKI SHA-256": rZ2D/ShL9FVDXw8R71+dbQrav3K4aRVsQPTmow1S8Ck=
+- button "Copy SPKI SHA-256"
+- heading "Extensions" [level=4]
+- list:
+  - listitem:
+    - text: Basic constraints 2.5.29.19 Critical
+    - list:
+      - listitem: "CA: yes, path length 0"
+  - listitem:
+    - text: Key usage 2.5.29.15 Critical
+    - list:
+      - listitem: Certificate signing, CRL signing
+  - listitem:
+    - text: Subject key identifier 2.5.29.14
+    - list:
+      - listitem: 3E:3E:D5:7E:20:16:B9:86:1B:FE:45:FC:92:D0:E5:D0:08:20:F1:BF
+- heading "Fingerprints" [level=4]
+- text: SHA-256
+- status "SHA-256": D7:58:D0:07:2A:77:75:C6:08:73:E2:0B:09:EA:F6:E4:2A:D5:7F:D4:6C:67:34:14:7F:2E:88:14:CE:E3:44:CA
+- button "Copy SHA-256"
+- text: SHA-1
+- status "SHA-1": 03:EE:EC:B9:71:2E:0E:B2:2E:C4:61:EF:70:29:59:C2:27:2E:8D:9D
+- button "Copy SHA-1"
+- heading "Details" [level=4]
+- term: Version
+- definition: v3
+- term: Serial number
+- definition:
+  - text: 01 1
+  - button "Copy serial number"
+- term: Signature algorithm
+- definition: RSA PKCS#1 v1.5 with SHA-2561.2.840.113549.1.1.11
+- term: Signature
+- definition:
+  - group: 256 bytes
+- button "Copy PEM"
+- paragraph: This tool reads certificates. It does not check signatures, trust or revocation.
