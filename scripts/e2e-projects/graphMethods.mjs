@@ -6,7 +6,9 @@
 // FNV-1a of `ref:<label>` or `lane:<n>`), the same in either order; the rows in the order asked for (`date`, or
 // `grouped`: what a merge brought in right under it); a window comes with 30 rows above and below; `list` takes at
 // most 16 runs; `find` takes the start of a sha; a snapshot the page outlived by a commit of its own is
-// `stale-snapshot` (`changed`), one the companion does not know `stale-snapshot` (`unknown`). The commits the page makes
+// `stale-snapshot` (`changed`), one the companion does not know `stale-snapshot` (`unknown`); `text`, `author` and `path`
+// filter as ./graphFiltered.mjs says (edges across hidden commits dashed; no `containing` or `compare` on such a
+// snapshot). The commits the page makes
 // or pulls go on top of G-REAL's `main` (HEAD and `main` move to the newest). On G-REAL its answers are
 // the companion's vectors (`vectors/git.graph.*.json`) but for the commits' ids, texts, authors and times and the
 // snapshot's id (extension/src/projects/demo/graph.test.ts).
@@ -14,6 +16,8 @@
 // While the graph is G-REAL its commits are the repository's as far as the right side of the Git log goes: `git.show`
 // names them and `git.changes` between two of them lists no file; with `blameToGraph` `git.blame` gives a file's first
 // line to `f1` and its other lines to other commits of G-REAL (the commit the e2e asks the table for from the blame).
+
+import { checkFilters, keptOnly } from './graphFiltered.mjs';
 
 const MARGIN = 30;
 const LONG_EDGE_ROWS = 30;
@@ -160,10 +164,11 @@ export const layOut = (given, headSha, order = 'date') => {
   return { commits, rowOf, parents, children, lane, color, onHead, headRow };
 };
 
-/** A model of the graph: rows made on demand. */
-const laidOutModel = (commits, mine, order = 'date') => {
-  const layout = layOut(commits, commits[0]?.sha ?? null, order);
-  const edge = row => ({ row, lane: layout.lane[row], color: layout.color[row], dashed: false });
+/** A model of the graph: rows made on demand; an edge to a parent the commit's `dashed` lists is dashed. */
+const laidOutModel = (commits, mine, order = 'date', headSha = commits[0]?.sha ?? null) => {
+  const layout = layOut(commits, headSha, order);
+  const edge = (row, dashed = false) => ({ row, lane: layout.lane[row], color: layout.color[row], dashed });
+  const dashedTo = (child, parent) => !!layout.commits[child].dashed?.includes(layout.commits[parent].sha);
   return {
     total: layout.commits.length,
     headRow: layout.headRow,
@@ -178,7 +183,9 @@ const laidOutModel = (commits, mine, order = 'date') => {
     childrenOf: r => layout.children[r],
     refsOf: r => layout.commits[r].refs,
     /** The same commits in another order. */
-    relaid: other => laidOutModel(commits, mine, other),
+    relaid: other => laidOutModel(commits, mine, other, headSha),
+    /** The commits a filter keeps, the edges across the others dashed (./graphFiltered.mjs). */
+    filtered: filter => laidOutModel(keptOnly(commits, filter), mine, order, headSha),
     row: r => {
       const c = layout.commits[r];
       return {
@@ -191,11 +198,11 @@ const laidOutModel = (commits, mine, order = 'date') => {
         timeMs: c.timeMs,
         lane: layout.lane[r],
         color: layout.color[r],
-        parents: layout.parents[r].map(edge),
+        parents: layout.parents[r].map(p => edge(p, dashedTo(r, p))),
         longChildren: layout.children[r]
           .filter(child => r - child >= LONG_EDGE_ROWS)
           .sort((a, b) => a - b)
-          .map(edge),
+          .map(child => edge(child, dashedTo(child, r))),
         children: layout.children[r].length,
         parentCount: c.parents.length,
         outside: 0,
@@ -370,6 +377,7 @@ export const graphMethods = ctx => {
       const p = ctx.projectOf(project);
       if (order !== 'date' && order !== 'grouped')
         throw error('invalid-params', 'order is date or grouped', { field: 'order' });
+      checkFilters({ text, author: who }, error);
       if (!repository)
         return {
           repository: false,
@@ -389,7 +397,8 @@ export const graphMethods = ctx => {
       made += 1;
       const snapshot = `g_${made.toString(36).padStart(10, '0')}`;
       model = modelOf(p, order);
-      snapshots.set(snapshot, { project, stamp: ctx.stampOf(p), model });
+      if ((text || who || path) && model.filtered) model = model.filtered({ text, author: who, path });
+      snapshots.set(snapshot, { project, stamp: ctx.stampOf(p), model, filtered: !!(text || who || path) });
       while (snapshots.size > 3) snapshots.delete(snapshots.keys().next().value);
       return {
         repository: true,
@@ -439,7 +448,8 @@ export const graphMethods = ctx => {
       return { row: model.find(sha) };
     },
     'git.graph.containing': ({ project, snapshot, row }) => {
-      snapshotOf(project, snapshot);
+      if (snapshotOf(project, snapshot).filtered)
+        throw error('invalid-params', 'a filtered snapshot hides heads', { field: 'snapshot' });
       const start = rowIn(row, 'row');
       const seen = new Set();
       const walk = [start];
@@ -467,7 +477,8 @@ export const graphMethods = ctx => {
       return { branches: branches.slice(0, MAX_CONTAINING), total: branches.length };
     },
     'git.graph.compare': ({ project, snapshot, a, b }) => {
-      snapshotOf(project, snapshot);
+      if (snapshotOf(project, snapshot).filtered)
+        throw error('invalid-params', 'a filtered snapshot hides commits', { field: 'snapshot' });
       const A = reach(rowIn(a, 'a'));
       const B = reach(rowIn(b, 'b'));
       const onlyA = [...A].filter(r => !B.has(r)).sort((x, y) => x - y);
