@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "tool": "random-string",
+  "facts": "8008795061f493ee",
+  "tours": {
+    "main": {
+      "source": "702408b9afd970e6",
+      "checkpoints": {
+        "strings": "4648a6f7815fc62e",
+        "bytes": "caed660ca8843541",
+        "key": "b35772f405b00629"
+      }
+    },
+    "alphabet": {
+      "source": "faf579049a6b9905",
+      "checkpoints": {
+        "crockford": "533a15788a65f7be",
+        "codes": "a95ebcc3e7c7baec",
+        "custom": "0d80abdb6997ca9e"
+      }
+    }
+  },
+  "pages": {
+    "en": {
+      "front": "439f279fd30de790",
+      "sections": {
+        "_top": {
+          "text": "a02a9ab3e45220d2",
+          "refs": "52bff70c29a6663b"
+        },
+        "how": {
+          "text": "ea452e153a69f284",
+          "refs": "648b133aa85f56ac"
+        },
+        "steps": {
+          "text": "50a26b86effcadc1",
+          "refs": "414c7575cefa508d"
+        },
+        "settings": {
+          "text": "a544861bb4a029c1",
+          "refs": "0d599f083c15ec20"
+        },
+        "limits": {
+          "text": "2378afb4fd3d0607",
+          "refs": "93b6571506e69d04"
+        },
+        "privacy": {
+          "text": "30f2b5a4b1ffe292",
+          "refs": "4650a78357f15afb"
+        },
+        "related": {
+          "text": "a80875a5ef6ed01d",
+          "refs": "7f8b85dbb5bbf36c"
+        }
+      }
+    }
+  }
+}

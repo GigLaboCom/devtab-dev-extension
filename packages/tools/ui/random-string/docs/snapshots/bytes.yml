@@ -1,0 +1,45 @@
+- radiogroup "Mode":
+  - radio "Characters"
+  - radio "Bytes" [checked]
+- text: Bytes
+- spinbutton "Bytes": "32"
+- text: Encoding
+- combobox "Encoding": Hex (lowercase)
+- text: How many
+- spinbutton "How many": "10"
+- button "Generate"
+- button "Copy all"
+- paragraph: 256 bits of entropy per string
+- group "Generated strings":
+  - text: "1"
+  - status "Generated string 1": 740924c9e72399067d03e4db653a83ae6a72505d503d5a62376ac46b56326ac2
+  - button "Copy string 1"
+  - text: "2"
+  - status "Generated string 2": d11592ef6cd7af951509294af9feae2921aea6722ab09f7f1f702c93866fe621
+  - button "Copy string 2"
+  - text: "3"
+  - status "Generated string 3": 10704a7250c84a33d356a8ac98eb6b07d926d98c65b3129bd1e7788b78295b75
+  - button "Copy string 3"
+  - text: "4"
+  - status "Generated string 4": c5a419cd4a215d1d523b3fca67d004e8199704d7e8f2f5f01782882307720e67
+  - button "Copy string 4"
+  - text: "5"
+  - status "Generated string 5": 114bc70a14c806ea98e05bb27b2299f25d8e5076830e32b7ee796ba87b5faefa
+  - button "Copy string 5"
+  - text: "6"
+  - status "Generated string 6": b9cc40a9576fe18694523f6498d4ef285f219533906890daae29528a62c7c372
+  - button "Copy string 6"
+  - text: "7"
+  - status "Generated string 7": b2cc4fcbbfd82cc844254a08b51f88af78a6873cdc9a0ccd88f8cf6351e3d4c0
+  - button "Copy string 7"
+  - text: "8"
+  - status "Generated string 8": c76866757ac661b44d82bb245cc0574c5f6ddfbf3f83c54260f31190877998b1
+  - button "Copy string 8"
+  - text: "9"
+  - status "Generated string 9": 8e6db942f6309df87cd48fcd32de7da010a12dc0517d27c08aac8971fe188653
+  - button "Copy string 9"
+  - text: "10"
+  - status "Generated string 10": 7a4cb269f6593d4cf58b3b5161e7b4d2768857474d217db356ac55ed00b3860f
+  - button "Copy string 10"
+- paragraph: 10 strings generated
+- paragraph: Made in this tab with the browser's cryptographic random generator. Generated strings are not kept (no master password).

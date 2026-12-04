@@ -435,7 +435,7 @@ const RandomStringBody = ({ host, restore }: ToolProps): ReactElement => {
       {errorOf('random') && <ToolMessage tone="error">{errorOf('random')}</ToolMessage>}
 
       {checked.ok && (
-        <p className="m-0 text-sm text-foreground" data-entropy>
+        <p className="m-0 text-sm text-foreground" data-entropy data-doc="entropy">
           {TEXT.entropy(bits)}
         </p>
       )}

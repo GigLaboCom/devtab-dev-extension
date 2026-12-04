@@ -1,0 +1,45 @@
+- radiogroup "Mode":
+  - radio "Characters" [checked]
+  - radio "Bytes"
+- text: Alphabet
+- combobox "Alphabet": Crockford Base32
+- text: Length
+- spinbutton "Length": "8"
+- text: How many
+- spinbutton "How many": "10"
+- button "Generate"
+- button "Copy all"
+- paragraph: 40 bits of entropy per string
+- group "Generated strings":
+  - text: "1"
+  - status "Generated string 1": 7MVM3RDD
+  - button "Copy string 1"
+  - text: "2"
+  - status "Generated string 2": 6CY5NE5Y
+  - button "Copy string 2"
+  - text: "3"
+  - status "Generated string 3": FY4AESAY
+  - button "Copy string 3"
+  - text: "4"
+  - status "Generated string 4": Y9GHZGFD
+  - button "Copy string 4"
+  - text: "5"
+  - status "Generated string 5": T50A7FSP
+  - button "Copy string 5"
+  - text: "6"
+  - status "Generated string 6": EQGV4X2M
+  - button "Copy string 6"
+  - text: "7"
+  - status "Generated string 7": 9WSGXCMM
+  - button "Copy string 7"
+  - text: "8"
+  - status "Generated string 8": YCDJ56FJ
+  - button "Copy string 8"
+  - text: "9"
+  - status "Generated string 9": 6J1KX41J
+  - button "Copy string 9"
+  - text: "10"
+  - status "Generated string 10": 03Q316WM
+  - button "Copy string 10"
+- paragraph: 10 strings generated
+- paragraph: Made in this tab with the browser's cryptographic random generator. Generated strings are not kept (no master password).

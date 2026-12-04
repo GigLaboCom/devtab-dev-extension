@@ -1,0 +1,45 @@
+- radiogroup "Mode":
+  - radio "Characters" [checked]
+  - radio "Bytes"
+- text: Alphabet
+- combobox "Alphabet": Letters and digits
+- text: Length
+- spinbutton "Length": "32"
+- text: How many
+- spinbutton "How many": "10"
+- button "Generate"
+- button "Copy all"
+- paragraph: 190 bits of entropy per string
+- group "Generated strings":
+  - text: "1"
+  - status "Generated string 1": 824cnZlATx9o3cwrNn6IsmeczKS1RyGd
+  - button "Copy string 1"
+  - text: "2"
+  - status "Generated string 2": wL1Gb0jmiHWnkVQLvrjJd6FBKcytJ8jF
+  - button "Copy string 2"
+  - text: "3"
+  - status "Generated string 3": H1Sy6LpjfLgZcRA0IGbrsgMPJbxoWdP0
+  - button "Copy string 3"
+  - text: "4"
+  - status "Generated string 4": N8UUQB31jp92lKJE7rI2NsPDn44BxGvc
+  - button "Copy string 4"
+  - text: "5"
+  - status "Generated string 5": GBMnyEiCH22wwxmitnC354x0iGXgsdTK
+  - button "Copy string 5"
+  - text: "6"
+  - status "Generated string 6": Zx0EfUygLBii7Kg9fkxYzo4XKAigGxC0
+  - button "Copy string 6"
+  - text: "7"
+  - status "Generated string 7": pvO79y65hlqlLYaWS2guEPxbvGukH8dX
+  - button "Copy string 7"
+  - text: "8"
+  - status "Generated string 8": p6vzFMo5QHehfauZC0FIOCtfg1GGgdMo
+  - button "Copy string 8"
+  - text: "9"
+  - status "Generated string 9": AmYMNK8RMxOXfjKFJUjjVdpFHjxIwqYn
+  - button "Copy string 9"
+  - text: "10"
+  - status "Generated string 10": Qw1mFismyc7BtpqLo77IJ3rORd3fuvGf
+  - button "Copy string 10"
+- paragraph
+- paragraph: Made in this tab with the browser's cryptographic random generator. Generated strings are not kept (no master password).
