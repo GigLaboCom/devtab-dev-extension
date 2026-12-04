@@ -1,10 +1,11 @@
 # The JWT tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
 # {#step.<tour>.<step>}. The token and the secret in fixtures/ are the published sample of the tool's specification
-# §10 (HS256 with its test secret), not credentials.
+# §10 (HS256 with its test secret), not credentials. The clock stands 40.5 minutes before the token expires: the film
+# moves it by frames, and «Valid for 40 minutes» stays true for its first 30 seconds.
 version: 1
 tool: jwt
 env:
-  clock: '2025-11-19T12:20:00Z'
+  clock: '2025-11-19T12:19:30Z'
 tours:
   - id: main
     film: true
@@ -23,7 +24,7 @@ tours:
           - at: doc:times
             says: ui:times.validFor
             with:
-              amount: 40 minutes
+              amount: { quantity: 40, unit: minute }
         shot: decoded
         hold: 6600
       - id: claims
@@ -50,7 +51,7 @@ tours:
         expect:
           - at: ui:options.header
             state: visible
-        hold: 4000
+        hold: 4400
       - id: key
         do: paste
         at: ui:options.signingSecret
@@ -59,4 +60,4 @@ tours:
           - at: ui:options.signedToken
             value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTQyIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSJ9.ufaSElQxQNSe7Olt9X-tsEjikSovvMIDSeEgW02kup8 # gitleaks:allow
         shot: signed
-        hold: 4700
+        hold: 5400

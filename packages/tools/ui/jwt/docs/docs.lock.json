@@ -4,15 +4,15 @@
   "facts": "a97a12fd74f7b799",
   "tours": {
     "main": {
-      "source": "f3958e0fd2f2b156",
+      "source": "110e2147d674bbbc",
       "checkpoints": {
-        "decoded": "d9542509de019b91",
-        "claims": "d9542509de019b91",
-        "verified": "fc2980da0f66f4bf"
+        "decoded": "17621d13964d65a9",
+        "claims": "17621d13964d65a9",
+        "verified": "c45a6424d0a4b87d"
       }
     },
     "sign": {
-      "source": "0d1eb62294538e9a",
+      "source": "10ae0d86fc3d03f3",
       "checkpoints": {
         "signed": "89158a9392a32084"
       }
@@ -52,6 +52,43 @@
         },
         "related": {
           "text": "a80875a5ef6ed01d",
+          "refs": "7f8b85dbb5bbf36c"
+        }
+      }
+    },
+    "ru": {
+      "front": "ba32304d9b7e3aba",
+      "sections": {
+        "_top": {
+          "text": "53af425239501ed5",
+          "refs": "75b2ce985ef374e1"
+        },
+        "how": {
+          "text": "2a4e6fb08a5b357b",
+          "refs": "36a0b06deb023198"
+        },
+        "steps": {
+          "text": "19a6706cbb33c51f",
+          "refs": "587f2219ccabdf84"
+        },
+        "settings": {
+          "text": "4a276a6fa6ed2487",
+          "refs": "966f3179b54d664f"
+        },
+        "limits": {
+          "text": "2186b3c4179f2386",
+          "refs": "93b6571506e69d04"
+        },
+        "privacy": {
+          "text": "a10e21117ad2feb2",
+          "refs": "4650a78357f15afb"
+        },
+        "new-tab": {
+          "text": "7695d015f1190e87",
+          "refs": "241a95032ba48577"
+        },
+        "related": {
+          "text": "228070ec3b187994",
           "refs": "7f8b85dbb5bbf36c"
         }
       }

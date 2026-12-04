@@ -28,9 +28,9 @@
 - term: name
 - definition: "\"Ada Lovelace\""
 - term: iat Issued at
-- definition: 1763553600 2025-11-19T12:00:00Z Nov 19, 2025, 12:00:00 PM UTC issued 20 minutes ago
+- definition: 1763553600 2025-11-19T12:00:00Z Nov 19, 2025, 12:00:00 PM UTC issued 19 minutes ago
 - term: nbf Not before
-- definition: 1763553600 2025-11-19T12:00:00Z Nov 19, 2025, 12:00:00 PM UTC started 20 minutes ago
+- definition: 1763553600 2025-11-19T12:00:00Z Nov 19, 2025, 12:00:00 PM UTC started 19 minutes ago
 - term: exp Expires
 - definition: 1763557200 2025-11-19T13:00:00Z Nov 19, 2025, 1:00:00 PM UTC expires in 40 minutes
 - text: Signature
