@@ -894,7 +894,13 @@ try {
         await modulePage.close();
       }
     };
-    // Before init, after init, right after run(), then every task until the module takes the request.
+    // Before init, after init, right after run(), then every task until the module takes the request. The browser's
+    // frames wait meanwhile: the module promises that a request it takes before its first frame is shown in that frame,
+    // never that the page gets a turn between the window opening and the browser's next frame — under load the frame
+    // came first and the check failed. So from run() until the module takes the request the page holds both of
+    // gpui-web's frame sources (requestAnimationFrame, and the canvas's ResizeObserver, which draws before the paint),
+    // then lets them run in the browser's next frame: the module's first frame is drawn after the request, on every
+    // machine.
     const polled = await moduleRun(async request => {
       const events = [];
       globalThis.__reviewEvent = (name, detail) => events.push({ name, detail, at: performance.now() });
@@ -910,6 +916,42 @@ try {
       const beforeInit = attempt();
       await m.default({ module_or_path: '/review_wasm_bg.wasm' });
       const beforeRun = attempt();
+      const frames = (() => {
+        const requestFrame = globalThis.requestAnimationFrame.bind(globalThis);
+        const cancelFrame = globalThis.cancelAnimationFrame.bind(globalThis);
+        const Observer = globalThis.ResizeObserver;
+        const requested = new Map();
+        const observed = [];
+        let next = -1;
+        let holding = true;
+        globalThis.requestAnimationFrame = callback => {
+          if (!holding) return requestFrame(callback);
+          requested.set(next, callback);
+          return next--;
+        };
+        globalThis.cancelAnimationFrame = id => {
+          if (!requested.delete(id)) cancelFrame(id);
+        };
+        globalThis.ResizeObserver = class extends Observer {
+          constructor(callback) {
+            super((entries, observer) =>
+              holding ? observed.push(() => callback(entries, observer)) : callback(entries, observer),
+            );
+          }
+        };
+        return {
+          release: () => {
+            const held = { animationFrames: requested.size, resizes: observed.length };
+            holding = false;
+            requestFrame(now => {
+              for (const run of observed.splice(0)) run();
+              for (const callback of requested.values()) callback(now);
+              requested.clear();
+            });
+            return held;
+          },
+        };
+      })();
       m.run(JSON.stringify({}));
       const afterRun = attempt();
       const tick = () =>
@@ -927,8 +969,9 @@ try {
         refused++;
         lastRefusal = error;
       }
-      const acceptedAt = performance.now();
       const firstFrameBefore = events.some(e => e.name === 'first-frame');
+      const held = frames.release();
+      const acceptedAt = performance.now();
       while (!events.some(e => e.name === 'first-frame') && performance.now() - acceptedAt < 10_000) await tick();
       return {
         beforeInit,
@@ -936,6 +979,7 @@ try {
         afterRun,
         refused,
         lastRefusal,
+        held,
         acceptedBeforeFirstFrame: !firstFrameBefore,
         events: events.map(e => ({ name: e.name, detail: e.detail })),
       };
@@ -959,7 +1003,8 @@ try {
         JSON.parse(polledShown?.detail ?? '{}').changes === 3 &&
         polledOrder.join(',') === 'shown,first-frame' &&
         polled.pixels.greenishPct > 0.5,
-      `refused ${polled.refused}× while the window opened; then ${polled.events.map(e => e.name).join(' → ')}; ` +
+      `refused ${polled.refused}× while the window opened; frames held until then: ${JSON.stringify(polled.held)}; ` +
+        `then ${polled.events.map(e => e.name).join(' → ')}; ` +
         JSON.stringify(polled.pixels),
     );
     // From inside the module's own callbacks: `first-frame` and `shown` reach the page after the module's call returns,
