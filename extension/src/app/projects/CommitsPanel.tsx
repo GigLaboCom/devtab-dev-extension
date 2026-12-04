@@ -149,6 +149,8 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
   const keyRef = useRef(key);
   keyRef.current = key;
 
+  // A refresh found the chosen commit gone from the history: said; its details stay on the right.
+  const [selectedGone, setSelectedGone] = useState(false);
   const graph = useGraph({
     backend,
     project: project.id,
@@ -156,6 +158,13 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     generation,
     enabled: graphed && !(scope.kind === 'file' && !path),
     limits: backend.capabilities().graphLimits,
+    gitVersion: workspace.gitVersion,
+    head: headSha,
+    selected,
+    onSelectedGone: () => {
+      setSelected(null);
+      setSelectedGone(true);
+    },
   });
   const store = graph.state.kind === 'open' ? graph.state.store : null;
   // A commit asked for from elsewhere, to find in the graph; the row found, to put in the middle of the table.
@@ -172,6 +181,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
       setSelected(ask.sha);
       setDetail({ kind: 'commit', sha: ask.sha });
       setNotInGraph(false);
+      setSelectedGone(false);
       if (graphed) setSeek({ sha: ask.sha, n: ask.n });
     } else if (ask.kind === 'path') setScope({ kind: 'path', path: ask.path });
     else
@@ -315,6 +325,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     setSelected(commit.sha);
     setDetail({ kind: 'commit', sha: commit.sha });
     setNotInGraph(false);
+    setSelectedGone(false);
   };
   /** A commit the table or the list holds. */
   const commitOf = useCallback(
@@ -535,6 +546,11 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
                     {TEXT.log.graphNotFound}
                   </p>
                 )}
+                {selectedGone && (
+                  <p className="kit-projects-note" data-log="selected-gone">
+                    {TEXT.log.graphSelectedGone}
+                  </p>
+                )}
                 <GraphTable
                   store={graph.state.store}
                   geometry={graph.geometry}
@@ -542,6 +558,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
                   labels={graphBehaviors.labels}
                   upstream={workspace.state?.upstream ?? null}
                   reveal={reveal}
+                  place={graph.place}
                   menu={menu.area}
                   longEdgeRows={graph.longEdgeRows}
                   highlight={graph.highlight}

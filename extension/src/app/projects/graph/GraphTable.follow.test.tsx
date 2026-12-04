@@ -57,6 +57,7 @@ const workspaceOf = (backend: ProjectBackend): Workspace => ({
   state: null,
   status: null,
   version: 0,
+  gitVersion: 0,
   changed: { paths: [], n: 0 },
   generation: 0,
   path: undefined,

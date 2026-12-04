@@ -5,7 +5,8 @@
 // The lanes are laid out as the companion lays them out (heads by their best label, a stack from each, colours by
 // FNV-1a of `ref:<label>` or `lane:<n>`), in date order; a window comes with 30 rows above and below; `list` takes at
 // most 16 runs; `find` takes the start of a sha; a snapshot the page outlived by a commit of its own is
-// `stale-snapshot` (`changed`), one the companion does not know `stale-snapshot` (`unknown`). On G-REAL its answers are
+// `stale-snapshot` (`changed`), one the companion does not know `stale-snapshot` (`unknown`). The commits the page makes
+// or pulls go on top of G-REAL's `main` (HEAD and `main` move to the newest). On G-REAL its answers are
 // the companion's vectors (`vectors/git.graph.*.json`) but for the commits' ids, texts, authors and times and the
 // snapshot's id (extension/src/projects/demo/graph.test.ts); the order `grouped` is laid out by date all the same.
 //
@@ -271,8 +272,28 @@ const chainModel = total => {
   };
 };
 
+/** Commits made on the newest of `given` (`[{ sha, message, author, timeMs }]`, oldest first): HEAD and `main` move up. */
+const onTop = (given, own) => {
+  const moving = ref => ref.name === 'HEAD' || ref.name === 'main';
+  const [top, ...rest] = given;
+  const newest = [...own].reverse();
+  return [
+    ...newest.map((c, i) => ({
+      sha: c.sha,
+      summary: String(c.message ?? '').split('\n')[0],
+      author: c.author,
+      timeMs: c.timeMs,
+      parents: [newest[i + 1]?.sha ?? top.sha],
+      refs: i === 0 ? top.refs.filter(moving) : [],
+    })),
+    { ...top, refs: top.refs.filter(ref => !moving(ref)) },
+    ...rest,
+  ];
+};
+
 /**
  * `ctx`: { projectOf(id), error(code, message, data), mine(author), stampOf(p) — changes with a commit the page makes,
+ * ownCommits(p) — the commits the page made or pulled, oldest first,
  * history — true (G-REAL), 'empty', 'not-repository', 'big', or commits by name (`[{ name, parents, refs?, summary? }]`),
  * blameToGraph }. Returns `{ methods, wrap(methods) }`: `wrap` makes the right side of the Git log answer G-REAL's
  * commits.
@@ -280,7 +301,7 @@ const chainModel = total => {
 export const graphMethods = ctx => {
   const { error } = ctx;
   const author = 'Fixture Person';
-  const model =
+  const base =
     ctx.history === 'big'
       ? chainModel(BIG_ROWS)
       : ctx.history === 'empty'
@@ -291,6 +312,17 @@ export const graphMethods = ctx => {
   const repository = ctx.history !== 'not-repository';
   const snapshots = new Map();
   let made = 0;
+  // The page's own commits (committed or pulled, `ctx.ownCommits(p)`, oldest first) on G-REAL's `main`, by the
+  // repository's stamp; other histories stay as they are. `model` is the one of the snapshot a call is about.
+  const models = new Map();
+  const modelOf = p => {
+    const own = ctx.history === true ? (ctx.ownCommits?.(p) ?? []) : [];
+    if (!own.length) return base;
+    const stamp = ctx.stampOf(p);
+    if (!models.has(stamp)) models.set(stamp, laidOutModel(onTop(named(G_REAL, author), own), ctx.mine));
+    return models.get(stamp);
+  };
+  let model = base;
 
   const snapshotOf = (project, id) => {
     const p = ctx.projectOf(project);
@@ -300,6 +332,7 @@ export const graphMethods = ctx => {
       snapshots.delete(id);
       throw error('stale-snapshot', 'the history changed', { reason: 'changed' });
     }
+    model = snap.model;
     return snap;
   };
   const rowIn = (value, field) =>
@@ -343,7 +376,8 @@ export const graphMethods = ctx => {
         };
       made += 1;
       const snapshot = `g_${made.toString(36).padStart(10, '0')}`;
-      snapshots.set(snapshot, { project, stamp: ctx.stampOf(p) });
+      model = modelOf(p);
+      snapshots.set(snapshot, { project, stamp: ctx.stampOf(p), model });
       while (snapshots.size > 3) snapshots.delete(snapshots.keys().next().value);
       return {
         repository: true,
@@ -440,9 +474,9 @@ export const graphMethods = ctx => {
   /** The commit of G-REAL a sha starts, as `git.show` names it; null for another. */
   const shown = sha => {
     if (typeof sha !== 'string' || !SHA.test(sha) || ctx.history === 'big') return null;
-    const r = model.find(sha);
+    const r = base.find(sha);
     if (r === null) return null;
-    const row = model.row(r);
+    const row = base.row(r);
     return {
       sha: row.sha,
       short: row.short,
@@ -450,7 +484,7 @@ export const graphMethods = ctx => {
       author: row.author,
       mine: row.mine,
       timeMs: row.timeMs,
-      parents: model.parentsOf(r).map(p => model.shaAt(p)),
+      parents: base.parentsOf(r).map(p => base.shaAt(p)),
       refs: [],
       message: row.summary,
       files: [],

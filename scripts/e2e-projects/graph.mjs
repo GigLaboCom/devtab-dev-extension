@@ -222,6 +222,13 @@ export const runCompanionGraph = async ({
   await freshHost({ mode: 'normal' });
   await go(`#/projects/${PROJECT}`);
   await openLog();
+  // A new connection keeps the place the blame's commit was read at (./graphRefresh.mjs): back to the top, again if
+  // the refresh lands after the scroll.
+  await grid.locator('[role="row"][data-sha]').first().waitFor({ timeout: 10_000 });
+  for (let i = 0; i < 40 && !(await arrived(0).isVisible()); i++) {
+    await scrollTo(0);
+    await sleep(250);
+  }
   await arrived(0).waitFor({ timeout: 10_000 });
   const splitter = page.locator('.kit-projects-splitter[data-axis="y"]');
   const drag = async dy => {

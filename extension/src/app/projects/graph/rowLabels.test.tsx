@@ -45,6 +45,7 @@ const workspaceOf = (backend: ProjectBackend, upstream: string | null = null): W
   state: upstream === null ? null : ({ upstream, branch: 'main' } as ProjectState),
   status: null,
   version: 0,
+  gitVersion: 0,
   changed: { paths: [], n: 0 },
   generation: 0,
   path: undefined,
