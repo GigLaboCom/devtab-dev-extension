@@ -1,0 +1,23 @@
+- radiogroup "Task":
+  - radio "Convert" [checked]
+  - radio "Icons"
+- button "Clear"
+- text: Format
+- combobox "Format": PNG
+- text: Size
+- combobox "Size": Original size
+- button "Convert"
+- text: Images Drop images here, paste one, or
+- button "Choose images"
+- paragraph: PNG, JPEG, WebP, GIF, BMP, ICO, AVIF or SVG · up to 20 files, 100 megapixels each
+- list "Images":
+  - listitem:
+    - paragraph: screenshot.png
+    - paragraph: PNG · 320 × 200 · 5,951 bytes (5.8 KiB)
+    - button "Remove screenshot.png"
+    - status
+- text: Results
+- paragraph: Press Convert to make the results.
+- paragraph: "Metadata is not copied: EXIF (camera, date and GPS location), comments and colour profiles are dropped. Colours are converted to sRGB."
+- paragraph: "Kept in the history: the settings and the images’ types and sizes — never the pictures or file names."
+- paragraph

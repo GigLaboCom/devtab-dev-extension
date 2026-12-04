@@ -14,6 +14,10 @@ import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConvertOptions } from './convert.worker';
 
+/** The facts line of each result inside `el`, whole: a result's facts are two parts (the tours' markers, docs/). */
+const factsIn = (el: HTMLElement): string[] =>
+  Array.from(el.querySelectorAll('[data-part="facts"]'), p => p.textContent ?? '');
+
 const calls: Array<{ kind: string; options?: unknown; name?: string }> = [];
 let failNext: string | null = null;
 
@@ -134,7 +138,7 @@ describe('the Image Converter tool', () => {
     expect(screen.queryByText('Width must be a whole number from 1 to 65,535.')).toBeNull();
     fireEvent.click(convertButton());
     await waitFor(() => expect(within(results()!).getByText('screen.webp')).toBeTruthy());
-    expect(within(results()!).getByText('WebP · 4 × 4 · 40 bytes · 22% of the original')).toBeTruthy();
+    expect(factsIn(results()!)).toContain('WebP · 4 × 4 · 40 bytes · 22% of the original');
     expect(calls[0]).toMatchObject({
       kind: 'convert',
       options: { format: 'webp', quality: 80, lossless: false, resize: { mode: 'width', width: 4 } },
@@ -287,7 +291,7 @@ describe('the Image Converter tool', () => {
         .getAllByRole('listitem')
         .map(li => li.getAttribute('data-result')),
     ).toEqual(['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png']);
-    expect(within(icons).getByText('3 images (16, 32, 48) · 300 bytes')).toBeTruthy();
+    expect(factsIn(icons)).toContain('3 images (16, 32, 48) · 300 bytes');
     expect(calls[0]).toMatchObject({ kind: 'icons', options: { icoSizes: [16, 32, 48], icoImages: 'png' } });
     expect((screen.getByLabelText('Markup') as HTMLTextAreaElement).value).toContain(
       '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',

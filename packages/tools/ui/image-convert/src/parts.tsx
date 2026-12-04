@@ -118,10 +118,16 @@ export const ResultLine = ({
         <div className="min-w-0 grow">
           <p className="m-0 break-all text-sm">{name}</p>
           {blob && (
+            // Two parts for the tours (docs/tour.yaml): the format and the size in pixels hold on every machine; the
+            // bytes and the share of the original are the encoder's and may differ between builds of Chrome.
             <p className="m-0 font-mono text-code text-muted-foreground" data-part="facts">
-              {[facts, bytesWords(voice, blob.size), sourceBytes ? ratioWords(voice, blob.size, sourceBytes) : null]
-                .filter(Boolean)
-                .join(' · ')}
+              {facts && <span data-doc="result-shape">{facts}</span>}
+              {facts && ' · '}
+              <span data-doc="result-bytes">
+                {[bytesWords(voice, blob.size), sourceBytes ? ratioWords(voice, blob.size, sourceBytes) : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
             </p>
           )}
         </div>

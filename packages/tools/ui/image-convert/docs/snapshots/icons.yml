@@ -1,0 +1,74 @@
+- radiogroup "Task":
+  - radio "Convert"
+  - radio "Icons" [checked]
+- button "Clear"
+- group "favicon.ico":
+  - text: favicon.ico
+  - checkbox "16" [checked]
+  - text: "16"
+  - checkbox "32" [checked]
+  - text: "32"
+  - checkbox "48" [checked]
+  - text: "48"
+  - checkbox "64"
+  - text: "64"
+  - checkbox "128"
+  - text: "128"
+  - checkbox "256"
+  - text: "256"
+- text: ICO images
+- combobox "ICO images": PNG
+- group "PNG sets":
+  - text: PNG sets
+  - checkbox "Favicon" [checked]
+  - text: Favicon
+  - checkbox "Extension"
+  - text: Extension
+  - checkbox "PWA"
+  - text: PWA
+- text: Background
+- textbox "Background": "#ffffff"
+- button "Make icons"
+- text: Source Drop an image here, paste it, or
+- button "Choose image"
+- paragraph: A square image of 512 px or more, or an SVG, makes the sharpest icons
+- list "Source":
+  - listitem:
+    - paragraph: logo.svg
+    - paragraph: SVG · 24 × 24 · 258 bytes
+    - status:
+      - paragraph: "This SVG has no width and height: its own size comes from its viewBox (24 × 24)."
+- text: Icons
+- button "Save all (.zip)"
+- status:
+  - paragraph: "This SVG has no width and height: its own size comes from its viewBox (24 × 24)."
+- list "Icons":
+  - listitem:
+    - img "Preview of favicon.ico"
+    - paragraph: favicon.ico
+    - paragraph: 3 images (16, 32, 48) · <volatile>
+    - button "Save favicon.ico": Save
+    - status
+  - listitem:
+    - img "Preview of favicon-16x16.png"
+    - paragraph: favicon-16x16.png
+    - paragraph: 16 × 16 · <volatile>
+    - button "Save favicon-16x16.png": Save
+    - status
+  - listitem:
+    - img "Preview of favicon-32x32.png"
+    - paragraph: favicon-32x32.png
+    - paragraph: 32 × 32 · <volatile>
+    - button "Save favicon-32x32.png": Save
+    - status
+  - listitem:
+    - img "Preview of apple-touch-icon.png"
+    - paragraph: apple-touch-icon.png
+    - paragraph: 180 × 180 · <volatile>
+    - button "Save apple-touch-icon.png": Save
+    - status
+- text: Markup
+- button "Copy"
+- textbox "Markup": <link rel="icon" href="/favicon.ico" sizes="any"> <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"> <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png"> <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+- paragraph: "Kept in the history: the settings and the images’ types and sizes — never the pictures or file names."
+- paragraph: Made 4 icon files.
