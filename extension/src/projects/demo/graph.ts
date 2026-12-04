@@ -14,8 +14,10 @@
  * 3. A lane's colour is FNV-1a (32 bits, over the UTF-8 bytes) of its key: `ref:<best label>` when it is the first
  *    lane of a head with labels, `lane:<n>` otherwise.
  *
- * Rows are in date order (newest first, a commit never below its parent). A snapshot is the history as it was opened;
- * after a commit or an undo it is stale (`stale-snapshot`, `changed`), as the companion's is after `git.changed`.
+ * Rows are in the order asked for, a commit never below its parent: `date` newest first; `grouped` what a merge brought
+ * in right under it, in one piece (`groupedOrder`). The lanes do not depend on the order. A snapshot is the history as
+ * it was opened; after a commit or an undo it is stale (`stale-snapshot`, `changed`), as the companion's is after
+ * `git.changed`.
  */
 import type {
   ErrorCode,
@@ -26,6 +28,7 @@ import type {
   GraphFindParams,
   GraphFound,
   GraphOpen,
+  GraphOrder,
   GraphOpenParams,
   GraphRef,
   GraphRow,
@@ -45,7 +48,7 @@ export interface GraphCommit {
   refs: GraphRef[];
 }
 
-/** The graph laid out: rows in date order and each row's lane, colour, parents and children. */
+/** The graph laid out: rows in its order and each row's lane, colour, parents and children. */
 export interface GraphLayout {
   commits: GraphCommit[];
   rowOf: Map<string, number>;
@@ -101,8 +104,41 @@ const dateOrder = (commits: readonly GraphCommit[]): GraphCommit[] => {
   return out;
 };
 
-export const layOut = (given: readonly GraphCommit[], headSha: string | null): GraphLayout => {
-  const commits = dateOrder(given);
+/**
+ * What a merge brought in right under it (`grouped`), a commit never below one of its parents: the newest head first;
+ * once a commit is placed, each parent whose children are all placed waits on a stack, the last parent on top — so
+ * from a merge the merged branch comes next, down to where it meets the line it was merged into, and that line goes
+ * on after it; another head's line comes when the lines above it are all placed.
+ */
+export const groupedOrder = (commits: readonly GraphCommit[]): GraphCommit[] => {
+  const bySha = new Map(commits.map(c => [c.sha, c]));
+  const waiting = new Map<string, number>(commits.map(c => [c.sha, 0]));
+  for (const c of commits)
+    for (const p of c.parents) if (bySha.has(p.sha)) waiting.set(p.sha, (waiting.get(p.sha) ?? 0) + 1);
+  // The newest head on top of the stack (then by sha).
+  const stack = commits
+    .filter(c => waiting.get(c.sha) === 0)
+    .sort((a, b) => a.timeMs - b.timeMs || (a.sha < b.sha ? 1 : -1));
+  const out: GraphCommit[] = [];
+  while (stack.length) {
+    const next = stack.pop()!;
+    out.push(next);
+    for (const p of next.parents) {
+      if (!bySha.has(p.sha)) continue;
+      const left = (waiting.get(p.sha) ?? 0) - 1;
+      waiting.set(p.sha, left);
+      if (left === 0) stack.push(bySha.get(p.sha)!);
+    }
+  }
+  return out;
+};
+
+export const layOut = (
+  given: readonly GraphCommit[],
+  headSha: string | null,
+  order: GraphOrder = 'date',
+): GraphLayout => {
+  const commits = order === 'grouped' ? groupedOrder(given) : dateOrder(given);
   const rowOf = new Map(commits.map((c, row) => [c.sha, row]));
   const parents = commits.map(c =>
     c.parents.flatMap(p => (rowOf.has(p.sha) ? [{ row: rowOf.get(p.sha)!, dashed: p.dashed }] : [])),
@@ -279,7 +315,7 @@ export const graphMethods = (rules: GraphRules) => {
         ...(params.path && { path: params.path }),
       };
       const filtered = Object.keys(query).length > 0;
-      const layout = layOut(source.commits(query), source.headSha);
+      const layout = layOut(source.commits(query), source.headSha, params.order);
       made += 1;
       const id = `g_${made.toString(36).padStart(10, '0')}`;
       const open: GraphOpen = {

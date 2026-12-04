@@ -23,6 +23,7 @@ import { BlockRevisionRow, ChangedFiles, CommitRefs, FileNotes, byLine, whoOf } 
 import { errorLine } from './errors';
 import { graphBehaviors } from './graph/behaviors';
 import { GraphTable, refsOf } from './graph/GraphTable';
+import { OrderSwitch } from './graph/OrderSwitch';
 import { useGraph } from './graph/useGraph';
 import { MergeChanges } from './MergeChanges';
 import { TEXT, formatTime, printable } from './text';
@@ -450,6 +451,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             </ToggleGroupItem>
           )}
         </ToggleGroup>
+        {graphed && <OrderSwitch order={graph.order} busy={graph.ordering} onOrder={graph.setOrder} />}
         <form
           className="kit-projects-log-filters"
           onSubmit={event => {

@@ -3,12 +3,13 @@
 // merges, an octopus, a long edge, a branch of its own, the geometry's and the page's tables), a history by name (the
 // seam's contract suite lays out G1), an empty repository, no repository, or a chain of 200 000 commits made row by row.
 // The lanes are laid out as the companion lays them out (heads by their best label, a stack from each, colours by
-// FNV-1a of `ref:<label>` or `lane:<n>`), in date order; a window comes with 30 rows above and below; `list` takes at
+// FNV-1a of `ref:<label>` or `lane:<n>`), the same in either order; the rows in the order asked for (`date`, or
+// `grouped`: what a merge brought in right under it); a window comes with 30 rows above and below; `list` takes at
 // most 16 runs; `find` takes the start of a sha; a snapshot the page outlived by a commit of its own is
 // `stale-snapshot` (`changed`), one the companion does not know `stale-snapshot` (`unknown`). The commits the page makes
 // or pulls go on top of G-REAL's `main` (HEAD and `main` move to the newest). On G-REAL its answers are
 // the companion's vectors (`vectors/git.graph.*.json`) but for the commits' ids, texts, authors and times and the
-// snapshot's id (extension/src/projects/demo/graph.test.ts); the order `grouped` is laid out by date all the same.
+// snapshot's id (extension/src/projects/demo/graph.test.ts).
 //
 // While the graph is G-REAL its commits are the repository's as far as the right side of the Git log goes: `git.show`
 // names them and `git.changes` between two of them lists no file; with `blameToGraph` `git.blame` gives a file's first
@@ -88,18 +89,22 @@ const rankOf = ref =>
 const byRank = (a, b) => rankOf(a) - rankOf(b) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 
 /**
- * The layout of commits given newest first (`{ sha, summary, author, timeMs, parents: [sha], refs }`): rows in date
- * order, each row's lane, colour, parents and children, and which rows HEAD reaches.
+ * The layout of commits given newest first (`{ sha, summary, author, timeMs, parents: [sha], refs }`): rows in the
+ * order (`date`: the newest ready commit next; `grouped`: the newest head first, then a stack of the ready parents,
+ * a commit's last parent on top — a merge's branch right under it, as the page's demo lays it out), each row's lane,
+ * colour, parents and children, and which rows HEAD reaches.
  */
-export const layOut = (given, headSha) => {
+export const layOut = (given, headSha, order = 'date') => {
   const bySha = new Map(given.map(c => [c.sha, c]));
   const waiting = new Map(given.map(c => [c.sha, 0]));
   for (const c of given) for (const p of c.parents) if (bySha.has(p)) waiting.set(p, waiting.get(p) + 1);
   const ready = given.filter(c => waiting.get(c.sha) === 0);
+  const grouped = order === 'grouped';
+  if (grouped) ready.sort((a, b) => a.timeMs - b.timeMs || (a.sha < b.sha ? 1 : -1));
   const commits = [];
   while (ready.length) {
-    ready.sort((a, b) => b.timeMs - a.timeMs || (a.sha < b.sha ? -1 : 1));
-    const next = ready.shift();
+    if (!grouped) ready.sort((a, b) => b.timeMs - a.timeMs || (a.sha < b.sha ? -1 : 1));
+    const next = grouped ? ready.pop() : ready.shift();
     commits.push(next);
     for (const p of next.parents) {
       const left = waiting.get(p) - 1;
@@ -156,8 +161,8 @@ export const layOut = (given, headSha) => {
 };
 
 /** A model of the graph: rows made on demand. */
-const laidOutModel = (commits, mine) => {
-  const layout = layOut(commits, commits[0]?.sha ?? null);
+const laidOutModel = (commits, mine, order = 'date') => {
+  const layout = layOut(commits, commits[0]?.sha ?? null, order);
   const edge = row => ({ row, lane: layout.lane[row], color: layout.color[row], dashed: false });
   return {
     total: layout.commits.length,
@@ -172,6 +177,8 @@ const laidOutModel = (commits, mine) => {
     parentsOf: r => layout.parents[r],
     childrenOf: r => layout.children[r],
     refsOf: r => layout.commits[r].refs,
+    /** The same commits in another order. */
+    relaid: other => laidOutModel(commits, mine, other),
     row: r => {
       const c = layout.commits[r];
       return {
@@ -314,13 +321,18 @@ export const graphMethods = ctx => {
   let made = 0;
   // The page's own commits (committed or pulled, `ctx.ownCommits(p)`, oldest first) on G-REAL's `main`, by the
   // repository's stamp; other histories stay as they are. `model` is the one of the snapshot a call is about.
+  // In the order asked for: `base` is the history in date order; a chain is the same in both.
   const models = new Map();
-  const modelOf = p => {
+  const modelOf = (p, order = 'date') => {
     const own = ctx.history === true ? (ctx.ownCommits?.(p) ?? []) : [];
-    if (!own.length) return base;
-    const stamp = ctx.stampOf(p);
-    if (!models.has(stamp)) models.set(stamp, laidOutModel(onTop(named(G_REAL, author), own), ctx.mine));
-    return models.get(stamp);
+    if (!own.length && (order === 'date' || !base.relaid)) return base;
+    const key = own.length ? `${order} ${ctx.stampOf(p)}` : order;
+    if (!models.has(key))
+      models.set(
+        key,
+        own.length ? laidOutModel(onTop(named(G_REAL, author), own), ctx.mine, order) : base.relaid(order),
+      );
+    return models.get(key);
   };
   let model = base;
 
@@ -376,7 +388,7 @@ export const graphMethods = ctx => {
         };
       made += 1;
       const snapshot = `g_${made.toString(36).padStart(10, '0')}`;
-      model = modelOf(p);
+      model = modelOf(p, order);
       snapshots.set(snapshot, { project, stamp: ctx.stampOf(p), model });
       while (snapshots.size > 3) snapshots.delete(snapshots.keys().next().value);
       return {

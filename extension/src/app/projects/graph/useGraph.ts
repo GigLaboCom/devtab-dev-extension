@@ -4,9 +4,10 @@
  * (./refresh.ts) after `git.changed`, when HEAD moves or the connection comes back, keeping the place and the choice. A
  * snapshot the companion dropped or that the history outran (`stale-snapshot`) is refreshed so too, silently; if the
  * new one goes stale within `STALE_AGAIN_MS`, or the refs kept changing while it was built, the view says so and offers
- * «Reload».
+ * «Reload». Another order of the rows (./order.ts) opens the same question again in it, the table kept until it comes.
  */
 import { byLaneGeometryWith, longEdgeRowsOf } from './geometry';
+import { DEFAULT_ORDER, placeSwitched } from './order';
 import { createRefresher, createTablePlace, placeAfter, placeBefore, useRefreshCauses } from './refresh';
 import { MAX_GRAPH_WINDOW, createRowStore } from './rowStore';
 import { branchPieceHighlight } from './segment';
@@ -18,7 +19,7 @@ import type { Refresher, TablePlace } from './refresh';
 import type { RowStore } from './rowStore';
 import type { GraphHighlight } from './segment';
 import type { ProjectBackend } from '@src/projects/backend';
-import type { GraphLimits, GraphOpen } from '@src/projects/types';
+import type { GraphLimits, GraphOpen, GraphOrder } from '@src/projects/types';
 
 /** A second `stale-snapshot` within this long of the silent refresh is said, with «Reload». */
 export const STALE_AGAIN_MS = 10_000;
@@ -51,6 +52,10 @@ export interface Graph {
   find(sha: string): Promise<number | null>;
   /** Where the table is: it writes it; a refresh reads it and says where the next snapshot's table starts. */
   place: TablePlace;
+  /** The order of the rows asked for (the view's, until the page closes); `ordering`: its snapshot is opening. */
+  order: GraphOrder;
+  ordering: boolean;
+  setOrder(order: GraphOrder): void;
 }
 
 export const useGraph = ({
@@ -96,6 +101,10 @@ export const useGraph = ({
   }, []);
   useEffect(() => () => shown.current?.invalidate(), []);
   const [place] = useState(createTablePlace);
+  const [order, setOrder] = useState<GraphOrder>(DEFAULT_ORDER);
+  const [ordering, setOrdering] = useState(false);
+  // What the last opening was for: the same question in another order is a switch.
+  const lastAsked = useRef<{ question: string; order: GraphOrder } | null>(null);
   const chosen = useRef({ selected, onSelectedGone });
   chosen.current = { selected, onSelectedGone };
   const refresher = useRef<Refresher | null>(null);
@@ -132,15 +141,21 @@ export const useGraph = ({
     const question = JSON.stringify([project, text, author, path]);
     const params = {
       project,
-      order: 'date' as const,
+      order,
       ...(text && { text }),
       ...(author && { author }),
       ...(path !== null && { path }),
     };
+    // The same question in another order: the table shown stays until the new order's snapshot comes (./order.ts).
+    const before = lastAsked.current;
+    lastAsked.current = { question, order };
+    let switching = before !== null && before.question === question && before.order !== order;
+    setOrdering(switching);
     // The snapshot this question shows: the next one starts from its place.
     let current: { snapshot: string; store: RowStore } | null = null;
-    const open = async (): Promise<void> => {
-      const was = current && placeBefore(place, current.store, chosen.current.selected);
+    const open = async (switched: boolean): Promise<void> => {
+      const was = !switched && current && placeBefore(place, current.store, chosen.current.selected);
+      const choice = chosen.current.selected;
       setFailed(null);
       let opened: GraphOpen;
       try {
@@ -168,7 +183,17 @@ export const useGraph = ({
         onStale: () => live && wentStale(),
         onError: error => live && setFailed(errorLine(error, 'read', project)),
       });
-      if (was) {
+      if (switched) {
+        const placed = await placeSwitched(
+          choice,
+          opened.rows,
+          place.height,
+          async sha => (await backend.call('git.graph.find', { project, snapshot, sha })).row ?? null,
+        );
+        if (!live) return store.invalidate();
+        place.startAt.set(store, placed.scrollTop);
+        if (placed.selectedGone && chosen.current.selected === choice) chosen.current.onSelectedGone();
+      } else if (was) {
         const placed = await placeAfter(
           was,
           opened.rows,
@@ -181,7 +206,16 @@ export const useGraph = ({
       current = { snapshot, store };
       adopt(question, { kind: 'open', open: { ...opened, snapshot }, store });
     };
-    const refresh = createRefresher(open);
+    // The first opening of a switch places the table by the chosen commit; the later ones are refreshes.
+    const refresh = createRefresher(async () => {
+      const switched = switching;
+      switching = false;
+      try {
+        await open(switched);
+      } finally {
+        if (switched && live) setOrdering(false);
+      }
+    });
     refresher.current = refresh;
     refresh.now();
     return () => {
@@ -189,7 +223,7 @@ export const useGraph = ({
       refresh.dispose();
       if (refresher.current === refresh) refresher.current = null;
     };
-  }, [enabled, backend, project, text, author, path, window, wentStale, adopt, place]);
+  }, [enabled, backend, project, text, author, path, order, window, wentStale, adopt, place]);
   useRefreshCauses(refresher, { gitVersion, head, generation });
 
   const snapshot = state.kind === 'open' ? state.open.snapshot : null;
@@ -222,5 +256,8 @@ export const useGraph = ({
     highlight: branchPieceHighlight,
     find,
     place,
+    order,
+    ordering,
+    setOrder,
   };
 };
