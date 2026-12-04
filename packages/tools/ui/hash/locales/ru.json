@@ -14,6 +14,7 @@
   "options": {
     "input": "Ввод",
     "output": "Вывод",
+    "hmac": "HMAC",
     "modeText": "Текст",
     "modeFile": "Файл",
     "key": "Ключ",

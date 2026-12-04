@@ -1,0 +1,86 @@
+- region "Difference":
+  - heading "Difference" [level=3]
+  - text: From
+  - textbox "From":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+  - text: From time zone
+  - combobox "From time zone": UTC
+  - 'button "Now: From"': Now
+  - status
+  - text: To
+  - textbox "To":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+  - text: To time zone
+  - combobox "To time zone": UTC
+  - 'button "Now: To"': Now
+  - status
+- region "Add or subtract":
+  - heading "Add or subtract" [level=3]
+  - text: Start
+  - textbox "Start":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+    - text: 2026-01-31T10:00:00+00:00
+  - text: Start time zone
+  - combobox "Start time zone": UTC
+  - 'button "Now: Start"': Now
+  - status:
+    - paragraph: Read as 2026-01-31T10:00:00+00:00 (Saturday).
+  - text: Duration
+  - radiogroup "Operation":
+    - radio "Add" [checked]
+    - radio "Subtract"
+  - textbox "Duration":
+    - /placeholder: 1h30m, 90 min, 2 weeks, -3d or P3DT4H
+    - text: 1 month
+  - status:
+    - paragraph: Read as P1M (1 month).
+  - text: Result, UTC
+  - status "Result, UTC": 2026-02-28T10:00:00+00:00
+  - button "Copy result in UTC"
+  - text: Day of week
+  - status "Day of week": Saturday
+  - button "Copy day of week"
+  - text: Unix seconds
+  - status "Unix seconds": "1772272800"
+  - button "Copy Unix seconds"
+  - text: Unix milliseconds
+  - status "Unix milliseconds": "1772272800000"
+  - button "Copy Unix milliseconds"
+  - text: Elapsed (exact)
+  - status "Elapsed (exact)": 28 days
+  - button "Copy elapsed time"
+  - status:
+    - paragraph: "Day 31 does not exist in February 2026: the last day, 28, is used."
+- region "Time zones":
+  - heading "Time zones" [level=3]
+  - text: Moment
+  - textbox "Moment":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+  - text: Moment time zone
+  - combobox "Moment time zone": UTC
+  - 'button "Now: Moment"': Now
+  - status
+  - text: Add a time zone
+  - combobox "Add a time zone"
+  - button "Copy all" [disabled]
+  - status
+  - table "Time zones":
+    - rowgroup:
+      - row "Time zone Local time Offset Daylight saving Actions":
+        - columnheader "Time zone"
+        - columnheader "Local time"
+        - columnheader "Offset"
+        - columnheader "Daylight saving"
+        - columnheader "Actions"
+    - rowgroup:
+      - row "UTC Copy time in UTC Move UTC up Move UTC down Remove UTC":
+        - cell "UTC"
+        - cell
+        - cell
+        - cell
+        - cell "Copy time in UTC Move UTC up Move UTC down Remove UTC":
+          - button "Copy time in UTC" [disabled]
+          - button "Move UTC up" [disabled]
+          - button "Move UTC down" [disabled]
+          - button "Remove UTC"
+  - paragraph: Time zone rules come from this browser. Dates far in the future follow today's rules.

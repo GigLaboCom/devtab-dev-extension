@@ -399,11 +399,16 @@ const ImageConvertBody = ({ host, restore }: ToolProps): ReactElement => {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {FORMATS.map(f => (
-                  <SelectItem key={f} value={f}>
-                    {FORMAT_LABELS[f]}
-                  </SelectItem>
-                ))}
+                {/* One by one: each format's marker is the tours' target (its name is not a catalogue word). */}
+                <SelectItem value="png" data-doc="format.png">
+                  {FORMAT_LABELS.png}
+                </SelectItem>
+                <SelectItem value="jpeg" data-doc="format.jpeg">
+                  {FORMAT_LABELS.jpeg}
+                </SelectItem>
+                <SelectItem value="webp" data-doc="format.webp">
+                  {FORMAT_LABELS.webp}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -543,7 +548,7 @@ const ImageConvertBody = ({ host, restore }: ToolProps): ReactElement => {
       ) : (
         <ToolOptions className="flex-wrap" data-part="icons-options">
           <fieldset className="m-0 flex items-center gap-3 border-0 p-0">
-            <legend className="float-left mr-1 text-sm text-muted-foreground">favicon.ico</legend>
+            <legend className="float-left mr-1 text-sm text-muted-foreground">{TEXT.options.icoFile}</legend>
             {ICO_SIZES.map(size => (
               <div key={size} className="flex items-center gap-1.5">
                 <Checkbox
@@ -673,6 +678,7 @@ const ImageConvertBody = ({ host, restore }: ToolProps): ReactElement => {
           </ToolPane>
           <ToolPane
             label={TEXT.panes.results}
+            doc="results"
             actions={
               results.filter(r => r.blob).length > 1 && (
                 <Button
@@ -719,7 +725,7 @@ const ImageConvertBody = ({ host, restore }: ToolProps): ReactElement => {
         </ToolPanes>
       ) : (
         <ToolPanes>
-          <ToolPane label={TEXT.panes.source}>
+          <ToolPane label={TEXT.panes.source} doc="source">
             <FileDrop
               label={TEXT.drop.sourceLabel}
               choose={TEXT.drop.sourceChoose}
@@ -735,6 +741,7 @@ const ImageConvertBody = ({ host, restore }: ToolProps): ReactElement => {
           </ToolPane>
           <ToolPane
             label={TEXT.panes.icons}
+            doc="icons"
             actions={
               icons &&
               icons.files.length > 1 && (

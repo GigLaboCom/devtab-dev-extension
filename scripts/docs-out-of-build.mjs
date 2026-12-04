@@ -4,9 +4,10 @@
 //   - no file of the documentation by its place or name: nothing under a `docs/` or `tool-docs/` folder, no `tour.yaml`,
 //     `page[.<code>].md`, `docs.lock.json`, and no file named as one of the documentation's files (a fixture, a snapshot);
 //   - none of its content: every run of plain text of 28 characters or more in the documentation's files
-//     (packages/tools/ui/<id>/docs/**) that is not also a word of a catalogue that ships (the interface's words are in
-//     the build for their own reason), every hash of the locks, and the mark of the facts' export (tool-docs/v1) — none
-//     found in any text file of the build. Plain text survives every way a bundler could carry a file in (a string, a
+//     (packages/tools/ui/<id>/docs/**) that is not also a word of a catalogue that ships or a piece of the tools' own
+//     code (the interface's words and what the code writes — «export default function Component()», a draft's
+//     `$schema` address — are in the build for their own reason), every hash of the locks, and the mark of the facts'
+//     export (tool-docs/v1) — none found in any text file of the build. Plain text survives every way a bundler could carry a file in (a string, a
 //     `?raw` import, a parsed object): only quotes and backslashes are escaped, and a run holds neither.
 //
 // Usage: node scripts/docs-out-of-build.mjs <built dir> [--root=<workspace>]
@@ -27,6 +28,8 @@ const walk = (dir, base = dir) =>
 
 const TEXT = /\.(js|mjs|css|html|json|txt|md|yml|yaml|svg|map|webmanifest)$/i;
 const RUN = /[A-Za-z0-9 ,.;:()/+-]{28,}/g;
+const CODE = /\.(ts|tsx|json)$/;
+const TEST = /\.test\.tsx?$|(^|\/)__snapshots__\//;
 const DOC_NAME = /^(tour\.ya?ml|page(\.[A-Za-z_]+)?\.md|docs\.lock\.json)$/;
 
 /** The documentation's files under `root`: `[{ path, text }]` (packages/tools/ui/<id>/docs/** and tool-docs/**). */
@@ -39,7 +42,7 @@ export const documentationFiles = root => {
   return [...docs, ...exported].map(path => ({ path, text: readFileSync(join(root, path), 'utf8') }));
 };
 
-/** The words that ship anyway: every message of every catalogue (tools, kit, pages, store listing). */
+/** The text that ships anyway: every message of every catalogue (tools, kit, pages, store listing) and the tools' code. */
 const shippedWords = root => {
   const out = [];
   const collect = value => {
@@ -57,6 +60,14 @@ const shippedWords = root => {
   for (const dir of ['extension/src/i18n/locales', 'extension/public/_locales'])
     for (const file of walk(join(root, dir)).filter(f => f.endsWith('.json')))
       collect(JSON.parse(readFileSync(join(root, dir, file), 'utf8')));
+  // The tools' own code (not their tests): a tour shows what the code writes, and that text ships with the code.
+  for (const kind of ['ui', 'logic']) {
+    const tools = join(root, 'packages/tools', kind);
+    if (!existsSync(tools)) continue;
+    for (const id of readdirSync(tools))
+      for (const file of walk(join(tools, id, 'src')).filter(f => CODE.test(f) && !TEST.test(f)))
+        out.push(readFileSync(join(tools, id, 'src', file), 'utf8'));
+  }
   return out.join('\n');
 };
 

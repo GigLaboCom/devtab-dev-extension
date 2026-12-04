@@ -1,0 +1,99 @@
+- region "Difference":
+  - heading "Difference" [level=3]
+  - text: From
+  - textbox "From":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+    - text: 2024-01-15T10:00
+  - text: From time zone
+  - combobox "From time zone": UTC
+  - 'button "Now: From"': Now
+  - status:
+    - paragraph: Read as 2024-01-15T10:00:00+00:00 (Monday).
+  - text: To
+  - textbox "To":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+    - text: 2024-03-14T08:30
+  - text: To time zone
+  - combobox "To time zone": UTC
+  - 'button "Now: To"': Now
+  - status:
+    - paragraph: Read as 2024-03-14T08:30:00+00:00 (Thursday).
+  - text: Calendar
+  - status "Calendar": 1 month, 27 days, 22 hours, 30 minutes
+  - button "Copy calendar"
+  - text: Calendar days
+  - status "Calendar days": 58 days, 22 hours, 30 minutes
+  - button "Copy calendar days"
+  - text: Exact
+  - status "Exact": 58 days, 22 hours, 30 minutes
+  - button "Copy exact"
+  - text: Total days
+  - status "Total days": "58.9375"
+  - button "Copy total days"
+  - text: Total hours
+  - status "Total hours": "1414.5"
+  - button "Copy total hours"
+  - text: Total minutes
+  - status "Total minutes": "84870"
+  - button "Copy total minutes"
+  - text: Total seconds
+  - status "Total seconds": "5092200"
+  - button "Copy total seconds"
+  - text: Total milliseconds
+  - status "Total milliseconds": "5092200000"
+  - button "Copy total milliseconds"
+  - text: ISO 8601, calendar
+  - status "ISO 8601, calendar": P1M27DT22H30M
+  - button "Copy ISO 8601, calendar"
+  - text: ISO 8601, exact
+  - status "ISO 8601, exact": PT1414H30M
+  - button "Copy ISO 8601, exact"
+- region "Add or subtract":
+  - heading "Add or subtract" [level=3]
+  - text: Start
+  - textbox "Start":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+  - text: Start time zone
+  - combobox "Start time zone": UTC
+  - 'button "Now: Start"': Now
+  - status
+  - text: Duration
+  - radiogroup "Operation":
+    - radio "Add" [checked]
+    - radio "Subtract"
+  - textbox "Duration":
+    - /placeholder: 1h30m, 90 min, 2 weeks, -3d or P3DT4H
+  - status
+- region "Time zones":
+  - heading "Time zones" [level=3]
+  - text: Moment
+  - textbox "Moment":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+  - text: Moment time zone
+  - combobox "Moment time zone": UTC
+  - 'button "Now: Moment"': Now
+  - status
+  - text: Add a time zone
+  - combobox "Add a time zone"
+  - button "Copy all" [disabled]
+  - status
+  - table "Time zones":
+    - rowgroup:
+      - row "Time zone Local time Offset Daylight saving Actions":
+        - columnheader "Time zone"
+        - columnheader "Local time"
+        - columnheader "Offset"
+        - columnheader "Daylight saving"
+        - columnheader "Actions"
+    - rowgroup:
+      - row "UTC Copy time in UTC Move UTC up Move UTC down Remove UTC":
+        - cell "UTC"
+        - cell
+        - cell
+        - cell
+        - cell "Copy time in UTC Move UTC up Move UTC down Remove UTC":
+          - button "Copy time in UTC" [disabled]
+          - button "Move UTC up" [disabled]
+          - button "Move UTC down" [disabled]
+          - button "Remove UTC"
+  - paragraph: Time zone rules come from this browser. Dates far in the future follow today's rules.

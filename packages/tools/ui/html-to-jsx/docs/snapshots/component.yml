@@ -1,0 +1,10 @@
+- checkbox "Wrap in a component" [checked]
+- text: Wrap in a component HTML
+- textbox "HTML":
+  - /placeholder: <div class="card">Hello</div>
+  - text: "<label class=\"field\" for=\"agree\"> <input type=\"checkbox\" id=\"agree\" checked tabindex=\"0\" onclick=\"track(event)\"> I agree to the terms </label> <p style=\"color: gray; font-size: 12px\">You can change it later.</p>"
+- status
+- text: JSX
+- button "Copy"
+- textbox "JSX": "export default function Component() { return ( <> <label className=\"field\" htmlFor=\"agree\"> <input type=\"checkbox\" id=\"agree\" defaultChecked tabIndex={0} onClick={(event) => { track(event) }} /> {' '} I agree to the terms </label> <p style={{ color: 'gray', fontSize: '12px' }}> You can change it later. </p> </> ); }"
+- status: "1 inline event handler became an arrow function with the same code: check it."

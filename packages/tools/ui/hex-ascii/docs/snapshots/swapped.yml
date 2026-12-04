@@ -1,0 +1,16 @@
+- radiogroup "Direction":
+  - radio "Text to hex"
+  - radio "Hex to text" [checked]
+- text: Encoding
+- combobox "Encoding": UTF-8
+- button "Swap"
+- text: Hex
+- textbox "Hex":
+  - /placeholder: 48 65 6c 6c 6f, 0x48 or \x48
+  - text: 48 65 6c 6c 6f 2c 20 77 6f 72 6c 64
+- status
+- status: 12 bytes
+- text: Text
+- button "Copy"
+- textbox "Text": Hello, world
+- status

@@ -1,0 +1,21 @@
+- radiogroup "Direction":
+  - radio "Text to hex" [checked]
+  - radio "Hex to text"
+- text: Encoding
+- combobox "Encoding": UTF-8
+- text: Format
+- combobox "Format": Spaced — 48 65 6c
+- checkbox "Uppercase"
+- text: Uppercase Bytes per line
+- combobox "Bytes per line": No wrapping
+- button "Swap"
+- text: Text
+- textbox "Text":
+  - /placeholder: Text to turn into bytes
+  - text: Hello, world
+- status
+- text: Hex
+- button "Copy"
+- textbox "Hex": 48 65 6c 6c 6f 2c 20 77 6f 72 6c 64
+- status: 12 bytes
+- status

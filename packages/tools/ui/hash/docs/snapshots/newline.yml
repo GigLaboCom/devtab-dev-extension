@@ -1,0 +1,38 @@
+- text: Input
+- radiogroup "Input":
+  - radio "Text" [checked]
+  - radio "Hex"
+  - radio "Base64"
+  - radio "File"
+- text: Output
+- radiogroup "Output":
+  - radio "hex" [checked]
+  - radio "HEX"
+  - radio "Base64"
+- checkbox "HMAC"
+- text: HMAC Text
+- textbox "Text":
+  - /placeholder: Text to hash
+  - text: abc
+- status: The text ends with a line break. It is part of the hashed bytes.
+- text: Result MD5
+- status "MD5": 0bee89b07a248e27c83fc3d5951213c1
+- button "Copy MD5"
+- text: SHA-1
+- status "SHA-1": 03cfd743661f07975fa2f1220c5194cbaff48451
+- button "Copy SHA-1"
+- text: SHA-256
+- status "SHA-256": edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb
+- button "Copy SHA-256"
+- text: SHA-384
+- status "SHA-384": e8d1420b4ff41c3f12186d894a99e1c4aa681da79c47007e9dadecd9ecb0482ee1e224510e7484078c0289f34396b9c3
+- button "Copy SHA-384"
+- text: SHA-512
+- status "SHA-512": 4f285d0c0cc77286d8731798b7aae2639e28270d4166f40d769cbbdca5230714d848483d364e2f39fe6cb9083c15229b39a33615ebc6d57605f7c43f6906739d
+- button "Copy SHA-512"
+- text: Compare with
+- textbox "Compare with":
+  - /placeholder: Paste an expected hash
+- status
+- paragraph: MD5 and SHA-1 are not collision-resistant. Use them only to compare with existing checksums.
+- paragraph: "Nothing you hash here is kept: this tool’s history needs a master password (Settings → History)."

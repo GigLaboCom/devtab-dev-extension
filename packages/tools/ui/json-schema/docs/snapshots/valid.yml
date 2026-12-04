@@ -1,0 +1,21 @@
+- radiogroup "Task":
+  - radio "Validate" [checked]
+  - radio "Generate schema"
+- text: Draft without $schema
+- combobox "Draft without $schema": 2020-12
+- checkbox "Check formats"
+- text: Check formats Schema
+- textbox "Schema":
+  - /placeholder: "{\"type\": \"object\", \"properties\": {\"port\": {\"type\": \"integer\"}}, \"required\": [\"port\"]}"
+  - text: "{ \"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"object\", \"properties\": { \"name\": { \"type\": \"string\" }, \"port\": { \"type\": \"integer\", \"minimum\": 1, \"maximum\": 65535 } }, \"required\": [\"name\", \"port\"] }"
+- status: Draft 2020-12 (from $schema).
+- text: Document
+- textbox "Document":
+  - /placeholder: "{\"port\": 8080}"
+  - text: "{ \"name\": \"api\", \"port\": 8080 }"
+- status
+- region "Referenced schemas":
+  - text: Referenced schemas
+  - paragraph: References to other files are never fetched. Paste each referenced schema here, with its "$id".
+  - button "Add a referenced schema"
+- status: The document is valid.

@@ -20,7 +20,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { holds, locate, pageSetup, single, until } from '../../e2e-tours.mjs';
+import { harnessNoise, holds, locate, pageSetup, single, until } from '../../e2e-tours.mjs';
 import { docsDir, fixtureText } from '../lib.mjs';
 import { FILM } from './timeline.mjs';
 
@@ -83,7 +83,7 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
     const extension = new URL(sw.url()).host;
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(String(e)));
-    page.on('console', m => m.type() === 'error' && errors.push(`console: ${m.text()}`));
+    page.on('console', m => m.type() === 'error' && !harnessNoise(m) && errors.push(`console: ${m.text()}`));
     // The clock runs while the page loads and stops at the tour's time: the film starts there.
     const start = new Date(env.clock ?? '2026-01-15T10:00:00Z');
     await page.clock.install({ time: new Date(start.getTime() - 10_000) });

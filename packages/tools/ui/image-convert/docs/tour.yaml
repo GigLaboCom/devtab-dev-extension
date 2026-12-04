@@ -1,0 +1,112 @@
+# The Image Converter's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 (main) and 6 (icons) of the tool's specification §2, smaller.
+# fixtures/screenshot.png (320 × 200, a window drawn in flat colours and a soft gradient) and fixtures/logo.svg (a viewBox
+# of 24 × 24, no width and height) were made for the tours: the PNG by a short Node script writing the pixels through
+# zlib, the SVG by hand. What the encoders write — the bytes and the share of the original — may differ between builds
+# of Chrome: it is volatile, and the steps check the format, the size in pixels and the names instead.
+version: 1
+tool: image-convert
+env:
+  clock: '2026-01-15T10:00:00Z'
+  volatile:
+    - doc:result-bytes
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: choose
+        do: file
+        at: ui:drop.imagesChoose
+        fixture: screenshot.png
+        expect:
+          - at: doc:pane.results
+            says: ui:messages.pressConvert
+        shot: chosen
+        hold: 4500
+      - id: format
+        do: choose
+        at: ui:options.format
+        option: doc:format.webp
+        expect:
+          - at: ui:options.quality
+            value: '80'
+        hold: 3500
+      - id: size
+        do: choose
+        at: ui:options.size
+        option: ui:sizeModes.width
+        expect:
+          - at: ui:options.width
+            state: visible
+        hold: 3000
+      - id: width
+        do: paste
+        at: ui:options.width
+        text: '160'
+        expect:
+          - at: ui:options.width
+            value: '160'
+        hold: 4000
+      - id: convert
+        do: click
+        at:
+          at: ui:options.convert
+          role: button
+        expect:
+          - at: doc:pane.results
+            says: screenshot.webp
+          - at: doc:result-shape
+            says: WebP · 160 × 100
+          - at:
+              at: ui:aria.save
+              with:
+                name: screenshot.webp
+            state: enabled
+        focus: doc:pane.results
+        shot: converted
+        hold: 5000
+  - id: icons
+    steps:
+      - id: task
+        do: click
+        at:
+          at: ui:options.icons
+          role: radio
+        expect:
+          - at:
+              at: ui:options.makeIcons
+              role: button
+            state: disabled
+        hold: 3700
+      - id: source
+        do: file
+        at: ui:drop.sourceChoose
+        fixture: logo.svg
+        expect:
+          - at: doc:pane.source
+            says: ui:says.svgViewbox
+            with:
+              size: 24 × 24
+        shot: source
+        hold: 5000
+      - id: make
+        do: click
+        at:
+          at: ui:options.makeIcons
+          role: button
+        expect:
+          - at: doc:pane.icons
+            says: favicon.ico
+          - at: ui:options.markup
+            value: |-
+              <link rel="icon" href="/favicon.ico" sizes="any">
+              <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+              <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+              <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        focus: doc:pane.icons
+        shot: icons
+        hold: 5000

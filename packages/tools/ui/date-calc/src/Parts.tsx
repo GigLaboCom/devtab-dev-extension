@@ -249,7 +249,7 @@ export const ZonesPart = ({
             {TEXT.table.empty}
           </ToolMessage>
         ) : (
-          <Table aria-label={TEXT.table.label}>
+          <Table aria-label={TEXT.table.label} data-doc="zones">
             <TableHeader>
               <TableRow>
                 <TableHead>{TEXT.table.zone}</TableHead>

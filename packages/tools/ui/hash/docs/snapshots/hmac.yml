@@ -1,0 +1,43 @@
+- text: Input
+- radiogroup "Input":
+  - radio "Text" [checked]
+  - radio "Hex"
+  - radio "Base64"
+  - radio "File"
+- text: Output
+- radiogroup "Output":
+  - radio "hex" [checked]
+  - radio "HEX"
+  - radio "Base64"
+- checkbox "HMAC" [checked]
+- text: HMAC Key
+- textbox "Key": Jefe
+- button "Show key"
+- text: Key format
+- combobox "Key format": Text (UTF-8)
+- text: Text
+- textbox "Text":
+  - /placeholder: Text to hash
+  - text: what do ya want for nothing?
+- status
+- text: Result HMAC-MD5
+- status "HMAC-MD5": 750c783e6ab0b503eaa86e310a5db738
+- button "Copy HMAC-MD5"
+- text: HMAC-SHA-1
+- status "HMAC-SHA-1": effcdf6ae5eb2fa2d27416d5f184df9c259a7c79
+- button "Copy HMAC-SHA-1"
+- text: HMAC-SHA-256
+- status "HMAC-SHA-256": 5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843
+- button "Copy HMAC-SHA-256"
+- text: HMAC-SHA-384
+- status "HMAC-SHA-384": af45d2e376484031617f78d2b58a6b1b9c7ef464f5a01b47e42ec3736322445e8e2240ca5e69e2c78b3239ecfab21649
+- button "Copy HMAC-SHA-384"
+- text: HMAC-SHA-512
+- status "HMAC-SHA-512": 164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737
+- button "Copy HMAC-SHA-512"
+- text: Compare with
+- textbox "Compare with":
+  - /placeholder: Paste an expected hash
+- status
+- paragraph: MD5 and SHA-1 are not collision-resistant. Use them only to compare with existing checksums.
+- paragraph: "Nothing you hash here is kept: this tool’s history needs a master password (Settings → History)."
