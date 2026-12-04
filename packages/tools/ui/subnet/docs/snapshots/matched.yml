@@ -1,0 +1,42 @@
+- radiogroup "Task":
+  - radio "Explain"
+  - radio "Match" [checked]
+  - radio "Split"
+  - radio "Summarize"
+- text: Addresses
+- textbox "Addresses":
+  - /placeholder: "10.0.12.77\n192.168.1.10\n2001:db8::1"
+  - text: 10.0.12.77 192.168.1.10 2001:db8::1
+- status
+- text: Blocks
+- textbox "Blocks":
+  - /placeholder: "10.0.0.0/8\n10.0.12.0/22\n192.168.0.10 - 192.168.0.20"
+  - text: 10.0.0.0/8 10.0.12.0/22 2001:db8::/32
+- status
+- status: 2 of 3 addresses are in a block.
+- button "Copy table"
+- button "Copy inside"
+- button "Copy outside"
+- table "Matches":
+  - rowgroup:
+    - row "# Address Block In blocks":
+      - columnheader "#"
+      - columnheader "Address"
+      - columnheader "Block"
+      - columnheader "In blocks"
+  - rowgroup:
+    - row "1 10.0.12.77 10.0.12.0/22 2":
+      - cell "1"
+      - cell "10.0.12.77"
+      - cell "10.0.12.0/22"
+      - cell "2"
+    - row "2 192.168.1.10 — 0":
+      - cell "2"
+      - cell "192.168.1.10"
+      - cell "—"
+      - cell "0"
+    - row "3 2001:db8::1 2001:db8::/32 1":
+      - cell "3"
+      - cell "2001:db8::1"
+      - cell "2001:db8::/32"
+      - cell "1"

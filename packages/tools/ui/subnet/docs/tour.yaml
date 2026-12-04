@@ -1,0 +1,173 @@
+# The Subnet Calculator's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 6 (main, count), 5 (match) and 8 (summarize) of the tool's
+# specification §2. The status lines of Split and Summarize are made of counted words inside a message
+# («4 subnets /24 · …»), which a tour cannot name by key: their steps are proved by the table and the result instead.
+version: 1
+tool: subnet
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:fields.block
+        text: 10.0.12.5/22
+        expect:
+          - at: ui:rows.network
+            says: 10.0.12.0/22
+          - at: ui:rows.netmask
+            says: 255.255.252.0
+        shot: explained
+        hold: 6000
+      - id: split
+        do: click
+        at: ui:tasks.split
+        expect:
+          - at: doc:split-status
+            says: ui:split.askPrefix
+            with:
+              from: 22
+              to: 32
+        hold: 2800
+      - id: prefix
+        do: type
+        at: ui:fields.newPrefix
+        text: '24'
+        expect:
+          - at: ui:tables.subnets
+            says: 10.0.15.0/24
+        shot: split
+        hold: 4900
+      - id: copy
+        do: click
+        at: ui:split.copySubnets
+        expect:
+          - copied: |-
+              10.0.12.0/24
+              10.0.13.0/24
+              10.0.14.0/24
+              10.0.15.0/24
+        hold: 4500
+  - id: count
+    steps:
+      - id: task
+        do: click
+        at: ui:tasks.split
+        silent: true
+        expect:
+          - at: ui:fields.block
+            state: visible
+      - id: block
+        do: paste
+        at: ui:fields.block
+        text: 10.0.0.0/24
+        silent: true
+        expect:
+          - at: doc:split-status
+            says: ui:split.askPrefix
+            with:
+              from: 24
+              to: 32
+      - id: by
+        do: click
+        at: ui:fields.byCount
+        expect:
+          - at: doc:split-status
+            says: ui:split.askCount
+            with:
+              max: 256
+        hold: 5300
+      - id: number
+        do: type
+        at: ui:fields.count
+        text: '3'
+        expect:
+          - at: ui:tables.subnets
+            says: 10.0.0.192/26
+        shot: split-count
+        hold: 7600
+  - id: match
+    steps:
+      - id: task
+        do: click
+        at: ui:tasks.match
+        silent: true
+        expect:
+          - at: ui:fields.addresses
+            state: visible
+      - id: addresses
+        do: paste
+        at: ui:fields.addresses
+        text: |-
+          10.0.12.77
+          192.168.1.10
+          2001:db8::1
+        expect:
+          - at: ui:fields.addresses
+            value: |-
+              10.0.12.77
+              192.168.1.10
+              2001:db8::1
+        hold: 3900
+      - id: blocks
+        do: paste
+        at: ui:fields.blocks
+        text: |-
+          10.0.0.0/8
+          10.0.12.0/22
+          2001:db8::/32
+        expect:
+          - at: doc:match-status
+            says: ui:match.some
+            with:
+              count: 3
+              inside: 2
+              total: 3
+          - at: ui:tables.matches
+            says: 10.0.12.0/22
+        shot: matched
+        hold: 7200
+      - id: outside
+        do: click
+        at: ui:match.copyOutside
+        expect:
+          - copied: 192.168.1.10
+        hold: 5800
+  - id: summarize
+    steps:
+      - id: task
+        do: click
+        at: ui:tasks.summarize
+        silent: true
+        expect:
+          - at: ui:fields.list
+            state: visible
+      - id: list
+        do: paste
+        at: ui:fields.list
+        text: |-
+          10.0.0.0/24
+          10.0.1.0/24
+          10.0.2.0/23
+          10.0.4.0/24
+        expect:
+          - at: ui:fields.summary
+            value: |-
+              10.0.0.0/22
+              10.0.4.0/24
+        shot: summarized
+        hold: 6600
+      - id: copy
+        do: click
+        at: ui:summarize.copyAll
+        expect:
+          - copied: |-
+              10.0.0.0/22
+              10.0.4.0/24
+        hold: 4600

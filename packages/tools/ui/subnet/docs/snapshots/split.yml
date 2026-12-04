@@ -1,0 +1,52 @@
+- radiogroup "Task":
+  - radio "Explain"
+  - radio "Match"
+  - radio "Split" [checked]
+  - radio "Summarize"
+- text: Block
+- textbox "Block":
+  - /placeholder: 10.0.12.5/22 or 2001:db8::/48
+  - text: 10.0.12.5/22
+- paragraph: A CIDR block (10.0.12.0/22), an address with a netmask (10.0.12.0 255.255.252.0) or a wildcard mask (10.0.12.0 0.0.3.255), or one address.
+- status:
+  - paragraph: "Host bits are set: 10.0.12.5/22 is the address 10.0.12.5 in the block 10.0.12.0/22."
+- text: Split by
+- radiogroup "Split by":
+  - radio "Prefix length" [checked]
+  - radio "Number of subnets"
+- text: New prefix length
+- textbox "New prefix length":
+  - /placeholder: "24"
+  - text: "24"
+- status:
+  - paragraph: 4 subnets /24 · 256 addresses each · 254 usable hosts each
+- button "Copy subnets"
+- button "Copy table"
+- table "Subnets":
+  - rowgroup:
+    - row "# Subnet First address Last address":
+      - columnheader "#"
+      - columnheader "Subnet"
+      - columnheader "First address"
+      - columnheader "Last address"
+  - rowgroup:
+    - row "1 10.0.12.0/24 10.0.12.0 10.0.12.255":
+      - cell "1"
+      - cell "10.0.12.0/24"
+      - cell "10.0.12.0"
+      - cell "10.0.12.255"
+    - row "2 10.0.13.0/24 10.0.13.0 10.0.13.255":
+      - cell "2"
+      - cell "10.0.13.0/24"
+      - cell "10.0.13.0"
+      - cell "10.0.13.255"
+    - row "3 10.0.14.0/24 10.0.14.0 10.0.14.255":
+      - cell "3"
+      - cell "10.0.14.0/24"
+      - cell "10.0.14.0"
+      - cell "10.0.14.255"
+    - row "4 10.0.15.0/24 10.0.15.0 10.0.15.255":
+      - cell "4"
+      - cell "10.0.15.0/24"
+      - cell "10.0.15.0"
+      - cell "10.0.15.255"
