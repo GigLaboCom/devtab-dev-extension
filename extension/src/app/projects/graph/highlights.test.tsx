@@ -294,10 +294,14 @@ describe('which branches hold the commit', () => {
     fireEvent.change(input, { target: { value: 'c0' } });
     fireEvent.submit(input.closest('form')!);
     await settle(() => expect(backend.of('git.graph.open')).toHaveLength(2));
-    const table = await everyRow();
+    // The filtered table holds c09 … c00: c06 is its row 3, and row 36 of the history without filters.
+    const table = await grid();
+    await arrived(table, 9);
     const c06 = backend.model.row(36);
     expect(c06.summary).toBe('Commit c06');
-    fireEvent.click(await arrived(table, 36));
+    const shown = await arrived(table, 3);
+    expect(shown.dataset.sha).toBe(c06.sha);
+    fireEvent.click(shown);
     await settle(() => expect(containing(backend)).toHaveLength(1));
     const opens = backend.of('git.graph.open').map(c => c.params);
     expect(opens[1]).toEqual({ project: PROJECT.id, order: 'date', text: 'c0' });
@@ -310,7 +314,7 @@ describe('which branches hold the commit', () => {
     expect(containing(backend)).toEqual([{ project: PROJECT.id, snapshot: plain, row: 36 }]);
     await settle(() => expect(lineText()).toMatch(/^In \d+ branches: main, origin\/main/));
     // Another commit of the same table: the plain snapshot is not opened again.
-    fireEvent.click(await arrived(table, 42));
+    fireEvent.click(await arrived(table, 5));
     await settle(() => expect(containing(backend)).toHaveLength(2));
     expect(backend.of('git.graph.open')).toHaveLength(3);
   });

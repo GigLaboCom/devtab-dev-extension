@@ -59,6 +59,7 @@ import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionGitHistory } from './e2e-projects/gitHistory.mjs';
 import { runCompanionGraph } from './e2e-projects/graph.mjs';
+import { runCompanionGraphFilters } from './e2e-projects/graphFilters.mjs';
 import { runCompanionGraphFollow } from './e2e-projects/graphFollow.mjs';
 import { runCompanionGraphHighlights } from './e2e-projects/graphHighlights.mjs';
 import { runCompanionGraphLabels } from './e2e-projects/graphLabels.mjs';
@@ -726,6 +727,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- the graph's order: by date or merges grouped, the chosen commit kept and in view ------------------------------
     await runCompanionGraphOrder({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the graph's filters: only matching commits, dashed edges across the hidden ones, «Clear» --------------------
+    await runCompanionGraphFilters({ ctx, base, page, check, shoot, sleep, logOf });
 
     // ---- the graph brought up to date after a commit: the choice and the anchor kept, the top shows the new commit ----
     await runCompanionGraphRefresh({ page, check, shoot, sleep, command, logOf, setMode, waitState });
