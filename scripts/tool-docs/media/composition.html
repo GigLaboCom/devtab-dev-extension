@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- The film's composition (scripts/tool-docs/media/render.mjs serves it under a made-up origin, without the network):
+     the canvas draws the captured page under the camera, the outline and the pointer; the caption is text in the page,
+     so the render can ask Chrome which faces drew it. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="composition.css" />
+  </head>
+  <body>
+    <canvas id="stage" width="1600" height="1000"></canvas>
+    <div id="caption" hidden><span class="count"></span><span class="text"></span></div>
+    <script type="module" src="composition.js"></script>
+  </body>
+</html>
