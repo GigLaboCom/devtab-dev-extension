@@ -1,0 +1,25 @@
+- radiogroup "Direction":
+  - radio "JSON → CSV"
+  - radio "CSV → JSON" [checked]
+- text: Delimiter
+- combobox "Delimiter": Auto
+- checkbox "Header row" [checked]
+- text: Header row
+- button "Swap"
+- button "Open file"
+- checkbox "Detect types" [checked]
+- text: Detect types Empty cells
+- combobox "Empty cells": "null"
+- checkbox "Nest dotted headers"
+- text: Nest dotted headers Indent
+- combobox "Indent": 2 spaces
+- text: CSV
+- textbox "CSV":
+  - /placeholder: "id,name\n1,Ann"
+  - text: order;customer;zip;qty;price 1001;Anna Weber;01234;3;12,50 1002;Jonas Klein;04109;1;7,90
+- status: "Valid CSV: 2 rows × 5 columns"
+- text: JSON
+- button "Copy"
+- button "Save"
+- textbox "JSON": "[ { \"order\": 1001, \"customer\": \"Anna Weber\", \"zip\": \"01234\", \"qty\": 3, \"price\": \"12,50\" }, { \"order\": 1002, \"customer\": \"Jonas Klein\", \"zip\": \"04109\", \"qty\": 1, \"price\": \"7,90\" } ]"
+- status: "Detected delimiter: semicolon."

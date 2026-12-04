@@ -533,6 +533,7 @@ const JsonCsvBody = ({ input: initial, host, restore }: ToolProps): ReactElement
             <Textarea
               ref={field}
               id="json-csv-input"
+              data-doc="input"
               className={code}
               spellCheck={false}
               placeholder={toCsv ? '[{"id": 1, "name": "Ann"}]' : 'id,name\n1,Ann'}
@@ -550,13 +551,14 @@ const JsonCsvBody = ({ input: initial, host, restore }: ToolProps): ReactElement
             />
           )}
           {/* Changes while typing: read out politely (status), never as an alert on every keystroke. */}
-          <ToolMessage tone={tone} role="status" data-part="status">
+          <ToolMessage tone={tone} role="status" data-part="status" data-doc="status">
             {status}
           </ToolMessage>
         </ToolPane>
         <ToolPane
           label={outputName}
           htmlFor={fits ? 'json-csv-output' : undefined}
+          doc="result"
           actions={
             <>
               <CopyButton value={output} onCopied={() => take('copy')} />
@@ -573,7 +575,14 @@ const JsonCsvBody = ({ input: initial, host, restore }: ToolProps): ReactElement
             </>
           }>
           {fits ? (
-            <Textarea id="json-csv-output" className={code} spellCheck={false} readOnly value={output} />
+            <Textarea
+              id="json-csv-output"
+              data-doc="result"
+              className={code}
+              spellCheck={false}
+              readOnly
+              value={output}
+            />
           ) : (
             <p className="m-0 text-sm text-muted-foreground" data-part="summary">
               {TEXT.summary.result(megabytesWords(TEXT, locale, current!.size!.bytes), current!.size!.lines)}
