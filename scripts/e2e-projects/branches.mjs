@@ -6,7 +6,8 @@
 // `origin/side-topic` makes a local branch that tracks it (`git.checkout` with `remote`); New Branch… makes one and
 // switches to it (`git.createBranch`); back to main from Recent; the new branch, with a commit main does not have, is
 // deleted after the question (`git.deleteBranch` with `unmerged`) and «Restore» makes it again; «Compare with Current»
-// shows the two in the Git log; a companion without the methods shows the writes inactive. Screenshots: the popup, a
+// shows the files between the two in the Git log (a companion without the graph); a companion without the methods shows
+// the writes inactive. Screenshots: the popup, a
 // branch's actions, the refusal.
 
 /* global document, location -- page.evaluate callbacks run in the page */
@@ -34,7 +35,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
     await waitState(page, 'ready');
   };
   const trigger = page.locator('[data-branch-menu]');
-  const popup = page.locator('[data-branches]');
+  const popup = page.locator('[data-branch-popup]');
   const menu = page.getByRole('menu');
   const search = popup.getByRole('combobox');
   const open = async () => {
@@ -45,7 +46,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
     popup.locator(`[data-group="${name}"] [data-branch]`).evaluateAll(rows => rows.map(r => r.dataset.branch));
   const activeRow = () =>
     page.evaluate(() => {
-      const id = document.querySelector('[data-branches] [role="combobox"]')?.getAttribute('aria-activedescendant');
+      const id = document.querySelector('[data-branch-popup] [role="combobox"]')?.getAttribute('aria-activedescendant');
       return id ? (document.getElementById(id)?.dataset.branch ?? document.getElementById(id)?.dataset.action) : null;
     });
   const items = () =>
@@ -67,7 +68,10 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
       timeout: 10_000,
     });
 
-  await freshHost({ mode: 'normal' });
+  // Without the commit graph: «Compare with Current» then shows the files between the two branches' commits (with it,
+  // the graph's two lists of commits — the scripted graph is a history of its own, without these branches; the unit
+  // tests check that path on the demo).
+  await freshHost({ mode: 'normal', graph: false });
   await go(`#/projects/${PROJECT}`);
 
   // ---- the popup, its groups and keys -----------------------------------------------------------------------------
@@ -220,7 +224,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   );
 
   // ---- a companion before the branches' writes ----------------------------------------------------------------------
-  await freshHost({ mode: 'normal', branches: false });
+  await freshHost({ mode: 'normal', graph: false, branches: false });
   await go(`#/projects/${PROJECT}`);
   await open();
   const newBranch = await popup.locator('[data-action="new-branch"]').getAttribute('aria-disabled');

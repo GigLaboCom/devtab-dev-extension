@@ -3,11 +3,14 @@
  * one file's two sides, a file at a revision, blame and a block's history (the refs, with the branches, are the
  * backend's) — answered from what the demo already keeps
  * of a project: its commits (oldest first, each with what its files held before it), HEAD's files and the disk's. Any
- * commit's files are HEAD's with the `before` of every later commit put back. No merges: the merge base of two commits
- * of the branch is the older one. The other branches (D73) are lines of their own that share the commits they started
- * from: a comparison may start at a commit of one of them (`others`), and its merge base with the branch is the newest
- * commit both have. The rules of the companion's answers (revisions, paths, secrets, `mine`) are the same; the demo's
- * data, not a second git of the product.
+ * commit's files are HEAD's with the `before` of every later commit put back. No merges on the line: the merge base of
+ * two of its commits is the older one. A merge on that line names its other parents — commits of branches the log does
+ * not list, each the merge's files with its own differences — which the files two revisions differ in (`git.changes`,
+ * `git.diff`) take as their old side, and which `git.show` names (the commit graph lists them, ./graph.ts). The other
+ * branches (D73) are lines of their own that share the commits they started from: a comparison may start at a commit of
+ * one of them (`others`), and its merge base with the branch is the newest commit both have. The rules of the
+ * companion's answers (revisions, paths, secrets, `mine`) are the same; the demo's data, not a second git of the
+ * product.
  */
 import { lineHunks, textHash } from './diff';
 import type {
@@ -35,6 +38,18 @@ export interface HistoryCommit {
   pushed: boolean;
   /** What its files held before it; null: the file did not exist. */
   before: ReadonlyMap<string, DemoFile | null>;
+  /** A merge's parents after the first (the commit before it). */
+  merged?: readonly HistoryParent[];
+}
+
+/** A merge's other parent: a commit the log does not list; its files are the merge's with these differences. */
+export interface HistoryParent {
+  sha: string;
+  summary: string;
+  author: string;
+  timeMs: number;
+  /** What its files held where they differ from the merge's; null: the file did not exist. */
+  differs: ReadonlyMap<string, DemoFile | null>;
 }
 
 /** A line of commits, oldest first, and the files of its newest. */
@@ -128,7 +143,7 @@ export const gitHistory = (rules: HistoryRules) => {
       author: c.author,
       mine: rules.mine(c.author),
       timeMs: c.timeMs,
-      parents: index > 0 ? [src.commits[index - 1]!.sha] : [],
+      parents: index > 0 ? [src.commits[index - 1]!.sha, ...(c.merged ?? []).map(m => m.sha)] : [],
       refs: refsAt(src, index),
     };
   };
@@ -183,6 +198,51 @@ export const gitHistory = (rules: HistoryRules) => {
     return changedFiles(src, before, after, false).some(f => inside(f.path));
   };
 
+  const shaAt = (src: HistorySource, index: number): string | null => (index < 0 ? null : src.commits[index]!.sha);
+
+  /** A merge's other parent named by `rev` (a prefix of its sha): its files, or undefined when no merge names it. */
+  const parentTree = (src: HistorySource, rev: unknown): { sha: string; tree: Tree } | undefined => {
+    if (typeof rev !== 'string' || !REV.test(rev)) return undefined;
+    const wanted = rev.toLowerCase();
+    for (let i = 0; i < src.commits.length; i++)
+      for (const parent of src.commits[i]!.merged ?? [])
+        if (parent.sha.startsWith(wanted)) {
+          const tree = treeAt(src, i);
+          for (const [path, file] of parent.differs) {
+            if (file === null) tree.delete(path);
+            else tree.set(path, file);
+          }
+          return { sha: parent.sha, tree };
+        }
+    return undefined;
+  };
+
+  /**
+   * A merge's other parent as `git.show` names it (the graph lists it): it left the line at the merge's first parent,
+   * so its files are that commit's with its own differences.
+   */
+  const sideOf = (src: HistorySource, rev: unknown): CommitShown | undefined => {
+    const found = parentTree(src, rev);
+    if (!found) return undefined;
+    const at = src.commits.findIndex(c => c.merged?.some(m => m.sha === found.sha));
+    const parent = src.commits[at]!.merged!.find(m => m.sha === found.sha)!;
+    return {
+      sha: parent.sha,
+      short: parent.sha.slice(0, 7),
+      summary: parent.summary,
+      author: parent.author,
+      mine: rules.mine(parent.author),
+      timeMs: parent.timeMs,
+      parents: at > 0 ? [src.commits[at - 1]!.sha] : [],
+      refs: [],
+      message: parent.summary,
+      files: changedFiles(src, treeAt(src, at - 1), found.tree, true),
+      outside: 0,
+      truncated: false,
+    };
+  };
+
+  /** Two sides of a comparison: the old revision's sha (null: nothing) and tree, the new one's index and tree. */
   /**
    * Where a comparison starts: a commit of the branch (its index), or of another branch's line (its files, and the
    * newest commit of the branch it shares — its merge base with the branch).
@@ -203,7 +263,6 @@ export const gitHistory = (rules: HistoryRules) => {
     return { index: indexOf(src, rev, 'from') };
   };
 
-  /** Two sides of a comparison: the old revision (null: nothing), its files, and the new side. */
   const sidesOf = (
     src: HistorySource,
     from: string | undefined,
@@ -212,6 +271,9 @@ export const gitHistory = (rules: HistoryRules) => {
   ): { fromSha: string | null; toIndex: number | 'now'; old: Tree; new: Tree } => {
     if (mergeBase && from === undefined) fail('invalid-params', 'mergeBase needs from', { field: 'from' });
     const toIndex = to === 'now' ? 'now' : indexOf(src, to, 'to');
+    const newTree = toIndex === 'now' ? diskTree(src) : treeAt(src, toIndex);
+    const parent = mergeBase ? undefined : parentTree(src, from);
+    if (parent) return { fromSha: parent.sha, toIndex, old: parent.tree, new: newTree };
     const newest = toIndex === 'now' ? src.commits.length - 1 : toIndex;
     const start = from === undefined ? { index: newest - (toIndex === 'now' ? 0 : 1) } : startOf(src, from);
     // One line of commits: the merge base of two is the older one; with another line's, the newest commit both have.
@@ -228,11 +290,9 @@ export const gitHistory = (rules: HistoryRules) => {
       fromSha: fromIndex === null ? (start as { sha: string }).sha : shaAt(src, fromIndex),
       toIndex,
       old,
-      new: toIndex === 'now' ? diskTree(src) : treeAt(src, toIndex),
+      new: newTree,
     };
   };
-
-  const shaAt = (src: HistorySource, index: number): string | null => (index < 0 ? null : src.commits[index]!.sha);
 
   const fileText = (file: DemoFile | undefined): { exists: boolean; text: string | null; binary: boolean } =>
     file === undefined
@@ -285,6 +345,9 @@ export const gitHistory = (rules: HistoryRules) => {
     },
 
     show: (src: HistorySource, sha: string): CommitShown => {
+      // A merge's other parent (a row of the graph): its own commit, its parent the merge's first.
+      const side = sideOf(src, sha);
+      if (side) return side;
       const index = indexOf(src, sha, 'sha');
       const c = src.commits[index]!;
       return {

@@ -41,15 +41,18 @@ export interface LintOptions {
 interface TokensFile {
   themes: Record<string, { mode: 'light' | 'dark'; tokens: Record<string, string> }>;
   base: Record<string, string>;
+  /** theme.css's tokens per mode (the commit graph's colours). */
+  modes: Record<string, Record<string, string>>;
 }
 
 const TOKENS_FILE = tokensJson as unknown as TokensFile;
 const THEME_VALUES = Object.values(TOKENS_FILE.themes).map(t => t.tokens);
 
-/** Every token name: the themes' and the base's. */
+/** Every token name: the themes', the base's and the modes'. */
 export const TOKENS: ReadonlySet<string> = new Set([
   ...THEME_VALUES.flatMap(t => Object.keys(t)),
   ...Object.keys(TOKENS_FILE.base),
+  ...Object.values(TOKENS_FILE.modes).flatMap(m => Object.keys(m)),
 ]);
 
 /** Colour tokens as Tailwind names them (`--primary-hover` → `primary-hover`): the bridge maps exactly these. */

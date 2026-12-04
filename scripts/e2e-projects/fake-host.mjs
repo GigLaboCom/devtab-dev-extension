@@ -119,6 +119,10 @@ process.stdin.on('data', data => {
       'git.diff',
       'git.blame',
       'git.blockHistory',
+      'git.graph.open',
+      'git.graph.rows',
+      'git.graph.find',
+      'git.graph.containing',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};

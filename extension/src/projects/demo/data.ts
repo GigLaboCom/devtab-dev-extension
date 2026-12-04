@@ -3,8 +3,8 @@
  * a name that never resolves), the code and the "secret" (obviously fake). Two trusted folders with names, four
  * projects in them at different depths and one outside every folder (read only); a tree with ignored entries, a file
  * with secrets, files that run code, a binary and a too-large file; changed, new, deleted and renamed files; a short
- * local history with a stretch the companion did not watch and a deleted file; commits waiting to be pushed. Times are
- * minutes before the page opened the section.
+ * local history with a stretch the companion did not watch and a deleted file; commits waiting to be pushed; a merge.
+ * Times are minutes before the page opened the section.
  */
 import type { ProjectClass, TrustedLocation, Via } from '../types';
 
@@ -19,6 +19,16 @@ export interface DemoCommitSeed {
   readonly pushed: boolean;
   /** What its files held before it (null: the file did not exist): lets the last one be undone. */
   readonly before?: Readonly<Record<string, string | null>>;
+  /** A merge: its parents after the first (the commit before it), each a commit of a branch the log does not list. */
+  readonly merged?: readonly DemoMergedSeed[];
+}
+
+/** A merge's other parent: what its files held where they differ from the merge's (null: the file did not exist). */
+export interface DemoMergedSeed {
+  readonly summary: string;
+  readonly author: string;
+  readonly ago: number;
+  readonly files: Readonly<Record<string, string | null>>;
 }
 
 /** A commit on the remote branch that the project's branch does not have (it was pushed by someone else). */
@@ -585,6 +595,28 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     conflicted: ['tide/stations.csv'],
     commits: [
       { summary: 'Predict from the last two highs', author: 'Demo Developer', ago: 2 * DAY, pushed: true },
+      // A merge on main: both sides changed app.py and the merge settled it, so it is the file changed against both.
+      {
+        summary: "Merge branch 'hours-output'",
+        author: 'Demo Developer',
+        ago: DAY,
+        pushed: true,
+        before: {
+          'app.py': 'from tide.predict import next_high\n\nprint(next_high(0.0, 12.42))\n',
+          'requirements.txt': 'requests\n',
+        },
+        merged: [
+          {
+            summary: 'Print the next high in hours',
+            author: 'Demo Reviewer',
+            ago: DAY + 3 * HOUR,
+            files: {
+              'README.md': '# tide-tracker\n\nThe next high tide, in hours.\n',
+              'app.py': 'from tide.predict import next_high\n\nprint(f"{next_high(0.0, 12.42)} h")\n',
+            },
+          },
+        ],
+      },
       {
         summary: 'Name the harbour stations',
         author: 'Demo Developer',
@@ -593,8 +625,8 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
         before: { 'tide/stations.csv': 'id,name\n1,North\n2,South\n' },
       },
     ],
-    // The branch left main at its first commit: «Changes in this branch» compares with it (D71).
-    branches: [{ name: 'main', at: 0 }],
+    // The branch left main at the merge: «Changes in this branch» compares with it (D71).
+    branches: [{ name: 'main', at: 1 }],
     recent: ['lunar-period', 'main'],
     history: [{ path: 'tide/predict.py', label: 'Saved', source: 'server', ago: 12, text: PREDICT_DISK }],
     messages: ['Name the harbour stations'],

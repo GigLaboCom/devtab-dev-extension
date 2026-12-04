@@ -52,6 +52,13 @@
 // The git history (D71): `git.refs`, `git.log`, `git.show`, `git.changes`, `git.diff`, `git.fileAt`, `git.blame` and
 // `git.blockHistory` answer from the same repository (./gitHistoryMethods.mjs): the vectors' commits from HEAD down and
 // the page's own; `gitHistory: false` is a companion before them (it lists none). By default only with `methods: 'all'`.
+// `merge: true` puts a merge of two parents under the newest of the vectors' commits.
+//
+// The commit graph (`git.graph.*` as the welcome vector names them, ./graphMethods.mjs): `graph` — offered by default
+// only with `methods: 'all'` and `gitHistory`; `graph: false` is a companion before it. Its answers depend on the
+// snapshots opened before, so a vector answers them only under `replay`. Its history is G-REAL (`true`), `'empty'`,
+// `'not-repository'`, `'big'` (a chain of 200 000 commits) or commits by name; `graphBlame: true` gives a file's blame to
+// G-REAL's commits. A snapshot goes stale after a commit the page makes.
 //
 // Branches (D73): `git.checkout`, `git.createBranch`, `git.renameBranch` and `git.deleteBranch` (./branchMethods.mjs)
 // switch, make, rename and delete the repository's branches by the companion's rules, and `git.refs` lists them with
@@ -106,6 +113,7 @@
 
 import { BRANCH_METHODS, branchMethods } from './branchMethods.mjs';
 import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs';
+import { graphMethods } from './graphMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 
@@ -165,7 +173,10 @@ export const FETCH_METHODS = ['git.fetch', 'git.pull'];
 /** Records from the browser (the companion's stage Л2): offered only while the person turned them on. */
 export const LOG_METHODS = ['log.write'];
 
-/** Methods whose answer depends on what happened before: never replayed from a vector outside `replay`. */
+/** The commit graph's methods (the welcome vector names them): each answers from a snapshot opened before. */
+const isGraphMethod = method => method.startsWith('git.graph.');
+
+/** Methods whose answer depends on what happened before (and the graph's): never replayed outside `replay`. */
 const STATEFUL = new Set([
   ...LOG_METHODS,
   ...SCRATCH_METHODS,
@@ -363,6 +374,9 @@ export const createCompanion = ({
   symbolIndex = null,
   indexing: indexingAtStart = false,
   gitHistory = offered === 'all',
+  merge = false,
+  graph = offered === 'all' && gitHistory,
+  graphBlame = false,
   branches = offered === 'all',
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -397,6 +411,7 @@ export const createCompanion = ({
         : offered === 'stage7'
           ? { ...copy(helloed), methods: helloed.methods.filter(m => !PUSH_METHODS.includes(m)) }
           : helloed;
+  const graphNames = helloed.methods.filter(isGraphMethod);
   // Open files only where `openFiles` says (the contract's own welcome vector lists them).
   const offeredWelcome = {
     ...copy(staged),
@@ -408,12 +423,14 @@ export const createCompanion = ({
           !SCRATCH_METHODS.includes(m) &&
           !FETCH_METHODS.includes(m) &&
           !GIT_HISTORY_METHODS.includes(m) &&
+          !isGraphMethod(m) &&
           !BRANCH_METHODS.includes(m) &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
       ),
       ...(fetches ? FETCH_METHODS : []),
       ...(gitHistory ? GIT_HISTORY_METHODS : []),
+      ...(graph ? graphNames : []),
       ...(branches ? BRANCH_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
@@ -1929,8 +1946,26 @@ export const createCompanion = ({
       hashOf,
       readDisk: (p, path) => textOf(p, path).text,
       wait,
+      merge,
     }),
   );
+  // The commit graph: answered only where `graph` announces it; its commits are the right side's while it is G-REAL.
+  if (graph) {
+    const graphed = graphMethods({
+      projectOf,
+      error,
+      mine: author => author === identity?.name,
+      stampOf: p => `${p.commits.length}:${p.headSha}`,
+      ownCommits: p => p.commits,
+      history: graph,
+      blameToGraph: graphBlame,
+    });
+    for (const name of graphNames) {
+      if (!graphed.methods[name]) throw new Error(`the scripted companion does not answer ${name} yet`);
+      methods[name] = graphed.methods[name];
+    }
+    graphed.wrap(methods);
+  }
 
   // Files opened from the system (step O2): answered only where `openFiles` announces them.
   const opened = openFileMethods({ error, hashOf, now });
@@ -2019,6 +2054,7 @@ export const createCompanion = ({
           (mode === 'normal' &&
             !changed &&
             !STATEFUL.has(method) &&
+            !isGraphMethod(method) &&
             !(method === 'projects.list' && projects.size > 1)))
       ) {
         for (const part of known.stream ?? []) send({ ...copy(part), id });

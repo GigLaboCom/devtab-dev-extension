@@ -121,6 +121,27 @@ export type BlameCommit = Contract.BlameCommit;
 export type BlockHistory = Contract.GitBlockHistory;
 export type BlockRevision = Contract.BlockRevision;
 
+/** The commit graph (`git.graph.*`): a snapshot of the whole history, read in windows of rows with lanes and edges. */
+export type GraphOrder = Contract.GraphOrder;
+export type GraphRefKind = Contract.GraphRefKind;
+export type GraphRef = Contract.GraphRef;
+export type GraphRefAt = Contract.GraphRefAt;
+export type GraphEdge = Contract.GraphEdge;
+export type GraphRow = Contract.GraphRow;
+export type GraphOpenParams = Contract.GitGraphOpenParams;
+export type GraphOpen = Contract.GitGraphOpen;
+export type GraphRowsParams = Contract.GitGraphRowsParams;
+export type GraphRows = Contract.GitGraphRows;
+export type GraphFindParams = Contract.GitGraphFindParams;
+export type GraphFound = Contract.GitGraphFind;
+export type GraphContainingParams = Contract.GitGraphContainingParams;
+export type GraphContaining = Contract.GitGraphContaining;
+export type GraphBranch = Contract.GraphBranch;
+export type GraphCompareParams = Contract.GitGraphCompareParams;
+export type GraphCompared = Contract.GitGraphCompare;
+/** The graph's limits the companion announced (`welcome.limits`), each absent when it did not. */
+export type GraphLimits = Partial<Pick<Contract.AnnouncedLimits, 'maxGraphWindow' | 'graphLongEdgeRows'>>;
+
 /** Branches (D73): one branch of `git.refs`, and what a switch, a new branch, a rename and a delete answer. */
 export type GitBranch = Contract.GitBranch;
 export type CheckedOut = Contract.CheckedOut;

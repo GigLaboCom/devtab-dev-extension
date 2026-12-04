@@ -54,7 +54,7 @@ const trigger = () => settle(() => document.querySelector<HTMLElement>('[data-br
 const fail = (why: string): never => {
   throw new Error(why);
 };
-const popup = () => settle(() => document.querySelector<HTMLElement>('[data-branches]') ?? fail('no popup'));
+const popup = () => settle(() => document.querySelector<HTMLElement>('[data-branch-popup]') ?? fail('no popup'));
 const search = () => screen.getByRole('combobox', { name: T.search });
 /** Opens the menu and waits for its branches. */
 const openMenu = async (): Promise<HTMLElement> => {
@@ -149,9 +149,9 @@ describe('the branches popup', () => {
     expect(items(opened)).toEqual(['checkout', 'new-from', 'compare', 'rename', 'delete', 'merge', 'rebase']);
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     await settle(() => expect(screen.queryByRole('menu')).toBeNull());
-    expect(document.querySelector('[data-branches]')).not.toBeNull();
+    expect(document.querySelector('[data-branch-popup]')).not.toBeNull();
     fireEvent.keyDown(search(), { key: 'Escape' });
-    await settle(() => expect(document.querySelector('[data-branches]')).toBeNull());
+    await settle(() => expect(document.querySelector('[data-branch-popup]')).toBeNull());
     await settle(() => expect(document.activeElement).toBe(document.querySelector('[data-branch-menu]')));
   });
 
@@ -238,7 +238,25 @@ describe('a new branch, a delete, a comparison', () => {
     await settle(() => expect(menu.querySelector('[data-branch="docs/runbook"]')).not.toBeNull());
   });
 
-  it('«Compare with Current» shows the two in the Git log', async () => {
+  it('«Compare with Current» shows the two branches in the Git log: what only each has, the commit they share', async () => {
+    show({ section: 'projects', project: LEDGER });
+    const menu = await openMenu();
+    await act_(menu, 'feature/invoices', 'compare', 'recent');
+    const compared = await settle(
+      () =>
+        document.querySelector<HTMLElement>('.kit-projects-log-compare[data-branches="feature/invoices..main"]') ??
+        fail('no comparison yet'),
+    );
+    await settle(() =>
+      expect([...compared.querySelectorAll('[data-compare-count]')].map(c => c.textContent)).toEqual([
+        TEXT.log.compareCount(1),
+        TEXT.log.compareCount(2),
+      ]),
+    );
+  });
+
+  it('«Compare with Current» without the graph: the files between the two branches’ commits', async () => {
+    backend = demoBackend({ wait: () => Promise.resolve(), without: ['git.graph.compare'] });
     show({ section: 'projects', project: LEDGER });
     const menu = await openMenu();
     await act_(menu, 'feature/invoices', 'compare', 'recent');

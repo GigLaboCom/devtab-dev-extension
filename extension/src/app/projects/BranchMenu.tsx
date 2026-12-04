@@ -53,20 +53,21 @@ export interface BranchNote {
   action?: { label: string; run(): void };
 }
 
-/** «Compare with Current»: two revisions for the git history to compare (D71). */
+/**
+ * «Compare with Current»: a branch and the current one, by name, for the Git log's two lists of commits (the graph's
+ * branch comparison); and their commits, for the files between them where the companion has no graph (D71).
+ */
 export interface BranchComparison {
-  from: string;
-  to: string;
-  title: string;
-  oldName: string;
-  newName: string;
+  branch: string;
+  current: string;
+  files: { from: string; to: string; title: string; oldName: string; newName: string };
 }
 
 export interface BranchMenuProps {
   workspace: Workspace;
   /** Says what came of an action under the bar; null takes it away. */
   onNote(note: BranchNote | null): void;
-  /** Shows a branch against the current one in the git history; absent: not offered. */
+  /** Shows a branch against the current one in the Git log; absent: not offered. */
   onCompare?(comparison: BranchComparison): void;
 }
 
@@ -230,11 +231,15 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
   const compare = (branch: GitBranch): void => {
     if (!headSha || !current || !onCompare) return;
     onCompare({
-      from: branch.sha,
-      to: headSha,
-      title: TEXT.log.changesBranches(printable(branch.name), printable(current)),
-      oldName: printable(branch.name),
-      newName: printable(current),
+      branch: branch.name,
+      current,
+      files: {
+        from: branch.sha,
+        to: headSha,
+        title: TEXT.log.changesBranches(printable(branch.name), printable(current)),
+        oldName: printable(branch.name),
+        newName: printable(current),
+      },
     });
   };
 
@@ -505,7 +510,7 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
           align="start"
           className="kit-projects-branches"
           aria-label={T.title}
-          data-branches=""
+          data-branch-popup=""
           onOpenAutoFocus={event => {
             event.preventDefault();
             field.current?.focus();

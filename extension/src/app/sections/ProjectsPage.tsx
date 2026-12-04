@@ -183,7 +183,7 @@ const Workspace = ({
         goToFileHint={hintOf(keys, 'projects:go-to-file', TEXT.goToFile)}
         findHint={hintOf(keys, 'projects:find', TEXT.searchLabel)}
         {...(workspace.can('git.changes') && {
-          onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'compare', ...comparison }),
+          onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),
         })}
       />
       {workspace.error && (
