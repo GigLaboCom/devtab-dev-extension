@@ -1,0 +1,23 @@
+- text: Dialect
+- combobox "Dialect": Standard SQL
+- text: Keyword case
+- radiogroup "Keyword case":
+  - radio "UPPER" [checked]
+  - radio "lower"
+  - radio "Preserve"
+- text: Indent
+- combobox "Indent": 2 spaces
+- text: Layout
+- combobox "Layout": Standard
+- button "Open file"
+- text: SQL
+- textbox "SQL":
+  - /placeholder: select id, name from users where active = 1
+  - text: select created::date from t
+- status:
+  - 'button "Line 1, column 15: unexpected \"::date fro\". Standard SQL doesn''t have this syntax; try PostgreSQL, Redshift, DuckDB, Snowflake."'
+- text: Formatted
+- button "Copy" [disabled]
+- button "Save" [disabled]
+- textbox "Formatted"
+- paragraph: Formatting doesn't check that the query is valid.

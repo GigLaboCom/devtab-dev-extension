@@ -1,0 +1,22 @@
+- text: Dialect
+- combobox "Dialect": Standard SQL
+- text: Keyword case
+- radiogroup "Keyword case":
+  - radio "UPPER"
+  - radio "lower" [checked]
+  - radio "Preserve"
+- text: Indent
+- combobox "Indent": 2 spaces
+- text: Layout
+- combobox "Layout": Tabular left
+- button "Open file"
+- text: SQL
+- textbox "SQL":
+  - /placeholder: select id, name from users where active = 1
+  - text: select id, email from customers where active = 1 and age > 18 order by email
+- status
+- text: Formatted
+- button "Copy"
+- button "Save"
+- textbox "Formatted": select id, email from customers where active = 1 and age > 18 order by email
+- paragraph: Formatting doesn't check that the query is valid.
