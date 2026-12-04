@@ -9,7 +9,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 60,
-      "description": "Hugo `title`: the page's title for search (`<title>`), up to 60 characters (the site's rule)."
+      "description": "Hugo `title`: the page's title for search (`<title>`). The site adds \" · DevTab.Dev\", and the two together take up to 60 characters and about 580 pixels (the site's rule; lib.mjs checks the characters)."
     },
     "description": {
       "type": "string",

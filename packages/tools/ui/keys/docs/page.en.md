@@ -1,5 +1,5 @@
 ---
-title: SSH and JWK key pair generator and key inspector
+title: SSH and JWK key pair generator and inspector
 description: 'Generate Ed25519, ECDSA and RSA key pairs, convert keys between PEM, JWK and OpenSSH, and compare fingerprints in a browser tab. Private keys are never kept.'
 draft: true
 keywords:

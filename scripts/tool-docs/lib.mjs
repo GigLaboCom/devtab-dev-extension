@@ -48,8 +48,11 @@ export const localesOf = root => {
 
 /** Reading time of a caption: characters per second, and a lead for the eye to find the line. */
 export const READING = { charsPerSecond: 15, leadMs: 600 };
-/** The site's rules for the head of a page (its own tests hold them too). */
-export const SEO = { title: 60, description: [120, 160] };
+/**
+ * The site's rules for the head of a page (its own tests hold them too): its `<title>` is the page's `title` and
+ * `titleSuffix`, at most `title` characters together (and about 580 pixels, which only the site measures).
+ */
+export const SEO = { title: 60, titleSuffix: ' · DevTab.Dev', description: [120, 160] };
 
 const PLURAL = new Set(['zero', 'one', 'two', 'few', 'many', 'other']);
 const isPlural = value =>
@@ -717,8 +720,11 @@ export const checkDocs = async (root, id, ctx) => {
     for (const [field, { line }] of Object.entries(structure.settings))
       if (!declared.has(field) || described[field]?.hide)
         say(file, `line ${line}: {#setting.${field}}: no such setting on the page`);
-    if (typeof front.title === 'string' && front.title.length > SEO.title)
-      say(file, `title: ${front.title.length} characters, the site takes ${SEO.title}`);
+    if (typeof front.title === 'string' && `${front.title}${SEO.titleSuffix}`.length > SEO.title)
+      say(
+        file,
+        `title: ${`${front.title}${SEO.titleSuffix}`.length} characters with "${SEO.titleSuffix}", the site takes ${SEO.title}`,
+      );
   }
   return { problems, tours, pages, refsUsed: [...refsUsed].sort() };
 };

@@ -1,5 +1,5 @@
 ---
-title: Image converter for PNG, JPEG, WebP and favicons
+title: 'Image converter: PNG, JPEG, WebP and favicons'
 description: 'Convert images between PNG, JPEG and WebP, resize them, draw SVG at any size, and make favicon.ico and icon sets. The pictures never leave your computer.'
 draft: true
 keywords: [image converter, png to webp, png to jpg, webp to png, resize image, svg to png, favicon generator, ico converter]

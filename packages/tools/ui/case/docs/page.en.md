@@ -1,5 +1,5 @@
 ---
-title: Case converter for camelCase, snake_case and kebab-case
+title: Case converter for camelCase and snake_case
 description: 'Convert names and text to camelCase, PascalCase, snake_case, kebab-case, Title Case and eight other cases at once, line by line, in a browser tab.'
 draft: true
 keywords: [case converter, camelcase converter, snake case converter, kebab case, pascal case, title case, convert case]
