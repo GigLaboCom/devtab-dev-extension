@@ -252,6 +252,7 @@ const budgets = {
   companionHandshake: budget('extension/src/projects/companion/client.ts', 'HANDSHAKE_MS'),
   companionServerWait: budget('extension/src/projects/companion/backend.ts', 'SERVER_WAIT_MS'),
   companionWaitSaid: budget('extension/src/app/projects/PathDialog.tsx', 'WAIT_SAID_AFTER_MS'),
+  gitStillWorking: budget('extension/src/app/projects/gitActivity.ts', 'STILL_WORKING_AFTER_MS'),
   historyPage: budget('extension/src/app/projects/HistoryPanel.tsx', 'HISTORY_PAGE'),
   historyGaps: budget('extension/src/app/projects/HistoryPanel.tsx', 'GAPS_SHOWN'),
   logPage: budget('extension/src/app/projects/CommitsPanel.tsx', 'LOG_PAGE'),
@@ -960,6 +961,11 @@ out.push(
         'Projects: «Подтвердите в окне компаньона» — после ожидания',
         `${budgets.companionWaitSaid} мс (ответ сразу — без этой строки)`,
         '`extension/src/app/projects/PathDialog.tsx`',
+      ],
+      [
+        'Projects: долгое действие git (D75) — «Still working…» и Cancel (где компаньон отменяет: fetch, push, commit) после',
+        `${budgets.gitStillWorking} мс`,
+        '`extension/src/app/projects/gitActivity.ts`',
       ],
       [
         'Projects: история проекта — точек за раз («Show more» — ещё столько же)',
