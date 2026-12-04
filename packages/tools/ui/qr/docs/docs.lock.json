@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "tool": "qr",
+  "facts": "e969552b262d1e31",
+  "tours": {
+    "main": {
+      "source": "1e03c4dd78f02139",
+      "checkpoints": {
+        "code": "40d045f98df84384",
+        "level-h": "ed2663731454076e",
+        "read": "b8482aa11748ccf8"
+      }
+    }
+  },
+  "pages": {
+    "en": {
+      "front": "e9fb67d65820e418",
+      "sections": {
+        "_top": {
+          "text": "5550c717bda4018b",
+          "refs": "dd10f1b91fc9709a"
+        },
+        "how": {
+          "text": "f71b468fbf1bf3ca",
+          "refs": "25ef89702f788ac1"
+        },
+        "steps": {
+          "text": "4543e370c247e101",
+          "refs": "0b44f0eadd0773d5"
+        },
+        "settings": {
+          "text": "c429148631a0186a",
+          "refs": "4a512818d83b2701"
+        },
+        "limits": {
+          "text": "2378afb4fd3d0607",
+          "refs": "93b6571506e69d04"
+        },
+        "privacy": {
+          "text": "30f2b5a4b1ffe292",
+          "refs": "4650a78357f15afb"
+        },
+        "related": {
+          "text": "a80875a5ef6ed01d",
+          "refs": "7f8b85dbb5bbf36c"
+        }
+      }
+    }
+  }
+}
