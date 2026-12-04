@@ -171,4 +171,6 @@ export declare const createCompanion: (options?: {
   indexing?: boolean;
   /** `false`: a companion before the git history (D71) — it lists no `git.refs`, `git.log`, … The default: `methods: 'all'`. */
   gitHistory?: boolean;
+  /** The history has a merge of two parents under its newest commit, with other files against each parent. */
+  merge?: boolean;
 }) => ScriptedCompanion;

@@ -42,7 +42,7 @@ import type {
   Via,
 } from '../types';
 import type { DemoFile, DemoProjectSeed } from './data';
-import type { HistorySource } from './gitHistory';
+import type { HistoryParent, HistorySource } from './gitHistory';
 
 /** The limits of the API (§5.5). */
 export const LIMITS = {
@@ -97,6 +97,8 @@ interface Commit {
   timeMs: number;
   pushed: boolean;
   before: Map<string, DemoFile | null>;
+  /** A merge's parents after the first: commits of a branch the log does not list. */
+  merged?: HistoryParent[];
 }
 
 interface RemoteCommit {
@@ -249,6 +251,15 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       timeMs: ago(c.ago),
       pushed: c.pushed,
       before: new Map(Object.entries(c.before ?? {})),
+      ...(c.merged && {
+        merged: c.merged.map(m => ({
+          sha: shaOf(`${seed.id}:${m.summary}`),
+          summary: m.summary,
+          author: m.author,
+          timeMs: ago(m.ago),
+          differs: new Map(Object.entries(m.files)),
+        })),
+      }),
     }));
     const disk = new Map(Object.entries(seed.disk));
     const points: Point[] = seed.history.map((h, i) => ({

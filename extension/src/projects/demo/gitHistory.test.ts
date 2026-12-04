@@ -140,6 +140,37 @@ describe('a commit and two revisions', () => {
     const none = await backend.call('git.fileAt', { project: LEDGER, rev: commits[3]!.sha, path: 'src/money.ts' });
     expect(none).toMatchObject({ exists: false, text: null });
   });
+
+  it('a merge: two parents, its files against the first; against the second, that parent’s side as the old one', async () => {
+    const { commits } = await backend.call('git.log', { project: TIDES });
+    expect(commits.map(c => c.summary)).toEqual([
+      'Name the harbour stations',
+      "Merge branch 'hours-output'",
+      'Predict from the last two highs',
+    ]);
+    const merge = await backend.call('git.show', { project: TIDES, sha: commits[1]!.sha });
+    expect(merge.parents).toHaveLength(2);
+    expect(merge.parents[0]).toBe(commits[2]!.sha);
+    expect(merge.refs).toContainEqual({ name: 'main', kind: 'branch' });
+    expect(merge.files.map(f => [f.path, f.change])).toEqual([
+      ['app.py', 'modified'],
+      ['requirements.txt', 'modified'],
+    ]);
+    const second = await backend.call('git.changes', { project: TIDES, from: merge.parents[1]!, to: merge.sha });
+    expect(second.from).toBe(merge.parents[1]);
+    expect(second.files.map(f => [f.path, f.change])).toEqual([
+      ['README.md', 'modified'],
+      ['app.py', 'modified'],
+    ]);
+    const diff = await backend.call('git.diff', {
+      project: TIDES,
+      from: merge.parents[1]!.slice(0, 7),
+      to: merge.sha,
+      path: 'app.py',
+    });
+    expect(diff.old.text).toContain('} h")');
+    expect(diff.new.text).toContain('if __name__ == "__main__":');
+  });
 });
 
 describe('blame and a block of lines', () => {

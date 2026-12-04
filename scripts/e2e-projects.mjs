@@ -16,7 +16,7 @@
 //   by name (./e2e-projects/navigation.mjs, D64: ⌘-click and the key, one declaration, several, none, the index still
 //   being built, «Back», the file's structure, a companion without the methods), the git history
 //   (./e2e-projects/gitHistory.mjs, D71: the Git log, a commit, revisions compared, blame drawn and clicked, a block's
-//   history, a companion without the methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and
+//   history, a merge against each parent, a companion without the methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
 //   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
 //   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted

@@ -3,8 +3,9 @@
  * too. On the left the log, newest first, a page at a time («Show more»): the whole project, the open file, or a path the
  * Files tree asked for; found by a part of the message and of the author's name. On the right what was chosen:
  *
- * - **a commit** — its whole message, who and when, the files it changed against its first parent (a merge's too)
- *   with the lines' numbers; a file chosen shows its two sides in the editor;
+ * - **a commit** — its whole message, who and when, the files it changed against its parent with the lines' numbers; a
+ *   merge's against all its parents at once or against each one (./MergeChanges.tsx); a file chosen shows its two
+ *   sides in the editor;
  * - **two revisions compared** — a commit and now («Show changes since this commit»), two commits (⌘-click or Ctrl-click
  *   the second, or «Compare with …» in its menu), or the branch and where it left the main branch («Changes in
  *   <branch>»: what was done in this branch, with what is not committed yet);
@@ -16,8 +17,9 @@
  * since this commit, Compare with the chosen one, Copy commit hash. Only with a companion that lists the methods
  * (`git.log`, `git.show`, `git.changes`, `git.diff`, `git.refs`); otherwise one sentence and no call.
  */
-import { BlockRevisionRow, ChangedFiles, CommitRefs, byLine, whoOf } from './commitParts';
+import { BlockRevisionRow, ChangedFiles, CommitRefs, FileNotes, byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
+import { MergeChanges } from './MergeChanges';
 import { TEXT, formatTime, printable } from './text';
 import { Button } from '@workspace/ui/button';
 import { useContextMenu } from '@workspace/ui/context-menu';
@@ -235,6 +237,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     setDetail({ kind: 'commit', sha: commit.sha });
   };
   const chosen = commits.find(c => c.sha === selected) ?? null;
+  const commitOf = useCallback((sha: string) => commits.find(c => c.sha === sha), [commits]);
 
   const menu = useContextMenu((target): ContextMenuEntry[] | null => {
     const sha = target.closest<HTMLElement>('[data-sha]')?.dataset.sha;
@@ -439,6 +442,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
               workspace={workspace}
               sha={detail.sha}
               current={current}
+              commitOf={commitOf}
               onSince={since}
               {...(clipboard && { onCopy: (sha: string, short: string) => void copy(sha, short) })}
             />
@@ -477,23 +481,19 @@ const openFile = (workspace: Workspace, file: ChangedFile, comparison: Compariso
     title: TEXT.comparing(comparison.oldName, comparison.newName),
   });
 
-const FileNotes = ({ outside, truncated }: { outside: number; truncated: number | null }): ReactElement => (
-  <>
-    {outside > 0 && <p className="kit-projects-note">{TEXT.log.outside(outside)}</p>}
-    {truncated !== null && <p className="kit-projects-note">{TEXT.log.truncated(truncated)}</p>}
-  </>
-);
-
 const CommitDetail = ({
   workspace,
   sha,
   current,
+  commitOf,
   onSince,
   onCopy,
 }: {
   workspace: Workspace;
   sha: string;
   current: string | null;
+  /** A commit the log lists: a merge's parents are named by it. */
+  commitOf(sha: string): CommitInfo | undefined;
   onSince(commit: CommitInfo): void;
   onCopy?: (sha: string, short: string) => void;
 }): ReactElement => {
@@ -524,6 +524,7 @@ const CommitDetail = ({
     oldName: TEXT.log.before(shown.short),
     newName: shown.short,
   };
+  const active = workspace.view.kind === 'revs' && workspace.view.to === shown.sha ? workspace.path : undefined;
   return (
     <div className="kit-projects-log-shown" data-commit={shown.sha}>
       <h3 className="kit-projects-log-title">{printable(shown.summary)}</h3>
@@ -545,18 +546,37 @@ const CommitDetail = ({
           </Button>
         )}
       </div>
-      {shown.parents.length > 1 && <p className="kit-projects-note">{TEXT.log.merge}</p>}
       {shown.parents.length === 0 && <p className="kit-projects-note">{TEXT.log.firstCommit}</p>}
-      <p className="kit-projects-log-count">
-        {shown.files.length ? TEXT.log.files(shown.files.length) : TEXT.log.noFiles}
-      </p>
-      <ChangedFiles
-        files={shown.files}
-        active={workspace.view.kind === 'revs' && workspace.view.to === shown.sha ? workspace.path : undefined}
-        onOpen={file => openFile(workspace, file, comparison)}
-        onOpenCurrent={target => workspace.open(target)}
-      />
-      <FileNotes outside={shown.outside} truncated={shown.truncated ? shown.files.length : null} />
+      {shown.parents.length > 1 ? (
+        <MergeChanges
+          backend={workspace.backend}
+          project={workspace.project.id}
+          shown={shown}
+          commitOf={commitOf}
+          active={active}
+          onOpen={(file, n) =>
+            openFile(workspace, file, {
+              ...comparison,
+              from: shown.parents[n - 1]!,
+              oldName: TEXT.log.parentOf(n, shown.short),
+            })
+          }
+          onOpenCurrent={target => workspace.open(target)}
+        />
+      ) : (
+        <>
+          <p className="kit-projects-log-count">
+            {shown.files.length ? TEXT.log.files(shown.files.length) : TEXT.log.noFiles}
+          </p>
+          <ChangedFiles
+            files={shown.files}
+            active={active}
+            onOpen={file => openFile(workspace, file, comparison)}
+            onOpenCurrent={target => workspace.open(target)}
+          />
+          <FileNotes outside={shown.outside} truncated={shown.truncated ? shown.files.length : null} />
+        </>
+      )}
     </div>
   );
 };

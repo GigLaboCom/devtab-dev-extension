@@ -13,7 +13,7 @@
 // buttons whole in the viewport); a narrow window starting with the side panel collapsed.
 //
 // The git history (D71): the Git log of the bottom panel, a commit's file in the editor, Blame's column and a click on
-// it, a branch's changes since it left main.
+// it, a branch's changes since it left main, a merge's files against all its parents and against one.
 
 /* global document, location, MutationObserver, chrome -- page.evaluate callbacks run in the pages */
 
@@ -597,6 +597,35 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
     'projects: «Changes in <branch>» lists what the branch changed since it left main, with what is not committed',
     JSON.stringify(branchFiles) === JSON.stringify(['tide/predict.py', 'tide/stations.csv']),
     JSON.stringify(branchFiles),
+  );
+  // A merge: the files changed against all its parents, then against the second; a file against that parent.
+  await gitLog
+    .locator('.kit-projects-log-commit', { hasText: "Merge branch 'hours-output'" })
+    .locator('button')
+    .click();
+  const merge = gitLog.locator('[data-commit]').filter({ has: page.locator('[data-merge-view]') });
+  await merge.locator('[data-merge-view="all"] .kit-projects-log-file').first().waitFor({ timeout: 10_000 });
+  const mergeItems = await merge.locator('[data-against]').allInnerTexts();
+  const allFiles = await merge.locator('.kit-projects-log-file-path').allInnerTexts();
+  await merge.locator('[data-against="2"]').click();
+  await merge.locator('[data-merge-view="2"] .kit-projects-log-file').first().waitFor({ timeout: 10_000 });
+  const secondFiles = await merge.locator('.kit-projects-log-file-path').allInnerTexts();
+  const mergeShort = (await merge.getAttribute('data-commit')).slice(0, 7);
+  const beforeMerge = await shownCount();
+  await merge.locator('.kit-projects-log-file', { hasText: 'app.py' }).click();
+  await editorShows(beforeMerge, 'diff');
+  const mergeTitle = await page.locator('.kit-projects-editor-title').innerText();
+  await sleep(400);
+  await shoot(page, 'projects-git-merge-light.png');
+  check(
+    'projects: a merge shows its files against all parents and against each; a file opens against the parent chosen',
+    mergeItems.length === 3 &&
+      mergeItems[0] === 'Changed against all parents' &&
+      /^Parent 2 · [0-9a-f]{7}$/.test(mergeItems[2]) &&
+      JSON.stringify(allFiles) === JSON.stringify(['app.py']) &&
+      JSON.stringify(secondFiles) === JSON.stringify(['README.md', 'app.py']) &&
+      mergeTitle === `parent 2 of ${mergeShort} ↔ ${mergeShort}`,
+    `${JSON.stringify(mergeItems)} · ${JSON.stringify(allFiles)} · ${JSON.stringify(secondFiles)} · ${mergeTitle}`,
   );
 
   // ---- a narrow window: the side panel starts collapsed -----------------------------------------------------------------
