@@ -204,6 +204,15 @@ const stableSnapshot = async (page, volatile, words) => {
 };
 
 /** The init script of a tour's page: the clipboard recorded, the randomness seeded when the tour says so. */
+/**
+ * A console error that is the harness's own, not the page's: Playwright's fake clock (`page.clock`) puts a script into
+ * every frame, and a frame sandboxed without `allow-scripts` (FramedDocument, packages/ui: HTML and Markdown Preview)
+ * refuses it — «Blocked script execution in 'about:srcdoc'…». Nothing in such a frame may run anyway, so the line says
+ * nothing about the tool. Every other console error still fails the run.
+ */
+export const harnessNoise = message =>
+  message.type() === 'error' && message.text().startsWith("Blocked script execution in 'about:srcdoc'");
+
 export const pageSetup = seed => {
   const copied = [];
   Object.defineProperty(window, '__tourCopied', { value: copied });
@@ -256,7 +265,7 @@ export const runTour = async ({ chromium, dist, root = ROOT, id, tours, tour, wo
     const extension = new URL(sw.url()).host;
     const page = await ctx.newPage();
     page.on('pageerror', e => out.errors.push(String(e)));
-    page.on('console', m => m.type() === 'error' && out.errors.push(`console: ${m.text()}`));
+    page.on('console', m => m.type() === 'error' && !harnessNoise(m) && out.errors.push(`console: ${m.text()}`));
     if (env.clock) await page.clock.setFixedTime(new Date(env.clock));
     await page.goto(`chrome-extension://${extension}/src/app/index.html#/tools/${id}`);
     await page.locator('[data-doc="page"]').waitFor({ timeout: 20_000 });
