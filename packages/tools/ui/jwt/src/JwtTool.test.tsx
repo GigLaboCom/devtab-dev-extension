@@ -563,4 +563,14 @@ describe('the JWT tool in its host’s language (D55: ToolHost.locale)', () => {
     // One caption under the header, one under the payload.
     expect(captions()).toEqual(['Декодировано, не проверено', 'Декодировано, не проверено']);
   });
+
+  it('a language with a region (pt_BR) words the times by Intl, which takes the tag pt-BR, not the code', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2025-11-19T19:00:00Z'));
+    const host = { ...memoryHost(), locale: fixedLocale('pt_BR') };
+    render(<JwtTool host={host} input={T1} />);
+    await waitFor(() => expect(document.querySelector('[data-times]')?.textContent).toBe('Expirou há 6 horas'));
+    const exp = document.querySelector('[data-claim="exp"]')!.parentElement!;
+    expect(within(exp).getByText('expirou há 6 horas')).toBeTruthy();
+  });
 });

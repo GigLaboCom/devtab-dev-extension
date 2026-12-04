@@ -87,7 +87,7 @@ export const TimeStatusLine = ({ payload }: { payload: unknown }): ReactElement 
   const now = useNow();
   const claims = useMemo(() => timeClaims(payload), [payload]);
   const status = timeStatus(claims, now);
-  const text = timeStatusWords(TEXT, status, now, locale);
+  const text = timeStatusWords(TEXT, status, now, dateLocale(locale));
   if (text === undefined) return null;
   return (
     <p
@@ -178,7 +178,7 @@ const TimeValue = ({ time, now }: { time: ClaimTime; now: number }): ReactElemen
     <>
       <span className="font-mono text-code text-foreground">{lines.iso}</span>
       {lines.local && <span className="text-sm text-foreground">{lines.local}</span>}
-      <span className="text-sm text-muted-foreground">{claimTimeWords(TEXT, time, now, locale)}</span>
+      <span className="text-sm text-muted-foreground">{claimTimeWords(TEXT, time, now, dateLocale(locale))}</span>
     </>
   );
 };
