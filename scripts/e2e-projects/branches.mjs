@@ -1,16 +1,16 @@
 // Branches (D73) in «Projects» with a companion, in the built extension against the fake host (./fake-host.mjs, the
 // scripted companion of ./companion.mjs and its ./branchMethods.mjs), run by scripts/e2e-projects.mjs: the branch's
 // name in the project's bar opens the branches popup — the search has the keyboard, Local and Remote listed (`git.refs`);
-// ↓ and Enter open a remote's branch's actions beside it; Checkout of `origin/readme-fix` is refused because
-// `docs/readme.md` is changed on disk — the file and the command said under the bar, nothing switched; Checkout of
-// `origin/side-topic` makes a local branch that tracks it (`git.checkout` with `remote`) — held by the host, the switch is
-// seen going on (D75: «Switching to side-topic…», the project dimmed, no write), answered, the tree is the new branch's;
-// New Branch… makes one and
-// switches to it (`git.createBranch`); back to main from Recent; the new branch, with a commit main does not have, is
-// deleted after the question (`git.deleteBranch` with `unmerged`) and «Restore» makes it again; «Compare with Current»
-// shows the files between the two in the Git log (a companion without the graph); a companion without the methods shows
-// the writes inactive. Screenshots: the popup, a
-// branch's actions, the refusal.
+// ↓ and Enter open a remote's branch's actions beside it; Checkout of `origin/readme-fix` with `docs/readme.md` changed
+// on disk asks what to do (D76: the file, Smart / Force / Don't Checkout) — Don't Checkout leaves it on main; Checkout of
+// `origin/side-topic` makes a local branch that tracks it (`git.checkout` with `remote`) — held by the host, the switch
+// is seen going on (D75: «Switching to side-topic…», the project dimmed, no write) and, answered, the tree is the new
+// branch's; New Branch… makes one and switches to it (`git.createBranch`); back to main from Recent; the new branch,
+// with a commit main does not have, is deleted after the question (`git.deleteBranch` with `unmerged`) and «Restore»
+// makes it again; «Compare with Current» shows the files between the two in the Git log (a companion without the
+// graph); Smart Checkout of `origin/readme-fix` brings the change back with conflicts and says the command, Force
+// Checkout back to main discards it; a companion without the methods shows the writes inactive. Screenshots: the popup,
+// a branch's actions, the question, the switch going on, the conflicts.
 
 /* global document, location -- page.evaluate callbacks run in the page */
 
@@ -126,24 +126,35 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
     `${moved}: ${remoteItems.join(', ')}; focused ${firstFocused}; back ${backInSearch}`,
   );
 
-  // ---- a switch refused: changes on disk it would overwrite ----------------------------------------------------------
+  // ---- changes on disk in the way of a switch: the question (D76), Don't Checkout -------------------------------------
+  const overwrite = page.locator('[data-checkout-overwrite]');
   from = logOf().length;
   await choose('origin/readme-fix', 'checkout');
-  await note('branch-refused').waitFor({ timeout: 10_000 });
+  await overwrite.waitFor({ timeout: 10_000 });
+  const asking = {
+    files: await overwrite.locator('[data-overwrite-files] li').allInnerTexts(),
+    warning: await overwrite.locator('[data-force-warning]').innerText(),
+    buttons: await overwrite.getByRole('button').allInnerTexts(),
+  };
+  await shoot(page, 'projects-branches-overwrite.png');
+  await overwrite.getByRole('button', { name: 'Don’t Checkout', exact: true }).click();
+  await overwrite.waitFor({ state: 'detached', timeout: 10_000 });
   const refused = {
-    text: await note('branch-refused').locator('.kit-projects-said-text').innerText(),
-    command: await note('branch-refused').locator('[data-command]').innerText(),
+    ...asking,
     asked: calls(from, 'git.checkout').map(c => c.params),
     branch: await trigger.innerText(),
+    noted: await page.locator('[data-said^="branch-"]').count(),
   };
-  await shoot(page, 'projects-branches-refused.png');
   check(
-    'branches: Checkout of a remote branch that would overwrite a changed file — refused, the file and the command said, still on main',
-    refused.text.includes('docs/readme.md') &&
-      refused.command === 'cd ~/fx/repo && git switch --track -c readme-fix origin/readme-fix' &&
+    'branches: Checkout of a remote branch that would overwrite a changed file — the question with the file, Smart / Force / Don’t Checkout; Don’t leaves it on main',
+    refused.files.join() === 'docs/readme.md' &&
+      refused.warning === 'Your changes to 1 file will be discarded; they stay in Local History.' &&
+      ['Smart Checkout', 'Force Checkout', 'Don’t Checkout'].every(b => refused.buttons.includes(b)) &&
       refused.asked.length === 1 &&
       refused.asked[0].remote === true &&
-      refused.branch.includes('main'),
+      !refused.asked[0].mode &&
+      refused.branch.includes('main') &&
+      refused.noted === 0,
     JSON.stringify(refused),
   );
 
@@ -269,6 +280,49 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
     'branches: Compare with Current shows side-topic against main in the Git log (git.changes)',
     (await compared.innerText()).includes('Changes between side-topic and main'),
     (await compared.innerText()).slice(0, 200),
+  );
+
+  // ---- Smart and Force Checkout (D76) --------------------------------------------------------------------------------
+  // Smart: docs/readme.md is changed on disk and on origin/readme-fix in the same place — it comes back with conflict
+  // marks, said with the command for afterwards. Force: back to main over the marked file, its change discarded.
+  from = logOf().length;
+  await open();
+  await choose('origin/readme-fix', 'checkout', 'remote');
+  await overwrite.waitFor({ timeout: 10_000 });
+  await overwrite.getByRole('button', { name: 'Smart Checkout', exact: true }).click();
+  await note('branch-smart-conflicts').waitFor({ timeout: 10_000 });
+  await branchShown('readme-fix');
+  const smart = {
+    text: await note('branch-smart-conflicts').locator('.kit-projects-said-text').innerText(),
+    command: await note('branch-smart-conflicts').locator('[data-command]').innerText(),
+    asked: calls(from, 'git.checkout').map(c => c.params),
+  };
+  await shoot(page, 'projects-branches-smart-conflicts.png');
+  check(
+    'branches: Smart Checkout of origin/readme-fix — switched (mode smart), docs/readme.md came back with conflicts, the stash’s command said',
+    smart.text.includes('Checked out new branch readme-fix, tracking origin/readme-fix.') &&
+      smart.text.includes('Your changes to docs/readme.md came back with conflicts.') &&
+      smart.command === 'cd ~/fx/repo && git stash drop' &&
+      smart.asked.at(-1)?.mode === 'smart',
+    JSON.stringify(smart),
+  );
+  from = logOf().length;
+  await open();
+  await choose('main', 'checkout', 'local');
+  await overwrite.waitFor({ timeout: 10_000 });
+  await overwrite.getByRole('button', { name: 'Force Checkout', exact: true }).click();
+  await note('branch-checked-out').waitFor({ timeout: 10_000 });
+  await branchShown('main');
+  const forced = {
+    text: await note('branch-checked-out').innerText(),
+    asked: calls(from, 'git.checkout').map(c => c.params),
+  };
+  check(
+    'branches: Force Checkout back to main over the marked file — switched (mode force), its change discarded and said kept in Local History',
+    forced.text.includes('Checked out main.') &&
+      forced.text.includes('Your changes to 1 file were discarded; they’re in Local History.') &&
+      forced.asked.at(-1)?.mode === 'force',
+    JSON.stringify(forced),
   );
 
   // ---- a companion before the branches' writes ----------------------------------------------------------------------
