@@ -52,7 +52,8 @@ export const runCompanionGitHistory = async ({ page, check, shoot, sleep, comman
   };
   const summaries = () => log.locator('.kit-projects-log-commits .kit-projects-log-summary').allInnerTexts();
 
-  await freshHost({ mode: 'normal' });
+  // The list of commits: a companion without the commit graph's methods (./graph.mjs has the table's checks).
+  await freshHost({ mode: 'normal', graph: false });
 
   // ---- the log, a commit, a file's two sides ----------------------------------------------------------------------
   let from = logOf().length;
@@ -148,7 +149,7 @@ export const runCompanionGitHistory = async ({ page, check, shoot, sleep, comman
   );
 
   // ---- a merge: against all its parents, against each one, a file against the parent chosen ------------------------
-  await freshHost({ mode: 'normal', merge: true });
+  await freshHost({ mode: 'normal', merge: true, graph: false });
   from = logOf().length;
   await go(`#/projects/${PROJECT}`);
   await openLog();

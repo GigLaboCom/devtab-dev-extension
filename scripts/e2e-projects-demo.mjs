@@ -12,8 +12,9 @@
 // the bottom panel; a read-only project's Commit view; nothing cut off at 1280×800 and 1024×700 (the Commit window's
 // buttons whole in the viewport); a narrow window starting with the side panel collapsed.
 //
-// The git history (D71): the Git log of the bottom panel, a commit's file in the editor, Blame's column and a click on
-// it, a branch's changes since it left main, a merge's files against all its parents and against one.
+// The git history (D71): the Git log of the bottom panel — the demo offers the commit graph, so it is the table with the
+// graph (the merge, the branch it took, HEAD's ring; light and dark) —, a commit's file in the editor, Blame's column
+// and a click on it, a branch's changes since it left main, a merge's files against all its parents and against one.
 
 /* global document, location, MutationObserver, chrome -- page.evaluate callbacks run in the pages */
 
@@ -540,9 +541,11 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await editorShows(0);
   if (!(await pressed('Git log'))) await switchOf('Git log').click();
   const gitLog = page.getByRole('region', { name: 'Git log' });
-  await gitLog.locator('.kit-projects-log-commit').first().waitFor({ timeout: 10_000 });
-  const logged = await gitLog.locator('.kit-projects-log-commits .kit-projects-log-summary').allInnerTexts();
-  await gitLog.locator('.kit-projects-log-commit', { hasText: 'Add the accounts endpoint' }).locator('button').click();
+  // The demo offers the commit graph: its log is the table (role grid), a row a commit.
+  const commitRows = gitLog.getByRole('grid', { name: 'Commits' }).locator('[role="row"][data-sha]');
+  await commitRows.first().waitFor({ timeout: 10_000 });
+  const logged = await commitRows.locator('.kit-projects-log-graph-summary').allInnerTexts();
+  await commitRows.filter({ hasText: 'Add the accounts endpoint' }).click();
   const accounts = gitLog.locator('[data-commit]');
   await accounts.locator('.kit-projects-log-file').first().waitFor({ timeout: 10_000 });
   const shownBefore = await shownCount();
@@ -599,10 +602,7 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
     JSON.stringify(branchFiles),
   );
   // A merge: the files changed against all its parents, then against the second; a file against that parent.
-  await gitLog
-    .locator('.kit-projects-log-commit', { hasText: "Merge branch 'hours-output'" })
-    .locator('button')
-    .click();
+  await commitRows.filter({ hasText: "Merge branch 'hours-output'" }).click();
   const merge = gitLog.locator('[data-commit]').filter({ has: page.locator('[data-merge-view]') });
   await merge.locator('[data-merge-view="all"] .kit-projects-log-file').first().waitFor({ timeout: 10_000 });
   const mergeItems = await merge.locator('[data-against]').allInnerTexts();
@@ -626,6 +626,37 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
       JSON.stringify(secondFiles) === JSON.stringify(['README.md', 'app.py']) &&
       mergeTitle === `parent 2 of ${mergeShort} ↔ ${mergeShort}`,
     `${JSON.stringify(mergeItems)} · ${JSON.stringify(allFiles)} · ${JSON.stringify(secondFiles)} · ${mergeTitle}`,
+  );
+  // The commit graph of the demo's history: the merge on main, the branch's commit it took in a lane of its own, their
+  // base; light and dark.
+  const graphRow = n => gitLog.locator(`[role="row"][data-row="${n}"][data-sha]`);
+  await graphRow(3).waitFor({ timeout: 10_000 });
+  const graphed = {
+    rows: await commitRows.count(),
+    summaries: await commitRows.locator('.kit-projects-log-graph-summary').allInnerTexts(),
+    nodes: await gitLog.locator('.kit-projects-log-graph svg [data-node]').count(),
+    mergeDown: await graphRow(1).locator('[data-piece="down"]').count(),
+    mergeName: await graphRow(1).getAttribute('aria-label'),
+    head: await graphRow(0).locator('[data-node="0"][data-head]').count(),
+  };
+  await graphRow(1).click();
+  await sleep(400);
+  await shoot(page, 'projects-git-graph-light.png');
+  await themeMode(ctx, base, 'Dark');
+  await page.locator('html[data-mode="dark"]').waitFor({ timeout: 5_000 });
+  await sleep(600);
+  await shoot(page, 'projects-git-graph-dark.png');
+  await themeMode(ctx, base, 'System');
+  await page.locator('html[data-mode="light"]').waitFor({ timeout: 5_000 });
+  check(
+    'projects: the demo’s Git log is the commit graph — a merge of two parents, the branch it took, HEAD’s ring',
+    graphed.rows === 4 &&
+      graphed.summaries[2] === 'Print the next high in hours' &&
+      graphed.nodes === 4 &&
+      graphed.mergeDown === 2 &&
+      graphed.mergeName.includes('a merge of 2 commits') &&
+      graphed.head === 1,
+    JSON.stringify(graphed),
   );
 
   // ---- a narrow window: the side panel starts collapsed -----------------------------------------------------------------
