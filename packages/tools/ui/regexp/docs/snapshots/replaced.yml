@@ -1,0 +1,86 @@
+- text: Pattern
+- textbox "Pattern":
+  - /placeholder: "\\d{4}-\\d{2}-\\d{2}"
+  - text: "(\\d{4})-(\\d{2})-(\\d{2})"
+- button "Copy regex"
+- paragraph: JavaScript regular expressions, as this browser runs them.
+- status
+- text: Flags
+- toolbar "Flags":
+  - button "global" [pressed]: g
+  - button "ignore case": i
+  - button "multiline": m
+  - button "dotAll": s
+  - button "unicode": u
+  - button "unicodeSets": v
+  - button "sticky": "y"
+- text: global
+- status: 2 matches
+- text: Test text
+- textbox "Test text":
+  - /placeholder: Paste the text to search
+  - text: from 2026-11-19 to 2026-12-01
+- status
+- text: Matches in text
+- region "Matches in text":
+  - text: from
+  - mark: 2026-11-19
+  - text: to
+  - mark: 2026-12-01
+- status
+- text: Matches
+- button "Copy matches"
+- table "Matches":
+  - rowgroup:
+    - row "# Line:Col Range Text":
+      - columnheader "#"
+      - columnheader "Line:Col"
+      - columnheader "Range"
+      - columnheader "Text"
+  - rowgroup:
+    - row "Match 1 1:6 5–15 \"2026-11-19\"":
+      - cell "Match 1":
+        - button "Match 1": "1"
+      - cell "1:6"
+      - cell "5–15"
+      - cell "\"2026-11-19\""
+    - row "Match 2 1:20 19–29 \"2026-12-01\"":
+      - cell "Match 2":
+        - button "Match 2" [pressed]: "2"
+      - cell "1:20"
+      - cell "19–29"
+      - cell "\"2026-12-01\""
+- text: Groups
+- table "Groups":
+  - rowgroup:
+    - row "# Name Range Text":
+      - columnheader "#"
+      - columnheader "Name"
+      - columnheader "Range"
+      - columnheader "Text"
+  - rowgroup:
+    - row "1 — 19–23 \"2026\"":
+      - cell "1"
+      - cell "—"
+      - cell "19–23"
+      - cell "\"2026\""
+    - row "2 — 24–26 \"12\"":
+      - cell "2"
+      - cell "—"
+      - cell "24–26"
+      - cell "\"12\""
+    - row "3 — 27–29 \"01\"":
+      - cell "3"
+      - cell "—"
+      - cell "27–29"
+      - cell "\"01\""
+- checkbox "Replace" [checked]
+- text: Replace Replace with
+- textbox "Replace with":
+  - /placeholder: $1, $<name>, $&
+  - text: $3.$2.$1
+- paragraph: "$1 or $<name>: a group; $&: the match; $$: a dollar sign. \\n is not a line break here: press Enter."
+- text: Result
+- button "Copy result"
+- textbox "Result": from 19.11.2026 to 01.12.2026
+- status
