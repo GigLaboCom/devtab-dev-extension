@@ -963,7 +963,7 @@ out.push(
         '`extension/src/app/projects/PathDialog.tsx`',
       ],
       [
-        'Projects: долгое действие git (D75) — «Still working…» и Cancel (где компаньон отменяет: fetch, push, commit) после',
+        'Projects: долгое действие git (D77) — «Still working…» и Cancel (где компаньон отменяет: fetch, push, commit) после',
         `${budgets.gitStillWorking} мс`,
         '`extension/src/app/projects/gitActivity.ts`',
       ],

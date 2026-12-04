@@ -41,7 +41,7 @@
  * lines» asks the Commits view for the commits that changed the lines the selection covers (`onShowBlock`). Neither for
  * a secret, nor without a companion that lists the methods.
  *
- * A long action of git (D75, ./gitActivity.ts): what waits to be saved is written before one that rewrites files, the
+ * A long action of git (D77, ./gitActivity.ts): what waits to be saved is written before one that rewrites files, the
  * file takes no edit while one runs, and once it ends the file is read again — the disk's text taken when nothing was
  * unsaved, the conflict's choices when something was; a file the branch does not have is closed and said («not on this
  * branch»), or, with an unsaved edit, stays open with the question (save it as a new file, or discard it and close).
@@ -194,7 +194,7 @@ export const EditorPane = ({
   const pendingReveal = useRef(reveal);
   const loading = useRef(false);
   const session = useRef('');
-  // A long action of git running (D75): the file takes no edit meanwhile.
+  // A long action of git running (D77): the file takes no edit meanwhile.
   const activity = workspace.activity;
   const busy = activity.running !== null;
   const busyRef = useRef(busy);
@@ -418,7 +418,7 @@ export const EditorPane = ({
             path: target,
             language,
             text: file.text,
-            // While an action of git runs (D75) the file takes no edit; it does once the action ends.
+            // While an action of git runs (D77) the file takes no edit; it does once the action ends.
             readOnly: readOnly !== null || busyRef.current,
             ...(editorSettings && { editor: editorSettings }),
           },
@@ -732,7 +732,7 @@ export const EditorPane = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [generation]);
 
-  // ---- a long action of git (D75) ----------------------------------------------------------------------------------
+  // ---- a long action of git (D77) ----------------------------------------------------------------------------------
   // What waits to be saved is written before an action that rewrites files (a switch, a pull, discarded changes).
   const { beforeTree } = activity;
   useEffect(() => beforeTree(() => autosave.current?.flush('auto') ?? Promise.resolve()), [beforeTree]);

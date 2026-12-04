@@ -78,7 +78,7 @@ export interface Workspace {
   root: readonly TreeEntry[] | null;
   noteRoot(entries: readonly TreeEntry[]): void;
   /**
-   * The long action of git running now, one at a time (D75, ./gitActivity.ts): parts run their writes of git through
+   * The long action of git running now, one at a time (D77, ./gitActivity.ts): parts run their writes of git through
    * it, take no edit and no other write while `activity.busy` says why, and read again on `activity.settled`.
    */
   activity: GitActivity;

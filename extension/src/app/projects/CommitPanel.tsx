@@ -33,7 +33,7 @@
  * the page's words with what to do (./errors.ts), the message and the checks stay. Keys (D38): Commit while the keyboard
  * is in this view, Undo last commit while the strip offers it.
  *
- * Each write of git runs as a long action (D75, ./gitActivity.ts): its button says what goes on with a spinner, the
+ * Each write of git runs as a long action (D77, ./gitActivity.ts): its button says what goes on with a spinner, the
  * project's bar shows the progress, and every write here is inactive, with why, while any action runs.
  */
 import { SkipHooksDialog, UndoCommitDialog } from './CommitDialogs';
@@ -304,7 +304,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const runningHooks = (state?.hooks ?? []).filter(h => h === 'pre-commit' || h === 'commit-msg');
   const hooksShown = runningHooks.length > 0;
   const hasMessage = message.trim().length > 0;
-  // Another action of git running (D75: the branches menu's, the push window's) holds every write here too.
+  // Another action of git running (D77: the branches menu's, the push window's) holds every write here too.
   const blocked = activity.busy;
   const canCommit =
     mine && !busy && !pushing && !pulling && !blocked && checkedFiles.length > 0 && hasMessage && !!identity?.email;

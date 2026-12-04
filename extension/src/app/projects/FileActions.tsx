@@ -62,7 +62,7 @@ export const FileActions = ({
   const [said, setSaid] = useState<{ said: Said; tone: 'success' | 'error' | 'info' } | null>(null);
   const mine = project.class === 'mine';
   /** Why an action is inactive, or null when it is not. */
-  // While an action of git runs (D75) no file is written: its words say why.
+  // While an action of git runs (D77) no file is written: its words say why.
   const busy = workspace.activity.busy;
   const why = (method: Method): string | null => (!mine ? TEXT.writeReadOnly : !can(method) ? TEXT.notOffered : busy);
 

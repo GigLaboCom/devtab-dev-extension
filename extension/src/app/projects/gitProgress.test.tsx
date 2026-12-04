@@ -1,5 +1,5 @@
 /**
- * Long actions of git on the page (D75): the activity itself on the test's clock (one at a time, «still working» after
+ * Long actions of git on the page (D77): the activity itself on the test's clock (one at a time, «still working» after
  * its pause, Cancel only where the companion cancels the method, what waits to be saved written first, every part told
  * when it ends), its strip, and on the demo backend with the companion's answer held — the switch says what goes on on
  * the branch's button and in the bar, the project takes no write meanwhile; once answered, the tree is the new branch's,

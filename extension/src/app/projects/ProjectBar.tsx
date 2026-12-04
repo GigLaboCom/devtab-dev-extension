@@ -11,7 +11,7 @@
  * note gives way to «writable now» / «read only now».
  * Making it read only is at once. Removing asks here first (the project leaves the list; its folder and history stay).
  *
- * While a long action of git runs (D75), its strip of progress stands under the bar (./GitProgress.tsx).
+ * While a long action of git runs (D77), its strip of progress stands under the bar (./GitProgress.tsx).
  */
 import { BranchMenu } from './BranchMenu';
 import { errorText, toneOf } from './errors';

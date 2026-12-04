@@ -1,5 +1,5 @@
 /**
- * Long actions of git on the page (D75): a switch of branches, a branch made, renamed or deleted, a fetch, a pull, a
+ * Long actions of git on the page (D77): a switch of branches, a branch made, renamed or deleted, a fetch, a pull, a
  * push, a commit, its undo, changes discarded. One runs at a time, and while it runs the page shows it — the button or
  * the item that started it says what goes on with a spinner, the project's bar has a strip of progress with the same
  * words, and after `STILL_WORKING_AFTER_MS` the strip says it is still working, with «Cancel» where the companion can

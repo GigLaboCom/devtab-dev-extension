@@ -1,5 +1,5 @@
 /**
- * What the page shows of a long action of git (D75, ./gitActivity.ts): a spinner for the button or the item that
+ * What the page shows of a long action of git (D77, ./gitActivity.ts): a spinner for the button or the item that
  * started it, and the strip of progress in the project's bar — the spinner and the action's words, a moving line, what
  * the project does meanwhile (edits wait; reading and scrolling go on), and after a few seconds «Still working…» with
  * Cancel where the companion can stop the method, or that git cannot be stopped halfway through it.

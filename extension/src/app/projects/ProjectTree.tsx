@@ -136,7 +136,7 @@ export const ProjectTree = ({ workspace, clipboard, onShowHistory, onShowCommits
             id,
             label,
             onSelect: run,
-            // While an action of git runs (D75), no file is written: inactive, with why.
+            // While an action of git runs (D77), no file is written: inactive, with why.
             disabled: !workspace.can(method) || !!workspace.activity.busy,
             title: workspace.can(method) ? (workspace.activity.busy ?? undefined) : TEXT.notOffered,
           },

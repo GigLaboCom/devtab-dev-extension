@@ -191,7 +191,7 @@ const Workspace = ({
           {workspace.error}
         </p>
       )}
-      {/* While an action of git runs (D75) the project's parts are dimmed and take no edit; reading and scrolling go on. */}
+      {/* While an action of git runs (D77) the project's parts are dimmed and take no edit; reading and scrolling go on. */}
       <div
         className="kit-projects-git-frame"
         data-git-busy={workspace.activity.running ? '' : undefined}

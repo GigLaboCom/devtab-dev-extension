@@ -2,9 +2,9 @@
 // scripted companion of ./companion.mjs and its ./branchMethods.mjs), run by scripts/e2e-projects.mjs: the branch's
 // name in the project's bar opens the branches popup — the search has the keyboard, Local and Remote listed (`git.refs`);
 // ↓ and Enter open a remote's branch's actions beside it; Checkout of `origin/readme-fix` with `docs/readme.md` changed
-// on disk asks what to do (D76: the file, Smart / Force / Don't Checkout) — Don't Checkout leaves it on main; Checkout of
+// on disk asks what to do (D78: the file, Smart / Force / Don't Checkout) — Don't Checkout leaves it on main; Checkout of
 // `origin/side-topic` makes a local branch that tracks it (`git.checkout` with `remote`) — held by the host, the switch
-// is seen going on (D75: «Switching to side-topic…», the project dimmed, no write) and, answered, the tree is the new
+// is seen going on (D77: «Switching to side-topic…», the project dimmed, no write) and, answered, the tree is the new
 // branch's; New Branch… makes one and switches to it (`git.createBranch`); back to main from Recent; the new branch,
 // with a commit main does not have, is deleted after the question (`git.deleteBranch` with `unmerged`) and «Restore»
 // makes it again; «Compare with Current» shows the files between the two in the Git log (a companion without the
@@ -126,7 +126,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
     `${moved}: ${remoteItems.join(', ')}; focused ${firstFocused}; back ${backInSearch}`,
   );
 
-  // ---- changes on disk in the way of a switch: the question (D76), Don't Checkout -------------------------------------
+  // ---- changes on disk in the way of a switch: the question (D78), Don't Checkout -------------------------------------
   const overwrite = page.locator('[data-checkout-overwrite]');
   from = logOf().length;
   await choose('origin/readme-fix', 'checkout');
@@ -159,7 +159,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   );
 
   // ---- a remote's branch checked out as a local branch that tracks it — while the answer is held, the switch is seen
-  // going on (D75): «Switching to side-topic…» on the branch's button and in the bar, the project dimmed and taking no
+  // going on (D77): «Switching to side-topic…» on the branch's button and in the bar, the project dimmed and taking no
   // write; once answered, the tree is the new branch's -------------------------------------------------------------------
   const tree = page.getByRole('tree', { name: 'Files' });
   const srcRow = tree.locator('[data-path="src"]');
@@ -282,7 +282,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
     (await compared.innerText()).slice(0, 200),
   );
 
-  // ---- Smart and Force Checkout (D76) --------------------------------------------------------------------------------
+  // ---- Smart and Force Checkout (D78) --------------------------------------------------------------------------------
   // Smart: docs/readme.md is changed on disk and on origin/readme-fix in the same place — it comes back with conflict
   // marks, said with the command for afterwards. Force: back to main over the marked file, its change discarded.
   from = logOf().length;
@@ -299,10 +299,10 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   };
   await shoot(page, 'projects-branches-smart-conflicts.png');
   check(
-    'branches: Smart Checkout of origin/readme-fix — switched (mode smart), docs/readme.md came back with conflicts, the stash’s command said',
+    'branches: Smart Checkout of origin/readme-fix — switched (mode smart), docs/readme.md came back with conflicts, the command to see them said',
     smart.text.includes('Checked out new branch readme-fix, tracking origin/readme-fix.') &&
       smart.text.includes('Your changes to docs/readme.md came back with conflicts.') &&
-      smart.command === 'cd ~/fx/repo && git stash drop' &&
+      smart.command === 'cd ~/fx/repo && git status' &&
       smart.asked.at(-1)?.mode === 'smart',
     JSON.stringify(smart),
   );

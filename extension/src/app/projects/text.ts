@@ -262,7 +262,7 @@ const words = textOf(
       rowBranches: (m: Message, names: string) => m({ names }),
       rowTags: (m: Message, names: string) => m({ names }),
     },
-    /** Long actions of git (D75): what goes on, said on the button and in the project's bar; what came after. */
+    /** Long actions of git (D77): what goes on, said on the button and in the project's bar; what came after. */
     progress: {
       busy: (m: Message, action: string) => m({ action }),
       create: (m: Message, branch: string) => m({ branch }),
