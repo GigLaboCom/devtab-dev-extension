@@ -272,6 +272,15 @@ const budgets = {
   graphCache: budget('extension/src/app/projects/graph/rowStore.ts', 'PAGE_ROW_CACHE'),
   graphWindow: budget('extension/src/app/projects/graph/rowStore.ts', 'MAX_GRAPH_WINDOW'),
   graphRateRetry: budget('extension/src/app/projects/graph/rowStore.ts', 'RATE_LIMIT_RETRY_MS'),
+  graphListRuns: budget('extension/src/app/projects/graph/listRows.ts', 'MAX_LIST_RUNS'),
+  graphLitWidth: Number(
+    /LINE_WIDTH_SELECTED_PX\s*=\s*([\d.]+)/.exec(src('extension/src/app/projects/graph/lit.tsx'))?.[1],
+  ),
+  graphUnderlayWidth: budget('extension/src/app/projects/graph/lit.tsx', 'UNDERLAY_WIDTH_PX'),
+  graphUnderlayRadius: budget('extension/src/app/projects/graph/lit.tsx', 'UNDERLAY_RADIUS_PX'),
+  graphHitWidth: budget('extension/src/app/projects/graph/lit.tsx', 'HIT_WIDTH_PX'),
+  graphHitRadius: budget('extension/src/app/projects/graph/lit.tsx', 'HIT_RADIUS_PX'),
+  graphTipChars: budget('extension/src/app/projects/graph/useFollow.tsx', 'TOOLTIP_SUMMARY_CHARS'),
   graphStaleAgain: budget('extension/src/app/projects/graph/useGraph.ts', 'STALE_AGAIN_MS'),
   lastSeenKey: /LAST_SEEN_PREFIX = '([^']+)'/.exec(src('extension/src/projects/lastSeen.ts'))?.[1] ?? '',
   installKey: /COMPANION_INSTALL_KEY = '([^']+)'/.exec(src('extension/src/projects/companionInstall.ts'))?.[1] ?? '',
@@ -1016,6 +1025,21 @@ out.push(
         'Projects: Git log с графом — окно снова после `rate-limited`',
         `через ${budgets.graphRateRetry} мс`,
         '`extension/src/app/projects/graph/rowStore.ts`',
+      ],
+      [
+        'Projects: Git log с графом — строки по номерам (`git.graph.rows {list}`: другой конец стрелки, родители и дети на выбор): кусков подряд идущих строк в одном вызове (строк — не больше окна)',
+        `${budgets.graphListRuns}`,
+        '`extension/src/app/projects/graph/listRows.ts`',
+      ],
+      [
+        'Projects: Git log с графом — указатель на линии или кружке подсвечивает кусок ветки (не чаще раза в кадр): линия подсвеченного; подложка (линия, круг); где ловится указатель (линия, кружок)',
+        `${budgets.graphLitWidth} px; ${budgets.graphUnderlayWidth} px, радиус ${budgets.graphUnderlayRadius} px; ${budgets.graphHitWidth} px, радиус ${budgets.graphHitRadius} px`,
+        '`extension/src/app/projects/graph/lit.tsx`',
+      ],
+      [
+        'Projects: Git log с графом — подсказка стрелки длинного ребра «Go to {short}: {summary}»: знаков темы (дальше «…»)',
+        `${budgets.graphTipChars}`,
+        '`extension/src/app/projects/graph/useFollow.tsx`',
       ],
       [
         'Projects: Git log с графом — снимок устарел (`stale-snapshot`): один раз открывается заново молча; снова в этот срок — строка «The history changed while it was shown.» и «Reload»',

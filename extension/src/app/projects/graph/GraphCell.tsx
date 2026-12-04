@@ -3,10 +3,15 @@
  * neighbouring rows, arrows of long edges, a stub where older commits are not shown, the commit's node), with the
  * coordinates of its module comment. The colours are the theme's `--kit-graph-1` … `--kit-graph-8`; nodes are drawn
  * last, over the lines. A row wider than the cell is cut at its right edge, which fades out (a mask). The SVG is
- * hidden from screen readers: the row's name says what matters.
+ * hidden from screen readers: the row's name says what matters. What the pointer lights up is drawn as ./lit.tsx says.
  */
+import { LINE_WIDTH_SELECTED_PX, nodeHit, nodeUnderlay, strokesHit, strokesUnderlay } from './lit';
+import { edgeKey } from './segment';
 import { LANE_WIDTH_PX, ROW_HEIGHT_PX } from './viewport';
+import { Fragment } from 'react';
 import type { Piece, RowGeometry } from './geometry';
+import type { Stroke } from './lit';
+import type { Lit } from './segment';
 import type { ReactElement } from 'react';
 
 /** The circle of a commit; `HEAD`'s is a ring of radius `NODE_RADIUS_PX + 1`. */
@@ -34,9 +39,20 @@ export interface GraphCellProps {
   clipped: boolean;
   /** What a stub says on hover. */
   stubTitles: { outside: string; boundary: string };
+  /** What the pointer lights up; absent: nothing. */
+  lit?: Lit | null;
 }
 
-const line = (key: string, piece: Piece, x1: number, y1: number, x2: number, y2: number, dashed: boolean) => (
+const line = (
+  key: string,
+  piece: Piece,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  dashed: boolean,
+  width = LINE_WIDTH_PX,
+) => (
   <line
     key={key}
     x1={x1}
@@ -44,27 +60,39 @@ const line = (key: string, piece: Piece, x1: number, y1: number, x2: number, y2:
     x2={x2}
     y2={y2}
     stroke={graphColor(piece.color)}
-    strokeWidth={LINE_WIDTH_PX}
+    strokeWidth={width}
     strokeDasharray={dashed ? '3 3' : undefined}
   />
 );
 
-const draw = (piece: Piece, i: number, row: number, titles: GraphCellProps['stubTitles']): ReactElement => {
+/** A piece of an edge: its underlay when lit, its strokes (the first one dashed if the edge is), where it is pointed at. */
+const edgePiece = (piece: Extract<Piece, { edge: unknown }>, strokes: Stroke[], on: boolean) => [
+  ...(on ? [strokesUnderlay(strokes)] : []),
+  ...strokes.map(([x1, y1, x2, y2], s) =>
+    line(`l${s}`, piece, x1, y1, x2, y2, s === 0 && piece.dashed, on ? LINE_WIDTH_SELECTED_PX : LINE_WIDTH_PX),
+  ),
+  strokesHit(strokes),
+];
+
+const draw = (
+  piece: Piece,
+  i: number,
+  row: number,
+  titles: GraphCellProps['stubTitles'],
+  lit: Lit | null | undefined,
+): ReactElement => {
   const at = x(piece.col);
   switch (piece.kind) {
     case 'down':
     case 'up': {
-      const edge = `${piece.edge.up}-${piece.edge.down}`;
+      const edge = edgeKey(piece.edge.up, piece.edge.down);
+      const on = !!lit?.edges.has(edge);
       return (
-        <g key={i} data-edge={edge} data-piece={piece.kind}>
-          {line(
-            'l',
+        <g key={i} data-edge={edge} data-piece={piece.kind} data-lit={on ? '' : undefined}>
+          {edgePiece(
             piece,
-            at,
-            MIDDLE,
-            x((piece.col + piece.toCol) / 2),
-            piece.kind === 'down' ? ROW_HEIGHT_PX : 0,
-            piece.dashed,
+            [[at, MIDDLE, x((piece.col + piece.toCol) / 2), piece.kind === 'down' ? ROW_HEIGHT_PX : 0]],
+            on,
           )}
         </g>
       );
@@ -73,11 +101,19 @@ const draw = (piece: Piece, i: number, row: number, titles: GraphCellProps['stub
     case 'arrowUp': {
       const tip = piece.kind === 'arrowDown' ? ROW_HEIGHT_PX - 2 : 2;
       const back = piece.kind === 'arrowDown' ? tip - 3 : tip + 3;
+      const edge = edgeKey(piece.edge.up, piece.edge.down);
+      const on = !!lit?.edges.has(edge);
       return (
-        <g key={i} data-edge={`${piece.edge.up}-${piece.edge.down}`} data-piece={piece.kind} data-target={piece.target}>
-          {line('l', piece, at, MIDDLE, at, tip, piece.dashed)}
-          {line('a', piece, at, tip, at - 3, back, false)}
-          {line('b', piece, at, tip, at + 3, back, false)}
+        <g key={i} data-edge={edge} data-piece={piece.kind} data-target={piece.target} data-lit={on ? '' : undefined}>
+          {edgePiece(
+            piece,
+            [
+              [at, MIDDLE, at, tip],
+              [at, tip, at - 3, back],
+              [at, tip, at + 3, back],
+            ],
+            on,
+          )}
         </g>
       );
     }
@@ -88,9 +124,12 @@ const draw = (piece: Piece, i: number, row: number, titles: GraphCellProps['stub
           {line('l', piece, at, MIDDLE, at, ROW_HEIGHT_PX - 4, piece.reason === 'boundary')}
         </g>
       );
-    case 'node':
+    case 'node': {
+      const on = !!lit?.nodes.has(row);
+      const under = [nodeHit('hit', row, at, MIDDLE), ...(on ? [nodeUnderlay('underlay', at, MIDDLE)] : [])];
       return piece.head ? (
-        <g key={i} data-node={row} data-head="">
+        <g key={i} data-node={row} data-head="" data-lit={on ? '' : undefined}>
+          {under}
           <circle
             cx={at}
             cy={MIDDLE}
@@ -102,17 +141,28 @@ const draw = (piece: Piece, i: number, row: number, titles: GraphCellProps['stub
           <circle cx={at} cy={MIDDLE} r={2} fill={graphColor(piece.color)} />
         </g>
       ) : (
-        <circle key={i} data-node={row} cx={at} cy={MIDDLE} r={NODE_RADIUS_PX} fill={graphColor(piece.color)} />
+        <Fragment key={i}>
+          {under}
+          <circle
+            data-node={row}
+            data-lit={on ? '' : undefined}
+            cx={at}
+            cy={MIDDLE}
+            r={NODE_RADIUS_PX}
+            fill={graphColor(piece.color)}
+          />
+        </Fragment>
       );
+    }
   }
 };
 
-export const GraphCell = ({ row, geometry, width, clipped, stubTitles }: GraphCellProps): ReactElement => {
+export const GraphCell = ({ row, geometry, width, clipped, stubTitles, lit }: GraphCellProps): ReactElement => {
   const pieces = geometry?.pieces ?? [];
   // Lines first, then the nodes over them (the geometry puts its nodes last already; kept whatever the order).
   const lines = pieces.filter(p => p.kind !== 'node');
   const nodes = pieces.filter(p => p.kind === 'node');
-  const drawn = [...lines, ...nodes].map((piece, i) => draw(piece, i, row, stubTitles));
+  const drawn = [...lines, ...nodes].map((piece, i) => draw(piece, i, row, stubTitles, lit));
   const fade = `graph-fade-${row}`;
   return (
     <svg

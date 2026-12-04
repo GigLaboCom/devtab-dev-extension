@@ -117,7 +117,10 @@
  *                              [data-change][data-active] with -file-path, -lines); with the commit graph the list
  *                              is .kit-projects-log-graph[data-columns] (role grid: -head, -scroll > -rows >
  *                              -row[aria-selected][data-placeholder] with -commit (.kit-projects-log-graph-cell, the
- *                              SVG, -fade its mask; -summary), -author, -date, -hash), -stale (the line with Reload))
+ *                              SVG, -fade its mask; -summary), -author, -date, -hash), -stale (the line with Reload);
+ *                              following its lines: -tip (a long edge's arrow: where it goes, -tip-meta), -anchor and
+ *                              -chooser (the choice of a parent or a child: -options > -option[aria-selected] with
+ *                              -option-number, -option-short, -option-summary, -option-meta))
  * The strip of the editor's buttons (extension/src/app/editor/EditorStrip.tsx: a project's file, a scratch, an opened
  * file, each side of «Compare code»):
  *   .kit-editor-strip          the toolbar row over an editor: .kit-editor-strip-button[aria-disabled][aria-pressed]
@@ -2640,6 +2643,101 @@
   /* A row wider than the cell fades out at its right edge (the mask's ramp is in the SVG). */
   .kit-projects-log-graph-fade {
     mask-type: alpha;
+  }
+
+  /* Following the graph's lines (./graph/useFollow.tsx): a long edge's arrow says where it goes, in the tooltip's look,
+     among the rows; the choice of a parent or a child is a popover at the chosen row, a list of commits. */
+  .kit-projects-log-graph-tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(var(--spacing) * 90);
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    box-shadow: var(--shadow-tooltip);
+    color: var(--popover-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .kit-projects-log-graph-tip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kit-projects-log-graph-tip-meta {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-log-graph-anchor {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  /* Its width is the kit's utility (`w-110`), which wins over the popover's own; never wider than the window. */
+  .kit-projects-log-graph-chooser.cn-popover-content {
+    max-width: calc(100vw - var(--spacing) * 8);
+  }
+
+  .kit-projects-log-graph-options {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--size-row) * 10);
+    overflow-y: auto;
+    border-radius: var(--radius-sm);
+    outline: none;
+  }
+
+  .kit-projects-log-graph-options:focus-visible {
+    box-shadow: var(--shadow-focus);
+  }
+
+  .kit-projects-log-graph-option {
+    display: grid;
+    flex: none;
+    grid-template-columns: calc(var(--spacing) * 3) auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-height: var(--size-row);
+    padding-inline: calc(var(--spacing) * 2);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
+    cursor: default;
+  }
+
+  .kit-projects-log-graph-option:hover {
+    background: var(--list-hover);
+  }
+
+  .kit-projects-log-graph-option[aria-selected='true'] {
+    background: var(--list-active);
+  }
+
+  .kit-projects-log-graph-option-number,
+  .kit-projects-log-graph-option-meta {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-log-graph-option-short {
+    font-family: var(--font-mono);
+  }
+
+  .kit-projects-log-graph-option-summary,
+  .kit-projects-log-graph-option-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .kit-projects-log-graph-summary,

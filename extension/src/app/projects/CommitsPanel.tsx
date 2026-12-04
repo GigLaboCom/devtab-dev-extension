@@ -16,7 +16,7 @@
  *
  * Who made a commit is «you» for the person's own (D65); the sha, the full time and the author's name are in the
  * tooltip. A commit's right click, Shift+F10 or the menu key opens the page's menu (D65): Show changes, Show changes
- * since this commit, Compare with the chosen one, Copy commit hash. Only with a companion that lists the methods
+ * since this commit, Compare with the chosen one, in the graph Go to parent / child commit, Copy commit hash. Only with a companion that lists the methods
  * (`git.log`, `git.show`, `git.changes`, `git.diff`, `git.refs`); otherwise one sentence and no call.
  */
 import { BlockRevisionRow, ChangedFiles, CommitRefs, FileNotes, byLine, whoOf } from './commitParts';
@@ -34,6 +34,7 @@ import { XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RowSource } from './graph/geometry';
 import type { GraphRow } from './graph/types';
+import type { FollowTo } from './graph/useFollow';
 import type { Workspace } from './useWorkspace';
 import type { Clipboard } from '@src/compare/clipboard';
 import type {
@@ -68,6 +69,13 @@ export type LogRequest =
 export type LogAsk = LogRequest & { n: number };
 
 type Scope = { kind: 'project' } | { kind: 'file' } | { kind: 'path'; path: string };
+
+/** → or ← asked from a commit's menu in the graph's table, with a new `n` each time. */
+interface GraphWalk {
+  to: FollowTo;
+  row: number;
+  n: number;
+}
 
 /** Two revisions compared: `to` a commit or `now`; without `from`, the first parent of `to`. */
 interface Comparison {
@@ -318,6 +326,19 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     [commits, store],
   );
   const chosen = (selected !== null && commitOf(selected)) || null;
+  // «Go to parent commit» / «Go to child commit» of the menu: what → and ← do, from the menu's row.
+  const [walk, setWalk] = useState<GraphWalk | null>(null);
+  const walkItems = (sha: string): ContextMenuEntry[] => {
+    const row = store?.rowOf(sha);
+    const found = row === undefined ? undefined : store?.get(row);
+    if (!found) return [];
+    const go = (to: GraphWalk['to']) => () => setWalk(w => ({ to, row: found.row, n: (w?.n ?? 0) + 1 }));
+    return [
+      'separator',
+      { id: 'go-to-parent', label: TEXT.log.goToParent, disabled: found.parents.length === 0, onSelect: go('parent') },
+      { id: 'go-to-child', label: TEXT.log.goToChild, disabled: found.children === 0, onSelect: go('child') },
+    ];
+  };
 
   const menu = useContextMenu((target): ContextMenuEntry[] | null => {
     // A row's own, or — from the table itself (its keys) — the chosen row's.
@@ -336,6 +357,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             },
           ]
         : []),
+      ...walkItems(commit.sha),
       ...(clipboard
         ? [
             'separator' as const,
@@ -519,6 +541,10 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
                   current={current}
                   reveal={reveal}
                   menu={menu.area}
+                  longEdgeRows={graph.longEdgeRows}
+                  highlight={graph.highlight}
+                  walk={walk}
+                  onSay={setSaid}
                   onChoose={(row, compare) => {
                     const commit = commitOfRow(row, store);
                     if (compare && chosen && chosen.sha !== commit.sha) compareTwo(chosen, commit);
