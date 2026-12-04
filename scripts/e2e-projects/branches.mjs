@@ -3,7 +3,9 @@
 // name in the project's bar opens the branches popup — the search has the keyboard, Local and Remote listed (`git.refs`);
 // ↓ and Enter open a remote's branch's actions beside it; Checkout of `origin/readme-fix` is refused because
 // `docs/readme.md` is changed on disk — the file and the command said under the bar, nothing switched; Checkout of
-// `origin/side-topic` makes a local branch that tracks it (`git.checkout` with `remote`); New Branch… makes one and
+// `origin/side-topic` makes a local branch that tracks it (`git.checkout` with `remote`) — held by the host, the switch is
+// seen going on (D75: «Switching to side-topic…», the project dimmed, no write), answered, the tree is the new branch's;
+// New Branch… makes one and
 // switches to it (`git.createBranch`); back to main from Recent; the new branch, with a commit main does not have, is
 // deleted after the question (`git.deleteBranch` with `unmerged`) and «Restore» makes it again; «Compare with Current»
 // shows the files between the two in the Git log (a companion without the graph); a companion without the methods shows
@@ -14,11 +16,16 @@
 
 const PROJECT = 'p_abcdefgh23';
 
-export const runCompanionBranches = async ({ page, check, shoot, command, logOf, setMode, waitState }) => {
+export const runCompanionBranches = async ({ page, check, shoot, command, logOf, setMode, waitState, sleep }) => {
   const calls = (from, method) =>
     logOf()
       .slice(from)
       .filter(r => r.event === 'in' && r.type === 'call' && r.method === method);
+  /** Waits for a record of the host's log after `from` (a command taken, a call held). */
+  const waitLog = async (from, test) => {
+    for (let i = 0; i < 200 && !logOf().slice(from).some(test); i++) await sleep(50);
+    if (!logOf().slice(from).some(test)) throw new Error('the host never logged what was waited for');
+  };
   const go = async hash => {
     await page.evaluate(h => (location.hash = h), hash);
     await page.locator('.kit-projects').waitFor({ timeout: 15_000 });
@@ -140,12 +147,47 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
     JSON.stringify(refused),
   );
 
-  // ---- a remote's branch checked out as a local branch that tracks it -------------------------------------------------
+  // ---- a remote's branch checked out as a local branch that tracks it — while the answer is held, the switch is seen
+  // going on (D75): «Switching to side-topic…» on the branch's button and in the bar, the project dimmed and taking no
+  // write; once answered, the tree is the new branch's -------------------------------------------------------------------
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const srcRow = tree.locator('[data-path="src"]');
+  if ((await srcRow.getAttribute('aria-expanded')) !== 'true') await srcRow.click();
+  await tree.locator('[data-path="src/app.txt"]').waitFor({ timeout: 10_000 });
+  const sideBefore = await tree.locator('[data-path="src/side.txt"]').count();
   from = logOf().length;
+  command({ hold: { method: 'git.checkout' } });
+  await waitLog(from, r => r.event === 'command' && r.command?.includes('hold'));
   await open();
   await choose('origin/side-topic', 'checkout');
+  const strip = page.locator('[data-git-progress="git.checkout"]');
+  await strip.waitFor({ timeout: 10_000 });
+  await waitLog(from, r => r.event === 'held' && r.method === 'git.checkout');
+  const going = {
+    label: await strip.locator('[data-progress-label]').innerText(),
+    button: await trigger.innerText(),
+    spinner: await trigger.locator('.kit-projects-spinner').count(),
+    busy: await page.locator('.kit-projects-git-frame').getAttribute('data-git-busy'),
+    newFileOff: await page.getByRole('button', { name: 'New file…' }).isDisabled(),
+    sideMeanwhile: await tree.locator('[data-path="src/side.txt"]').count(),
+  };
+  await shoot(page, 'projects-branches-switching.png');
+  check(
+    'progress: while git.checkout is held — «Switching to side-topic…» on the branch’s button (a spinner) and in the bar, the project dimmed, New file inactive, the tree still main’s',
+    going.label === 'Switching to side-topic…' &&
+      going.button.includes('Switching to side-topic…') &&
+      going.spinner === 1 &&
+      going.busy === '' &&
+      going.newFileOff &&
+      sideBefore === 0 &&
+      going.sideMeanwhile === 0,
+    JSON.stringify({ ...going, sideBefore }),
+  );
+  command({ release: true });
+  await strip.waitFor({ state: 'detached', timeout: 10_000 });
   await note('branch-checked-out').waitFor({ timeout: 10_000 });
   await branchShown('side-topic');
+  await tree.locator('[data-path="src/side.txt"]').waitFor({ timeout: 10_000 });
   const switched = await note('branch-checked-out').innerText();
   check(
     'branches: Checkout of origin/side-topic makes a local side-topic that tracks it (git.checkout with remote), one file changed',
@@ -153,6 +195,12 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
       switched.includes('1 file changed on disk.') &&
       calls(from, 'git.checkout').some(c => c.params?.branch === 'origin/side-topic' && c.params?.remote === true),
     switched,
+  );
+  check(
+    'progress: once answered — the strip gone, the project not dimmed, the tree read again with side-topic’s src/side.txt',
+    (await page.locator('.kit-projects-git-frame[data-git-busy]').count()) === 0 &&
+      !(await page.getByRole('button', { name: 'New file…' }).isDisabled()),
+    'side.txt listed',
   );
 
   // ---- New Branch…, switched to ----------------------------------------------------------------------------------
