@@ -10,4 +10,3 @@
 # and when it can be deleted. bump.sh drops the line of a pull request that was merged.
 mode patch
 branch https://github.com/glani/gpui-component land-next
-4006 tree-sitter-wasm.patch

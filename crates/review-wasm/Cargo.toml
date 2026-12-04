@@ -12,7 +12,7 @@ crate-type = ["cdylib"]
 default = ["syntect"]
 # The highlighter: syntect is gpui-kit's portable one. Off (`--no-default-features`) = plain text only.
 syntect = ["gpui-component/syntect"]
-# gpui-kit's tree-sitter highlighter instead (pull request #4006, ../../vendor/gpui-kit/patches), with the grammars of
+# gpui-kit's tree-sitter highlighter instead (upstream since pull request #4006), with the grammars of
 # the compare page's language list (extension/src/compare/languages.ts) and the two they inject (jsdoc, inline
 # Markdown). On wasm gpui-kit leaves out bash, c, cpp, csharp, sql and swift: their crates do not build there. Not
 # shipped (the default stays syntect); built into another directory:
