@@ -51,6 +51,7 @@ export const runCompanionGraphFollow = async ({
       () => false,
     );
 
+  const reconnectedFrom = logOf().length;
   setMode({ mode: 'normal' });
   command({ exit: true });
   await page.waitForFunction(
@@ -66,6 +67,18 @@ export const runCompanionGraphFollow = async ({
   if ((await tab.getAttribute('aria-pressed')) !== 'true') await tab.click();
   await log.waitFor({ timeout: 10_000 });
   await arrived(0).waitFor({ timeout: 10_000 });
+  // The table outlives a new connection and is brought up to date after it: wait for that snapshot's first window,
+  // or it would land under the pointer and take what is lit with it.
+  for (let i = 0; i < 40 && calls(reconnectedFrom, 'git.graph.rows').length === 0; i++) await sleep(250);
+  await sleep(300);
+  await arrived(0).waitFor({ timeout: 10_000 });
+  // A commit chosen in an earlier history is gone from this one, and the note that says so takes a line of the view:
+  // a row chosen here takes the note away.
+  const goneNote = log.locator('[data-log="selected-gone"]');
+  if (await goneNote.count()) {
+    await arrived(0).click();
+    await goneNote.waitFor({ state: 'detached', timeout: 10_000 });
+  }
 
   // The window and the bottom panel made taller, so rows 0 … 36 are in the page together; back as they were at the end.
   const viewport = page.viewportSize();
@@ -106,12 +119,13 @@ export const runCompanionGraphFollow = async ({
   const litTop = await underlays(5);
   const notLit = await underlays(0);
   const drawn0 = await row(0).count();
+  const notes = await log.locator('.kit-projects-note').evaluateAll(all => all.map(n => n.getAttribute('data-log')));
   await sleep(200);
   await shoot(page, 'git-graph-follow-light.png');
   check(
     'git graph follow: the pointer on row 31 lights up its piece — rows 5 and 36 with the underlay, row 0 without, no call',
     lit && litTop > 0 && litBottom > 0 && drawn0 === 1 && notLit === 0 && calls(from, 'git.').length === 0,
-    `5: ${litTop} · 36: ${litBottom} · 0: ${notLit} (drawn ${drawn0}) · view ${JSON.stringify(scrolled)} · calls ${calls(from, 'git.').length}`,
+    `5: ${litTop} · 36: ${litBottom} · 0: ${notLit} (drawn ${drawn0}) · view ${JSON.stringify(scrolled)} · calls ${calls(from, 'git.').length} · notes ${JSON.stringify(notes)}`,
   );
   await themeMode(ctx, base, 'Dark');
   await page.locator('html[data-mode="dark"]').waitFor({ timeout: 5_000 });
