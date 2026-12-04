@@ -35,6 +35,8 @@ const SETTLE_TURNS = 12;
 const TURN_MS = 25;
 /** Frames an expectation may take (with the page's clock moving): only against a hang. */
 const HANG_FRAMES = 300;
+/** Screenshots of a new picture until two agree (only against a raster that never settles). */
+const SHOT_TRIES = 6;
 /** Characters a second of `type`. */
 const TYPING = 13;
 
@@ -61,6 +63,9 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
       `--load-extension=${dist}`,
       `--lang=${locale}`,
       '--force-color-profile=srgb',
+      // one raster thread, whole tiles: fewer ways for a picture to come out differently
+      '--num-raster-threads=1',
+      '--disable-partial-raster',
     ],
     viewport: VIEWPORT,
     deviceScaleFactor: DPR,
@@ -95,16 +100,33 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
 
     const frames = [];
     const written = new Set();
+    let retaken = 0;
     let f = 0;
+    // A screenshot of a new picture is taken again until two in a row agree: now and then the raster gives a few pixels
+    // of an icon differently for one screenshot (seen on this machine), and the film would differ between runs. The
+    // page's clock does not move between the two, so a real change is the same picture both times.
+    let previous = null;
+    const picture = async () => {
+      let png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
+      let name = `${createHash('sha256').update(png).digest('hex').slice(0, 20)}.png`;
+      for (let tries = 0; name !== previous && tries < SHOT_TRIES; tries++) {
+        const again = await page.screenshot({ animations: 'disabled', caret: 'hide' });
+        const second = `${createHash('sha256').update(again).digest('hex').slice(0, 20)}.png`;
+        if (second === name) break;
+        [png, name] = [again, second];
+        retaken++;
+      }
+      return { png, name };
+    };
     const frame = async () => {
       await page.clock.runFor(ms(f + 1, fps) - ms(f, fps));
-      const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
-      const name = `${createHash('sha256').update(png).digest('hex').slice(0, 20)}.png`;
+      const { png, name } = await picture();
       if (!written.has(name)) {
         writeFileSync(join(out, 'frames', name), png);
         written.add(name);
       }
       frames.push(name);
+      previous = name;
       f++;
     };
     const framesFor = async n => {
@@ -305,6 +327,7 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
       view: last.view,
       steps,
       frames,
+      retaken,
       errors,
     };
     writeFileSync(join(out, 'cues.json'), `${JSON.stringify(cues, null, 1)}\n`);

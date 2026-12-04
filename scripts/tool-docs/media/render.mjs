@@ -329,7 +329,7 @@ const main = async () => {
           }
           const unique = new Set(cues.frames).size;
           console.log(
-            `  ${key}${n ? ` (run ${n + 1})` : ''}: ${film.frames} frames (${unique} different captured), ${film.seconds.toFixed(1)} s, ` +
+            `  ${key}${n ? ` (run ${n + 1})` : ''}: ${film.frames} frames (${unique} different captured, ${cues.retaken ?? 0} retaken), ${film.seconds.toFixed(1)} s, ` +
               `${(film.mp4.length / 1024).toFixed(0)} KB — capture ${((captured - t0) / 1000).toFixed(0)} s, ` +
               `drawing and encoding ${((Date.now() - captured) / 1000).toFixed(0)} s`,
           );
