@@ -32,9 +32,14 @@
  * committed unseen. The output of git and the hooks streams into a live region as it comes; every refusal is said in
  * the page's words with what to do (./errors.ts), the message and the checks stay. Keys (D38): Commit while the keyboard
  * is in this view, Undo last commit while the strip offers it.
+ *
+ * Each write of git runs as a long action (D75, ./gitActivity.ts): its button says what goes on with a spinner, the
+ * project's bar shows the progress, and every write here is inactive, with why, while any action runs.
  */
 import { SkipHooksDialog, UndoCommitDialog } from './CommitDialogs';
 import { errorText, toneOf } from './errors';
+import { remoteOf } from './gitActivity';
+import { Spinner } from './GitProgress';
 import { PushDialog, READ_AGAIN, fetchedTime, hostOf, pushShown, pushedText } from './PushDialog';
 import { RollbackDialog } from './RollbackDialog';
 import { SaidNote } from './SaidNote';
@@ -127,7 +132,7 @@ export interface CommitPanelProps {
 const pathList = (paths: readonly string[]): string => nameList(paths.map(printable));
 
 export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement => {
-  const { backend, project, status, state, version, path: openPath, can } = workspace;
+  const { backend, project, status, state, version, path: openPath, can, activity } = workspace;
   // What is written needs a writable project and a backend that offers the write: otherwise inactive, with why.
   const commits = can('git.commit');
   const mine = project.class === 'mine' && commits;
@@ -299,17 +304,22 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const runningHooks = (state?.hooks ?? []).filter(h => h === 'pre-commit' || h === 'commit-msg');
   const hooksShown = runningHooks.length > 0;
   const hasMessage = message.trim().length > 0;
-  const canCommit = mine && !busy && !pushing && !pulling && checkedFiles.length > 0 && hasMessage && !!identity?.email;
+  // Another action of git running (D75: the branches menu's, the push window's) holds every write here too.
+  const blocked = activity.busy;
+  const canCommit =
+    mine && !busy && !pushing && !pulling && !blocked && checkedFiles.length > 0 && hasMessage && !!identity?.email;
   const branch = state?.branch ?? status?.branch ?? null;
   const wholeFiles = checkedFiles.filter(f => checks.get(f.path) === 'all').length;
   const commitLabel = checkedFiles.length
     ? TEXT.commitTo(TEXT.commitWhat(wholeFiles, chunkCount), branch === null ? null : printable(branch))
     : TEXT.commit;
-  const commitWhyNot = !checkedFiles.length
-    ? TEXT.commitWhyNot.nothing
-    : !hasMessage
-      ? TEXT.commitWhyNot.message
-      : undefined;
+  const commitWhyNot = blocked
+    ? blocked
+    : !checkedFiles.length
+      ? TEXT.commitWhyNot.nothing
+      : !hasMessage
+        ? TEXT.commitWhyNot.message
+        : undefined;
   // Undo in the strip is for the commit this page made, while it is HEAD and the companion would undo it — said by
   // the companion beforehand (`git.status.headUndoable`, stage 7); an older one is asked, and its no is kept for that
   // HEAD (a HEAD that moved, another git operation running). Once undone, the strip offers no other commit.
@@ -341,7 +351,9 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const ordinaryPush =
     !!outgoing?.headSha && outgoing.allowed && !outgoing.setUpstream && !behind && outgoing.target === outgoing.branch;
   const host = outgoing ? hostOf(outgoing) : printable(state?.upstream?.split('/')[0] ?? '');
-  const busyAny = busy || pushing || fetching || pulling;
+  const busyAny = busy || pushing || fetching || pulling || !!blocked;
+  // The remote's name for an action's words: «Fetching from origin…».
+  const remoteName = outgoing?.remote ?? remoteOf(state?.upstream);
   // Fetch and pull (D65 p. 7–8): each where the companion offers it, for a branch that has an upstream to fetch from.
   const upstream = outgoing ? (outgoing.setUpstream ? null : (outgoing.upstream ?? null)) : (state?.upstream ?? null);
   const fetches = can('git.fetch') && upstream !== null;
@@ -365,16 +377,24 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     setFetched(null);
     setNote({ tone: 'info', kind: 'committing', said: { text: TEXT.committing } });
     try {
-      const done = await backend.call(
-        'git.commit',
+      const done = await activity.run(
         {
-          project: project.id,
-          message,
-          selection,
-          runHooks: hooksShown ? !skip : true,
-          expect: { headSha: status.headSha, files: checkedFiles.map(expected) },
+          label: branch === null ? TEXT.progress.commitAny : TEXT.progress.commit(printable(branch)),
+          method: 'git.commit',
+          abort: controller,
         },
-        { signal: controller.signal, onStream: part => setOutput(o => [...o, part.text]) },
+        () =>
+          backend.call(
+            'git.commit',
+            {
+              project: project.id,
+              message,
+              selection,
+              runHooks: hooksShown ? !skip : true,
+              expect: { headSha: status.headSha, files: checkedFiles.map(expected) },
+            },
+            { signal: controller.signal, onStream: part => setOutput(o => [...o, part.text]) },
+          ),
       );
       const notes = [
         done.hooksSkipped?.length ? TEXT.hooksWereSkipped(pathList(done.hooksSkipped)) : null,
@@ -416,7 +436,9 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const undo = async (undoing: string): Promise<void> => {
     setUndoAsk(null);
     try {
-      const done = await backend.call('git.undoCommit', { project: project.id, headSha: undoing });
+      const done = await activity.run({ label: TEXT.progress.undo, method: 'git.undoCommit' }, () =>
+        backend.call('git.undoCommit', { project: project.id, headSha: undoing }),
+      );
       setMessage(done.message);
       setOutput([]);
       setNote(null);
@@ -467,17 +489,22 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     setLast(null);
     setFetched(null);
     try {
-      const done = await backend.call('git.rollback', {
-        project: project.id,
-        paths: rollbackPaths,
-        deleteAdded,
-        expect: {
-          files: rollbackPaths.map(path => {
-            const file = fileOf(path);
-            return file ? expected(file) : { path, diskHash: null };
+      const paths = rollbackPaths;
+      const done = await activity.run(
+        { label: TEXT.progress.discard(paths.length), method: 'git.rollback', writesTree: true },
+        () =>
+          backend.call('git.rollback', {
+            project: project.id,
+            paths,
+            deleteAdded,
+            expect: {
+              files: paths.map(path => {
+                const file = fileOf(path);
+                return file ? expected(file) : { path, diskHash: null };
+              }),
+            },
           }),
-        },
-      });
+      );
       setRolledBack(done.rolledBack);
       setNote(null);
       setLast({ kind: 'discarded', files: done.rolledBack.length + done.trashed.length });
@@ -531,10 +558,18 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     setNote({ tone: 'info', kind: 'pushing', said: { text: TEXT.push.pushing } });
     let streamed = false;
     try {
-      const pushed = await pushShown(workspace, shown, controller.signal, text => {
-        streamed = true;
-        setOutput(o => [...o, text]);
-      });
+      const pushed = await activity.run(
+        {
+          label: remoteName ? TEXT.progress.push(printable(remoteName)) : TEXT.progress.pushAny,
+          method: 'git.push',
+          abort: controller,
+        },
+        () =>
+          pushShown(workspace, shown, controller.signal, text => {
+            streamed = true;
+            setOutput(o => [...o, text]);
+          }),
+      );
       setNote(null);
       setLast({ kind: 'pushed', text: pushedText(pushed, shown) });
       workspace.refresh();
@@ -564,7 +599,14 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     setFetched(null);
     setNote(null);
     try {
-      const done = await backend.call('git.fetch', { project: project.id }, { signal: controller.signal });
+      const done = await activity.run(
+        {
+          label: remoteName ? TEXT.progress.fetch(printable(remoteName)) : TEXT.progress.fetchAny,
+          method: 'git.fetch',
+          abort: controller,
+        },
+        () => backend.call('git.fetch', { project: project.id }, { signal: controller.signal }),
+      );
       setFetched(TEXT.fetched(done.received, host, printable(branch ?? '')));
       workspace.refresh();
     } catch (error) {
@@ -591,7 +633,14 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
     setFetched(null);
     setNote({ tone: 'info', kind: 'pulling', said: { text: TEXT.pulling } });
     try {
-      const done = await backend.call('git.pull', { project: project.id });
+      const done = await activity.run(
+        {
+          label: remoteName ? TEXT.progress.pull(printable(remoteName)) : TEXT.progress.pullAny,
+          method: 'git.pull',
+          writesTree: true,
+        },
+        () => backend.call('git.pull', { project: project.id }),
+      );
       setNote(null);
       setLast({ kind: 'pulled', text: TEXT.pulled(done.pulled, host, printable(done.branch)) });
     } catch (error) {
@@ -615,8 +664,10 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
       variant="ghost"
       data-fetch=""
       disabled={busyAny}
-      title={TEXT.fetchRunTitle(host)}
+      title={blocked ?? TEXT.fetchRunTitle(host)}
+      data-going={fetching ? '' : undefined}
       onClick={() => void fetchNow()}>
+      {fetching && <Spinner />}
       {fetching ? TEXT.fetching : TEXT.fetchRun}
     </Button>
   );
@@ -693,8 +744,8 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
               variant="ghost"
               size="icon-sm"
               aria-label={TEXT.rollback}
-              title={TEXT.rollback}
-              disabled={!can('git.rollback') || rollbackPaths.length === 0}
+              title={blocked ?? TEXT.rollback}
+              disabled={!can('git.rollback') || rollbackPaths.length === 0 || !!blocked}
               onClick={() => setRollbackOpen(true)}>
               <Undo2Icon aria-hidden="true" />
             </Button>
@@ -867,11 +918,13 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
               <Button
                 disabled={!canCommit}
                 data-commit=""
+                data-going={busy ? '' : undefined}
                 onClick={() => void commit(false)}
                 {...(canCommit || !commitWhyNot
                   ? hintOf(keys, 'projects:commit-checked', commitLabel)
                   : { title: commitWhyNot })}>
-                {commitLabel}
+                {busy && <Spinner />}
+                {busy ? TEXT.committing : commitLabel}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -995,7 +1048,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
                   </Button>
                 )}
                 {last.kind === 'discarded' && can('history.restore') && rolledBack.length > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => void undoRollback()}>
+                  <Button variant="outline" size="sm" disabled={!!blocked} onClick={() => void undoRollback()}>
                     {TEXT.undoCommit}
                   </Button>
                 )}
@@ -1036,7 +1089,9 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
                   data-pull=""
                   disabled={busyAny}
                   title={TEXT.pullRunTitle(host, printable(branch))}
+                  data-going={pulling ? '' : undefined}
                   onClick={() => void pullNow()}>
+                  {pulling && <Spinner />}
                   {pulling ? TEXT.pulling : TEXT.pullRun}
                 </Button>
               )}
@@ -1056,7 +1111,10 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
                 size="sm"
                 variant={outgoing.setUpstream ? 'outline' : 'default'}
                 disabled={busyAny}
+                title={blocked ?? undefined}
+                data-going={pushing ? '' : undefined}
                 onClick={push}>
+                {pushing && <Spinner />}
                 {pushing ? TEXT.push.pushing : outgoing.setUpstream ? TEXT.publishRun : TEXT.pushRun}
               </Button>
               {pushing && (

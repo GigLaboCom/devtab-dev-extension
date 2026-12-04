@@ -12,6 +12,7 @@ import { filterFieldOf, filterNoted } from './filters';
 import { byLaneGeometry } from './geometry';
 import { CommitsPanel } from '../CommitsPanel';
 import { errorLine } from '../errors';
+import { NO_GIT_ACTIVITY } from '../gitActivity';
 import { TEXT } from '../text';
 import { CompanionError } from '@src/projects/types';
 import { idle, settle } from '@src/test/settle';
@@ -66,6 +67,7 @@ const workspaceOf = (backend: ProjectBackend, path?: string): Workspace => ({
   setError: () => undefined,
   root: null,
   noteRoot: () => undefined,
+  activity: NO_GIT_ACTIVITY,
 });
 const view = (backend: ProjectBackend, path?: string): ReactElement => (
   <CommitsPanel workspace={workspaceOf(backend, path)} />

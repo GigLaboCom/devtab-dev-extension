@@ -262,6 +262,21 @@ const words = textOf(
       rowBranches: (m: Message, names: string) => m({ names }),
       rowTags: (m: Message, names: string) => m({ names }),
     },
+    /** Long actions of git (D75): what goes on, said on the button and in the project's bar; what came after. */
+    progress: {
+      busy: (m: Message, action: string) => m({ action }),
+      create: (m: Message, branch: string) => m({ branch }),
+      createCheckout: (m: Message, branch: string) => m({ branch }),
+      restore: (m: Message, branch: string) => m({ branch }),
+      rename: (m: Message, from: string, to: string) => m({ from, to }),
+      delete: (m: Message, branch: string) => m({ branch }),
+      fetch: (m: Message, remote: string) => m({ remote }),
+      pull: (m: Message, remote: string) => m({ remote }),
+      push: (m: Message, remote: string) => m({ remote }),
+      commit: (m: Message, branch: string) => m({ branch }),
+      notOnBranch: (m: Message, path: string) => m({ path }),
+      goneUnsaved: (m: Message, path: string) => m({ path }),
+    },
     /** The branches menu (D73): the popup, a branch's actions, the dialogs, what came of a switch, the refusals. */
     branches: {
       fetched: (m: Message, remote: string, count: number) =>

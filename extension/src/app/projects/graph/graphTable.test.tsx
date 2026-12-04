@@ -11,6 +11,7 @@ import { GraphTable } from './GraphTable';
 import { pairedLabels } from './labels';
 import { createRowStore } from './rowStore';
 import { CommitsPanel } from '../CommitsPanel';
+import { NO_GIT_ACTIVITY } from '../gitActivity';
 import { TEXT } from '../text';
 import { demoBackend } from '@src/projects/demo/backend';
 import { idle, settle } from '@src/test/settle';
@@ -67,6 +68,7 @@ const workspaceOf = (backend: ProjectBackend, generation = 0): Workspace => ({
   setError: () => undefined,
   root: null,
   noteRoot: () => undefined,
+  activity: NO_GIT_ACTIVITY,
 });
 
 const view = (backend: ProjectBackend, ask: LogAsk | null = null, generation = 0): ReactElement => (

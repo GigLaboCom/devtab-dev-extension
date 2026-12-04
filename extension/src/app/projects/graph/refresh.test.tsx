@@ -9,6 +9,7 @@
 import { G_REAL, PROJECT, chainModel, fakeGraphBackend, namedModel } from './fakeGraph';
 import { REFRESH_PAUSE_MS, createRefresher } from './refresh';
 import { CommitsPanel } from '../CommitsPanel';
+import { NO_GIT_ACTIVITY } from '../gitActivity';
 import { TEXT } from '../text';
 import { useWorkspace } from '../useWorkspace';
 import { idle, settle } from '@src/test/settle';
@@ -69,6 +70,7 @@ const workspaceOf = (backend: ProjectBackend, over: Partial<Workspace> = {}): Wo
   setError: () => undefined,
   root: null,
   noteRoot: () => undefined,
+  activity: NO_GIT_ACTIVITY,
   ...over,
 });
 const view = (backend: ProjectBackend, over: Partial<Workspace> = {}): ReactElement => (

@@ -136,8 +136,9 @@ export const ProjectTree = ({ workspace, clipboard, onShowHistory, onShowCommits
             id,
             label,
             onSelect: run,
-            disabled: !workspace.can(method),
-            title: workspace.can(method) ? undefined : TEXT.notOffered,
+            // While an action of git runs (D75), no file is written: inactive, with why.
+            disabled: !workspace.can(method) || !!workspace.activity.busy,
+            title: workspace.can(method) ? (workspace.activity.busy ?? undefined) : TEXT.notOffered,
           },
         ]
       : [];
@@ -206,7 +207,18 @@ export const ProjectTree = ({ workspace, clipboard, onShowHistory, onShowCommits
       'separator',
       ...write('rename', 'file.rename', TEXT.renameFile, asks('rename', at)),
       // Deleting without a Trash says so when chosen, as the button does.
-      ...(mine ? [{ id: 'delete', label: TEXT.deleteFile, destructive: true, onSelect: asks('delete', at) }] : []),
+      ...(mine
+        ? [
+            {
+              id: 'delete',
+              label: TEXT.deleteFile,
+              destructive: true,
+              onSelect: asks('delete', at),
+              disabled: !!workspace.activity.busy,
+              title: workspace.activity.busy ?? undefined,
+            },
+          ]
+        : []),
     ];
   };
   const menu = useContextMenu(target => {

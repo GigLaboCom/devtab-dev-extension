@@ -15,10 +15,15 @@
  * Keys (D65): the search has the keyboard — ↑ / ↓ move, Enter or → open a branch's actions (or run an action), Escape
  * closes; in the actions the menu's own keys, ← back. A project that is read only lists the branches and offers only the
  * comparison; a companion without the branches' methods shows them inactive, with why.
+ *
+ * Every write runs as a long action of git (D75, ./gitActivity.ts): the branch's button says what goes on with a
+ * spinner («Switching to main…»), the project's bar shows the progress, and the writes are inactive meanwhile.
  */
 import { BranchNameDialog, DeleteBranchDialog } from './BranchDialogs';
 import { FAVOURITES, filterGroups, groupBranches, localNameOf, matches, preferredBranch, shellWord } from './branches';
 import { errorLine, errorText, toneOf } from './errors';
+import { remoteOf } from './gitActivity';
+import { Spinner } from './GitProgress';
 import { SaidNote } from './SaidNote';
 import { TEXT, printable } from './text';
 import { isCompanionError } from '@src/projects/types';
@@ -81,9 +86,16 @@ type Asked =
   | { kind: 'checkout-as'; branch: GitBranch };
 
 const GROUPS: readonly BranchGroup[] = ['recent', 'local', 'remote'];
+/** The writes of a branch: while one runs, the menu's button says so. */
+const BRANCH_METHODS: ReadonlySet<Method> = new Set<Method>([
+  'git.checkout',
+  'git.createBranch',
+  'git.renameBranch',
+  'git.deleteBranch',
+]);
 
 export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): ReactElement => {
-  const { backend, project, state, version, can } = workspace;
+  const { backend, project, state, version, can, activity } = workspace;
   const T = TEXT.branches;
   const id = useId();
   const listId = `${id}-list`;
@@ -99,6 +111,9 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
   const [deleting, setDeleting] = useState<{ branch: GitBranch; commits: number } | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  // A fetch is cancelled when the menu's project goes (nothing would be left to say what came of it).
+  const fetchAbort = useRef<AbortController | null>(null);
+  useEffect(() => () => fetchAbort.current?.abort(), []);
 
   // The branches, read when the menu opens and again while it is open and the project changes (a fetch, a switch).
   useEffect(() => {
@@ -119,9 +134,15 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
 
   const current = refs?.head.branch ?? state?.branch ?? null;
   const headSha = refs?.head.sha ?? null;
-  /** Why a write is inactive: the companion does not offer it. */
+  /** Why a write is inactive: the companion does not offer it, or another action of git runs (D75). */
   const why = (method: Method): { disabled: boolean; title?: string } =>
-    can(method) ? { disabled: false } : { disabled: true, title: T.notOffered };
+    !can(method)
+      ? { disabled: true, title: T.notOffered }
+      : activity.busy
+        ? { disabled: true, title: activity.busy }
+        : { disabled: false };
+  // A branch's action going on (D75): the button says it, with a spinner, until it ends.
+  const going = activity.running && BRANCH_METHODS.has(activity.running.method) ? activity.running : null;
 
   // ---- the actions ------------------------------------------------------------------------------------------------
 
@@ -144,13 +165,17 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
 
   const checkout = async (branch: GitBranch): Promise<void> => {
     const shown = branch.remote ? localNameOf(branch.name) : branch.name;
-    onNote({ said: { text: T.switching(printable(shown)) }, tone: 'info', kind: 'branch-switching' });
+    onNote(null);
     try {
-      const done = await backend.call(
-        'git.checkout',
-        branch.remote
-          ? { project: project.id, branch: branch.name, remote: true }
-          : { project: project.id, branch: branch.name },
+      const done = await activity.run(
+        { label: TEXT.branches.switching(printable(shown)), method: 'git.checkout', writesTree: true },
+        () =>
+          backend.call(
+            'git.checkout',
+            branch.remote
+              ? { project: project.id, branch: branch.name, remote: true }
+              : { project: project.id, branch: branch.name },
+          ),
       );
       onNote({ said: { text: checkedOutText(done) }, tone: 'success', kind: 'branch-checked-out' });
     } catch (error) {
@@ -169,12 +194,14 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
 
   const restore = async (done: BranchDeleted): Promise<void> => {
     try {
-      await backend.call('git.createBranch', {
-        project: project.id,
-        name: done.branch,
-        from: done.sha,
-        checkout: false,
-      });
+      await activity.run({ label: TEXT.progress.restore(printable(done.branch)), method: 'git.createBranch' }, () =>
+        backend.call('git.createBranch', {
+          project: project.id,
+          name: done.branch,
+          from: done.sha,
+          checkout: false,
+        }),
+      );
       onNote({ said: { text: T.restored(printable(done.branch)) }, tone: 'success', kind: 'branch-restored' });
     } catch (error) {
       onNote(refused(error));
@@ -187,11 +214,15 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
   const remove = async (branch: GitBranch, unmerged = false): Promise<void> => {
     setDeleting(null);
     try {
-      const done = await backend.call('git.deleteBranch', {
-        project: project.id,
-        name: branch.name,
-        ...(unmerged && { unmerged: true }),
-      });
+      const done = await activity.run(
+        { label: TEXT.progress.delete(printable(branch.name)), method: 'git.deleteBranch' },
+        () =>
+          backend.call('git.deleteBranch', {
+            project: project.id,
+            name: branch.name,
+            ...(unmerged && { unmerged: true }),
+          }),
+      );
       onNote({
         said: {
           text: done.unmerged
@@ -244,17 +275,31 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
   };
 
   const fetchNow = async (): Promise<void> => {
-    if (fetching) return;
+    if (fetching || activity.busy) return;
     setFetching(true);
     setFetchSaid(null);
+    const remote = remoteOf(refs?.branches.find(b => b.current)?.upstream ?? state?.upstream);
+    const abort = new AbortController();
+    fetchAbort.current = abort;
     try {
-      const done = await backend.call('git.fetch', { project: project.id });
+      const done = await activity.run(
+        {
+          label: remote ? TEXT.progress.fetch(printable(remote)) : TEXT.progress.fetchAny,
+          method: 'git.fetch',
+          abort,
+        },
+        () => backend.call('git.fetch', { project: project.id }, { signal: abort.signal }),
+      );
       setFetchSaid({ said: { text: T.fetched(printable(done.remote), done.received) }, tone: 'success' });
       workspace.refresh();
     } catch (error) {
-      setFetchSaid({ said: errorText(error, 'fetch', project.id), tone: toneOf(error) });
+      setFetchSaid({
+        said: errorText(error, 'fetch', project.id),
+        tone: isCompanionError(error, 'cancelled') ? 'info' : toneOf(error),
+      });
     } finally {
       setFetching(false);
+      if (fetchAbort.current === abort) fetchAbort.current = null;
     }
   };
 
@@ -500,9 +545,10 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
             size="sm"
             className="kit-projects-bar-branch"
             data-branch-menu=""
+            data-going={going ? '' : undefined}
             title={T.buttonTitle}>
-            <GitBranchIcon aria-hidden="true" />
-            {printable(state?.branch ?? T.detached)}
+            {going ? <Spinner /> : <GitBranchIcon aria-hidden="true" />}
+            {going ? going.label : printable(state?.branch ?? T.detached)}
             <ChevronDownIcon aria-hidden="true" />
           </Button>
         </PopoverTrigger>
@@ -541,10 +587,11 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
                 variant="ghost"
                 size="sm"
                 data-branches-fetch=""
-                disabled={fetching}
-                title={T.fetchTitle}
+                data-going={fetching ? '' : undefined}
+                disabled={fetching || !!activity.busy}
+                title={activity.busy ?? T.fetchTitle}
                 onClick={() => void fetchNow()}>
-                <CloudDownloadIcon aria-hidden="true" />
+                {fetching ? <Spinner /> : <CloudDownloadIcon aria-hidden="true" />}
                 {fetching ? T.fetching : T.fetch}
               </Button>
             )}
@@ -611,7 +658,14 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
         run={async (name, checkout) => {
           const from = asked?.kind === 'new' && asked.from && !asked.from.current ? asked.from.sha : 'HEAD';
           try {
-            const done = await backend.call('git.createBranch', { project: project.id, name, from, checkout });
+            const done = await activity.run(
+              {
+                label: checkout ? TEXT.progress.createCheckout(printable(name)) : TEXT.progress.create(printable(name)),
+                method: 'git.createBranch',
+                writesTree: checkout,
+              },
+              () => backend.call('git.createBranch', { project: project.id, name, from, checkout }),
+            );
             onNote({
               said: {
                 text: done.checkedOut
@@ -639,11 +693,11 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
         run={async name => {
           if (asked?.kind !== 'rename') return;
           try {
-            const done = await backend.call('git.renameBranch', {
-              project: project.id,
-              from: asked.branch.name,
-              to: name,
-            });
+            const from = asked.branch.name;
+            const done = await activity.run(
+              { label: TEXT.progress.rename(printable(from), printable(name)), method: 'git.renameBranch' },
+              () => backend.call('git.renameBranch', { project: project.id, from, to: name }),
+            );
             onNote({
               said: { text: T.renamed(printable(asked.branch.name), printable(done.branch)) },
               tone: 'success',
@@ -664,12 +718,11 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
         run={async name => {
           if (asked?.kind !== 'checkout-as') return;
           try {
-            const done = await backend.call('git.checkout', {
-              project: project.id,
-              branch: asked.branch.name,
-              remote: true,
-              name,
-            });
+            const branch = asked.branch.name;
+            const done = await activity.run(
+              { label: TEXT.branches.switching(printable(name)), method: 'git.checkout', writesTree: true },
+              () => backend.call('git.checkout', { project: project.id, branch, remote: true, name }),
+            );
             onNote({ said: { text: checkedOutText(done) }, tone: 'success', kind: 'branch-checked-out' });
           } finally {
             workspace.refresh();

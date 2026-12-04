@@ -892,6 +892,37 @@
     "rowTags": ", tags: {names}"
   },
 
+  "progress": {
+    "label": "Git is working",
+    "busy": "Wait until git is done: {action}",
+    "oneAtATime": "Another git action is running. Wait until it’s done.",
+    "stillWorking": "Still working…",
+    "cannotCancel": "Git can’t be stopped halfway through this.",
+    "readOnly": "Edits wait until it’s done; you can still read and scroll.",
+    "create": "Creating {branch}…",
+    "createCheckout": "Creating {branch} and switching to it…",
+    "restore": "Restoring {branch}…",
+    "rename": "Renaming {from} to {to}…",
+    "delete": "Deleting {branch}…",
+    "fetch": "Fetching from {remote}…",
+    "fetchAny": "Fetching…",
+    "pull": "Pulling from {remote}…",
+    "pullAny": "Pulling…",
+    "push": "Pushing to {remote}…",
+    "pushAny": "Pushing…",
+    "commit": "Committing to {branch}…",
+    "commitAny": "Committing…",
+    "undo": "Undoing the last commit…",
+    "discard": {
+      "one": "Discarding changes to {count} file…",
+      "other": "Discarding changes to {count} files…"
+    },
+    "notOnBranch": "{path} isn’t on this branch, so it was closed.",
+    "goneUnsaved": "{path} isn’t on this branch. Your unsaved changes are still here.",
+    "saveAsNew": "Save as New File",
+    "discardAndClose": "Discard and Close"
+  },
+
   "branches": {
     "title": "Branches",
     "buttonTitle": "Branches of this project: switch, make, rename or delete one",

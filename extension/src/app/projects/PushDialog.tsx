@@ -18,6 +18,7 @@
  */
 import { authorOf } from './CommitDialogs';
 import { errorText, toneOf } from './errors';
+import { Spinner } from './GitProgress';
 import { WAIT_SAID_AFTER_MS } from './PathDialog';
 import { SaidNote } from './SaidNote';
 import { TEXT, formatTime, printable, terminalText } from './text';
@@ -157,10 +158,14 @@ export const PushDialog = ({ workspace, open, onOpenChange, onPushed }: PushDial
     let streamed = false;
     try {
       const shown = { ...outgoing, headSha: outgoing.headSha };
-      const pushed = await pushShown(workspace, shown, controller.signal, text => {
-        streamed = true;
-        setOutput(o => o + text);
-      });
+      const pushed = await workspace.activity.run(
+        { label: TEXT.progress.push(printable(outgoing.remote)), method: 'git.push', abort: controller },
+        () =>
+          pushShown(workspace, shown, controller.signal, text => {
+            streamed = true;
+            setOutput(o => o + text);
+          }),
+      );
       const said = pushedText(pushed, shown);
       setResult({ tone: 'success', said: { text: said }, kind: 'pushed' });
       setOutgoing(o => (o ? { ...o, commits: [], more: false, setUpstream: false, upstream: target } : o));
@@ -273,7 +278,12 @@ export const PushDialog = ({ workspace, open, onOpenChange, onPushed }: PushDial
             {done && !running ? TEXT.push.close : TEXT.cancel}
           </Button>
           {!done && (
-            <Button disabled={running || reading || !goes} onClick={() => void push()}>
+            <Button
+              disabled={running || reading || !goes || (!!workspace.activity.busy && !running)}
+              title={running ? undefined : (workspace.activity.busy ?? undefined)}
+              data-going={running ? '' : undefined}
+              onClick={() => void push()}>
+              {running && <Spinner />}
               {running ? TEXT.push.pushing : publishes ? TEXT.publishRun : TEXT.pushRun}
             </Button>
           )}

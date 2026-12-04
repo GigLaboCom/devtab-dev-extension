@@ -436,7 +436,7 @@ export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: History
                 })}
                 onCompare={() => compare(point)}
                 {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
-                {...(canRestore && { restore: { run: () => void ask(point) } })}
+                {...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } })}
                 {...(clipboard && { onCopy: () => void copy(point) })}
               />
             );

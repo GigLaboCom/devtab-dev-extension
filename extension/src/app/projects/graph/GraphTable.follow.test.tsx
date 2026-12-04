@@ -15,6 +15,7 @@ import { createRowStore } from './rowStore';
 import { branchPieceHighlight } from './segment';
 import { byLine } from '../commitParts';
 import { CommitsPanel } from '../CommitsPanel';
+import { NO_GIT_ACTIVITY } from '../gitActivity';
 import { TEXT } from '../text';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -73,6 +74,7 @@ const workspaceOf = (backend: ProjectBackend): Workspace => ({
   setError: () => undefined,
   root: null,
   noteRoot: () => undefined,
+  activity: NO_GIT_ACTIVITY,
 });
 
 const view = (backend: ProjectBackend): ReactElement => <CommitsPanel workspace={workspaceOf(backend)} />;

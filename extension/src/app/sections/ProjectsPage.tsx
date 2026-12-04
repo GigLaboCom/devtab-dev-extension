@@ -191,58 +191,64 @@ const Workspace = ({
           {workspace.error}
         </p>
       )}
-      <Layout
-        memory={behaviors.layoutMemory}
-        changes={workspace.status ? workspace.status.files.length : null}
-        reveal={reveal}
-        activate={activate}
-        hintOf={(view, title) => hintOf(keys, viewKeys[view], title)}
-        parts={{
-          files: (
-            <ProjectTree
-              workspace={workspace}
-              clipboard={behaviors.clipboard}
-              onShowHistory={target => {
-                workspace.open(target);
-                setHistoryAsked(n => n + 1);
-                ask('history');
-              }}
-              {...(workspace.can('git.log') && {
-                onShowCommits: (target: string) => askLog({ kind: 'path', path: target }),
-              })}
-            />
-          ),
-          commit: <CommitPanel workspace={workspace} keys={keys} />,
-          editor: (
-            <EditorPane
-              workspace={workspace}
-              frameKeys={frameKeys}
-              keys={keys}
-              editorSettings={editorSettings}
-              autosaveDelayMs={behaviors.autosaveDelayMs}
-              fileSaver={behaviors.fileSaver}
-              clipboard={behaviors.clipboard}
-              navigation={behaviors.navigation}
-              onShowHistory={() => {
-                setHistoryAsked(n => n + 1);
-                ask('history');
-              }}
-              onShowCommit={sha => askLog({ kind: 'commit', sha })}
-              onShowBlock={block => askLog({ kind: 'block', ...block })}
-            />
-          ),
-          history: (
-            <HistoryPanel
-              key={historyAsked}
-              workspace={workspace}
-              lastVisit={lastVisit}
-              clipboard={behaviors.clipboard}
-            />
-          ),
-          log: <CommitsPanel workspace={workspace} ask={logAsk} clipboard={behaviors.clipboard} />,
-          find: <SearchPanel workspace={workspace} />,
-        }}
-      />
+      {/* While an action of git runs (D75) the project's parts are dimmed and take no edit; reading and scrolling go on. */}
+      <div
+        className="kit-projects-git-frame"
+        data-git-busy={workspace.activity.running ? '' : undefined}
+        aria-busy={workspace.activity.running ? true : undefined}>
+        <Layout
+          memory={behaviors.layoutMemory}
+          changes={workspace.status ? workspace.status.files.length : null}
+          reveal={reveal}
+          activate={activate}
+          hintOf={(view, title) => hintOf(keys, viewKeys[view], title)}
+          parts={{
+            files: (
+              <ProjectTree
+                workspace={workspace}
+                clipboard={behaviors.clipboard}
+                onShowHistory={target => {
+                  workspace.open(target);
+                  setHistoryAsked(n => n + 1);
+                  ask('history');
+                }}
+                {...(workspace.can('git.log') && {
+                  onShowCommits: (target: string) => askLog({ kind: 'path', path: target }),
+                })}
+              />
+            ),
+            commit: <CommitPanel workspace={workspace} keys={keys} />,
+            editor: (
+              <EditorPane
+                workspace={workspace}
+                frameKeys={frameKeys}
+                keys={keys}
+                editorSettings={editorSettings}
+                autosaveDelayMs={behaviors.autosaveDelayMs}
+                fileSaver={behaviors.fileSaver}
+                clipboard={behaviors.clipboard}
+                navigation={behaviors.navigation}
+                onShowHistory={() => {
+                  setHistoryAsked(n => n + 1);
+                  ask('history');
+                }}
+                onShowCommit={sha => askLog({ kind: 'commit', sha })}
+                onShowBlock={block => askLog({ kind: 'block', ...block })}
+              />
+            ),
+            history: (
+              <HistoryPanel
+                key={historyAsked}
+                workspace={workspace}
+                lastVisit={lastVisit}
+                clipboard={behaviors.clipboard}
+              />
+            ),
+            log: <CommitsPanel workspace={workspace} ask={logAsk} clipboard={behaviors.clipboard} />,
+            find: <SearchPanel workspace={workspace} />,
+          }}
+        />
+      </div>
       <QuickOpen workspace={workspace} open={quickOpen} onOpenChange={setQuickOpen} />
     </>
   );
