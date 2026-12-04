@@ -36,7 +36,7 @@ import { Button } from '@workspace/ui/button';
 import { useContextMenu } from '@workspace/ui/context-menu';
 import { Input } from '@workspace/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
-import { XIcon } from 'lucide-react';
+import { GitCompareArrowsIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RowSource } from './graph/geometry';
 import type { GraphRow } from './graph/types';
@@ -531,12 +531,15 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
           </Button>
         )}
         {branchCompare.offered && (
+          // An icon, its words the name and the tooltip: the bar stays one line where the table needs its rows.
           <Button
-            size="sm"
+            size="icon-sm"
             variant="outline"
+            aria-label={TEXT.log.compareBranches}
+            title={TEXT.log.compareBranches}
             data-compare-branches=""
             onClick={() => setDetail({ kind: 'branches', ...branchCompare.pair(refs?.main ?? null) })}>
-            {TEXT.log.compareBranches}
+            <GitCompareArrowsIcon aria-hidden="true" />
           </Button>
         )}
         {said && (

@@ -337,7 +337,11 @@ const CompareList = ({
     <div
       ref={scroller}
       className="kit-projects-log-compare-scroll"
-      style={{ minHeight: Math.min(rows.length, LIST_MIN_ROWS) * ROW_HEIGHT_PX + 2 }}
+      // As tall as its rows (and its border) while there is room, never under a few rows.
+      style={{
+        flexBasis: rows.length * ROW_HEIGHT_PX + 2,
+        minHeight: Math.min(rows.length, LIST_MIN_ROWS) * ROW_HEIGHT_PX + 2,
+      }}
       onScroll={event => setScrollTop(event.currentTarget.scrollTop)}>
       <ul className="kit-projects-log-compare-rows" aria-label={label} style={{ height: rows.length * ROW_HEIGHT_PX }}>
         {items}

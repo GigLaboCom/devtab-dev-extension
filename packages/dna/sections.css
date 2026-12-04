@@ -2806,17 +2806,26 @@
   }
 
   /* Two branches against each other (./graph/BranchCompare.tsx in the extension): the fields, what they share, then
-     each side's commits in a list of its own, drawn as the table is (only the rows in view). A list is as tall as its
-     rows until the right side runs out of room; then the longer list gives it up first, down to a few rows. */
+     each side's commits in a list of its own, drawn as the table is (only the rows in view). A side lends its parts to
+     the column, so the two lists share its room: each as tall as its rows while there is room; then the longer list
+     gives it up first, down to a few rows. */
   .kit-projects-log-compare {
     flex: 1 1 0;
-    gap: calc(var(--spacing) * 2);
+    gap: calc(var(--spacing) * 1);
     min-height: 0;
   }
 
-  .kit-projects-log-compare > :not(.kit-projects-log-compare-side),
-  .kit-projects-log-compare-side > :not(.kit-projects-log-compare-scroll) {
+  .kit-projects-log-compare > *,
+  .kit-projects-log-compare-side > * {
     flex: none;
+  }
+
+  .kit-projects-log-compare-side {
+    display: contents;
+  }
+
+  .kit-projects-log-compare-side > .kit-projects-log-title {
+    margin-block-start: calc(var(--spacing) * 2);
   }
 
   .kit-projects-log-compare-fields {
@@ -2833,16 +2842,11 @@
     min-width: 0;
   }
 
-  .kit-projects-log-compare-side {
-    display: flex;
-    flex: 0 1 auto;
-    flex-direction: column;
-    gap: calc(var(--spacing) * 1);
-  }
-
+  /* Its height is its flex basis (its rows, set by the page), at least the few rows of its least height. */
   .kit-projects-log-compare-scroll {
     position: relative;
     flex: 0 1 auto;
+    height: 0;
     overflow-x: hidden;
     overflow-y: auto;
     border: 1px solid var(--border);
