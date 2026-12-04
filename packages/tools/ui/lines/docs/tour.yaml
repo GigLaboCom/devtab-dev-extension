@@ -1,0 +1,172 @@
+# The Lines tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 (main), 2 (natural) and 4 (sql) of the tool's specification §2. A
+# step's checkbox and its row share the step's name, so a step is pointed at as a checkbox; its counter («2 removed») and
+# the summary under the result have no name of their own and are found by their words inside the page.
+version: 1
+tool: lines
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: "carol@example.com\n alice@example.com\nbob@example.com\nalice@example.com \nbob@example.com\n"
+        expect:
+          - at: doc:panes
+            says: ui:messages.summary
+            with:
+              count: 5
+              out: 5
+        hold: 3800
+      - id: trim
+        do: click
+        at:
+          at: ui:steps.trim
+          role: checkbox
+        expect:
+          - at:
+              at: ui:steps.trim
+              role: checkbox
+            state: checked
+          - at: ui:panes.result
+            value: |
+              carol@example.com
+              alice@example.com
+              bob@example.com
+              alice@example.com
+              bob@example.com
+        focus: ui:panes.result
+        hold: 4200
+      - id: duplicates
+        do: click
+        at:
+          at: ui:steps.duplicates
+          role: checkbox
+        expect:
+          - at: doc:page
+            says: ui:messages.removed
+            with:
+              count: 2
+          - at: ui:panes.result
+            value: |
+              carol@example.com
+              alice@example.com
+              bob@example.com
+        shot: deduplicated
+        hold: 5000
+      - id: order
+        do: click
+        at:
+          at: ui:steps.order
+          role: checkbox
+        expect:
+          - at: ui:panes.result
+            value: |
+              alice@example.com
+              bob@example.com
+              carol@example.com
+          - at: doc:panes
+            says: ui:messages.summary
+            with:
+              count: 5
+              out: 3
+        focus: ui:panes.result
+        shot: sorted
+        hold: 4800
+  - id: natural
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: |
+          file10.txt
+          file2.txt
+          file1.txt
+        hold: 2600
+      - id: order
+        do: click
+        at:
+          at: ui:steps.order
+          role: checkbox
+        expect:
+          - at: ui:panes.result
+            value: |
+              file1.txt
+              file10.txt
+              file2.txt
+        hold: 6400
+      - id: natural
+        do: choose
+        at: ui:options.sortBy
+        option: ui:choices.sortBy.natural
+        expect:
+          - at: ui:panes.result
+            value: |
+              file1.txt
+              file2.txt
+              file10.txt
+        shot: natural
+        hold: 6200
+  - id: sql
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: |
+          8
+          17
+          42
+        hold: 3000
+      - id: affix
+        do: click
+        at:
+          at: ui:steps.affix
+          role: checkbox
+        expect:
+          - at: ui:options.prefix
+            state: enabled
+        hold: 3200
+      - id: prefix
+        do: paste
+        at: ui:options.prefix
+        text: "'"
+        expect:
+          - at: ui:panes.result
+            value: |
+              '8
+              '17
+              '42
+        hold: 3000
+      - id: suffix
+        do: paste
+        at: ui:options.suffix
+        text: "'"
+        expect:
+          - at: ui:panes.result
+            value: |
+              '8'
+              '17'
+              '42'
+        hold: 2600
+      - id: join
+        do: click
+        at:
+          at: ui:steps.join
+          role: checkbox
+        expect:
+          - at: ui:panes.result
+            value: "'8', '17', '42'"
+          - at: doc:panes
+            says: ui:messages.summary
+            with:
+              count: 3
+              out: 1
+        shot: joined
+        hold: 5200
