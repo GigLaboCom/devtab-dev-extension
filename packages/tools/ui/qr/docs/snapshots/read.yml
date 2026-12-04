@@ -1,0 +1,13 @@
+- radiogroup "Mode":
+  - radio "Generate"
+  - radio "Read" [checked]
+- text: Drop an image here, paste it, or choose a file.
+- button "Choose image"
+- text: Image
+- img "Image preview"
+- text: Content
+- button "Copy"
+- textbox "Content": https://example.com/qr-clean
+- status:
+  - paragraph: "Found a QR code: 28 characters."
+  - paragraph: Links are shown as text and are never opened.

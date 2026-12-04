@@ -743,7 +743,7 @@ const PasswordHashBody = ({ input: initial, host, restore }: ToolProps): ReactEl
           </div>
 
           {run.state === 'hashed' && (
-            <div className="flex flex-col gap-1" data-result>
+            <div className="flex flex-col gap-1" data-result data-doc="result">
               <ResultRows>
                 <ResultRow
                   label={format === 'htpasswd' ? TEXT.fields.line : TEXT.fields.hash}
@@ -753,7 +753,7 @@ const PasswordHashBody = ({ input: initial, host, restore }: ToolProps): ReactEl
                 />
               </ResultRows>
               {run.summary && (
-                <p className="text-muted-foreground m-0 text-sm" data-summary>
+                <p className="text-muted-foreground m-0 text-sm" data-summary data-doc="summary">
                   {summaryWords(TEXT, locale, run.summary)}
                 </p>
               )}
@@ -823,7 +823,8 @@ const PasswordHashBody = ({ input: initial, host, restore }: ToolProps): ReactEl
                 'm-0 flex items-center gap-1.5 font-medium',
                 run.match ? 'text-success' : 'text-destructive',
               )}
-              data-verdict={run.match ? 'match' : 'no-match'}>
+              data-verdict={run.match ? 'match' : 'no-match'}
+              data-doc="verdict">
               {run.match ? (
                 <CircleCheckIcon aria-hidden="true" className="size-4" />
               ) : (

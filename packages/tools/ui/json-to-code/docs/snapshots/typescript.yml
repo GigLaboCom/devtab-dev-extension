@@ -1,0 +1,20 @@
+- text: Language
+- combobox "Language": TypeScript
+- text: Root type
+- textbox "Root type":
+  - /placeholder: Root
+- text: Declaration
+- radiogroup "Declaration":
+  - radio "interface" [checked]
+  - radio "type"
+- checkbox "Export" [checked]
+- text: Export JSON sample
+- textbox "JSON sample":
+  - /placeholder: "{\"id\": 1, \"name\": \"Ann\"}"
+  - text: "{\"id\":7,\"name\":\"Ann\",\"owner\":{\"login\":\"ann\"}}"
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": "export interface Root { id: number; name: string; owner: Owner; } export interface Owner { login: string; }"
+- status:
+  - paragraph

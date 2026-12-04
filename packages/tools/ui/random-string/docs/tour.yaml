@@ -1,0 +1,135 @@
+# Random String's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 (main) and scenarios 4 and 5 (alphabet) of the tool's
+# specification §2, from the page as it opens (ten strings of 32 letters and digits). The seed replaces the page's
+# crypto.getRandomValues, so every run makes the same strings and the expectations name them.
+version: 1
+tool: random-string
+env:
+  clock: '2026-01-15T10:00:00Z'
+  seed: 20260115
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: strings
+        do: show
+        at: ui:result.strings
+        expect:
+          - at:
+              at: ui:result.stringN
+              with:
+                n: 1
+            says: 824cnZlATx9o3cwrNn6IsmeczKS1RyGd
+          - at:
+              at: ui:result.stringN
+              with:
+                n: 10
+            says: Qw1mFismyc7BtpqLo77IJ3rORd3fuvGf
+          - at: doc:entropy
+            says: ui:entropy
+            with:
+              count: 190
+        shot: strings
+        hold: 5500
+      - id: bytes
+        do: click
+        at:
+          at: ui:mode.bytes
+          role: radio
+        expect:
+          - at:
+              at: ui:mode.bytes
+              role: radio
+            state: checked
+          - at:
+              at: ui:result.stringN
+              with:
+                n: 1
+            says: 740924c9e72399067d03e4db653a83ae6a72505d503d5a62376ac46b56326ac2
+          - at: doc:entropy
+            says: ui:entropy
+            with:
+              count: 256
+        focus: ui:result.strings
+        shot: bytes
+        hold: 4400
+      - id: count
+        do: paste
+        at: ui:options.count
+        text: '1'
+        expect:
+          - at: ui:result.string
+            says: b4a992073bacd014612a977b76346c74239ae7e32cd4de183e76b40d344ab22d
+        focus: ui:result.string
+        shot: key
+        hold: 4000
+      - id: copy
+        do: click
+        at: ui:result.copy
+        expect:
+          - copied: b4a992073bacd014612a977b76346c74239ae7e32cd4de183e76b40d344ab22d
+        hold: 3600
+  - id: alphabet
+    steps:
+      - id: crockford
+        do: choose
+        at: ui:options.alphabet
+        option: ui:presets.crockford
+        expect:
+          - at:
+              at: ui:result.stringN
+              with:
+                n: 1
+            says: 96VEX2B2FNA9JZK1JKC7CVBNDXA8QG37
+          - at: doc:entropy
+            says: ui:entropy
+            with:
+              count: 160
+        shot: crockford
+        hold: 4600
+      - id: length
+        do: paste
+        at: ui:options.length
+        text: '8'
+        expect:
+          - at:
+              at: ui:result.stringN
+              with:
+                n: 1
+            says: 7MVM3RDD
+          - at: doc:entropy
+            says: ui:entropy
+            with:
+              count: 40
+        shot: codes
+        hold: 5000
+      - id: custom
+        do: choose
+        at: ui:options.alphabet
+        option: ui:presets.custom
+        expect:
+          - at: ui:options.customAlphabet
+            state: visible
+        hold: 4200
+      - id: acgt
+        do: paste
+        at: ui:options.customAlphabet
+        text: ACGT
+        expect:
+          - at: ui:options.customAlphabet
+            value: ACGT
+          - at:
+              at: ui:result.stringN
+              with:
+                n: 1
+            says: AAGGGCCA
+          - at: doc:entropy
+            says: ui:entropy
+            with:
+              count: 16
+        shot: custom
+        hold: 5000

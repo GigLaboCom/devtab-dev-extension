@@ -1,0 +1,25 @@
+- radiogroup "Mode":
+  - radio "Random characters" [checked]
+  - radio "Words"
+- status "Generated password": 2psnM_hgDxTJU7UZ7JrL
+- button "Copy"
+- button "Generate"
+- paragraph: 118 bits of entropy (20 characters from a set of 61, at least one of each chosen set)
+- paragraph: "Entropy of these settings, not of a single password: someone who knows the settings needs up to 2^118 guesses."
+- paragraph: New password generated
+- text: Length
+- spinbutton "Length": "20"
+- checkbox "Uppercase (A–Z)" [checked]
+- text: Uppercase (A–Z)
+- checkbox "Lowercase (a–z)" [checked]
+- text: Lowercase (a–z)
+- checkbox "Digits (0–9)" [checked]
+- text: Digits (0–9)
+- checkbox "Symbols" [checked]
+- text: Symbols
+- textbox "Symbols to use": "-_!@"
+- button "Reset"
+- checkbox "Avoid look-alike characters (0 O 1 I l |)" [checked]
+- text: Avoid look-alike characters (0 O 1 I l |) How many
+- spinbutton "How many": "1"
+- paragraph: Passwords are made in this tab with the browser's cryptographic random generator. They are not sent anywhere. Generated passwords are not kept (no master password). Copied passwords stay in the clipboard until you copy something else.

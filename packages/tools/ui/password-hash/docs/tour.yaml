@@ -1,0 +1,150 @@
+# The Password Hash tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 with its hash checked back (main), a wrong password (wrong) and
+# scenario 7, a cost beyond the limits (cost), of the tool's specification §2. The seed replaces the page's
+# crypto.getRandomValues, so the random salt — and with it the Argon2id hash — is the same in every run; the line under
+# the hash says how long it took, which does not repeat: volatile. The password is a published example, not a secret.
+version: 1
+tool: password-hash
+env:
+  clock: '2026-01-15T10:00:00Z'
+  seed: 20260115
+  volatile:
+    - doc:summary
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: password
+        do: paste
+        at: ui:fields.password
+        text: correct horse battery staple
+        expect:
+          - at:
+              at: ui:buttons.hash
+              role: button
+            state: enabled
+          - at: ui:buttons.useRecommended
+            state: disabled
+        shot: typed
+        hold: 5300
+      - id: hash
+        do: click
+        at:
+          at: ui:buttons.hash
+          role: button
+        expect:
+          - at: doc:result
+            says: $argon2id$v=19$m=65536,t=3,p=4$l/dCfOX9mpvKDOorsanaUw$JMy6KAL4+zU5gI6wf7icqw0NykOPv4AsZCUYFBQOxAE
+        focus: doc:result
+        shot: hashed
+        hold: 4500
+      - id: mode
+        do: click
+        at:
+          at: ui:mode.verify
+          role: radio
+        expect:
+          - at:
+              at: ui:mode.verify
+              role: radio
+            state: checked
+        silent: true
+        hold: 700
+      - id: verify
+        do: paste
+        at:
+          at: ui:fields.hash
+          role: textbox
+        text: $argon2id$v=19$m=65536,t=3,p=4$l/dCfOX9mpvKDOorsanaUw$JMy6KAL4+zU5gI6wf7icqw0NykOPv4AsZCUYFBQOxAE
+        expect:
+          - at: ui:read.label
+            says: ui:read.version19
+            with:
+              name: Argon2id
+        focus: ui:read.label
+        shot: read
+        hold: 4300
+      - id: check
+        do: click
+        at:
+          at: ui:buttons.verify
+          role: button
+        expect:
+          - at: doc:verdict
+            says: ui:run.verdictMatch
+        focus: doc:verdict
+        shot: matches
+        hold: 3800
+  - id: wrong
+    steps:
+      - id: mode
+        do: click
+        at:
+          at: ui:mode.verify
+          role: radio
+        expect:
+          - at:
+              at: ui:mode.verify
+              role: radio
+            state: checked
+        hold: 3000
+      - id: hash
+        do: paste
+        at:
+          at: ui:fields.hash
+          role: textbox
+        text: $argon2id$v=19$m=65536,t=3,p=4$l/dCfOX9mpvKDOorsanaUw$JMy6KAL4+zU5gI6wf7icqw0NykOPv4AsZCUYFBQOxAE
+        expect:
+          - at: ui:read.label
+            says: ui:read.version19
+            with:
+              name: Argon2id
+        hold: 6300
+      - id: password
+        do: paste
+        at: ui:fields.password
+        text: Tr0ub4dor&3
+        hold: 3000
+      - id: check
+        do: click
+        at:
+          at: ui:buttons.verify
+          role: button
+        expect:
+          - at: doc:verdict
+            says: ui:run.verdictNoMatch
+          - at: doc:page
+            says: ui:errors.secretUnknown
+        shot: no-match
+        hold: 6200
+  - id: cost
+    steps:
+      - id: memory
+        do: paste
+        at: ui:fields.memory
+        text: '4194304'
+        expect:
+          - at: doc:page
+            says: ui:errors.rangeMemory
+            with:
+              min: 8
+              max: 1048576
+          - at:
+              at: ui:buttons.hash
+              role: button
+            state: disabled
+        shot: too-much-memory
+        hold: 5400
+      - id: recommended
+        do: click
+        at: ui:buttons.useRecommended
+        expect:
+          - at: ui:fields.memory
+            value: '65536'
+          - at: ui:buttons.useRecommended
+            state: disabled
+        hold: 5300

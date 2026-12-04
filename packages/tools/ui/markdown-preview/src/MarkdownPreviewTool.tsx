@@ -168,6 +168,7 @@ const MarkdownPreviewBody = ({ input: initial, host, restore }: ToolProps): Reac
         <ToolPane label={TEXT.markdown} htmlFor="markdown-preview-input">
           <Textarea
             id="markdown-preview-input"
+            data-doc="input"
             className="h-90 resize-y font-mono text-code field-sizing-fixed"
             spellCheck={false}
             placeholder={TEXT.panes.placeholder}
@@ -186,6 +187,7 @@ const MarkdownPreviewBody = ({ input: initial, host, restore }: ToolProps): Reac
         </ToolPane>
         <ToolPane
           label={TEXT.panes.preview}
+          doc="preview"
           actions={
             <CopyButton
               label={TEXT.panes.copyHtml}

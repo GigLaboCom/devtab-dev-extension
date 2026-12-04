@@ -1,0 +1,91 @@
+# The Key Pairs tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The film is scenario 3 of the tool's specification §2 with the Ed25519 public key of RFC 8410
+# §10.3 (fixtures/, a published test key, public only): what it reads is fixed, so its shots repeat. Generate
+# (scenario 1) is a check without shots: Web Crypto's generateKey is not seeded, so the key, its forms and its
+# fingerprints differ on every run, and three of the fingerprints' outputs are named by words outside the catalogue
+# (SHA256 (OpenSSH), SPKI SHA-256), so `volatile` could not point at them. The page's clock stands still, so the time
+# it took reads 0 ms.
+version: 1
+tool: keys
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: inspect
+        do: click
+        at: ui:options.inspect
+        expect:
+          - at: ui:panes.key
+            state: visible
+          - at: doc:page
+            says: ui:messages.emptyInspect
+        hold: 4200
+      - id: paste
+        do: paste
+        at: ui:panes.key
+        fixture: ed25519.pub.pem
+        expect:
+          - at: doc:page
+            says: ui:describe.public
+            with:
+              kind: Ed25519
+              source: SPKI
+          - at: ui:key.publicKey
+            value: |
+              ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBm/RAlphM3+hUG6wWfcO5bIUIaqMLa2ywxcOK1wMWbh
+        focus: ui:key.publicKey
+        shot: inspected
+        hold: 5000
+      - id: fingerprints
+        do: show
+        at: ui:key.thumbprint
+        expect:
+          - at: ui:key.md5
+            says: MD5:a4:93:e0:e6:59:bd:5e:0e:be:ad:f9:d7:f9:bd:c2:85
+          - at: ui:key.thumbprint
+            says: 3YZxBJ12jO3n_mXt_q-j_Z-TFP1vt-NiI3OCf-fEnHQ
+        zoom: 1.3
+        shot: fingerprints
+        hold: 5700
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: |
+              ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBm/RAlphM3+hUG6wWfcO5bIUIaqMLa2ywxcOK1wMWbh
+        hold: 3400
+  - id: generate
+    steps:
+      - id: comment
+        do: paste
+        at: ui:options.comment
+        text: alice@laptop
+        expect:
+          - at: doc:page
+            says: ui:messages.emptyGenerate
+        hold: 5000
+      - id: generate
+        do: click
+        at:
+          at: ui:options.generate
+          role: button
+        expect:
+          - at: doc:page
+            says: ui:describe.pair
+            with:
+              label: Ed25519
+          - at: doc:page
+            says: ui:messages.generatedMs
+            with:
+              ms: 0
+          - at: doc:page
+            says: ui:key.hidden
+          - at: ui:key.publicKey
+            state: visible
+        hold: 7000

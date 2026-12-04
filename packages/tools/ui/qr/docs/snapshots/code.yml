@@ -1,0 +1,24 @@
+- radiogroup "Mode":
+  - radio "Generate" [checked]
+  - radio "Read"
+- radiogroup "Content":
+  - radio "Text" [checked]
+  - radio "Wi-Fi"
+- text: Text
+- textbox "Text":
+  - /placeholder: https://example.com/ or any text
+  - text: https://example.com/
+- status
+- text: Error correction
+- combobox "Error correction": M — 15%
+- text: Quiet zone
+- combobox "Quiet zone": 4 modules
+- text: PNG size
+- combobox "PNG size": 8 px per module
+- text: QR code
+- img "QR code"
+- status: Version 2 · 25 × 25 modules · level M · 20 bytes (byte mode)
+- button "Download SVG"
+- button "Download PNG"
+- button "Copy image"
+- button "Copy text"

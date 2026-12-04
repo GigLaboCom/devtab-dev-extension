@@ -1,0 +1,124 @@
+# The Password Generator's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 4 (main), 2 and 3 (symbols) and 6 (several) of the tool's
+# specification §2. The seed replaces the page's crypto.getRandomValues, so every run makes the same passwords and the
+# expectations name them; the strength is checked by its note («… up to 2^130 guesses»), whose words are a message of
+# the catalogue in every language.
+version: 1
+tool: password
+env:
+  clock: '2026-01-15T10:00:00Z'
+  seed: 20260115
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: password
+        do: show
+        at: ui:result.password
+        expect:
+          - at: ui:result.password
+            says: '4WA2jf&+tzN2Fko\*Lk)'
+          - at: doc:strength
+            says: ui:strength.note
+            with:
+              bits: 130
+        focus: doc:strength
+        shot: characters
+        hold: 5100
+      - id: words
+        do: click
+        at:
+          at: ui:mode.words
+          role: radio
+        expect:
+          - at:
+              at: ui:mode.words
+              role: radio
+            state: checked
+          - at: ui:result.password
+            says: laborer-dragging-enjoyment-cadillac-dander-crumb
+          - at: doc:strength
+            says: ui:strength.note
+            with:
+              bits: 77
+        focus: ui:result.password
+        shot: words
+        hold: 4500
+      - id: capitalize
+        do: click
+        at: ui:options.capitalize
+        expect:
+          - at: ui:options.capitalize
+            state: checked
+          - at: ui:result.password
+            says: Prenatal-Scalping-Radiator-Friction-Eldercare-Switch
+        focus: ui:result.password
+        shot: capitalized
+        hold: 4000
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: Prenatal-Scalping-Radiator-Friction-Eldercare-Switch
+        hold: 3600
+  - id: symbols
+    steps:
+      - id: allowed
+        do: paste
+        at: ui:options.symbolsToUse
+        text: '-_!@'
+        expect:
+          - at: ui:result.password
+            says: 'jg7g_I@c_v!NWhBxQJ05'
+          - at: doc:strength
+            says: ui:strength.note
+            with:
+              bits: 120
+        shot: site-symbols
+        hold: 7200
+      - id: lookAlike
+        do: click
+        at: ui:options.avoidLookAlike
+        expect:
+          - at: ui:options.avoidLookAlike
+            state: checked
+          - at: ui:result.password
+            says: 2psnM_hgDxTJU7UZ7JrL
+          - at: doc:strength
+            says: ui:strength.note
+            with:
+              bits: 118
+        shot: look-alike
+        hold: 6100
+  - id: several
+    steps:
+      - id: count
+        do: paste
+        at: ui:options.count
+        text: '3'
+        expect:
+          - at:
+              at: ui:result.passwordN
+              with:
+                n: 1
+            says: 'jiv?`ylO796Xe|v<yHe&'
+          - at:
+              at: ui:result.passwordN
+              with:
+                n: 3
+            says: JcuO"sgsPkOD8DR4R4Ss
+        shot: several
+        hold: 5200
+      - id: copyAll
+        do: click
+        at: ui:result.copyAll
+        expect:
+          - copied: |-
+              jiv?`ylO796Xe|v<yHe&
+              iJ|t>t+k7GNT-0=kc3og
+              JcuO"sgsPkOD8DR4R4Ss
+        hold: 4000

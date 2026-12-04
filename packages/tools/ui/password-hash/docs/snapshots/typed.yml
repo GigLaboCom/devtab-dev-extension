@@ -1,0 +1,28 @@
+- radiogroup "Mode":
+  - radio "Hash" [checked]
+  - radio "Verify"
+- text: Password
+- textbox "Password": correct horse battery staple
+- button "Show password"
+- text: Secret key (pepper)
+- textbox "Secret key (pepper)":
+  - /placeholder: Optional
+- button "Show secret key"
+- text: Algorithm
+- combobox "Algorithm": Argon2id
+- text: Memory (KiB)
+- spinbutton "Memory (KiB)": "65536"
+- text: Iterations
+- spinbutton "Iterations": "3"
+- text: Parallelism
+- spinbutton "Parallelism": "4"
+- text: Uses 64 MiB of memory.
+- button "Use recommended" [disabled]
+- paragraph: "Recommended: m=65536 KiB, t=3, p=4 (RFC 9106, second recommended option). Warned below the minimum: m=19456 KiB with t=2 or an equal OWASP row."
+- text: Salt
+- radiogroup "Salt source":
+  - radio "Random" [checked]
+  - radio "Custom"
+- button "Hash"
+- paragraph
+- paragraph: Everything runs in this tab; nothing is sent. The password is never kept. Hashes are not kept (no master password).

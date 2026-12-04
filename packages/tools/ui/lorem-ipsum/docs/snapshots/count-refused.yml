@@ -1,0 +1,18 @@
+- radiogroup "Unit":
+  - radio "Words"
+  - radio "Sentences"
+  - radio "Paragraphs" [checked]
+- text: Count
+- textbox "Count" [invalid]: "500"
+- checkbox "Start with \"Lorem ipsum…\"" [checked]
+- text: Start with "Lorem ipsum…"
+- radiogroup "Format":
+  - radio "Plain text" [checked]
+  - radio "HTML"
+- button "Generate" [disabled]
+- status: Enter a whole number from 1 to 100.
+- text: Result
+- button "Copy"
+- textbox "Result": Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ipsum ad qui mollit irure sint, ipsum velit do velit adipiscing sint. Consequat cupidatat culpa non id. Aute ea tempor commodo sit ut consequat deserunt. Aute aliquip exercitation deserunt laborum exercitation dolor, occaecat fugiat officia amet veniam. Do sint aliqua id nostrud do. Quis id nulla adipiscing sint. Proident exercitation officia voluptate veniam, tempor elit labore ipsum cillum pariatur. Tempor ut nostrud labore, qui sit in esse ad lorem ea nostrud duis deserunt. Adipiscing excepteur consectetur ipsum cillum. Ad mollit minim id, ullamco sint lorem do sit. Enim esse sed elit sit, incididunt deserunt fugiat esse do deserunt. Sit ad esse, excepteur est aute anim est velit. Dolor aute et minim nulla minim, cillum laborum aute id ullamco. Eu minim aliquip incididunt nostrud sint est sit.
+- status: 134 words · 866 characters
+- paragraph: "History keeps the settings, not the text: an entry opens with a new text."

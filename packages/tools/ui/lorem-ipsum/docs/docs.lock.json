@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "tool": "lorem-ipsum",
+  "facts": "da0d37dd55d00cf6",
+  "tours": {
+    "main": {
+      "source": "e433878f15a2a9be",
+      "checkpoints": {
+        "words": "b2d3f8fc5b7089ba",
+        "twelve-words": "09759a0e01499aed",
+        "random-opening": "ecbcebfe8d33466b"
+      }
+    },
+    "count": {
+      "source": "c185a132ea2f094b",
+      "checkpoints": {
+        "count-refused": "6747a47c4dfd6828",
+        "one-paragraph": "673856d422c23ca5",
+        "generated": "45ada77678065dac"
+      }
+    }
+  },
+  "pages": {
+    "en": {
+      "front": "fd75d4cda5eb06ff",
+      "sections": {
+        "_top": {
+          "text": "0c046ff5941c5a4a",
+          "refs": "4dfd12c1ae18d68e"
+        },
+        "how": {
+          "text": "726d50a8ad00d21e",
+          "refs": "62abedff1d0a5df1"
+        },
+        "steps": {
+          "text": "94eda1b62324ee90",
+          "refs": "84657d91c7970e71"
+        },
+        "settings": {
+          "text": "88613c5a432385a2",
+          "refs": "b4f37daea9c07726"
+        },
+        "limits": {
+          "text": "2378afb4fd3d0607",
+          "refs": "93b6571506e69d04"
+        },
+        "privacy": {
+          "text": "30f2b5a4b1ffe292",
+          "refs": "4650a78357f15afb"
+        },
+        "related": {
+          "text": "a80875a5ef6ed01d",
+          "refs": "7f8b85dbb5bbf36c"
+        }
+      }
+    }
+  }
+}

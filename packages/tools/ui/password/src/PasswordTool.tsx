@@ -356,7 +356,7 @@ const PasswordBody = ({ host, restore }: ToolProps): ReactElement => {
       )}
 
       {result?.ok && (
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5" data-doc="strength">
           <p className="m-0 text-sm text-foreground" data-strength>
             {strengthWords(TEXT, result.entropyBits, result.basis)}
           </p>
