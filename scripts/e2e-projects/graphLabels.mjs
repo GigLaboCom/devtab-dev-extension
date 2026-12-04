@@ -156,6 +156,11 @@ export const runCompanionGraphLabels = async ({
   );
   await sleep(300);
   await shoot(log, 'git-graph-labels-narrow.png');
+  // The table outlives a new connection now (step 13): its own size back.
+  await grid.evaluate(table => {
+    table.style.flex = '';
+    table.style.width = '';
+  });
   await drag(200);
 
   await freshHost({ mode: 'normal' });

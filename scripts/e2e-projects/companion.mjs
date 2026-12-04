@@ -1914,6 +1914,7 @@ export const createCompanion = ({
       error,
       mine: author => author === identity?.name,
       stampOf: p => `${p.commits.length}:${p.headSha}`,
+      ownCommits: p => p.commits,
       history: graph,
       blameToGraph: graphBlame,
     });
