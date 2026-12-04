@@ -11,6 +11,8 @@
  * - **two revisions compared** — a commit and now («Show changes since this commit»), two commits (⌘-click or Ctrl-click
  *   the second, or «Compare with …» in its menu), or the branch and where it left the main branch («Changes in
  *   <branch>»: what was done in this branch, with what is not committed yet);
+ * - **two branches against each other** — in the graph, what only one has and what only the other has, as two lists
+ *   («Compare branches…», or a row's «Compare <branch> with <current>»; ./graph/BranchCompare.tsx);
  * - **a block's history** — the commits that changed the lines the editor's selection covers («History of these
  *   lines», D71 `vcs_block_history`), each opening its change of the file at those lines.
  *
@@ -22,6 +24,7 @@
 import { BlockRevisionRow, ChangedFiles, CommitRefs, FileNotes, byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
 import { graphBehaviors } from './graph/behaviors';
+import { BranchCompare } from './graph/BranchCompare';
 import { useInBranches } from './graph/containing';
 import { filterNoted } from './graph/filters';
 import { GraphTable, refsOf } from './graph/GraphTable';
@@ -29,6 +32,7 @@ import { HighlightMenu } from './graph/HighlightMenu';
 import { useRowHighlights } from './graph/highlights';
 import { InBranchesLine } from './graph/InBranches';
 import { OrderSwitch } from './graph/OrderSwitch';
+import { useBranchCompare } from './graph/useBranchCompare';
 import { useGraph } from './graph/useGraph';
 import { MergeChanges } from './MergeChanges';
 import { TEXT, formatTime, printable } from './text';
@@ -37,7 +41,7 @@ import { Button } from '@workspace/ui/button';
 import { useContextMenu } from '@workspace/ui/context-menu';
 import { Input } from '@workspace/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
-import { XIcon } from 'lucide-react';
+import { GitCompareArrowsIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ContainingSource } from './graph/containing';
 import type { RowSource } from './graph/geometry';
@@ -99,7 +103,9 @@ interface Comparison {
 type Detail =
   | { kind: 'commit'; sha: string }
   | ({ kind: 'compare' } & Comparison)
-  | { kind: 'block'; path: string; start: number; end: number; text?: string };
+  | { kind: 'block'; path: string; start: number; end: number; text?: string }
+  /** Two branches against each other, by name ('' when not chosen yet). */
+  | { kind: 'branches'; a: string; b: string };
 
 export interface CommitsPanelProps {
   workspace: Workspace;
@@ -186,6 +192,15 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
   const [seek, setSeek] = useState<{ sha: string; n: number } | null>(null);
   const [reveal, setReveal] = useState<{ row: number; n: number } | null>(null);
   const [notInGraph, setNotInGraph] = useState(false);
+  // Two branches against each other (./graph/BranchCompare.tsx), on the snapshot without a filter.
+  const branchCompare = useBranchCompare({
+    backend,
+    project: project.id,
+    graph,
+    limits: backend.capabilities().graphLimits,
+    enabled: graphed && workspace.can('git.graph.compare'),
+    onError: error => setFailed(errorLine(error, 'read', project.id)),
+  });
 
   // Another part asks (the blame's commit, the tree's «Show commits», the editor's block of lines).
   const askedN = useRef(0);
@@ -342,6 +357,17 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     setNotInGraph(false);
     setSelectedGone(false);
   };
+  // A commit of the branches' lists: chosen in the table and put in its middle (found first when the table is filtered).
+  const picked = useRef(0);
+  const pick = (sha: string, row: number): void => {
+    setSelected(sha);
+    setNotInGraph(false);
+    setSelectedGone(false);
+    // Below zero: never the `n` of an ask from elsewhere.
+    const n = -++picked.current;
+    if (branchCompare.plain.kind === 'open' && branchCompare.plain.table) setReveal({ row, n });
+    else setSeek({ sha, n });
+  };
   /** A commit the table or the list holds. */
   const commitOf = useCallback(
     (sha: string): CommitInfo | undefined => {
@@ -366,6 +392,12 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
       { id: 'go-to-child', label: TEXT.log.goToChild, disabled: found.children === 0, onSelect: go('child') },
     ];
   };
+  // «Compare {branch} with {current}» for the row's branches.
+  const branchItems = (sha: string): ContextMenuEntry[] => {
+    const row = store?.rowOf(sha);
+    const found = row === undefined ? undefined : store?.get(row);
+    return found ? branchCompare.menuItems(found.refs, (a, b) => setDetail({ kind: 'branches', a, b })) : [];
+  };
 
   const menu = useContextMenu((target): ContextMenuEntry[] | null => {
     // A row's own, or — from the table itself (its keys) — the chosen row's.
@@ -384,6 +416,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             },
           ]
         : []),
+      ...branchItems(commit.sha),
       ...walkItems(commit.sha),
       ...(clipboard
         ? [
@@ -515,6 +548,18 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
           </Button>
         )}
         {graphed && <HighlightMenu highlights={highlights} />}
+        {branchCompare.offered && (
+          // An icon, its words the name and the tooltip: the bar stays one line where the table needs its rows.
+          <Button
+            size="icon-sm"
+            variant="outline"
+            aria-label={TEXT.log.compareBranches}
+            title={TEXT.log.compareBranches}
+            data-compare-branches=""
+            onClick={() => setDetail({ kind: 'branches', ...branchCompare.pair(refs?.main ?? null) })}>
+            <GitCompareArrowsIcon aria-hidden="true" />
+          </Button>
+        )}
         {said && (
           <span className="kit-projects-note" role="status" data-log-said="">
             {said}
@@ -663,6 +708,28 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             />
           ) : detail?.kind === 'compare' ? (
             <ComparisonDetail key={JSON.stringify(detail)} workspace={workspace} comparison={detail} />
+          ) : detail?.kind === 'branches' && branchCompare.plain.kind !== 'hidden' ? (
+            branchCompare.plain.kind === 'open' ? (
+              <BranchCompare
+                backend={backend}
+                project={project.id}
+                plain={branchCompare.plain}
+                a={detail.a}
+                b={detail.b}
+                selected={selected}
+                window={branchCompare.window}
+                onPair={(a, b) => setDetail({ kind: 'branches', a, b })}
+                onPick={pick}
+                onShow={(sha, row) => {
+                  pick(sha, row);
+                  setDetail({ kind: 'commit', sha });
+                }}
+                onShowFiles={files => setDetail({ kind: 'compare', mergeBase: true, ...files })}
+                onStale={branchCompare.reopen}
+              />
+            ) : (
+              <p className="kit-projects-tree-note">{TEXT.log.loading}</p>
+            )
           ) : detail?.kind === 'block' ? (
             <BlockDetail
               key={JSON.stringify(detail)}

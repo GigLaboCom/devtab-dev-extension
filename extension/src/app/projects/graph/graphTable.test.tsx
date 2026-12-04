@@ -325,6 +325,7 @@ describe('the choice and the keys', () => {
     expect([...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(i => i.dataset.item)).toEqual([
       'show-changes',
       'show-changes-since',
+      'compare-branch:b',
       'go-to-parent',
       'go-to-child',
     ]);

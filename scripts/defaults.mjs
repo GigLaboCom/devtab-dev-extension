@@ -1009,6 +1009,11 @@ out.push(
         '`extension/src/app/projects/graph/order.ts`',
       ],
       [
+        'Projects: Git log с графом — две ветки друг против друга («Compare branches…»: «Branch» — текущая ветка, «Against» — `git.refs.main`, если она не текущая; в меню строки — «Compare <ветка> with <текущая>»; тема общего коммита обрезается)',
+        `пунктов меню строки не больше ${/MAX_COMPARE_MENU_ITEMS = (\d+)/.exec(src('extension/src/app/projects/graph/branchRules.ts'))?.[1]}, тема — ${/BASE_SUMMARY_CHARS = (\d+)/.exec(src('extension/src/app/projects/graph/branchRules.ts'))?.[1]} знаков; не закрыто платностью`,
+        '`extension/src/app/projects/graph/branchRules.ts`',
+      ],
+      [
         'Projects: Git log с графом — строка, колонка графа, кружок (у `HEAD` — кольцо на 1 больше), линия',
         `${budgets.graphRowHeight} px, ${budgets.graphLaneWidth} px, радиус ${budgets.graphNodeRadius} px, ${budgets.graphLineWidth} px`,
         '`extension/src/app/projects/graph/viewport.ts`, `GraphCell.tsx`',
