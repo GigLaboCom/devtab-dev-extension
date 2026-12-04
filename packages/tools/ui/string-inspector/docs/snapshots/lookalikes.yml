@@ -1,0 +1,199 @@
+- text: Text
+- textbox "Text":
+  - /placeholder: Paste a string to inspect
+  - text: “Hello” — world
+- status
+- region "Summary":
+  - heading "Summary" [level=3]
+  - button "Copy summary"
+  - term: Characters
+  - definition: "15"
+  - term: Code points
+  - definition: "15"
+  - term: UTF-16 code units
+  - definition: "15"
+  - term: UTF-8 bytes
+  - definition: "21"
+  - term: UTF-16 bytes
+  - definition: "30"
+  - term: Words
+  - definition: "2"
+  - term: Lines
+  - definition: "1"
+  - term: Normalization
+  - definition: NFC and NFD
+  - paragraph: NFC leaves it as it is; NFD leaves it as it is; NFKC leaves it as it is; NFKD leaves it as it is.
+  - paragraph: Counted with this browser’s Unicode data (17.0 or later).
+- status "Warnings":
+  - list:
+    - listitem: "3 characters look like ASCII: “ → \", ” → \", — → -."
+- region "Visible text":
+  - heading "Visible text" [level=3]
+  - region "The text with its invisible characters marked": “Hello” — world
+- region "Characters":
+  - heading "Characters" [level=3]
+  - button "Copy table"
+  - region "Characters, one row per code point":
+    - table "Characters":
+      - rowgroup:
+        - row "# Char Code point Name Category Script UTF-8 UTF-16 Escape":
+          - columnheader "#"
+          - columnheader "Char"
+          - columnheader "Code point"
+          - columnheader "Name"
+          - columnheader "Category"
+          - columnheader "Script"
+          - columnheader "UTF-8"
+          - columnheader "UTF-16"
+          - columnheader "Escape"
+      - rowgroup:
+        - row "1 “ U+201C — looks like \" Pi Initial Punctuation Common E2 80 9C 201C \\u201C":
+          - cell "1"
+          - cell "“"
+          - cell "U+201C"
+          - cell "— looks like \""
+          - cell "Pi Initial Punctuation"
+          - cell "Common"
+          - cell "E2 80 9C"
+          - cell "201C"
+          - cell "\\u201C"
+        - row "2 H U+0048 LATIN CAPITAL LETTER H Lu Uppercase Letter Latin 48 0048 \\u0048":
+          - cell "2"
+          - cell "H"
+          - cell "U+0048"
+          - cell "LATIN CAPITAL LETTER H"
+          - cell "Lu Uppercase Letter"
+          - cell "Latin"
+          - cell "48"
+          - cell "0048"
+          - cell "\\u0048"
+        - row "3 e U+0065 LATIN SMALL LETTER E Ll Lowercase Letter Latin 65 0065 \\u0065":
+          - cell "3"
+          - cell "e"
+          - cell "U+0065"
+          - cell "LATIN SMALL LETTER E"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "65"
+          - cell "0065"
+          - cell "\\u0065"
+        - row "4 l U+006C LATIN SMALL LETTER L Ll Lowercase Letter Latin 6C 006C \\u006C":
+          - cell "4"
+          - cell "l"
+          - cell "U+006C"
+          - cell "LATIN SMALL LETTER L"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "6C"
+          - cell "006C"
+          - cell "\\u006C"
+        - row "5 l U+006C LATIN SMALL LETTER L Ll Lowercase Letter Latin 6C 006C \\u006C":
+          - cell "5"
+          - cell "l"
+          - cell "U+006C"
+          - cell "LATIN SMALL LETTER L"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "6C"
+          - cell "006C"
+          - cell "\\u006C"
+        - row "6 o U+006F LATIN SMALL LETTER O Ll Lowercase Letter Latin 6F 006F \\u006F":
+          - cell "6"
+          - cell "o"
+          - cell "U+006F"
+          - cell "LATIN SMALL LETTER O"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "6F"
+          - cell "006F"
+          - cell "\\u006F"
+        - row "7 ” U+201D — looks like \" Pf Final Punctuation Common E2 80 9D 201D \\u201D":
+          - cell "7"
+          - cell "”"
+          - cell "U+201D"
+          - cell "— looks like \""
+          - cell "Pf Final Punctuation"
+          - cell "Common"
+          - cell "E2 80 9D"
+          - cell "201D"
+          - cell "\\u201D"
+        - row "8 U+0020 SPACE Zs Space Separator Common 20 0020 \\u0020":
+          - cell "8"
+          - cell
+          - cell "U+0020"
+          - cell "SPACE"
+          - cell "Zs Space Separator"
+          - cell "Common"
+          - cell "20"
+          - cell "0020"
+          - cell "\\u0020"
+        - row "9 — U+2014 — looks like - Pd Dash Punctuation Common E2 80 94 2014 \\u2014":
+          - cell "9"
+          - cell "—"
+          - cell "U+2014"
+          - cell "— looks like -"
+          - cell "Pd Dash Punctuation"
+          - cell "Common"
+          - cell "E2 80 94"
+          - cell "2014"
+          - cell "\\u2014"
+        - row "10 U+0020 SPACE Zs Space Separator Common 20 0020 \\u0020":
+          - cell "10"
+          - cell
+          - cell "U+0020"
+          - cell "SPACE"
+          - cell "Zs Space Separator"
+          - cell "Common"
+          - cell "20"
+          - cell "0020"
+          - cell "\\u0020"
+        - row "11 w U+0077 LATIN SMALL LETTER W Ll Lowercase Letter Latin 77 0077 \\u0077":
+          - cell "11"
+          - cell "w"
+          - cell "U+0077"
+          - cell "LATIN SMALL LETTER W"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "77"
+          - cell "0077"
+          - cell "\\u0077"
+        - row "12 o U+006F LATIN SMALL LETTER O Ll Lowercase Letter Latin 6F 006F \\u006F":
+          - cell "12"
+          - cell "o"
+          - cell "U+006F"
+          - cell "LATIN SMALL LETTER O"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "6F"
+          - cell "006F"
+          - cell "\\u006F"
+        - row "13 r U+0072 LATIN SMALL LETTER R Ll Lowercase Letter Latin 72 0072 \\u0072":
+          - cell "13"
+          - cell "r"
+          - cell "U+0072"
+          - cell "LATIN SMALL LETTER R"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "72"
+          - cell "0072"
+          - cell "\\u0072"
+        - row "14 l U+006C LATIN SMALL LETTER L Ll Lowercase Letter Latin 6C 006C \\u006C":
+          - cell "14"
+          - cell "l"
+          - cell "U+006C"
+          - cell "LATIN SMALL LETTER L"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "6C"
+          - cell "006C"
+          - cell "\\u006C"
+        - row "15 d U+0064 LATIN SMALL LETTER D Ll Lowercase Letter Latin 64 0064 \\u0064":
+          - cell "15"
+          - cell "d"
+          - cell "U+0064"
+          - cell "LATIN SMALL LETTER D"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "64"
+          - cell "0064"
+          - cell "\\u0064"

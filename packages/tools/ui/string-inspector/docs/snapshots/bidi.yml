@@ -1,0 +1,134 @@
+- text: Text
+- textbox "Text":
+  - /placeholder: Paste a string to inspect
+  - text: abc‮def‬
+- status
+- region "Summary":
+  - heading "Summary" [level=3]
+  - button "Copy summary"
+  - term: Characters
+  - definition: "8"
+  - term: Code points
+  - definition: "8"
+  - term: UTF-16 code units
+  - definition: "8"
+  - term: UTF-8 bytes
+  - definition: "12"
+  - term: UTF-16 bytes
+  - definition: "16"
+  - term: Words
+  - definition: "1"
+  - term: Lines
+  - definition: "1"
+  - term: Normalization
+  - definition: NFC and NFD
+  - paragraph: NFC leaves it as it is; NFD leaves it as it is; NFKC leaves it as it is; NFKD leaves it as it is.
+  - paragraph: Counted with this browser’s Unicode data (17.0 or later).
+- status "Warnings":
+  - list:
+    - listitem: "2 invisible characters: RLO, PDF."
+    - listitem: Bidirectional controls (RLO, PDF) can change the order in which text is displayed.
+- region "Visible text":
+  - heading "Visible text" [level=3]
+  - region "The text with its invisible characters marked":
+    - text: abc
+    - img "RIGHT-TO-LEFT OVERRIDE": RLO
+    - text: def
+    - img "POP DIRECTIONAL FORMATTING": PDF
+- region "Characters":
+  - heading "Characters" [level=3]
+  - button "Copy table"
+  - region "Characters, one row per code point":
+    - table "Characters":
+      - rowgroup:
+        - row "# Char Code point Name Category Script UTF-8 UTF-16 Escape":
+          - columnheader "#"
+          - columnheader "Char"
+          - columnheader "Code point"
+          - columnheader "Name"
+          - columnheader "Category"
+          - columnheader "Script"
+          - columnheader "UTF-8"
+          - columnheader "UTF-16"
+          - columnheader "Escape"
+      - rowgroup:
+        - row "1 a U+0061 LATIN SMALL LETTER A Ll Lowercase Letter Latin 61 0061 \\u0061":
+          - cell "1"
+          - cell "a"
+          - cell "U+0061"
+          - cell "LATIN SMALL LETTER A"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "61"
+          - cell "0061"
+          - cell "\\u0061"
+        - row "2 b U+0062 LATIN SMALL LETTER B Ll Lowercase Letter Latin 62 0062 \\u0062":
+          - cell "2"
+          - cell "b"
+          - cell "U+0062"
+          - cell "LATIN SMALL LETTER B"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "62"
+          - cell "0062"
+          - cell "\\u0062"
+        - row "3 c U+0063 LATIN SMALL LETTER C Ll Lowercase Letter Latin 63 0063 \\u0063":
+          - cell "3"
+          - cell "c"
+          - cell "U+0063"
+          - cell "LATIN SMALL LETTER C"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "63"
+          - cell "0063"
+          - cell "\\u0063"
+        - row "4 RLO U+202E RIGHT-TO-LEFT OVERRIDE Cf Format Common E2 80 AE 202E \\u202E":
+          - cell "4"
+          - cell "RLO"
+          - cell "U+202E"
+          - cell "RIGHT-TO-LEFT OVERRIDE"
+          - cell "Cf Format"
+          - cell "Common"
+          - cell "E2 80 AE"
+          - cell "202E"
+          - cell "\\u202E"
+        - row "5 d U+0064 LATIN SMALL LETTER D Ll Lowercase Letter Latin 64 0064 \\u0064":
+          - cell "5"
+          - cell "d"
+          - cell "U+0064"
+          - cell "LATIN SMALL LETTER D"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "64"
+          - cell "0064"
+          - cell "\\u0064"
+        - row "6 e U+0065 LATIN SMALL LETTER E Ll Lowercase Letter Latin 65 0065 \\u0065":
+          - cell "6"
+          - cell "e"
+          - cell "U+0065"
+          - cell "LATIN SMALL LETTER E"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "65"
+          - cell "0065"
+          - cell "\\u0065"
+        - row "7 f U+0066 LATIN SMALL LETTER F Ll Lowercase Letter Latin 66 0066 \\u0066":
+          - cell "7"
+          - cell "f"
+          - cell "U+0066"
+          - cell "LATIN SMALL LETTER F"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "66"
+          - cell "0066"
+          - cell "\\u0066"
+        - row "8 PDF U+202C POP DIRECTIONAL FORMATTING Cf Format Common E2 80 AC 202C \\u202C":
+          - cell "8"
+          - cell "PDF"
+          - cell "U+202C"
+          - cell "POP DIRECTIONAL FORMATTING"
+          - cell "Cf Format"
+          - cell "Common"
+          - cell "E2 80 AC"
+          - cell "202C"
+          - cell "\\u202C"

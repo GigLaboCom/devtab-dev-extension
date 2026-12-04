@@ -1,0 +1,132 @@
+- text: Text
+- textbox "Text":
+  - /placeholder: Paste a string to inspect
+  - text: api_key
+- status
+- region "Summary":
+  - heading "Summary" [level=3]
+  - button "Copy summary"
+  - term: Characters
+  - definition: "8"
+  - term: Code points
+  - definition: "8"
+  - term: UTF-16 code units
+  - definition: "8"
+  - term: UTF-8 bytes
+  - definition: "10"
+  - term: UTF-16 bytes
+  - definition: "16"
+  - term: Words
+  - definition: "2"
+  - term: Lines
+  - definition: "1"
+  - term: Normalization
+  - definition: NFC and NFD
+  - paragraph: NFC leaves it as it is; NFD leaves it as it is; NFKC leaves it as it is; NFKD leaves it as it is.
+  - paragraph: Counted with this browser’s Unicode data (17.0 or later).
+- status "Warnings":
+  - list:
+    - listitem: "1 invisible character: ZWSP."
+- region "Visible text":
+  - heading "Visible text" [level=3]
+  - region "The text with its invisible characters marked":
+    - text: api
+    - img "ZERO WIDTH SPACE": ZWSP
+    - text: _key
+- region "Characters":
+  - heading "Characters" [level=3]
+  - button "Copy table"
+  - region "Characters, one row per code point":
+    - table "Characters":
+      - rowgroup:
+        - row "# Char Code point Name Category Script UTF-8 UTF-16 Escape":
+          - columnheader "#"
+          - columnheader "Char"
+          - columnheader "Code point"
+          - columnheader "Name"
+          - columnheader "Category"
+          - columnheader "Script"
+          - columnheader "UTF-8"
+          - columnheader "UTF-16"
+          - columnheader "Escape"
+      - rowgroup:
+        - row "1 a U+0061 LATIN SMALL LETTER A Ll Lowercase Letter Latin 61 0061 \\u0061":
+          - cell "1"
+          - cell "a"
+          - cell "U+0061"
+          - cell "LATIN SMALL LETTER A"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "61"
+          - cell "0061"
+          - cell "\\u0061"
+        - row "2 p U+0070 LATIN SMALL LETTER P Ll Lowercase Letter Latin 70 0070 \\u0070":
+          - cell "2"
+          - cell "p"
+          - cell "U+0070"
+          - cell "LATIN SMALL LETTER P"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "70"
+          - cell "0070"
+          - cell "\\u0070"
+        - row "3 i U+0069 LATIN SMALL LETTER I Ll Lowercase Letter Latin 69 0069 \\u0069":
+          - cell "3"
+          - cell "i"
+          - cell "U+0069"
+          - cell "LATIN SMALL LETTER I"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "69"
+          - cell "0069"
+          - cell "\\u0069"
+        - row "4 ZWSP U+200B ZERO WIDTH SPACE Cf Format Common E2 80 8B 200B \\u200B":
+          - cell "4"
+          - cell "ZWSP"
+          - cell "U+200B"
+          - cell "ZERO WIDTH SPACE"
+          - cell "Cf Format"
+          - cell "Common"
+          - cell "E2 80 8B"
+          - cell "200B"
+          - cell "\\u200B"
+        - row "5 _ U+005F LOW LINE Pc Connector Punctuation Common 5F 005F \\u005F":
+          - cell "5"
+          - cell "_"
+          - cell "U+005F"
+          - cell "LOW LINE"
+          - cell "Pc Connector Punctuation"
+          - cell "Common"
+          - cell "5F"
+          - cell "005F"
+          - cell "\\u005F"
+        - row "6 k U+006B LATIN SMALL LETTER K Ll Lowercase Letter Latin 6B 006B \\u006B":
+          - cell "6"
+          - cell "k"
+          - cell "U+006B"
+          - cell "LATIN SMALL LETTER K"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "6B"
+          - cell "006B"
+          - cell "\\u006B"
+        - row "7 e U+0065 LATIN SMALL LETTER E Ll Lowercase Letter Latin 65 0065 \\u0065":
+          - cell "7"
+          - cell "e"
+          - cell "U+0065"
+          - cell "LATIN SMALL LETTER E"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "65"
+          - cell "0065"
+          - cell "\\u0065"
+        - row "8 y U+0079 LATIN SMALL LETTER Y Ll Lowercase Letter Latin 79 0079 \\u0079":
+          - cell "8"
+          - cell "y"
+          - cell "U+0079"
+          - cell "LATIN SMALL LETTER Y"
+          - cell "Ll Lowercase Letter"
+          - cell "Latin"
+          - cell "79"
+          - cell "0079"
+          - cell "\\u0079"
