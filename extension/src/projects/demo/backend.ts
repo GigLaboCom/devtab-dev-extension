@@ -14,6 +14,7 @@
  * (a save then meets `conflict`), a hook that fails with its output streamed, a hook's tool not found, a hook that runs
  * out of time, a rejected push, a fetch that does not reach the remote, a pause of the companion.
  */
+import { bringBack } from './bringBack';
 import { completeNames, completePaths } from './completions';
 import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from './data';
 import { applyHunks, lineHunks, textHash } from './diff';
@@ -22,9 +23,9 @@ import { graphMethods, keptOnly, nameSha } from './graph';
 import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
 import { branchNameProblem } from '../branchName';
 import { CompanionError } from '../types';
+import type { CheckedOutWithMode, CheckoutMode, CheckoutWithMode } from '../api/checkoutModes.draft';
 import type { CallOptions, ConnectionState, ProjectBackend } from '../backend';
 import type {
-  CheckedOut,
   ChunkHunk,
   CompanionEvent,
   DiffSides,
@@ -612,17 +613,29 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     a === undefined || b === undefined ? a === b : hashOf(a) === hashOf(b);
   /**
    * Switches to a local branch's line (one kept or one just made), as the companion: refused while a merge is in
-   * progress, or when a file it would write or delete is not HEAD's on disk (changed, new, ignored or deleted); a copy
-   * «Before checkout» of each file it changes; changes to other files stay. Answers how many files it changed.
+   * progress, or — without a mode — when a file it would write or delete is not HEAD's on disk (changed, new, ignored or
+   * deleted); a copy «Before checkout» of each file it changes; changes to other files stay. With a mode the person
+   * chose (D76): `force` writes over the files in the way, `smart` hides their changes and brings them back after
+   * (./bringBack.ts), with conflict marks where they do not come back cleanly — those stay in the «stash». Answers how
+   * many files it changed, and what a mode did.
    */
-  const switchTo = (p: Project, name: string, target: Line, command: string): number => {
+  const switchTo = (
+    p: Project,
+    name: string,
+    target: Line,
+    command: string,
+    mode: CheckoutMode | null = null,
+  ): { files: number; conflicts?: string[]; discarded?: number } => {
     if (p.conflicted.size) branchRefusal(p, 'operation', command);
     const paths = [...new Set([...p.head.keys(), ...target.head.keys()])]
       .filter(path => !sameFile(p.head.get(path), target.head.get(path)))
       .sort();
     const dirty = paths.filter(path => !sameFile(p.disk.get(path), p.head.get(path)));
-    if (dirty.length) branchRefusal(p, 'local-changes', command, { paths: dirty.slice(0, 100), outside: 0 });
+    if (dirty.length && !mode) branchRefusal(p, 'local-changes', command, { paths: dirty.slice(0, 100), outside: 0 });
     if (paths.some(isSecretPath)) branchRefusal(p, 'secret', command);
+    // What smart hides: the person's text of each file in the way, and HEAD's it was made from.
+    const hidden =
+      mode === 'smart' ? dirty.map(path => ({ path, mine: p.disk.get(path), base: p.head.get(path) })) : [];
     for (const path of paths) {
       const current = p.disk.get(path);
       point(p, path, 'Before checkout', isText(current) ? current : null);
@@ -637,10 +650,30 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     p.remote = target.remote;
     for (const path of paths) setDisk(p, path, target.head.get(path) ?? null);
     p.recent = [name, ...p.recent.filter(n => n !== name)].slice(0, 20);
+    // Smart: the hidden changes come back onto the new branch's files; a conflict stays marked (and in the stash).
+    const conflicts: string[] = [];
+    for (const { path, mine, base } of hidden) {
+      const theirs = target.head.get(path);
+      const back =
+        isText(mine) && (theirs === undefined || isText(theirs)) && (base === undefined || isText(base))
+          ? bringBack(base ?? null, mine, theirs ?? '')
+          : null;
+      if (back && !back.conflict) {
+        setDisk(p, path, back.text);
+        continue;
+      }
+      conflicts.push(path);
+      if (back) setDisk(p, path, back.text);
+      p.conflicted.add(path);
+    }
     if (paths.length) changed(p.seed.id, paths);
     emit({ name: 'git.changed', project: p.seed.id, data: {} });
     emit({ name: 'project.changed', project: p.seed.id, data: {} });
-    return paths.length;
+    return {
+      files: paths.length,
+      ...(mode === 'smart' && { conflicts }),
+      ...(mode === 'force' && { discarded: dirty.length }),
+    };
   };
   /** Where a new branch starts: HEAD, or a commit of any branch — a deleted one's too (to make it again). */
   const startOf = (p: Project, from: string, command: string): { line: RemoteLine; index: number } => {
@@ -653,8 +686,12 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     }
     return branchRefusal(p, 'not-found', command);
   };
-  /** What a switch answers, from the branch checked out now. */
-  const checkedOut = (p: Project, created: boolean, files: number): CheckedOut => ({
+  /** What a switch answers, from the branch checked out now; what a mode did (D76, the contract's draft). */
+  const checkedOut = (
+    p: Project,
+    created: boolean,
+    { files, conflicts, discarded }: { files: number; conflicts?: string[]; discarded?: number },
+  ): CheckedOutWithMode => ({
     branch: p.branch,
     created,
     upstream: p.upstream,
@@ -662,6 +699,12 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     behind: p.behind,
     files,
     headSha: headSha(p),
+    ...(conflicts && { conflicts }),
+    ...(conflicts?.length && {
+      stash: 'stash@{0}',
+      command: `cd ${shellWord(p.seed.displayPath)} && git stash drop`,
+    }),
+    ...(discarded !== undefined && { discarded }),
   });
   /** No remote to push to: what the companion answers, with the command that adds one in a terminal. */
   const noRemote = (p: Project): never =>
@@ -1536,16 +1579,19 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     },
 
     // ---- branches (D73): switch, make, rename, delete — the companion's rules, no hook, no stash ------------------
-    'git.checkout': ({ project, branch, remote, name }) => {
+    'git.checkout': params => {
+      const { project, branch, remote, name, mode = null } = params as CheckoutWithMode;
       const p = projectOf(project);
       gitWritable(p);
       checkName(branch, 'branch');
+      if (mode !== null && mode !== 'smart' && mode !== 'force')
+        fail('invalid-params', 'mode is smart or force', { field: 'mode' });
       if (remote !== true) {
         const command = `git switch ${shellWord(branch)}`;
-        if (branch === p.branch) return checkedOut(p, false, 0);
+        if (branch === p.branch) return checkedOut(p, false, { files: 0 });
         const line = p.lines.get(branch);
         if (!line) return branchRefusal(p, 'not-found', command);
-        return checkedOut(p, false, switchTo(p, branch, line, command));
+        return checkedOut(p, false, switchTo(p, branch, line, command, mode));
       }
       if (name != null) checkName(name, 'name');
       const local = name ?? branch.slice(branch.indexOf('/') + 1);
@@ -1556,8 +1602,8 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       // A local branch of that name that follows it is switched to (not moved: that is a pull); any other is refused.
       if (existing) {
         if (existing.upstream !== branch) return branchRefusal(p, 'exists', command);
-        if (local === p.branch) return checkedOut(p, false, 0);
-        return checkedOut(p, false, switchTo(p, local, existing, `git switch ${shellWord(local)}`));
+        if (local === p.branch) return checkedOut(p, false, { files: 0 });
+        return checkedOut(p, false, switchTo(p, local, existing, `git switch ${shellWord(local)}`, mode));
       }
       nameFree(p, local, command);
       const line: Line = {
@@ -1567,7 +1613,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         behind: 0,
         remote: [],
       };
-      return checkedOut(p, true, switchTo(p, local, line, command));
+      return checkedOut(p, true, switchTo(p, local, line, command, mode));
     },
     'git.createBranch': ({ project, name, from, checkout }) => {
       const p = projectOf(project);
@@ -1592,7 +1638,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         emit({ name: 'project.changed', project, data: {} });
         return { branch: name, sha, checkedOut: false, files: 0, headSha: headSha(p) };
       }
-      const files = switchTo(p, name, line, command);
+      const { files } = switchTo(p, name, line, command);
       return { branch: name, sha, checkedOut: true, files, headSha: headSha(p) };
     },
     'git.renameBranch': ({ project, from, to }) => {

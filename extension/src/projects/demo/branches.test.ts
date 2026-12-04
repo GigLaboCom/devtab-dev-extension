@@ -2,13 +2,15 @@
  * The demo's branches (D73) through the backend, as the page asks: `git.refs` with each branch's upstream, how far it is
  * from it and the branches switched to lately; a switch to a local branch and to a remote's (a local branch that tracks
  * it), with the files that differ written and a copy of each first; the refusals the companion gives (changes on disk
- * the switch would overwrite, a merge in progress, a name taken, a read-only project); a new branch, a rename, a delete
+ * the switch would overwrite, a merge in progress, a name taken, a read-only project); Smart and Force Checkout over the
+ * changes in the way (D76); a new branch, a rename, a delete
  * — asked first when the branch has commits of its own — and the branch made again on its commit; another branch's
  * commit compared with the current one.
  */
 import { demoBackend } from './backend';
 import { isCompanionError } from '../types';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { Params } from '../types';
 import type { DemoBackend } from './backend';
 
 const LEDGER = 'p_demo0ledgr';
@@ -114,6 +116,72 @@ describe('switching', () => {
     expect(data.paths).toEqual(['src/currency.ts', 'src/routes/invoices.ts', 'src/server.ts']);
     expect(data.command).toBe('cd ~/work/ledger-api && git switch feature/invoices');
     expect(await backend.call('git.status', { project: LEDGER })).toEqual(before);
+  });
+
+  it('Force Checkout (D76): the files in the way written over, a copy of each kept first', async () => {
+    const mine = (await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' })).text;
+    const done = await backend.call('git.checkout', {
+      project: LEDGER,
+      branch: 'feature/invoices',
+      mode: 'force',
+    } as Params<'git.checkout'>);
+    expect(done).toMatchObject({ branch: 'feature/invoices', files: 3, discarded: 3 });
+    const status = await backend.call('git.status', { project: LEDGER });
+    // The three files are the branch's now; changes to files the switch does not touch stay.
+    for (const path of ['src/currency.ts', 'src/routes/invoices.ts', 'src/server.ts'])
+      expect(status.files.some(f => f.path === path)).toBe(false);
+    expect(status.files.some(f => f.path === 'src/legacy/report.ts')).toBe(true);
+    const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
+    const kept = points.find(p => p.label === 'Before checkout')!;
+    expect((await backend.call('history.content', { project: LEDGER, point: kept.point })).text).toBe(mine);
+  });
+
+  it('Smart Checkout (D76): changes apart from the branch’s come back; the same lines changed on both sides are a conflict', async () => {
+    // Only src/server.ts in the way, changed at its end: the branch changes its top.
+    const head = async (path: string) =>
+      (await backend.call('diff.sides', { project: LEDGER, path, base: 'HEAD' })).old.text ?? '';
+    const server = await head('src/server.ts');
+    backend.controls.changeOnDisk(LEDGER, 'src/currency.ts', await head('src/currency.ts'));
+    backend.controls.changeOnDisk(LEDGER, 'src/routes/invoices.ts', null);
+    backend.controls.changeOnDisk(LEDGER, 'src/server.ts', `${server}// mine\n`);
+    const done = await backend.call('git.checkout', {
+      project: LEDGER,
+      branch: 'feature/invoices',
+      mode: 'smart',
+    } as Params<'git.checkout'>);
+    expect(done).toMatchObject({ branch: 'feature/invoices', conflicts: [] });
+    expect(done).not.toHaveProperty('stash');
+    const text = (await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' })).text;
+    expect(text.endsWith('// mine\n')).toBe(true);
+    expect(text).toContain("from '@/currency'");
+    expect(text).not.toContain("from '@/money'");
+  });
+
+  it('Smart Checkout with conflicts: marked as git marks them, kept in the stash, the command for afterwards', async () => {
+    const done = await backend.call('git.checkout', {
+      project: LEDGER,
+      branch: 'feature/invoices',
+      mode: 'smart',
+    } as Params<'git.checkout'>);
+    expect(done).toMatchObject({
+      branch: 'feature/invoices',
+      conflicts: ['src/currency.ts', 'src/server.ts'],
+      stash: 'stash@{0}',
+      command: 'cd ~/work/ledger-api && git stash drop',
+    });
+    const server = (await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' })).text;
+    expect(server.startsWith('<<<<<<< Updated upstream\n')).toBe(true);
+    expect(server).toContain('=======\n');
+    expect(server.endsWith('>>>>>>> Stashed changes\n')).toBe(true);
+    const status = await backend.call('git.status', { project: LEDGER });
+    expect(status.files.filter(f => f.change === 'conflicted').map(f => f.path)).toEqual([
+      'src/currency.ts',
+      'src/server.ts',
+    ]);
+    // A mode that is neither: refused as a parameter.
+    expect(
+      (await refusal(backend.call('git.checkout', { project: WORKER, branch: 'main', mode: 'x' } as never))).code,
+    ).toBe('invalid-params');
   });
 
   it('refused while a merge is in progress, in a read-only project, for a branch that is not there', async () => {
