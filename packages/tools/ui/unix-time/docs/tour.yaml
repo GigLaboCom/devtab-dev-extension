@@ -1,0 +1,103 @@
+# The Unix Time tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 of the tool's specification §2 (main: a timestamp read as seconds,
+# then shown in Europe/Berlin), scenario 5 (unit: the same number read as milliseconds) and a date written with
+# slashes (slashes: refused, with the way to write it). The clock is the specification's «now»: the Relative row says
+# «3 years ago» and stays so while the film moves the clock by frames. The runner's time zone is UTC, so the tool
+# opens in UTC; the main tour types «Berlin» into the zone picker and takes the first match with Enter.
+version: 1
+tool: unix-time
+env:
+  clock: '2026-11-20T12:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:field.label
+        text: '1700000000'
+        expect:
+          - at: doc:status
+            says: ui:notes.readAs
+            with:
+              unit: ui:notes.units.s
+              count: 10
+          - at: ui:results.label
+            says: '2023-11-14T22:13:20Z'
+          - at: ui:results.label
+            says: '2023-W46-2'
+        shot: read
+        hold: 7100
+      - id: zone
+        do: paste
+        at: ui:options.timeZone
+        text: Berlin
+        silent: true
+        expect:
+          - at: ui:options.timeZones
+            state: visible
+        hold: 800
+      - id: pick
+        do: press
+        at: ui:options.timeZone
+        keys: Enter
+        expect:
+          - at: ui:options.timeZone
+            value: Europe/Berlin
+          - at: ui:results.label
+            says: '2023-11-14T23:13:20+01:00'
+          - at: ui:results.label
+            says: 'Tue, 14 Nov 2023 23:13:20 +0100'
+        focus: ui:results.label
+        shot: berlin
+        hold: 5300
+      - id: copy
+        do: click
+        at:
+          at: ui:results.copyIsoZone
+          with:
+            zone: Europe/Berlin
+        expect:
+          - copied: '2023-11-14T23:13:20+01:00'
+        hold: 3800
+  - id: unit
+    steps:
+      - id: guess
+        do: paste
+        at: ui:field.label
+        text: '1700000000'
+        expect:
+          - at: doc:status
+            says: ui:notes.readAs
+            with:
+              unit: ui:notes.units.s
+              count: 10
+        hold: 3700
+      - id: milliseconds
+        do: choose
+        at: ui:options.unit
+        option: ui:options.units.ms
+        expect:
+          - at: ui:results.label
+            says: '1970-01-20T16:13:20Z'
+          - at: doc:status
+            state: hidden
+        shot: milliseconds
+        hold: 6400
+  - id: slashes
+    steps:
+      - id: refused
+        do: paste
+        at: ui:field.label
+        text: 14/11/2023
+        expect:
+          - at: doc:status
+            says: ui:errors.slashedOrder
+            with:
+              date: '2023-11-14'
+        shot: slashes-refused
+        hold: 7300
