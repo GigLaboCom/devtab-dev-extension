@@ -77,12 +77,14 @@ const normalize = text =>
  * A parameter's value in the run's language (scripts/tool-docs/tour.schema.json, `parameter`): a message (`ui:<key>`);
  * a message with parameters of its own (`{ says, with }`); a quantity (`{ quantity, unit }`, as Intl writes it with the
  * unit's long name — `40 minutes`, `40 минут`); a number (`{ number, decimals, grouping }`, Latin digits, as the tools'
- * formatNumber writes it — `8.77`, `8,77`); a weekday (`{ weekday: '2024-01-15' }` — `Monday`, `понедельник`); or the
- * value as it is.
+ * formatNumber writes it — `8.77`, `8,77`); a weekday (`{ weekday: '2024-01-15' }` — `Monday`, `понедельник`); a month
+ * (`{ month: 2 }` — `February`, `февраль`); a list of parameters, one after another (a text the tool puts together:
+ * `1 script, 1 image`); or the value as it is.
  */
 export const parameterOf = (value, words) => {
   const tag = (words.code ?? SOURCE).replace(/_/g, '-');
   if (typeof value === 'string') return wordsOf(value, null, words);
+  if (Array.isArray(value)) return value.map(part => String(parameterOf(part, words))).join('');
   if (value && typeof value === 'object') {
     if ('says' in value) return wordsOf(value.says, value.with ?? null, words);
     if ('number' in value)
@@ -97,6 +99,10 @@ export const parameterOf = (value, words) => {
       return new Intl.DateTimeFormat(tag, { weekday: 'long', timeZone: 'UTC' }).format(
         new Date(`${value.weekday}T12:00:00Z`),
       );
+    if ('month' in value)
+      return new Intl.DateTimeFormat(tag, { month: 'long', timeZone: 'UTC' }).format(
+        Date.UTC(2023, value.month - 1, 1),
+      );
     return new Intl.NumberFormat(tag, { style: 'unit', unit: value.unit, unitDisplay: 'long' }).format(value.quantity);
   }
   return value;
@@ -104,7 +110,7 @@ export const parameterOf = (value, words) => {
 
 /** What an expectation's `says` stands for in the run's language: a message or a literal, or a list of parts in a row. */
 export const saysOf = (says, params, words) =>
-  Array.isArray(says) ? says.map(part => String(parameterOf(part, words))).join('') : wordsOf(says, params, words);
+  Array.isArray(says) ? parameterOf(says, words) : wordsOf(says, params, words);
 
 /**
  * The words a reference stands for in the run's language: a message of a catalogue, filled with its parameters.
@@ -125,9 +131,10 @@ export const wordsOf = (ref, params, words) => {
 export const locate = (scope, target, words) => {
   const t = typeof target === 'string' ? { at: target } : target;
   const root = t.in ? locate(scope, t.in, words) : scope;
-  const [, kind, name] = /^(ui|kit|doc):(.+)$/.exec(t.at);
+  const [, kind, name] = t.at ? /^(ui|kit|doc):(.+)$/.exec(t.at) : [];
   if (kind === 'doc') return root.locator(`[data-doc="${name}"]`);
-  const text = wordsOf(t.at, t.with, words);
+  // An accessible name put together from parts (`name`), or a message (`at`, with its parameters).
+  const text = t.name ? String(parameterOf(t.name, words)) : wordsOf(t.at, t.with, words);
   if (t.role) return root.getByRole(t.role, { name: text, exact: true });
   return ROLES.reduce(
     (l, role) => l.or(root.getByRole(role, { name: text, exact: true })),
@@ -373,7 +380,8 @@ export const runTourChecks = async ({
   lang = SOURCE,
 }) => {
   const english = lang === SOURCE;
-  if (!english && accept) throw new Error(`--accept takes the English run only (the lock is English), not --lang=${lang}`);
+  if (!english && accept)
+    throw new Error(`--accept takes the English run only (the lock is English), not --lang=${lang}`);
   const ids = documentedTools(root).filter(
     id => (!only || only.includes(id)) && existsSync(join(docsDir(root, id), 'tour.yaml')),
   );

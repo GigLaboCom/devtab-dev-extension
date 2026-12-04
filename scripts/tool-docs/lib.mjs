@@ -450,6 +450,7 @@ export const tourRefs = tours => {
   /** A parameter's references: a message, or the message of `{ says, with }` and those of its parameters. */
   const parameter = (v, where) => {
     if (typeof v === 'string' && /^(ui|kit):/.test(v)) out.push({ ref: v, where });
+    else if (Array.isArray(v)) v.forEach((part, i) => parameter(part, `${where} (part ${i + 1})`));
     else if (v && typeof v === 'object' && typeof v.says === 'string') {
       out.push({ ref: v.says, where });
       params(v.with, where);
@@ -461,7 +462,8 @@ export const tourRefs = tours => {
   const target = (t, where) => {
     if (!t) return;
     if (typeof t === 'string') return out.push({ ref: t, where });
-    out.push({ ref: t.at, where });
+    if (t.at) out.push({ ref: t.at, where });
+    if (t.name) parameter(t.name, `${where} (name)`);
     if (t.in) out.push({ ref: t.in, where: `${where} (in)` });
     params(t.with, where);
   };
@@ -474,8 +476,7 @@ export const tourRefs = tours => {
       target(step.focus, `${where} (focus)`);
       for (const e of step.expect ?? []) {
         target(e.at, `${where} (expect)`);
-        if (Array.isArray(e.says)) e.says.forEach((part, i) => parameter(part, `${where} (says, part ${i + 1})`));
-        else parameter(e.says, `${where} (says)`);
+        parameter(e.says, `${where} (says)`);
         params(e.with, where);
       }
     }

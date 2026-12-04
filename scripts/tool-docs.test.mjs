@@ -181,7 +181,11 @@ test('a tour’s words in the run’s language, a parameter that is itself a mes
 
 test('a tour’s words in another language: a message within a message, a number, a weekday, a text of parts', () => {
   const catalogues = {
-    en: { 'size.bytes': { one: '{count} byte', other: '{count} bytes' }, 'size.line': '{from} → {to}', ratio: '{value}:1' },
+    en: {
+      'size.bytes': { one: '{count} byte', other: '{count} bytes' },
+      'size.line': '{from} → {to}',
+      ratio: '{value}:1',
+    },
     ru: {
       'size.bytes': { one: '{count} байт', few: '{count} байта', many: '{count} байт', other: '{count} байта' },
       'size.line': '{from} → {to}',
@@ -201,8 +205,18 @@ test('a tour’s words in another language: a message within a message, a number
     assert.equal(wordsOf('ui:size.line', sizes, words), line);
     assert.equal(saysOf('ui:ratio', ratio, words), contrast);
     assert.equal(saysOf([{ number: 1414.5, grouping: false }], null, words), total);
-    assert.equal(saysOf([{ weekday: '2024-01-15' }, ', ', { says: 'ui:size.bytes', with: { count: 1 } }], null, words),
-      `${day}, ${code === 'en' ? '1 byte' : '1 байт'}`);
+    assert.equal(
+      saysOf([{ weekday: '2024-01-15' }, ', ', { says: 'ui:size.bytes', with: { count: 1 } }], null, words),
+      `${day}, ${code === 'en' ? '1 byte' : '1 байт'}`,
+    );
+    assert.equal(
+      wordsOf(
+        'ui:size.line',
+        { from: [{ month: 2 }, ' '], to: [{ says: 'ui:size.bytes', with: { count: 2 } }] },
+        words,
+      ),
+      code === 'en' ? 'February  → 2 bytes' : 'февраль  → 2 байта',
+    );
   }
 });
 

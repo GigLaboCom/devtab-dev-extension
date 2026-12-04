@@ -41,7 +41,7 @@
   },
   "$defs": {
     "parameter": {
-      "description": "A message's parameter, or a part of an expectation's `says` list: a literal text or number (data, the same in every language), `ui:<key>`/`kit:<key>` (that message in the run's language), or an object for what the run's language writes in its own way — a quantity, a message with parameters of its own, a number with its decimals, a weekday.",
+      "description": "A message's parameter, or a part of an expectation's `says` list: a literal text or number (data, the same in every language), `ui:<key>`/`kit:<key>` (that message in the run's language), or an object for what the run's language writes in its own way — a quantity, a message with parameters of its own, a number with its decimals, a weekday, a month, or a list of parts.",
       "oneOf": [
         { "type": ["string", "number"] },
         {
@@ -81,6 +81,19 @@
           "required": ["weekday"],
           "description": "The weekday of a date in full, as the run's language names it: `{ weekday: '2024-01-15' }` — «Monday», «понедельник».",
           "properties": { "weekday": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["month"],
+          "description": "A month (1–12) by name, as the run's language names it standing alone: `{ month: 2 }` — «February», «февраль».",
+          "properties": { "month": { "type": "integer", "minimum": 1, "maximum": 12 } }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/parameter" },
+          "description": "Parts one after another, each a parameter: a text the tool puts together from several messages (`[{ says: ui:removed.scripts, with: { count: 1 } }, ', ', …]` — «1 script, 1 image»)."
         }
       ]
     },
@@ -96,9 +109,15 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["at"],
+          "oneOf": [{ "required": ["at"] }, { "required": ["name"] }],
           "properties": {
             "at": { "$ref": "#/$defs/reference" },
+            "name": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/parameter" },
+              "description": "Instead of `at`: an accessible name put together from parts, each a parameter — a control named by several elements (`aria-labelledby`), as Color's copy button of a row: `[kit:copy.copy, ' ', OKLCH]` — «Copy OKLCH», «Копировать OKLCH»."
+            },
             "role": {
               "enum": [
                 "button",
