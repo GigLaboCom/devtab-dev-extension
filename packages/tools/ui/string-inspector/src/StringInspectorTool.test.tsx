@@ -124,9 +124,13 @@ describe('the String Inspector, rendered with no host', () => {
   });
 
   it('says which Unicode data it counts with (spec \u{A7}15)', () => {
+    // The version the engine reports (Node: process.versions.unicode), named as the tool names it: its probes stop at
+    // 17.0, so a later one is «17.0 or later». Whatever Node runs the tests, never a version pinned here.
+    const reported = process.versions.unicode!;
+    const named = Number.parseFloat(reported) >= 17 ? '17.0 or later' : reported;
     render(<StringInspectorTool />);
     expect(document.querySelector('[data-part="unicode"]')!.textContent).toBe(
-      'Counted with this browser\u{2019}s Unicode data (16.0).',
+      `Counted with this browser\u{2019}s Unicode data (${named}).`,
     );
   });
 
