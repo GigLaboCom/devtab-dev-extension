@@ -892,6 +892,20 @@
     "chooseChild": "Choose a child",
     "noOlder": "No older commit.",
     "noNewer": "No newer commit.",
+    "highlight": "Highlight",
+    "highlightCurrentBranch": "Current branch",
+    "highlightMyCommits": "My commits",
+    "highlightMergeCommits": "Merge commits",
+    "rowOnCurrentBranch": ", on the current branch",
+    "inBranchesLoading": "In branches: loading…",
+    "inBranches": {
+      "one": "In {count} branch: ",
+      "few": "In {count} branches: ",
+      "many": "In {count} branches: ",
+      "other": "In {count} branches: "
+    },
+    "showAllBranches": "Show all",
+    "inNoBranch": "Not in any branch.",
     "rowName": "{summary}, {who}, {time}",
     "rowMerge": {
       "one": ", a merge of {count} commit",

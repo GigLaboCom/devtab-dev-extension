@@ -238,6 +238,8 @@ const words = textOf(
       graphTruncated: (m: Message, count: number) => m({ count }),
       /** The tooltip of a long edge's arrow: the commit at its other end. */
       goTo: (m: Message, short: string, summary: string) => m({ short, summary }),
+      /** The start of a commit's «In 7 branches: main, …», before the names. */
+      inBranches: (m: Message, count: number) => m({ count }),
       /** A row of the graph's table as a screen reader names it; a merge adds `rowMerge`. */
       rowName: (m: Message, summary: string, who: string, time: string) => m({ summary, who, time }),
       rowMerge: (m: Message, count: number) => m({ count }),

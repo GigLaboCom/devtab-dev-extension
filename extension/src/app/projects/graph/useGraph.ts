@@ -201,6 +201,8 @@ export const useGraph = ({
         );
         if (!live) return store.invalidate();
         place.startAt.set(store, placed.scrollTop);
+        if (was.selected !== null && placed.selectedRow !== null)
+          place.selectedAt.set(store, { sha: was.selected, row: placed.selectedRow });
         if (placed.selectedGone && chosen.current.selected === was.selected) chosen.current.onSelectedGone();
       }
       current = { snapshot, store };

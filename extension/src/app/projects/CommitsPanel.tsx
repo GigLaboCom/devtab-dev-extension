@@ -5,9 +5,9 @@
  * time («Show more»). Either of the whole project, the open file, or a path the Files tree asked for; found by a part
  * of the message and of the author's name. On the right what was chosen:
  *
- * - **a commit** — its whole message, who and when, the files it changed against its parent with the lines' numbers; a
- *   merge's against all its parents at once or against each one (./MergeChanges.tsx); a file chosen shows its two
- *   sides in the editor;
+ * - **a commit** — its whole message, who and when (with the graph, which branches hold it: ./graph/containing.ts), the
+ *   files it changed against its parent with the lines' numbers; a merge's against all its parents at once or against
+ *   each one (./MergeChanges.tsx); a file chosen shows its two sides in the editor;
  * - **two revisions compared** — a commit and now («Show changes since this commit»), two commits (⌘-click or Ctrl-click
  *   the second, or «Compare with …» in its menu), or the branch and where it left the main branch («Changes in
  *   <branch>»: what was done in this branch, with what is not committed yet);
@@ -22,7 +22,11 @@
 import { BlockRevisionRow, ChangedFiles, CommitRefs, FileNotes, byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
 import { graphBehaviors } from './graph/behaviors';
+import { useInBranches } from './graph/containing';
 import { GraphTable, refsOf } from './graph/GraphTable';
+import { HighlightMenu } from './graph/HighlightMenu';
+import { useRowHighlights } from './graph/highlights';
+import { InBranchesLine } from './graph/InBranches';
 import { OrderSwitch } from './graph/OrderSwitch';
 import { useGraph } from './graph/useGraph';
 import { MergeChanges } from './MergeChanges';
@@ -34,6 +38,7 @@ import { Input } from '@workspace/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ContainingSource } from './graph/containing';
 import type { RowSource } from './graph/geometry';
 import type { GraphRow } from './graph/types';
 import type { FollowTo } from './graph/useFollow';
@@ -168,6 +173,12 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     },
   });
   const store = graph.state.kind === 'open' ? graph.state.store : null;
+  const highlights = useRowHighlights(graphBehaviors.highlighters, graphBehaviors.highlightMemory);
+  // Which branches hold the commit shown: asked from the table's snapshot (./graph/containing.ts).
+  const branchesFrom: ContainingSource | undefined =
+    graph.state.kind === 'open' && workspace.can('git.graph.containing')
+      ? { backend, project: project.id, open: graph.state.open, store: graph.state.store, place: graph.place }
+      : undefined;
   // A commit asked for from elsewhere, to find in the graph; the row found, to put in the middle of the table.
   const [seek, setSeek] = useState<{ sha: string; n: number } | null>(null);
   const [reveal, setReveal] = useState<{ row: number; n: number } | null>(null);
@@ -497,6 +508,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             {TEXT.log.branchChanges(printable(branch!))}
           </Button>
         )}
+        {graphed && <HighlightMenu highlights={highlights} />}
         {said && (
           <span className="kit-projects-note" role="status" data-log-said="">
             {said}
@@ -565,6 +577,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
                   longEdgeRows={graph.longEdgeRows}
                   highlight={graph.highlight}
                   walk={walk}
+                  styleOf={highlights.styleOf}
                   onSay={setSaid}
                   onChoose={(row, compare) => {
                     const commit = commitOfRow(row, store);
@@ -628,6 +641,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
               sha={detail.sha}
               current={current}
               commitOf={commitOf}
+              branches={branchesFrom}
               onSince={since}
               {...(clipboard && { onCopy: (sha: string, short: string) => void copy(sha, short) })}
             />
@@ -671,6 +685,7 @@ const CommitDetail = ({
   sha,
   current,
   commitOf,
+  branches,
   onSince,
   onCopy,
 }: {
@@ -679,10 +694,13 @@ const CommitDetail = ({
   current: string | null;
   /** A commit the log lists: a merge's parents are named by it. */
   commitOf(sha: string): CommitInfo | undefined;
+  /** The graph's snapshot «which branches hold it» is asked from; absent: not said. */
+  branches?: ContainingSource | undefined;
   onSince(commit: CommitInfo): void;
   onCopy?: (sha: string, short: string) => void;
 }): ReactElement => {
   const { backend, project } = workspace;
+  const inBranches = useInBranches(branches, sha);
   const [shown, setShown] = useState<CommitShown | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
@@ -720,6 +738,7 @@ const CommitDetail = ({
         </span>
         <CommitRefs refs={shown.refs} current={current} />
       </p>
+      <InBranchesLine state={inBranches} />
       {body && <pre className="kit-projects-log-message">{printable(body)}</pre>}
       <div className="kit-projects-log-actions">
         <Button size="sm" variant="ghost" onClick={() => onSince(shown)}>

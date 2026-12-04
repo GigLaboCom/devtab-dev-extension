@@ -290,6 +290,8 @@ const budgets = {
   graphHitWidth: budget('extension/src/app/projects/graph/lit.tsx', 'HIT_WIDTH_PX'),
   graphHitRadius: budget('extension/src/app/projects/graph/lit.tsx', 'HIT_RADIUS_PX'),
   graphTipChars: budget('extension/src/app/projects/graph/useFollow.tsx', 'TOOLTIP_SUMMARY_CHARS'),
+  graphDetailPause: budget('extension/src/app/projects/graph/containing.ts', 'DETAIL_PAUSE_MS'),
+  graphBranchesShown: budget('extension/src/app/projects/graph/InBranches.tsx', 'BRANCHES_SHOWN'),
   graphStaleAgain: budget('extension/src/app/projects/graph/useGraph.ts', 'STALE_AGAIN_MS'),
   graphRefreshPause: budget('extension/src/app/projects/graph/refresh.ts', 'REFRESH_PAUSE_MS'),
   lastSeenKey: /LAST_SEEN_PREFIX = '([^']+)'/.exec(src('extension/src/projects/lastSeen.ts'))?.[1] ?? '',
@@ -1100,6 +1102,16 @@ out.push(
         'Projects: Git log с графом — цвета флажков меток (`--kit-ref-local`, `-remote`, `-tag`, `-detached`; контраст с фоном ≥ 3:1)',
         'цвета состояний темы: info, hint, warning, error; у 14 тем, где цвет ниже 3:1, — тот же оттенок со своей L',
         '`packages/dna/theme.css`',
+      ],
+      [
+        'Projects: Git log с графом — подсветки строк, меню «Highlight» (шов `RowHighlighter`): текущая ветка (`onHead`) — фон `--muted`, мои коммиты (`mine`) — автор полужирный, слияния (`parentCount` ≥ 2) — тема и автор `--muted-foreground`',
+        'все три включены; выбор помнится до закрытия страницы (шов `HighlightMemory`: `pageMemory`), не в хранилище',
+        '`extension/src/app/projects/graph/highlights.ts`, выбор — `graph/behaviors.ts`',
+      ],
+      [
+        'Projects: Git log с графом — «в каких ветках» у выбранного коммита (`git.graph.containing` по снимку без фильтров; у проекта-подпапки строки нет): пауза после выбора; имён до «Show all»',
+        `${budgets.graphDetailPause} мс; ${budgets.graphBranchesShown}`,
+        '`extension/src/app/projects/graph/containing.ts`, `InBranches.tsx`',
       ],
       [
         'Projects: разрывы истории («компаньон не работал с … по …») — показано не больше',
