@@ -113,10 +113,12 @@
  *                              or .kit-projects-log (the git history, D71: -bar, -filters, -body > -list
  *                              (.kit-projects-log-commits > .kit-projects-log-commit[data-selected] > -commit-main with
  *                              -summary, -refs > -ref[data-kind][data-current], -meta) and -detail > -shown (-title, -meta,
- *                              -sha, -message, -actions, -count, .kit-projects-log-files > .kit-projects-log-file
+ *                              -branches (which branches hold it: strong the current one), -sha, -message, -actions,
+ *                              -count, .kit-projects-log-files > .kit-projects-log-file
  *                              [data-change][data-active] with -file-path, -lines); with the commit graph the list
  *                              is .kit-projects-log-graph[data-columns] (role grid: -head, -scroll > -rows >
- *                              -row[aria-selected][data-placeholder] with -commit (.kit-projects-log-graph-cell, the
+ *                              -row[aria-selected][data-placeholder] (highlighted: [data-tinted], [data-bold-author],
+ *                              [data-dimmed]) with -commit (.kit-projects-log-graph-cell, the
  *                              SVG, -fade its mask; -labels > -label[data-kind] (-flag, -label-text) and -more;
  *                              -summary), -author, -date, -hash), -stale (the line with Reload);
  *                              following its lines: -tip (a long edge's arrow: where it goes, -tip-meta), -anchor and
@@ -2442,6 +2444,19 @@
     font-size: var(--text-xs);
   }
 
+  /* Which branches hold a commit (./graph/InBranches.tsx in the extension): under who and when, the current branch in
+     bold, «Show all» a link in the line. */
+  .kit-projects-log-branches {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  .kit-projects-log-branches > strong {
+    color: var(--foreground);
+    font-weight: var(--font-weight-semibold);
+  }
+
   .kit-projects-log-sha,
   .kit-projects-log-file-path {
     font-family: var(--font-mono);
@@ -2611,6 +2626,21 @@
     right: 0;
     left: 0;
     color: var(--foreground);
+  }
+
+  /* Highlighted rows (./graph/highlights.ts): a commit of the current branch tinted — under the hover's and the
+     selection's background, which come after —, my commits' author in bold, a merge's subject and author muted. */
+  .kit-projects-log-graph-row[data-tinted] {
+    background: var(--muted);
+  }
+
+  .kit-projects-log-graph-row[data-bold-author] > .kit-projects-log-graph-author {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .kit-projects-log-graph-row[data-dimmed] .kit-projects-log-graph-summary,
+  .kit-projects-log-graph-row[data-dimmed] > .kit-projects-log-graph-author {
+    color: var(--muted-foreground);
   }
 
   .kit-projects-log-graph-row:hover {

@@ -13,6 +13,7 @@ import type {
   CommitShown,
   ErrorCode,
   GitRefs,
+  GraphContaining,
   GraphOpen,
   GraphRef,
   GraphRow,
@@ -40,6 +41,8 @@ export interface NamedCommit {
   name: string;
   parents: readonly string[];
   refs?: readonly GraphRef[];
+  /** The person's own; absent: every third commit from the newest is. */
+  mine?: boolean;
 }
 
 const local = (name: string, current = false): GraphRef => ({ name, kind: 'local', current });
@@ -95,7 +98,7 @@ export const namedModel = (commits: readonly NamedCommit[]): Model => {
     sha: nameSha(c.name),
     summary: `Commit ${c.name}`,
     author: i % 3 === 0 ? 'Fixture Person' : 'Someone Else',
-    mine: i % 3 === 0,
+    mine: c.mine ?? i % 3 === 0,
     timeMs: BASE_MS - i * 60_000,
     parents: c.parents.map(p => ({ sha: nameSha(p), dashed: false })),
     refs: [...(c.refs ?? [])],
@@ -165,7 +168,33 @@ export interface FakeGraphBackend extends ProjectBackend {
   serveAtMost: number | null;
   /** The model the next `git.graph.open` takes (a history changed). */
   model: Model;
+  /** The project is a folder inside its repository: every snapshot is filtered. */
+  subfolder: boolean;
+  /** What `git.graph.containing` answers for a row; null: the branches the model's rows reach. */
+  containing: ((row: number) => GraphContaining) | null;
 }
+
+/** The branches whose rows reach `row` (its descendants, itself included), in the order of labels, 100 at most. */
+const containingIn = (m: Model, row: number, current: string): GraphContaining => {
+  const reached = new Set([row]);
+  for (let r = row - 1; r >= 0; r--) if (m.row(r).parents.some(p => reached.has(p.row))) reached.add(r);
+  const rank = (ref: GraphRef): number =>
+    ref.kind === 'local'
+      ? ref.name === current
+        ? 1
+        : ref.name === 'main' || ref.name === 'master'
+          ? 2
+          : 4
+      : ref.name === 'origin/main' || ref.name === 'origin/master'
+        ? 3
+        : 5;
+  const branches = [...reached]
+    .flatMap(r => m.row(r).refs)
+    .filter(ref => ref.kind === 'local' || ref.kind === 'remote')
+    .sort((a, b) => rank(a) - rank(b) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .map(ref => ({ name: ref.name, kind: ref.kind }));
+  return { branches: branches.slice(0, 100), total: branches.length };
+};
 
 export const fakeGraphBackend = ({
   model,
@@ -180,6 +209,7 @@ export const fakeGraphBackend = ({
   const failures = new Map<string, { code: ErrorCode; data?: Record<string, unknown> }[]>();
   const held: (() => void)[] = [];
   const snapshots = new Map<string, Model>();
+  const filteredSnapshots = new Set<string>();
   let opened = 0;
   const methods: Method[] = [
     'git.refs',
@@ -255,13 +285,15 @@ export const fakeGraphBackend = ({
         opened += 1;
         const snapshot = `g_${String(opened).padStart(10, '0')}`;
         snapshots.set(snapshot, m);
+        const filtered = fake.subfolder || !!(params.text || params.author || params.path);
+        if (filtered) filteredSnapshots.add(snapshot);
         return {
           repository: true,
           snapshot,
           rows: m.total,
           truncated: false,
           order: 'date',
-          filtered: !!(params.text || params.author || params.path),
+          filtered,
           reused: false,
           headRow: m.headRow,
           current: 'main',
@@ -292,6 +324,14 @@ export const fakeGraphBackend = ({
         if (!snap) throw new CompanionError('stale-snapshot', 'no such snapshot', { reason: 'unknown' });
         return { row: snap.find(String(params.sha)) };
       }
+      case 'git.graph.containing': {
+        const snap = snapshots.get(String(params.snapshot));
+        if (!snap) throw new CompanionError('stale-snapshot', 'no such snapshot', { reason: 'unknown' });
+        if (filteredSnapshots.has(String(params.snapshot)))
+          throw new CompanionError('invalid-params', 'a filtered snapshot', { field: 'snapshot' });
+        const row = Number(params.row);
+        return fake.containing ? fake.containing(row) : containingIn(snap, row, 'main');
+      }
       default:
         throw new CompanionError('unknown-method', `unknown method ${method}`);
     }
@@ -304,6 +344,8 @@ export const fakeGraphBackend = ({
     holding: false,
     serveAtMost: null,
     model,
+    subfolder: false,
+    containing: null,
     async release() {
       while (held.length) held.shift()!();
       await Promise.resolve();

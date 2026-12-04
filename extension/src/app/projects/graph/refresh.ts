@@ -76,9 +76,16 @@ export interface TablePlace {
   height: number;
   /** The scrollTop the table of a new snapshot starts at, by the snapshot's store. */
   readonly startAt: WeakMap<RowStore, number>;
+  /** The chosen commit's row the refresh found in a new snapshot, by its store (before the row itself has come). */
+  readonly selectedAt: WeakMap<RowStore, { sha: string; row: number }>;
 }
 
-export const createTablePlace = (): TablePlace => ({ scrollTop: 0, height: 0, startAt: new WeakMap() });
+export const createTablePlace = (): TablePlace => ({
+  scrollTop: 0,
+  height: 0,
+  startAt: new WeakMap(),
+  selectedAt: new WeakMap(),
+});
 
 /** What a refresh remembers before it asks. */
 export interface PlaceBefore {
@@ -109,6 +116,8 @@ export interface PlaceAfter {
   scrollTop: number;
   /** The chosen commit is not in the new snapshot. */
   selectedGone: boolean;
+  /** The chosen commit's row in the new snapshot; null: none chosen, not in it, or not known. */
+  selectedRow: number | null;
 }
 
 /**
@@ -142,6 +151,7 @@ export const placeAfter = async (
         ? anchorRow * ROW_HEIGHT_PX + anchor.offset
         : kept,
     selectedGone: was.selected !== null && selectedRow === null,
+    selectedRow: typeof selectedRow === 'number' ? selectedRow : null,
   };
 };
 

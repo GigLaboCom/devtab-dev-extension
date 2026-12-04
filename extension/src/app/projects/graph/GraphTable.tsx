@@ -33,6 +33,7 @@ import { TEXT, formatTime, printable } from '../text';
 import { opensContextMenu } from '@workspace/ui/context-menu';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GraphGeometry, Work } from './geometry';
+import type { RowStyle } from './highlights';
 import type { LabelGroup, RefLabels } from './labels';
 import type { TablePlace } from './refresh';
 import type { RowStore } from './rowStore';
@@ -75,6 +76,8 @@ export interface GraphTableProps {
   onSay?(text: string): void;
   /** Where the table is, written as it draws; a new store starts where the refresh put it (./refresh.ts). */
   place?: TablePlace;
+  /** How a row stands out (./highlights.ts); absent: none does. */
+  styleOf?: (row: GraphRow) => RowStyle;
 }
 
 /** A label of the graph as the commit's labels show it: a branch, local or remote; a tag; HEAD. */
@@ -153,6 +156,7 @@ export const GraphTable = ({
   walk,
   onSay,
   place,
+  styleOf,
 }: GraphTableProps): ReactElement => {
   const grid = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -358,6 +362,7 @@ export const GraphTable = ({
       continue;
     }
     const shape = geometries.get(r);
+    const look = styleOf?.(row) ?? {};
     rows.push(
       <div
         key={r}
@@ -366,11 +371,14 @@ export const GraphTable = ({
         className="kit-projects-log-graph-row"
         aria-rowindex={r + 2}
         aria-selected={row.sha === selected}
-        aria-label={rowName(row)}
+        aria-label={rowName(row) + (look.said ?? '')}
         title={`${TEXT.log.shaTitle(row.short)} · ${printable(row.author)} · ${formatTime(row.timeMs)}`}
         data-row={r}
         data-sha={row.sha}
         data-mine={row.mine ? '' : undefined}
+        data-tinted={look.tinted ? '' : undefined}
+        data-bold-author={look.boldAuthor ? '' : undefined}
+        data-dimmed={look.dimmed ? '' : undefined}
         style={{ transform: `translateY(${r * ROW_HEIGHT_PX}px)`, height: ROW_HEIGHT_PX }}>
         <div role="gridcell" className="kit-projects-log-graph-commit">
           <GraphCell
