@@ -1,17 +1,17 @@
 {
   "version": 1,
   "tool": "color",
-  "facts": "e05677c576ea501c",
+  "facts": "f57504a6459737ae",
   "tours": {
     "main": {
-      "source": "8097792f3d534546",
+      "source": "3be3291960abb78a",
       "checkpoints": {
         "converted": "1fbed0be99dc0b34",
         "contrast": "54d07d8643a05a22"
       }
     },
     "contrast": {
-      "source": "139d536129b98612",
+      "source": "cc8fd31ec5ce075f",
       "checkpoints": {
         "contrast-fail": "d166042e024a04ea",
         "contrast-pass": "cf6e13c2ea368465"

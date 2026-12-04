@@ -13,7 +13,8 @@
 // button or a changed limit changes every page without a person:
 //   {{ui:<key>}}  {{kit:<key>}}       a word of the tool's (or the kit's) catalogue: the name of a control
 //   {{tool:<id>}}                     another tool's title, a link to its page
-//   {{facts.limits.<NAME>}}           a limit of the tool's logic, as a number of the page's language
+//   {{facts.limits.<NAME>}}           a limit of the tool's logic, as a number of the page's language (a field
+//                                     of its LIMITS object: {{facts.limits.LIMITS.maxLines}})
 //   {{facts.defaults.<field>}}        a setting's default, in the words of the page's front matter
 //   {{facts.summary}}  {{facts.title}}
 //   blocks, alone on their line: {{facts.settings}} {{facts.limits}} {{facts.history}} {{facts.newTab}}
@@ -410,7 +411,7 @@ export const resolveRef = (ref, code, ctx) => {
       : { problem: `no tool ${m[1]}` };
   if (ref === 'facts.summary') return { value: ctx.facts.summary[code] ?? ctx.facts.summary[SOURCE] };
   if (ref === 'facts.title') return { value: ctx.facts.title[code] ?? ctx.facts.title[SOURCE] };
-  if ((m = /^facts\.limits\.([A-Z][A-Z0-9_]*)$/.exec(ref)))
+  if ((m = /^facts\.limits\.([A-Z][A-Z0-9_]*(?:\.[a-z][A-Za-z0-9]*)?)$/.exec(ref)))
     return m[1] in ctx.facts.limits
       ? { value: formatNumber(ctx.facts.limits[m[1]], code) }
       : { problem: `the tool's logic has no limit ${m[1]}` };
@@ -446,13 +447,25 @@ export const plainText = (text, code, ctx) =>
 /** The references of a tour's targets and expectations, with where each stands. */
 export const tourRefs = tours => {
   const out = [];
+  /** A parameter's references: a message, or the message of `{ says, with }` and those of its parameters. */
+  const parameter = (v, where) => {
+    if (typeof v === 'string' && /^(ui|kit):/.test(v)) out.push({ ref: v, where });
+    else if (Array.isArray(v)) v.forEach((part, i) => parameter(part, `${where} (part ${i + 1})`));
+    else if (v && typeof v === 'object' && typeof v.says === 'string') {
+      out.push({ ref: v.says, where });
+      params(v.with, where);
+    }
+  };
+  const params = (given, where) => {
+    for (const [k, v] of Object.entries(given ?? {})) parameter(v, `${where} (with ${k})`);
+  };
   const target = (t, where) => {
     if (!t) return;
     if (typeof t === 'string') return out.push({ ref: t, where });
-    out.push({ ref: t.at, where });
+    if (t.at) out.push({ ref: t.at, where });
+    if (t.name) parameter(t.name, `${where} (name)`);
     if (t.in) out.push({ ref: t.in, where: `${where} (in)` });
-    for (const [k, v] of Object.entries(t.with ?? {}))
-      if (typeof v === 'string' && /^(ui|kit):/.test(v)) out.push({ ref: v, where: `${where} (with ${k})` });
+    params(t.with, where);
   };
   for (const v of tours.env?.volatile ?? []) target(v, 'env.volatile');
   for (const tour of tours.tours ?? [])
@@ -463,10 +476,8 @@ export const tourRefs = tours => {
       target(step.focus, `${where} (focus)`);
       for (const e of step.expect ?? []) {
         target(e.at, `${where} (expect)`);
-        if (typeof e.says === 'string' && /^(ui|kit):/.test(e.says))
-          out.push({ ref: e.says, where: `${where} (says)` });
-        for (const [k, v] of Object.entries(e.with ?? {}))
-          if (typeof v === 'string' && /^(ui|kit):/.test(v)) out.push({ ref: v, where: `${where} (with ${k})` });
+        parameter(e.says, `${where} (says)`);
+        params(e.with, where);
       }
     }
   return out;

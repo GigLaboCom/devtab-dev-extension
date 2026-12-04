@@ -68,8 +68,10 @@ const pane = (name: string) => screen.getByText(name, { selector: '.kit-tool-pan
 const settle = () => act(async () => undefined);
 /** Waits for the signature status to leave "Checking signature…". */
 const verdict = async (title: string) => waitFor(() => expect(signatureTitle()).toBe(title));
+/** The secret format of the mode shown: «Secret format» in Decode, «Signing secret format» in Sign. */
+const FORMAT_LABEL = /^(Secret|Signing secret) format$/;
 const chooseFormat = async (name: string) => {
-  fireEvent.keyDown(screen.getByLabelText('Secret format'), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByLabelText(FORMAT_LABEL), { key: 'Enter' });
   fireEvent.click(await screen.findByRole('option', { name }));
 };
 
@@ -414,7 +416,7 @@ describe('the JWT tool’s saved parameters (D21, docs/tools/settings.md)', () =
   };
   const toMode = (name: 'Decode' | 'Sign') => fireEvent.click(screen.getByRole('radio', { name }));
   const inSign = () => screen.getByRole('radio', { name: 'Sign' }).getAttribute('data-state') === 'on';
-  const format = () => screen.getByLabelText('Secret format').textContent;
+  const format = () => screen.getByLabelText(FORMAT_LABEL).textContent;
   const compact = () => screen.getByLabelText('Compact JSON').getAttribute('aria-checked');
   /** The tool's history is all secret: a host whose history opens what the test puts in, with real saved parameters. */
   const hostWithEntries = () => {
@@ -560,5 +562,15 @@ describe('the JWT tool in its host’s language (D55: ToolHost.locale)', () => {
     expect(screen.getByText('Не ранее')).toBeTruthy();
     // One caption under the header, one under the payload.
     expect(captions()).toEqual(['Декодировано, не проверено', 'Декодировано, не проверено']);
+  });
+
+  it('a language with a region (pt_BR) words the times by Intl, which takes the tag pt-BR, not the code', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2025-11-19T19:00:00Z'));
+    const host = { ...memoryHost(), locale: fixedLocale('pt_BR') };
+    render(<JwtTool host={host} input={T1} />);
+    await waitFor(() => expect(document.querySelector('[data-times]')?.textContent).toBe('Expirou há 6 horas'));
+    const exp = document.querySelector('[data-claim="exp"]')!.parentElement!;
+    expect(within(exp).getByText('expirou há 6 horas')).toBeTruthy();
   });
 });

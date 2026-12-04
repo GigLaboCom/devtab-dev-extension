@@ -27,7 +27,12 @@ tours:
             with:
               format: gzip
               signature: '1f 8b'
-              sizes: '25 bytes → 5 bytes · ratio 0.20 : 1'
+              sizes:
+                says: ui:size.lineWithRatio
+                with:
+                  from: { says: ui:size.bytes, with: { count: 25 } }
+                  to: { says: ui:size.bytes, with: { count: 5 } }
+                  ratio: { says: ui:size.ratio, with: { value: { number: 0.2, decimals: 2 } } }
         shot: decompressed
         hold: 7300
       - id: header
@@ -83,6 +88,11 @@ tours:
             says: ui:facts.plain
             with:
               format: gzip
-              sizes: '5 bytes → 25 bytes · ratio 0.20 : 1'
+              sizes:
+                says: ui:size.lineWithRatio
+                with:
+                  from: { says: ui:size.bytes, with: { count: 5 } }
+                  to: { says: ui:size.bytes, with: { count: 25 } }
+                  ratio: { says: ui:size.ratio, with: { value: { number: 0.2, decimals: 2 } } }
         shot: compressed
         hold: 5600

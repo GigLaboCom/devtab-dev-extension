@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "jwt",
-  "facts": "a97a12fd74f7b799",
+  "facts": "5feb50ccc51c7eb1",
   "tours": {
     "main": {
       "source": "110e2147d674bbbc",
@@ -14,13 +14,13 @@
     "sign": {
       "source": "10ae0d86fc3d03f3",
       "checkpoints": {
-        "signed": "89158a9392a32084"
+        "signed": "18ca359cd4a8461a"
       }
     }
   },
   "pages": {
     "en": {
-      "front": "6b20201625a6a757",
+      "front": "a976b5372d7e817d",
       "sections": {
         "_top": {
           "text": "0cfbccb023b35384",
@@ -57,7 +57,7 @@
       }
     },
     "ru": {
-      "front": "ba32304d9b7e3aba",
+      "front": "9f6c5fab150361b1",
       "sections": {
         "_top": {
           "text": "53af425239501ed5",

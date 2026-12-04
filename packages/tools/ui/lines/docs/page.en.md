@@ -29,8 +29,10 @@ The steps that change the number of lines, {{ui:steps.split}}, {{ui:steps.filter
 and how many went out. {{ui:panes.useAsInput}} puts the result into the input and turns every step off, for a second
 pass in another order.
 
-A short text is processed on every change. A large one is processed in a background worker
-{{facts.limits.SETTLE_MS}} ms after the last change, so the page keeps answering.
+A text of up to {{facts.limits.LIMITS.liveLines}} lines and {{facts.limits.LIMITS.liveChars}} characters is processed
+on every change. A larger one is processed in a background worker {{facts.limits.SETTLE_MS}} ms after the last change,
+so the page keeps answering. The tool takes up to {{facts.limits.LIMITS.maxLines}} lines and
+{{facts.limits.LIMITS.maxChars}} characters.
 
 ## Step by step {#steps}
 

@@ -58,6 +58,7 @@
     "size": "Taille",
     "base64Length": "Longueur en Base64",
     "declaredType": "Type déclaré",
+    "typeValue": "{name} ({mime})",
     "ofFile": "Informations sur le fichier",
     "ofDecoded": "Informations sur le fichier décodé"
   },

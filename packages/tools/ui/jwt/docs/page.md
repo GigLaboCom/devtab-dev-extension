@@ -17,7 +17,7 @@ params:
       label: ui:options.compact
       shot: signed
     signSecretFormat:
-      label: ui:options.secretFormat
+      label: ui:options.signingSecretFormat
       values:
         text: ui:options.textUtf8
         base64: Base64

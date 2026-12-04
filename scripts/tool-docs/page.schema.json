@@ -72,8 +72,8 @@
         },
         "limits": {
           "type": "array",
-          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
-          "description": "The limits `{{facts.limits}}` lists, by the name of their constant in the tool's logic, in this order."
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*(\\.[a-z][A-Za-z0-9]*)?$" },
+          "description": "The limits `{{facts.limits}}` lists, by the name of their constant in the tool's logic (a field of its LIMITS object: `LIMITS.maxLines`), in this order."
         },
         "related": {
           "type": "array",

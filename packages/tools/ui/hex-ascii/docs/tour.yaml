@@ -29,9 +29,10 @@ tours:
         shot: plain
         hold: 5000
       - id: format
-        do: press
+        do: choose
         at: ui:options.format
-        keys: s
+        # The option is named by the format and its sample: «Spaced — 48 65 6c».
+        option: { name: [ui:formats.spaced, ' — 48 65 6c'], role: option }
         expect:
           - at: doc:output
             value: 48 65 6c 6c 6f 2c 20 77 6f 72 6c 64

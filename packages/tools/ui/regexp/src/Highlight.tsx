@@ -74,6 +74,7 @@ export interface HighlightProps {
 }
 
 export const Highlight = ({ text, segments, matches, selected, onSelect }: HighlightProps): ReactElement => {
+  const TEXT = useText(WORDS);
   const region = useRef<HTMLDivElement>(null);
   // The chunks' segments, sliced once per result: a chunk keeps its props (and is not rendered again) as more come.
   const slices = useMemo(() => {
@@ -141,7 +142,7 @@ export const Highlight = ({ text, segments, matches, selected, onSelect }: Highl
     <div
       ref={region}
       role="region"
-      aria-label="Matches in text"
+      aria-label={TEXT.panes.matchesInText}
       data-built={shown === chunks ? 'all' : `${shown}/${chunks}`}
       className="cn-textarea h-90 overflow-auto font-mono text-code break-words whitespace-pre-wrap [tab-size:4]">
       {parts}

@@ -124,6 +124,6 @@ params:
         custom: ui:choices.joinWith.custom
     joinCustom:
       label: ui:options.customJoinSeparator
-  limits: [SETTLE_MS]
+  limits: [LIMITS.maxLines, LIMITS.maxChars, LIMITS.liveLines, LIMITS.liveChars, SETTLE_MS]
   related: [case, text-diff, string-inspector, json-csv, random-string]
 ---

@@ -35,6 +35,7 @@
     "signingSecret": "Signing secret",
     "showSigningSecret": "Show signing secret",
     "hideSigningSecret": "Hide signing secret",
+    "signingSecretFormat": "Signing secret format",
     "signedToken": "Signed token",
     "decodeIt": "Decode it"
   },

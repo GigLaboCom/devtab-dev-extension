@@ -2,7 +2,7 @@
 title: Markdown preview, offline and safe
 description: 'See how Markdown renders: headings, tables, code, task lists. Nothing in it is loaded or run, and the text never leaves your computer.'
 draft: true
-keywords: [markdown preview, markdown viewer, markdown to html, readme preview, gfm preview, online markdown editor]
+keywords: [markdown preview, markdown viewer, markdown to html, readme preview, gfm preview, markdown editor]
 params:
   keyphrases: [markdown preview, markdown to html]
 ---

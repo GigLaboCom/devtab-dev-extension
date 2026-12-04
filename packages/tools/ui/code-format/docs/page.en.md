@@ -2,9 +2,9 @@
 title: Code formatter for JavaScript, CSS, HTML, XML and more
 description: 'Format JavaScript, TypeScript, CSS, HTML, XML, Markdown and YAML in a browser tab with Prettier. Errors name the line; the code is never sent anywhere.'
 draft: true
-keywords: [code formatter, prettier online, javascript formatter, css formatter, html formatter, xml formatter, beautify code]
+keywords: [code formatter, prettier formatter, javascript formatter, css formatter, html formatter, xml formatter, beautify code]
 params:
-  keyphrases: [code formatter, prettier online]
+  keyphrases: [code formatter, prettier formatter]
 ---
 
 # Code formatter for JavaScript, CSS, HTML, XML and more

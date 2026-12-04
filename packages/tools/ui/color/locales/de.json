@@ -38,7 +38,8 @@
     "nonText": "UI-Komponenten und Grafiken",
     "pass": "Ja",
     "fail": "Nein",
-    "list": "WCAG-Prüfungen"
+    "list": "WCAG-Prüfungen",
+    "ratio": "{value}:1"
   },
   "swatch": {
     "none": "Keine Farbe",

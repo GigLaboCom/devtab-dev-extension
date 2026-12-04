@@ -35,6 +35,7 @@
     "signingSecret": "Секрет для подписи",
     "showSigningSecret": "Показать секрет для подписи",
     "hideSigningSecret": "Скрыть секрет для подписи",
+    "signingSecretFormat": "Формат секрета для подписи",
     "signedToken": "Подписанный токен",
     "decodeIt": "Декодировать его"
   },

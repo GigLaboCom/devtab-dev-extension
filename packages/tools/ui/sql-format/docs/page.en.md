@@ -4,7 +4,7 @@ description: 'Format SQL queries for reading: one clause per line, keyword case 
 draft: true
 keywords: [sql formatter, format sql, sql beautifier, pretty print sql, postgresql formatter, mysql formatter]
 params:
-  keyphrases: [sql formatter, format sql online]
+  keyphrases: [sql formatter, format sql]
 ---
 
 # SQL formatter for 14 dialects

@@ -2,7 +2,7 @@
 title: HTML preview without scripts
 description: 'See how pasted HTML looks with its styles: an email, a template, a server response. Scripts never run and nothing loads from the network.'
 draft: true
-keywords: [html preview, html viewer, render html, preview html email, html email preview, view html online]
+keywords: [html preview, html viewer, render html, preview html email, html email preview, view html]
 params:
   keyphrases: [html preview, html viewer]
 ---
