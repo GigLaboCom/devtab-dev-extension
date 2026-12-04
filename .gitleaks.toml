@@ -43,3 +43,11 @@ paths = ['''(^|/)packages/licence/testdata/[^/]+\.json$''']
 description = "The sample token of the JWT tool's tours and their snapshots"
 targetRules = ["jwt"]
 paths = ['''(^|/)packages/tools/ui/jwt/docs/(fixtures|snapshots)/[^/]+$''']
+
+# The generators' documentation (their tours, D74): the page's randomness is seeded (env.seed of tour.yaml), so the
+# tours check and snapshot exact made-up passwords and strings that no one uses. Only the generic rule, only the
+# snapshots of those three tools.
+[[allowlists]]
+description = "The seeded output of the generators' tours, in their text snapshots"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)packages/tools/ui/(password|password-hash|random-string)/docs/snapshots/[^/]+\.yml$''']
