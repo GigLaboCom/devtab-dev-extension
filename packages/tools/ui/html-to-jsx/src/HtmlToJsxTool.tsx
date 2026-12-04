@@ -209,6 +209,7 @@ const HtmlToJsxBody = ({ input: initial, host, restore }: ToolProps): ReactEleme
         <ToolPane label="HTML" htmlFor="html-to-jsx-input">
           <Textarea
             id="html-to-jsx-input"
+            data-doc="input"
             className={code}
             spellCheck={false}
             placeholder='<div class="card">Hello</div>'
@@ -238,8 +239,9 @@ const HtmlToJsxBody = ({ input: initial, host, restore }: ToolProps): ReactEleme
         <ToolPane
           label="JSX"
           htmlFor="html-to-jsx-output"
+          doc="result"
           actions={<CopyButton variant="ghost" size="sm" value={output} onCopied={copied} />}>
-          <ResultField id="html-to-jsx-output" className={code} spellCheck={false} value={output} />
+          <ResultField id="html-to-jsx-output" data-doc="result" className={code} spellCheck={false} value={output} />
           {notes.length === 0 ? (
             <ToolMessage data-part="note" />
           ) : (

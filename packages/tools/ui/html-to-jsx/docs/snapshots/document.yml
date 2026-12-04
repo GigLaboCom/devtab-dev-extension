@@ -1,0 +1,10 @@
+- checkbox "Wrap in a component"
+- text: Wrap in a component HTML
+- textbox "HTML":
+  - /placeholder: <div class="card">Hello</div>
+  - text: <!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <title>Sign in</title> </head> <body> <h1>Sign in</h1> <svg viewBox="0 0 24 24" width="24"><path stroke-width="2" fill-rule="evenodd" d="M4 12h16"/></svg> </body> </html>
+- status
+- text: JSX
+- button "Copy"
+- textbox "JSX": <> <h1>Sign in</h1> <svg viewBox="0 0 24 24" width="24"> <path strokeWidth="2" fillRule="evenodd" d="M4 12h16" /> </svg> </>
+- status: Converted the contents of <body>; <head> and the doctype were left out.
