@@ -1,0 +1,17 @@
+- radiogroup "Unit":
+  - radio "Words" [checked]
+  - radio "Sentences"
+  - radio "Paragraphs"
+- text: Count
+- textbox "Count": "3"
+- checkbox "Start with \"Lorem ipsum…\"" [checked]
+- text: Start with "Lorem ipsum…"
+- radiogroup "Format":
+  - radio "Plain text" [checked]
+  - radio "HTML"
+- button "Generate"
+- text: Result
+- button "Copy"
+- textbox "Result": Lorem ipsum dolor
+- status: 3 words · 17 characters
+- paragraph: "History keeps the settings, not the text: an entry opens with a new text."
