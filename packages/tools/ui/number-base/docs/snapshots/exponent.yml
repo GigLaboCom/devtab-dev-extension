@@ -1,0 +1,38 @@
+- text: Negative numbers
+- combobox "Negative numbers": Minus sign
+- text: Width
+- combobox "Width" [disabled]: 32 bits
+- checkbox "Uppercase"
+- text: Uppercase
+- checkbox "Group digits"
+- text: Group digits
+- checkbox "Prefixes"
+- text: Prefixes Binary
+- textbox "Binary":
+  - /placeholder: "0b1010"
+- button "Copy binary" [disabled]
+- status
+- text: Octal
+- textbox "Octal":
+  - /placeholder: "0o12"
+- button "Copy octal" [disabled]
+- status
+- text: Decimal
+- textbox "Decimal" [invalid]:
+  - /placeholder: "10"
+  - text: "1e3"
+- button "Copy decimal" [disabled]
+- status:
+  - paragraph: "Column 2: only whole numbers: exponent notation (1e3) is not supported"
+- text: Hexadecimal
+- textbox "Hexadecimal":
+  - /placeholder: "0xa"
+- button "Copy hexadecimal" [disabled]
+- status
+- text: Base
+- textbox "Base": "36"
+- textbox "Number in base 36":
+  - /placeholder: a
+- button "Copy base 36" [disabled]
+- status
+- status

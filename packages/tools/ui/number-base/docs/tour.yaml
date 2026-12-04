@@ -1,0 +1,107 @@
+# The Number Bases tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 2 (main), 4 (grouping) and 5 (errors) of the tool's
+# specification §2. The Base field is named by its number field's label, «Number in base 36»: the field «Base» beside it
+# holds N. A field's message has no name of its own, so the errors are looked for on the whole page.
+version: 1
+tool: number-base
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: hex
+        do: paste
+        at: ui:fields.hexadecimal
+        text: '0xFF'
+        expect:
+          - at: ui:fields.binary
+            value: '11111111'
+          - at: ui:fields.octal
+            value: '377'
+          - at: ui:fields.decimal
+            value: '255'
+          - at:
+              at: ui:fields.baseNumberN
+              with:
+                n: 36
+            value: '73'
+        shot: converted
+        hold: 4700
+      - id: twos
+        do: choose
+        at: ui:options.negative
+        option: ui:options.twos
+        expect:
+          - at: ui:options.width
+            state: enabled
+        hold: 4900
+      - id: decimal
+        do: paste
+        at: ui:fields.decimal
+        text: '-2147024891'
+        expect:
+          - at: ui:fields.hexadecimal
+            value: '80070005'
+          - at: ui:details.label
+            says: '2147942405'
+        shot: twos-complement
+        hold: 4900
+      - id: copy
+        do: click
+        at: ui:fields.copyHexadecimal
+        expect:
+          - copied: '80070005'
+        hold: 4000
+  - id: grouping
+    steps:
+      - id: commas
+        do: paste
+        at: ui:fields.decimal
+        text: '1,000,000'
+        expect:
+          - at: ui:fields.binary
+            value: '11110100001001000000'
+        hold: 5400
+      - id: group
+        do: click
+        at: ui:options.grouped
+        expect:
+          - at: ui:options.grouped
+            state: checked
+          - at: ui:fields.binary
+            value: '1111 0100 0010 0100 0000'
+        shot: grouped
+        hold: 5400
+  - id: errors
+    steps:
+      - id: fraction
+        do: paste
+        at: ui:fields.decimal
+        text: '12.5'
+        expect:
+          - at: doc:page
+            says: ui:errors.column
+            with:
+              column: 3
+              message: ui:errors.fraction
+          - at: ui:fields.binary
+            value: ''
+        shot: fraction
+        hold: 5900
+      - id: exponent
+        do: paste
+        at: ui:fields.decimal
+        text: '1e3'
+        expect:
+          - at: doc:page
+            says: ui:errors.column
+            with:
+              column: 2
+              message: ui:errors.exponent
+        shot: exponent
+        hold: 5600
