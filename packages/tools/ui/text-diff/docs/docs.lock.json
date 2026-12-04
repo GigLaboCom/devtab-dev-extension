@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "tool": "text-diff",
+  "facts": "58a16458eed48399",
+  "tours": {},
+  "pages": {
+    "en": {
+      "front": "54a8434708386287",
+      "sections": {
+        "_top": {
+          "text": "05ad838b1e686fc4",
+          "refs": "3c8ac390f906fe5e"
+        },
+        "how": {
+          "text": "e75a84e1516792f1"
+        },
+        "privacy": {
+          "text": "30f2b5a4b1ffe292",
+          "refs": "4650a78357f15afb"
+        },
+        "related": {
+          "text": "a80875a5ef6ed01d",
+          "refs": "7f8b85dbb5bbf36c"
+        }
+      }
+    }
+  }
+}
