@@ -1,0 +1,70 @@
+- radiogroup "Mode":
+  - radio "Encode"
+  - radio "Decode"
+  - radio "Parse" [checked]
+- text: URL
+- textbox "URL":
+  - /placeholder: https://example.com/path?query=value#fragment
+  - text: https://api.example.com/search?q=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82&page=2&tag=a&tag=b
+- status
+- text: Normalized URL
+- status "Normalized URL": https://api.example.com/search?q=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82&page=2&tag=a&tag=b
+- button "Copy"
+- text: Scheme
+- status "Scheme": "https:"
+- button "Copy Scheme"
+- text: Username
+- status "Username": empty
+- text: Password
+- status "Password": empty
+- text: Host
+- status "Host": api.example.com
+- button "Copy Host"
+- text: Port
+- status "Port": "443"
+- text: default
+- button "Copy Port"
+- text: Origin
+- status "Origin": https://api.example.com
+- button "Copy Origin"
+- text: Path
+- status "Path": /search
+- button "Copy Path"
+- text: Query
+- status "Query": "?q=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82&page=2&tag=a&tag=b"
+- button "Copy Query"
+- text: Fragment
+- status "Fragment": empty
+- text: Query parameters (4)
+- button "Copy JSON"
+- table "Query parameters":
+  - rowgroup:
+    - row "# Name Value":
+      - columnheader "#"
+      - columnheader "Name"
+      - columnheader "Value"
+  - rowgroup:
+    - row "1 q Привет Copy value of q":
+      - cell "1"
+      - cell "q"
+      - cell "Привет Copy value of q":
+        - text: Привет
+        - button "Copy value of q"
+    - row "2 page 2 Copy value of page":
+      - cell "2"
+      - cell "page"
+      - cell "2 Copy value of page":
+        - text: "2"
+        - button "Copy value of page"
+    - row "3 tag a Copy value of tag":
+      - cell "3"
+      - cell "tag"
+      - cell "a Copy value of tag":
+        - text: a
+        - button "Copy value of tag"
+    - row "4 tag b Copy value of tag":
+      - cell "4"
+      - cell "tag"
+      - cell "b Copy value of tag":
+        - text: b
+        - button "Copy value of tag"
