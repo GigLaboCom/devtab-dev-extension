@@ -63,6 +63,9 @@ export const WORDS = wordsOf(area, {
     gib: (m: Message, value: string) => m({ value }),
     tib: (m: Message, value: string) => m({ value }),
   },
+  facts: {
+    typeValue: (m: Message, name: string, mime: string) => m({ name, mime }),
+  },
   entry: {
     linesOf: (m: Message, length: number) => m({ length: String(length) }),
   },
@@ -120,6 +123,10 @@ export const typeName = ({ TEXT }: Speech, type: FileType): string => {
   const names = (type.id === 'by-name' ? TEXT.named : TEXT.types) as Readonly<Record<string, string>>;
   return names[type.id === 'by-name' ? type.name : type.id] ?? type.name;
 };
+
+/** A type in the facts: its name and its MIME type, «PDF document (application/pdf)». */
+export const typeValue = (speech: Speech, type: FileType): string =>
+  speech.TEXT.facts.typeValue(typeName(speech, type), type.mime);
 
 /** «a PDF document» in English — the article the name is read aloud with; other languages name the type as it is. */
 const typeInSentence = (speech: Speech, type: FileType): string =>

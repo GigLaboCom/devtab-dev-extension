@@ -286,7 +286,7 @@ const ColorBody = ({ input: initial, host, restore }: ToolProps): ReactElement =
             <ContrastSample foreground={ratio.foreground} background={ratio.background} />
             <div className="flex min-w-60 flex-1 flex-col gap-2">
               <p className="m-0 text-lg font-semibold tabular-nums" data-ratio data-doc="ratio">
-                {ratioWords(ratio, code)}
+                {ratioWords(TEXT, ratio, code)}
               </p>
               {ratio.foregroundBlended && (
                 <ToolMessage>{TEXT.messages.foregroundBlended(ratio.foreground)}</ToolMessage>

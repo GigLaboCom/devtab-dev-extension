@@ -38,7 +38,8 @@
     "nonText": "Componentes de interfaz y gráficos",
     "pass": "Sí",
     "fail": "No",
-    "list": "Comprobaciones WCAG"
+    "list": "Comprobaciones WCAG",
+    "ratio": "{value}:1"
   },
   "swatch": {
     "none": "Sin color",

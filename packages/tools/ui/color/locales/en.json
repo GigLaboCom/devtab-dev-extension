@@ -38,7 +38,8 @@
     "nonText": "UI components and graphics",
     "pass": "Pass",
     "fail": "Fail",
-    "list": "WCAG checks"
+    "list": "WCAG checks",
+    "ratio": "{value}:1"
   },
   "swatch": {
     "none": "No colour",

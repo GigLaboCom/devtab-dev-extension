@@ -27,7 +27,7 @@ import {
   sayWords,
   shownWords,
   sizeWords,
-  typeName,
+  typeValue,
 } from './text';
 import { useLocale, useText } from '@workspace/i18n/react';
 import {
@@ -546,7 +546,7 @@ const Base64FileBody = ({ input: initial, host, restore }: ToolProps): ReactElem
     source && described
       ? [
           ...(fileFacts !== null ? ([['File', TEXT.facts.file, fileFacts]] as Fact[]) : []),
-          ['Type', TEXT.facts.type, `${typeName(speech, described.type)} (${described.type.mime})`],
+          ['Type', TEXT.facts.type, typeValue(speech, described.type)],
           ['Size', TEXT.facts.size, sizeWords(speech, source.file.size)],
           ['Base64 length', TEXT.facts.base64Length, typeValid ? charactersWords(speech, length) : '—'],
         ]
@@ -554,7 +554,7 @@ const Base64FileBody = ({ input: initial, host, restore }: ToolProps): ReactElem
   const decodeFacts: Fact[] =
     decoded && decodedDescribed
       ? [
-          ['Type', TEXT.facts.type, `${typeName(speech, decodedDescribed.type)} (${decodedDescribed.type.mime})`],
+          ['Type', TEXT.facts.type, typeValue(speech, decodedDescribed.type)],
           ['Size', TEXT.facts.size, sizeWords(speech, decoded.size)],
           ...(decoded.header?.declaredMime
             ? ([['Declared type', TEXT.facts.declaredType, decoded.header.declaredMime]] as Fact[])

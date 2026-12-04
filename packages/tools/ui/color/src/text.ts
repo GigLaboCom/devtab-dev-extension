@@ -42,6 +42,7 @@ export const WORDS = wordsOf(
       pageKeyword: (m: Message, keyword: string) => m({ keyword }),
     },
     restore: { opened: (m: Message, label: string) => m({ label }) },
+    checks: { ratio: (m: Message, value: string) => m({ value }) },
     entry: { on: (m: Message, color: string, background: string) => m({ color, background }) },
   },
   // A sample of what to type: never translated.
@@ -80,5 +81,7 @@ export const gamutWords = (TEXT: ColorText, f: Formats): string => {
 };
 
 /** The contrast ratio as the language writes it, floored to two decimals as the logic does: «4,54:1». */
-export const ratioWords = (ratio: Contrast, code: LocaleCode): string =>
-  `${formatNumber(Number.parseFloat(ratio.shown), { minimumFractionDigits: 2, maximumFractionDigits: 2 }, code)}:1`;
+export const ratioWords = (TEXT: ColorText, ratio: Contrast, code: LocaleCode): string =>
+  TEXT.checks.ratio(
+    formatNumber(Number.parseFloat(ratio.shown), { minimumFractionDigits: 2, maximumFractionDigits: 2 }, code),
+  );
