@@ -42,7 +42,8 @@
     "tours": "node scripts/e2e-tours.mjs",
     "tool-docs": "node scripts/tool-docs.mjs",
     "doc-markers": "node scripts/doc-markers.mjs",
-    "test:tool-docs": "node --test scripts/tool-docs.test.mjs scripts/doc-markers.test.mjs scripts/docs-out-of-build.test.mjs",
+    "test:tool-docs": "node --test scripts/tool-docs.test.mjs scripts/doc-markers.test.mjs scripts/docs-out-of-build.test.mjs scripts/tool-docs/media/media.test.mjs",
+    "tool-films": "node scripts/tool-docs/media/render.mjs",
     "package": "bash scripts/package.sh",
     "icons": "node scripts/generate-icons.mjs",
     "check": "pnpm lint && pnpm format:check && pnpm type-check && pnpm build && pnpm test && pnpm test:mock-backend && pnpm test:check-changed && pnpm test:tool-docs && pnpm tool-docs --check && pnpm doc-markers && pnpm validate:build && pnpm validate:growth && pnpm validate:licences"

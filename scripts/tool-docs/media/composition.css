@@ -1,0 +1,85 @@
+/* The film's look. The faces are the product's (packages/dna/fonts, IBM Plex Sans, SIL OFL), served by render.mjs. */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 500;
+  src: url('fonts/IBMPlexSans-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 600;
+  src: url('fonts/IBMPlexSans-SemiBold.woff2') format('woff2');
+}
+
+:root {
+  /* the backdrop the product's window floats on */
+  --backdrop-top: #eef1f6;
+  --backdrop-bottom: #dfe4ec;
+  /* the outline of the step's target and the click's ring */
+  --highlight: #2f6fec;
+  --caption-bg: rgba(20, 24, 33, 0.9);
+  --caption-fg: #ffffff;
+  --caption-count: rgba(255, 255, 255, 0.62);
+}
+
+html,
+body {
+  margin: 0;
+  width: 1600px;
+  height: 1000px;
+  overflow: hidden;
+  background: var(--backdrop-bottom);
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+}
+
+#caption {
+  position: absolute;
+  left: 50%;
+  bottom: 38px;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: 1360px;
+  width: max-content;
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 16px 30px 17px;
+  border-radius: 16px;
+  background: var(--caption-bg);
+  color: var(--caption-fg);
+  font: 500 31px/1.32 'IBM Plex Sans';
+  letter-spacing: -0.005em;
+  box-shadow: 0 8px 28px rgba(15, 20, 30, 0.22);
+}
+
+#caption[hidden] {
+  display: none;
+}
+
+#caption .count {
+  flex: none;
+  font-weight: 600;
+  font-size: 24px;
+  color: var(--caption-count);
+  font-variant-numeric: tabular-nums;
+}
+
+#caption .count:empty {
+  display: none;
+}
+
+#caption .text {
+  min-width: 0;
+  max-width: 1220px;
+  overflow: hidden;
+  text-wrap: balance;
+}
+
+#caption.title {
+  font-weight: 600;
+  font-size: 34px;
+}

@@ -69,22 +69,36 @@ const normalize = text =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** The words a reference stands for in the run's language: a message of a catalogue, filled with its parameters. */
+/** A parameter's value in the run's language: a message (`ui:<key>`), a quantity (`{ quantity, unit }`, as Intl writes it
+ * with the unit's long name — `40 minutes`, `40 минут`), or the value as it is. */
+const parameterOf = (value, words) => {
+  if (typeof value === 'string') return wordsOf(value, null, words);
+  if (value && typeof value === 'object')
+    return new Intl.NumberFormat((words.code ?? SOURCE).replace(/_/g, '-'), {
+      style: 'unit',
+      unit: value.unit,
+      unitDisplay: 'long',
+    }).format(value.quantity);
+  return value;
+};
+
+/**
+ * The words a reference stands for in the run's language: a message of a catalogue, filled with its parameters.
+ * `words`: `{ ui, kit, code }` — the catalogues of the language `code` (English when it is not given).
+ */
 export const wordsOf = (ref, params, words) => {
   const m = /^(ui|kit):(.+)$/.exec(ref);
   if (!m) return ref;
   const message = words[m[1]][m[2]];
   if (message === undefined) throw new Error(`no ${ref} in the ${m[1] === 'ui' ? 'tool’s' : 'kit’s'} catalogue`);
   const filled = params
-    ? Object.fromEntries(
-        Object.entries(params).map(([k, v]) => [k, typeof v === 'string' ? wordsOf(v, null, words) : v]),
-      )
+    ? Object.fromEntries(Object.entries(params).map(([k, v]) => [k, parameterOf(v, words)]))
     : undefined;
-  return fill(message, filled, SOURCE);
+  return fill(message, filled, words.code ?? SOURCE);
 };
 
 /** A target as a Playwright locator inside `scope`. */
-const locate = (scope, target, words) => {
+export const locate = (scope, target, words) => {
   const t = typeof target === 'string' ? { at: target } : target;
   const root = t.in ? locate(scope, t.in, words) : scope;
   const [, kind, name] = /^(ui|kit|doc):(.+)$/.exec(t.at);
@@ -100,7 +114,7 @@ const locate = (scope, target, words) => {
 const describe = target => (typeof target === 'string' ? target : JSON.stringify(target));
 
 /** Repeats `probe` until it says ok, a turn apart, up to HANG_TURNS turns: `{ ok, got, turns }`. */
-const until = async (page, probe) => {
+export const until = async (page, probe) => {
   let last;
   for (let turn = 0; turn < HANG_TURNS; turn++) {
     last = await probe();
@@ -111,14 +125,14 @@ const until = async (page, probe) => {
 };
 
 /** Exactly one element, visible: `{ ok, got }`. */
-const single = async locator => {
+export const single = async locator => {
   const n = await locator.count();
   if (n !== 1) return { ok: false, got: `${n} elements` };
   return (await locator.isVisible()) ? { ok: true } : { ok: false, got: 'one element, not visible' };
 };
 
 /** Does an expectation hold now? `{ ok, got }` — `got` says what the page shows instead. */
-const holds = async (page, expectation, words) => {
+export const holds = async (page, expectation, words) => {
   const { at, says, value, state, copied } = expectation;
   if (copied !== undefined) {
     const all = await page.evaluate(() => window.__tourCopied ?? []);
@@ -190,7 +204,7 @@ const stableSnapshot = async (page, volatile, words) => {
 };
 
 /** The init script of a tour's page: the clipboard recorded, the randomness seeded when the tour says so. */
-const pageSetup = seed => {
+export const pageSetup = seed => {
   const copied = [];
   Object.defineProperty(window, '__tourCopied', { value: copied });
   if (navigator.clipboard)
@@ -331,7 +345,7 @@ export const runTourChecks = async ({
   for (const id of ids) {
     const tours = readTour(root, id);
     const ui = readCatalogues(join(toolDir(root, id), 'locales'));
-    const words = { ui: ui[SOURCE], kit: kit[SOURCE] };
+    const words = { ui: ui[SOURCE], kit: kit[SOURCE], code: SOURCE };
     const lock = readLock(root, id);
     const state = join(root, '.state/tours', id);
     rmSync(state, { recursive: true, force: true });
@@ -408,7 +422,7 @@ export const runTourChecks = async ({
   return ids;
 };
 
-const loadPlaywright = () => {
+export const loadPlaywright = () => {
   for (const dir of [process.env.PLAYWRIGHT_DIR, join(ROOT, '.state/e2e/node')].filter(Boolean)) {
     try {
       return createRequire(join(resolve(dir), 'package.json'))('playwright');

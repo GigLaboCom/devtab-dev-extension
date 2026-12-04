@@ -57,7 +57,7 @@ tours:
           - at: ui:panes.result
             value: '{"id":7,"ok":true,"tags":["b","a"]}'
         shot: minified
-        hold: 3400
+        hold: 3900
       - id: copy
         do: click
         at:

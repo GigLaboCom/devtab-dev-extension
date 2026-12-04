@@ -131,6 +131,16 @@ and the settings by reference, `{{ui:<key>}}`, `{{facts.settings}}`), their fixt
   setting, what changed against the lock) and `pnpm doc-markers` without a browser; the tours in the built extension —
   `pnpm test:e2e -- --only=tours`, or `pnpm tours [-- --repeat=2] [--accept]`. A tour that breaks fails; a page that
   changed while its tours pass is printed against the lock, and `--accept` takes it after a look.
+- **Films.** `pnpm tool-films [<dist>] [--only=<id>] [--langs=en,ru] [--out=<dir>] [--repeat=2]`
+  (`scripts/tool-docs/media/render.mjs`) films each tool's tour marked `film` in every language that has a page: the free
+  edition (built with `DEVTAB_VARIANT=edition:fixedFree` and `DEVTAB_OUT_DIR`, default `.state/dist-free`; a build whose
+  history line is not the free one is refused), captured on the page's fake clock frame by frame (`capture.mjs`),
+  edited as data (`timeline.mjs`: the camera, the pointer, the outline of each step's target, the step's caption from
+  `page.<code>.md`), drawn by `composition.html` under a made-up origin without the network, encoded by ffmpeg — an mp4,
+  its `.vtt` and a WebP poster, named by their hashes, and `media.json`. The captions are checked in code (the product's
+  face, two lines at most, inside the frame); a step's `hold` must give its caption the time to read it in every
+  language of the pages. `--repeat=2` films everything twice and fails unless the bytes are the same. The films are
+  never committed here.
 
 ## Defaults
 
