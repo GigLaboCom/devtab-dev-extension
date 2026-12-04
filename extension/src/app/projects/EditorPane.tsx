@@ -40,6 +40,11 @@
  * again when the file is shown, saved or HEAD moves; edits in between are carried over by the module. «History of these
  * lines» asks the Commits view for the commits that changed the lines the selection covers (`onShowBlock`). Neither for
  * a secret, nor without a companion that lists the methods.
+ *
+ * A long action of git (D77, ./gitActivity.ts): what waits to be saved is written before one that rewrites files, the
+ * file takes no edit while one runs, and once it ends the file is read again — the disk's text taken when nothing was
+ * unsaved, the conflict's choices when something was; a file the branch does not have is closed and said («not on this
+ * branch»), or, with an unsaved edit, stays open with the question (save it as a new file, or discard it and close).
  */
 import { byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
@@ -53,7 +58,7 @@ import { runStripCommand, viewChoice } from '../editor/strip';
 import { EDITOR_TEXT } from '../editor/text';
 import { useEditorCompletion } from '../editor/useEditorCompletion';
 import { useEditorIndent } from '../editor/useEditorIndent';
-import { routeHash } from '../route';
+import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { labelOf, languageOfFile } from '@src/compare/languages';
 import { DEFAULT_PROFILE, DEFAULT_PROFILE_NAME, chooseForProject, nameOf } from '@src/editorSettings/profiles';
@@ -189,6 +194,11 @@ export const EditorPane = ({
   const pendingReveal = useRef(reveal);
   const loading = useRef(false);
   const session = useRef('');
+  // A long action of git running (D77): the file takes no edit meanwhile.
+  const activity = workspace.activity;
+  const busy = activity.running !== null;
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
   const frameKeysRef = useRef(frameKeys);
   frameKeysRef.current = frameKeys;
 
@@ -392,7 +402,12 @@ export const EditorPane = ({
         // The diff already holds the file on its right side: the editor shows it alone, with no new text.
         request(id => ({ type: 'viewer/set-mode', id, mode: 'file' }));
         post({ type: 'viewer/set-editable', side: 'old', editable: false, focus: false });
-        post({ type: 'viewer/set-editable', side: 'new', editable: readOnly === null, focus: false });
+        post({
+          type: 'viewer/set-editable',
+          side: 'new',
+          editable: readOnly === null && !busyRef.current,
+          focus: false,
+        });
         indentRef.current.setProject(settings);
       } else {
         const editorSettings = openIndent({ new: file.text }, target, settings)?.new;
@@ -403,7 +418,8 @@ export const EditorPane = ({
             path: target,
             language,
             text: file.text,
-            readOnly: readOnly !== null,
+            // While an action of git runs (D77) the file takes no edit; it does once the action ends.
+            readOnly: readOnly !== null || busyRef.current,
             ...(editorSettings && { editor: editorSettings }),
           },
         }));
@@ -667,7 +683,7 @@ export const EditorPane = ({
           path: target,
           language: languageOf(target),
           text,
-          readOnly: false,
+          readOnly: busyRef.current,
           ...(editorSettings && { editor: editorSettings }),
         },
       }));
@@ -715,6 +731,94 @@ export const EditorPane = ({
     // The generation alone: what the file is opened with is followed by the opening itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [generation]);
+
+  // ---- a long action of git (D77) ----------------------------------------------------------------------------------
+  // What waits to be saved is written before an action that rewrites files (a switch, a pull, discarded changes).
+  const { beforeTree } = activity;
+  useEffect(() => beforeTree(() => autosave.current?.flush('auto') ?? Promise.resolve()), [beforeTree]);
+  // The file takes no edit while an action runs, and takes them again after (never taking the keyboard by itself).
+  useEffect(() => {
+    const shown = contentRef.current;
+    if ((shown.kind === 'file' && shown.readOnly === null) || shown.kind === 'compare')
+      post({ type: 'viewer/set-editable', side: 'new', editable: !busy, focus: false });
+  }, [busy, post]);
+  // A file the action took away: closed and said (`closed`), or — with an unsaved edit — asked about (`gone`).
+  const [closed, setClosed] = useState<string | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
+  useEffect(() => {
+    if (path) setClosed(null);
+    setGone(g => (g === path ? g : null));
+  }, [path]);
+  /** Closes the open file without writing it: it is not on this branch. */
+  const closeGone = useCallback(
+    (target: string) => {
+      const current = autosave.current;
+      autosave.current = null;
+      current?.dispose();
+      setGone(null);
+      setClosed(target);
+      go(routeHash({ section: 'projects', project: project.id }));
+    },
+    [project.id],
+  );
+  // The action ended: the open file is read again — taken from the disk when nothing was unsaved, a conflict when
+  // something was (the three choices); a diff is shown again. A file that is not there any more is closed, and one with
+  // an unsaved edit stays open with the question, its edit kept.
+  const seenSettled = useRef(activity.settled);
+  useEffect(() => {
+    if (activity.settled === seenSettled.current) return;
+    seenSettled.current = activity.settled;
+    if (!path || (view.kind !== 'file' && view.kind !== 'diff')) return;
+    let live = true;
+    const target = path;
+    const current = autosave.current;
+    backend.call('file.read', { project: project.id, path: target }).then(
+      async file => {
+        if (!live) return;
+        if (contentRef.current.kind === 'diff' || (contentRef.current.kind === 'file' && !current)) {
+          void load(target, view, () => live);
+          return;
+        }
+        if (contentRef.current.kind !== 'file' || !current || autosave.current !== current) return;
+        const mine = await read('new').catch(() => null);
+        if (!live || autosave.current !== current) return;
+        const outcome = current.reconcile({ text: file.text, hash: file.hash }, mine);
+        if (outcome === 'disk') showDisk(target, file.text);
+        if (outcome === 'saved') request(id => ({ type: 'viewer/mark-saved', id, side: 'new', text: file.text }));
+      },
+      async (error: unknown) => {
+        if (!live || !isCompanionError(error, 'not-found')) return;
+        const mine = current ? await read('new').catch(() => null) : null;
+        if (!live) return;
+        const unsaved =
+          current !== null && (current.state.kind !== 'saved' || (mine !== null && mine !== current.savedText));
+        if (!unsaved) return closeGone(target);
+        // Nothing is written to a path the branch does not have until the person says so.
+        autosave.current = null;
+        current.dispose();
+        setGone(target);
+      },
+    );
+    return () => {
+      live = false;
+    };
+    // The settling alone: what the file is opened with is read then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activity.settled]);
+  /** «Save as New File»: the unsaved text written where the file was, on this branch, and the file opened again. */
+  const saveGone = async (): Promise<void> => {
+    if (!gone) return;
+    const target = gone;
+    try {
+      const text = await read('new');
+      await backend.call('file.create', { project: project.id, path: target, text });
+      setGone(null);
+      workspace.refresh();
+      void load(target, { kind: 'file' }, () => true);
+    } catch (error) {
+      workspace.setError(errorLine(error, 'save', project.id));
+    }
+  };
 
   // The open file changed on disk: ours (the hash we wrote) is nothing; another's is taken by itself when nothing waits
   // to be saved, and meets a conflict otherwise.
@@ -1008,17 +1112,28 @@ export const EditorPane = ({
       {(conflict || content.kind === 'compare') && (
         <div className="kit-projects-conflict" role="alert">
           <span>{TEXT.conflictNotice}</span>
-          <Button size="sm" onClick={() => void keepMine()}>
+          <Button size="sm" disabled={busy} title={activity.busy ?? undefined} onClick={() => void keepMine()}>
             {TEXT.keepMine}
           </Button>
-          <Button size="sm" variant="outline" onClick={() => void applyExternal()}>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void applyExternal()}>
             {TEXT.applyExternal}
           </Button>
           {content.kind !== 'compare' && (
-            <Button size="sm" variant="ghost" onClick={() => void showComparison()}>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void showComparison()}>
               {TEXT.showComparison}
             </Button>
           )}
+        </div>
+      )}
+      {gone && gone === path && (
+        <div className="kit-projects-conflict" role="alert" data-gone="">
+          <span>{TEXT.progress.goneUnsaved(printable(gone))}</span>
+          <Button size="sm" disabled={busy} onClick={() => void saveGone()}>
+            {TEXT.progress.saveAsNew}
+          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => closeGone(gone)}>
+            {TEXT.progress.discardAndClose}
+          </Button>
         </div>
       )}
       {stripped && (
@@ -1059,7 +1174,14 @@ export const EditorPane = ({
         />
         {(content.kind === 'none' || content.kind === 'card' || editor.failed) && (
           <div className="kit-projects-card">
-            <p>{editor.failed ?? (content.kind === 'card' ? content.text : TEXT.noFile)}</p>
+            <p data-closed={closed && !path ? '' : undefined}>
+              {editor.failed ??
+                (content.kind === 'card'
+                  ? content.text
+                  : closed && !path
+                    ? TEXT.progress.notOnBranch(printable(closed))
+                    : TEXT.noFile)}
+            </p>
           </div>
         )}
       </div>

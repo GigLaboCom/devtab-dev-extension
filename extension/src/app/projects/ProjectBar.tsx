@@ -10,9 +10,12 @@
  * When the class then changes from elsewhere (the command run in Terminal: `project.changed`, `projects.changed`), that
  * note gives way to «writable now» / «read only now».
  * Making it read only is at once. Removing asks here first (the project leaves the list; its folder and history stay).
+ *
+ * While a long action of git runs (D77), its strip of progress stands under the bar (./GitProgress.tsx).
  */
 import { BranchMenu } from './BranchMenu';
 import { errorText, toneOf } from './errors';
+import { GitProgress } from './GitProgress';
 import { RemoveProjectDialog } from './RemoveProjectDialog';
 import { SaidNote } from './SaidNote';
 import { TEXT, printable } from './text';
@@ -186,6 +189,7 @@ export const ProjectBar = ({
           </Button>
         </div>
       </div>
+      <GitProgress activity={workspace.activity} />
       {said && <SaidNote said={said.said} tone={said.tone} kind={said.kind} />}
       {branchNote && (
         <SaidNote said={branchNote.said} tone={branchNote.tone} kind={branchNote.kind}>

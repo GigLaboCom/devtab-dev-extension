@@ -62,7 +62,9 @@ export const FileActions = ({
   const [said, setSaid] = useState<{ said: Said; tone: 'success' | 'error' | 'info' } | null>(null);
   const mine = project.class === 'mine';
   /** Why an action is inactive, or null when it is not. */
-  const why = (method: Method): string | null => (!mine ? TEXT.writeReadOnly : can(method) ? null : TEXT.notOffered);
+  // While an action of git runs (D77) no file is written: its words say why.
+  const busy = workspace.activity.busy;
+  const why = (method: Method): string | null => (!mine ? TEXT.writeReadOnly : !can(method) ? TEXT.notOffered : busy);
 
   const action = (
     method: Method,
@@ -93,7 +95,7 @@ export const FileActions = ({
 
   // Deleting: offered by a companion with a Trash; otherwise the button says why when pressed.
   const trash = workspace.trash;
-  const deleteReason = !mine ? TEXT.writeReadOnly : !path ? TEXT.noOpenFile : null;
+  const deleteReason = !mine ? TEXT.writeReadOnly : !path ? TEXT.noOpenFile : busy;
 
   // A dialog the menu asked for; deleting without a Trash says so, as the button does.
   useEffect(() => {

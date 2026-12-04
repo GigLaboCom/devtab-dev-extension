@@ -892,6 +892,39 @@
     "rowTags": ", tags: {names}"
   },
 
+  "progress": {
+    "label": "Git is working",
+    "busy": "Wait until git is done: {action}",
+    "oneAtATime": "Another git action is running. Wait until it’s done.",
+    "stillWorking": "Still working…",
+    "cannotCancel": "Git can’t be stopped halfway through this.",
+    "readOnly": "Edits wait until it’s done; you can still read and scroll.",
+    "smart": "Switching to {branch}, keeping your changes…",
+    "force": "Switching to {branch}, discarding your changes…",
+    "create": "Creating {branch}…",
+    "createCheckout": "Creating {branch} and switching to it…",
+    "restore": "Restoring {branch}…",
+    "rename": "Renaming {from} to {to}…",
+    "delete": "Deleting {branch}…",
+    "fetch": "Fetching from {remote}…",
+    "fetchAny": "Fetching…",
+    "pull": "Pulling from {remote}…",
+    "pullAny": "Pulling…",
+    "push": "Pushing to {remote}…",
+    "pushAny": "Pushing…",
+    "commit": "Committing to {branch}…",
+    "commitAny": "Committing…",
+    "undo": "Undoing the last commit…",
+    "discard": {
+      "one": "Discarding changes to {count} file…",
+      "other": "Discarding changes to {count} files…"
+    },
+    "notOnBranch": "{path} isn’t on this branch, so it was closed.",
+    "goneUnsaved": "{path} isn’t on this branch. Your unsaved changes are still here.",
+    "saveAsNew": "Save as New File",
+    "discardAndClose": "Discard and Close"
+  },
+
   "branches": {
     "title": "Branches",
     "buttonTitle": "Branches of this project: switch, make, rename or delete one",
@@ -967,6 +1000,24 @@
       "clash": "{name} clashes with a branch’s folder: feature and feature/x can’t both be branches.",
       "remote-name": "{name} is the name of a remote’s branch. Choose another one."
     },
+    "overwriteTitle": "Your Changes Would Be Overwritten",
+    "overwriteBody": "Checking out {branch} would overwrite your changes to these files:",
+    "smartRun": "Smart Checkout",
+    "smartHint": "Smart Checkout hides your changes, switches, and brings them back.",
+    "forceRun": "Force Checkout",
+    "forceWarning": {
+      "one": "Your changes to {count} file will be discarded; they stay in Local History.",
+      "other": "Your changes to {count} files will be discarded; they stay in Local History."
+    },
+    "dontRun": "Don’t Checkout",
+    "smartBack": "Your changes came back.",
+    "smartConflicts": "Your changes to {paths} came back with conflicts. They’re also kept in the stash: resolve the conflicts, then drop it (git stash drop). To see where things stand:",
+    "forceKept": "Some of them couldn’t be copied to Local History, so they’re also kept in the stash.",
+    "forceDiscarded": {
+      "one": "Your changes to {count} file were discarded; they’re in Local History.",
+      "other": "Your changes to {count} files were discarded; they’re in Local History."
+    },
+    "modesNotOffered": "This companion can’t do Smart or Force Checkout yet.",
     "switching": "Switching to {branch}…",
     "checkedOut": "Checked out {branch}.",
     "checkedOutNew": "Checked out new branch {branch}, tracking {upstream}.",

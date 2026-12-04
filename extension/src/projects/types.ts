@@ -145,6 +145,9 @@ export type GraphLimits = Partial<Pick<Contract.AnnouncedLimits, 'maxGraphWindow
 /** Branches (D73): one branch of `git.refs`, and what a switch, a new branch, a rename and a delete answer. */
 export type GitBranch = Contract.GitBranch;
 export type CheckedOut = Contract.CheckedOut;
+/** What Smart or Force Checkout did with the files in the way (D78). */
+export type CheckoutChanges = Contract.CheckoutChanges;
+export type CheckoutMode = Contract.CheckoutMode;
 export type BranchCreated = Contract.BranchCreated;
 export type BranchRenamed = Contract.BranchRenamed;
 export type BranchDeleted = Contract.BranchDeleted;

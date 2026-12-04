@@ -8,12 +8,14 @@
  *
  * Branches (D73) are lines of commits of their own that share the commits they started from: switching between them
  * changes HEAD's files and the files on disk that differ, by the companion's rules — refused when a file it would write
- * or delete is changed on disk, a copy «Before checkout» of each file first, no stash.
+ * or delete is changed on disk (no copy: what is written is HEAD's); with Smart or Force Checkout (D78) the files in the
+ * way get copies first, one group of the local history.
  *
  * Tests reach the states that need the outside world through `controls`: a file changed on disk while it is edited
  * (a save then meets `conflict`), a hook that fails with its output streamed, a hook's tool not found, a hook that runs
  * out of time, a rejected push, a fetch that does not reach the remote, a pause of the companion.
  */
+import { bringBack } from './bringBack';
 import { completeNames, completePaths } from './completions';
 import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from './data';
 import { applyHunks, lineHunks, textHash } from './diff';
@@ -25,6 +27,8 @@ import { CompanionError } from '../types';
 import type { CallOptions, ConnectionState, ProjectBackend } from '../backend';
 import type {
   CheckedOut,
+  CheckoutChanges,
+  CheckoutMode,
   ChunkHunk,
   CompanionEvent,
   DiffSides,
@@ -133,6 +137,8 @@ interface Point {
   /** Null: a moment noted without its text (`Before create`, `Deleted while away`), as the companion's `c:none`. */
   text: string | null;
   session?: string;
+  /** The local history's group the point belongs to (D77: `Before switching init → main`); all of it at one time. */
+  group?: string;
 }
 
 /** A branch's line: its commits oldest first (shared with the lines it started from), its files, what it follows. */
@@ -612,20 +618,35 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     a === undefined || b === undefined ? a === b : hashOf(a) === hashOf(b);
   /**
    * Switches to a local branch's line (one kept or one just made), as the companion: refused while a merge is in
-   * progress, or when a file it would write or delete is not HEAD's on disk (changed, new, ignored or deleted); a copy
-   * «Before checkout» of each file it changes; changes to other files stay. Answers how many files it changed.
+   * progress, or — without a mode — when a file it would write or delete is not HEAD's on disk (changed, new, ignored or
+   * deleted); then everything it writes is HEAD's, kept by git, and no copy is made (D77). With a mode the person chose
+   * (D78) the files in the way get copies first, one group of the local history («Before switching main → x»): `force`
+   * writes over them, `smart` hides their changes and brings them back after (./bringBack.ts), with conflict marks
+   * where they do not come back cleanly — those stay in the «stash». Answers how many files it changed, and what a mode
+   * did with the files in the way.
    */
-  const switchTo = (p: Project, name: string, target: Line, command: string): number => {
+  const switchTo = (
+    p: Project,
+    name: string,
+    target: Line,
+    command: string,
+    mode: CheckoutMode | null = null,
+  ): { files: number; changes?: CheckoutChanges } => {
     if (p.conflicted.size) branchRefusal(p, 'operation', command);
     const paths = [...new Set([...p.head.keys(), ...target.head.keys()])]
       .filter(path => !sameFile(p.head.get(path), target.head.get(path)))
       .sort();
     const dirty = paths.filter(path => !sameFile(p.disk.get(path), p.head.get(path)));
-    if (dirty.length) branchRefusal(p, 'local-changes', command, { paths: dirty.slice(0, 100), outside: 0 });
+    if (dirty.length && !mode) branchRefusal(p, 'local-changes', command, { paths: dirty.slice(0, 100), outside: 0 });
     if (paths.some(isSecretPath)) branchRefusal(p, 'secret', command);
-    for (const path of paths) {
+    // What smart hides: the person's text of each file in the way, and HEAD's it was made from.
+    const hidden =
+      mode === 'smart' ? dirty.map(path => ({ path, mine: p.disk.get(path), base: p.head.get(path) })) : [];
+    const group = dirty.length ? `Before switching ${p.branch} → ${name}` : null;
+    const groupTimeMs = now();
+    for (const path of dirty) {
       const current = p.disk.get(path);
-      point(p, path, 'Before checkout', isText(current) ? current : null);
+      point(p, path, 'Before checkout', isText(current) ? current : null, { group: group!, timeMs: groupTimeMs });
     }
     p.lines.set(p.branch, ownLine(p));
     p.lines.delete(name);
@@ -637,10 +658,45 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     p.remote = target.remote;
     for (const path of paths) setDisk(p, path, target.head.get(path) ?? null);
     p.recent = [name, ...p.recent.filter(n => n !== name)].slice(0, 20);
+    // Smart: the hidden changes come back onto the new branch's files; a conflict stays marked (and in the stash).
+    const conflicts: string[] = [];
+    for (const { path, mine, base } of hidden) {
+      const theirs = target.head.get(path);
+      const back =
+        isText(mine) && (theirs === undefined || isText(theirs)) && (base === undefined || isText(base))
+          ? bringBack(base ?? null, mine, theirs ?? '')
+          : null;
+      if (back && !back.conflict) {
+        setDisk(p, path, back.text);
+        continue;
+      }
+      conflicts.push(path);
+      if (back) setDisk(p, path, back.text);
+      p.conflicted.add(path);
+    }
     if (paths.length) changed(p.seed.id, paths);
     emit({ name: 'git.changed', project: p.seed.id, data: {} });
     emit({ name: 'project.changed', project: p.seed.id, data: {} });
-    return paths.length;
+    if (!mode || !dirty.length) return { files: paths.length };
+    const restored = mode === 'smart' && conflicts.length === 0;
+    return {
+      files: paths.length,
+      changes: {
+        mode,
+        paths: dirty.slice(0, 100),
+        outside: 0,
+        group,
+        groupTimeMs,
+        restored,
+        conflicts: conflicts.slice(0, 100),
+        conflictsOutside: 0,
+        ...(mode === 'smart' &&
+          !restored && {
+            stash: nameSha(`stash ${p.seed.id} ${groupTimeMs}`),
+            command: `cd ${shellWord(p.seed.displayPath)} && git status`,
+          }),
+      },
+    };
   };
   /** Where a new branch starts: HEAD, or a commit of any branch — a deleted one's too (to make it again). */
   const startOf = (p: Project, from: string, command: string): { line: RemoteLine; index: number } => {
@@ -653,8 +709,12 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     }
     return branchRefusal(p, 'not-found', command);
   };
-  /** What a switch answers, from the branch checked out now. */
-  const checkedOut = (p: Project, created: boolean, files: number): CheckedOut => ({
+  /** What a switch answers, from the branch checked out now; what a mode did with the files in the way (D78). */
+  const checkedOut = (
+    p: Project,
+    created: boolean,
+    { files, changes }: { files: number; changes?: CheckoutChanges },
+  ): CheckedOut => ({
     branch: p.branch,
     created,
     upstream: p.upstream,
@@ -662,6 +722,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     behind: p.behind,
     files,
     headSha: headSha(p),
+    ...(changes && { changes }),
   });
   /** No remote to push to: what the companion answers, with the command that adds one in a terminal. */
   const noRemote = (p: Project): never =>
@@ -1474,7 +1535,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       };
     },
     // Pull, a fast-forward only to what the last fetch brought (D65 p. 8; no network): refused with commits of its own
-    // or changed files a fetched commit changes, with the command for the terminal. A copy of each file it writes first.
+    // or changed files a fetched commit changes, with the command for the terminal; what it writes is HEAD's (no copy).
     'git.pull': ({ project }) => {
       const p = projectOf(project);
       if (p.class !== 'mine') fail('not-mine', 'the project is «view»: the page may not pull');
@@ -1494,11 +1555,8 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       if (touched.some(isSecretPath)) refuse('secret');
       const dirty = new Set(statusFiles(p).map(f => f.path));
       const overwritten = touched.filter(path => dirty.has(path));
+      // Everything it writes is HEAD's then, kept by git: no copy (D77, as the companion).
       if (overwritten.length) refuse('local-changes', { paths: overwritten });
-      for (const path of touched) {
-        const current = p.disk.get(path);
-        if (isText(current)) point(p, path, 'Before pull', current);
-      }
       for (const c of coming) {
         for (const [path, text] of c.files) {
           if (text === null) {
@@ -1536,16 +1594,19 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     },
 
     // ---- branches (D73): switch, make, rename, delete — the companion's rules, no hook, no stash ------------------
-    'git.checkout': ({ project, branch, remote, name }) => {
+    'git.checkout': params => {
+      const { project, branch, remote, name, mode = null } = params;
       const p = projectOf(project);
       gitWritable(p);
       checkName(branch, 'branch');
+      if (mode !== null && mode !== 'smart' && mode !== 'force')
+        fail('invalid-params', 'mode is smart or force', { field: 'mode' });
       if (remote !== true) {
         const command = `git switch ${shellWord(branch)}`;
-        if (branch === p.branch) return checkedOut(p, false, 0);
+        if (branch === p.branch) return checkedOut(p, false, { files: 0 });
         const line = p.lines.get(branch);
         if (!line) return branchRefusal(p, 'not-found', command);
-        return checkedOut(p, false, switchTo(p, branch, line, command));
+        return checkedOut(p, false, switchTo(p, branch, line, command, mode));
       }
       if (name != null) checkName(name, 'name');
       const local = name ?? branch.slice(branch.indexOf('/') + 1);
@@ -1556,8 +1617,8 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       // A local branch of that name that follows it is switched to (not moved: that is a pull); any other is refused.
       if (existing) {
         if (existing.upstream !== branch) return branchRefusal(p, 'exists', command);
-        if (local === p.branch) return checkedOut(p, false, 0);
-        return checkedOut(p, false, switchTo(p, local, existing, `git switch ${shellWord(local)}`));
+        if (local === p.branch) return checkedOut(p, false, { files: 0 });
+        return checkedOut(p, false, switchTo(p, local, existing, `git switch ${shellWord(local)}`, mode));
       }
       nameFree(p, local, command);
       const line: Line = {
@@ -1567,7 +1628,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         behind: 0,
         remote: [],
       };
-      return checkedOut(p, true, switchTo(p, local, line, command));
+      return checkedOut(p, true, switchTo(p, local, line, command, mode));
     },
     'git.createBranch': ({ project, name, from, checkout }) => {
       const p = projectOf(project);
@@ -1592,7 +1653,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         emit({ name: 'project.changed', project, data: {} });
         return { branch: name, sha, checkedOut: false, files: 0, headSha: headSha(p) };
       }
-      const files = switchTo(p, name, line, command);
+      const { files } = switchTo(p, name, line, command);
       return { branch: name, sha, checkedOut: true, files, headSha: headSha(p) };
     },
     'git.renameBranch': ({ project, from, to }) => {
@@ -1708,6 +1769,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     source: pt.source,
     size: pt.text === null ? 0 : sizeOf(pt.text),
     timeMs: pt.timeMs,
+    ...(pt.group !== undefined && { group: pt.group }),
   });
 
   const controls: DemoControls = {

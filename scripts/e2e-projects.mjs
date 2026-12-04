@@ -742,7 +742,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     // ---- the graph brought up to date after a commit: the choice and the anchor kept, the top shows the new commit ----
     await runCompanionGraphRefresh({ page, check, shoot, sleep, command, logOf, setMode, waitState });
     // ---- branches (D73): the popup, a switch refused and one made, a new branch, a delete and its restore -------------
-    await runCompanionBranches({ page, check, shoot, command, logOf, setMode, waitState });
+    await runCompanionBranches({ page, check, shoot, command, logOf, setMode, waitState, sleep });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

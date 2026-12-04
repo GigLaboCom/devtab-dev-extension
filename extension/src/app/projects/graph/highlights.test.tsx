@@ -11,6 +11,7 @@ import { DETAIL_PAUSE_MS } from './containing';
 import { G_REAL, PROJECT, chainModel, fakeGraphBackend, namedModel } from './fakeGraph';
 import { ideHighlighters, pageMemory, styleOf } from './highlights';
 import { CommitsPanel } from '../CommitsPanel';
+import { NO_GIT_ACTIVITY } from '../gitActivity';
 import { TEXT } from '../text';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -71,6 +72,7 @@ const workspaceOf = (backend: ProjectBackend, over: Partial<Workspace> = {}): Wo
   setError: () => undefined,
   root: null,
   noteRoot: () => undefined,
+  activity: NO_GIT_ACTIVITY,
   ...over,
 });
 const view = (backend: ProjectBackend, over: Partial<Workspace> = {}): ReactElement => (

@@ -45,8 +45,7 @@
 // `limits.minFetchIntervalMs`; and `git.pull` moves the branch over what the fetch brought, a fast-forward only, no
 // network: refused (`pull-unavailable`, with the command for the terminal) without an upstream (`no-upstream`), with
 // commits of its own (`diverged`), with changed files a fetched commit changes (`local-changes`), with a secret coming
-// (`secret`); a copy «Before pull»
-// of each file it writes. `failNext('git.fetch', 'fetch-failed', { reason })` and `failNext('git.pull', …)` fail the
+// (`secret`); what it writes is HEAD's, kept by git: no copy (D77). `failNext('git.fetch', 'fetch-failed', { reason })` and `failNext('git.pull', …)` fail the
 // next one.
 //
 // The git history (D71): `git.refs`, `git.log`, `git.show`, `git.changes`, `git.diff`, `git.fileAt`, `git.blame` and
@@ -65,7 +64,8 @@
 // their upstream, how far each is from it and the branches switched to lately; the remote has two branches of a
 // colleague — `origin/side-topic` adds `src/side.txt`, `origin/readme-fix` changes `docs/readme.md` (changed on disk:
 // switching to it is refused). `branches: false` is a companion before the four writes (it lists none; `git.refs` still
-// lists the branches). By default only with `methods: 'all'`.
+// lists the branches). By default only with `methods: 'all'`. A switch takes a mode (D78, Smart and Force Checkout)
+// unless `checkoutModes: false` — a companion before them, which refuses the parameter.
 //
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
@@ -378,6 +378,7 @@ export const createCompanion = ({
   graph = offered === 'all' && gitHistory,
   graphBlame = false,
   branches = offered === 'all',
+  checkoutModes = true,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -931,12 +932,22 @@ export const createCompanion = ({
     return point;
   };
   /** A copy of the companion's own (`Before …`): the text it keeps, or none (`c:none`). */
-  const kept = (p, path, label, text) => {
-    const timeMs = timeOf(p);
+  /** A copy in the local history; `group` (D77) — the points of one action, at one time. */
+  const kept = (p, path, label, text, group = null) => {
+    const timeMs = group?.timeMs ?? timeOf(p);
     const id = text === null ? 'none' : fnv(`${path}:${label}:${p.points.length}:${text}`);
     const point = `c:${id}@${timeMs}:${hexOf(path)}`;
     const size = text === null ? 0 : bytes(text);
-    p.points.unshift({ content: text !== null, label, path, point, size, source: 'companion', timeMs });
+    p.points.unshift({
+      content: text !== null,
+      label,
+      path,
+      point,
+      size,
+      source: 'companion',
+      timeMs,
+      ...(group && { group: group.name }),
+    });
     if (text !== null) p.contents.set(point, text);
     return point;
   };
@@ -1761,7 +1772,7 @@ export const createCompanion = ({
         upstream: p.upstream ?? null,
       };
     },
-    // Pull: a fast-forward to what the last fetch brought, no network, no output; a copy «Before pull» of each file.
+    // Pull: a fast-forward to what the last fetch brought, no network, no output; no copy (what it writes is HEAD's).
     'git.pull': ({ project: id }) => {
       if (paused) throw error('paused', 'writing is paused; nothing was pulled');
       const p = projectOf(id);
@@ -1784,7 +1795,7 @@ export const createCompanion = ({
       const failure = failing('git.pull');
       if (failure) throw error(failure.code, failure.message ?? 'the pull failed', failure.data);
       const going = p.fetched;
-      for (const path of touched) if (textFile(p.files.get(path))) kept(p, path, 'Before pull', p.files.get(path).text);
+      // What a pull writes is HEAD's then, kept by git: no copy (D77).
       for (const c of going) {
         for (const [path, text] of Object.entries(c.files)) {
           if (text === null) {
@@ -1914,12 +1925,14 @@ export const createCompanion = ({
     secret: path => SECRET.test(path),
     textFile,
     kept,
+    timeOf,
     wrote,
     tell,
     touched: () => {
       changed = true;
     },
     sha: name => fnv(`branch ${name}`).slice(0, 40),
+    modes: checkoutModes,
   });
   Object.assign(methods, branching.methods);
   // The remote's branches are the repository's: there for a companion before the branches' writes too.

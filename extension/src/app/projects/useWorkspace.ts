@@ -2,8 +2,10 @@
  * One open project: its state and status, the file the address names and how the editor shows it, and the events
  * that make the parts read again. The parts take what they need from it; none of them talks to another.
  */
+import { useGitActivity } from './gitActivity';
 import { go, routeHash } from '../route';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GitActivity } from './gitActivity';
 import type { ProjectBackend } from '@src/projects/backend';
 import type {
   FilePoint,
@@ -75,6 +77,11 @@ export interface Workspace {
   /** The project's root folder as the Files tree last listed it; null before it did (nothing reads it for this). */
   root: readonly TreeEntry[] | null;
   noteRoot(entries: readonly TreeEntry[]): void;
+  /**
+   * The long action of git running now, one at a time (D77, ./gitActivity.ts): parts run their writes of git through
+   * it, take no edit and no other write while `activity.busy` says why, and read again on `activity.settled`.
+   */
+  activity: GitActivity;
 }
 
 export const useWorkspace = (
@@ -104,6 +111,13 @@ export const useWorkspace = (
   takeAtRef.current = takeAt;
 
   const refresh = useCallback(() => setVersion(v => v + 1), []);
+  // An action of git ended: everything reads again — the state and status, the tree, the branches, and the graph.
+  const activity = useGitActivity(
+    useCallback(() => {
+      setVersion(v => v + 1);
+      setGitVersion(v => v + 1);
+    }, []),
+  );
 
   // The address names the file; how it is shown comes with the request that opened it, else the file itself — at the
   // line it was opened from the system with (`devtab open <file>:<line>:<column>`), if it just was.
@@ -207,5 +221,6 @@ export const useWorkspace = (
     setError,
     root,
     noteRoot: setRoot,
+    activity,
   };
 };

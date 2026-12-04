@@ -28,7 +28,7 @@ import { handToCompare } from '@src/compare/handoff';
 import { isCompanionError } from '@src/projects/types';
 import { Button } from '@workspace/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Said } from './errors';
 import type { HistoryNote } from './historyParts';
 import type { Workspace } from './useWorkspace';
@@ -417,28 +417,38 @@ export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: History
         <p className="kit-projects-tree-note">{scope === 'away' ? TEXT.history.sinceVisitEmpty : TEXT.historyEmpty}</p>
       ) : (
         <ul className="kit-projects-points">
-          {points.map(point => {
+          {points.map((point, index) => {
             const target = pathOf(point);
+            // The points of one action (D77: the copies before a Smart or Force Checkout) under the group's name, once.
+            const group = 'group' in point ? (point.group ?? null) : null;
+            const before = index > 0 ? points[index - 1] : undefined;
+            const opens = group !== null && !(before && 'group' in before && before.group === group);
             return (
-              <HistoryPointRow
-                key={point.point}
-                point={point}
-                text={hasText(point)}
-                // A commit's point has no size of its own (the companion sends 0).
-                size={point.source === 'commit' ? null : point.size}
-                {...(point.source === 'commit' && { mark: TEXT.history.sourceCommit })}
-                {...('path' in point && { path: point.path })}
-                {...(fileScope && {
-                  pick: {
-                    checked: picked.some(p => p.point === point.point),
-                    onChange: on => setPicked(p => pickPoint(p, point as FilePoint, on)),
-                  },
-                })}
-                onCompare={() => compare(point)}
-                {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
-                {...(canRestore && { restore: { run: () => void ask(point) } })}
-                {...(clipboard && { onCopy: () => void copy(point) })}
-              />
+              <Fragment key={point.point}>
+                {opens && (
+                  <li className="kit-projects-point-group" data-group={group}>
+                    {printable(group)}
+                  </li>
+                )}
+                <HistoryPointRow
+                  point={point}
+                  text={hasText(point)}
+                  // A commit's point has no size of its own (the companion sends 0).
+                  size={point.source === 'commit' ? null : point.size}
+                  {...(point.source === 'commit' && { mark: TEXT.history.sourceCommit })}
+                  {...('path' in point && { path: point.path })}
+                  {...(fileScope && {
+                    pick: {
+                      checked: picked.some(p => p.point === point.point),
+                      onChange: on => setPicked(p => pickPoint(p, point as FilePoint, on)),
+                    },
+                  })}
+                  onCompare={() => compare(point)}
+                  {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
+                  {...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } })}
+                  {...(clipboard && { onCopy: () => void copy(point) })}
+                />
+              </Fragment>
             );
           })}
         </ul>

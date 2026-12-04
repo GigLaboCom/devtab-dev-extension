@@ -17,6 +17,7 @@ import { withCompare } from './compareFake';
 import { G_REAL, PROJECT, chainModel, fakeGraphBackend, namedModel } from './fakeGraph';
 import { MAX_LIST_RUNS } from './listRows';
 import { CommitsPanel } from '../CommitsPanel';
+import { NO_GIT_ACTIVITY } from '../gitActivity';
 import { TEXT } from '../text';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -69,6 +70,7 @@ const workspaceOf = (backend: ProjectBackend): Workspace => ({
   setError: () => undefined,
   root: null,
   noteRoot: () => undefined,
+  activity: NO_GIT_ACTIVITY,
 });
 const view = (backend: ProjectBackend): ReactElement => <CommitsPanel workspace={workspaceOf(backend)} />;
 

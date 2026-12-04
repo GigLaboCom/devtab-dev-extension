@@ -75,7 +75,9 @@
  *   .kit-projects-bar          a project's or a scratch's bar: -back, -title (a scratch's in place of it while renamed:
  *                              .kit-projects-bar-name), -path, -branch, .kit-projects-class[data-class], -actions;
  *                              a scratch's editor is the only part of its .kit-projects-workspace; a project's bar and
- *                              what it says sit in .kit-projects-bar-frame
+ *                              what it says sit in .kit-projects-bar-frame; .kit-projects-progress[data-slow] — a long
+ *                              action of git (D77): -line (.kit-projects-spinner, -label, -slow, its Cancel), -bar;
+ *                              .kit-projects-git-frame[data-git-busy] dims the project's parts while it runs
  *   .kit-projects-said[data-tone]   something said with what to do (.kit-projects-said-text, each command in
  *                              .kit-projects-said-command with its Copy button, a hook's output in .kit-projects-output);
  *                              .kit-projects-part-head — a part's title with its button («Add project…»);
@@ -109,7 +111,8 @@
  *   in the bottom panel:       .kit-projects-search (-form, .kit-projects-results >
  *                              .kit-projects-result-file, .kit-projects-result-line (-number, -text), .kit-projects-match)
  *                              or .kit-projects-history (-bar, .kit-projects-points > .kit-projects-point[data-source]
- *                              [data-text=none] with -time, -label, -path, -actions; -more, -deleted with -title)
+ *                              [data-text=none] with -time, -label, -path, -actions, and -group (a group's name before
+ *                              its points, D77); -more, -deleted with -title)
  *                              or .kit-projects-log (the git history, D71: -bar, -filters, -body > -list
  *                              (.kit-projects-log-commits > .kit-projects-log-commit[data-selected] > -commit-main with
  *                              -summary, -refs > -ref[data-kind][data-current], -meta) and -detail > -shown (-title, -meta,
@@ -1301,6 +1304,70 @@
     gap: calc(var(--spacing) * 1);
   }
 
+  /* A long action of git (D77): its strip under the project's bar — a spinner, its words, a moving line. */
+  .kit-projects-progress {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-projects-progress-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+  }
+
+  .kit-projects-progress-label {
+    color: var(--foreground);
+    font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .kit-projects-progress-slow {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-progress-bar {
+    position: relative;
+    overflow: hidden;
+    height: calc(var(--spacing) * 0.5);
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  .kit-projects-progress-bar::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 30%;
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    animation: kit-projects-progress 1.4s ease-in-out infinite;
+  }
+
+  .kit-projects-spinner {
+    flex: none;
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+    animation: kit-projects-spin 0.9s linear infinite;
+  }
+
+  /* The project's parts while an action runs: dimmed, the cursor busy; reading and scrolling go on. */
+  .kit-projects-git-frame {
+    display: contents;
+  }
+
+  .kit-projects-git-frame[data-git-busy] > * {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
   /* The list of projects and the trusted folders. */
   .kit-projects-home {
     display: grid;
@@ -2326,6 +2393,16 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* The points of one action (D77: copies before a Smart or Force Checkout) under the group's name. */
+  .kit-projects-point-group {
+    padding-block-start: calc(var(--spacing) * 2);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--text-xs--line-height);
+    overflow-wrap: anywhere;
+  }
+
   .kit-projects-point-path {
     font-family: var(--font-mono);
   }
@@ -3271,5 +3348,21 @@
     height: auto;
     padding-inline: 0;
     vertical-align: baseline;
+  }
+}
+
+/* The moving line and the spinner of a long action of git (D77); the theme stops them for less motion. */
+@keyframes kit-projects-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@keyframes kit-projects-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

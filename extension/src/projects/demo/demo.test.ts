@@ -472,7 +472,8 @@ describe('writing in memory', () => {
     expect((await backend.call('project.state', { project: SETTL })).behind).toBe(0);
     expect((await backend.call('file.read', { project: SETTL, path: 'README.md' })).text).toContain('tried once more');
     const { points } = await backend.call('history.file', { project: SETTL, path: 'README.md' });
-    expect(points.map(p => p.label)).toContain('Before pull');
+    // What a pull writes is HEAD's, kept by git: no copy (D77, as the companion).
+    expect(points.map(p => p.label)).not.toContain('Before pull');
     expect((await backend.call('git.pull', { project: SETTL })).pulled).toBe(0);
   });
 

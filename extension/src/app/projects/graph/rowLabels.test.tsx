@@ -8,6 +8,7 @@ import { GraphTable } from './GraphTable';
 import { pairedLabels } from './labels';
 import { createRowStore } from './rowStore';
 import { CommitsPanel } from '../CommitsPanel';
+import { NO_GIT_ACTIVITY } from '../gitActivity';
 import { TEXT } from '../text';
 import { settle } from '@src/test/settle';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -61,6 +62,7 @@ const workspaceOf = (backend: ProjectBackend, upstream: string | null = null): W
   setError: () => undefined,
   root: null,
   noteRoot: () => undefined,
+  activity: NO_GIT_ACTIVITY,
 });
 
 const grid = () => settle(() => screen.getByRole('grid', { name: TEXT.log.listLabel }));
