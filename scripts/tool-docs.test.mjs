@@ -397,6 +397,15 @@ test('what fails, named: a word, a marker, a caption, its time, a setting, a val
       /params.related: no tool gone/,
     ],
     [
+      {
+        'packages/tools/ui/demo/docs/page.en.md': PAGE.replace(
+          'title: Demo tool for tests',
+          'title: Demo tool for tests with a title too long for it',
+        ),
+      },
+      /title: 61 characters with " · DevTab.Dev", the site takes 60/,
+    ],
+    [
       { 'packages/tools/ui/demo/docs/page.md': `${SHARED}Text in the shared file.\n` },
       /holds the shared front matter only/,
     ],

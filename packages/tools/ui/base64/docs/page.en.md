@@ -1,5 +1,5 @@
 ---
-title: Base64 encoder and decoder, standard and URL-safe
+title: Base64 encoder and decoder, also URL-safe
 description: 'Encode text to Base64 or decode it back, in the standard or the URL-safe alphabet, with or without padding. It all happens in the tab: nothing is sent.'
 draft: true
 keywords: [base64 encode, base64 decode, base64url, url-safe base64, base64 converter, decode base64 to text]

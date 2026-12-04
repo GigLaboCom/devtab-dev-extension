@@ -1,5 +1,5 @@
 ---
-title: Convert curl to code for fetch, Python, Go and more
+title: Curl to code for fetch, Python, Go and more
 description: 'Turn a curl command into code for fetch, axios, Python, Java, C#, PHP, Go, Rust and other clients. The command is read in the tab; nothing is sent or run.'
 draft: true
 keywords: [curl to code, curl converter, curl to python, curl to fetch, curl to go, copy as curl]

@@ -1,5 +1,5 @@
 ---
-title: String escape and unescape for JSON, JavaScript, Python, C
+title: 'String escape and unescape: JSON, JS, Python, C'
 description: 'Escape text for a string literal or turn \n, \" and \u escapes back into text, in the rules of JSON, JavaScript, Python or C. Nothing leaves the tab.'
 draft: true
 keywords: [escape string, unescape string, json escape, json unescape, backslash escape, string literal, escape quotes]

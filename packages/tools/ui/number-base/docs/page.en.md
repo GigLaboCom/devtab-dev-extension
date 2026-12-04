@@ -1,5 +1,5 @@
 ---
-title: 'Number base converter: binary, octal, decimal, hex'
+title: 'Number base converter: binary, octal, hex'
 description: "Convert a whole number between binary, octal, decimal, hex and any base up to 36, with two's complement and bytes. Exact for any length, offline."
 draft: true
 keywords: [number base converter, binary converter, hex to decimal, decimal to binary, two's complement calculator, radix converter]

@@ -8,7 +8,7 @@
       "process": "Verarbeitet"
     },
     "records": "Die Zeilen, die Sie eingegeben oder eingefügt haben, die Schritte mit ihren Optionen und das Ergebnis.",
-    "never": "Text über 8 MB oder 200.000 Zeilen (das Tool lehnt ihn ab). Zeilen werden unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt sie nicht."
+    "never": "Text über 8.388.608 Zeichen oder 200.000 Zeilen (das Tool lehnt ihn ab). Zeilen werden unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt sie nicht."
   },
   "steps": {
     "title": "Schritte",
@@ -142,7 +142,7 @@
     "noChange": "keine Änderung"
   },
   "errors": {
-    "tooLarge": "Der Text ist größer als 8 MB. Dieses Tool verarbeitet Texte bis 8 MB.",
+    "tooLarge": "Der Text ist länger als 8.388.608 Zeichen. Dieses Tool verarbeitet Texte bis 8.388.608 Zeichen.",
     "tooManyLines": {
       "one": "Der Text hat {count} Zeile. Dieses Tool verarbeitet bis zu {max} Zeilen.",
       "other": "Der Text hat {count} Zeilen. Dieses Tool verarbeitet bis zu {max} Zeilen."

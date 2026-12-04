@@ -8,7 +8,7 @@
       "process": "Procesado"
     },
     "records": "Las líneas que escribiste o pegaste, los pasos con sus opciones y el resultado.",
-    "never": "Un texto de más de 8 MB o 200 000 líneas (la herramienta lo rechaza). Las líneas se guardan sin cifrar: una contraseña maestra no las cifra."
+    "never": "Un texto de más de 8 388 608 caracteres o 200 000 líneas (la herramienta lo rechaza). Las líneas se guardan sin cifrar: una contraseña maestra no las cifra."
   },
   "steps": {
     "title": "Pasos",
@@ -143,7 +143,7 @@
     "noChange": "sin cambios"
   },
   "errors": {
-    "tooLarge": "El texto es mayor que 8 MB. Esta herramienta admite hasta 8 MB.",
+    "tooLarge": "El texto es más largo que 8 388 608 caracteres. Esta herramienta admite hasta 8 388 608 caracteres.",
     "tooManyLines": {
       "one": "El texto tiene {count} línea. Esta herramienta admite hasta {max} líneas.",
       "many": "El texto tiene {count} de líneas. Esta herramienta admite hasta {max} líneas.",

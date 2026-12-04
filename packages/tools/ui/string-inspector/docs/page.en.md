@@ -1,5 +1,5 @@
 ---
-title: 'String inspector: characters, bytes, invisible characters'
+title: 'String inspector: bytes, invisible characters'
 description: 'Count characters, code points and UTF-8 bytes of a string, and find invisible characters, direction controls and look-alikes. Nothing leaves your computer.'
 draft: true
 keywords: [character counter, string length, utf-8 byte counter, invisible characters, zero width space, homoglyph detector, unicode inspector]
