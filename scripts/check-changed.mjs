@@ -83,7 +83,16 @@ const TOOL_PROOF = 'jwt';
  * the Pro notices). They ship nothing; what proves a change to them is running them on a build — the build,
  * validate:build and validate:growth.
  */
-const BUILD_CHECKS = /^scripts\/(validate-build\.|(demo|pro-notice)-config\.mjs$)/;
+const BUILD_CHECKS = /^scripts\/(validate-build\.|(demo|pro-notice)-config\.mjs$|docs-out-of-build\.mjs$)/;
+
+/**
+ * The tools' documentation (D74): a tool's docs/ — its tours, pages, fixtures, snapshots and lock — never ships; what
+ * proves a change to it is the checks without a browser (scripts/tool-docs.mjs --check, scripts/doc-markers.mjs) and
+ * the tours' step. Its scripts are proved by their tests and the same checks; the tours' runner by its step.
+ */
+const TOOL_DOCS = /^packages\/tools\/ui\/([^/]+)\/docs\//;
+const TOOL_DOCS_SCRIPTS = /^scripts\/(tool-docs(\.|\/)|doc-markers\.|docs-out-of-build\.)/;
+const TOURS_RUNNER = /^scripts\/e2e-tours\.mjs$/;
 
 /** This script and its test: the test is the check. */
 const SELF = /^scripts\/check-changed\./;
@@ -226,6 +235,8 @@ const packageOf = (file, root = ROOT) => {
  */
 export const planFor = (files, options = {}) => {
   const toolModule = options.toolModule ?? (id => existsSync(join(ROOT, 'scripts', 'e2e-tools', `${id}.mjs`)));
+  const hasTours =
+    options.hasTours ?? (id => existsSync(join(ROOT, 'packages', 'tools', 'ui', id, 'docs', 'tour.yaml')));
   const pkgOf = options.packageOf ?? packageOf;
   const plan = {
     files: files.length,
@@ -236,6 +247,8 @@ export const planFor = (files, options = {}) => {
     packages: [],
     mockBackend: false,
     self: false,
+    toolDocs: false,
+    toolDocsTests: false,
     allE2e: false,
     allTools: false,
     tools: [],
@@ -250,6 +263,14 @@ export const planFor = (files, options = {}) => {
   const packages = new Set();
   const note = (key, file) => ((plan.why[key] ??= []).length < 3 ? plan.why[key].push(file) : undefined);
   for (const file of files) {
+    // A tool's documentation before the documents' rule: its pages are Markdown, and they are checked.
+    if (TOOL_DOCS.test(file)) {
+      if (!/\.md$/.test(file)) plan.format.push(file);
+      plan.toolDocs = true;
+      steps.add('tours');
+      note('tours', file);
+      continue;
+    }
     if (DOCUMENT.test(file)) continue;
     const everything = EVERYTHING.find(([pattern]) => pattern.test(file));
     if (everything) {
@@ -280,6 +301,22 @@ export const planFor = (files, options = {}) => {
     }
     if (SELF.test(file)) {
       plan.self = true;
+      continue;
+    }
+    if (TOOL_DOCS_SCRIPTS.test(file)) {
+      plan.toolDocsTests = true;
+      // A test proves itself; the scripts are run on the documentation too, and the tours read their library.
+      if (/\.test\.mjs$/.test(file)) continue;
+      plan.toolDocs = true;
+      if (!BUILD_CHECKS.test(file)) {
+        steps.add('tours');
+        note('tours', file);
+        continue;
+      }
+    }
+    if (TOURS_RUNNER.test(file)) {
+      steps.add('tours');
+      note('tours', file);
       continue;
     }
     if (BUILD_CHECKS.test(file)) {
@@ -325,9 +362,11 @@ export const planFor = (files, options = {}) => {
     if (shipped && tool && tool[1] === 'ui') plan.growth = true;
     // A test file proves itself in the unit run; an e2e script and shipped code need the browser.
     if (isTest(file)) continue;
-    for (const step of tool ? [toolModule(tool[2]) ? tool[2] : 'tools'] : rule[1]) {
+    // A tool with tours, or the kit every tool is built from: the tours prove the documentation still finds its way.
+    const tours = (tool && hasTours(tool[2])) || /^packages\/ui\//.test(file) ? ['tours'] : [];
+    for (const step of [...(tool ? [toolModule(tool[2]) ? tool[2] : 'tools'] : rule[1]), ...tours]) {
       steps.add(step);
-      if (tool && step !== 'tools') toolSteps.add(step);
+      if (tool && step !== 'tools' && step !== 'tours') toolSteps.add(step);
       note(step, file);
     }
   }
@@ -357,6 +396,8 @@ export const commandsFor = plan => {
     ]);
   if (plan.mockBackend) commands.push(['pnpm', ['test:mock-backend']]);
   if (plan.self) commands.push(['pnpm', ['test:check-changed']]);
+  if (plan.toolDocsTests) commands.push(['pnpm', ['test:tool-docs']]);
+  if (plan.toolDocs) commands.push(['pnpm', ['tool-docs', '--check']], ['pnpm', ['doc-markers']]);
   if (plan.build) commands.push(['pnpm', ['build']], ['pnpm', ['validate:build']]);
   if (plan.growth) commands.push(['pnpm', ['validate:growth']]);
   if (plan.allE2e) {

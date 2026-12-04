@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 const options = {
   toolModule: id => id === 'jwt',
+  hasTours: () => false,
   packageOf: file =>
     file.startsWith('extension/')
       ? 'extension'
@@ -307,4 +308,46 @@ test('the pages’ words (D54): a catalogue runs its part’s steps and the lang
   assert.deepEqual(plan('extension/src/i18n/languages.test.ts').e2e, []);
   assert.deepEqual(plan('scripts/e2e-languages.mjs').e2e, ['languages']);
   assert.deepEqual(plan('extension/src/i18n/README.md').e2e, []);
+});
+
+test('a tool’s documentation: its checks without a browser and the tours, not the documents’ nothing', () => {
+  const p = planFor(['packages/tools/ui/json/docs/page.en.md', 'packages/tools/ui/json/docs/tour.yaml'], {
+    ...options,
+    hasTours: id => id === 'json',
+  });
+  assert.deepEqual(p.full, []);
+  assert.deepEqual(p.e2e, ['tours']);
+  assert.deepEqual(p.packages, []);
+  assert.deepEqual(p.format, ['packages/tools/ui/json/docs/tour.yaml']);
+  assert.deepEqual(
+    commandsFor(p).map(([cmd, args]) => [cmd, ...args].join(' ')),
+    [
+      'pnpm exec prettier --check --ignore-unknown packages/tools/ui/json/docs/tour.yaml',
+      'pnpm tool-docs --check',
+      'pnpm doc-markers',
+      'pnpm build',
+      'pnpm validate:build',
+      'pnpm test:e2e -- --only=tours',
+    ],
+  );
+});
+
+test('a tool with tours, or the kit, also runs the tours; a tool without them does not', () => {
+  const tours = { ...options, hasTours: id => id === 'jwt' };
+  assert.deepEqual(planFor(['packages/tools/ui/jwt/src/parts.tsx'], tours).e2e, ['jwt', 'tours']);
+  assert.deepEqual(planFor(['packages/tools/ui/jwt/src/parts.tsx'], tours).tools, ['jwt']);
+  assert.ok(!planFor(['packages/tools/ui/base64/src/Base64Tool.tsx'], tours).e2e.includes('tours'));
+  assert.ok(planFor(['packages/ui/src/components/tool-page.tsx'], tours).e2e.includes('tours'));
+});
+
+test('the documentation’s scripts: their tests, the checks and the tours; the build’s check of it: the build', () => {
+  const scripts = plan('scripts/tool-docs/lib.mjs');
+  assert.equal(scripts.toolDocsTests, true);
+  assert.equal(scripts.toolDocs, true);
+  assert.deepEqual(scripts.e2e, ['tours']);
+  const test = plan('scripts/tool-docs.test.mjs');
+  assert.deepEqual([test.toolDocsTests, test.toolDocs, test.e2e], [true, false, []]);
+  const outOfBuild = plan('scripts/docs-out-of-build.mjs');
+  assert.deepEqual([outOfBuild.toolDocsTests, outOfBuild.build, outOfBuild.e2e], [true, true, []]);
+  assert.deepEqual(plan('scripts/e2e-tours.mjs').e2e, ['tours']);
 });
