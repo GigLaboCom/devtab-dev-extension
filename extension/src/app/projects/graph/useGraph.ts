@@ -37,7 +37,8 @@ export interface GraphQuery {
 export type GraphState =
   | { kind: 'loading' }
   | { kind: 'not-repository' }
-  | { kind: 'open'; open: GraphOpen & { snapshot: string }; store: RowStore };
+  /** `query`: the filter it was opened for (the next one's may be opening). */
+  | { kind: 'open'; open: GraphOpen & { snapshot: string }; store: RowStore; query: GraphQuery };
 
 export interface Graph {
   state: GraphState;
@@ -233,7 +234,7 @@ export const useGraph = ({
         if (placed.selectedGone && chosen.current.selected === was.selected) chosen.current.onSelectedGone();
       }
       current = { snapshot, store };
-      adopt(question, project, { kind: 'open', open: { ...opened, snapshot }, store });
+      adopt(question, project, { kind: 'open', open: { ...opened, snapshot }, store, query: { text, author, path } });
     };
     // The first opening of a switch or a refilter places the table by the chosen commit; the later ones are refreshes.
     const refresh = createRefresher(async () => {

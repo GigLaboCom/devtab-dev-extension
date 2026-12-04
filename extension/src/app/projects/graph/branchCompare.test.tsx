@@ -201,13 +201,14 @@ describe('opening the comparison', () => {
     act(() => void fireEvent.change(text, { target: { value: 'c0' } }));
     act(() => void fireEvent.submit(text.closest('form')!));
     await settle(() => expect(control.opened.some(o => o.params.text === 'c0')).toBe(true));
+    // Opened when the comparison is shown, not when the table is filtered.
+    await comparing('a', 'b');
     const plain = await settle(() => {
       const found = control.opened.filter(o => o.params.text === undefined).at(-1);
       if (!found || control.opened.indexOf(found) === 0) throw new Error('no plain snapshot yet');
       return found;
     });
     expect(plain.params).toEqual({ project: PROJECT.id, order: 'date' });
-    await comparing('a', 'b');
     await settle(() => expect(compares(backend)).toHaveLength(1));
     expect(compares(backend)[0]!.snapshot).toBe(plain.snapshot);
     await settle(() => expect(sideRows('a')).toEqual(['Commit a1']));
@@ -215,8 +216,15 @@ describe('opening the comparison', () => {
     const finds = backend.of('git.graph.find').length;
     act(() => void fireEvent.click(side('a').querySelector('button')!));
     await settle(() => expect(backend.of('git.graph.find')).toHaveLength(finds + 1));
-    // The filtered table is a table of its own.
-    await settle(async () => expect(selectedRows(await grid())).toEqual([4]));
+    const filteredSnapshot = control.opened.find(o => o.params.text === 'c0')!.snapshot;
+    expect(backend.of('git.graph.find').at(-1)!.params).toEqual({
+      project: PROJECT.id,
+      snapshot: filteredSnapshot,
+      sha: sha(4),
+    });
+    // The filtered table is a table of its own: it holds c09 … c00, not a1 — nothing chosen there, and said.
+    await settle(() => expect(document.querySelector('[data-log="not-in-graph"]')).not.toBeNull());
+    expect(selectedRows(await grid())).toEqual([]);
   });
 
   it('subfolder_hidden: the snapshot without filters is filtered — no button, no menu items', async () => {

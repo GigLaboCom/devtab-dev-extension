@@ -47,6 +47,7 @@ import type { ContainingSource } from './graph/containing';
 import type { RowSource } from './graph/geometry';
 import type { GraphRow } from './graph/types';
 import type { FollowTo } from './graph/useFollow';
+import type { TableSnapshot } from './graph/usePlainSnapshot';
 import type { Workspace } from './useWorkspace';
 import type { Clipboard } from '@src/compare/clipboard';
 import type {
@@ -104,8 +105,11 @@ type Detail =
   | { kind: 'commit'; sha: string }
   | ({ kind: 'compare' } & Comparison)
   | { kind: 'block'; path: string; start: number; end: number; text?: string }
-  /** Two branches against each other, by name ('' when not chosen yet). */
-  | { kind: 'branches'; a: string; b: string };
+  /**
+   * Two branches against each other, by name ('' when not chosen yet). `defaults`: asked for before the branches were
+   * known — the fields start as they would have, once they are.
+   */
+  | { kind: 'branches'; a: string; b: string; defaults?: true };
 
 export interface CommitsPanelProps {
   workspace: Workspace;
@@ -183,22 +187,25 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
   });
   const store = graph.state.kind === 'open' ? graph.state.store : null;
   const highlights = useRowHighlights(graphBehaviors.highlighters, graphBehaviors.highlightMemory);
+  // The table's snapshot: the snapshot without a filter, shared by the two features below, is worked out from it.
+  const table: TableSnapshot | undefined =
+    graph.state.kind === 'open'
+      ? { backend, project: project.id, open: graph.state.open, store: graph.state.store, query: graph.state.query }
+      : undefined;
   // Which branches hold the commit shown: asked from the table's snapshot (./graph/containing.ts).
   const branchesFrom: ContainingSource | undefined =
-    graph.state.kind === 'open' && workspace.can('git.graph.containing')
-      ? { backend, project: project.id, open: graph.state.open, store: graph.state.store, place: graph.place }
-      : undefined;
+    table && workspace.can('git.graph.containing') ? { ...table, place: graph.place } : undefined;
   // A commit asked for from elsewhere, to find in the graph; the row found, to put in the middle of the table.
   const [seek, setSeek] = useState<{ sha: string; n: number } | null>(null);
   const [reveal, setReveal] = useState<{ row: number; n: number } | null>(null);
   const [notInGraph, setNotInGraph] = useState(false);
   // Two branches against each other (./graph/BranchCompare.tsx), on the snapshot without a filter.
   const branchCompare = useBranchCompare({
-    backend,
-    project: project.id,
+    table,
     graph,
     limits: backend.capabilities().graphLimits,
     enabled: graphed && workspace.can('git.graph.compare'),
+    wanted: detail?.kind === 'branches',
     onError: error => setFailed(errorLine(error, 'read', project.id)),
   });
 
@@ -556,7 +563,13 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             aria-label={TEXT.log.compareBranches}
             title={TEXT.log.compareBranches}
             data-compare-branches=""
-            onClick={() => setDetail({ kind: 'branches', ...branchCompare.pair(refs?.main ?? null) })}>
+            onClick={() =>
+              setDetail(
+                branchCompare.plain.kind === 'open'
+                  ? { kind: 'branches', ...branchCompare.pair(refs?.main ?? null) }
+                  : { kind: 'branches', a: '', b: '', defaults: true },
+              )
+            }>
             <GitCompareArrowsIcon aria-hidden="true" />
           </Button>
         )}
@@ -714,8 +727,8 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
                 backend={backend}
                 project={project.id}
                 plain={branchCompare.plain}
-                a={detail.a}
-                b={detail.b}
+                a={detail.defaults ? branchCompare.pair(refs?.main ?? null).a : detail.a}
+                b={detail.defaults ? branchCompare.pair(refs?.main ?? null).b : detail.b}
                 selected={selected}
                 window={branchCompare.window}
                 onPair={(a, b) => setDetail({ kind: 'branches', a, b })}

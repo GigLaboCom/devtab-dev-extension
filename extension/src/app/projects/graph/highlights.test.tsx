@@ -325,11 +325,13 @@ describe('which branches hold the commit', () => {
     render(view(backend));
     const table = await everyRow();
     fireEvent.click(await arrived(table, 42));
-    await settle(() => expect(backend.of('git.graph.open')).toHaveLength(2));
+    // The table's own snapshot is filtered with no filter set: nothing more is opened to tell.
+    await settle(() => expect(backend.of('git.graph.open')).toHaveLength(1));
     await idle(20);
     expect(branchesLine()).toBeNull();
     expect(containing(backend)).toEqual([]);
     expect(backend.of('git.graph.find')).toEqual([]);
+    expect(backend.of('git.graph.open')).toHaveLength(1);
   });
 
   it('late_answer_dropped: 42 chosen, then 40 before 42’s answer — 40’s is shown, 42’s dropped', async () => {
