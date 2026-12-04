@@ -402,7 +402,7 @@ export const numberLines = (lines: readonly string[], options: NumberOptions): s
 /** The text of the line-count limit (§6). */
 const tooManyLines = (lead: string, n: number): string =>
   `${lead} ${thousands(n)} lines. This tool works with up to ${thousands(LIMITS.maxLines)} lines.`;
-export const TOO_LARGE = 'Text is larger than 8 MB. This tool works with up to 8 MB.';
+export const TOO_LARGE = 'Text is longer than 8,388,608 characters. This tool works with up to 8,388,608 characters.';
 
 /** §5.2. `source` is used by Shuffle only; the default is bufferedSource(cryptoRandom). */
 export const runPipeline = (text: string, pipeline: Pipeline, source?: RandomSource): PipelineResult => {

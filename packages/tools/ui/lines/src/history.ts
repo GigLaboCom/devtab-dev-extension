@@ -13,5 +13,5 @@ export const linesHistory: HistoryDeclaration = {
   schema: 1,
   records: 'The lines you typed or pasted, the steps with their options, and the result.',
   never:
-    'Text over 8 MB or 200,000 lines (the tool refuses it). Lines are kept in clear — a master password does not encrypt them.',
+    'Text over 8,388,608 characters or 200,000 lines (the tool refuses it). Lines are kept in clear — a master password does not encrypt them.',
 };

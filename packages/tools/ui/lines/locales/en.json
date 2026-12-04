@@ -8,7 +8,7 @@
       "process": "Processed"
     },
     "records": "The lines you typed or pasted, the steps with their options, and the result.",
-    "never": "Text over 8 MB or 200,000 lines (the tool refuses it). Lines are kept in clear — a master password does not encrypt them."
+    "never": "Text over 8,388,608 characters or 200,000 lines (the tool refuses it). Lines are kept in clear — a master password does not encrypt them."
   },
   "steps": {
     "title": "Steps",
@@ -142,7 +142,7 @@
     "noChange": "no change"
   },
   "errors": {
-    "tooLarge": "Text is larger than 8 MB. This tool works with up to 8 MB.",
+    "tooLarge": "Text is longer than 8,388,608 characters. This tool works with up to 8,388,608 characters.",
     "tooManyLines": {
       "one": "Text has {count} line. This tool works with up to {max} lines.",
       "other": "Text has {count} lines. This tool works with up to {max} lines."

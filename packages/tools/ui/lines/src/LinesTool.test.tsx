@@ -279,7 +279,9 @@ describe('the Lines tool, rendered with no host', () => {
     expect(output()).toBe('');
     expect(button('Copy').disabled).toBe(true);
     type('a'.repeat(8_388_609));
-    expect(errorLine()).toBe('Text is larger than 8 MB. This tool works with up to 8 MB.');
+    expect(errorLine()).toBe(
+      'Text is longer than 8,388,608 characters. This tool works with up to 8,388,608 characters.',
+    );
     type(`${'a,'.repeat(249_999)}a`);
     enable('Split lines');
     expect(errorLine()).toBe('Split gives 250,000 lines. This tool works with up to 200,000 lines.');
@@ -650,6 +652,6 @@ describe('the Lines tool in its host’s language (D55: ToolHost.locale)', () =>
     fireEvent.click(screen.getByRole('checkbox', { name: 'Дубликаты' }));
     expect(counter('Дубликаты')).toBe('удалено: 1');
     fireEvent.change(input, { target: { value: 'x'.repeat(8_388_609) } });
-    expect(errorLine()).toBe('Текст больше 8 МБ. Этот инструмент работает с текстом до 8 МБ.');
+    expect(errorLine()).toBe('Текст длиннее 8 388 608 знаков. Этот инструмент работает с текстом до 8 388 608 знаков.');
   });
 });

@@ -8,7 +8,7 @@
       "process": "Traité"
     },
     "records": "Les lignes que vous avez saisies ou collées, les étapes avec leurs options et le résultat.",
-    "never": "Un texte de plus de 8 Mo ou de 200 000 lignes (l’outil le refuse). Les lignes sont conservées en clair : un mot de passe principal ne les chiffre pas."
+    "never": "Un texte de plus de 8 388 608 caractères ou de 200 000 lignes (l’outil le refuse). Les lignes sont conservées en clair : un mot de passe principal ne les chiffre pas."
   },
   "steps": {
     "title": "Étapes",
@@ -143,7 +143,7 @@
     "noChange": "aucun changement"
   },
   "errors": {
-    "tooLarge": "Le texte dépasse 8 Mo. Cet outil accepte jusqu’à 8 Mo.",
+    "tooLarge": "Le texte dépasse 8 388 608 caractères. Cet outil accepte jusqu’à 8 388 608 caractères.",
     "tooManyLines": {
       "one": "Le texte compte {count} ligne. Cet outil accepte jusqu’à {max} lignes.",
       "many": "Le texte compte {count} de lignes. Cet outil accepte jusqu’à {max} lignes.",

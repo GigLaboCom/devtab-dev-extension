@@ -536,7 +536,7 @@ describe('§10: texts and limits', () => {
   it('8 388 609 characters "a" are refused', () => {
     expect(runPipeline('a'.repeat(8_388_609), pipe())).toEqual({
       ok: false,
-      message: 'Text is larger than 8 MB. This tool works with up to 8 MB.',
+      message: 'Text is longer than 8,388,608 characters. This tool works with up to 8,388,608 characters.',
       reason: { code: 'too-large' },
     });
   });
