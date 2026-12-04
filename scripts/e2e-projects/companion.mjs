@@ -65,7 +65,8 @@
 // their upstream, how far each is from it and the branches switched to lately; the remote has two branches of a
 // colleague — `origin/side-topic` adds `src/side.txt`, `origin/readme-fix` changes `docs/readme.md` (changed on disk:
 // switching to it is refused). `branches: false` is a companion before the four writes (it lists none; `git.refs` still
-// lists the branches). By default only with `methods: 'all'`.
+// lists the branches). By default only with `methods: 'all'`. A switch takes a mode (D76, Smart and Force Checkout:
+// the contract's draft) unless `checkoutModes: false` — a companion before them, which refuses the parameter.
 //
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
@@ -378,6 +379,7 @@ export const createCompanion = ({
   graph = offered === 'all' && gitHistory,
   graphBlame = false,
   branches = offered === 'all',
+  checkoutModes = true,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -1920,6 +1922,7 @@ export const createCompanion = ({
       changed = true;
     },
     sha: name => fnv(`branch ${name}`).slice(0, 40),
+    modes: checkoutModes,
   });
   Object.assign(methods, branching.methods);
   // The remote's branches are the repository's: there for a companion before the branches' writes too.

@@ -188,4 +188,6 @@ export declare const createCompanion: (options?: {
   graphBlame?: boolean;
   /** Branches (D73): a companion with `git.checkout`, `git.createBranch`, `git.renameBranch`, `git.deleteBranch`. */
   branches?: boolean;
+  /** A switch takes `mode: smart | force` (D76, the contract's draft); false: a companion before it. Default true. */
+  checkoutModes?: boolean;
 }) => ScriptedCompanion;
