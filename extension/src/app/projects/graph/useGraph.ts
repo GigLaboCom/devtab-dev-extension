@@ -6,11 +6,13 @@
  */
 import { byLaneGeometryWith, longEdgeRowsOf } from './geometry';
 import { MAX_GRAPH_WINDOW, createRowStore } from './rowStore';
+import { branchPieceHighlight } from './segment';
 import { errorLine } from '../errors';
 import { isCompanionError } from '@src/projects/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GraphGeometry } from './geometry';
 import type { RowStore } from './rowStore';
+import type { GraphHighlight } from './segment';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { GraphLimits, GraphOpen } from '@src/projects/types';
 
@@ -37,6 +39,10 @@ export interface Graph {
   stale: boolean;
   reload(): void;
   geometry: GraphGeometry;
+  /** An edge this many rows long or more is long (`welcome.limits.graphLongEdgeRows`, or the default). */
+  longEdgeRows: number;
+  /** What the pointer over the graph lights up (a seam; the piece of a branch by default). */
+  highlight: GraphHighlight;
   /** The row of a commit in the snapshot shown (`git.graph.find`); null: not in it. */
   find(sha: string): Promise<number | null>;
 }
@@ -121,6 +127,7 @@ export const useGraph = ({
             total: open.rows,
             window,
             fetch: (start, count) => backend.call('git.graph.rows', { project, snapshot, start, count }),
+            fetchList: list => backend.call('git.graph.rows', { project, snapshot, list }),
             onStale: () => live && wentStale(),
             onError: error => live && setFailed(errorLine(error, 'read', project)),
           });
@@ -157,5 +164,5 @@ export const useGraph = ({
     setOpened(n => n + 1);
   }, []);
 
-  return { state, failed, stale, reload, geometry, find };
+  return { state, failed, stale, reload, geometry, longEdgeRows: longEdges, highlight: branchPieceHighlight, find };
 };

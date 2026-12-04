@@ -857,6 +857,13 @@
     "graphNotFound": "This commit isn’t in the graph.",
     "graphStale": "The history changed while it was shown.",
     "graphReload": "Reload",
+    "goTo": "Go to {short}: {summary}",
+    "goToParent": "Go to parent commit",
+    "goToChild": "Go to child commit",
+    "chooseParent": "Choose a parent",
+    "chooseChild": "Choose a child",
+    "noOlder": "No older commit.",
+    "noNewer": "No newer commit.",
     "rowName": "{summary}, {who}, {time}",
     "rowMerge": {
       "one": ", a merge of {count} commit",

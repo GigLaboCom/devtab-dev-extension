@@ -274,6 +274,11 @@ export const fakeGraphBackend = ({
       case 'git.graph.rows': {
         const snap = snapshots.get(String(params.snapshot));
         if (!snap) throw new CompanionError('stale-snapshot', 'no such snapshot', { reason: 'unknown' });
+        // A list: exactly those rows, in order, no neighbourhood.
+        if (Array.isArray(params.list)) {
+          const list = [...(params.list as number[])].sort((a, b) => a - b);
+          return { snapshot: String(params.snapshot), served: list.length, rows: list.map(r => snap.row(r)) };
+        }
         const start = Number(params.start);
         const asked = Number(params.count);
         const served = fake.serveAtMost === null ? asked : Math.min(asked, fake.serveAtMost);

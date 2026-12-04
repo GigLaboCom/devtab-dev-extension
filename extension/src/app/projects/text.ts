@@ -236,6 +236,8 @@ const words = textOf(
       /** The kind of a commit's change, in a word (the letter is `changeLetters`). */
       change: (m: Message, change: string) => m.sub(change),
       graphTruncated: (m: Message, count: number) => m({ count }),
+      /** The tooltip of a long edge's arrow: the commit at its other end. */
+      goTo: (m: Message, short: string, summary: string) => m({ short, summary }),
       /** A row of the graph's table as a screen reader names it; a merge adds `rowMerge`. */
       rowName: (m: Message, summary: string, who: string, time: string) => m({ summary, who, time }),
       rowMerge: (m: Message, count: number) => m({ count }),

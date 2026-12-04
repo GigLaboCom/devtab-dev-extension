@@ -4,8 +4,9 @@
  * companion adds `MARGIN_ROWS` above and below, which the geometry needs — unless every one of those rows is here
  * already. One call at a time: a `want` while one runs is remembered (the last one wins) and asked once it is answered.
  * At most `PAGE_ROW_CACHE` rows are kept: the ones read longest ago go first, never the rows the table shows now with
- * their margins.
+ * their margins. Rows far from the view (the other end of a long edge, a parent to choose) come by number (`load`).
  */
+import { listBatches } from './listRows';
 import { isCompanionError } from '@src/projects/types';
 import type { RowSource } from './geometry';
 import type { GraphRow } from './types';
@@ -33,6 +34,11 @@ export interface RowStore extends RowSource {
   want(first: number, last: number): void;
   /** The snapshot changed: everything is forgotten, nothing more is asked. */
   invalidate(): void;
+  /**
+   * These rows by number (`git.graph.rows {list}`), the ones not held yet, in as few calls as the limits allow: a commit
+   * far from the view (the other end of a long edge, a parent or child to choose). Settles when they came or failed.
+   */
+  load(rows: readonly number[]): Promise<void>;
   /** Rows came; returns the undo. */
   subscribe(listener: () => void): () => void;
   /** The row of a commit the store holds, by its full sha. */
@@ -48,6 +54,8 @@ export interface RowStoreOptions {
   total: number;
   /** One window of `git.graph.rows`. */
   fetch(start: number, count: number): Promise<GraphRows>;
+  /** Rows by number (`git.graph.rows {list}`); without it `load` asks nothing. */
+  fetchList?(list: number[]): Promise<GraphRows>;
   /** The largest `count` (`welcome.limits.maxGraphWindow`). */
   window?: number;
   /** The snapshot is gone (`stale-snapshot`): the page opens it again. */
@@ -67,6 +75,7 @@ export const windowFor = (first: number, last: number, window: number): { start:
 export const createRowStore = ({
   total,
   fetch,
+  fetchList,
   window = MAX_GRAPH_WINDOW,
   onStale,
   onError,
@@ -83,6 +92,8 @@ export const createRowStore = ({
   let stopped = false;
   let requests = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  // Rows asked for by number and not answered yet, with the calls that bring them: asked once, awaited by every asker.
+  const listed = new Map<number, Promise<void>>();
 
   /** The rows a window needs: itself with the margins, within the snapshot. */
   const needed = (w: { start: number; count: number }) => ({
@@ -166,8 +177,54 @@ export const createRowStore = ({
     );
   };
 
+  /** The calls of one `list`: what an answer did not serve is asked by the next; `rate-limited` waits and asks again. */
+  const fetchRows = async (list: number[]): Promise<void> => {
+    let rest = list;
+    while (rest.length && alive && !stopped && fetchList) {
+      requests += 1;
+      let answer: GraphRows;
+      try {
+        answer = await fetchList(rest);
+      } catch (error) {
+        if (!alive) return;
+        if (isCompanionError(error, 'rate-limited')) {
+          await new Promise(next => setTimeout(next, RATE_LIMIT_RETRY_MS));
+          continue;
+        }
+        if (isCompanionError(error, 'stale-snapshot')) {
+          stopped = true;
+          const reason = error.data?.reason;
+          onStale(reason === 'changed' || reason === 'changing' ? reason : 'unknown');
+        } else if (!isCompanionError(error, 'cancelled')) onError(error);
+        return;
+      }
+      if (!alive) return;
+      for (const row of answer.rows) if (row.row >= 0 && row.row < total) keep(row);
+      trim();
+      tell();
+      if (answer.served < 1) return;
+      rest = rest.slice(answer.served);
+    }
+  };
+
   return {
     total,
+    async load(list) {
+      if (!alive || stopped || !fetchList) return;
+      const missing = list.filter(r => Number.isInteger(r) && r >= 0 && r < total && !rows.has(r));
+      const waiting = new Set(missing.flatMap(r => listed.get(r) ?? []));
+      const asked = missing.filter(r => !listed.has(r));
+      if (asked.length) {
+        const done = (async () => {
+          for (const batch of listBatches(asked, window)) await fetchRows(batch);
+        })().finally(() => {
+          for (const r of asked) listed.delete(r);
+        });
+        for (const r of asked) listed.set(r, done);
+        waiting.add(done);
+      }
+      await Promise.all(waiting);
+    },
     get(row) {
       const found = rows.get(row);
       if (found) {

@@ -324,6 +324,8 @@ describe('the choice and the keys', () => {
     expect([...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(i => i.dataset.item)).toEqual([
       'show-changes',
       'show-changes-since',
+      'go-to-parent',
+      'go-to-child',
     ]);
     act(() => void fireEvent.keyDown(menu, { key: 'Escape' }));
     await settle(() => expect(screen.queryByRole('menu')).toBeNull());

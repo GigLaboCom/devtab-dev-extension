@@ -8,11 +8,15 @@
  * One stop of the keyboard (`role="grid"`, the row shown `aria-activedescendant`): ↑ ↓, PageUp, PageDown, Home and End
  * move to a row and show its commit, scrolling it into view at once; Enter shows the row's commit; Shift+F10 and the
  * menu key open the commit's menu. A click chooses a row, ⌘ or Ctrl with it compares it with the chosen one. The row
- * chosen is a commit (its sha), not a place: a new snapshot with it elsewhere keeps it chosen.
+ * chosen is a commit (its sha), not a place: a new snapshot with it elsewhere keeps it chosen. Its lines are followed
+ * (./useFollow.tsx): the pointer lights up a piece of a branch, an arrow's click goes to its other end, → and ← go to
+ * a parent and a child.
  */
 import { cachedMeasure, canvasMeasure, labelsWidth } from './fitLabels';
+import { LONG_EDGE_ROWS } from './geometry';
 import { GraphCell } from './GraphCell';
 import { RowLabels, labelsName } from './RowLabels';
+import { useFollow } from './useFollow';
 import {
   ROW_HEIGHT_PX,
   centredScrollTop,
@@ -30,7 +34,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { GraphGeometry, Work } from './geometry';
 import type { LabelGroup, RefLabels } from './labels';
 import type { RowStore } from './rowStore';
+import type { GraphHighlight } from './segment';
 import type { GraphRow } from './types';
+import type { FollowTo } from './useFollow';
 import type { Column } from './viewport';
 import type { CommitInfo } from '@src/projects/types';
 import type { ContextMenuArea } from '@workspace/ui/context-menu';
@@ -57,6 +63,14 @@ export interface GraphTableProps {
   menu: ContextMenuArea;
   /** Counts the geometry's work (the cost tests). */
   work?: Work;
+  /** An edge this many rows long or more is long (`LONG_EDGE_ROWS` by default). */
+  longEdgeRows?: number;
+  /** What the pointer over the graph lights up; absent: nothing. */
+  highlight?: GraphHighlight;
+  /** → or ← from a row, asked from elsewhere (the commit's menu), with a new `n` each time. */
+  walk?: { to: FollowTo; row: number; n: number } | null;
+  /** A short note: no older commit, no newer one. */
+  onSay?(text: string): void;
 }
 
 /** A label of the graph as the commit's labels show it: a branch, local or remote; a tag; HEAD. */
@@ -121,10 +135,15 @@ export const GraphTable = ({
   reveal,
   menu,
   work,
+  longEdgeRows = LONG_EDGE_ROWS,
+  highlight,
+  walk,
+  onSay,
 }: GraphTableProps): ReactElement => {
   const grid = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const commitHead = useRef<HTMLDivElement>(null);
+  const rowsBox = useRef<HTMLDivElement>(null);
   const { width, height } = useBox(scroller);
   const labelsRoom = labelsWidth(useBox(commitHead).width);
   // One canvas for the table; each text measured once, as it is shown — again once a font has loaded.
@@ -192,16 +211,40 @@ export const GraphTable = ({
     onShow(row);
   }, [pending, version, store, onShow]);
 
-  const go = (target: number): void => {
+  const go = (target: number, centre = false): void => {
     if (total === 0) return;
     const row = Math.max(0, Math.min(total - 1, target));
-    scrollTo(revealScrollTop(row, scroller.current?.scrollTop ?? scrollTop, height, total));
+    scrollTo(
+      centre
+        ? centredScrollTop(row, height, total)
+        : revealScrollTop(row, scroller.current?.scrollTop ?? scrollTop, height, total),
+    );
     const found = store.get(row);
     if (found) {
       setPending(null);
       onShow(found);
     } else setPending(row);
   };
+
+  const follow = useFollow({
+    store,
+    version,
+    longEdgeRows,
+    highlight,
+    rowsBox,
+    scroller,
+    go,
+    focusTable: () => grid.current?.focus({ preventScroll: true }),
+    ...(onSay && { onSay }),
+  });
+  // → or ← asked from the commit's menu.
+  const walked = useRef(0);
+  const { step: followStep } = follow;
+  useEffect(() => {
+    if (!walk || walk.n === walked.current) return;
+    walked.current = walk.n;
+    followStep(walk.to, walk.row);
+  }, [walk, followStep]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (opensContextMenu(event)) {
@@ -226,6 +269,11 @@ export const GraphTable = ({
       onShow(row);
       return;
     }
+    if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && at !== undefined) {
+      event.preventDefault();
+      follow.step(event.key === 'ArrowRight' ? 'parent' : 'child', at);
+      return;
+    }
     const step = pageRows(height);
     const from = at ?? first;
     const targets: Record<string, number> = {
@@ -244,6 +292,7 @@ export const GraphTable = ({
 
   // A click on a row, taken by the table (its rows take no focus: the table is the one stop of the keyboard).
   const onClick = (event: MouseEvent<HTMLDivElement>): void => {
+    if (follow.click(event)) return;
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-sha]') : null;
     const row = target ? store.get(Number(target.dataset.row)) : undefined;
     if (!row) return;
@@ -289,6 +338,7 @@ export const GraphTable = ({
         <div role="gridcell" className="kit-projects-log-graph-commit">
           <GraphCell
             row={r}
+            lit={follow.lit}
             geometry={shape}
             width={cellWidth}
             clipped={shape !== undefined && graphClipped(shape.width)}
@@ -347,9 +397,15 @@ export const GraphTable = ({
         ref={scroller}
         className="kit-projects-log-graph-scroll"
         tabIndex={-1}
-        onScroll={event => setScrollTop(event.currentTarget.scrollTop)}>
-        <div className="kit-projects-log-graph-rows" style={{ height: total * ROW_HEIGHT_PX }}>
+        onMouseMove={follow.onMouseMove}
+        onMouseLeave={follow.onMouseLeave}
+        onScroll={event => {
+          setScrollTop(event.currentTarget.scrollTop);
+          follow.onScroll();
+        }}>
+        <div ref={rowsBox} className="kit-projects-log-graph-rows" style={{ height: total * ROW_HEIGHT_PX }}>
           {rows}
+          {follow.overlay}
         </div>
       </div>
     </div>
