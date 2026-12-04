@@ -110,6 +110,15 @@ const useBox = (ref: RefObject<HTMLElement | null>): { width: number; height: nu
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
+    // The first paint already has the size: the observer tells it a frame later, and rows may come before that.
+    const style = getComputedStyle(element);
+    const inner = (outer: number, a: string, b: string): number =>
+      Math.max(0, outer - (Number.parseFloat(a) || 0) - (Number.parseFloat(b) || 0));
+    const now = {
+      width: inner(element.clientWidth, style.paddingLeft, style.paddingRight),
+      height: inner(element.clientHeight, style.paddingTop, style.paddingBottom),
+    };
+    if (now.width > 0 || now.height > 0) setBox(now);
     const observer = new ResizeObserver(entries => {
       const rect = entries[entries.length - 1]?.contentRect;
       if (!rect) return;
