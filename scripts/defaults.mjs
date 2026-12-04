@@ -267,6 +267,15 @@ const budgets = {
     /LINE_WIDTH_PX\s*=\s*([\d.]+)/.exec(src('extension/src/app/projects/graph/GraphCell.tsx'))?.[1],
   ),
   graphPalette: budget('extension/src/app/projects/graph/GraphCell.tsx', 'PALETTE_SIZE'),
+  graphLabelChars: budget('extension/src/app/projects/graph/labels.ts', 'LABEL_MAX_CHARS'),
+  graphLabelsMin: budget('extension/src/app/projects/graph/fitLabels.ts', 'LABELS_MIN_WIDTH_PX'),
+  graphLabelsShare: Number(
+    /LABELS_MAX_SHARE\s*=\s*([\d.]+)/.exec(src('extension/src/app/projects/graph/fitLabels.ts'))?.[1],
+  ),
+  graphLabelIcon: budget('extension/src/app/projects/graph/fitLabels.ts', 'LABEL_ICON_PX'),
+  graphLabelPadding: budget('extension/src/app/projects/graph/fitLabels.ts', 'LABEL_PADDING_PX'),
+  graphLabelGap: budget('extension/src/app/projects/graph/fitLabels.ts', 'LABEL_GAP_PX'),
+  graphTooltipRefs: budget('extension/src/app/projects/graph/RowLabels.tsx', 'TOOLTIP_REFS'),
   graphColumns: budget('extension/src/app/projects/graph/geometry.ts', 'MAX_GRAPH_COLUMNS'),
   graphLongEdge: budget('extension/src/app/projects/graph/geometry.ts', 'LONG_EDGE_ROWS'),
   graphCache: budget('extension/src/app/projects/graph/rowStore.ts', 'PAGE_ROW_CACHE'),
@@ -1030,6 +1039,31 @@ out.push(
       [
         'Projects: Git log с графом — цвета (темы: `--kit-graph-1` … `--kit-graph-8`, контраст с фоном ≥ 3:1)',
         `${budgets.graphPalette}: оттенки 210, 30, 140, 280, 0, 175, 50, 320; светлые S 65 % L 42 % (у шести светлых тем — своя L), тёмные S 60 % L 66 %`,
+        '`packages/dna/theme.css`',
+      ],
+      [
+        'Projects: Git log с графом — метки строки (шов `RefLabels`): текущая ветка первой, локальная ветка с удалённой одной плашкой (`origin & main`: следящая ветка текущей — из `project.state.upstream`, иначе `origin/<имя>`, иначе первая по байтам `<удалённый>/<имя>`), все метки git одной плашкой, `HEAD` — только отделённый',
+        '`pairedLabels`',
+        '`extension/src/app/projects/graph/labels.ts`, выбор — `graph/behaviors.ts`',
+      ],
+      [
+        'Projects: Git log с графом — текст плашки длиннее сокращается (у пары — только имя ветки, не короче 8)',
+        `${budgets.graphLabelChars} знака: \`…/\` и часть после первой \`/\`, иначе многоточие`,
+        '`extension/src/app/projects/graph/labels.ts`',
+      ],
+      [
+        'Projects: Git log с графом — место под метки (что не влезло — значок `+N`); плашка: флажок, поля, промежуток',
+        `не меньше ${budgets.graphLabelsMin} px и не больше ${Math.round(budgets.graphLabelsShare * 100)} % ячейки Commit; ${budgets.graphLabelIcon}, ${budgets.graphLabelPadding}, ${budgets.graphLabelGap} px`,
+        '`extension/src/app/projects/graph/fitLabels.ts`',
+      ],
+      [
+        'Projects: Git log с графом — имён в подсказке значка `+N` (остальные — «and N more»)',
+        `${budgets.graphTooltipRefs}`,
+        '`extension/src/app/projects/graph/RowLabels.tsx`',
+      ],
+      [
+        'Projects: Git log с графом — цвета флажков меток (`--kit-ref-local`, `-remote`, `-tag`, `-detached`; контраст с фоном ≥ 3:1)',
+        'цвета состояний темы: info, hint, warning, error; у 14 тем, где цвет ниже 3:1, — тот же оттенок со своей L',
         '`packages/dna/theme.css`',
       ],
       [

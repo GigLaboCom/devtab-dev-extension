@@ -885,6 +885,12 @@
       "few": ", a merge of {count} commits",
       "many": ", a merge of {count} commits",
       "other": ", a merge of {count} commits"
-    }
+    },
+    "labelPair": "{remote} & {branch}",
+    "labelMore": "+{count}",
+    "labelMoreTail": "and {count} more",
+    "labelDetached": "HEAD is detached: no branch is checked out.",
+    "rowBranches": ", branches: {names}",
+    "rowTags": ", tags: {names}"
   }
 }

@@ -10,7 +10,9 @@
  * menu key open the commit's menu. A click chooses a row, ⌘ or Ctrl with it compares it with the chosen one. The row
  * chosen is a commit (its sha), not a place: a new snapshot with it elsewhere keeps it chosen.
  */
+import { cachedMeasure, canvasMeasure, labelsWidth } from './fitLabels';
 import { GraphCell } from './GraphCell';
+import { RowLabels, labelsName } from './RowLabels';
 import {
   ROW_HEIGHT_PX,
   centredScrollTop,
@@ -21,11 +23,12 @@ import {
   revealScrollTop,
   viewportRows,
 } from './viewport';
-import { CommitRefs, whoOf } from '../commitParts';
+import { whoOf } from '../commitParts';
 import { TEXT, formatTime, printable } from '../text';
 import { opensContextMenu } from '@workspace/ui/context-menu';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GraphGeometry, Work } from './geometry';
+import type { LabelGroup, RefLabels } from './labels';
 import type { RowStore } from './rowStore';
 import type { GraphRow } from './types';
 import type { Column } from './viewport';
@@ -38,8 +41,12 @@ export interface GraphTableProps {
   geometry: GraphGeometry;
   /** The chosen commit's sha. */
   selected: string | null;
-  /** The current branch: its label is marked. */
-  current: string | null;
+  /** How a row's refs become plaques. */
+  labels: RefLabels;
+  /** The current branch's upstream (`project.state.upstream`): the remote branch its plaque pairs with. */
+  upstream: string | null;
+  /** A text's width in the plaques' font, px; absent: the 2D canvas's (the cost tests count the calls). */
+  measureText?: (text: string) => number;
   /** A row clicked; `compare` with ⌘ or Ctrl. */
   onChoose(row: GraphRow, compare: boolean): void;
   /** The keys moved to a row, or Enter on it: its commit is shown. */
@@ -56,10 +63,19 @@ export interface GraphTableProps {
 export const refsOf = (row: Pick<GraphRow, 'refs'>): CommitInfo['refs'] =>
   row.refs.map(ref => ({ name: ref.name, kind: ref.kind === 'head' ? 'head' : ref.kind === 'tag' ? 'tag' : 'branch' }));
 
-/** The row's name for a screen reader: subject, who, when; a merge says of how many. */
+/** The row's name for a screen reader: subject, who, when; a merge says of how many; its branches and tags. */
 const rowName = (row: GraphRow): string =>
   TEXT.log.rowName(printable(row.summary), whoOf(row), formatTime(row.timeMs)) +
-  (row.parentCount > 1 ? TEXT.log.rowMerge(row.parentCount) : '');
+  (row.parentCount > 1 ? TEXT.log.rowMerge(row.parentCount) : '') +
+  labelsName(row.refs);
+
+/** The font the plaques' text is measured in: the table's, at the weight of the current branch's (the widest). */
+const plaqueFont = (element: Element | null): string => {
+  if (!element) return '';
+  const style = getComputedStyle(element);
+  const weight = style.getPropertyValue('--font-weight-semibold').trim() || '600';
+  return `${weight} ${style.fontSize} ${style.fontFamily}`;
+};
 
 const HEADERS: Record<Column, () => string> = {
   commit: () => TEXT.log.columnCommit,
@@ -97,7 +113,9 @@ export const GraphTable = ({
   store,
   geometry,
   selected,
-  current,
+  labels,
+  upstream,
+  measureText,
   onChoose,
   onShow,
   reveal,
@@ -106,7 +124,32 @@ export const GraphTable = ({
 }: GraphTableProps): ReactElement => {
   const grid = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const commitHead = useRef<HTMLDivElement>(null);
   const { width, height } = useBox(scroller);
+  const labelsRoom = labelsWidth(useBox(commitHead).width);
+  // One canvas for the table; each text measured once, as it is shown — again once a font has loaded.
+  const [fontsLoaded, setFontsLoaded] = useState(0);
+  useEffect(() => {
+    const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+    if (!fonts?.addEventListener) return;
+    const loaded = (): void => setFontsLoaded(n => n + 1);
+    fonts.addEventListener('loadingdone', loaded);
+    return () => fonts.removeEventListener('loadingdone', loaded);
+  }, []);
+  const measure = useMemo(() => {
+    const raw = measureText ?? canvasMeasure(() => plaqueFont(grid.current));
+    return cachedMeasure(text => raw(printable(text)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a font loaded: the same measure over a new cache
+  }, [measureText, fontsLoaded]);
+  // A row's plaques, made once for each row that came (and again for another upstream or seam).
+  const groupsOf = useMemo(() => {
+    const made = new WeakMap<GraphRow, LabelGroup[]>();
+    return (row: GraphRow): LabelGroup[] => {
+      let groups = made.get(row);
+      if (!groups) made.set(row, (groups = labels.groups(row.refs, upstream)));
+      return groups;
+    };
+  }, [labels, upstream]);
   const [scrollTop, setScrollTop] = useState(0);
   // A row the keys moved to before it came: shown once it does.
   const [pending, setPending] = useState<number | null>(null);
@@ -251,7 +294,7 @@ export const GraphTable = ({
             clipped={shape !== undefined && graphClipped(shape.width)}
             stubTitles={{ outside: TEXT.log.graphOutside, boundary: TEXT.log.graphBoundary }}
           />
-          <CommitRefs refs={refsOf(row)} current={current} />
+          <RowLabels groups={groupsOf(row)} refsMore={row.refsMore} width={labelsRoom} measure={measure} />
           <span className="kit-projects-log-graph-summary">{printable(row.summary)}</span>
         </div>
         {columns.includes('author') && (
@@ -291,7 +334,11 @@ export const GraphTable = ({
       onContextMenu={menu.onContextMenu}>
       <div role="row" className="kit-projects-log-graph-head" aria-rowindex={1}>
         {columns.map(column => (
-          <div key={column} role="columnheader" className={CELLS[column]}>
+          <div
+            key={column}
+            ref={column === 'commit' ? commitHead : undefined}
+            role="columnheader"
+            className={CELLS[column]}>
             {HEADERS[column]()}
           </div>
         ))}
