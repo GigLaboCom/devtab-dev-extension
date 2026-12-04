@@ -447,13 +447,23 @@ export const plainText = (text, code, ctx) =>
 /** The references of a tour's targets and expectations, with where each stands. */
 export const tourRefs = tours => {
   const out = [];
+  /** A parameter's references: a message, or the message of `{ says, with }` and those of its parameters. */
+  const parameter = (v, where) => {
+    if (typeof v === 'string' && /^(ui|kit):/.test(v)) out.push({ ref: v, where });
+    else if (v && typeof v === 'object' && typeof v.says === 'string') {
+      out.push({ ref: v.says, where });
+      params(v.with, where);
+    }
+  };
+  const params = (given, where) => {
+    for (const [k, v] of Object.entries(given ?? {})) parameter(v, `${where} (with ${k})`);
+  };
   const target = (t, where) => {
     if (!t) return;
     if (typeof t === 'string') return out.push({ ref: t, where });
     out.push({ ref: t.at, where });
     if (t.in) out.push({ ref: t.in, where: `${where} (in)` });
-    for (const [k, v] of Object.entries(t.with ?? {}))
-      if (typeof v === 'string' && /^(ui|kit):/.test(v)) out.push({ ref: v, where: `${where} (with ${k})` });
+    params(t.with, where);
   };
   for (const v of tours.env?.volatile ?? []) target(v, 'env.volatile');
   for (const tour of tours.tours ?? [])
@@ -464,10 +474,9 @@ export const tourRefs = tours => {
       target(step.focus, `${where} (focus)`);
       for (const e of step.expect ?? []) {
         target(e.at, `${where} (expect)`);
-        if (typeof e.says === 'string' && /^(ui|kit):/.test(e.says))
-          out.push({ ref: e.says, where: `${where} (says)` });
-        for (const [k, v] of Object.entries(e.with ?? {}))
-          if (typeof v === 'string' && /^(ui|kit):/.test(v)) out.push({ ref: v, where: `${where} (with ${k})` });
+        if (Array.isArray(e.says)) e.says.forEach((part, i) => parameter(part, `${where} (says, part ${i + 1})`));
+        else parameter(e.says, `${where} (says)`);
+        params(e.with, where);
       }
     }
   return out;

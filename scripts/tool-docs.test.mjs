@@ -19,7 +19,7 @@ import {
 } from './tool-docs/lib.mjs';
 import { limitsIn, toolLimits } from './tool-docs/limits.mjs';
 import { schemaChecker } from './tool-docs/schema.mjs';
-import { wordsOf } from './e2e-tours.mjs';
+import { saysOf, wordsOf } from './e2e-tours.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -177,6 +177,33 @@ test('a tour’s words in the run’s language, a parameter that is itself a mes
   assert.equal(wordsOf('ui:m.at', { line: 2, message: 'ui:m.why' }, words), 'Line 2: not allowed');
   assert.equal(wordsOf('Literal', null, words), 'Literal');
   assert.throws(() => wordsOf('ui:m.none', null, words), /no ui:m.none/);
+});
+
+test('a tour’s words in another language: a message within a message, a number, a weekday, a text of parts', () => {
+  const catalogues = {
+    en: { 'size.bytes': { one: '{count} byte', other: '{count} bytes' }, 'size.line': '{from} → {to}', ratio: '{value}:1' },
+    ru: {
+      'size.bytes': { one: '{count} байт', few: '{count} байта', many: '{count} байт', other: '{count} байта' },
+      'size.line': '{from} → {to}',
+      ratio: '{value}:1',
+    },
+  };
+  const sizes = {
+    from: { says: 'ui:size.bytes', with: { count: 25 } },
+    to: { says: 'ui:size.bytes', with: { count: 1234 } },
+  };
+  const ratio = { value: { number: 8.77, decimals: 2 } };
+  for (const [code, line, contrast, total, day] of [
+    ['en', '25 bytes → 1,234 bytes', '8.77:1', '1414.5', 'Monday'],
+    ['ru', '25 байт → 1\u00a0234 байта', '8,77:1', '1414,5', 'понедельник'],
+  ]) {
+    const words = { ui: catalogues[code], kit: {}, code };
+    assert.equal(wordsOf('ui:size.line', sizes, words), line);
+    assert.equal(saysOf('ui:ratio', ratio, words), contrast);
+    assert.equal(saysOf([{ number: 1414.5, grouping: false }], null, words), total);
+    assert.equal(saysOf([{ weekday: '2024-01-15' }, ', ', { says: 'ui:size.bytes', with: { count: 1 } }], null, words),
+      `${day}, ${code === 'en' ? '1 byte' : '1 байт'}`);
+  }
 });
 
 test('the Markdown’s structure: sections, tours, captions, settings’ lines, references, unknown markers', () => {

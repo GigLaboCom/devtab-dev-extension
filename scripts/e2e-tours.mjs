@@ -16,10 +16,14 @@
 // in docs/snapshots/); --accept takes the run's snapshots and writes the lock.
 //
 // Run by scripts/e2e-check.mjs as its step `tours` (pnpm test:e2e -- --only=tours), or alone:
-//   node scripts/e2e-tours.mjs [<dist>] [--only=<id>,…] [--repeat=<n>] [--accept]
+//   node scripts/e2e-tours.mjs [<dist>] [--only=<id>,…] [--repeat=<n>] [--accept] [--lang=<code>]
 //   --repeat  run every tour n times and check that each run gives the same snapshots (2: the determinism check)
 //   --accept  write the run's snapshots to docs/snapshots/ and docs.lock.json (refused while scripts/tool-docs.mjs finds
 //             something broken)
+//   --lang    run in another language of the product (extension/src/i18n/locales/<code>: `ru`, `pt_BR`): the browser's
+//             language and `locale` are that language's, as a film in it is shot (the extension's own setting stays
+//             `auto`), and every word a step names or expects is that language's — a check that the tours hold before
+//             a film is shot in it. The snapshots are taken but not compared or written: the lock is English.
 
 /* global window -- page.evaluate callbacks and init scripts run in the page */
 
@@ -69,18 +73,38 @@ const normalize = text =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** A parameter's value in the run's language: a message (`ui:<key>`), a quantity (`{ quantity, unit }`, as Intl writes it
- * with the unit's long name — `40 minutes`, `40 минут`), or the value as it is. */
-const parameterOf = (value, words) => {
+/**
+ * A parameter's value in the run's language (scripts/tool-docs/tour.schema.json, `parameter`): a message (`ui:<key>`);
+ * a message with parameters of its own (`{ says, with }`); a quantity (`{ quantity, unit }`, as Intl writes it with the
+ * unit's long name — `40 minutes`, `40 минут`); a number (`{ number, decimals, grouping }`, Latin digits, as the tools'
+ * formatNumber writes it — `8.77`, `8,77`); a weekday (`{ weekday: '2024-01-15' }` — `Monday`, `понедельник`); or the
+ * value as it is.
+ */
+export const parameterOf = (value, words) => {
+  const tag = (words.code ?? SOURCE).replace(/_/g, '-');
   if (typeof value === 'string') return wordsOf(value, null, words);
-  if (value && typeof value === 'object')
-    return new Intl.NumberFormat((words.code ?? SOURCE).replace(/_/g, '-'), {
-      style: 'unit',
-      unit: value.unit,
-      unitDisplay: 'long',
-    }).format(value.quantity);
+  if (value && typeof value === 'object') {
+    if ('says' in value) return wordsOf(value.says, value.with ?? null, words);
+    if ('number' in value)
+      return new Intl.NumberFormat(`${tag}-u-nu-latn`, {
+        ...(value.decimals !== undefined && {
+          minimumFractionDigits: value.decimals,
+          maximumFractionDigits: value.decimals,
+        }),
+        ...(value.grouping === false && { useGrouping: false }),
+      }).format(value.number);
+    if ('weekday' in value)
+      return new Intl.DateTimeFormat(tag, { weekday: 'long', timeZone: 'UTC' }).format(
+        new Date(`${value.weekday}T12:00:00Z`),
+      );
+    return new Intl.NumberFormat(tag, { style: 'unit', unit: value.unit, unitDisplay: 'long' }).format(value.quantity);
+  }
   return value;
 };
+
+/** What an expectation's `says` stands for in the run's language: a message or a literal, or a list of parts in a row. */
+export const saysOf = (says, params, words) =>
+  Array.isArray(says) ? says.map(part => String(parameterOf(part, words))).join('') : wordsOf(says, params, words);
 
 /**
  * The words a reference stands for in the run's language: a message of a catalogue, filled with its parameters.
@@ -146,7 +170,7 @@ export const holds = async (page, expectation, words) => {
   const one = await single(target);
   if (!one.ok) return one;
   if (says !== undefined) {
-    const want = normalize(wordsOf(says, expectation.with, words));
+    const want = normalize(saysOf(says, expectation.with, words));
     const found = await target.evaluate((el, w) => {
       const norm = s =>
         String(s ?? '')
@@ -245,13 +269,14 @@ export const pageSetup = seed => {
 export const runTour = async ({ chromium, dist, root = ROOT, id, tours, tour, words, failures }) => {
   mkdirSync(join(root, '.state/e2e/profiles'), { recursive: true });
   const profile = mkdtempSync(join(root, '.state/e2e/profiles/tour-'));
+  const locale = !words.code || words.code === SOURCE ? 'en-US' : words.code.replace(/_/g, '-');
   const ctx = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`, '--lang=en-US'],
+    args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`, `--lang=${locale}`],
     viewport: VIEWPORT,
-    locale: 'en-US',
+    locale,
     timezoneId: 'UTC',
     colorScheme: 'light',
   });
@@ -334,7 +359,7 @@ export const runTour = async ({ chromium, dist, root = ROOT, id, tours, tour, wo
 /**
  * The tours of the documented tools (or `only`), each run `repeat` times. Reports through `check`; `report.tours`
  * holds each tour's snapshot hashes and how they compare with the lock. With `accept`, writes the snapshots and the
- * locks.
+ * locks. `lang`: the run's language (English when absent); in another, the snapshots are neither compared nor written.
  */
 export const runTourChecks = async ({
   chromium,
@@ -345,7 +370,10 @@ export const runTourChecks = async ({
   only,
   repeat = 1,
   accept = false,
+  lang = SOURCE,
 }) => {
+  const english = lang === SOURCE;
+  if (!english && accept) throw new Error(`--accept takes the English run only (the lock is English), not --lang=${lang}`);
   const ids = documentedTools(root).filter(
     id => (!only || only.includes(id)) && existsSync(join(docsDir(root, id), 'tour.yaml')),
   );
@@ -354,9 +382,10 @@ export const runTourChecks = async ({
   for (const id of ids) {
     const tours = readTour(root, id);
     const ui = readCatalogues(join(toolDir(root, id), 'locales'));
-    const words = { ui: ui[SOURCE], kit: kit[SOURCE], code: SOURCE };
+    if (!ui[lang] || !kit[lang]) throw new Error(`no catalogue of ${lang} for ${id} or the kit`);
+    const words = { ui: ui[lang], kit: kit[lang], code: lang };
     const lock = readLock(root, id);
-    const state = join(root, '.state/tours', id);
+    const state = join(root, '.state/tours', english ? id : `${id}.${lang}`);
     rmSync(state, { recursive: true, force: true });
     mkdirSync(state, { recursive: true });
     const checkpoints = {};
@@ -383,6 +412,10 @@ export const runTourChecks = async ({
             .join(', '),
         );
         if (!same) passed = false;
+      }
+      if (!english) {
+        console.log(`  · ${id}/${tour.id}: in ${lang} — the snapshots are not compared (the lock is English)`);
+        continue;
       }
       checkpoints[tour.id] = {};
       for (const [shot, text] of Object.entries(first.snapshots)) {
@@ -472,6 +505,7 @@ const main = async () => {
     only: flag('only')?.split(',').filter(Boolean),
     repeat,
     accept: argv.includes('--accept'),
+    lang: flag('lang') ?? SOURCE,
   });
   const failed = report.checks.filter(c => !c.ok).length;
   console.log(failed === 0 ? `\nTOURS PASSED (${report.checks.length} checks)` : `\nTOURS FAILED — ${failed} check(s)`);
