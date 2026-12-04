@@ -59,6 +59,9 @@
 //   7. the controls measured against gpui-kit (docs/theming-specs): sizes, radii, colours → the report's `measure`;
 //   7b. the languages (scripts/e2e-languages.mjs, step languages, D54): the choice in Settings reaches the page and
 //      shows at once, `auto` follows the browser, and every page fits in each language wherever it fits in English;
+//   7c. the tools' tours (scripts/e2e-tours.mjs, step tours, D74): every step of packages/tools/ui/<id>/docs/tour.yaml finds
+//      its target and reaches what it expects, each in a browser context of its own; the text snapshots of the shots
+//      are compared with docs.lock.json (a difference is printed, not failed);
 //   8. the tool history (scripts/e2e-history.mjs): record, list, open, filter, delete by interval, export, delete
 //      everything, restore byte for byte, the master switch, a master password across two tabs, incognito;
 //   and not a single console error or page error on the way (the CSP's violations land there too).
@@ -71,7 +74,7 @@
 //   pnpm test:e2e [-- <dist>] [--shots=<dir>] [--json=<file>] [--only=<step or tool>,…] [--skip=<step>,…]
 //   --only  run only these after the extension has loaded: a tool's id (its module of scripts/e2e-tools/, e.g.
 //           `--only=jwt`), or a step — start, own-page, toolbar, compare (2–2c), tools (3: every tool and the JSON
-//           controls), shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, tool-languages, history. The console-error check runs over what
+//           controls), shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, tool-languages, tours, history. The console-error check runs over what
 //           ran.
 //   --skip  leave these steps out (e.g. `--skip=tools`: every step but the tools' own checks).
 //   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects step, n times in a row (1 by
@@ -105,6 +108,7 @@ import { runEditorSettingsChecks } from './e2e-editor-settings.mjs';
 import { runEditorStripChecks } from './e2e-editor-strip.mjs';
 import { runGrammarChecks } from './e2e-grammars.mjs';
 import { runLanguagesChecks, runToolLanguageChecks } from './e2e-languages.mjs';
+import { runTourChecks } from './e2e-tours.mjs';
 
 /* global document, window, addEventListener, chrome, createImageBitmap, OffscreenCanvas, getComputedStyle, location -- page.evaluate callbacks run in the pages */
 
@@ -1191,6 +1195,9 @@ try {
   if (want('languages')) await runLanguagesChecks({ ctx, id, check, shoot, report, sleep });
   if (want('languages') || want('tool-languages')) await runToolLanguageChecks({ ctx, id, check, shoot, sleep });
   await noteErrors('languages');
+
+  // The tools' tours (scripts/e2e-tours.mjs): contexts of their own, so this one's profile stays as it is.
+  if (want('tours')) await runTourChecks({ chromium, dist: DIST, check, report });
 
   // 8. The tool history (scripts/e2e-history.mjs). Last: allowing incognito there reloads the extension.
   if (want('history')) await runHistoryChecks({ ctx, sw, id, check, shoot, report, sleep, root: ROOT });
