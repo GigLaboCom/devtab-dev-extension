@@ -1,10 +1,13 @@
 /**
- * The demo's git history (D71): the eight read methods — refs, the log, a commit, the files two revisions differ in,
- * one file's two sides, a file at a revision, blame and a block's history — answered from what the demo already keeps
+ * The demo's git history (D71): seven of the eight read methods — the log, a commit, the files two revisions differ in,
+ * one file's two sides, a file at a revision, blame and a block's history (the refs, with the branches, are the
+ * backend's) — answered from what the demo already keeps
  * of a project: its commits (oldest first, each with what its files held before it), HEAD's files and the disk's. Any
- * commit's files are HEAD's with the `before` of every later commit put back. One branch, no merges: the merge base of
- * two of its commits is the older one. The rules of the companion's answers (revisions, paths, secrets, `mine`) are the
- * same; the demo's data, not a second git of the product.
+ * commit's files are HEAD's with the `before` of every later commit put back. No merges: the merge base of two commits
+ * of the branch is the older one. The other branches (D73) are lines of their own that share the commits they started
+ * from: a comparison may start at a commit of one of them (`others`), and its merge base with the branch is the newest
+ * commit both have. The rules of the companion's answers (revisions, paths, secrets, `mine`) are the same; the demo's
+ * data, not a second git of the product.
  */
 import { lineHunks, textHash } from './diff';
 import type {
@@ -19,7 +22,6 @@ import type {
   GitChanges,
   GitDiff,
   GitLog,
-  GitRefs,
   LogParams,
 } from '../types';
 import type { DemoFile } from './data';
@@ -35,16 +37,22 @@ export interface HistoryCommit {
   before: ReadonlyMap<string, DemoFile | null>;
 }
 
+/** A line of commits, oldest first, and the files of its newest. */
+export interface HistoryLine {
+  commits: readonly HistoryCommit[];
+  head: ReadonlyMap<string, DemoFile>;
+}
+
 export interface HistorySource {
   /** Oldest first; the last is HEAD. */
   commits: readonly HistoryCommit[];
   head: ReadonlyMap<string, DemoFile>;
   disk: ReadonlyMap<string, DemoFile>;
   branch: string;
-  /** `remote/branch`, or null. */
-  upstream: string | null;
-  /** The index of the commit a branch `main` stays at, when the project's branch left it. */
-  mainAt?: number;
+  /** The other branches' commits, local and remote (`main`, `origin/main`): each labels its commit in the log. */
+  tips: readonly { name: string; sha: string }[];
+  /** The other branches' lines (D73), each oldest first with its newest commit's files: where a comparison may start. */
+  others?: readonly HistoryLine[];
   /** Ignored files are never on a commit's list of files. */
   ignored(path: string): boolean;
 }
@@ -64,10 +72,16 @@ const REV = /^[0-9a-f]{7,64}$/i;
 
 const linesOf = (text: string): string[] => text.split('\n');
 
-/** The newest pushed commit's index, -1 when none is. */
-const lastPushed = (commits: readonly HistoryCommit[]): number => {
-  for (let i = commits.length - 1; i >= 0; i--) if (commits[i]!.pushed) return i;
-  return -1;
+/** The files of a line's commit at `index` (-1: none): its newest commit's with the `before` of every later one put back. */
+export const lineTree = (line: HistoryLine, index: number): Map<string, DemoFile> => {
+  const tree = new Map(line.head);
+  for (let i = line.commits.length - 1; i > index && i >= 0; i--)
+    for (const [path, file] of line.commits[i]!.before) {
+      if (file === null) tree.delete(path);
+      else tree.set(path, file);
+    }
+  if (index < 0) tree.clear();
+  return tree;
 };
 
 export const gitHistory = (rules: HistoryRules) => {
@@ -84,16 +98,7 @@ export const gitHistory = (rules: HistoryRules) => {
   };
 
   /** The files of the commit at `index` (-1: none). */
-  const treeAt = (src: HistorySource, index: number): Tree => {
-    const tree: Tree = new Map(src.head);
-    for (let i = src.commits.length - 1; i > index && i >= 0; i--)
-      for (const [path, file] of src.commits[i]!.before) {
-        if (file === null) tree.delete(path);
-        else tree.set(path, file);
-      }
-    if (index < 0) tree.clear();
-    return tree;
-  };
+  const treeAt = (src: HistoryLine, index: number): Tree => lineTree(src, index);
 
   /** The files on disk git follows: tracked ones (in HEAD), as they are now. */
   const diskTree = (src: HistorySource): Tree => {
@@ -109,9 +114,8 @@ export const gitHistory = (rules: HistoryRules) => {
     const refs: CommitInfo['refs'] = [];
     if (index === src.commits.length - 1)
       refs.push({ name: 'HEAD', kind: 'head' }, { name: src.branch, kind: 'branch' });
-    const pushed = lastPushed(src.commits);
-    if (src.upstream && index === pushed) refs.push({ name: src.upstream, kind: 'branch' });
-    if (src.mainAt === index && src.branch !== 'main') refs.push({ name: 'main', kind: 'branch' });
+    const sha = src.commits[index]!.sha;
+    for (const tip of src.tips) if (tip.sha === sha) refs.push({ name: tip.name, kind: 'branch' });
     return refs;
   };
 
@@ -179,23 +183,51 @@ export const gitHistory = (rules: HistoryRules) => {
     return changedFiles(src, before, after, false).some(f => inside(f.path));
   };
 
-  /** Two sides of a comparison: the old revision's index (-1: nothing) and the new tree. */
+  /**
+   * Where a comparison starts: a commit of the branch (its index), or of another branch's line (its files, and the
+   * newest commit of the branch it shares — its merge base with the branch).
+   */
+  const startOf = (src: HistorySource, rev: string): { index: number } | { sha: string; tree: Tree; base: number } => {
+    const wanted = typeof rev === 'string' && REV.test(rev) ? rev.toLowerCase() : null;
+    const found = wanted === null ? -1 : src.commits.findIndex(c => c.sha.startsWith(wanted));
+    if (found >= 0 || wanted === null) return { index: indexOf(src, rev, 'from') };
+    for (const line of src.others ?? []) {
+      const at = line.commits.findIndex(c => c.sha.startsWith(wanted));
+      if (at < 0) continue;
+      const ours = new Set(src.commits.map(c => c.sha));
+      let base = at;
+      while (base >= 0 && !ours.has(line.commits[base]!.sha)) base--;
+      const shared = base < 0 ? -1 : src.commits.findIndex(c => c.sha === line.commits[base]!.sha);
+      return { sha: line.commits[at]!.sha, tree: treeAt(line, at), base: shared };
+    }
+    return { index: indexOf(src, rev, 'from') };
+  };
+
+  /** Two sides of a comparison: the old revision (null: nothing), its files, and the new side. */
   const sidesOf = (
     src: HistorySource,
     from: string | undefined,
     to: string,
     mergeBase: boolean | undefined,
-  ): { fromIndex: number; toIndex: number | 'now'; old: Tree; new: Tree } => {
+  ): { fromSha: string | null; toIndex: number | 'now'; old: Tree; new: Tree } => {
     if (mergeBase && from === undefined) fail('invalid-params', 'mergeBase needs from', { field: 'from' });
     const toIndex = to === 'now' ? 'now' : indexOf(src, to, 'to');
     const newest = toIndex === 'now' ? src.commits.length - 1 : toIndex;
-    let fromIndex = from === undefined ? newest - (toIndex === 'now' ? 0 : 1) : indexOf(src, from, 'from');
-    // One line of commits: the merge base of two is the older one.
-    if (mergeBase) fromIndex = Math.min(fromIndex, newest);
+    const start = from === undefined ? { index: newest - (toIndex === 'now' ? 0 : 1) } : startOf(src, from);
+    // One line of commits: the merge base of two is the older one; with another line's, the newest commit both have.
+    const fromIndex =
+      'index' in start
+        ? mergeBase
+          ? Math.min(start.index, newest)
+          : start.index
+        : mergeBase
+          ? Math.min(start.base, newest)
+          : null;
+    const old = fromIndex === null ? (start as { tree: Tree }).tree : treeAt(src, fromIndex);
     return {
-      fromIndex,
+      fromSha: fromIndex === null ? (start as { sha: string }).sha : shaAt(src, fromIndex),
       toIndex,
-      old: treeAt(src, fromIndex),
+      old,
       new: toIndex === 'now' ? diskTree(src) : treeAt(src, toIndex),
     };
   };
@@ -225,38 +257,6 @@ export const gitHistory = (rules: HistoryRules) => {
   };
 
   return {
-    refs: (src: HistorySource): GitRefs => {
-      const last = src.commits.length - 1;
-      const pushed = lastPushed(src.commits);
-      const branches: GitRefs['branches'] = [
-        { name: src.branch, remote: false, current: true, sha: shaAt(src, last) ?? '', upstream: src.upstream },
-      ];
-      if (src.upstream && pushed >= 0)
-        branches.push({
-          name: src.upstream,
-          remote: true,
-          current: false,
-          sha: src.commits[pushed]!.sha,
-          upstream: null,
-        });
-      if (src.mainAt !== undefined && src.branch !== 'main')
-        branches.push({
-          name: 'main',
-          remote: false,
-          current: false,
-          sha: src.commits[src.mainAt]!.sha,
-          upstream: null,
-        });
-      return {
-        repository: true,
-        head: { branch: src.branch, sha: shaAt(src, last) },
-        branches: last < 0 ? [] : branches,
-        tags: [],
-        main: src.branch !== 'main' && src.mainAt !== undefined ? 'main' : null,
-        truncated: false,
-      };
-    },
-
     log: (src: HistorySource, asked: LogParams): GitLog => {
       // A field sent as null is a field left out.
       const params = Object.fromEntries(Object.entries(asked).filter(([, v]) => v !== null)) as {
@@ -301,7 +301,7 @@ export const gitHistory = (rules: HistoryRules) => {
     changes: (src: HistorySource, params: { from?: string | null; to: string; mergeBase?: boolean }): GitChanges => {
       const sides = sidesOf(src, params.from ?? undefined, params.to, params.mergeBase);
       return {
-        from: shaAt(src, sides.fromIndex),
+        from: sides.fromSha,
         to: sides.toIndex === 'now' ? 'now' : src.commits[sides.toIndex]!.sha,
         files: changedFiles(src, sides.old, sides.new, sides.toIndex !== 'now'),
         outside: 0,
@@ -321,7 +321,7 @@ export const gitHistory = (rules: HistoryRules) => {
       if (!a.exists && !b.exists) fail('not-found', `no file ${params.path} on either side`);
       const binary = a.binary || b.binary;
       return {
-        from: shaAt(src, sides.fromIndex),
+        from: sides.fromSha,
         to: sides.toIndex === 'now' ? 'now' : src.commits[sides.toIndex]!.sha,
         old: { exists: a.exists, text: binary ? null : a.text },
         new: { exists: b.exists, text: binary ? null : b.text },

@@ -289,6 +289,67 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       backend.dispose();
     });
 
+    it('makes, switches to, renames and deletes a branch of a writable project; refuses what git would (D73)', async () => {
+      const { backend, mine, view, offers } = await open();
+      const methods: Method[] = [
+        'git.refs',
+        'git.checkout',
+        'git.createBranch',
+        'git.renameBranch',
+        'git.deleteBranch',
+      ];
+      if (!mine || !methods.every(offers)) return backend.dispose();
+      const project = mine.id;
+      const before = await backend.call('git.refs', { project });
+      const home = before.head.branch!;
+      expect(before.branches.filter(b => b.current).map(b => b.name)).toEqual([home]);
+      // A new branch at HEAD, kept: listed, not checked out, nothing on disk changed.
+      const made = await backend.call('git.createBranch', { project, name: 'contract/one', checkout: false });
+      expect(made).toMatchObject({ branch: 'contract/one', checkedOut: false, files: 0, sha: before.head.sha });
+      const listed = await backend.call('git.refs', { project });
+      expect(listed.branches.find(b => b.name === 'contract/one')).toMatchObject({ remote: false, current: false });
+      expect(listed.head.branch).toBe(home);
+      // Switched to (HEAD's files: none change) and back; remembered as recent.
+      expect(await backend.call('git.checkout', { project, branch: 'contract/one' })).toMatchObject({
+        branch: 'contract/one',
+        created: false,
+        files: 0,
+      });
+      expect((await backend.call('git.refs', { project })).recent?.[0]).toBe('contract/one');
+      await backend.call('git.checkout', { project, branch: home });
+      // Renamed, then deleted: merged, so at once; made again on its commit.
+      expect(
+        await backend.call('git.renameBranch', { project, from: 'contract/one', to: 'contract/two' }),
+      ).toMatchObject({
+        branch: 'contract/two',
+        current: false,
+      });
+      const gone = await backend.call('git.deleteBranch', { project, name: 'contract/two' });
+      expect(gone).toMatchObject({ branch: 'contract/two', unmerged: 0, sha: made.sha });
+      expect(
+        (await backend.call('git.createBranch', { project, name: 'contract/two', from: gone.sha, checkout: false }))
+          .sha,
+      ).toBe(made.sha);
+      // Refusals: a name git refuses, a name taken, the current branch's delete, a branch that is not there.
+      await rejects(backend.call('git.createBranch', { project, name: '-x', checkout: false }), 'invalid-params');
+      await rejects(backend.call('git.createBranch', { project, name: 'a b', checkout: false }), 'invalid-params');
+      const reason = async (promise: Promise<unknown>): Promise<unknown> =>
+        promise.then(
+          () => 'resolved',
+          (e: unknown) => (isCompanionError(e, 'branch-unavailable') ? e.data?.reason : e),
+        );
+      expect(await reason(backend.call('git.createBranch', { project, name: 'contract/two', checkout: false }))).toBe(
+        'exists',
+      );
+      expect(await reason(backend.call('git.deleteBranch', { project, name: home }))).toBe('current');
+      expect(await reason(backend.call('git.checkout', { project, branch: 'contract/none' }))).toBe('not-found');
+      const failed = await backend.call('git.checkout', { project, branch: 'contract/none' }).catch((e: unknown) => e);
+      expect(isCompanionError(failed) && typeof failed.data?.command === 'string').toBe(true);
+      if (view)
+        await rejects(backend.call('git.createBranch', { project: view.id, name: 'x', checkout: false }), 'not-mine');
+      backend.dispose();
+    });
+
     it('refuses every write in a «view» project, and a write to a secret or into .git anywhere', async () => {
       const { backend, mine, view, offers } = await open();
       if (view) {

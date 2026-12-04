@@ -30,6 +30,21 @@ export interface DemoRemoteCommitSeed {
   readonly files: Readonly<Record<string, string | null>>;
 }
 
+/**
+ * Another branch of the project (D73): a local one, or a remote's (`origin/feature/x`, `remote`). It starts at a commit
+ * of the project's branch and may have commits of its own after it.
+ */
+export interface DemoBranchSeed {
+  readonly name: string;
+  readonly remote?: boolean;
+  /** The index in the project's `commits` it starts at. */
+  readonly at: number;
+  /** Its own commits after that one, oldest first: what each writes (null: deletes). */
+  readonly commits?: readonly DemoRemoteCommitSeed[];
+  /** A local branch's upstream (`origin/release/1.0`): its commits are pushed there. */
+  readonly upstream?: string | null;
+}
+
 export interface DemoPointSeed {
   readonly path: string;
   readonly label: string;
@@ -75,8 +90,10 @@ export interface DemoProjectSeed {
   readonly stagedOutside?: readonly string[];
   readonly conflicted?: readonly string[];
   readonly commits: readonly DemoCommitSeed[];
-  /** The index in `commits` a branch `main` stays at: the project's branch left it there (D71, «changes in this branch»). */
-  readonly mainAt?: number;
+  /** The other branches, local and remote (D73). */
+  readonly branches?: readonly DemoBranchSeed[];
+  /** The local branches switched to lately, newest first (`git.refs.recent`). */
+  readonly recent?: readonly string[];
   readonly history: readonly DemoPointSeed[];
   readonly gaps?: readonly DemoGapSeed[];
   readonly messages: readonly string[];
@@ -243,6 +260,14 @@ export const invoices = (_request: IncomingMessage, response: ServerResponse) =>
 };
 `;
 
+const LEDGER_EXPORT = `import type { IncomingMessage, ServerResponse } from 'node:http';
+
+export const exportAccounts = (_request: IncomingMessage, response: ServerResponse) => {
+  response.setHeader('content-type', 'text/csv');
+  response.end('id,balance\\nacc-001,4200\\n');
+};
+`;
+
 const REPORT = `// The monthly report, replaced by the statements endpoint.
 export const report = () => 'see /accounts';
 `;
@@ -300,6 +325,9 @@ const WORKER_HEAD: Record<string, DemoFile> = {
     'package worker\n\n// Queue holds settlement batches in arrival order.\ntype Queue struct{ items []string }\n\nfunc NewQueue(capacity int) *Queue { return &Queue{items: make([]string, 0, capacity)} }\n\nfunc (q *Queue) Len() int { return len(q.items) }\n',
   'README.md': "# settlement-worker\n\nSettles the day's batches of the demo ledger.\n",
 };
+
+const WORKER_RUNBOOK =
+  '# On call\n\n1. Look at the queue: `settlement-worker --status`.\n2. A batch stuck for an hour is retried by hand.\n';
 
 const WORKER_RETRY =
   'package worker\n\n// Retry settles a batch again once when the first try fails.\nfunc Retry(settle func() error) error {\n\tif err := settle(); err != nil {\n\t\treturn settle()\n\t}\n\treturn nil\n}\n';
@@ -447,6 +475,38 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     ],
     // The companion was stopped overnight: on its return it noted what changed (README.md) as «Changed while away».
     gaps: [{ fromAgo: 20 * HOUR, toAgo: 17 * HOUR }],
+    // Branches (D73): switching to feature/invoices or release/1.0 would overwrite the files changed on disk — refused,
+    // with the files named; a colleague's origin/feature/csv-export only adds a file — switched to, as a local branch
+    // that tracks it. release/1.0 is merged into main (deleted at once), feature/invoices is not (asked first).
+    branches: [
+      {
+        name: 'feature/invoices',
+        at: 1,
+        commits: [
+          {
+            summary: 'Sketch the invoices route',
+            author: 'Demo Developer',
+            ago: 2 * DAY,
+            files: { 'src/routes/invoices.ts': INVOICES },
+          },
+        ],
+      },
+      { name: 'release/1.0', at: 0, upstream: 'origin/release/1.0' },
+      {
+        name: 'origin/feature/csv-export',
+        remote: true,
+        at: 3,
+        commits: [
+          {
+            summary: 'Export the accounts as CSV',
+            author: 'Demo Reviewer',
+            ago: 6 * HOUR,
+            files: { 'src/routes/export.ts': LEDGER_EXPORT },
+          },
+        ],
+      },
+    ],
+    recent: ['main', 'feature/invoices'],
     messages: ['Answer 404 with a formatted zero', 'Format amounts with their currency', 'Add the accounts endpoint'],
   },
   {
@@ -488,6 +548,22 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
     disk: WORKER_HEAD,
     ignore: ['bin/'],
     commits: [{ summary: 'Start the settlement queue', author: 'Demo Reviewer', ago: 5 * DAY, pushed: true }],
+    // A branch of the person's own, not merged: switched to and back freely (nothing is changed on disk); deleting it
+    // asks first, and «Restore» makes it again.
+    branches: [
+      {
+        name: 'docs/runbook',
+        at: 0,
+        commits: [
+          {
+            summary: 'Write the on-call runbook',
+            author: 'Demo Developer',
+            ago: DAY,
+            files: { 'docs/runbook.md': WORKER_RUNBOOK },
+          },
+        ],
+      },
+    ],
     history: [],
     messages: [],
   },
@@ -518,7 +594,8 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
       },
     ],
     // The branch left main at its first commit: «Changes in this branch» compares with it (D71).
-    mainAt: 0,
+    branches: [{ name: 'main', at: 0 }],
+    recent: ['lunar-period', 'main'],
     history: [{ path: 'tide/predict.py', label: 'Saved', source: 'server', ago: 12, text: PREDICT_DISK }],
     messages: ['Name the harbour stations'],
   },
