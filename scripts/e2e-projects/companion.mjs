@@ -64,8 +64,8 @@
 // switch, make, rename and delete the repository's branches by the companion's rules, and `git.refs` lists them with
 // their upstream, how far each is from it and the branches switched to lately; the remote has two branches of a
 // colleague — `origin/side-topic` adds `src/side.txt`, `origin/readme-fix` changes `docs/readme.md` (changed on disk:
-// switching to it is refused). `branches: false` is a companion before them (it lists none). By default only with
-// `methods: 'all'`.
+// switching to it is refused). `branches: false` is a companion before the four writes (it lists none; `git.refs` still
+// lists the branches). By default only with `methods: 'all'`.
 //
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
@@ -1922,7 +1922,8 @@ export const createCompanion = ({
     sha: name => fnv(`branch ${name}`).slice(0, 40),
   });
   Object.assign(methods, branching.methods);
-  if (branches && projects.has(PROJECT))
+  // The remote's branches are the repository's: there for a companion before the branches' writes too.
+  if (projects.has(PROJECT))
     branching.seed(projects.get(PROJECT), [
       { name: 'origin/side-topic', message: 'Start a side topic', files: { 'src/side.txt': 'a side topic\n' } },
       {
@@ -1936,7 +1937,7 @@ export const createCompanion = ({
   Object.assign(
     methods,
     gitHistoryMethods({
-      ...(branches && { branches: branching }),
+      branches: branching,
       projectOf,
       error,
       checkPath,

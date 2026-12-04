@@ -160,7 +160,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   await open();
   await search.fill('new');
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog');
+  const dialog = page.locator('[data-branch-dialog]');
   await dialog.waitFor({ timeout: 10_000 });
   await page.keyboard.type('e2e try');
   const typed = await dialog.getByRole('textbox').inputValue();
@@ -187,7 +187,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   from = logOf().length;
   await open();
   await choose('e2e_try', 'delete');
-  const asked = page.getByRole('dialog');
+  const asked = page.locator('[data-branch-delete]');
   await asked.waitFor({ timeout: 10_000 });
   const question = await asked.innerText();
   await asked.getByRole('button', { name: 'Delete', exact: true }).click();
