@@ -2,7 +2,8 @@
  * The branches menu's dialogs (D73), as an IDE's: a new branch's name — with «Checkout branch», on by default —, a
  * branch's new name, a local name for a remote's branch, and the question before a branch with commits the current one
  * does not have is deleted. The name is checked while it is typed (git's rules and the branches the page knows: ./branches.ts),
- * a space becomes `_`, and the companion has the last word: what it refuses is said in the dialog, the name kept.
+ * a space becomes `_`, and the companion has the last word: what it refuses is said in the dialog, the name kept. And
+ * the question when changes on disk are in the way of a switch (D76): Smart Checkout, Force Checkout, Don't Checkout.
  */
 import { nameIssue } from './branches';
 import { errorText, toneOf } from './errors';
@@ -177,3 +178,59 @@ export const DeleteBranchDialog = ({ asked, onCancel, onDelete }: DeleteBranchDi
     </DialogContent>
   </Dialog>
 );
+
+export interface OverwriteDialogProps {
+  /** The switch the changes on disk are in the way of: the branch as the page names it, the files, those outside. */
+  asked: { branch: string; paths: readonly string[]; outside: number } | null;
+  onSmart(): void;
+  onForce(): void;
+  onCancel(): void;
+}
+
+/**
+ * The switch the changes on disk are in the way of (D76), as an IDE asks: the files, and Smart Checkout (the changes
+ * hidden, the switch, the changes brought back), Force Checkout (the changes discarded — said plainly: they stay in the
+ * local history) or Don't Checkout.
+ */
+export const OverwriteDialog = ({ asked, onSmart, onForce, onCancel }: OverwriteDialogProps): ReactElement => {
+  const T = TEXT.branches;
+  return (
+    <Dialog open={asked !== null} onOpenChange={next => !next && onCancel()}>
+      <DialogContent data-checkout-overwrite="">
+        {asked && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{T.overwriteTitle}</DialogTitle>
+              <DialogDescription>{T.overwriteBody(printable(asked.branch))}</DialogDescription>
+            </DialogHeader>
+            <ul className="kit-projects-dialog-list" data-overwrite-files="">
+              {asked.paths.map(path => (
+                <li key={path} className="kit-projects-discard-row">
+                  <span className="kit-projects-row-name">{printable(path)}</span>
+                </li>
+              ))}
+              {asked.outside > 0 && (
+                <li className="kit-projects-discard-row">
+                  <span className="kit-projects-item-meta">{T.outside(asked.outside)}</span>
+                </li>
+              )}
+            </ul>
+            <p className="kit-projects-part-hint">{T.smartHint}</p>
+            <p className="kit-projects-part-hint" data-force-warning="">
+              {T.forceWarning(asked.paths.length + asked.outside)}
+            </p>
+            <DialogFooter>
+              <Button variant="outline" onClick={onCancel}>
+                {T.dontRun}
+              </Button>
+              <Button variant="destructive" onClick={onForce}>
+                {T.forceRun}
+              </Button>
+              <Button onClick={onSmart}>{T.smartRun}</Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};

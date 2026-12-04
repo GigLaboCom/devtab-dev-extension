@@ -924,6 +924,8 @@
     "stillWorking": "Still working…",
     "cannotCancel": "Git can’t be stopped halfway through this.",
     "readOnly": "Edits wait until it’s done; you can still read and scroll.",
+    "smart": "Switching to {branch}, keeping your changes…",
+    "force": "Switching to {branch}, discarding your changes…",
     "create": "Creating {branch}…",
     "createCheckout": "Creating {branch} and switching to it…",
     "restore": "Restoring {branch}…",
@@ -1028,6 +1030,25 @@
       "clash": "{name} entre en conflit avec le dossier d’une branche : feature et feature/x ne peuvent pas être toutes deux des branches.",
       "remote-name": "{name} est le nom d’une branche d’un dépôt distant. Choisissez-en un autre."
     },
+    "overwriteTitle": "Your Changes Would Be Overwritten",
+    "overwriteBody": "Checking out {branch} would overwrite your changes to these files:",
+    "smartRun": "Smart Checkout",
+    "smartHint": "Smart Checkout hides your changes, switches, and brings them back.",
+    "forceRun": "Force Checkout",
+    "forceWarning": {
+      "one": "Your changes to {count} file will be discarded; they stay in Local History.",
+      "many": "Your changes to {count} files will be discarded; they stay in Local History.",
+      "other": "Your changes to {count} files will be discarded; they stay in Local History."
+    },
+    "dontRun": "Don’t Checkout",
+    "smartBack": "Your changes came back.",
+    "smartConflicts": "Your changes to {paths} came back with conflicts. They’re also kept in the stash; once the conflicts are resolved, drop it:",
+    "forceDiscarded": {
+      "one": "Your changes to {count} file were discarded; they’re in Local History.",
+      "many": "Your changes to {count} files were discarded; they’re in Local History.",
+      "other": "Your changes to {count} files were discarded; they’re in Local History."
+    },
+    "modesNotOffered": "This companion can’t do Smart or Force Checkout yet.",
     "switching": "Passage à {branch}…",
     "checkedOut": "Checkout de {branch} fait.",
     "checkedOutNew": "Checkout de la nouvelle branche {branch} fait, elle suit {upstream}.",

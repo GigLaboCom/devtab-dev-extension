@@ -8,8 +8,10 @@
  * Choosing a branch does not switch: it opens the branch's actions beside it (the page's own menu, D65) — Checkout, New
  * Branch from it, Compare with Current (the git history's comparison, D71), Rename…, Delete; merge, rebase and a
  * remote's delete say the command for a terminal (D73). A remote's branch is checked out as a local branch that tracks
- * it. A switch the companion refuses — changes on disk it would overwrite, a merge in progress — says why with the files
- * and the command, under the bar; no stash. A branch with commits of its own is deleted only after a question, and
+ * it. Changes on disk a switch would overwrite ask what to do, as an IDE does (D76): Smart Checkout (hidden, switched,
+ * brought back — files that come back with conflicts are said with the command for afterwards), Force Checkout (the
+ * changes discarded; they stay in the local history) or Don't Checkout. A switch the companion refuses otherwise — a
+ * merge in progress, a secret in the way — says why with the files and the command, under the bar. A branch with commits of its own is deleted only after a question, and
  * «Restore» makes it again.
  *
  * Keys (D65): the search has the keyboard — ↑ / ↓ move, Enter or → open a branch's actions (or run an action), Escape
@@ -19,13 +21,13 @@
  * Every write runs as a long action of git (D75, ./gitActivity.ts): the branch's button says what goes on with a
  * spinner («Switching to main…»), the project's bar shows the progress, and the writes are inactive meanwhile.
  */
-import { BranchNameDialog, DeleteBranchDialog } from './BranchDialogs';
+import { BranchNameDialog, DeleteBranchDialog, OverwriteDialog } from './BranchDialogs';
 import { FAVOURITES, filterGroups, groupBranches, localNameOf, matches, preferredBranch, shellWord } from './branches';
 import { errorLine, errorText, toneOf } from './errors';
 import { remoteOf } from './gitActivity';
 import { Spinner } from './GitProgress';
 import { SaidNote } from './SaidNote';
-import { TEXT, printable } from './text';
+import { TEXT, nameList, printable } from './text';
 import { isCompanionError } from '@src/projects/types';
 import { Button } from '@workspace/ui/button';
 import { useContextMenu } from '@workspace/ui/context-menu';
@@ -45,7 +47,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { BranchGroup } from './branches';
 import type { Said } from './errors';
 import type { Workspace } from './useWorkspace';
-import type { BranchDeleted, CheckedOut, GitBranch, GitRefs, Method } from '@src/projects/types';
+import type { CheckedOutWithMode, CheckoutMode, CheckoutWithMode } from '@src/projects/api/checkoutModes.draft';
+import type { BranchDeleted, CheckedOut, GitBranch, GitRefs, Method, Params } from '@src/projects/types';
 import type { ContextMenuEntry } from '@workspace/ui/context-menu';
 import type { KeyboardEvent, ReactElement } from 'react';
 
@@ -80,6 +83,9 @@ type Row =
   | { key: string; kind: 'action'; label: string; disabled: boolean; title?: string; run(): void }
   | { key: string; kind: 'branch'; group: BranchGroup; branch: GitBranch };
 
+/** A switch the changes on disk are in the way of: the branch (and a local name for a remote's), the files, why. */
+type Overwrite = { branch: GitBranch; name?: string; paths: string[]; outside: number; error: unknown };
+
 type Asked =
   | { kind: 'new'; from: GitBranch | null }
   | { kind: 'rename'; branch: GitBranch }
@@ -109,6 +115,8 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
   const [fetchSaid, setFetchSaid] = useState<{ said: Said; tone: 'info' | 'success' | 'error' } | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [deleting, setDeleting] = useState<{ branch: GitBranch; commits: number } | null>(null);
+  // A switch the changes on disk are in the way of: the question (D76).
+  const [overwrite, setOverwrite] = useState<Overwrite | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   // A fetch is cancelled when the menu's project goes (nothing would be left to say what came of it).
@@ -163,6 +171,62 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
       .filter(Boolean)
       .join(' ');
 
+  /** The changes on disk are in the way (`local-changes`): the question (D76) instead of the refusal. */
+  const inTheWay = (error: unknown, branch: GitBranch, name?: string): boolean => {
+    if (!isCompanionError(error, 'branch-unavailable') || error.data?.reason !== 'local-changes') return false;
+    const paths = Array.isArray(error.data.paths) ? error.data.paths.filter(p => typeof p === 'string') : [];
+    const outside = typeof error.data.outside === 'number' ? error.data.outside : 0;
+    setOverwrite({ branch, ...(name !== undefined && { name }), paths, outside, error });
+    return true;
+  };
+
+  /** Smart or Force Checkout, as the person chose (D76): the switch with the mode, what it did said under the bar. */
+  const switchWith = async (asked: Overwrite, mode: CheckoutMode): Promise<void> => {
+    setOverwrite(null);
+    const { branch, name } = asked;
+    const shown = name ?? (branch.remote ? localNameOf(branch.name) : branch.name);
+    const params: CheckoutWithMode = branch.remote
+      ? { project: project.id, branch: branch.name, remote: true, ...(name !== undefined && { name }), mode }
+      : { project: project.id, branch: branch.name, mode };
+    try {
+      const done: CheckedOutWithMode = await activity.run(
+        {
+          label: mode === 'smart' ? TEXT.progress.smart(printable(shown)) : TEXT.progress.force(printable(shown)),
+          method: 'git.checkout',
+          writesTree: true,
+        },
+        // The draft's parameter, until the contract's copy has it (../../projects/api/checkoutModes.draft.ts).
+        () => backend.call('git.checkout', params as Params<'git.checkout'>),
+      );
+      const conflicts = done.conflicts ?? [];
+      const outcome = conflicts.length
+        ? T.smartConflicts(nameList(conflicts.map(printable)))
+        : mode === 'smart'
+          ? T.smartBack
+          : T.forceDiscarded(done.discarded ?? asked.paths.length + asked.outside);
+      onNote({
+        said: {
+          text: `${checkedOutText(done)} ${outcome}`,
+          ...(conflicts.length > 0 && done.command && { command: printable(done.command) }),
+        },
+        tone: conflicts.length ? 'error' : 'success',
+        kind: conflicts.length ? 'branch-smart-conflicts' : 'branch-checked-out',
+      });
+    } catch (error) {
+      // A companion before the modes refuses the parameter: the refusal it gave first, with why there is no choice.
+      if (isCompanionError(error, 'invalid-params') && error.data?.field === 'mode') {
+        const first = errorText(asked.error, 'branch', project.id);
+        onNote({
+          said: { ...first, text: `${T.modesNotOffered} ${first.text}` },
+          tone: 'error',
+          kind: 'branch-refused',
+        });
+      } else onNote(refused(error));
+    } finally {
+      workspace.refresh();
+    }
+  };
+
   const checkout = async (branch: GitBranch): Promise<void> => {
     const shown = branch.remote ? localNameOf(branch.name) : branch.name;
     onNote(null);
@@ -179,6 +243,7 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
       );
       onNote({ said: { text: checkedOutText(done) }, tone: 'success', kind: 'branch-checked-out' });
     } catch (error) {
+      if (inTheWay(error, branch)) return;
       // A local branch of that name that does not track it: another name, as an IDE asks for one.
       const exists = branch.remote && isCompanionError(error, 'branch-unavailable') && error.data?.reason === 'exists';
       onNote(
@@ -719,15 +784,34 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
           if (asked?.kind !== 'checkout-as') return;
           try {
             const branch = asked.branch.name;
-            const done = await activity.run(
-              { label: TEXT.branches.switching(printable(name)), method: 'git.checkout', writesTree: true },
-              () => backend.call('git.checkout', { project: project.id, branch, remote: true, name }),
-            );
-            onNote({ said: { text: checkedOutText(done) }, tone: 'success', kind: 'branch-checked-out' });
+            try {
+              const done = await activity.run(
+                { label: TEXT.branches.switching(printable(name)), method: 'git.checkout', writesTree: true },
+                () => backend.call('git.checkout', { project: project.id, branch, remote: true, name }),
+              );
+              onNote({ said: { text: checkedOutText(done) }, tone: 'success', kind: 'branch-checked-out' });
+            } catch (error) {
+              // The changes on disk in the way: the dialog gives way to the question (D76).
+              if (!inTheWay(error, asked.branch, name)) throw error;
+              setAsked(null);
+            }
           } finally {
             workspace.refresh();
           }
         }}
+      />
+      <OverwriteDialog
+        asked={
+          overwrite && {
+            branch:
+              overwrite.name ?? (overwrite.branch.remote ? localNameOf(overwrite.branch.name) : overwrite.branch.name),
+            paths: overwrite.paths,
+            outside: overwrite.outside,
+          }
+        }
+        onSmart={() => overwrite && void switchWith(overwrite, 'smart')}
+        onForce={() => overwrite && void switchWith(overwrite, 'force')}
+        onCancel={() => setOverwrite(null)}
       />
       <DeleteBranchDialog
         asked={deleting && { branch: deleting.branch.name, commits: deleting.commits, current: current ?? '' }}
