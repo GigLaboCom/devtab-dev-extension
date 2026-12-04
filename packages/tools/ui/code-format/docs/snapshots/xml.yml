@@ -1,0 +1,15 @@
+- text: Language
+- combobox "Language": Auto (XML)
+- text: Indent
+- combobox "Indent": 2 spaces
+- button "Open file"
+- text: Code
+- textbox "Code":
+  - /placeholder: "Paste code: JavaScript, CSS, HTML, XML…"
+  - text: <?xml version="1.0" encoding="UTF-8"?><note id="1"><to>Ann</to><body>Hi <b>there</b></body></note>
+- status
+- text: Formatted
+- button "Copy"
+- button "Save"
+- textbox "Formatted": <?xml version="1.0" encoding="UTF-8"?> <note id="1"> <to>Ann</to> <body>Hi <b>there</b></body> </note>
+- status

@@ -1,0 +1,156 @@
+- radiogroup "Task":
+  - radio "Convert" [checked]
+  - radio "Transfer time"
+  - radio "Config suffixes"
+- text: Read KB, MB, GB as
+- radiogroup "Read KB, MB, GB as":
+  - radio "Decimal (1000)" [checked]
+  - radio "Binary (1024)"
+- text: Digits
+- combobox "Digits": Exact
+- text: Value
+- textbox "Value":
+  - /placeholder: 1.5 GiB, 250 MB, 4096 or 100 Mbps
+  - text: 1.5 GiB
+- paragraph: A size (1.5 GiB, 250 MB, 8 Mbit) or a rate (100 Mbps, 12.5 MB/s). A number alone is bytes; b is a bit, B a byte.
+- status
+- region "Bytes":
+  - heading "Bytes" [level=3]
+  - 'group "Bytes: base unit"':
+    - text: bytes
+    - status "bytes": 1,610,612,736
+    - button "Copy bytes"
+  - paragraph: Decimal (SI) · 1 kB = 1,000 B
+  - group "Decimal (SI) · 1 kB = 1,000 B":
+    - text: kB
+    - status "kB": 1,610,612.736
+    - button "Copy kB"
+    - text: MB
+    - status "MB": 1,610.612736
+    - button "Copy MB"
+    - text: GB
+    - status "GB": "1.610612736"
+    - button "Copy GB"
+    - text: TB
+    - status "TB": "0.001610612736"
+    - button "Copy TB"
+    - text: PB
+    - status "PB": "0.000001610612736"
+    - button "Copy PB"
+    - text: EB
+    - status "EB": "0.000000001610612736"
+    - button "Copy EB"
+    - text: ZB
+    - status "ZB": "0.000000000001610612736"
+    - button "Copy ZB"
+    - text: YB
+    - status "YB": "0.000000000000001610612736"
+    - button "Copy YB"
+    - text: RB
+    - status "RB": "0.000000000000000001610612736"
+    - button "Copy RB"
+    - text: QB
+    - status "QB": "0.000000000000000000001610612736"
+    - button "Copy QB"
+  - paragraph: Binary (IEC) · 1 KiB = 1,024 B · Windows writes these as KB, MB, GB
+  - group "Binary (IEC) · 1 KiB = 1,024 B · Windows writes these as KB, MB, GB":
+    - text: KiB
+    - status "KiB": 1,572,864
+    - button "Copy KiB"
+    - text: MiB
+    - status "MiB": 1,536
+    - button "Copy MiB"
+    - text: GiB
+    - status "GiB": "1.5"
+    - button "Copy GiB"
+    - text: TiB
+    - status "TiB": "0.00146484375"
+    - button "Copy TiB"
+    - text: PiB
+    - status "PiB": "0.000001430511474609375"
+    - button "Copy PiB"
+    - text: EiB
+    - status "EiB": "0.0000000013969838619232177734375"
+    - button "Copy EiB"
+    - text: ZiB
+    - status "ZiB": "0.00000000000136424205265939235687255859375"
+    - button "Copy ZiB"
+    - text: YiB
+    - status "YiB": "0.000000000000001332267629550187848508358001708984375"
+    - button "Copy YiB"
+    - text: RiB
+    - status "RiB": "0.0000000000000000013010426069826053208089433610439300537109375"
+    - button "Copy RiB"
+    - text: QiB
+    - status "QiB": "0.00000000000000000000127054942088145050860248375101946294307708740234375"
+    - button "Copy QiB"
+- region "Bits":
+  - heading "Bits" [level=3]
+  - 'group "Bits: base unit"':
+    - text: bits
+    - status "bits": 12,884,901,888
+    - button "Copy bits"
+  - paragraph: Decimal (SI) · 1 kbit = 1,000 bits
+  - group "Decimal (SI) · 1 kbit = 1,000 bits":
+    - text: kbit
+    - status "kbit": 12,884,901.888
+    - button "Copy kbit"
+    - text: Mbit
+    - status "Mbit": 12,884.901888
+    - button "Copy Mbit"
+    - text: Gbit
+    - status "Gbit": "12.884901888"
+    - button "Copy Gbit"
+    - text: Tbit
+    - status "Tbit": "0.012884901888"
+    - button "Copy Tbit"
+    - text: Pbit
+    - status "Pbit": "0.000012884901888"
+    - button "Copy Pbit"
+    - text: Ebit
+    - status "Ebit": "0.000000012884901888"
+    - button "Copy Ebit"
+    - text: Zbit
+    - status "Zbit": "0.000000000012884901888"
+    - button "Copy Zbit"
+    - text: Ybit
+    - status "Ybit": "0.000000000000012884901888"
+    - button "Copy Ybit"
+    - text: Rbit
+    - status "Rbit": "0.000000000000000012884901888"
+    - button "Copy Rbit"
+    - text: Qbit
+    - status "Qbit": "0.000000000000000000012884901888"
+    - button "Copy Qbit"
+  - paragraph: Binary (IEC) · 1 Kibit = 1,024 bits
+  - group "Binary (IEC) · 1 Kibit = 1,024 bits":
+    - text: Kibit
+    - status "Kibit": 12,582,912
+    - button "Copy Kibit"
+    - text: Mibit
+    - status "Mibit": 12,288
+    - button "Copy Mibit"
+    - text: Gibit
+    - status "Gibit": "12"
+    - button "Copy Gibit"
+    - text: Tibit
+    - status "Tibit": "0.01171875"
+    - button "Copy Tibit"
+    - text: Pibit
+    - status "Pibit": "0.000011444091796875"
+    - button "Copy Pibit"
+    - text: Eibit
+    - status "Eibit": "0.0000000111758708953857421875"
+    - button "Copy Eibit"
+    - text: Zibit
+    - status "Zibit": "0.00000000001091393642127513885498046875"
+    - button "Copy Zibit"
+    - text: Yibit
+    - status "Yibit": "0.000000000000010658141036401502788066864013671875"
+    - button "Copy Yibit"
+    - text: Ribit
+    - status "Ribit": "0.0000000000000000104083408558608425664715468883514404296875"
+    - button "Copy Ribit"
+    - text: Qibit
+    - status "Qibit": "0.00000000000000000001016439536705160406881987000815570354461669921875"
+    - button "Copy Qibit"

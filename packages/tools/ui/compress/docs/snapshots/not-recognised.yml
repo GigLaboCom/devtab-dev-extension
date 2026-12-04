@@ -1,0 +1,26 @@
+- radiogroup "Direction":
+  - radio "Decompress" [checked]
+  - radio "Compress"
+- text: Format
+- combobox "Format": Auto — from the first bytes
+- button "Clear"
+- text: Input
+- radiogroup "Input encoding":
+  - radio "Base64" [checked]
+  - radio "Hex"
+  - radio "File"
+- textbox "Input":
+  - /placeholder: H4sIAAAAAAAA/…
+  - text: CwKAaGVsbG8D
+- status: "The format is not recognised: the data does not start like gzip (1f 8b), zlib (78 9c, 78 da, …) or zstd (28 b5 2f fd). Raw deflate and brotli have no signature: choose the format."
+- status
+- text: Result
+- radiogroup "View":
+  - radio "Text" [checked]
+  - radio "Hex"
+  - radio "Base64"
+- button "Copy" [disabled]
+- button "Save" [disabled]
+- textbox "Result"
+- status
+- status

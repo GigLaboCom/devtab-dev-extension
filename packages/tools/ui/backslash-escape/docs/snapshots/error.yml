@@ -1,0 +1,17 @@
+- radiogroup "Mode":
+  - radio "Escape"
+  - radio "Unescape" [checked]
+- text: Dialect
+- combobox "Dialect": JSON
+- checkbox "With quotes"
+- text: With quotes
+- button "Swap" [disabled]
+- text: Input
+- textbox "Input":
+  - /placeholder: Text with \n, \" and other escapes
+  - text: Request failed:\n\tcaf\u00e
+- status: "Line 1, column 23: \\u needs exactly 4 hex digits"
+- text: Result
+- button "Copy" [disabled]
+- textbox "Result"
+- status

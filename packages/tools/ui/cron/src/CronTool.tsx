@@ -202,7 +202,7 @@ const CronBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           onChange={e => edit({ input: e.target.value })}
         />
         {/* Changes while typing: read out politely (status), as the recipe says — never an alert per keystroke. */}
-        <div id="cron-read-as" role="status" className="flex flex-col">
+        <div id="cron-read-as" role="status" className="flex flex-col" data-doc="status">
           {reading.kind === 'error' ? (
             <ToolMessage tone="error" role={undefined}>
               {errorWords(TEXT, reading.why)}
@@ -268,13 +268,13 @@ const CronBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
 
       <div className="flex flex-col gap-1" data-description-block="">
         <div className="flex min-h-8 items-start justify-between gap-3">
-          <p data-description="" className="m-0 min-w-0 text-base text-foreground">
+          <p data-description="" data-doc="description" className="m-0 min-w-0 text-base text-foreground">
             {description}
           </p>
           <CopyButton label={TEXT.buttons.copyDescription} value={description} onCopied={copied} />
         </div>
         {/* The notes change with the expression: read out politely, once. */}
-        <div role="status" className="flex flex-col" data-notes="">
+        <div role="status" className="flex flex-col" data-notes="" data-doc="notes">
           {reading.kind === 'read' &&
             reading.cron.notes.map(note => (
               <ToolMessage key={note} role={undefined}>

@@ -1,0 +1,64 @@
+# The Base64 File tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 (main: a file to Base64 and a data URI) and scenario 4 (decode: a
+# data URI with a name back to a file) of the tool's specification §2. fixtures/report.pdf is the head of a PDF, 21
+# bytes made by printf: `%PDF-1.7`, the binary comment line `%âãÏÓ` (bytes E2 E3 CF D3, so the bytes are not text)
+# and `%%EOF` — the tool names a file by its first bytes, nothing more is needed.
+version: 1
+tool: base64-file
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: file
+        do: file
+        at: ui:drop.choose
+        fixture: report.pdf
+        expect:
+          - at: ui:facts.ofFile
+            says: PDF document (application/pdf)
+          - at: ui:panes.result
+            value: JVBERi0xLjcKJeLjz9MKJSVFT0YK
+        shot: encoded
+        hold: 6400
+      - id: dataUri
+        do: choose
+        at: ui:options.output
+        option: ui:options.dataUri
+        expect:
+          - at: ui:panes.result
+            value: data:application/pdf;base64,JVBERi0xLjcKJeLjz9MKJSVFT0YK
+        focus: ui:panes.result
+        shot: data-uri
+        hold: 6000
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: data:application/pdf;base64,JVBERi0xLjcKJeLjz9MKJSVFT0YK
+        hold: 3600
+  - id: decode
+    steps:
+      - id: mode
+        do: click
+        at: ui:options.decode
+        expect:
+          - at: ui:panes.input
+            state: visible
+        hold: 3600
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: data:application/pdf;name=report.pdf;base64,JVBERi0xLjcKJeLjz9MKJSVFT0YK
+        expect:
+          - at: ui:facts.ofDecoded
+            says: PDF document (application/pdf)
+          - at: ui:options.fileName
+            value: report.pdf
+        shot: decoded
+        hold: 6400

@@ -213,7 +213,7 @@ const ColorBody = ({ input: initial, host, restore }: ToolProps): ReactElement =
 
       <div className="flex items-start gap-3">
         <Swatch formats={formats} translucent={color !== null && (color.alpha ?? 1) < 1} />
-        <ToolMessage className="flex-1" data-gamut>
+        <ToolMessage className="flex-1" data-gamut data-doc="gamut">
           {formats && !formats.inSrgb ? gamutWords(TEXT, formats) : null}
         </ToolMessage>
       </div>
@@ -285,7 +285,7 @@ const ColorBody = ({ input: initial, host, restore }: ToolProps): ReactElement =
           <div className="flex flex-wrap items-start gap-4" data-contrast>
             <ContrastSample foreground={ratio.foreground} background={ratio.background} />
             <div className="flex min-w-60 flex-1 flex-col gap-2">
-              <p className="m-0 text-lg font-semibold tabular-nums" data-ratio>
+              <p className="m-0 text-lg font-semibold tabular-nums" data-ratio data-doc="ratio">
                 {ratioWords(ratio, code)}
               </p>
               {ratio.foregroundBlended && (

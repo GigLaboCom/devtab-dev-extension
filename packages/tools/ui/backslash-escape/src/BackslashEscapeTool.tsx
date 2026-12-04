@@ -304,12 +304,13 @@ const BackslashEscapeBody = ({ input: initial, host, restore }: ToolProps): Reac
             }}
           />
           {/* Changes while typing: colored as an error, read out politely (status), as the recipe says. */}
-          <ToolMessage tone="error" role="status" data-part="error">
+          <ToolMessage tone="error" role="status" data-part="error" data-doc="status">
             {(current && outcome.error && problemWords(TEXT, language, outcome.error)) || ' '}
           </ToolMessage>
         </ToolPane>
         <ToolPane
           label={TEXT.panes.result}
+          doc="result"
           htmlFor="backslash-escape-output"
           actions={<CopyButton value={outcome.output} size="sm" disabled={!current} onCopied={() => take('copy')} />}>
           <ResultField id="backslash-escape-output" className={code} spellCheck={false} value={outcome.output} />

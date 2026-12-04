@@ -1,0 +1,24 @@
+- text: Language
+- combobox "Language": Auto (JavaScript)
+- text: Indent
+- combobox "Indent": 2 spaces
+- text: Line width
+- combobox "Line width": "80"
+- button "Open file"
+- checkbox "Semicolons" [checked]
+- text: Semicolons Quotes
+- radiogroup "Quotes":
+  - radio "Double"
+  - radio "Single" [checked]
+- text: Trailing commas
+- combobox "Trailing commas": All
+- text: Code
+- textbox "Code":
+  - /placeholder: "Paste code: JavaScript, CSS, HTML, XML…"
+  - text: "function greet(name){const text=\"Hello, \"+name;return text}"
+- status
+- text: Formatted
+- button "Copy"
+- button "Save"
+- textbox "Formatted": "function greet(name) { const text = 'Hello, ' + name; return text; }"
+- status

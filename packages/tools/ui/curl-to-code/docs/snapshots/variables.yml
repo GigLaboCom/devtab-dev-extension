@@ -1,0 +1,14 @@
+- text: Target
+- combobox "Target": JavaScript (fetch)
+- text: curl command
+- textbox "curl command":
+  - /placeholder: "curl https://example.com/users -H 'Accept: application/json'"
+  - text: "curl https://api.example.com/me -H \"Authorization: Bearer $TOKEN\""
+- status
+- text: Code
+- button "Copy"
+- textbox "Code": "const response = await fetch('https://api.example.com/me', { headers: { 'Authorization': 'Bearer $TOKEN' } });"
+- status:
+  - listitem: Shell variables and $(…) are not expanded; they stay in the code as written.
+  - listitem: The code contains credentials from the command. Do not share it as is.
+- paragraph: "Nothing is sent: the command is read in this tab and the code is never run. Commands are not kept (no master password)."

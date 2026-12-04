@@ -1,0 +1,27 @@
+- radiogroup "Direction":
+  - radio "Decompress"
+  - radio "Compress" [checked]
+- text: Format
+- combobox "Format": gzip
+- button "Clear"
+- text: Input
+- radiogroup "Input encoding":
+  - radio "Text" [checked]
+  - radio "Hex"
+  - radio "Base64"
+  - radio "File"
+- textbox "Input":
+  - /placeholder: Text to compress
+  - text: hello
+- status
+- status
+- text: Result
+- radiogroup "View":
+  - radio "Base64" [checked]
+  - radio "Base64 URL-safe"
+  - radio "Hex"
+- button "Copy"
+- button "Save"
+- textbox "Result": H4sIAAAAAAAA/8tIzcnJBwCGphA2BQAAAA==
+- status
+- status: "gzip · 5 bytes → 25 bytes · ratio 0.20 : 1"

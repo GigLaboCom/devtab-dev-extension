@@ -1,0 +1,80 @@
+- text: Color
+- textbox "Color":
+  - /placeholder: "#ff8800, rgb(…), oklch(…)"
+  - text: "#ff8800"
+- textbox "Pick a colour": "#ff8800"
+- button "Pick from screen"
+- status
+- figure:
+  - 'img "Swatch: #ff8800"'
+- status
+- table "Formats":
+  - rowgroup:
+    - row "Format Value Copy":
+      - columnheader "Format"
+      - columnheader "Value"
+      - columnheader "Copy"
+  - rowgroup:
+    - 'row "HEX #ff8800 Copy"':
+      - cell "HEX"
+      - cell "#ff8800"
+      - cell "Copy HEX":
+        - button "Copy HEX": Copy
+    - row "RGB rgb(255 136 0) Copy":
+      - cell "RGB"
+      - cell "rgb(255 136 0)"
+      - cell "Copy RGB":
+        - button "Copy RGB": Copy
+    - row "HSL hsl(32 100% 50%) Copy":
+      - cell "HSL"
+      - cell "hsl(32 100% 50%)"
+      - cell "Copy HSL":
+        - button "Copy HSL": Copy
+    - row "HWB hwb(32 0% 0%) Copy":
+      - cell "HWB"
+      - cell "hwb(32 0% 0%)"
+      - cell "Copy HWB":
+        - button "Copy HWB": Copy
+    - row "LAB lab(69.4 41.7 75.66) Copy":
+      - cell "LAB"
+      - cell "lab(69.4 41.7 75.66)"
+      - cell "Copy LAB":
+        - button "Copy LAB": Copy
+    - row "LCH lch(69.4 86.39 61.14) Copy":
+      - cell "LCH"
+      - cell "lch(69.4 86.39 61.14)"
+      - cell "Copy LCH":
+        - button "Copy LCH": Copy
+    - row "OKLAB oklab(74.42% 0.1001 0.151) Copy":
+      - cell "OKLAB"
+      - cell "oklab(74.42% 0.1001 0.151)"
+      - cell "Copy OKLAB":
+        - button "Copy OKLAB": Copy
+    - row "OKLCH oklch(74.42% 0.1812 56.46) Copy":
+      - cell "OKLCH"
+      - cell "oklch(74.42% 0.1812 56.46)"
+      - cell "Copy OKLCH":
+        - button "Copy OKLCH": Copy
+    - row "Display P3 color(display-p3 0.9387 0.5575 0.2057) Copy":
+      - cell "Display P3"
+      - cell "color(display-p3 0.9387 0.5575 0.2057)"
+      - cell "Copy Display P3":
+        - button "Copy Display P3": Copy
+    - row "Name ≈ darkorange(ΔE 0.009) Copy":
+      - cell "Name"
+      - cell "≈ darkorange(ΔE 0.009)"
+      - cell "Copy Name":
+        - button "Copy Name": Copy
+- text: Contrast Background
+- textbox "Background": "#000000"
+- textbox "Pick a background colour": "#000000"
+- button "Swap colour and background": Swap
+- status
+- 'img "Sample: text #ff8800 on #000000"': Normal text Large text
+- paragraph: 8.77:1
+- list "WCAG checks":
+  - listitem: AA · normal text 4.5:1 Pass
+  - listitem: AA · large text 3:1 Pass
+  - listitem: AAA · normal text 7:1 Pass
+  - listitem: AAA · large text 4.5:1 Pass
+  - listitem: UI components and graphics 3:1 Pass

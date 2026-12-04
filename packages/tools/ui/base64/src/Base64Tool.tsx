@@ -284,12 +284,13 @@ const Base64Body = ({ input: initial, host, restore }: ToolProps): ReactElement 
             }}
           />
           {/* Changes while typing: colored as an error, read out politely (status), as the JSON tool does. */}
-          <ToolMessage tone="error" role="status" data-part="error">
+          <ToolMessage tone="error" role="status" data-part="error" data-doc="status">
             {outcome.error ?? ' '}
           </ToolMessage>
         </ToolPane>
         <ToolPane
           label={TEXT.panes.result}
+          doc="result"
           htmlFor="base64-output"
           actions={<CopyButton value={outcome.output} onCopied={() => take('copy')} />}>
           <ResultField id="base64-output" className={code} spellCheck={false} value={outcome.output} />

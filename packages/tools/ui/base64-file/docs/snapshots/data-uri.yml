@@ -1,0 +1,25 @@
+- radiogroup "Direction":
+  - radio "Encode" [checked]
+  - radio "Decode"
+- text: Output
+- combobox "Output": Data URI
+- text: Type
+- textbox "Type": application/pdf
+- button "Clear"
+- text: File Drop a file here, paste it, or
+- button "Choose file"
+- paragraph: Any file, up to 2 GiB
+- term: File
+- definition: report.pdf
+- term: Type
+- definition: PDF document (application/pdf)
+- term: Size
+- definition: 21 bytes
+- term: Base64 length
+- definition: 56 characters
+- status
+- text: Result
+- button "Copy"
+- button "Save"
+- textbox "Result": data:application/pdf;base64,JVBERi0xLjcKJeLjz9MKJSVFT0YK
+- status

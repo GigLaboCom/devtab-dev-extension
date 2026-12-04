@@ -1,0 +1,21 @@
+- radiogroup "Direction":
+  - radio "Encode"
+  - radio "Decode" [checked]
+- button "Clear"
+- text: Base64 or data URI
+- textbox "Base64 or data URI":
+  - /placeholder: JVBERi0xLjcK… or data:application/pdf;base64,…
+  - text: data:application/pdf;name=report.pdf;base64,JVBERi0xLjcKJeLjz9MKJSVFT0YK
+- button "Open text file"
+- status
+- text: File
+- term: Type
+- definition: PDF document (application/pdf)
+- term: Size
+- definition: 21 bytes
+- term: Declared type
+- definition: application/pdf
+- status
+- text: File name
+- textbox "File name": report.pdf
+- button "Save file"

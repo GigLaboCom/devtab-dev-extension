@@ -673,7 +673,7 @@ const CompressBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
             />
           )}
           {/* Changes while typing: coloured as an error, read out politely (status), as the recipe says. */}
-          <ToolMessage tone="error" role="status" data-part="error">
+          <ToolMessage tone="error" role="status" data-part="error" data-doc="status">
             {failed && !stopped ? failureText : ' '}
           </ToolMessage>
           <div className="flex flex-col" role="status" data-part="hints">
@@ -777,7 +777,7 @@ const CompressBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
       </ToolPanes>
 
       <div className="flex flex-col gap-2" data-part="facts">
-        <ToolMessage role="status" data-part="sizes">
+        <ToolMessage role="status" data-part="sizes" data-doc="sizes">
           {facts || ' '}
         </ToolMessage>
         {stopped && (

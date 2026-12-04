@@ -1,0 +1,13 @@
+- text: Target
+- combobox "Target": JavaScript (fetch)
+- text: curl command
+- textbox "curl command":
+  - /placeholder: "curl https://example.com/users -H 'Accept: application/json'"
+  - text: wget https://api.example.com/
+- status:
+  - 'button "Line 1, column 1: the command must start with curl"'
+- text: Code
+- button "Copy" [disabled]
+- textbox "Code"
+- status
+- paragraph: "Nothing is sent: the command is read in this tab and the code is never run. Commands are not kept (no master password)."
