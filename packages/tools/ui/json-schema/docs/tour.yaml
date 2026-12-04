@@ -1,0 +1,132 @@
+# The JSON Schema tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 (main: a port written as a string) and 6 (generate: a schema from
+# two samples, then Validate with it) of the tool's specification §2.
+version: 1
+tool: json-schema
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: schema
+        do: paste
+        at: ui:panes.schema
+        text: |-
+          {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+            },
+            "required": ["name", "port"]
+          }
+        expect:
+          - at: doc:schema-note
+            says: ui:draftLine.fromSchema
+            with:
+              name: Draft 2020-12
+        hold: 4000
+      - id: document
+        do: paste
+        at: ui:panes.document
+        text: |-
+          {
+            "name": "api",
+            "port": "8080"
+          }
+        expect:
+          - at: doc:status
+            says: ui:counts.violations
+            with:
+              count: 1
+          - at:
+              at: ui:place.goTo
+              with: { place: /port, line: 3, column: 11 }
+            state: visible
+        focus: ui:panes.violations
+        shot: violation
+        hold: 6000
+      - id: place
+        do: click
+        at:
+          at: ui:place.goTo
+          with: { place: /port, line: 3, column: 11 }
+        focus: ui:panes.document
+        hold: 4000
+      - id: fix
+        do: paste
+        at: ui:panes.document
+        text: |-
+          {
+            "name": "api",
+            "port": 8080
+          }
+        expect:
+          - at: doc:status
+            says: ui:messages.valid
+          - at: ui:panes.violations
+            state: hidden
+        shot: valid
+        hold: 3600
+  - id: generate
+    steps:
+      - id: task
+        do: click
+        at: ui:options.generateSchema
+        expect:
+          - at: ui:options.generateSchema
+            state: checked
+          - at: ui:panes.samples
+            state: visible
+        hold: 3600
+      - id: samples
+        do: paste
+        at: ui:panes.samples
+        text: |-
+          {"id":1,"name":"Ann","email":null}
+          {"id":2,"name":"Bob","tags":["a"]}
+        expect:
+          - at: ui:panes.schema
+            value: &generated |-
+              {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "null"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              }
+        shot: generated
+        hold: 6000
+      - id: validate
+        do: click
+        at: ui:options.validateWithIt
+        expect:
+          - at: ui:options.validate
+            state: checked
+          - at: ui:panes.schema
+            value: *generated
+        hold: 4000
