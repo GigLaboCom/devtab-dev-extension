@@ -239,6 +239,14 @@ const words = textOf(
       /** A row of the graph's table as a screen reader names it; a merge adds `rowMerge`. */
       rowName: (m: Message, summary: string, who: string, time: string) => m({ summary, who, time }),
       rowMerge: (m: Message, count: number) => m({ count }),
+      /** A plaque of the graph's labels: a local branch with its remote's copy (`origin & main`). */
+      labelPair: (m: Message, remote: string, branch: string) => m({ remote, branch }),
+      /** The badge of the labels that did not fit, and the last line of its tooltip. */
+      labelMore: (m: Message, count: number) => m({ count }),
+      labelMoreTail: (m: Message, count: number) => m({ count }),
+      /** What a row's name adds for its branches and its tags (the names joined already). */
+      rowBranches: (m: Message, names: string) => m({ names }),
+      rowTags: (m: Message, names: string) => m({ names }),
     },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {

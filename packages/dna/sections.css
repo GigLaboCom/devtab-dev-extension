@@ -117,7 +117,8 @@
  *                              [data-change][data-active] with -file-path, -lines); with the commit graph the list
  *                              is .kit-projects-log-graph[data-columns] (role grid: -head, -scroll > -rows >
  *                              -row[aria-selected][data-placeholder] with -commit (.kit-projects-log-graph-cell, the
- *                              SVG, -fade its mask; -summary), -author, -date, -hash), -stale (the line with Reload))
+ *                              SVG, -fade its mask; -labels > -label[data-kind] (-flag, -label-text) and -more;
+ *                              -summary), -author, -date, -hash), -stale (the line with Reload))
  * The strip of the editor's buttons (extension/src/app/editor/EditorStrip.tsx: a project's file, a scratch, an opened
  * file, each side of «Compare code»):
  *   .kit-editor-strip          the toolbar row over an editor: .kit-editor-strip-button[aria-disabled][aria-pressed]
@@ -2626,11 +2627,42 @@
     white-space: nowrap;
   }
 
-  .kit-projects-log-graph-commit > .kit-projects-log-refs {
-    flex: 0 1 auto;
-    flex-wrap: nowrap;
-    max-width: 50%;
+  /* A row's labels right after its graph: the plaques graph/fitLabels.ts found room for, then `+N`. A plaque is its
+     flag (12 px) and its text with 8 px of padding, a badge its text with 8 px; 4 px between — the widths it counts. */
+  .kit-projects-log-graph-labels {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--spacing);
     overflow: hidden;
+  }
+
+  .kit-projects-log-graph-label,
+  .kit-projects-log-graph-more {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: calc(var(--spacing) * 4.5);
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  .kit-projects-log-graph-label {
+    padding-inline: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
+    color: var(--foreground);
+  }
+
+  .kit-projects-log-graph-label[data-kind='current'] > .kit-projects-log-graph-label-text {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .kit-projects-log-graph-flag {
+    flex: none;
+  }
+
+  .kit-projects-log-graph-more {
+    padding-inline: var(--spacing);
+    color: var(--muted-foreground);
   }
 
   .kit-projects-log-graph-cell {

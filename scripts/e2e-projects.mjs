@@ -18,7 +18,8 @@
 //   (./e2e-projects/gitHistory.mjs, D71: the Git log, a commit, revisions compared, blame drawn and clicked, a block's
 //   history, a merge against each parent, a companion without the methods), the Git log's table with the commit graph
 //   (./e2e-projects/graph.mjs: drawn, only what is seen, a scroll, the keys, ⌘-click, the blame's commit found in it, a
-//   companion without the graph's methods, no repository, an empty one, 200 000 commits) and stage 7 (./e2e-projects/history.mjs: the history, restore and
+//   companion without the graph's methods, no repository, an empty one, 200 000 commits), its labels
+//   (./e2e-projects/graphLabels.mjs: `main` and `v1.0`, `origin & main`, `+N` in a narrow view) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
 //   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
 //   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
@@ -58,6 +59,7 @@ import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionGitHistory } from './e2e-projects/gitHistory.mjs';
 import { runCompanionGraph } from './e2e-projects/graph.mjs';
+import { runCompanionGraphLabels } from './e2e-projects/graphLabels.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { runCompanionNavigation } from './e2e-projects/navigation.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
@@ -708,6 +710,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- the Git log's table with the commit graph (`git.graph.*`): drawn, scrolled, the keys, the blame's commit ----
     await runCompanionGraph({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState, time });
+
+    // ---- the graph's labels: `main` and `v1.0`, `origin & main`, `+N` in a narrow view ------------------------------
+    await runCompanionGraphLabels({ ctx, base, page, check, shoot, sleep, command, setMode, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

@@ -68,7 +68,11 @@ describe('the commit graph’s colours', () => {
   });
 
   it('a theme has its own lightness exactly where the mode’s falls short', () => {
-    expect(Object.keys(TOKENS.themeOverrides).sort()).toEqual(OWN_LIGHTNESS);
+    // The themes' blocks hold other colours too (the labels', tests/ref-colors.test.ts): only the graph's count here.
+    const graphed = Object.keys(TOKENS.themeOverrides).filter(id =>
+      NAMES.some(name => name in TOKENS.themeOverrides[id]!),
+    );
+    expect(graphed.sort()).toEqual(OWN_LIGHTNESS);
     for (const id of Object.keys(TOKENS.themes)) {
       const background = fromHex(TOKENS.themes[id]!.tokens['--background']!);
       const modeOnly = colours(id, false);

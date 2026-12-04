@@ -21,6 +21,7 @@
  */
 import { BlockRevisionRow, ChangedFiles, CommitRefs, FileNotes, byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
+import { graphBehaviors } from './graph/behaviors';
 import { GraphTable, refsOf } from './graph/GraphTable';
 import { useGraph } from './graph/useGraph';
 import { MergeChanges } from './MergeChanges';
@@ -516,7 +517,8 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
                   store={graph.state.store}
                   geometry={graph.geometry}
                   selected={selected}
-                  current={current}
+                  labels={graphBehaviors.labels}
+                  upstream={workspace.state?.upstream ?? null}
                   reveal={reveal}
                   menu={menu.area}
                   onChoose={(row, compare) => {

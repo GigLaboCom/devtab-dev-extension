@@ -8,6 +8,7 @@
  */
 import { GRAPH_METHODS, G_REAL, PROJECT, chainModel, fakeGraphBackend, namedModel } from './fakeGraph';
 import { GraphTable } from './GraphTable';
+import { pairedLabels } from './labels';
 import { createRowStore } from './rowStore';
 import { CommitsPanel } from '../CommitsPanel';
 import { TEXT } from '../text';
@@ -150,7 +151,8 @@ describe('drawn: only what is seen', () => {
         store={store}
         geometry={byLaneGeometry}
         selected={null}
-        current={null}
+        labels={pairedLabels}
+        upstream={null}
         reveal={null}
         menu={{ onContextMenu: () => undefined, onKeyDown: () => undefined }}
         onChoose={() => undefined}
@@ -200,7 +202,8 @@ describe('the cell and the columns', () => {
         store={store}
         geometry={wide}
         selected={null}
-        current={null}
+        labels={pairedLabels}
+        upstream={null}
         reveal={null}
         menu={{ onContextMenu: () => undefined, onKeyDown: () => undefined }}
         onChoose={() => undefined}
