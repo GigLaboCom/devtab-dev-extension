@@ -1,17 +1,17 @@
 /**
- * Smart and Force Checkout (D76, the contract's draft: ./api/checkoutModes.draft.ts) on the scripted companion of the
+ * Smart and Force Checkout (D78, `mode` of `git.checkout`, `changes` of its answer) on the scripted companion of the
  * e2e, through the companion's client as the page calls it (the demo's are in ./demo/branches.test.ts): without a mode
  * the change on disk in the way refuses the switch; `smart` brings it back — here with conflict marks, the stash and the
- * command named; `force` writes over it; a companion before the modes refuses the parameter.
+ * command named; `force` writes over it; the files in the way get copies, one group of the local history; a companion
+ * before the modes refuses the parameter.
  */
 import { companionBackend } from './companion/backend';
 import { fakeCompanion } from './companion/fakeLink';
 import { createConnection } from './connection';
 import { isCompanionError } from './types';
 import { describe, expect, it } from 'vitest';
-import type { CheckedOutWithMode } from './api/checkoutModes.draft';
 import type { PermissionGate } from './permission';
-import type { Params } from './types';
+import type { CheckedOut, CheckoutMode } from './types';
 
 const PROJECT = 'p_abcdefgh23';
 const README = 'docs/readme.md';
@@ -32,13 +32,8 @@ const backendOf = (options: Parameters<typeof fakeCompanion>[0] = {}) =>
       reload: () => undefined,
     }),
   );
-const checkout = (backend: ReturnType<typeof backendOf>, mode?: string): Promise<CheckedOutWithMode> =>
-  backend.call('git.checkout', {
-    project: PROJECT,
-    branch: 'origin/readme-fix',
-    remote: true,
-    ...(mode && { mode }),
-  } as Params<'git.checkout'>);
+const checkout = (backend: ReturnType<typeof backendOf>, mode?: CheckoutMode): Promise<CheckedOut> =>
+  backend.call('git.checkout', { project: PROJECT, branch: 'origin/readme-fix', remote: true, ...(mode && { mode }) });
 const failure = (promise: Promise<unknown>) =>
   promise.then(
     () => null,
@@ -57,25 +52,37 @@ describe('the scripted companion’s checkout modes', () => {
     expect(done).toMatchObject({
       branch: 'readme-fix',
       created: true,
-      conflicts: [README],
-      stash: 'stash@{0}',
-      command: 'cd ~/fx/repo && git stash drop',
+      changes: {
+        mode: 'smart',
+        paths: [README],
+        outside: 0,
+        group: 'Before switching main → readme-fix',
+        restored: false,
+        conflicts: [README],
+        conflictsOutside: 0,
+        command: 'cd ~/fx/repo && git status',
+      },
     });
+    expect(done.changes?.stash).toMatch(/^[0-9a-f]{40}$/);
     const text = (await backend.call('file.read', { project: PROJECT, path: README })).text;
     expect(text).toBe(
       '<<<<<<< Updated upstream\n# Readme\n\nFixed upstream.\n=======\n# Readme\n\nchanged on disk\n>>>>>>> Stashed changes\n',
     );
     // Force, back to main over the marked file: its change discarded, a copy of it kept first.
-    const forced = await backend.call('git.checkout', {
-      project: PROJECT,
+    const forced = await backend.call('git.checkout', { project: PROJECT, branch: 'main', mode: 'force' });
+    expect(forced).toMatchObject({
       branch: 'main',
-      mode: 'force',
-    } as Params<'git.checkout'>);
-    expect(forced).toMatchObject({ branch: 'main', discarded: 1 });
+      changes: { mode: 'force', paths: [README], restored: false, group: 'Before switching readme-fix → main' },
+    });
     expect((await backend.call('file.read', { project: PROJECT, path: README })).text).toBe('# Readme\n');
     const { points } = await backend.call('history.file', { project: PROJECT, path: README });
-    const kept = points.find(p => p.label === 'Before checkout');
-    expect((await backend.call('history.content', { project: PROJECT, point: kept!.point })).text).toBe(text);
+    const kept = points.filter(p => p.label === 'Before checkout');
+    expect(kept.map(p => p.group)).toEqual([
+      'Before switching readme-fix → main',
+      'Before switching main → readme-fix',
+    ]);
+    expect(kept[0]!.timeMs).toBe(forced.changes!.groupTimeMs);
+    expect((await backend.call('history.content', { project: PROJECT, point: kept[0]!.point })).text).toBe(text);
     backend.dispose();
   });
 
@@ -86,7 +93,10 @@ describe('the scripted companion’s checkout modes', () => {
     older.dispose();
     const backend = backendOf();
     await backend.connect();
-    expect(await failure(checkout(backend, 'x'))).toMatchObject({ code: 'invalid-params', data: { field: 'mode' } });
+    expect(await failure(checkout(backend, 'x' as CheckoutMode))).toMatchObject({
+      code: 'invalid-params',
+      data: { field: 'mode' },
+    });
     backend.dispose();
   });
 });

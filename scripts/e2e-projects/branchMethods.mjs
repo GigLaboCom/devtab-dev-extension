@@ -3,11 +3,11 @@
 // by the companion's rules, on the repository it keeps in memory. A branch is a line of its own: its HEAD, HEAD's files,
 // the page's commits, the vectors' commits it has, its upstream and what a fetch brought for it. A switch writes the
 // files that differ between the two HEADs, refused (`branch-unavailable`, with the command for the terminal) when one of
-// them is not HEAD's on disk (`local-changes`, with the paths) or is a secret; a copy «Before checkout» of each first;
-// no hook. With a mode the person chose (D76, the contract's draft — extension/src/projects/api/checkoutModes.draft.ts)
-// the files in the way do not refuse it: `force` writes over them (`discarded`), `smart` brings their changes back onto
-// the new branch's text (`bringBack`) and names the files that came back with conflict marks (`conflicts`, the stash
-// kept and the command for the terminal). A delete of a branch with commits the current one does not have needs `unmerged`; its answer's
+// them is not HEAD's on disk (`local-changes`, with the paths) or is a secret — then what it writes is HEAD's, kept by
+// git, and no copy is made (D77); no hook. With a mode the person chose (D78) the files in the way get copies first, one
+// group of the local history («Before switching main → x»), and do not refuse it: `force` writes over them, `smart`
+// brings their changes back onto the new branch's text (`bringBack`) and names the files that came back with conflict
+// marks (`changes.conflicts`, the stash kept and the command for the terminal). A delete of a branch with commits the current one does not have needs `unmerged`; its answer's
 // `sha` makes it again. `seed` puts a remote's branches on the remote: each is HEAD's line with one commit of a
 // colleague on top (`{ name: 'origin/x', message, files: { path: text } }`).
 
@@ -218,7 +218,7 @@ export const branchMethods = ctx => {
 
   /**
    * Switches to a local line, as the companion: refusals first, a copy of each file it writes, then the files; with a
-   * mode (D76) over the files in the way — `force` discards their changes, `smart` brings them back.
+   * mode (D78) over the files in the way — `force` discards their changes, `smart` brings them back.
    */
   const switchTo = (p, name, target, command, mode = null) => {
     const paths = [...new Set([...p.head.keys(), ...target.head.keys()])]
@@ -229,9 +229,12 @@ export const branchMethods = ctx => {
     if (paths.some(ctx.secret)) throw refuse(p, 'secret', command);
     const hidden =
       mode === 'smart' ? dirty.map(path => ({ path, mine: p.files.get(path), base: p.head.get(path) })) : [];
-    for (const path of paths) {
+    const group = dirty.length
+      ? { name: `Before switching ${p.summary.branch} → ${name}`, timeMs: ctx.timeOf(p) }
+      : null;
+    for (const path of dirty) {
       const file = p.files.get(path);
-      ctx.kept(p, path, 'Before checkout', ctx.textFile(file) ? file.text : null);
+      ctx.kept(p, path, 'Before checkout', ctx.textFile(file) ? file.text : null, group);
     }
     p.branchLines.set(p.summary.branch, lineOf(p));
     p.branchLines.delete(name);
@@ -260,13 +263,28 @@ export const branchMethods = ctx => {
     if (paths.length) ctx.wrote(p, paths);
     ctx.tell('git.changed', p.id, {});
     ctx.tell('project.changed', p.id, {});
+    if (!mode || !dirty.length) return { files: paths.length };
+    const restored = mode === 'smart' && conflicts.length === 0;
     return {
       files: paths.length,
-      ...(mode === 'smart' && { conflicts }),
-      ...(mode === 'force' && { discarded: dirty.length }),
+      changes: {
+        mode,
+        paths: dirty.slice(0, 100),
+        outside: 0,
+        group: group.name,
+        groupTimeMs: group.timeMs,
+        restored,
+        conflicts: conflicts.slice(0, 100),
+        conflictsOutside: 0,
+        ...(mode === 'smart' &&
+          !restored && {
+            stash: ctx.sha(`stash ${p.id} ${group.timeMs}`),
+            command: `cd ${shellWord(p.summary.displayPath)} && git status`,
+          }),
+      },
     };
   };
-  const result = (p, created, { files, conflicts, discarded }) => ({
+  const result = (p, created, { files, changes }) => ({
     ahead: p.upstream ? p.commits.filter(c => !c.pushed).length : 0,
     behind: (p.fetched ?? []).length,
     branch: p.summary.branch,
@@ -274,12 +292,7 @@ export const branchMethods = ctx => {
     files,
     headSha: p.headSha,
     upstream: p.upstream ?? null,
-    ...(conflicts && { conflicts }),
-    ...(conflicts?.length && {
-      stash: 'stash@{0}',
-      command: `cd ${shellWord(p.summary.displayPath)} && git stash drop`,
-    }),
-    ...(discarded !== undefined && { discarded }),
+    ...(changes && { changes }),
   });
   /** A line at a branch's HEAD (or a deleted one's): where a new branch starts. */
   const lineAt = (p, rev) => {
