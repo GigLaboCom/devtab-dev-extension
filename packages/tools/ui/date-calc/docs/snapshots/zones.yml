@@ -1,0 +1,77 @@
+- region "Difference":
+  - heading "Difference" [level=3]
+  - text: From
+  - textbox "From":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+  - text: From time zone
+  - combobox "From time zone": UTC
+  - 'button "Now: From"': Now
+  - status
+  - text: To
+  - textbox "To":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+  - text: To time zone
+  - combobox "To time zone": UTC
+  - 'button "Now: To"': Now
+  - status
+- region "Add or subtract":
+  - heading "Add or subtract" [level=3]
+  - text: Start
+  - textbox "Start":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+  - text: Start time zone
+  - combobox "Start time zone": UTC
+  - 'button "Now: Start"': Now
+  - status
+  - text: Duration
+  - radiogroup "Operation":
+    - radio "Add" [checked]
+    - radio "Subtract"
+  - textbox "Duration":
+    - /placeholder: 1h30m, 90 min, 2 weeks, -3d or P3DT4H
+  - status
+- region "Time zones":
+  - heading "Time zones" [level=3]
+  - text: Moment
+  - textbox "Moment":
+    - /placeholder: 2024-03-31T14:30, 2024-03-31 or 1711895400
+    - text: 2024-03-31T10:30:00Z
+  - text: Moment time zone
+  - combobox "Moment time zone": UTC
+  - 'button "Now: Moment"': Now
+  - status:
+    - paragraph: Read as 2024-03-31T10:30:00+00:00 (Sunday).
+  - text: Add a time zone
+  - combobox "Add a time zone"
+  - button "Copy all"
+  - status
+  - table "Time zones":
+    - rowgroup:
+      - row "Time zone Local time Offset Daylight saving Actions":
+        - columnheader "Time zone"
+        - columnheader "Local time"
+        - columnheader "Offset"
+        - columnheader "Daylight saving"
+        - columnheader "Actions"
+    - rowgroup:
+      - row "UTC Coordinated Universal Time 2024-03-31T10:30:00+00:00 Sunday UTC+00:00 No daylight saving in 2024 Copy time in UTC Move UTC up Move UTC down Remove UTC":
+        - cell "UTC Coordinated Universal Time"
+        - cell "2024-03-31T10:30:00+00:00 Sunday"
+        - cell "UTC+00:00"
+        - cell "No daylight saving in 2024"
+        - cell "Copy time in UTC Move UTC up Move UTC down Remove UTC":
+          - button "Copy time in UTC"
+          - button "Move UTC up" [disabled]
+          - button "Move UTC down"
+          - button "Remove UTC"
+      - row "Asia/Tokyo Japan Standard Time 2024-03-31T19:30:00+09:00 Sunday UTC+09:00 No daylight saving in 2024 Copy time in Asia/Tokyo Move Asia/Tokyo up Move Asia/Tokyo down Remove Asia/Tokyo":
+        - cell "Asia/Tokyo Japan Standard Time"
+        - cell "2024-03-31T19:30:00+09:00 Sunday"
+        - cell "UTC+09:00"
+        - cell "No daylight saving in 2024"
+        - cell "Copy time in Asia/Tokyo Move Asia/Tokyo up Move Asia/Tokyo down Remove Asia/Tokyo":
+          - button "Copy time in Asia/Tokyo"
+          - button "Move Asia/Tokyo up"
+          - button "Move Asia/Tokyo down" [disabled]
+          - button "Remove Asia/Tokyo"
+  - paragraph: Time zone rules come from this browser. Dates far in the future follow today's rules.

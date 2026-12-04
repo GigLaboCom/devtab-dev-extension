@@ -1,0 +1,140 @@
+# The Date Calculator's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 6 (difference), 2 and 9 (add or subtract, Now) and 5 (time
+# zones) of the tool's specification §2, in the runner's time zone, UTC. The clock is 31 January: Now writes it, and a
+# month from it ends on the last day of February. The film does not press Now, so its moving clock changes nothing.
+version: 1
+tool: date-calc
+env:
+  clock: '2026-01-31T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: from
+        do: paste
+        at: ui:fields.from
+        text: '2024-01-15T10:00'
+        expect:
+          - at: ui:parts.difference
+            says: ui:says.readMoment
+            with:
+              iso: '2024-01-15T10:00:00+00:00'
+              weekday: Monday
+        hold: 4800
+      - id: to
+        do: paste
+        at: ui:fields.to
+        text: '2024-03-14T08:30'
+        expect:
+          - at: ui:rows.calendar
+            says: '1 month, 27 days, 22 hours, 30 minutes'
+          - at: ui:rows.calendarDays
+            says: '58 days, 22 hours, 30 minutes'
+          - at: ui:rows.exact
+            says: '58 days, 22 hours, 30 minutes'
+        shot: difference
+        hold: 7200
+      - id: totals
+        do: show
+        at: ui:rows.totalHours
+        expect:
+          - at: ui:rows.totalHours
+            says: '1414.5'
+          - at: ui:rows.totalMinutes
+            says: '84870'
+        hold: 4400
+      - id: copy
+        do: click
+        at:
+          at: ui:copy.row
+          with:
+            name: ui:rows.isoCalendar
+        expect:
+          - copied: P1M27DT22H30M
+        hold: 3600
+  - id: shift
+    steps:
+      - id: now
+        do: click
+        at:
+          at: ui:moment.nowOf
+          with:
+            label: ui:fields.start
+        expect:
+          - at: ui:fields.start
+            value: '2026-01-31T10:00:00+00:00'
+        hold: 4600
+      - id: duration
+        do: paste
+        at: ui:fields.duration
+        text: 1 month
+        expect:
+          - at: ui:parts.shift
+            says: ui:says.readDuration
+            with:
+              iso: P1M
+              words: 1 month
+          - at:
+              at: ui:rows.result
+              with:
+                zone: UTC
+            says: '2026-02-28T10:00:00+00:00'
+          - at: ui:parts.shift
+            says: ui:says.dayConstrained
+            with:
+              day: 31
+              month: February
+              year: '2026'
+              last: 28
+        shot: added
+        hold: 7000
+      - id: subtract
+        do: click
+        at: ui:operation.subtract
+        expect:
+          - at: ui:operation.subtract
+            state: checked
+          - at:
+              at: ui:rows.result
+              with:
+                zone: UTC
+            says: '2025-12-31T10:00:00+00:00'
+        shot: subtracted
+        hold: 4000
+  - id: zones
+    steps:
+      - id: moment
+        do: paste
+        at: ui:fields.moment
+        text: '2024-03-31T10:30:00Z'
+        expect:
+          - at: doc:zones
+            says: '2024-03-31T10:30:00+00:00'
+        hold: 5400
+      - id: search
+        do: type
+        at: ui:fields.addZone
+        text: tokyo
+        silent: true
+        hold: 1000
+      - id: add
+        do: press
+        at: ui:fields.addZone
+        keys: Enter
+        expect:
+          - at: doc:zones
+            says: '2024-03-31T19:30:00+09:00'
+        shot: zones
+        hold: 5600
+      - id: copyAll
+        do: click
+        at: ui:table.copyAll
+        expect:
+          - copied: |-
+              2024-03-31T10:30:00+00:00[UTC]
+              2024-03-31T19:30:00+09:00[Asia/Tokyo]
+        hold: 4600
