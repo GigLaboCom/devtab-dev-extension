@@ -1,0 +1,21 @@
+- radiogroup "Mode":
+  - radio "Format" [checked]
+  - radio "Minify"
+- text: Indent
+- combobox "Indent": 2 spaces
+- checkbox "Sort keys"
+- text: Sort keys
+- checkbox "Allow comments"
+- text: Allow comments
+- button "Open file"
+- text: Input
+- textbox "Input":
+  - /placeholder: "{\"paste\": \"JSON here\"}"
+  - text: "{ // Base options \"strict\": true, }"
+- status:
+  - 'button "Line 2, column 3: comments are not allowed in JSON (turn on \"Allow comments\")"'
+- text: Result
+- button "Copy" [disabled]
+- button "Save" [disabled]
+- textbox "Result"
+- status
