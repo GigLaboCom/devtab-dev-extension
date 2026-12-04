@@ -27,10 +27,10 @@
 | `style-gpui-tools.css` | **Table и общие части инструментов слоя компонентов** (*с 2026-11-21*, из `style-gpui.css`): `cn-table*` (перенос длинного значения, фокус контейнера, подсветка только у `data-interactive` строк), рамка страницы инструмента `kit-tool-*`, строка результата `kit-result-row*` (и `kit-result-row-extra` — вторая строка), зона для файла `kit-file-drop*`, список с поиском `kit-combobox*` (*с 2026-11-21*, выбор пояса `unix-time` и `cron`), рамка чужого документа `kit-framed-document` (*с 2026-11-22*, `@workspace/ui/framed-document`: предпросмотры Markdown Preview и HTML Preview), кнопка-ссылка внутри фразы сообщения `kit-tool-message-action` (*с 2026-11-22*, «clear the input» в строке `@workspace/ui/input-field`). Отдельный файл: страница без инструментов его не везёт; у расширения — с чанком оболочки; нужен Tailwind с `tailwind.css` в той же сборке | руками |
 | `style-gpui-dialog.css` | **Dialog слоя компонентов** (*с 2026-11-21*): `cn-dialog-*` по числам gpui-kit (448, 10 % сверху, поверхность `background`, рамка, радиус 8, тень диалога, `overlay` темы). Отдельный файл рядом с `style-gpui.css`, подключается после него: страница без диалогов его не везёт; раскладка базового компонента — тоже здесь, утилит в компоненте нет | руками |
 | `menu.css` | **рамка меню под кнопкой расширения** (страница popup): `kit-menu`, `kit-menu-item` по числам выпадающего меню gpui-kit. Отдельный файл, не часть `ui.css`: его берёт только страница меню, поэтому сборка, где у кнопки нет меню, не везёт его правил, а меню не грузит рамку, которой не рисует | руками |
-| `tokens.json` | все токены: `themes.<id>.tokens` и `base` | **выводится** из CSS (`pnpm --filter @workspace/dna tokens`) |
+| `tokens.json` | все токены: `themes.<id>.tokens`, `base`, `modes.<light|dark>` (цвета графа коммитов из блоков `[data-mode]` в `theme.css`) и `themeOverrides.<id>` (свои значения темы в `theme.css`) | **выводится** из CSS (`pnpm --filter @workspace/dna tokens`) |
 | `lint/rules.ts` | контракт в коде: `lintCss`, `lintInlineStyles`, `lintHtml`, `TOKENS`, `COLOR_NAMES` | руками |
 | `scripts/tokens.mjs`, `scripts/sync-themes.mjs` | вывод `tokens.json`; перенос сгенерированной половины из выгрузки | руками |
-| `tests/` | `tokens.test.ts` (tokens.json = CSS, индекс = темы, мост = токены, шрифты), `rules.test.ts` (каждое правило срабатывает; `ui.css` и `style-gpui.css` чисты), `compile.test.ts` (пакет собирается Tailwind v4, палитры Tailwind нет) | руками |
+| `tests/` | `tokens.test.ts` (tokens.json = CSS, индекс = темы, мост = токены, шрифты), `graph-colors.test.ts` (цвета графа против фона каждой темы не меньше 3:1), `rules.test.ts` (каждое правило срабатывает; `ui.css` и `style-gpui.css` чисты), `compile.test.ts` (пакет собирается Tailwind v4, палитры Tailwind нет) | руками |
 
 Префиксы: `cn-*` — классы частей компонентов shadcn (это соглашение самого shadcn: так их называют его
 стили, и `style-gpui.css` остаётся в формате стиля shadcn); `kit-*` — свои классы пакета (рамка и
@@ -212,7 +212,7 @@ pnpm test
 - Пока выгрузка лежит рядом, тест сверяет копии с `out/` байт в байт: руками они не правятся.
 - Если в выгрузке появился новый цветовой токен, `tests/tokens.test.ts` потребует строку в
   `tailwind.css` (`--color-<имя>: var(--<имя>)`).
-- После правки `:root` в `theme.css` — `pnpm --filter @workspace/dna tokens`.
+- После правки `:root`, блоков `[data-mode]` или `[data-theme]` в `theme.css` — `pnpm --filter @workspace/dna tokens`.
 
 ## Шрифты
 

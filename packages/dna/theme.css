@@ -78,6 +78,100 @@
   --opacity-disabled: 0.5;
 }
 
+/*
+ * ── The commit graph's colours (the Git log's table): eight hues, the same in every theme of a mode, each at least
+ *    3:1 against the theme's --background (WCAG, graphics). A theme where the mode's lightness falls short has a block
+ *    of its own below with another lightness; tests/graph-colors.test.ts checks every theme and lists those blocks. ──
+ */
+[data-mode='light'] {
+  --kit-graph-1: hsl(210 65% 42%);
+  --kit-graph-2: hsl(30 65% 42%);
+  --kit-graph-3: hsl(140 65% 42%);
+  --kit-graph-4: hsl(280 65% 42%);
+  --kit-graph-5: hsl(0 65% 42%);
+  --kit-graph-6: hsl(175 65% 42%);
+  --kit-graph-7: hsl(50 65% 42%);
+  --kit-graph-8: hsl(320 65% 42%);
+}
+
+[data-mode='dark'] {
+  --kit-graph-1: hsl(210 60% 66%);
+  --kit-graph-2: hsl(30 60% 66%);
+  --kit-graph-3: hsl(140 60% 66%);
+  --kit-graph-4: hsl(280 60% 66%);
+  --kit-graph-5: hsl(0 60% 66%);
+  --kit-graph-6: hsl(175 60% 66%);
+  --kit-graph-7: hsl(50 60% 66%);
+  --kit-graph-8: hsl(320 60% 66%);
+}
+
+/* Every light theme's --background is too light for 42 %: each takes the lightness where all eight reach 3:1. */
+[data-theme='default-light'] {
+  --kit-graph-1: hsl(210 65% 39%);
+  --kit-graph-2: hsl(30 65% 39%);
+  --kit-graph-3: hsl(140 65% 39%);
+  --kit-graph-4: hsl(280 65% 39%);
+  --kit-graph-5: hsl(0 65% 39%);
+  --kit-graph-6: hsl(175 65% 39%);
+  --kit-graph-7: hsl(50 65% 39%);
+  --kit-graph-8: hsl(320 65% 39%);
+}
+
+[data-theme='hybrid-light'] {
+  --kit-graph-1: hsl(210 65% 34%);
+  --kit-graph-2: hsl(30 65% 34%);
+  --kit-graph-3: hsl(140 65% 34%);
+  --kit-graph-4: hsl(280 65% 34%);
+  --kit-graph-5: hsl(0 65% 34%);
+  --kit-graph-6: hsl(175 65% 34%);
+  --kit-graph-7: hsl(50 65% 34%);
+  --kit-graph-8: hsl(320 65% 34%);
+}
+
+[data-theme='macos-classic-light'] {
+  --kit-graph-1: hsl(210 65% 38%);
+  --kit-graph-2: hsl(30 65% 38%);
+  --kit-graph-3: hsl(140 65% 38%);
+  --kit-graph-4: hsl(280 65% 38%);
+  --kit-graph-5: hsl(0 65% 38%);
+  --kit-graph-6: hsl(175 65% 38%);
+  --kit-graph-7: hsl(50 65% 38%);
+  --kit-graph-8: hsl(320 65% 38%);
+}
+
+[data-theme='mellifluous-light'] {
+  --kit-graph-1: hsl(210 65% 35%);
+  --kit-graph-2: hsl(30 65% 35%);
+  --kit-graph-3: hsl(140 65% 35%);
+  --kit-graph-4: hsl(280 65% 35%);
+  --kit-graph-5: hsl(0 65% 35%);
+  --kit-graph-6: hsl(175 65% 35%);
+  --kit-graph-7: hsl(50 65% 35%);
+  --kit-graph-8: hsl(320 65% 35%);
+}
+
+[data-theme='molokai-light'] {
+  --kit-graph-1: hsl(210 65% 38%);
+  --kit-graph-2: hsl(30 65% 38%);
+  --kit-graph-3: hsl(140 65% 38%);
+  --kit-graph-4: hsl(280 65% 38%);
+  --kit-graph-5: hsl(0 65% 38%);
+  --kit-graph-6: hsl(175 65% 38%);
+  --kit-graph-7: hsl(50 65% 38%);
+  --kit-graph-8: hsl(320 65% 38%);
+}
+
+[data-theme='solarized-light'] {
+  --kit-graph-1: hsl(210 65% 37%);
+  --kit-graph-2: hsl(30 65% 37%);
+  --kit-graph-3: hsl(140 65% 37%);
+  --kit-graph-4: hsl(280 65% 37%);
+  --kit-graph-5: hsl(0 65% 37%);
+  --kit-graph-6: hsl(175 65% 37%);
+  --kit-graph-7: hsl(50 65% 37%);
+  --kit-graph-8: hsl(320 65% 37%);
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
