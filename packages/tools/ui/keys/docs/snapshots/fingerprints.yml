@@ -1,0 +1,35 @@
+- radiogroup "Mode":
+  - radio "Generate"
+  - radio "Inspect" [checked]
+- text: Key
+- button "Clear"
+- textbox "Key":
+  - /placeholder: "-----BEGIN PUBLIC KEY-----, a JWK, or ssh-ed25519 AAAA…"
+  - text: "-----BEGIN PUBLIC KEY----- MCowBQYDK2VwAyEAGb9ECWmEzf6FQbrBZ9w7lshQhqowtrbLDFw4rXAxZuE= -----END PUBLIC KEY-----"
+- checkbox "Add kid (RFC 7638 thumbprint)" [checked]
+- text: Add kid (RFC 7638 thumbprint)
+- paragraph: Ed25519 public key (SPKI)
+- text: Public key
+- radiogroup "Public key form":
+  - radio "PEM"
+  - radio "OpenSSH" [checked]
+  - radio "JWK"
+- button "Copy"
+- button "Save"
+- textbox "Public key": ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBm/RAlphM3+hUG6wWfcO5bIUIaqMLa2ywxcOK1wMWbh
+- text: Fingerprints SHA256 (OpenSSH)
+- status "SHA256 (OpenSSH)": SHA256:ebCT4wkJOqO5AIlHG03cHvn3Cr3ZZEEh8m81duHhR3Q
+- button "Copy SHA256 (OpenSSH)"
+- text: MD5 (OpenSSH, legacy)
+- status "MD5 (OpenSSH, legacy)": MD5:a4:93:e0:e6:59:bd:5e:0e:be:ad:f9:d7:f9:bd:c2:85
+- button "Copy MD5 (OpenSSH, legacy)"
+- text: SPKI SHA-256 (hex)
+- status "SPKI SHA-256 (hex)": a1e9156054e04fac899ae9f275132cdc07a5dbc4ea2c2ad3a1ffc6e0d253681f
+- button "Copy SPKI SHA-256 (hex)"
+- text: SPKI SHA-256 (Base64)
+- status "SPKI SHA-256 (Base64)": oekVYFTgT6yJmunydRMs3Ael28TqLCrTof/G4NJTaB8=
+- button "Copy SPKI SHA-256 (Base64)"
+- text: JWK thumbprint (RFC 7638)
+- status "JWK thumbprint (RFC 7638)": 3YZxBJ12jO3n_mXt_q-j_Z-TFP1vt-NiI3OCf-fEnHQ
+- button "Copy JWK thumbprint (RFC 7638)"
+- paragraph: Everything runs in this tab; nothing is sent. Private keys are never kept. Public keys and fingerprints are kept in this browser's history.
