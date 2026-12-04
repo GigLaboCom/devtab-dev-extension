@@ -58,6 +58,7 @@ import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionGitHistory } from './e2e-projects/gitHistory.mjs';
 import { runCompanionGraph } from './e2e-projects/graph.mjs';
+import { runCompanionGraphFollow } from './e2e-projects/graphFollow.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { runCompanionNavigation } from './e2e-projects/navigation.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
@@ -708,6 +709,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- the Git log's table with the commit graph (`git.graph.*`): drawn, scrolled, the keys, the blame's commit ----
     await runCompanionGraph({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState, time });
+
+    // ---- following the graph's lines: the piece of a branch lit, a long edge's arrow, → and ← with the choice ---------
+    await runCompanionGraphFollow({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });
