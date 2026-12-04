@@ -38,7 +38,24 @@ export type ErrorContext =
   | 'claim'
   | 'push'
   | 'fetch'
-  | 'pull';
+  | 'pull'
+  | 'branch';
+
+/** The reasons a branch is not changed that the page has words for (`branch-unavailable`); any other is `other`. */
+const BRANCH_REASONS: readonly string[] = [
+  'not-found',
+  'exists',
+  'clash',
+  'remote-name',
+  'current',
+  'worktree',
+  'not-merged',
+  'operation',
+  'local-changes',
+  'secret',
+  'filter',
+  'too-many-files',
+];
 
 /** How long a fetch may run before the companion stops it, when its refusal does not say (`limits.fetchTimeoutMs`). */
 const FETCH_TIMEOUT_MS = 120_000;
@@ -324,11 +341,24 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
           return { text: G.other, ...withCommand };
       }
     }
+    // A branch not switched to, made, renamed or deleted (D73): why, with the same for the terminal the companion named.
+    case 'branch-unavailable': {
+      const paths = Array.isArray(data.paths) ? data.paths.filter((p): p is string => typeof p === 'string') : [];
+      const outside = num(data.outside) ?? 0;
+      const reason = str(data.reason) ?? 'other';
+      const named = [...paths.map(printable), ...(outside > 0 ? [TEXT.branches.outside(outside)] : [])];
+      const text = TEXT.branches.refused(
+        BRANCH_REASONS.includes(reason) ? reason : 'other',
+        named.length ? nameList(named) : E.someFiles,
+      );
+      // Nothing to do in a terminal about a name taken by a remote's branch, or the current branch's delete.
+      return { text, ...(reason === 'remote-name' || reason === 'current' ? {} : withCommand) };
+    }
     default:
       // A code this page has no words for yet: a fetch's or a pull's still names the command for the terminal.
       return {
         text: E.other(printable(String(error.code))),
-        ...(context === 'fetch' || context === 'pull' ? withCommand : {}),
+        ...(context === 'fetch' || context === 'pull' || context === 'branch' ? withCommand : {}),
       };
   }
 };

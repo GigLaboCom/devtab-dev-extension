@@ -6,8 +6,9 @@
  * - **a commit** — its whole message, who and when, the files it changed against its first parent (a merge's too)
  *   with the lines' numbers; a file chosen shows its two sides in the editor;
  * - **two revisions compared** — a commit and now («Show changes since this commit»), two commits (⌘-click or Ctrl-click
- *   the second, or «Compare with …» in its menu), or the branch and where it left the main branch («Changes in
- *   <branch>»: what was done in this branch, with what is not committed yet);
+ *   the second, or «Compare with …» in its menu), the branch and where it left the main branch («Changes in
+ *   <branch>»: what was done in this branch, with what is not committed yet), or another branch and the current one
+ *   (the branches menu's «Compare with Current», D73);
  * - **a block's history** — the commits that changed the lines the editor's selection covers («History of these
  *   lines», D71 `vcs_block_history`), each opening its change of the file at those lines.
  *
@@ -50,6 +51,7 @@ export const LOG_METHODS: readonly Method[] = ['git.refs', 'git.log', 'git.show'
 /** What another part asks the view to show. */
 export type LogRequest =
   | { kind: 'commit'; sha: string }
+  | { kind: 'compare'; from: string; to: string; title: string; oldName: string; newName: string }
   | { kind: 'path'; path: string }
   | { kind: 'block'; path: string; start: number; end: number; text?: string };
 
@@ -120,6 +122,9 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     if (ask.kind === 'commit') {
       setSelected(ask.sha);
       setDetail({ kind: 'commit', sha: ask.sha });
+    } else if (ask.kind === 'compare') {
+      const { from, to, title, oldName, newName } = ask;
+      setDetail({ kind: 'compare', from, to, title, oldName, newName });
     } else if (ask.kind === 'path') setScope({ kind: 'path', path: ask.path });
     else
       setDetail({

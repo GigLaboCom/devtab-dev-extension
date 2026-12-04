@@ -235,6 +235,31 @@ describe('errorText', () => {
     expect(said('brand-new-code', { command }).command).toBeUndefined();
   });
 
+  it('a branch not changed (D73): each reason its own words, the files named, the command where one helps', () => {
+    const B = TEXT.branches;
+    const command = 'cd ~/fx/repo && git switch feature';
+    const branch = (reason: string, data: Record<string, unknown> = {}) =>
+      said('branch-unavailable', { reason, command, ...data }, 'branch');
+    expect(branch('local-changes', { paths: ['a.txt', 'b\u001b.txt'], outside: 0 })).toEqual({
+      text: B.refused('local-changes', 'a.txt, b␛.txt'),
+      command,
+    });
+    expect(branch('local-changes', { paths: ['a.txt'], outside: 2 }).text).toBe(
+      B.refused('local-changes', `a.txt, ${B.outside(2)}`),
+    );
+    for (const reason of ['not-found', 'exists', 'clash', 'worktree', 'not-merged', 'operation', 'secret', 'filter'])
+      expect(branch(reason), reason).toEqual({ text: B.refused(reason, ''), command });
+    expect(branch('too-many-files').text).toBe(B.refused('too-many-files', ''));
+    // Nothing to do in a terminal about these two.
+    expect(branch('remote-name')).toEqual({ text: B.refused('remote-name', '') });
+    expect(branch('current')).toEqual({ text: B.refused('current', '') });
+    expect(branch('a-new-reason')).toEqual({ text: B.refused('other', ''), command });
+    expect(said('brand-new-code', { command }, 'branch')).toEqual({
+      text: TEXT.errors.other('brand-new-code'),
+      command,
+    });
+  });
+
   it('an error of the page itself, and a code no contract has yet', () => {
     expect(errorText(new Error('boom'), 'read').text).toBe(TEXT.failed('boom'));
     expect(said('brand-new-code').text).toBe(TEXT.errors.other('brand-new-code'));

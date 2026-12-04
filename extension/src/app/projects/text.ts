@@ -219,6 +219,7 @@ const words = textOf(
       changesSince: (m: Message, sha: string) => m({ sha }),
       changesBetween: (m: Message, from: string, to: string) => m({ from, to }),
       changesInBranch: (m: Message, branch: string, main: string) => m({ branch, main }),
+      changesBranches: (m: Message, branch: string, current: string) => m({ branch, current }),
       before: (m: Message, sha: string) => m({ sha }),
       branchBase: (m: Message, main: string, branch: string) => m({ main, branch }),
       secretShown: (m: Message, path: string) => m({ path }),
@@ -231,6 +232,36 @@ const words = textOf(
       blockTruncated: (m: Message, count: number) => m({ count }),
       /** The kind of a commit's change, in a word (the letter is `changeLetters`). */
       change: (m: Message, change: string) => m.sub(change),
+    },
+    /** The branches menu (D73): the popup, a branch's actions, the dialogs, what came of a switch, the refusals. */
+    branches: {
+      fetched: (m: Message, remote: string, count: number) =>
+        count === 0 ? m.sub('none', { remote }) : m.sub('some', { remote, count }),
+      noMatch: (m: Message, query: string) => m({ query }),
+      tracks: (m: Message, upstream: string) => m({ upstream }),
+      actionsOf: (m: Message, branch: string) => m({ branch }),
+      newFrom: (m: Message, branch: string) => m({ branch }),
+      rebase: (m: Message, branch: string) => m({ branch }),
+      hint: (m: Message, keys: { up: string; down: string; enter: string; right: string; escape: string }) => m(keys),
+      newFromTitle: (m: Message, branch: string) => m({ branch }),
+      renameTitle: (m: Message, branch: string) => m({ branch }),
+      checkoutAsTitle: (m: Message, branch: string) => m({ branch }),
+      deleteTitle: (m: Message, branch: string) => m({ branch }),
+      deleteBody: (m: Message, branch: string, count: number, current: string) => m({ branch, count, current }),
+      /** Why a new name is not taken: git's rule, or a branch that has it (`name` for the last three). */
+      nameProblem: (m: Message, issue: string, name: string) => m.sub(issue, { name }),
+      switching: (m: Message, branch: string) => m({ branch }),
+      checkedOut: (m: Message, branch: string) => m({ branch }),
+      checkedOutNew: (m: Message, branch: string, upstream: string) => m({ branch, upstream }),
+      behindAfter: (m: Message, count: number, upstream: string) => m({ count, upstream }),
+      created: (m: Message, branch: string) => m({ branch }),
+      createdFrom: (m: Message, branch: string) => m({ branch }),
+      renamed: (m: Message, from: string, to: string) => m({ from, to }),
+      deleted: (m: Message, branch: string) => m({ branch }),
+      deletedUnmerged: (m: Message, branch: string, count: number, current: string) => m({ branch, count, current }),
+      restored: (m: Message, branch: string) => m({ branch }),
+      /** Why the companion did not change a branch (`branch-unavailable`), by its reason; `other` for any other. */
+      refused: (m: Message, reason: string, paths: string) => m.sub(reason, { paths }),
     },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {
@@ -263,6 +294,14 @@ const words = textOf(
     pathAddCommand: (project: string) => `devtab env path-add --project ${project} <folder>`,
     doctorCommitCommand: (project: string) => `devtab doctor --commit ${project}`,
     pullCommand: 'git pull',
+    /** The commands a branch's action names when it is done in a terminal (D73): merge, rebase, a remote's delete. */
+    branchCommands: {
+      merge: (folder: string, branch: string) => `cd ${folder} && git merge ${branch}`,
+      rebase: (folder: string, branch: string) => `cd ${folder} && git rebase ${branch}`,
+      deleteRemote: (folder: string, remote: string, branch: string) =>
+        `cd ${folder} && git push ${remote} --delete ${branch}`,
+    },
+    keyRight: '→',
     /** What stands for the project's id in a command when the page does not know it. */
     projectPlaceholder: '<project>',
     // Git's own names.

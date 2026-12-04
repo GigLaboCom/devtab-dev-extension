@@ -806,6 +806,7 @@
     "changesSince": "Modifications depuis {sha}",
     "changesBetween": "Modifications de {from} à {to}",
     "changesInBranch": "Modifications dans {branch} depuis son départ de {main}",
+    "changesBranches": "Changes between {branch} and {current}",
     "nowNote": "Avec ce qui n’a pas encore de commit. Les nouveaux fichiers ne sont pas listés ici : ils sont dans Commit.",
     "before": "avant {sha}",
     "branchBase": "{main}, point de départ de {branch}",
@@ -839,5 +840,136 @@
     "blockAdded": "a ajouté ces lignes",
     "blockOutside": "hors de ce projet",
     "showCommit": "Afficher le commit"
+  },
+
+  "branches": {
+    "title": "Branches",
+    "buttonTitle": "Branches of this project: switch, make, rename or delete one",
+    "detached": "No branch",
+    "search": "Search for branches and actions",
+    "fetch": "Fetch",
+    "fetchTitle": "Fetch the remote’s branches and commits",
+    "fetching": "Fetching…",
+    "fetched": {
+      "none": "Fetched {remote}: nothing new.",
+      "some": {
+        "one": "Fetched {remote}: {count} new commit on your branch.",
+        "many": "Fetched {remote}: {count} new commits on your branch.",
+        "other": "Fetched {remote}: {count} new commits on your branch."
+      }
+    },
+    "newBranch": "New Branch…",
+    "recent": "Recent",
+    "local": "Local",
+    "remote": "Remote",
+    "loading": "Loading…",
+    "noMatch": "No branch or action matches “{query}”.",
+    "noBranches": "No branches yet: the first commit makes one.",
+    "current": "Current branch",
+    "favourite": "Starred",
+    "tracks": "Tracks {upstream}",
+    "ahead": {
+      "one": "{count} commit to push",
+      "many": "{count} commits to push",
+      "other": "{count} commits to push"
+    },
+    "behind": {
+      "one": "{count} incoming commit (as of your last fetch)",
+      "many": "{count} incoming commits (as of your last fetch)",
+      "other": "{count} incoming commits (as of your last fetch)"
+    },
+    "actionsOf": "Actions of {branch}",
+    "checkout": "Checkout",
+    "newFrom": "New Branch from ‘{branch}’…",
+    "newFromCurrent": "New Branch from Current…",
+    "compare": "Compare with Current",
+    "rename": "Rename…",
+    "delete": "Delete",
+    "deleteRemote": "Delete…",
+    "merge": "Merge into Current…",
+    "rebase": "Rebase Current onto ‘{branch}’…",
+    "notOffered": "This companion doesn’t change branches yet.",
+    "hint": "{up} {down} to move, {enter} or {right} for a branch’s actions, {escape} to close.",
+    "newTitle": "Create New Branch",
+    "newFromTitle": "New Branch from {branch}",
+    "renameTitle": "Rename Branch {branch}",
+    "checkoutAsTitle": "Check Out {branch} as a New Local Branch",
+    "name": "New branch name",
+    "checkoutBranch": "Checkout branch",
+    "create": "Create",
+    "renameRun": "Rename",
+    "checkoutRun": "Checkout",
+    "deleteTitle": "Delete {branch}?",
+    "deleteBody": {
+      "one": "{branch} has {count} commit that {current} doesn’t have. Delete it anyway? You can restore it right after.",
+      "many": "{branch} has {count} commits that {current} doesn’t have. Delete it anyway? You can restore it right after.",
+      "other": "{branch} has {count} commits that {current} doesn’t have. Delete it anyway? You can restore it right after."
+    },
+    "deleteRun": "Delete",
+    "nameProblem": {
+      "empty": "Type a name.",
+      "too-long": "The name is too long for git.",
+      "reserved": "git keeps this name for itself.",
+      "dash": "A name can’t start with -.",
+      "space": "A name can’t have spaces.",
+      "character": "A name can’t have ~ ^ : ? * [ \\ or control characters.",
+      "sequence": "A name can’t have .., @{ or //.",
+      "slash": "A name can’t start or end with /.",
+      "dot": "A name can’t end with a dot, nor a part of it start with one.",
+      "lock": "A part of a name can’t end with .lock.",
+      "exists": "A branch named {name} already exists.",
+      "clash": "{name} clashes with a branch’s folder: feature and feature/x can’t both be branches.",
+      "remote-name": "{name} is the name of a remote’s branch. Choose another one."
+    },
+    "switching": "Switching to {branch}…",
+    "checkedOut": "Checked out {branch}.",
+    "checkedOutNew": "Checked out new branch {branch}, tracking {upstream}.",
+    "filesChanged": {
+      "one": "{count} file changed on disk.",
+      "many": "{count} files changed on disk.",
+      "other": "{count} files changed on disk."
+    },
+    "behindAfter": {
+      "one": "{upstream} has {count} commit it doesn’t have yet: pull to bring it in.",
+      "many": "{upstream} has {count} commits it doesn’t have yet: pull to bring them in.",
+      "other": "{upstream} has {count} commits it doesn’t have yet: pull to bring them in."
+    },
+    "created": "Created {branch}.",
+    "createdFrom": "Checked out new branch {branch}.",
+    "renamed": "Renamed {from} to {to}.",
+    "deleted": "Deleted {branch}.",
+    "deletedUnmerged": {
+      "one": "Deleted {branch} and its {count} commit that {current} doesn’t have.",
+      "many": "Deleted {branch} and its {count} commits that {current} doesn’t have.",
+      "other": "Deleted {branch} and its {count} commits that {current} doesn’t have."
+    },
+    "restore": "Restore",
+    "restored": "Restored {branch}.",
+    "chooseName": "Choose another name…",
+    "inTerminal": {
+      "merge": "Merging is done in a terminal, where git can stop for conflicts:",
+      "rebase": "Rebasing is done in a terminal, where git can stop for conflicts:",
+      "deleteRemote": "A remote’s branch is deleted in a terminal:"
+    },
+    "refused": {
+      "not-found": "That branch or commit isn’t there any more. The list is read again.",
+      "exists": "A local branch with that name already exists and doesn’t track this one. Choose another name, or in the terminal:",
+      "clash": "That name clashes with a branch’s folder: feature and feature/x can’t both be branches. In the terminal:",
+      "remote-name": "That name is a remote’s branch. Choose another one.",
+      "current": "The branch you’re on can’t be deleted. Switch to another one first.",
+      "worktree": "That branch is checked out in another working tree. Change it there, or in the terminal:",
+      "not-merged": "That branch has commits the current one doesn’t have. Delete it from the menu again to confirm, or in the terminal:",
+      "operation": "A merge, rebase, cherry-pick or revert is in progress. Finish it in the terminal first:",
+      "local-changes": "Your local changes to {paths} would be overwritten by checkout. Commit or discard them first, or switch in the terminal:",
+      "secret": "A file this switch would write holds secrets, and the page never writes those. Switch in the terminal:",
+      "filter": "A file this switch would write goes through a filter of the repository (Git LFS, say), which the page does not run. Switch in the terminal:",
+      "too-many-files": "Too many files change with this switch for the page. Switch in the terminal:",
+      "other": "This can’t be done from the page. In the terminal:"
+    },
+    "outside": {
+      "one": "{count} file outside this project",
+      "many": "{count} files outside this project",
+      "other": "{count} files outside this project"
+    }
   }
 }

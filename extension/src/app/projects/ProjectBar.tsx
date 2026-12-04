@@ -1,6 +1,6 @@
 /**
- * A project's bar: which project (and a way back to all of them), where it is, its branch, its class (§8.4 «Класс
- * проекта») and where the class came from — a trusted folder by its name, the terminal, the companion's window, the
+ * A project's bar: which project (and a way back to all of them), where it is, its branch — the branches menu (D73,
+ * ./BranchMenu.tsx), whose results are said under the bar —, its class (§8.4 «Класс проекта») and where the class came from — a trusted folder by its name, the terminal, the companion's window, the
  * person — with the way to change it, «Remove…», «Go to file» and «Find in files…» (it opens the panel find lives in).
  *
  * Making a project writable asks the companion: inside a writable trusted folder it is at once; outside, only after the
@@ -11,6 +11,7 @@
  * note gives way to «writable now» / «read only now».
  * Making it read only is at once. Removing asks here first (the project leaves the list; its folder and history stay).
  */
+import { BranchMenu } from './BranchMenu';
 import { errorText, toneOf } from './errors';
 import { RemoveProjectDialog } from './RemoveProjectDialog';
 import { SaidNote } from './SaidNote';
@@ -20,6 +21,7 @@ import { Button } from '@workspace/ui/button';
 import { SearchIcon, TextSearchIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyHint } from '../shell/sectionKeys';
+import type { BranchComparison, BranchNote } from './BranchMenu';
 import type { Said } from './errors';
 import type { Workspace } from './useWorkspace';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
@@ -35,6 +37,8 @@ export interface ProjectBarProps {
   /** The tooltips of «Go to file» and «Find in files…» with their keys now. */
   goToFileHint?: KeyHint;
   findHint?: KeyHint;
+  /** The branches menu's «Compare with Current»: the git history compares the two (D71); absent: not offered. */
+  onCompareBranch?(comparison: BranchComparison): void;
 }
 
 /** Where the class came from, in words; null when the class says it all. */
@@ -67,9 +71,12 @@ export const ProjectBar = ({
   onClassChanged,
   goToFileHint,
   findHint,
+  onCompareBranch,
 }: ProjectBarProps): ReactElement => {
   const { project, state, backend } = workspace;
   const [request, setRequest] = useState<Request>({ state: 'idle' });
+  // What came of the branches menu's last action.
+  const [branchNote, setBranchNote] = useState<BranchNote | null>(null);
   const [said, setSaid] = useState<{ said: Said; tone: 'error' | 'success' | 'info'; kind: string } | null>(null);
   const [removing, setRemoving] = useState(false);
   const live = useRef(true);
@@ -129,7 +136,11 @@ export const ProjectBar = ({
         </a>
         <h1 className="kit-projects-bar-title">{printable(project.name)}</h1>
         <span className="kit-projects-bar-path">{printable(project.displayPath)}</span>
-        {state?.branch && <span className="kit-projects-bar-branch">{printable(state.branch)}</span>}
+        {workspace.can('git.refs') && (state?.branch || state?.detached) ? (
+          <BranchMenu workspace={workspace} onNote={setBranchNote} onCompare={onCompareBranch} />
+        ) : (
+          state?.branch && <span className="kit-projects-bar-branch">{printable(state.branch)}</span>
+        )}
         <span className="kit-projects-class" data-class={project.class} data-via={project.via}>
           {mine ? TEXT.classMine : TEXT.classView}
           {via && <span className="kit-projects-class-via">{via}</span>}
@@ -176,6 +187,15 @@ export const ProjectBar = ({
         </div>
       </div>
       {said && <SaidNote said={said.said} tone={said.tone} kind={said.kind} />}
+      {branchNote && (
+        <SaidNote said={branchNote.said} tone={branchNote.tone} kind={branchNote.kind}>
+          {branchNote.action && (
+            <Button size="sm" variant="outline" onClick={branchNote.action.run}>
+              {branchNote.action.label}
+            </Button>
+          )}
+        </SaidNote>
+      )}
       <RemoveProjectDialog
         name={printable(project.name)}
         open={removing}

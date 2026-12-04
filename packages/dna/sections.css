@@ -134,6 +134,10 @@
  *
  *   .kit-projects-picker       the language popup (D38) on the palette's frame (shell.css .kit-palette): its title
  *                              .kit-projects-picker-title, .kit-projects-picker-list, .kit-projects-picker-problem
+ *   .kit-projects-branches     the branches menu (D73) on the kit's popover: the palette's field and rows (shell.css,
+ *                              ui.css .kit-command-result), .kit-projects-branches-list, .kit-projects-branches-row (a
+ *                              branch or an action), .kit-projects-branches-count (↓ incoming, ↑ to push); its trigger is
+ *                              .kit-projects-bar-branch
  *   .kit-projects-quick        quick open's dialog (.kit-projects-quick-list); .kit-projects-push (.kit-projects-commit-row,
  *                              .kit-projects-commit-summary); .kit-projects-dialog-list — the files or commits a dialog
  *                              names
@@ -1495,6 +1499,43 @@
 
   .kit-projects-bar-branch {
     font-family: var(--font-mono);
+  }
+
+  /* The branches menu (D73): an IDE's branches popup — a search, the groups of branches, a branch's actions beside it. */
+  .kit-projects-branches.cn-popover-content {
+    display: flex;
+    flex-direction: column;
+    width: calc(var(--spacing) * 100);
+    max-width: var(--radix-popover-content-available-width);
+    max-height: var(--radix-popover-content-available-height);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .kit-command-results.kit-palette-results.kit-projects-branches-list {
+    flex: 1 1 auto;
+    max-height: calc(var(--spacing) * 100);
+    padding: calc(var(--spacing) * 1);
+  }
+
+  .kit-projects-branches-row[aria-disabled='true'] {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-branches-count {
+    display: inline-flex;
+    align-items: center;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  .kit-projects-branches-count svg {
+    width: calc(var(--spacing) * 3);
+    height: calc(var(--spacing) * 3);
+  }
+
+  .kit-projects-branches .kit-projects-said {
+    margin: calc(var(--spacing) * 2);
   }
 
   .kit-projects-class {
