@@ -40,6 +40,21 @@
     }
   },
   "$defs": {
+    "parameter": {
+      "description": "A message's parameter: a literal text or number (data, the same in every language), `ui:<key>`/`kit:<key>` (that message in the run's language), or a quantity written as the run's language writes it (`{ quantity: 40, unit: minute }` — «40 minutes», «40 минут»: Intl's long unit name, as the tools write durations).",
+      "oneOf": [
+        { "type": ["string", "number"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["quantity", "unit"],
+          "properties": {
+            "quantity": { "type": "number" },
+            "unit": { "enum": ["second", "minute", "hour", "day", "week", "month", "year", "byte", "kilobyte", "megabyte"] }
+          }
+        }
+      ]
+    },
     "reference": {
       "type": "string",
       "pattern": "^(ui|kit|doc):[A-Za-z0-9_.-]+$",
@@ -72,7 +87,7 @@
             },
             "with": {
               "type": "object",
-              "additionalProperties": { "type": ["string", "number"] },
+              "additionalProperties": { "$ref": "#/$defs/parameter" },
               "description": "The message's parameters: `{ name: HEX }` for «Copy {name}»; a value `ui:<key>` is that message."
             },
             "in": { "$ref": "#/$defs/reference", "description": "Look only inside this part." }
@@ -93,7 +108,7 @@
         },
         "with": {
           "type": "object",
-          "additionalProperties": { "type": ["string", "number"] },
+          "additionalProperties": { "$ref": "#/$defs/parameter" },
           "description": "The parameters of `says`; a value `ui:<key>` is that message."
         },
         "value": {
