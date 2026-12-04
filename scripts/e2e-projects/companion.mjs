@@ -53,6 +53,13 @@
 // `git.blockHistory` answer from the same repository (./gitHistoryMethods.mjs): the vectors' commits from HEAD down and
 // the page's own; `gitHistory: false` is a companion before them (it lists none). By default only with `methods: 'all'`.
 //
+// Branches (D73): `git.checkout`, `git.createBranch`, `git.renameBranch` and `git.deleteBranch` (./branchMethods.mjs)
+// switch, make, rename and delete the repository's branches by the companion's rules, and `git.refs` lists them with
+// their upstream, how far each is from it and the branches switched to lately; the remote has two branches of a
+// colleague — `origin/side-topic` adds `src/side.txt`, `origin/readme-fix` changes `docs/readme.md` (changed on disk:
+// switching to it is refused). `branches: false` is a companion before them (it lists none). By default only with
+// `methods: 'all'`.
+//
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
 // `requestOpen(token, send)` sends `open.requested` (only after the page told `page.activity`), `changeOpenedOnDisk(file,
@@ -97,11 +104,12 @@
 // `changeScratchOnDisk(id, text)` is another program's edit, and `scratchFiles` is the folder (id → `{ id, name,
 // language, text, created, modified, version }`).
 
+import { BRANCH_METHODS, branchMethods } from './branchMethods.mjs';
 import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 
-export { GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS };
+export { BRANCH_METHODS, GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS };
 
 const PROJECT = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
@@ -167,6 +175,7 @@ const STATEFUL = new Set([
   ...PUSH_METHODS,
   ...FETCH_METHODS,
   ...GIT_HISTORY_METHODS,
+  ...BRANCH_METHODS,
   'git.identity',
   'file.delete',
 ]);
@@ -354,6 +363,7 @@ export const createCompanion = ({
   symbolIndex = null,
   indexing: indexingAtStart = false,
   gitHistory = offered === 'all',
+  branches = offered === 'all',
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -398,11 +408,13 @@ export const createCompanion = ({
           !SCRATCH_METHODS.includes(m) &&
           !FETCH_METHODS.includes(m) &&
           !GIT_HISTORY_METHODS.includes(m) &&
+          !BRANCH_METHODS.includes(m) &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
       ),
       ...(fetches ? FETCH_METHODS : []),
       ...(gitHistory ? GIT_HISTORY_METHODS : []),
+      ...(branches ? BRANCH_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
@@ -928,8 +940,10 @@ export const createCompanion = ({
       const p = projectOf(id);
       const state = (p.state && { ...copy(p.state), class: p.cls ?? p.state.class, via: p.via ?? p.state.via }) ?? null;
       const fetchState = fetches && { behind: p.fetched.length, lastFetchMs: p.lastFetch };
+      // After a switch or a rename (D73): the branch checked out now, and what it tracks.
+      const branchState = p.switched && { branch: p.summary.branch, upstream: p.upstream ?? null };
       return (
-        (state && { ...state, ...fetchState }) ?? {
+        (state && { ...state, ...fetchState, ...branchState }) ?? {
           ...fetchState,
           ahead: 0,
           behind: 0,
@@ -1874,10 +1888,38 @@ export const createCompanion = ({
     };
   };
 
+  // Branches (D73): answered only where `branches` announces them; the remote's branches of a colleague.
+  const branching = branchMethods({
+    projectOf,
+    error,
+    isMine,
+    paused: () => paused,
+    secret: path => SECRET.test(path),
+    textFile,
+    kept,
+    wrote,
+    tell,
+    touched: () => {
+      changed = true;
+    },
+    sha: name => fnv(`branch ${name}`).slice(0, 40),
+  });
+  Object.assign(methods, branching.methods);
+  if (branches && projects.has(PROJECT))
+    branching.seed(projects.get(PROJECT), [
+      { name: 'origin/side-topic', message: 'Start a side topic', files: { 'src/side.txt': 'a side topic\n' } },
+      {
+        name: 'origin/readme-fix',
+        message: 'Fix the readme upstream',
+        files: { 'docs/readme.md': '# Readme\n\nFixed upstream.\n' },
+      },
+    ]);
+
   // The git history (D71): answered only where `gitHistory` announces it, from the repository above.
   Object.assign(
     methods,
     gitHistoryMethods({
+      ...(branches && { branches: branching }),
       projectOf,
       error,
       checkPath,

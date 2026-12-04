@@ -26,7 +26,9 @@ const linesOf = text => (text === '' ? [] : text.replace(/\n$/, '').split('\n'))
 
 /**
  * `ctx`: { projectOf(id), error(code, message, data), checkPath(path), secret(path), mine(author), lineHunks(a, b),
- * hashOf(text), readDisk(p, path) → text (the companion's refusals for a file it cannot read), wait(ms) }.
+ * hashOf(text), readDisk(p, path) → text (the companion's refusals for a file it cannot read), wait(ms), branches? }.
+ * `branches` (./branchMethods.mjs, D73): `refsOf(p)` — the branches `git.refs` lists, `main` and `recent` —, and
+ * `linesOf(p)` — the other branches' lines, where a comparison may start.
  */
 export const gitHistoryMethods = ctx => {
   const { error } = ctx;
@@ -153,19 +155,43 @@ export const gitHistoryMethods = ctx => {
       f => f.path === path || f.path.startsWith(`${path}/`),
     );
 
+  /** A commit of another branch's line (D73): its files, and the newest commit of the chain both have. */
+  const elsewhere = (p, chain, rev) => {
+    if (typeof rev !== 'string' || !REV.test(rev) || chain.some(c => c.sha.startsWith(rev.toLowerCase()))) return null;
+    for (const line of ctx.branches?.linesOf(p) ?? []) {
+      const theirs = chainOf(line);
+      const at = theirs.findIndex(c => c.sha.startsWith(rev.toLowerCase()));
+      if (at < 0) continue;
+      const ours = new Set(chain.map(c => c.sha));
+      let base = at;
+      while (base >= 0 && !ours.has(theirs[base].sha)) base--;
+      return {
+        sha: theirs[at].sha,
+        tree: treeAt(line, theirs, at),
+        base: base < 0 ? -1 : chain.findIndex(c => c.sha === theirs[base].sha),
+      };
+    }
+    return null;
+  };
+
   const sides = (p, chain, { from, to, mergeBase }) => {
     if (mergeBase && from === undefined)
       throw error('invalid-params', 'the parameters do not match the method’s schema', { field: 'from' });
     const toIndex = to === 'now' ? 'now' : indexOf(chain, to, 'to');
     const newest = toIndex === 'now' ? chain.length - 1 : toIndex;
-    let fromIndex = from === undefined ? (toIndex === 'now' ? newest : newest - 1) : indexOf(chain, from, 'from');
+    const now = toIndex === 'now' ? diskTree(p) : treeAt(p, chain, toIndex);
+    const other = from === undefined ? null : elsewhere(p, chain, from);
+    if (other && !mergeBase) return { fromSha: other.sha, toIndex, old: other.tree, now };
+    let fromIndex =
+      from === undefined
+        ? toIndex === 'now'
+          ? newest
+          : newest - 1
+        : other
+          ? other.base
+          : indexOf(chain, from, 'from');
     if (mergeBase) fromIndex = Math.min(fromIndex, newest);
-    return {
-      fromIndex,
-      toIndex,
-      old: treeAt(p, chain, fromIndex),
-      now: toIndex === 'now' ? diskTree(p) : treeAt(p, chain, toIndex),
-    };
+    return { fromSha: shaAt(chain, fromIndex), toIndex, old: treeAt(p, chain, fromIndex), now };
   };
   const shaAt = (chain, index) => (index < 0 ? null : chain[index].sha);
   const side = file =>
@@ -198,17 +224,21 @@ export const gitHistoryMethods = ctx => {
       const chain = chainOf(p);
       const head = shaAt(chain, chain.length - 1);
       const branch = p.summary.branch ?? 'main';
+      const known = ctx.branches?.refsOf(p);
       return {
         repository: true,
         head: { branch, sha: head },
-        branches: head
-          ? [
-              { name: branch, remote: false, current: true, sha: head, upstream: p.upstream ?? null },
-              ...(p.upstream ? [{ name: p.upstream, remote: true, current: false, sha: head, upstream: null }] : []),
-            ]
-          : [],
+        branches: !head
+          ? []
+          : known
+            ? known.branches
+            : [
+                { name: branch, remote: false, current: true, sha: head, upstream: p.upstream ?? null },
+                ...(p.upstream ? [{ name: p.upstream, remote: true, current: false, sha: head, upstream: null }] : []),
+              ],
         tags: [],
-        main: null,
+        main: known?.main ?? null,
+        ...(known && { recent: known.recent }),
         truncated: false,
       };
     },
@@ -255,7 +285,7 @@ export const gitHistoryMethods = ctx => {
       const chain = chainOf(p);
       const s = sides(p, chain, { from, to, mergeBase });
       return {
-        from: shaAt(chain, s.fromIndex),
+        from: s.fromSha,
         to: s.toIndex === 'now' ? 'now' : chain[s.toIndex].sha,
         files: changed(s.old, s.now, s.toIndex !== 'now'),
         outside: 0,
@@ -274,7 +304,7 @@ export const gitHistoryMethods = ctx => {
       if (!a.exists && !b.exists) throw error('not-found', 'no such file on either side');
       const binary = a.binary || b.binary;
       return {
-        from: shaAt(chain, s.fromIndex),
+        from: s.fromSha,
         to: s.toIndex === 'now' ? 'now' : chain[s.toIndex].sha,
         old: { exists: a.exists, text: binary ? null : a.text },
         new: { exists: b.exists, text: binary ? null : b.text },
