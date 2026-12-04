@@ -61,6 +61,7 @@ import { runCompanionGitHistory } from './e2e-projects/gitHistory.mjs';
 import { runCompanionGraph } from './e2e-projects/graph.mjs';
 import { runCompanionGraphFollow } from './e2e-projects/graphFollow.mjs';
 import { runCompanionGraphLabels } from './e2e-projects/graphLabels.mjs';
+import { runCompanionGraphOrder } from './e2e-projects/graphOrder.mjs';
 import { runCompanionGraphRefresh } from './e2e-projects/graphRefresh.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { runCompanionNavigation } from './e2e-projects/navigation.mjs';
@@ -718,6 +719,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- following the graph's lines: the piece of a branch lit, a long edge's arrow, → and ← with the choice ---------
     await runCompanionGraphFollow({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the graph's order: by date or merges grouped, the chosen commit kept and in view ------------------------------
+    await runCompanionGraphOrder({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- the graph brought up to date after a commit: the choice and the anchor kept, the top shows the new commit ----
     await runCompanionGraphRefresh({ page, check, shoot, sleep, command, logOf, setMode, waitState });
