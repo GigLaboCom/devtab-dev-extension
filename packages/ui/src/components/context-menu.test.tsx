@@ -5,7 +5,7 @@ import type { ContextMenuEntry } from './context-menu';
 
 /** A list of rows: a row is a button with `data-row`; the field and the note have no menu of their own. */
 const List = ({ entriesOf }: { entriesOf(row: string): readonly ContextMenuEntry[] | null }) => {
-  const { area, menu } = useContextMenu(target => {
+  const { area, menu, openAt } = useContextMenu(target => {
     const row = target.closest<HTMLElement>('[data-row]');
     return row ? entriesOf(row.dataset.row!) : null;
   }, 'Row actions');
@@ -22,6 +22,16 @@ const List = ({ entriesOf }: { entriesOf(row: string): readonly ContextMenuEntry
         <p>A note</p>
       </div>
       <button type="button">Elsewhere</button>
+      <button
+        type="button"
+        onClick={() =>
+          openAt(document.querySelector('[data-row="b.txt"]')!, {
+            beside: true,
+            back: document.querySelector<HTMLElement>('[aria-label="Filter"]'),
+          })
+        }>
+        Open b beside
+      </button>
       {menu}
     </>
   );
@@ -177,6 +187,27 @@ describe('useContextMenu', () => {
     await closed();
     expect(ran).toEqual(['copy a.txt']);
     expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
+  });
+
+  it('openAt: the page’s code opens a row’s menu beside it, the first item focused; ← closes it, the focus goes where it was told', async () => {
+    render(<List entriesOf={entries} />);
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Open b beside' })));
+    expect(items()).toEqual(['Open', 'Rename…', 'Copy path', 'Delete…']);
+    expect(document.activeElement?.getAttribute('data-item')).toBe('open');
+    await press('ArrowLeft');
+    expect(screen.queryByRole('menu')).toBeNull();
+    await closed();
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Filter' }));
+    // Chosen from it: runs once the focus is back.
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Open b beside' })));
+    await act(async () => void fireEvent.keyDown(document.activeElement!, { key: 'Enter' }));
+    await closed();
+    expect(ran).toEqual(['open b.txt']);
+    // Opened under a row (not beside it), ← is the menu's own: it stays open.
+    row('a.txt').focus();
+    await act(async () => void fireEvent.keyDown(row('a.txt'), { key: 'F10', shiftKey: true }));
+    await press('ArrowLeft');
+    expect(screen.getByRole('menu')).toBeTruthy();
   });
 
   it('a right click on the menu itself opens nothing more', async () => {

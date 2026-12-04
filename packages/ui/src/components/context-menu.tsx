@@ -16,6 +16,10 @@
  * dialog an action opens gives the focus back to that row when it closes. A press outside leaves the focus where it
  * went.
  *
+ * `openAt(target, options)` opens the same menu from the page's own code — a row chosen in a popup, say: `beside` puts
+ * it at the row's right edge, as a submenu (← then closes it), `keyboard` gives its first item the focus, `back` is
+ * where the focus goes when it closes.
+ *
  * Not modal: a right click on another row while the menu is open opens that row's menu at once, nothing else is
  * blocked. The point is a fixed, empty anchor in the body (`cn-context-menu-anchor`, @workspace/dna/style-gpui.css), so
  * a scrolled or transformed list does not move it.
@@ -48,9 +52,21 @@ export interface ContextMenuArea {
   onKeyDown(event: KeyboardEvent<Element>): void;
 }
 
+/** How `openAt` opens the menu. */
+export interface ContextMenuPlace {
+  /** At the element's right edge, as a submenu; ← closes it. Otherwise below the element. */
+  beside?: boolean;
+  /** Opened from the keyboard: the first item takes the focus (the default). */
+  keyboard?: boolean;
+  /** Where the focus goes back when the menu closes; the element, or the focused one, otherwise. */
+  back?: HTMLElement | null;
+}
+
 export interface ContextMenu {
   /** Spread on the element that holds the rows. */
   area: ContextMenuArea;
+  /** Opens the menu of an element from the page's code; false when it has no entries. */
+  openAt(target: Element, place?: ContextMenuPlace): boolean;
   /** The menu while it is open; null while it is closed. */
   menu: ReactElement | null;
 }
@@ -81,6 +97,8 @@ interface Opened {
   back: HTMLElement | null;
   /** Opened from the keyboard: the first item takes the focus. */
   keyboard: boolean;
+  /** Opened beside its element, as a submenu: ← closes it. */
+  beside: boolean;
   /** A new number for each opening: a menu opened over another is a new menu. */
   n: number;
 }
@@ -98,21 +116,32 @@ export const useContextMenu = (
   const outside = useRef(false);
 
   const open = useCallback(
-    (target: Element, point: { x: number; y: number } | null): boolean => {
-      if (isTextField(target)) return false;
+    (target: Element, point: { x: number; y: number } | null, place?: ContextMenuPlace): boolean => {
+      if (!place && isTextField(target)) return false;
       const found = entriesAt(target);
       const entries = found ? tidy(found) : [];
       if (!entries.some(e => e !== 'separator')) return false;
-      const back = (target.closest(FOCUSABLE) as HTMLElement | null) ?? (document.activeElement as HTMLElement | null);
+      const back =
+        place?.back !== undefined
+          ? place.back
+          : ((target.closest(FOCUSABLE) as HTMLElement | null) ?? (document.activeElement as HTMLElement | null));
       const box = target.getBoundingClientRect();
       // A press gives its point; the keyboard (or a press whose point is not on the element) opens at the element.
-      const at =
-        point && point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom
+      const at = place?.beside
+        ? { x: box.right, y: box.top }
+        : point && point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom
           ? point
           : { x: box.left, y: box.bottom };
       outside.current = false;
       current.current += 1;
-      setOpened({ ...at, entries, back, keyboard: point === null, n: current.current });
+      setOpened({
+        ...at,
+        entries,
+        back,
+        keyboard: place ? place.keyboard !== false : point === null,
+        beside: !!place?.beside,
+        n: current.current,
+      });
       return true;
     },
     [entriesAt],
@@ -133,10 +162,11 @@ export const useContextMenu = (
   };
 
   const close = (n: number): void => setOpened(o => (o?.n === n ? null : o));
+  const openAt = (target: Element, place: ContextMenuPlace = {}): boolean => open(target, null, place);
 
   const menu = opened
     ? (() => {
-        const { x, y, entries, back, keyboard, n } = opened;
+        const { x, y, entries, back, keyboard, beside, n } = opened;
         return (
           <DropdownMenuPrimitive.Root key={n} open modal={false} onOpenChange={next => !next && close(n)}>
             {createPortal(
@@ -165,6 +195,13 @@ export const useContextMenu = (
               }}
               // A right click on the menu itself opens nothing more.
               onContextMenu={event => event.preventDefault()}
+              // A submenu closes with ←, as a menu's submenu does.
+              onKeyDown={event => {
+                if (beside && event.key === 'ArrowLeft') {
+                  event.preventDefault();
+                  close(n);
+                }
+              }}
               onInteractOutside={() => {
                 outside.current = true;
               }}
@@ -200,5 +237,5 @@ export const useContextMenu = (
       })()
     : null;
 
-  return { area, menu };
+  return { area, menu, openAt };
 };
