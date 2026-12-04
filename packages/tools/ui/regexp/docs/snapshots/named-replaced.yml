@@ -1,0 +1,81 @@
+- text: Pattern
+- textbox "Pattern":
+  - /placeholder: "\\d{4}-\\d{2}-\\d{2}"
+  - text: (?<user>\w+)@(?<host>[\w.]+)
+- button "Copy regex"
+- paragraph: JavaScript regular expressions, as this browser runs them.
+- status
+- text: Flags
+- toolbar "Flags":
+  - button "global" [pressed]: g
+  - button "ignore case": i
+  - button "multiline": m
+  - button "dotAll": s
+  - button "unicode": u
+  - button "unicodeSets": v
+  - button "sticky": "y"
+- text: global
+- status: 2 matches
+- text: Test text
+- textbox "Test text":
+  - /placeholder: Paste the text to search
+  - text: mail ann@example.com, bob@test.org
+- status
+- text: Matches in text
+- region "Matches in text":
+  - text: mail
+  - mark: ann@example.com
+  - text: ","
+  - mark: bob@test.org
+- status
+- text: Matches
+- button "Copy matches"
+- table "Matches":
+  - rowgroup:
+    - row "# Line:Col Range Text":
+      - columnheader "#"
+      - columnheader "Line:Col"
+      - columnheader "Range"
+      - columnheader "Text"
+  - rowgroup:
+    - row "Match 1 1:6 5–20 \"ann@example.com\"":
+      - cell "Match 1":
+        - button "Match 1" [pressed]: "1"
+      - cell "1:6"
+      - cell "5–20"
+      - cell "\"ann@example.com\""
+    - row "Match 2 1:23 22–34 \"bob@test.org\"":
+      - cell "Match 2":
+        - button "Match 2": "2"
+      - cell "1:23"
+      - cell "22–34"
+      - cell "\"bob@test.org\""
+- text: Groups
+- table "Groups":
+  - rowgroup:
+    - row "# Name Range Text":
+      - columnheader "#"
+      - columnheader "Name"
+      - columnheader "Range"
+      - columnheader "Text"
+  - rowgroup:
+    - row "1 user 5–8 \"ann\"":
+      - cell "1"
+      - cell "user"
+      - cell "5–8"
+      - cell "\"ann\""
+    - row "2 host 9–20 \"example.com\"":
+      - cell "2"
+      - cell "host"
+      - cell "9–20"
+      - cell "\"example.com\""
+- checkbox "Replace" [checked]
+- text: Replace Replace with
+- textbox "Replace with":
+  - /placeholder: $1, $<name>, $&
+  - text: "$<host>: $<user>"
+- paragraph: "$1 or $<name>: a group; $&: the match; $$: a dollar sign. \\n is not a line break here: press Enter."
+- text: Result
+- button "Copy result"
+- textbox "Result": "mail example.com: ann, test.org: bob"
+- status

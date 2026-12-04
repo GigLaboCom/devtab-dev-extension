@@ -352,7 +352,7 @@ const RegexpBody = ({ input: initial, host, restore }: ToolProps): ReactElement 
       </div>
 
       {shown.kind === 'stopped' && request ? (
-        <div className="flex flex-wrap items-center gap-2" data-stopped>
+        <div className="flex flex-wrap items-center gap-2" data-stopped data-doc="stopped">
           <ToolMessage tone="error">{TEXT.messages.stopped(shown.ms / 1000)}</ToolMessage>
           {!allowLong && (
             <Button variant="outline" size="sm" onClick={() => setAllowLong(true)}>
@@ -366,7 +366,7 @@ const RegexpBody = ({ input: initial, host, restore }: ToolProps): ReactElement 
           {TEXT.messages.crashed(shown.message.replace(/\.$/, ''))}
         </ToolMessage>
       ) : (
-        <p role="status" className="m-0 flex min-h-5 items-center gap-2 text-sm" data-status>
+        <p role="status" className="m-0 flex min-h-5 items-center gap-2 text-sm" data-status data-doc="status">
           <span>{status}</span>
           {slow && <span className="text-muted-foreground">{TEXT.hints.running}</span>}
         </p>

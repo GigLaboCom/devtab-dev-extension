@@ -1,0 +1,21 @@
+- text: Output
+- combobox "Output": background-image
+- radiogroup "Encoding":
+  - radio "URL-encoded"
+  - radio "Base64" [checked]
+- checkbox "Minify" [checked]
+- text: Minify
+- button "Open file"
+- text: SVG
+- textbox "SVG":
+  - /placeholder: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">…</svg>
+  - text: "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <!-- Generator: a vector editor --> <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"> <rect width=\"10\" height=\"10\" fill=\"#ff0000\"/> </svg>"
+- status
+- text: CSS
+- button "Copy"
+- textbox "CSS": "background-image: url(\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMCAxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZmYwMDAwIi8+PC9zdmc+\");"
+- status:
+  - paragraph: "174 characters · URL-encoded: 144 (shorter)"
+- text: Preview
+- figure:
+  - img "Preview of the SVG"

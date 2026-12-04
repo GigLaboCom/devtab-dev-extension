@@ -1,0 +1,31 @@
+- text: Pattern
+- textbox "Pattern":
+  - /placeholder: "\\d{4}-\\d{2}-\\d{2}"
+  - text: ^(a+)+$
+- button "Copy regex"
+- paragraph: JavaScript regular expressions, as this browser runs them.
+- status
+- text: Flags
+- toolbar "Flags":
+  - button "global" [pressed]: g
+  - button "ignore case": i
+  - button "multiline": m
+  - button "dotAll": s
+  - button "unicode": u
+  - button "unicodeSets": v
+  - button "sticky": "y"
+- text: global
+- alert: "Stopped after 1 second: the pattern takes too long on this text. Nested quantifiers such as (a+)+ often cause this (catastrophic backtracking)."
+- button "Allow 10 seconds"
+- text: Test text
+- textbox "Test text":
+  - /placeholder: Paste the text to search
+  - text: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab
+- status
+- text: Matches in text
+- region "Matches in text": aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab
+- status
+- text: Matches
+- button "Copy matches" [disabled]
+- checkbox "Replace"
+- text: Replace

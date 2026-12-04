@@ -190,7 +190,7 @@ const UnixTimeBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
           </Button>
         </div>
         {/* Changes while typing: read out politely (status), as the recipe says — never an alert per keystroke. */}
-        <div id="unix-time-messages" role="status" className="flex flex-col">
+        <div id="unix-time-messages" role="status" data-doc="status" className="flex flex-col">
           {messages}
         </div>
       </div>

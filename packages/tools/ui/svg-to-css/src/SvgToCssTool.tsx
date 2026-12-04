@@ -293,7 +293,9 @@ const SvgToCssBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
             if ((value === 'url' || value === 'base64') && value !== options.encoding) setOption('encoding', value);
           }}>
           <ToggleGroupItem value="url">{encodingName(TEXT, 'url')}</ToggleGroupItem>
-          <ToggleGroupItem value="base64">{encodingName(TEXT, 'base64')}</ToggleGroupItem>
+          <ToggleGroupItem value="base64" data-doc="base64">
+            {encodingName(TEXT, 'base64')}
+          </ToggleGroupItem>
         </ToggleGroup>
         <div className="ml-2 flex items-center gap-2">
           <Checkbox
@@ -342,6 +344,7 @@ const SvgToCssBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
           <Textarea
             ref={field}
             id="svg-to-css-input"
+            data-doc="svg"
             className="h-90 resize-y font-mono text-code field-sizing-fixed"
             spellCheck={false}
             placeholder={TEXT.placeholder}
@@ -352,22 +355,24 @@ const SvgToCssBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
             }}
           />
           {/* Changes while typing: coloured as an error, read out politely (status), as the recipe says. */}
-          <ToolMessage tone="error" role="status" data-part="status">
+          <ToolMessage tone="error" role="status" data-part="status" data-doc="status">
             {error ?? ' '}
           </ToolMessage>
         </ToolPane>
         <ToolPane
           label={TEXT.css}
           htmlFor="svg-to-css-result"
+          doc="result"
           actions={<CopyButton value={output} size="sm" onCopied={recordCopy} />}>
           <Textarea
             id="svg-to-css-result"
+            data-doc="css"
             className="h-40 resize-y font-mono text-code break-all field-sizing-fixed"
             spellCheck={false}
             readOnly
             value={cut ? output.slice(0, SHOWN_RESULT_CHARS) : output}
           />
-          <div className="flex flex-col text-sm text-muted-foreground" role="status" data-part="facts">
+          <div className="flex flex-col text-sm text-muted-foreground" role="status" data-part="facts" data-doc="facts">
             <p className="m-0 min-h-5" data-part="sizes">
               {working ? TEXT.messages.working : done ? sizesWords(TEXT, done.sizes, current!.options.encoding) : ' '}
             </p>

@@ -71,7 +71,10 @@ export const SummaryGrid = ({ summary }: { summary: Summary }): ReactElement => 
   const TEXT = useText(WORDS);
   const format = useFormat();
   return (
-    <dl aria-labelledby="string-inspector-summary" className="m-0 grid grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-4">
+    <dl
+      aria-labelledby="string-inspector-summary"
+      data-doc="summary"
+      className="m-0 grid grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-4">
       {(Object.keys(SUMMARY_KEYS) as Array<keyof Summary>).map(key => (
         <div key={key} data-summary={key} className="flex min-w-0 flex-col">
           <dt className="text-sm text-muted-foreground">{TEXT.summary[SUMMARY_KEYS[key]]}</dt>

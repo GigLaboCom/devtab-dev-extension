@@ -1,0 +1,124 @@
+# The SQL Formatter's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 3 (main), 5 (unclosed) and 2 (dialect) of the tool's
+# specification §2. The query field's label is the word «SQL», which no catalogue holds (it is never translated), so the
+# field is found by its marker `input`. In «dialect» the list is not opened: the tour types P on the closed Dialect list,
+# which picks PostgreSQL as Radix's typeahead does — the product names in the list are not in the catalogue either.
+version: 1
+tool: sql-format
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: doc:input
+        text: select id, email from customers where active = 1 and age > 18 order by email
+        expect:
+          - at: ui:panes.formatted
+            value: |-
+              SELECT
+                id,
+                email
+              FROM
+                customers
+              WHERE
+                active = 1
+                AND age > 18
+              ORDER BY
+                email
+        shot: formatted
+        hold: 4800
+      - id: lower
+        do: click
+        at: ui:keywordCases.lower
+        expect:
+          - at: ui:panes.formatted
+            value: |-
+              select
+                id,
+                email
+              from
+                customers
+              where
+                active = 1
+                and age > 18
+              order by
+                email
+        focus: ui:panes.formatted
+        shot: lower
+        hold: 4100
+      - id: layout
+        do: choose
+        at: ui:options.layout
+        option: ui:layouts.tabularLeft
+        expect:
+          - at: ui:panes.formatted
+            value: |-
+              select    id,
+                        email
+              from      customers
+              where     active = 1
+              and       age > 18
+              order by  email
+        focus: ui:panes.formatted
+        shot: tabular
+        hold: 4900
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: |-
+              select    id,
+                        email
+              from      customers
+              where     active = 1
+              and       age > 18
+              order by  email
+        hold: 4300
+  - id: unclosed
+    steps:
+      - id: error
+        do: paste
+        at: doc:input
+        text: select (a from t
+        expect:
+          - at: doc:status
+            says: ui:errors.at
+            with:
+              line: 1
+              column: 17
+              text: ui:errors.endsTooEarly
+        shot: unclosed
+        hold: 6900
+  - id: dialect
+    steps:
+      - id: error
+        do: paste
+        at: doc:input
+        text: select created::date from t
+        expect:
+          - at: ui:panes.formatted
+            value: ''
+          - at: doc:error
+            state: visible
+        shot: dialect-error
+        hold: 7200
+      - id: choose
+        do: press
+        at: ui:options.dialect
+        keys: p
+        expect:
+          - at: ui:panes.formatted
+            value: |-
+              SELECT
+                created::date
+              FROM
+                t
+        shot: dialect-postgresql
+        hold: 5500

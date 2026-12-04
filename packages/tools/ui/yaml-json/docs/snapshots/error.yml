@@ -1,0 +1,20 @@
+- radiogroup "Direction":
+  - radio "YAML → JSON" [checked]
+  - radio "JSON → YAML"
+- text: YAML version
+- combobox "YAML version": YAML 1.2
+- text: Indent
+- combobox "Indent": 2 spaces
+- button "Swap" [disabled]
+- button "Open file"
+- text: YAML
+- textbox "YAML":
+  - /placeholder: "key: value"
+  - text: "a: b: 1 c: 2"
+- status:
+  - 'button "Line 3, column 1: All mapping items must start at the same column"'
+- text: JSON
+- button "Copy" [disabled]
+- button "Save" [disabled]
+- textbox "JSON"
+- status

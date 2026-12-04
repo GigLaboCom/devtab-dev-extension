@@ -1,0 +1,20 @@
+- radiogroup "Direction":
+  - radio "YAML → JSON" [checked]
+  - radio "JSON → YAML"
+- text: YAML version
+- combobox "YAML version": YAML 1.2
+- text: Indent
+- combobox "Indent": 2 spaces
+- button "Swap"
+- button "Open file"
+- text: YAML
+- textbox "YAML":
+  - /placeholder: "key: value"
+  - text: "x-defaults: &defaults image: nginx:1.27 restart: always services: web: <<: *defaults restart: on-failure"
+- status: Valid YAML
+- text: JSON
+- button "Copy"
+- button "Save"
+- textbox "JSON": "{ \"x-defaults\": { \"image\": \"nginx:1.27\", \"restart\": \"always\" }, \"services\": { \"web\": { \"image\": \"nginx:1.27\", \"restart\": \"on-failure\" } } }"
+- status: "JSON has no comments, anchors, tags or YAML styles: they are not carried over."
+- status: "Aliases were expanded and merge keys (<<) applied: JSON has no references."

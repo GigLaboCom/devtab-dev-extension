@@ -1,0 +1,17 @@
+- radiogroup "Direction":
+  - radio "YAML → JSON"
+  - radio "JSON → YAML" [checked]
+- text: Indent
+- combobox "Indent": 2 spaces
+- button "Swap"
+- button "Open file"
+- text: JSON
+- textbox "JSON":
+  - /placeholder: "{\"key\": \"value\"}"
+  - text: "{\"apiVersion\":\"v1\",\"kind\":\"Pod\",\"metadata\":{\"name\":\"web\"}}"
+- status: Valid JSON
+- text: YAML
+- button "Copy"
+- button "Save"
+- textbox "YAML": "apiVersion: v1 kind: Pod metadata: name: web"
+- status

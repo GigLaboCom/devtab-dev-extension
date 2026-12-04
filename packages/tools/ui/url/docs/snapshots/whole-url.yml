@@ -1,0 +1,16 @@
+- radiogroup "Mode":
+  - radio "Encode" [checked]
+  - radio "Decode"
+  - radio "Parse"
+- text: Encode as
+- combobox "Encode as": Whole URL
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Text to encode
+  - text: https://example.com/мой файл.pdf
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": https://example.com/%D0%BC%D0%BE%D0%B9%20%D1%84%D0%B0%D0%B9%D0%BB.pdf
+- status

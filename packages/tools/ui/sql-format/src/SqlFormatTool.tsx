@@ -335,6 +335,7 @@ const SqlFormatBody = ({
           size="sm"
           className="h-auto max-w-full p-0 text-left whitespace-normal text-destructive"
           data-part="error"
+          data-doc="error"
           onClick={() => goTo(error.offset)}>
           <CircleAlertIcon aria-hidden="true" />
           {errorWords(TEXT, error)}
@@ -475,6 +476,7 @@ const SqlFormatBody = ({
           <Textarea
             ref={field}
             id="sql-format-input"
+            data-doc="input"
             className={code}
             spellCheck={false}
             placeholder={TEXT.placeholder}
@@ -494,7 +496,7 @@ const SqlFormatBody = ({
             }}
           />
           {/* Changes while typing: read out politely (status), never as an alert. */}
-          <ToolMessage tone={tone} role="status" data-part="status" data-stale={stale || undefined}>
+          <ToolMessage tone={tone} role="status" data-part="status" data-doc="status" data-stale={stale || undefined}>
             {status}
           </ToolMessage>
         </ToolPane>

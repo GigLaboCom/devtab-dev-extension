@@ -1,0 +1,112 @@
+# The URL tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenario 1 of the tool's specification §2 (main: Parse, the parts, the query
+# table and Copy JSON), scenarios 2 and 4 on one text (encode: Component, then Whole URL) and scenario 3 (decode:
+# Decode + as space). Nothing here generates or fetches anything: no seed, the clock only to hold the run fixed.
+version: 1
+tool: url
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: parse
+        do: click
+        at: ui:options.parse
+        expect:
+          - at: ui:options.parse
+            state: checked
+          - at:
+              at: ui:panes.url
+              role: textbox
+            state: visible
+        hold: 2000
+      - id: paste
+        do: paste
+        at:
+          at: ui:panes.url
+          role: textbox
+        text: https://api.example.com/search?q=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82&page=2&tag=a&tag=b
+        expect:
+          - at: ui:parse.partNames.hostname
+            says: api.example.com
+          - at: ui:parse.partNames.pathname
+            says: /search
+        shot: parsed
+        hold: 4900
+      - id: query
+        do: show
+        at: ui:parse.queryTable
+        expect:
+          - at: ui:parse.queryTable
+            says: Привет
+        zoom: 1.3
+        shot: query
+        hold: 4800
+      - id: json
+        do: click
+        at: ui:parse.copyJson
+        expect:
+          - copied: |-
+              {
+                "q": "Привет",
+                "page": "2",
+                "tag": [
+                  "a",
+                  "b"
+                ]
+              }
+        hold: 4600
+  - id: encode
+    steps:
+      - id: component
+        do: paste
+        at: ui:panes.input
+        text: https://example.com/мой файл.pdf
+        expect:
+          - at: ui:panes.result
+            value: https%3A%2F%2Fexample.com%2F%D0%BC%D0%BE%D0%B9%20%D1%84%D0%B0%D0%B9%D0%BB.pdf
+        shot: encoded
+        hold: 8800
+      - id: whole
+        do: choose
+        at: ui:options.encodeAs
+        option: ui:options.styleWhole
+        expect:
+          - at: ui:panes.result
+            value: https://example.com/%D0%BC%D0%BE%D0%B9%20%D1%84%D0%B0%D0%B9%D0%BB.pdf
+        shot: whole-url
+        hold: 4600
+  - id: decode
+    steps:
+      - id: mode
+        do: click
+        at: ui:options.decode
+        expect:
+          - at: ui:options.decode
+            state: checked
+          - at: ui:options.plusAsSpace
+            state: unchecked
+        hold: 4500
+      - id: text
+        do: paste
+        at: ui:panes.input
+        text: name=John+Smith%21
+        expect:
+          - at: ui:panes.result
+            value: name=John+Smith!
+        hold: 3600
+      - id: plus
+        do: click
+        at: ui:options.plusAsSpace
+        expect:
+          - at: ui:options.plusAsSpace
+            state: checked
+          - at: ui:panes.result
+            value: name=John Smith!
+        shot: plus-as-space
+        hold: 6800
