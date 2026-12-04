@@ -1,0 +1,35 @@
+- text: Generate Type
+- combobox "Type": UUID v7 (time-ordered)
+- text: How many
+- spinbutton "How many": "5"
+- text: Format
+- combobox "Format": Standard
+- checkbox "Uppercase"
+- text: Uppercase Result
+- button "Generate"
+- button "Copied"
+- textbox "Generated identifiers": 019bc119-0100-7632-a4a5-2722a62369ac 019bc119-0100-7633-b49b-482c27052745 019bc119-0100-7634-87da-89a6360943ee 019bc119-0100-7635-857c-049a402b225c 019bc119-0100-7636-be10-16da99e8bd83
+- paragraph: 5 new identifiers generated
+- text: Inspect Paste a UUID or ULID
+- textbox "Paste a UUID or ULID":
+  - /placeholder: 017f22e2-79b0-7cc3-98c4-dc0c0c07398f
+  - text: 019bc119-0100-7632-a4a5-2722a62369ac
+- term: Kind
+- definition: UUID
+- term: Standard
+- definition: 019bc119-0100-7632-a4a5-2722a62369ac
+- button "Copy standard"
+- term: Version
+- definition: 7 — Unix time-based
+- term: Variant
+- definition: RFC 9562
+- term: Time
+- definition: 2026-01-15T10:00:00Z Jan 15, 2026, 10:00:00 AM UTC now
+- button "Copy time"
+- term: rand_a
+- definition: "632"
+- term: rand_b
+- definition: 24a52722a62369ac A generator may keep a counter in rand_a and rand_b (RFC 9562 §6.2).
+- term: As ULID
+- definition: 01KF0HJ080ERSA99974AK26TDC Same 128 bits in ULID notation; the time in it is meaningful only for UUID v7.
+- button "Copy as ULID"

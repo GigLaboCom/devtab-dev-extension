@@ -1,0 +1,94 @@
+# The UUID / ULID tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 2 and 4 (main: a batch of UUID v7, then one of them inspected) and 3
+# (named: UUID v5 and v3 of the RFC 9562 examples A.4 and A.2) of the tool's specification §2. The seed makes the
+# random part repeat, the clock the time part: the identifiers of main are the same on every run.
+version: 1
+tool: uuid
+env:
+  clock: '2026-01-15T10:00:00Z'
+  seed: 9562
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: type
+        do: choose
+        at: ui:generate.type
+        option: ui:types.v7
+        expect:
+          - at: ui:generate.identifiers
+            value: 019bc119-0100-7631-854f-814dda1dfd6d
+        hold: 3600
+      - id: count
+        do: paste
+        at: ui:generate.count
+        text: '5'
+        expect:
+          - at: ui:generate.identifiers
+            value: |-
+              019bc119-0100-7632-a4a5-2722a62369ac
+              019bc119-0100-7633-b49b-482c27052745
+              019bc119-0100-7634-87da-89a6360943ee
+              019bc119-0100-7635-857c-049a402b225c
+              019bc119-0100-7636-be10-16da99e8bd83
+        focus: ui:generate.identifiers
+        shot: batch
+        hold: 5300
+      - id: copy
+        do: click
+        at: ui:generate.copyAll
+        expect:
+          - copied: |-
+              019bc119-0100-7632-a4a5-2722a62369ac
+              019bc119-0100-7633-b49b-482c27052745
+              019bc119-0100-7634-87da-89a6360943ee
+              019bc119-0100-7635-857c-049a402b225c
+              019bc119-0100-7636-be10-16da99e8bd83
+        hold: 4000
+      - id: inspect
+        do: paste
+        at: ui:inspect.paste
+        text: 019bc119-0100-7632-a4a5-2722a62369ac
+        expect:
+          - at: ui:inspect.inspection
+            says: ui:inspect.values.version
+            with:
+              version: 7
+              name: ui:inspect.values.versions.v7
+        focus: ui:inspect.inspection
+        shot: inspected
+        hold: 5400
+  - id: named
+    steps:
+      - id: type
+        do: choose
+        at: ui:generate.type
+        option: ui:types.v5
+        expect:
+          - at: ui:generate.namespace
+            state: visible
+        hold: 6600
+      - id: name
+        do: paste
+        at: ui:generate.name
+        text: www.example.com
+        expect:
+          - at: ui:generate.identifiers
+            value: 2ed6657d-e927-568b-95e1-2665a8aea6a2
+        shot: v5
+        hold: 5700
+      - id: md5
+        do: choose
+        at: ui:generate.type
+        option: ui:types.v3
+        expect:
+          - at: ui:generate.identifiers
+            value: 5df41881-3aed-3515-88a7-2f4a814cf09e
+          - at: doc:page
+            says: ui:generate.v3Hint
+        shot: v3
+        hold: 6500

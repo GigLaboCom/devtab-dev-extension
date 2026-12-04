@@ -1,0 +1,19 @@
+- text: Generate Type
+- combobox "Type": UUID v3 (name, MD5)
+- text: Format
+- combobox "Format": Standard
+- checkbox "Uppercase"
+- text: Uppercase Namespace
+- combobox "Namespace": DNS
+- text: Name
+- textbox "Name":
+  - /placeholder: www.example.com
+  - text: www.example.com
+- text: Result
+- button "Copy"
+- textbox "Generated identifiers": 5df41881-3aed-3515-88a7-2f4a814cf09e
+- paragraph
+- status: UUID v5 is preferred over v3 (RFC 9562 §5.3).
+- text: Inspect Paste a UUID or ULID
+- textbox "Paste a UUID or ULID":
+  - /placeholder: 017f22e2-79b0-7cc3-98c4-dc0c0c07398f
