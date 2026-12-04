@@ -4,6 +4,7 @@
  * coordinates of its module comment. The colours are the theme's `--kit-graph-1` … `--kit-graph-8`; nodes are drawn
  * last, over the lines. A row wider than the cell is cut at its right edge, which fades out (a mask). The SVG is
  * hidden from screen readers: the row's name says what matters. What the pointer lights up is drawn as ./lit.tsx says.
+ * A dashed line (an edge across commits a filter hid) says so on hover.
  */
 import { LINE_WIDTH_SELECTED_PX, nodeHit, nodeUnderlay, strokesHit, strokesUnderlay } from './lit';
 import { edgeKey } from './segment';
@@ -41,6 +42,8 @@ export interface GraphCellProps {
   stubTitles: { outside: string; boundary: string };
   /** What the pointer lights up; absent: nothing. */
   lit?: Lit | null;
+  /** What a dashed piece says on hover: a filter hid the commits it skips. */
+  dashedTitle?: string;
 }
 
 const line = (
@@ -80,6 +83,7 @@ const draw = (
   row: number,
   titles: GraphCellProps['stubTitles'],
   lit: Lit | null | undefined,
+  dashedTitle: string | undefined,
 ): ReactElement => {
   const at = x(piece.col);
   switch (piece.kind) {
@@ -89,6 +93,7 @@ const draw = (
       const on = !!lit?.edges.has(edge);
       return (
         <g key={i} data-edge={edge} data-piece={piece.kind} data-lit={on ? '' : undefined}>
+          {piece.dashed && dashedTitle && <title>{dashedTitle}</title>}
           {edgePiece(
             piece,
             [[at, MIDDLE, x((piece.col + piece.toCol) / 2), piece.kind === 'down' ? ROW_HEIGHT_PX : 0]],
@@ -157,12 +162,20 @@ const draw = (
   }
 };
 
-export const GraphCell = ({ row, geometry, width, clipped, stubTitles, lit }: GraphCellProps): ReactElement => {
+export const GraphCell = ({
+  row,
+  geometry,
+  width,
+  clipped,
+  stubTitles,
+  lit,
+  dashedTitle,
+}: GraphCellProps): ReactElement => {
   const pieces = geometry?.pieces ?? [];
   // Lines first, then the nodes over them (the geometry puts its nodes last already; kept whatever the order).
   const lines = pieces.filter(p => p.kind !== 'node');
   const nodes = pieces.filter(p => p.kind === 'node');
-  const drawn = [...lines, ...nodes].map((piece, i) => draw(piece, i, row, stubTitles, lit));
+  const drawn = [...lines, ...nodes].map((piece, i) => draw(piece, i, row, stubTitles, lit, dashedTitle));
   const fade = `graph-fade-${row}`;
   return (
     <svg

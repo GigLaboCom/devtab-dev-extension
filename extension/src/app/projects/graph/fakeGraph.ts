@@ -1,11 +1,12 @@
 /**
  * For the tests: a backend that answers the Git log's methods over a commit graph of the test's — the history G-REAL
  * (49 commits: two merges, an octopus, a long edge, a branch of its own; the same as the scripted companion's and the
- * geometry's tables), any history by name, or a chain of any length made row by row — with every call written down,
+ * geometry's tables), any history by name (filtered by text, author and path as the companion filters), or a chain of
+ * any length made row by row — with every call written down,
  * the windows held until the test lets them go, and a call failed as the test says. Not part of the app.
  */
 import { CONTRACT_METHODS } from '@src/projects/api/types.gen';
-import { layOut, nameSha, rowOf } from '@src/projects/demo/graph';
+import { keptOnly, layOut, nameSha, rowOf } from '@src/projects/demo/graph';
 import { CompanionError } from '@src/projects/types';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { GraphCommit } from '@src/projects/demo/graph';
@@ -41,6 +42,15 @@ export interface NamedCommit {
   name: string;
   parents: readonly string[];
   refs?: readonly GraphRef[];
+  /** The files it changed (none by default): what a `path` filter finds. */
+  paths?: readonly string[];
+}
+
+/** The filters of `git.graph.open`, as the companion takes them. */
+export interface GraphFilter {
+  text?: string;
+  author?: string;
+  path?: string;
 }
 
 const local = (name: string, current = false): GraphRef => ({ name, kind: 'local', current });
@@ -112,11 +122,26 @@ interface Model {
   refs: GraphOpen['refs'];
   /** The same history in the order `git.graph.open` asks for; absent: one order (a chain is the same in both). */
   ordered?: (order: GraphOrder) => Model;
+  /** The commits a filter keeps, the edges across the others dashed; absent: a filter keeps them all. */
+  filtered?: (filter: GraphFilter) => Model;
 }
 
-/** A history by name, laid out as the companion lays it out; a commit's summary is `Commit <name>`. */
-export const namedModel = (commits: readonly NamedCommit[], order: GraphOrder = 'date'): Model => {
-  const graph: GraphCommit[] = commits.map((c, i) => ({
+/** Whether a commit matches a filter as the companion's do: parts of the message and the author, case aside; a path. */
+const matches = (c: GraphCommit, paths: readonly string[], filter: GraphFilter): boolean =>
+  (!filter.text || c.summary.toLowerCase().includes(filter.text.toLowerCase())) &&
+  (!filter.author || c.author.toLowerCase().includes(filter.author.toLowerCase())) &&
+  (!filter.path || paths.some(p => p === filter.path || p.startsWith(`${filter.path}/`)));
+
+/**
+ * A history by name, laid out as the companion lays it out; a commit's summary is `Commit <name>`. Filtered, only the
+ * commits that match, a hidden parent replaced by the nearest kept commits below it (dashed), HEAD's row null if hidden.
+ */
+export const namedModel = (
+  commits: readonly NamedCommit[],
+  order: GraphOrder = 'date',
+  filter: GraphFilter = {},
+): Model => {
+  const all: GraphCommit[] = commits.map((c, i) => ({
     sha: nameSha(c.name),
     summary: `Commit ${c.name}`,
     author: i % 3 === 0 ? 'Fixture Person' : 'Someone Else',
@@ -125,7 +150,11 @@ export const namedModel = (commits: readonly NamedCommit[], order: GraphOrder = 
     parents: c.parents.map(p => ({ sha: nameSha(p), dashed: false })),
     refs: [...(c.refs ?? [])],
   }));
-  const layout = layOut(graph, graph[0]?.sha ?? null, order);
+  const filtering = !!(filter.text || filter.author || filter.path);
+  const graph = filtering
+    ? keptOnly(all, new Set(all.filter((c, i) => matches(c, commits[i]!.paths ?? [], filter)).map(c => c.sha)))
+    : all;
+  const layout = layOut(graph, all[0]?.sha ?? null, order);
   return {
     total: layout.commits.length,
     row: r => rowOf(layout, r),
@@ -135,7 +164,8 @@ export const namedModel = (commits: readonly NamedCommit[], order: GraphOrder = 
     },
     headRow: layout.headRow,
     refs: layout.commits.flatMap((c, row) => c.refs.map(ref => ({ ...ref, row }))),
-    ordered: other => namedModel(commits, other),
+    ordered: other => namedModel(commits, other, filter),
+    filtered: asked => namedModel(commits, order, asked),
   };
 };
 
@@ -282,7 +312,9 @@ export const fakeGraphBackend = ({
         const snapshot = `g_${String(opened).padStart(10, '0')}`;
         const order = params.order === 'grouped' ? 'grouped' : 'date';
         // The model is the history by date (a test may have shaped its rows); grouped, the same history laid out again.
-        const ordered = order === 'grouped' ? (m.ordered?.(order) ?? m) : m;
+        const { text, author, path } = params as GraphFilter;
+        const asked = text || author || path ? (m.filtered?.({ text, author, path }) ?? m) : m;
+        const ordered = order === 'grouped' ? (asked.ordered?.(order) ?? asked) : asked;
         snapshots.set(snapshot, ordered);
         return {
           repository: true,

@@ -22,6 +22,7 @@
 import { BlockRevisionRow, ChangedFiles, CommitRefs, FileNotes, byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
 import { graphBehaviors } from './graph/behaviors';
+import { filterNoted } from './graph/filters';
 import { GraphTable, refsOf } from './graph/GraphTable';
 import { OrderSwitch } from './graph/OrderSwitch';
 import { useGraph } from './graph/useGraph';
@@ -166,6 +167,8 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
       setSelected(null);
       setSelectedGone(true);
     },
+    // Not among the commits a filter shows: let go quietly; its details stay on the right.
+    onSelectedHidden: () => setSelected(null),
   });
   const store = graph.state.kind === 'open' ? graph.state.store : null;
   // A commit asked for from elsewhere, to find in the graph; the row found, to put in the middle of the table.
@@ -454,6 +457,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
         {graphed && <OrderSwitch order={graph.order} busy={graph.ordering} onOrder={graph.setOrder} />}
         <form
           className="kit-projects-log-filters"
+          aria-busy={graphed && graph.filtering}
           onSubmit={event => {
             event.preventDefault();
             setFilters(typed);
@@ -462,6 +466,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             type="search"
             aria-label={TEXT.log.filterText}
             placeholder={TEXT.log.filterText}
+            aria-invalid={(graphed && graph.fieldError?.field === 'text') || undefined}
             value={typed.text}
             onChange={event => setTyped(t => ({ ...t, text: event.target.value }))}
           />
@@ -469,6 +474,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             type="search"
             aria-label={TEXT.log.filterAuthor}
             placeholder={TEXT.log.filterAuthor}
+            aria-invalid={(graphed && graph.fieldError?.field === 'author') || undefined}
             value={typed.author}
             onChange={event => setTyped(t => ({ ...t, author: event.target.value }))}
           />
@@ -503,6 +509,11 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
           </span>
         )}
       </div>
+      {graphed && graph.fieldError && (
+        <p className="kit-projects-note" data-tone="error" role="alert" data-log-field={graph.fieldError.field}>
+          {graph.fieldError.line}
+        </p>
+      )}
       {(failed ?? (graphed ? graph.failed : null)) && (
         <p className="kit-projects-note" data-tone="error" role="alert">
           {failed ?? graph.failed}
@@ -541,6 +552,11 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
                 {graph.state.open.shallow && (
                   <p className="kit-projects-note" data-log="shallow">
                     {TEXT.log.graphShallow}
+                  </p>
+                )}
+                {filterNoted(graph.state.open.filtered, { ...filters, path: scopePath }) && (
+                  <p className="kit-projects-note" data-log="filtered">
+                    {TEXT.log.graphFiltered}
                   </p>
                 )}
                 {notInGraph && (

@@ -4,8 +4,10 @@
  * (./refresh.ts) after `git.changed`, when HEAD moves or the connection comes back, keeping the place and the choice. A
  * snapshot the companion dropped or that the history outran (`stale-snapshot`) is refreshed so too, silently; if the
  * new one goes stale within `STALE_AGAIN_MS`, or the refs kept changing while it was built, the view says so and offers
- * «Reload». Another order of the rows (./order.ts) opens the same question again in it, the table kept until it comes.
+ * «Reload». Another order of the rows (./order.ts) opens the same question again in it, the table kept until it comes;
+ * another filter or scope (./filters.ts) opens its question so too.
  */
+import { filterFieldOf } from './filters';
 import { byLaneGeometryWith, longEdgeRowsOf } from './geometry';
 import { DEFAULT_ORDER, placeSwitched } from './order';
 import { createRefresher, createTablePlace, placeAfter, placeBefore, useRefreshCauses } from './refresh';
@@ -14,6 +16,7 @@ import { branchPieceHighlight } from './segment';
 import { errorLine } from '../errors';
 import { isCompanionError } from '@src/projects/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FieldError } from './filters';
 import type { GraphGeometry } from './geometry';
 import type { Refresher, TablePlace } from './refresh';
 import type { RowStore } from './rowStore';
@@ -56,6 +59,10 @@ export interface Graph {
   order: GraphOrder;
   ordering: boolean;
   setOrder(order: GraphOrder): void;
+  /** Another filter's or scope's snapshot is opening: the table shown is the one before. */
+  filtering: boolean;
+  /** The companion did not take a filter: said at its field; the table stays. */
+  fieldError: FieldError | null;
 }
 
 export const useGraph = ({
@@ -69,6 +76,7 @@ export const useGraph = ({
   head,
   selected,
   onSelectedGone,
+  onSelectedHidden,
 }: {
   backend: ProjectBackend;
   project: string;
@@ -85,28 +93,35 @@ export const useGraph = ({
   selected: string | null;
   /** A new snapshot has not the chosen commit. */
   onSelectedGone(): void;
+  /** Another filter's or scope's snapshot has not the chosen commit. */
+  onSelectedHidden(): void;
 }): Graph => {
-  // What was opened, for which question: another question shows «Loading…» until its own answer comes.
-  const [held, setHeld] = useState<{ asked: string; state: GraphState }>({ asked: '', state: { kind: 'loading' } });
+  // What was opened, for which question: another project's question shows «Loading…» until its own answer comes.
+  const [held, setHeld] = useState<{ asked: string; project: string; state: GraphState }>({
+    asked: '',
+    project: '',
+    state: { kind: 'loading' },
+  });
   const [failed, setFailed] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<FieldError | null>(null);
   const [stale, setStale] = useState(false);
   const reopenedAt = useRef<number | null>(null);
   // The store shown: replaced (and forgotten) only when the next state comes, so a reopening does not blank the table.
   const shown = useRef<RowStore | null>(null);
-  const adopt = useCallback((asked: string, next: GraphState) => {
+  const adopt = useCallback((asked: string, of: string, next: GraphState) => {
     const was = shown.current;
     shown.current = next.kind === 'open' ? next.store : null;
     if (was && was !== shown.current) was.invalidate();
-    setHeld({ asked, state: next });
+    setHeld({ asked, project: of, state: next });
   }, []);
   useEffect(() => () => shown.current?.invalidate(), []);
   const [place] = useState(createTablePlace);
   const [order, setOrder] = useState<GraphOrder>(DEFAULT_ORDER);
   const [ordering, setOrdering] = useState(false);
-  // What the last opening was for: the same question in another order is a switch.
-  const lastAsked = useRef<{ question: string; order: GraphOrder } | null>(null);
-  const chosen = useRef({ selected, onSelectedGone });
-  chosen.current = { selected, onSelectedGone };
+  // What the last opening was for: the same question in another order is a switch, another of the project a refilter.
+  const lastAsked = useRef<{ question: string; project: string; order: GraphOrder } | null>(null);
+  const chosen = useRef({ selected, onSelectedGone, onSelectedHidden });
+  chosen.current = { selected, onSelectedGone, onSelectedHidden };
   const refresher = useRef<Refresher | null>(null);
   const window = limits?.maxGraphWindow ?? MAX_GRAPH_WINDOW;
   const longEdges = longEdgeRowsOf(limits);
@@ -132,8 +147,11 @@ export const useGraph = ({
     askedBefore.current = asked;
     reopenedAt.current = null;
     setStale(false);
+    setFieldError(null);
   }, [asked]);
-  const state: GraphState = held.asked === asked ? held.state : { kind: 'loading' };
+  // Another filter or scope of the same project: the table shown stays until the new question's snapshot comes.
+  const kept = held.asked !== asked && held.project === project && held.state.kind === 'open';
+  const state: GraphState = held.asked === asked || kept ? held.state : { kind: 'loading' };
 
   useEffect(() => {
     if (!enabled) return;
@@ -148,12 +166,14 @@ export const useGraph = ({
     };
     // The same question in another order: the table shown stays until the new order's snapshot comes (./order.ts).
     const before = lastAsked.current;
-    lastAsked.current = { question, order };
+    lastAsked.current = { question, project, order };
     let switching = before !== null && before.question === question && before.order !== order;
+    // Another filter or scope: the chosen commit is placed in its snapshot as in a switch, and let go quietly.
+    let refiltering = before !== null && before.project === project && before.question !== question;
     setOrdering(switching);
     // The snapshot this question shows: the next one starts from its place.
     let current: { snapshot: string; store: RowStore } | null = null;
-    const open = async (switched: boolean): Promise<void> => {
+    const open = async (switched: 'order' | 'filter' | null): Promise<void> => {
       const was = !switched && current && placeBefore(place, current.store, chosen.current.selected);
       const choice = chosen.current.selected;
       setFailed(null);
@@ -162,15 +182,18 @@ export const useGraph = ({
         opened = await backend.call('git.graph.open', params);
       } catch (error) {
         if (!live) return;
-        if (isCompanionError(error, 'stale-snapshot') && error.data?.reason === 'changing') setStale(true);
+        const field = filterFieldOf(error);
+        if (field) setFieldError({ field, line: errorLine(error, 'read', project) });
+        else if (isCompanionError(error, 'stale-snapshot') && error.data?.reason === 'changing') setStale(true);
         else setFailed(errorLine(error, 'read', project));
         return;
       }
       if (!live) return;
       setStale(false);
+      setFieldError(null);
       if (!opened.repository || opened.snapshot == null) {
         current = null;
-        return adopt(question, { kind: 'not-repository' });
+        return adopt(question, project, { kind: 'not-repository' });
       }
       // The same question with the same refs: the same snapshot — its rows and the place stay.
       if (current && opened.reused && opened.snapshot === current.snapshot) return;
@@ -192,7 +215,8 @@ export const useGraph = ({
         );
         if (!live) return store.invalidate();
         place.startAt.set(store, placed.scrollTop);
-        if (placed.selectedGone && chosen.current.selected === choice) chosen.current.onSelectedGone();
+        if (placed.selectedGone && chosen.current.selected === choice)
+          (switched === 'filter' ? chosen.current.onSelectedHidden : chosen.current.onSelectedGone)();
       } else if (was) {
         const placed = await placeAfter(
           was,
@@ -204,16 +228,17 @@ export const useGraph = ({
         if (placed.selectedGone && chosen.current.selected === was.selected) chosen.current.onSelectedGone();
       }
       current = { snapshot, store };
-      adopt(question, { kind: 'open', open: { ...opened, snapshot }, store });
+      adopt(question, project, { kind: 'open', open: { ...opened, snapshot }, store });
     };
-    // The first opening of a switch places the table by the chosen commit; the later ones are refreshes.
+    // The first opening of a switch or a refilter places the table by the chosen commit; the later ones are refreshes.
     const refresh = createRefresher(async () => {
-      const switched = switching;
+      const switched = switching ? 'order' : refiltering ? 'filter' : null;
       switching = false;
+      refiltering = false;
       try {
         await open(switched);
       } finally {
-        if (switched && live) setOrdering(false);
+        if (switched === 'order' && live) setOrdering(false);
       }
     });
     refresher.current = refresh;
@@ -259,5 +284,7 @@ export const useGraph = ({
     order,
     ordering,
     setOrder,
+    filtering: enabled && kept && fieldError === null && failed === null,
+    fieldError,
   };
 };

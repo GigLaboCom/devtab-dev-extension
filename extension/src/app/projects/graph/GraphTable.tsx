@@ -380,6 +380,7 @@ export const GraphTable = ({
             width={cellWidth}
             clipped={shape !== undefined && graphClipped(shape.width)}
             stubTitles={{ outside: TEXT.log.graphOutside, boundary: TEXT.log.graphBoundary }}
+            dashedTitle={TEXT.log.graphDashed}
           />
           <RowLabels groups={groupsOf(row)} refsMore={row.refsMore} width={labelsRoom} measure={measure} />
           <span className="kit-projects-log-graph-summary">{printable(row.summary)}</span>
