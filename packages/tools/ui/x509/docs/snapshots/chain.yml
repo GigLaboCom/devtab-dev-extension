@@ -1,0 +1,108 @@
+- text: Input
+- button "Clear"
+- textbox "Input":
+  - /placeholder: "-----BEGIN CERTIFICATE-----"
+  - text: "-----BEGIN CERTIFICATE----- MIICuzCCAmCgAwIBAgIIEjRWeJCrze8wCgYIKoZIzj0EAwIwXDELMAkGA1UEBhMC REUxGzAZBgNVBAoMEkV4YW1wbGUgVG9vbHMgVGVzdDEVMBMGA1UECwwMQ2VydGlm aWNhdGVzMRkwFwYDVQQDDBB0ZXN0LmV4YW1wbGUuY29tMCAXDTI1MTExOTEyMDAw MFoYDzIwNTAwMTAxMDAwMDAwWjBcMQswCQYDVQQGEwJERTEbMBkGA1UECgwSRXhh bXBsZSBUb29scyBUZXN0MRUwEwYDVQQLDAxDZXJ0aWZpY2F0ZXMxGTAXBgNVBAMM EHRlc3QuZXhhbXBsZS5jb20wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAS+jw/n RNgXonXiUfyochCS9ebzh2087mus7MKKFiNgjKbLICgrunhfCMEYNJfdrG/ALUVF ntOmFH5ECGhVpoYso4IBCDCCAQQwDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMC B4AwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMHAGA1UdEQRpMGeCEHRl c3QuZXhhbXBsZS5jb22CEioudGVzdC5leGFtcGxlLmNvbYcEwAACCocQIAENuAAA AAAAAAAAAAAAAYERYWRtaW5AZXhhbXBsZS5jb22GFGh0dHBzOi8vZXhhbXBsZS5j b20vMB0GA1UdDgQWBBTYC1JFVto8vdOkDwzFE9DzTSgbTzAfBgNVHSMEGDAWgBTY C1JFVto8vdOkDwzFE9DzTSgbTzATBgNVHSAEDDAKMAgGBmeBDAECATAKBggqhkjO PQQDAgNJADBGAiEA/mZIDMqvFamae4bsMrA6rjU16qYomWqWyzL3cYmuVQcCIQCM JhKt3UQfbNxjbdg3/DgDjaRcu8ImujxLc6/HORjasQ== -----END CERTIFICATE----- -----BEGIN CERTIFICATE----- MIIDMjCCAhqgAwIBAgIBATANBgkqhkiG9w0BAQsFADA5MR8wHQYDVQQDDBZUZXN0 IFJvb3QgQ0EsICJRdW90ZWQiMRYwFAYDVQQKDA1FeGFtcGxlK1Rvb2xzMB4XDTI0 MDEwMTAwMDAwMFoXDTI1MDEwMTAwMDAwMFowOTEfMB0GA1UEAwwWVGVzdCBSb290 IENBLCAiUXVvdGVkIjEWMBQGA1UECgwNRXhhbXBsZStUb29sczCCASIwDQYJKoZI hvcNAQEBBQADggEPADCCAQoCggEBANS2s/IREI3Hy5y49ZwaLe7Sa0UdQU1gp1m3 2ekTOqWV8034Fw44KqWa6pFTjmUsEzbo1SS1uM/DmDMWu41pvRZrjKvGXWGe0Ilr qqimQeW1dNyEMHFgxX6UWM3qaog4C0tayLMRKiRF1EFL6gvDXtTJwWgWJsSh3uZy mjIH0L85euErjYu/BxvE9u0pl6J29A2BfLW7gG5McN4vTPt+koSwpNG1ao0Pu01O XxMPiuaJuwp8RWeMtsO/XWqIVjO659zDpfZ5U3nJb03b6rx1nJjVXtmMoFX4kQZ5 0t12K4DmDtKrs85k1qsRkupsuRqVHjQcOqUJhqbH3o/+io9zaYsCAwEAAaNFMEMw EgYDVR0TAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFD4+ 1X4gFrmGG/5F/JLQ5dAIIPG/MA0GCSqGSIb3DQEBCwUAA4IBAQAudg26KV+RsY6G xKWdlKjiXk6XQk6ZbiwNY2rgFladbiJcC9+3R7BVtdgKAlCQWXbinZduwMhvGxsG EU+8wZ2csSnzelW0jwXGF8xAMZZdL7a0NZylQPqYCFrlW6hjDMRzrbUjHUcOjICr gL+f/nSD/Z4XfK3Q8VrU4qNJ17NEVilOwyP5JNF8OGyu4Q/vrXb44pvKnhLvn2px qvg9HeRpMesiMhnRjf3H/f68HOuA4i6yKaeko4qCDHb5OaYHtY1cwxEbS8ePLjtL yhDnV12z5PRTTMrD4SvXa9YUG7B/QM903DxqBeAs/odhkiDpjS0C7Fi5+DOpZtGl xf8h0gor -----END CERTIFICATE-----"
+- text: Drop a certificate file here or
+- button "Open file"
+- radiogroup "Certificate":
+  - radio "Certificate 1" [checked]: "1"
+  - radio "Certificate 2": "2"
+- text: 2 certificates
+- region "Summary":
+  - heading "test.example.com" [level=3]
+  - paragraph: "Valid: expires in 23 years"
+  - paragraph: End-entity certificate · Self-issued
+  - paragraph: The next certificate did not issue this one (names differ).
+- heading "Subject" [level=4]
+- term: Country
+- definition: DE
+- term: Organization
+- definition: Example Tools Test
+- term: Organizational unit
+- definition: Certificates
+- term: Common name
+- definition: test.example.com
+- text: RFC 4514
+- status "Subject (RFC 4514)": CN=test.example.com,OU=Certificates,O=Example Tools Test,C=DE
+- button "Copy subject"
+- heading "Issuer" [level=4]
+- term: Country
+- definition: DE
+- term: Organization
+- definition: Example Tools Test
+- term: Organizational unit
+- definition: Certificates
+- term: Common name
+- definition: test.example.com
+- text: RFC 4514
+- status "Issuer (RFC 4514)": CN=test.example.com,OU=Certificates,O=Example Tools Test,C=DE
+- button "Copy issuer"
+- heading "Validity" [level=4]
+- term: Not before
+- definition: 2025-11-19T12:00:00Z Nov 19, 2025, 12:00:00 PM UTC 1 month ago
+- term: Not after
+- definition: 2050-01-01T00:00:00Z Jan 1, 2050, 12:00:00 AM UTC in 23 years
+- term: Validity period
+- definition: 8,808 days
+- heading "Public key" [level=4]
+- paragraph: EC P-256
+- text: SPKI SHA-256
+- status "SPKI SHA-256": ekG9wAgKm6o/dtNzloLwQN6mo9ZPoSq0OaYuAsXBpaM=
+- button "Copy SPKI SHA-256"
+- heading "Extensions" [level=4]
+- list:
+  - listitem:
+    - text: Basic constraints 2.5.29.19 Critical
+    - list:
+      - listitem: "CA: no"
+  - listitem:
+    - text: Key usage 2.5.29.15 Critical
+    - list:
+      - listitem: Digital signature
+  - listitem:
+    - text: Extended key usage 2.5.29.37
+    - list:
+      - listitem: TLS server, TLS client
+  - listitem:
+    - text: Subject alternative names 2.5.29.17
+    - list:
+      - listitem: DNS test.example.com
+      - listitem: DNS *.test.example.com
+      - listitem: IP 192.0.2.10
+      - listitem: IP 2001:db8::1
+      - listitem: Email admin@example.com
+      - listitem: URI https://example.com/
+  - listitem:
+    - text: Subject key identifier 2.5.29.14
+    - list:
+      - listitem: D8:0B:52:45:56:DA:3C:BD:D3:A4:0F:0C:C5:13:D0:F3:4D:28:1B:4F
+  - listitem:
+    - text: Authority key identifier 2.5.29.35
+    - list:
+      - listitem: Key ID D8:0B:52:45:56:DA:3C:BD:D3:A4:0F:0C:C5:13:D0:F3:4D:28:1B:4F
+  - listitem:
+    - text: Certificate policies 2.5.29.32
+    - list:
+      - listitem: 2.23.140.1.2.1 Domain validated
+- heading "Fingerprints" [level=4]
+- text: SHA-256
+- status "SHA-256": 9A:0F:75:02:BB:18:B0:85:BB:8F:7C:81:F8:9A:05:CB:44:22:5A:D9:B7:48:50:01:7F:E2:C4:80:07:35:D9:BD
+- button "Copy SHA-256"
+- text: SHA-1
+- status "SHA-1": 6D:87:26:42:9B:92:EA:71:43:79:F5:71:B6:22:41:18:9C:B0:33:5A
+- button "Copy SHA-1"
+- heading "Details" [level=4]
+- term: Version
+- definition: v3
+- term: Serial number
+- definition:
+  - text: 1234567890ABCDEF 1311768467294899695
+  - button "Copy serial number"
+- term: Signature algorithm
+- definition: ECDSA with SHA-2561.2.840.10045.4.3.2
+- term: Signature
+- definition:
+  - group: 72 bytes
+- button "Copy PEM"
+- paragraph: This tool reads certificates. It does not check signatures, trust or revocation.
