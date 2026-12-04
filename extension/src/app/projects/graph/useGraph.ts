@@ -7,12 +7,12 @@
 import { byLaneGeometryWith, longEdgeRowsOf } from './geometry';
 import { MAX_GRAPH_WINDOW, createRowStore } from './rowStore';
 import { errorLine } from '../errors';
-import { callGraph, staleReason } from '@src/projects/api/draft';
+import { isCompanionError } from '@src/projects/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GraphGeometry } from './geometry';
 import type { RowStore } from './rowStore';
-import type { GraphLimits, GraphOpen } from '@src/projects/api/draft';
 import type { ProjectBackend } from '@src/projects/backend';
+import type { GraphLimits, GraphOpen } from '@src/projects/types';
 
 /** A second `stale-snapshot` within this long of the silent reopening is said, with «Reload». */
 export const STALE_AGAIN_MS = 10_000;
@@ -104,32 +104,34 @@ export const useGraph = ({
     let live = true;
     const question = JSON.stringify([project, text, author, path, generation]);
     setFailed(null);
-    callGraph(backend, 'git.graph.open', {
-      project,
-      order: 'date',
-      ...(text && { text }),
-      ...(author && { author }),
-      ...(path !== null && { path }),
-    }).then(
-      open => {
-        if (!live) return;
-        if (!open.repository || open.snapshot === null) return adopt(question, { kind: 'not-repository' });
-        const snapshot = open.snapshot;
-        const store = createRowStore({
-          total: open.rows,
-          window,
-          fetch: (start, count) => callGraph(backend, 'git.graph.rows', { project, snapshot, start, count }),
-          onStale: () => live && wentStale(),
-          onError: error => live && setFailed(errorLine(error, 'read', project)),
-        });
-        adopt(question, { kind: 'open', open: { ...open, snapshot }, store });
-      },
-      (error: unknown) => {
-        if (!live) return;
-        if (staleReason(error) === 'changing') setStale(true);
-        else setFailed(errorLine(error, 'read', project));
-      },
-    );
+    backend
+      .call('git.graph.open', {
+        project,
+        order: 'date',
+        ...(text && { text }),
+        ...(author && { author }),
+        ...(path !== null && { path }),
+      })
+      .then(
+        open => {
+          if (!live) return;
+          if (!open.repository || open.snapshot == null) return adopt(question, { kind: 'not-repository' });
+          const snapshot = open.snapshot;
+          const store = createRowStore({
+            total: open.rows,
+            window,
+            fetch: (start, count) => backend.call('git.graph.rows', { project, snapshot, start, count }),
+            onStale: () => live && wentStale(),
+            onError: error => live && setFailed(errorLine(error, 'read', project)),
+          });
+          adopt(question, { kind: 'open', open: { ...open, snapshot }, store });
+        },
+        (error: unknown) => {
+          if (!live) return;
+          if (isCompanionError(error, 'stale-snapshot') && error.data?.reason === 'changing') setStale(true);
+          else setFailed(errorLine(error, 'read', project));
+        },
+      );
     return () => {
       live = false;
     };
@@ -140,9 +142,9 @@ export const useGraph = ({
     async (sha: string): Promise<number | null> => {
       if (snapshot === null) return null;
       try {
-        return (await callGraph(backend, 'git.graph.find', { project, snapshot, sha })).row;
+        return (await backend.call('git.graph.find', { project, snapshot, sha })).row ?? null;
       } catch (error) {
-        if (staleReason(error)) wentStale();
+        if (isCompanionError(error, 'stale-snapshot')) wentStale();
         throw error;
       }
     },

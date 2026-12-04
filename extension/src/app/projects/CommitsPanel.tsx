@@ -25,7 +25,7 @@ import { GraphTable, refsOf } from './graph/GraphTable';
 import { useGraph } from './graph/useGraph';
 import { MergeChanges } from './MergeChanges';
 import { TEXT, formatTime, printable } from './text';
-import { offersGraph, staleReason } from '@src/projects/api/draft';
+import { isCompanionError } from '@src/projects/types';
 import { Button } from '@workspace/ui/button';
 import { useContextMenu } from '@workspace/ui/context-menu';
 import { Input } from '@workspace/ui/input';
@@ -55,6 +55,8 @@ export const FILTER_PAUSE_MS = 300;
 
 /** The methods the view needs; without one of them it says so and asks nothing. */
 export const LOG_METHODS: readonly Method[] = ['git.refs', 'git.log', 'git.show', 'git.changes', 'git.diff'];
+/** What the table with the graph needs besides them: without one of them the view keeps its list. */
+export const GRAPH_TABLE_METHODS: readonly Method[] = ['git.graph.open', 'git.graph.rows', 'git.graph.find'];
 
 /** What another part asks the view to show. */
 export type LogRequest =
@@ -121,7 +123,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
   const { backend, project, path, generation } = workspace;
   const offered = LOG_METHODS.every(method => workspace.can(method));
   // The table with the graph, when the companion offers it; the list otherwise.
-  const graphed = offered && offersGraph(backend.capabilities().methods);
+  const graphed = offered && GRAPH_TABLE_METHODS.every(method => workspace.can(method));
   const [scope, setScope] = useState<Scope>({ kind: 'project' });
   const [typed, setTyped] = useState({ text: '', author: '' });
   const [filters, setFilters] = useState({ text: '', author: '' });
@@ -191,7 +193,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
         else setReveal({ row, n: seek.n });
       },
       (error: unknown) => {
-        if (!live || staleReason(error)) return;
+        if (!live || isCompanionError(error, 'stale-snapshot')) return;
         setSeek(null);
         setFailed(errorLine(error, 'read', project.id));
       },

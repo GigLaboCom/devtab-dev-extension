@@ -6,10 +6,10 @@
  * without the methods.
  */
 import { DemoNotice } from './DemoNotice';
+import { GRAPH_METHODS } from './graph/fakeGraph';
 import { SidePanels } from './SidePanels';
 import { TEXT } from './text';
 import { ProjectsPage } from '../sections/ProjectsPage';
-import { GRAPH_METHODS } from '@src/projects/api/draft';
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';

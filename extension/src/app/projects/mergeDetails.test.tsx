@@ -5,12 +5,12 @@
  * cut short and a parent the clone lacks are the demo's answers changed on the way.
  */
 import { DemoNotice } from './DemoNotice';
+import { GRAPH_METHODS } from './graph/fakeGraph';
 import { MAX_MERGE_PARENTS_SHOWN } from './mergeFiles';
 import { SidePanels } from './SidePanels';
 import { TEXT } from './text';
 import { parseRoute } from '../route';
 import { ProjectsPage } from '../sections/ProjectsPage';
-import { GRAPH_METHODS } from '@src/projects/api/draft';
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { projectSaver } from '@src/projects/projectSaver';

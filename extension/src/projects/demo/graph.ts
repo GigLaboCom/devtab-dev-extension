@@ -1,7 +1,7 @@
 /**
- * The demo's commit graph: the draft methods `git.graph.open`, `rows`, `find`, `containing` and `compare`
- * (../api/draft.ts) over a demo project's history — the commits its `git.log` lists, with a merge's other parents (the
- * commits of the branch it merged) — so the section shows the graph without the companion. The lanes are laid out as
+ * The demo's commit graph: the methods `git.graph.open`, `rows`, `find`, `containing` and `compare` over a demo
+ * project's history — the commits its `git.log` lists, with a merge's other parents (the commits of the branch it
+ * merged) — so the section shows the graph without the companion. The lanes are laid out as
  * the companion lays them out (its step of the graph's work):
  *
  * 1. Heads are the rows without children and the rows with labels. A label's rank: 0 the remote `origin/main` or
@@ -17,8 +17,8 @@
  * Rows are in date order (newest first, a commit never below its parent). A snapshot is the history as it was opened;
  * after a commit or an undo it is stale (`stale-snapshot`, `changed`), as the companion's is after `git.changed`.
  */
-import { STALE_SNAPSHOT } from '../api/draft';
 import type {
+  ErrorCode,
   GraphCompareParams,
   GraphCompared,
   GraphContaining,
@@ -31,8 +31,7 @@ import type {
   GraphRow,
   GraphRows,
   GraphRowsParams,
-} from '../api/draft';
-import type { ErrorCode } from '../types';
+} from '../types';
 
 /** One commit of the graph, before it is laid out. */
 export interface GraphCommit {
@@ -242,10 +241,10 @@ export const graphMethods = (rules: GraphRules) => {
 
   const snapshotOf = (project: string, id: unknown, source: GraphSource): Snapshot => {
     const snap = typeof id === 'string' ? snapshots.get(id) : undefined;
-    if (!snap || snap.project !== project) return fail(STALE_SNAPSHOT, 'no such snapshot', { reason: 'unknown' });
+    if (!snap || snap.project !== project) return fail('stale-snapshot', 'no such snapshot', { reason: 'unknown' });
     if (snap.stamp !== source.stamp) {
       snapshots.delete(snap.id);
-      return fail(STALE_SNAPSHOT, 'the history changed', { reason: 'changed' });
+      return fail('stale-snapshot', 'the history changed', { reason: 'changed' });
     }
     return snap;
   };
@@ -305,13 +304,12 @@ export const graphMethods = (rules: GraphRules) => {
     },
 
     rows: (params: GraphRowsParams, source: GraphSource): GraphRows => {
-      const has = (key: string) => key in params && (params as unknown as Record<string, unknown>)[key] != null;
-      if (has('list') === (has('start') || has('count')))
+      const { list, start, count } = params;
+      if ((list != null) === (start != null || count != null))
         fail('invalid-params', 'one of start and count, or list', { field: 'list' });
       const snap = snapshotOf(params.project, params.snapshot, source);
       const total = snap.layout.commits.length;
-      if ('list' in params) {
-        const list = params.list;
+      if (list != null) {
         if (!Array.isArray(list) || list.length < 1 || list.length > MAX_WINDOW || new Set(list).size !== list.length)
           fail('invalid-params', 'list is 1…200 different rows', { field: 'list' });
         const sorted = [...list].map(r => rowIn(snap, r, 'list')).sort((a, b) => a - b);
@@ -319,11 +317,10 @@ export const graphMethods = (rules: GraphRules) => {
         if (runs > MAX_LIST_RUNS) fail('invalid-params', 'too many runs in list', { field: 'list' });
         return { snapshot: snap.id, served: list.length, rows: sorted.map(r => rowOf(snap.layout, r)) };
       }
-      const { start, count } = params;
-      if (!Number.isSafeInteger(count) || count < 1 || count > MAX_WINDOW)
-        fail('invalid-params', 'count is 1…200', { field: 'count' });
-      if (!Number.isSafeInteger(start) || start < 0 || start > total)
-        fail('invalid-params', 'start is a row of the snapshot', { field: 'start' });
+      if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > MAX_WINDOW)
+        return fail('invalid-params', 'count is 1…200', { field: 'count' });
+      if (typeof start !== 'number' || !Number.isSafeInteger(start) || start < 0 || start > total)
+        return fail('invalid-params', 'start is a row of the snapshot', { field: 'start' });
       const rows: GraphRow[] = [];
       for (let r = Math.max(0, start - MARGIN); r < Math.min(total, start + count + MARGIN); r++)
         rows.push(rowOf(snap.layout, r));

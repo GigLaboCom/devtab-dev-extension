@@ -10,7 +10,6 @@ export declare const OPEN_FILE_METHODS: string[];
 export declare const LOG_METHODS: string[];
 export declare const SCRATCH_METHODS: string[];
 export declare const GIT_HISTORY_METHODS: string[];
-export declare const GRAPH_METHODS: string[];
 export declare const SYMBOL_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
 export declare const HOSTILE_STRINGS: Record<'name' | 'branch' | 'file' | 'label' | 'line', string>;

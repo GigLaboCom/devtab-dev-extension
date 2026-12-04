@@ -4,13 +4,27 @@
  * geometry's tables), any history by name, or a chain of any length made row by row — with every call written down,
  * the windows held until the test lets them go, and a call failed as the test says. Not part of the app.
  */
-import { GRAPH_METHODS, STALE_SNAPSHOT } from '@src/projects/api/draft';
+import { CONTRACT_METHODS } from '@src/projects/api/types.gen';
 import { layOut, nameSha, rowOf } from '@src/projects/demo/graph';
 import { CompanionError } from '@src/projects/types';
-import type { GraphOpen, GraphRef, GraphRow, GraphRows } from '@src/projects/api/draft';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { GraphCommit } from '@src/projects/demo/graph';
-import type { CommitShown, ErrorCode, GitRefs, Method, ProjectSummary } from '@src/projects/types';
+import type {
+  CommitShown,
+  ErrorCode,
+  GitRefs,
+  GraphOpen,
+  GraphRef,
+  GraphRow,
+  GraphRows,
+  Method,
+  Params,
+  ProjectSummary,
+  Result,
+} from '@src/projects/types';
+
+/** The commit graph's methods (`git.graph.*`): what a companion before the graph does not list. */
+export const GRAPH_METHODS: readonly Method[] = CONTRACT_METHODS.filter(m => m.startsWith('git.graph.'));
 
 export const PROJECT: ProjectSummary = {
   id: 'p_graphtest1',
@@ -36,7 +50,7 @@ export const G_REAL: readonly NamedCommit[] = [
     name: 'M2',
     parents: ['O', 'L1'],
     refs: [
-      { name: 'HEAD', kind: 'head', current: true },
+      { name: 'HEAD', kind: 'head', current: false },
       local('main', true),
       { name: 'v1.0', kind: 'tag', current: false },
     ],
@@ -121,7 +135,7 @@ export const chainModel = (total: number): Model => ({
     outside: 0,
     boundary: false,
     onHead: true,
-    refs: r === 0 ? [{ name: 'HEAD', kind: 'head', current: true }] : [],
+    refs: r === 0 ? [{ name: 'HEAD', kind: 'head', current: false }] : [],
     refsMore: 0,
     edgesMore: 0,
   }),
@@ -130,7 +144,7 @@ export const chainModel = (total: number): Model => ({
     return Number.isSafeInteger(r) && r < total ? r : null;
   },
   headRow: total ? 0 : null,
-  refs: total ? [{ name: 'HEAD', kind: 'head', current: true, row: 0 }] : [],
+  refs: total ? [{ name: 'HEAD', kind: 'head', current: false, row: 0 }] : [],
 });
 
 export interface Call {
@@ -167,14 +181,14 @@ export const fakeGraphBackend = ({
   const held: (() => void)[] = [];
   const snapshots = new Map<string, Model>();
   let opened = 0;
-  const methods = [
+  const methods: Method[] = [
     'git.refs',
     'git.log',
     'git.show',
     'git.changes',
     'git.diff',
-    ...(graph ? (GRAPH_METHODS as readonly string[]) : []),
-  ] as Method[];
+    ...(graph ? GRAPH_METHODS : []),
+  ];
 
   const shown = (m: Model, sha: string): CommitShown => {
     const r = m.find(sha);
@@ -259,7 +273,7 @@ export const fakeGraphBackend = ({
       }
       case 'git.graph.rows': {
         const snap = snapshots.get(String(params.snapshot));
-        if (!snap) throw new CompanionError(STALE_SNAPSHOT, 'no such snapshot', { reason: 'unknown' });
+        if (!snap) throw new CompanionError('stale-snapshot', 'no such snapshot', { reason: 'unknown' });
         const start = Number(params.start);
         const asked = Number(params.count);
         const served = fake.serveAtMost === null ? asked : Math.min(asked, fake.serveAtMost);
@@ -270,7 +284,7 @@ export const fakeGraphBackend = ({
       }
       case 'git.graph.find': {
         const snap = snapshots.get(String(params.snapshot));
-        if (!snap) throw new CompanionError(STALE_SNAPSHOT, 'no such snapshot', { reason: 'unknown' });
+        if (!snap) throw new CompanionError('stale-snapshot', 'no such snapshot', { reason: 'unknown' });
         return { row: snap.find(String(params.sha)) };
       }
       default:
@@ -294,25 +308,26 @@ export const fakeGraphBackend = ({
     },
     connect: () => Promise.resolve({ state: 'ready' }),
     capabilities: () => ({ methods, demo: false }),
-    call: ((method: string, params: Record<string, unknown>): Promise<unknown> => {
-      fake.calls.push({ method, params: { ...params } });
-      if (!methods.includes(method as Method))
+    call<M extends Method>(method: M, params: Params<M>): Promise<Result<M>> {
+      const asked: Record<string, unknown> = { ...(params as object) };
+      fake.calls.push({ method, params: asked });
+      if (!methods.includes(method))
         return Promise.reject(new CompanionError('unknown-method', `unknown method ${method}`));
       const failure = failures.get(method)?.shift();
-      const run = (): Promise<unknown> =>
+      const run = (): Promise<Result<M>> =>
         failure
           ? Promise.reject(new CompanionError(failure.code, `${method} failed`, failure.data))
           : new Promise((resolve, reject) => {
               try {
-                resolve(answer(method, params));
+                resolve(answer(method, { ...asked }) as Result<M>);
               } catch (error) {
                 reject(error);
               }
             });
       if (method === 'git.graph.rows' && fake.holding)
-        return new Promise<unknown>((resolve, reject) => held.push(() => void run().then(resolve, reject)));
+        return new Promise<Result<M>>((resolve, reject) => held.push(() => void run().then(resolve, reject)));
       return run();
-    }) as unknown as ProjectBackend['call'],
+    },
     subscribe: () => () => undefined,
     onState: () => () => undefined,
     status: () => ({ state: 'ready', connecting: false }),

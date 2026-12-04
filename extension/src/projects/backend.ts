@@ -9,8 +9,7 @@
  * permission or no companion, the companion once it answers. A build without the demo (seam `StandIn`, ./standIn.ts)
  * has the companion's alone, which lists nothing before it is connected.
  */
-import type { GraphLimits } from './api/draft';
-import type { CompanionEvent, Method, Params, ProjectId, Result, StreamOf } from './types';
+import type { CompanionEvent, GraphLimits, Method, Params, ProjectId, Result, StreamOf } from './types';
 
 /**
  * How the section stands with the companion (§8.5). The demo alone is `ready` at once. `not-initialised`: connected,

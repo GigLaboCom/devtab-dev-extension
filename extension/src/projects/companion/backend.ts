@@ -12,7 +12,6 @@
  * nothing when the server is ready. What the page reads right after the new `hello` would fail then; so a read —
  * never a write — is asked again after the time the companion names, for at most `SERVER_WAIT_MS` in all.
  */
-import { graphLimitsOf } from '../api/draft';
 import { CompanionError, isCompanionError } from '../types';
 import type { CallOptions, Capabilities, ConnectionState, ProjectBackend } from '../backend';
 import type { CompanionConnection } from '../connection';
@@ -84,6 +83,18 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
           ...(nameChars !== undefined && { nameChars }),
         };
   };
+  /** The commit graph's limits the companion announced, only those it did. */
+  const graphLimits = (): Capabilities['graphLimits'] => {
+    const limits = connection.welcome()?.limits;
+    const maxGraphWindow = announced(limits?.maxGraphWindow);
+    const graphLongEdgeRows = announced(limits?.graphLongEdgeRows);
+    return maxGraphWindow === undefined && graphLongEdgeRows === undefined
+      ? undefined
+      : {
+          ...(maxGraphWindow !== undefined && { maxGraphWindow }),
+          ...(graphLongEdgeRows !== undefined && { graphLongEdgeRows }),
+        };
+  };
 
   const undoEvents = connection.onEvent(frame => {
     const event = frame as CompanionEvent;
@@ -115,12 +126,12 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
       const page = historyPage();
       const scratches = scratchLimits();
       const events = connection.welcome()?.events;
-      const graphLimits = graphLimitsOf(connection.welcome()?.limits);
+      const graph = graphLimits();
       return {
         methods: methods(),
         demo: false,
         ...(events && { events }),
-        ...(graphLimits && { graphLimits }),
+        ...(graph && { graphLimits: graph }),
         ...(page !== undefined && { historyPage: page }),
         ...(scratches && { scratchLimits: scratches }),
       };

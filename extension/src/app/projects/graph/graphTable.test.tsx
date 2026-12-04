@@ -6,12 +6,11 @@
  * view's height and width come from a fake ResizeObserver; waits count turns (`settle`), the pause before «Reload» runs
  * on fake timers. No test measures time; cost is counted (rows in the DOM, the geometry's reads, calls).
  */
-import { G_REAL, PROJECT, chainModel, fakeGraphBackend, namedModel } from './fakeGraph';
+import { GRAPH_METHODS, G_REAL, PROJECT, chainModel, fakeGraphBackend, namedModel } from './fakeGraph';
 import { GraphTable } from './GraphTable';
 import { createRowStore } from './rowStore';
 import { CommitsPanel } from '../CommitsPanel';
 import { TEXT } from '../text';
-import { GRAPH_METHODS, STALE_SNAPSHOT, callGraph } from '@src/projects/api/draft';
 import { demoBackend } from '@src/projects/demo/backend';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -136,11 +135,11 @@ describe('drawn: only what is seen', () => {
 
   it('geometry_work_per_frame: a frame after a scroll of 50 rows reads at most (drawn + 2) × 30 rows', async () => {
     const backend = fakeGraphBackend({ model: chainModel(5000) });
-    const opened = await callGraph(backend, 'git.graph.open', { project: PROJECT.id, order: 'date' });
+    const opened = await backend.call('git.graph.open', { project: PROJECT.id, order: 'date' });
     const store = createRowStore({
       total: opened.rows,
       fetch: (start, count) =>
-        callGraph(backend, 'git.graph.rows', { project: PROJECT.id, snapshot: opened.snapshot!, start, count }),
+        backend.call('git.graph.rows', { project: PROJECT.id, snapshot: opened.snapshot!, start, count }),
       onStale: () => undefined,
       onError: () => undefined,
     });
@@ -174,11 +173,11 @@ describe('drawn: only what is seen', () => {
 describe('the cell and the columns', () => {
   it('width_is_capped: a row 20 columns wide — an SVG of 16 × 16 + 8 = 264 px, faded at its edge', async () => {
     const backend = fakeGraphBackend({ model: chainModel(3) });
-    const opened = await callGraph(backend, 'git.graph.open', { project: PROJECT.id, order: 'date' });
+    const opened = await backend.call('git.graph.open', { project: PROJECT.id, order: 'date' });
     const store = createRowStore({
       total: opened.rows,
       fetch: (start, count) =>
-        callGraph(backend, 'git.graph.rows', { project: PROJECT.id, snapshot: opened.snapshot!, start, count }),
+        backend.call('git.graph.rows', { project: PROJECT.id, snapshot: opened.snapshot!, start, count }),
       onStale: () => undefined,
       onError: () => undefined,
     });
@@ -361,7 +360,7 @@ describe('a commit asked for from elsewhere (the blame, a block’s history)', (
 describe('the snapshot goes stale', () => {
   it('stale_reopens_once: a window answers stale-snapshot — opened again with the same question, nothing said', async () => {
     const backend = fakeGraphBackend({ model: namedModel(G_REAL) });
-    backend.failNext('git.graph.rows', STALE_SNAPSHOT, { reason: 'unknown' });
+    backend.failNext('git.graph.rows', 'stale-snapshot', { reason: 'unknown' });
     render(view(backend));
     await grid();
     await settle(() => expect(backend.of('git.graph.open')).toHaveLength(2));
@@ -375,8 +374,8 @@ describe('the snapshot goes stale', () => {
   it('stale_twice_shows_reload: the new snapshot stale within 10 s too — said, with «Reload», which opens again', async () => {
     vi.useFakeTimers();
     const backend = fakeGraphBackend({ model: namedModel(G_REAL) });
-    backend.failNext('git.graph.rows', STALE_SNAPSHOT, { reason: 'unknown' });
-    backend.failNext('git.graph.rows', STALE_SNAPSHOT, { reason: 'changed' });
+    backend.failNext('git.graph.rows', 'stale-snapshot', { reason: 'unknown' });
+    backend.failNext('git.graph.rows', 'stale-snapshot', { reason: 'changed' });
     render(view(backend));
     await settle(() => expect(screen.getByText(TEXT.log.graphStale)).toBeTruthy());
     expect(backend.of('git.graph.open')).toHaveLength(2);
@@ -389,13 +388,13 @@ describe('the snapshot goes stale', () => {
   it('stale again only after 10 s of the fake clock: opened again silently once more', async () => {
     vi.useFakeTimers();
     const backend = fakeGraphBackend({ model: chainModel(1000) });
-    backend.failNext('git.graph.rows', STALE_SNAPSHOT, { reason: 'unknown' });
+    backend.failNext('git.graph.rows', 'stale-snapshot', { reason: 'unknown' });
     render(view(backend));
     await grid();
     await settle(() => expect(backend.of('git.graph.open')).toHaveLength(2));
     await arrived(await grid(), 0);
     await act(() => vi.advanceTimersByTimeAsync(10_001));
-    backend.failNext('git.graph.rows', STALE_SNAPSHOT, { reason: 'changed' });
+    backend.failNext('git.graph.rows', 'stale-snapshot', { reason: 'changed' });
     scrollTo(await grid(), 600 * 24);
     await settle(() => expect(backend.of('git.graph.open')).toHaveLength(3));
     expect(screen.queryByText(TEXT.log.graphStale)).toBeNull();
@@ -403,7 +402,7 @@ describe('the snapshot goes stale', () => {
 
   it('a snapshot the refs kept changing while it was built (open: stale-snapshot, changing) — said, with «Reload»', async () => {
     const backend = fakeGraphBackend({ model: namedModel(G_REAL) });
-    backend.failNext('git.graph.open', STALE_SNAPSHOT, { reason: 'changing' });
+    backend.failNext('git.graph.open', 'stale-snapshot', { reason: 'changing' });
     render(view(backend));
     await settle(() => expect(screen.getByRole('button', { name: TEXT.log.graphReload })).toBeTruthy());
     expect(backend.of('git.graph.open')).toHaveLength(1);
@@ -489,7 +488,7 @@ describe('what a screen reader and the SVG get', () => {
 describe('the demo', () => {
   it('shows its history as the graph: the merge with its two parents and the branch it merged; the merge’s details', async () => {
     const backend = demoBackend({ wait: () => Promise.resolve() });
-    expect(GRAPH_METHODS.every(m => (backend.capabilities().methods as readonly string[]).includes(m))).toBe(true);
+    expect(GRAPH_METHODS.every(m => backend.capabilities().methods.includes(m))).toBe(true);
     const workspace = workspaceOf(backend);
     const [tides] = (await backend.call('projects.list', {})).filter(p => p.id === 'p_demo0tides');
     render(<CommitsPanel workspace={{ ...workspace, project: tides! }} />);

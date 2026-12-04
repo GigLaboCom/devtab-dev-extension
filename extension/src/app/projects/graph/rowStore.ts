@@ -6,11 +6,16 @@
  * At most `PAGE_ROW_CACHE` rows are kept: the ones read longest ago go first, never the rows the table shows now with
  * their margins.
  */
-import { staleReason } from '@src/projects/api/draft';
 import { isCompanionError } from '@src/projects/types';
 import type { RowSource } from './geometry';
 import type { GraphRow } from './types';
-import type { GraphRows, StaleReason } from '@src/projects/api/draft';
+import type { GraphRows } from '@src/projects/types';
+
+/**
+ * Why a snapshot is gone (`stale-snapshot`'s `data.reason`): the companion does not know it (dropped, restarted,
+ * another project's), the history changed since it was opened, or the refs kept changing while it was built.
+ */
+export type StaleReason = 'unknown' | 'changed' | 'changing';
 
 /** Rows the page keeps of one snapshot. */
 export const PAGE_ROW_CACHE = 5000;
@@ -152,10 +157,10 @@ export const createRowStore = ({
         }
         busy = false;
         if (isCompanionError(error, 'cancelled')) return;
-        const stale = staleReason(error);
-        if (stale) {
+        if (isCompanionError(error, 'stale-snapshot')) {
           stopped = true;
-          onStale(stale);
+          const reason = error.data?.reason;
+          onStale(reason === 'changed' || reason === 'changing' ? reason : 'unknown');
         } else onError(error);
       },
     );

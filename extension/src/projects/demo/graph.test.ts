@@ -1,19 +1,56 @@
 /**
  * The commit graph's layout (./graph.ts) and its two answerers off the companion: the demo, and the scripted companion
  * (scripts/e2e-projects/graphMethods.mjs, through the companion's client). G-REAL gives the lanes and the colours' keys
- * of the specification's table; the demo's tide-tracker shows its merge with the branch it merged; filters keep
- * edges through the commits they hide, dashed; `containing` and `compare` answer from the snapshot.
+ * of the specification's table, and both answer as the companion's vectors (`vectors/git.graph.*.json`, taken from a
+ * real server on G-REAL) but for their made-up ids, texts and times; the demo's tide-tracker shows its merge with the
+ * branch it merged; filters keep edges through the commits they hide, dashed; `containing` and `compare` answer from
+ * the snapshot.
  */
 import { demoBackend } from './backend';
 import { fnv1a, keptOnly, layOut, nameSha } from './graph';
 import { G_REAL, namedModel } from '../../app/projects/graph/fakeGraph';
-import { callGraph, staleReason } from '../api/draft';
 import { companionBackend } from '../companion/backend';
 import { fakeCompanion } from '../companion/fakeLink';
 import { createConnection } from '../connection';
+import { isCompanionError } from '../types';
 import { describe, expect, it } from 'vitest';
 import type { ProjectBackend } from '../backend';
+import type { GraphRow, Method, Params } from '../types';
 import type { GraphCommit } from './graph';
+
+interface GraphVector {
+  request: { method: Method; params: Record<string, unknown> };
+  response: { result: Record<string, unknown> };
+}
+/** The companion's vectors of `git.graph.*`, by file. */
+const GRAPH_VECTORS = Object.entries(
+  import.meta.glob<GraphVector[]>('../api/companion-api-v1/vectors/git.graph.*.json', {
+    eager: true,
+    import: 'default',
+  }),
+).map(([path, list]) => [path.replace(/^.*\//, ''), list] as const);
+
+/** What a made-up history has of its own: its commits' ids, texts, authors and times, and the snapshot's id. */
+const OWN = new Set(['sha', 'short', 'summary', 'author', 'mine', 'timeMs', 'snapshot']);
+const withoutOwn = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(withoutOwn)
+    : value !== null && typeof value === 'object'
+      ? Object.fromEntries(
+          Object.entries(value)
+            .filter(([key]) => !OWN.has(key))
+            .map(([key, inner]) => [key, withoutOwn(inner)]),
+        )
+      : value;
+/** Every field's path, an array's items under `[]`. */
+const fieldsOf = (value: unknown, at = ''): Set<string> =>
+  new Set(
+    Array.isArray(value)
+      ? value.flatMap(item => [...fieldsOf(item, `${at}[]`)])
+      : value !== null && typeof value === 'object'
+        ? Object.entries(value).flatMap(([key, inner]) => [`${at}.${key}`, ...fieldsOf(inner, `${at}.${key}`)])
+        : [],
+  );
 
 /** G-REAL's lanes by row (the specification's table). */
 const REAL_LANES = [6, 1, 5, 4, 3, ...Array.from({ length: 32 }, () => 1), 6, 1, 1, 2, 1, 2, 7, 1, 7, 1, 1, 1];
@@ -66,9 +103,9 @@ describe('the layout', () => {
     const backend = scripted();
     await backend.connect();
     const project = (await backend.call('projects.list', {}))[0]!.id;
-    const open = await callGraph(backend, 'git.graph.open', { project, order: 'date' });
+    const open = await backend.call('git.graph.open', { project, order: 'date' });
     expect(open).toMatchObject({ repository: true, rows: 49, headRow: 0, current: 'main' });
-    const answer = await callGraph(backend, 'git.graph.rows', {
+    const answer = await backend.call('git.graph.rows', {
       project,
       snapshot: open.snapshot!,
       start: 0,
@@ -77,16 +114,16 @@ describe('the layout', () => {
     expect(answer.rows.map(r => r.lane)).toEqual(REAL_LANES);
     expect(answer.rows.map(r => r.sha)).toEqual(G_REAL.map(c => nameSha(c.name)));
     for (const row of answer.rows) expect(row.color).toBe(fnv1a(KEYS[row.lane]!));
-    const f1 = await callGraph(backend, 'git.graph.find', {
+    const f1 = await backend.call('git.graph.find', {
       project,
       snapshot: open.snapshot!,
       sha: nameSha('f1').slice(0, 9),
     });
     expect(f1.row).toBe(42);
-    expect(
-      await callGraph(backend, 'git.graph.containing', { project, snapshot: open.snapshot!, row: 42 }),
-    ).toMatchObject({ total: 7 });
-    expect(await callGraph(backend, 'git.graph.compare', { project, snapshot: open.snapshot!, a: 4, b: 3 })).toEqual({
+    expect(await backend.call('git.graph.containing', { project, snapshot: open.snapshot!, row: 42 })).toMatchObject({
+      total: 7,
+    });
+    expect(await backend.call('git.graph.compare', { project, snapshot: open.snapshot!, a: 4, b: 3 })).toEqual({
       onlyA: [4],
       onlyB: [3],
       totalA: 1,
@@ -94,6 +131,55 @@ describe('the layout', () => {
       base: 5,
     });
     backend.dispose();
+  });
+
+  it('G-REAL from the scripted companion answers as the companion’s vectors, but for its own ids, texts and times', async () => {
+    const backend = scripted();
+    await backend.connect();
+    const project = (await backend.call('projects.list', {}))[0]!.id;
+    const compared: string[] = [];
+    for (const [file, vectors] of GRAPH_VECTORS)
+      for (const vector of vectors) {
+        const asked = vector.request.params;
+        // The scripted companion lays its rows out in date order only: switching the order is a later step's.
+        if (asked.order === 'grouped') continue;
+        const open = await backend.call('git.graph.open', { project, order: 'date' });
+        const params: Record<string, unknown> = {
+          ...asked,
+          project,
+          ...('snapshot' in asked && { snapshot: open.snapshot }),
+          // The commit of the vector's row, by the made-up sha's start.
+          ...(vector.request.method === 'git.graph.find' && {
+            sha: nameSha(G_REAL[vector.response.result.row as number]!.name).slice(0, 7),
+          }),
+        };
+        const answer = await backend.call(vector.request.method, params as Params<Method>);
+        const said = `${file}: ${JSON.stringify(asked)}`;
+        expect(fieldsOf(answer), said).toEqual(fieldsOf(vector.response.result));
+        expect(withoutOwn(answer), said).toEqual(withoutOwn(vector.response.result));
+        compared.push(vector.request.method);
+      }
+    expect(compared.sort()).toEqual([
+      'git.graph.compare',
+      'git.graph.containing',
+      'git.graph.find',
+      'git.graph.open',
+      'git.graph.rows',
+      'git.graph.rows',
+    ]);
+    backend.dispose();
+  });
+
+  it('G-REAL laid out here gives the rows of the companion’s vectors, but for its own ids, texts and times', () => {
+    const model = namedModel(G_REAL);
+    const vectors = GRAPH_VECTORS.find(([file]) => file === 'git.graph.rows.json')![1];
+    const rows = vectors.flatMap(v => v.response.result.rows as GraphRow[]);
+    expect(rows.length).toBeGreaterThan(40);
+    for (const row of rows) {
+      const laid = model.row(row.row);
+      expect(fieldsOf(laid), `row ${row.row}`).toEqual(fieldsOf(row));
+      expect(withoutOwn(laid), `row ${row.row}`).toEqual(withoutOwn(row));
+    }
   });
 
   it('a filter keeps the edges through the commits it hides, dashed', () => {
@@ -120,9 +206,9 @@ describe('the demo’s graph', () => {
   it('tide-tracker: its four commits — the merge, the branch’s commit it took, their base', async () => {
     const backend = demoBackend({ wait: () => Promise.resolve() });
     const project = 'p_demo0tides';
-    const open = await callGraph(backend, 'git.graph.open', { project, order: 'date' });
+    const open = await backend.call('git.graph.open', { project, order: 'date' });
     expect(open).toMatchObject({ repository: true, rows: 4, headRow: 0, current: 'lunar-period', truncated: false });
-    const { rows } = await callGraph(backend, 'git.graph.rows', {
+    const { rows } = await backend.call('git.graph.rows', {
       project,
       snapshot: open.snapshot!,
       start: 0,
@@ -148,9 +234,9 @@ describe('the demo’s graph', () => {
   it('a filter: only what the log finds, edges through the rest dashed; containing and compare refuse it', async () => {
     const backend = demoBackend({ wait: () => Promise.resolve() });
     const project = 'p_demo0ledgr';
-    const open = await callGraph(backend, 'git.graph.open', { project, order: 'date', author: 'reviewer' });
+    const open = await backend.call('git.graph.open', { project, order: 'date', author: 'reviewer' });
     expect(open).toMatchObject({ filtered: true, rows: 2 });
-    const { rows } = await callGraph(backend, 'git.graph.rows', {
+    const { rows } = await backend.call('git.graph.rows', {
       project,
       snapshot: open.snapshot!,
       start: 0,
@@ -158,44 +244,50 @@ describe('the demo’s graph', () => {
     });
     expect(rows.every(r => r.author === 'Demo Reviewer')).toBe(true);
     expect(rows[0]!.parents).toEqual([expect.objectContaining({ row: 1, dashed: true })]);
-    const refused = await callGraph(backend, 'git.graph.compare', {
-      project,
-      snapshot: open.snapshot!,
-      a: 0,
-      b: 1,
-    }).then(
-      () => null,
-      (e: { code: string }) => e.code,
-    );
+    const refused = await backend
+      .call('git.graph.compare', {
+        project,
+        snapshot: open.snapshot!,
+        a: 0,
+        b: 1,
+      })
+      .then(
+        () => null,
+        (e: { code: string }) => e.code,
+      );
     expect(refused).toBe('invalid-params');
   });
 
   it('an unknown snapshot is stale (unknown); one older than a commit is stale (changed)', async () => {
     const backend = demoBackend({ wait: () => Promise.resolve() });
     const project = 'p_demo0tides';
-    const unknown = await callGraph(backend, 'git.graph.find', {
-      project,
-      snapshot: 'g_aaaaaaaaaa',
-      sha: 'abcdef0',
-    }).then(
-      () => null,
-      (e: unknown) => e,
-    );
-    expect(staleReason(unknown)).toBe('unknown');
-    const open = await callGraph(backend, 'git.graph.open', { project, order: 'date' });
+    const unknown = await backend
+      .call('git.graph.find', {
+        project,
+        snapshot: 'g_aaaaaaaaaa',
+        sha: 'abcdef0',
+      })
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(isCompanionError(unknown, 'stale-snapshot') && unknown.data?.reason).toBe('unknown');
+    const open = await backend.call('git.graph.open', { project, order: 'date' });
     await backend.call('git.undoCommit', {
       project,
       headSha: (await backend.call('git.status', { project })).headSha!,
     });
-    const changed = await callGraph(backend, 'git.graph.rows', {
-      project,
-      snapshot: open.snapshot!,
-      start: 0,
-      count: 1,
-    }).then(
-      () => null,
-      (e: unknown) => e,
-    );
-    expect(staleReason(changed)).toBe('changed');
+    const changed = await backend
+      .call('git.graph.rows', {
+        project,
+        snapshot: open.snapshot!,
+        start: 0,
+        count: 1,
+      })
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(isCompanionError(changed, 'stale-snapshot') && changed.data?.reason).toBe('changed');
   });
 });

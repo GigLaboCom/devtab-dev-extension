@@ -54,8 +54,9 @@
 // the page's own; `gitHistory: false` is a companion before them (it lists none). By default only with `methods: 'all'`.
 // `merge: true` puts a merge of two parents under the newest of the vectors' commits.
 //
-// The commit graph (the companion's draft `git.graph.*`, ./graphMethods.mjs): `graph` — offered by default only with
-// `methods: 'all'` and `gitHistory`; `graph: false` is a companion before it. Its history is G-REAL (`true`), `'empty'`,
+// The commit graph (`git.graph.*` as the welcome vector names them, ./graphMethods.mjs): `graph` — offered by default
+// only with `methods: 'all'` and `gitHistory`; `graph: false` is a companion before it. Its answers depend on the
+// snapshots opened before, so a vector answers them only under `replay`. Its history is G-REAL (`true`), `'empty'`,
 // `'not-repository'`, `'big'` (a chain of 200 000 commits) or commits by name; `graphBlame: true` gives a file's blame to
 // G-REAL's commits. A snapshot goes stale after a commit the page makes.
 //
@@ -104,11 +105,11 @@
 // language, text, created, modified, version }`).
 
 import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs';
-import { GRAPH_METHODS, graphMethods } from './graphMethods.mjs';
+import { graphMethods } from './graphMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 
-export { GIT_HISTORY_METHODS, GRAPH_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS };
+export { GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS };
 
 const PROJECT = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
@@ -164,7 +165,10 @@ export const FETCH_METHODS = ['git.fetch', 'git.pull'];
 /** Records from the browser (the companion's stage Л2): offered only while the person turned them on. */
 export const LOG_METHODS = ['log.write'];
 
-/** Methods whose answer depends on what happened before: never replayed from a vector outside `replay`. */
+/** The commit graph's methods (the welcome vector names them): each answers from a snapshot opened before. */
+const isGraphMethod = method => method.startsWith('git.graph.');
+
+/** Methods whose answer depends on what happened before (and the graph's): never replayed outside `replay`. */
 const STATEFUL = new Set([
   ...LOG_METHODS,
   ...SCRATCH_METHODS,
@@ -397,6 +401,7 @@ export const createCompanion = ({
         : offered === 'stage7'
           ? { ...copy(helloed), methods: helloed.methods.filter(m => !PUSH_METHODS.includes(m)) }
           : helloed;
+  const graphNames = helloed.methods.filter(isGraphMethod);
   // Open files only where `openFiles` says (the contract's own welcome vector lists them).
   const offeredWelcome = {
     ...copy(staged),
@@ -408,13 +413,13 @@ export const createCompanion = ({
           !SCRATCH_METHODS.includes(m) &&
           !FETCH_METHODS.includes(m) &&
           !GIT_HISTORY_METHODS.includes(m) &&
-          !GRAPH_METHODS.includes(m) &&
+          !isGraphMethod(m) &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
       ),
       ...(fetches ? FETCH_METHODS : []),
       ...(gitHistory ? GIT_HISTORY_METHODS : []),
-      ...(graph ? GRAPH_METHODS : []),
+      ...(graph ? graphNames : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
@@ -1912,7 +1917,10 @@ export const createCompanion = ({
       history: graph,
       blameToGraph: graphBlame,
     });
-    Object.assign(methods, graphed.methods);
+    for (const name of graphNames) {
+      if (!graphed.methods[name]) throw new Error(`the scripted companion does not answer ${name} yet`);
+      methods[name] = graphed.methods[name];
+    }
     graphed.wrap(methods);
   }
 
@@ -2003,6 +2011,7 @@ export const createCompanion = ({
           (mode === 'normal' &&
             !changed &&
             !STATEFUL.has(method) &&
+            !isGraphMethod(method) &&
             !(method === 'projects.list' && projects.size > 1)))
       ) {
         for (const part of known.stream ?? []) send({ ...copy(part), id });

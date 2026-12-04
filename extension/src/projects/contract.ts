@@ -5,7 +5,6 @@
  * it runs over any data that has them. What a backend does not offer (`capabilities().methods` — a companion that does
  * not write yet) is skipped, never failed. Not to be confused with ./api/, the companion's API contract.
  */
-import { callGraph, offersGraph, staleReason } from './api/draft';
 import { CONTRACT_METHODS } from './api/types.gen';
 import { WRITE_METHODS, isCompanionError } from './types';
 import { describe, expect, it } from 'vitest';
@@ -533,12 +532,14 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       if (!withHistory) return;
       const backend = withHistory(G1);
       await backend.connect();
-      if (!offersGraph(backend.capabilities().methods)) return backend.dispose();
+      const { methods } = backend.capabilities();
+      if (!(['git.graph.open', 'git.graph.rows', 'git.graph.find'] as const).every(m => methods.includes(m)))
+        return backend.dispose();
       const project = (await backend.call('projects.list', {})).find(p => p.state === 'open')!.id;
-      const open = await callGraph(backend, 'git.graph.open', { project, order: 'date' });
+      const open = await backend.call('git.graph.open', { project, order: 'date' });
       expect(open).toMatchObject({ repository: true, rows: 6, order: 'date', filtered: false, headRow: 0 });
       const snapshot = open.snapshot!;
-      const answer = await callGraph(backend, 'git.graph.rows', { project, snapshot, start: 0, count: 6 });
+      const answer = await backend.call('git.graph.rows', { project, snapshot, start: 0, count: 6 });
       expect(answer.served).toBe(6);
       const name = (summary: string) => summary.replace(/^Commit /, '');
       expect(answer.rows.map(r => [name(r.summary), r.row, r.lane])).toEqual([
@@ -555,21 +556,21 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       expect(answer.rows[4]!.children).toBe(2);
       expect(answer.rows[1]!.color).toBe(answer.rows[3]!.color);
       expect(answer.rows[0]!.color).toBe(answer.rows[5]!.color);
-      expect((await callGraph(backend, 'git.graph.find', { project, snapshot, sha: answer.rows[3]!.short })).row).toBe(
-        3,
-      );
-      const listed = await callGraph(backend, 'git.graph.rows', { project, snapshot, list: [5, 0] });
+      expect((await backend.call('git.graph.find', { project, snapshot, sha: answer.rows[3]!.short })).row).toBe(3);
+      const listed = await backend.call('git.graph.rows', { project, snapshot, list: [5, 0] });
       expect(listed.rows.map(r => r.row)).toEqual([0, 5]);
-      const unknown = await callGraph(backend, 'git.graph.rows', {
-        project,
-        snapshot: 'g_aaaaaaaaaa',
-        start: 0,
-        count: 1,
-      }).then(
-        () => null,
-        (e: unknown) => e,
-      );
-      expect(staleReason(unknown)).toBe('unknown');
+      const unknown = await backend
+        .call('git.graph.rows', {
+          project,
+          snapshot: 'g_aaaaaaaaaa',
+          start: 0,
+          count: 1,
+        })
+        .then(
+          () => null,
+          (e: unknown) => e,
+        );
+      expect(isCompanionError(unknown, 'stale-snapshot') && unknown.data?.reason).toBe('unknown');
       backend.dispose();
     });
   });

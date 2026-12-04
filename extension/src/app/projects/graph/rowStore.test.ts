@@ -4,10 +4,9 @@
  */
 import { chainModel } from './fakeGraph';
 import { MARGIN_ROWS, PAGE_ROW_CACHE, RATE_LIMIT_RETRY_MS, createRowStore } from './rowStore';
-import { STALE_SNAPSHOT } from '@src/projects/api/draft';
 import { CompanionError } from '@src/projects/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { GraphRows } from '@src/projects/api/draft';
+import type { GraphRows } from '@src/projects/types';
 
 const TOTAL = 200_000;
 const model = chainModel(TOTAL);
@@ -118,7 +117,7 @@ describe('the windows the store asks for', () => {
     const onError = vi.fn();
     const store = createRowStore({ total: TOTAL, fetch: fake.fetch, onStale, onError });
     store.want(0, 19);
-    fake.asked[0]!.fail(new CompanionError(STALE_SNAPSHOT, 'gone', { reason: 'changed' }));
+    fake.asked[0]!.fail(new CompanionError('stale-snapshot', 'gone', { reason: 'changed' }));
     await turns();
     expect(onStale).toHaveBeenCalledWith('changed');
     store.want(500, 519);

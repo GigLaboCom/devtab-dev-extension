@@ -16,9 +16,7 @@ import { applyHunks, lineHunks, textHash } from './diff';
 import { gitHistory } from './gitHistory';
 import { graphMethods, keptOnly, nameSha } from './graph';
 import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
-import { GRAPH_METHODS } from '../api/draft';
 import { CompanionError } from '../types';
-import type { GraphMethod, GraphMethods, GraphRef } from '../api/draft';
 import type { CallOptions, ConnectionState, ProjectBackend } from '../backend';
 import type {
   ChunkHunk,
@@ -29,6 +27,7 @@ import type {
   FileText,
   FoundFile,
   GitStatus,
+  GraphRef,
   Method,
   OutputLine,
   Params,
@@ -87,8 +86,8 @@ export interface DemoOptions {
   wait?: (ms: number) => Promise<void>;
   projects?: readonly DemoProjectSeed[];
   locations?: readonly TrustedLocation[];
-  /** Methods the demo does not offer, as a companion older than them (`welcome.methods`); a draft's too. */
-  without?: readonly (Method | GraphMethod)[];
+  /** Methods the demo does not offer, as a companion older than them (`welcome.methods`). */
+  without?: readonly Method[];
   /**
    * The commit graph of every project from these commits instead of its own (the seam's contract suite lays out a
    * graph of its own); newest first, each parent by name, the first parent first.
@@ -363,7 +362,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   const mine = (author: string): boolean => author === identity?.name;
   // The git history (D71): read from the commits, HEAD and the disk the demo keeps, by the companion's rules.
   const history = gitHistory({ fail, checkPath, secret: isSecretPath, mine });
-  // The commit graph (the draft's `git.graph.*`): the same commits, a merge's other parents among them.
+  // The commit graph (`git.graph.*`): the same commits, a merge's other parents among them.
   const graph = graphMethods({ fail });
   /** The commits of the graph: the log's line, and the commits a merge took from the branch it merged. */
   const graphCommitsOf = (p: Project): GraphCommit[] => {
@@ -376,7 +375,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         mine: mine(DEMO_IDENTITY.name),
         timeMs: now() - i * 60_000,
         parents: c.parents.map(name => ({ sha: nameSha(name), dashed: false })),
-        refs: i === 0 ? [{ name: 'HEAD', kind: 'head', current: true }] : [],
+        refs: i === 0 ? [{ name: 'HEAD', kind: 'head', current: false }] : [],
       }));
     }
     const last = p.commits.length - 1;
@@ -385,7 +384,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     const refsAt = (i: number): GraphRef[] => [
       ...(i === last
         ? [
-            { name: 'HEAD', kind: 'head' as const, current: true },
+            { name: 'HEAD', kind: 'head' as const, current: false },
             { name: p.seed.branch, kind: 'local' as const, current: true },
           ]
         : []),
@@ -444,14 +443,6 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     current: p.seed.branch,
     stamp: `${p.commits.length}:${headSha(p)}`,
   });
-  const graphHandlers: { [M in GraphMethod]: (params: GraphMethods[M]['params']) => GraphMethods[M]['result'] } = {
-    'git.graph.open': params => graph.open(params, graphSourceOf(projectOf(params.project))),
-    'git.graph.rows': params => graph.rows(params, graphSourceOf(projectOf(params.project))),
-    'git.graph.find': params => graph.find(params, graphSourceOf(projectOf(params.project))),
-    'git.graph.containing': params => graph.containing(params, graphSourceOf(projectOf(params.project))),
-    'git.graph.compare': params => graph.compare(params, graphSourceOf(projectOf(params.project))),
-  };
-
   const historyOf = (p: Project): HistorySource => ({
     commits: p.commits,
     head: p.head,
@@ -929,6 +920,11 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       cancelled(opts.signal);
       return history.blockHistory(historyOf(p), params);
     },
+    'git.graph.open': params => graph.open(params, graphSourceOf(projectOf(params.project))),
+    'git.graph.rows': params => graph.rows(params, graphSourceOf(projectOf(params.project))),
+    'git.graph.find': params => graph.find(params, graphSourceOf(projectOf(params.project))),
+    'git.graph.containing': params => graph.containing(params, graphSourceOf(projectOf(params.project))),
+    'git.graph.compare': params => graph.compare(params, graphSourceOf(projectOf(params.project))),
     'git.outgoing': ({ project }) => {
       const p = projectOf(project);
       const commits = p.commits
@@ -1432,18 +1428,14 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     requestPermission: () => Promise.resolve(false),
     retry: () => undefined,
     capabilities: () => ({
-      methods: [
-        ...(Object.keys(handlers) as Method[]),
-        ...(GRAPH_METHODS as readonly string[] as readonly Method[]),
-      ].filter(m => !options.without?.includes(m)),
+      methods: (Object.keys(handlers) as Method[]).filter(m => !options.without?.includes(m)),
       historyPage: LIMITS.historyPage,
       demo: true,
     }),
     async call<M extends Method>(method: M, params: Params<M>, opts: CallOptions<M> = {}): Promise<Result<M>> {
       const handler = options.without?.includes(method)
         ? undefined
-        : ((handlers as unknown as Record<string, Handler<M> | undefined>)[method] ??
-          (graphHandlers as unknown as Record<string, Handler<M> | undefined>)[method]);
+        : (handlers as unknown as Record<string, Handler<M> | undefined>)[method];
       if (!handler) return fail('unknown-method', `unknown method ${String(method)}`, { method: String(method) });
       if (typeof params !== 'object' || params === null) fail('invalid-params', 'params must be an object');
       // The page and the demo share no objects: what comes back is a copy, as a message over a port would be.

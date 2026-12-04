@@ -1,23 +1,17 @@
-// The commit graph's five methods (the companion's draft `git.graph.*`: open, rows, find, containing, compare) for the
+// The commit graph's five methods (the contract's `git.graph.*`: open, rows, find, containing, compare) for the
 // scripted companion (./companion.mjs), over a history of its own: G-REAL (49 commits, invented but constant shas — two
 // merges, an octopus, a long edge, a branch of its own, the geometry's and the page's tables), a history by name (the
 // seam's contract suite lays out G1), an empty repository, no repository, or a chain of 200 000 commits made row by row.
 // The lanes are laid out as the companion lays them out (heads by their best label, a stack from each, colours by
 // FNV-1a of `ref:<label>` or `lane:<n>`), in date order; a window comes with 30 rows above and below; `list` takes at
 // most 16 runs; `find` takes the start of a sha; a snapshot the page outlived by a commit of its own is
-// `stale-snapshot` (`changed`), one the companion does not know `stale-snapshot` (`unknown`).
+// `stale-snapshot` (`changed`), one the companion does not know `stale-snapshot` (`unknown`). On G-REAL its answers are
+// the companion's vectors (`vectors/git.graph.*.json`) but for the commits' ids, texts, authors and times and the
+// snapshot's id (extension/src/projects/demo/graph.test.ts); the order `grouped` is laid out by date all the same.
 //
 // While the graph is G-REAL its commits are the repository's as far as the right side of the Git log goes: `git.show`
 // names them and `git.changes` between two of them lists no file; with `blameToGraph` `git.blame` gives a file's first
 // line to `f1` and its other lines to other commits of G-REAL (the commit the e2e asks the table for from the blame).
-
-export const GRAPH_METHODS = [
-  'git.graph.open',
-  'git.graph.rows',
-  'git.graph.find',
-  'git.graph.containing',
-  'git.graph.compare',
-];
 
 const MARGIN = 30;
 const LONG_EDGE_ROWS = 30;
@@ -51,7 +45,7 @@ export const G_REAL = [
     name: 'M2',
     parents: ['O', 'L1'],
     refs: [
-      { name: 'HEAD', kind: 'head', current: true },
+      { name: 'HEAD', kind: 'head', current: false },
       local('main', true),
       { name: 'v1.0', kind: 'tag', current: false },
     ],
@@ -230,7 +224,7 @@ const chainModel = total => {
     total,
     headRow: 0,
     refs: [
-      { name: 'HEAD', kind: 'head', current: true, row: 0 },
+      { name: 'HEAD', kind: 'head', current: false, row: 0 },
       { name: 'main', kind: 'local', current: true, row: 0 },
     ],
     shaAt,
@@ -243,7 +237,7 @@ const chainModel = total => {
     refsOf: r =>
       r === 0
         ? [
-            { name: 'HEAD', kind: 'head', current: true },
+            { name: 'HEAD', kind: 'head', current: false },
             { name: 'main', kind: 'local', current: true },
           ]
         : [],
@@ -267,7 +261,7 @@ const chainModel = total => {
       refs:
         r === 0
           ? [
-              { name: 'HEAD', kind: 'head', current: true },
+              { name: 'HEAD', kind: 'head', current: false },
               { name: 'main', kind: 'local', current: true },
             ]
           : [],
@@ -368,17 +362,17 @@ export const graphMethods = ctx => {
       };
     },
     'git.graph.rows': ({ project, snapshot, start, count, list }) => {
-      if ((list === undefined) === (start === undefined && count === undefined))
+      if ((list == null) === (start == null && count == null))
         throw error('invalid-params', 'one of start and count, or list', { field: 'list' });
-      if (list === undefined && (!Number.isSafeInteger(count) || count < 1 || count > MAX_WINDOW))
+      if (list == null && (!Number.isSafeInteger(count) || count < 1 || count > MAX_WINDOW))
         throw error('invalid-params', 'count is 1…200', { field: 'count' });
       if (
-        list !== undefined &&
+        list != null &&
         (!Array.isArray(list) || list.length < 1 || list.length > MAX_WINDOW || new Set(list).size !== list.length)
       )
         throw error('invalid-params', 'list is 1…200 different rows', { field: 'list' });
       snapshotOf(project, snapshot);
-      if (list !== undefined) {
+      if (list != null) {
         const sorted = list.map(r => rowIn(r, 'list')).sort((a, b) => a - b);
         // The companion checks each of the at most 16 runs against its index.
         const runs = sorted.filter((r, i) => i === 0 || sorted[i - 1] !== r - 1).length;
