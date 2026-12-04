@@ -243,7 +243,7 @@ const HexAsciiBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   const toHex = mode === 'to-hex';
   const count = (
-    <ToolMessage role="status" data-part="bytes">
+    <ToolMessage role="status" data-part="bytes" data-doc="bytes">
       {outcome.byteCount === null ? ' ' : TEXT.bytes(outcome.byteCount)}
     </ToolMessage>
   );
@@ -356,6 +356,7 @@ const HexAsciiBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
         <ToolPane label={toHex ? TEXT.panes.text : 'Hex'} htmlFor="hex-ascii-input">
           <Textarea
             id="hex-ascii-input"
+            data-doc="input"
             className={code}
             spellCheck={false}
             placeholder={toHex ? TEXT.placeholders.text : TEXT.placeholders.hex}
@@ -372,12 +373,14 @@ const HexAsciiBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
           {!toHex && count}
         </ToolPane>
         <ToolPane
+          doc="result"
           label={toHex ? 'Hex' : TEXT.panes.text}
           htmlFor="hex-ascii-output"
           actions={<CopyButton value={outcome.output} onCopied={() => take('copy')} />}>
           {/* The dump's columns line up only unwrapped: it scrolls sideways instead. */}
           <ResultField
             id="hex-ascii-output"
+            data-doc="output"
             className={code}
             spellCheck={false}
             wrap={toHex && format === 'dump' ? 'off' : undefined}
