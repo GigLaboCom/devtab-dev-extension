@@ -34,7 +34,7 @@ export type InBranches =
   | { kind: 'failed'; text: string };
 
 /** The commit's row in the table's own snapshot when the page knows it: a row that came, or the one a refresh found. */
-const knownRow = (source: ContainingSource, sha: string): number | undefined => {
+const knownRow = (source: ContainingSource, sha: string): number | null | undefined => {
   const row = source.store.rowOf(sha);
   if (row !== undefined) return row;
   const found = source.place.selectedAt.get(source.store);
@@ -43,9 +43,14 @@ const knownRow = (source: ContainingSource, sha: string): number | undefined => 
 
 /**
  * Asks which branches hold `sha`: a snapshot without filters, the row, the branches; a stale snapshot once again.
- * `known`: its row in the table's own snapshot, when the page knew it before (its store may be forgotten since).
+ * `known`: its row in the table's own snapshot, when the page knew it before (its store may be forgotten since); null:
+ * known not to be in it.
  */
-export const askContaining = async (source: ContainingSource, sha: string, known?: number): Promise<InBranches> => {
+export const askContaining = async (
+  source: ContainingSource,
+  sha: string,
+  known?: number | null,
+): Promise<InBranches> => {
   const { backend, project } = source;
   // The snapshot that went stale: opened again, once.
   let stale: string | undefined;
@@ -53,10 +58,12 @@ export const askContaining = async (source: ContainingSource, sha: string, known
     const plain = await unfilteredOf(source, stale);
     if (plain.kind === 'hidden') return { kind: 'hidden' };
     try {
+      // In the table's own snapshot the page may know the row already, or that the commit is not in it (null).
+      const at = plain.table ? (known !== undefined ? known : knownRow(source, sha)) : undefined;
       const row =
-        (plain.table ? (known ?? knownRow(source, sha)) : undefined) ??
-        (await backend.call('git.graph.find', { project, snapshot: plain.snapshot, sha })).row ??
-        null;
+        at !== undefined
+          ? at
+          : ((await backend.call('git.graph.find', { project, snapshot: plain.snapshot, sha })).row ?? null);
       if (row === null) return { kind: 'branches', branches: [], total: 0, current: plain.current };
       const { branches, total } = await backend.call('git.graph.containing', {
         project,

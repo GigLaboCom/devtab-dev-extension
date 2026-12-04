@@ -76,8 +76,11 @@ export interface TablePlace {
   height: number;
   /** The scrollTop the table of a new snapshot starts at, by the snapshot's store. */
   readonly startAt: WeakMap<RowStore, number>;
-  /** The chosen commit's row the refresh found in a new snapshot, by its store (before the row itself has come). */
-  readonly selectedAt: WeakMap<RowStore, { sha: string; row: number }>;
+  /**
+   * The chosen commit's row the refresh found in a new snapshot, by its store (before the row itself has come);
+   * null: looked for and not in it.
+   */
+  readonly selectedAt: WeakMap<RowStore, { sha: string; row: number | null }>;
 }
 
 export const createTablePlace = (): TablePlace => ({

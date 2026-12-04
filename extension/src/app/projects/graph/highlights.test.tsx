@@ -448,6 +448,26 @@ describe('which branches: cost, counted', () => {
     expect(backend.of('git.graph.find').map(c => c.params.sha)).toEqual([backend.model.row(43).sha]);
   });
 
+  it('a refresh that takes the chosen commit away: the details know it from the refresh — no find of their own', async () => {
+    const backend = fakeGraphBackend({ model: MODEL() });
+    const { rerender } = render(view(backend));
+    const table = await everyRow();
+    const f1 = backend.model.row(42).sha;
+    fireEvent.click(await arrived(table, 42));
+    await settle(() => expect(containing(backend)).toHaveLength(1));
+    // A force-push took f1 away: f2 now on c03.
+    backend.model = namedModel(
+      G_REAL.filter(c => c.name !== 'f1').map(c => (c.name === 'f2' ? { ...c, parents: ['c03'] } : c)),
+    );
+    rerender(view(backend, { status: status('b'.repeat(40)) }));
+    await settle(() => expect(document.querySelector('[data-log="selected-gone"]')).not.toBeNull());
+    await settle(() => expect(lineText()).toBe(TEXT.log.inNoBranch));
+    await idle(20);
+    // The refresh's own find of the chosen commit, and no other; nothing asked about a commit that is not there.
+    expect(backend.of('git.graph.find').map(c => c.params.sha)).toEqual([f1]);
+    expect(containing(backend)).toHaveLength(1);
+  });
+
   it('a refresh while the chosen row is out of view: its row is the one the refresh found — no find of its own', async () => {
     box = { width: 800, height: 480 };
     const backend = fakeGraphBackend({ model: chainModel(1000) });

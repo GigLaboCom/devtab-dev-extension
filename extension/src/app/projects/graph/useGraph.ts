@@ -218,7 +218,8 @@ export const useGraph = ({
         );
         if (!live) return store.invalidate();
         place.startAt.set(store, placed.scrollTop);
-        if (choice !== null && found !== null) place.selectedAt.set(store, { sha: choice, row: found });
+        if (choice !== null && (found !== null || placed.selectedGone))
+          place.selectedAt.set(store, { sha: choice, row: found });
         if (placed.selectedGone && chosen.current.selected === choice)
           (switched === 'filter' ? chosen.current.onSelectedHidden : chosen.current.onSelectedGone)();
       } else if (was) {
@@ -229,7 +230,7 @@ export const useGraph = ({
         );
         if (!live) return store.invalidate();
         place.startAt.set(store, placed.scrollTop);
-        if (was.selected !== null && placed.selectedRow !== null)
+        if (was.selected !== null && (placed.selectedRow !== null || placed.selectedGone))
           place.selectedAt.set(store, { sha: was.selected, row: placed.selectedRow });
         if (placed.selectedGone && chosen.current.selected === was.selected) chosen.current.onSelectedGone();
       }
