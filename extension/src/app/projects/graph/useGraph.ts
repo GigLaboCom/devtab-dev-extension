@@ -184,14 +184,17 @@ export const useGraph = ({
         onError: error => live && setFailed(errorLine(error, 'read', project)),
       });
       if (switched) {
+        // The row found is kept for the commit's details (which branches hold it): they need no find of their own.
+        let found: number | null = null;
         const placed = await placeSwitched(
           choice,
           opened.rows,
           place.height,
-          async sha => (await backend.call('git.graph.find', { project, snapshot, sha })).row ?? null,
+          async sha => (found = (await backend.call('git.graph.find', { project, snapshot, sha })).row ?? null),
         );
         if (!live) return store.invalidate();
         place.startAt.set(store, placed.scrollTop);
+        if (choice !== null && found !== null) place.selectedAt.set(store, { sha: choice, row: found });
         if (placed.selectedGone && chosen.current.selected === choice) chosen.current.onSelectedGone();
       } else if (was) {
         const placed = await placeAfter(
