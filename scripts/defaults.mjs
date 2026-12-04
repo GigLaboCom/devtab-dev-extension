@@ -255,6 +255,10 @@ const budgets = {
   historyGaps: budget('extension/src/app/projects/HistoryPanel.tsx', 'GAPS_SHOWN'),
   logPage: budget('extension/src/app/projects/CommitsPanel.tsx', 'LOG_PAGE'),
   logFilterPause: budget('extension/src/app/projects/CommitsPanel.tsx', 'FILTER_PAUSE_MS'),
+  branchFavourites: (/FAVOURITES[^=]*=\s*\[([^\]]*)\]/.exec(src('extension/src/app/projects/branches.ts'))?.[1] ?? '')
+    .split(',')
+    .map(s => s.trim().replace(/^'|'$/g, ''))
+    .filter(Boolean),
   lastSeenKey: /LAST_SEEN_PREFIX = '([^']+)'/.exec(src('extension/src/projects/lastSeen.ts'))?.[1] ?? '',
   installKey: /COMPANION_INSTALL_KEY = '([^']+)'/.exec(src('extension/src/projects/companionInstall.ts'))?.[1] ?? '',
   companionAttach: (
@@ -953,6 +957,11 @@ out.push(
         'Projects: Git log — фильтр по тексту и автору спрашивается после паузы в наборе (Enter — сразу)',
         `${budgets.logFilterPause} мс`,
         '`extension/src/app/projects/CommitsPanel.tsx`',
+      ],
+      [
+        'Projects: меню веток (D73) — избранные ветки, сразу после текущей в своей группе',
+        budgets.branchFavourites.map(name => `\`${name}\``).join(', '),
+        '`extension/src/app/projects/branches.ts`',
       ],
       [
         'Projects: разрывы истории («компаньон не работал с … по …») — показано не больше',
