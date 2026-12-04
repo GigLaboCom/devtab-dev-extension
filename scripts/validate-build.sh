@@ -59,6 +59,9 @@
 #   20  the Pro notices as their root chooses (extension/src/proNotice/index.ts as written, or the DEVTAB_VARIANT the
 #       build was made with; scripts/pro-notice-config.mjs): a build of the popover (`proNotice:popover`) holds every
 #       one of the popover's words, any other build — the default one — none of them in any file
+#   21  the tools' documentation (D74) stays out of the build: no file of packages/tools/ui/<id>/docs/ or of the facts'
+#       export tool-docs/ by place or name, and none of their text, their locks' hashes or the export's mark in any
+#       file (scripts/docs-out-of-build.mjs)
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
@@ -1095,6 +1098,24 @@ elif [ ${#POPOVER_FOUND[@]} -gt 0 ]; then
     printf '  - %s\n' "${POPOVER_FOUND[@]}"
 else
     pass "Check 20: no popover in the build, as '$PRO_NOTICE' chooses — none of its $POPOVER_TOTAL words in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
+fi
+
+# Check 21: the tools' documentation stays out of the build (D74: tours, pages, fixtures, snapshots, locks and the
+# facts' export are developer files) — by place and name, and by content (scripts/docs-out-of-build.mjs)
+echo "Check 21: The tools' documentation (packages/tools/ui/*/docs, tool-docs/) is not in the build..."
+DOCS_JSON="$(node "$ROOT/scripts/docs-out-of-build.mjs" "$INSPECT_DIR" --root="$ROOT")" || DOCS_JSON=""
+if [ -z "$DOCS_JSON" ]; then
+    fail "Check 21: scripts/docs-out-of-build.mjs failed"
+else
+    DOCS_BY_NAME=$(jq -r '.byName | length' <<<"$DOCS_JSON")
+    DOCS_BY_CONTENT=$(jq -r '.byContent | length' <<<"$DOCS_JSON")
+    if [ "$DOCS_BY_NAME" -gt 0 ] || [ "$DOCS_BY_CONTENT" -gt 0 ]; then
+        fail "Check 21: the tools' documentation is in the build — $DOCS_BY_NAME file(s) by name, $DOCS_BY_CONTENT piece(s) of its text:"
+        jq -r '.byName[] | "  - file: \(.)"' <<<"$DOCS_JSON" | head -10
+        jq -r '.byContent[] | "  - text \"\(.fragment)\" in \(.in | join(", "))"' <<<"$DOCS_JSON" | head -10
+    else
+        pass "Check 21: none of the $(jq -r '.files' <<<"$DOCS_JSON") documentation file(s) by place or name, none of their $(jq -r '.fragments' <<<"$DOCS_JSON") pieces of text and $(jq -r '.hashes' <<<"$DOCS_JSON") mark(s) in any file of the build"
+    fi
 fi
 
 # Summary
