@@ -1,0 +1,93 @@
+# The JSON Query tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 2 (main: the bookstore of RFC 9535 §1.5, figure 1, in
+# fixtures/bookstore.json) and 4 (exact: numbers past double's precision) of the tool's specification §2.
+version: 1
+tool: json-query
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: document
+        do: paste
+        at: ui:fields.document
+        fixture: bookstore.json
+        hold: 3400
+      - id: query
+        do: paste
+        at: ui:fields.query
+        text: $.store.book[*].author
+        expect:
+          - at: doc:status
+            says: ui:count.results
+            with:
+              count: 4
+          - at:
+              at: ui:options.copyPath
+              with: { number: '4' }
+            state: visible
+        focus: ui:fields.results
+        shot: authors
+        hold: 5000
+      - id: filter
+        do: paste
+        at: ui:fields.query
+        text: $..book[?@.price < 10].title
+        expect:
+          - at: doc:status
+            says: ui:count.results
+            with:
+              count: 2
+          - at:
+              at: ui:options.copyPath
+              with: { number: '3' }
+            state: hidden
+        focus: ui:fields.results
+        shot: filtered
+        hold: 5200
+      - id: copy
+        do: click
+        at: ui:options.copyValues
+        expect:
+          - copied: |-
+              [
+                "Sayings of the Century",
+                "Moby Dick"
+              ]
+        hold: 4000
+  - id: exact
+    steps:
+      - id: document
+        do: paste
+        at: ui:fields.document
+        text: '{"a":[{"n":12345678901234567890},{"n":12345678901234567891}]}'
+        hold: 3400
+      - id: query
+        do: paste
+        at: ui:fields.query
+        text: $.a[?@.n == 12345678901234567891].n
+        expect:
+          - at: doc:status
+            says: ui:count.results
+            with:
+              count: 1
+          - at: doc:document-note
+            says: ui:notes.inexact
+            with:
+              count: 2
+        shot: exact
+        hold: 6000
+      - id: copy
+        do: click
+        at: ui:options.copyValues
+        expect:
+          - copied: |-
+              [
+                12345678901234567891
+              ]
+        hold: 4400

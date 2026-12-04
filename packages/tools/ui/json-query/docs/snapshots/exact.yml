@@ -1,0 +1,31 @@
+- text: Query
+- textbox "Query":
+  - /placeholder: $.store.book[?@.price < 10].title
+  - text: $.a[?@.n == 12345678901234567891].n
+- paragraph: "JSONPath as RFC 9535 defines it: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value()."
+- status
+- status: 1 result
+- text: Document
+- textbox "Document":
+  - /placeholder: "{\"store\": {\"book\": [{\"title\": \"Sayings of the Century\", \"price\": 8.95}]}}"
+  - text: "{\"a\":[{\"n\":12345678901234567890},{\"n\":12345678901234567891}]}"
+- status: "2 numbers are kept as written and compared exactly: JSON.parse in JavaScript would change them."
+- text: Results
+- button "Copy values"
+- button "Copy paths"
+- table "Results":
+  - rowgroup:
+    - row "# Path Value Copy":
+      - columnheader "#"
+      - columnheader "Path"
+      - columnheader "Value"
+      - columnheader "Copy"
+  - rowgroup:
+    - row "1 $['a'][1]['n'] 12345678901234567891 Copy path 1 Copy value 1":
+      - cell "1"
+      - cell "$['a'][1]['n']"
+      - cell "12345678901234567891"
+      - cell "Copy path 1 Copy value 1":
+        - button "Copy path 1"
+        - button "Copy value 1"
+- status
