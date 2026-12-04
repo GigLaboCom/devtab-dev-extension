@@ -17,6 +17,11 @@ export const PopoverTrigger = (props: ComponentProps<typeof PopoverPrimitive.Tri
   <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 );
 
+/** Where the popover stands when no button opens it (a row of a table chosen with the keys). */
+export const PopoverAnchor = (props: ComponentProps<typeof PopoverPrimitive.Anchor>): ReactElement => (
+  <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />
+);
+
 export const PopoverContent = ({
   className,
   align = 'center',
