@@ -1,0 +1,88 @@
+# The String Escape tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 6 and 1 of the tool's specification §2: text escaped for a JSON
+# string, non-ASCII written as \u, Swap back to the text (main); an unfinished \u escape in Unescape mode (unescape).
+# JSON is the default dialect: the tours stay in it (the dialects' names are not catalogue words, so a tour cannot pick
+# one).
+version: 1
+tool: backslash-escape
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: |-
+          Total: 5 €
+          Say "hi"
+        expect:
+          - at: ui:panes.result
+            value: 'Total: 5 €\nSay \"hi\"'
+        shot: escaped
+        hold: 6400
+      - id: ascii
+        do: click
+        at: ui:options.nonAscii
+        expect:
+          - at: ui:options.nonAscii
+            state: checked
+          - at: ui:panes.result
+            value: 'Total: 5 \u20ac\nSay \"hi\"'
+        focus: doc:pane.result
+        shot: ascii
+        hold: 4000
+      - id: swap
+        do: click
+        at: ui:options.swap
+        expect:
+          - at: ui:options.unescape
+            state: checked
+          - at: ui:panes.input
+            value: 'Total: 5 \u20ac\nSay \"hi\"'
+          - at: ui:panes.result
+            value: |-
+              Total: 5 €
+              Say "hi"
+        focus: doc:pane.result
+        shot: swapped
+        hold: 6400
+  - id: unescape
+    steps:
+      - id: mode
+        do: click
+        at: ui:options.unescape
+        silent: true
+        expect:
+          - at: ui:options.unescape
+            state: checked
+      - id: broken
+        do: paste
+        at: ui:panes.input
+        text: 'Request failed:\n\tcaf\u00e'
+        expect:
+          - at: doc:status
+            says: ui:messages.errorAt
+            with:
+              line: 1
+              column: 23
+              message: ui:errors.u4
+          - at: ui:panes.result
+            value: ''
+        shot: error
+        hold: 6000
+      - id: fix
+        do: type
+        at: ui:panes.input
+        text: '9'
+        expect:
+          - at: ui:panes.result
+            value: "Request failed:\n\tcafé"
+        focus: doc:pane.result
+        shot: unescaped
+        hold: 4500

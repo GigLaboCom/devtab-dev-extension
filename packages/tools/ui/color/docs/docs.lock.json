@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "tool": "color",
+  "facts": "e05677c576ea501c",
+  "tours": {
+    "main": {
+      "source": "8097792f3d534546",
+      "checkpoints": {
+        "converted": "1fbed0be99dc0b34",
+        "contrast": "54d07d8643a05a22"
+      }
+    },
+    "contrast": {
+      "source": "139d536129b98612",
+      "checkpoints": {
+        "contrast-fail": "d166042e024a04ea",
+        "contrast-pass": "cf6e13c2ea368465"
+      }
+    },
+    "gamut": {
+      "source": "7fa350404fbc18e7",
+      "checkpoints": {
+        "gamut": "9421e3ec046dd0d5"
+      }
+    }
+  },
+  "pages": {
+    "en": {
+      "front": "1ae6e138dd2fc2ef",
+      "sections": {
+        "_top": {
+          "text": "fbec952e61f8d33d",
+          "refs": "497d98224b740cfb"
+        },
+        "how": {
+          "text": "ff11b792fe54e8af",
+          "refs": "f0b22c32508c7343"
+        },
+        "steps": {
+          "text": "42aebbd4429e6d2a",
+          "refs": "893161257e248e77"
+        },
+        "limits": {
+          "text": "2378afb4fd3d0607",
+          "refs": "93b6571506e69d04"
+        },
+        "privacy": {
+          "text": "30f2b5a4b1ffe292",
+          "refs": "4650a78357f15afb"
+        },
+        "new-tab": {
+          "text": "0ec3284bedd6dc44",
+          "refs": "241a95032ba48577"
+        },
+        "related": {
+          "text": "a80875a5ef6ed01d",
+          "refs": "7f8b85dbb5bbf36c"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,81 @@
+# The Case Converter's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 2 (main) and 3 (lines) of the tool's specification §2. The forms'
+# names (camelCase, snake_case…) are the logic's, not catalogue words: their rows are reached through their Copy buttons
+# («Copy {name}»; off while the form is empty), and the values are checked by what Copy puts on the clipboard and by the
+# text snapshots (a read-only field's value is not its text, so `says` on the group «Cases» cannot see it).
+version: 1
+tool: case
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.text
+        text: XMLHttpRequest
+        expect:
+          - at:
+              at: ui:messages.copy
+              with:
+                name: kebab-case
+            state: enabled
+        shot: converted
+        hold: 5600
+      - id: title
+        do: show
+        at:
+          at: ui:messages.copy
+          with:
+            name: Title Case
+        zoom: 1.4
+        hold: 5800
+      - id: copy
+        do: click
+        at:
+          at: ui:messages.copy
+          with:
+            name: kebab-case
+        expect:
+          - copied: xml-http-request
+          - at:
+              at: ui:messages.copied
+              with:
+                name: kebab-case
+            state: visible
+        shot: copied
+        hold: 3600
+  - id: lines
+    steps:
+      - id: paste
+        do: paste
+        at: ui:panes.text
+        text: |-
+          firstName
+          last_name
+          date-of-birth
+        expect:
+          - at:
+              at: ui:messages.copy
+              with:
+                name: snake_case
+            state: enabled
+        shot: lines
+        hold: 6200
+      - id: copy
+        do: click
+        at:
+          at: ui:messages.copy
+          with:
+            name: snake_case
+        expect:
+          - copied: |-
+              first_name
+              last_name
+              date_of_birth
+        hold: 3600

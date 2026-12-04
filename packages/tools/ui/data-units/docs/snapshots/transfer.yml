@@ -1,0 +1,43 @@
+- radiogroup "Task":
+  - radio "Convert"
+  - radio "Transfer time" [checked]
+  - radio "Config suffixes"
+- text: Read KB, MB, GB as
+- radiogroup "Read KB, MB, GB as":
+  - radio "Decimal (1000)" [checked]
+  - radio "Binary (1024)"
+- text: Digits
+- combobox "Digits": Exact
+- text: Solve for
+- radiogroup "Solve for":
+  - radio "Time" [checked]
+  - radio "Rate"
+  - radio "Size"
+- text: Size
+- textbox "Size":
+  - /placeholder: 4.7 GB
+  - text: 4.7 GB
+- status:
+  - paragraph: "GB is read as decimal: 1 GB = 1,000,000,000 bytes (SI). As binary (JEDEC, Windows), 4.7 GB is 5,046,586,572.8 bytes."
+- text: Rate
+- textbox "Rate":
+  - /placeholder: 100 Mbps
+  - text: 100 Mbps
+- status:
+  - paragraph: "Mbps is read as decimal: 1 Mbps = 1,000,000 bits per second (SI). As binary (JEDEC, Windows), 100 Mbps is 104,857,600 bits per second."
+- text: Overhead
+- textbox "Overhead":
+  - /placeholder: "0"
+- text: "%"
+- paragraph: Share of the rate lost to protocol overhead (headers, retransmits); leave empty if unknown.
+- status
+- group "Transfer time":
+  - text: Time
+  - status "Time": 6 minutes 16 seconds
+  - button "Copy time"
+  - text: Seconds
+  - status "Seconds": "376"
+  - button "Copy seconds"
+  - text: h:mm:ss
+  - status "h:mm:ss": 0:06:16
+  - button "Copy h:mm:ss"

@@ -1,0 +1,45 @@
+- text: Text
+- textbox "Text":
+  - /placeholder: Paste names or text, one per line
+  - text: firstName last_name date-of-birth
+- status: Each line is converted on its own. Words split at spaces, punctuation, _ - . / and at case changes.
+- group "Cases":
+  - text: camelCase
+  - textbox "camelCase": firstName lastName dateOfBirth
+  - button "Copy camelCase": Copy
+  - text: PascalCase
+  - textbox "PascalCase": FirstName LastName DateOfBirth
+  - button "Copy PascalCase": Copy
+  - text: snake_case
+  - textbox "snake_case": first_name last_name date_of_birth
+  - button "Copy snake_case": Copy
+  - text: CONSTANT_CASE
+  - textbox "CONSTANT_CASE": FIRST_NAME LAST_NAME DATE_OF_BIRTH
+  - button "Copy CONSTANT_CASE": Copy
+  - text: kebab-case
+  - textbox "kebab-case": first-name last-name date-of-birth
+  - button "Copy kebab-case": Copy
+  - text: UPPER-KEBAB-CASE
+  - textbox "UPPER-KEBAB-CASE": FIRST-NAME LAST-NAME DATE-OF-BIRTH
+  - button "Copy UPPER-KEBAB-CASE": Copy
+  - text: Train-Case
+  - textbox "Train-Case": First-Name Last-Name Date-Of-Birth
+  - button "Copy Train-Case": Copy
+  - text: dot.case
+  - textbox "dot.case": first.name last.name date.of.birth
+  - button "Copy dot.case": Copy
+  - text: path/case
+  - textbox "path/case": first/name last/name date/of/birth
+  - button "Copy path/case": Copy
+  - text: Title Case
+  - textbox "Title Case": First Name Last Name Date of Birth
+  - button "Copy Title Case": Copy
+  - text: Sentence case
+  - textbox "Sentence case": First name Last name Date of birth
+  - button "Copy Sentence case": Copy
+  - text: lower case
+  - textbox "lower case": firstname last_name date-of-birth
+  - button "Copy lower case": Copy
+  - text: UPPER CASE
+  - textbox "UPPER CASE": FIRSTNAME LAST_NAME DATE-OF-BIRTH
+  - button "Copy UPPER CASE": Copy

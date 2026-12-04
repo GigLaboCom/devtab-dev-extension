@@ -1,0 +1,26 @@
+- radiogroup "Direction":
+  - radio "Decompress" [checked]
+  - radio "Compress"
+- text: Format
+- combobox "Format": brotli
+- button "Clear"
+- text: Input
+- radiogroup "Input encoding":
+  - radio "Base64" [checked]
+  - radio "Hex"
+  - radio "File"
+- textbox "Input":
+  - /placeholder: H4sIAAAAAAAA/…
+  - text: CwKAaGVsbG8D
+- status
+- status
+- text: Result
+- radiogroup "View":
+  - radio "Text" [checked]
+  - radio "Hex"
+  - radio "Base64"
+- button "Copy"
+- button "Save"
+- textbox "Result": hello
+- status
+- status: "brotli · 9 bytes → 5 bytes · ratio 0.56 : 1"

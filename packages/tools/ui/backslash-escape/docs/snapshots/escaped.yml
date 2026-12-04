@@ -1,0 +1,19 @@
+- radiogroup "Mode":
+  - radio "Escape" [checked]
+  - radio "Unescape"
+- text: Dialect
+- combobox "Dialect": JSON
+- checkbox "Escape non-ASCII"
+- text: Escape non-ASCII
+- checkbox "With quotes"
+- text: With quotes
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Text to escape
+  - text: "Total: 5 € Say \"hi\""
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": "Total: 5 €\\nSay \\\"hi\\\""
+- status

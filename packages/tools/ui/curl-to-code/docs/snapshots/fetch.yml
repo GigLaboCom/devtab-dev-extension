@@ -1,0 +1,12 @@
+- text: Target
+- combobox "Target": JavaScript (fetch)
+- text: curl command
+- textbox "curl command":
+  - /placeholder: "curl https://example.com/users -H 'Accept: application/json'"
+  - text: "curl https://api.example.com/users -H 'Content-Type: application/json' -d '{\"name\":\"Ada\"}'"
+- status
+- text: Code
+- button "Copy"
+- textbox "Code": "const response = await fetch('https://api.example.com/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{\"name\":\"Ada\"}' });"
+- status
+- paragraph: "Nothing is sent: the command is read in this tab and the code is never run. Commands are not kept (no master password)."

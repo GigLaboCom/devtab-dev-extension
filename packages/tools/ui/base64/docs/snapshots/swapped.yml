@@ -1,0 +1,14 @@
+- radiogroup "Direction":
+  - radio "Encode"
+  - radio "Decode" [checked]
+- paragraph: Accepts standard and URL-safe alphabets, with or without padding.
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Base64 to decode
+  - text: c3ViamVjdHM_X2Q
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": subjects?_d
+- status

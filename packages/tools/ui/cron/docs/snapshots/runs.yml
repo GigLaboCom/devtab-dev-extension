@@ -1,0 +1,64 @@
+- text: Expression
+- textbox "Expression":
+  - /placeholder: 0 9 * * 1-5
+  - text: 0 9 * * 1-5
+- status:
+  - paragraph: "Read as: Unix cron (5 fields)"
+- text: Dialect
+- combobox "Dialect": Auto
+- text: Time zone
+- combobox "Time zone": UTC
+- text: Runs
+- combobox "Runs": "10"
+- paragraph: At 09:00, Monday through Friday
+- button "Copy description"
+- status
+- text: Next runs in UTC
+- button "Copy runs"
+- table "Next runs in UTC":
+  - rowgroup:
+    - row "When In Note":
+      - columnheader "When"
+      - columnheader "In"
+      - columnheader "Note"
+  - rowgroup:
+    - row "Fri 2026-11-20 09:00 UTC in 14 hours":
+      - cell "Fri 2026-11-20 09:00 UTC"
+      - cell "in 14 hours"
+      - cell
+    - row "Mon 2026-11-23 09:00 UTC in 3 days":
+      - cell "Mon 2026-11-23 09:00 UTC"
+      - cell "in 3 days"
+      - cell
+    - row "Tue 2026-11-24 09:00 UTC in 4 days":
+      - cell "Tue 2026-11-24 09:00 UTC"
+      - cell "in 4 days"
+      - cell
+    - row "Wed 2026-11-25 09:00 UTC in 5 days":
+      - cell "Wed 2026-11-25 09:00 UTC"
+      - cell "in 5 days"
+      - cell
+    - row "Thu 2026-11-26 09:00 UTC in 6 days":
+      - cell "Thu 2026-11-26 09:00 UTC"
+      - cell "in 6 days"
+      - cell
+    - row "Fri 2026-11-27 09:00 UTC in 7 days":
+      - cell "Fri 2026-11-27 09:00 UTC"
+      - cell "in 7 days"
+      - cell
+    - row "Mon 2026-11-30 09:00 UTC in 10 days":
+      - cell "Mon 2026-11-30 09:00 UTC"
+      - cell "in 10 days"
+      - cell
+    - row "Tue 2026-12-01 09:00 UTC in 11 days":
+      - cell "Tue 2026-12-01 09:00 UTC"
+      - cell "in 11 days"
+      - cell
+    - row "Wed 2026-12-02 09:00 UTC in 12 days":
+      - cell "Wed 2026-12-02 09:00 UTC"
+      - cell "in 12 days"
+      - cell
+    - row "Thu 2026-12-03 09:00 UTC in 13 days":
+      - cell "Thu 2026-12-03 09:00 UTC"
+      - cell "in 13 days"
+      - cell

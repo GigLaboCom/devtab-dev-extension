@@ -1,0 +1,30 @@
+- radiogroup "Direction":
+  - radio "Decompress" [checked]
+  - radio "Compress"
+- text: Format
+- combobox "Format": Auto — from the first bytes
+- button "Clear"
+- text: Input
+- radiogroup "Input encoding":
+  - radio "Base64" [checked]
+  - radio "Hex"
+  - radio "File"
+- textbox "Input":
+  - /placeholder: H4sIAAAAAAAA/…
+  - text: H4sIAAAAAAAAA8tIzcnJBwCGphA2BQAAAA==
+- status
+- status
+- text: Result
+- radiogroup "View":
+  - radio "Text" [checked]
+  - radio "Hex"
+  - radio "Base64"
+- button "Copy"
+- button "Save"
+- textbox "Result": hello
+- status
+- status: "gzip (recognised by 1f 8b) · 25 bytes → 5 bytes · ratio 0.20 : 1"
+- term: Modified
+- definition: not set
+- term: Operating system
+- definition: Unix (3)

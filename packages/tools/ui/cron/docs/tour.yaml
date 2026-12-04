@@ -1,0 +1,74 @@
+# The Cron tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 (main), 2 (dayOr) and 8 (crontab) of the tool's specification §2,
+# with its «now»: Thursday 2026-11-19 18:30:00 UTC. The film moves the clock by frames: the first run (Friday 09:00) is
+# 14.5 hours away, so «in 14 hours» stays true for its whole length.
+version: 1
+tool: cron
+env:
+  clock: '2026-11-19T18:30:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: expression
+        do: paste
+        at: { at: 'ui:options.expression', role: textbox }
+        text: 0 9 * * 1-5
+        expect:
+          - at: doc:description
+            state: visible
+          - at: { at: 'ui:runs.label', with: { zone: UTC } }
+            state: visible
+        focus: doc:description
+        shot: explained
+        hold: 6800
+      - id: runs
+        do: show
+        at: { at: 'ui:runs.label', with: { zone: UTC } }
+        shot: runs
+        hold: 6000
+      - id: copy
+        do: click
+        at: ui:buttons.copyRuns
+        expect:
+          - copied: |-
+              2026-11-20T09:00:00+00:00
+              2026-11-23T09:00:00+00:00
+              2026-11-24T09:00:00+00:00
+              2026-11-25T09:00:00+00:00
+              2026-11-26T09:00:00+00:00
+              2026-11-27T09:00:00+00:00
+              2026-11-30T09:00:00+00:00
+              2026-12-01T09:00:00+00:00
+              2026-12-02T09:00:00+00:00
+              2026-12-03T09:00:00+00:00
+        hold: 4000
+  - id: dayOr
+    steps:
+      - id: both
+        do: paste
+        at: { at: 'ui:options.expression', role: textbox }
+        text: 0 0 1 * MON
+        expect:
+          - at: doc:notes
+            says: ui:notes.or
+        focus: doc:notes
+        shot: day-or
+        hold: 5800
+  - id: crontab
+    steps:
+      - id: line
+        do: paste
+        at: { at: 'ui:options.expression', role: textbox }
+        text: 0 3 * * * /usr/local/bin/backup.sh
+        expect:
+          - at: doc:status
+            says: ui:readAs.line
+            with: { text: 'ui:readAs.crontab' }
+        focus: doc:status
+        shot: crontab
+        hold: 6600

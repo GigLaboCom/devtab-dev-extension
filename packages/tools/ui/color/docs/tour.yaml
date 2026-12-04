@@ -1,0 +1,80 @@
+# The Color tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 3 (main), 3 (contrast) and 2 (gamut) of the tool's
+# specification §2. Nothing depends on the time; the clock is fixed only so a run is the same.
+version: 1
+tool: color
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: color
+        do: paste
+        at: { at: 'ui:panes.color', role: textbox }
+        text: '#ff8800'
+        expect:
+          - at: { at: 'ui:swatch.plain', with: { hex: '#ff8800' } }
+            state: visible
+          - at: ui:table.formats
+            says: oklch(74.42% 0.1812 56.46)
+        focus: ui:table.formats
+        shot: converted
+        hold: 6800
+      - id: copy
+        do: click
+        at: { at: 'kit:copy.copyName', with: { name: OKLCH }, role: button }
+        expect:
+          - copied: oklch(74.42% 0.1812 56.46)
+        hold: 3600
+      - id: background
+        do: paste
+        at: { at: 'ui:options.background', role: textbox }
+        text: '#000000'
+        expect:
+          - at: doc:ratio
+            says: '8.77:1'
+        focus: doc:ratio
+        shot: contrast
+        hold: 5800
+  - id: contrast
+    steps:
+      - id: grey
+        do: paste
+        at: { at: 'ui:panes.color', role: textbox }
+        text: '#777777'
+        expect:
+          - at: doc:ratio
+            says: '4.47:1'
+        focus: doc:ratio
+        shot: contrast-fail
+        hold: 6900
+      - id: darker
+        do: paste
+        at: { at: 'ui:panes.color', role: textbox }
+        text: '#767676'
+        expect:
+          - at: doc:ratio
+            says: '4.54:1'
+        focus: doc:ratio
+        shot: contrast-pass
+        hold: 5200
+  - id: gamut
+    steps:
+      - id: wide
+        do: paste
+        at: { at: 'ui:panes.color', role: textbox }
+        text: oklch(70% 0.4 150)
+        expect:
+          - at: doc:gamut
+            says: ui:messages.gamutOut
+            with: { hex: '#00c248', clipped: '#00d600' }
+          - at: { at: 'ui:swatch.split', with: { written: oklch(0.7 0.4 150), hex: '#00c248' } }
+            state: visible
+        focus: doc:gamut
+        shot: gamut
+        hold: 8400

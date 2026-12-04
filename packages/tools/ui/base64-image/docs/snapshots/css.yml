@@ -1,0 +1,26 @@
+- radiogroup "Direction":
+  - radio "Encode" [checked]
+  - radio "Decode"
+- text: Output
+- combobox "Output": CSS url()
+- button "Clear"
+- text: Image Drop an image here, paste it, or
+- button "Choose image"
+- paragraph: PNG, JPEG, GIF, WebP, AVIF, BMP, ICO or SVG, up to 10 MiB
+- img "Preview of logo.png"
+- term: Type
+- definition: PNG (image/png)
+- term: Dimensions
+- definition: 32 × 32
+- term: Size
+- definition: 136 bytes
+- term: Base64 length
+- definition: 184 characters
+- term: File
+- definition: logo.png
+- status
+- text: Result
+- button "Copy"
+- button "Save"
+- textbox "Result": url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAQMAAABJtOi3AAAABlBMVEX///8lY+sSTFThAAAAPUlEQVR42mNgQAPyP4BE/T8g8f8/AwPz//8HIAT7//8PGPj///8AIeT///9BGoHQCzYKYTLYIoiVYMtRAABhDUS5hb7kUgAAAABJRU5ErkJggg==")
+- status

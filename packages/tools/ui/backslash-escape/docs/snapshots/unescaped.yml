@@ -1,0 +1,17 @@
+- radiogroup "Mode":
+  - radio "Escape"
+  - radio "Unescape" [checked]
+- text: Dialect
+- combobox "Dialect": JSON
+- checkbox "With quotes"
+- text: With quotes
+- button "Swap"
+- text: Input
+- textbox "Input":
+  - /placeholder: Text with \n, \" and other escapes
+  - text: Request failed:\n\tcaf\u00e9
+- status
+- text: Result
+- button "Copy"
+- textbox "Result": "Request failed: café"
+- status

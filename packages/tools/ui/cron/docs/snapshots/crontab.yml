@@ -1,0 +1,64 @@
+- text: Expression
+- textbox "Expression":
+  - /placeholder: 0 9 * * 1-5
+  - text: 0 3 * * * /usr/local/bin/backup.sh
+- status:
+  - paragraph: "Read as: crontab line — the command after the 5th field is ignored"
+- text: Dialect
+- combobox "Dialect": Auto
+- text: Time zone
+- combobox "Time zone": UTC
+- text: Runs
+- combobox "Runs": "10"
+- paragraph: At 03:00
+- button "Copy description"
+- status
+- text: Next runs in UTC
+- button "Copy runs"
+- table "Next runs in UTC":
+  - rowgroup:
+    - row "When In Note":
+      - columnheader "When"
+      - columnheader "In"
+      - columnheader "Note"
+  - rowgroup:
+    - row "Fri 2026-11-20 03:00 UTC in 8 hours":
+      - cell "Fri 2026-11-20 03:00 UTC"
+      - cell "in 8 hours"
+      - cell
+    - row "Sat 2026-11-21 03:00 UTC in 1 day":
+      - cell "Sat 2026-11-21 03:00 UTC"
+      - cell "in 1 day"
+      - cell
+    - row "Sun 2026-11-22 03:00 UTC in 2 days":
+      - cell "Sun 2026-11-22 03:00 UTC"
+      - cell "in 2 days"
+      - cell
+    - row "Mon 2026-11-23 03:00 UTC in 3 days":
+      - cell "Mon 2026-11-23 03:00 UTC"
+      - cell "in 3 days"
+      - cell
+    - row "Tue 2026-11-24 03:00 UTC in 4 days":
+      - cell "Tue 2026-11-24 03:00 UTC"
+      - cell "in 4 days"
+      - cell
+    - row "Wed 2026-11-25 03:00 UTC in 5 days":
+      - cell "Wed 2026-11-25 03:00 UTC"
+      - cell "in 5 days"
+      - cell
+    - row "Thu 2026-11-26 03:00 UTC in 6 days":
+      - cell "Thu 2026-11-26 03:00 UTC"
+      - cell "in 6 days"
+      - cell
+    - row "Fri 2026-11-27 03:00 UTC in 7 days":
+      - cell "Fri 2026-11-27 03:00 UTC"
+      - cell "in 7 days"
+      - cell
+    - row "Sat 2026-11-28 03:00 UTC in 8 days":
+      - cell "Sat 2026-11-28 03:00 UTC"
+      - cell "in 8 days"
+      - cell
+    - row "Sun 2026-11-29 03:00 UTC in 9 days":
+      - cell "Sun 2026-11-29 03:00 UTC"
+      - cell "in 9 days"
+      - cell
