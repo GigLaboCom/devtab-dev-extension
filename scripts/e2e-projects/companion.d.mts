@@ -10,6 +10,7 @@ export declare const OPEN_FILE_METHODS: string[];
 export declare const LOG_METHODS: string[];
 export declare const SCRATCH_METHODS: string[];
 export declare const GIT_HISTORY_METHODS: string[];
+export declare const BRANCH_METHODS: string[];
 export declare const SYMBOL_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
 export declare const HOSTILE_STRINGS: Record<'name' | 'branch' | 'file' | 'label' | 'line', string>;
@@ -185,4 +186,6 @@ export declare const createCompanion: (options?: {
     | { name: string; parents: readonly string[]; refs?: { name: string; kind: string; current: boolean }[] }[];
   /** A file's blame given to G-REAL's commits. */
   graphBlame?: boolean;
+  /** Branches (D73): a companion with `git.checkout`, `git.createBranch`, `git.renameBranch`, `git.deleteBranch`. */
+  branches?: boolean;
 }) => ScriptedCompanion;

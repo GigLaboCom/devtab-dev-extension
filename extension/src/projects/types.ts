@@ -142,6 +142,13 @@ export type GraphCompared = Contract.GitGraphCompare;
 /** The graph's limits the companion announced (`welcome.limits`), each absent when it did not. */
 export type GraphLimits = Partial<Pick<Contract.AnnouncedLimits, 'maxGraphWindow' | 'graphLongEdgeRows'>>;
 
+/** Branches (D73): one branch of `git.refs`, and what a switch, a new branch, a rename and a delete answer. */
+export type GitBranch = Contract.GitBranch;
+export type CheckedOut = Contract.CheckedOut;
+export type BranchCreated = Contract.BranchCreated;
+export type BranchRenamed = Contract.BranchRenamed;
+export type BranchDeleted = Contract.BranchDeleted;
+
 // ---- the methods ------------------------------------------------------------------------------------------------
 
 /** Every method of the first version: the contract's. */
@@ -170,6 +177,10 @@ export const WRITE_METHODS: readonly Method[] = [
   'git.push',
   'git.fetch',
   'git.pull',
+  'git.checkout',
+  'git.createBranch',
+  'git.renameBranch',
+  'git.deleteBranch',
   'history.restore',
 ];
 

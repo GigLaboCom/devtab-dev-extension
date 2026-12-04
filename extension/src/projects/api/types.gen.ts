@@ -425,6 +425,35 @@ export interface GitFileChange {
 /** How a file changed between two revisions. */
 export type GitChange = 'added' | 'modified' | 'deleted' | 'renamed';
 
+/** `git.checkout` parameters. */
+export interface CheckoutParams {
+  /** The branch as `git.refs` names it: a local `feature`, or with `remote` a remote's `origin/feature`. */
+  branch: string;
+  /** With `remote`: the local branch's name; without it, the remote branch's name without its remote (`origin/feature` → `feature`). */
+  name?: string | null;
+  project: string;
+  /** `branch` is a remote's branch: switch to a local branch that tracks it, made when there is none. */
+  remote?: boolean;
+}
+
+/** `git.checkout`: the branch checked out. */
+export interface CheckedOut {
+  /** As `project.state.ahead`, after the switch. */
+  ahead: number;
+  /** As `project.state.behind`, after the switch. */
+  behind: number;
+  /** The local branch now checked out. */
+  branch: string;
+  /** A local branch tracking the remote one was made. */
+  created: boolean;
+  /** The files changed on disk (0 when the branch was already checked out). */
+  files: number;
+  /** HEAD now. */
+  headSha: string;
+  /** Its upstream (`origin/feature`); null without one. */
+  upstream?: string | null;
+}
+
 /** `git.commit` parameters. */
 export interface CommitParams {
   expect: CommitExpect;
@@ -477,6 +506,50 @@ export interface CommitResult {
 /** One `stream` frame of `git.commit`: output of git and the hooks, in the order it came. */
 export interface CommitOutput {
   text: string;
+}
+
+/** `git.createBranch` parameters. */
+export interface CreateBranchParams {
+  /** Check the new branch out at once. */
+  checkout: boolean;
+  /** Where it starts: `"HEAD"` or a commit's id (a branch by its commit from `git.refs`, so the new branch does not track it); `"HEAD"` when absent. */
+  from?: string | null;
+  /** The new branch's name. */
+  name: string;
+  project: string;
+}
+
+/** `git.createBranch`: the branch made. */
+export interface BranchCreated {
+  branch: string;
+  /** It was checked out. */
+  checkedOut: boolean;
+  /** The files changed on disk (0 without `checkout`, and from HEAD). */
+  files: number;
+  /** HEAD now. */
+  headSha: string;
+  /** Its commit. */
+  sha: string;
+}
+
+/** `git.deleteBranch` parameters. */
+export interface DeleteBranchParams {
+  /** A local branch, not the current one. */
+  name: string;
+  project: string;
+  /** The person confirmed on the page that a branch with commits the current branch does not have goes too. */
+  unmerged?: boolean;
+}
+
+/** `git.deleteBranch`: the branch deleted. */
+export interface BranchDeleted {
+  branch: string;
+  /** The commit it was on: `git.createBranch` with `from` this commit makes it again. */
+  sha: string;
+  /** Its commits the current branch did not have (0: it was merged), at most 10 000. */
+  unmerged: number;
+  /** The upstream it tracked; null without one. */
+  upstream?: string | null;
 }
 
 /** `git.diff` parameters. */
@@ -947,6 +1020,8 @@ export interface GitRefs {
   head: GitHead;
   /** The branch to compare a branch with ("what was done in this branch", `git.changes` with `mergeBase`): the first of `main`, `master`, `origin/main`, `origin/master` that exists and is not checked out; null otherwise. */
   main?: string | null;
+  /** The local branches HEAD was switched to, newest first, from the end of HEAD's reflog (`checkout: moving from A to B`, written by `checkout` and `switch`): each once, only the ones that exist, at most 20; the current branch too when HEAD was switched to it. The branch the person came from is the first that is not current. */
+  recent?: string[];
   /** Whether the project is in a git repository; false: every list is empty. */
   repository: boolean;
   /** By name. */
@@ -957,6 +1032,10 @@ export interface GitRefs {
 
 /** One branch of `git.refs`. */
 export interface GitBranch {
+  /** Commits of the local branch its upstream's remote-tracking branch does not have (at most 10 000, as `project.state.ahead`); null for a remote branch, without an upstream, when the upstream was never fetched, or past the first `limits.maxBranchCounts` local branches with an upstream (most recently changed first). */
+  ahead?: number | null;
+  /** Commits of the upstream's remote-tracking branch (as of the last fetch) the local branch does not have; null as for `ahead`. */
+  behind?: number | null;
   /** The branch checked out. */
   current: boolean;
   /** `main`, or a remote's `origin/main`. */
@@ -964,7 +1043,9 @@ export interface GitBranch {
   remote: boolean;
   /** Its commit: what the page sends as `ref`, `from` or `to`. */
   sha: string;
-  /** The upstream of a local branch (`origin/main`); null without one, and for a remote branch. */
+  /** The time of its commit (the committer's), in milliseconds since the epoch. */
+  timeMs?: number | null;
+  /** The upstream of a local branch (`origin/main`), read from the repository's configuration by the companion; null without one, and for a remote branch. */
   upstream?: string | null;
 }
 
@@ -981,6 +1062,25 @@ export interface GitTag {
   name: string;
   /** The commit it names (an annotated tag peeled to its commit). */
   sha: string;
+}
+
+/** `git.renameBranch` parameters. */
+export interface RenameBranchParams {
+  /** A local branch. */
+  from: string;
+  project: string;
+  /** Its new name. */
+  to: string;
+}
+
+/** `git.renameBranch`: the branch under its new name. */
+export interface BranchRenamed {
+  /** The new name. */
+  branch: string;
+  /** It is the branch checked out. */
+  current: boolean;
+  /** Its upstream, kept (`origin/feature`); null without one. */
+  upstream?: string | null;
 }
 
 /** `git.rollback` parameters. */
@@ -1708,6 +1808,8 @@ export interface AnnouncedLimits {
   maxBlameLines: number;
   /** Most commits of one `git.blockHistory` answer (`truncated` above it). */
   maxBlockRevisions: number;
+  /** Most local branches with an upstream whose `ahead` and `behind` one `git.refs` counts (the most recently changed first; null for the rest). */
+  maxBranchCounts: number;
   /** Most browser connections open at once, for the whole supervisor. */
   maxBrowserConnections: number;
   /** Most paths in one `files.changed` event (`more` above it). */
@@ -1859,6 +1961,7 @@ export type ErrorCode =
   | 'fetch-unavailable'
   | 'fetch-failed'
   | 'pull-unavailable'
+  | 'branch-unavailable'
   | 'confirmation-declined'
   | 'confirmation-unavailable'
   | 'confirmation-busy'
@@ -1916,8 +2019,14 @@ export interface ContractMethods {
   'git.blockHistory': { params: GitBlockHistoryParams; result: GitBlockHistory; stream: never };
   /** The files that differ between two revisions — a commit and another, a commit and the files on disk (`now`), or what a branch did since it parted from another (`mergeBase`). Scope: project. */
   'git.changes': { params: GitChangesParams; result: GitChanges; stream: never };
+  /** Switches to a local branch, or to a remote's branch through a local branch that tracks it (made when there is none), when nothing on disk the switch would overwrite is changed; a "before" copy of every file it changes first; runs no hook; never stashes. Scope: mine. */
+  'git.checkout': { params: CheckoutParams; result: CheckedOut; stream: never };
   /** Commits the checked files and hunks (counted from HEAD) with the companion's own git, in a temporary index; the person's index keeps what they staged. Hooks run as in a terminal unless `runHooks` is false. Streams the output of git and the hooks; cancellable. Scope: mine. */
   'git.commit': { params: CommitParams; result: CommitResult; stream: CommitOutput };
+  /** Makes a local branch at HEAD or at a commit, without tracking anything, and checks it out at once when asked (as `git.checkout`). Scope: mine. */
+  'git.createBranch': { params: CreateBranchParams; result: BranchCreated; stream: never };
+  /** Deletes a local branch that is not checked out: one the current branch has every commit of, or any with `unmerged` after the person confirmed; answers its commit, to make it again. Scope: mine. */
+  'git.deleteBranch': { params: DeleteBranchParams; result: BranchDeleted; stream: never };
   /** Both texts of one file between two revisions and their hunks, as `diff.sides` gives them. Scope: project. */
   'git.diff': { params: GitDiffParams; result: GitDiff; stream: never };
   /** Fetches one remote (the upstream's, by default) with the person's own git and credentials, only where pushes of the project are allowed already, running no hook of the project; answers how far the branch is from its upstream now and how many commits came. Cancellable. Scope: mine. */
@@ -1948,8 +2057,10 @@ export interface ContractMethods {
   'git.pull': { params: ProjectParams; result: Pulled; stream: never };
   /** Pushes the current branch to its upstream (or, without one, sets it) with the person's own git and credentials: never forced, never skipping `pre-push`, never tags. The first push of a project to a remote's address waits for the person's permission. Streams git's output with credentials replaced by `***` and the home folder written `~`; cancellable. Scope: mine. */
   'git.push': { params: PushParams; result: Pushed; stream: PushOutput };
-  /** The branches and tags of the project's repository with their commits, the current branch, and the branch to compare a branch with (`main`). Scope: project. */
+  /** The branches and tags of the project's repository with their commits, the current branch, and the branch to compare a branch with (`main`); local branches with their upstream, how far they are from it and the time of their commit, and the branches switched to recently. Scope: project. */
   'git.refs': { params: ProjectParams; result: GitRefs; stream: never };
+  /** Renames a local branch (the current one too); its upstream stays. Scope: mine. */
+  'git.renameBranch': { params: RenameBranchParams; result: BranchRenamed; stream: never };
   /** Brings files back to HEAD, whole, through the write policy and with a "before" copy of each; new files leave the index, and go to the Trash only with `deleteAdded`. Scope: mine. */
   'git.rollback': { params: RollbackParams; result: RolledBack; stream: never };
   /** One commit: its whole message and the files it changed against its first parent, with lines added and removed. Scope: project. */
@@ -2178,7 +2289,10 @@ export const CONTRACT_METHODS = [
   'git.blame',
   'git.blockHistory',
   'git.changes',
+  'git.checkout',
   'git.commit',
+  'git.createBranch',
+  'git.deleteBranch',
   'git.diff',
   'git.fetch',
   'git.fileAt',
@@ -2195,6 +2309,7 @@ export const CONTRACT_METHODS = [
   'git.pull',
   'git.push',
   'git.refs',
+  'git.renameBranch',
   'git.rollback',
   'git.show',
   'git.status',
@@ -2287,6 +2402,7 @@ export const CONTRACT_ERRORS = {
   'fetch-unavailable': 'fetch',
   'fetch-failed': 'fetch',
   'pull-unavailable': 'fetch',
+  'branch-unavailable': 'branches',
   'confirmation-declined': 'classes',
   'confirmation-unavailable': 'classes',
   'confirmation-busy': 'classes',

@@ -63,6 +63,7 @@ import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
 import { onAsk, take } from '@src/shortcuts/intent';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { BranchComparison } from '../projects/BranchMenu';
 import type { LogAsk, LogRequest } from '../projects/CommitsPanel';
 import type { Route } from '../route';
 import type { SectionKeys } from '../shell/sectionKeys';
@@ -161,7 +162,8 @@ const Workspace = ({
     log: 'projects:log',
     find: 'projects:find',
   };
-  // What the Commits view is asked to show (D71): a commit the blame named, the commits of a path, a block's history.
+  // What the Commits view is asked to show (D71): a commit the blame named, the commits of a path, a block's history,
+  // a branch against the current one (the branches menu, D73).
   const [logAsk, setLogAsk] = useState<LogAsk | null>(null);
   const askLog = (next: LogRequest): void => {
     setLogAsk(a => ({ ...next, n: (a?.n ?? 0) + 1 }));
@@ -180,6 +182,9 @@ const Workspace = ({
         onClassChanged={onProjectChanged}
         goToFileHint={hintOf(keys, 'projects:go-to-file', TEXT.goToFile)}
         findHint={hintOf(keys, 'projects:find', TEXT.searchLabel)}
+        {...(workspace.can('git.changes') && {
+          onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),
+        })}
       />
       {workspace.error && (
         <p className="kit-projects-note" data-tone="error" role="status">

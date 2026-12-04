@@ -295,6 +295,10 @@ const budgets = {
   graphBranchesShown: budget('extension/src/app/projects/graph/InBranches.tsx', 'BRANCHES_SHOWN'),
   graphStaleAgain: budget('extension/src/app/projects/graph/useGraph.ts', 'STALE_AGAIN_MS'),
   graphRefreshPause: budget('extension/src/app/projects/graph/refresh.ts', 'REFRESH_PAUSE_MS'),
+  branchFavourites: (/FAVOURITES[^=]*=\s*\[([^\]]*)\]/.exec(src('extension/src/app/projects/branches.ts'))?.[1] ?? '')
+    .split(',')
+    .map(s => s.trim().replace(/^'|'$/g, ''))
+    .filter(Boolean),
   lastSeenKey: /LAST_SEEN_PREFIX = '([^']+)'/.exec(src('extension/src/projects/lastSeen.ts'))?.[1] ?? '',
   installKey: /COMPANION_INSTALL_KEY = '([^']+)'/.exec(src('extension/src/projects/companionInstall.ts'))?.[1] ?? '',
   companionAttach: (
@@ -1096,6 +1100,11 @@ out.push(
         'Projects: Git log с графом — «в каких ветках» у выбранного коммита (`git.graph.containing` по снимку без фильтров; у проекта-подпапки строки нет): пауза после выбора; имён до «Show all»',
         `${budgets.graphDetailPause} мс; ${budgets.graphBranchesShown}`,
         '`extension/src/app/projects/graph/containing.ts`, `InBranches.tsx`',
+      ],
+      [
+        'Projects: меню веток (D73) — избранные ветки, сразу после текущей в своей группе',
+        budgets.branchFavourites.map(name => `\`${name}\``).join(', '),
+        '`extension/src/app/projects/branches.ts`',
       ],
       [
         'Projects: разрывы истории («компаньон не работал с … по …») — показано не больше',

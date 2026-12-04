@@ -12,7 +12,8 @@
  *   the second, or «Compare with …» in its menu), or the branch and where it left the main branch («Changes in
  *   <branch>»: what was done in this branch, with what is not committed yet);
  * - **two branches against each other** — in the graph, what only one has and what only the other has, as two lists
- *   («Compare branches…», or a row's «Compare <branch> with <current>»; ./graph/BranchCompare.tsx);
+ *   («Compare branches…», a row's «Compare <branch> with <current>», or the branches menu's «Compare with Current»,
+ *   D73; ./graph/BranchCompare.tsx); without the graph, the files between the two branches' commits;
  * - **a block's history** — the commits that changed the lines the editor's selection covers («History of these
  *   lines», D71 `vcs_block_history`), each opening its change of the file at those lines.
  *
@@ -75,6 +76,7 @@ export const GRAPH_TABLE_METHODS: readonly Method[] = ['git.graph.open', 'git.gr
 /** What another part asks the view to show. */
 export type LogRequest =
   | { kind: 'commit'; sha: string }
+  | { kind: 'branches'; branch: string; current: string; files: Comparison }
   | { kind: 'path'; path: string }
   | { kind: 'block'; path: string; start: number; end: number; text?: string };
 
@@ -91,7 +93,7 @@ interface GraphWalk {
 }
 
 /** Two revisions compared: `to` a commit or `now`; without `from`, the first parent of `to`. */
-interface Comparison {
+export interface Comparison {
   from?: string;
   to: string;
   mergeBase?: boolean;
@@ -109,7 +111,7 @@ type Detail =
    * Two branches against each other, by name ('' when not chosen yet). `defaults`: asked for before the branches were
    * known — the fields start as they would have, once they are.
    */
-  | { kind: 'branches'; a: string; b: string; defaults?: true };
+  | { kind: 'branches'; a: string; b: string; defaults?: true; fallback?: Comparison };
 
 export interface CommitsPanelProps {
   workspace: Workspace;
@@ -209,6 +211,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
     onError: error => setFailed(errorLine(error, 'read', project.id)),
   });
 
+  const comparesBranches = graphed && workspace.can('git.graph.compare');
   // Another part asks (the blame's commit, the tree's «Show commits», the editor's block of lines).
   const askedN = useRef(0);
   useEffect(() => {
@@ -220,6 +223,12 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
       setNotInGraph(false);
       setSelectedGone(false);
       if (graphed) setSeek({ sha: ask.sha, n: ask.n });
+    } else if (ask.kind === 'branches') {
+      // The branches menu's «Compare with Current» (D73): the graph's two lists where the companion compares branches,
+      // else the files between the two branches' commits.
+      if (graphed && comparesBranches)
+        setDetail({ kind: 'branches', a: ask.branch, b: ask.current, fallback: ask.files });
+      else setDetail({ kind: 'compare', ...ask.files });
     } else if (ask.kind === 'path') setScope({ kind: 'path', path: ask.path });
     else
       setDetail({
@@ -229,7 +238,7 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
         end: ask.end,
         ...(ask.text !== undefined && { text: ask.text }),
       });
-  }, [ask, graphed]);
+  }, [ask, graphed, comparesBranches]);
 
   // The asked commit's row in the snapshot shown (again in a new one, when the old went stale on the way): in the
   // middle of the table; not in the graph, said — its commit is shown all the same.
@@ -721,6 +730,12 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
             />
           ) : detail?.kind === 'compare' ? (
             <ComparisonDetail key={JSON.stringify(detail)} workspace={workspace} comparison={detail} />
+          ) : detail?.kind === 'branches' && branchCompare.plain.kind === 'hidden' && detail.fallback ? (
+            <ComparisonDetail
+              key={JSON.stringify(detail.fallback)}
+              workspace={workspace}
+              comparison={detail.fallback}
+            />
           ) : detail?.kind === 'branches' && branchCompare.plain.kind !== 'hidden' ? (
             branchCompare.plain.kind === 'open' ? (
               <BranchCompare

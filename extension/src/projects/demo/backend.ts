@@ -6,6 +6,10 @@
  * into the commits to push, an undo brings them back, a push empties the list, a restore changes the file. Nothing
  * leaves the page; a reload starts the demo again.
  *
+ * Branches (D73) are lines of commits of their own that share the commits they started from: switching between them
+ * changes HEAD's files and the files on disk that differ, by the companion's rules — refused when a file it would write
+ * or delete is changed on disk, a copy «Before checkout» of each file first, no stash.
+ *
  * Tests reach the states that need the outside world through `controls`: a file changed on disk while it is edited
  * (a save then meets `conflict`), a hook that fails with its output streamed, a hook's tool not found, a hook that runs
  * out of time, a rejected push, a fetch that does not reach the remote, a pause of the companion.
@@ -13,12 +17,14 @@
 import { completeNames, completePaths } from './completions';
 import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from './data';
 import { applyHunks, lineHunks, textHash } from './diff';
-import { gitHistory } from './gitHistory';
+import { gitHistory, lineTree } from './gitHistory';
 import { graphMethods, keptOnly, nameSha } from './graph';
 import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
+import { branchNameProblem } from '../branchName';
 import { CompanionError } from '../types';
 import type { CallOptions, ConnectionState, ProjectBackend } from '../backend';
 import type {
+  CheckedOut,
   ChunkHunk,
   CompanionEvent,
   DiffSides,
@@ -26,6 +32,8 @@ import type {
   FilePoint,
   FileText,
   FoundFile,
+  GitBranch,
+  GitRefs,
   GitStatus,
   GraphRef,
   Method,
@@ -127,8 +135,27 @@ interface Point {
   session?: string;
 }
 
+/** A branch's line: its commits oldest first (shared with the lines it started from), its files, what it follows. */
+interface Line {
+  commits: Commit[];
+  head: Map<string, DemoFile>;
+  upstream: string | null;
+  behind: number;
+  remote: RemoteCommit[];
+}
+
 interface Project {
   seed: DemoProjectSeed;
+  /** The branch checked out; its line is the project's own fields (`commits`, `head`, `upstream`, …). */
+  branch: string;
+  /** The other local branches, by name. */
+  lines: Map<string, Line>;
+  /** A remote's branches no local branch follows (`origin/feature/x`): the others come from their local's commits. */
+  remotes: Map<string, { commits: Commit[]; head: Map<string, DemoFile> }>;
+  /** The local branches switched to, newest first. */
+  recent: string[];
+  /** Deleted branches' lines: their commits stay, as git keeps them, for a branch made again on one. */
+  dropped: Line[];
   class: ProjectClass;
   via: Via;
   present: boolean;
@@ -278,12 +305,45 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       timeMs: ago(h.ago),
       text: h.text,
     }));
+    const head = new Map(Object.entries(seed.head));
+    const lines = new Map<string, Line>();
+    const remotes = new Map<string, { commits: Commit[]; head: Map<string, DemoFile> }>();
+    for (const b of seed.branches ?? []) {
+      // A branch on a remote has the commits it started from there too: copies marked pushed, the same ids.
+      const onRemote = !!b.remote || !!b.upstream;
+      const own = commits.slice(0, b.at + 1).map(c => (onRemote && !c.pushed ? { ...c, pushed: true } : c));
+      const files = lineTree({ commits, head }, b.at);
+      for (const c of b.commits ?? []) {
+        const before = new Map<string, DemoFile | null>();
+        for (const [path, text] of Object.entries(c.files)) {
+          before.set(path, files.get(path) ?? null);
+          if (text === null) files.delete(path);
+          else files.set(path, text);
+        }
+        own.push({
+          sha: shaOf(`${seed.id}:${b.name}:${c.summary}`),
+          summary: c.summary,
+          message: c.summary,
+          author: c.author,
+          timeMs: ago(c.ago),
+          pushed: onRemote,
+          before,
+        });
+      }
+      if (b.remote) remotes.set(b.name, { commits: own, head: files });
+      else lines.set(b.name, { commits: own, head: files, upstream: b.upstream ?? null, behind: 0, remote: [] });
+    }
     projects.set(seed.id, {
       seed,
+      branch: seed.branch,
+      lines,
+      remotes,
+      recent: [...(seed.recent ?? [])],
+      dropped: [],
       class: seed.class,
       via: seed.via,
       present: true,
-      head: new Map(Object.entries(seed.head)),
+      head,
       disk,
       mtimes: new Map([...disk.keys()].map((path, i) => [path, ago(DAY_MINUTES + i)])),
       renames: new Map(Object.entries(seed.renames ?? {})),
@@ -378,45 +438,49 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         refs: i === 0 ? [{ name: 'HEAD', kind: 'head', current: false }] : [],
       }));
     }
-    const last = p.commits.length - 1;
-    let pushed = -1;
-    for (let i = last; i >= 0 && pushed < 0; i--) if (p.commits[i]!.pushed) pushed = i;
-    const refsAt = (i: number): GraphRef[] => [
-      ...(i === last
-        ? [
-            { name: 'HEAD', kind: 'head' as const, current: false },
-            { name: p.seed.branch, kind: 'local' as const, current: true },
-          ]
-        : []),
-      ...(p.seed.mainAt === i && p.seed.branch !== 'main'
-        ? [{ name: 'main', kind: 'local' as const, current: false }]
-        : []),
-      ...(p.upstream && i === pushed ? [{ name: p.upstream, kind: 'remote' as const, current: false }] : []),
-    ];
-    return p.commits.flatMap((c, i): GraphCommit[] => [
-      {
-        sha: c.sha,
-        summary: c.summary,
-        author: c.author,
-        mine: mine(c.author),
-        timeMs: c.timeMs,
-        parents: [
-          ...(i > 0 ? [{ sha: p.commits[i - 1]!.sha, dashed: false }] : []),
-          ...(c.merged ?? []).map(m => ({ sha: m.sha, dashed: false })),
-        ],
-        refs: refsAt(i),
-      },
-      // A merge's other parent left the line at the merge's first parent.
-      ...(c.merged ?? []).map(m => ({
-        sha: m.sha,
-        summary: m.summary,
-        author: m.author,
-        mine: mine(m.author),
-        timeMs: m.timeMs,
-        parents: i > 0 ? [{ sha: p.commits[i - 1]!.sha, dashed: false }] : [],
-        refs: [],
-      })),
-    ]);
+    // Every branch's line (D73), each commit once: its parent the one before it on its line; the branches' labels at
+    // their commits, HEAD at the branch checked out.
+    const refs = refsOf(p);
+    const labels = new Map<string, GraphRef[]>();
+    const label = (sha: string, ref: GraphRef): void => void labels.set(sha, [...(labels.get(sha) ?? []), ref]);
+    if (p.commits.length) label(headSha(p), { name: 'HEAD', kind: 'head', current: false });
+    for (const b of refs.branches)
+      label(b.sha, { name: b.name, kind: b.remote ? 'remote' : 'local', current: b.current });
+    const seen = new Set<string>();
+    const commits: GraphCommit[] = [];
+    for (const line of [ownLine(p), ...p.lines.values(), ...remoteLines(p).values()])
+      line.commits.forEach((c, i) => {
+        if (seen.has(c.sha)) return;
+        seen.add(c.sha);
+        const parent = i > 0 ? line.commits[i - 1]!.sha : null;
+        commits.push({
+          sha: c.sha,
+          summary: c.summary,
+          author: c.author,
+          mine: mine(c.author),
+          timeMs: c.timeMs,
+          parents: [
+            ...(parent ? [{ sha: parent, dashed: false }] : []),
+            ...(c.merged ?? []).map(m => ({ sha: m.sha, dashed: false })),
+          ],
+          refs: labels.get(c.sha) ?? [],
+        });
+        // A merge's other parent left the line at the merge's first parent.
+        for (const m of c.merged ?? [])
+          if (!seen.has(m.sha)) {
+            seen.add(m.sha);
+            commits.push({
+              sha: m.sha,
+              summary: m.summary,
+              author: m.author,
+              mine: mine(m.author),
+              timeMs: m.timeMs,
+              parents: parent ? [{ sha: parent, dashed: false }] : [],
+              refs: [],
+            });
+          }
+      });
+    return commits;
   };
   const graphSourceOf = (p: Project): GraphSource => ({
     commits: query => {
@@ -440,17 +504,164 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       return keptOnly(all, kept);
     },
     headSha: options.graphHistory ? (graphCommitsOf(p)[0]?.sha ?? null) : p.commits.length ? headSha(p) : null,
-    current: p.seed.branch,
-    stamp: `${p.commits.length}:${headSha(p)}`,
+    current: p.branch,
+    // A new, renamed or deleted branch changes the labels: the snapshot is stale then too.
+    stamp: `${p.commits.length}:${headSha(p)}:${refsOf(p)
+      .branches.map(b => `${b.name}@${b.sha}`)
+      .join(',')}`,
   });
   const historyOf = (p: Project): HistorySource => ({
     commits: p.commits,
     head: p.head,
     disk: p.disk,
-    branch: p.seed.branch,
-    upstream: p.upstream,
-    ...(p.seed.mainAt !== undefined && { mainAt: p.seed.mainAt }),
+    branch: p.branch,
+    tips: refsOf(p)
+      .branches.filter(b => !b.current)
+      .map(b => ({ name: b.name, sha: b.sha })),
+    others: [...p.lines.values(), ...remoteLines(p).values()],
     ignored: path => isIgnored(p, path),
+  });
+
+  // ---- branches (D73) -------------------------------------------------------------------------------------------
+
+  /** The branch checked out, as a line. */
+  const ownLine = (p: Project): Line => ({
+    commits: p.commits,
+    head: p.head,
+    upstream: p.upstream,
+    behind: p.behind,
+    remote: p.remote,
+  });
+  /** Every local branch, the one checked out first. */
+  const localLines = (p: Project): [string, Line][] => [[p.branch, ownLine(p)], ...p.lines];
+  /** The newest pushed commit of a line; -1: none. */
+  const pushedAt = (line: { commits: readonly Commit[] }): number => {
+    for (let i = line.commits.length - 1; i >= 0; i--) if (line.commits[i]!.pushed) return i;
+    return -1;
+  };
+  type RemoteLine = { commits: Commit[]; head: Map<string, DemoFile> };
+  /** A remote's branches: each local one's upstream at its newest pushed commit, and those no local branch follows. */
+  const remoteLines = (p: Project): Map<string, RemoteLine> => {
+    const found = new Map(p.remotes);
+    for (const [, line] of localLines(p)) {
+      const at = pushedAt(line);
+      if (line.upstream && at >= 0)
+        found.set(line.upstream, { commits: line.commits.slice(0, at + 1), head: lineTree(line, at) });
+    }
+    return found;
+  };
+  /** The branch the log compares a branch with, as the companion picks it: not the one checked out, nor its upstream. */
+  const MAIN_NAMES = ['main', 'master', 'origin/main', 'origin/master'];
+  const refsOf = (p: Project): GitRefs => {
+    const branches: GitBranch[] = [];
+    for (const [name, line] of localLines(p)) {
+      const tip = line.commits.at(-1);
+      if (!tip) continue;
+      const counted = line.upstream !== null && pushedAt(line) >= 0;
+      branches.push({
+        name,
+        remote: false,
+        current: name === p.branch,
+        sha: tip.sha,
+        upstream: line.upstream,
+        ahead: counted ? line.commits.filter(c => !c.pushed).length : null,
+        behind: counted ? line.behind : null,
+        timeMs: tip.timeMs,
+      });
+    }
+    for (const [name, line] of remoteLines(p)) {
+      const tip = line.commits.at(-1);
+      if (tip) branches.push({ name, remote: true, current: false, sha: tip.sha, upstream: null, timeMs: tip.timeMs });
+    }
+    branches.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    const names = new Set(branches.map(b => b.name));
+    return {
+      repository: true,
+      head: { branch: p.branch, sha: p.commits.at(-1)?.sha ?? null },
+      branches: p.commits.length ? branches : [],
+      tags: [],
+      main: MAIN_NAMES.find(n => names.has(n) && n !== p.branch && n !== p.upstream) ?? null,
+      recent: p.recent.filter(n => n === p.branch || p.lines.has(n)),
+      truncated: false,
+    };
+  };
+  /** A branch was not changed: why, with the same for a terminal in the project's folder. */
+  const branchRefusal = (p: Project, reason: string, command: string, data: Record<string, unknown> = {}): never =>
+    fail('branch-unavailable', `the branch was not changed: ${reason}`, {
+      reason,
+      command: `cd ${shellWord(p.seed.displayPath)} && ${command}`,
+      ...data,
+    });
+  /** The checks of every write of git from the page. */
+  const gitWritable = (p: Project): void => {
+    if (p.class !== 'mine') fail('not-mine', 'the project is «view»: the page may not change its branches');
+    if (paused) fail('paused', 'the companion has paused writes');
+  };
+  const checkName = (name: unknown, field: string): void => {
+    const problem = typeof name === 'string' ? branchNameProblem(name) : 'empty';
+    if (problem) fail('invalid-params', `${field} is not a branch name: ${problem}`, { field });
+  };
+  /** A name no local branch, folder of branches or remote branch has (`exists`, `clash`, `remote-name`). */
+  const nameFree = (p: Project, name: string, command: string, except?: string): void => {
+    const locals = [p.branch, ...p.lines.keys()].filter(n => n !== except);
+    if (locals.includes(name)) branchRefusal(p, 'exists', command);
+    if (locals.some(n => n.startsWith(`${name}/`) || name.startsWith(`${n}/`))) branchRefusal(p, 'clash', command);
+    if (remoteLines(p).has(name)) branchRefusal(p, 'remote-name', command);
+  };
+  const sameFile = (a: DemoFile | undefined, b: DemoFile | undefined): boolean =>
+    a === undefined || b === undefined ? a === b : hashOf(a) === hashOf(b);
+  /**
+   * Switches to a local branch's line (one kept or one just made), as the companion: refused while a merge is in
+   * progress, or when a file it would write or delete is not HEAD's on disk (changed, new, ignored or deleted); a copy
+   * «Before checkout» of each file it changes; changes to other files stay. Answers how many files it changed.
+   */
+  const switchTo = (p: Project, name: string, target: Line, command: string): number => {
+    if (p.conflicted.size) branchRefusal(p, 'operation', command);
+    const paths = [...new Set([...p.head.keys(), ...target.head.keys()])]
+      .filter(path => !sameFile(p.head.get(path), target.head.get(path)))
+      .sort();
+    const dirty = paths.filter(path => !sameFile(p.disk.get(path), p.head.get(path)));
+    if (dirty.length) branchRefusal(p, 'local-changes', command, { paths: dirty.slice(0, 100), outside: 0 });
+    if (paths.some(isSecretPath)) branchRefusal(p, 'secret', command);
+    for (const path of paths) {
+      const current = p.disk.get(path);
+      point(p, path, 'Before checkout', isText(current) ? current : null);
+    }
+    p.lines.set(p.branch, ownLine(p));
+    p.lines.delete(name);
+    p.branch = name;
+    p.commits = target.commits;
+    p.head = target.head;
+    p.upstream = target.upstream;
+    p.behind = target.behind;
+    p.remote = target.remote;
+    for (const path of paths) setDisk(p, path, target.head.get(path) ?? null);
+    p.recent = [name, ...p.recent.filter(n => n !== name)].slice(0, 20);
+    if (paths.length) changed(p.seed.id, paths);
+    emit({ name: 'git.changed', project: p.seed.id, data: {} });
+    emit({ name: 'project.changed', project: p.seed.id, data: {} });
+    return paths.length;
+  };
+  /** Where a new branch starts: HEAD, or a commit of any branch — a deleted one's too (to make it again). */
+  const startOf = (p: Project, from: string, command: string): { line: RemoteLine; index: number } => {
+    if (from === 'HEAD') return { line: ownLine(p), index: p.commits.length - 1 };
+    if (!/^[0-9a-f]{7,64}$/i.test(from)) return fail('invalid-params', 'from is not a commit', { field: 'from' });
+    const wanted = from.toLowerCase();
+    for (const line of [ownLine(p), ...p.lines.values(), ...remoteLines(p).values(), ...p.dropped]) {
+      const index = line.commits.findIndex(c => c.sha.startsWith(wanted));
+      if (index >= 0) return { line, index };
+    }
+    return branchRefusal(p, 'not-found', command);
+  };
+  /** What a switch answers, from the branch checked out now. */
+  const checkedOut = (p: Project, created: boolean, files: number): CheckedOut => ({
+    branch: p.branch,
+    created,
+    upstream: p.upstream,
+    ahead: p.upstream ? p.commits.filter(c => !c.pushed).length : 0,
+    behind: p.behind,
+    files,
+    headSha: headSha(p),
   });
   /** No remote to push to: what the companion answers, with the command that adds one in a terminal. */
   const noRemote = (p: Project): never =>
@@ -596,7 +807,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     via: p.via,
     location: p.seed.location,
     locationName: locations.find(l => l.displayPath === p.seed.location)?.name ?? null,
-    branch: p.seed.branch,
+    branch: p.branch,
     state: 'open',
   });
 
@@ -623,7 +834,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         via: p.via,
         location: p.seed.location,
         locationName: locations.find(l => l.displayPath === p.seed.location)?.name ?? null,
-        branch: p.seed.branch,
+        branch: p.branch,
         upstream: p.upstream,
         ahead: p.commits.filter(c => !c.pushed).length,
         behind: p.behind,
@@ -831,7 +1042,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
                 : null;
       return {
         headSha: headSha(p),
-        branch: p.seed.branch,
+        branch: p.branch,
         files: statusFiles(p),
         headUndoable: reason === null,
         headUndoReason: reason,
@@ -907,7 +1118,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       return { hunks, headHash, diskHash, chunkable: true };
     },
     // ---- the git history (D71): reads, in a project «view» too -----------------------------------------------
-    'git.refs': ({ project }) => history.refs(historyOf(projectOf(project))),
+    'git.refs': ({ project }) => refsOf(projectOf(project)),
     'git.log': params => history.log(historyOf(projectOf(params.project)), params),
     'git.show': ({ project, sha }) => history.show(historyOf(projectOf(project)), sha),
     'git.changes': ({ project, ...params }) => history.changes(historyOf(projectOf(project)), params),
@@ -935,9 +1146,9 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       const remote = p.seed.remote;
       if (!remote) return noRemote(p);
       return {
-        branch: p.seed.branch,
+        branch: p.branch,
         remote,
-        target: p.seed.branch,
+        target: p.branch,
         upstream: p.upstream,
         setUpstream: p.upstream === null,
         commits: commits.slice(0, 100),
@@ -1194,7 +1405,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       if (paused) fail('paused', 'the companion has paused writes');
       const remote = p.seed.remote;
       if (!remote) return noRemote(p);
-      if (expect.headSha !== headSha(p) || expect.branch !== p.seed.branch || expect.remote !== remote)
+      if (expect.headSha !== headSha(p) || expect.branch !== p.branch || expect.remote !== remote)
         fail('stale-selection', 'HEAD changed since the push was shown', { paths: [] });
       const going = p.commits.filter(c => !c.pushed);
       const failure = nextPushFailure;
@@ -1203,13 +1414,13 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       await emitLines([`Enumerating objects: ${going.length * 4 + 1}, done.`], opts);
       if (failure) {
         const messages: Record<PushFailure, [string, Record<string, unknown>]> = {
-          'push-rejected': ['the remote branch has commits this one does not', { remote, branch: p.seed.branch }],
+          'push-rejected': ['the remote branch has commits this one does not', { remote, branch: p.branch }],
           'push-remote-rejected': [
             'the remote refused the push',
-            { output: `! [remote rejected] ${p.seed.branch} (protected branch)` },
+            { output: `! [remote rejected] ${p.branch} (protected branch)` },
           ],
           'push-auth-failed': ['git found no credentials for the remote', { remote }],
-          'push-needs-input': ['git wanted to ask in a terminal', { command: `git push ${remote} ${p.seed.branch}` }],
+          'push-needs-input': ['git wanted to ask in a terminal', { command: `git push ${remote} ${p.branch}` }],
           'push-timeout': ['the push ran out of time', { afterMs: 300_000 }],
           'push-network': ['the remote could not be reached', {}],
         };
@@ -1220,9 +1431,9 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       cancelled(opts.signal);
       const setUpstream = p.upstream === null;
       for (const commit of going) commit.pushed = true;
-      if (setUpstream) p.upstream = `${remote}/${p.seed.branch}`;
+      if (setUpstream) p.upstream = `${remote}/${p.branch}`;
       emit({ name: 'git.changed', project, data: {} });
-      return { pushed: going.length, remote, branch: p.seed.branch, setUpstream };
+      return { pushed: going.length, remote, branch: p.branch, setUpstream };
     },
 
     // Fetch from the remote on the person's click (D65 p. 7), as the companion: no output, the remote's commits the last
@@ -1316,12 +1527,119 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         emit({ name: 'project.changed', project, data: {} });
       }
       return {
-        branch: p.seed.branch,
+        branch: p.branch,
         upstream: p.upstream!,
         pulled: coming.length,
         files: touched.length,
         headSha: headSha(p),
       };
+    },
+
+    // ---- branches (D73): switch, make, rename, delete — the companion's rules, no hook, no stash ------------------
+    'git.checkout': ({ project, branch, remote, name }) => {
+      const p = projectOf(project);
+      gitWritable(p);
+      checkName(branch, 'branch');
+      if (remote !== true) {
+        const command = `git switch ${shellWord(branch)}`;
+        if (branch === p.branch) return checkedOut(p, false, 0);
+        const line = p.lines.get(branch);
+        if (!line) return branchRefusal(p, 'not-found', command);
+        return checkedOut(p, false, switchTo(p, branch, line, command));
+      }
+      if (name != null) checkName(name, 'name');
+      const local = name ?? branch.slice(branch.indexOf('/') + 1);
+      const command = `git switch --track -c ${shellWord(local)} ${shellWord(branch)}`;
+      const from = remoteLines(p).get(branch);
+      if (!from) return branchRefusal(p, 'not-found', command);
+      const existing = local === p.branch ? ownLine(p) : p.lines.get(local);
+      // A local branch of that name that follows it is switched to (not moved: that is a pull); any other is refused.
+      if (existing) {
+        if (existing.upstream !== branch) return branchRefusal(p, 'exists', command);
+        if (local === p.branch) return checkedOut(p, false, 0);
+        return checkedOut(p, false, switchTo(p, local, existing, `git switch ${shellWord(local)}`));
+      }
+      nameFree(p, local, command);
+      const line: Line = {
+        commits: [...from.commits],
+        head: new Map(from.head),
+        upstream: branch,
+        behind: 0,
+        remote: [],
+      };
+      return checkedOut(p, true, switchTo(p, local, line, command));
+    },
+    'git.createBranch': ({ project, name, from, checkout }) => {
+      const p = projectOf(project);
+      gitWritable(p);
+      checkName(name, 'name');
+      const start = from ?? 'HEAD';
+      const command = `git ${checkout ? 'switch --no-track -c' : 'branch --no-track'} ${shellWord(name)} ${start}`;
+      nameFree(p, name, command);
+      const at = startOf(p, start, command);
+      if (at.index < 0) return branchRefusal(p, 'not-found', command);
+      const line: Line = {
+        commits: at.line.commits.slice(0, at.index + 1),
+        head: lineTree(at.line, at.index),
+        upstream: null,
+        behind: 0,
+        remote: [],
+      };
+      const sha = line.commits.at(-1)!.sha;
+      if (!checkout) {
+        p.lines.set(name, line);
+        emit({ name: 'git.changed', project, data: {} });
+        emit({ name: 'project.changed', project, data: {} });
+        return { branch: name, sha, checkedOut: false, files: 0, headSha: headSha(p) };
+      }
+      const files = switchTo(p, name, line, command);
+      return { branch: name, sha, checkedOut: true, files, headSha: headSha(p) };
+    },
+    'git.renameBranch': ({ project, from, to }) => {
+      const p = projectOf(project);
+      gitWritable(p);
+      checkName(from, 'from');
+      checkName(to, 'to');
+      const command = `git branch -m ${shellWord(from)} ${shellWord(to)}`;
+      const current = from === p.branch;
+      const line = current ? ownLine(p) : p.lines.get(from);
+      if (!line) return branchRefusal(p, 'not-found', command);
+      if (from === to) return { branch: to, upstream: line.upstream, current };
+      if (p.conflicted.size) branchRefusal(p, 'operation', command);
+      nameFree(p, to, command, from);
+      if (current) p.branch = to;
+      else {
+        p.lines.delete(from);
+        p.lines.set(to, line);
+      }
+      p.recent = p.recent.map(n => (n === from ? to : n));
+      emit({ name: 'git.changed', project, data: {} });
+      emit({ name: 'project.changed', project, data: {} });
+      return { branch: to, upstream: line.upstream, current };
+    },
+    'git.deleteBranch': ({ project, name, unmerged }) => {
+      const p = projectOf(project);
+      gitWritable(p);
+      checkName(name, 'name');
+      const command = `git branch -D ${shellWord(name)}`;
+      if (name === p.branch) return branchRefusal(p, 'current', command);
+      const line = p.lines.get(name);
+      if (!line) return branchRefusal(p, 'not-found', command);
+      if (p.conflicted.size) branchRefusal(p, 'operation', command);
+      // Merged: every commit of it is in the branch checked out.
+      const ours = new Set(p.commits.map(c => c.sha));
+      const count = line.commits.filter(c => !ours.has(c.sha)).length;
+      if (count && unmerged !== true) branchRefusal(p, 'not-merged', command, { commits: count });
+      // The remote's branch it followed stays where it was.
+      const at = pushedAt(line);
+      if (line.upstream && at >= 0 && !localLines(p).some(([n, l]) => n !== name && l.upstream === line.upstream))
+        p.remotes.set(line.upstream, { commits: line.commits.slice(0, at + 1), head: lineTree(line, at) });
+      p.lines.delete(name);
+      p.dropped.push(line);
+      p.recent = p.recent.filter(n => n !== name);
+      emit({ name: 'git.changed', project, data: {} });
+      emit({ name: 'project.changed', project, data: {} });
+      return { branch: name, sha: line.commits.at(-1)!.sha, upstream: line.upstream, unmerged: count };
     },
 
     // ---- history ----------------------------------------------------------------------------------------------

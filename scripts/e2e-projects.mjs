@@ -19,7 +19,10 @@
 //   history, a merge against each parent, a companion without the methods), the Git log's table with the commit graph
 //   (./e2e-projects/graph.mjs: drawn, only what is seen, a scroll, the keys, ⌘-click, the blame's commit found in it, a
 //   companion without the graph's methods, no repository, an empty one, 200 000 commits), its labels
-//   (./e2e-projects/graphLabels.mjs: `main` and `v1.0`, `origin & main`, `+N` in a narrow view) and stage 7 (./e2e-projects/history.mjs: the history, restore and
+//   (./e2e-projects/graphLabels.mjs: `main` and `v1.0`, `origin & main`, `+N` in a narrow view), branches
+//   (./e2e-projects/branches.mjs, D73: the popup and its keys, a switch refused for a changed file, a remote's branch
+//   checked out, a new branch, a delete asked first and restored, «Compare with Current», a companion without the
+//   methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
 //   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
 //   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
@@ -52,6 +55,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPLETION_METHODS, HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
+import { runCompanionBranches } from './e2e-projects/branches.mjs';
 import { runCompanionCompletion } from './e2e-projects/completion.mjs';
 import { runCompanionDiagnostics } from './e2e-projects/diagnostics.mjs';
 import { runContextMenus } from './e2e-projects/contextMenus.mjs';
@@ -737,6 +741,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- the graph brought up to date after a commit: the choice and the anchor kept, the top shows the new commit ----
     await runCompanionGraphRefresh({ page, check, shoot, sleep, command, logOf, setMode, waitState });
+    // ---- branches (D73): the popup, a switch refused and one made, a new branch, a delete and its restore -------------
+    await runCompanionBranches({ page, check, shoot, command, logOf, setMode, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

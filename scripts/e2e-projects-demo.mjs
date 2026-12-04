@@ -541,7 +541,7 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await editorShows(0);
   if (!(await pressed('Git log'))) await switchOf('Git log').click();
   const gitLog = page.getByRole('region', { name: 'Git log' });
-  // The demo offers the commit graph: its log is the table (role grid), a row a commit.
+  // The demo offers the commit graph: its log is the table (role grid), a row a commit — every branch's (D73).
   const commitRows = gitLog.getByRole('grid', { name: 'Commits' }).locator('[role="row"][data-sha]');
   await commitRows.first().waitFor({ timeout: 10_000 });
   const logged = await commitRows.locator('.kit-projects-log-graph-summary').allInnerTexts();
@@ -555,9 +555,11 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await sleep(400);
   await shoot(page, 'projects-git-log-light.png');
   check(
-    'projects: the Git log lists the demo’s commits; a commit’s file opens its two sides in the editor',
-    logged.length === 4 &&
-      logged[0] === 'Answer 404 with a formatted zero' &&
+    'projects: the Git log lists the demo’s commits, its other branches’ too (D73); a commit’s file opens its two sides in the editor',
+    logged.length === 6 &&
+      ['Answer 404 with a formatted zero', 'Sketch the invoices route', 'Export the accounts as CSV'].every(s =>
+        logged.includes(s),
+      ) &&
       /^before [0-9a-f]{7} ↔ [0-9a-f]{7}$/.test(gitTitle),
     `${JSON.stringify(logged)} · ${gitTitle}`,
   );

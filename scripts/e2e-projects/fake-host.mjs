@@ -123,6 +123,10 @@ process.stdin.on('data', data => {
       'git.graph.rows',
       'git.graph.find',
       'git.graph.containing',
+      'git.checkout',
+      'git.createBranch',
+      'git.renameBranch',
+      'git.deleteBranch',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};
