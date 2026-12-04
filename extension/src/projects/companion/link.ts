@@ -7,6 +7,7 @@
  * the client — never thrown, never logged with its content. Why the port closed comes from `chrome.runtime.lastError`,
  * read in `onDisconnect` (an unread one would be a console error).
  */
+import { DRAFT_ERRORS } from '../api/draft';
 import { CONTRACT_ERRORS } from '../api/types.gen';
 import type { ClientFrame, ErrorCode, ServerFrame } from '../api/types.gen';
 
@@ -102,9 +103,14 @@ const isIdOrNull = (value: unknown): boolean => value === undefined || value ===
 const isStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(item => typeof item === 'string');
 
-/** A code the contract names; another one (a newer companion's) is `internal`, its message kept. */
+/**
+ * A code the contract names, or one of a draft's methods (../api/draft.ts); another one (a newer companion's) is
+ * `internal`, its message kept.
+ */
 export const errorCode = (code: unknown): ErrorCode =>
-  typeof code === 'string' && Object.hasOwn(CONTRACT_ERRORS, code) ? (code as ErrorCode) : 'internal';
+  typeof code === 'string' && (Object.hasOwn(CONTRACT_ERRORS, code) || DRAFT_ERRORS.includes(code as ErrorCode))
+    ? (code as ErrorCode)
+    : 'internal';
 
 /** The frame, if the message is one in the envelope's shape; null otherwise. */
 export const serverFrame = (message: unknown): ServerFrame | null => {
