@@ -848,6 +848,22 @@
     "chooseChild": "Choose a child",
     "noOlder": "No older commit.",
     "noNewer": "No newer commit.",
+    "compareBranchWith": "Compare {branch} with {current}",
+    "compareBranches": "Compare branches…",
+    "compareBranch": "Branch",
+    "compareAgainst": "Against",
+    "compareTitle": "{a} ↔ {b}",
+    "compareBase": "They share {sha} {summary}",
+    "compareNoBase": "No common commit.",
+    "compareOnly": "Only in {branch}",
+    "compareCount": {
+      "one": "{count} commit",
+      "other": "{count} commits"
+    },
+    "compareListed": "Only the first {count} are listed.",
+    "compareEverything": "Everything in {b} is in {a}.",
+    "compareShowFiles": "Show changed files",
+    "compareFilesTitle": "Changes from where {a} left {b}",
     "rowName": "{summary}, {who}, {time}",
     "rowMerge": {
       "one": ", a merge of {count} commit",

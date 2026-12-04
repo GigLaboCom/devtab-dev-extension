@@ -109,7 +109,7 @@ const CELLS: Record<Column, string> = {
 };
 
 /** The size of the scrolled box, from its ResizeObserver. */
-const useBox = (ref: RefObject<HTMLElement | null>): { width: number; height: number } => {
+export const useBox = (ref: RefObject<HTMLElement | null>): { width: number; height: number } => {
   const [box, setBox] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const element = ref.current;
