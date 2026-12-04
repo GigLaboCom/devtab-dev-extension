@@ -129,6 +129,9 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
     case 'too-many-scratches':
       // The scratches' own sentence, as the group says the refusal `too-many` of any place.
       return { text: TEXT.tooManyScratches(num(data.limit) ?? 200) };
+    case 'stale-snapshot':
+      // The Git log's graph opens its snapshot again itself; said only where it could not.
+      return { text: TEXT.log.graphStale };
     case 'conflict':
       return { text: context === 'restore' ? TEXT.history.restoreConflict : TEXT.conflictNotice };
     case 'exists':

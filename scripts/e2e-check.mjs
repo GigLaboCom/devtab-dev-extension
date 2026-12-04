@@ -1184,7 +1184,8 @@ try {
   await noteErrors('editor-strip');
 
   // «Projects» with a companion (scripts/e2e-projects.mjs): in a browser of its own, so this one's profile stays as it is.
-  if (want('projects')) await runProjectsChecks({ chromium, dist: DIST, check, shoot, report, sleep, alone: ALONE });
+  if (want('projects'))
+    await runProjectsChecks({ chromium, dist: DIST, check, shoot, report, sleep, time, alone: ALONE });
 
   // The pages in every implemented language: the choice, the switch without a reload, the layout against English
   // (scripts/e2e-languages.mjs).

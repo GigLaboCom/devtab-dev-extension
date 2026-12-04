@@ -171,4 +171,18 @@ export declare const createCompanion: (options?: {
   indexing?: boolean;
   /** `false`: a companion before the git history (D71) — it lists no `git.refs`, `git.log`, … The default: `methods: 'all'`. */
   gitHistory?: boolean;
+  /** The history has a merge of two parents under its newest commit, with other files against each parent. */
+  merge?: boolean;
+  /**
+   * The commit graph (`git.graph.*`): false, a companion before it; G-REAL (true), an empty repository, none, a chain
+   * of 200 000 commits, or commits by name (newest first).
+   */
+  graph?:
+    | boolean
+    | 'empty'
+    | 'not-repository'
+    | 'big'
+    | { name: string; parents: readonly string[]; refs?: { name: string; kind: string; current: boolean }[] }[];
+  /** A file's blame given to G-REAL's commits. */
+  graphBlame?: boolean;
 }) => ScriptedCompanion;

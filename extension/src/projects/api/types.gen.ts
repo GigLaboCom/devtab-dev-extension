@@ -561,6 +561,204 @@ export interface GitFileAt {
   text?: string | null;
 }
 
+/** `git.graph.compare` parameters. */
+export interface GitGraphCompareParams {
+  /** A row: its commit and every commit it reaches. */
+  a: number;
+  b: number;
+  project: string;
+  /** A snapshot without a filter. */
+  snapshot: string;
+}
+
+/** `git.graph.compare`. */
+export interface GitGraphCompare {
+  /** The best common ancestor: the topmost row both reach; null when they share none. */
+  base?: number | null;
+  /** The rows `a` reaches and `b` does not, ascending, at most `limits.maxGraphCompareRows`. */
+  onlyA: number[];
+  /** The rows `b` reaches and `a` does not, ascending, at most `limits.maxGraphCompareRows`. */
+  onlyB: number[];
+  totalA: number;
+  totalB: number;
+}
+
+/** `git.graph.containing` parameters. */
+export interface GitGraphContainingParams {
+  project: string;
+  row: number;
+  /** A snapshot without a filter. */
+  snapshot: string;
+}
+
+/** `git.graph.containing`. */
+export interface GitGraphContaining {
+  /** The branches that hold the row's commit: the current branch, `main`, `origin/main`, other local branches, other remote ones, each by name; at most `limits.maxGraphContaining`. */
+  branches: GraphBranch[];
+  /** How many branches hold it. */
+  total: number;
+}
+
+/** A branch of `git.graph.containing`. */
+export interface GraphBranch {
+  /** `local` or `remote`. */
+  kind: GraphRefKind;
+  name: string;
+}
+
+/** What a ref of the graph is. */
+export type GraphRefKind = 'head' | 'local' | 'remote' | 'tag';
+
+/** `git.graph.find` parameters. */
+export interface GitGraphFindParams {
+  project: string;
+  /** A commit's id or its beginning: 7 to 64 hexadecimal characters. */
+  sha: string;
+  snapshot: string;
+}
+
+/** `git.graph.find`. */
+export interface GitGraphFind {
+  /** The commit's row (the topmost of several that begin so); null when the snapshot has none. */
+  row?: number | null;
+}
+
+/** `git.graph.open` parameters. */
+export interface GitGraphOpenParams {
+  /** Only commits whose author's name or address holds this text (without case; 1 to 200 characters). */
+  author?: string | null;
+  /** `"date"` or `"grouped"`. */
+  order: GraphOrder;
+  /** Only commits that changed this file or folder of the project (it may be gone from disk); absent or `""`: the whole project. */
+  path?: string | null;
+  project: string;
+  /** Only commits whose message holds this text (without case; 1 to 200 characters); the edges between them are dashed where commits are left out. */
+  text?: string | null;
+}
+
+/** The order of a graph's rows; each puts a child above its parents. */
+export type GraphOrder = 'date' | 'grouped';
+
+/** `git.graph.open`. */
+export interface GitGraphOpen {
+  /** The current branch; null when HEAD is detached. */
+  current?: string | null;
+  detached: boolean;
+  /** A text, an author or a path was asked, or the project is a folder inside its repository: the snapshot holds only some commits. */
+  filtered: boolean;
+  /** HEAD's row; null when HEAD is not in the snapshot (no commit yet, or a filter left it out). */
+  headRow?: number | null;
+  order: GraphOrder;
+  /** The refs on the snapshot's rows, by row, within a row HEAD, the current branch, `main`, … tags last. */
+  refs: GraphRefAt[];
+  /** More refs than the snapshot keeps: the rest are counted in each row's `refsMore`. */
+  refsTruncated: boolean;
+  /** Whether the project is in a git repository; false: no snapshot. */
+  repository: boolean;
+  /** The snapshot opened before for the same query, its refs unchanged. */
+  reused: boolean;
+  /** The snapshot's rows: HEAD, every local and remote branch and every tag, at most `limits.maxGraphRows`. */
+  rows: number;
+  /** Some row is at the edge of a shallow clone (`boundary`). */
+  shallow: boolean;
+  /** The snapshot's id (`g_` and 10 characters), for the other methods of the graph; null without a repository. */
+  snapshot?: string | null;
+  /** The history has more commits than `limits.maxGraphRows`: the oldest are not in the snapshot. */
+  truncated: boolean;
+}
+
+/** A ref of `git.graph.open`, on its row. */
+export interface GraphRefAt {
+  /** The branch checked out. */
+  current: boolean;
+  kind: GraphRefKind;
+  name: string;
+  row: number;
+}
+
+/** `git.graph.rows` parameters: a window (`start` and `count`) or a `list` of rows, not both. */
+export interface GitGraphRowsParams {
+  /** The window's rows, 1 to `limits.maxGraphWindow`. */
+  count?: number | null;
+  /** Rows, 1 to `limits.maxGraphWindow` different numbers, in at most `limits.maxGraphListRuns` runs of consecutive rows. */
+  list?: number[] | null;
+  project: string;
+  /** The id `git.graph.open` gave. */
+  snapshot: string;
+  /** The window's first row, at most the snapshot's `rows`. */
+  start?: number | null;
+}
+
+/** `git.graph.rows`. */
+export interface GitGraphRows {
+  /** Ascending: a window's core and up to 30 rows above and below it, or the list's rows. */
+  rows: GraphRow[];
+  /** The rows of the core served: `count` or the list's length, fewer when the answer would be larger than 2 MiB (a window's first `served` rows, a list's `served` lowest). */
+  served: number;
+  snapshot: string;
+}
+
+/** One row of `git.graph.rows`: the commit and what is needed to draw it. */
+export interface GraphRow {
+  /** The author's name; a longer one than 200 characters is cut to 199 and `…`. */
+  author: string;
+  /** At the edge of a shallow clone. */
+  boundary: boolean;
+  /** How many children the row has in the graph. */
+  children: number;
+  /** The row's colour key: the same for the same branch from one snapshot to the next. */
+  color: number;
+  /** The edges left out of `parents` and `longChildren`. */
+  edgesMore: number;
+  /** The row's lane, 1 or more. */
+  lane: number;
+  /** The children at least `limits.graphLongEdgeRows` rows above, ascending (the 256 nearest). */
+  longChildren: GraphEdge[];
+  /** The author's address is the repository's `user.email`, as `git.log`'s `mine`. */
+  mine: boolean;
+  /** On HEAD's line: HEAD reaches it. */
+  onHead: boolean;
+  /** Parents below the cut of a truncated snapshot. */
+  outside: number;
+  /** The commit's real parents (65 535 for more). */
+  parentCount: number;
+  /** The parents in the graph, in the order of the parents (at most 256). */
+  parents: GraphEdge[];
+  /** The row's refs, as `git.graph.open` orders them, at most `limits.maxGraphRowRefs`. */
+  refs: GraphRef[];
+  /** The row's refs not in `refs`. */
+  refsMore: number;
+  row: number;
+  /** The whole id, lowercase. */
+  sha: string;
+  /** The abbreviated id, as git abbreviates it in this repository. */
+  short: string;
+  /** The first line of the message; a longer one than 500 characters is cut to 499 and `…`. */
+  summary: string;
+  /** The author's time. */
+  timeMs: number;
+}
+
+/** An edge of a row, to another row. */
+export interface GraphEdge {
+  /** The colour key of the row at the other end. */
+  color: number;
+  /** A filter left out the commits between the two. */
+  dashed: boolean;
+  /** The lane of the row at the other end (1 is the leftmost). */
+  lane: number;
+  /** The row at the other end. */
+  row: number;
+}
+
+/** A ref of a row of `git.graph.rows`. */
+export interface GraphRef {
+  /** The branch checked out. */
+  current: boolean;
+  kind: GraphRefKind;
+  name: string;
+}
+
 /** `git.hunks`. */
 export interface GitHunks {
   /** Whether hunks can be selected one by one. */
@@ -1504,6 +1702,8 @@ export interface AnnouncedLimits {
   editSessionMs: number;
   /** Longest a fetch with ssh and the credential helper may take, in milliseconds: then git and everything it started are stopped (`fetch-failed`, `reason: timeout`). */
   fetchTimeoutMs: number;
+  /** The length in rows from which an edge of the git graph is long: a row of `git.graph.rows` names the children at least this far above it in `longChildren` (a page draws a shorter edge from the rows around it). */
+  graphLongEdgeRows: number;
   /** Most lines `git.blame` annotates (`too-large` above it). */
   maxBlameLines: number;
   /** Most commits of one `git.blockHistory` answer (`truncated` above it). */
@@ -1528,6 +1728,20 @@ export interface AnnouncedLimits {
   maxGitPaths: number;
   /** Most branches and tags together in `git.refs` (`truncated` above it). */
   maxGitRefs: number;
+  /** Most rows of each side of one `git.graph.compare` answer (`totalA` and `totalB` count them all). */
+  maxGraphCompareRows: number;
+  /** Most branches of one `git.graph.containing` answer (`total` counts them all). */
+  maxGraphContaining: number;
+  /** Most runs of consecutive rows in the `list` of one `git.graph.rows` (`invalid-params` above it). */
+  maxGraphListRuns: number;
+  /** Most refs of one row of `git.graph.rows` (`refsMore` counts the rest). */
+  maxGraphRowRefs: number;
+  /** Most rows of a graph snapshot (`git.graph.open`; `truncated` above it). */
+  maxGraphRows: number;
+  /** Most graph snapshots the companion keeps at once, for the whole supervisor; one more drops the one used longest ago (`stale-snapshot`). */
+  maxGraphSnapshots: number;
+  /** Most rows one `git.graph.rows` asks: its `count`, or the numbers of its `list`. */
+  maxGraphWindow: number;
   /** Most points on one page of `history.project`. */
   maxHistoryPage: number;
   /** Most bytes of a hook's output in an error's `data.output` (the end is kept, the cut marked); also of git's output in the errors of `git.push`. */
@@ -1661,6 +1875,7 @@ export type ErrorCode =
   | 'peer-not-allowed'
   | 'too-many-connections'
   | 'too-many-scratches'
+  | 'stale-snapshot'
   | 'internal';
 
 /** Every method of the contract: its parameters, its result and, for a streaming one, each part. */
@@ -1709,6 +1924,16 @@ export interface ContractMethods {
   'git.fetch': { params: FetchParams; result: Fetched; stream: never };
   /** The text of one file in a commit. Scope: project. */
   'git.fileAt': { params: GitFileAtParams; result: GitFileAt; stream: never };
+  /** Two rows of a graph snapshot without a filter against each other: the commits each reaches and the other does not, and their best common ancestor. Scope: project. */
+  'git.graph.compare': { params: GitGraphCompareParams; result: GitGraphCompare; stream: never };
+  /** The branches that hold a row's commit, from a graph snapshot without a filter. Scope: project. */
+  'git.graph.containing': { params: GitGraphContainingParams; result: GitGraphContaining; stream: never };
+  /** The row of a commit in a graph snapshot, by its id or the id's beginning. Scope: project. */
+  'git.graph.find': { params: GitGraphFindParams; result: GitGraphFind; stream: never };
+  /** Opens a snapshot of the history's graph — HEAD, every branch and tag, by date or grouped by merge, maybe filtered by text, author or path — kept in memory, or the one kept for the same query while its refs are the same; its rows and refs. `cancel` stops it. Scope: project. */
+  'git.graph.open': { params: GitGraphOpenParams; result: GitGraphOpen; stream: never };
+  /** Rows of a graph snapshot with their lanes, edges and refs: a window with 30 rows around it, or a list of rows. Scope: project. */
+  'git.graph.rows': { params: GitGraphRowsParams; result: GitGraphRows; stream: never };
   /** The hunks of a file, HEAD against the disk. Scope: project. */
   'git.hunks': { params: PathParams; result: GitHunks; stream: never };
   /** git's user name and email and whether commits are signed. Scope: project. */
@@ -1957,6 +2182,11 @@ export const CONTRACT_METHODS = [
   'git.diff',
   'git.fetch',
   'git.fileAt',
+  'git.graph.compare',
+  'git.graph.containing',
+  'git.graph.find',
+  'git.graph.open',
+  'git.graph.rows',
   'git.hunks',
   'git.identity',
   'git.log',
@@ -2073,5 +2303,6 @@ export const CONTRACT_ERRORS = {
   'peer-not-allowed': 'read',
   'too-many-connections': 'read',
   'too-many-scratches': 'scratch',
+  'stale-snapshot': 'graph',
   internal: 'read',
 } as const;

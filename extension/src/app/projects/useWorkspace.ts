@@ -46,6 +46,8 @@ export interface Workspace {
   status: GitStatus | null;
   /** Bumped by every event of the project and every write the page made: parts read again. */
   version: number;
+  /** Bumped by every `git.changed` (something under `.git` changed): the Git log's graph is brought up to date. */
+  gitVersion: number;
   /** The paths the last `files.changed` named, with its number. */
   changed: { paths: string[]; n: number };
   /**
@@ -87,6 +89,7 @@ export const useWorkspace = (
   const [state, setState] = useState<ProjectState | null>(null);
   const [status, setStatus] = useState<GitStatus | null>(null);
   const [version, setVersion] = useState(0);
+  const [gitVersion, setGitVersion] = useState(0);
   const [changed, setChanged] = useState<{ paths: string[]; n: number }>({ paths: [], n: 0 });
   const [view, setView] = useState<EditorView>({ kind: 'file' });
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -141,6 +144,7 @@ export const useWorkspace = (
     const undo = backend.subscribe(project.id, event => {
       if (event.name === 'files.changed') setChanged(c => ({ paths: event.data.paths, n: c.n + 1 }));
       if (event.name === 'project.changed') changedRef.current();
+      if (event.name === 'git.changed') setGitVersion(v => v + 1);
       if (event.name !== 'history.appeared') setVersion(v => v + 1);
     });
     return () => {
@@ -187,6 +191,7 @@ export const useWorkspace = (
     state,
     status,
     version,
+    gitVersion,
     changed,
     generation,
     path,

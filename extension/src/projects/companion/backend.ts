@@ -83,6 +83,18 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
           ...(nameChars !== undefined && { nameChars }),
         };
   };
+  /** The commit graph's limits the companion announced, only those it did. */
+  const graphLimits = (): Capabilities['graphLimits'] => {
+    const limits = connection.welcome()?.limits;
+    const maxGraphWindow = announced(limits?.maxGraphWindow);
+    const graphLongEdgeRows = announced(limits?.graphLongEdgeRows);
+    return maxGraphWindow === undefined && graphLongEdgeRows === undefined
+      ? undefined
+      : {
+          ...(maxGraphWindow !== undefined && { maxGraphWindow }),
+          ...(graphLongEdgeRows !== undefined && { graphLongEdgeRows }),
+        };
+  };
 
   const undoEvents = connection.onEvent(frame => {
     const event = frame as CompanionEvent;
@@ -114,10 +126,12 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
       const page = historyPage();
       const scratches = scratchLimits();
       const events = connection.welcome()?.events;
+      const graph = graphLimits();
       return {
         methods: methods(),
         demo: false,
         ...(events && { events }),
+        ...(graph && { graphLimits: graph }),
         ...(page !== undefined && { historyPage: page }),
         ...(scratches && { scratchLimits: scratches }),
       };

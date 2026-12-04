@@ -3,9 +3,11 @@
 // the repository it keeps in memory. The commits are the vectors' history from HEAD down (`waiting`, newest first: the
 // first of them changed line 10 of `src/app.txt`, with three or more the second added `docs/readme.md`, the last is the
 // first commit) and those the page made or pulled since (`commits`, each with what its files held before it); any
-// commit's files are HEAD's with the `before` of every later one put back. One branch, no merges: the merge base of two
-// commits is the older one. Read only, in a project «view» too; a commit or a path the repository does not have is
-// refused as the companion refuses it.
+// commit's files are HEAD's with the `before` of every later one put back. One line of commits: the merge base of two
+// is the older one. With `merge` a merge of two parents (MERGE) stands under the newest of the vectors' commits: its
+// first parent the commit before it, its second (SIDE) a commit of a branch the log does not list — the merge's files
+// with SIDE_FILES — so the merge differs from each parent in other files and from both in docs/readme.md. Read only, in
+// a project «view» too; a commit or a path the repository does not have is refused as the companion refuses it.
 export const GIT_HISTORY_METHODS = [
   'git.refs',
   'git.log',
@@ -18,6 +20,19 @@ export const GIT_HISTORY_METHODS = [
 ];
 
 const REV = /^[0-9a-f]{7,64}$/i;
+
+/** The merge of `merge: true` and its second parent. */
+export const MERGE = '6d3c1f0b9a8e7d6c5b4a39281706f5e4d3c2b1a0';
+export const SIDE = '4b2a19f8e7d6c5b4a3928170f6e5d4c3b2a19080';
+/** What the first parent's files held where the merge's differ; and the second's. */
+const FIRST_FILES = new Map([
+  ['.gitignore', 'build/\n'],
+  ['docs/readme.md', '# Readme\n\nas main had it\n'],
+]);
+const SIDE_FILES = new Map([
+  ['crlf.txt', 'first\nsecond\n'],
+  ['docs/readme.md', '# Read me\n'],
+]);
 const PAGE = 50;
 export const MAX_LOG_PAGE = 200;
 
@@ -26,34 +41,49 @@ const linesOf = text => (text === '' ? [] : text.replace(/\n$/, '').split('\n'))
 
 /**
  * `ctx`: { projectOf(id), error(code, message, data), checkPath(path), secret(path), mine(author), lineHunks(a, b),
- * hashOf(text), readDisk(p, path) → text (the companion's refusals for a file it cannot read), wait(ms) }.
+ * hashOf(text), readDisk(p, path) → text (the companion's refusals for a file it cannot read), wait(ms), merge (the
+ * history has MERGE) }.
  */
 export const gitHistoryMethods = ctx => {
   const { error } = ctx;
 
-  /** The chain of commits, oldest first, each `{ sha, summary, message, author, timeMs, before }`. */
+  /** The merge of `merge: true`, under the newest of `base`. */
+  const mergeOf = (p, base) => ({
+    sha: MERGE,
+    summary: "Merge branch 'readme-notes'",
+    message: "Merge branch 'readme-notes'",
+    author: 'Fixture Person',
+    timeMs: base.at(-1)?.timeMs ?? 0,
+    pushed: !!p.upstream,
+    before: FIRST_FILES,
+    merged: [{ sha: SIDE, differs: SIDE_FILES }],
+  });
+
+  /** The chain of commits, oldest first, each `{ sha, summary, message, author, timeMs, before, merged? }`. */
   const chainOf = p => {
     const base = [...(p.waiting ?? [])].reverse();
     const app = typeof p.head.get('src/app.txt') === 'string' ? p.head.get('src/app.txt') : '';
     const lines = linesOf(app);
     const earlier = lines.length > 9 ? [...lines.slice(0, 9), 'line 10 as it was', ...lines.slice(10)] : lines;
+    const vectors = base.map((c, i) => ({
+      sha: c.sha,
+      summary: c.summary,
+      message: c.summary,
+      author: c.author,
+      timeMs: c.timeMs,
+      pushed: !!p.upstream,
+      // The newest of the vectors' commits changed the app's line 10; the one before it added the readme.
+      before: new Map(
+        i === base.length - 1 && base.length > 1
+          ? [['src/app.txt', earlier.length ? `${earlier.join('\n')}\n` : '']]
+          : i === base.length - 2 && base.length > 2
+            ? [['docs/readme.md', null]]
+            : [],
+      ),
+    }));
+    if (ctx.merge && vectors.length > 1) vectors.splice(vectors.length - 1, 0, mergeOf(p, base.slice(0, -1)));
     return [
-      ...base.map((c, i) => ({
-        sha: c.sha,
-        summary: c.summary,
-        message: c.summary,
-        author: c.author,
-        timeMs: c.timeMs,
-        pushed: !!p.upstream,
-        // The newest of the vectors' commits changed the app's line 10; the one before it added the readme.
-        before: new Map(
-          i === base.length - 1 && base.length > 1
-            ? [['src/app.txt', earlier.length ? `${earlier.join('\n')}\n` : '']]
-            : i === base.length - 2 && base.length > 2
-              ? [['docs/readme.md', null]]
-              : [],
-        ),
-      })),
+      ...vectors,
       ...p.commits.map(c => ({
         sha: c.sha,
         summary: c.message.split('\n')[0],
@@ -108,7 +138,7 @@ export const gitHistoryMethods = ctx => {
       author: c.author,
       mine: ctx.mine(c.author),
       timeMs: c.timeMs,
-      parents: index > 0 ? [chain[index - 1].sha] : [],
+      parents: index > 0 ? [chain[index - 1].sha, ...(c.merged ?? []).map(m => m.sha)] : [],
       refs,
     };
   };
@@ -153,21 +183,34 @@ export const gitHistoryMethods = ctx => {
       f => f.path === path || f.path.startsWith(`${path}/`),
     );
 
+  const shaAt = (chain, index) => (index < 0 ? null : chain[index].sha);
+  /** A merge's other parent named by `rev`: its sha and files, or undefined when no merge names it. */
+  const parentTree = (p, chain, rev) => {
+    if (typeof rev !== 'string' || !REV.test(rev)) return undefined;
+    for (let i = 0; i < chain.length; i++)
+      for (const parent of chain[i].merged ?? [])
+        if (parent.sha.startsWith(rev.toLowerCase())) {
+          const tree = treeAt(p, chain, i);
+          for (const [path, file] of parent.differs) {
+            if (file === null) tree.delete(path);
+            else tree.set(path, file);
+          }
+          return { sha: parent.sha, tree };
+        }
+    return undefined;
+  };
   const sides = (p, chain, { from, to, mergeBase }) => {
     if (mergeBase && from === undefined)
       throw error('invalid-params', 'the parameters do not match the method’s schema', { field: 'from' });
     const toIndex = to === 'now' ? 'now' : indexOf(chain, to, 'to');
+    const now = toIndex === 'now' ? diskTree(p) : treeAt(p, chain, toIndex);
+    const parent = mergeBase ? undefined : parentTree(p, chain, from);
+    if (parent) return { fromSha: parent.sha, toIndex, old: parent.tree, now };
     const newest = toIndex === 'now' ? chain.length - 1 : toIndex;
     let fromIndex = from === undefined ? (toIndex === 'now' ? newest : newest - 1) : indexOf(chain, from, 'from');
     if (mergeBase) fromIndex = Math.min(fromIndex, newest);
-    return {
-      fromIndex,
-      toIndex,
-      old: treeAt(p, chain, fromIndex),
-      now: toIndex === 'now' ? diskTree(p) : treeAt(p, chain, toIndex),
-    };
+    return { fromSha: shaAt(chain, fromIndex), toIndex, old: treeAt(p, chain, fromIndex), now };
   };
-  const shaAt = (chain, index) => (index < 0 ? null : chain[index].sha);
   const side = file =>
     file === undefined
       ? { exists: false, text: null, binary: false }
@@ -255,7 +298,7 @@ export const gitHistoryMethods = ctx => {
       const chain = chainOf(p);
       const s = sides(p, chain, { from, to, mergeBase });
       return {
-        from: shaAt(chain, s.fromIndex),
+        from: s.fromSha,
         to: s.toIndex === 'now' ? 'now' : chain[s.toIndex].sha,
         files: changed(s.old, s.now, s.toIndex !== 'now'),
         outside: 0,
@@ -274,7 +317,7 @@ export const gitHistoryMethods = ctx => {
       if (!a.exists && !b.exists) throw error('not-found', 'no such file on either side');
       const binary = a.binary || b.binary;
       return {
-        from: shaAt(chain, s.fromIndex),
+        from: s.fromSha,
         to: s.toIndex === 'now' ? 'now' : chain[s.toIndex].sha,
         old: { exists: a.exists, text: binary ? null : a.text },
         new: { exists: b.exists, text: binary ? null : b.text },

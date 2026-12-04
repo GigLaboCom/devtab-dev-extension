@@ -16,7 +16,10 @@
 //   by name (./e2e-projects/navigation.mjs, D64: ⌘-click and the key, one declaration, several, none, the index still
 //   being built, «Back», the file's structure, a companion without the methods), the git history
 //   (./e2e-projects/gitHistory.mjs, D71: the Git log, a commit, revisions compared, blame drawn and clicked, a block's
-//   history, a companion without the methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and
+//   history, a merge against each parent, a companion without the methods), the Git log's table with the commit graph
+//   (./e2e-projects/graph.mjs: drawn, only what is seen, a scroll, the keys, ⌘-click, the blame's commit found in it, a
+//   companion without the graph's methods, no repository, an empty one, 200 000 commits), its labels
+//   (./e2e-projects/graphLabels.mjs: `main` and `v1.0`, `origin & main`, `+N` in a narrow view) and stage 7 (./e2e-projects/history.mjs: the history, restore and
 //   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
 //   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
 //   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
@@ -55,6 +58,14 @@ import { runContextMenus } from './e2e-projects/contextMenus.mjs';
 import { runScratchesOnDisk } from './e2e-projects/scratchesOnDisk.mjs';
 import { runHeldEnds } from './e2e-projects/heldEnds.mjs';
 import { runCompanionGitHistory } from './e2e-projects/gitHistory.mjs';
+import { runCompanionGraph } from './e2e-projects/graph.mjs';
+import { runCompanionGraphCompare } from './e2e-projects/graphCompare.mjs';
+import { runCompanionGraphFilters } from './e2e-projects/graphFilters.mjs';
+import { runCompanionGraphFollow } from './e2e-projects/graphFollow.mjs';
+import { runCompanionGraphHighlights } from './e2e-projects/graphHighlights.mjs';
+import { runCompanionGraphLabels } from './e2e-projects/graphLabels.mjs';
+import { runCompanionGraphOrder } from './e2e-projects/graphOrder.mjs';
+import { runCompanionGraphRefresh } from './e2e-projects/graphRefresh.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { runCompanionNavigation } from './e2e-projects/navigation.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
@@ -77,7 +88,7 @@ const HOST_NAME = 'dev.devtab.companion';
  */
 export const PROJECTS_ALONE = ['projects: `server.restarted` → reconnecting while it reads again → ready'];
 
-export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, alone = null }) => {
+export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
   const chosen = alone ? PROJECTS_ALONE.filter(name => name.includes(alone.check)) : [];
   if (alone && chosen.length === 0)
     throw new Error(`--check=${alone.check} names none of the checks that run alone: ${PROJECTS_ALONE.join(' | ')}`);
@@ -702,6 +713,30 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- the git history (D71): the log, a commit, revisions compared, blame, a block's history ---------------------
     await runCompanionGitHistory({ page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the Git log's table with the commit graph (`git.graph.*`): drawn, scrolled, the keys, the blame's commit ----
+    await runCompanionGraph({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState, time });
+
+    // ---- the graph's labels: `main` and `v1.0`, `origin & main`, `+N` in a narrow view ------------------------------
+    await runCompanionGraphLabels({ ctx, base, page, check, shoot, sleep, command, setMode, waitState });
+
+    // ---- the graph's highlights (current branch, mine, merges) and which branches hold the chosen commit -------------
+    await runCompanionGraphHighlights({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- following the graph's lines: the piece of a branch lit, a long edge's arrow, → and ← with the choice ---------
+    await runCompanionGraphFollow({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the graph's order: by date or merges grouped, the chosen commit kept and in view ------------------------------
+    await runCompanionGraphOrder({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the graph's filters: only matching commits, dashed edges across the hidden ones, «Clear» --------------------
+    await runCompanionGraphFilters({ ctx, base, page, check, shoot, sleep, logOf });
+
+    // ---- two branches against each other: what only each has, the commit they share -----------------------------------
+    await runCompanionGraphCompare({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
+
+    // ---- the graph brought up to date after a commit: the choice and the anchor kept, the top shows the new commit ----
+    await runCompanionGraphRefresh({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

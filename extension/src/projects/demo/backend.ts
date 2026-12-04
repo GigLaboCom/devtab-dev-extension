@@ -14,6 +14,7 @@ import { completeNames, completePaths } from './completions';
 import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from './data';
 import { applyHunks, lineHunks, textHash } from './diff';
 import { gitHistory } from './gitHistory';
+import { graphMethods, keptOnly, nameSha } from './graph';
 import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
 import { CompanionError } from '../types';
 import type { CallOptions, ConnectionState, ProjectBackend } from '../backend';
@@ -26,6 +27,7 @@ import type {
   FileText,
   FoundFile,
   GitStatus,
+  GraphRef,
   Method,
   OutputLine,
   Params,
@@ -42,7 +44,8 @@ import type {
   Via,
 } from '../types';
 import type { DemoFile, DemoProjectSeed } from './data';
-import type { HistorySource } from './gitHistory';
+import type { HistoryParent, HistorySource } from './gitHistory';
+import type { GraphCommit, GraphSource } from './graph';
 
 /** The limits of the API (§5.5). */
 export const LIMITS = {
@@ -85,6 +88,11 @@ export interface DemoOptions {
   locations?: readonly TrustedLocation[];
   /** Methods the demo does not offer, as a companion older than them (`welcome.methods`). */
   without?: readonly Method[];
+  /**
+   * The commit graph of every project from these commits instead of its own (the seam's contract suite lays out a
+   * graph of its own); newest first, each parent by name, the first parent first.
+   */
+  graphHistory?: readonly { name: string; parents: readonly string[] }[];
 }
 
 export type DemoBackend = ProjectBackend & { readonly controls: DemoControls };
@@ -97,6 +105,8 @@ interface Commit {
   timeMs: number;
   pushed: boolean;
   before: Map<string, DemoFile | null>;
+  /** A merge's parents after the first: commits of a branch the log does not list. */
+  merged?: HistoryParent[];
 }
 
 interface RemoteCommit {
@@ -249,6 +259,15 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       timeMs: ago(c.ago),
       pushed: c.pushed,
       before: new Map(Object.entries(c.before ?? {})),
+      ...(c.merged && {
+        merged: c.merged.map(m => ({
+          sha: shaOf(`${seed.id}:${m.summary}`),
+          summary: m.summary,
+          author: m.author,
+          timeMs: ago(m.ago),
+          differs: new Map(Object.entries(m.files)),
+        })),
+      }),
     }));
     const disk = new Map(Object.entries(seed.disk));
     const points: Point[] = seed.history.map((h, i) => ({
@@ -343,6 +362,87 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   const mine = (author: string): boolean => author === identity?.name;
   // The git history (D71): read from the commits, HEAD and the disk the demo keeps, by the companion's rules.
   const history = gitHistory({ fail, checkPath, secret: isSecretPath, mine });
+  // The commit graph (`git.graph.*`): the same commits, a merge's other parents among them.
+  const graph = graphMethods({ fail });
+  /** The commits of the graph: the log's line, and the commits a merge took from the branch it merged. */
+  const graphCommitsOf = (p: Project): GraphCommit[] => {
+    if (options.graphHistory) {
+      const names = options.graphHistory;
+      return names.map((c, i) => ({
+        sha: nameSha(c.name),
+        summary: c.name,
+        author: DEMO_IDENTITY.name,
+        mine: mine(DEMO_IDENTITY.name),
+        timeMs: now() - i * 60_000,
+        parents: c.parents.map(name => ({ sha: nameSha(name), dashed: false })),
+        refs: i === 0 ? [{ name: 'HEAD', kind: 'head', current: false }] : [],
+      }));
+    }
+    const last = p.commits.length - 1;
+    let pushed = -1;
+    for (let i = last; i >= 0 && pushed < 0; i--) if (p.commits[i]!.pushed) pushed = i;
+    const refsAt = (i: number): GraphRef[] => [
+      ...(i === last
+        ? [
+            { name: 'HEAD', kind: 'head' as const, current: false },
+            { name: p.seed.branch, kind: 'local' as const, current: true },
+          ]
+        : []),
+      ...(p.seed.mainAt === i && p.seed.branch !== 'main'
+        ? [{ name: 'main', kind: 'local' as const, current: false }]
+        : []),
+      ...(p.upstream && i === pushed ? [{ name: p.upstream, kind: 'remote' as const, current: false }] : []),
+    ];
+    return p.commits.flatMap((c, i): GraphCommit[] => [
+      {
+        sha: c.sha,
+        summary: c.summary,
+        author: c.author,
+        mine: mine(c.author),
+        timeMs: c.timeMs,
+        parents: [
+          ...(i > 0 ? [{ sha: p.commits[i - 1]!.sha, dashed: false }] : []),
+          ...(c.merged ?? []).map(m => ({ sha: m.sha, dashed: false })),
+        ],
+        refs: refsAt(i),
+      },
+      // A merge's other parent left the line at the merge's first parent.
+      ...(c.merged ?? []).map(m => ({
+        sha: m.sha,
+        summary: m.summary,
+        author: m.author,
+        mine: mine(m.author),
+        timeMs: m.timeMs,
+        parents: i > 0 ? [{ sha: p.commits[i - 1]!.sha, dashed: false }] : [],
+        refs: [],
+      })),
+    ]);
+  };
+  const graphSourceOf = (p: Project): GraphSource => ({
+    commits: query => {
+      const all = graphCommitsOf(p);
+      if (!query.text && !query.author && !query.path) return all;
+      // What the log finds by the same question, page by page; the graph keeps those commits.
+      const kept = new Set<string>();
+      for (let cursor: string | undefined, guard = 0; guard < 1000; guard++) {
+        const page = history.log(historyOf(p), {
+          project: p.seed.id,
+          limit: 200,
+          ...(query.text && { text: query.text }),
+          ...(query.author && { author: query.author }),
+          ...(query.path && { path: query.path }),
+          ...(cursor !== undefined && { cursor }),
+        });
+        for (const c of page.commits) kept.add(c.sha);
+        if (!page.next) break;
+        cursor = page.next;
+      }
+      return keptOnly(all, kept);
+    },
+    headSha: options.graphHistory ? (graphCommitsOf(p)[0]?.sha ?? null) : p.commits.length ? headSha(p) : null,
+    current: p.seed.branch,
+    stamp: `${p.commits.length}:${headSha(p)}`,
+  });
   const historyOf = (p: Project): HistorySource => ({
     commits: p.commits,
     head: p.head,
@@ -820,6 +920,11 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       cancelled(opts.signal);
       return history.blockHistory(historyOf(p), params);
     },
+    'git.graph.open': params => graph.open(params, graphSourceOf(projectOf(params.project))),
+    'git.graph.rows': params => graph.rows(params, graphSourceOf(projectOf(params.project))),
+    'git.graph.find': params => graph.find(params, graphSourceOf(projectOf(params.project))),
+    'git.graph.containing': params => graph.containing(params, graphSourceOf(projectOf(params.project))),
+    'git.graph.compare': params => graph.compare(params, graphSourceOf(projectOf(params.project))),
     'git.outgoing': ({ project }) => {
       const p = projectOf(project);
       const commits = p.commits

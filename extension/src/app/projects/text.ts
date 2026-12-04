@@ -219,7 +219,20 @@ const words = textOf(
       changesSince: (m: Message, sha: string) => m({ sha }),
       changesBetween: (m: Message, from: string, to: string) => m({ from, to }),
       changesInBranch: (m: Message, branch: string, main: string) => m({ branch, main }),
+      /** Two branches against each other (./graph/BranchCompare.tsx). */
+      compareBranchWith: (m: Message, branch: string, current: string) => m({ branch, current }),
+      compareTitle: (m: Message, a: string, b: string) => m({ a, b }),
+      compareBase: (m: Message, sha: string, summary: string) => m({ sha, summary }),
+      compareOnly: (m: Message, branch: string) => m({ branch }),
+      compareCount: (m: Message, count: number) => m({ count }),
+      compareListed: (m: Message, count: number) => m({ count }),
+      compareEverything: (m: Message, b: string, a: string) => m({ b, a }),
+      compareFilesTitle: (m: Message, a: string, b: string) => m({ a, b }),
       before: (m: Message, sha: string) => m({ sha }),
+      parentItem: (m: Message, n: number, sha: string) => m({ n, sha }),
+      parentOf: (m: Message, n: number, sha: string) => m({ n, sha }),
+      parentsCapped: (m: Message, shown: number, count: number) => m({ shown, count }),
+      parentMissing: (m: Message, n: number) => m({ n }),
       branchBase: (m: Message, main: string, branch: string) => m({ main, branch }),
       secretShown: (m: Message, path: string) => m({ path }),
       renamedFrom: (m: Message, path: string) => m({ path }),
@@ -231,6 +244,22 @@ const words = textOf(
       blockTruncated: (m: Message, count: number) => m({ count }),
       /** The kind of a commit's change, in a word (the letter is `changeLetters`). */
       change: (m: Message, change: string) => m.sub(change),
+      graphTruncated: (m: Message, count: number) => m({ count }),
+      /** The tooltip of a long edge's arrow: the commit at its other end. */
+      goTo: (m: Message, short: string, summary: string) => m({ short, summary }),
+      /** The start of a commit's «In 7 branches: main, …», before the names. */
+      inBranches: (m: Message, count: number) => m({ count }),
+      /** A row of the graph's table as a screen reader names it; a merge adds `rowMerge`. */
+      rowName: (m: Message, summary: string, who: string, time: string) => m({ summary, who, time }),
+      rowMerge: (m: Message, count: number) => m({ count }),
+      /** A plaque of the graph's labels: a local branch with its remote's copy (`origin & main`). */
+      labelPair: (m: Message, remote: string, branch: string) => m({ remote, branch }),
+      /** The badge of the labels that did not fit, and the last line of its tooltip. */
+      labelMore: (m: Message, count: number) => m({ count }),
+      labelMoreTail: (m: Message, count: number) => m({ count }),
+      /** What a row's name adds for its branches and its tags (the names joined already). */
+      rowBranches: (m: Message, names: string) => m({ names }),
+      rowTags: (m: Message, names: string) => m({ names }),
     },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {

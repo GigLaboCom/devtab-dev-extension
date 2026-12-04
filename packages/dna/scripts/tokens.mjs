@@ -49,12 +49,28 @@ export const deriveBase = themeCss => {
   return props(body(css, css.indexOf('{', at)));
 };
 
+/** The custom properties of theme.css's blocks for a selector form (`[data-mode='light']`), by the attribute's value. */
+const blocksOf = (themeCss, attribute) => {
+  const css = strip(themeCss);
+  const out = {};
+  for (const m of css.matchAll(new RegExp(String.raw`(?:^|\n)\[${attribute}=['"]([^'"]+)['"]\]\s*\{`, 'g'))) {
+    out[m[1]] = { ...out[m[1]], ...props(body(css, m.index + m[0].length - 1)) };
+  }
+  return out;
+};
+
+/** theme.css's tokens for a mode (`[data-mode=…]`: the commit graph's colours), and a theme's own values of them. */
+export const deriveModes = themeCss => blocksOf(themeCss, 'data-mode');
+export const deriveThemeOverrides = themeCss => blocksOf(themeCss, 'data-theme');
+
 export const deriveTokens = (themesCss = read('themes.css'), themeCss = read('theme.css')) => ({
   $comment:
-    'Every token of @workspace/dna: `themes` — the generated themes.css, per theme id (gpui-kit values); `base` — the hand-written :root of theme.css. Derived by scripts/tokens.mjs; tests/tokens.test.ts re-derives it and fails on drift. Never edit by hand.',
+    'Every token of @workspace/dna: `themes` — the generated themes.css, per theme id (gpui-kit values); `base` — the hand-written :root of theme.css; `modes` — the tokens of theme.css per mode (`[data-mode]`), `themeOverrides` — the values a theme gives them itself (`[data-theme]` in theme.css). Derived by scripts/tokens.mjs; tests/tokens.test.ts re-derives it and fails on drift. Never edit by hand.',
   styleApi: '1.0.0',
   themes: deriveThemes(themesCss),
   base: deriveBase(themeCss),
+  modes: deriveModes(themeCss),
+  themeOverrides: deriveThemeOverrides(themeCss),
 });
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

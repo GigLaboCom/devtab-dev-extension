@@ -113,8 +113,17 @@
  *                              or .kit-projects-log (the git history, D71: -bar, -filters, -body > -list
  *                              (.kit-projects-log-commits > .kit-projects-log-commit[data-selected] > -commit-main with
  *                              -summary, -refs > -ref[data-kind][data-current], -meta) and -detail > -shown (-title, -meta,
- *                              -sha, -message, -actions, -count, .kit-projects-log-files > .kit-projects-log-file
- *                              [data-change][data-active] with -file-path, -lines))
+ *                              -branches (which branches hold it: strong the current one), -sha, -message, -actions,
+ *                              -count, .kit-projects-log-files > .kit-projects-log-file
+ *                              [data-change][data-active] with -file-path, -lines); with the commit graph the list
+ *                              is .kit-projects-log-graph[data-columns] (role grid: -head, -scroll > -rows >
+ *                              -row[aria-selected][data-placeholder] (highlighted: [data-tinted], [data-bold-author],
+ *                              [data-dimmed]) with -commit (.kit-projects-log-graph-cell, the
+ *                              SVG, -fade its mask; -labels > -label[data-kind] (-flag, -label-text) and -more;
+ *                              -summary), -author, -date, -hash), -stale (the line with Reload);
+ *                              following its lines: -tip (a long edge's arrow: where it goes, -tip-meta), -anchor and
+ *                              -chooser (the choice of a parent or a child: -options > -option[aria-selected] with
+ *                              -option-number, -option-short, -option-summary, -option-meta))
  * The strip of the editor's buttons (extension/src/app/editor/EditorStrip.tsx: a project's file, a scratch, an opened
  * file, each side of «Compare code»):
  *   .kit-editor-strip          the toolbar row over an editor: .kit-editor-strip-button[aria-disabled][aria-pressed]
@@ -2352,6 +2361,19 @@
     min-width: 0;
   }
 
+  /* A merge's files: the switch between all parents and each one wraps when the parents do not fit in a line. */
+  .kit-projects-log-merge {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+  }
+
+  .kit-projects-log-merge-switch {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
   .kit-projects-log-commits,
   .kit-projects-log-files {
     display: flex;
@@ -2422,6 +2444,19 @@
     font-size: var(--text-xs);
   }
 
+  /* Which branches hold a commit (./graph/InBranches.tsx in the extension): under who and when, the current branch in
+     bold, «Show all» a link in the line. */
+  .kit-projects-log-branches {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  .kit-projects-log-branches > strong {
+    color: var(--foreground);
+    font-weight: var(--font-weight-semibold);
+  }
+
   .kit-projects-log-sha,
   .kit-projects-log-file-path {
     font-family: var(--font-mono);
@@ -2484,6 +2519,417 @@
     font-family: var(--font-sans);
     font-size: var(--text-xs);
     white-space: pre-wrap;
+  }
+
+  /* The Git log's table with the commit graph (./graph/GraphTable.tsx in the extension): it fills the bottom panel; a
+     header over a scrolled box whose rows the page places itself (only the rows in view are drawn). */
+  .kit-projects-bottom-body > .kit-projects-view:has(.kit-projects-log-graph),
+  .kit-projects-log:has(.kit-projects-log-graph) {
+    height: 100%;
+  }
+
+  .kit-projects-log-body:has(.kit-projects-log-graph) {
+    flex: 1 1 0;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .kit-projects-log-list:has(.kit-projects-log-graph),
+  .kit-projects-log-body:has(.kit-projects-log-graph) > .kit-projects-log-detail {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .kit-projects-log-list:has(.kit-projects-log-graph) {
+    overflow: hidden;
+  }
+
+  .kit-projects-log-graph {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: calc(var(--spacing) * 30);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
+  }
+
+  .kit-projects-log-graph:focus-visible {
+    outline: none;
+  }
+
+  .kit-projects-log-graph:focus-visible:not(:has(.kit-projects-log-graph-row[aria-selected='true'])) {
+    box-shadow: var(--shadow-focus);
+  }
+
+  .kit-projects-log-graph:focus-visible .kit-projects-log-graph-row[aria-selected='true'] {
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
+  }
+
+  .kit-projects-log-graph-head,
+  .kit-projects-log-graph-row {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr) calc(var(--spacing) * 30) calc(var(--spacing) * 27.5)
+      calc(var(--spacing) * 18);
+    align-items: center;
+    gap: 0 calc(var(--spacing) * 2);
+    padding-inline-end: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-log-graph[data-columns='3'] .kit-projects-log-graph-head,
+  .kit-projects-log-graph[data-columns='3'] .kit-projects-log-graph-row {
+    grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 30) calc(var(--spacing) * 27.5);
+  }
+
+  .kit-projects-log-graph[data-columns='2'] .kit-projects-log-graph-head,
+  .kit-projects-log-graph[data-columns='2'] .kit-projects-log-graph-row {
+    grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 27.5);
+  }
+
+  .kit-projects-log-graph[data-columns='1'] .kit-projects-log-graph-head,
+  .kit-projects-log-graph[data-columns='1'] .kit-projects-log-graph-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-projects-log-graph-head {
+    flex: none;
+    min-height: var(--size-row);
+    border-block-end: 1px solid var(--border);
+    background: var(--table-head);
+    color: var(--table-head-foreground);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .kit-projects-log-graph-head > .kit-projects-log-graph-commit {
+    padding-inline-start: calc(var(--spacing) * 2);
+  }
+
+  /* Bounded by the view, so only what is seen is drawn; never taller than the window, whatever holds it. */
+  .kit-projects-log-graph-scroll {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    outline: none;
+  }
+
+  .kit-projects-log-graph-rows {
+    position: relative;
+  }
+
+  .kit-projects-log-graph-row {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    color: var(--foreground);
+  }
+
+  /* Highlighted rows (./graph/highlights.ts): a commit of the current branch tinted — under the hover's and the
+     selection's background, which come after —, my commits' author in bold, a merge's subject and author muted. */
+  .kit-projects-log-graph-row[data-tinted] {
+    background: var(--muted);
+  }
+
+  .kit-projects-log-graph-row[data-bold-author] > .kit-projects-log-graph-author {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .kit-projects-log-graph-row[data-dimmed] .kit-projects-log-graph-summary,
+  .kit-projects-log-graph-row[data-dimmed] > .kit-projects-log-graph-author {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-log-graph-row:hover {
+    background: var(--table-hover);
+  }
+
+  .kit-projects-log-graph-row[aria-selected='true'] {
+    background: var(--table-active);
+  }
+
+  .kit-projects-log-graph-commit {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* A row's labels right after its graph: the plaques graph/fitLabels.ts found room for, then `+N`. A plaque is its
+     flag (12 px) and its text with 8 px of padding, a badge its text with 8 px; 4 px between — the widths it counts. */
+  .kit-projects-log-graph-labels {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--spacing);
+    overflow: hidden;
+  }
+
+  .kit-projects-log-graph-label,
+  .kit-projects-log-graph-more {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: calc(var(--spacing) * 4.5);
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  .kit-projects-log-graph-label {
+    padding-inline: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
+    color: var(--foreground);
+  }
+
+  .kit-projects-log-graph-label[data-kind='current'] > .kit-projects-log-graph-label-text {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .kit-projects-log-graph-flag {
+    flex: none;
+  }
+
+  .kit-projects-log-graph-more {
+    padding-inline: var(--spacing);
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-log-graph-cell {
+    flex: none;
+  }
+
+  /* A row wider than the cell fades out at its right edge (the mask's ramp is in the SVG). */
+  .kit-projects-log-graph-fade {
+    mask-type: alpha;
+  }
+
+  /* Following the graph's lines (./graph/useFollow.tsx): a long edge's arrow says where it goes, in the tooltip's look,
+     among the rows; the choice of a parent or a child is a popover at the chosen row, a list of commits. */
+  .kit-projects-log-graph-tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: calc(var(--spacing) * 90);
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    box-shadow: var(--shadow-tooltip);
+    color: var(--popover-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .kit-projects-log-graph-tip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kit-projects-log-graph-tip-meta {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-log-graph-anchor {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  /* Its width is the kit's utility (`w-110`), which wins over the popover's own; never wider than the window. */
+  .kit-projects-log-graph-chooser.cn-popover-content {
+    max-width: calc(100vw - var(--spacing) * 8);
+  }
+
+  .kit-projects-log-graph-options {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--size-row) * 10);
+    overflow-y: auto;
+    border-radius: var(--radius-sm);
+    outline: none;
+  }
+
+  .kit-projects-log-graph-options:focus-visible {
+    box-shadow: var(--shadow-focus);
+  }
+
+  .kit-projects-log-graph-option {
+    display: grid;
+    flex: none;
+    grid-template-columns: calc(var(--spacing) * 3) auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-height: var(--size-row);
+    padding-inline: calc(var(--spacing) * 2);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
+    cursor: default;
+  }
+
+  .kit-projects-log-graph-option:hover {
+    background: var(--list-hover);
+  }
+
+  .kit-projects-log-graph-option[aria-selected='true'] {
+    background: var(--list-active);
+  }
+
+  .kit-projects-log-graph-option-number,
+  .kit-projects-log-graph-option-meta {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-log-graph-option-short {
+    font-family: var(--font-mono);
+  }
+
+  .kit-projects-log-graph-option-summary,
+  .kit-projects-log-graph-option-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kit-projects-log-graph-summary,
+  .kit-projects-log-graph-author,
+  .kit-projects-log-graph-date,
+  .kit-projects-log-graph-hash {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kit-projects-log-graph-author,
+  .kit-projects-log-graph-date,
+  .kit-projects-log-graph-hash {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-log-graph-head > .kit-projects-log-graph-author,
+  .kit-projects-log-graph-head > .kit-projects-log-graph-date,
+  .kit-projects-log-graph-head > .kit-projects-log-graph-hash {
+    color: var(--table-head-foreground);
+  }
+
+  .kit-projects-log-graph-hash {
+    font-family: var(--font-mono);
+  }
+
+  .kit-projects-log-graph-stale {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  /* Two branches against each other (./graph/BranchCompare.tsx in the extension): the fields, what they share, then
+     each side's commits in a list of its own, drawn as the table is (only the rows in view). A side lends its parts to
+     the column, so the two lists share its room: each as tall as its rows while there is room; then the longer list
+     gives it up first, down to a few rows. */
+  .kit-projects-log-compare {
+    flex: 1 1 0;
+    gap: calc(var(--spacing) * 1);
+    min-height: 0;
+  }
+
+  .kit-projects-log-compare > *,
+  .kit-projects-log-compare-side > * {
+    flex: none;
+  }
+
+  .kit-projects-log-compare-side {
+    display: contents;
+  }
+
+  .kit-projects-log-compare-side > .kit-projects-log-title {
+    margin-block-start: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-log-compare-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-log-compare-field {
+    display: flex;
+    flex: 1 1 calc(var(--spacing) * 40);
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+  }
+
+  /* Its height is its flex basis (its rows, set by the page), at least the few rows of its least height. */
+  .kit-projects-log-compare-scroll {
+    position: relative;
+    flex: 0 1 auto;
+    height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .kit-projects-log-compare-rows {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-projects-log-compare-item {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  .kit-projects-log-compare-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0 calc(var(--spacing) * 2);
+    width: 100%;
+    height: 100%;
+    padding-inline: calc(var(--spacing) * 2);
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-size: var(--text-xs);
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .kit-projects-log-compare-row > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kit-projects-log-compare-row:hover {
+    background: var(--table-hover);
+  }
+
+  .kit-projects-log-compare-row[aria-current='true'] {
+    background: var(--table-active);
+  }
+
+  .kit-projects-log-compare-row:focus-visible {
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
   }
 
   /* The language popup (D38): the palette's frame, narrower — a list of short names, as IDEs' small popups. */

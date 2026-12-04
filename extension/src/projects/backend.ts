@@ -9,7 +9,7 @@
  * permission or no companion, the companion once it answers. A build without the demo (seam `StandIn`, ./standIn.ts)
  * has the companion's alone, which lists nothing before it is connected.
  */
-import type { CompanionEvent, Method, Params, ProjectId, Result, StreamOf } from './types';
+import type { CompanionEvent, GraphLimits, Method, Params, ProjectId, Result, StreamOf } from './types';
 
 /**
  * How the section stands with the companion (§8.5). The demo alone is `ready` at once. `not-initialised`: connected,
@@ -74,6 +74,8 @@ export interface Capabilities {
   methods: readonly Method[];
   /** Most points on one page of `history.project` (`welcome.limits.maxHistoryPage`); absent when not announced. */
   historyPage?: number;
+  /** The commit graph's limits (`welcome.limits.maxGraphWindow`, `graphLongEdgeRows`); absent when not announced. */
+  graphLimits?: GraphLimits;
   /**
    * The companion's limits of its scratches on disk (`welcome.limits`: `maxScratches`, `maxScratchBytes`,
    * `maxScratchNameChars`); each absent when not announced.
