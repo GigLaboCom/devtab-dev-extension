@@ -1042,7 +1042,8 @@
     },
     "dontRun": "Don’t Checkout",
     "smartBack": "Your changes came back.",
-    "smartConflicts": "Your changes to {paths} came back with conflicts. They’re also kept in the stash; once the conflicts are resolved, drop it:",
+    "smartConflicts": "Your changes to {paths} came back with conflicts. They’re also kept in the stash: resolve the conflicts, then drop it (git stash drop). To see where things stand:",
+    "forceKept": "Some of them couldn’t be copied to Local History, so they’re also kept in the stash.",
     "forceDiscarded": {
       "one": "Your changes to {count} file were discarded; they’re in Local History.",
       "many": "Your changes to {count} files were discarded; they’re in Local History.",

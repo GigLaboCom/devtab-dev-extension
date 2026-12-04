@@ -1,7 +1,7 @@
 /**
  * The branches menu on the page (D73), on the demo backend: the popup from the branch's name in the project's bar — the
  * groups, the branch the person came from chosen, the marks, the search —, the keys, a branch's actions beside it, a
- * switch to a remote's branch, changes on disk in the way asked about (D76: Smart, Force, Don't Checkout), a new branch with its name checked, a delete asked first
+ * switch to a remote's branch, changes on disk in the way asked about (D78: Smart, Force, Don't Checkout), a new branch with its name checked, a delete asked first
  * and restored, «Compare with Current» in the Git log, Fetch, a read-only project and a companion without the methods.
  */
 import { DemoNotice } from './DemoNotice';
@@ -172,7 +172,7 @@ describe('the branches popup', () => {
     );
   });
 
-  it('changes on disk in the way (D76): the question with the files; Don’t Checkout leaves everything as it was', async () => {
+  it('changes on disk in the way (D78): the question with the files; Don’t Checkout leaves everything as it was', async () => {
     const asked: unknown[] = [];
     const call = backend.call.bind(backend);
     backend.call = ((method: Method, params: never, options?: never) => {
@@ -203,7 +203,7 @@ describe('the branches popup', () => {
     expect(document.querySelector('[data-branch-menu]')?.textContent).toContain('main');
   });
 
-  it('Force Checkout: switched over the changes, said with where they are kept', async () => {
+  it('Force Checkout: switched over the changes, said with where they are kept; the copies one group of the history', async () => {
     show({ section: 'projects', project: LEDGER });
     const menu = await openMenu();
     await act_(menu, 'feature/invoices', 'checkout', 'recent');
@@ -215,6 +215,17 @@ describe('the branches popup', () => {
     expect(said.textContent).toContain('Checked out feature/invoices.');
     expect(said.textContent).toContain('Your changes to 3 files were discarded; they’re in Local History.');
     await settle(() => expect(document.querySelector('[data-branch-menu]')?.textContent).toContain('feature/invoices'));
+    // The copies are one group of the project's history (D77), its name over them.
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^History/, pressed: false })));
+    const history = await settle(() => screen.getByRole('region', { name: 'History' }));
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    const group = await settle(
+      () =>
+        history.querySelector<HTMLElement>('[data-group="Before switching main → feature/invoices"]') ??
+        fail('no group'),
+    );
+    expect(history.querySelectorAll('[data-group]')).toHaveLength(1);
+    expect(group.nextElementSibling?.textContent).toContain('Before checkout');
   });
 
   it('Smart Checkout with conflicts: the files and the command for afterwards; a companion before the modes says so', async () => {
@@ -227,7 +238,7 @@ describe('the branches popup', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: T.smartRun }));
     const said = await note('branch-smart-conflicts');
     expect(said.textContent).toContain('Your changes to src/currency.ts, src/server.ts came back with conflicts.');
-    expect(said.querySelector('[data-command]')?.textContent).toBe('cd ~/work/ledger-api && git stash drop');
+    expect(said.querySelector('[data-command]')?.textContent).toBe('cd ~/work/ledger-api && git status');
     cleanup();
 
     // A companion before the modes refuses the parameter: its first refusal is said, with why there is no choice.

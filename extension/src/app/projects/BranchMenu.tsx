@@ -8,7 +8,7 @@
  * Choosing a branch does not switch: it opens the branch's actions beside it (the page's own menu, D65) — Checkout, New
  * Branch from it, Compare with Current (the git history's comparison, D71), Rename…, Delete; merge, rebase and a
  * remote's delete say the command for a terminal (D73). A remote's branch is checked out as a local branch that tracks
- * it. Changes on disk a switch would overwrite ask what to do, as an IDE does (D76): Smart Checkout (hidden, switched,
+ * it. Changes on disk a switch would overwrite ask what to do, as an IDE does (D78): Smart Checkout (hidden, switched,
  * brought back — files that come back with conflicts are said with the command for afterwards), Force Checkout (the
  * changes discarded; they stay in the local history) or Don't Checkout. A switch the companion refuses otherwise — a
  * merge in progress, a secret in the way — says why with the files and the command, under the bar. A branch with commits of its own is deleted only after a question, and
@@ -18,7 +18,7 @@
  * closes; in the actions the menu's own keys, ← back. A project that is read only lists the branches and offers only the
  * comparison; a companion without the branches' methods shows them inactive, with why.
  *
- * Every write runs as a long action of git (D75, ./gitActivity.ts): the branch's button says what goes on with a
+ * Every write runs as a long action of git (D77, ./gitActivity.ts): the branch's button says what goes on with a
  * spinner («Switching to main…»), the project's bar shows the progress, and the writes are inactive meanwhile.
  */
 import { BranchNameDialog, DeleteBranchDialog, OverwriteDialog } from './BranchDialogs';
@@ -47,8 +47,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { BranchGroup } from './branches';
 import type { Said } from './errors';
 import type { Workspace } from './useWorkspace';
-import type { CheckedOutWithMode, CheckoutMode, CheckoutWithMode } from '@src/projects/api/checkoutModes.draft';
-import type { BranchDeleted, CheckedOut, GitBranch, GitRefs, Method, Params } from '@src/projects/types';
+import type { BranchDeleted, CheckedOut, CheckoutMode, GitBranch, GitRefs, Method, Params } from '@src/projects/types';
 import type { ContextMenuEntry } from '@workspace/ui/context-menu';
 import type { KeyboardEvent, ReactElement } from 'react';
 
@@ -115,7 +114,7 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
   const [fetchSaid, setFetchSaid] = useState<{ said: Said; tone: 'info' | 'success' | 'error' } | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [deleting, setDeleting] = useState<{ branch: GitBranch; commits: number } | null>(null);
-  // A switch the changes on disk are in the way of: the question (D76).
+  // A switch the changes on disk are in the way of: the question (D78).
   const [overwrite, setOverwrite] = useState<Overwrite | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -142,14 +141,14 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
 
   const current = refs?.head.branch ?? state?.branch ?? null;
   const headSha = refs?.head.sha ?? null;
-  /** Why a write is inactive: the companion does not offer it, or another action of git runs (D75). */
+  /** Why a write is inactive: the companion does not offer it, or another action of git runs (D77). */
   const why = (method: Method): { disabled: boolean; title?: string } =>
     !can(method)
       ? { disabled: true, title: T.notOffered }
       : activity.busy
         ? { disabled: true, title: activity.busy }
         : { disabled: false };
-  // A branch's action going on (D75): the button says it, with a spinner, until it ends.
+  // A branch's action going on (D77): the button says it, with a spinner, until it ends.
   const going = activity.running && BRANCH_METHODS.has(activity.running.method) ? activity.running : null;
 
   // ---- the actions ------------------------------------------------------------------------------------------------
@@ -171,7 +170,7 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
       .filter(Boolean)
       .join(' ');
 
-  /** The changes on disk are in the way (`local-changes`): the question (D76) instead of the refusal. */
+  /** The changes on disk are in the way (`local-changes`): the question (D78) instead of the refusal. */
   const inTheWay = (error: unknown, branch: GitBranch, name?: string): boolean => {
     if (!isCompanionError(error, 'branch-unavailable') || error.data?.reason !== 'local-changes') return false;
     const paths = Array.isArray(error.data.paths) ? error.data.paths.filter(p => typeof p === 'string') : [];
@@ -180,41 +179,51 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
     return true;
   };
 
-  /** Smart or Force Checkout, as the person chose (D76): the switch with the mode, what it did said under the bar. */
+  /** Smart or Force Checkout, as the person chose (D78): the switch with the mode, what it did said under the bar. */
   const switchWith = async (asked: Overwrite, mode: CheckoutMode): Promise<void> => {
     setOverwrite(null);
     const { branch, name } = asked;
     const shown = name ?? (branch.remote ? localNameOf(branch.name) : branch.name);
-    const params: CheckoutWithMode = branch.remote
+    const params: Params<'git.checkout'> = branch.remote
       ? { project: project.id, branch: branch.name, remote: true, ...(name !== undefined && { name }), mode }
       : { project: project.id, branch: branch.name, mode };
     try {
-      const done: CheckedOutWithMode = await activity.run(
+      const done = await activity.run(
         {
           label: mode === 'smart' ? TEXT.progress.smart(printable(shown)) : TEXT.progress.force(printable(shown)),
           method: 'git.checkout',
           writesTree: true,
         },
-        // The draft's parameter, until the contract's copy has it (../../projects/api/checkoutModes.draft.ts).
-        () => backend.call('git.checkout', params as Params<'git.checkout'>),
+        () => backend.call('git.checkout', params),
       );
-      const conflicts = done.conflicts ?? [];
-      const outcome = conflicts.length
-        ? T.smartConflicts(nameList(conflicts.map(printable)))
-        : mode === 'smart'
-          ? T.smartBack
-          : T.forceDiscarded(done.discarded ?? asked.paths.length + asked.outside);
+      // What the mode did with the files in the way (`changes`; absent when nothing was in the way any more).
+      const changes = done.changes ?? null;
+      const conflicts = changes?.conflicts ?? [];
+      const named = [
+        ...conflicts.map(printable),
+        ...(changes?.conflictsOutside ? [T.outside(changes.conflictsOutside)] : []),
+      ];
+      const outcome = !changes
+        ? null
+        : named.length
+          ? T.smartConflicts(nameList(named))
+          : changes.mode === 'smart'
+            ? T.smartBack
+            : [T.forceDiscarded(changes.paths.length + changes.outside), changes.stash ? T.forceKept : null]
+                .filter(Boolean)
+                .join(' ');
       onNote({
         said: {
-          text: `${checkedOutText(done)} ${outcome}`,
-          ...(conflicts.length > 0 && done.command && { command: printable(done.command) }),
+          text: [checkedOutText(done), outcome].filter(Boolean).join(' '),
+          ...(named.length > 0 && changes?.command && { command: printable(changes.command) }),
         },
-        tone: conflicts.length ? 'error' : 'success',
-        kind: conflicts.length ? 'branch-smart-conflicts' : 'branch-checked-out',
+        tone: named.length ? 'error' : 'success',
+        kind: named.length ? 'branch-smart-conflicts' : 'branch-checked-out',
       });
     } catch (error) {
-      // A companion before the modes refuses the parameter: the refusal it gave first, with why there is no choice.
-      if (isCompanionError(error, 'invalid-params') && error.data?.field === 'mode') {
+      // A companion before the modes refuses the parameter (its parameters take no unknown field): the refusal it gave
+      // first, with why there is no choice.
+      if (isCompanionError(error, 'invalid-params') && (error.data?.field ?? 'mode') === 'mode') {
         const first = errorText(asked.error, 'branch', project.id);
         onNote({
           said: { ...first, text: `${T.modesNotOffered} ${first.text}` },
@@ -791,7 +800,7 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
               );
               onNote({ said: { text: checkedOutText(done) }, tone: 'success', kind: 'branch-checked-out' });
             } catch (error) {
-              // The changes on disk in the way: the dialog gives way to the question (D76).
+              // The changes on disk in the way: the dialog gives way to the question (D78).
               if (!inTheWay(error, asked.branch, name)) throw error;
               setAsked(null);
             }
