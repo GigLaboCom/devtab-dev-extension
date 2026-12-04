@@ -1,5 +1,5 @@
 /**
- * The demo's Smart Checkout (D76): a change hidden for a switch brought back onto the other branch's text, as `git stash
+ * The demo's Smart Checkout (D78): a change hidden for a switch brought back onto the other branch's text, as `git stash
  * pop` does for the simple cases — each side changed one block of lines of the text they share, and the blocks do not
  * touch: both are kept. Anything else is a conflict, written as git writes one (the other branch's lines, then the
  * person's). Pure: the demo's backend calls it.

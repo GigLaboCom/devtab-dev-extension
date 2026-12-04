@@ -3,14 +3,13 @@
  * from it and the branches switched to lately; a switch to a local branch and to a remote's (a local branch that tracks
  * it), with the files that differ written and a copy of each first; the refusals the companion gives (changes on disk
  * the switch would overwrite, a merge in progress, a name taken, a read-only project); Smart and Force Checkout over the
- * changes in the way (D76); a new branch, a rename, a delete
+ * changes in the way (D78); a new branch, a rename, a delete
  * — asked first when the branch has commits of its own — and the branch made again on its commit; another branch's
  * commit compared with the current one.
  */
 import { demoBackend } from './backend';
 import { isCompanionError } from '../types';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Params } from '../types';
 import type { DemoBackend } from './backend';
 
 const LEDGER = 'p_demo0ledgr';
@@ -67,14 +66,15 @@ describe('the branches listed', () => {
 });
 
 describe('switching', () => {
-  it('to a local branch and back: the files that differ written, a copy of each first, the switch remembered', async () => {
+  it('to a local branch and back: the files that differ written, no copy of what git keeps, the switch remembered', async () => {
     const asked = await backend.call('git.checkout', { project: WORKER, branch: 'docs/runbook' });
     expect(asked).toMatchObject({ branch: 'docs/runbook', created: false, files: 1, upstream: null });
     expect((await backend.call('file.read', { project: WORKER, path: 'docs/runbook.md' })).text).toContain('On call');
     const state = await backend.call('project.state', { project: WORKER });
     expect(state.branch).toBe('docs/runbook');
     const { points } = await backend.call('history.file', { project: WORKER, path: 'docs/runbook.md' });
-    expect(points[0]!.label).toBe('Before checkout');
+    // Everything a switch without a mode writes is HEAD's, kept by git: no copy (D77).
+    expect(points.some(p => p.label === 'Before checkout')).toBe(false);
     const back = await backend.call('git.checkout', { project: WORKER, branch: 'main' });
     expect(back).toMatchObject({ branch: 'main', files: 1, upstream: 'origin/main', behind: 2 });
     expect((await backend.call('tree.list', { project: WORKER, path: '' })).entries.map(e => e.path)).not.toContain(
@@ -118,14 +118,26 @@ describe('switching', () => {
     expect(await backend.call('git.status', { project: LEDGER })).toEqual(before);
   });
 
-  it('Force Checkout (D76): the files in the way written over, a copy of each kept first', async () => {
+  it('Force Checkout (D78): the files in the way written over, a copy of each kept first, one group', async () => {
     const mine = (await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' })).text;
     const done = await backend.call('git.checkout', {
       project: LEDGER,
       branch: 'feature/invoices',
       mode: 'force',
-    } as Params<'git.checkout'>);
-    expect(done).toMatchObject({ branch: 'feature/invoices', files: 3, discarded: 3 });
+    });
+    expect(done).toMatchObject({
+      branch: 'feature/invoices',
+      files: 3,
+      changes: {
+        mode: 'force',
+        paths: ['src/currency.ts', 'src/routes/invoices.ts', 'src/server.ts'],
+        outside: 0,
+        group: 'Before switching main → feature/invoices',
+        restored: false,
+        conflicts: [],
+      },
+    });
+    expect(done.changes?.stash ?? null).toBeNull();
     const status = await backend.call('git.status', { project: LEDGER });
     // The three files are the branch's now; changes to files the switch does not touch stay.
     for (const path of ['src/currency.ts', 'src/routes/invoices.ts', 'src/server.ts'])
@@ -133,10 +145,14 @@ describe('switching', () => {
     expect(status.files.some(f => f.path === 'src/legacy/report.ts')).toBe(true);
     const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
     const kept = points.find(p => p.label === 'Before checkout')!;
+    expect(kept).toMatchObject({
+      group: 'Before switching main → feature/invoices',
+      timeMs: done.changes!.groupTimeMs,
+    });
     expect((await backend.call('history.content', { project: LEDGER, point: kept.point })).text).toBe(mine);
   });
 
-  it('Smart Checkout (D76): changes apart from the branch’s come back; the same lines changed on both sides are a conflict', async () => {
+  it('Smart Checkout (D78): changes apart from the branch’s come back; the same lines changed on both sides are a conflict', async () => {
     // Only src/server.ts in the way, changed at its end: the branch changes its top.
     const head = async (path: string) =>
       (await backend.call('diff.sides', { project: LEDGER, path, base: 'HEAD' })).old.text ?? '';
@@ -148,9 +164,9 @@ describe('switching', () => {
       project: LEDGER,
       branch: 'feature/invoices',
       mode: 'smart',
-    } as Params<'git.checkout'>);
-    expect(done).toMatchObject({ branch: 'feature/invoices', conflicts: [] });
-    expect(done).not.toHaveProperty('stash');
+    });
+    expect(done.changes).toMatchObject({ mode: 'smart', paths: ['src/server.ts'], restored: true, conflicts: [] });
+    expect(done.changes?.stash ?? null).toBeNull();
     const text = (await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' })).text;
     expect(text.endsWith('// mine\n')).toBe(true);
     expect(text).toContain("from '@/currency'");
@@ -162,13 +178,14 @@ describe('switching', () => {
       project: LEDGER,
       branch: 'feature/invoices',
       mode: 'smart',
-    } as Params<'git.checkout'>);
-    expect(done).toMatchObject({
-      branch: 'feature/invoices',
-      conflicts: ['src/currency.ts', 'src/server.ts'],
-      stash: 'stash@{0}',
-      command: 'cd ~/work/ledger-api && git stash drop',
     });
+    expect(done.changes).toMatchObject({
+      mode: 'smart',
+      restored: false,
+      conflicts: ['src/currency.ts', 'src/server.ts'],
+      command: 'cd ~/work/ledger-api && git status',
+    });
+    expect(done.changes?.stash).toMatch(/^[0-9a-f]{40}$/);
     const server = (await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' })).text;
     expect(server.startsWith('<<<<<<< Updated upstream\n')).toBe(true);
     expect(server).toContain('=======\n');
