@@ -1,0 +1,15 @@
+- radiogroup "Mode":
+  - radio "Characters"
+  - radio "Bytes" [checked]
+- text: Bytes
+- spinbutton "Bytes": "32"
+- text: Encoding
+- combobox "Encoding": Hex (lowercase)
+- text: How many
+- spinbutton "How many": "1"
+- button "Generate"
+- button "Copy"
+- paragraph: 256 bits of entropy per string
+- status "Generated string": b4a992073bacd014612a977b76346c74239ae7e32cd4de183e76b40d344ab22d
+- paragraph: 1 string generated
+- paragraph: Made in this tab with the browser's cryptographic random generator. Generated strings are not kept (no master password).

@@ -1,0 +1,54 @@
+- text: Negative numbers
+- combobox "Negative numbers": Minus sign
+- text: Width
+- combobox "Width" [disabled]: 32 bits
+- checkbox "Uppercase"
+- text: Uppercase
+- checkbox "Group digits" [checked]
+- text: Group digits
+- checkbox "Prefixes"
+- text: Prefixes Binary
+- textbox "Binary":
+  - /placeholder: "0b1010"
+  - text: 1111 0100 0010 0100 0000
+- button "Copy binary"
+- status
+- text: Octal
+- textbox "Octal":
+  - /placeholder: "0o12"
+  - text: 3 641 100
+- button "Copy octal"
+- status
+- text: Decimal
+- textbox "Decimal":
+  - /placeholder: "10"
+  - text: 1,000,000
+- button "Copy decimal"
+- status
+- text: Hexadecimal
+- textbox "Hexadecimal":
+  - /placeholder: "0xa"
+  - text: f 4240
+- button "Copy hexadecimal"
+- status
+- text: Base
+- textbox "Base": "36"
+- textbox "Number in base 36":
+  - /placeholder: a
+  - text: lfls
+- button "Copy base 36"
+- status
+- status
+- group "Details":
+  - text: Bit length
+  - status "Bit length": "20"
+  - button "Copy bit length"
+  - text: Byte length
+  - status "Byte length": "3"
+  - button "Copy byte length"
+  - text: Bytes (big-endian)
+  - status "Bytes (big-endian)": 0f 42 40
+  - button "Copy bytes (big-endian)"
+  - text: Bytes (little-endian)
+  - status "Bytes (little-endian)": 40 42 0f
+  - button "Copy bytes (little-endian)"

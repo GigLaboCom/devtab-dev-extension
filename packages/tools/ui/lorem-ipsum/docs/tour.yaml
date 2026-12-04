@@ -1,0 +1,89 @@
+# The Lorem Ipsum tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1, 2 and 3 (main) and 5 and 6 (count) of the tool's specification §2.
+# The text is random: `seed` makes the page's randomness repeat, so the texts below are the same on every run. The HTML
+# format is not filmed: its button's name «HTML» is not a word of the catalogue, and the tool has no marker for it.
+version: 1
+tool: lorem-ipsum
+env:
+  clock: '2026-01-15T10:00:00Z'
+  seed: 30
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: words
+        do: click
+        at: ui:units.words
+        expect:
+          - at: ui:units.words
+            state: checked
+          - at: ui:panes.result
+            value: Lorem ipsum dolor
+        shot: words
+        hold: 4900
+      - id: count
+        do: paste
+        at: ui:options.count
+        text: '12'
+        expect:
+          - at: ui:panes.result
+            value: Lorem ipsum dolor sit amet consectetur adipiscing elit laboris ipsum dolor ad
+        shot: twelve-words
+        hold: 5100
+      - id: opening
+        do: click
+        at: ui:options.startWithLorem
+        expect:
+          - at: ui:options.startWithLorem
+            state: unchecked
+          - at: ui:panes.result
+            value: Tempor ipsum dolor ad qui mollit irure sint ipsum velit do velit
+        shot: random-opening
+        hold: 5100
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: Tempor ipsum dolor ad qui mollit irure sint ipsum velit do velit
+        hold: 3200
+  - id: count
+    steps:
+      - id: tooMany
+        do: paste
+        at: ui:options.count
+        text: '500'
+        expect:
+          - at: doc:page
+            says: ui:messages.count
+            with:
+              max: 100
+          - at: ui:options.generate
+            state: disabled
+        shot: count-refused
+        hold: 6400
+      - id: inRange
+        do: paste
+        at: ui:options.count
+        text: '1'
+        expect:
+          - at: ui:options.generate
+            state: enabled
+          - at: ui:panes.result
+            value: >-
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ipsum ad qui mollit irure sint, ipsum velit do velit adipiscing sint. Consequat cupidatat culpa non id. Aute ea tempor commodo sit ut consequat deserunt. Aute aliquip exercitation deserunt laborum exercitation dolor, occaecat fugiat officia amet veniam.
+        shot: one-paragraph
+        hold: 5200
+      - id: generate
+        do: click
+        at: ui:options.generate
+        expect:
+          - at: ui:panes.result
+            value: >-
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Quis in aliqua veniam occaecat esse commodo nulla,
+              id in exercitation fugiat. Ut sint non incididunt nulla, cupidatat anim commodo nisi velit.
+        shot: generated
+        hold: 6200

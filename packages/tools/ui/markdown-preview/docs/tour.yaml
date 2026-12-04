@@ -1,0 +1,80 @@
+# The Markdown Preview tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1, 2, 3 and 7 (main) and 6 (raw HTML) of the tool's specification
+# §2. The Markdown field's name, «Markdown», is not a word of the catalogue (never translated), so the field carries the
+# marker `input`; the preview is a frame whose name is its title, which a label does not give, so its pane carries
+# `preview`. What the preview draws is proved by Copy HTML: it copies the HTML that is in the frame.
+version: 1
+tool: markdown-preview
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: doc:input
+        fixture: readme.md
+        expect:
+          - at: ui:panes.copyHtml
+            state: enabled
+        shot: rendered
+        hold: 5000
+      - id: image
+        do: show
+        at: doc:pane.preview
+        zoom: 1.3
+        hold: 5900
+      - id: copy
+        do: click
+        at: ui:panes.copyHtml
+        expect:
+          - copied: |
+              <h1>Release notes</h1>
+              <p><span class="md-image" title="Image not loaded: https://example.com/badge.svg">CI</span></p>
+              <table>
+              <thead>
+              <tr>
+              <th class="md-align-left">Option</th>
+              <th class="md-align-right">Default</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr>
+              <td class="md-align-left"><code>port</code></td>
+              <td class="md-align-right">8080</td>
+              </tr>
+              <tr>
+              <td class="md-align-left"><code>debug</code></td>
+              <td class="md-align-right">false</td>
+              </tr>
+              </tbody>
+              </table>
+              <pre><code class="language-sh">npm run build
+              </code></pre>
+              <ul>
+              <li class="task-list-item"><input type="checkbox" disabled="" checked="">tests</li>
+              <li class="task-list-item"><input type="checkbox" disabled="">docs</li>
+              </ul>
+              <p>See <a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">the guide</a>.</p>
+        hold: 4100
+  - id: raw
+    steps:
+      - id: paste
+        do: paste
+        at: doc:input
+        fixture: raw-html.md
+        shot: raw-html
+        hold: 5600
+      - id: copy
+        do: click
+        at: ui:panes.copyHtml
+        expect:
+          - copied: |
+              <p>&lt;details&gt;&lt;summary&gt;More&lt;/summary&gt;Hidden&lt;/details&gt;</p>
+              <p>&lt;script&gt;alert(1)&lt;/script&gt;</p>
+        hold: 4200

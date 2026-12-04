@@ -1,0 +1,68 @@
+# The QR Code tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1 and 3 of the tool's specification §2. fixtures/link.png is a code
+# of https://example.com/qr-clean made by node-qrcode 1.5.4 (the logic's dev dependency; level M, quiet zone 4, 8 px a
+# module). The Wi-Fi half has no tour: its switch is named «Wi-Fi», a word the catalogue does not hold.
+version: 1
+tool: qr
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: text
+        do: paste
+        at:
+          at: ui:make.text
+          role: textbox
+        text: https://example.com/
+        expect:
+          - at:
+              at: ui:make.text
+              role: textbox
+            value: https://example.com/
+          - at: ui:make.copyText
+            state: enabled
+        shot: code
+        hold: 4400
+      - id: level
+        do: choose
+        at: ui:make.errorCorrection
+        option: ui:levels.H
+        expect:
+          - at: ui:make.errorCorrection
+            says: ui:levels.H
+        shot: level-h
+        hold: 4900
+      - id: read
+        do: click
+        at: ui:mode.read
+        expect:
+          - at: ui:mode.read
+            state: checked
+        silent: true
+        hold: 800
+      - id: image
+        do: file
+        at: ui:read.choose
+        fixture: link.png
+        expect:
+          - at: ui:read.content
+            value: https://example.com/qr-clean
+          - at: doc:panes
+            says: ui:read.found
+            with:
+              count: 28
+        focus: ui:read.content
+        shot: read
+        hold: 4800
+      - id: copy
+        do: click
+        at: kit:copy.copy
+        expect:
+          - copied: https://example.com/qr-clean
+        hold: 3600

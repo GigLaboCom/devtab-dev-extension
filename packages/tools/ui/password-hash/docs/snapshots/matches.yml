@@ -1,0 +1,28 @@
+- radiogroup "Mode":
+  - radio "Hash"
+  - radio "Verify" [checked]
+- text: Password
+- textbox "Password": correct horse battery staple
+- button "Show password"
+- text: Secret key (pepper)
+- textbox "Secret key (pepper)":
+  - /placeholder: Optional
+- button "Show secret key"
+- text: Hash
+- textbox "Hash":
+  - /placeholder: $2b$10$… or $argon2id$v=19$…
+  - text: $argon2id$v=19$m=65536,t=3,p=4$l/dCfOX9mpvKDOorsanaUw$JMy6KAL4+zU5gI6wf7icqw0NykOPv4AsZCUYFBQOxAE
+- term: Algorithm
+- definition: Argon2id (version 19)
+- term: Format
+- definition: PHC string
+- term: Parameters
+- definition: m=65536 KiB (64 MiB), t=3, p=4
+- term: Salt
+- definition: 16 bytes
+- term: Hash
+- definition: 32 bytes
+- button "Verify"
+- paragraph: "Matches: this password gives this hash."
+- paragraph: Matches.
+- paragraph: Everything runs in this tab; nothing is sent. The password is never kept. Hashes are not kept (no master password).

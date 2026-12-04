@@ -1,0 +1,69 @@
+- region "Steps":
+  - heading "Steps" [level=3]
+  - paragraph: Applied from top to bottom.
+  - group "Split lines":
+    - checkbox "Split lines"
+    - text: Split lines
+    - combobox "Split on" [disabled]: Comma (,)
+  - group "Trim":
+    - checkbox "Trim" [checked]
+    - text: Trim
+    - combobox "Trim where": Both ends
+    - checkbox "Collapse inner whitespace"
+    - text: Collapse inner whitespace
+  - group "Filter":
+    - checkbox "Filter"
+    - text: Filter
+    - combobox "Filter mode" [disabled]: Keep lines containing
+    - textbox "Filter text" [disabled]:
+      - /placeholder: Text
+    - checkbox "Match case" [disabled]
+    - text: Match case
+  - group "Remove blank lines":
+    - checkbox "Remove blank lines"
+    - text: Remove blank lines
+    - combobox "Which blank lines" [disabled]: All
+  - group "Duplicates":
+    - checkbox "Duplicates" [checked]
+    - text: Duplicates
+    - combobox "Duplicates mode": Remove duplicates
+    - checkbox "Ignore case"
+    - text: Ignore case
+    - checkbox "Ignore whitespace"
+    - text: Ignore whitespace 2 removed
+  - group "Order":
+    - checkbox "Order" [checked]
+    - text: Order
+    - radiogroup "Order":
+      - radio "Sort" [checked]
+      - radio "Reverse"
+      - radio "Shuffle"
+    - combobox "Sort by": Alphabetical
+    - combobox "Direction": Ascending
+    - checkbox "Uppercase first"
+    - text: Uppercase first
+  - group "Prefix and suffix":
+    - checkbox "Prefix and suffix"
+    - text: Prefix and suffix
+    - textbox "Prefix" [disabled]
+    - textbox "Suffix" [disabled]
+  - group "Number lines":
+    - checkbox "Number lines"
+    - text: Number lines
+    - combobox "Number format" [disabled]: 1. item
+    - combobox "Start at" [disabled]: Start at 1
+    - combobox "Padding" [disabled]: No padding
+  - group "Join into one line":
+    - checkbox "Join into one line"
+    - text: Join into one line
+    - combobox "Join with" [disabled]: Comma and space
+- text: Input
+- textbox "Input":
+  - /placeholder: One item per line
+  - text: carol@example.com alice@example.com bob@example.com alice@example.com bob@example.com
+- status
+- text: Result
+- button "Use as input"
+- button "Copy"
+- textbox "Result": alice@example.com bob@example.com carol@example.com
+- status: 5 lines in, 3 out
