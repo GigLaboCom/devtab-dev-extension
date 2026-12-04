@@ -2,7 +2,7 @@
 title: Compare code — diff two texts side by side
 description: 'Compare two files or two pasted texts side by side, with syntax highlighting and live editing. The comparison runs in your browser tab; nothing is sent.'
 draft: true
-keywords: [text diff, diff checker, compare text, compare code, compare two files, side by side diff, online diff]
+keywords: [text diff, diff checker, compare text, compare code, compare two files, side by side diff, diff tool]
 params:
   keyphrases: [text diff, compare code, diff checker]
 ---
