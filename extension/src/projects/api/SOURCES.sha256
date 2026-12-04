@@ -1,5 +1,5 @@
-7df390a510139925f5d16b5b188d8babd7dff303e1581fc9df381b9806380081  companion-api-v1/envelope.schema.json
-24086e416672502e2ab9d8aaa694d0f66bfb0dfa0c07f3ce4e126e04895f6390  companion-api-v1/errors.json
+dc31823c4fd6ce94bf463dfd1f6bb3594249f10cfd0f11d0fdee33a658c5f6e0  companion-api-v1/envelope.schema.json
+d865271ffae01b4ed22d06ffac6f61623660d7dac5869fdede5d17c63c97fb29  companion-api-v1/errors.json
 15a43f0f6f7e26abc63d3957b45fb9ea18ac22208f84361838011f210daf50c6  companion-api-v1/events.schema.json
 5868cf38ef77d910cb9903956efec6696961a70545350c7044247524fa4e4372  companion-api-v1/methods/companion.pause.schema.json
 054fcc53ec8364e30d9b76b3010ff0cac9629c32173acac0455644faf36d0353  companion-api-v1/methods/companion.state.schema.json
