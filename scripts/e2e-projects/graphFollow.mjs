@@ -81,8 +81,9 @@ export const runCompanionGraphFollow = async ({
   }
 
   // The window and the bottom panel made taller, so rows 0 … 36 are in the page together; back as they were at the end.
+  // Wider too: the bar over the table (scope, order, filters, Highlight, compare) keeps to one line and its rows.
   const viewport = page.viewportSize();
-  await page.setViewportSize({ width: viewport.width, height: viewport.height + 300 });
+  await page.setViewportSize({ width: viewport.width + 200, height: viewport.height + 300 });
   const splitter = page.locator('.kit-projects-splitter[data-axis="y"]');
   const drag = async dy => {
     const at = await splitter.boundingBox();
