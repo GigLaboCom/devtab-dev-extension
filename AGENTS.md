@@ -114,6 +114,24 @@ for example — can be a second one without changing a tool.
   `useNow` as `@workspace/tools-host`, and the components of `extension/src/components/ui/` as `@workspace/ui/<name>`
   (`packages/ui/`). Where `docs/tools/README.md` resolves a disagreement between specifications, it wins.
 
+## Tools' Documentation: Tours and Pages Next to the Tool, Never in the Build
+
+Decision D74. A tool's videos and site page are made from files next to its code, `packages/tools/ui/<id>/docs/`: the
+tours (`tour.yaml`, checked against `scripts/tool-docs/tour.schema.json`), the pages (`page.md` — front matter every
+language shares — and `page.<code>.md`: Hugo-style front matter and Markdown that names the interface's words, the limits
+and the settings by reference, `{{ui:<key>}}`, `{{facts.settings}}`), their fixtures, the tours' text snapshots and
+`docs.lock.json`. `scripts/tool-docs/lib.mjs` describes the files.
+
+- **Never in the build.** Nothing imports `docs/`; `scripts/validate-build.sh` (Check 21) fails when a file of it, a piece
+  of its text or the facts' export (`tool-docs/`, written by `scripts/tool-docs.mjs`, never committed) is in the build.
+- **A tour points at words, not at the DOM.** A target is a catalogue key (`ui:`, `kit:`) or a `data-doc` marker
+  (`doc:`), added only where a part has no accessible name (`scripts/doc-markers.mjs` lists and checks them). A tool
+  whose tours point at a marker keeps it.
+- **Checks.** `pnpm tool-docs --check` (schemas, references, captions and the time to read them, a line for every
+  setting, what changed against the lock) and `pnpm doc-markers` without a browser; the tours in the built extension —
+  `pnpm test:e2e -- --only=tours`, or `pnpm tours [-- --repeat=2] [--accept]`. A tour that breaks fails; a page that
+  changed while its tours pass is printed against the lock, and `--accept` takes it after a look.
+
 ## Defaults
 
 Every default of the product — settings, the start page's pieces, shortcuts, the composition roots, the tools'

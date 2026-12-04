@@ -1,0 +1,20 @@
+- radiogroup "Mode":
+  - radio "Format" [checked]
+  - radio "Minify"
+- text: Indent
+- combobox "Indent": 2 spaces
+- checkbox "Sort keys" [checked]
+- text: Sort keys
+- checkbox "Allow comments"
+- text: Allow comments
+- button "Open file"
+- text: Input
+- textbox "Input":
+  - /placeholder: "{\"paste\": \"JSON here\"}"
+  - text: "{\"id\":7,\"tags\":[\"b\",\"a\"],\"ok\":true}"
+- status: Valid JSON
+- text: Result
+- button "Copy"
+- button "Save"
+- textbox "Result": "{ \"id\": 7, \"ok\": true, \"tags\": [ \"b\", \"a\" ] }"
+- status

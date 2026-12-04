@@ -1,0 +1,20 @@
+- radiogroup "Mode":
+  - radio "Format" [checked]
+  - radio "Minify"
+- text: Indent
+- combobox "Indent": 2 spaces
+- checkbox "Sort keys"
+- text: Sort keys
+- checkbox "Allow comments" [checked]
+- text: Allow comments
+- button "Open file"
+- text: Input
+- textbox "Input":
+  - /placeholder: "{\"paste\": \"JSON here\"}"
+  - text: "{ // Base options \"strict\": true, }"
+- status: Valid JSON with comments
+- text: Result
+- button "Copy"
+- button "Save"
+- textbox "Result": "{ \"strict\": true }"
+- status: "Removed 1 comment and 1 trailing comma: the result is strict JSON."

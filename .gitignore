@@ -43,3 +43,6 @@ packages/dna/showcase/dist
 # Personal agent and editor settings
 .claude/settings.local.json
 CLAUDE.local.md
+
+# the facts of the tools' documentation, written by scripts/tool-docs.mjs (D74): read by the site, never committed
+/tool-docs/

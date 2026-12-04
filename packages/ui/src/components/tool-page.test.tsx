@@ -34,6 +34,20 @@ describe('the tool page frame', () => {
     expect((container.firstElementChild as HTMLElement).dataset.layout).toBe('stacked');
   });
 
+  it('documentation markers on the parts without a name of their own: page, options, panes, a pane given `doc`', () => {
+    const { container } = render(
+      <ToolPage title="JSON">
+        <ToolOptions />
+        <ToolPanes>
+          <ToolPane label="Input" doc="input" />
+          <ToolPane label="Notes" />
+        </ToolPanes>
+      </ToolPage>,
+    );
+    const marked = [...container.querySelectorAll<HTMLElement>('[data-doc]')].map(el => el.dataset.doc);
+    expect(marked).toEqual(['page', 'options', 'panes', 'pane.input']);
+  });
+
   it('an error is an alert, a note a status; an empty message keeps its line', () => {
     render(
       <>

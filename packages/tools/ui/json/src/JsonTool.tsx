@@ -356,7 +356,7 @@ const JsonBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
 
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
       <ToolPanes>
-        <ToolPane label={TEXT.panes.input} htmlFor={file ? undefined : 'json-input'}>
+        <ToolPane label={TEXT.panes.input} htmlFor={file ? undefined : 'json-input'} doc="input">
           {file ? (
             <div
               className="flex h-90 flex-col items-start justify-center gap-2 rounded-md border border-dashed border-border px-4"
@@ -389,13 +389,14 @@ const JsonBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
             />
           )}
           {/* Changes while typing: read out politely (status), never as an alert on every keystroke. */}
-          <ToolMessage tone={tone} role="status" data-part="status" className="validity">
+          <ToolMessage tone={tone} role="status" data-part="status" data-doc="status" className="validity">
             {status}
           </ToolMessage>
         </ToolPane>
         <ToolPane
           label={TEXT.panes.result}
           htmlFor={fits ? 'json-output' : undefined}
+          doc="result"
           actions={
             <>
               <CopyButton value={output} onCopied={() => take('copy')} />

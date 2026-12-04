@@ -1,0 +1,40 @@
+- radiogroup "Mode":
+  - radio "Decode" [checked]
+  - radio "Sign"
+- text: Token
+- button "Clear"
+- textbox "Token":
+  - /placeholder: "Paste a JWT: eyJ…"
+  - text: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTQyIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsImlhdCI6MTc2MzU1MzYwMCwibmJmIjoxNzYzNTUzNjAwLCJleHAiOjE3NjM1NTcyMDB9.EGtiSsrqY5aOYhAICf6R9A5yr17V9Qdvjqsg0nJLFX4
+- status: Signature not verified Decoding doesn't prove who made the token. Add the key to verify it.
+- text: Secret
+- textbox "Secret"
+- button "Show secret"
+- text: Secret format
+- combobox "Secret format": Text (UTF-8)
+- paragraph: Valid for 40 minutes more
+- text: Header
+- button "Copy"
+- paragraph: Decoded, not verified
+- text: "{ \"alg\": \"HS256\", \"typ\": \"JWT\" }"
+- paragraph: "Algorithm: HS256 — HMAC with SHA-256"
+- text: Payload
+- button "Copy"
+- paragraph: Decoded, not verified
+- text: "{ \"sub\": \"user-42\", \"name\": \"Ada Lovelace\", \"iat\": 1763553600, \"nbf\": 1763553600, \"exp\": 1763557200 }"
+- term: sub Subject
+- definition: user-42
+- term: name
+- definition: "\"Ada Lovelace\""
+- term: iat Issued at
+- definition: 1763553600 2025-11-19T12:00:00Z Nov 19, 2025, 12:00:00 PM UTC issued 20 minutes ago
+- term: nbf Not before
+- definition: 1763553600 2025-11-19T12:00:00Z Nov 19, 2025, 12:00:00 PM UTC started 20 minutes ago
+- term: exp Expires
+- definition: 1763557200 2025-11-19T13:00:00Z Nov 19, 2025, 1:00:00 PM UTC expires in 40 minutes
+- text: Signature
+- button "Copy"
+- status "Signature": EGtiSsrqY5aOYhAICf6R9A5yr17V9Qdvjqsg0nJLFX4
+- text: 32 bytes
+- button "Edit and sign"
+- paragraph: "Nothing is sent: tokens and keys are decoded and checked in this tab. They are not kept (no master password)."

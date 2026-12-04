@@ -1,0 +1,100 @@
+# The JSON tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1, 4 and 5 (main) and 6 (comments) of the tool's specification §2.
+version: 1
+tool: json
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: '{"id":7,"tags":["b","a"],"ok":true}'
+        expect:
+          - at: doc:status
+            says: ui:messages.valid
+          - at: ui:panes.result
+            value: |-
+              {
+                "id": 7,
+                "tags": [
+                  "b",
+                  "a"
+                ],
+                "ok": true
+              }
+        shot: formatted
+        hold: 5000
+      - id: sort
+        do: click
+        at: ui:options.sortKeys
+        expect:
+          - at: ui:options.sortKeys
+            state: checked
+          - at: ui:panes.result
+            value: |-
+              {
+                "id": 7,
+                "ok": true,
+                "tags": [
+                  "b",
+                  "a"
+                ]
+              }
+        focus: doc:pane.result
+        shot: sorted
+        hold: 5800
+      - id: minify
+        do: click
+        at: ui:options.minify
+        expect:
+          - at: ui:panes.result
+            value: '{"id":7,"ok":true,"tags":["b","a"]}'
+        shot: minified
+        hold: 3400
+      - id: copy
+        do: click
+        at:
+          at: kit:copy.copy
+          in: doc:pane.result
+        expect:
+          - copied: '{"id":7,"ok":true,"tags":["b","a"]}'
+        hold: 3200
+  - id: comments
+    steps:
+      - id: refused
+        do: paste
+        at: ui:panes.input
+        text: |-
+          {
+            // Base options
+            "strict": true,
+          }
+        expect:
+          - at: doc:status
+            says: ui:messages.lineColumn
+            with:
+              line: 2
+              column: 3
+              message: ui:messages.commentsNotAllowed
+        shot: comment-refused
+        hold: 4800
+      - id: allowed
+        do: click
+        at: ui:options.allowComments
+        expect:
+          - at: doc:status
+            says: ui:messages.validWithComments
+          - at: ui:panes.result
+            value: |-
+              {
+                "strict": true
+              }
+        shot: comment-allowed
+        hold: 6900

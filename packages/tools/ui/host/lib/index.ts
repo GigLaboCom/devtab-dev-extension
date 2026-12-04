@@ -109,6 +109,7 @@ export type {
   SavedSettings,
   SavedSettingsOptions,
   Setting,
+  SettingKind,
   SettingsDeclaration,
   SettingsValues,
 } from './savedSettings';

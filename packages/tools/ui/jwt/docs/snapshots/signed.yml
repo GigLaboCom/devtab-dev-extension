@@ -1,0 +1,24 @@
+- radiogroup "Mode":
+  - radio "Decode"
+  - radio "Sign" [checked]
+- text: Algorithm
+- combobox "Algorithm": HS256
+- checkbox "Compact JSON" [checked]
+- text: Compact JSON
+- paragraph: HMAC with SHA-256
+- text: Header
+- textbox "Header": "{ \"alg\": \"HS256\", \"typ\": \"JWT\" }"
+- text: Payload
+- textbox "Payload": "{ \"sub\": \"user-42\", \"name\": \"Ada Lovelace\" }"
+- text: Signing secret
+- textbox "Signing secret": tools-test-secret-0123456789abcdef!
+- button "Show signing secret"
+- text: Secret format
+- combobox "Secret format": Text (UTF-8)
+- text: Signed token
+- button "Copy"
+- button "Decode it"
+- textbox "Signed token":
+  - /placeholder: The token appears here once the header, the payload and the key are right.
+  - text: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTQyIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSJ9.ufaSElQxQNSe7Olt9X-tsEjikSovvMIDSeEgW02kup8
+- paragraph: "Nothing is sent: tokens are signed in this tab, and the signing key is never kept. Signed tokens are not kept (no master password)."
