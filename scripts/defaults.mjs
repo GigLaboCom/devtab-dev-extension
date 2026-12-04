@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { toolLimits } from './tool-docs/limits.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fromExtension = createRequire(join(ROOT, 'extension/package.json'));
@@ -854,33 +855,11 @@ out.push(
   ),
 );
 h('Пределы инструментов (числа из их логики)');
-const LIMIT =
-  /^export const ((?:MAX|LIVE|MIN|SETTLE|DEBOUNCE|DEFAULT_CHUNK|WORD_LIST_SIZE|TIMEOUT|LONG_TIMEOUT)[A-Z_]*) = ([\d\s*+_().-]+);/gm;
-const limitsIn = (text, suffix = '') =>
-  [...text.matchAll(LIMIT)].map(
-    m => `${m[1]} = ${Number(Function(`return ${m[2].replaceAll('_', '')}`)()).toLocaleString('en-US')}${suffix}`,
-  );
+// The reader is shared with the tool documentation's facts (scripts/tool-docs/limits.mjs).
 const limits = tools.map(t => {
-  const dir = join(ROOT, 'packages/tools/logic', t.id, 'src');
-  const sources = existsSync(dir)
-    ? readdirSync(dir)
-        .filter(f => /\.ts$/.test(f) && !/\.test\.ts$/.test(f))
-        .map(f => readFileSync(join(dir, f), 'utf8'))
-    : [];
-  // A limit of a shared module the tool's logic imports by name (the JSON scanner's MAX_DEPTH) is the tool's too.
-  const shared = [
-    ...new Set(
-      sources.flatMap(text => [...text.matchAll(/from '@workspace\/tools-shared\/([a-z-]+)'/g)].map(m => m[1])),
-    ),
-  ]
-    .filter(name => existsSync(join(ROOT, 'packages/tools/logic/shared', `${name}.ts`)))
-    .flatMap(name => {
-      const own = sources.join('\n');
-      return limitsIn(src(`packages/tools/logic/shared/${name}.ts`), ` (общий \`${name}\`)`).filter(line =>
-        new RegExp(`\\b${line.split(' ')[0]}\\b`).test(own),
-      );
-    });
-  const found = [...sources.flatMap(text => limitsIn(text)), ...shared];
+  const found = toolLimits(ROOT, t.id).map(
+    l => `${l.name} = ${l.value.toLocaleString('en-US')}${l.shared ? ` (общий \`${l.shared}\`)` : ''}`,
+  );
   return [`\`${t.id}\``, found.join('<br>') || '—'];
 });
 out.push(table(['Инструмент', 'Константы'], limits));

@@ -39,9 +39,13 @@
     "report:start-route": "node scripts/start-route-report.mjs",
     "e2e:setup": "bash scripts/e2e-setup.sh",
     "test:e2e": "node scripts/e2e-check.mjs",
+    "tours": "node scripts/e2e-tours.mjs",
+    "tool-docs": "node scripts/tool-docs.mjs",
+    "doc-markers": "node scripts/doc-markers.mjs",
+    "test:tool-docs": "node --test scripts/tool-docs.test.mjs scripts/doc-markers.test.mjs scripts/docs-out-of-build.test.mjs",
     "package": "bash scripts/package.sh",
     "icons": "node scripts/generate-icons.mjs",
-    "check": "pnpm lint && pnpm format:check && pnpm type-check && pnpm build && pnpm test && pnpm test:mock-backend && pnpm test:check-changed && pnpm validate:build && pnpm validate:growth && pnpm validate:licences"
+    "check": "pnpm lint && pnpm format:check && pnpm type-check && pnpm build && pnpm test && pnpm test:mock-backend && pnpm test:check-changed && pnpm test:tool-docs && pnpm tool-docs --check && pnpm doc-markers && pnpm validate:build && pnpm validate:growth && pnpm validate:licences"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
@@ -57,6 +61,7 @@
     "prettier": "^3.6.2",
     "turbo": "^2.10.4",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.46.4"
+    "typescript-eslint": "^8.46.4",
+    "yaml": "2.9.1"
   }
 }

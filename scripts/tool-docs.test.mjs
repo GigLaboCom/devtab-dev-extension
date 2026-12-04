@@ -1,0 +1,403 @@
+// The tool documentation's reading and checks (scripts/tool-docs/lib.mjs, scripts/tool-docs.mjs): the Markdown's
+// structure, the references, Hugo's cascade, the checks that fail and the lock's differences — on a small workspace made
+// for each test — and the two documented tools of this repository, which must pass.
+import {
+  checkDocs,
+  factsOf,
+  fill,
+  flatten,
+  hash,
+  loadTools,
+  lockDifferences,
+  lockNow,
+  mergeFront,
+  pageStructure,
+  readAll,
+  readingMs,
+  resolveRef,
+  ROOT,
+} from './tool-docs/lib.mjs';
+import { schemaChecker } from './tool-docs/schema.mjs';
+import { wordsOf } from './e2e-tours.mjs';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, test } from 'node:test';
+
+const made = [];
+after(() => made.forEach(dir => rmSync(dir, { recursive: true, force: true })));
+
+const UI = {
+  en: flatten({
+    definition: { title: 'Demo', summary: 'A demo tool.' },
+    options: { mode: 'Mode', fast: 'Fast', slow: 'Slow', strict: 'Strict' },
+    panes: { input: 'Input' },
+    messages: { ok: 'All good', count: { one: '{count} line', other: '{count} lines' } },
+  }),
+  de: flatten({
+    definition: { title: 'Demo', summary: 'Ein Demo-Werkzeug.' },
+    options: { mode: 'Modus', fast: 'Schnell', slow: 'Langsam', strict: 'Streng' },
+    panes: { input: 'Eingabe' },
+    messages: { ok: 'Alles gut', count: { one: '{count} Zeile', other: '{count} Zeilen' } },
+  }),
+};
+const KIT = { en: { 'copy.copy': 'Copy' }, de: { 'copy.copy': 'Kopieren' } };
+const FACTS = {
+  tool: 'demo',
+  order: 99,
+  output: { origin: 'input' },
+  detect: false,
+  shortcut: null,
+  keywords: ['demo'],
+  title: { en: 'Demo', de: 'Demo' },
+  summary: { en: 'A demo tool.', de: 'Ein Demo-Werkzeug.' },
+  settings: [
+    { field: 'mode', kind: 'oneOf', values: ['fast', 'slow'], default: 'fast' },
+    { field: 'strict', kind: 'boolean', default: false },
+  ],
+  limits: { MAX_INPUT: 1048576 },
+  history: null,
+};
+const ctxOf = (facts = FACTS) => ({
+  facts,
+  ui: UI,
+  kit: KIT,
+  titles: { demo: { en: 'Demo' }, other: { en: 'Other', de: 'Anderes' } },
+  tools: ['demo', 'other'],
+});
+
+const TOUR = `version: 1
+tool: demo
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 500
+      - id: paste
+        do: paste
+        at: ui:panes.input
+        text: hello
+        expect:
+          - at: doc:status
+            says: ui:messages.ok
+        shot: pasted
+        hold: 3000
+`;
+const SHARED = `---
+slug: demo
+params:
+  demo: { tour: main, poster: pasted }
+  settings:
+    mode:
+      label: ui:options.mode
+      values: { fast: ui:options.fast, slow: ui:options.slow }
+    strict: { label: ui:options.strict }
+  limits: [MAX_INPUT]
+  related: [other]
+---
+`;
+const PAGE = `---
+title: Demo tool for tests
+description: '${'A description long enough for the site, written for the tests of the tool documentation, '.repeat(2).slice(0, 140)}'
+draft: true
+---
+
+# Demo
+
+{{facts.summary}}
+
+{{media.demo}}
+
+## How it works {#how}
+
+Paste into {{ui:panes.input}}; up to {{facts.limits.MAX_INPUT}} characters.
+
+## Step by step {#steps}
+
+### Paste {#tour.main}
+
+1. Paste: the tool says {{ui:messages.ok}}. {#step.main.paste}
+
+## Settings {#settings}
+
+{{facts.settings}}
+
+- How fast. {#setting.mode}
+- How strict. {#setting.strict}
+
+## Related {#related}
+
+{{facts.related}}
+`;
+const SOURCE = `export const Demo = () => <p data-doc="status">{status}</p>;\n`;
+
+/** A workspace with one documented tool, `demo`, whose files are `files` over the defaults. */
+const workspace = (files = {}) => {
+  const root = mkdtempSync(join(tmpdir(), 'tool-docs-test-'));
+  made.push(root);
+  const all = {
+    'packages/i18n/src/languages.ts': `export const IMPLEMENTED_LOCALE_CODES = [\n  'en',\n  'de',\n] as const;\n`,
+    'packages/tools/ui/demo/src/definition.ts': 'export const definition = {};\n',
+    'packages/tools/ui/demo/src/Demo.tsx': SOURCE,
+    'packages/tools/ui/demo/docs/tour.yaml': TOUR,
+    'packages/tools/ui/demo/docs/page.md': SHARED,
+    'packages/tools/ui/demo/docs/page.en.md': PAGE,
+    ...files,
+  };
+  for (const [path, text] of Object.entries(all)) {
+    if (text === null) continue;
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  return root;
+};
+const problemsOf = async (files, ctx = ctxOf()) =>
+  (await checkDocs(workspace(files), 'demo', ctx)).problems.map(p => p.message);
+
+test('a catalogue flattened, a message filled as packages/i18n fills it', () => {
+  assert.deepEqual(flatten({ a: { b: 'x', c: { one: '1', other: 'n' } } }), {
+    'a.b': 'x',
+    'a.c': { one: '1', other: 'n' },
+  });
+  assert.equal(fill(UI.en['messages.count'], { count: 1 }, 'en'), '1 line');
+  assert.equal(fill(UI.en['messages.count'], { count: 1234 }, 'en'), '1,234 lines');
+  assert.equal(fill(UI.de['messages.count'], { count: 1234 }, 'de'), '1.234 Zeilen');
+  assert.equal(fill('Line {line}: {message}', { line: 2, message: 'no' }, 'en'), 'Line 2: no');
+});
+
+test('a tour’s words in the run’s language, a parameter that is itself a message', () => {
+  const words = { ui: { 'm.at': 'Line {line}: {message}', 'm.why': 'not allowed' }, kit: {} };
+  assert.equal(wordsOf('ui:m.at', { line: 2, message: 'ui:m.why' }, words), 'Line 2: not allowed');
+  assert.equal(wordsOf('Literal', null, words), 'Literal');
+  assert.throws(() => wordsOf('ui:m.none', null, words), /no ui:m.none/);
+});
+
+test('the Markdown’s structure: sections, tours, captions, settings’ lines, references, unknown markers', () => {
+  const s = pageStructure(
+    [
+      '# Title',
+      '{{facts.summary}}',
+      '## How {#how}',
+      'Text with {{ui:a.b}} inline.',
+      '```',
+      '{{not.a.reference}} in code',
+      '```',
+      '### The tour {#tour.main}',
+      '1. First step, with a line',
+      '   that goes on. {#step.main.first}',
+      '2. Second. {#step.main.second}',
+      '- A setting. {#setting.mode}',
+      '- Odd. {#something.else}',
+      '- Again. {#setting.mode}',
+      '## Last',
+    ].join('\n'),
+    10,
+  );
+  assert.deepEqual(
+    s.sections.map(x => [x.key, x.line]),
+    [
+      ['_top', 10],
+      ['how', 12],
+      ['last', 24],
+    ],
+  );
+  assert.deepEqual(s.tours, { main: { title: 'The tour', line: 17 } });
+  assert.deepEqual(s.steps['main.first'], { text: 'First step, with a line that goes on.', line: 18 });
+  assert.equal(s.steps['main.second'].text, 'Second.');
+  assert.deepEqual(s.settings, { mode: { text: 'A setting.', line: 21 } });
+  assert.deepEqual(
+    s.refs.map(r => [r.ref, r.alone]),
+    [
+      ['facts.summary', true],
+      ['ui:a.b', false],
+    ],
+  );
+  assert.deepEqual(s.unknown, [{ marker: 'something.else', line: 22 }]);
+  assert.deepEqual(s.repeated, [{ marker: 'setting.mode', line: 23 }]);
+});
+
+test('Hugo’s cascade: maps merged key by key, the language wins, a list is replaced whole', () => {
+  assert.deepEqual(
+    mergeFront(
+      { slug: 'x', params: { related: ['a', 'b'], demo: { tour: 'main' } } },
+      { params: { related: ['c'] }, title: 'T' },
+    ),
+    { slug: 'x', title: 'T', params: { related: ['c'], demo: { tour: 'main' } } },
+  );
+});
+
+test('references on the page’s language: words, numbers, other tools; a problem for what is not there', () => {
+  const ctx = { ...ctxOf(), front: { params: { settings: { mode: { values: { fast: 'ui:options.fast' } } } } } };
+  assert.equal(resolveRef('ui:options.mode', 'de', ctx).value, 'Modus');
+  assert.equal(resolveRef('kit:copy.copy', 'de', ctx).value, 'Kopieren');
+  assert.equal(resolveRef('tool:other', 'de', ctx).value, 'Anderes');
+  assert.equal(resolveRef('facts.limits.MAX_INPUT', 'en', ctx).value, '1,048,576');
+  assert.equal(resolveRef('facts.limits.MAX_INPUT', 'de', ctx).value, '1.048.576');
+  assert.equal(resolveRef('facts.defaults.mode', 'de', ctx).value, 'Schnell');
+  assert.deepEqual(resolveRef('facts.settings', 'en', ctx), { block: 'facts.settings' });
+  assert.match(resolveRef('ui:options.none', 'en', ctx).problem, /no options.none/);
+  assert.match(resolveRef('facts.limits.MAX_OTHER', 'en', ctx).problem, /no limit MAX_OTHER/);
+  assert.match(resolveRef('facts.newTab', 'en', ctx).problem, /no detect/);
+  assert.match(resolveRef('tool:nothing', 'en', ctx).problem, /no tool nothing/);
+  assert.match(resolveRef('facts.everything', 'en', ctx).problem, /unknown reference/);
+  assert.deepEqual(resolveRef('ui:messages.count', 'en', ctx).params, ['count']);
+});
+
+test('a caption’s time on screen: 15 characters a second and a lead of 600 ms', () => {
+  assert.equal(readingMs('x'.repeat(30)), 2600);
+});
+
+test('a JSON Schema checks a value read from YAML with the JSON Schema tool’s validator', async () => {
+  const check = await schemaChecker({ type: 'object', required: ['a'], properties: { a: { const: 1 } } });
+  assert.deepEqual(check({ a: 1 }), []);
+  assert.deepEqual(
+    check({ a: 2 }).map(v => v.at),
+    ['/a'],
+  );
+  assert.equal(check({}).length, 1);
+});
+
+test('a documentation in order has no problems', async () => {
+  assert.deepEqual(await problemsOf({}), []);
+});
+
+test('what fails, named: a word, a marker, a caption, its time, a setting, a value, the schema', async () => {
+  const cases = [
+    [
+      { 'packages/tools/ui/demo/docs/tour.yaml': TOUR.replace('ui:panes.input', 'ui:panes.output') },
+      /step paste: ui:panes.output — not found \(locales\/en.json\)/,
+    ],
+    [
+      { 'packages/tools/ui/demo/src/Demo.tsx': 'export const Demo = () => <p>{status}</p>;\n' },
+      /step paste \(expect\): doc:status — not found/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/page.en.md': PAGE.replace(' {#step.main.paste}', '') },
+      /no caption for step main.paste/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/tour.yaml': TOUR.replace('hold: 3000', 'hold: 1000') },
+      /step main.paste: 30 characters need 2600 ms on screen .* hold is 1000/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/page.md': SHARED.replace('    strict: { label: ui:options.strict }\n', '') },
+      /the tool declares strict, the page does not say how to show it/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/page.md': SHARED.replace(', slow: ui:options.slow', '') },
+      /mode: no word for the value "slow"/,
+    ],
+    [
+      {
+        'packages/tools/ui/demo/docs/tour.yaml': TOUR.replace(
+          '        text: hello\n',
+          '        text: hello\n        speed: 3\n',
+        ),
+      },
+      /speed.*not allowed/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/page.en.md': PAGE.replace(/description: .*\n/, "description: 'Too short.'\n") },
+      /\/description: .*(least|short|minLength)/i,
+    ],
+    [
+      {
+        'packages/tools/ui/demo/docs/page.en.md': PAGE.replace(
+          '{{facts.summary}}',
+          '{{facts.summary}} and {{facts.settings}}',
+        ),
+      },
+      /facts.settings}} is a block: alone on its line/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/page.en.md': PAGE.replace('{{ui:panes.input}}', '{{ui:messages.count}}') },
+      /takes \{count\}/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/page.md': SHARED.replace('poster: pasted', 'poster: nothing') },
+      /params.demo: no shot nothing/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/page.md': SHARED.replace('related: [other]', 'related: [other, gone]') },
+      /params.related: no tool gone/,
+    ],
+    [
+      { 'packages/tools/ui/demo/docs/page.md': `${SHARED}Text in the shared file.\n` },
+      /holds the shared front matter only/,
+    ],
+  ];
+  for (const [files, expected] of cases) {
+    const problems = await problemsOf(files);
+    assert.ok(
+      problems.some(p => expected.test(p)),
+      `${expected} among ${JSON.stringify(problems)}`,
+    );
+  }
+});
+
+test('a page in a language whose catalogue lacks a word names the language', async () => {
+  const problems = await problemsOf(
+    {
+      'packages/tools/ui/demo/docs/page.de.md': PAGE.replace('{{ui:panes.input}}', '{{ui:panes.input}} {{ui:only.en}}'),
+    },
+    { ...ctxOf(), ui: { ...UI, en: { ...UI.en, 'only.en': 'English only' } } },
+  );
+  assert.ok(
+    problems.some(p => /no only.en in the tool’s catalogue \(de\)/.test(p)),
+    JSON.stringify(problems),
+  );
+});
+
+test('the lock: what agrees, and what changed — facts, a caption, the value of a reference', async () => {
+  const lockOf = async (files = {}, ctx = ctxOf()) => {
+    const root = workspace(files);
+    const checked = await checkDocs(root, 'demo', ctx);
+    return lockNow('demo', { ...checked, facts: ctx.facts, ctx }, null, { main: { pasted: hash('snapshot') } });
+  };
+  const accepted = await lockOf();
+  assert.deepEqual(lockDifferences(await lockOf(), accepted), []);
+  assert.deepEqual(lockDifferences(await lockOf({}, ctxOf({ ...FACTS, limits: { MAX_INPUT: 2048 } })), accepted), [
+    'facts changed: rebuild the pages and the pictures; look at the pages',
+    'page en, section how: the values it names changed — look',
+  ]);
+  assert.deepEqual(
+    lockDifferences(
+      await lockOf({ 'packages/tools/ui/demo/docs/page.en.md': PAGE.replace('Paste: the', 'Paste, and the') }),
+      accepted,
+    ),
+    ['page en, section steps: text changed (its translations are behind)'],
+  );
+  const changedTour = await lockOf({
+    'packages/tools/ui/demo/docs/tour.yaml': TOUR.replace('text: hello', 'text: hi'),
+  });
+  assert.deepEqual(lockDifferences(changedTour, accepted), ['tour main changed: run the tours and accept']);
+  assert.deepEqual(lockDifferences(accepted, null), [
+    'no docs.lock.json: run the tours and accept (pnpm tours -- --accept)',
+  ]);
+});
+
+test('this repository: the facts as the code declares them, and the documented tools pass', async () => {
+  const loaded = await loadTools(ROOT, ['json']);
+  const ui = { en: flatten(JSON.parse(readFileSync(join(ROOT, 'packages/tools/ui/json/locales/en.json'), 'utf8'))) };
+  const facts = factsOf(ROOT, 'json', loaded.json, ui);
+  assert.deepEqual(facts.settings[1], { default: 2, field: 'indent', kind: 'oneOf', values: [2, 4, 'tab'] });
+  assert.equal(facts.limits.MAX_DEPTH, 1000);
+  assert.equal(facts.detect, true);
+  const read = await readAll(ROOT, ['json', 'jwt']);
+  for (const id of ['json', 'jwt']) {
+    const ctx = {
+      facts: read.tools[id].facts,
+      ui: read.tools[id].ui,
+      kit: read.kit,
+      titles: read.titles,
+      tools: read.all,
+    };
+    assert.deepEqual((await checkDocs(ROOT, id, ctx)).problems, [], id);
+  }
+});

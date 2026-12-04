@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A tool's tours: packages/tools/ui/<id>/docs/tour.yaml",
+  "description": "Written in YAML, checked against this schema by scripts/tool-docs.mjs. One file per tool; one run of a tour is the documentation's end-to-end check (scripts/e2e-tours.mjs), its pictures and, for the tour marked `film`, its video. No language in it: the interface's words are named by the keys of the tool's catalogue (`ui:`) or the kit's (`kit:`), and the parts without a name by their `data-doc` marker (`doc:`). The caption of a step is a list item of each page, `packages/tools/ui/<id>/docs/page.<code>.md`, marked `{#step.<tour>.<step>}`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "tool", "tours"],
+  "properties": {
+    "version": { "const": 1 },
+    "tool": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The tool's id: the name of its folder."
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What a run holds fixed. What is not named here is the runner's default (UTC, light, English, 1280×800).",
+      "properties": {
+        "clock": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+          "description": "The page's time, in UTC (`2026-01-15T10:00:00Z`): the check holds it fixed; a film starts from it and moves it by frames."
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Seeds the page's randomness (crypto.getRandomValues is replaced before the page loads). Without it a generator's output must be named in `volatile`."
+        },
+        "volatile": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/target" },
+          "description": "Parts whose content does not repeat (a key, an ES256 signature): left out of the text snapshots."
+        }
+      }
+    },
+    "tours": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/tour" }
+    }
+  },
+  "$defs": {
+    "reference": {
+      "type": "string",
+      "pattern": "^(ui|kit|doc):[A-Za-z0-9_.-]+$",
+      "description": "`ui:<key>` — the element whose accessible name is this message of the tool's catalogue in the run's language; `kit:<key>` — the same for the kit's catalogue (packages/ui/locales); `doc:<name>` — the element with `data-doc=\"<name>\"`."
+    },
+    "target": {
+      "description": "What a step points at: a reference, or an object when a role, the message's parameters or a part to look inside are needed.",
+      "oneOf": [
+        { "$ref": "#/$defs/reference" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at"],
+          "properties": {
+            "at": { "$ref": "#/$defs/reference" },
+            "role": {
+              "enum": [
+                "button",
+                "checkbox",
+                "radio",
+                "combobox",
+                "option",
+                "textbox",
+                "tab",
+                "switch",
+                "link",
+                "slider",
+                "spinbutton"
+              ]
+            },
+            "with": {
+              "type": "object",
+              "additionalProperties": { "type": ["string", "number"] },
+              "description": "The message's parameters: `{ name: HEX }` for «Copy {name}»; a value `ui:<key>` is that message."
+            },
+            "in": { "$ref": "#/$defs/reference", "description": "Look only inside this part." }
+          }
+        }
+      ]
+    },
+    "expectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "What must hold after the step. The run waits for it (a number of turns, only against a hang); not reached — the step fails, naming what was expected and what was found.",
+      "properties": {
+        "at": { "$ref": "#/$defs/target" },
+        "says": {
+          "type": "string",
+          "description": "The target, or an element inside it, has exactly this text (spaces collapsed): `ui:<key>`/`kit:<key>` — the message in the run's language, or a literal text."
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number"] },
+          "description": "The parameters of `says`; a value `ui:<key>` is that message."
+        },
+        "value": {
+          "type": "string",
+          "description": "The field's value, literally (data does not depend on the language)."
+        },
+        "state": { "enum": ["checked", "unchecked", "enabled", "disabled", "visible", "hidden"] },
+        "copied": {
+          "type": "string",
+          "description": "What the page put on the clipboard last (the page's clipboard is replaced; the machine's is never touched)."
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "do"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]*$",
+          "description": "The step's name: its caption is `{#step.<tour>.<id>}` in each page."
+        },
+        "do": {
+          "enum": ["hold", "show", "paste", "type", "clear", "click", "choose", "press", "hover", "file", "scroll"],
+          "description": "hold — nothing, time to read; show — the camera and the outline on the target, no action; paste — the text appears at once; type — key by key (short texts only); choose — open the list and pick `option`; press — `keys` on the target; file — give the target a file of docs/fixtures/."
+        },
+        "at": { "$ref": "#/$defs/target" },
+        "text": { "type": "string", "description": "paste, type: the text, literally." },
+        "fixture": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "description": "paste, file: a file in docs/fixtures/."
+        },
+        "option": { "$ref": "#/$defs/target", "description": "choose: the value to pick." },
+        "keys": { "type": "string", "description": "press: Playwright's notation, `ControlOrMeta+Enter`." },
+        "expect": { "type": "array", "items": { "$ref": "#/$defs/expectation" } },
+        "shot": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Names the picture after the step: a text snapshot in the check (its hash goes into docs.lock.json), a picture for the page and a reference frame of the film."
+        },
+        "hold": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many milliseconds the film stays after the step. A caption must be readable in it in every language of the pages (scripts/tool-docs.mjs checks it)."
+        },
+        "focus": {
+          "$ref": "#/$defs/target",
+          "description": "Where the camera looks and what is outlined, when not the target."
+        },
+        "zoom": { "type": "number", "minimum": 1, "maximum": 2 },
+        "silent": {
+          "type": "boolean",
+          "description": "A step without a caption (a pause, a preparation): in the film, not in the page's list of steps."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "do": { "enum": ["paste", "type"] } } },
+          "then": { "required": ["at"], "oneOf": [{ "required": ["text"] }, { "required": ["fixture"] }] }
+        },
+        {
+          "if": { "properties": { "do": { "enum": ["show", "clear", "click", "hover", "scroll"] } } },
+          "then": { "required": ["at"] }
+        },
+        { "if": { "properties": { "do": { "const": "choose" } } }, "then": { "required": ["at", "option"] } },
+        { "if": { "properties": { "do": { "const": "press" } } }, "then": { "required": ["keys"] } },
+        { "if": { "properties": { "do": { "const": "file" } } }, "then": { "required": ["at", "fixture"] } }
+      ]
+    },
+    "tour": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "steps"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
+        "film": { "type": "boolean", "description": "Film this tour. Without it a tour is a check and pictures." },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+      }
+    }
+  }
+}
