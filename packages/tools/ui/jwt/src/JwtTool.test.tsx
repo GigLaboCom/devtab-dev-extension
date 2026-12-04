@@ -68,8 +68,10 @@ const pane = (name: string) => screen.getByText(name, { selector: '.kit-tool-pan
 const settle = () => act(async () => undefined);
 /** Waits for the signature status to leave "Checking signature…". */
 const verdict = async (title: string) => waitFor(() => expect(signatureTitle()).toBe(title));
+/** The secret format of the mode shown: «Secret format» in Decode, «Signing secret format» in Sign. */
+const FORMAT_LABEL = /^(Secret|Signing secret) format$/;
 const chooseFormat = async (name: string) => {
-  fireEvent.keyDown(screen.getByLabelText('Secret format'), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByLabelText(FORMAT_LABEL), { key: 'Enter' });
   fireEvent.click(await screen.findByRole('option', { name }));
 };
 
@@ -414,7 +416,7 @@ describe('the JWT tool’s saved parameters (D21, docs/tools/settings.md)', () =
   };
   const toMode = (name: 'Decode' | 'Sign') => fireEvent.click(screen.getByRole('radio', { name }));
   const inSign = () => screen.getByRole('radio', { name: 'Sign' }).getAttribute('data-state') === 'on';
-  const format = () => screen.getByLabelText('Secret format').textContent;
+  const format = () => screen.getByLabelText(FORMAT_LABEL).textContent;
   const compact = () => screen.getByLabelText('Compact JSON').getAttribute('aria-checked');
   /** The tool's history is all secret: a host whose history opens what the test puts in, with real saved parameters. */
   const hostWithEntries = () => {

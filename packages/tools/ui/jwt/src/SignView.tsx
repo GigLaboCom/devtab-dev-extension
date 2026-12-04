@@ -209,7 +209,7 @@ export const SignView = ({
             {showSecret ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
           </Button>
           <Label htmlFor="jwt-sign-secret-format" className="ml-2 text-muted-foreground">
-            {TEXT.options.secretFormat}
+            {TEXT.options.signingSecretFormat}
           </Label>
           <Select value={format} onValueChange={value => edit(() => onOptions({ format: value as SecretFormat }))}>
             <SelectTrigger id="jwt-sign-secret-format" className="min-w-36">
