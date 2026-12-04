@@ -643,7 +643,7 @@ const CodeFormatBody = ({ input: initial, host, restore }: ToolProps): ReactElem
             }}
           />
           {/* Changes while typing: read out politely (status), as the JSON tool does — never as an alert. */}
-          <ToolMessage tone={tone} role="status" data-part="status" data-stale={stale || undefined}>
+          <ToolMessage tone={tone} role="status" data-part="status" data-doc="status" data-stale={stale || undefined}>
             {status}
           </ToolMessage>
         </ToolPane>

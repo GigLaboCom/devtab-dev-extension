@@ -287,7 +287,7 @@ const CurlToCodeBody = ({ input: initial, host, restore }: ToolProps): ReactElem
             }}
           />
           {/* Changes while typing: read out politely (status), never as an alert on every keystroke. */}
-          <ToolMessage tone={tone} role="status" data-part="status">
+          <ToolMessage tone={tone} role="status" data-part="status" data-doc="status">
             {state}
           </ToolMessage>
         </ToolPane>
@@ -309,7 +309,11 @@ const CurlToCodeBody = ({ input: initial, host, restore }: ToolProps): ReactElem
             value={code}
             data-client={writer ? target : undefined}
           />
-          <ul role="status" className="m-0 flex min-h-5 list-none flex-col gap-1 p-0 text-sm" data-part="warnings">
+          <ul
+            role="status"
+            className="m-0 flex min-h-5 list-none flex-col gap-1 p-0 text-sm"
+            data-part="warnings"
+            data-doc="warnings">
             {warnings.map(w => {
               const text = warningWords(TEXT, w);
               return (
