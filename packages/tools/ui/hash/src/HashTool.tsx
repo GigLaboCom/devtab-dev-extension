@@ -378,7 +378,7 @@ const HashBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
         <div className="ml-2 flex items-center gap-2">
           <Checkbox id="hash-hmac" checked={hmac} onCheckedChange={c => edit(() => saved.set({ hmac: c === true }))} />
           <Label htmlFor="hash-hmac" className="font-normal">
-            HMAC
+            {TEXT.options.hmac}
           </Label>
         </div>
       </ToolOptions>
@@ -433,7 +433,7 @@ const HashBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
       {restored && <ToolMessage data-restored>{restored}</ToolMessage>}
 
       <ToolPanes layout="stacked">
-        <ToolPane label={modeWords(TEXT, mode)} {...(mode === 'file' ? {} : { htmlFor: 'hash-input' })}>
+        <ToolPane doc="input" label={modeWords(TEXT, mode)} {...(mode === 'file' ? {} : { htmlFor: 'hash-input' })}>
           {mode === 'file' ? (
             <FileDrop
               onFiles={([next]) =>
@@ -508,7 +508,7 @@ const HashBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           </div>
         </ToolPane>
 
-        <ToolPane label={TEXT.panes.result}>
+        <ToolPane doc="result" label={TEXT.panes.result}>
           <ResultRows>
             {ALGORITHMS.map(a => {
               const matched = comparison.kind === 'match' && comparison.algorithm === a;
@@ -533,7 +533,7 @@ const HashBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           </ResultRows>
         </ToolPane>
 
-        <ToolPane label={TEXT.panes.compare} htmlFor="hash-compare">
+        <ToolPane doc="compare" label={TEXT.panes.compare} htmlFor="hash-compare">
           <Input
             id="hash-compare"
             className="font-mono"

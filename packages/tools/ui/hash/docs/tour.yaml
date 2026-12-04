@@ -1,0 +1,93 @@
+# The Hash tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The stories are scenarios 1, 2 and 3 (main: a text, its line break, a comparison) and 4 (HMAC,
+# RFC 4231 test case 2) of the tool's specification §2. The expected hash is pasted as `sha256sum` prints it, with
+# ` -` after it. Nothing depends on the time; the clock is fixed anyway.
+version: 1
+tool: hash
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: text
+        do: paste
+        at:
+          at: ui:options.modeText
+          role: textbox
+        text: abc
+        expect:
+          - at: doc:pane.result
+            says: 900150983cd24fb0d6963f7d28e17f72
+          - at: doc:pane.result
+            says: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+        shot: abc
+        hold: 4400
+      - id: newline
+        do: paste
+        at:
+          at: ui:options.modeText
+          role: textbox
+        text: "abc\n"
+        expect:
+          - at: doc:pane.input
+            says: ui:messages.trailingNewline
+          - at: doc:pane.result
+            says: edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb
+        shot: newline
+        hold: 5800
+      - id: compare
+        do: paste
+        at: ui:panes.compare
+        text: edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb  -
+        expect:
+          - at: doc:pane.compare
+            says: ui:compare.matches
+            with:
+              algorithm: SHA-256
+        focus: doc:pane.result
+        shot: compared
+        hold: 5600
+      - id: copy
+        do: click
+        at:
+          at: kit:copy.copyName
+          with:
+            name: SHA-256
+        expect:
+          - copied: edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb
+        hold: 3000
+  - id: hmac
+    steps:
+      - id: text
+        do: paste
+        at:
+          at: ui:options.modeText
+          role: textbox
+        text: what do ya want for nothing?
+        expect:
+          - at: doc:pane.result
+            says: b381e7fec653fc3ab9b178272366b8ac87fed8d31cb25ed1d0e1f3318644c89c
+        hold: 3000
+      - id: on
+        do: click
+        at: ui:options.hmac
+        expect:
+          - at: ui:options.hmac
+            state: checked
+          - at: doc:pane.result
+            says: ui:messages.enterKey
+        hold: 4000
+      - id: key
+        do: paste
+        at: ui:options.key
+        text: Jefe
+        expect:
+          - at: doc:pane.result
+            says: 5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843
+        shot: hmac
+        hold: 4400
