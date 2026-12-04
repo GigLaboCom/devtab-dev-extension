@@ -282,6 +282,7 @@ const budgets = {
   graphWindow: budget('extension/src/app/projects/graph/rowStore.ts', 'MAX_GRAPH_WINDOW'),
   graphRateRetry: budget('extension/src/app/projects/graph/rowStore.ts', 'RATE_LIMIT_RETRY_MS'),
   graphStaleAgain: budget('extension/src/app/projects/graph/useGraph.ts', 'STALE_AGAIN_MS'),
+  graphRefreshPause: budget('extension/src/app/projects/graph/refresh.ts', 'REFRESH_PAUSE_MS'),
   lastSeenKey: /LAST_SEEN_PREFIX = '([^']+)'/.exec(src('extension/src/projects/lastSeen.ts'))?.[1] ?? '',
   installKey: /COMPANION_INSTALL_KEY = '([^']+)'/.exec(src('extension/src/projects/companionInstall.ts'))?.[1] ?? '',
   companionAttach: (
@@ -1027,9 +1028,14 @@ out.push(
         '`extension/src/app/projects/graph/rowStore.ts`',
       ],
       [
-        'Projects: Git log с графом — снимок устарел (`stale-snapshot`): один раз открывается заново молча; снова в этот срок — строка «The history changed while it was shown.» и «Reload»',
+        'Projects: Git log с графом — снимок устарел (`stale-snapshot`): один раз обновляется молча; снова в этот срок — строка «The history changed while it was shown.» и «Reload»',
         `${budgets.graphStaleAgain / 1000} с`,
         '`extension/src/app/projects/graph/useGraph.ts`',
+      ],
+      [
+        'Projects: Git log с графом — обновление после `git.changed` (одно на пачку; сразу — при движении `HEAD`, новом соединении, устаревшем снимке, «Reload»); вверху (`scrollTop` < 24 px) остаётся вверху, иначе якорь — первая видимая строка — на том же месте экрана, выбор — на том же коммите',
+        `через ${budgets.graphRefreshPause} мс после последнего`,
+        '`extension/src/app/projects/graph/refresh.ts`',
       ],
       [
         'Projects: Git log с графом — колонки по ширине вида: без Hash, без Author, без Date',

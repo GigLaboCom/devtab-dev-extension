@@ -8,7 +8,8 @@
  * One stop of the keyboard (`role="grid"`, the row shown `aria-activedescendant`): ↑ ↓, PageUp, PageDown, Home and End
  * move to a row and show its commit, scrolling it into view at once; Enter shows the row's commit; Shift+F10 and the
  * menu key open the commit's menu. A click chooses a row, ⌘ or Ctrl with it compares it with the chosen one. The row
- * chosen is a commit (its sha), not a place: a new snapshot with it elsewhere keeps it chosen.
+ * chosen is a commit (its sha), not a place: a new snapshot with it elsewhere keeps it chosen. A new snapshot of the
+ * same question starts at the scroll its refresh worked out (./refresh.ts).
  */
 import { cachedMeasure, canvasMeasure, labelsWidth } from './fitLabels';
 import { GraphCell } from './GraphCell';
@@ -29,6 +30,7 @@ import { opensContextMenu } from '@workspace/ui/context-menu';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GraphGeometry, Work } from './geometry';
 import type { LabelGroup, RefLabels } from './labels';
+import type { TablePlace } from './refresh';
 import type { RowStore } from './rowStore';
 import type { GraphRow } from './types';
 import type { Column } from './viewport';
@@ -57,6 +59,8 @@ export interface GraphTableProps {
   menu: ContextMenuArea;
   /** Counts the geometry's work (the cost tests). */
   work?: Work;
+  /** Where the table is, written as it draws; a new store starts where the refresh put it (./refresh.ts). */
+  place?: TablePlace;
 }
 
 /** A label of the graph as the commit's labels show it: a branch, local or remote; a tag; HEAD. */
@@ -121,6 +125,7 @@ export const GraphTable = ({
   reveal,
   menu,
   work,
+  place,
 }: GraphTableProps): ReactElement => {
   const grid = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -157,6 +162,29 @@ export const GraphTable = ({
   const [version, setVersion] = useState(0);
   useEffect(() => store.subscribe(() => setVersion(v => v + 1)), [store]);
   const total = store.total;
+
+  // A new snapshot of the same question: drawn first where the refresh put it, the keys' row forgotten.
+  const [drawnStore, setDrawnStore] = useState(store);
+  if (drawnStore !== store) {
+    setDrawnStore(store);
+    setPending(null);
+    const top = place?.startAt.get(store);
+    if (top !== undefined) setScrollTop(top);
+  }
+  useLayoutEffect(() => {
+    const top = place?.startAt.get(store);
+    if (scroller.current && top !== undefined) scroller.current.scrollTop = top;
+  }, [place, store]);
+  useLayoutEffect(() => {
+    if (!place) return;
+    place.scrollTop = scrollTop;
+    place.height = height;
+    // No table shown (no commits, another question): the next snapshot starts at the top.
+    return () => {
+      place.scrollTop = 0;
+      place.height = 0;
+    };
+  }, [place, scrollTop, height]);
 
   const { first, last, drawFirst, drawLast } = viewportRows(scrollTop, height, total);
   useEffect(() => store.want(first, last), [store, first, last]);

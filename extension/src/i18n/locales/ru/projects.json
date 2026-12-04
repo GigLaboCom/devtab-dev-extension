@@ -874,6 +874,7 @@
     "columnHash": "Hash",
     "graphTruncated": "Showing the newest {count} commits.",
     "graphShallow": "This clone has only part of the history.",
+    "graphSelectedGone": "The selected commit is no longer in the history.",
     "graphOutside": "Older commits aren’t shown in the graph.",
     "graphBoundary": "Older commits aren’t in this clone.",
     "graphNotFound": "This commit isn’t in the graph.",

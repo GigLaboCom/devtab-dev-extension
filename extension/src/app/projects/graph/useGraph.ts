@@ -1,20 +1,24 @@
 /**
  * The Git log's graph for one question (the project, the scope's path, the filters): the snapshot the companion opens
- * (`git.graph.open`), the store of its rows (./rowStore.ts) and what goes wrong. A snapshot the companion dropped or
- * that the history outran (`stale-snapshot`) is opened again once, silently; if the new one goes stale too within
- * `STALE_AGAIN_MS`, or the refs kept changing while it was built, the view says so and offers «Reload».
+ * (`git.graph.open`), the store of its rows (./rowStore.ts) and what goes wrong. The snapshot is brought up to date
+ * (./refresh.ts) after `git.changed`, when HEAD moves or the connection comes back, keeping the place and the choice. A
+ * snapshot the companion dropped or that the history outran (`stale-snapshot`) is refreshed so too, silently; if the
+ * new one goes stale within `STALE_AGAIN_MS`, or the refs kept changing while it was built, the view says so and offers
+ * «Reload».
  */
 import { byLaneGeometryWith, longEdgeRowsOf } from './geometry';
+import { createRefresher, createTablePlace, placeAfter, placeBefore, useRefreshCauses } from './refresh';
 import { MAX_GRAPH_WINDOW, createRowStore } from './rowStore';
 import { errorLine } from '../errors';
 import { isCompanionError } from '@src/projects/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GraphGeometry } from './geometry';
+import type { Refresher, TablePlace } from './refresh';
 import type { RowStore } from './rowStore';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { GraphLimits, GraphOpen } from '@src/projects/types';
 
-/** A second `stale-snapshot` within this long of the silent reopening is said, with «Reload». */
+/** A second `stale-snapshot` within this long of the silent refresh is said, with «Reload». */
 export const STALE_AGAIN_MS = 10_000;
 
 export interface GraphQuery {
@@ -39,6 +43,8 @@ export interface Graph {
   geometry: GraphGeometry;
   /** The row of a commit in the snapshot shown (`git.graph.find`); null: not in it. */
   find(sha: string): Promise<number | null>;
+  /** Where the table is: it writes it; a refresh reads it and says where the next snapshot's table starts. */
+  place: TablePlace;
 }
 
 export const useGraph = ({
@@ -48,6 +54,10 @@ export const useGraph = ({
   generation,
   enabled,
   limits,
+  gitVersion,
+  head,
+  selected,
+  onSelectedGone,
 }: {
   backend: ProjectBackend;
   project: string;
@@ -56,12 +66,19 @@ export const useGraph = ({
   /** The companion offers the methods and the scope names something: otherwise nothing is asked. */
   enabled: boolean;
   limits: GraphLimits | undefined;
+  /** Bumped by every `git.changed`: the graph is brought up to date after a pause. */
+  gitVersion: number;
+  /** HEAD's sha (`git.status`): when it moves, the graph is brought up to date at once. */
+  head: string | null;
+  /** The chosen commit: still chosen in a new snapshot that has it. */
+  selected: string | null;
+  /** A new snapshot has not the chosen commit. */
+  onSelectedGone(): void;
 }): Graph => {
   // What was opened, for which question: another question shows «Loading…» until its own answer comes.
   const [held, setHeld] = useState<{ asked: string; state: GraphState }>({ asked: '', state: { kind: 'loading' } });
   const [failed, setFailed] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
-  const [opened, setOpened] = useState(0);
   const reopenedAt = useRef<number | null>(null);
   // The store shown: replaced (and forgotten) only when the next state comes, so a reopening does not blank the table.
   const shown = useRef<RowStore | null>(null);
@@ -72,12 +89,16 @@ export const useGraph = ({
     setHeld({ asked, state: next });
   }, []);
   useEffect(() => () => shown.current?.invalidate(), []);
+  const [place] = useState(createTablePlace);
+  const chosen = useRef({ selected, onSelectedGone });
+  chosen.current = { selected, onSelectedGone };
+  const refresher = useRef<Refresher | null>(null);
   const window = limits?.maxGraphWindow ?? MAX_GRAPH_WINDOW;
   const longEdges = longEdgeRowsOf(limits);
   const geometry = useMemo(() => byLaneGeometryWith(longEdges), [longEdges]);
   const { text, author, path } = query;
 
-  /** A snapshot went stale: opened again once silently; again within the pause, said. */
+  /** A snapshot went stale: refreshed silently; again within the pause, said. */
   const wentStale = useCallback(() => {
     const now = Date.now();
     if (reopenedAt.current !== null && now - reopenedAt.current <= STALE_AGAIN_MS) {
@@ -85,11 +106,11 @@ export const useGraph = ({
       return;
     }
     reopenedAt.current = now;
-    setOpened(n => n + 1);
+    refresher.current?.now();
   }, []);
 
   // A new question starts afresh: the silent reopening is its own again.
-  const asked = JSON.stringify([project, text, author, path, generation]);
+  const asked = JSON.stringify([project, text, author, path]);
   const askedBefore = useRef(asked);
   useEffect(() => {
     if (askedBefore.current === asked) return;
@@ -102,40 +123,67 @@ export const useGraph = ({
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    const question = JSON.stringify([project, text, author, path, generation]);
-    setFailed(null);
-    backend
-      .call('git.graph.open', {
-        project,
-        order: 'date',
-        ...(text && { text }),
-        ...(author && { author }),
-        ...(path !== null && { path }),
-      })
-      .then(
-        open => {
-          if (!live) return;
-          if (!open.repository || open.snapshot == null) return adopt(question, { kind: 'not-repository' });
-          const snapshot = open.snapshot;
-          const store = createRowStore({
-            total: open.rows,
-            window,
-            fetch: (start, count) => backend.call('git.graph.rows', { project, snapshot, start, count }),
-            onStale: () => live && wentStale(),
-            onError: error => live && setFailed(errorLine(error, 'read', project)),
-          });
-          adopt(question, { kind: 'open', open: { ...open, snapshot }, store });
-        },
-        (error: unknown) => {
-          if (!live) return;
-          if (isCompanionError(error, 'stale-snapshot') && error.data?.reason === 'changing') setStale(true);
-          else setFailed(errorLine(error, 'read', project));
-        },
-      );
+    const question = JSON.stringify([project, text, author, path]);
+    const params = {
+      project,
+      order: 'date' as const,
+      ...(text && { text }),
+      ...(author && { author }),
+      ...(path !== null && { path }),
+    };
+    // The snapshot this question shows: the next one starts from its place.
+    let current: { snapshot: string; store: RowStore } | null = null;
+    const open = async (): Promise<void> => {
+      const was = current && placeBefore(place, current.store, chosen.current.selected);
+      setFailed(null);
+      let opened: GraphOpen;
+      try {
+        opened = await backend.call('git.graph.open', params);
+      } catch (error) {
+        if (!live) return;
+        if (isCompanionError(error, 'stale-snapshot') && error.data?.reason === 'changing') setStale(true);
+        else setFailed(errorLine(error, 'read', project));
+        return;
+      }
+      if (!live) return;
+      setStale(false);
+      if (!opened.repository || opened.snapshot == null) {
+        current = null;
+        return adopt(question, { kind: 'not-repository' });
+      }
+      // The same question with the same refs: the same snapshot — its rows and the place stay.
+      if (current && opened.reused && opened.snapshot === current.snapshot) return;
+      const snapshot = opened.snapshot;
+      const store = createRowStore({
+        total: opened.rows,
+        window,
+        fetch: (start, count) => backend.call('git.graph.rows', { project, snapshot, start, count }),
+        onStale: () => live && wentStale(),
+        onError: error => live && setFailed(errorLine(error, 'read', project)),
+      });
+      if (was) {
+        const placed = await placeAfter(
+          was,
+          opened.rows,
+          async sha => (await backend.call('git.graph.find', { project, snapshot, sha })).row ?? null,
+        );
+        if (!live) return store.invalidate();
+        place.startAt.set(store, placed.scrollTop);
+        if (placed.selectedGone && chosen.current.selected === was.selected) chosen.current.onSelectedGone();
+      }
+      current = { snapshot, store };
+      adopt(question, { kind: 'open', open: { ...opened, snapshot }, store });
+    };
+    const refresh = createRefresher(open);
+    refresher.current = refresh;
+    refresh.now();
     return () => {
       live = false;
+      refresh.dispose();
+      if (refresher.current === refresh) refresher.current = null;
     };
-  }, [enabled, backend, project, text, author, path, generation, opened, window, wentStale, adopt]);
+  }, [enabled, backend, project, text, author, path, window, wentStale, adopt, place]);
+  useRefreshCauses(refresher, { gitVersion, head, generation });
 
   const snapshot = state.kind === 'open' ? state.open.snapshot : null;
   const find = useCallback(
@@ -154,8 +202,8 @@ export const useGraph = ({
   const reload = useCallback(() => {
     reopenedAt.current = null;
     setStale(false);
-    setOpened(n => n + 1);
+    refresher.current?.now();
   }, []);
 
-  return { state, failed, stale, reload, geometry, find };
+  return { state, failed, stale, reload, geometry, find, place };
 };
