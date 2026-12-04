@@ -429,12 +429,17 @@ export type GitChange = 'added' | 'modified' | 'deleted' | 'renamed';
 export interface CheckoutParams {
   /** The branch as `git.refs` names it: a local `feature`, or with `remote` a remote's `origin/feature`. */
   branch: string;
+  /** What to do with uncommitted changes to files the switch writes or deletes, as the person chose after a refusal with `local-changes` (D78). Absent: refuse, as always. */
+  mode?: CheckoutMode | null;
   /** With `remote`: the local branch's name; without it, the remote branch's name without its remote (`origin/feature` → `feature`). */
   name?: string | null;
   project: string;
   /** `branch` is a remote's branch: switch to a local branch that tracks it, made when there is none. */
   remote?: boolean;
 }
+
+/** How `git.checkout` moves uncommitted changes out of a switch's way (D78, as Smart and Force Checkout of `IntelliJ`). Either way the files in the way get copies first (one group of the local history), and a secret among them, a filter or too many files are refused as without a mode. */
+export type CheckoutMode = 'smart' | 'force';
 
 /** `git.checkout`: the branch checked out. */
 export interface CheckedOut {
@@ -444,6 +449,8 @@ export interface CheckedOut {
   behind: number;
   /** The local branch now checked out. */
   branch: string;
+  /** With `mode`, when files were in the way: what happened to their changes. Absent otherwise. */
+  changes?: CheckoutChanges | null;
   /** A local branch tracking the remote one was made. */
   created: boolean;
   /** The files changed on disk (0 when the branch was already checked out). */
@@ -452,6 +459,28 @@ export interface CheckedOut {
   headSha: string;
   /** Its upstream (`origin/feature`); null without one. */
   upstream?: string | null;
+}
+
+/** What `git.checkout` with `mode` did with the files in the way. */
+export interface CheckoutChanges {
+  /** `smart`, when not all came back: what to run in a terminal to see the conflicts and the stash (`cd … && git status`); after resolving, `git stash drop` removes the stash. */
+  command?: string | null;
+  /** `smart`, when not all came back: the project's files that did not come back as they were — in conflict (git's conflict markers in the file, unmerged in the index, as a terminal's `git stash pop` leaves them), or new and ignored files the new branch has too (the branch's version on disk). At most 100. */
+  conflicts: string[];
+  /** How many more outside the project. */
+  conflictsOutside: number;
+  /** The local history's group of their copies (`group` of `history.project` and `history.file`, `Before switching init → main`), with the time of its points; absent when none of the project's files was in the way. */
+  group?: string | null;
+  groupTimeMs?: number | null;
+  mode: CheckoutMode;
+  /** How many more were in the way outside the project (a project inside a larger repository): never named, no copies. */
+  outside: number;
+  /** The project's files that were in the way, at most 100. */
+  paths: string[];
+  /** `smart`: every change is back, on the new branch. False with `force`, and when not all came back. */
+  restored: boolean;
+  /** The stash that still holds the changes (its commit; `stash@{0}` right after): `smart` when not all came back, `force` when a copy could not keep a file's content. Absent when the stash is gone. */
+  stash?: string | null;
 }
 
 /** `git.commit` parameters. */
@@ -1229,6 +1258,8 @@ export interface Gap {
 export interface HistoryPoint {
   /** Whether the point keeps a version of the file. True: `history.content`, `diff.sides` (`base: {point}`) and `history.restore` give its text (`too-large` above `limits.maxTextBytes`). False: they answer `not-found` — a moment the companion noted without a text (`Before create`, `Deleted while away`, a write's `Before …` of a binary file or of one above the text limit) or a commit that does not hold the file (the commit that deleted it). Both while the path stays as it was (a symlink there serves no point). Companions older than this field do not send it. */
   content: boolean;
+  /** The companion's points taken by one action together (D77), named as the history shows it: `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`). The points of one action have the same `group` and `timeMs`; absent for a point of its own and for the server's and the commits'. */
+  group?: string | null;
   /** The server's `External change`, `Saved`, `Deleted`; the companion's `Before save`, `Before edit`, `Before restore`, `Before rollback`, `Before rename`, `Before delete`, `Before create`, `Uncommitted when added`, `Uncommitted when made writable`, `Changed while away`, `Deleted while away`, `External change`; a commit's summary. */
   label: string;
   /** Opaque to the extension; pass it to `history.content`, `diff.sides` or `history.restore`. */
@@ -1265,6 +1296,8 @@ export interface HistoryProject {
 export interface ProjectPoint {
   /** As `history.file`'s `content`: whether `history.content`, `diff.sides` and `history.restore` give the point's text (true) or answer `not-found` (false). */
   content: boolean;
+  /** The companion's points taken by one action together (D77), named as the history shows it: `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`). The points of one action have the same `group` and `timeMs`; absent for a point of its own and for the server's and the commits'. */
+  group?: string | null;
   label: string;
   path: string;
   point: string;
@@ -1698,7 +1731,7 @@ export interface TreeList {
 /** One entry of `tree.list`. */
 export interface TreeEntry {
   hidden: boolean;
-  /** Ignored by git (shown dimmed). */
+  /** Ignored by git (shown dimmed). Also a folder that holds nothing but ignored files, two levels down (as `git status --ignored` shows it): a package's folder left with only `node_modules` after a switch to a branch without the package. */
   ignored: boolean;
   kind: EntryKind;
   link?: LinkKind | null;
@@ -2019,7 +2052,7 @@ export interface ContractMethods {
   'git.blockHistory': { params: GitBlockHistoryParams; result: GitBlockHistory; stream: never };
   /** The files that differ between two revisions — a commit and another, a commit and the files on disk (`now`), or what a branch did since it parted from another (`mergeBase`). Scope: project. */
   'git.changes': { params: GitChangesParams; result: GitChanges; stream: never };
-  /** Switches to a local branch, or to a remote's branch through a local branch that tracks it (made when there is none), when nothing on disk the switch would overwrite is changed; a "before" copy of every file it changes first; runs no hook; never stashes. Scope: mine. */
+  /** Switches to a local branch, or to a remote's branch through a local branch that tracks it (made when there is none), when nothing on disk the switch would overwrite is changed (so no "before" copies: every file it writes is committed), or with `mode` after moving those changes aside — a stash of exactly them, put back (`smart`) or dropped (`force`), copies first; runs no hook. Scope: mine. */
   'git.checkout': { params: CheckoutParams; result: CheckedOut; stream: never };
   /** Commits the checked files and hunks (counted from HEAD) with the companion's own git, in a temporary index; the person's index keeps what they staged. Hooks run as in a terminal unless `runHooks` is false. Streams the output of git and the hooks; cancellable. Scope: mine. */
   'git.commit': { params: CommitParams; result: CommitResult; stream: CommitOutput };
@@ -2053,7 +2086,7 @@ export interface ContractMethods {
   'git.messages': { params: ProjectParams; result: CommitMessages; stream: never };
   /** What a push of the current branch would send and where: the remote, the branch on it, whether the upstream is set, the outgoing commits (at most 100), whether the person already allowed pushes there. Reads only; no network. Scope: mine. */
   'git.outgoing': { params: ProjectParams; result: Outgoing; stream: never };
-  /** Fast-forwards the current branch to its upstream as of the last fetch, when the branch has no commits of its own and nothing on disk would be overwritten; a "before" copy of every file it changes first; runs no hook; never merges or rebases. No network. Scope: mine. */
+  /** Fast-forwards the current branch to its upstream as of the last fetch, when the branch has no commits of its own and nothing on disk would be overwritten (so no "before" copies: every file it writes is committed); runs no hook; never merges or rebases. No network. Scope: mine. */
   'git.pull': { params: ProjectParams; result: Pulled; stream: never };
   /** Pushes the current branch to its upstream (or, without one, sets it) with the person's own git and credentials: never forced, never skipping `pre-push`, never tags. The first push of a project to a remote's address waits for the person's permission. Streams git's output with credentials replaced by `***` and the home folder written `~`; cancellable. Scope: mine. */
   'git.push': { params: PushParams; result: Pushed; stream: PushOutput };
