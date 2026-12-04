@@ -162,6 +162,9 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   // going on (D77): «Switching to side-topic…» on the branch's button and in the bar, the project dimmed and taking no
   // write; once answered, the tree is the new branch's -------------------------------------------------------------------
   const tree = page.getByRole('tree', { name: 'Files' });
+  // The side panel may show another view (the Commit view, after the steps before): the Files view, with the tree.
+  if ((await tree.count()) === 0) await page.locator('.kit-projects-switch[data-view="files"]').click();
+  await tree.waitFor({ timeout: 10_000 });
   const srcRow = tree.locator('[data-path="src"]');
   if ((await srcRow.getAttribute('aria-expanded')) !== 'true') await srcRow.click();
   await tree.locator('[data-path="src/app.txt"]').waitFor({ timeout: 10_000 });
@@ -308,7 +311,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   );
   from = logOf().length;
   await open();
-  await choose('main', 'checkout', 'local');
+  await choose('main', 'checkout');
   await overwrite.waitFor({ timeout: 10_000 });
   await overwrite.getByRole('button', { name: 'Force Checkout', exact: true }).click();
   await note('branch-checked-out').waitFor({ timeout: 10_000 });
