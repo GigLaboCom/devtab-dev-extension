@@ -49,7 +49,23 @@ export interface Setting<T extends ParameterValue> {
   readonly default: T;
   /** Is a stored value one the tool's controls can show? */
   readonly accepts: (value: unknown) => value is T;
+  /**
+   * What the parameter is, as data a reader outside the tool can show (the tool documentation's facts,
+   * scripts/tool-docs.mjs): its kind, the listed values of a `oneOf`, the range of a number, the bounds of a text or a list.
+   */
+  readonly kind: SettingKind;
+  /** `oneOf`: the values the control offers, in its order. */
+  readonly values?: readonly (string | number)[];
+  /** `integer`, `number`: the smallest and the largest value. */
+  readonly range?: { readonly min: number; readonly max: number };
+  /** `text`: the longest text; `list`: the most items. */
+  readonly max?: number;
+  /** The default is read from the machine each time (the browser's time zone), not written in the declaration. */
+  readonly followsMachine?: boolean;
 }
+
+/** The kinds of parameters `setting` declares. */
+export type SettingKind = 'boolean' | 'oneOf' | 'integer' | 'number' | 'text' | 'list';
 
 const inRange = (value: number, { min, max }: { min: number; max: number }) => value >= min && value <= max;
 
@@ -59,29 +75,42 @@ const inRange = (value: number, { min, max }: { min: number; max: number }) => v
  */
 export type Fallback<T> = T | (() => T);
 
+/** What a kind adds to the check: the kind's name and the values, range or bound it holds to. */
+type Shape = Pick<Setting<ParameterValue>, 'kind' | 'values' | 'range' | 'max'>;
+
 const withDefault = <T extends ParameterValue>(
   fallback: Fallback<T>,
   accepts: (value: unknown) => value is T,
+  shape: Shape,
 ): Setting<T> => ({
   get default() {
     return typeof fallback === 'function' ? (fallback as () => T)() : fallback;
   },
   accepts,
+  ...shape,
+  ...(typeof fallback === 'function' ? { followsMachine: true } : {}),
 });
 
 /** The kinds of parameters a tool declares, each with its default (the last argument). */
 export const setting = {
   boolean: (fallback: Fallback<boolean>): Setting<boolean> =>
-    withDefault(fallback, (value): value is boolean => typeof value === 'boolean'),
+    withDefault(fallback, (value): value is boolean => typeof value === 'boolean', { kind: 'boolean' }),
   /** One of the listed values (strings or numbers, as the control's options are). */
-  oneOf: <const T extends string | number>(values: readonly T[], fallback: Fallback<NoInfer<T>>): Setting<T> =>
-    withDefault(fallback, (value): value is T => values.includes(value as T)),
+  oneOf: <const T extends string | number>(values: readonly T[], fallback: Fallback<NoInfer<T>>): Setting<T> => {
+    // One copy for the check and for what is shown: an array changed after the declaration changes neither.
+    const listed: readonly T[] = Object.freeze([...values]);
+    return withDefault(fallback, (value): value is T => listed.includes(value as T), { kind: 'oneOf', values: listed });
+  },
   integer: (range: { min: number; max: number }, fallback: Fallback<number>): Setting<number> =>
-    withDefault(fallback, (value): value is number => Number.isSafeInteger(value) && inRange(value as number, range)),
+    withDefault(fallback, (value): value is number => Number.isSafeInteger(value) && inRange(value as number, range), {
+      kind: 'integer',
+      range: { min: range.min, max: range.max },
+    }),
   number: (range: { min: number; max: number }, fallback: Fallback<number>): Setting<number> =>
     withDefault(
       fallback,
       (value): value is number => typeof value === 'number' && Number.isFinite(value) && inRange(value, range),
+      { kind: 'number', range: { min: range.min, max: range.max } },
     ),
   /** A text the person typed that configures the tool (never its input): bounded, and passing `test` if given. */
   text: (rule: { maxLength: number; test?: (text: string) => boolean }, fallback: Fallback<string>): Setting<string> =>
@@ -89,6 +118,7 @@ export const setting = {
       fallback,
       (value): value is string =>
         typeof value === 'string' && value.length <= rule.maxLength && (rule.test?.(value) ?? true),
+      { kind: 'text', max: rule.maxLength },
     ),
   /** A list the person built: at most `maxItems` strings, each passing `item`, no repeats. */
   list: (
@@ -102,6 +132,7 @@ export const setting = {
         value.length <= rule.maxItems &&
         new Set(value).size === value.length &&
         value.every(item => typeof item === 'string' && rule.item(item)),
+      { kind: 'list', max: rule.maxItems },
     ),
 };
 

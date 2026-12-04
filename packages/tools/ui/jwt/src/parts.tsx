@@ -51,7 +51,7 @@ export const SignatureStatus = ({ verification }: { verification: Shown }): Reac
         ? verification.key
         : undefined;
   return (
-    <div role="status" data-signature={verification.state} className="flex flex-col gap-1">
+    <div role="status" data-signature={verification.state} data-doc="signature" className="flex flex-col gap-1">
       <div className={cn('flex items-start gap-2', tone)}>
         {icon}
         <div className="flex min-w-0 flex-col">
@@ -92,7 +92,8 @@ export const TimeStatusLine = ({ payload }: { payload: unknown }): ReactElement 
   return (
     <p
       className={cn('m-0 flex items-center gap-2 text-sm', TIME_TONE[status.status.kind])}
-      data-times={status.status.kind}>
+      data-times={status.status.kind}
+      data-doc="times">
       <ClockIcon aria-hidden="true" className="size-4 shrink-0" />
       <span>
         {text}

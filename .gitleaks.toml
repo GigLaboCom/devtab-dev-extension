@@ -35,3 +35,11 @@ paths = [
 description = "Test vectors of the licence token (a test key, no private key stored)"
 targetRules = ["jwt"]
 paths = ['''(^|/)packages/licence/testdata/[^/]+\.json$''']
+
+# The JWT tool's documentation (its tours, D74): the published sample token of its specification §10, signed with the
+# specification's test secret, as a fixture the tours paste and in the text snapshots of the pages they reach. Only
+# the JWT rule, only those two folders.
+[[allowlists]]
+description = "The sample token of the JWT tool's tours and their snapshots"
+targetRules = ["jwt"]
+paths = ['''(^|/)packages/tools/ui/jwt/docs/(fixtures|snapshots)/[^/]+$''']

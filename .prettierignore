@@ -28,3 +28,6 @@ packages/dna/showcase/dist
 packages/tools/logic/json-schema/test-suite
 # the companion's contract, copied byte for byte (scripts/contract-sync.mjs; SOURCES.sha256 holds its checksums)
 extension/src/projects/api/companion-api-v1
+# written by scripts/tool-docs.mjs and scripts/e2e-tours.mjs
+tool-docs
+packages/tools/ui/*/docs/snapshots

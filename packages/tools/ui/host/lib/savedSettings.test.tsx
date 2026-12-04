@@ -112,6 +112,32 @@ const page = (storage: ParameterStorage = memoryParameterStorage()) => {
   };
 };
 
+describe('what a parameter is, as data', () => {
+  it('names its kind and the values, range or bound it holds to, for a reader outside the tool', () => {
+    const shown = ({ kind, values, range, max }: { kind: string; values?: unknown; range?: unknown; max?: unknown }) =>
+      JSON.parse(JSON.stringify({ kind, values, range, max }));
+    expect(shown(setting.boolean(false))).toEqual({ kind: 'boolean' });
+    expect(shown(setting.oneOf([2, 4, 'tab'], 2))).toEqual({ kind: 'oneOf', values: [2, 4, 'tab'] });
+    expect(shown(setting.integer({ min: 1, max: 64 }, 8))).toEqual({ kind: 'integer', range: { min: 1, max: 64 } });
+    expect(shown(setting.number({ min: 0, max: 1 }, 0.5))).toEqual({ kind: 'number', range: { min: 0, max: 1 } });
+    expect(shown(setting.text({ maxLength: 40 }, ''))).toEqual({ kind: 'text', max: 40 });
+    expect(shown(setting.list({ maxItems: 5, item: () => true }, []))).toEqual({ kind: 'list', max: 5 });
+  });
+
+  it('says when the default is read from the machine rather than written in the declaration', () => {
+    expect(setting.text({ maxLength: 64 }, () => 'UTC').followsMachine).toBe(true);
+    expect(setting.text({ maxLength: 64 }, 'UTC').followsMachine).toBeUndefined();
+  });
+
+  it('keeps a copy of the listed values: changing the array given later changes nothing', () => {
+    const values = ['a', 'b'];
+    const declared = setting.oneOf(values, 'a');
+    values.push('c');
+    expect(declared.values).toEqual(['a', 'b']);
+    expect(declared.accepts('c')).toBe(false);
+  });
+});
+
 describe('useSavedSettings', () => {
   it('works with no host at all: the defaults, changes kept in the page’s memory', () => {
     const view = render(<Probe />);

@@ -19,6 +19,11 @@
  * defaults." once to a screen reader and moves the focus to the tool's title (the button goes away with the
  * difference); Tab goes on from there into the tool.
  *
+ * Documentation markers (`data-doc`, the tools' tours and pages: scripts/doc-markers.mjs): the parts that have no
+ * accessible name of their own carry one, so a tour can point at them in any language — `page` (the frame), `options`
+ * (the row of options), `panes` (the panes together) and `pane.<doc>` on a pane given `doc` (`<ToolPane doc="result">`).
+ * A tool marks its own nameless parts (a status line) with `data-doc` itself; a part with a name is found by its words.
+ *
  * The settings notice: one line of words under the summary, which the host passes (`settingsNotice`) while it has
  * something true to say about the tool's saved settings — that the last change could not be saved. It is a status, read
  * out politely when it appears, coloured as an error; absent, there is no line and no gap.
@@ -72,7 +77,7 @@ export const ToolPage = ({
     if (offered) setSaid('');
   }, [offered]);
   return (
-    <section data-slot="tool-page" className={cn('kit-tool-page', className)} {...props}>
+    <section data-slot="tool-page" data-doc="page" className={cn('kit-tool-page', className)} {...props}>
       <header className="kit-tool-page-head">
         <div className="kit-tool-page-title-line">
           <Heading ref={heading} tabIndex={-1} className="kit-tool-page-title">
@@ -111,7 +116,7 @@ export const ToolPage = ({
 };
 
 export const ToolOptions = ({ className, ...props }: ComponentProps<'div'>): ReactElement => (
-  <div data-slot="tool-options" className={cn('kit-tool-options', className)} {...props} />
+  <div data-slot="tool-options" data-doc="options" className={cn('kit-tool-options', className)} {...props} />
 );
 
 export const ToolPanes = ({
@@ -119,7 +124,13 @@ export const ToolPanes = ({
   className,
   ...props
 }: ComponentProps<'div'> & { layout?: 'columns' | 'stacked' }): ReactElement => (
-  <div data-slot="tool-panes" data-layout={layout} className={cn('kit-tool-panes', className)} {...props} />
+  <div
+    data-slot="tool-panes"
+    data-doc="panes"
+    data-layout={layout}
+    className={cn('kit-tool-panes', className)}
+    {...props}
+  />
 );
 
 export interface ToolPaneProps extends ComponentProps<'div'> {
@@ -128,10 +139,24 @@ export interface ToolPaneProps extends ComponentProps<'div'> {
   htmlFor?: string;
   /** Buttons on the pane's head line, right of its name (Copy, Swap). */
   actions?: ReactNode;
+  /** The pane's documentation marker: `data-doc="pane.<doc>"` (`input`, `result`), for a tour that points at it. */
+  doc?: string;
 }
 
-export const ToolPane = ({ label, htmlFor, actions, className, children, ...props }: ToolPaneProps): ReactElement => (
-  <div data-slot="tool-pane" className={cn('kit-tool-pane', className)} {...props}>
+export const ToolPane = ({
+  label,
+  htmlFor,
+  actions,
+  doc,
+  className,
+  children,
+  ...props
+}: ToolPaneProps): ReactElement => (
+  <div
+    data-slot="tool-pane"
+    data-doc={doc === undefined ? undefined : `pane.${doc}`}
+    className={cn('kit-tool-pane', className)}
+    {...props}>
     {(label || actions) && (
       <div className="kit-tool-pane-head">
         {htmlFor ? (
