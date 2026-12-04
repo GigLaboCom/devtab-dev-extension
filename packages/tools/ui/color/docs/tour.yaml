@@ -27,7 +27,8 @@ tours:
         hold: 6800
       - id: copy
         do: click
-        at: { at: 'kit:copy.copyName', with: { name: OKLCH }, role: button }
+        # The row's button is named by its own word and the row's: «Copy OKLCH», «Копировать OKLCH».
+        at: { name: ['kit:copy.copy', ' ', OKLCH], role: button }
         expect:
           - copied: oklch(74.42% 0.1812 56.46)
         hold: 3600
@@ -37,7 +38,8 @@ tours:
         text: '#000000'
         expect:
           - at: doc:ratio
-            says: '8.77:1'
+            says: ui:checks.ratio
+            with: { value: { number: 8.77, decimals: 2 } }
         focus: doc:ratio
         shot: contrast
         hold: 5800
@@ -49,7 +51,8 @@ tours:
         text: '#777777'
         expect:
           - at: doc:ratio
-            says: '4.47:1'
+            says: ui:checks.ratio
+            with: { value: { number: 4.47, decimals: 2 } }
         focus: doc:ratio
         shot: contrast-fail
         hold: 6900
@@ -59,7 +62,8 @@ tours:
         text: '#767676'
         expect:
           - at: doc:ratio
-            says: '4.54:1'
+            says: ui:checks.ratio
+            with: { value: { number: 4.54, decimals: 2 } }
         focus: doc:ratio
         shot: contrast-pass
         hold: 5200

@@ -21,7 +21,8 @@ tours:
         fixture: report.pdf
         expect:
           - at: ui:facts.ofFile
-            says: PDF document (application/pdf)
+            says: ui:facts.typeValue
+            with: { name: ui:types.pdf, mime: application/pdf }
           - at: ui:panes.result
             value: JVBERi0xLjcKJeLjz9MKJSVFT0YK
         shot: encoded
@@ -57,7 +58,8 @@ tours:
         text: data:application/pdf;name=report.pdf;base64,JVBERi0xLjcKJeLjz9MKJSVFT0YK
         expect:
           - at: ui:facts.ofDecoded
-            says: PDF document (application/pdf)
+            says: ui:facts.typeValue
+            with: { name: ui:types.pdf, mime: application/pdf }
           - at: ui:options.fileName
             value: report.pdf
         shot: decoded

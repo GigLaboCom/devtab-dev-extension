@@ -25,7 +25,12 @@ tours:
           - at: doc:removed
             says: ui:removed.line
             with:
-              list: 1 script, 1 image, 1 external stylesheet
+              list:
+                - { says: ui:removed.scripts, with: { count: 1 } }
+                - ', '
+                - { says: ui:removed.images, with: { count: 1 } }
+                - ', '
+                - { says: ui:removed.stylesheets, with: { count: 1 } }
         focus: doc:frame
         shot: preview
         hold: 6500

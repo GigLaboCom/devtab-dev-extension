@@ -13,8 +13,8 @@
 - text: Signing secret
 - textbox "Signing secret": tools-test-secret-0123456789abcdef!
 - button "Show signing secret"
-- text: Secret format
-- combobox "Secret format": Text (UTF-8)
+- text: Signing secret format
+- combobox "Signing secret format": Text (UTF-8)
 - text: Signed token
 - button "Copy"
 - button "Decode it"

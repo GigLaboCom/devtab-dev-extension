@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "lines",
-  "facts": "6a0f9ced8f819471",
+  "facts": "01ca172dfcd62c2f",
   "tours": {
     "main": {
       "source": "5e18b8c91cf5ca2b",
@@ -25,15 +25,15 @@
   },
   "pages": {
     "en": {
-      "front": "7bc9cd17e8d12f3a",
+      "front": "d1feb5907b7b715b",
       "sections": {
         "_top": {
           "text": "99609862eb06f237",
           "refs": "800511b5d499342f"
         },
         "how": {
-          "text": "533aad7d0fb5e42a",
-          "refs": "13829030c0545f6f"
+          "text": "b20a2fcf8e15b270",
+          "refs": "270c5b4ca3cf03ff"
         },
         "steps": {
           "text": "b59e70951cd73fb8",

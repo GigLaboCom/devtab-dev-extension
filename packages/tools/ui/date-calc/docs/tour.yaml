@@ -23,7 +23,7 @@ tours:
             says: ui:says.readMoment
             with:
               iso: '2024-01-15T10:00:00+00:00'
-              weekday: Monday
+              weekday: { weekday: '2024-01-15' }
         hold: 4800
       - id: to
         do: paste
@@ -31,11 +31,11 @@ tours:
         text: '2024-03-14T08:30'
         expect:
           - at: ui:rows.calendar
-            says: '1 month, 27 days, 22 hours, 30 minutes'
+            says: [{ says: ui:units.month, with: { count: 1, n: 1 } }, ', ', { says: ui:units.day, with: { count: 27, n: 27 } }, ', ', { says: ui:units.hour, with: { count: 22, n: 22 } }, ', ', { says: ui:units.minute, with: { count: 30, n: 30 } }]
           - at: ui:rows.calendarDays
-            says: '58 days, 22 hours, 30 minutes'
+            says: [{ says: ui:units.day, with: { count: 58, n: 58 } }, ', ', { says: ui:units.hour, with: { count: 22, n: 22 } }, ', ', { says: ui:units.minute, with: { count: 30, n: 30 } }]
           - at: ui:rows.exact
-            says: '58 days, 22 hours, 30 minutes'
+            says: [{ says: ui:units.day, with: { count: 58, n: 58 } }, ', ', { says: ui:units.hour, with: { count: 22, n: 22 } }, ', ', { says: ui:units.minute, with: { count: 30, n: 30 } }]
         shot: difference
         hold: 7200
       - id: totals
@@ -43,7 +43,7 @@ tours:
         at: ui:rows.totalHours
         expect:
           - at: ui:rows.totalHours
-            says: '1414.5'
+            says: [{ number: 1414.5, grouping: false }]
           - at: ui:rows.totalMinutes
             says: '84870'
         hold: 4400
@@ -77,7 +77,7 @@ tours:
             says: ui:says.readDuration
             with:
               iso: P1M
-              words: 1 month
+              words: { says: ui:units.month, with: { count: 1, n: 1 } }
           - at:
               at: ui:rows.result
               with:
@@ -87,7 +87,7 @@ tours:
             says: ui:says.dayConstrained
             with:
               day: 31
-              month: February
+              month: { month: 2 }
               year: '2026'
               last: 28
         shot: added

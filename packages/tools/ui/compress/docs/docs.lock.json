@@ -1,10 +1,10 @@
 {
   "version": 1,
   "tool": "compress",
-  "facts": "69d669e4f8753f28",
+  "facts": "abba6e47c0631827",
   "tours": {
     "main": {
-      "source": "a40cb344aa67317c",
+      "source": "2a66036ac481e3f3",
       "checkpoints": {
         "decompressed": "e80a45e18a44a970",
         "header": "e80a45e18a44a970"
@@ -18,7 +18,7 @@
       }
     },
     "compress": {
-      "source": "dbe3595c80367fe0",
+      "source": "07f628a4170f5d47",
       "checkpoints": {
         "compressed": "9fcbe494181923a1"
       }
@@ -26,10 +26,10 @@
   },
   "pages": {
     "en": {
-      "front": "b900aa4bcbe8796a",
+      "front": "f3ccbc17de94d1b8",
       "sections": {
         "_top": {
-          "text": "e59ecf7a0353edb1",
+          "text": "773a63e9d8759f0e",
           "refs": "c745783f92d09e70"
         },
         "how": {
