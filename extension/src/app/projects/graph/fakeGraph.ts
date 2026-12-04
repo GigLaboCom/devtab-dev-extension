@@ -1,0 +1,324 @@
+/**
+ * For the tests: a backend that answers the Git log's methods over a commit graph of the test's — the history G-REAL
+ * (49 commits: two merges, an octopus, a long edge, a branch of its own; the same as the scripted companion's and the
+ * geometry's tables), any history by name, or a chain of any length made row by row — with every call written down,
+ * the windows held until the test lets them go, and a call failed as the test says. Not part of the app.
+ */
+import { GRAPH_METHODS, STALE_SNAPSHOT } from '@src/projects/api/draft';
+import { layOut, nameSha, rowOf } from '@src/projects/demo/graph';
+import { CompanionError } from '@src/projects/types';
+import type { GraphOpen, GraphRef, GraphRow, GraphRows } from '@src/projects/api/draft';
+import type { ProjectBackend } from '@src/projects/backend';
+import type { GraphCommit } from '@src/projects/demo/graph';
+import type { CommitShown, ErrorCode, GitRefs, Method, ProjectSummary } from '@src/projects/types';
+
+export const PROJECT: ProjectSummary = {
+  id: 'p_graphtest1',
+  name: 'graph',
+  displayPath: '~/graph',
+  class: 'view',
+  via: 'terminal',
+  state: 'open',
+};
+
+/** A commit by name: its parents by name, its labels. */
+export interface NamedCommit {
+  name: string;
+  parents: readonly string[];
+  refs?: readonly GraphRef[];
+}
+
+const local = (name: string, current = false): GraphRef => ({ name, kind: 'local', current });
+
+/** G-REAL in date order (row = index). */
+export const G_REAL: readonly NamedCommit[] = [
+  {
+    name: 'M2',
+    parents: ['O', 'L1'],
+    refs: [
+      { name: 'HEAD', kind: 'head', current: true },
+      local('main', true),
+      { name: 'v1.0', kind: 'tag', current: false },
+    ],
+  },
+  { name: 'O', parents: ['c37', 'a1', 'b1', 'c1'], refs: [{ name: 'origin/main', kind: 'remote', current: false }] },
+  { name: 'c1', parents: ['c37'], refs: [local('c')] },
+  { name: 'b1', parents: ['c37'], refs: [local('b')] },
+  { name: 'a1', parents: ['c37'], refs: [local('a')] },
+  ...Array.from({ length: 32 }, (_, i) => {
+    const n = 37 - i;
+    return { name: `c${String(n).padStart(2, '0')}`, parents: [n === 6 ? 'M1' : `c${String(n - 1).padStart(2, '0')}`] };
+  }),
+  { name: 'L1', parents: ['M1'], refs: [local('long')] },
+  { name: 'M1', parents: ['c05', 'f2'] },
+  { name: 'c05', parents: ['c04'] },
+  { name: 'f2', parents: ['f1'], refs: [local('topic')] },
+  { name: 'c04', parents: ['c03'] },
+  { name: 'f1', parents: ['c03'] },
+  { name: 'p2', parents: ['p1'], refs: [local('gh-pages')] },
+  { name: 'c03', parents: ['c02'] },
+  { name: 'p1', parents: [] },
+  { name: 'c02', parents: ['c01'] },
+  { name: 'c01', parents: ['c00'] },
+  { name: 'c00', parents: [], refs: [{ name: 'v0.1', kind: 'tag', current: false }] },
+];
+
+/** When the commits of a test history were made: a minute apart, the newest first. */
+const BASE_MS = Date.UTC(2026, 10, 30, 12);
+
+/** What the graph's methods answer from. */
+interface Model {
+  total: number;
+  row(r: number): GraphRow;
+  find(sha: string): number | null;
+  headRow: number | null;
+  refs: GraphOpen['refs'];
+}
+
+/** A history by name, laid out as the companion lays it out; a commit's summary is `Commit <name>`. */
+export const namedModel = (commits: readonly NamedCommit[]): Model => {
+  const graph: GraphCommit[] = commits.map((c, i) => ({
+    sha: nameSha(c.name),
+    summary: `Commit ${c.name}`,
+    author: i % 3 === 0 ? 'Fixture Person' : 'Someone Else',
+    mine: i % 3 === 0,
+    timeMs: BASE_MS - i * 60_000,
+    parents: c.parents.map(p => ({ sha: nameSha(p), dashed: false })),
+    refs: [...(c.refs ?? [])],
+  }));
+  const layout = layOut(graph, graph[0]?.sha ?? null);
+  return {
+    total: layout.commits.length,
+    row: r => rowOf(layout, r),
+    find: sha => {
+      const found = layout.commits.findIndex(c => c.sha.startsWith(sha.toLowerCase()));
+      return found < 0 ? null : found;
+    },
+    headRow: layout.headRow,
+    refs: layout.commits.flatMap((c, row) => c.refs.map(ref => ({ ...ref, row }))),
+  };
+};
+
+const hex = (n: number): string => n.toString(16).padStart(8, '0');
+
+/** One line of `total` commits, made row by row (none is kept): for a history of any length. */
+export const chainModel = (total: number): Model => ({
+  total,
+  row: r => ({
+    row: r,
+    sha: `${hex(r)}${hex(r ^ 0x5a5a5a5a)}${hex(r * 7)}${hex(r * 13)}${hex(r * 31)}`.slice(0, 40),
+    short: hex(r).slice(1, 8),
+    summary: `Commit ${r}`,
+    author: 'Fixture Person',
+    mine: false,
+    timeMs: BASE_MS - r * 60_000,
+    lane: 1,
+    color: 585482318,
+    parents: r + 1 < total ? [{ row: r + 1, lane: 1, color: 585482318, dashed: false }] : [],
+    longChildren: [],
+    children: r > 0 ? 1 : 0,
+    parentCount: r + 1 < total ? 1 : 0,
+    outside: 0,
+    boundary: false,
+    onHead: true,
+    refs: r === 0 ? [{ name: 'HEAD', kind: 'head', current: true }] : [],
+    refsMore: 0,
+    edgesMore: 0,
+  }),
+  find: sha => {
+    const r = parseInt(sha.slice(0, 8), 16);
+    return Number.isSafeInteger(r) && r < total ? r : null;
+  },
+  headRow: total ? 0 : null,
+  refs: total ? [{ name: 'HEAD', kind: 'head', current: true, row: 0 }] : [],
+});
+
+export interface Call {
+  method: string;
+  params: Record<string, unknown>;
+}
+
+export interface FakeGraphBackend extends ProjectBackend {
+  calls: Call[];
+  /** Calls of one method. */
+  of(method: string): Call[];
+  /** Windows wait until `release`; `holding` again holds the next ones. */
+  holding: boolean;
+  release(): Promise<void>;
+  /** The next calls of a method fail with these (oldest first). */
+  failNext(method: string, code: ErrorCode, data?: Record<string, unknown>): void;
+  /** A window answers only this many of what it was asked (`served`). */
+  serveAtMost: number | null;
+  /** The model the next `git.graph.open` takes (a history changed). */
+  model: Model;
+}
+
+export const fakeGraphBackend = ({
+  model,
+  graph = true,
+  repository = true,
+}: {
+  model: Model;
+  /** Whether it offers the graph's methods (an older companion does not). */
+  graph?: boolean;
+  repository?: boolean;
+}): FakeGraphBackend => {
+  const failures = new Map<string, { code: ErrorCode; data?: Record<string, unknown> }[]>();
+  const held: (() => void)[] = [];
+  const snapshots = new Map<string, Model>();
+  let opened = 0;
+  const methods = [
+    'git.refs',
+    'git.log',
+    'git.show',
+    'git.changes',
+    'git.diff',
+    ...(graph ? (GRAPH_METHODS as readonly string[]) : []),
+  ] as Method[];
+
+  const shown = (m: Model, sha: string): CommitShown => {
+    const r = m.find(sha);
+    if (r === null) throw new CompanionError('not-found', `no commit ${sha}`);
+    const row = m.row(r);
+    return {
+      sha: row.sha,
+      short: row.short,
+      summary: row.summary,
+      author: row.author,
+      mine: row.mine,
+      timeMs: row.timeMs,
+      parents: row.parents.map(p => m.row(p.row).sha),
+      refs: [],
+      message: row.summary,
+      files: [],
+      outside: 0,
+      truncated: false,
+    };
+  };
+
+  const answer = (method: string, params: Record<string, unknown>): unknown => {
+    const m = fake.model;
+    switch (method) {
+      case 'git.refs':
+        return {
+          repository,
+          branches: repository
+            ? [{ name: 'main', current: true, remote: false, sha: m.total ? m.row(0).sha : '' }]
+            : [],
+          head: { branch: repository ? 'main' : null, sha: m.total ? m.row(0).sha : null },
+          main: null,
+          tags: [],
+          truncated: false,
+        } satisfies GitRefs;
+      case 'git.log': {
+        const commits = Array.from({ length: Math.min(m.total, 50) }, (_, r) => {
+          const { sha, short, summary, author, mine, timeMs, parents, refs } = shown(m, m.row(r).sha);
+          return { sha, short, summary, author, mine, timeMs, parents, refs };
+        });
+        return { commits, next: null };
+      }
+      case 'git.show':
+        return shown(m, String(params.sha));
+      case 'git.changes':
+        return { from: params.from ?? null, to: params.to, files: [], outside: 0, truncated: false };
+      case 'git.graph.open': {
+        if (!repository)
+          return {
+            repository: false,
+            snapshot: null,
+            rows: 0,
+            truncated: false,
+            order: 'date',
+            filtered: false,
+            reused: false,
+            headRow: null,
+            current: null,
+            detached: false,
+            shallow: false,
+            refs: [],
+            refsTruncated: false,
+          } satisfies GraphOpen;
+        opened += 1;
+        const snapshot = `g_${String(opened).padStart(10, '0')}`;
+        snapshots.set(snapshot, m);
+        return {
+          repository: true,
+          snapshot,
+          rows: m.total,
+          truncated: false,
+          order: 'date',
+          filtered: !!(params.text || params.author || params.path),
+          reused: false,
+          headRow: m.headRow,
+          current: 'main',
+          detached: false,
+          shallow: false,
+          refs: m.refs,
+          refsTruncated: false,
+        } satisfies GraphOpen;
+      }
+      case 'git.graph.rows': {
+        const snap = snapshots.get(String(params.snapshot));
+        if (!snap) throw new CompanionError(STALE_SNAPSHOT, 'no such snapshot', { reason: 'unknown' });
+        const start = Number(params.start);
+        const asked = Number(params.count);
+        const served = fake.serveAtMost === null ? asked : Math.min(asked, fake.serveAtMost);
+        const rows: GraphRow[] = [];
+        for (let r = Math.max(0, start - 30); r < Math.min(snap.total, start + served + 30); r++)
+          rows.push(snap.row(r));
+        return { snapshot: String(params.snapshot), served, rows } satisfies GraphRows;
+      }
+      case 'git.graph.find': {
+        const snap = snapshots.get(String(params.snapshot));
+        if (!snap) throw new CompanionError(STALE_SNAPSHOT, 'no such snapshot', { reason: 'unknown' });
+        return { row: snap.find(String(params.sha)) };
+      }
+      default:
+        throw new CompanionError('unknown-method', `unknown method ${method}`);
+    }
+  };
+
+  const fake: FakeGraphBackend = {
+    name: 'companion',
+    calls: [],
+    of: method => fake.calls.filter(c => c.method === method),
+    holding: false,
+    serveAtMost: null,
+    model,
+    async release() {
+      while (held.length) held.shift()!();
+      await Promise.resolve();
+    },
+    failNext(method, code, data) {
+      failures.set(method, [...(failures.get(method) ?? []), { code, ...(data && { data }) }]);
+    },
+    connect: () => Promise.resolve({ state: 'ready' }),
+    capabilities: () => ({ methods, demo: false }),
+    call: ((method: string, params: Record<string, unknown>): Promise<unknown> => {
+      fake.calls.push({ method, params: { ...params } });
+      if (!methods.includes(method as Method))
+        return Promise.reject(new CompanionError('unknown-method', `unknown method ${method}`));
+      const failure = failures.get(method)?.shift();
+      const run = (): Promise<unknown> =>
+        failure
+          ? Promise.reject(new CompanionError(failure.code, `${method} failed`, failure.data))
+          : new Promise((resolve, reject) => {
+              try {
+                resolve(answer(method, params));
+              } catch (error) {
+                reject(error);
+              }
+            });
+      if (method === 'git.graph.rows' && fake.holding)
+        return new Promise<unknown>((resolve, reject) => held.push(() => void run().then(resolve, reject)));
+      return run();
+    }) as unknown as ProjectBackend['call'],
+    subscribe: () => () => undefined,
+    onState: () => () => undefined,
+    status: () => ({ state: 'ready', connecting: false }),
+    requestPermission: () => Promise.resolve(true),
+    retry: () => undefined,
+    dispose: () => undefined,
+  };
+  return fake;
+};

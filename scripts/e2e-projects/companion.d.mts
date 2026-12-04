@@ -10,6 +10,7 @@ export declare const OPEN_FILE_METHODS: string[];
 export declare const LOG_METHODS: string[];
 export declare const SCRATCH_METHODS: string[];
 export declare const GIT_HISTORY_METHODS: string[];
+export declare const GRAPH_METHODS: string[];
 export declare const SYMBOL_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
 export declare const HOSTILE_STRINGS: Record<'name' | 'branch' | 'file' | 'label' | 'line', string>;
@@ -173,4 +174,16 @@ export declare const createCompanion: (options?: {
   gitHistory?: boolean;
   /** The history has a merge of two parents under its newest commit, with other files against each parent. */
   merge?: boolean;
+  /**
+   * The commit graph (`git.graph.*`): false, a companion before it; G-REAL (true), an empty repository, none, a chain
+   * of 200 000 commits, or commits by name (newest first).
+   */
+  graph?:
+    | boolean
+    | 'empty'
+    | 'not-repository'
+    | 'big'
+    | { name: string; parents: readonly string[]; refs?: { name: string; kind: string; current: boolean }[] }[];
+  /** A file's blame given to G-REAL's commits. */
+  graphBlame?: boolean;
 }) => ScriptedCompanion;

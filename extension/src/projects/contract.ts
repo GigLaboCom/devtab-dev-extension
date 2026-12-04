@@ -5,6 +5,7 @@
  * it runs over any data that has them. What a backend does not offer (`capabilities().methods` — a companion that does
  * not write yet) is skipped, never failed. Not to be confused with ./api/, the companion's API contract.
  */
+import { callGraph, offersGraph, staleReason } from './api/draft';
 import { CONTRACT_METHODS } from './api/types.gen';
 import { WRITE_METHODS, isCompanionError } from './types';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +16,22 @@ export interface ProjectBackendHarness {
   backend: ProjectBackend;
   /** Lets the backend's queued work and events run. */
   settle(): Promise<void>;
+  /**
+   * A backend of the same kind whose projects' commit graph is these commits (newest first, parents by name, a
+   * commit's subject its name), for the graph's checks; absent: they are skipped.
+   */
+  withHistory?: (history: readonly { name: string; parents: readonly string[] }[]) => ProjectBackend;
 }
+
+/** G1: a merge `M` of `C` and the branch `F2` ← `F1`, both from `B` ← `A`. */
+const G1 = [
+  { name: 'M', parents: ['C', 'F2'] },
+  { name: 'F2', parents: ['F1'] },
+  { name: 'C', parents: ['B'] },
+  { name: 'F1', parents: ['B'] },
+  { name: 'B', parents: ['A'] },
+  { name: 'A', parents: [] },
+];
 
 const rejects = async (promise: Promise<unknown>, code: ErrorCode): Promise<void> => {
   const error = await promise.then(
@@ -509,6 +525,51 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       const list: ProjectSummary[] = await backend.call('projects.list', {});
       expect(list.find(p => p.id === mine.id)?.class).toBe('view');
       await rejects(backend.call('file.create', { project: mine.id, path: 'x.txt', text: '' }), 'not-mine');
+      backend.dispose();
+    });
+
+    it('lays the commit graph out as the companion does: G1 — lanes M 1, F2 2, C 1, F1 2, B 1, A 1 (git.graph.*)', async () => {
+      const { withHistory } = make();
+      if (!withHistory) return;
+      const backend = withHistory(G1);
+      await backend.connect();
+      if (!offersGraph(backend.capabilities().methods)) return backend.dispose();
+      const project = (await backend.call('projects.list', {})).find(p => p.state === 'open')!.id;
+      const open = await callGraph(backend, 'git.graph.open', { project, order: 'date' });
+      expect(open).toMatchObject({ repository: true, rows: 6, order: 'date', filtered: false, headRow: 0 });
+      const snapshot = open.snapshot!;
+      const answer = await callGraph(backend, 'git.graph.rows', { project, snapshot, start: 0, count: 6 });
+      expect(answer.served).toBe(6);
+      const name = (summary: string) => summary.replace(/^Commit /, '');
+      expect(answer.rows.map(r => [name(r.summary), r.row, r.lane])).toEqual([
+        ['M', 0, 1],
+        ['F2', 1, 2],
+        ['C', 2, 1],
+        ['F1', 3, 2],
+        ['B', 4, 1],
+        ['A', 5, 1],
+      ]);
+      // Edges by rows, in the parents' order; a colour per lane.
+      expect(answer.rows[0]!.parents.map(e => e.row)).toEqual([2, 1]);
+      expect(answer.rows[0]!.parentCount).toBe(2);
+      expect(answer.rows[4]!.children).toBe(2);
+      expect(answer.rows[1]!.color).toBe(answer.rows[3]!.color);
+      expect(answer.rows[0]!.color).toBe(answer.rows[5]!.color);
+      expect((await callGraph(backend, 'git.graph.find', { project, snapshot, sha: answer.rows[3]!.short })).row).toBe(
+        3,
+      );
+      const listed = await callGraph(backend, 'git.graph.rows', { project, snapshot, list: [5, 0] });
+      expect(listed.rows.map(r => r.row)).toEqual([0, 5]);
+      const unknown = await callGraph(backend, 'git.graph.rows', {
+        project,
+        snapshot: 'g_aaaaaaaaaa',
+        start: 0,
+        count: 1,
+      }).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(staleReason(unknown)).toBe('unknown');
       backend.dispose();
     });
   });

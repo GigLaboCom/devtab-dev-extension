@@ -23,16 +23,24 @@ const permission = (granted: boolean): PermissionGate => ({
   onRemoved: () => () => undefined,
 });
 
-const connection = (granted = true) =>
+const connection = (granted = true, options: Parameters<typeof fakeCompanion>[0] = {}) =>
   createConnection({
     permission: permission(granted),
-    openLink: fakeCompanion().openLink,
+    openLink: fakeCompanion(options).openLink,
     extension: '1.0.0',
     reload: () => undefined,
   });
 
-projectBackendContract('demo', () => ({ backend: demoBackend({ wait: () => Promise.resolve() }), settle }));
-projectBackendContract('companion (scripted)', () => ({ backend: companionBackend(connection()), settle }));
+projectBackendContract('demo', () => ({
+  backend: demoBackend({ wait: () => Promise.resolve() }),
+  settle,
+  withHistory: history => demoBackend({ wait: () => Promise.resolve(), graphHistory: history }),
+}));
+projectBackendContract('companion (scripted)', () => ({
+  backend: companionBackend(connection()),
+  settle,
+  withHistory: history => companionBackend(connection(true, { graph: [...history] })),
+}));
 
 describe('the composition root', () => {
   it('names one backend per page that follows the connection', () => {

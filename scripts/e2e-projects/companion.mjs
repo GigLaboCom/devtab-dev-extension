@@ -54,6 +54,11 @@
 // the page's own; `gitHistory: false` is a companion before them (it lists none). By default only with `methods: 'all'`.
 // `merge: true` puts a merge of two parents under the newest of the vectors' commits.
 //
+// The commit graph (the companion's draft `git.graph.*`, ./graphMethods.mjs): `graph` — offered by default only with
+// `methods: 'all'` and `gitHistory`; `graph: false` is a companion before it. Its history is G-REAL (`true`), `'empty'`,
+// `'not-repository'`, `'big'` (a chain of 200 000 commits) or commits by name; `graphBlame: true` gives a file's blame to
+// G-REAL's commits. A snapshot goes stale after a commit the page makes.
+//
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
 // `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
 // `requestOpen(token, send)` sends `open.requested` (only after the page told `page.activity`), `changeOpenedOnDisk(file,
@@ -99,10 +104,11 @@
 // language, text, created, modified, version }`).
 
 import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs';
+import { GRAPH_METHODS, graphMethods } from './graphMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 
-export { GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS };
+export { GIT_HISTORY_METHODS, GRAPH_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS };
 
 const PROJECT = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
@@ -356,6 +362,8 @@ export const createCompanion = ({
   indexing: indexingAtStart = false,
   gitHistory = offered === 'all',
   merge = false,
+  graph = offered === 'all' && gitHistory,
+  graphBlame = false,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -400,11 +408,13 @@ export const createCompanion = ({
           !SCRATCH_METHODS.includes(m) &&
           !FETCH_METHODS.includes(m) &&
           !GIT_HISTORY_METHODS.includes(m) &&
+          !GRAPH_METHODS.includes(m) &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
       ),
       ...(fetches ? FETCH_METHODS : []),
       ...(gitHistory ? GIT_HISTORY_METHODS : []),
+      ...(graph ? GRAPH_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
@@ -1892,6 +1902,19 @@ export const createCompanion = ({
       merge,
     }),
   );
+  // The commit graph: answered only where `graph` announces it; its commits are the right side's while it is G-REAL.
+  if (graph) {
+    const graphed = graphMethods({
+      projectOf,
+      error,
+      mine: author => author === identity?.name,
+      stampOf: p => `${p.commits.length}:${p.headSha}`,
+      history: graph,
+      blameToGraph: graphBlame,
+    });
+    Object.assign(methods, graphed.methods);
+    graphed.wrap(methods);
+  }
 
   // Files opened from the system (step O2): answered only where `openFiles` announces them.
   const opened = openFileMethods({ error, hashOf, now });

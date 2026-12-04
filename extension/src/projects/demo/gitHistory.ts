@@ -5,7 +5,7 @@
  * commit's files are HEAD's with the `before` of every later commit put back. One line of commits: the merge base of
  * two of them is the older one. A merge on that line names its other parents — commits of branches the log does not
  * list, each the merge's files with its own differences — which the files two revisions differ in (`git.changes`,
- * `git.diff`) take as their old side. The rules of the companion's answers (revisions, paths, secrets, `mine`) are the
+ * `git.diff`) take as their old side, and which `git.show` names (the commit graph lists them, ./graph.ts). The rules of the companion's answers (revisions, paths, secrets, `mine`) are the
  * same; the demo's data, not a second git of the product.
  */
 import { lineHunks, textHash } from './diff';
@@ -212,6 +212,31 @@ export const gitHistory = (rules: HistoryRules) => {
     return undefined;
   };
 
+  /**
+   * A merge's other parent as `git.show` names it (the graph lists it): it left the line at the merge's first parent,
+   * so its files are that commit's with its own differences.
+   */
+  const sideOf = (src: HistorySource, rev: unknown): CommitShown | undefined => {
+    const found = parentTree(src, rev);
+    if (!found) return undefined;
+    const at = src.commits.findIndex(c => c.merged?.some(m => m.sha === found.sha));
+    const parent = src.commits[at]!.merged!.find(m => m.sha === found.sha)!;
+    return {
+      sha: parent.sha,
+      short: parent.sha.slice(0, 7),
+      summary: parent.summary,
+      author: parent.author,
+      mine: rules.mine(parent.author),
+      timeMs: parent.timeMs,
+      parents: at > 0 ? [src.commits[at - 1]!.sha] : [],
+      refs: [],
+      message: parent.summary,
+      files: changedFiles(src, treeAt(src, at - 1), found.tree, true),
+      outside: 0,
+      truncated: false,
+    };
+  };
+
   /** Two sides of a comparison: the old revision's sha (null: nothing) and tree, the new one's index and tree. */
   const sidesOf = (
     src: HistorySource,
@@ -314,6 +339,9 @@ export const gitHistory = (rules: HistoryRules) => {
     },
 
     show: (src: HistorySource, sha: string): CommitShown => {
+      // A merge's other parent (a row of the graph): its own commit, its parent the merge's first.
+      const side = sideOf(src, sha);
+      if (side) return side;
       const index = indexOf(src, sha, 'sha');
       const c = src.commits[index]!;
       return {
