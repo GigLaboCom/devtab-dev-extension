@@ -1,0 +1,67 @@
+# The HTML Preview tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
+# {#step.<tour>.<step>}. The story is scenarios 1, 2, 4 and 5 of the tool's specification §2: an email with its own
+# styles, an external stylesheet, a script and an image (fixtures/email.html; the addresses are example ones, nothing
+# loads). Scenario 3 (a click on a link inside the preview) is not here: the tour's targets do not reach into the frame.
+# Width has no catalogue word for «375 px», so the step types «3» on the closed list, which picks it.
+# Playwright's fake clock puts a script into the sandboxed preview frame too, which refuses it; the runner leaves that
+# console line out (harnessNoise, scripts/e2e-tours.mjs).
+version: 1
+tool: html-preview
+env:
+  clock: '2026-01-15T10:00:00Z'
+tours:
+  - id: main
+    film: true
+    steps:
+      - id: open
+        do: hold
+        silent: true
+        hold: 1000
+      - id: paste
+        do: paste
+        at: doc:input
+        fixture: email.html
+        expect:
+          - at: doc:removed
+            says: ui:removed.line
+            with:
+              list: 1 script, 1 image, 1 external stylesheet
+        focus: doc:frame
+        shot: preview
+        hold: 6500
+      - id: width
+        do: press
+        at:
+          at: ui:options.width
+          role: combobox
+        keys: '3'
+        expect:
+          - at:
+              at: ui:options.width
+              role: combobox
+            says: 375 px
+        focus: doc:frame
+        shot: narrow
+        hold: 5000
+      - id: copy
+        do: click
+        at: ui:options.copy
+        expect:
+          - copied: |-
+              <!doctype html>
+              <html><head><style>
+                body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f7; }
+                .card { max-width: 480px; margin: 24px auto; padding: 24px; background: #fff; border-radius: 8px; }
+                h1 { margin: 0 0 12px; color: #1a73e8; font-size: 22px; }
+                .button { display: inline-block; padding: 10px 18px; background: #1a73e8; color: #fff; border-radius: 6px; text-decoration: none; }
+                @media (max-width: 500px) { .card { margin: 0; border-radius: 0; } h1 { font-size: 18px; } }
+              </style></head><body>
+              <div class="card">
+                <span class="html-preview-image" title="Image not loaded: https://cdn.example.com/logo.png" style=";width:120px;height:40px">ACME</span>
+                <h1>Your order has shipped</h1>
+                <p>Order <b>#1042</b> is on its way and should arrive on Friday.</p>
+                <a class="button" href="https://example.com/orders/1042" target="_blank" rel="noopener noreferrer">Track the parcel</a>
+              </div>
+
+              </body></html>
+        hold: 6300

@@ -1,0 +1,11 @@
+- text: HTML
+- textbox "HTML":
+  - /placeholder: <p>Paste HTML here</p>
+  - text: "<html> <head> <style> body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f7; } .card { max-width: 480px; margin: 24px auto; padding: 24px; background: #fff; border-radius: 8px; } h1 { margin: 0 0 12px; color: #1a73e8; font-size: 22px; } .button { display: inline-block; padding: 10px 18px; background: #1a73e8; color: #fff; border-radius: 6px; text-decoration: none; } @media (max-width: 500px) { .card { margin: 0; border-radius: 0; } h1 { font-size: 18px; } } </style> <link rel=\"stylesheet\" href=\"https://cdn.example.com/email.css\"> <script>trackOpen()</script> </head> <body> <div class=\"card\"> <img src=\"https://cdn.example.com/logo.png\" alt=\"ACME\" width=\"120\" height=\"40\"> <h1>Your order has shipped</h1> <p>Order <b>#1042</b> is on its way and should arrive on Friday.</p> <a class=\"button\" href=\"https://example.com/orders/1042\">Track the parcel</a> </div> </body> </html>"
+- status
+- text: Preview Width
+- combobox "Width": Fit
+- button "Copy HTML"
+- status: "Not shown: 1 script, 1 image, 1 external stylesheet."
+- iframe
+- paragraph: Scripts are not run. Images, fonts and external styles are not loaded. Links open in a new tab.

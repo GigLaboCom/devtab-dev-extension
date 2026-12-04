@@ -147,6 +147,7 @@ const HtmlPreviewBody = ({ input: initial, host, restore }: ToolProps): ReactEle
         <ToolPane label="HTML" htmlFor="html-preview-input">
           <Textarea
             id="html-preview-input"
+            data-doc="input"
             className="h-120 resize-y font-mono text-code field-sizing-fixed"
             spellCheck={false}
             placeholder={TEXT.placeholders.html}
@@ -197,7 +198,7 @@ const HtmlPreviewBody = ({ input: initial, host, restore }: ToolProps): ReactEle
               />
             </>
           }>
-          <ToolMessage data-part="removed" className="flex items-center gap-1.5">
+          <ToolMessage data-part="removed" data-doc="removed" className="flex items-center gap-1.5">
             {notShown && <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />}
             {notShown || ' '}
           </ToolMessage>
@@ -205,6 +206,7 @@ const HtmlPreviewBody = ({ input: initial, host, restore }: ToolProps): ReactEle
             <FramedDocument
               title={TEXT.panes.frame}
               data-part="preview"
+              data-doc="frame"
               className="h-120"
               style={{ width: frameWidth }}
               policy={FRAME_POLICY}
