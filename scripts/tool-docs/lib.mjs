@@ -13,7 +13,8 @@
 // button or a changed limit changes every page without a person:
 //   {{ui:<key>}}  {{kit:<key>}}       a word of the tool's (or the kit's) catalogue: the name of a control
 //   {{tool:<id>}}                     another tool's title, a link to its page
-//   {{facts.limits.<NAME>}}           a limit of the tool's logic, as a number of the page's language
+//   {{facts.limits.<NAME>}}           a limit of the tool's logic, as a number of the page's language (a field
+//                                     of its LIMITS object: {{facts.limits.LIMITS.maxLines}})
 //   {{facts.defaults.<field>}}        a setting's default, in the words of the page's front matter
 //   {{facts.summary}}  {{facts.title}}
 //   blocks, alone on their line: {{facts.settings}} {{facts.limits}} {{facts.history}} {{facts.newTab}}
@@ -410,7 +411,7 @@ export const resolveRef = (ref, code, ctx) => {
       : { problem: `no tool ${m[1]}` };
   if (ref === 'facts.summary') return { value: ctx.facts.summary[code] ?? ctx.facts.summary[SOURCE] };
   if (ref === 'facts.title') return { value: ctx.facts.title[code] ?? ctx.facts.title[SOURCE] };
-  if ((m = /^facts\.limits\.([A-Z][A-Z0-9_]*)$/.exec(ref)))
+  if ((m = /^facts\.limits\.([A-Z][A-Z0-9_]*(?:\.[a-z][A-Za-z0-9]*)?)$/.exec(ref)))
     return m[1] in ctx.facts.limits
       ? { value: formatNumber(ctx.facts.limits[m[1]], code) }
       : { problem: `the tool's logic has no limit ${m[1]}` };

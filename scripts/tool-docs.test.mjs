@@ -17,6 +17,7 @@ import {
   resolveRef,
   ROOT,
 } from './tool-docs/lib.mjs';
+import { limitsIn, toolLimits } from './tool-docs/limits.mjs';
 import { schemaChecker } from './tool-docs/schema.mjs';
 import { wordsOf } from './e2e-tours.mjs';
 import assert from 'node:assert/strict';
@@ -243,10 +244,37 @@ test('references on the page’s language: words, numbers, other tools; a proble
   assert.deepEqual(resolveRef('facts.settings', 'en', ctx), { block: 'facts.settings' });
   assert.match(resolveRef('ui:options.none', 'en', ctx).problem, /no options.none/);
   assert.match(resolveRef('facts.limits.MAX_OTHER', 'en', ctx).problem, /no limit MAX_OTHER/);
+  const withObject = { ...ctx, facts: { ...ctx.facts, limits: { ...ctx.facts.limits, 'LIMITS.maxLines': 200000 } } };
+  assert.equal(resolveRef('facts.limits.LIMITS.maxLines', 'de', withObject).value, '200.000');
+  assert.match(resolveRef('facts.limits.LIMITS.other', 'en', withObject).problem, /no limit LIMITS.other/);
   assert.match(resolveRef('facts.newTab', 'en', ctx).problem, /no detect/);
   assert.match(resolveRef('tool:nothing', 'en', ctx).problem, /no tool nothing/);
   assert.match(resolveRef('facts.everything', 'en', ctx).problem, /unknown reference/);
   assert.deepEqual(resolveRef('ui:messages.count', 'en', ctx).params, ['count']);
+});
+
+test('the limits of a source: constants, the fields of a LIMITS object of numbers, in source order', () => {
+  const source = [
+    'export const MAX_INPUT = 1_048_576;',
+    'export const LIMITS = {',
+    '  liveLines: 20_000, // shown on every change',
+    '  maxChars: 8 * 1024 * 1024,',
+    '} as const;',
+    'export const SETTLE_MS = 300;',
+  ].join('\n');
+  assert.deepEqual(limitsIn(source), [
+    { name: 'MAX_INPUT', value: 1048576 },
+    { name: 'LIMITS.liveLines', value: 20000 },
+    { name: 'LIMITS.maxChars', value: 8388608 },
+    { name: 'SETTLE_MS', value: 300 },
+  ]);
+  assert.deepEqual(limitsIn('export const LIMITS = { length: 1024, count: 10_000 };'), [
+    { name: 'LIMITS.length', value: 1024 },
+    { name: 'LIMITS.count', value: 10000 },
+  ]);
+  // A range or a name of another constant: the object is not read (its numbers are read where they are written).
+  assert.deepEqual(limitsIn('export const LIMITS = {\n  length: { min: 4, max: 128 },\n} as const;'), []);
+  assert.deepEqual(limitsIn('export const LIMITS = { words: MAX_WORDS, count: 3 };'), []);
 });
 
 test('a caption’s time on screen: 15 characters a second and a lead of 600 ms', () => {
@@ -388,6 +416,10 @@ test('this repository: the facts as the code declares them, and the documented t
   const facts = factsOf(ROOT, 'json', loaded.json, ui);
   assert.deepEqual(facts.settings[1], { default: 2, field: 'indent', kind: 'oneOf', values: [2, 4, 'tab'] });
   assert.equal(facts.limits.MAX_DEPTH, 1000);
+  assert.deepEqual(
+    toolLimits(ROOT, 'lines').map(l => l.name),
+    ['LIMITS.liveLines', 'LIMITS.liveChars', 'LIMITS.maxLines', 'LIMITS.maxChars', 'SETTLE_MS'],
+  );
   assert.equal(facts.detect, true);
   const read = await readAll(ROOT, ['json', 'jwt']);
   for (const id of ['json', 'jwt']) {
