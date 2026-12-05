@@ -1479,7 +1479,7 @@ out.push(
       ],
       [
         'Кто держит раскладку (шов `WorkspaceHolders`)',
-        `\`${holders}\`: Web Lock на рабочее место, пока страница жива; занят живой страницей (копия вкладки) — она говорит это в BroadcastChannel, и страница берёт новое рабочее место`,
+        `\`${holders}\`: Web Lock на рабочее место, пока страница жива, и вкладка Chrome, пока она открыта (ушла в другой раздел, выгружена Memory Saver — держит; вкладка рабочего места — в \`chrome.storage.session\`, ключ \`terminalWorkspaceTabs\`); занят живой страницей (копия вкладки) — она говорит это в BroadcastChannel, и страница берёт новое рабочее место`,
         `\`${LAYOUT_HOLDERS}\`, \`extension/src/terminal/behaviors.ts\``,
       ],
       [
