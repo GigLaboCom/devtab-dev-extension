@@ -1,5 +1,5 @@
 ---
-title: Conversor de YAML para JSON e de JSON para YAML
+title: 'Conversor de YAML para JSON e vice-versa'
 description: 'Converta YAML em JSON e JSON em YAML na guia do navegador. Os erros nomeiam linha e coluna, as âncoras são expandidas, e nada que você cola sai do computador.'
 draft: true
 keywords: [yaml para json, json para yaml, conversor de yaml, validador de yaml, parser de yaml, converter yaml]

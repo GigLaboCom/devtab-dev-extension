@@ -1,5 +1,5 @@
 ---
-title: 'Conversor de imágenes: PNG, JPEG, WebP, iconos'
+title: 'Conversor de imágenes: PNG, JPEG, WebP'
 description: 'Convierte imágenes entre PNG, JPEG y WebP, cambia su tamaño, dibuja SVG a cualquier tamaño y crea favicon.ico y conjuntos de iconos. Nada sale de tu ordenador.'
 draft: true
 keywords: [conversor de imágenes, png a webp, png a jpg, webp a png, cambiar tamaño de imagen, svg a png, generador de favicon, conversor ico]

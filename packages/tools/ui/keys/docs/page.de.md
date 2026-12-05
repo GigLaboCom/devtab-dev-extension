@@ -1,5 +1,5 @@
 ---
-title: SSH- und JWK-Schlüsselpaare erzeugen und prüfen
+title: 'SSH- und JWK-Schlüssel erzeugen und prüfen'
 description: 'Ed25519-, ECDSA- und RSA-Schlüsselpaare erzeugen, zwischen PEM, JWK und OpenSSH umwandeln, Fingerprints vergleichen. Private Schlüssel werden nie gespeichert.'
 draft: true
 keywords:

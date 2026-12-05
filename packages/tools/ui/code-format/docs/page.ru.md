@@ -1,5 +1,5 @@
 ---
-title: Форматтер кода для JavaScript, CSS, HTML, XML
+title: 'Форматтер кода: JavaScript, CSS, HTML, XML'
 description: 'Форматируйте JavaScript, TypeScript, CSS, HTML, XML, Markdown и YAML в браузере через Prettier. Ошибки называют строку; код никуда не отправляется.'
 draft: true
 keywords: [форматтер кода, prettier онлайн, форматирование javascript, форматирование css, форматирование html, форматирование xml, красивый код]
