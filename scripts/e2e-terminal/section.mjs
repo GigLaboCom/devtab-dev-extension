@@ -6,13 +6,15 @@
 // from the section and by the person (`terminalPosition` commands), the module loaded only for the workspace, and the
 // free build's commands. Then the terminal page's own checks (../e2e-terminal.mjs) run in this browser with the terminal
 // allowed — the module starts there only then — on a companion whose shell says nothing (`terminalShell: 'quiet'`: the
-// panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs).
+// panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs); then the
+// clipboard (./clipboard.mjs).
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
-// the person's clipboard is never written. Screenshots: terminal-section-*.png.
+// the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png.
 
-/* global document, window, location, chrome -- page.evaluate callbacks run in the pages */
+/* global document, window, location, chrome, addEventListener -- page.evaluate callbacks run in the pages */
 
+import { runClipboardChecks } from './clipboard.mjs';
 import { runSessionChecks } from './sessions.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -114,15 +116,34 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
   await ctx.addInitScript(() => {
     if (!location.pathname.endsWith('/src/terminal/index.html')) return;
     window.__copied = [];
+    // The clipboard's step (./clipboard.mjs): every call with the page's time, and every trusted copy, cut or paste
+    // event — the browser's own, which would carry the person's clipboard; the run expects none.
+    const calls = (window.__clipboardCalls = []);
+    const record = op => calls.push({ op, at: performance.now() });
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: {
         writeText: text => {
           window.__copied.push(text);
+          record('writeText');
           return Promise.resolve();
+        },
+        readText: () => {
+          record('readText');
+          return Promise.resolve('stub clipboard text');
+        },
+        write: () => {
+          record('write');
+          return Promise.resolve();
+        },
+        read: () => {
+          record('read');
+          return Promise.resolve([]);
         },
       },
     });
+    for (const type of ['copy', 'cut', 'paste'])
+      addEventListener(type, event => event.isTrusted && record(`trusted ${type}`), true);
   });
   const errors = [];
   const registerHost = ids => {
@@ -319,6 +340,25 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       pageFrame,
       reach,
       moduleReady,
+    });
+
+    // ---- the clipboard: copy, paste, the permission (step 15) ---------------------------------------------------------
+    await runClipboardChecks({
+      check,
+      time,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      logOf,
+      open,
+      frameOf,
+      pageFrame,
+      reach,
+      moduleReady,
+      cdp,
+      id,
+      ctx,
     });
 
     // ---- the free build: off — the sentence, two commands with «Copy», the quiet Pro line; «Copy» recorded -----------
