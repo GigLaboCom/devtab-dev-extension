@@ -1,5 +1,5 @@
 /**
- * The code the extension's pages load lazily — the shell, the projects page, the history, the tools' `detect`, the
+ * The code the extension's pages load lazily — the shell, the projects page, the terminal section, the history, the tools' `detect`, the
  * start page's parts and keys, the settings' catalog, the companion's settings, Compare's examples and saver — loaded
  * once, before a test file's tests (`beforeAll`, awaited). A test's waits (`settle`, which counts turns) are then for the page — a render, a
  * resolved promise — never for the first transform of a module, which takes a number of turns that depends on the
@@ -11,6 +11,7 @@ export const preloadPage = async (tools: readonly string[] = []): Promise<void> 
   await Promise.all([
     import('@src/app/Shell'),
     import('@src/app/sections/ProjectsPage'),
+    import('@src/app/sections/TerminalPage'),
     import('@src/app/settings/catalog'),
     import('@src/app/settings/companion/CompanionSettings'),
     import('@src/app/start/ShortcutForm'),

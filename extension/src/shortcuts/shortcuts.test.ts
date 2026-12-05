@@ -146,6 +146,7 @@ describe('the defaults', () => {
       'open:compare',
       'open:tools',
       'open:projects',
+      'open:terminal',
       'open:history',
       'open:settings',
     ]);

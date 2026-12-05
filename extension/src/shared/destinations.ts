@@ -29,7 +29,7 @@ export interface Destination {
   note?: string;
 }
 
-type SectionId = 'compare' | 'tools' | 'projects' | 'history' | 'settings';
+type SectionId = 'compare' | 'tools' | 'projects' | 'terminal' | 'history' | 'settings';
 
 /** A section: its name and line from the start page's catalogue, read at each use (the page's language may change). */
 const section = (id: SectionId, keywords: readonly string[]): Destination => ({
@@ -49,6 +49,7 @@ export const SECTION_DESTINATIONS: readonly Destination[] = [
   section('compare', ['compare', 'diff', 'side by side', 'changes', 'text diff', 'files']),
   section('tools', ['tools', 'utilities', 'format', 'convert', 'decode']),
   section('projects', ['projects', 'repository', 'git', 'commit', 'history', 'files', 'companion']),
+  section('terminal', ['terminal', 'shell', 'console', 'tty', 'command line', 'zsh', 'bash', 'powershell']),
   section('history', ['history', 'recent', 'restore', 'export', 'backup', 'undo']),
 ];
 
