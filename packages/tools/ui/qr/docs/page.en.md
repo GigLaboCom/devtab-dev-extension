@@ -58,6 +58,71 @@ table, with the password hidden until you ask for it.
 
 {{facts.history}}
 
+## Questions and answers {#faq}
+
+### Does a QR code made here expire? {#faq.expire}
+
+No. The code holds your text itself, such as a link or a Wi-Fi string, with nothing in between: there is no short link
+or redirect that could stop working, and nothing counts the scans. A link in the code works as long as the page it
+points to does.
+
+### How much text can a QR code hold? {#faq.capacity}
+
+It depends on the characters and on the level. The tool writes the whole text in one mode: digits only in numeric mode;
+digits, capital letters, the space and `$ % * + - . / :` in alphanumeric mode; anything else in byte mode, counted in
+UTF-8 bytes. At level L a code holds up to 7,089 digits, 4,296 alphanumeric characters or 2,953 bytes; at level H up to
+3,057, 1,852 or 1,273. The line under the code gives its version, size, level and length, and a text that does not fit
+gets a message with the limit of its mode and level.
+
+### What do the error correction levels mean? {#faq.levels}
+
+How much of the code can be damaged or covered and still be read: {{ui:levels.L}}, {{ui:levels.M}}, {{ui:levels.Q}} or
+{{ui:levels.H}}. A higher level adds more correction, so the same text makes a larger code; the tool starts at
+{{facts.defaults.level}}.
+
+### How do I make a QR code for Wi-Fi? {#faq.wifi}
+
+Switch {{ui:make.content}} to Wi-Fi and fill in {{ui:make.networkName}}, {{ui:make.security}} and {{ui:make.password}},
+and mark {{ui:make.hiddenNetwork}} if the network does not show its name. The tool writes the string a phone reads, such
+as `WIFI:T:WPA;S:name;P:password;;`, with a backslash before `\`, `;`, `,`, `:` and `"` in the name and the password,
+and draws its code. It warns of a password a phone may refuse:
+
+- {{ui:notes.wpaLength}}
+- {{ui:notes.wpaRawKey}}
+- {{ui:notes.noPassword}}
+
+### Why can't it read my image? {#faq.read}
+
+- {{ui:problems.notFound}}
+- {{ui:problems.unreadable}}
+- {{ui:problems.svg}}
+- {{ui:problems.tooLarge}}
+
+A larger picture is scaled down to {{facts.limits.MAX_SIDE}} pixels on its longest side before it is read. When an image
+holds several codes, the first one found is shown and the tool says how many there are.
+
+### Is it safe to read a QR code here? {#faq.safe}
+
+Reading opens nothing: {{ui:read.linkNote}} You see where a link leads before you decide to visit it. A Wi-Fi password
+read from a code stays hidden until you ask for it.
+
+### Is anything uploaded, and does it need the internet? {#faq.sent}
+
+No. Codes are made and read in the browser tab, the tool's code makes no network request, and it works offline. Images
+are never uploaded and never kept. With Pro, the history keeps the text of the codes you make and read; Wi-Fi details
+and one-time password keys only encrypted, with a master password.
+
+### What is the quiet zone? {#faq.quiet}
+
+The white border around the code, counted in modules, the squares the code is made of. {{ui:make.quietNote}} The tool
+starts at {{facts.defaults.quiet}}.
+
+### SVG or PNG? {#faq.formats}
+
+{{ui:make.downloadSvg}} gives a drawing that stays sharp at any size, for print. {{ui:make.downloadPng}} gives pixels:
+{{ui:make.pngSize}} sets how many per module, and the image is at most {{facts.limits.MAX_PNG_SIDE}} pixels on a side.
+The code is always black on white, in every theme of the page, because it is made for a camera to read.
+
 ## Related tools {#related}
 
 {{facts.related}}

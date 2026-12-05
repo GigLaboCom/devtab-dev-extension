@@ -69,8 +69,8 @@ export const SEO = { title: 60, titleSuffix: ' · DevTab.Dev', description: [120
 
 /**
  * Where a page may link out: first sources only (the owner's rule for the tool pages' questions) — the RFCs, the
- * specifications (W3C, ECMA, POSIX at the Open Group, YAML, the WHATWG URL Standard, Unicode), MDN, json.org, the SI
- * prefixes at the BIPM, curl's own manual. Over https, nothing else; a link to another tool is `{{tool:<id>}}`.
+ * specifications (W3C, ECMA, POSIX at the Open Group, YAML, the WHATWG URL Standard, Unicode, CommonMark, GitHub
+ * Flavored Markdown), MDN, json.org, the SI prefixes at the BIPM, curl's own manual. Over https, nothing else; a link to another tool is `{{tool:<id>}}`.
  */
 export const LINK_HOSTS = new Set([
   'www.rfc-editor.org',
@@ -87,6 +87,8 @@ export const LINK_HOSTS = new Set([
   'www.bipm.org',
   'url.spec.whatwg.org',
   'www.unicode.org',
+  'spec.commonmark.org',
+  'github.github.com',
 ]);
 /** A Markdown link: `[words](address)` (the site reads the same). */
 export const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;

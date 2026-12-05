@@ -78,6 +78,61 @@ is easier to remember and to type.
 
 {{facts.history}}
 
+## Questions and answers {#faq}
+
+### Is it safe to make a password here? {#faq.safe}
+
+The password is made in the browser tab with the browser's cryptographic random generator
+([`crypto.getRandomValues`](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues)), and the tool's
+code makes no network request, so it works offline. Every character or word is drawn with rejection sampling: each one
+is equally likely, with no bias toward the start of a set. With Pro, the history keeps passwords only encrypted with a
+master password, and never in clear.
+
+### What does "bits of entropy" mean? {#faq.entropy}
+
+How many guesses someone needs who knows your settings but not the password: up to 2 to the power of that number. Each
+bit doubles the guesses. The tool counts every password the settings can give, so the number is the strength of the
+settings, not of the one password shown, and it is rounded down so it never says more than it is.
+
+### How do length and character sets change the strength? {#faq.length}
+
+A longer password and more sets both give more bits, and the strength line shows the result at once. One more character
+multiplies the guesses by about the size of all the chosen sets together; one more set makes that size larger.
+{{ui:options.avoidLookAlike}} makes the sets smaller, and the line counts that too.
+
+### Why does every password have a digit and a symbol? {#faq.sets}
+
+Each chosen set gives at least one character of every password. The tool makes whole passwords and throws away those
+that miss a set, so every password that is kept is equally likely. The strength line counts only passwords with every
+set, which is why it is a little lower than for the same length without the rule.
+
+### A site does not accept some symbols. What can I do? {#faq.symbols}
+
+Remove them from {{ui:options.symbolsToUse}}: the tool draws only from the symbols left there, and
+{{ui:options.resetSymbols}} brings all of them back. Only ASCII punctuation can be used there. If the site takes no
+symbols at all, turn {{ui:options.symbols}} off.
+
+### Password or passphrase? {#faq.passphrase}
+
+{{ui:mode.words}} makes a passphrase of random words from the EFF Large Wordlist of {{facts.limits.WORD_LIST_SIZE}}
+words: each word multiplies the guesses by {{facts.limits.WORD_LIST_SIZE}}. A passphrase is easier to remember and to
+type than random characters. The words are drawn independently, so a word may repeat. The separator and
+{{ui:options.capitalize}} are not random and add no strength.
+
+### What do the messages mean? {#faq.messages}
+
+- {{ui:errors.sets}}
+- {{ui:errors.symbolsEmpty}}
+- {{ui:errors.symbolsLookAlike}}
+- {{ui:errors.generation}} A short password with many sets rarely has a character of every set, and the tool stops after
+  {{facts.limits.MAX_REJECTED}} tries in a row.
+- {{ui:errors.random}}
+
+### Does the tool keep my passwords? {#faq.kept}
+
+Only with Pro, a master password set and the history unlocked, and then only encrypted. Without a master password, or
+while the history is locked, nothing is kept. A copied password stays on the clipboard until you copy something else.
+
 ## Related tools {#related}
 
 {{facts.related}}

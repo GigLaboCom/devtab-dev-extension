@@ -109,6 +109,73 @@ so the page keeps answering. The tool takes up to {{facts.limits.LIMITS.maxLines
 
 {{facts.history}}
 
+## Questions and answers {#faq}
+
+### Does it remove duplicates without sorting, and only next to each other? {#faq.duplicates}
+
+{{ui:steps.duplicates}} finds a line that repeats anywhere in the list, not only next to its twin, and keeps the first
+of each in its place: the order stays as it was unless {{ui:steps.order}} is on too. {{ui:options.ignoreCase}} and
+{{ui:options.ignoreWhitespace}} widen what counts as the same line; the first spelling is kept. Lines that look the same
+but are written with different code points, such as `é` as one character or as `e` with an accent, count as the same.
+{{ui:choices.duplicatesMode.count}} writes each line once with the number of times it occurs and a tab before it.
+
+### Why does file10 come before file2? {#faq.natural}
+
+{{ui:choices.sortBy.alphabetical}} compares lines as text, character by character, and `1` comes before `2`.
+{{ui:choices.sortBy.natural}} reads the numbers inside a line as numbers.
+
+### What is the difference between the sort orders? {#faq.sort}
+
+- {{ui:choices.sortBy.alphabetical}}: the order of a dictionary, with the browser's
+  [`Intl.Collator`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Collator) set
+  to English, so it is the same in every browser language. Capital and small letters count as the same letter unless
+  {{ui:options.uppercaseFirst}} is on.
+- {{ui:choices.sortBy.natural}}: the same, with numbers inside the line read as numbers.
+- {{ui:choices.sortBy.numeric}}: by the number at the start of the line. Lines that do not start with a number go after
+  the others, in their order, in either direction.
+- {{ui:choices.sortBy.length}}: by the number of characters.
+- {{ui:choices.sortBy.codepoint}}: by Unicode code point, the order of `LC_ALL=C sort`: capitals before small letters.
+
+Lines that compare equal keep their order. {{ui:choices.direction.descending}} reverses the comparison.
+
+### Does it keep Windows line endings? {#faq.endings}
+
+A line ends at `\r\n`, `\n` or a lone `\r`, so a text from Windows, Linux or an old Mac is read the same way. The result
+has `\n` between its lines; a line break at the end of the input stays at the end of the result. U+2028, U+2029, a form
+feed and a vertical tab do not end a line.
+
+### Is the shuffle random? {#faq.shuffle}
+
+Yes. {{ui:choices.orderKind.shuffle}} is the Fisher–Yates shuffle with the browser's cryptographic random generator
+([`crypto.getRandomValues`](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues)): every order is
+equally likely, and lines that are the same are not kept together. A shuffle stays the same while you edit other steps;
+{{ui:options.shuffleAgain}} draws a new one.
+
+### In which order are the steps applied? {#faq.order}
+
+Always from top to bottom, in the order the page shows: {{ui:steps.split}}, {{ui:steps.trim}}, {{ui:steps.filter}},
+{{ui:steps.blank}}, {{ui:steps.duplicates}}, {{ui:steps.order}}, {{ui:steps.affix}}, {{ui:steps.number}},
+{{ui:steps.join}}. So lines are trimmed before duplicates are looked for, and sorted before they are numbered. For
+another order, press {{ui:panes.useAsInput}}: the result becomes the input, every step is turned off, and you can run a
+second pass.
+
+### Can {{ui:steps.filter}} take a regular expression? {#faq.filter}
+
+No. {{ui:steps.filter}} keeps or removes the lines that contain its text as written, with capital and small letters the
+same unless {{ui:options.matchCase}} is on. {{tool:regexp}} tests a regular expression.
+
+### How much text can it take? {#faq.limits}
+
+Up to {{facts.limits.LIMITS.maxLines}} lines and {{facts.limits.LIMITS.maxChars}} characters; a split that would give
+more lines is refused too. Up to {{facts.limits.LIMITS.liveLines}} lines and {{facts.limits.LIMITS.liveChars}}
+characters are processed on every change. A larger text is processed in a background worker {{facts.limits.SETTLE_MS}}
+ms after the last change, so the page keeps answering.
+
+### Is my text sent anywhere? {#faq.sent}
+
+No. The steps run in the browser tab, the tool's code makes no network request, and it works offline. With Pro, the
+history keeps the lines in this browser, in clear: a master password does not encrypt them.
+
 ## Related tools {#related}
 
 {{facts.related}}

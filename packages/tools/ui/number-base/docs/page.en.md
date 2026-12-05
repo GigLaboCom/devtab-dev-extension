@@ -80,6 +80,62 @@ and each row has its own copy button.
 
 {{facts.newTab}}
 
+## Questions and answers {#faq}
+
+### How does it write a negative number in binary or hex? {#faq.negative}
+
+Two ways, chosen in {{ui:options.negative}}. {{ui:options.sign}} writes the minus in every base: `-255` is `-ff` in hex.
+{{ui:options.twos}} writes the bit pattern a computer stores in the chosen {{ui:options.width}}: `-1` is `ff` in 8 bits
+and `ffffffff` in 32 bits, and {{ui:fields.binary}} and {{ui:fields.hexadecimal}} are padded to the full width.
+{{ui:fields.decimal}} still shows the signed number.
+
+### How do I read FFFF as a negative number? {#faq.signed}
+
+Turn on {{ui:options.twos}}, choose the {{ui:options.width}} the value was stored in, and type it into
+{{ui:fields.hexadecimal}}. A pattern with its top bit set is read as negative: `ffff` in 16 bits is `-1`. Under
+{{ui:details.label}} the tool shows the same bits read both ways, {{ui:details.signed}} and {{ui:details.unsigned}}. A
+number that does not fit the width is refused, and the message gives the range.
+
+### Can it convert fractions or numbers like 1e3? {#faq.fractions}
+
+No. The tool converts whole numbers only, and says {{ui:errors.fraction}} for `1.5` and {{ui:errors.exponent}} for
+`1e3`.
+
+### Which prefixes and separators does it understand? {#faq.prefixes}
+
+`0x`, `0o` and `0b`, in any case, each in its own field: {{ui:fields.hexadecimal}}, {{ui:fields.octal}} and
+{{ui:fields.binary}}. Another field's prefix, such as `0x` in {{ui:fields.decimal}}, gets a message that names the right
+field. {{ui:fields.decimal}} takes no prefix, so a leading zero there is only a zero: `010` is ten. Spaces, `_` and `'`
+between digits are skipped, and so are commas between thousands in {{ui:fields.decimal}}; {{ui:options.prefixes}} and
+{{ui:options.grouped}} write them in the results.
+
+### What do the error messages mean? {#faq.messages}
+
+Each one names the column of the first character that does not belong.
+
+- A character that is not a digit of the field's base, such as `g` in hex or `2` in binary.
+- {{ui:errors.noDigits}}
+- {{ui:errors.commas}}
+- {{ui:errors.comma}}
+- {{ui:errors.radix}}
+
+### How large a number can it take? {#faq.limits}
+
+Up to {{facts.limits.MAX_DIGITS}} digits, and every digit is exact: the tool counts with big integers, so a 30-digit
+number is not rounded. Under {{ui:details.label}}, up to {{facts.limits.MAX_SHOWN_BYTES}} bytes are written out, and a
+longer number gives the count.
+
+### What are the big-endian and little-endian bytes? {#faq.bytes}
+
+The same bytes of the number in two orders. {{ui:details.bytesBigEndian}} puts the most significant byte first, as the
+number is written; {{ui:details.bytesLittleEndian}} puts the least significant byte first. A negative number has bytes
+only in {{ui:options.twos}} mode: {{ui:details.noBytes}}
+
+### Which digits does a base above 16 use? {#faq.digits}
+
+After `0`–`9` come the letters `a` to `z`, so base 36 uses all of them. Capital and small letters are read the same;
+{{ui:options.uppercase}} writes the results in capitals.
+
 ## Related tools {#related}
 
 {{facts.related}}

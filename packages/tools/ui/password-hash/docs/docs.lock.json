@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "password-hash",
-  "facts": "44a1ab12da7391ae",
+  "facts": "edc05d38b6a683bd",
   "links": "2b965ed1e44a2475",
   "tours": {
     "main": {
@@ -57,6 +57,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "7076499b82344e86",
+          "refs": "f7a37ecfedc80665"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
