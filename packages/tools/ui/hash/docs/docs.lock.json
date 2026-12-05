@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "hash",
-  "facts": "9c401829a75c258b",
+  "facts": "08bd5f3f090a67fa",
   "links": "52e5239396299d7b",
   "tours": {
     "main": {
@@ -46,6 +46,10 @@
         "privacy": {
           "text": "30f2b5a4b1ffe292",
           "refs": "4650a78357f15afb"
+        },
+        "faq": {
+          "text": "fe13c40901e27089",
+          "refs": "683d5fc77b6852f4"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
