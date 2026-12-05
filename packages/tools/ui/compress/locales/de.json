@@ -126,7 +126,7 @@
     "hexOdd": "ungerade Anzahl von Hexadezimalziffern in „{chunk}“",
     "hexEscapeEmpty": "\\x ohne Hexadezimalziffern",
     "hexPrefixEmpty": "0x ohne Hexadezimalziffern",
-    "textTooLarge": "Die Eingabe ist größer als 16 MB. Verwenden Sie für große Eingaben „Datei“.",
+    "textTooLarge": "Die Eingabe ist länger als {max} Zeichen. Verwenden Sie für große Eingaben „Datei“.",
     "fileEmpty": "Die Datei ist leer: Es gibt nichts zu dekomprimieren.",
     "notRecognised": "Das Format wird nicht erkannt: Die Daten beginnen nicht wie gzip (1f 8b), zlib (78 9c, 78 da, …) oder zstd (28 b5 2f fd). Rohes Deflate und brotli haben keine Signatur: Wählen Sie das Format.",
     "notGzip": "Das sind keine gzip-Daten: Sie beginnen nicht mit 1f 8b.",

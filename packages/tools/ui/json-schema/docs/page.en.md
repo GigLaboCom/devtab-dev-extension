@@ -43,7 +43,7 @@ The schema gets the types it saw; a property is required when every sample has i
 the schema to {{ui:options.validate}}.
 
 The work runs in a background worker, so the page keeps answering. A check that takes longer than
-{{facts.limits.TIMEOUT_MS}} ms is stopped; {{ui:options.allowLong}} runs it once more with a longer limit.
+{{facts.limits.TIMEOUT_MS}} ms is stopped; a button next to the message runs it once more with a longer limit.
 
 ## Step by step {#steps}
 
@@ -99,7 +99,7 @@ Turn on {{ui:options.checkFormats}}, and `date-time`, `date`, `time`, `duration`
 `uri`, `uuid`, `regex` and the other formats of the standard are checked, in every draft. A schema whose meta-schema
 names the format-assertion vocabulary has its formats checked with the switch off too. A format the standard does not
 define is never checked. Internationalized host names are checked without the Bidi rule of
-[RFC 5893](https://www.rfc-editor.org/rfc/rfc5893).
+[RFC 5893](https://www.rfc-editor.org/rfc/rfc5893.html).
 
 ### Why does it say a property is not allowed? {#faq.additional}
 
@@ -154,7 +154,7 @@ A pattern that is not a valid regular expression is a problem of the schema, wit
 
 A check that runs longer than {{facts.limits.TIMEOUT_MS}} ms is stopped, so the page keeps answering. The usual cause is
 a `pattern` such as `(a+)+`, which some strings make a regular expression try for a very long time.
-{{ui:options.allowLong}} runs the check once more with a limit of {{facts.limits.LONG_TIMEOUT_MS}} ms. The checks of
+The button next to the message runs the check once more with a limit of {{facts.limits.LONG_TIMEOUT_MS}} ms. The checks of
 formats take time in proportion to the string.
 
 ### How large a schema and document can it take? {#faq.limits}

@@ -327,7 +327,9 @@ describe('the JSON and CSV tool, rendered with no host', () => {
     fireEvent.keyDown(input(), { key: 'Enter', metaKey: true });
     await waitFor(() => expect(status()).toBe('Line 12002, column 1: unclosed quote: the field never ends'), WAIT);
     type(`a${' '.repeat(MAX_INPUT)}`);
-    expect(status()).toBe('Input is larger than 32 MB. This tool converts up to 32 MB.');
+    expect(status()).toBe(
+      'Input is longer than 33,554,432 characters. This tool converts up to 33,554,432 characters.',
+    );
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
   });
 
@@ -379,7 +381,11 @@ describe('the JSON and CSV tool, rendered with no host', () => {
     const huge = new File(['a'], 'huge.csv');
     Object.defineProperty(huge, 'size', { value: MAX_INPUT + 1 });
     open(huge);
-    await waitFor(() => expect(status()).toBe('Input is larger than 32 MB. This tool converts up to 32 MB.'));
+    await waitFor(() =>
+      expect(status()).toBe(
+        'The file is larger than 33,554,432 bytes. This tool opens files of up to 33,554,432 bytes.',
+      ),
+    );
   });
 });
 

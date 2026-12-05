@@ -90,7 +90,7 @@
     "unknown": "nenhuma chave que esta ferramenta conheça"
   },
   "reasons": {
-    "tooLarge": "O texto é maior que 1 MB; as chaves são bem menores.",
+    "tooLarge": "O texto é mais longo que {max} caracteres; as chaves são bem menores.",
     "noKey": "Nenhuma chave encontrada. Cole um bloco PEM (-----BEGIN PUBLIC KEY-----), um JWK, um JWK Set ou uma linha de chave pública do OpenSSH.",
     "certificate": "Isto é um certificado, não uma chave. A ferramenta “Certificado X.509” lê certificados e mostra a chave pública deles.",
     "csr": "Isto é uma solicitação de certificado (CSR), não uma chave.",

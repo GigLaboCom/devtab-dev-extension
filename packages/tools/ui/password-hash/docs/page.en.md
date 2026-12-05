@@ -105,9 +105,9 @@ parameters from the hash. The salt is random unless you give your own.
 ### Which algorithm should I choose? {#faq.algorithm}
 
 For a new system, Argon2id, the primary variant of Argon2
-([RFC 9106](https://www.rfc-editor.org/rfc/rfc9106#section-3.1)). {{ui:weaknesses.argon2i}} {{ui:weaknesses.argon2d}}
-bcrypt, scrypt ([RFC 7914](https://www.rfc-editor.org/rfc/rfc7914)) and PBKDF2
-([RFC 8018, section 5.2](https://www.rfc-editor.org/rfc/rfc8018#section-5.2)) are there to match systems that already
+([RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html#section-3.1)). {{ui:weaknesses.argon2i}} {{ui:weaknesses.argon2d}}
+bcrypt, scrypt ([RFC 7914](https://www.rfc-editor.org/rfc/rfc7914.html)) and PBKDF2
+([RFC 8018, section 5.2](https://www.rfc-editor.org/rfc/rfc8018.html#section-5.2)) are there to match systems that already
 use them. The line under the fields gives the recommended parameters of each, and the tool warns below the minimum:
 
 - {{ui:recommendations.argon2id}}
@@ -118,7 +118,7 @@ use them. The line under the fields gives the recommended parameters of each, an
 ### Why does bcrypt ignore the end of a long password? {#faq.bcrypt72}
 
 bcrypt reads only the first 72 bytes of a password, counted in UTF-8, where a letter outside ASCII takes two to four of
-them ([RFC 3629](https://www.rfc-editor.org/rfc/rfc3629)). A longer password gives the same hash as its first 72 bytes,
+them ([RFC 3629](https://www.rfc-editor.org/rfc/rfc3629.html)). A longer password gives the same hash as its first 72 bytes,
 and the tool says so under the field. bcrypt also stops at a NUL character: {{ui:errors.nulNote}} Argon2, scrypt and
 PBKDF2 read the whole password.
 
@@ -131,7 +131,7 @@ uses `$2y$`. {{ui:hashErrors.bcrypt2x}} A bcrypt hash is 60 characters long.
 ### What is the secret key (pepper)? {#faq.pepper}
 
 A second secret that Argon2 mixes into the hash, its secret value K
-([RFC 9106, section 3.1](https://www.rfc-editor.org/rfc/rfc9106#section-3.1)), kept apart from the hashes.
+([RFC 9106, section 3.1](https://www.rfc-editor.org/rfc/rfc9106.html#section-3.1)), kept apart from the hashes.
 {{ui:errors.secretNote}} When an Argon2 hash does not match, the tool adds: {{ui:errors.secretUnknown}}
 
 ### What do the messages in {{ui:mode.verify}} mode mean? {#faq.messages}
@@ -148,7 +148,7 @@ A second secret that Argon2 mixes into the hash, its secret value K
 ### Why does hashing take so long? {#faq.slow}
 
 On purpose: a password hash is made slow so that guessing passwords is slow too
-([RFC 8018, section 4.2](https://www.rfc-editor.org/rfc/rfc8018#section-4.2)). bcrypt's cost doubles the work with every
+([RFC 8018, section 4.2](https://www.rfc-editor.org/rfc/rfc8018.html#section-4.2)). bcrypt's cost doubles the work with every
 step; Argon2 and scrypt also take memory. The hash is computed in a background worker, so the page keeps answering, and
 {{ui:buttons.cancel}} stops it. Parameters that would take too long are refused, and if the browser cannot give the
 memory: {{ui:run.noMemory}}

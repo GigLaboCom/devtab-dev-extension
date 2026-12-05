@@ -97,7 +97,7 @@ caret there. The message is the YAML parser's own, in English. The usual causes:
 
 Some valid YAML has no JSON form, and the tool stops rather than change the data:
 
-- `.inf` and `.nan`: JSON numbers are finite ([RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259#section-6)).
+- `.inf` and `.nan`: JSON numbers are finite ([RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259.html#section-6)).
 - {{ui:errors.complexKey}}
 - Two keys that differ in YAML but are the same text in JSON, such as `1` and `"1"`.
 - An alias without an anchor before it, or one that points into the node that holds it: JSON has no cycles.
@@ -156,7 +156,8 @@ is. The other way, YAML written from JSON is read back as the same data by YAML 
 ### How large a file can it convert? {#faq.limits}
 
 Up to {{facts.limits.MAX_INPUT}} characters, or a file of as many bytes; above that the tool says
-{{ui:messages.tooLarge}} Up to {{facts.limits.LIVE_INPUT}} characters are converted as you type. A larger input says
+{{ui:messages.tooLarge max=MAX_INPUT}} A larger file: {{ui:messages.fileTooLarge max=MAX_INPUT}} Up to
+{{facts.limits.LIVE_INPUT}} characters are converted as you type. A larger input says
 {{ui:messages.large}} and {{ui:options.cancel}} stops a conversion under way. Nesting deeper than
 {{facts.limits.MAX_DEPTH}} levels stops it. A result too large to show is summed up by its size and its lines;
 {{kit:copy.copy}} and {{ui:options.save}} still take all of it.
@@ -164,7 +165,7 @@ Up to {{facts.limits.MAX_INPUT}} characters, or a file of as many bytes; above t
 ### Is the YAML I paste sent anywhere? {#faq.sent}
 
 No. The conversion runs in a background worker in the browser tab, its code makes no network request, and it works
-offline. A file you open is read in the tab and must be UTF-8: {{logic:The file is not valid UTF-8 text.}} With Pro, the
+offline. A file you open is read in the tab and must be UTF-8: {{ui:messages.notUtf8}} With Pro, the
 history keeps what you convert in this browser, in clear: a master password does not encrypt it, so secrets in a
 configuration file are kept as written.
 

@@ -66,6 +66,13 @@ const WORD_BASES: readonly [string, Base][] = [
   ['bit', 'bit'],
 ];
 
+/**
+ * A bit rate's prefix is decimal whatever the reading: link speeds are SI (100 Mbps is 100,000,000 bits per second in
+ * every network standard); the binary reading belongs to sizes, and to byte rates, which programs write both ways.
+ */
+const settled = (unit: Unit): Unit =>
+  unit.rate && unit.base === 'bit' && unit.system === 'ambiguous' ? { ...unit, system: 'decimal' } : unit;
+
 /** What a written unit means (§5 item 6), or why it is not a unit. */
 export const readUnit = (written: string): Unit | UnitProblem => {
   let stem = written;
@@ -83,14 +90,21 @@ export const readUnit = (written: string): Unit | UnitProblem => {
     if (!lower.endsWith(ending) || rate === 'ps') continue;
     const prefix = stem.slice(0, stem.length - ending.length);
     const meaning = readPrefix(prefix);
-    if (meaning) return { base, ...meaning, rate: rate !== '', written, word: true, prefix };
+    if (meaning) return settled({ base, ...meaning, rate: rate !== '', written, word: true, prefix });
   }
   const last = stem[stem.length - 1];
   if (last === 'b' || last === 'B') {
     const prefix = stem.slice(0, -1);
     const meaning = readPrefix(prefix);
     if (meaning && (prefix === '' || prefix.length <= 2))
-      return { base: last === 'B' ? 'byte' : 'bit', ...meaning, rate: rate !== '', written, word: false, prefix };
+      return settled({
+        base: last === 'B' ? 'byte' : 'bit',
+        ...meaning,
+        rate: rate !== '',
+        written,
+        word: false,
+        prefix,
+      });
   }
   if (rate === '' && stem.length <= 2) {
     const meaning = readPrefix(stem);

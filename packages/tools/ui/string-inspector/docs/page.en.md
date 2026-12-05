@@ -84,7 +84,7 @@ points.
 ### How many bytes does a string take in UTF-8? {#faq.bytes}
 
 {{ui:summary.utf8Bytes}} gives it. A code point takes 1 to 4 bytes in UTF-8 ([RFC 3629, section
-3](https://www.rfc-editor.org/rfc/rfc3629#section-3)): ASCII 1, Cyrillic 2, Chinese 3, and a code point above U+FFFF, as
+3](https://www.rfc-editor.org/rfc/rfc3629.html#section-3)): ASCII 1, Cyrillic 2, Chinese 3, and a code point above U+FFFF, as
 most emoji are, 4. So `Привет мир`, 10 characters, takes 19 bytes. {{ui:summary.utf16Bytes}} are always twice the UTF-16
 code units. A lone surrogate, half of a UTF-16 pair, is not valid Unicode: the tool warns of it, and counts it in UTF-8
 as U+FFFD, 3 bytes, as the browser's encoder writes it.
@@ -102,7 +102,7 @@ tool does not change the text, and there is no button that removes them: {{ui:pa
 ### What is the BOM character at the start of a text? {#faq.bom}
 
 U+FEFF, the byte order mark. Some programs write it at the start of a UTF-8 file, such as a CSV, as a signature
-([RFC 3629, section 6](https://www.rfc-editor.org/rfc/rfc3629#section-6)); a program that does not expect it reads it as
+([RFC 3629, section 6](https://www.rfc-editor.org/rfc/rfc3629.html#section-6)); a program that does not expect it reads it as
 part of the first value. The tool marks it as BOM, warns of it as an invisible character, and counts it as 1 code point
 and 3 UTF-8 bytes.
 
@@ -135,7 +135,7 @@ seconds.
 
 ### How long a text can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} UTF-16 code units; above that the tool says {{ui:panes.tooLarge}} Up to
+Up to {{facts.limits.MAX_INPUT}} UTF-16 code units; above that the tool says {{ui:panes.tooLarge max=MAX_INPUT}} Up to
 {{facts.limits.LIVE_INPUT}} code units are inspected on every change. A longer text is inspected a moment after the last
 edit, in a background worker, and {{ui:panes.counting}} shows meanwhile. The counts and the warnings cover the whole
 text; {{ui:panes.visible}} shows the first {{facts.limits.MAX_VISIBLE}} code points and {{ui:panes.characters}} the
@@ -153,8 +153,8 @@ The Unicode data of this browser, and the summary says which version that is. Ch
 [UAX #29](https://www.unicode.org/reports/tr29/), normalization [UAX #15](https://www.unicode.org/reports/tr15/),
 direction controls [UAX #9](https://www.unicode.org/reports/tr9/), and the {{ui:table.category}} column the General
 Category values of [UAX #44](https://www.unicode.org/reports/tr44/#General_Category_Values). Bytes are counted as
-[RFC 3629](https://www.rfc-editor.org/rfc/rfc3629#section-3) (UTF-8) and
-[RFC 2781](https://www.rfc-editor.org/rfc/rfc2781#section-2) (UTF-16) define them. A code point that is private-use,
+[RFC 3629](https://www.rfc-editor.org/rfc/rfc3629.html#section-3) (UTF-8) and
+[RFC 2781](https://www.rfc-editor.org/rfc/rfc2781.html#section-2) (UTF-16) define them. A code point that is private-use,
 unassigned in this browser's Unicode version, or a noncharacter gets a warning of its own.
 
 ## Related tools {#related}

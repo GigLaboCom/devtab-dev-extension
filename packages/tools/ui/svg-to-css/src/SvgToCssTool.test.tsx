@@ -192,10 +192,10 @@ describe('§6 and the options', () => {
     expect(css().value).toMatch(/^data:image\/svg\+xml,%3Csvg/);
   });
 
-  it('over 4 MiB characters — refused with the words, nothing computed', () => {
+  it('over 4,194,304 characters — refused with the words, nothing computed', () => {
     render(<SvgToCssTool />);
     typeIn(`<svg xmlns="http://www.w3.org/2000/svg"><desc>${'x'.repeat(MAX_INPUT)}</desc></svg>`);
-    expect(status()).toBe('SVG is larger than 4 MB.');
+    expect(status()).toBe('SVG is longer than 4,194,304 characters.');
     expect(css().value).toBe('');
   });
 
@@ -228,13 +228,13 @@ describe('§6 and the options', () => {
     expect(writeText.mock.calls[0]![0].length).toBeGreaterThan(1024 * 1024);
   });
 
-  it('a file over 4 MiB is refused before it is read; a file is read as UTF-8 into the field', async () => {
+  it('a file over 4,194,304 bytes is refused before it is read; a file is read as UTF-8 into the field', async () => {
     render(<SvgToCssTool />);
     const huge = new File(['x'], 'huge.svg');
     Object.defineProperty(huge, 'size', { value: MAX_INPUT + 1 });
     const text = vi.spyOn(huge, 'text');
     fireEvent.change(fileInput(), { target: { files: [huge] } });
-    expect(status()).toBe('SVG is larger than 4 MB.');
+    expect(status()).toBe('The file is larger than 4,194,304 bytes.');
     expect(text).not.toHaveBeenCalled();
     fireEvent.change(fileInput(), { target: { files: [new File([`\u{FEFF}${RED}`], 'icon.svg')] } });
     await waitFor(() => expect(css().value).toBe(RED_CSS));

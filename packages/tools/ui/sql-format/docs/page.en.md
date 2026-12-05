@@ -153,7 +153,7 @@ Yes. Text between the comments `/* sql-formatter-disable */` and `/* sql-formatt
 
 ### How large a query can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:messages.tooLarge}} A query of up to
+Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:messages.tooLarge max=MAX_INPUT}} A query of up to
 {{facts.limits.LIVE_INPUT}} characters is formatted as you type. A larger one says {{ui:messages.large}} Formatting
 runs in a background worker, so the page keeps answering, and a run that takes too long is stopped. A very long result
 is not shown in the field, but {{kit:copy.copy}} and {{ui:options.save}} still take all of it.

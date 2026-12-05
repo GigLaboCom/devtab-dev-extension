@@ -212,13 +212,13 @@ describe('§6 and §8 details', () => {
     expect(messages()).toEqual(['A "PUBLIC KEY" block is not a certificate; it was skipped.']);
   });
 
-  it('text over 1 MB and a file over 1 MB are refused in words', () => {
+  it('text over 1,048,576 characters and a file over 1,048,576 bytes are refused in words', () => {
     render(<X509Tool />);
     type('A'.repeat(1_048_577));
-    expect(messages()).toEqual(['The text is larger than 1 MB; certificates are much smaller.']);
+    expect(messages()).toEqual(['The text is longer than 1,048,576 characters; certificates are much smaller.']);
     const picker = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(picker, { target: { files: [new File([new Uint8Array(1_048_577)], 'big.bin')] } });
-    expect(messages()).toEqual(['This file is larger than 1 MB; certificates are much smaller.']);
+    expect(messages()).toEqual(['This file is larger than 1,048,576 bytes; certificates are much smaller.']);
     expect(document.querySelector('[data-file]')!.textContent).toBe('big.bin — 1 MB');
   });
 

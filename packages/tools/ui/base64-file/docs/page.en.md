@@ -33,7 +33,7 @@ suggests a {{ui:options.fileName}} with the right extension; {{ui:buttons.saveFi
 {{ui:buttons.showText}} shows it in a read-only field.
 
 A large file is read in parts in a background worker, so the page keeps answering. {{kit:copy.copy}} takes a result of
-up to 16 Mi characters; a longer one is saved as a text file with {{ui:buttons.save}}.
+up to {{facts.limits.COPY_MAX_CHARS}} characters; a longer one is saved as a text file with {{ui:buttons.save}}.
 
 ## Step by step {#steps}
 
@@ -109,14 +109,14 @@ reserves. Opening the saved file is up to you.
 ### What is a data URI? {#faq.data-uri}
 
 A file written into an address: `data:`, the type, `;base64,` and the Base64
-([RFC 2397, section 3](https://www.rfc-editor.org/rfc/rfc2397#section-3)). Choose {{ui:options.dataUri}} in
+([RFC 2397, section 3](https://www.rfc-editor.org/rfc/rfc2397.html#section-3)). Choose {{ui:options.dataUri}} in
 {{ui:options.output}}, and the type the tool named goes in front; you can correct it in {{ui:options.type}}, where a type
 must look like `type/subtype`. A data URI always uses the standard alphabet with padding and no line breaks. For an
 image, {{tool:base64-image}} also shows the picture.
 
 ### Why is the Base64 larger than the file? {#faq.size}
 
-Base64 writes every 3 bytes as 4 characters ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4)), so
+Base64 writes every 3 bytes as 4 characters ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)), so
 it is about a third longer than the file, more with line breaks or the data URI's prefix. The tool shows both:
 {{ui:facts.size}} and {{ui:facts.base64Length}}. The 21-byte PDF in the steps above becomes 28 characters.
 
@@ -128,10 +128,10 @@ An error in the Base64 names the line and the column of the first wrong characte
   character is named by its code point.
 - {{ui:errors.misplacedPadding}}: an `=` stands before the end, or the length with it is not a multiple of four.
 - {{ui:errors.oneTooMany}}: one character is left over after the groups of four, so a character was lost or added in
-  copying ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4)).
+  copying ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)).
 - {{ui:errors.noComma}}: the input starts with `data:`, but nothing separates the type from the data.
 - {{ui:errors.pemBegin}}: the BEGIN line of a PEM block is broken
-  ([RFC 7468, section 2](https://www.rfc-editor.org/rfc/rfc7468#section-2)).
+  ([RFC 7468, section 2](https://www.rfc-editor.org/rfc/rfc7468.html#section-2)).
 - That PEM text needs its END line, with the label: the block is cut before its END line, or the END line has another
   label.
 - {{ui:errors.address}}
@@ -139,7 +139,7 @@ An error in the Base64 names the line and the column of the first wrong characte
 ### Can it decode a PEM certificate or key? {#faq.pem}
 
 Yes. From a PEM block the tool takes the Base64 between the BEGIN and the END line
-([RFC 7468, section 2](https://www.rfc-editor.org/rfc/rfc7468#section-2)), names what it is, such as
+([RFC 7468, section 2](https://www.rfc-editor.org/rfc/rfc7468.html#section-2)), names what it is, such as
 {{ui:types.x509}} or {{ui:types.pkcs8}}, and saves the bytes; the label gives the file's name. A private key is never
 kept in the history. {{tool:x509}} reads a certificate's fields.
 
@@ -152,8 +152,8 @@ on every change. A result too long for the clipboard is saved as a text file wit
 
 ### Which standards does it follow? {#faq.standards}
 
-[RFC 4648](https://www.rfc-editor.org/rfc/rfc4648) for Base64 (section 4) and base64url (section 5),
-[RFC 2397](https://www.rfc-editor.org/rfc/rfc2397) for data URIs and [RFC 7468](https://www.rfc-editor.org/rfc/rfc7468)
+[RFC 4648](https://www.rfc-editor.org/rfc/rfc4648.html) for Base64 (section 4) and base64url (section 5),
+[RFC 2397](https://www.rfc-editor.org/rfc/rfc2397.html) for data URIs and [RFC 7468](https://www.rfc-editor.org/rfc/rfc7468.html)
 for PEM blocks.
 
 ## Related tools {#related}

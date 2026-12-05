@@ -96,28 +96,28 @@ and {{ui:key.save}} work without showing it.
 
 ### What is the difference between Ed25519, ECDSA, RSA and X25519? {#faq.algorithms}
 
-Ed25519 ([RFC 8032](https://www.rfc-editor.org/rfc/rfc8032)) is the default: a short key for signatures, used by SSH
-([RFC 8709](https://www.rfc-editor.org/rfc/rfc8709)) and by JWT as EdDSA
-([RFC 8037](https://www.rfc-editor.org/rfc/rfc8037)). ECDSA P-256, P-384 and P-521 sign too; in JWT they are ES256,
-ES384 and ES512 ([RFC 7518, section 3.4](https://www.rfc-editor.org/rfc/rfc7518#section-3.4)). RSA keys are much longer,
+Ed25519 ([RFC 8032](https://www.rfc-editor.org/rfc/rfc8032.html)) is the default: a short key for signatures, used by SSH
+([RFC 8709](https://www.rfc-editor.org/rfc/rfc8709.html)) and by JWT as EdDSA
+([RFC 8037](https://www.rfc-editor.org/rfc/rfc8037.html)). ECDSA P-256, P-384 and P-521 sign too; in JWT they are ES256,
+ES384 and ES512 ([RFC 7518, section 3.4](https://www.rfc-editor.org/rfc/rfc7518.html#section-3.4)). RSA keys are much longer,
 and {{ui:options.jwkAlgorithm}} says whether the JWK is for signatures or for encryption. X25519
-([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)) is for key agreement, not for signatures, and has no OpenSSH form.
+([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748.html)) is for key agreement, not for signatures, and has no OpenSSH form.
 
 ### What is the difference between PEM, PKCS#1, PKCS#8, SEC1, OpenSSH and JWK? {#faq.forms}
 
 They are ways to write the same key, and the tool reads and writes all of them:
 
 - `BEGIN PUBLIC KEY`: a public key of any type, SubjectPublicKeyInfo, in PEM
-  ([RFC 7468](https://www.rfc-editor.org/rfc/rfc7468)).
+  ([RFC 7468](https://www.rfc-editor.org/rfc/rfc7468.html)).
 - `BEGIN RSA PUBLIC KEY` and `BEGIN RSA PRIVATE KEY`: PKCS#1, RSA only
-  ([RFC 8017, appendix A.1](https://www.rfc-editor.org/rfc/rfc8017#appendix-A.1)).
-- `BEGIN PRIVATE KEY`: PKCS#8, a private key of any type ([RFC 5958](https://www.rfc-editor.org/rfc/rfc5958)).
-- `BEGIN EC PRIVATE KEY`: SEC1, an EC private key ([RFC 5915](https://www.rfc-editor.org/rfc/rfc5915)).
+  ([RFC 8017, appendix A.1](https://www.rfc-editor.org/rfc/rfc8017.html#appendix-A.1)).
+- `BEGIN PRIVATE KEY`: PKCS#8, a private key of any type ([RFC 5958](https://www.rfc-editor.org/rfc/rfc5958.html)).
+- `BEGIN EC PRIVATE KEY`: SEC1, an EC private key ([RFC 5915](https://www.rfc-editor.org/rfc/rfc5915.html)).
 - `ssh-ed25519 AAAA… comment`: an OpenSSH public key line
-  ([RFC 4253, section 6.6](https://www.rfc-editor.org/rfc/rfc4253#section-6.6)); `BEGIN OPENSSH PRIVATE KEY` is
+  ([RFC 4253, section 6.6](https://www.rfc-editor.org/rfc/rfc4253.html#section-6.6)); `BEGIN OPENSSH PRIVATE KEY` is
   OpenSSH's private key file.
 - A JSON object with `kty`: a JWK, and a list of them under `keys` a JWK Set
-  ([RFC 7517](https://www.rfc-editor.org/rfc/rfc7517)).
+  ([RFC 7517](https://www.rfc-editor.org/rfc/rfc7517.html)).
 
 To convert a key, paste it in {{ui:options.inspect}} mode and choose the {{ui:key.publicForm}} or the
 {{ui:key.privateForm}}.
@@ -133,8 +133,8 @@ belong together. In a browser whose Web Crypto lacks the algorithm, it says that
 Each one hashes another encoding of the key, so each matches only its own kind. The OpenSSH `SHA256:` hashes the OpenSSH
 key data and is what `ssh-keygen -l` prints; `MD5:` is the older OpenSSH form. The SPKI SHA-256 hashes the public key's
 DER, in hex as `openssl dgst -sha256` writes it and in Base64 as a key pin
-([RFC 7469](https://www.rfc-editor.org/rfc/rfc7469)). The JWK thumbprint hashes the key's required JWK members
-([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638)). An X25519 key has no OpenSSH fingerprints.
+([RFC 7469](https://www.rfc-editor.org/rfc/rfc7469.html)). The JWK thumbprint hashes the key's required JWK members
+([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html)). An X25519 key has no OpenSSH fingerprints.
 
 ### Can it read a key protected with a password? {#faq.encrypted}
 
@@ -172,7 +172,7 @@ in it. The list marks such an algorithm as not in this browser, and the tool nam
 
 ### How large a key can it read? {#faq.limits}
 
-A text of up to {{facts.limits.MAX_INPUT}} characters; a larger one: {{ui:reasons.tooLarge}} Up to
+A text of up to {{facts.limits.MAX_INPUT}} characters; a larger one: {{ui:reasons.tooLarge max=MAX_INPUT}} Up to
 {{facts.limits.MAX_KEYS}} keys are read at once, with a switch between them, and RSA keys of up to
 {{facts.limits.MAX_RSA_BITS}} bits.
 

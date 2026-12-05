@@ -134,10 +134,13 @@ and the settings by reference, `{{ui:<key>}}`, `{{facts.settings}}`), their fixt
 - **Questions only from what is true.** A page's `## … {#faq}` holds questions (`### …? {#faq.<id>}`) and their
   answers, which the site turns into its FAQPage. Each answer rests on the tool's code (a limit `{{facts.limits.…}}`, a
   string of its logic `{{logic:…}}`, such as the scanner's detail of a syntax error), its catalogue (`{{ui:…}}`), a
-  tour or test that proves it, or a standard linked over https (`LINK_HOSTS` of `lib.mjs`: the RFCs, the specifications
-  such as ECMAScript, W3C, WHATWG URL, YAML, Unicode and POSIX, MDN, json.org; no other link out). No number or control
-  name by hand: the check fails on a limit's number written out. A question the sources cannot answer stays off the
-  page.
+  tour or test that proves it, or a standard linked over https (`LINK_HOSTS` of `lib.mjs`: the RFCs — as
+  `https://www.rfc-editor.org/rfc/rfc<number>.html#…`, the address without `.html` loses its anchor — the
+  specifications such as ECMAScript, W3C, WHATWG URL and HTML, YAML, Unicode and POSIX, MDN, json.org; no other link
+  out). No number or control name by hand: the check fails on a limit's number written out on a page, and on one
+  written out in a catalogue, where a message takes it as a parameter filled from the constant (`{max}`) — only the
+  history's `records` and `never`, which take no parameters, write it out, and there it must be a limit's value. A
+  question the sources cannot answer stays off the page.
 - **Checks.** `pnpm tool-docs --check` (schemas, references, captions and the time to read them, a line for every
   setting, the questions and the links, what changed against the lock) and `pnpm doc-markers` without a browser; the tours in the built extension —
   `pnpm test:e2e -- --only=tours`, or `pnpm tours [-- --repeat=2] [--accept]`. A tour that breaks fails; a page that

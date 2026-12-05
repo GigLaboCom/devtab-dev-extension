@@ -9,7 +9,7 @@
       "decode": "Décodé"
     },
     "records": "Le texte que vous avez saisi ou collé, le sens, ce que l’encodage échappe et comment il écrit les nombres, et le résultat.",
-    "never": "Une entrée de plus de 5 Mo (l’outil la refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
+    "never": "Une entrée de plus de 5 242 880 caractères (l’outil la refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
   },
   "options": {
     "direction": "Sens",
@@ -36,7 +36,7 @@
     "decode": "Texte avec &amp; et d’autres références"
   },
   "errors": {
-    "tooLarge": "L’entrée dépasse 5 Mo. Cet outil travaille jusqu’à 5 Mo."
+    "tooLarge": "L’entrée dépasse {max} caractères. Cet outil travaille jusqu’à {max} caractères."
   },
   "notes": {
     "encodedAgain": "L’entrée contient déjà des références HTML. Elles sont encodées de nouveau : &amp; devient &amp;amp;.",

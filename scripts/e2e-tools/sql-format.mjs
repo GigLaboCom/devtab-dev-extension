@@ -472,12 +472,14 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   await page.keyboard.press('Escape');
   const afterEscape = await said(LARGE);
   await put('x'.repeat(2 * 1024 * 1024 + 1));
-  const refused = await said('Input is larger than 2 MB. This tool formats up to 2 MB.');
+  const refused = await said(
+    'Input is longer than 2,097,152 characters. This tool formats up to 2,097,152 characters.',
+  );
   check(
     `${T}: Cancel and Esc stop a Run under way (Ctrl+Enter starts one); more than 2 Mi characters is refused at once`,
     afterCancel === LARGE &&
       afterEscape === LARGE &&
-      refused === 'Input is larger than 2 MB. This tool formats up to 2 MB.' &&
+      refused === 'Input is longer than 2,097,152 characters. This tool formats up to 2,097,152 characters.' &&
       (await button('Run').count()) === 0,
     JSON.stringify({ afterCancel, afterEscape, refused }),
   );

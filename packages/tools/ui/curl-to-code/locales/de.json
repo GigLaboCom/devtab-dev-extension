@@ -27,7 +27,7 @@
   },
   "status": {
     "large": "Großer Befehl: Drücken Sie „Umwandeln“ (Strg+Eingabe).",
-    "tooLarge": "Der Befehl ist größer als 16 MB.",
+    "tooLarge": "Der Befehl ist länger als {max} Zeichen.",
     "error": "Zeile {line}, Spalte {column}: {message}",
     "writerNotLoaded": "Der Generator für {target} wurde nicht geladen: {detail}",
     "convertStopped": "Umwandlung angehalten: {detail}",

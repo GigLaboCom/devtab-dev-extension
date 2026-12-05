@@ -2,7 +2,7 @@
  * The words the tool shows about an expression (docs/tools/specs/cron.md §5.1, §5.7, §5.8, §5.9), word for word, and
  * the copied runs (§3). Kept with the logic so the tests read the same sentences the page shows.
  */
-import { MACROS } from './parse';
+import { HORIZON_YEARS, MACROS } from './parse';
 import { formatIsoInZone } from '@workspace/tools-shared/time';
 import type { CronNote, ParsedCron } from './parse';
 import type { NoRuns, Run } from './runs';
@@ -34,7 +34,7 @@ export const noRunsText = (why: NoRuns): string =>
       ? `This never runs: no selected month has day ${why.day}.`
       : why.kind === 'never-in-years'
         ? `This never runs: no matching day in ${yearsText(why.years)}, the years the expression allows.`
-        : 'This never runs: no matching day in a full 400-year calendar cycle.';
+        : `This never runs: no matching day in a full ${HORIZON_YEARS}-year calendar cycle.`;
 
 /** The years of a year field, for the sentence above: up to three named, more as a range with their count. */
 const yearsText = (years: readonly number[]): string =>

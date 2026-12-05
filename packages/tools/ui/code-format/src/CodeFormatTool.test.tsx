@@ -342,11 +342,15 @@ describe('the Code Formatter, rendered with no host', () => {
     fireEvent.keyDown(input(), { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(output()!.startsWith('a {\n  color: red;\n}\n')).toBe(true), WAIT);
     type('a{}'.repeat(MAX_INPUT.css / 3 + 1));
-    expect(status()).toBe('Input is larger than 2 MB. Formatting works with up to 2 MB of CSS.');
+    expect(status()).toBe(
+      'Input is longer than 2,097,152 characters. Formatting works with up to 2,097,152 characters of CSS.',
+    );
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
     await choose('Language', 'Markdown');
     type('x'.repeat(MAX_INPUT.markdown + 1));
-    expect(status()).toBe('Input is larger than 256 KB. Formatting works with up to 256 KB of Markdown.');
+    expect(status()).toBe(
+      'Input is longer than 262,144 characters. Formatting works with up to 262,144 characters of Markdown.',
+    );
   }, 60_000);
 
   it('a formatting that outruns the time limit is stopped and said so', async () => {

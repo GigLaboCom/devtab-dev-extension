@@ -54,5 +54,7 @@ export const MAX_INPUT = 8 * 1024 * 1024;
 export const SETTLE_MS = 150;
 /** Nodes produced from inside aliases, over the whole input (§5 «Чтение», 7). */
 export const ALIAS_BUDGET = 1_000_000;
+/** Characters of JSON a conversion writes at most: aliases can multiply a small input (§5 «Чтение», 7). */
+export const MAX_OUTPUT = 64 * 1024 * 1024;
 /** A result larger than either is not put into the result field (§3; json.md §12): the shared scanner's limits. */
 export { SHOW_RESULT_CHARS, SHOW_RESULT_LINES } from '@workspace/tools-shared/json-scan';

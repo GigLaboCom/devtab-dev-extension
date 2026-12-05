@@ -565,7 +565,10 @@ const run = async ({ ctx, page, base, check, time, shoot, sleep }) => {
   );
   await put('');
   const millionBox = await textBox('x\n'.repeat(1_000_000));
-  const huge = await timed('a'.repeat(8_388_609), 'error:Text is larger than 8 MB. This tool works with up to 8 MB.');
+  const huge = await timed(
+    'a'.repeat(8_388_609),
+    'error:Text is longer than 8,388,608 characters. This tool works with up to 8,388,608 characters.',
+  );
   const workers = page.workers().map(w => new URL(w.url()).pathname);
   await put('');
   check(

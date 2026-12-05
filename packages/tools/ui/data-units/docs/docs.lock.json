@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "data-units",
-  "facts": "71d5bc709b676495",
+  "facts": "9eb53e0a18ec9e91",
   "links": "0b9f413859603d59",
   "tours": {
     "main": {
@@ -21,7 +21,7 @@
     "transfer": {
       "source": "0dc3fc6f622158bf",
       "checkpoints": {
-        "transfer": "1524f16f7c5cf370"
+        "transfer": "e8ad2e451b2cbefa"
       }
     }
   },
@@ -58,8 +58,8 @@
           "refs": "241a95032ba48577"
         },
         "faq": {
-          "text": "7628fd76e461309c",
-          "refs": "bcac7c28221cc5b5"
+          "text": "1a2a277fb83f9809",
+          "refs": "93acd75b27fca224"
         },
         "related": {
           "text": "a80875a5ef6ed01d",

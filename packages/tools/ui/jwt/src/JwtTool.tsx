@@ -201,7 +201,11 @@ const JwtBody = ({ input: initial, host, restore }: ToolProps): ReactElement => 
     setRestored(TEXT.restore.opened(opened.label ?? TEXT.restore.anEntry));
   });
 
-  const tokenError = tooLarge ? TEXT.messages.tooLarge : result && !result.ok ? failureWords(TEXT, result) : '';
+  const tokenError = tooLarge
+    ? TEXT.messages.tooLarge(MAX_TOKEN)
+    : result && !result.ok
+      ? failureWords(TEXT, result)
+      : '';
   const keyError = parsedKey && !parsedKey.ok && parsedKey.message !== '' ? failureWords(TEXT, parsedKey) : '';
   const verified = verification?.state === 'valid';
   const header = decoded?.header;

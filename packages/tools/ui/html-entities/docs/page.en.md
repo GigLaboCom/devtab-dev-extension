@@ -137,7 +137,7 @@ a master password does not encrypt it.
 
 ### How large a text can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:errors.tooLarge}} Up to
+Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:errors.tooLarge max=MAX_INPUT}} Up to
 {{facts.limits.LIVE_INPUT}} characters the result follows every change; a larger text is processed a moment after you
 stop typing.
 

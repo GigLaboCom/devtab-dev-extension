@@ -549,7 +549,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     const refusal = await page.locator('[data-part="input-message"]').innerText();
     check(
       'String Inspector: above 1 MB the tool refuses in words (role status) and shows no results',
-      refusal === 'Text is larger than 1 MB. String Inspector works with up to 1 MB.' &&
+      refusal === 'Text is longer than 1,048,576 characters. String Inspector works with up to 1,048,576 characters.' &&
         (await page.locator('[data-part="input-message"]').getAttribute('role')) === 'status' &&
         (await page.locator('[data-summary]').count()) === 0,
       refusal,

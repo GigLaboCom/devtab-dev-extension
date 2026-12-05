@@ -9,7 +9,7 @@
       "unescape": "Unescaped"
     },
     "records": "The text you typed or pasted, the direction, dialect, quote and options, and the result.",
-    "never": "An input over 5 MB (the tool refuses it). The text and the result are kept in clear — a master password does not encrypt them."
+    "never": "An input over 5,242,880 characters (the tool refuses it). The text and the result are kept in clear — a master password does not encrypt them."
   },
   "options": {
     "mode": "Mode",
@@ -35,7 +35,7 @@
     "unescape": "Text with \\n, \\\" and other escapes"
   },
   "messages": {
-    "tooLarge": "Input is larger than 5 MB. This tool works with up to 5 MB.",
+    "tooLarge": "Input is longer than {max} characters. This tool works with up to {max} characters.",
     "invalidUtf8": "Bytes from \\x and octal escapes are not valid UTF-8: shown as U+FFFD.",
     "unfinished": "Could not finish: {message}",
     "errorAt": "Line {line}, column {column}: {message}",

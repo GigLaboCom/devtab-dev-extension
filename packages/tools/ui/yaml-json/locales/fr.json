@@ -9,7 +9,7 @@
       "to-yaml": "JSON → YAML"
     },
     "records": "Le YAML ou le JSON que vous avez saisi, collé ou ouvert, le sens, la version de YAML et l’indentation, ainsi que le résultat.",
-    "never": "Une entrée de plus de 8 Mo (l’outil la refuse). Le YAML et le JSON sont conservés en clair tels qu’écrits, secrets compris : un mot de passe principal ne les chiffre pas."
+    "never": "Une entrée de plus de 8 388 608 caractères (l’outil la refuse). Le YAML et le JSON sont conservés en clair tels qu’écrits, secrets compris : un mot de passe principal ne les chiffre pas."
   },
   "options": {
     "direction": "Sens",
@@ -30,7 +30,9 @@
     "save": "Enregistrer"
   },
   "messages": {
-    "tooLarge": "L’entrée dépasse 8 Mo. Cet outil convertit jusqu’à 8 Mo.",
+    "tooLarge": "L’entrée dépasse {max} caractères. Cet outil convertit jusqu’à {max} caractères.",
+    "fileTooLarge": "Le fichier dépasse {max} octets. Cet outil ouvre les fichiers jusqu’à {max} octets.",
+    "notUtf8": "Le fichier n’est pas du texte UTF-8 valide.",
     "large": "Entrée volumineuse : appuyez sur « Exécuter » (Ctrl+Enter) pour la convertir.",
     "converting": "Conversion en cours…",
     "stopped": "La conversion s’est arrêtée : {reason}",
@@ -78,7 +80,7 @@
     "tooDeepParser": "imbrication trop profonde pour l’analyseur YAML : il a manqué de pile ici",
     "tooDeepPrinter": "imbrication trop profonde pour l’écriture du YAML : la pile s’est épuisée ici",
     "tooDeepConvert": "imbrication trop profonde pour être convertie : la pile s’est épuisée",
-    "resultTooLarge": "le JSON dépasserait 64 Mi caractères : refusé",
+    "resultTooLarge": "le JSON dépasserait {max} caractères : refusé",
     "mergeNeedsMaps": "une clé de fusion (<<) exige une table ou une liste de tables",
     "complexKey": "une clé qui est elle-même une table ou une séquence n’a pas d’équivalent en JSON",
     "unknownAlias": "alias inconnu *{name}",

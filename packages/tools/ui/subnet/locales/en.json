@@ -11,7 +11,7 @@
       "summarize": "Summarized"
     },
     "records": "The block you explained or split (with how it was split), and the lists of addresses and blocks you matched or summarized, with the outcome.",
-    "never": "A list over 8 MB or 500,000 entries (the tool does not take it), and the copied text itself. Kept in clear — a master password does not encrypt it."
+    "never": "A list over 8,388,608 characters or 500,000 entries (the tool does not take it), and the copied text itself. Kept in clear — a master password does not encrypt it."
   },
   "tasks": {
     "label": "Task",
@@ -108,8 +108,8 @@
     }
   },
   "lists": {
-    "tooLong": "The list is longer than 8 MB.",
-    "tooMany": "The list has more than 500,000 entries.",
+    "tooLong": "The list is longer than {max} characters.",
+    "tooMany": "The list has more than {max} entries.",
     "error": "Line {line}: {message}",
     "errorMore": {
       "one": "Line {line}: {message} (and {count} more line that could not be read)",

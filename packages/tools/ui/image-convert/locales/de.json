@@ -65,7 +65,7 @@
   "drop": {
     "imagesLabel": "Bilder hierher ziehen, einfügen oder",
     "imagesChoose": "Bilder auswählen",
-    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF oder SVG · bis zu 20 Dateien mit je 100 MP",
+    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF oder SVG · bis zu {files} Dateien mit je {megapixels} MP",
     "sourceLabel": "Bild hierher ziehen, einfügen oder",
     "sourceChoose": "Bild auswählen",
     "sourceHint": "Ein quadratisches Bild ab 512 px oder ein SVG liefert die schärfsten Icons"

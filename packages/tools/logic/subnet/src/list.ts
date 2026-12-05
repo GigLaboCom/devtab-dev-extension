@@ -10,7 +10,7 @@ export const MAX_LIST_CHARS = 8 * 1024 * 1024;
 export const MAX_ENTRIES = 500_000;
 
 /** The two refusals of a list, in English; a page that words them itself tells them by these. */
-export const LIST_TOO_LONG = 'The list is longer than 8 MB.';
+export const LIST_TOO_LONG = 'The list is longer than 8,388,608 characters.';
 export const LIST_TOO_MANY = 'The list has more than 500,000 entries.';
 
 export interface ListItem {

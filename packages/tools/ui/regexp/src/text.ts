@@ -14,6 +14,7 @@ import en from '../locales/en.json';
 import { formatList } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
+import { MAX_PATTERN } from '@workspace/tool-logic-regexp';
 import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
 import type { Flag, RegexpReason } from '@workspace/tool-logic-regexp';
@@ -36,9 +37,11 @@ export const WORDS = wordsOf(
     },
     messages: {
       crashed: (m: Message, message: string) => m({ message }),
+      textTooLong: (m: Message, max: number) => m({ max }),
+      resultTooLarge: (m: Message, max: number) => m({ max }),
     },
     errors: {
-      unknownFlag: (m: Message, flag: string) => m({ flag }),
+      patternTooLong: (m: Message, max: number) => m({ max }),
     },
     restore: {
       opened: (m: Message, label: string) => m({ label }),
@@ -60,13 +63,7 @@ export const reasonWords = (TEXT: RegexpText, error: { message: string; reason?:
   if (!reason) return error.message;
   switch (reason.code) {
     case 'pattern-too-long':
-      return TEXT.errors.patternTooLong;
-    case 'unknown-flag':
-      return TEXT.errors.unknownFlag(reason.flag);
-    case 'flag-repeated':
-      return TEXT.errors.flagRepeated;
-    case 'u-and-v':
-      return TEXT.errors.uAndV;
+      return TEXT.errors.patternTooLong(MAX_PATTERN);
   }
 };
 

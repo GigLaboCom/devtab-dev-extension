@@ -296,6 +296,22 @@ test('references on the page’s language: words, numbers, other tools; a proble
   assert.deepEqual(resolveRef('ui:messages.count', 'en', ctx).params, ['count']);
 });
 
+test('a message that takes a limit: its parameter filled with the limit’s number, in the page’s language', () => {
+  const ctx = ctxOf();
+  assert.deepEqual(resolveRef('ui:messages.count count=MAX_INPUT', 'de', ctx), {
+    value: '1.048.576 Zeilen',
+    params: [],
+  });
+  assert.equal(resolveRef('ui:messages.count count=MAX_INPUT', 'en', ctx).value, '1,048,576 lines');
+  assert.match(resolveRef('ui:messages.count count=MAX_OTHER', 'en', ctx).problem, /no limit MAX_OTHER/);
+  assert.match(resolveRef('ui:messages.count max=MAX_INPUT', 'en', ctx).problem, /takes no \{max\}/);
+  assert.match(resolveRef('ui:messages.none count=MAX_INPUT', 'en', ctx).problem, /no messages.none/);
+  // A year is written without a group separator.
+  const years = { ...ctx, facts: { ...ctx.facts, limits: { ...ctx.facts.limits, MIN_YEAR: 1970 } } };
+  assert.equal(resolveRef('facts.limits.MIN_YEAR', 'de', years).value, '1970');
+  assert.equal(resolveRef('ui:messages.count count=MIN_YEAR', 'en', years).value, '1970 lines');
+});
+
 test('the limits of a source: constants, the fields of a LIMITS object of numbers, in source order', () => {
   const source = [
     'export const MAX_INPUT = 1_048_576;',
@@ -318,6 +334,34 @@ test('the limits of a source: constants, the fields of a LIMITS object of number
   // A range or a name of another constant: the object is not read (its numbers are read where they are written).
   assert.deepEqual(limitsIn('export const LIMITS = {\n  length: { min: 4, max: 128 },\n} as const;'), []);
   assert.deepEqual(limitsIn('export const LIMITS = { words: MAX_WORDS, count: 3 };'), []);
+});
+
+test('a limit’s name holds a limit’s word anywhere between underscores; other numbers are not limits', () => {
+  const source = [
+    'export const COPY_MAX_CHARS = 16 * 1024 * 1024;',
+    'export const HORIZON_YEARS = 400;',
+    'export const MIN_YEAR = 1970;',
+    'export const ALIAS_BUDGET = 1_000_000;',
+    'export const SHOW_RESULT_LINES = 200_000;',
+    'export const TIME_LIMIT_MS = 15_000;',
+    'export const BCRYPT_MAX_BYTES = 72;',
+    'export const MAXIMAL = 3;',
+    'export const LINE_WIDTH = 80;',
+    'export const SPACE = 0x20;',
+    'const MAX_HIDDEN = 5;',
+  ].join('\n');
+  assert.deepEqual(
+    limitsIn(source).map(l => `${l.name}=${l.value}`),
+    [
+      'COPY_MAX_CHARS=16777216',
+      'HORIZON_YEARS=400',
+      'MIN_YEAR=1970',
+      'ALIAS_BUDGET=1000000',
+      'SHOW_RESULT_LINES=200000',
+      'TIME_LIMIT_MS=15000',
+      'BCRYPT_MAX_BYTES=72',
+    ],
+  );
 });
 
 test('a caption’s time on screen: 15 characters a second and a lead of 600 ms', () => {
@@ -431,7 +475,7 @@ const FAQ = `
 
 ### Why does it say {{logic:nothing to read}}? {#faq.empty}
 
-The input is empty. JSON is defined by [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).
+The input is empty. JSON is defined by [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html).
 
 ### How much does it take? {#faq.limit}
 
@@ -459,6 +503,20 @@ test('the strings of a source: whole literals and the fixed parts of a template,
   );
 });
 
+test('the strings of a source: a quote inside a regular expression literal opens no string', () => {
+  assert.deepEqual(
+    literalsIn(
+      [
+        "const HINTS = [[/`/, 'MySQL, MariaDB'], [/['\"]/, 'quotes'], [/[/`]x/g, 'a slash in a class']];",
+        "const half = width / 2; const ratio = (a) / b; const s = 'after a division';",
+        'const t = () => { return /`/.test(s) ? `yes ${n}` : "no"; };',
+        "const u = x ? /'/ : 'after a regex';",
+      ].join('\n'),
+    ),
+    ['MySQL, MariaDB', 'quotes', 'a slash in a class', 'after a division', 'yes', 'no', 'after a regex'],
+  );
+});
+
 test('the questions: a section of questions with their answers, links out, a translation that asks the same', async () => {
   const s = pageStructure(`# T\n${FAQ}`, 1);
   assert.deepEqual(
@@ -467,13 +525,13 @@ test('the questions: a section of questions with their answers, links out, a tra
       [
         'empty',
         'Why does it say {{logic:nothing to read}}?',
-        'The input is empty. JSON is defined by [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).',
+        'The input is empty. JSON is defined by [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html).',
       ],
       ['limit', 'How much does it take?', 'Up to {{facts.limits.MAX_INPUT}} characters.'],
     ],
   );
   assert.deepEqual(s.faq.stray, []);
-  assert.deepEqual(s.links, [{ text: 'RFC 8259', href: 'https://www.rfc-editor.org/rfc/rfc8259', line: 7 }]);
+  assert.deepEqual(s.links, [{ text: 'RFC 8259', href: 'https://www.rfc-editor.org/rfc/rfc8259.html', line: 7 }]);
   assert.deepEqual(
     await problemsOf({
       ...LOGIC,
@@ -511,6 +569,10 @@ test('what fails in the questions, the links and the numbers, named', async () =
     [
       page(FAQ.replace('https://www.rfc-editor.org', 'http://www.rfc-editor.org')),
       /link to http:\/\/www.rfc-editor.org/,
+    ],
+    [
+      page(FAQ.replace('rfc8259.html', 'rfc8259')),
+      /link to https:\/\/www.rfc-editor.org\/rfc\/rfc8259: an RFC is linked as/,
     ],
     [page(FAQ.replace('{{facts.limits.MAX_INPUT}}', '1,048,576')), /1,048,576 is the limit MAX_INPUT written by hand/],
     [

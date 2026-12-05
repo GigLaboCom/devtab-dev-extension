@@ -76,6 +76,21 @@ describe('warnings of §5.3, §5.8', () => {
       ]);
   });
 
+  it('RSASSA-PSS with SHA-1, named or by default, is weak; with SHA-256 it is not', () => {
+    const pss = (...params: number[][]) => seq(oid('1.2.840.113549.1.1.10'), seq(...params));
+    const hash = (id: string) => ctx(0, seq(oid(id), nul()));
+    const weak = ['This signature algorithm is no longer considered secure.'];
+    expect(parse({ signature: pss() }).warnings).toEqual(weak);
+    const named = parse({ signature: pss(hash('1.3.14.3.2.26')) });
+    expect(named.signatureAlgorithm).toBe('RSASSA-PSS with SHA-1');
+    expect(named.warnings).toEqual(weak);
+    const strong = parse({ signature: pss(hash('2.16.840.1.101.3.4.2.1')) });
+    expect(strong.signatureAlgorithm).toBe('RSASSA-PSS with SHA-256');
+    expect(strong.warnings).toEqual([]);
+    // Parameters that cannot be read name no hash: nothing to call weak.
+    expect(parse({ signature: seq(oid('1.2.840.113549.1.1.10')) }).warnings).toEqual([]);
+  });
+
   it('extensions in a v1 or v2 certificate', () => {
     expect(parse({ version: null }).warnings).toEqual([
       'This v1 certificate has extensions; only v3 may have them (RFC 5280 §4.1.2.9).',

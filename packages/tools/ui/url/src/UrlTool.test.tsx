@@ -282,18 +282,22 @@ describe('the URL tool, rendered with no host', () => {
     const { container } = render(<UrlTool />);
     mode('Decode');
     type('Input', 'a'.repeat(5 * 1024 * 1024 + 1));
-    expect(screen.getByText('Input is larger than 5 MB. This tool works with up to 5 MB.')).toBeTruthy();
+    expect(
+      screen.getByText('Input is longer than 5,242,880 characters. This tool works with up to 5,242,880 characters.'),
+    ).toBeTruthy();
     expect(output()).toBe('');
     mode('Parse');
     type('URL', `https://example.com/?q=${'a'.repeat(1024 * 1024)}`);
-    expect(screen.getByText('URL is longer than 1 MB. Parse works with up to 1 MB.')).toBeTruthy();
+    expect(
+      screen.getByText('URL is longer than 1,048,576 characters. Parse works with up to 1,048,576 characters.'),
+    ).toBeTruthy();
     const exact = `https://example.com/?q=${'a'.repeat(1024 * 1024 - 23)}`;
     expect(exact.length).toBe(1024 * 1024);
     type('URL', exact);
     // One read of the page's text: a query over every element of a page holding 1 MB values three times is slow.
     const page = container.textContent ?? '';
     expect(page.includes('Query parameters (1)')).toBe(true);
-    expect(page.includes('URL is longer than 1 MB.')).toBe(false);
+    expect(page.includes('URL is longer than 1,048,576 characters.')).toBe(false);
   });
 
   it('§12: above 256 Ki characters Encode waits 300 ms after the last change', () => {

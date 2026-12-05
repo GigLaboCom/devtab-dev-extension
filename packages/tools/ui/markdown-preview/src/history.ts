@@ -12,7 +12,7 @@ export const markdownPreviewHistory: HistoryDeclaration = {
   schema: 1,
   records: 'The Markdown you typed or pasted, and when you copied its HTML.',
   never:
-    'The preview’s HTML (it is drawn again from the Markdown), or a text over 1 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it.',
+    'The preview’s HTML (it is drawn again from the Markdown), or a text over 1,048,576 characters (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it.',
 };
 
 /** Payload of schema 1. `action` is set when the person took the HTML (committed), absent for an edit snapshot. */

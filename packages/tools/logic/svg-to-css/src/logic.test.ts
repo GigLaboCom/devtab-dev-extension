@@ -220,7 +220,7 @@ describe('§10, row by row', () => {
     // 256 Ki, not the specification's 1 Mi: measured in Chrome (§15).
     expect(LIVE_INPUT).toBe(256 * 1024);
     expect(MAX_INPUT).toBe(4 * 1024 * 1024);
-    expect(TOO_LARGE).toBe('SVG is larger than 4 MB.');
+    expect(TOO_LARGE).toBe('SVG is longer than 4,194,304 characters.');
   });
 });
 

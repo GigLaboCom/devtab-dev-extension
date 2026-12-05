@@ -12,6 +12,7 @@
 import en from '../locales/en.json';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
+import { LIMITS } from '@workspace/tool-logic-lines';
 import type { Message } from '@workspace/i18n/text';
 import type { RefusalReason } from '@workspace/tool-logic-lines';
 
@@ -24,6 +25,7 @@ export const WORDS = wordsOf(area, {
     removed: (m: Message, count: number) => m({ count }),
   },
   errors: {
+    tooLarge: (m: Message, max: number) => m({ max }),
     tooManyLines: (m: Message, lines: number, max: number) => m({ count: lines, max }),
     tooManySplit: (m: Message, lines: number, max: number) => m({ count: lines, max }),
     stopped: (m: Message, message: string) => m({ message }),
@@ -44,7 +46,7 @@ export type LinesText = ReturnType<typeof WORDS.in>;
 export const reasonWords = (TEXT: LinesText, reason: RefusalReason): string => {
   switch (reason.code) {
     case 'too-large':
-      return TEXT.errors.tooLarge;
+      return TEXT.errors.tooLarge(LIMITS.maxChars);
     case 'too-many-lines':
       return TEXT.errors.tooManyLines(reason.lines, reason.max);
     case 'too-many-split':

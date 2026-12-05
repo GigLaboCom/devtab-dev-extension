@@ -9,7 +9,7 @@
       "result": "Ergebnis"
     },
     "records": "Das JSON-Beispiel, das Sie eingegeben oder eingefügt haben, mit Sprache und Optionen, sowie jedes kopierte oder erzeugte Ergebnis samt dem Ergebnis.",
-    "never": "Ein Beispiel über 16 MiB (das Tool nimmt es nicht an). Beispiele werden unverschlüsselt so gespeichert, wie sie geschrieben sind — ein Master-Passwort verschlüsselt sie nicht."
+    "never": "Ein Beispiel über 16.777.216 Zeichen (das Tool nimmt es nicht an). Beispiele werden unverschlüsselt so gespeichert, wie sie geschrieben sind — ein Master-Passwort verschlüsselt sie nicht."
   },
   "options": {
     "language": "Sprache",
@@ -24,7 +24,7 @@
     "result": "Ergebnis"
   },
   "messages": {
-    "tooLarge": "Die Eingabe ist größer als 16 MB; fügen Sie ein kleineres Beispiel ein.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen; fügen Sie ein kleineres Beispiel ein.",
     "large": "Große Eingabe: Drücken Sie „Erzeugen“ (Ctrl+Enter).",
     "stopped": "Das Erzeugen wurde angehalten: {reason}",
     "stoppedPlain": "Das Erzeugen wurde angehalten.",

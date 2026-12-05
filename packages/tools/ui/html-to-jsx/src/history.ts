@@ -13,7 +13,7 @@ export const htmlToJsxHistory: HistoryDeclaration = {
   schema: 1,
   records: 'The HTML you typed or pasted, whether it was wrapped in a component, and the JSX.',
   never:
-    'An empty input, and an input over 4 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it.',
+    'An empty input, and an input over 4,194,304 characters (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it.',
 };
 
 /** Payload of schema 1. `action` is set when the person took or asked for the result (committed), absent for an edit. */

@@ -77,8 +77,8 @@ that are not valid in the encoding are shown as U+FFFD, and a note names the fir
 The bytes are not valid text in the chosen {{ui:options.encoding}}. Each invalid sequence is shown as U+FFFD, the
 replacement character, and a note names the byte where the trouble starts. In UTF-8 it may be text written in another
 encoding, such as `e9` for é in ISO-8859-1, or a character cut in the middle
-([RFC 3629, section 3](https://www.rfc-editor.org/rfc/rfc3629#section-3)). In UTF-16 it is an unpaired surrogate or an
-odd last byte ([RFC 2781, section 2](https://www.rfc-editor.org/rfc/rfc2781#section-2)). Choose ISO-8859-1 to see every
+([RFC 3629, section 3](https://www.rfc-editor.org/rfc/rfc3629.html#section-3)). In UTF-16 it is an unpaired surrogate or an
+odd last byte ([RFC 2781, section 2](https://www.rfc-editor.org/rfc/rfc2781.html#section-2)). Choose ISO-8859-1 to see every
 byte as one character.
 
 ### What forms of hex can it read? {#faq.input}
@@ -101,14 +101,14 @@ Each error names the line and the column.
 ### What is the difference between hex and text? {#faq.bytes}
 
 Text is characters; a file or a message holds bytes, and hex writes each byte as two digits from `00` to `ff`. An
-encoding maps one to the other. An ASCII character ([RFC 20](https://www.rfc-editor.org/rfc/rfc20)) is one byte in
+encoding maps one to the other. An ASCII character ([RFC 20](https://www.rfc-editor.org/rfc/rfc20.html)) is one byte in
 UTF-8 and in ISO-8859-1: `H` is `48`. Other characters take two to four bytes in UTF-8, so `é€😀` is 9 bytes. In UTF-16
 every character takes two or four. The tool counts the bytes under the hex.
 
 ### Which encoding should I choose? {#faq.encodings}
 
-The one the bytes were written in. UTF-8 ([RFC 3629](https://www.rfc-editor.org/rfc/rfc3629)) is the default. UTF-16
-LE and BE ([RFC 2781](https://www.rfc-editor.org/rfc/rfc2781)) differ in the order of the two bytes of each code unit;
+The one the bytes were written in. UTF-8 ([RFC 3629](https://www.rfc-editor.org/rfc/rfc3629.html)) is the default. UTF-16
+LE and BE ([RFC 2781](https://www.rfc-editor.org/rfc/rfc2781.html)) differ in the order of the two bytes of each code unit;
 {{ui:options.toHex}} writes them with no byte order mark. ISO-8859-1 makes each byte one character, byte for code
 point; it is not windows-1252, which browsers mean by the label `latin1`
 ([MDN: encodings](https://developer.mozilla.org/en-US/docs/Web/API/Encoding_API/Encodings)). {{ui:options.toText}}
@@ -128,8 +128,8 @@ No: it reads hex as bytes of text. {{tool:number-base}} converts a number betwee
 ### How large an input can it take? {#faq.limits}
 
 {{ui:options.toHex}} takes up to {{facts.limits.MAX_TEXT_INPUT}} characters; more, and the tool says
-{{ui:errors.textTooLarge}} {{ui:options.toText}} takes up to {{facts.limits.MAX_HEX_INPUT}} characters; more:
-{{ui:errors.hexTooLarge}} The result follows every edit up to {{facts.limits.LIVE_INPUT}} characters, and a larger
+{{ui:errors.textTooLarge max=MAX_TEXT_INPUT}} {{ui:options.toText}} takes up to {{facts.limits.MAX_HEX_INPUT}} characters; more:
+{{ui:errors.hexTooLarge max=MAX_HEX_INPUT}} The result follows every edit up to {{facts.limits.LIVE_INPUT}} characters, and a larger
 input is converted {{facts.limits.SETTLE_MS}} ms after the last edit.
 
 ### Is what I paste sent anywhere? {#faq.sent}

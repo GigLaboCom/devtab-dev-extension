@@ -143,7 +143,7 @@
     "noChange": "aucun changement"
   },
   "errors": {
-    "tooLarge": "Le texte dépasse 8 388 608 caractères. Cet outil accepte jusqu’à 8 388 608 caractères.",
+    "tooLarge": "Le texte dépasse {max} caractères. Cet outil accepte jusqu’à {max} caractères.",
     "tooManyLines": {
       "one": "Le texte compte {count} ligne. Cet outil accepte jusqu’à {max} lignes.",
       "many": "Le texte compte {count} de lignes. Cet outil accepte jusqu’à {max} lignes.",

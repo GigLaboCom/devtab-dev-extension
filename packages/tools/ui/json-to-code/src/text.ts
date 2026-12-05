@@ -24,6 +24,7 @@ export const WORDS = wordsOf(
   {
     messages: {
       stopped: (m: Message, reason: string) => m({ reason }),
+      tooLarge: (m: Message, max: number) => m({ max }),
       errorAt: (m: Message, line: number, column: number, message: string) =>
         m({ line: String(line), column: String(column), message }),
     },

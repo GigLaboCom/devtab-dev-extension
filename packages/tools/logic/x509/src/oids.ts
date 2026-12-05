@@ -50,6 +50,8 @@ export const SIGNATURE_ALGORITHMS: Record<string, string> = {
 
 /** Signature algorithms §5.6 calls no longer secure: MD5 and SHA-1. */
 export const WEAK_SIGNATURES = new Set(['1.2.840.113549.1.1.4', '1.2.840.113549.1.1.5', '1.2.840.10045.4.1']);
+/** The same for RSASSA-PSS, whose hash is in its parameters (SHA-1 when they name none, RFC 4055 §3.1). */
+export const WEAK_PSS_HASHES = new Set(['SHA-1']);
 
 /** Hashes of RSASSA-PSS parameters (RFC 4055 §2.1). */
 export const HASHES: Record<string, string> = {

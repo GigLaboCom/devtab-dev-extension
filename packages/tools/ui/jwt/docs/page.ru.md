@@ -77,13 +77,13 @@ params:
 ### Можно ли декодировать JWT без секрета? {#faq.decode}
 
 Да. Подписанный токен не зашифрован: его заголовок и тело — это JSON в Base64url
-([RFC 4648, раздел 5](https://www.rfc-editor.org/rfc/rfc4648#section-5)), и любой, у кого есть токен, может их прочитать.
+([RFC 4648, раздел 5](https://www.rfc-editor.org/rfc/rfc4648.html#section-5)), и любой, у кого есть токен, может их прочитать.
 Инструмент показывает их сразу после вставки и пишет «{{ui:status.noKey}}», пока вы не дадите ключ:
 «{{ui:status.noKeyDetail}}» Зашифрованный токен — другое дело: «{{ui:reasons.jwe}}»
 
 ### Какой ключ нужен: секрет или открытый ключ? {#faq.key}
 
-Решает `alg` токена ([RFC 7518, раздел 3.1](https://www.rfc-editor.org/rfc/rfc7518#section-3.1)).
+Решает `alg` токена ([RFC 7518, раздел 3.1](https://www.rfc-editor.org/rfc/rfc7518.html#section-3.1)).
 {{logic:HS256}}, {{logic:HS384}} и {{logic:HS512}} — это HMAC с общим секретом: введите его в «{{ui:options.secret}}» и
 выберите его «{{ui:options.secretFormat}}». Алгоритмы RS, PS и ES и EdDSA подписывают закрытым ключом, а проверяются
 соответствующим открытым ключом в «{{ui:options.publicKey}}»: PEM, сертификат, JWK или JWKS. Если дан ключ не того
@@ -99,10 +99,10 @@ params:
 ### Что значат остальные сообщения? {#faq.messages}
 
 - «{{ui:status.unsecured}}» В заголовке `"alg": "none"`
-  ([RFC 7519, раздел 6](https://www.rfc-editor.org/rfc/rfc7519#section-6)).
+  ([RFC 7519, раздел 6](https://www.rfc-editor.org/rfc/rfc7519.html#section-6)).
 - Символ, который не используется в Base64url, с указанием сегмента и позиции: в токене в обычном Base64 стоят `+` и
-  `/` там, где в Base64url `-` и `_` ([RFC 4648, раздел 5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
-- Сегмент с дополнением `=`: в JWT его не используют ([RFC 7515, раздел 2](https://www.rfc-editor.org/rfc/rfc7515#section-2)).
+  `/` там, где в Base64url `-` и `_` ([RFC 4648, раздел 5](https://www.rfc-editor.org/rfc/rfc4648.html#section-5)).
+- Сегмент с дополнением `=`: в JWT его не используют ([RFC 7515, раздел 2](https://www.rfc-editor.org/rfc/rfc7515.html#section-2)).
 - «{{ui:reasons.signatureDer}}»
 - «{{ui:reasons.shortRsa}}»
 - «{{ui:reasons.removedBearer}}» Можно вставить значение заголовка `Authorization` целиком: инструмент уберёт `Bearer`,
@@ -110,9 +110,9 @@ params:
 
 ### Что значат exp, nbf и iat? {#faq.times}
 
-Это зарегистрированные утверждения ([RFC 7519, раздел 4.1](https://www.rfc-editor.org/rfc/rfc7519#section-4.1)): `exp` —
+Это зарегистрированные утверждения ([RFC 7519, раздел 4.1](https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1)): `exp` —
 {{ui:claims.exp}}, `nbf` — {{ui:claims.nbf}}, `iat` — {{ui:claims.iat}}; каждое в секундах с 1970-01-01 UTC
-([RFC 7519, раздел 2](https://www.rfc-editor.org/rfc/rfc7519#section-2)). Инструмент показывает каждое как дату и
+([RFC 7519, раздел 2](https://www.rfc-editor.org/rfc/rfc7519.html#section-2)). Инструмент показывает каждое как дату и
 говорит, сколько ещё действует токен, точно, без допуска на расхождение часов. Без `exp` он пишет
 «{{ui:times.noExpiry}}»; время, которое не число, — «{{ui:times.notNumericDate}}»; время, похожее на миллисекунды,
 отмечается отдельно.
@@ -121,8 +121,8 @@ params:
 
 Он проверяет и подписывает {{logic:HS256}}, {{logic:HS384}}, {{logic:HS512}}, {{logic:RS256}}, {{logic:RS384}},
 {{logic:RS512}}, {{logic:PS256}}, {{logic:PS384}}, {{logic:PS512}}, {{logic:ES256}}, {{logic:ES384}}, {{logic:ES512}},
-{{logic:EdDSA}} и {{logic:Ed25519}} ([RFC 7518](https://www.rfc-editor.org/rfc/rfc7518),
-[RFC 8037](https://www.rfc-editor.org/rfc/rfc8037)). «{{ui:reasons.unavailableEs256k}}»
+{{logic:EdDSA}} и {{logic:Ed25519}} ([RFC 7518](https://www.rfc-editor.org/rfc/rfc7518.html),
+[RFC 8037](https://www.rfc-editor.org/rfc/rfc8037.html)). «{{ui:reasons.unavailableEs256k}}»
 «{{ui:reasons.unavailableEd448}}»
 
 ### Чем отличаются «{{ui:options.decode}}» и «{{ui:options.sign}}»? {#faq.modes}
@@ -134,14 +134,14 @@ params:
 
 ### Какого размера токен он принимает? {#faq.limits}
 
-До {{facts.limits.MAX_TOKEN}} символов. Больший: «{{ui:messages.tooLarge}}»
+До {{facts.limits.MAX_TOKEN}} символов. Больший: «{{ui:messages.tooLarge max=MAX_TOKEN}}»
 
 ### Каким стандартам он следует? {#faq.standards}
 
-[RFC 7519](https://www.rfc-editor.org/rfc/rfc7519) (JSON Web Token), [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515)
-(подпись, JWS), [RFC 7518](https://www.rfc-editor.org/rfc/rfc7518) (алгоритмы),
-[RFC 7517](https://www.rfc-editor.org/rfc/rfc7517) (ключи в виде JWK и JWKS), [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037)
-(EdDSA) и [RFC 4648](https://www.rfc-editor.org/rfc/rfc4648#section-5) (Base64url). Сообщения инструмента называют
+[RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html) (JSON Web Token), [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515.html)
+(подпись, JWS), [RFC 7518](https://www.rfc-editor.org/rfc/rfc7518.html) (алгоритмы),
+[RFC 7517](https://www.rfc-editor.org/rfc/rfc7517.html) (ключи в виде JWK и JWKS), [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037.html)
+(EdDSA) и [RFC 4648](https://www.rfc-editor.org/rfc/rfc4648.html#section-5) (Base64url). Сообщения инструмента называют
 разделы, на которых они основаны.
 
 ## Похожие инструменты {#related}

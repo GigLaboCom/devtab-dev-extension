@@ -9,7 +9,7 @@
       "result": "Résultat"
     },
     "records": "Le document JSON et la requête que vous avez saisis ou collés, et chaque résultat copié, avec la requête et le nombre de résultats.",
-    "never": "Un document de plus de 16 Mo (l’outil ne le prend pas) et le texte copié lui-même. Ce qui est conservé l’est en clair tel quel : un mot de passe principal ne le chiffre pas."
+    "never": "Un document de plus de 16 777 216 caractères (l’outil ne le prend pas) et le texte copié lui-même. Ce qui est conservé l’est en clair tel quel : un mot de passe principal ne le chiffre pas."
   },
   "fields": {
     "query": "Requête",
@@ -23,7 +23,11 @@
   },
   "hint": "JSONPath tel que le définit la RFC 9535 : $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
   "running": "Exécution…",
-  "allow": "Autoriser 10 secondes",
+  "allow": {
+    "one": "Autoriser {count} seconde",
+    "many": "Autoriser {count} de secondes",
+    "other": "Autoriser {count} secondes"
+  },
   "count": {
     "none": "Aucun résultat",
     "noneLower": "aucun résultat",
@@ -34,7 +38,7 @@
     }
   },
   "status": {
-    "documentTooLong": "Le document dépasse 16 Mo. Requête JSON travaille jusqu’à 16 Mo.",
+    "documentTooLong": "Le document dépasse {max} caractères. Requête JSON travaille jusqu’à {max} caractères.",
     "staleQueryNone": "La requête contient une erreur. La dernière requête valide, {query}, n’a donné aucun résultat.",
     "staleQuery": "La requête contient une erreur. Affichage de {results} de la dernière requête valide : {query}",
     "staleDocumentNone": "Le document contient une erreur. Le dernier document valide n’a donné aucun résultat.",
@@ -52,8 +56,8 @@
       "many": "Affichage de {shown} sur {count} de résultats.",
       "other": "Affichage de {shown} sur {count} résultats."
     },
-    "valuesTooLarge": "Les valeurs font ensemble plus de 16 Mo : restreignez la requête pour les copier.",
-    "pathsTooLarge": "Les chemins font ensemble plus de 16 Mo : restreignez la requête pour les copier.",
+    "valuesTooLarge": "Les valeurs font ensemble plus de {max} caractères : restreignez la requête pour les copier.",
+    "pathsTooLarge": "Les chemins font ensemble plus de {max} caractères : restreignez la requête pour les copier.",
     "lonePath": "Un chemin contient un demi-codet isolé (\\ud800) : la RFC 9535 ne peut pas l’écrire, ce chemin n’est donc pas une requête valide.",
     "documentError": "Ligne {line}, colonne {column} : {message}"
   },
@@ -109,7 +113,7 @@
     "notComparison": "! s’applique à une requête, une fonction ou une parenthèse, pas à une comparaison : écrivez !(…)",
     "atOutsideFilter": "@ est le nœud courant, utilisé dans un filtre : une requête commence par $",
     "dollarStart": "une requête commence par $ (le nœud racine)",
-    "tooManyNodes": "La requête sélectionne plus de 1 000 000 de nœuds. Restreignez-la."
+    "tooManyNodes": "La requête sélectionne plus de {max} nœuds. Restreignez-la."
   },
   "expected": {
     "index": "un indice",

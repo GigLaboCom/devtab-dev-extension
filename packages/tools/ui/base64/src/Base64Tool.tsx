@@ -54,7 +54,7 @@ interface Outcome {
 const EMPTY: Outcome = { output: '', error: null, notes: [], swappable: false, payload: null };
 
 const work = (TEXT: Base64Text, input: string, mode: Mode, options: Base64Options): Outcome => {
-  if (input.length > MAX_INPUT) return { ...EMPTY, error: TEXT.messages.tooLarge };
+  if (input.length > MAX_INPUT) return { ...EMPTY, error: TEXT.messages.tooLarge(MAX_INPUT) };
   if (mode === 'encode') {
     const output = encodeText(input, options);
     return {

@@ -550,7 +550,7 @@ describe('§6 messages and limits', () => {
   });
   it('Decode input over 14 Mi characters; a long output', () => {
     expect(MAX_INPUT_CHARS).toBe(14_680_064);
-    expect(INPUT_TOO_LARGE).toBe('Input is larger than 14 MB of Base64 (about 10 MiB of image).');
+    expect(INPUT_TOO_LARGE).toBe('Input is longer than 14,680,064 characters of Base64 (about 10 MiB of image).');
     expect(truncatedNote(13_981_016)).toBe('Showing the first 65,536 of 13,981,016 characters. Copy copies all.');
   });
   it('formatSize: one byte, and the unit follows the rounded value', () => {

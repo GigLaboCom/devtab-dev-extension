@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "cron",
-  "facts": "409caec085ec653f",
+  "facts": "6d8545251df4d05b",
   "links": "b414d5a8ac4efaaf",
   "tours": {
     "main": {
@@ -57,8 +57,8 @@
           "refs": "241a95032ba48577"
         },
         "faq": {
-          "text": "d938ac70f2065273",
-          "refs": "edb92162974e4df4"
+          "text": "52ff9de99ea01feb",
+          "refs": "83ce816963365868"
         },
         "related": {
           "text": "a80875a5ef6ed01d",

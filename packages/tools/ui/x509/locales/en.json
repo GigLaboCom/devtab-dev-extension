@@ -19,8 +19,8 @@
     "hint": "This tool reads certificates. It does not check signatures, trust or revocation."
   },
   "messages": {
-    "textTooLarge": "The text is larger than 1 MB; certificates are much smaller.",
-    "fileTooLarge": "This file is larger than 1 MB; certificates are much smaller.",
+    "textTooLarge": "The text is longer than {max} characters; certificates are much smaller.",
+    "fileTooLarge": "This file is larger than {max} bytes; certificates are much smaller.",
     "atLine": "Line {line}: {message}"
   },
   "reasons": {

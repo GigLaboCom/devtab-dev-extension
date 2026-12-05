@@ -36,8 +36,8 @@
     "parse": "https://example.com/path?query=value#fragment"
   },
   "messages": {
-    "tooLarge": "L’entrée dépasse 5 Mo. Cet outil traite jusqu’à 5 Mo.",
-    "tooLong": "L’URL dépasse 1 Mo. L’analyse accepte jusqu’à 1 Mo.",
+    "tooLarge": "L’entrée dépasse {max} caractères. Cet outil traite jusqu’à {max} caractères.",
+    "tooLong": "L’URL dépasse {max} caractères. L’analyse accepte jusqu’à {max} caractères.",
     "malformed": {
       "one": "{count} séquence % malformée laissée telle quelle.",
       "many": "{count} séquences % malformées laissées telles quelles.",

@@ -113,11 +113,11 @@ Each error names the line and the column; press it to put the caret there.
 - {{ui:reasons.unclosedQuote}}: a field that starts with `"` has no closing quote, so the rest of the file would be
   one field. The place named is the opening quote.
 - {{ui:reasons.textAfterQuote}}: in CSV a quote inside a quoted field is written twice
-  ([RFC 4180, section 2](https://www.rfc-editor.org/rfc/rfc4180#section-2), rule 7).
+  ([RFC 4180, section 2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2), rule 7).
 - A row with more fields than the header row is an error at the start of that row. A row with fewer fields is not:
   its missing cells are empty, and a note counts such rows.
 - A key that repeats in one object of the JSON: a row can't have two values for one column
-  ([RFC 8259, section 4](https://www.rfc-editor.org/rfc/rfc8259#section-4)).
+  ([RFC 8259, section 4](https://www.rfc-editor.org/rfc/rfc8259.html#section-4)).
 - With {{ui:options.nest}} on, a column such as `a` next to `a.b`: `a` would be both a value and an object.
 - JSON that is not valid gets the same messages as {{tool:json}}.
 
@@ -135,7 +135,7 @@ names the delimiter it chose. When none fits, it says {{ui:notes.fallback}} A `.
 ### Why does a number stay a string in the JSON? {#faq.types}
 
 With {{ui:options.detectTypes}} on, a cell becomes a JSON number only when it is written as a JSON number
-([RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259#section-6)). So `007` and a zip code such as `01234` keep
+([RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259.html#section-6)). So `007` and a zip code such as `01234` keep
 their leading zero as strings, and so do `+1`, `1,5`, `.5`, `1 000` and dates. `true` and `false`, also as `True`,
 `TRUE`, `False` and `FALSE`, become JSON true and false; the text `null` stays a string. A number is copied with its
 digits as written, so a 20-digit id is not rounded. With {{ui:options.detectTypes}} off, every cell is a string.
@@ -154,14 +154,15 @@ Not always, and the tool says what will differ: a note under the CSV lists what 
 ### What does {{ui:options.bom}} do? {#faq.bom}
 
 It puts a byte order mark, U+FEFF, at the start of the file that {{ui:options.save}} writes, which marks the text as
-UTF-8 ([RFC 3629, section 6](https://www.rfc-editor.org/rfc/rfc3629#section-6)). {{kit:copy.copy}} copies the text
+UTF-8 ([RFC 3629, section 6](https://www.rfc-editor.org/rfc/rfc3629.html#section-6)). {{kit:copy.copy}} copies the text
 without it. Opening a file, the tool reads only UTF-8; a file in another encoding says {{ui:status.notUtf8}} A byte
 order mark at the start of a CSV or a JSON is skipped.
 
 ### How large a file can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; above that, {{ui:status.tooLarge}} Input of up to
-{{facts.limits.LIVE_INPUT}} characters is converted on every change. A larger one says {{ui:status.large}} and is
+Up to {{facts.limits.MAX_INPUT}} characters; above that, {{ui:status.tooLarge max=MAX_INPUT}} A file of more bytes
+than that is not read: {{ui:status.fileTooLarge max=MAX_INPUT}} Input of up to {{facts.limits.LIVE_INPUT}} characters
+is converted on every change. A larger one says {{ui:status.large}} and is
 converted in a background worker. JSON nested deeper than {{facts.limits.MAX_DEPTH}} levels is refused, and so is a
 dotted column name of that many levels with {{ui:options.nest}} on.
 
@@ -173,10 +174,10 @@ not encrypt them. A larger table is not kept at all, not even its options.
 
 ### Which standards does it follow? {#faq.standards}
 
-[RFC 4180](https://www.rfc-editor.org/rfc/rfc4180) for CSV: a field with the delimiter, a quote or a line break is
+[RFC 4180](https://www.rfc-editor.org/rfc/rfc4180.html) for CSV: a field with the delimiter, a quote or a line break is
 quoted, a quote inside is doubled, and lines end with {{facts.defaults.csvNewline}} unless you choose LF in
 {{ui:options.lineBreaks}}. Reading, it also takes lines that end with LF or CR alone, skips blank lines, and keeps the
-spaces around a value as part of it. [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) for JSON.
+spaces around a value as part of it. [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html) for JSON.
 
 ## Related tools {#related}
 

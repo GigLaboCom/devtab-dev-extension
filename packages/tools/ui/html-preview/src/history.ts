@@ -12,7 +12,7 @@ export const htmlPreviewHistory: HistoryDeclaration = {
   schema: 1,
   records: 'The HTML you typed or pasted, the width you chose, and when you copied the checked HTML.',
   never:
-    'What the preview showed (it is drawn again from the HTML), or a text over 1 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it.',
+    'What the preview showed (it is drawn again from the HTML), or a text over 1,048,576 characters (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it.',
 };
 
 /** Payload of schema 1: the width chosen; `action` is set when the person took the HTML (committed). */

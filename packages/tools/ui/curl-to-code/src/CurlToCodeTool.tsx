@@ -196,7 +196,7 @@ const CurlToCodeBody = ({ input: initial, host, restore }: ToolProps): ReactElem
         : TEXT.status.convertStopped(message.detail),
       'error',
     ];
-  else if (tooLarge) [state, tone] = [TEXT.status.tooLarge, 'error'];
+  else if (tooLarge) [state, tone] = [TEXT.status.tooLarge(MAX_INPUT), 'error'];
   else if (!blank && !current && large) state = TEXT.status.large;
   else if (current && !current.ok) {
     const { line, column, reason: what, offset } = current.error;

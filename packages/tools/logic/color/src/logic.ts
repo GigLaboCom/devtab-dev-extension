@@ -1,6 +1,6 @@
 /**
  * The Color tool's logic (docs/tools/specs/color.md §5, §9): read a colour in any CSS Color 4 notation, write it in
- * all of them, map it into sRGB and Display P3 by CSS Color 4 §13.2, name it, and the WCAG 2.2 contrast of two colours.
+ * all of them, map it into sRGB and Display P3 by CSS Color 4 §14.2, name it, and the WCAG 2.2 contrast of two colours.
  * The only module that imports the colour library (`culori/fn`, 4.0.2); `detect` does not. Pure: no React, no DOM.
  *
  * The chain (§5.3): parse and clamp → the colour as written; → sRGB, in gamut within half an 8-bit step, else gamut
@@ -188,7 +188,7 @@ const toLab = converter('lab');
 const toLch = converter('lch');
 const toOklab = converter('oklab');
 const toOklch = converter('oklch');
-// CSS Color 4 §13.2: in OKLCH, lightness and hue kept, chroma searched down until the clipped colour is within the
+// CSS Color 4 §14.2: in OKLCH, lightness and hue kept, chroma searched down until the clipped colour is within the
 // JND of 0.02 (deltaEOK — culori's default difference, Euclidean in OKLCH with the hue term, is OKLab's distance).
 const mapToSrgb = toGamut('rgb', 'oklch');
 const mapToP3 = toGamut('p3', 'oklch');

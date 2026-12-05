@@ -281,7 +281,7 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
       live.length === upperLength(64 * 1024) &&
         max.length === upperLength(512 * 1024) &&
         max.elapsed >= 300 &&
-        refusal === 'Text is larger than 512 KB. Case Converter works with up to 512 KB.' &&
+        refusal === 'Text is longer than 524,288 characters. Case Converter works with up to 524,288 characters.' &&
         (await hint.getAttribute('role')) === 'status' &&
         refused.length === 0,
       `64 Ki ${live.elapsed} ms (longest task ${live.longest} ms); 512 Ki ${max.elapsed} ms (longest task ${max.longest} ms); 4 keys typed into 512 Ki in ${typing} ms; 512 Ki + 1 refused in ${refused.elapsed} ms (longest task ${refused.longest} ms)`,

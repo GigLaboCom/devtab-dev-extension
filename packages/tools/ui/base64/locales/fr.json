@@ -9,7 +9,7 @@
       "decode": "Décodé"
     },
     "records": "Le texte ou le Base64 que vous avez saisi ou collé, le sens, l’alphabet, le remplissage, la longueur de ligne et le résultat.",
-    "never": "Une entrée de plus de 5 Mo (l’outil la refuse). Le Base64 et ce qu’il donne une fois décodé sont conservés en clair : un mot de passe principal ne les chiffre pas."
+    "never": "Une entrée de plus de 5 242 880 caractères (l’outil la refuse). Le Base64 et ce qu’il donne une fois décodé sont conservés en clair : un mot de passe principal ne les chiffre pas."
   },
   "options": {
     "direction": "Sens",
@@ -31,7 +31,7 @@
     "toDecode": "Base64 à décoder"
   },
   "messages": {
-    "tooLarge": "L’entrée dépasse 5 Mo. Cet outil accepte jusqu’à 5 Mo.",
+    "tooLarge": "L’entrée dépasse {max} caractères. Cet outil accepte jusqu’à {max} caractères.",
     "notUtf8": {
       "one": "Pas du texte UTF-8 : {count} octet affiché en hexadécimal.",
       "many": "Pas du texte UTF-8 : {count} octets affichés en hexadécimal.",

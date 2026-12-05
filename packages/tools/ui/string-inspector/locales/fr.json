@@ -8,12 +8,12 @@
       "inspect": "Inspecté"
     },
     "records": "Le texte que vous avez saisi ou collé, et si vous avez copié le résumé ou le tableau.",
-    "never": "Les décomptes, les avertissements et le tableau (ils sont recalculés à partir du texte) et un texte de plus de 1 Mo (l’outil le refuse)."
+    "never": "Les décomptes, les avertissements et le tableau (ils sont recalculés à partir du texte) et un texte de plus de 1 048 576 caractères (l’outil le refuse)."
   },
   "panes": {
     "text": "Texte",
     "placeholder": "Collez une chaîne à inspecter",
-    "tooLarge": "Le texte dépasse 1 Mo. L’inspecteur de chaînes accepte jusqu’à 1 Mo.",
+    "tooLarge": "Le texte dépasse {max} caractères. L’inspecteur de chaînes accepte jusqu’à {max} caractères.",
     "counting": "Décompte en cours…",
     "summary": "Résumé",
     "copySummary": "Copier le résumé",

@@ -103,18 +103,18 @@ readable date, the day of the week, the day of the year and the ISO week follow 
 and the HTTP date stay the same. Until you choose a zone, the tool uses your computer's.
 
 A date written without an offset is read in the chosen zone, and a note under the field says so. A zone in brackets,
-as in `2023-11-14T23:13:20[Europe/Berlin]` ([RFC 9557](https://www.rfc-editor.org/rfc/rfc9557)), is used instead. A
+as in `2023-11-14T23:13:20[Europe/Berlin]` ([RFC 9557](https://www.rfc-editor.org/rfc/rfc9557.html)), is used instead. A
 time that the clocks skip or repeat when they change is pointed out: for a time that happens twice, the tool shows the
 first and gives the second.
 
 ### Which date formats can it read? {#faq.formats}
 
 - ISO 8601 and RFC 3339, such as `2023-11-14T22:13:20Z` or `2023-11-14 23:13:20+01:00`, or a date alone ([RFC 3339,
-  section 5.6](https://www.rfc-editor.org/rfc/rfc3339#section-5.6)).
+  section 5.6](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6)).
 - RFC 2822, such as `Tue, 14 Nov 2023 22:13:20 GMT` ([RFC 5322, section
-  3.3](https://www.rfc-editor.org/rfc/rfc5322#section-3.3)).
+  3.3](https://www.rfc-editor.org/rfc/rfc5322.html#section-3.3)).
 - The HTTP date in its three forms, the two obsolete ones too ([RFC 9110, section
-  5.6.7](https://www.rfc-editor.org/rfc/rfc9110#section-5.6.7)).
+  5.6.7](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.7)).
 - The text JavaScript's `Date` prints, such as `Tue Nov 14 2023 23:13:20 GMT+0100 (Central European Standard Time)`.
 
 Quotes around the whole text, as a value copied from JSON or code has, are taken off.

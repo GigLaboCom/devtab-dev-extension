@@ -29,6 +29,7 @@ import {
   MAX_PERCENT,
   MAX_PX,
   MAX_QUALITY,
+  MAX_SOURCE_PIXELS,
   MIN_PERCENT,
   MIN_PX,
   MIN_QUALITY,
@@ -655,7 +656,9 @@ const ImageConvertBody = ({ host, restore }: ToolProps): ReactElement => {
               accept={ACCEPT}
               multiple
               onFiles={files => latestAdd.current(files)}>
-              <p className="m-0 text-xs text-muted-foreground">{TEXT.drop.imagesHint}</p>
+              <p className="m-0 text-xs text-muted-foreground">
+                {TEXT.drop.imagesHint(MAX_FILES, MAX_SOURCE_PIXELS / 1_000_000)}
+              </p>
             </FileDrop>
             {overflow && <ToolMessage>{TEXT.messages.onlyFirst(MAX_FILES)}</ToolMessage>}
             {jpegAlpha && <ToolMessage>{sayWords(voice, { code: 'jpeg-alpha' })}</ToolMessage>}

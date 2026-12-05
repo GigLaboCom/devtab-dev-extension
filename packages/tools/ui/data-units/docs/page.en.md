@@ -95,9 +95,11 @@ of 1,024 and writes the result as GB shows that as 931 GB. Type `1 TB` to see it
 
 ### How do I convert Mbps to MB/s? {#faq.mbps}
 
-Divide by 8: a byte is 8 bits. `100 Mbps` is 12.5 MB/s, or 11.920928955078125 MiB/s. In a unit, a lower-case `b` is a
-bit and an upper-case `B` a byte: `20mb` is read as megabits, and a note says so and how to write megabytes. Rates are
-per second: `Mbps`, `Mbit/s`, `MB/s`, `MiB/s`; `5 MB/h` is refused and the tool asks for `MB/s`.
+Divide by 8: a byte is 8 bits. `100 Mbps` is 12.5 MB/s, or 11.920928955078125 MiB/s. A bit rate does not follow
+{{ui:options.reading}}: link speeds are SI, so `100 Mbps` is always 100,000,000 bits per second, while `MB/s` follows
+the reading as sizes do. In a unit, a lower-case `b` is a bit and an upper-case `B` a byte: `20mb` is read as
+megabits, and a note says so and how to write megabytes. Rates are per second: `Mbps`, `Mbit/s`, `MB/s`, `MiB/s`;
+`5 MB/h` is refused and the tool asks for `MB/s`.
 
 ### How long will a transfer take? {#faq.transfer}
 

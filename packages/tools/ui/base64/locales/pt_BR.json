@@ -9,7 +9,7 @@
       "decode": "Decodificado"
     },
     "records": "O texto ou Base64 que você digitou ou colou, a direção, o alfabeto, o preenchimento, o comprimento da linha e o resultado.",
-    "never": "Uma entrada acima de 5 MB (a ferramenta a recusa). O Base64 e o que ele decodifica são guardados sem criptografia: a senha mestra não os criptografa."
+    "never": "Uma entrada acima de 5.242.880 caracteres (a ferramenta a recusa). O Base64 e o que ele decodifica são guardados sem criptografia: a senha mestra não os criptografa."
   },
   "options": {
     "direction": "Direção",
@@ -31,7 +31,7 @@
     "toDecode": "Base64 para decodificar"
   },
   "messages": {
-    "tooLarge": "A entrada tem mais de 5 MB. Esta ferramenta trabalha com até 5 MB.",
+    "tooLarge": "A entrada tem mais de {max} caracteres. Esta ferramenta trabalha com até {max} caracteres.",
     "notUtf8": {
       "one": "Não é texto UTF-8: mostrando {count} byte em hexadecimal.",
       "many": "Não é texto UTF-8: mostrando {count} bytes em hexadecimal.",

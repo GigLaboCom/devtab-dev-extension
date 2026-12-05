@@ -14,7 +14,7 @@
 import en from '../locales/en.json';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
-import { UNKNOWN_SCHEME, describeParts } from '@workspace/tool-logic-keys';
+import { MAX_INPUT, UNKNOWN_SCHEME, describeParts } from '@workspace/tool-logic-keys';
 import type { Message } from '@workspace/i18n/text';
 import type { KeyDescription, KeyReason, KeySize, ReadKey } from '@workspace/tool-logic-keys';
 
@@ -57,6 +57,7 @@ export const WORDS = wordsOf(
     reasons: {
       der: at,
       derTruncated: at,
+      tooLarge: (m: Message, max: number) => m({ max }),
       structure: at,
       innerUnreadableSpki: (m: Message, inner: string) => m({ inner }),
       innerUnreadablePkcs8: (m: Message, inner: string) => m({ inner }),
@@ -165,7 +166,7 @@ export const reasonWords = (TEXT: KeysText, r: KeyReason): string => {
   const e = TEXT.reasons;
   switch (r.code) {
     case 'too-large':
-      return e.tooLarge;
+      return e.tooLarge(MAX_INPUT);
     case 'no-key':
       return e.noKey;
     case 'certificate':

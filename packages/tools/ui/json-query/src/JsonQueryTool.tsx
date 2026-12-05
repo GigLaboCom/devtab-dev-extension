@@ -27,6 +27,7 @@ import {
   DEBOUNCE_MS,
   detectJsonQuery,
   LONG_TIMEOUT_MS,
+  MAX_COPY,
   MAX_DOCUMENT,
   MAX_ROWS,
   parseQuery,
@@ -243,8 +244,8 @@ const JsonQueryBody = ({ input: initial, host, restore }: ToolProps): ReactEleme
   const resultLines: string[] = [];
   if (result) {
     if (count > MAX_ROWS) resultLines.push(TEXT.status.shownRows(num(MAX_ROWS), count));
-    if (count > 0 && !result.result.valuesComplete) resultLines.push(TEXT.status.valuesTooLarge);
-    if (count > 0 && result.result.paths === null) resultLines.push(TEXT.status.pathsTooLarge);
+    if (count > 0 && !result.result.valuesComplete) resultLines.push(TEXT.status.valuesTooLarge(MAX_COPY));
+    if (count > 0 && result.result.paths === null) resultLines.push(TEXT.status.pathsTooLarge(MAX_COPY));
     if (result.result.lonePath) resultLines.push(TEXT.status.lonePath);
   }
   const restoredText = restored
@@ -311,7 +312,7 @@ const JsonQueryBody = ({ input: initial, host, restore }: ToolProps): ReactEleme
           <ToolMessage tone="error">{TEXT.status.stopped(stoppedFor(shown.ms))}</ToolMessage>
           {!allowLong && (
             <Button variant="outline" size="sm" onClick={() => setAllowLong(true)}>
-              {TEXT.allow}
+              {TEXT.allow(LONG_TIMEOUT_MS / 1000)}
             </Button>
           )}
           {slow && <span className="text-sm text-muted-foreground">{TEXT.running}</span>}
@@ -348,7 +349,7 @@ const JsonQueryBody = ({ input: initial, host, restore }: ToolProps): ReactEleme
             data-field="document"
             data-doc="document-note">
             {tooLong ? (
-              TEXT.status.documentTooLong
+              TEXT.status.documentTooLong(MAX_DOCUMENT)
             ) : currentDocError ? (
               <Button
                 variant="link"

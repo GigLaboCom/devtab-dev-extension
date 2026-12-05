@@ -16,7 +16,7 @@ import en from '../locales/en.json';
 import { formatNumber } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
-import { headerFields, ratioParts, sizeParts } from '@workspace/tool-logic-compress';
+import { MAX_TEXT_INPUT, headerFields, ratioParts, sizeParts } from '@workspace/tool-logic-compress';
 import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
 import type { Base64Reason, Format, FormatChoice, GzipHeader, HexWhy, Why } from '@workspace/tool-logic-compress';
@@ -63,6 +63,7 @@ export const WORDS = wordsOf(area, {
     placed: (m: Message, line: number, column: number, message: string) =>
       m({ line: String(line), column: String(column), message }),
     invalidCharacter: (m: Message, char: string) => m({ char }),
+    textTooLarge: (m: Message, max: number) => m({ max }),
     notHexDigit: (m: Message, char: string) => m({ char }),
     hexOdd: (m: Message, chunk: string) => m({ chunk }),
     gzipMethod: (m: Message, method: number) => m({ method: String(method) }),
@@ -261,7 +262,7 @@ const readWords = (TEXT: CompressText, reason: Base64Reason | HexWhy): string =>
 export const reasonWords = (TEXT: CompressText, code: LocaleCode, reason: Reason): string => {
   switch (reason.code) {
     case 'text-too-large':
-      return TEXT.errors.textTooLarge;
+      return TEXT.errors.textTooLarge(MAX_TEXT_INPUT);
     case 'save-needs-files':
       return TEXT.errors.saveNeedsFiles;
     case 'not-saved':

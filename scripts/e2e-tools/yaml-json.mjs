@@ -291,10 +291,13 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
   );
 
   await put('x'.repeat(8 * 1024 * 1024 + 1));
-  const refused = await said('Input is larger than 8 MB. This tool converts up to 8 MB.');
+  const refused = await said(
+    'Input is longer than 8,388,608 characters. This tool converts up to 8,388,608 characters.',
+  );
   check(
     'YAML and JSON: §6 more than 8 Mi characters is refused at once',
-    refused === 'Input is larger than 8 MB. This tool converts up to 8 MB.' && (await button('Run').count()) === 0,
+    refused === 'Input is longer than 8,388,608 characters. This tool converts up to 8,388,608 characters.' &&
+      (await button('Run').count()) === 0,
   );
 
   // Deep nesting (§5 «Чтение», 11; §15): what the library's recursive parser and printer reach inside a worker's stack,

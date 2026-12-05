@@ -13,5 +13,5 @@ export const caseHistory: HistoryDeclaration = {
   schema: 1,
   records: 'The text you typed or pasted, and which case you copied.',
   never:
-    'The converted results (they are worked out again from the text) and a text over 512 KB (the tool refuses it).',
+    'The converted results (they are worked out again from the text) and a text over 524,288 characters (the tool refuses it).',
 };

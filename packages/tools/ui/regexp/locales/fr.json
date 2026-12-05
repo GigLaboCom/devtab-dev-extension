@@ -82,8 +82,8 @@
     }
   },
   "messages": {
-    "textTooLong": "Le texte dépasse 1 000 000 de caractères. RegExp traite jusqu’à 1 000 000 de caractères.",
-    "resultTooLarge": "Le résultat dépasserait 5 000 000 de caractères.",
+    "textTooLong": "Le texte dépasse {max} caractères. RegExp traite jusqu’à {max} caractères.",
+    "resultTooLarge": "Le résultat dépasserait {max} caractères.",
     "stopped": {
       "one": "Arrêté après {count} seconde : le motif met trop de temps sur ce texte. Les quantificateurs imbriqués comme (a+)+ en sont souvent la cause (retour sur trace catastrophique).",
       "many": "Arrêté après {count} secondes : le motif met trop de temps sur ce texte. Les quantificateurs imbriqués comme (a+)+ en sont souvent la cause (retour sur trace catastrophique).",
@@ -92,10 +92,7 @@
     "crashed": "L’expression régulière n’a pas pu être exécutée : {message}."
   },
   "errors": {
-    "patternTooLong": "Le motif dépasse 10 000 caractères.",
-    "unknownFlag": "drapeau inconnu « {flag} »",
-    "flagRepeated": "un drapeau est répété",
-    "uAndV": "les drapeaux u et v ne peuvent pas être utilisés ensemble"
+    "patternTooLong": "Le motif dépasse {max} caractères."
   },
   "restore": {
     "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",

@@ -24,6 +24,8 @@ const area = defineArea('tool-json-csv', en, code => import(`../locales/${code}.
 export const WORDS = wordsOf(area, {
   status: {
     validCsv: (m: Message, table: string) => m({ table }),
+    tooLarge: (m: Message, max: number) => m({ max }),
+    fileTooLarge: (m: Message, max: number) => m({ max }),
     errorAt: (m: Message, line: number, column: number, message: string) =>
       m({ line: String(line), column: String(column), message }),
     stopped: (m: Message, detail: string) => m({ detail }),

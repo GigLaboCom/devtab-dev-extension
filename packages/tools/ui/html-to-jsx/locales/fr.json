@@ -8,7 +8,7 @@
       "convert": "Converti"
     },
     "records": "Le HTML que vous avez saisi ou collé, s’il a été enveloppé dans un composant, et le JSX.",
-    "never": "Une entrée vide et une entrée de plus de 4 Mo (l’outil la refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
+    "never": "Une entrée vide et une entrée de plus de 4 194 304 caractères (l’outil la refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
   },
   "options": {
     "component": "Envelopper dans un composant",
@@ -17,7 +17,7 @@
   },
   "status": {
     "large": "Grande entrée : cliquez sur « Convertir » (Ctrl+Enter).",
-    "tooLarge": "L’entrée dépasse 4 Mo.",
+    "tooLarge": "L’entrée dépasse {max} caractères.",
     "tooDeep": {
       "one": "L’entrée imbrique les éléments sur plus de {count} niveau.",
       "many": "L’entrée imbrique les éléments sur plus de {count} de niveaux.",

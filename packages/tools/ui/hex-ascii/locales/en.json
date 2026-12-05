@@ -9,7 +9,7 @@
       "to-text": "Hex → text"
     },
     "records": "The text or hex you typed or pasted, the direction, encoding and format, and the result.",
-    "never": "An input over the limits (1 MB of text, 5 MB of hex: the tool refuses it). Hex and text are kept in clear — a master password does not encrypt them."
+    "never": "An input over the limits (1,048,576 characters of text, 5,242,880 characters of hex: the tool refuses it). Hex and text are kept in clear — a master password does not encrypt them."
   },
   "options": {
     "direction": "Direction",
@@ -45,8 +45,8 @@
   },
   "errors": {
     "placed": "Line {line}, column {column}: {message}",
-    "textTooLarge": "Text is larger than 1 MB. Text to hex works with up to 1 MB.",
-    "hexTooLarge": "Input is larger than 5 MB. Hex to text works with up to 5 MB.",
+    "textTooLarge": "Text is longer than {max} characters. Text to hex works with up to {max} characters.",
+    "hexTooLarge": "Input is longer than {max} characters. Hex to text works with up to {max} characters.",
     "notHexDigit": "{char} is not a hex digit",
     "hexOdd": "odd number of hex digits in \"{chunk}\"",
     "escapeEmpty": "\\x without hex digits",

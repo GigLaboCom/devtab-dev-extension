@@ -19,8 +19,8 @@
     "hint": "Esta herramienta lee certificados. No comprueba firmas, confianza ni revocación."
   },
   "messages": {
-    "textTooLarge": "El texto supera 1 MB; los certificados son mucho más pequeños.",
-    "fileTooLarge": "Este archivo supera 1 MB; los certificados son mucho más pequeños.",
+    "textTooLarge": "El texto supera los {max} caracteres; los certificados son mucho más pequeños.",
+    "fileTooLarge": "Este archivo supera los {max} bytes; los certificados son mucho más pequeños.",
     "atLine": "Línea {line}: {message}"
   },
   "reasons": {

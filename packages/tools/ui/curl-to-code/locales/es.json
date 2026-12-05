@@ -27,7 +27,7 @@
   },
   "status": {
     "large": "Comando grande: pulsa «Convertir» (Ctrl+Intro).",
-    "tooLarge": "El comando supera los 16 MB.",
+    "tooLarge": "El comando supera los {max} caracteres.",
     "error": "Línea {line}, columna {column}: {message}",
     "writerNotLoaded": "El generador de {target} no se cargó: {detail}",
     "convertStopped": "La conversión se detuvo: {detail}",

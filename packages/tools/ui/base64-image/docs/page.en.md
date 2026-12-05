@@ -108,10 +108,10 @@ file's name or the Base64 text.
 
 ### Why is the Base64 larger than the image? {#faq.size}
 
-Base64 writes every 3 bytes as 4 characters ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4)), so
+Base64 writes every 3 bytes as 4 characters ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)), so
 it is about a third longer than the file: a PNG of 78 bytes is 104 characters. The tool shows both, {{ui:facts.size}}
 and {{ui:facts.base64Length}}. The data URI standard calls the scheme useful only for short values
-([RFC 2397, section 2](https://www.rfc-editor.org/rfc/rfc2397#section-2)).
+([RFC 2397, section 2](https://www.rfc-editor.org/rfc/rfc2397.html#section-2)).
 
 ### What do the error messages mean? {#faq.messages}
 
@@ -119,7 +119,7 @@ and {{ui:facts.base64Length}}. The data URI standard calls the scheme useful onl
 - {{ui:errors.noSrc}}
 - An invalid character, quoted, with its line and column: it is in no Base64 alphabet. Spaces and line breaks are
   skipped. {{ui:errors.misplacedPadding}} and {{ui:errors.oneTooMany}} mean the Base64 is cut or has extra characters
-  ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4)).
+  ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)).
 - {{ui:errors.notAnImage}}: the bytes are not one of the formats it takes.
 - {{ui:preview.damaged}} The type was recognised, but the browser could not draw the picture.
 - No preview for an image whose header claims more than {{facts.limits.MAX_PREVIEW_PIXELS}} pixels: a small file can
@@ -128,13 +128,13 @@ and {{ui:facts.base64Length}}. The data URI standard calls the scheme useful onl
 ### How large an image can it take? {#faq.limits}
 
 A file of up to {{facts.limits.MAX_IMAGE_BYTES}} bytes to encode, and up to {{facts.limits.MAX_INPUT_CHARS}} characters
-to decode; a longer input says {{ui:messages.inputTooLarge}} Up to {{facts.limits.LIVE_INPUT_CHARS}} characters are
+to decode; a longer input says {{ui:messages.inputTooLarge max=MAX_INPUT_CHARS}} Up to {{facts.limits.LIVE_INPUT_CHARS}} characters are
 decoded as you type, a longer input a moment after you stop.
 
 ### Which Base64 does it write and read? {#faq.standard}
 
-It writes the standard alphabet with padding ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4)),
-and the data URI with the type the bytes are ([RFC 2397](https://www.rfc-editor.org/rfc/rfc2397)).
+It writes the standard alphabet with padding ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)),
+and the data URI with the type the bytes are ([RFC 2397](https://www.rfc-editor.org/rfc/rfc2397.html)).
 {{ui:options.lineLength}} cuts only bare Base64: a data URI, an `<img>` tag and a `url()` stay on one line. It reads both
 the standard and the URL-safe alphabet, with or without padding and line breaks, and a data URI written with
 percent-escapes instead of Base64.

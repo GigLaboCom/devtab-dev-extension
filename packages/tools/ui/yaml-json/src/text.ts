@@ -29,6 +29,8 @@ export const WORDS = wordsOf(
     },
     messages: {
       stopped: (m: Message, reason: string) => m({ reason }),
+      tooLarge: (m: Message, max: number) => m({ max }),
+      fileTooLarge: (m: Message, max: number) => m({ max }),
       valid: (m: Message, name: string) => m({ name }),
       errorAt: place,
       errorAtMore: (m: Message, line: number, column: number, message: string, count: number) =>
@@ -45,6 +47,7 @@ export const WORDS = wordsOf(
     },
     errors: {
       aliasBomb: (m: Message, count: number) => m({ count }),
+      resultTooLarge: (m: Message, max: number) => m({ max }),
       tooDeep: (m: Message, max: number) => m({ max: String(max) }),
       unknownAlias: (m: Message, name: string) => m({ name }),
       aliasCycle: (m: Message, name: string) => m({ name }),
@@ -78,6 +81,7 @@ export type YamlJsonText = ReturnType<typeof WORDS.in>;
 /** What limits the tool's own refusals quote: the budget of nodes aliases may expand to, the depth of nesting. */
 export interface Limits {
   aliasBudget: number;
+  maxOutput: number;
   maxDepth: number;
 }
 
@@ -95,7 +99,7 @@ export const reasonWords = (TEXT: YamlJsonText, reason: ConvertReason, limits: L
     case 'too-deep-convert':
       return TEXT.errors.tooDeepConvert;
     case 'result-too-large':
-      return TEXT.errors.resultTooLarge;
+      return TEXT.errors.resultTooLarge(limits.maxOutput);
     case 'merge-needs-maps':
       return TEXT.errors.mergeNeedsMaps;
     case 'complex-key':

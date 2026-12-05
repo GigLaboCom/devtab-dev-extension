@@ -79,7 +79,7 @@ export const BROTLI_TRUNCATED = 'The data ends before the end of the brotli stre
 export const notBrotli = (code: string): string => `This is not valid brotli data (${code}).`;
 export const READ_FAILED = 'Could not read the file.';
 export const CANCELLED = 'Cancelled.';
-export const TEXT_TOO_LARGE = 'Input is larger than 16 MB. Use File for large inputs.';
+export const TEXT_TOO_LARGE = 'Input is longer than 16,777,216 characters. Use File for large inputs.';
 export const BROTLI_TOO_LARGE =
   'Brotli compression works with up to 16 MiB: the encoder needs the whole input in memory.';
 export const BROTLI_ENCODER_BROKE =

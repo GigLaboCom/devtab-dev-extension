@@ -22,7 +22,12 @@
     "enums": "Enum",
     "formats": "Форматы",
     "noAdditional": "Без дополнительных свойств",
-    "allowLong": "Разрешить 10 секунд",
+    "allowLong": {
+      "one": "Разрешить {count} секунду",
+      "few": "Разрешить {count} секунды",
+      "many": "Разрешить {count} секунд",
+      "other": "Разрешить {count} секунды"
+    },
     "validateWithIt": "Проверить по ней",
     "addReferenced": "Добавить схему по ссылке"
   },

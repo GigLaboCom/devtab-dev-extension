@@ -27,7 +27,7 @@
   },
   "status": {
     "large": "Commande volumineuse : appuyez sur « Convertir » (Ctrl+Entrée).",
-    "tooLarge": "La commande dépasse 16 Mo.",
+    "tooLarge": "La commande dépasse {max} caractères.",
     "error": "Ligne {line}, colonne {column} : {message}",
     "writerNotLoaded": "Le générateur pour {target} n’a pas été chargé : {detail}",
     "convertStopped": "Conversion interrompue : {detail}",

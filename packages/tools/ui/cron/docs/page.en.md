@@ -76,7 +76,7 @@ clipboard; the runs are copied as ISO 8601 times with their offset.
 An error starts with the column of the item at fault, counted in characters from 1. The usual ones:
 
 - A number outside its field names the field and its range: minute 0–59, hour 0–23, day of month 1–31, month 1–12,
-  day of week 0–7 (1–7 in Quartz) and year 1970–2099. The first five are the ranges of
+  day of week 0–7 (1–7 in Quartz) and year {{facts.limits.MIN_YEAR}}–{{facts.limits.MAX_YEAR}}. The first five are the ranges of
   [POSIX crontab](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/crontab.html#tag_20_25_07), with 7 added
   for Sunday.
 - A range must go up: `22-2` goes backwards, because a range does not wrap past midnight or the end of the week. Write
@@ -142,11 +142,11 @@ says: {{ui:runs.dst}} A fixed time means that neither the minute nor the hour fi
 
 ### Why does it say the expression never runs? {#faq.never}
 
-The tool looks for runs day by day, up to a whole calendar cycle ahead, and when it finds none it says why:
+The tool looks for runs day by day, up to {{facts.limits.HORIZON_YEARS}} years ahead (a whole calendar cycle), and when it finds none it says why:
 
 - No selected month has the day: `0 0 30 2 *` asks for the 30th of February.
 - The year field has only years that are past.
-- No day matches at all: {{ui:noRuns.never}}
+- No day matches at all: {{ui:noRuns.never years=HORIZON_YEARS}}
 
 The description in words still shows what the expression asks for.
 

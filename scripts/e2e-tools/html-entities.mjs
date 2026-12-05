@@ -519,7 +519,7 @@ export default async ({ ctx, page, base, check, time, shoot, sleep, report }) =>
         amps.length === 300_000 &&
         ampNames.length === 300_000 &&
         encodeMax.length === encodeText.length + 349_525 * 7 &&
-        refusal === 'Input is larger than 5 MB. This tool works with up to 5 MB.' &&
+        refusal === 'Input is longer than 5,242,880 characters. This tool works with up to 5,242,880 characters.' &&
         refused.length === 0,
       `1 Mi decode ${live.elapsed} ms (longest task ${live.longest} ms); 5 Mi decode ${max.elapsed} ms (longest ${max.longest} ms); 5 Mi decode to ${emojiUnits.toLocaleString('en-US')} emoji ${emoji.elapsed} ms (longest ${emoji.longest} ms, the field's layout); 300,000 × & ${amps.elapsed} ms (longest ${amps.longest} ms); 150,000 × &a ${ampNames.elapsed} ms (longest ${ampNames.longest} ms); 5 Mi encode ${encodeMax.elapsed} ms (longest ${encodeMax.longest} ms); 5 Mi + 1 refused in ${refused.elapsed} ms`,
     );

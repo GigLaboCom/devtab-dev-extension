@@ -8,7 +8,7 @@
       "preview": "Visto"
     },
     "records": "El HTML que escribiste o pegaste, el ancho que elegiste y cuándo copiaste el HTML comprobado.",
-    "never": "Lo que mostró la vista previa (se dibuja de nuevo a partir del HTML) o un texto de más de 1 MB (la herramienta lo rechaza). Lo que se guarda queda en claro: una contraseña maestra no lo cifra."
+    "never": "Lo que mostró la vista previa (se dibuja de nuevo a partir del HTML) o un texto de más de 1.048.576 caracteres (la herramienta lo rechaza). Lo que se guarda queda en claro: una contraseña maestra no lo cifra."
   },
   "options": {
     "width": "Ancho",
@@ -24,8 +24,8 @@
   },
   "hint": "Los scripts no se ejecutan. Las imágenes, las fuentes y los estilos externos no se cargan. Los enlaces se abren en una pestaña nueva.",
   "errors": {
-    "tooLarge": "El HTML pesa más de 1 MB. La vista previa de HTML funciona con hasta 1 MB.",
-    "tooDeep": "El HTML anida elementos a más de 512 niveles. La vista previa de HTML funciona con hasta 512 niveles."
+    "tooLarge": "El HTML supera los {max} caracteres. La vista previa de HTML funciona con hasta {max} caracteres.",
+    "tooDeep": "El HTML anida elementos a más de {max} niveles. La vista previa de HTML funciona con hasta {max} niveles."
   },
   "removed": {
     "line": "No se muestra: {list}.",

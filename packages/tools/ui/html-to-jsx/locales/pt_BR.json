@@ -8,7 +8,7 @@
       "convert": "Convertido"
     },
     "records": "O HTML que você digitou ou colou, se foi envolvido em um componente, e o JSX.",
-    "never": "Uma entrada vazia e uma entrada acima de 4 MB (a ferramenta a recusa). O que é guardado fica em claro: uma senha mestra não o criptografa."
+    "never": "Uma entrada vazia e uma entrada acima de 4.194.304 caracteres (a ferramenta a recusa). O que é guardado fica em claro: uma senha mestra não o criptografa."
   },
   "options": {
     "component": "Envolver em um componente",
@@ -17,7 +17,7 @@
   },
   "status": {
     "large": "Entrada grande: clique em “Converter” (Ctrl+Enter).",
-    "tooLarge": "A entrada tem mais de 4 MB.",
+    "tooLarge": "A entrada tem mais de {max} caracteres.",
     "tooDeep": {
       "one": "A entrada aninha elementos em mais de {count} nível.",
       "many": "A entrada aninha elementos em mais de {count} de níveis.",

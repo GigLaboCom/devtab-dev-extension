@@ -8,7 +8,7 @@
       "preview": "Vorschau angezeigt"
     },
     "records": "Das Markdown, das Sie eingegeben oder eingefügt haben, und den Zeitpunkt, an dem Sie sein HTML kopiert haben.",
-    "never": "Das HTML der Vorschau (es wird aus dem Markdown neu erzeugt) und einen Text über 1 MB (das Tool lehnt ihn ab). Was gespeichert wird, wird unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt es nicht."
+    "never": "Das HTML der Vorschau (es wird aus dem Markdown neu erzeugt) und einen Text über 1.048.576 Zeichen (das Tool lehnt ihn ab). Was gespeichert wird, wird unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt es nicht."
   },
   "panes": {
     "preview": "Vorschau",
@@ -17,7 +17,7 @@
     "empty": "Hier erscheint die Vorschau."
   },
   "errors": {
-    "tooLarge": "Der Text ist größer als 1 MB. Die Markdown-Vorschau verarbeitet Texte bis 1 MB."
+    "tooLarge": "Der Text ist länger als {max} Zeichen. Die Markdown-Vorschau verarbeitet Texte bis {max} Zeichen."
   },
   "restore": {
     "locked": "Dieser Eintrag ist verschlüsselt: Entsperren Sie den Verlauf, um ihn zu öffnen.",

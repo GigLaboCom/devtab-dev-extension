@@ -39,8 +39,9 @@ const randomUnit = (reading: Reading): { text: string; factor: bigint } => {
   const rate = below(4) === 0;
   const prefix = binary ? BINARY[step] : PREFIXES[step];
   const base = byte ? 'B' : below(2) ? 'bit' : 'b';
-  // lower-case k and R, Q are decimal; other prefixes without i follow the reading.
-  const perStep = binary || (step > 0 && step < 9 && prefix !== 'k' && reading === 'binary') ? 1024n : 1000n;
+  // lower-case k and R, Q are decimal, and so is every prefix of a bit rate; other prefixes without i follow the reading.
+  const followsReading = step > 0 && step < 9 && prefix !== 'k' && !(rate && !byte);
+  const perStep = binary || (followsReading && reading === 'binary') ? 1024n : 1000n;
   const text = `${prefix}${base}${rate ? (base === 'bit' ? '/s' : 'ps') : ''}`;
   return { text, factor: power(perStep, step) * (byte ? 8n : 1n) };
 };

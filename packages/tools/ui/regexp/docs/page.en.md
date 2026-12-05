@@ -111,9 +111,9 @@ An error in the pattern is the browser's own message, shown under the field as s
 `Unterminated group`, `a)` says `Unmatched ')'` and `[a` says `Unterminated character class`: a quantifier with nothing
 before it, a group or a class that is not closed. The tool's own messages:
 
-- {{ui:errors.patternTooLong}}
-- {{ui:messages.textTooLong}}
-- {{ui:messages.resultTooLarge}} The matches are still shown; only the replacement is not.
+- {{ui:errors.patternTooLong max=MAX_PATTERN}}
+- {{ui:messages.textTooLong max=MAX_TEXT}}
+- {{ui:messages.resultTooLarge max=MAX_RESULT}} The matches are still shown; only the replacement is not.
 
 ### Why was my pattern stopped? {#faq.stopped}
 

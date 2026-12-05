@@ -127,7 +127,7 @@ kept, they are worked out again from the text.
 
 ### How much text can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:messages.tooLarge}} Up to
+Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:messages.tooLarge max=MAX_INPUT}} Up to
 {{facts.limits.LIVE_INPUT}} characters are converted as you type, a larger text a moment after you stop.
 
 ## Related tools {#related}

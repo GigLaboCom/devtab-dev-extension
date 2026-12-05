@@ -46,7 +46,7 @@
     "custom": "Custom…"
   },
   "errors": {
-    "count": "How many must be a whole number from 1 to 1,000.",
+    "count": "How many must be a whole number from 1 to {max}.",
     "namespace": "Namespace must be a UUID.",
     "ulidOverflow": "ULID random part overflowed within one millisecond. Try again.",
     "clockRange": "The clock is beyond what UUID v7 / ULID can store."

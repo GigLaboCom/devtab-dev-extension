@@ -9,7 +9,7 @@
       "unescape": "Escape revertido"
     },
     "records": "El texto que escribiste o pegaste, la dirección, el dialecto, las comillas y las opciones, y el resultado.",
-    "never": "Una entrada de más de 5 MB (la herramienta la rechaza). El texto y el resultado se guardan sin cifrar: una contraseña maestra no los cifra."
+    "never": "Una entrada de más de 5.242.880 caracteres (la herramienta la rechaza). El texto y el resultado se guardan sin cifrar: una contraseña maestra no los cifra."
   },
   "options": {
     "mode": "Modo",
@@ -35,7 +35,7 @@
     "unescape": "Texto con \\n, \\\" y otros escapes"
   },
   "messages": {
-    "tooLarge": "La entrada supera los 5 MB. Esta herramienta trabaja con hasta 5 MB.",
+    "tooLarge": "La entrada supera los {max} caracteres. Esta herramienta trabaja con hasta {max} caracteres.",
     "invalidUtf8": "Los bytes de los escapes \\x y octales no son UTF-8 válido: se muestran como U+FFFD.",
     "unfinished": "No se pudo terminar: {message}",
     "errorAt": "Línea {line}, columna {column}: {message}",

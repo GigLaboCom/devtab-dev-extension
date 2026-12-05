@@ -382,21 +382,10 @@ describe('§10: errors (the engine’s words, tested against the engine running 
 
 describe('§10: flags', () => {
   it('normalizeFlags', () => {
-    expect(normalizeFlags('uv')).toEqual({
-      ok: false,
-      message: 'flags u and v cannot be used together',
-      reason: { code: 'u-and-v' },
-    });
-    expect(normalizeFlags('x')).toEqual({
-      ok: false,
-      message: 'unknown flag "x"',
-      reason: { code: 'unknown-flag', flag: 'x' },
-    });
-    expect(normalizeFlags('gg')).toEqual({
-      ok: false,
-      message: 'a flag is repeated',
-      reason: { code: 'flag-repeated' },
-    });
+    // The page never sends these (its toggles and saved settings cannot make them): words without a reason.
+    expect(normalizeFlags('uv')).toEqual({ ok: false, message: 'flags u and v cannot be used together' });
+    expect(normalizeFlags('x')).toEqual({ ok: false, message: 'unknown flag "x"' });
+    expect(normalizeFlags('gg')).toEqual({ ok: false, message: 'a flag is repeated' });
     expect(normalizeFlags('yig')).toEqual({ ok: true, flags: 'giy' });
     expect(normalizeFlags('vgd')).toEqual({ ok: true, flags: 'dgv' });
     expect(normalizeFlags('')).toEqual({ ok: true, flags: '' });
@@ -415,11 +404,7 @@ describe('§10: flags', () => {
     const c = compileRegexp('a', 'yimg');
     expect(c).toMatchObject({ ok: true, flags: 'gimy', literal: '/a/gimy' });
     expect(compileRegexp('a', 'gu')).toMatchObject({ ok: true, literal: '/a/gu' });
-    expect(compileRegexp('a', 'uv')).toEqual({
-      ok: false,
-      message: 'flags u and v cannot be used together',
-      reason: { code: 'u-and-v' },
-    });
+    expect(compileRegexp('a', 'uv')).toEqual({ ok: false, message: 'flags u and v cannot be used together' });
   });
 
   it('flags in words', () => {

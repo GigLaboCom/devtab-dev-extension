@@ -147,7 +147,7 @@ HTML and the JSX in this browser, in clear: a master password does not encrypt t
 
 ### How large an input can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; above that, {{ui:status.tooLarge}} Up to {{facts.limits.LIVE_INPUT}}
+Up to {{facts.limits.MAX_INPUT}} characters; above that, {{ui:status.tooLarge max=MAX_INPUT}} Up to {{facts.limits.LIVE_INPUT}}
 characters are converted on every change; a larger input says {{ui:status.large}} Markup that nests elements deeper
 than {{facts.limits.MAX_NESTING}} levels, counting `<html>` and `<body>`, is refused before it is parsed: beyond that
 Chrome's parser stops nesting, and the result would not be the nesting you wrote.

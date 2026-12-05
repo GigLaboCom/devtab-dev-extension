@@ -93,8 +93,8 @@ and the fragment it stays a plus.
 It depends on {{ui:options.encodeAs}}. {{ui:options.styleComponent}} is for one value, such as a query parameter or a
 path segment. It is a little stricter than
 [encodeURIComponent](https://tc39.es/ecma262/#sec-encodeuricomponent-uricomponent): it also encodes `!'()*`, which [RFC
-3986](https://www.rfc-editor.org/rfc/rfc3986#section-2.2) reserves, and keeps only letters, digits and `-._~` ([section
-2.3](https://www.rfc-editor.org/rfc/rfc3986#section-2.3)). {{ui:options.styleWhole}} is for a whole address and gives
+3986](https://www.rfc-editor.org/rfc/rfc3986.html#section-2.2) reserves, and keeps only letters, digits and `-._~` ([section
+2.3](https://www.rfc-editor.org/rfc/rfc3986.html#section-2.3)). {{ui:options.styleWhole}} is for a whole address and gives
 what [encodeURI](https://tc39.es/ecma262/#sec-encodeuri-uri) gives, except that it keeps `[` and `]`, which an IPv6 host
 such as `[::1]` needs, and keeps an escape already there instead of encoding its `%` again. {{ui:options.styleForm}}
 gives what `URLSearchParams` writes. Where the built-in functions throw on a broken character (a lone surrogate), the
@@ -104,7 +104,7 @@ tool writes the replacement character, `%EF%BF%BD`.
 
 Encode the user name and the password on their own with {{ui:options.styleComponent}}: `@`, `:`, `/`, `?` and `#` become
 `%40`, `%3A`, `%2F`, `%3F` and `%23`, so a parser reads them as part of the password, not as the characters that split
-the URL ([RFC 3986, section 3.2.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.2.1)). {{ui:options.parse}} shows
+the URL ([RFC 3986, section 3.2.1](https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2.1)). {{ui:options.parse}} shows
 such a password both as written and decoded: `p%40ss` is `p@ss`. A URL with a user name or a password in it is kept in
 the history only encrypted, with a master password.
 
@@ -112,7 +112,7 @@ the history only encrypted, with a master password.
 
 {{ui:options.decode}} decodes once: `%2541` gives `%41`, not `A`, and `%2520` gives `%20`. Decoding more than once can
 turn a `%` that is data into an escape, which
-[RFC 3986, section 2.4](https://www.rfc-editor.org/rfc/rfc3986#section-2.4) warns against. When the text was encoded
+[RFC 3986, section 2.4](https://www.rfc-editor.org/rfc/rfc3986.html#section-2.4) warns against. When the text was encoded
 twice, copy the result into the input and decode it again. ({{ui:options.swap}} switches to {{ui:options.encode}}.)
 
 ### Why does decoded text still have % signs or U+FFFD in it? {#faq.notes}
@@ -120,7 +120,7 @@ twice, copy the result into the input and decode it again. ({{ui:options.swap}} 
 A `%` not followed by two hex digits, as in `100%` or `%zz`, is not an escape: it is kept as written, and a note under
 the result counts such sequences. {{ui:messages.invalidUtf8}} means the escapes decode to bytes that are not UTF-8, such
 as `%E9` from a Latin-1 page: the tool reads the bytes as UTF-8
-([RFC 3986, section 2.5](https://www.rfc-editor.org/rfc/rfc3986#section-2.5)) and puts U+FFFD, the replacement
+([RFC 3986, section 2.5](https://www.rfc-editor.org/rfc/rfc3986.html#section-2.5)) and puts U+FFFD, the replacement
 character, where they stood.
 
 ### Why does {{ui:options.parse}} refuse my URL? {#faq.refused}
@@ -156,9 +156,9 @@ holds an empty string. A `?` after `#` belongs to the fragment, so `#/route?x=1`
 ### How long a text can it take? {#faq.limits}
 
 {{ui:options.encode}} and {{ui:options.decode}} take up to {{facts.limits.MAX_INPUT}} characters; above that the tool
-says {{ui:messages.tooLarge}} Up to {{facts.limits.LIVE_INPUT}} characters the result changes as you type; a longer
+says {{ui:messages.tooLarge max=MAX_INPUT}} Up to {{facts.limits.LIVE_INPUT}} characters the result changes as you type; a longer
 text is processed a moment after you stop typing. {{ui:options.parse}} takes up to {{facts.limits.MAX_PARSE_INPUT}}
-characters: {{ui:messages.tooLong}}
+characters: {{ui:messages.tooLong max=MAX_PARSE_INPUT}}
 
 ### Is the URL I paste sent or opened? {#faq.sent}
 

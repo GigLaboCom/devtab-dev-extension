@@ -9,7 +9,7 @@
       "result": "Resultado"
     },
     "records": "El JSON que escribiste, pegaste o abriste con sus opciones (modo, sangría, orden de las claves, comentarios), y cada resultado que copiaste, guardaste o ejecutaste, con el resultado.",
-    "never": "Un texto de más de 32 MiB (la herramienta no lo acepta). El JSON se guarda sin cifrar, tal como está escrito: una contraseña maestra no lo cifra."
+    "never": "Un texto de más de 33.554.432 caracteres (la herramienta no lo acepta). El JSON se guarda sin cifrar, tal como está escrito: una contraseña maestra no lo cifra."
   },
   "options": {
     "mode": "Modo",
@@ -35,7 +35,8 @@
     "placeholder": "{\"pega\": \"JSON aquí\"}"
   },
   "messages": {
-    "tooLarge": "La entrada es mayor que 32 MB. Esta herramienta admite hasta 32 MB.",
+    "tooLarge": "La entrada es más larga que {max} caracteres. Esta herramienta admite hasta {max} caracteres.",
+    "fileTooLarge": "El archivo supera los {max} bytes. Esta herramienta abre archivos de hasta {max} bytes.",
     "large": "Entrada grande: pulsa «Ejecutar» (Ctrl+Enter) para comprobarla.",
     "valid": "JSON válido",
     "validWithComments": "JSON válido con comentarios",

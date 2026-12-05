@@ -9,7 +9,7 @@
       "decode": "Decodificado"
     },
     "records": "O texto que você digitou ou colou, a direção, o que Codificar escapa e como escreve os números, e o resultado.",
-    "never": "Uma entrada acima de 5 MB (a ferramenta a recusa). O que é guardado fica em claro: uma senha mestra não o criptografa."
+    "never": "Uma entrada acima de 5.242.880 caracteres (a ferramenta a recusa). O que é guardado fica em claro: uma senha mestra não o criptografa."
   },
   "options": {
     "direction": "Direção",
@@ -36,7 +36,7 @@
     "decode": "Texto com &amp; e outras referências"
   },
   "errors": {
-    "tooLarge": "A entrada é maior que 5 MB. Esta ferramenta funciona com até 5 MB."
+    "tooLarge": "A entrada tem mais de {max} caracteres. Esta ferramenta funciona com até {max} caracteres."
   },
   "notes": {
     "encodedAgain": "A entrada já contém referências HTML. Elas são codificadas de novo: &amp; vira &amp;amp;.",

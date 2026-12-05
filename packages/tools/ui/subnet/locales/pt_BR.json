@@ -11,7 +11,7 @@
       "summarize": "Resumido"
     },
     "records": "O bloco que você explicou ou dividiu (com a forma de dividi-lo) e as listas de endereços e blocos que você associou ou resumiu, com o resultado.",
-    "never": "Uma lista com mais de 8 MB ou 500.000 entradas (a ferramenta não a aceita) e o próprio texto copiado. Guardado em claro — uma senha mestra não o criptografa."
+    "never": "Uma lista com mais de 8.388.608 caracteres ou 500.000 entradas (a ferramenta não a aceita) e o próprio texto copiado. Guardado em claro — uma senha mestra não o criptografa."
   },
   "tasks": {
     "label": "Tarefa",
@@ -117,8 +117,8 @@
     }
   },
   "lists": {
-    "tooLong": "A lista tem mais de 8 MB.",
-    "tooMany": "A lista tem mais de 500.000 entradas.",
+    "tooLong": "A lista tem mais de {max} caracteres.",
+    "tooMany": "A lista tem mais de {max} entradas.",
     "error": "Linha {line}: {message}",
     "errorMore": {
       "one": "Linha {line}: {message} (e mais {count} linha que não pôde ser lida)",

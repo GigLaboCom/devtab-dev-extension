@@ -762,7 +762,9 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     await tool();
     await choose('Language', 'Markdown');
     await put('x'.repeat(256 * KI + 1));
-    const refused = await said('Input is larger than 256 KB. Formatting works with up to 256 KB of Markdown.');
+    const refused = await said(
+      'Input is longer than 262,144 characters. Formatting works with up to 262,144 characters of Markdown.',
+    );
     await choose('Language', 'XML');
     const manyLines = `<r>${'<a/>'.repeat(250_000)}</r>`;
     await put(manyLines);
@@ -774,7 +776,8 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     const copiedBig = (await clipboard.copied()).at(-1) ?? '';
     check(
       `${T}: over the limit is refused in words (§6); a result over 200 000 lines is a summary, Copy takes it whole`,
-      refused === 'Input is larger than 256 KB. Formatting works with up to 256 KB of Markdown.' &&
+      refused ===
+        'Input is longer than 262,144 characters. Formatting works with up to 262,144 characters of Markdown.' &&
         summaryText === 'Result: 1.7 MB, 250,003 lines. Too large to show here.' &&
         copiedBig.length > 1_700_000 &&
         copiedBig.startsWith('<r>\n  <a/>\n'),

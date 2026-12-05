@@ -9,7 +9,7 @@
       "credentials": "Mit Zugangsdaten"
     },
     "records": "Das SQL, das Sie eingegeben, eingefügt oder geöffnet haben, der Dialekt und die Optionen sowie das formatierte Ergebnis. Eine Abfrage mit einem Passwort oder geheimen Schlüssel (IDENTIFIED BY, PASSWORD …) wird nur verschlüsselt gespeichert, mit einem Master-Passwort.",
-    "never": "Eine Eingabe über 2 MB (das Tool lehnt sie ab). Eine Abfrage mit einem Passwort oder geheimen Schlüssel, wenn kein Master-Passwort gesetzt oder der Verlauf gesperrt ist. Andere Daten in Abfragen werden so gespeichert, wie sie eingegeben wurden."
+    "never": "Eine Eingabe über 2.097.152 Zeichen (das Tool lehnt sie ab). Eine Abfrage mit einem Passwort oder geheimen Schlüssel, wenn kein Master-Passwort gesetzt oder der Verlauf gesperrt ist. Andere Daten in Abfragen werden so gespeichert, wie sie eingegeben wurden."
   },
   "options": {
     "dialect": "Dialekt",
@@ -58,7 +58,7 @@
     "megabytes": "{value} MB"
   },
   "messages": {
-    "tooLarge": "Die Eingabe ist größer als 2 MB. Dieses Tool formatiert bis zu 2 MB.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen. Dieses Tool formatiert bis zu {max} Zeichen.",
     "large": "Große Eingabe: Drücken Sie „Ausführen“ (Ctrl+Enter), um sie zu formatieren.",
     "timedOut": {
       "one": "Das Formatieren hat länger als {count} Sekunde gedauert und wurde abgebrochen.",

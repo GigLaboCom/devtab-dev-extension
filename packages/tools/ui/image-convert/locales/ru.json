@@ -65,7 +65,7 @@
   "drop": {
     "imagesLabel": "Перетащите изображения сюда, вставьте их или",
     "imagesChoose": "Выберите изображения",
-    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF или SVG · до 20 файлов, по 100 Мп каждый",
+    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF или SVG · до {files} файлов, по {megapixels} Мп каждый",
     "sourceLabel": "Перетащите изображение сюда, вставьте его или",
     "sourceChoose": "Выберите изображение",
     "sourceHint": "Квадратное изображение от 512 px или SVG дают самые чёткие значки"

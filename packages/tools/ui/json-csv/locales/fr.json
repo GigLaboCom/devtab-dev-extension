@@ -56,7 +56,8 @@
     "omit": "Omettre"
   },
   "status": {
-    "tooLarge": "L’entrée dépasse 32 Mo. Cet outil convertit jusqu’à 32 Mo.",
+    "tooLarge": "L’entrée dépasse {max} caractères. Cet outil convertit jusqu’à {max} caractères.",
+    "fileTooLarge": "Le fichier dépasse {max} octets. Cet outil ouvre les fichiers jusqu’à {max} octets.",
     "large": "Grande entrée : cliquez sur « Lancer » (Ctrl+Enter) pour la convertir.",
     "notUtf8": "Le fichier n’est pas un texte UTF-8 valide. Enregistrez-le depuis le tableur en « CSV UTF-8 ».",
     "validJson": "JSON valide",

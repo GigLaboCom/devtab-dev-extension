@@ -57,7 +57,7 @@
     "signedKeptUnlocked": "Signed tokens are kept encrypted in this browser.",
     "signedKeptLocked": "Signed tokens are not kept while the history is locked.",
     "signedKeptNoPassword": "Signed tokens are not kept (no master password).",
-    "tooLarge": "The token is larger than 1 MB. This tool decodes tokens up to 1 MB.",
+    "tooLarge": "The token is longer than {max} characters. This tool decodes tokens of up to {max} characters.",
     "emptySignature": "empty",
     "signatureBytes": {
       "one": "{count} byte",

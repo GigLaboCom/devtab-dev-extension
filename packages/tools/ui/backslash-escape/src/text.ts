@@ -14,7 +14,7 @@ import en from '../locales/en.json';
 import { formatList } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
-import { DIALECT_NAMES } from '@workspace/tool-logic-backslash-escape';
+import { DIALECT_NAMES, MAX_INPUT } from '@workspace/tool-logic-backslash-escape';
 import type { Note, Problem } from './outcome';
 import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
@@ -25,6 +25,7 @@ const area = defineArea('tool-backslash-escape', en, code => import(`../locales/
 // A line and a column are small whole numbers that never take a separator.
 export const WORDS = wordsOf(area, {
   messages: {
+    tooLarge: (m: Message, max: number) => m({ max }),
     unfinished: (m: Message, message: string) => m({ message }),
     errorAt: (m: Message, line: number, column: number, message: string) =>
       m({ line: String(line), column: String(column), message }),
@@ -114,7 +115,7 @@ export const noteWords = (TEXT: BackslashEscapeText, note: Note): string => {
 export const problemWords = (TEXT: BackslashEscapeText, code: LocaleCode, problem: Problem): string => {
   switch (problem.kind) {
     case 'too-large':
-      return TEXT.messages.tooLarge;
+      return TEXT.messages.tooLarge(MAX_INPUT);
     case 'unfinished':
       return TEXT.messages.unfinished(problem.message);
     case 'refused':

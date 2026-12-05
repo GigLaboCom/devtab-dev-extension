@@ -116,7 +116,7 @@ paste into an email or a CMS.
 
 ### How large a text can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; a larger one: {{ui:errors.tooLarge}} Up to {{facts.limits.LIVE_INPUT}}
+Up to {{facts.limits.MAX_INPUT}} characters; a larger one: {{ui:errors.tooLarge max=MAX_INPUT}} Up to {{facts.limits.LIVE_INPUT}}
 characters the preview follows every edit; a longer text is drawn {{facts.limits.SETTLE_MS}} ms after you stop typing,
 in a background worker.
 

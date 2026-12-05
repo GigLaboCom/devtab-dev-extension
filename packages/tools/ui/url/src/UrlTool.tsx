@@ -316,7 +316,7 @@ const UrlBody = ({ input: initial, host, restore }: ToolProps): ReactElement => 
           <ToolPane label={TEXT.panes.input} htmlFor="url-input">
             {field('h-90 resize-y font-mono text-code field-sizing-fixed')}
             <ToolMessage tone={coded.tooLarge ? 'error' : 'note'}>
-              {coded.tooLarge ? TEXT.messages.tooLarge : null}
+              {coded.tooLarge ? TEXT.messages.tooLarge(MAX_INPUT) : null}
             </ToolMessage>
           </ToolPane>
           <ToolPane
@@ -348,7 +348,7 @@ const UrlBody = ({ input: initial, host, restore }: ToolProps): ReactElement => 
             {/* Live while typing: an error is read out politely (status), not as an alert on every keystroke. */}
             {parsed.state === 'too-long' ? (
               <ToolMessage tone="error" role="status">
-                {TEXT.messages.tooLong}
+                {TEXT.messages.tooLong(MAX_PARSE_INPUT)}
               </ToolMessage>
             ) : parsed.state === 'parsed' && !parsed.ok ? (
               <ToolMessage tone="error" role="status">

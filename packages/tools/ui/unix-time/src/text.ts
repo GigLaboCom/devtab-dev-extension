@@ -13,7 +13,7 @@
 import en from '../locales/en.json';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
-import { monthName, weekdayName } from '@workspace/tool-logic-unix-time';
+import { MAX_INPUT, monthName, weekdayName } from '@workspace/tool-logic-unix-time';
 import type { Message } from '@workspace/i18n/text';
 import type { NoteReason, ParseReason } from '@workspace/tool-logic-unix-time';
 
@@ -28,6 +28,7 @@ export const WORDS = wordsOf(area, {
   },
   errors: {
     tooManyDigits: (m: Message, digits: number) => m({ digits: String(digits) }),
+    tooLong: (m: Message, max: number) => m({ max }),
     separators: (m: Message, fixed: string) => m({ fixed }),
     writeDashes: (m: Message, date: string) => m({ date }),
     writeIso: (m: Message, year: string, month: string, day: string) => m({ year, month, day }),
@@ -85,7 +86,7 @@ export const reasonWords = (TEXT: UnixTimeText, reason: ParseReason, locale: str
   const e = TEXT.errors;
   switch (reason.code) {
     case 'too-long':
-      return e.tooLong;
+      return e.tooLong(MAX_INPUT);
     case 'out-of-range':
       return e.outOfRange;
     case 'exponent':

@@ -15,7 +15,7 @@
 import en from '../locales/en.json';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
-import { columnOf, relativeParts, runWhenParts } from '@workspace/tool-logic-cron';
+import { HORIZON_YEARS, columnOf, relativeParts, runWhenParts } from '@workspace/tool-logic-cron';
 import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
 import type { CronReason, DescribeLocale, FieldName, NoRuns, ReadAsParts } from '@workspace/tool-logic-cron';
@@ -41,6 +41,7 @@ export const WORDS = wordsOf(area, {
   noRuns: {
     past: (m: Message, year: number) => m({ year: n(year) }),
     noSuchDay: (m: Message, day: number) => m({ day: n(day) }),
+    never: (m: Message, years: number) => m({ years }),
     neverInYears: (m: Message, years: string) => m({ years }),
     yearsOne: (m: Message, a: number) => m({ a: n(a) }),
     yearsTwo: (m: Message, a: number, b: number) => m({ a: n(a), b: n(b) }),
@@ -197,7 +198,7 @@ export const noRunsWords = (TEXT: CronText, why: NoRuns): string => {
       return r.neverInYears(years);
     }
     case 'never':
-      return r.never;
+      return r.never(HORIZON_YEARS);
   }
 };
 

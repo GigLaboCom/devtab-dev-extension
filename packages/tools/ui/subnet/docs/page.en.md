@@ -87,10 +87,10 @@ A block of prefix length n has 2^(32 − n) IPv4 addresses, or 2^(128 − n) IPv
 {{ui:rows.addresses}} gives the number exactly, and {{ui:rows.hostCount}} gives the usable hosts with the rule under it:
 
 - IPv4: {{ui:explain.hostsAllBut4}} A /24 has 256 addresses and 254 usable hosts, a /30 has 4 and 2.
-- A /31: {{ui:explain.hostsPointToPoint4}} ([RFC 3021, section 2](https://www.rfc-editor.org/rfc/rfc3021#section-2))
+- A /31: {{ui:explain.hostsPointToPoint4}} ([RFC 3021, section 2](https://www.rfc-editor.org/rfc/rfc3021.html#section-2))
 - A /32 or a /128: {{ui:explain.hostsOne}}
-- IPv6: {{ui:explain.hostsAllBut6}} ([RFC 4291, section 2.6.1](https://www.rfc-editor.org/rfc/rfc4291#section-2.6.1))
-- A /127: {{ui:explain.hostsPointToPoint6}} ([RFC 6164, section 5](https://www.rfc-editor.org/rfc/rfc6164#section-5))
+- IPv6: {{ui:explain.hostsAllBut6}} ([RFC 4291, section 2.6.1](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.6.1))
+- A /127: {{ui:explain.hostsPointToPoint6}} ([RFC 6164, section 5](https://www.rfc-editor.org/rfc/rfc6164.html#section-5))
 
 An IPv6 /64 has 2^64 addresses. A block shorter than /64 also shows {{ui:rows.networks64}}: how many /64 networks it
 holds.
@@ -127,7 +127,7 @@ Two masks read both ways are taken as netmasks, with a note, such as
 special-purpose ones ([IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry),
 [IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry)), with its RFC and whether the registry marks it
 globally reachable. 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 are {{logic:Private-Use}}
-([RFC 1918, section 3](https://www.rfc-editor.org/rfc/rfc1918#section-3)); 100.64.0.0/10 is
+([RFC 1918, section 3](https://www.rfc-editor.org/rfc/rfc1918.html#section-3)); 100.64.0.0/10 is
 {{logic:Shared Address Space (carrier-grade NAT)}}; fc00::/7 is {{logic:Unique-Local}}. An IPv4 block in no special
 range is {{logic:Global unicast}}, and a block that holds special ranges without lying inside one is {{logic:Mixed}}.
 The registries are copied into the tool, as read on {{logic:2026-11-22}}: nothing is looked up.
@@ -143,9 +143,9 @@ note for all of them.
 
 {{ui:fields.blockHint}} An IPv6 block takes a prefix length only:
 {{logic:An IPv6 block takes a prefix length (/48), not a mask.}} An IPv6 address may be written in any form of
-[RFC 4291, section 2.2](https://www.rfc-editor.org/rfc/rfc4291#section-2.2), and may carry a zone index after `%`
-([RFC 4007, section 11](https://www.rfc-editor.org/rfc/rfc4007#section-11)); in brackets the zone is written `%25`
-([RFC 6874, section 2](https://www.rfc-editor.org/rfc/rfc6874#section-2)). A port after an address
+[RFC 4291, section 2.2](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.2), and may carry a zone index after `%`
+([RFC 4007, section 11](https://www.rfc-editor.org/rfc/rfc4007.html#section-11)); in brackets the zone is written `%25`
+([RFC 6874, section 2](https://www.rfc-editor.org/rfc/rfc6874.html#section-2)). A port after an address
 (`192.0.2.1:443`, `[2001:db8::1]:443`) is checked and set aside, with a note.
 
 IPv4 is read as four decimal parts of 0 to 255, nothing else. Older forms that programs read differently are refused,
@@ -167,7 +167,7 @@ not in 10.0.0.0/8.
 
 {{ui:fields.block}} takes up to {{facts.limits.MAX_FIELD}} characters. A list of {{ui:tasks.match}} or
 {{ui:tasks.summarize}} takes up to {{facts.limits.MAX_ENTRIES}} entries and {{facts.limits.MAX_LIST_CHARS}} characters;
-above that the tool says {{ui:lists.tooMany}} or {{ui:lists.tooLong}} Up to {{facts.limits.LIVE_ENTRIES}} entries are
+above that the tool says {{ui:lists.tooMany max=MAX_ENTRIES}} or {{ui:lists.tooLong max=MAX_LIST_CHARS}} Up to {{facts.limits.LIVE_ENTRIES}} entries are
 worked out on every edit; a longer list goes to a background worker, so the page keeps answering. A split of any size
 is shown page by page, and up to {{facts.limits.MAX_COPY_ROWS}} subnets can be copied at once.
 

@@ -715,7 +715,7 @@ const JsonSchemaBody = ({ input: initial, host, restore }: ToolProps): ReactElem
           </ToolMessage>
           {!allowLong && (
             <Button variant="outline" size="sm" onClick={() => setAllowLong(true)}>
-              {TEXT.options.allowLong}
+              {TEXT.options.allowLong(LONG_TIMEOUT_MS / 1000)}
             </Button>
           )}
           {running}

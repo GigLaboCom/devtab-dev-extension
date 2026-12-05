@@ -11,7 +11,7 @@
       "summarize": "Resumido"
     },
     "records": "El bloque que explicaste o dividiste (con la forma de dividirlo) y las listas de direcciones y bloques que asociaste o resumiste, con el resultado.",
-    "never": "Una lista de más de 8 MB o 500 000 entradas (la herramienta no la acepta) y el propio texto copiado. Se guarda en claro: una contraseña maestra no lo cifra."
+    "never": "Una lista de más de 8.388.608 caracteres o 500 000 entradas (la herramienta no la acepta) y el propio texto copiado. Se guarda en claro: una contraseña maestra no lo cifra."
   },
   "tasks": {
     "label": "Tarea",
@@ -117,8 +117,8 @@
     }
   },
   "lists": {
-    "tooLong": "La lista supera los 8 MB.",
-    "tooMany": "La lista tiene más de 500 000 entradas.",
+    "tooLong": "La lista supera los {max} caracteres.",
+    "tooMany": "La lista tiene más de {max} entradas.",
     "error": "Línea {line}: {message}",
     "errorMore": {
       "one": "Línea {line}: {message} (y {count} línea más que no se pudo leer)",
