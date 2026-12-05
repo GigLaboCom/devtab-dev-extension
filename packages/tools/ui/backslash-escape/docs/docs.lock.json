@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "backslash-escape",
-  "facts": "a85e1c48aa734676",
+  "facts": "8596accb6b93966d",
   "links": "b7761a306ba59515",
   "tours": {
     "main": {
@@ -51,6 +51,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "e2465a94a4a604a9",
+          "refs": "a08dbe0cc406d8ec"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
