@@ -32,6 +32,35 @@ anywhere and are not stored. Until you bring your own texts, an example is shown
 
 {{facts.history}}
 
+## Questions and answers {#faq}
+
+### Why does Text Diff open Compare code? {#faq.opens}
+
+DevTab.Dev has one comparison of two texts, Compare code, and Text Diff is the way to it from the tools: the list, the
+search and the palette find it by words such as diff, compare and side by side. Text Diff has no page of its own;
+opened, it asks the extension to go to Compare code.
+
+### Will Back take me to where I was? {#faq.back}
+
+Yes. Text Diff replaces its own address with Compare code's instead of adding one, so Back returns to the page you were
+on before you opened it.
+
+### Is it safe to paste my texts? {#faq.safe}
+
+Text Diff itself never sees them: it takes no text, hands nothing over to Compare code, and its code makes no network
+request. You bring the texts to Compare code. What the history keeps: {{ui:history.records}}
+
+### Can I open it by pasting a text or a diff on the new tab? {#faq.paste}
+
+No. A comparison takes two texts, and the new tab sees the one you paste, so Text Diff does not offer itself for a
+pasted text. A pasted unified diff is not recognised either. Open Text Diff, or Compare code, and bring both texts
+there.
+
+### Why does it say it is not available here? {#faq.unavailable}
+
+{{ui:messages.unavailable}} You see this line when the page that shows the tool cannot open Compare code: it has no
+comparison, or going there failed. In the extension, Text Diff opens Compare code at once.
+
 ## Related tools {#related}
 
 {{facts.related}}
