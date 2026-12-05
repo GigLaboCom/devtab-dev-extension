@@ -81,7 +81,7 @@ export const SETTINGS_TEXT = textOf(area, {
   history: {
     /** A choice of how long entries are kept: a year, or a number of days. */
     days: (m: Message, n: number) => (n === 365 ? m.at('history.year') : m({ count: n })),
-    /** A choice of the size budget, in MiB: in GB from 1024 on. */
+    /** A choice of the size budget, in MiB: in GiB from 1024 on. */
     budgetSize: (m: Message, mib: number) =>
       mib >= 1024 ? m.sub('gb', { size: mib / 1024 }) : m.sub('mb', { size: mib }),
     used: (m: Message, records: number, size: string, blobs: number) =>

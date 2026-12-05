@@ -3,9 +3,9 @@
   "hint": "O que suas ferramentas guardaram neste navegador. Nunca sai dele, exceto em um arquivo que você exporta.",
   "size": {
     "B": "{size} B",
-    "KB": "{size} KB",
-    "MB": "{size} MB",
-    "GB": "{size} GB"
+    "KiB": "{size} KiB",
+    "MiB": "{size} MiB",
+    "GiB": "{size} GiB"
   },
   "entries": {
     "one": "{count} entrada",
@@ -80,9 +80,9 @@
     },
     "sizes": {
       "all": "Qualquer tamanho",
-      "10k": "Acima de 10 KB",
-      "100k": "Acima de 100 KB",
-      "1m": "Acima de 1 MB"
+      "10k": "Acima de 10 KiB",
+      "100k": "Acima de 100 KiB",
+      "1m": "Acima de 1 MiB"
     }
   },
   "list": {

@@ -1,6 +1,6 @@
 /**
  * `GET /v1/plans` over a fake fetch (no network): the exact request, each code of the plans address, a portal's HTML,
- * a redirect, a timeout, a body over 32 KB, Retry-After in both forms.
+ * a redirect, a timeout, a body over 32 KiB, Retry-After in both forms.
  */
 import { httpPlansServer, MAX_PLANS_BYTES } from './fetchPlans';
 import { describe, expect, it, vi } from 'vitest';
@@ -81,7 +81,7 @@ describe('httpPlansServer', () => {
     expect(await slow.plans.get()).toEqual({ kind: 'unreached', why: 'timeout' });
   });
 
-  it('a body over 32 KB is not read; one of 32 KB is', async () => {
+  it('a body over 32 KiB is not read; one of 32 KiB is', async () => {
     const at = (size: number) => JSON.stringify({ pad: 'x'.repeat(size - 10) });
     expect(at(MAX_PLANS_BYTES).length).toBe(MAX_PLANS_BYTES);
     expect(

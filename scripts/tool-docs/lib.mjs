@@ -893,6 +893,7 @@ export const catalogueNumberProblems = (ui, limits) => {
 /**
  * A size written with a unit of bytes, as the catalogues and pages write it: a number, a space (or none, or a no-break
  * one) and a decimal unit in the words of the six languages — kB, MB, GB, TB, КБ, МБ, Mo …; KiB, МиБ, Mio do not match.
+ * The shell's catalogues are held to the same words, after a parameter too (extension/src/i18n/locales.test.ts).
  */
 const DECIMAL_SIZE = /(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)[ \u00a0\u202f]?([KkКMМGГTТ])(?:B|Б|o)(?![\p{L}\p{N}])/gu;
 const POWER = { K: 1, k: 1, К: 1, M: 2, М: 2, G: 3, Г: 3, T: 4, Т: 4 };

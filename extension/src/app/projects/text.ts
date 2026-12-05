@@ -159,7 +159,7 @@ const words = textOf(
     languageOf: (m: Message, name: string) => m({ name }),
     noLanguage: (m: Message, query: string) => m({ query }),
     failed: (m: Message, message: string) => m({ message }),
-    /** A size in bytes as people read it (one decimal from a KB on, no thousands separator). */
+    /** A size in bytes as people read it counted in powers of 1,024 (KiB, MiB; one decimal from a KiB on, no thousands separator). */
     size: (m: Message, bytes: number) => {
       const one = (n: number): string =>
         formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });

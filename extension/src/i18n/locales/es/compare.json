@@ -53,8 +53,8 @@
       "many": "{count} bytes",
       "other": "{count} bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB",
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB",
     "utf16": "es texto UTF-16; solo se lee UTF-8",
     "binary": "parece un archivo binario",
     "notUtf8": "no es texto UTF-8; solo se lee UTF-8",

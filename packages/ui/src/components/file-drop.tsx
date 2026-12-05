@@ -4,7 +4,7 @@
  * Neither needs a permission. Files are handed over as they are; reading them is the tool's (`File.arrayBuffer()`).
  *
  *   <FileDrop onFiles={([file]) => open(file)} />
- *   <FileDrop onFiles={…} label="Drop an image here or" accept="image/*">{file && `${file.name} — 4.2 MB`}</FileDrop>
+ *   <FileDrop onFiles={…} label="Drop an image here or" accept="image/*">{file && `${file.name} — 4.2 MiB`}</FileDrop>
  *
  * One file unless `multiple`; a drop of several when one is expected hands over the first. Children go under the line
  * (the chosen file's name and size, progress, Cancel).

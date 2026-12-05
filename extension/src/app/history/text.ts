@@ -16,7 +16,7 @@ const entries = (m: Message, count: number): string => m.at('entries', { count }
 
 export const HISTORY_TEXT = textOf(area, {
   /** `size`: the number already written (./format.ts `formatBytes`). */
-  size: (m: Message, unit: 'B' | 'KB' | 'MB' | 'GB', size: string) => m.sub(unit, { size }),
+  size: (m: Message, unit: 'B' | 'KiB' | 'MiB' | 'GiB', size: string) => m.sub(unit, { size }),
   deleted: (m: Message, records: number, size: string) => m({ entries: entries(m, records), size }),
   exported: (m: Message, records: number, size: string) => m({ entries: entries(m, records), size }),
   count: (m: Message, records: number, size: string, filtered: boolean) =>

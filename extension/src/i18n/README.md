@@ -19,7 +19,8 @@ keys. The translations are working ones, made from working English texts that th
 | Numbers, dates, lists                                           | `format.ts` (`Intl`, the current language)                                                                |
 | How a page picks its language (seam `LanguageSource`)           | `choice.ts`, `browserLanguage.ts` (default), `sourceOnly.ts`, root `index.ts`                             |
 | Picking it before the first render, the person's choice         | `boot.ts`; the choice — `choose.ts`, drawn in Settings → General → Language                               |
-| The checks                                                      | `locales.test.ts` (keys, parameters, plural forms of every catalogue), `manifestLocales.test.ts`          |
+| The checks                                                      | `locales.test.ts` (keys, parameters, plural forms of every catalogue; no size in KB / MB / GB), `manifestLocales.test.ts` |
+| Sizes                                                           | counted in powers of 1,024 everywhere in the shell, so written KiB, MiB, GiB (КиБ, Kio …): `app/history/format.ts`, `app/projects/text.ts` `size`, `compare/files.ts` `formatBytes` |
 
 ## How a page picks its language
 

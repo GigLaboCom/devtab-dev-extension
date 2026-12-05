@@ -3,9 +3,9 @@
   "hint": "What your tools kept in this browser. It never leaves it, except in a file you export.",
   "size": {
     "B": "{size} B",
-    "KB": "{size} KB",
-    "MB": "{size} MB",
-    "GB": "{size} GB"
+    "KiB": "{size} KiB",
+    "MiB": "{size} MiB",
+    "GiB": "{size} GiB"
   },
   "entries": {
     "one": "{count} entry",
@@ -77,9 +77,9 @@
     },
     "sizes": {
       "all": "Any size",
-      "10k": "Over 10 KB",
-      "100k": "Over 100 KB",
-      "1m": "Over 1 MB"
+      "10k": "Over 10 KiB",
+      "100k": "Over 100 KiB",
+      "1m": "Over 1 MiB"
     }
   },
   "list": {

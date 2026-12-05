@@ -124,7 +124,7 @@ describe('Settings → Projects & Companion', () => {
     expect(text('paused')).toContain('Not paused.');
     expect(text('environment')).toContain('Not captured yet');
     expect(text('environment')).toContain('devtab env capture');
-    expect(text('limits')).toMatch(/A file of up to [\d.]+ MB opens in the editor\./);
+    expect(text('limits')).toMatch(/A file of up to [\d.]+ MiB opens in the editor\./);
     expect(line('problems')).toBeNull();
     // What the companion decides has no switch, no field, no choice: commands to copy only.
     expect(
@@ -256,7 +256,7 @@ describe('Settings → Projects & Companion', () => {
     expect(sync.getAttribute('data-on')).toBe('false');
     expect(within(disk).getByRole('switch', { name: 'Sync with the disk (companion)' })).toBeTruthy();
     expect(disk.textContent).toContain('Files in the companion’s folder of scratches on this computer.');
-    expect(sync.textContent).toContain('About 96.0 KB for all scratches together');
+    expect(sync.textContent).toContain('About 96.0 KiB for all scratches together');
     expect(document.querySelector('[data-scratches-here]')?.textContent).toBe(
       'Always kept in this browser profile: up to 200 scratches of up to 262,144 characters each.',
     );

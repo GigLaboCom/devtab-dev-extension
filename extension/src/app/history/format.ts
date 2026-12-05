@@ -2,7 +2,8 @@
 import { HISTORY_TEXT } from './text';
 import { formatDateTime, formatNumber } from '../../i18n/format';
 
-const UNITS = ['KB', 'MB', 'GB'] as const;
+/** Counted in powers of 1,024, so the units are KiB, MiB, GiB (never KB, MB, GB: those are powers of 1,000). */
+const UNITS = ['KiB', 'MiB', 'GiB'] as const;
 
 export const formatBytes = (n: number): string => {
   // No thousands separator, as the sizes were written before the words had languages.

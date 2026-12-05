@@ -513,8 +513,8 @@
   "failed": "Error: {message}",
   "size": {
     "bytes": "{size} B",
-    "kb": "{size} KB",
-    "mb": "{size} MB"
+    "kb": "{size} KiB",
+    "mb": "{size} MiB"
   },
   "durationMinutes": {
     "one": "{count} minuto",
@@ -596,7 +596,7 @@
     "paused": "La app complementaria ha pausado la escritura. Para reanudarla, ejecuta:",
     "binary": "Este es un archivo binario: la página no lo edita.",
     "tooLarge": "El texto es más grande de lo que acepta la app complementaria ({limit}).",
-    "textLimitDefault": "5 MB",
+    "textLimitDefault": "5 MiB",
     "tooManyFiles": "La carpeta contiene {size} archivos; la app complementaria mueve como máximo {limit} a la vez.",
     "exists": "Ya hay algo con ese nombre.",
     "staleHead": "El repositorio avanzó desde que se mostraron los cambios. La lista está actualizada; vuelve a marcarlos.",
