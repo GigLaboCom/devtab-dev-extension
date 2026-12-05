@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { toolLimits } from './tool-docs/limits.mjs';
+import { isYear, toolLimits } from './tool-docs/limits.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fromExtension = createRequire(join(ROOT, 'extension/package.json'));
@@ -902,7 +902,8 @@ h('Пределы инструментов (числа из их логики)')
 // The reader is shared with the tool documentation's facts (scripts/tool-docs/limits.mjs).
 const limits = tools.map(t => {
   const found = toolLimits(ROOT, t.id).map(
-    l => `${l.name} = ${l.value.toLocaleString('en-US')}${l.shared ? ` (общий \`${l.shared}\`)` : ''}`,
+    l =>
+      `${l.name} = ${isYear(l.name) ? l.value : l.value.toLocaleString('en-US')}${l.shared ? ` (общий \`${l.shared}\`)` : ''}`,
   );
   return [`\`${t.id}\``, found.join('<br>') || '—'];
 });
