@@ -77,6 +77,11 @@ const helpers = ({ sleep, logOf, open, frameOf, pageFrame, reach, moduleReady, l
     const now = await stateOf(page);
     return now.tabs[now.activeTab]?.panes ?? [];
   };
+  /** The shown tab's panes once there are `count` of them (the layout came back), else as they are. */
+  const panesWhen = async (page, count) => {
+    await until(async () => (await shownPanes(page)).length === count);
+    return shownPanes(page);
+  };
   const clickCanvas = async (page, fx = 0.25, fy = 0.5) => {
     const canvas = frameOf(page).locator('canvas');
     const box = await canvas.boundingBox();
@@ -133,6 +138,7 @@ const helpers = ({ sleep, logOf, open, frameOf, pageFrame, reach, moduleReady, l
     lines,
     lastLine,
     shownPanes,
+    panesWhen,
     clickCanvas,
     typeLine,
     methods,
@@ -200,7 +206,7 @@ export const runLayoutChecks = async deps => {
   let mark = logOf().length;
   await h.reload(page);
   const backAfterReload = await h.ready(page);
-  const panesAfterReload = backAfterReload ? await h.shownPanes(page) : [];
+  const panesAfterReload = backAfterReload ? await h.panesWhen(page, 2) : [];
   const helloAfterReload =
     backAfterReload &&
     (await h.until(async () => {
@@ -251,7 +257,7 @@ export const runLayoutChecks = async deps => {
   const adoptedReady = await h.ready(page);
   const restoredLine =
     adoptedReady && (await h.until(async () => (await h.lineText(page, 'restored')).includes(RESTORED)));
-  const adoptedPanes = adoptedReady ? await h.shownPanes(page) : [];
+  const adoptedPanes = adoptedReady ? await h.panesWhen(page, 2) : [];
   const adoptedHello =
     adoptedReady &&
     (await h.until(async () => (await Promise.all(adoptedPanes.map(p => helloCount(h, page, p)))).every(n => n === 1)));
@@ -303,7 +309,7 @@ export const runLayoutChecks = async deps => {
   mark = logOf().length;
   await h.reload(page);
   const goneReady = await h.ready(page);
-  const gonePanes = goneReady ? await h.shownPanes(page) : [];
+  const gonePanes = goneReady ? await h.panesWhen(page, 2) : [];
   await h.until(() => h.methods(mark, 'terminal.state').length > 0);
   await shoot(page, 'terminal-layout-04-gone.png');
   const quietBefore = h.methods(mark, 'terminal.attach').length + h.methods(mark, 'terminal.open').length;
