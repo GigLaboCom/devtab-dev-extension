@@ -76,12 +76,16 @@ tools:
     related:
       json:
         en: Format and validate the JSON first.
+        ru: Сначала отформатируйте и проверьте JSON.
       json-schema:
         en: Validate the JSON against a JSON Schema.
+        ru: Проверьте JSON по JSON Schema.
       json-csv:
         en: Turn a JSON array of matches into CSV.
+        ru: Превратите массив найденного в JSON в CSV.
       json-to-code:
         en: Generate types from the JSON.
+        ru: Сгенерируйте типы по JSON.
 
   # Encoding
   base64:
@@ -148,12 +152,16 @@ tools:
     related:
       url:
         en: Percent-encode text for a URL instead.
+        ru: Закодируйте текст для URL процентной записью.
       backslash-escape:
         en: Escape text for a JSON, JavaScript, Python or C string instead.
+        ru: Экранируйте текст для строки JSON, JavaScript, Python или C.
       html-preview:
         en: Render the HTML and see the result.
+        ru: Отрисуйте HTML и посмотрите результат.
       html-to-jsx:
         en: Convert the HTML to JSX for React.
+        ru: Преобразуйте HTML в JSX для React.
   backslash-escape:
     category: encoding
     related:
@@ -220,12 +228,16 @@ tools:
     related:
       json:
         en: Format and validate the JSON.
+        ru: Отформатируйте и проверьте JSON.
       yaml-json:
         en: Convert the JSON to YAML.
+        ru: Преобразуйте JSON в YAML.
       json-query:
         en: Pick the array out of a larger JSON with JSONPath.
+        ru: Выберите массив из большого JSON через JSONPath.
       lines:
         en: Sort, deduplicate and filter lines of text.
+        ru: Сортируйте, убирайте дубликаты и фильтруйте строки текста.
   json-to-code:
     category: converters
     related:
@@ -440,10 +452,13 @@ tools:
     related:
       html-preview:
         en: Render HTML with its styles.
+        ru: Отрисуйте HTML вместе со стилями.
       code-format:
         en: Format the Markdown.
+        ru: Отформатируйте Markdown.
       text-diff:
         en: Compare two versions side by side.
+        ru: Сравните две версии рядом.
   svg-to-css:
     category: web
     related:
@@ -472,12 +487,16 @@ tools:
     related:
       base64-image:
         en: Turn the image into a data URI.
+        ru: Превратите изображение в data URI.
       svg-to-css:
         en: An SVG straight into CSS as a data URI.
+        ru: SVG сразу в CSS как data URI.
       qr:
         en: Read a QR code from an image, or make one.
+        ru: Прочитайте QR-код с изображения или сделайте его.
       color:
         en: Convert a CSS colour and check contrast.
+        ru: Преобразуйте цвет CSS и проверьте контрастность.
 
   # Time & numbers
   unix-time:
@@ -584,10 +603,13 @@ tools:
     related:
       random-string:
         en: Random strings for test data.
+        ru: Случайные строки для тестовых данных.
       uuid:
         en: Ids for test records.
+        ru: Идентификаторы для тестовых записей.
       string-inspector:
         en: Count the words and characters of the text.
+        ru: Сосчитайте слова и знаки текста.
   qr:
     category: generators
     related:
