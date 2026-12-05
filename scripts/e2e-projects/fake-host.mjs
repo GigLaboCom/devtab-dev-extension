@@ -9,7 +9,7 @@
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
 //                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches", "completions",
 //                  "symbols", "symbolIndex", "indexing", "terminal": "off" | "watch" | "allow" | false,
-//                  "terminalLimits", "terminalPeerKnown" }
+//                  "terminalLimits", "terminalPeerKnown", "terminalShell": "echo" | "quiet" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },

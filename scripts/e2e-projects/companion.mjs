@@ -384,6 +384,7 @@ export const createCompanion = ({
   terminal = offered === 'all' ? 'allow' : false,
   terminalLimits = {},
   terminalPeerKnown = true,
+  terminalShell = 'echo',
   note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -2037,6 +2038,7 @@ export const createCompanion = ({
     position: terminal || 'off',
     peerKnown: terminalPeerKnown,
     limits: welcome.limits,
+    shell: terminalShell,
     projectOf,
     checkPath,
     isFolder: (id, path) => [...projectOf(id).files.keys()].some(f => f.startsWith(`${path}/`)),

@@ -16,13 +16,16 @@
 //   Enter after `title T`  `\r\n`, `ESC ] 0 ; T BEL` (the session's title becomes T), then `$ `
 //   Enter after anything   `\r\n$ `
 //
+// With `shell: 'quiet'` the stand-in says nothing at all — no prompt, no echo, no command — for the e2e of the
+// module's workspace, whose panes get a session each and must stay as the module drew them.
+//
 // The output of a session is kept as the companion keeps it: the last `terminalRingBytes` bytes with their offsets (an
 // attachment left behind them gets `skip`), sent in `output` frames of at most `terminalFrameBytes` bytes within the
 // attachment's credit (`terminalCreditBytes` ahead of what it acknowledged). What the e2e steers — the position from
 // the person's side, a restart, a session of the person (`devtab run`), a program's output and its exit — is what the
 // object returns besides `methods`.
 //
-//   terminalMethods({ error, now, position, peerKnown, limits, projectOf, checkPath, isFolder, changed, note })
+//   terminalMethods({ error, now, position, peerKnown, limits, shell, projectOf, checkPath, isFolder, changed, note })
 //
 // `changed()` is called after each change `terminal.changed` tells (the companion sends it to every connection);
 // `note(record)` gets what the fake host writes to its log: each acknowledgement and each input by its length, never the
@@ -122,6 +125,7 @@ export const terminalMethods = ({
   position: startPosition = 'allow',
   peerKnown = true,
   limits = TERMINAL_LIMITS,
+  shell = 'echo',
   projectOf = () => {
     throw error('not-found', 'no such project');
   },
@@ -303,6 +307,7 @@ export const terminalMethods = ({
 
   /** The bytes typed into a session: one write of everything they make, then the exit if one came. */
   const type = (session, bytes) => {
+    if (shell === 'quiet') return;
     const out = [];
     let exit = null;
     for (const b of bytes) {
@@ -445,7 +450,7 @@ export const terminalMethods = ({
       if (running().length >= limit('maxTerminalSessions'))
         throw error('too-many-sessions', 'too many terminal sessions run', { limit: limit('maxTerminalSessions') });
       const session = newSession('page', 'sh', params.columns, params.rows);
-      write(session, '$ ');
+      if (shell !== 'quiet') write(session, '$ ');
       after(changed);
       return { session: session.id, title: session.title };
     },
