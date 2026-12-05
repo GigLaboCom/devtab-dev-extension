@@ -217,6 +217,9 @@ test('the terminal rebuilds its module, runs its crates and its own step, and le
     'crates/terminal-core/src/lib.rs',
     'crates/terminal-wasm/build.sh',
     'packages/terminal-wasm/lib/host.ts',
+    'packages/terminal-wasm/manifest.json',
+    '.github/workflows/terminal-wasm.yml',
+    'scripts/fetch-ghostty-packages.sh',
   ]) {
     const p = plan(file);
     assert.deepEqual(p.full, [], file);

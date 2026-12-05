@@ -71,9 +71,11 @@ const EDITOR_NOTE =
   "the editor's Rust code changed: rebuild the module first (crates/review-wasm/build.sh) and run the crates' own tests";
 /**
  * The terminal module: its crates and its package. Only the terminal page loads it. Unlike the editor's, its build and
- * its crates' tests are part of the plan (the module is small enough to rebuild): `TERMINAL_COMMANDS`.
+ * its crates' tests are part of the plan (the module is small enough to rebuild): `TERMINAL_COMMANDS`. With them the CI
+ * job that builds the ready modules and the scripts it fetches Ghostty's sources with.
  */
-const TERMINAL_MODULE = /^crates\/terminal-[^/]+\/|^packages\/terminal-wasm\//;
+const TERMINAL_MODULE =
+  /^crates\/terminal-[^/]+\/|^packages\/terminal-wasm\/|^\.github\/workflows\/terminal-wasm\.yml$|^scripts\/fetch-ghostty-(source|packages)\.sh$/;
 /** The Rust workspace's own files (its manifest, lock, toolchain, licence policy): both modules, the editor's rule too. */
 const RUST_WORKSPACE = /^crates\/[^/]+$/;
 const TERMINAL_PACKAGE = '@extension/terminal-wasm';
@@ -311,6 +313,8 @@ export const planFor = (files, options = {}) => {
         packages.add(TERMINAL_PACKAGE);
         if (isTest(file)) continue;
       }
+      // The CI job is formatted like the other YAML and proved by what it runs.
+      if (file.startsWith('.github/')) plan.format.push(file);
       plan.terminalModule = true;
       plan.build = true;
       steps.add('terminal');

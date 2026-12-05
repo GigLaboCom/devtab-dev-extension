@@ -30,7 +30,10 @@
 #       code in one place, not a boundary: the permission holds for the whole origin, and the companion's supervisor
 #       is what protects (the companion's specification §8.7, S17)
 #   13  the modules, exactly these: outside grammars/ exactly two .wasm — the editor module, the one packages/review-wasm/pkg
-#       holds (sha256), and the terminal module terminal_wasm_bg.wasm, the one packages/terminal-wasm/pkg holds. The
+#       holds (sha256), and the terminal module terminal_wasm_bg.wasm, the ready module packages/terminal-wasm/manifest.json
+#       names (sha256) for the core the build ships: DEVTAB_VARIANT's terminalCore, else the manifest's default; the
+#       core packages/terminal-wasm/pkg/SOURCE names must be that one. A local build of the module (pkg/SOURCE:
+#       `release local`) passes only with TERMINAL_WASM_LOCAL=1, compared with packages/terminal-wasm/pkg, and warns. The
 #       editor module's JS (wasm-bindgen's `__wbindgen` without the terminal's mark) is loaded by the editor page only,
 #       the terminal module's (`__wbindgen` with `pane_feed`: its export's name, kept by the minifier because the JS calls
 #       it on the wasm's exports object) by the terminal page only; the main page and the popup load neither (D3: the
@@ -44,7 +47,7 @@
 #       a tree-sitter build also the tree-sitter runtime's and every grammar crate's it ships (built in or a file): the
 #       list made from the split table crates/review-wasm/grammars.json, each text as its package's licenses/ has it; and
 #       what the terminal module embeds beyond the editor's — packages/terminal-wasm/licenses/*.txt and the shipped
-#       core's licenses/<core>/ (the core packages/terminal-wasm/pkg/SOURCE names), each text as the package has it
+#       core's licenses/<core>/ (the core of Check 13), each text as the package has it
 #   15  the start route's initial load — what a new tab loads before its first paint: the boot scripts, the main page's
 #       script with its static imports, its stylesheet — stays within a byte budget, and loads none of the chunks the
 #       page imports lazily (the shell, the parts, the tools, the editor's theme files)
@@ -79,6 +82,7 @@
 # A build of another variant is checked with the DEVTAB_VARIANT it was made with:
 #   DEVTAB_VARIANT=highlighter:treeSitter scripts/validate-build.sh dist-tree-sitter   (pnpm validate:build:tree-sitter)
 #   DEVTAB_VARIANT=projects:noDemo scripts/validate-build.sh dist-no-demo              (pnpm validate:build:no-demo)
+#   DEVTAB_VARIANT=terminalCore:alacritty scripts/validate-build.sh dist                (after the same variant's pnpm build)
 
 set -u
 
@@ -164,11 +168,18 @@ POPUP_BUDGET=145000
 # probe's full module on Ghostty's core was 3 614 754 (docs: spikes/terminal-core, probe 9). Growing past it is a
 # decision: raise it here with the reason.
 TERMINAL_WASM_GZIP_BUDGET=3680000
-# The terminal module the build must ship and the core it was built with (packages/terminal-wasm/scripts/sync.sh puts
-# them there); its licences per core (Check 14).
+# The terminal module the build must ship: the ready module of the manifest for the core the build ships —
+# DEVTAB_VARIANT's terminalCore, else the manifest's default (Check 13) —, which packages/terminal-wasm/scripts/sync.sh
+# installed into pkg/ (pkg/SOURCE: its release, or `local`, and its core); its licences per core (Check 14).
+TERMINAL_MANIFEST="$ROOT/packages/terminal-wasm/manifest.json"
 TERMINAL_PKG="$ROOT/packages/terminal-wasm/pkg"
 TERMINAL_WASM="$TERMINAL_PKG/terminal_wasm_bg.wasm"
-TERMINAL_CORE="$(awk '$1 == "core" { print $2 }' "$TERMINAL_PKG/SOURCE" 2>/dev/null)"
+TERMINAL_CORE="$(tr ',' '\n' <<<"${DEVTAB_VARIANT:-}" | awk -F: '$1 == "terminalCore" { print $2 }')"
+[ -n "$TERMINAL_CORE" ] || TERMINAL_CORE="$(jq -r '.default // empty' "$TERMINAL_MANIFEST" 2>/dev/null)"
+TERMINAL_RELEASE="$(jq -r --arg core "$TERMINAL_CORE" '.modules[$core].release // empty' "$TERMINAL_MANIFEST" 2>/dev/null)"
+TERMINAL_MANIFEST_SHA="$(jq -r --arg core "$TERMINAL_CORE" '.modules[$core].files["terminal_wasm_bg.wasm"].sha256 // empty' "$TERMINAL_MANIFEST" 2>/dev/null)"
+TERMINAL_INSTALLED_CORE="$(awk '$1 == "core" { print $2 }' "$TERMINAL_PKG/SOURCE" 2>/dev/null)"
+TERMINAL_INSTALLED_RELEASE="$(awk '$1 == "release" { print $2 }' "$TERMINAL_PKG/SOURCE" 2>/dev/null)"
 TERMINAL_LICENSES="$ROOT/packages/terminal-wasm/licenses"
 # The editor's highlighter and the module the build must ship (packages/review-wasm/scripts/sync.sh puts it there); for
 # the mixed tree-sitter build, also its grammar files and the licences they need (scripts/highlighter-config.mjs).
@@ -875,12 +886,26 @@ elif [ ! -f "$REVIEW_WASM" ]; then
 elif [ "$(sha256 "$EDITOR_SHIPPED")" != "$(sha256 "$REVIEW_WASM")" ]; then
     WASM_ERRORS+=("${EDITOR_SHIPPED#"$INSPECT_DIR"/} is not ${REVIEW_WASM#"$ROOT"/}")
 fi
+# The terminal's: the manifest's module for the core the build ships, installed as such — or a local build, only when
+# asked for.
+TERMINAL_PINNED="${TERMINAL_MANIFEST#"$ROOT"/}, release $TERMINAL_RELEASE"
 if [ -z "$TERMINAL_SHIPPED" ]; then
     WASM_ERRORS+=("no terminal module (terminal_wasm_bg*.wasm) shipped")
-elif [ ! -f "$TERMINAL_WASM" ]; then
-    WASM_ERRORS+=("$TERMINAL_WASM is missing — cannot compare (run: pnpm --filter @extension/terminal-wasm ready)")
-elif [ "$(sha256 "$TERMINAL_SHIPPED")" != "$(sha256 "$TERMINAL_WASM")" ]; then
-    WASM_ERRORS+=("${TERMINAL_SHIPPED#"$INSPECT_DIR"/} is not ${TERMINAL_WASM#"$ROOT"/}")
+elif [ -z "$TERMINAL_MANIFEST_SHA" ]; then
+    WASM_ERRORS+=("${TERMINAL_MANIFEST#"$ROOT"/} has no module of core '$TERMINAL_CORE' (DEVTAB_VARIANT=${DEVTAB_VARIANT:-})")
+elif [ ! -f "$TERMINAL_WASM" ] || [ "$TERMINAL_INSTALLED_CORE" != "$TERMINAL_CORE" ]; then
+    WASM_ERRORS+=("${TERMINAL_PKG#"$ROOT"/} holds core '${TERMINAL_INSTALLED_CORE}', the build ships core $TERMINAL_CORE (run: [DEVTAB_VARIANT=terminalCore:<core>] pnpm --filter @extension/terminal-wasm ready)")
+elif [ "$TERMINAL_INSTALLED_RELEASE" = local ]; then
+    if [ "${TERMINAL_WASM_LOCAL:-}" = 1 ]; then
+        warn "the terminal module is a local build (pkg/SOURCE: release local; TERMINAL_WASM_LOCAL=1): compared with ${TERMINAL_PKG#"$ROOT"/}, not with the manifest — not a build to publish"
+        TERMINAL_PINNED="${TERMINAL_PKG#"$ROOT"/}, a local build"
+        [ "$(sha256 "$TERMINAL_SHIPPED")" = "$(sha256 "$TERMINAL_WASM")" ] \
+            || WASM_ERRORS+=("${TERMINAL_SHIPPED#"$INSPECT_DIR"/} is not ${TERMINAL_WASM#"$ROOT"/}")
+    else
+        WASM_ERRORS+=("${TERMINAL_PKG#"$ROOT"/} holds a local build of the terminal module (pkg/SOURCE: release local): install the manifest's (pnpm --filter @extension/terminal-wasm ready), or check a local build with TERMINAL_WASM_LOCAL=1")
+    fi
+elif [ "$(sha256 "$TERMINAL_SHIPPED")" != "$TERMINAL_MANIFEST_SHA" ]; then
+    WASM_ERRORS+=("${TERMINAL_SHIPPED#"$INSPECT_DIR"/} is not the module ${TERMINAL_MANIFEST#"$ROOT"/} names for core $TERMINAL_CORE ($TERMINAL_MANIFEST_SHA)")
 fi
 # The modules' JS: wasm-bindgen's glue, the terminal's told apart by its export `pane_feed` (the JS calls it on the
 # wasm's exports object, a property name the minifier keeps).
@@ -913,7 +938,7 @@ if [ ${#WASM_ERRORS[@]} -gt 0 ]; then
     fail "modules:"
     printf '  - %s\n' "${WASM_ERRORS[@]}"
 else
-    pass "two wasm — the editor's ($(wc -c < "$EDITOR_SHIPPED" | tr -d ' ') bytes, sha256 as ${REVIEW_PKG#"$ROOT"/}) only in the editor page, the terminal's ($(wc -c < "$TERMINAL_SHIPPED" | tr -d ' ') bytes, core $TERMINAL_CORE, sha256 as ${TERMINAL_PKG#"$ROOT"/}) only in the terminal page$GRAMMARS_NOTE"
+    pass "two wasm — the editor's ($(wc -c < "$EDITOR_SHIPPED" | tr -d ' ') bytes, sha256 as ${REVIEW_PKG#"$ROOT"/}) only in the editor page, the terminal's ($(wc -c < "$TERMINAL_SHIPPED" | tr -d ' ') bytes, core $TERMINAL_CORE, sha256 as $TERMINAL_PINNED) only in the terminal page$GRAMMARS_NOTE"
 fi
 
 # Check 14: licences of what the modules embed
@@ -925,7 +950,7 @@ done
 # The terminal module's: what every terminal module embeds beyond the editor's and what the shipped core embeds.
 TERMINAL_LICENCE_FILES=()
 if [ -z "$TERMINAL_CORE" ] || [ ! -d "$TERMINAL_LICENSES/$TERMINAL_CORE" ]; then
-    MISSING_LICENSES+=("the terminal core's licences (packages/terminal-wasm/pkg/SOURCE names core '${TERMINAL_CORE}'; run: pnpm --filter @extension/terminal-wasm ready)")
+    MISSING_LICENSES+=("the terminal core's licences (packages/terminal-wasm/licenses/${TERMINAL_CORE} for the core '${TERMINAL_CORE}' the build ships)")
 else
     for f in "$TERMINAL_LICENSES"/*.txt "$TERMINAL_LICENSES/$TERMINAL_CORE"/*.txt; do
         [ -e "$f" ] || continue
