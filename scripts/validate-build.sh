@@ -152,6 +152,10 @@ PLAN_SOURCE="$(jq -r '.planSource' <<<"$LICENCE_JSON")"
 # The keys the store build trusts, pinned (Check 17, part 2): a change of the keys changes this line too. Until the
 # licence server exists the list is empty — this is the sha256 of `[]`.
 LICENCE_KEYS_SHA256='4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'  # gitleaks:allow — the sha256 of a public list of public keys, not a key
+# The size budgets below (Checks 15, 16 and 22) are guards against growing unnoticed, not hard limits. When a change
+# needs more, the budget is raised here in the same change to what was measured plus up to 30 %, rounded up, with the
+# reason in its comment; that room is fine. The terminal module's budget is for Ghostty's core, the default one; the
+# other core (alacritty_terminal) is smaller and its size is not tracked.
 # What a new tab loads before its first paint (Check 15), in bytes: JS + CSS + the boot scripts, fonts aside. Measured
 # 466 353 at the start (docs/decisions.md D16: 20 opens, first paint 52 ms median in Chrome for Testing); the budget is
 # that plus about 10 %. Growing past it is a decision: raise it here with the reason.
