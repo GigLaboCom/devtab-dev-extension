@@ -19,7 +19,9 @@
  *                              matched); .kit-settings-tabbed > .kit-settings-tabs (the tablist, scrolled sideways at
  *                              a narrow width) and a .kit-settings panel; [data-found] — a setting the search opened,
  *                              marked for a moment; .kit-settings-commands of .kit-settings-command (a `devtab` command
- *                              with its copy button) in Settings → Projects & Companion; Settings →
+ *                              with its copy button) in Settings → Projects & Companion; .kit-settings-choices of
+ *                              .kit-settings-choice (a radio button with a title and a line, [data-disabled]) in
+ *                              Settings → Terminal; Settings →
  *                              Editor (D39): .kit-editor-settings-select (a value's Select), .kit-editor-language (a
  *                              language's row) > .kit-editor-language-controls of .kit-editor-language-select; the
  *                              profiles (Pro): .kit-editor-profiles of .kit-editor-profile rows
@@ -452,6 +454,35 @@
     background: var(--muted);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
+  }
+
+  /* Choices that need a line each, as radio buttons (Settings → Terminal: the position, what closing does). */
+  .kit-settings-choices {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    margin: calc(var(--spacing) * 1) 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .kit-settings-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2.5);
+  }
+
+  .kit-settings-choice > input[type='radio'] {
+    flex-shrink: 0;
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+    margin: calc(var(--spacing) * 0.5) 0 0;
+    accent-color: var(--primary);
+  }
+
+  .kit-settings-choice[data-disabled] {
+    color: var(--muted-foreground);
   }
 
   /* «Compare code»: a toolbar and the two-editor view filling the rest. The bars stand next to the wasm editor, so they
