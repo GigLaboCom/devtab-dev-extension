@@ -1,4 +1,7 @@
 // The types of ./companion.mjs, for the extension's unit tests that run against it.
+import type { ScriptedTerminal, TerminalPosition } from './terminalMethods.mjs';
+
+export type { ScriptedTerminal, TerminalPosition };
 export declare const MAX_FRAME_BYTES: number;
 export declare const MAX_TEXT_BYTES: number;
 export declare const METHODS: string[];
@@ -12,6 +15,7 @@ export declare const SCRATCH_METHODS: string[];
 export declare const GIT_HISTORY_METHODS: string[];
 export declare const BRANCH_METHODS: string[];
 export declare const SYMBOL_METHODS: string[];
+export declare const TERMINAL_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
 export declare const HOSTILE_STRINGS: Record<'name' | 'branch' | 'file' | 'label' | 'line', string>;
 
@@ -82,6 +86,17 @@ export interface ScriptedCompanion {
     activity: { visible: boolean; focusedAt: number | null }[];
     files: Map<string, { text: string; saves: number }>;
   };
+  /** The person moves the terminal's position (`devtab terminal`): `terminal.changed` and what the move ends. */
+  terminalPosition(position: TerminalPosition): { changed: boolean; ended: number };
+  /** The companion started again: every terminal session is gone (the caller closes the connection). */
+  terminalRestart(): void;
+  /** A session of the person (`devtab run`) with this output so far; its id. Refused in `off`. */
+  personSession(spec?: { title?: string; text?: string; columns?: number; rows?: number }): string;
+  /** A terminal session's program writes this. */
+  terminalOutput(session: string, text: string): void;
+  /** A terminal session's program exits with this code. */
+  terminalExit(session: string, code?: number): void;
+  terminal: ScriptedTerminal;
 }
 
 /** A declaration of the scripted server's index (D64), as `symbols.find` answers it. */
@@ -190,4 +205,12 @@ export declare const createCompanion: (options?: {
   branches?: boolean;
   /** A switch takes `mode: smart | force` (D78); false: a companion before it. Default true. */
   checkoutModes?: boolean;
+  /** The terminal's position as it starts; false: a companion before the terminal. Default: 'allow' with `methods: 'all'`. */
+  terminal?: TerminalPosition | false;
+  /** Terminal limits that replace the contract's (`terminalCreditBytes`, say). */
+  terminalLimits?: Record<string, number>;
+  /** False: the companion cannot tell that the caller is not sandboxed. */
+  terminalPeerKnown?: boolean;
+  /** What the fake host writes to its log: acknowledgements, inputs by their length, changes of the position. */
+  note?: (record: Record<string, unknown>) => void;
 }) => ScriptedCompanion;
