@@ -3,7 +3,18 @@
 // (Chrome's own encoder).
 /* global document, window, getComputedStyle, createImageBitmap -- the composition page's own script */
 
-import { buildTimeline, cameraAt, captionAt, FILM, outlinesAt, pointerAt, region, ringsAt } from './timeline.mjs';
+import {
+  buildTimeline,
+  cameraAt,
+  cameraMovingAt,
+  captionAt,
+  FILM,
+  OUTLINE_GAP,
+  outlinesAt,
+  pointerAt,
+  region,
+  ringsAt,
+} from './timeline.mjs';
 
 const canvas = document.getElementById('stage');
 const g = canvas.getContext('2d');
@@ -114,7 +125,7 @@ const draw = async (f, { pointer = true, caption = true, outline = true, title =
   // The outline of the step's target.
   if (outline)
     for (const o of outlinesAt(timeline, n)) {
-      const gap = 6;
+      const gap = OUTLINE_GAP;
       const q = at(o.box.x - gap, o.box.y - gap);
       g.save();
       g.globalAlpha = o.opacity;
@@ -143,8 +154,11 @@ const draw = async (f, { pointer = true, caption = true, outline = true, title =
   g.fillRect(0, fadeTo, FILM.width, FILM.height - fadeTo);
 
   // The pointer and its clicks.
+  let rings = 0;
+  let pointerMoving = false;
   if (pointer) {
     for (const ring of ringsAt(timeline, n)) {
+      rings++;
       const q = at(ring.x, ring.y);
       g.save();
       g.globalAlpha = 1 - ring.t;
@@ -159,6 +173,8 @@ const draw = async (f, { pointer = true, caption = true, outline = true, title =
     if (pt) {
       const q = at(pt.x, pt.y);
       drawPointer(q.x, q.y, pt.opacity);
+      const before = pointerAt(timeline, n - 1);
+      pointerMoving = !before || before.x !== pt.x || before.y !== pt.y || before.opacity !== pt.opacity;
     }
   }
 
@@ -172,7 +188,14 @@ const draw = async (f, { pointer = true, caption = true, outline = true, title =
     captionEl.classList.toggle('title', !!c.title);
     captionEl.style.opacity = String(c.opacity);
   }
-  return { frame: n, caption: c?.text ?? null };
+  // What was drawn, for the render's checks of the poster: rings, a pointer on its way, a camera between two places.
+  return {
+    frame: n,
+    caption: c?.text ?? null,
+    rings,
+    pointerMoving,
+    cameraMoving: step === null && cameraMovingAt(timeline, n),
+  };
 };
 
 /** The caption's lines and box as drawn now: for the render's checks. */

@@ -9,14 +9,18 @@
 // Out, per tool, tour and language (a name carries the hash of its content: a published file is never overwritten):
 //   <out>/<id>/<tour>.<code>.<hash>.mp4          H.264, 1600×1000, 30 a second, no sound, +faststart
 //   <out>/<id>/<tour>.<code>.<hash>.vtt          the captions as subtitles, the same words and times
-//   <out>/<id>/<tour>.<code>.poster.<hash>.webp  the poster: the frame of params.demo.poster with the tour's title, no pointer
+//   <out>/<id>/<tour>.<code>.poster.<hash>.webp  the poster: params.demo.poster's last frame, the title, no pointer
 //   <out>/media.json                             the list: every file's sha256, size, duration, and what it was made from
-//   <out>/index.html                             a page to watch them on this machine
+//   <out>/index.html                             a page to watch them on this machine: numbered, with contents
 //
 // Before anything is encoded the checks, in code: the documentation passes scripts/tool-docs.mjs's checks; every step of
-// the tour reaches what it expects; each caption is drawn in the product's own face (Chrome's report of the fonts it
-// used), in at most two lines, inside the frame, not cut; the film lasts 10–25 seconds. A film that fails them is not
-// written; the films that pass are, and the run ends with exit 1 and the list of what failed.
+// the tour reaches what it expects, and it still holds on the step's last frame (checkResults); on every frame each
+// outline lies on the box its part has in that frame's picture (timeline.mjs's checkOutlines: a target the action moved
+// is followed, not left behind), and while fully shown stays inside the window's view and above the caption's band;
+// each caption is drawn in the product's own face (Chrome's report of the fonts it used), in at most two lines, inside
+// the frame, not cut; the poster (the shot step's last frame) has no click ring, no pointer on its way, no camera
+// between two places and the page at rest; the film lasts 10–25 seconds. A film that fails them is not written; the films that pass are, and the run ends with exit 1 and
+// the list of what failed.
 //
 // Usage: node scripts/tool-docs/media/render.mjs [<dist>] [--only=<id>,…] [--langs=<code>,…] [--out=<dir>] [--repeat=2]
 //   <dist>     the built extension, the free edition: DEVTAB_VARIANT=edition:fixedFree with DEVTAB_OUT_DIR (default
@@ -43,7 +47,7 @@ import {
   tourHash,
 } from '../lib.mjs';
 import { captureTour, freeHistoryLine } from './capture.mjs';
-import { buildTimeline, FILM, webvtt } from './timeline.mjs';
+import { buildTimeline, checkOutlines, checkResults, FILM, webvtt } from './timeline.mjs';
 
 const HERE = resolve(ROOT, 'scripts/tool-docs/media');
 const ORIGIN = 'https://tool-docs.media.invalid';
@@ -121,6 +125,10 @@ const compose = async ({ browser, cues, captions, frames, posterFrame, posterSte
     const seconds = info.frames / FILM.fps;
     if (seconds < SECONDS[0] || seconds > SECONDS[1])
       problems.push(`the film lasts ${seconds.toFixed(1)} s (${SECONDS[0]}–${SECONDS[1]} s)`);
+    // Every outline on the box its part has in that frame's picture.
+    problems.push(...checkOutlines(cues, buildTimeline(cues, captions)));
+    // The frame each step ends on shows what the step expected.
+    problems.push(...checkResults(cues));
 
     // The checks of the captions, each in the middle of its time.
     const cdp = await ctx.newCDPSession(page);
@@ -171,7 +179,17 @@ const compose = async ({ browser, cues, captions, frames, posterFrame, posterSte
     }
     ffmpeg.stdin.end();
     await done;
-    await page.evaluate(([n, step]) => window.TD.posterFrame(n, step), [posterFrame, posterStep]);
+    // The poster: no ring, no pointer on its way, no camera between two places, and the page at rest (its picture the
+    // same as the frame before).
+    const drawn = await page.evaluate(([n, step]) => window.TD.posterFrame(n, step), [posterFrame, posterStep]);
+    const posterProblems = [
+      drawn.rings ? `${drawn.rings} click ring(s)` : null,
+      drawn.pointerMoving ? 'a pointer on its way' : null,
+      drawn.cameraMoving ? 'the camera between two places' : null,
+      posterFrame > 0 && cues.frames[posterFrame] !== cues.frames[posterFrame - 1] ? 'the page still changing' : null,
+    ].filter(Boolean);
+    if (posterProblems.length)
+      return { problems: [`the poster (frame ${posterFrame}) shows ${posterProblems.join(', ')}`] };
     const shot = (await page.screenshot({ type: 'png' })).toString('base64');
     const posterUrl = await page.evaluate(b => window.TD.webp(b), shot);
     const poster = Buffer.from(posterUrl.slice(posterUrl.indexOf(',') + 1), 'base64');
@@ -202,14 +220,24 @@ const buildOf = dist => {
   };
 };
 
-const viewer = media => {
+/**
+ * The page to watch the films on: numbered 1…N in the list's order (media.json's, by key), each film a section `#fN`
+ * whose heading carries its number, and on top a numbered contents — the film, what it shows (its first caption, the
+ * tour's title) and its length — linking to the sections.
+ */
+export const viewer = media => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const rows = Object.entries(media.films)
+  const films = Object.entries(media.films);
+  const size = f => `${f.seconds.toFixed(1)} s · ${(f.mp4.bytes / 1024).toFixed(0)} KB`;
+  const contents = films
     .map(
-      ([
-        key,
-        f,
-      ]) => `<section><h2>${esc(key)}</h2><p>${f.seconds.toFixed(1)} s · ${(f.mp4.bytes / 1024).toFixed(0)} KB</p>
+      ([key, f], i) =>
+        `<li><a href="#f${i + 1}">${esc(key)}</a> — ${esc(f.captions[0] ?? '')} <span>(${esc(size(f))})</span></li>`,
+    )
+    .join('');
+  const rows = films
+    .map(
+      ([key, f], i) => `<section id="f${i + 1}"><h2>${i + 1}. ${esc(key)}</h2><p>${esc(size(f))}</p>
 <video controls preload="metadata" poster="${esc(f.poster.file)}" src="${esc(f.mp4.file)}" width="800" height="500">
 <track kind="subtitles" srclang="${esc(f.language)}" src="${esc(f.vtt.file)}" label="${esc(f.language)}"></video>
 <ol>${f.captions.map(c => `<li>${esc(c)}</li>`).join('')}</ol></section>`,
@@ -219,8 +247,9 @@ const viewer = media => {
 <html><head><meta charset="utf-8"><title>Tool films</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;margin:24px auto;max-width:860px;padding:0 16px;color:#1b1f27;background:#f6f7f9}
 section{background:#fff;border-radius:12px;padding:16px 20px;margin:0 0 20px;box-shadow:0 1px 3px #0002}
-h2{margin:0 0 4px;font-size:18px}p{margin:0 0 10px;color:#5b6270}video{width:100%;height:auto;border-radius:8px;background:#000}</style>
+h2{margin:0 0 4px;font-size:18px}p{margin:0 0 10px;color:#5b6270}video{width:100%;height:auto;border-radius:8px;background:#000}.toc{background:#fff;border-radius:12px;padding:16px 20px 16px 48px;box-shadow:0 1px 3px #0002}.toc span{color:#5b6270}a{color:#1d5fd1}</style>
 </head><body><h1>Tool films</h1><p>Made by ${esc(media.generator)} from extension ${esc(media.build.version)} (${esc(media.build.commit.slice(0, 7))}), the free edition.</p>
+<ol class="toc">${contents}</ol>
 ${rows}
 </body></html>
 `;
@@ -370,7 +399,8 @@ const main = async () => {
           }
           const captured = Date.now();
           const posterStep = cues.steps.find(s => s.shot === demo.poster);
-          const posterFrame = Math.min(posterStep.end - 1, posterStep.result + 24);
+          // the step's last frame: the result at rest (checkResults holds it there), the pointer and the camera still
+          const posterFrame = posterStep.end - 1;
           const film = await compose({
             browser,
             cues,
