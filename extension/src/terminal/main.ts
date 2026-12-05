@@ -2,17 +2,27 @@
  * The terminal page (the Terminal section's iframe from step 13; opened by its address it works alone): starts the
  * terminal module on its canvas, in the page's theme, and takes the placeholder away once the module has painted its
  * first frame. It follows the theme through chrome.storage itself: a new theme reaches the module as its palette, without
- * a reload. Sessions, keys and the section come with later steps.
+ * a reload. In the section it loads the module only for the workspace (./section.tsx: the section's states, its messages,
+ * `terminalLastSeen`); opened by its address it is the same page with no section to speak to. Sessions and keys come
+ * with later steps.
  */
 import './terminal.css';
+import { terminalBehaviors } from './behaviors';
+import { terminalConnection } from './connection';
 import { FALLBACK_PALETTE, paletteFor } from './palette';
+import { startSection } from './section';
 import { TERMINAL_TEXT } from './text';
 import { createDebug } from '@extension/logger';
 import { loadTerminalModule } from '@extension/terminal-wasm/host';
+import { editionSource } from '@src/edition';
+import { editionFor } from '@src/edition/inForce';
 import { startLanguage } from '@src/i18n/boot';
+import { whenTextReady } from '@src/i18n/text';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { isMac } from '@src/shared/keys';
+import { TERMINAL_LAST_SEEN_KEY } from '@src/shared/terminalProtocol';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
+import type { TerminalSection } from './section';
 import type { ModuleOptions, TerminalModule, TerminalPalette } from '@extension/terminal-wasm';
 
 const debug = createDebug('extension:terminal');
@@ -48,7 +58,10 @@ const options = (palette: TerminalPalette): ModuleOptions => ({
   boldIsBright: false,
 });
 
-const main = async (): Promise<void> => {
+/** The section's side of the page, once started (the module's events go to it). */
+let section: TerminalSection | null = null;
+
+const main = async (): Promise<TerminalModule> => {
   // The module loads while the theme is read; a theme changed after it started reaches it at once.
   const loading = loadTerminalModule();
   // watchTheme calls back with the theme before it resolves; the fallback only stands until then.
@@ -61,9 +74,46 @@ const main = async (): Promise<void> => {
   const module = await loading;
   module.start(options(live.palette), event => {
     if (event.name === 'ready') placeholder()?.setAttribute('hidden', '');
+    section?.onModuleEvent(event);
   });
   live.module = module;
   await language;
+  return module;
 };
 
-main().catch(error => debug.error('start the terminal', error));
+// ---- The Terminal section (step 13) -----------------------------------------------------------------------------
+// The page follows the companion's terminal over its own connection and shows the section's state; the module (main
+// above) starts the first time the workspace is shown. The stand-in states follow the theme too, without the module.
+void watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChanged, win: window }, ({ theme }) =>
+  applyTheme(document.documentElement, theme),
+).catch(error => debug.warn('follow the theme', error));
+const connection = terminalConnection();
+const edition = editionSource({ chrome });
+const parent = window.parent === window ? null : window.parent;
+void language
+  .then(() => whenTextReady())
+  .then(() => {
+    section = startSection({
+      backend: terminalBehaviors.backend(connection),
+      start: () => connection.start(),
+      switchInPage: {
+        current: () => editionFor(edition.current()).terminalSwitchInPage,
+        subscribe: listener => edition.subscribe(() => listener()),
+      },
+      startModule: () =>
+        main().catch(error => {
+          debug.error('start the terminal', error);
+          throw error;
+        }),
+      post: message => parent?.postMessage(message, location.origin),
+      keep: seen => void chrome.storage.local.set({ [TERMINAL_LAST_SEEN_KEY]: seen }),
+      write: text => navigator.clipboard.writeText(text),
+      root: document.getElementById('section')!,
+      win: window,
+      parent,
+      hidePlaceholder: () => placeholder()?.setAttribute('hidden', ''),
+      mac: isMac(),
+      warn: (what, error) => debug.warn(what, error),
+    });
+  })
+  .catch(error => debug.error('start the terminal section', error));

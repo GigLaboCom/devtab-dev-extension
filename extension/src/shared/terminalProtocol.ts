@@ -1,0 +1,117 @@
+/**
+ * Messages between the main page's Terminal section (app/sections/TerminalPage.tsx) and the terminal page in its iframe
+ * (src/terminal/; same origin: the extension's). Each side takes a message only from the other — the frame's window, or
+ * the parent — of its own origin, and only in the shapes below; anything else is dropped.
+ *
+ * The section tells the page where the address points (`terminal/route`: a tab of the workspace, or none), runs the
+ * terminal's commands of the palette and the main page's keys on it (`terminal/command`), says which of the main page's
+ * keys the page hands up instead of keeping (`terminal/keys`, the shell's `FrameKeys`) and gives it the keyboard when
+ * the section opens (`terminal/focus`). The page hands those keys up (`terminal/shortcut`), says the workspace's tab
+ * changed (`terminal/route`: the section shows it in the address without a new entry), that something happened while
+ * the Chrome tab is in the background (`terminal/attention`), asks the section to go to another place — Projects or a
+ * tab of Settings, nothing else (`terminal/navigate`) —, names the commands it offers now (`terminal/offers`) and says
+ * what it last learned of the companion (`terminal/seen`; it also keeps that in chrome.storage.local,
+ * `terminalLastSeen`, for the sidebar of every page).
+ *
+ * The address only shows (F6, D38): a tab number in it selects a tab, never opens a shell or names a folder.
+ */
+import type { TerminalOffer, TerminalPosition } from '../terminal/backend/types';
+import type { KeyChord } from './keys';
+
+export type { KeyChord };
+
+/** The terminal page: the Terminal section's iframe. */
+export const TERMINAL_PAGE = 'src/terminal/index.html';
+
+/** Main page → terminal page. */
+export type ToTerminal =
+  /** The address changed: the workspace's tab it names (1-based), or none. */
+  | { type: 'terminal/route'; tab: number | null }
+  /** A terminal command of the palette, or of a key pressed in the main page. */
+  | { type: 'terminal/command'; id: string }
+  /** The main page's keys the terminal page hands up instead of keeping. */
+  | { type: 'terminal/keys'; keys: KeyChord[] }
+  /** The section was opened: the page takes the keyboard. */
+  | { type: 'terminal/focus' };
+
+/** Terminal page → main page. */
+export type FromTerminal =
+  /** A key of the main page pressed in the terminal page. */
+  | { type: 'terminal/shortcut'; chord: KeyChord }
+  /** The workspace's tab changed (1-based), or there is none: the section shows it in the address. */
+  | { type: 'terminal/route'; tab: number | null }
+  /** New output or a bell while the Chrome tab is in the background, or no more. */
+  | { type: 'terminal/attention'; on: boolean }
+  /** Go to another place: one of `TERMINAL_NAVIGABLE` only. */
+  | { type: 'terminal/navigate'; hash: string }
+  /** The terminal commands (`terminal:…`) the page offers now. */
+  | { type: 'terminal/offers'; ids: string[] }
+  /** What the page last learned of the companion's terminal (also kept as `terminalLastSeen`). */
+  | ({ type: 'terminal/seen' } & TerminalLastSeen);
+
+/** The places the terminal page may send the section to; the section drops `terminal/navigate` to any other. */
+export const TERMINAL_NAVIGABLE: readonly string[] = ['#/projects', '#/settings/terminal', '#/settings/projects'];
+
+/** The key of chrome.storage.local the terminal page keeps what it last learned in. */
+export const TERMINAL_LAST_SEEN_KEY = 'terminalLastSeen';
+
+/** The terminal's position as the page last saw it (null: none known — no companion, or one without the terminal). */
+export interface TerminalLastSeen {
+  position: TerminalPosition | null;
+  offer: TerminalOffer;
+}
+
+const POSITIONS: readonly unknown[] = ['off', 'watch', 'allow'];
+const OFFERS: readonly unknown[] = ['none', 'old-companion', 'full'];
+
+const isObject = (data: unknown): data is Record<string, unknown> => typeof data === 'object' && data !== null;
+const isTab = (value: unknown): value is number | null =>
+  value === null || (Number.isInteger(value) && (value as number) >= 1);
+const isCommand = (value: unknown): value is string => typeof value === 'string' && value.startsWith('terminal:');
+const isChord = (value: unknown): value is KeyChord =>
+  isObject(value) &&
+  typeof value.key === 'string' &&
+  typeof value.mod === 'boolean' &&
+  typeof value.shift === 'boolean' &&
+  (value.code === undefined || typeof value.code === 'string') &&
+  (value.alt === undefined || typeof value.alt === 'boolean') &&
+  (value.other === undefined || typeof value.other === 'boolean');
+
+export const isTerminalLastSeen = (data: unknown): data is TerminalLastSeen =>
+  isObject(data) && (data.position === null || POSITIONS.includes(data.position)) && OFFERS.includes(data.offer);
+
+export const isToTerminal = (data: unknown): data is ToTerminal => {
+  if (!isObject(data)) return false;
+  switch (data.type) {
+    case 'terminal/route':
+      return isTab(data.tab);
+    case 'terminal/command':
+      return isCommand(data.id);
+    case 'terminal/keys':
+      return Array.isArray(data.keys) && data.keys.every(isChord);
+    case 'terminal/focus':
+      return true;
+    default:
+      return false;
+  }
+};
+
+export const isFromTerminal = (data: unknown): data is FromTerminal => {
+  if (!isObject(data)) return false;
+  switch (data.type) {
+    case 'terminal/shortcut':
+      return isChord(data.chord);
+    case 'terminal/route':
+      return isTab(data.tab);
+    case 'terminal/attention':
+      return typeof data.on === 'boolean';
+    case 'terminal/navigate':
+      return typeof data.hash === 'string';
+    case 'terminal/offers':
+      return Array.isArray(data.ids) && data.ids.every(isCommand);
+    case 'terminal/seen':
+      return isTerminalLastSeen(data);
+    default:
+      return false;
+  }
+};

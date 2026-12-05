@@ -2,5 +2,33 @@
   "layout": {
     "noRoom": "Not enough room in this tab for that layout."
   },
-  "loading": "Loading the terminal…"
+  "loading": "Loading the terminal…",
+  "section": {
+    "frameTitle": "Terminal",
+    "noCompanion": "The terminal runs in the DevTab.Dev Companion on your computer. Connect it in Projects to use the terminal.",
+    "openProjects": "Open Projects",
+    "oldCompanion": "This companion has no terminal yet. Update the companion to use it.",
+    "unsafePeer": "The companion can’t tell whether this connection comes from a sandbox, so the terminal is unavailable. Run {command} in a terminal.",
+    "off": "The terminal is off on this computer.",
+    "offAllow": "To allow it, run in a terminal:",
+    "offMenu": "or choose Allow the Terminal in the DevTab.Dev menu bar icon.",
+    "offWatch": "To only watch sessions you start yourself:",
+    "offWarning": "Allowed, the page can open shells on this computer and type into them as you.",
+    "allow": "Allow the terminal",
+    "allowMeans": "Allowed, this page can open shells on this computer and type into them as you. You can turn it off here at any time.",
+    "allowWatch": "Only watch sessions I start myself",
+    "allowAlso": "You can also use {command} in a terminal or the DevTab.Dev menu bar icon.",
+    "allowFailed": "Couldn’t allow the terminal: {reason}",
+    "turnOff": "Turn off",
+    "allowTyping": "Allow typing",
+    "turnOffQuestion": {
+      "one": "Turn the terminal off? {count} session the page opened will end.",
+      "other": "Turn the terminal off? {count} sessions the page opened will end."
+    },
+    "cancel": "Cancel",
+    "copy": "Copy",
+    "watchBanner": "Watch only — typing is off. Start a session to watch with {command} in your terminal.",
+    "watchEmpty": "No sessions to watch yet.",
+    "newTerminal": "New terminal"
+  }
 }

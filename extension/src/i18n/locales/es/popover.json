@@ -31,6 +31,11 @@
       "title": "Terminal layouts",
       "about": "The panes of a terminal tab arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
       "sentence": "Ready-made layouts of the terminal are part of Pro."
+    },
+    "terminalSwitchInPage": {
+      "title": "Switching the terminal on",
+      "about": "The terminal is allowed, or set to watch your sessions, from its section, without a command.",
+      "sentence": "Switching the terminal on from the page is part of Pro."
     }
   }
 }
