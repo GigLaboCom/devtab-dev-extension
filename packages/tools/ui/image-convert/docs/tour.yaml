@@ -26,7 +26,7 @@ tours:
           - at: doc:pane.results
             says: ui:messages.pressConvert
         shot: chosen
-        hold: 4500
+        hold: 3200
       - id: format
         do: choose
         at: ui:options.format
@@ -34,7 +34,7 @@ tours:
         expect:
           - at: ui:options.quality
             value: '80'
-        hold: 3500
+        hold: 2700
       - id: size
         do: choose
         at: ui:options.size
@@ -50,7 +50,7 @@ tours:
         expect:
           - at: ui:options.width
             value: '160'
-        hold: 4000
+        hold: 3900
       - id: convert
         do: click
         at:
@@ -68,7 +68,7 @@ tours:
             state: enabled
         focus: doc:pane.results
         shot: converted
-        hold: 5000
+        hold: 4600
   - id: icons
     steps:
       - id: task

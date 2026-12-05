@@ -1,8 +1,11 @@
 // The films' edit without a browser: the camera, the pointer, the outlines, the captions and the subtitles that
 // timeline.mjs computes from a capture's record, and the captions' words (render.mjs).
 import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { captionText } from './render.mjs';
+import { captionText, writeFilms } from './render.mjs';
 import {
   buildTimeline,
   cameraAt,
@@ -142,4 +145,54 @@ test('a caption is read without Markdown’s marks', () => {
     'Press Run, then Copy: see the docs.',
   );
   assert.equal(captionText('An *emphasis* and snake_case_words', 'en', {}), 'An emphasis and snake_case_words');
+});
+
+test('the films made are written next to the earlier ones, and a film made again replaces its own files', () => {
+  const out = mkdtempSync(join(tmpdir(), 'tool-films-'));
+  try {
+    // An earlier run: a film this run does not make (a failed one keeps its last good files), and json's old files.
+    mkdirSync(join(out, 'json'));
+    writeFileSync(join(out, 'json', 'main.en.000000000000.mp4'), 'old');
+    writeFileSync(join(out, 'json', 'main.ru.111111111111.mp4'), 'russian');
+    const file = name => ({ file: `uuid/${name}`, sha256: '2', bytes: 1 });
+    const earlier = {
+      ...{ tool: 'uuid', tour: 'main', language: 'en', seconds: 20, frames: 600, captions: ['Make five.'] },
+      ...{ mp4: file('main.en.2.mp4'), vtt: file('main.en.2.vtt'), poster: file('main.en.poster.2.webp') },
+    };
+    writeFileSync(join(out, 'media.json'), JSON.stringify({ films: { 'uuid/main/en': earlier } }));
+    const tour = { id: 'main', steps: [{ id: 'paste', shot: 'formatted' }] };
+    const result = {
+      id: 'json',
+      code: 'en',
+      key: 'json/main/en',
+      tour,
+      tours: { data: { env: {} }, fixtures: {} },
+      captions,
+      cues: { start: '2026-01-15T10:00:00.000Z', frames: ['abc.png'], steps: [{ shot: 'formatted', shotFrame: 0 }] },
+      film: {
+        mp4: Buffer.from('mp4'),
+        vtt: Buffer.from('WEBVTT\n'),
+        poster: Buffer.from('webp'),
+        frames: 300,
+        seconds: 10,
+      },
+    };
+    const build = { edition: 'free', version: '1.0.0', manifest: 'm', commit: 'c' };
+    const media = writeFilms({ out, results: [result], build, environment: { ffmpeg: 'f' } });
+
+    assert.deepEqual(Object.keys(media.films), ['json/main/en', 'uuid/main/en'], 'sorted, the earlier film kept');
+    assert.deepEqual(media.films['uuid/main/en'], earlier);
+    assert.equal(media.build, build);
+    const files = readdirSync(join(out, 'json')).sort();
+    assert.ok(!files.includes('main.en.000000000000.mp4'), 'json/main/en’s old file is gone');
+    assert.ok(files.includes('main.ru.111111111111.mp4'), 'another language’s file stays');
+    const mp4 = media.films['json/main/en'].mp4;
+    assert.match(mp4.file, /^json\/main\.en\.[0-9a-f]{12}\.mp4$/);
+    assert.equal(readFileSync(join(out, mp4.file), 'utf8'), 'mp4');
+    assert.deepEqual(media.films['json/main/en'].source.shots, { formatted: 'abc' });
+    assert.deepEqual(JSON.parse(readFileSync(join(out, 'media.json'), 'utf8')), JSON.parse(JSON.stringify(media)));
+    assert.ok(existsSync(join(out, 'index.html')));
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });

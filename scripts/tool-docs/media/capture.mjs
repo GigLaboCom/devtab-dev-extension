@@ -5,7 +5,10 @@
 //   (frames 2560×1600), the language's `locale` and `--lang` (the extension's own language setting stays `auto`), light,
 //   UTC, the page's clipboard replaced, the randomness seeded when the tour says so (scripts/e2e-tours.mjs's pageSetup).
 // - The page's clock is installed at the tour's `env.clock` and stands; each frame moves it 1/30 s and takes a
-//   screenshot. Nothing in the page moves on the machine's time, so two runs give the same frames.
+//   screenshot. Nothing in the page moves on the machine's time, so two runs give the same frames. With
+//   `env.clockStands` the page's time (Date) stays at `env.clock` for the whole film, as in the check, and only its
+//   timers and animations move by frames: for a tool whose output carries the time it was made (a UUID v7), so the
+//   tour's expectations are the check's, exactly.
 // - Every step does what the tour says, the same way as the check (scripts/e2e-tours.mjs: the target by the words of the
 //   run's language or its `data-doc` marker, exactly one and visible), and the film waits for each expectation by frames:
 //   between two frames the page is given turns (the clock standing) to finish what does not need the clock. An
@@ -90,6 +93,8 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
     await page.goto(`chrome-extension://${extension}/src/app/index.html#/tools/${id}`);
     await page.locator('[data-doc="page"]').waitFor({ timeout: 20_000 });
     await page.clock.pauseAt(start);
+    // The time of day stands, the timers still run: Playwright's fixed time moves only the clock's ticks.
+    if (env.clockStands) await page.clock.setFixedTime(start);
 
     // The edition in the picture: the host's history line says what the free edition says.
     const free = await until(page, async () => {
