@@ -87,6 +87,85 @@ for them.
 
 {{facts.newTab}}
 
+## Questions and answers {#faq}
+
+### Why does it say the format is not recognised? {#faq.unrecognised}
+
+{{ui:formats.auto}} looks only at the first bytes: gzip starts with `1f 8b`
+([RFC 1952, section 2](https://www.rfc-editor.org/rfc/rfc1952#section-2)), zlib with a two-byte header whose check
+holds ([RFC 1950, section 2](https://www.rfc-editor.org/rfc/rfc1950#section-2)), zstd with `28 b5 2f fd`
+([RFC 8878, section 3.1.1](https://www.rfc-editor.org/rfc/rfc8878#section-3.1.1)). Raw deflate and brotli start with
+no such bytes, so the tool says {{ui:errors.notRecognised}} Choose the format in {{ui:options.format}}. If the input is
+written the other way, the tool says {{ui:hints.base64}} or {{ui:hints.hex}}
+
+### What do H4sI, eJz and KLUv/ at the start mean? {#faq.prefixes}
+
+They are the first bytes of a format written in Base64. gzip's `1f 8b 08` becomes `H4sI`, zlib's usual header `78 9c`
+becomes `eJ`, as in `eJz…`, and zstd's `28 b5 2f fd` becomes `KLUv/`. Paste such a value with
+{{ui:options.inputEncoding}} on Base64 and {{ui:formats.auto}} finds the format.
+
+### What is the difference between gzip, zlib and raw deflate? {#faq.wrappers}
+
+All three hold the same deflate data ([RFC 1951](https://www.rfc-editor.org/rfc/rfc1951)). Raw deflate is that data
+alone. zlib adds a two-byte header and an Adler-32 checksum at the end
+([RFC 1950](https://www.rfc-editor.org/rfc/rfc1950#section-2)). gzip adds a longer header, which can carry a file name
+and a time, and a CRC-32 and the length at the end ([RFC 1952](https://www.rfc-editor.org/rfc/rfc1952#section-2)); the
+tool shows the header's fields under the result. The HTTP coding called `deflate` is zlib, not raw deflate
+([RFC 9110, section 8.4.1.2](https://www.rfc-editor.org/rfc/rfc9110#section-8.4.1.2)).
+
+### What do the error messages mean? {#faq.messages}
+
+- {{ui:errors.truncated}} zstd and brotli say it in their own words: {{ui:errors.zstdTruncated}}
+  {{ui:errors.brotliTruncated}}
+- {{ui:errors.gzipCrc}} {{ui:errors.gzipLength}} {{ui:errors.zlibAdler}} {{ui:errors.zstdChecksum}} The checksum
+  at the end is the format's own check that the data came through whole.
+- {{ui:errors.invalidDeflate}}
+- {{ui:errors.notGzip}} {{ui:errors.notZstd}} The format was chosen by hand, and the data starts otherwise.
+- A zlib stream may need a preset dictionary that is not part of the data; the tool names its id and cannot go on.
+- An error in the Base64 or the hex names the line and the column of the first wrong character.
+
+### Why did the decompression stop? {#faq.bomb}
+
+Small compressed data can unpack to an enormous result. The tool stops at {{facts.limits.MAX_OUTPUT}} bytes of output
+and says how much input gave that much output, and at what ratio, so a page never fills the memory. For the same
+reason it refuses a zstd frame that asks for a large window: {{ui:errors.zstdWindow}}
+
+### Why is the result shown in hex and not as text? {#faq.hex}
+
+The result is shown as text only when its bytes are valid UTF-8; otherwise it is hex, and a note says from which byte
+it is not text, or where a NUL byte is. {{ui:options.view}} shows it as text, hex or Base64 anyway. When the result is
+compressed data itself, a note says so and {{ui:buttons.decompressAgain}} opens it.
+
+### Can I choose the compression level? {#faq.level}
+
+For zstd, choose its {{ui:options.level}}, {{facts.defaults.zstdLevel}} by default; for brotli, its
+{{ui:options.quality}}, {{facts.defaults.brotliQuality}} by default. gzip, zlib and raw deflate are made by the
+browser's [CompressionStream](https://developer.mozilla.org/en-US/docs/Web/API/CompressionStream/CompressionStream), which takes
+no level. The same input always gives the same bytes: the gzip header carries no name and no time unless
+{{ui:options.keepName}} is on.
+
+### How large an input can it take? {#faq.limits}
+
+In the text field, up to {{facts.limits.MAX_TEXT_INPUT}} characters; above that the tool says
+{{ui:errors.textTooLarge}} A file has no such limit: it is read a piece at a time. The output stops at
+{{facts.limits.MAX_OUTPUT}} bytes. Brotli compression is the exception: {{ui:errors.brotliTooLarge}} Up to
+{{facts.limits.LIVE_INPUT}} characters the result follows every change; a larger input is worked on when you stop
+typing.
+
+### Is my data uploaded anywhere? {#faq.sent}
+
+No. The tool decompresses and compresses in the browser tab, in background workers; the zstd and brotli code is part of
+the tool, and its code makes no network request, so it works offline too. With Pro, the history keeps in this browser
+what you decompressed or compressed, the format, the options and the sizes, in clear: a master password does not
+encrypt them. An input over {{facts.limits.MAX_KEPT_INPUT}} bytes, a file's name and the result are never kept.
+
+### Which standards does it follow? {#faq.standards}
+
+[RFC 1951](https://www.rfc-editor.org/rfc/rfc1951) (deflate), [RFC 1950](https://www.rfc-editor.org/rfc/rfc1950)
+(zlib), [RFC 1952](https://www.rfc-editor.org/rfc/rfc1952) (gzip), [RFC 8878](https://www.rfc-editor.org/rfc/rfc8878)
+(zstd) and [RFC 7932](https://www.rfc-editor.org/rfc/rfc7932) (brotli). Several gzip members are decompressed one after
+another, and bytes after the end of the data are ignored with a note.
+
 ## Related tools {#related}
 
 {{facts.related}}
