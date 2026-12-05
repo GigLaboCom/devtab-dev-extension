@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "jwt",
-  "facts": "5feb50ccc51c7eb1",
+  "facts": "49d7cc3f22e1284f",
   "tours": {
     "main": {
       "source": "110e2147d674bbbc",
@@ -50,6 +50,10 @@
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
         },
+        "faq": {
+          "text": "9bd457b11f6d16f4",
+          "refs": "9c047c3cab7f7727"
+        },
         "related": {
           "text": "a80875a5ef6ed01d",
           "refs": "7f8b85dbb5bbf36c"
@@ -86,6 +90,10 @@
         "new-tab": {
           "text": "7695d015f1190e87",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "6ca6a06c7f0fba74",
+          "refs": "e2df980aa7a1f3e8"
         },
         "related": {
           "text": "228070ec3b187994",
