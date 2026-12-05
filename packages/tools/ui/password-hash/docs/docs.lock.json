@@ -2,6 +2,7 @@
   "version": 1,
   "tool": "password-hash",
   "facts": "44a1ab12da7391ae",
+  "links": "2b965ed1e44a2475",
   "tours": {
     "main": {
       "source": "41a40b9a9c082d4b",
@@ -27,7 +28,7 @@
   },
   "pages": {
     "en": {
-      "front": "2224135533ef264a",
+      "front": "cbdbb29dbdf635af",
       "sections": {
         "_top": {
           "text": "695ab39668e9ce12",

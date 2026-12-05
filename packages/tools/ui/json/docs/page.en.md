@@ -70,6 +70,75 @@ Input of up to {{facts.limits.LIVE_INPUT}} characters is checked on every change
 
 {{facts.newTab}}
 
+## Questions and answers {#faq}
+
+### Why is my JSON invalid? {#faq.invalid}
+
+The tool names the line and the column of the first error and says what is wrong; press the error to put the caret
+there. The usual causes, in the tool's words:
+
+- {{logic:trailing comma}}: a comma after the last item of an object or an array. JSON has none
+  ([RFC 8259, sections 4 and 5](https://www.rfc-editor.org/rfc/rfc8259#section-4)).
+- {{logic:strings must be in double quotes}} or {{logic:property names must be in double quotes}}: single quotes are
+  JavaScript, not JSON ([RFC 8259, section 7](https://www.rfc-editor.org/rfc/rfc8259#section-7)).
+- {{logic:expected a property name in double quotes}}: a key without quotes.
+- {{ui:messages.commentsNotAllowed}}: a comment.
+
+### What do the other error messages mean? {#faq.messages}
+
+- {{logic:unexpected end of input}}: the text stops before an object, an array or a string is closed.
+- {{logic:unexpected text after the JSON value: several values, one per line, are JSON Lines, which this tool does not read}}:
+  the tool reads one JSON value.
+- {{logic:leading zeros are not allowed}}: a number such as `01`
+  ([RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259#section-6)).
+- {{logic:empty input}}: there is nothing, or only spaces and line breaks.
+- A character you cannot see, such as a no-break space copied from a web page, is named by its code point and
+  {{logic:(an invisible character)}}.
+- {{ui:messages.notUtf8}}: a file must be UTF-8 ([RFC 8259, section 8.1](https://www.rfc-editor.org/rfc/rfc8259#section-8.1)).
+
+### Can JSON have comments? {#faq.comments}
+
+Not strict JSON: [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) has no comments, and the tool says
+{{ui:messages.commentsNotAllowed}}. Files such as tsconfig.json are JSON with comments and trailing commas. With
+{{ui:options.allowComments}} on, the tool says {{ui:messages.validWithComments}}, and the result is strict JSON without
+the comments and the trailing commas; a note says how many were removed.
+
+### Will it change my numbers or the order of keys? {#faq.numbers}
+
+No. Numbers are copied as written, so `12345678901234567890` is not rounded and `1.0` stays `1.0`. When a number cannot
+be held exactly by a double, a note says that `JSON.parse` in JavaScript would change it
+([RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259#section-6)). Keys keep their order unless
+{{ui:options.sortKeys}} is on. A key that repeats is kept and reported: parsers disagree on which one wins
+([RFC 8259, section 4](https://www.rfc-editor.org/rfc/rfc8259#section-4)).
+
+### What is the difference between {{ui:options.format}} and {{ui:options.minify}}? {#faq.modes}
+
+{{ui:options.format}} prints the JSON with indentation: {{facts.defaults.indent}} by default, or {{ui:indents.spaces4}}
+or {{ui:indents.tab}} in {{ui:options.indent}}. {{ui:options.minify}} removes every space and line break the syntax does
+not need and gives one line. Both check the JSON the same way and copy numbers, strings and their escapes as written.
+
+### How large a JSON can it take? {#faq.limits}
+
+Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:messages.tooLarge}}. Up to
+{{facts.limits.LIVE_INPUT}} characters are checked on every change. A larger input says {{ui:messages.large}}, and is
+processed in a background worker, so the page keeps answering. Nesting deeper than {{facts.limits.MAX_DEPTH}} levels
+stops the check.
+
+### Is the JSON I paste sent anywhere? {#faq.sent}
+
+No. The tool formats and checks in the browser tab, and its code makes no network request, so it works offline too.
+With Pro, the history keeps what you work on in this browser, and keeps JSON in clear: a master password does not
+encrypt it.
+
+### Can it validate JSON against a schema? {#faq.schema}
+
+No, this tool checks the syntax only. {{tool:json-schema}} checks JSON against a JSON Schema.
+
+### Which standard does it follow? {#faq.standard}
+
+[RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), the JSON standard. Its notes name the sections they rest on: a
+byte order mark at the start is skipped with {{ui:notes.bom}}
+
 ## Related tools {#related}
 
 {{facts.related}}

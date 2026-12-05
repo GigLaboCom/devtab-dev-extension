@@ -2,6 +2,7 @@
   "version": 1,
   "tool": "uuid",
   "facts": "72f8d82c2c80ed86",
+  "links": "c0c3ff83e6845092",
   "tours": {
     "main": {
       "source": "b7a4132c2d483451",
@@ -20,7 +21,7 @@
   },
   "pages": {
     "en": {
-      "front": "f8cf175cd77980d3",
+      "front": "8a6f1dee314f5e14",
       "sections": {
         "_top": {
           "text": "b37c3bd8c5e7e093",

@@ -2,10 +2,11 @@
   "version": 1,
   "tool": "text-diff",
   "facts": "58a16458eed48399",
+  "links": "3cf714e506eeb44f",
   "tours": {},
   "pages": {
     "en": {
-      "front": "8148425212a6fc39",
+      "front": "01bb468dcae659fd",
       "sections": {
         "_top": {
           "text": "05ad838b1e686fc4",

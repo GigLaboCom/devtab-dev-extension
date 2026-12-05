@@ -2,6 +2,7 @@
   "version": 1,
   "tool": "html-preview",
   "facts": "b18d39c58c6c97c8",
+  "links": "876ea60e830845a9",
   "tours": {
     "main": {
       "source": "63f96feb08cb5f86",
@@ -13,7 +14,7 @@
   },
   "pages": {
     "en": {
-      "front": "b689d96acfaaf998",
+      "front": "94047697fa0ffc91",
       "sections": {
         "_top": {
           "text": "7b3a7b65f91ccb2c",

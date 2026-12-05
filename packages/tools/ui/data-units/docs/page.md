@@ -34,5 +34,4 @@ params:
         rate: ui:solves.rate
         size: ui:solves.size
   limits: [MAX_TEXT]
-  related: [number-base, base64-file, compress, image-convert]
 ---

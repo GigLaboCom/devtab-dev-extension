@@ -24,7 +24,10 @@
     },
     "aliases": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^/[a-z0-9/-]*/$" },
+      "items": {
+        "type": "string",
+        "pattern": "^/[a-z0-9/-]*/$"
+      },
       "description": "Hugo `aliases`: older addresses that lead here (`/tools/text-diff/`)."
     },
     "weight": {
@@ -37,7 +40,10 @@
     },
     "keywords": {
       "type": "array",
-      "items": { "type": "string", "minLength": 1 },
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
       "description": "Hugo `keywords`: the page's search phrases in its language."
     },
     "date": {
@@ -58,38 +64,52 @@
         "demo": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["tour"],
+          "required": [
+            "tour"
+          ],
           "description": "The video at the top: a tour of docs/tour.yaml marked `film`, and the shot that is its poster.",
           "properties": {
-            "tour": { "type": "string", "pattern": "^[a-z][a-zA-Z0-9]*$" },
-            "poster": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+            "tour": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            },
+            "poster": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            }
           }
         },
         "settings": {
           "type": "object",
           "description": "Every saved parameter of the tool (its settings.ts), by field: how `{{facts.settings}}` shows it. A parameter the tool declares and this map lacks fails the check, so a new setting cannot slip past the page.",
-          "additionalProperties": { "$ref": "#/$defs/setting" }
+          "additionalProperties": {
+            "$ref": "#/$defs/setting"
+          }
         },
         "limits": {
           "type": "array",
-          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*(\\.[a-z][A-Za-z0-9]*)?$" },
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*(\\.[a-z][A-Za-z0-9]*)?$"
+          },
           "description": "The limits `{{facts.limits}}` lists, by the name of their constant in the tool's logic (a field of its LIMITS object: `LIMITS.maxLines`), in this order."
-        },
-        "related": {
-          "type": "array",
-          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-          "description": "Related tools by id, in this order: `{{facts.related}}`."
         },
         "keyphrases": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "description": "The phrases the page is written for (chosen by search demand), apart from Hugo's `keywords`: for the people writing it, not for the page's head."
         }
       }
     }
   },
   "$defs": {
-    "uiKey": { "type": "string", "pattern": "^ui:[A-Za-z0-9_.-]+$" },
+    "uiKey": {
+      "type": "string",
+      "pattern": "^ui:[A-Za-z0-9_.-]+$"
+    },
     "setting": {
       "type": "object",
       "additionalProperties": false,
@@ -100,7 +120,10 @@
         },
         "values": {
           "type": "object",
-          "additionalProperties": { "type": "string", "minLength": 1 },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
           "description": "A `oneOf` setting: the word for each of its values (every value needs one) — `ui:<key>`, a message of the catalogue, or a name that is never translated, written as it is (`Base64`, `JWK`)."
         },
         "shot": {
@@ -113,15 +136,36 @@
           "description": "Not on the page (a parameter people do not choose themselves). A hidden setting needs no label and no description."
         }
       },
-      "if": { "properties": { "hide": { "const": true } }, "required": ["hide"] },
+      "if": {
+        "properties": {
+          "hide": {
+            "const": true
+          }
+        },
+        "required": [
+          "hide"
+        ]
+      },
       "then": true,
-      "else": { "required": ["label"] }
+      "else": {
+        "required": [
+          "label"
+        ]
+      }
     },
     "complete": {
       "description": "What a language's page must hold once it has inherited page.md, besides the rules above: scripts/tool-docs.mjs checks the merged front matter against this schema with these requirements added.",
-      "required": ["title", "description", "params"],
+      "required": [
+        "title",
+        "description",
+        "params"
+      ],
       "properties": {
-        "params": { "required": ["settings", "related"] }
+        "params": {
+          "required": [
+            "settings"
+          ]
+        }
       }
     }
   }

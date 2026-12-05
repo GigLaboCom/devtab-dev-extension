@@ -20,5 +20,4 @@ params:
         count: ui:fields.byCount
       shot: split-count
   limits: [MAX_FIELD, MAX_LIST_CHARS, MAX_ENTRIES, LIVE_ENTRIES, MAX_COPY_ROWS]
-  related: [number-base, data-units, url, lines, regexp]
 ---

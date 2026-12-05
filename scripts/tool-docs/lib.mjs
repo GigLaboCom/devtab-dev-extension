@@ -8,6 +8,8 @@
 //   packages/tools/ui/<id>/docs/fixtures/          files the tours paste or open
 //   packages/tools/ui/<id>/docs/snapshots/         the tours' text snapshots, one per shot (scripts/e2e-tours.mjs)
 //   packages/tools/ui/<id>/docs/docs.lock.json     what the documentation last agreed with: hashes
+//   packages/tools/docs/links.yaml                 every tool's category and related tools with the reason to go
+//                                                  there, in one place (links.schema.json)
 //
 // What a page's Markdown may hold besides text — the references are resolved on the page's language, so a renamed
 // button or a changed limit changes every page without a person:
@@ -17,12 +19,22 @@
 //                                     of its LIMITS object: {{facts.limits.LIMITS.maxLines}})
 //   {{facts.defaults.<field>}}        a setting's default, in the words of the page's front matter
 //   {{facts.summary}}  {{facts.title}}
+//   {{logic:<text>}}                  a string of the tool's logic as it is, in English on every page: the detail the
+//                                     shared JSON scanner gives of a syntax error (`trailing comma`), an algorithm's
+//                                     name; it must be a whole string literal (or a whole fixed part of a template
+//                                     literal) of packages/tools/logic/<id>/src or packages/tools/logic/shared
 //   blocks, alone on their line: {{facts.settings}} {{facts.limits}} {{facts.history}} {{facts.newTab}}
 //                                {{facts.shortcut}} {{facts.related}} {{facts.checked}} {{media.demo}} {{media.shot.<name>}}
+//   [words](https://…)                a link out, only to a first source (LINK_HOSTS: the RFCs, MDN, json.org); the site
+//                                     marks it nofollow noopener; a link to another tool is {{tool:<id>}}
 // and markers at the end of a heading or a list item, in Pandoc's attribute manner:
 //   ### <title> {#tour.<tour>}                     a tour's title
 //   1. <caption> {#step.<tour>.<step>}             a step's caption (every step that is not `silent` has one)
 //   - <what it does> {#setting.<field>}            a setting's line in the table {{facts.settings}} builds
+//   ## <heading> {#faq}                            the frequently asked questions, nothing in it but questions:
+//   ### <question>? {#faq.<id>}                    a question, its answer the text under it (the site's FAQPage);
+//                                                  every language asks the source's questions, in its order
+// A number a limit of the tool's logic is, written by hand (`262,144`), fails the check: write {{facts.limits.<NAME>}}.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -53,6 +65,25 @@ export const READING = { charsPerSecond: 15, leadMs: 600 };
  * `titleSuffix`, at most `title` characters together (and about 580 pixels, which only the site measures).
  */
 export const SEO = { title: 60, titleSuffix: ' · DevTab.Dev', description: [120, 160] };
+
+/**
+ * Where a page may link out: first sources only (the owner's rule for the tool pages' questions) — the RFCs, the
+ * specifications, MDN, json.org. Over https, nothing else; a link to another tool is `{{tool:<id>}}`.
+ */
+export const LINK_HOSTS = new Set([
+  'www.rfc-editor.org',
+  'datatracker.ietf.org',
+  'www.iana.org',
+  'developer.mozilla.org',
+  'www.json.org',
+  'ecma-international.org',
+  'tc39.es',
+  'www.w3.org',
+]);
+/** A Markdown link: `[words](address)` (the site reads the same). */
+export const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+/** A limit smaller than this is a word of everyday text ("2 spaces"), not looked for as a number written by hand. */
+const HAND_LIMIT_FROM = 1000;
 
 const PLURAL = new Set(['zero', 'one', 'two', 'few', 'many', 'other']);
 const isPlural = value =>
@@ -186,6 +217,89 @@ ${ids.map((id, i) => `  ${JSON.stringify(id)}: { definition: { ...d${i}, load: u
   }
 };
 
+/**
+ * The string literals of a TypeScript source, as they read (escapes of quotes and backslashes taken away): whole
+ * literals, and the fixed parts of a template literal between its `${…}`, trimmed. Comments are skipped; a quoted
+ * string ends at its line's end.
+ */
+export const literalsIn = source => {
+  const out = [];
+  const unescape = s => s.replace(/\\(['"`\\])/g, '$1');
+  let i = 0;
+  const n = source.length;
+  /** Code until `}` at depth 0 (a template's `${…}`) or the end. */
+  const code = closeAtBrace => {
+    let depth = 0;
+    while (i < n) {
+      const c = source[i];
+      if (c === '/' && source[i + 1] === '/') {
+        const end = source.indexOf('\n', i);
+        i = end < 0 ? n : end;
+      } else if (c === '/' && source[i + 1] === '*') {
+        const end = source.indexOf('*/', i + 2);
+        i = end < 0 ? n : end + 2;
+      } else if (c === "'" || c === '"') {
+        let j = i + 1;
+        while (j < n && source[j] !== c && source[j] !== '\n') j += source[j] === '\\' ? 2 : 1;
+        if (source[j] === c) out.push(unescape(source.slice(i + 1, j)));
+        i = j + 1;
+      } else if (c === '`') {
+        i++;
+        template();
+      } else if (c === '{') {
+        depth++;
+        i++;
+      } else if (c === '}') {
+        i++;
+        if (depth === 0 && closeAtBrace) return;
+        depth = Math.max(0, depth - 1);
+      } else i++;
+    }
+  };
+  const template = () => {
+    let part = '';
+    while (i < n) {
+      const c = source[i];
+      if (c === '\\') {
+        part += source.slice(i, i + 2);
+        i += 2;
+      } else if (c === '`') {
+        i++;
+        break;
+      } else if (c === '$' && source[i + 1] === '{') {
+        if (part.trim()) out.push(unescape(part).trim());
+        part = '';
+        i += 2;
+        code(true);
+      } else {
+        part += c;
+        i++;
+      }
+    }
+    if (part.trim()) out.push(unescape(part).trim());
+  };
+  code(false);
+  return out;
+};
+
+/** Every string of a tool's logic (`{{logic:…}}`): its own package's sources and the shared ones, tests left out. */
+export const logicStrings = (root, id) => {
+  const under = dir =>
+    existsSync(dir)
+      ? readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+          e.isDirectory()
+            ? e.name === 'node_modules'
+              ? []
+              : under(join(dir, e.name))
+            : /\.ts$/.test(e.name) && !/\.(test|d)\.ts$/.test(e.name)
+              ? [join(dir, e.name)]
+              : [],
+        )
+      : [];
+  const files = [...under(join(root, 'packages/tools/logic', id, 'src')), ...under(join(root, 'packages/tools/logic/shared'))];
+  return new Set(files.flatMap(file => literalsIn(readFileSync(file, 'utf8'))));
+};
+
 /** The kit's catalogues (packages/ui/locales), flattened. */
 export const kitCatalogues = root => readCatalogues(join(root, 'packages/ui/locales'));
 
@@ -252,6 +366,60 @@ export const mergeFront = (shared, own) => {
         : value;
   }
   return out;
+};
+
+/** Where the links between the tools live. */
+export const LINKS_FILE = 'packages/tools/docs/links.yaml';
+
+/** The links between the tools (packages/tools/docs/links.yaml), or null when the file is not there. */
+export const readLinks = root => {
+  const file = join(root, LINKS_FILE);
+  return existsSync(file) ? parseYaml(readFileSync(file, 'utf8'), LINKS_FILE) : null;
+};
+
+/** One tool's links as the export gives them: its category, the categories' order, its related tools with reasons. */
+export const linksOf = (links, id) => {
+  const entry = links?.tools?.[id];
+  if (!entry) return null;
+  return {
+    categories: links.categories,
+    category: entry.category,
+    related: Object.entries(entry.related ?? {}).map(([tool, reason]) => ({ tool, reason })),
+  };
+};
+
+/**
+ * What is wrong with the links as a whole: the schema, a tool of the repository without an entry (so without a
+ * category), an entry for no tool, a category no tool is in. `ids`: every tool of the repository.
+ */
+export const linksProblems = async (links, ids) => {
+  if (!links) return [`no ${LINKS_FILE}: every tool needs its category and related tools there`];
+  const problems = [];
+  const { links: schema } = await schemas();
+  for (const v of schema(links)) problems.push(`${v.at || '/'}: ${v.message}`);
+  const tools = links.tools ?? {};
+  for (const id of ids) if (!tools[id]) problems.push(`tool ${id} has no entry: no category, no related tools`);
+  for (const id of Object.keys(tools)) if (!ids.includes(id)) problems.push(`tools.${id}: no tool ${id}`);
+  const used = new Set(Object.values(tools).map(t => t?.category));
+  for (const category of links.categories ?? [])
+    if (!used.has(category)) problems.push(`category ${category} has no tool`);
+  return problems;
+};
+
+/** What is wrong with one tool's links: an unknown category or tool, itself, a reason missing in a page's language. */
+export const toolLinksProblems = (links, id, { tools, languages }) => {
+  const entry = links?.tools?.[id];
+  if (!entry) return [`tool ${id} has no entry in ${LINKS_FILE}: no category, no related tools`];
+  const problems = [];
+  if (!(links.categories ?? []).includes(entry.category))
+    problems.push(`tools.${id}.category: ${entry.category} is not one of the categories`);
+  for (const [other, reason] of Object.entries(entry.related ?? {})) {
+    if (other === id) problems.push(`tools.${id}.related names the tool itself`);
+    else if (!tools.includes(other)) problems.push(`tools.${id}.related: no tool ${other}`);
+    for (const code of languages)
+      if (!reason?.[code]) problems.push(`tools.${id}.related.${other}: no reason in ${code}, a language of its pages`);
+  }
+  return problems;
 };
 
 /** The tool's tours, or null: `{ file, data, fixtures: { <name>: text } }`. */
@@ -336,10 +504,29 @@ const slug = text =>
  */
 export const pageStructure = (body, bodyLine = 1) => {
   const lines = body.split(/\r?\n/);
-  const out = { sections: [], tours: {}, steps: {}, settings: {}, refs: [], unknown: [], repeated: [] };
+  const out = {
+    sections: [],
+    tours: {},
+    steps: {},
+    settings: {},
+    refs: [],
+    unknown: [],
+    repeated: [],
+    faq: null,
+    links: [],
+    texts: [],
+  };
   let section = { key: '_top', line: bodyLine, lines: [] };
-  const close = () =>
+  /** The question being read, its answer's lines. */
+  let question = null;
+  const endQuestion = () => {
+    if (question) out.faq.questions.push({ ...question, answer: question.answer.join('\n').trim() });
+    question = null;
+  };
+  const close = () => {
+    endQuestion();
     out.sections.push({ key: section.key, line: section.line, text: section.lines.join('\n').trim() });
+  };
   let fenced = false;
   let item = null;
   const endItem = () => {
@@ -360,8 +547,11 @@ export const pageStructure = (body, bodyLine = 1) => {
   lines.forEach((raw, i) => {
     const line = bodyLine + i;
     if (/^\s*```/.test(raw)) fenced = !fenced;
-    if (!fenced)
+    if (!fenced) {
       for (const m of raw.matchAll(PLACEHOLDER)) out.refs.push({ ref: m[1], line, alone: raw.trim() === m[0] });
+      for (const m of raw.matchAll(LINK)) out.links.push({ text: m[1], href: m[2], line });
+      out.texts.push({ text: raw, line });
+    }
     const heading = fenced ? null : HEADING.exec(raw);
     if (heading) {
       endItem();
@@ -369,10 +559,26 @@ export const pageStructure = (body, bodyLine = 1) => {
       if (hashes === '##') {
         close();
         section = { key: id ?? slug(text), line, lines: [] };
+        if (id === 'faq') {
+          if (out.faq) out.repeated.push({ marker: id, line });
+          else out.faq = { line, questions: [], stray: [] };
+        }
       }
       const tour = id && /^tour\.([a-z][a-zA-Z0-9]*)$/.exec(id);
+      const asked = id && /^faq\.([a-z][a-z0-9-]*)$/.exec(id);
       if (tour) out.tours[tour[1]] = { title: text, line };
-      else if (id && /^(step|setting)\./.test(id)) out.unknown.push({ marker: id, line });
+      else if (asked && hashes === '###' && section.key === 'faq' && out.faq?.line === section.line) {
+        endQuestion();
+        if (out.faq.questions.some(q => q.id === asked[1])) out.repeated.push({ marker: id, line });
+        question = { id: asked[1], question: text, line, answer: [] };
+      } else if (id && /^(step|setting|faq)\./.test(id)) out.unknown.push({ marker: id, line });
+      else if (section.key === 'faq' && hashes !== '##') {
+        endQuestion();
+        out.faq?.stray.push({ text: raw.trim(), line });
+      }
+    } else if (!fenced && section.key === 'faq' && out.faq) {
+      if (question) question.answer.push(raw);
+      else if (raw.trim() !== '') out.faq.stray.push({ text: raw.trim(), line });
     }
     section.lines.push(raw);
     if (fenced || heading) return;
@@ -412,6 +618,11 @@ export const resolveRef = (ref, code, ctx) => {
     return ctx.titles[m[1]]
       ? { value: ctx.titles[m[1]][code] ?? ctx.titles[m[1]][SOURCE] }
       : { problem: `no tool ${m[1]}` };
+  if ((m = /^logic:(.+)$/s.exec(ref))) {
+    // Checked where the strings are read (checkDocs gives them); elsewhere (a caption, a hash) the words are the text.
+    if (!ctx.strings || ctx.strings.has(m[1])) return { value: m[1] };
+    return { problem: `the tool's logic has no string "${m[1]}" (packages/tools/logic/${ctx.id ?? '<id>'}/src, shared)` };
+  }
   if (ref === 'facts.summary') return { value: ctx.facts.summary[code] ?? ctx.facts.summary[SOURCE] };
   if (ref === 'facts.title') return { value: ctx.facts.title[code] ?? ctx.facts.title[SOURCE] };
   if ((m = /^facts\.limits\.([A-Z][A-Z0-9_]*(?:\.[a-z][A-Za-z0-9]*)?)$/.exec(ref)))
@@ -542,7 +753,13 @@ const schemas = async () => {
       params: { ...page.properties.params, required: complete.properties.params.required },
     },
   };
-  checkers = { tour: await schemaChecker(tour), page: await schemaChecker(page), complete: await schemaChecker(whole) };
+  const links = JSON.parse(readFileSync(join(HERE, 'links.schema.json'), 'utf8'));
+  checkers = {
+    tour: await schemaChecker(tour),
+    page: await schemaChecker(page),
+    complete: await schemaChecker(whole),
+    links: await schemaChecker(links),
+  };
   return checkers;
 };
 
@@ -573,6 +790,8 @@ export const checkDocs = async (root, id, ctx) => {
   }
   const refsUsed = new Set();
   const markers = markersOf(root, id);
+  // The logic's strings, for {{logic:…}}: read here when the caller did not.
+  ctx = { ...ctx, id, strings: ctx.strings ?? logicStrings(root, id) };
 
   // The tours.
   if (tours) {
@@ -670,10 +889,6 @@ export const checkDocs = async (root, id, ctx) => {
     }
     for (const name of params.limits ?? [])
       if (!(name in ctx.facts.limits)) say(file, `params.limits: the tool's logic has no limit ${name}`);
-    for (const other of params.related ?? []) {
-      if (!ctx.tools.includes(other)) say(file, `params.related: no tool ${other}`);
-      if (other === id) say(file, 'params.related names the tool itself');
-    }
 
     // The text: references, captions, settings' lines.
     const structure = pageStructure(page.body, page.bodyLine);
@@ -720,13 +935,73 @@ export const checkDocs = async (root, id, ctx) => {
     for (const [field, { line }] of Object.entries(structure.settings))
       if (!declared.has(field) || described[field]?.hide)
         say(file, `line ${line}: {#setting.${field}}: no such setting on the page`);
+
+    // The questions: each one a question, with an answer; nothing else in their section; the source's, in its order.
+    const faq = structure.faq;
+    if (faq) {
+      if (faq.questions.length === 0) say(file, `line ${faq.line}: {#faq} holds no question: ### <question>? {#faq.<id>}`);
+      for (const { text, line } of faq.stray)
+        say(file, `line ${line}: the FAQ holds questions only (### <question>? {#faq.<id>} and its answer): "${text}"`);
+      for (const q of faq.questions) {
+        if (!/[?？]$/.test(plainText(q.question, code, refCtx).trim()))
+          say(file, `line ${q.line}: {#faq.${q.id}}: a question ends with "?"`);
+        if (q.answer === '') say(file, `line ${q.line}: {#faq.${q.id}}: no answer under the question`);
+      }
+    }
+    if (code !== SOURCE && pages.pages[SOURCE]) {
+      const ids = s => (s.faq?.questions ?? []).map(q => q.id).join(', ');
+      const source = pageStructure(pages.pages[SOURCE].body, pages.pages[SOURCE].bodyLine);
+      if (ids(structure) !== ids(source))
+        say(file, `the questions are {#faq.…} ${ids(structure) || 'none'}; the ${SOURCE} page asks ${ids(source) || 'none'}`);
+    }
+
+    // Links out: first sources over https only.
+    for (const { href, line } of structure.links) {
+      let url = null;
+      try {
+        url = new URL(href);
+      } catch {
+        // a relative address: not a link out
+      }
+      if (!url || url.protocol !== 'https:' || !LINK_HOSTS.has(url.host))
+        say(
+          file,
+          `line ${line}: link to ${href}: a page links out only to a first source over https (${[...LINK_HOSTS].join(', ')}); ` +
+            'another tool is {{tool:<id>}}',
+        );
+    }
+
+    // A limit's number written by hand: it would not follow the code.
+    const handLimits = Object.entries(ctx.facts.limits)
+      .filter(([, value]) => value >= HAND_LIMIT_FROM)
+      .map(([name, value]) => ({ name, forms: [...new Set([String(value), formatNumber(value, SOURCE), formatNumber(value, code)])] }));
+    for (const { text, line } of structure.texts) {
+      const words = text.replace(PLACEHOLDER, ' ').replace(LINK, ' $1 ').replace(/`[^`]*`/g, ' ');
+      for (const { name, forms } of handLimits)
+        for (const form of forms) {
+          const at = words.indexOf(form);
+          if (at >= 0 && !/\d/.test(words[at - 1] ?? '') && !/\d/.test(words[at + form.length] ?? ''))
+            say(file, `line ${line}: ${form} is the limit ${name} written by hand: {{facts.limits.${name}}}`);
+        }
+    }
     if (typeof front.title === 'string' && `${front.title}${SEO.titleSuffix}`.length > SEO.title)
       say(
         file,
         `title: ${`${front.title}${SEO.titleSuffix}`.length} characters with "${SEO.titleSuffix}", the site takes ${SEO.title}`,
       );
   }
-  return { problems, tours, pages, refsUsed: [...refsUsed].sort() };
+  // The tool's links (packages/tools/docs/links.yaml): read here when the caller did not.
+  let links = ctx.links;
+  if (links === undefined) {
+    try {
+      links = readLinks(root);
+    } catch (e) {
+      say(LINKS_FILE, e.message);
+      links = null;
+    }
+  }
+  if (links) for (const message of toolLinksProblems(links, id, { tools: ctx.tools, languages })) say(LINKS_FILE, message);
+  return { problems, tours, pages, refsUsed: [...refsUsed].sort(), links: linksOf(links, id) };
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -775,7 +1050,7 @@ export const pageHashes = (page, code, ctx) => {
  * The lock as the documentation stands now: facts, tour sources, pages. `checkpoints` (a tour's shots' text snapshot
  * hashes) come from a run of the tours; kept from `previous` while the tour's source is unchanged.
  */
-export const lockNow = (id, { facts, refsUsed, ctx, tours, pages }, previous = null, checkpoints = null) => {
+export const lockNow = (id, { facts, refsUsed, ctx, tours, pages, links = null }, previous = null, checkpoints = null) => {
   const lockTours = {};
   for (const tour of tours?.data?.tours ?? []) {
     const source = tourHash(tours, tour);
@@ -786,6 +1061,7 @@ export const lockNow = (id, { facts, refsUsed, ctx, tours, pages }, previous = n
     version: 1,
     tool: id,
     facts: factsHash(facts, refsUsed, ctx),
+    ...(links ? { links: hash(links) } : {}),
     tours: lockTours,
     pages: Object.fromEntries(
       Object.entries(pages.pages).map(([code, page]) => [
@@ -804,6 +1080,8 @@ export const lockDifferences = (now, locked) => {
   if (!locked) return ['no docs.lock.json: run the tours and accept (pnpm tours -- --accept)'];
   const out = [];
   if (now.facts !== locked.facts) out.push('facts changed: rebuild the pages and the pictures; look at the pages');
+  if (now.links !== locked.links)
+    out.push(`links changed (${LINKS_FILE}): look at the related tools; the reasons' translations may be behind`);
   for (const [id, tour] of Object.entries(now.tours)) {
     const was = locked.tours?.[id];
     if (!was) out.push(`tour ${id} is new: run the tours and accept`);

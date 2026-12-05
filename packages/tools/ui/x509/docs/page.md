@@ -7,5 +7,4 @@ params:
     poster: read
   settings: {}
   limits: [MAX_INPUT_BYTES, MAX_CERTIFICATES, MAX_BLOCKS]
-  related: [jwt, keys, base64, hash, hex-ascii]
 ---

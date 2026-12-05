@@ -23,5 +23,4 @@ params:
       label: ui:options.export
       shot: no-export
   limits: [LIVE_INPUT, MAX_INPUT]
-  related: [json, json-schema, yaml-json, json-query, curl-to-code]
 ---

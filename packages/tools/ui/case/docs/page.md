@@ -7,5 +7,4 @@ params:
     poster: converted
   settings: {}
   limits: [MAX_INPUT, LIVE_INPUT]
-  related: [lines, string-inspector, json-to-code, backslash-escape]
 ---

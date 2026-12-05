@@ -2,6 +2,7 @@
   "version": 1,
   "tool": "backslash-escape",
   "facts": "a85e1c48aa734676",
+  "links": "b7761a306ba59515",
   "tours": {
     "main": {
       "source": "334ebd384ea979f7",
@@ -21,7 +22,7 @@
   },
   "pages": {
     "en": {
-      "front": "ec6d322b5f3faa32",
+      "front": "e50117cc17b8ea60",
       "sections": {
         "_top": {
           "text": "399b851b6e2c95da",

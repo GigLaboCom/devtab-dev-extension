@@ -51,5 +51,4 @@ params:
         openssh: OpenSSH
         jwk: JWK
   limits: [MAX_INPUT, MAX_KEYS, MAX_RSA_BITS]
-  related: [x509, jwt, hash, password-hash, base64]
 ---

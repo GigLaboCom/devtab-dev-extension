@@ -7,5 +7,4 @@ params:
     poster: authors
   settings: {}
   limits: [MAX_DOCUMENT, MAX_QUERY, MAX_ROWS, MAX_COPY, MAX_NODES, TIMEOUT_MS, LONG_TIMEOUT_MS]
-  related: [json, json-schema, yaml-json, json-csv, json-to-code]
 ---

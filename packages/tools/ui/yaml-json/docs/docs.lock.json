@@ -2,6 +2,7 @@
   "version": 1,
   "tool": "yaml-json",
   "facts": "36ee18b41d71cab7",
+  "links": "7ded5aa07b523e67",
   "tours": {
     "main": {
       "source": "7c59ef7cb4094794",
@@ -26,7 +27,7 @@
   },
   "pages": {
     "en": {
-      "front": "38927eec8771f711",
+      "front": "c2a2addd373bad11",
       "sections": {
         "_top": {
           "text": "0dc7d94a78e8f9b8",

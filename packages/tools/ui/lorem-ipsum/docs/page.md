@@ -25,5 +25,4 @@ params:
         plain: ui:formats.plain
         html: HTML
   limits: [MAX_WORDS, MAX_SENTENCES, MAX_PARAGRAPHS]
-  related: [random-string, password, uuid, lines, case]
 ---

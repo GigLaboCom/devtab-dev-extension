@@ -31,5 +31,4 @@ params:
     withQuotes:
       label: ui:options.withQuotes
   limits: [MAX_INPUT, LIVE_INPUT]
-  related: [json, string-inspector, url, html-entities, base64]
 ---

@@ -42,5 +42,4 @@ params:
         '16': '16'
         '32': '32'
   limits: [MAX_SIDE, MAX_PNG_SIDE]
-  related: [base64-image, url, image-convert, password, string-inspector]
 ---
