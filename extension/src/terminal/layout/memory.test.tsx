@@ -429,7 +429,7 @@ describe('a closed Chrome tab (a detached layout)', () => {
     await settle(() => expect(p.calls('terminal.end')).toEqual([{ session: t1 }]));
     await settle(() => expect(b.line('closed-tab')).not.toBeNull());
     expect(b.line('closed-tab')!.textContent).toContain('Ended 1 terminal session left from a closed tab.');
-    expect(b.line('closed-tab')!.textContent).toContain(
+    expect(b.line('closed-tab')!.querySelector('[data-pro-line="terminalRestoreAfterClose"]')?.textContent).toBe(
       'Bringing terminals back after closing the tab is part of Pro.',
     );
     expect(b.module.loads).toEqual([]);
@@ -455,7 +455,7 @@ describe('a closed Chrome tab (a detached layout)', () => {
     const b = await p.open({ edition: 'free' });
     await settle(() => expect(b.line('closed-tab')).not.toBeNull());
     expect(b.line('closed-tab')!.textContent).not.toContain('Ended');
-    expect(b.line('closed-tab')!.textContent).toContain(
+    expect(b.line('closed-tab')!.querySelector('[data-pro-line="terminalRestoreAfterClose"]')?.textContent).toBe(
       'Bringing terminals back after closing the tab is part of Pro.',
     );
     expect(p.calls('terminal.end')).toEqual([]);

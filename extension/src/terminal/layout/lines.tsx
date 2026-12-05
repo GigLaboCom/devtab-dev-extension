@@ -31,7 +31,9 @@ const words = (line: LayoutLine): ReactNode => {
       return (
         <>
           {line.ended > 0 && <>{T.endedFree(line.ended)} </>}
-          <ProNotice feature="terminalRestoreAfterClose" place="terminal" />
+          <span data-pro-line="terminalRestoreAfterClose">
+            <ProNotice feature="terminalRestoreAfterClose" place="terminal" />
+          </span>
         </>
       );
   }
