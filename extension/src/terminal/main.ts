@@ -3,16 +3,19 @@
  * terminal module on its canvas, in the page's theme, and takes the placeholder away once the module has painted its
  * first frame. It follows the theme through chrome.storage itself: a new theme reaches the module as its palette, without
  * a reload. In the section it loads the module only for the workspace (./section.tsx: the section's states, its messages,
- * `terminalLastSeen`); opened by its address it is the same page with no section to speak to. The module's events go
- * to the section and on the window for the page's parts (`moduleEvents.ts`); the words the module draws come in the
- * page's language (`moduleTexts`). Sessions, keys and the clipboard come with later steps.
+ * `terminalLastSeen`, the panes' sessions and the keyboard); opened by its address it is the same page with no section
+ * to speak to. The module's events go to the section and on the window for the page's parts (`moduleEvents.ts`); the
+ * words the module draws come in the page's language (`moduleTexts`). The terminal settings (./settings.ts) and the
+ * shortcuts' registry are followed here and handed to the section. The clipboard comes with a later step.
  */
 import './terminal.css';
 import { terminalBehaviors } from './behaviors';
 import { terminalConnection } from './connection';
 import { passOnModuleEvent } from './moduleEvents';
 import { FALLBACK_PALETTE, paletteFor } from './palette';
+import { closedStack } from './reopen';
 import { startSection } from './section';
+import { DEFAULT_TERMINAL_SETTINGS, saveTerminalSettings, watchTerminalSettings } from './settings';
 import { TERMINAL_TEXT, moduleTexts } from './text';
 import { createDebug } from '@extension/logger';
 import { loadTerminalModule } from '@extension/terminal-wasm/host';
@@ -20,21 +23,25 @@ import { editionSource } from '@src/edition';
 import { editionFor } from '@src/edition/inForce';
 import { startLanguage } from '@src/i18n/boot';
 import { whenTextReady } from '@src/i18n/text';
+import { DESTINATIONS } from '@src/shared/destinations';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { isMac } from '@src/shared/keys';
 import { TERMINAL_LAST_SEEN_KEY } from '@src/shared/terminalProtocol';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
-import type { TerminalSection } from './section';
+import { shortcutActions, suggestedKeys } from '@src/shortcuts/actions';
+import { DEFAULT_SHORTCUTS, resolveBindings } from '@src/shortcuts/bindings';
+import { watchShortcuts } from '@src/shortcuts/store';
+import { TOOL_CATALOGUE } from '@src/tools/catalogue';
+import type { KeysSource, SettingsSource, TerminalSection } from './section';
+import type { TerminalSettings } from './settings';
 import type { ModuleOptions, TerminalModule, TerminalPalette } from '@extension/terminal-wasm';
+import type { KeyChord } from '@src/shared/keys';
+import type { ShortcutSettings } from '@src/shortcuts/bindings';
 
 const debug = createDebug('extension:terminal');
 
-/** The size of the terminal's text until the settings have one (step 17), CSS pixels. */
-const FONT_SIZE_DEFAULT = 13;
 /** All panes' history together (the overview's HISTORY_BUDGET_BYTES: 16 full histories 199 wide took 670 MB). */
 const HISTORY_BUDGET_BYTES = 268_435_456;
-/** The minimum contrast of the colours a program chooses, until the settings have one (step 17); 1 is off. */
-const MIN_CONTRAST = 3;
 
 // The page's records, and what nobody caught here, wait in the session area for the companion (src/shared/
 // diagnostics). The contract has no context of its own for this page yet, so they go as the editor page's.
@@ -49,22 +56,56 @@ const language = startLanguage({ area: chrome.storage.local, win: window, root: 
     if (element && !element.hidden) element.textContent = TERMINAL_TEXT.loading;
   });
 
+// ---- The terminal settings, followed from the first read on ---------------------------------------------------------
+const settingsListeners = new Set<() => void>();
+let settingsNow: TerminalSettings = DEFAULT_TERMINAL_SETTINGS;
+const settingsRead = watchTerminalSettings(
+  { area: chrome.storage.local, onChanged: chrome.storage.onChanged },
+  next => {
+    settingsNow = next;
+    for (const listener of [...settingsListeners]) listener();
+  },
+).catch(error => debug.warn('read the terminal settings', error));
+const settings: SettingsSource = {
+  current: () => settingsNow,
+  subscribe: listener => {
+    settingsListeners.add(listener);
+    return () => settingsListeners.delete(listener);
+  },
+  save: change => saveTerminalSettings(chrome.storage.local, change),
+};
+
+// ---- The terminal actions' keys: the shortcuts' registry, as every page of ours resolves it --------------------------
+const mac = isMac();
+const ACTIONS = shortcutActions(DESTINATIONS, suggestedKeys(TOOL_CATALOGUE));
+const terminalOnly = (map: ReadonlyMap<string, KeyChord>): ReadonlyMap<string, KeyChord> =>
+  new Map([...map].filter(([id]) => id.startsWith('terminal:')));
+const keysOf = (stored: ShortcutSettings): ReturnType<KeysSource['current']> => {
+  const resolved = resolveBindings(ACTIONS, stored, mac);
+  return { direct: terminalOnly(resolved.bindings), after: terminalOnly(resolved.after) };
+};
+let keysNow = keysOf(DEFAULT_SHORTCUTS);
+void watchShortcuts({ area: chrome.storage.local, onChanged: chrome.storage.onChanged }, stored => {
+  keysNow = keysOf(stored);
+}).catch(error => debug.warn('read the shortcuts', error));
+const keys: KeysSource = { current: () => keysNow };
+
 const options = (palette: TerminalPalette): ModuleOptions => ({
-  fontSize: FONT_SIZE_DEFAULT,
+  fontSize: settingsNow.fontSize,
   palette,
   texts: moduleTexts(),
-  rightButton: 'menu',
-  mac: isMac(),
+  rightButton: settingsNow.rightButton,
+  mac,
   historyBudgetBytes: HISTORY_BUDGET_BYTES,
-  minimumContrast: MIN_CONTRAST,
-  boldIsBright: false,
+  minimumContrast: settingsNow.minimumContrast,
+  boldIsBright: settingsNow.boldIsBright,
 });
 
 /** The section's side of the page, once started (the module's events go to it). */
 let section: TerminalSection | null = null;
 
 const main = async (): Promise<TerminalModule> => {
-  // The module loads while the theme is read; a theme changed after it started reaches it at once.
+  // The module loads while the theme and the settings are read; a theme changed after it started reaches it at once.
   const loading = loadTerminalModule();
   // watchTheme calls back with the theme before it resolves; the fallback only stands until then.
   const live: { palette: TerminalPalette; module?: TerminalModule } = { palette: FALLBACK_PALETTE.light };
@@ -73,6 +114,7 @@ const main = async (): Promise<TerminalModule> => {
     live.palette = paletteFor(theme);
     live.module?.setOptions({ palette: live.palette });
   });
+  await settingsRead;
   const module = await loading;
   module.start(options(live.palette), event => {
     if (event.name === 'ready') placeholder()?.setAttribute('hidden', '');
@@ -105,6 +147,7 @@ void language
         current: () => editionFor(edition.current()).terminalSwitchInPage,
         subscribe: listener => edition.subscribe(() => listener()),
       },
+      edition: { current: () => editionFor(edition.current()) },
       startModule: () =>
         main().catch(error => {
           debug.error('start the terminal', error);
@@ -117,7 +160,12 @@ void language
       win: window,
       parent,
       hidePlaceholder: () => placeholder()?.setAttribute('hidden', ''),
-      mac: isMac(),
+      mac,
+      settings,
+      keys,
+      closed: closedStack(sessionStorage),
+      shellExit: terminalBehaviors.shellExit,
+      closePolicy: terminalBehaviors.closePolicy,
       warn: (what, error) => debug.warn(what, error),
     });
   })

@@ -17,7 +17,12 @@
  *   - the terminal's ready-made layouts say in one quiet line that they are part of Pro and leave the panes as they are
  *     (D79); splitting, the dividers and zoom work as in Pro;
  *   - the Terminal section shows the command that allows the terminal (`devtab terminal allow`, `… watch`) with a copy
- *     button and one quiet line, instead of a button (D81); turning it off or to watching is a button as in Pro.
+ *     button and one quiet line, instead of a button (D81); turning it off or to watching is a button as in Pro;
+ *   - closing a terminal's pane or tab ends its sessions (after a question while a program runs), whatever `whenClosed`
+ *     says — a stored `keep` is left as it is —, and «Detach pane» and «Reopen closed terminal» say in one quiet line
+ *     that keeping sessions is part of Pro; a Chrome tab closed still ends nothing;
+ *   - «Open» on a page's session that no tab shows says in one quiet line that bringing it back is part of Pro (D81); a
+ *     session of `devtab run`, or one open in another tab, opens as in Pro.
  */
 import { noEditorProfiles } from '../editorSettings/profilesStore';
 import { noProjectEditorSettings } from '../editorSettings/project';
@@ -40,4 +45,8 @@ export const free: Edition = {
   terminalLayoutPresets: false,
   // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.
   terminalSwitchInPage: false,
+  // Owner's decision (step 14): without Pro closing a pane or a tab ends its sessions.
+  terminalKeepOnClose: false,
+  // D81 (owner's decision): without Pro what a closed tab left is not brought back.
+  terminalRestoreAfterClose: false,
 };

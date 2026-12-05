@@ -46,5 +46,31 @@
     "watchBanner": "Watch only — typing is off. Start a session to watch with {command} in your terminal.",
     "watchEmpty": "No sessions to watch yet.",
     "newTerminal": "New terminal"
+  },
+  "sessions": {
+    "tooMany": "As many terminal sessions as the companion allows are open ({limit}). Close one to open another.",
+    "ptyFailed": "The shell could not start on this computer.",
+    "closePaneQuestion": "End this session? {title} is still running.",
+    "closeTabQuestion": {
+      "one": "End these sessions? A program is still running in {count} pane.",
+      "many": "End these sessions? Programs are still running in {count} panes.",
+      "other": "End these sessions? Programs are still running in {count} panes."
+    },
+    "close": "End",
+    "cancel": "Cancel",
+    "nothingToReopen": "Nothing to reopen.",
+    "exitedWhileClosed": "{title} exited with code {code} while this terminal was closed. Press Enter to start a new shell here.",
+    "withoutView": {
+      "one": "{count} session without a view",
+      "many": "{count} sessions without a view",
+      "other": "{count} sessions without a view"
+    },
+    "running": "running",
+    "exited": "exited with code {code}",
+    "elsewhere": "open in another tab",
+    "started": "Started {time}",
+    "open": "Open",
+    "end": "End",
+    "chooseTitle": "Choose a session to watch"
   }
 }

@@ -9,5 +9,7 @@
   "search": "{title} es parte de Pro.",
   "mark": "Parte de Pro",
   "terminalLayouts": "Ready-made terminal layouts are part of Pro.",
-  "terminalSwitch": "Allowing the terminal from here is part of Pro."
+  "terminalSwitch": "Allowing the terminal from here is part of Pro.",
+  "terminalKeep": "Keeping sessions after closing is part of Pro.",
+  "terminalRestore": "Bringing terminals back after closing the tab is part of Pro."
 }

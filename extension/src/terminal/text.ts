@@ -1,7 +1,9 @@
 /**
  * The words of the terminal's page: its placeholder while the module loads, what the page says around the module
  * — the Terminal section's states (group `section`: without a companion, with an older one, while the terminal is
- * off, the strip of `watch`) — and the words the module draws (the group `module`, handed to it as `ModuleTexts`).
+ * off, the strip of `watch`), the panes' sessions (group `sessions`: the lines over the workspace, the question before
+ * sessions end, the sessions without a view) — and the words the module draws (the group `module`, handed to it as
+ * `ModuleTexts`).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
  * message whose `{command}` is drawn as code is read whole (its place kept; the page puts the command in it); the
@@ -27,6 +29,15 @@ export const TERMINAL_TEXT = textOf(
       watchBanner: whole,
       allowFailed: (m: Message, reason: string) => m({ reason }),
       turnOffQuestion: (m: Message, count: number) => m({ count }),
+    },
+    sessions: {
+      tooMany: (m: Message, limit: number) => m({ limit }),
+      closePaneQuestion: (m: Message, title: string) => m({ title }),
+      closeTabQuestion: (m: Message, count: number) => m({ count }),
+      exitedWhileClosed: (m: Message, title: string, code: number) => m({ title, code }),
+      withoutView: (m: Message, count: number) => m({ count }),
+      exited: (m: Message, code: number) => m({ code }),
+      started: (m: Message, time: string) => m({ time }),
     },
   },
   {

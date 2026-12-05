@@ -231,3 +231,140 @@ body:not([data-workspace]) > canvas {
 .terminal-empty p {
   margin: 0;
 }
+
+/* ---- The panes' sessions (step 14) ---------------------------------------------------------------------------------- */
+
+/* The question before sessions end: the page's own dialog, modal, on the tokens. */
+.terminal-dialog {
+  max-width: min(calc(var(--spacing) * 120), calc(100vw - var(--spacing) * 8));
+  padding: calc(var(--spacing) * 4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-dialog);
+}
+
+.terminal-dialog::backdrop {
+  background: var(--overlay);
+}
+
+.terminal-dialog p {
+  margin: 0 0 calc(var(--spacing) * 4);
+  line-height: var(--leading-gpui);
+}
+
+.terminal-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--spacing) * 2);
+}
+
+/* A line over the workspace the module does not draw (a Pro notice): at the bottom, like the module's own. */
+.terminal-notice {
+  position: fixed;
+  right: calc(var(--spacing) * 4);
+  bottom: calc(var(--spacing) * 4);
+  z-index: 1;
+  max-width: calc(100vw - var(--spacing) * 8);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-md);
+}
+
+/* The sessions no pane of this workspace shows: a link over the workspace, and its list when opened. */
+.terminal-sessions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+}
+
+.terminal-sessions-panel {
+  position: absolute;
+  top: 100%;
+  left: calc(var(--spacing) * 2);
+  z-index: 1;
+  width: min(calc(var(--spacing) * 120), calc(100vw - var(--spacing) * 4));
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-lg);
+}
+
+.terminal-sessions-list {
+  margin: 0;
+  padding: calc(var(--spacing) * 1) 0;
+  list-style: none;
+}
+
+.terminal-sessions-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+}
+
+.terminal-session-about {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+  min-width: 0;
+}
+
+.terminal-session-title {
+  overflow: hidden;
+  color: var(--foreground);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-session-actions {
+  display: flex;
+  flex: none;
+  gap: calc(var(--spacing) * 2);
+}
+
+/* While the terminal only watches: the choice of the session a new pane shows, over the workspace. */
+.terminal-chooser {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--spacing) * 6);
+  background: var(--overlay);
+}
+
+.terminal-chooser-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+  width: min(calc(var(--spacing) * 120), 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: calc(var(--spacing) * 4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-dialog);
+}
+
+.terminal-chooser-body p {
+  margin: 0;
+}
+
+.terminal-chooser-body .terminal-button:last-child {
+  align-self: flex-end;
+}

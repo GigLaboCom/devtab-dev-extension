@@ -6,15 +6,15 @@
  * section and keeps (`terminal/navigate`, `terminal/seen`, `terminalLastSeen`).
  */
 import { fakeTerminal } from './backend/fake';
+import { fakeModule } from './fakeModule';
 import { startSection } from './section';
 import { idle, settle } from '../test/settle';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { ConnectionStatus } from '../projects/backend';
 import type { FromTerminal, TerminalLastSeen } from '../shared/terminalProtocol';
 import type { FakeTerminalOptions } from './backend/fake';
-import type { SectionModule, TerminalSection } from './section';
-import type { WorkspaceState } from '@extension/terminal-wasm';
+import type { TerminalSection } from './section';
 
 const READY: ConnectionStatus = { state: 'ready', connecting: false, companion: '0.9.0' };
 const NO_PERMISSION: ConnectionStatus = { state: 'no-permission', connecting: false };
@@ -41,13 +41,16 @@ const setup = ({ edition = 'pro', status = READY, ...options }: Setup = {}) => {
   const posted: FromTerminal[] = [];
   const kept: TerminalLastSeen[] = [];
   const written: string[] = [];
-  const workspace: WorkspaceState = { tabs: [], activeTab: 0, focusedPane: null, menuOpen: false };
-  const module: SectionModule = { act: vi.fn<SectionModule['act']>(), state: () => workspace };
+  const module = fakeModule({ empty: true });
+  const pro = edition === 'pro';
   let loads = 0;
   const section = startSection({
     backend,
     start: () => Promise.resolve(status),
     switchInPage: { current: () => edition === 'pro', subscribe: () => () => undefined },
+    edition: {
+      current: () => ({ terminalLayoutPresets: pro, terminalKeepOnClose: pro, terminalRestoreAfterClose: pro }),
+    },
     startModule: () => {
       loads++;
       return Promise.resolve(module);
