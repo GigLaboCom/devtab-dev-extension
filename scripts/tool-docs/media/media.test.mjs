@@ -12,6 +12,7 @@ import {
   cameraAt,
   checkOutlines,
   checkResults,
+  cameraMovingAt,
   cameraFor,
   captionAt,
   FILM,
@@ -76,6 +77,24 @@ test('the camera fits a box above the caption’s band and never closer than ×2
   assert.ok(a.y >= r.y - 0.5 && b.y <= r.y + r.height + 0.5, 'above the caption');
   assert.ok(b.y <= FILM.height - FILM.captionBand + 0.5);
   assert.equal(cameraFor({ x: 600, y: 300, width: 10, height: 10 }, { zoom: 2 }).scale, FILM.maxScale);
+});
+
+test('a close-up never cuts what it shows: a wide box stays whole however close the step asks', () => {
+  const wide = { x: 332, y: 630, width: 928, height: 44 };
+  const r = region();
+  for (const zoom of [1, 1.4, 2]) {
+    const cam = cameraFor(wide, { bounds: WINDOW, zoom });
+    const a = toFilm(cam, wide.x - 6, wide.y - 6);
+    const b = toFilm(cam, wide.x + wide.width + 6, wide.y + wide.height + 6);
+    assert.ok(a.x >= r.x - 0.5 && b.x <= r.x + r.width + 0.5, `zoom ${zoom}: whole across`);
+    assert.ok(a.y >= r.y - 0.5 && b.y <= r.y + r.height + 0.5, `zoom ${zoom}: whole down, above the caption`);
+  }
+  const narrow = { x: 1210, y: 752, width: 50, height: 24 };
+  assert.equal(
+    cameraFor(narrow, { zoom: 1.4 }).scale,
+    FILM.maxScale,
+    'a small part still comes as close as the capture allows',
+  );
 });
 
 test('the camera does not leave the window when the window is larger than the view', () => {
@@ -258,6 +277,33 @@ test('the page scrolled to the result: the camera goes there with it and shows t
   assert.equal(outlinesAt(t, 250)[0].box.y, 470, 'the result’s outline where the page put it');
 });
 
+test('a target the scroll to the result takes out of view: its outline goes while the page moves', () => {
+  const c = moving();
+  const paste = c.steps[1];
+  // the paste's result was below the view: the page scrolled 400 px, the field went up out of view
+  const gone = { ...down(MOVES), y: down(MOVES).y - 400 };
+  paste.track.target.push(
+    ...Array.from({ length: 18 }, (_, i) => ({
+      f: 60 + i,
+      box: { ...down(MOVES), y: down(MOVES).y - ((i + 1) * 400) / 18 },
+    })),
+  );
+  paste.settled = {
+    from: 60,
+    to: 78,
+    target: gone,
+    boxes: [{ x: 332, y: 500, width: 928, height: 200 }],
+    page: PAGE,
+    view: VIEW,
+    window: WINDOW,
+  };
+  const t = buildTimeline(c, captions);
+  const target = t.outlines.find(o => o.step === 1 && o.kind === 'target');
+  assert.equal(target.to, 60, 'gone with the scroll');
+  assert.equal(outlinesAt(t, 60 + PACE.fade).length, 0);
+  assert.deepEqual(checkOutlines(c, t), []);
+});
+
 test('the check of results: what a step expected still holds on its last frame', () => {
   const c = moving();
   c.steps.forEach(step => (step.held = []));
@@ -299,6 +345,15 @@ test('the page of the films: numbered 1…N in the list’s order, with numbered
       ['f3', '3. json/main/ru'],
     ],
   );
+});
+
+test('the camera is said to move only between two places', () => {
+  const t = buildTimeline(cues(), captions);
+  const move = t.camera[1];
+  assert.equal(cameraMovingAt(t, move.f - 1), false);
+  assert.equal(cameraMovingAt(t, move.f), true);
+  assert.equal(cameraMovingAt(t, move.f + PACE.camera), false);
+  assert.equal(cameraMovingAt(t, 299 - 1), false, 'still on a step’s last frame, the poster’s');
 });
 
 test('the subtitles: the captions with their times', () => {

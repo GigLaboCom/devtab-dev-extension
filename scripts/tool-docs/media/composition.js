@@ -6,6 +6,7 @@
 import {
   buildTimeline,
   cameraAt,
+  cameraMovingAt,
   captionAt,
   FILM,
   OUTLINE_GAP,
@@ -153,8 +154,11 @@ const draw = async (f, { pointer = true, caption = true, outline = true, title =
   g.fillRect(0, fadeTo, FILM.width, FILM.height - fadeTo);
 
   // The pointer and its clicks.
+  let rings = 0;
+  let pointerMoving = false;
   if (pointer) {
     for (const ring of ringsAt(timeline, n)) {
+      rings++;
       const q = at(ring.x, ring.y);
       g.save();
       g.globalAlpha = 1 - ring.t;
@@ -169,6 +173,8 @@ const draw = async (f, { pointer = true, caption = true, outline = true, title =
     if (pt) {
       const q = at(pt.x, pt.y);
       drawPointer(q.x, q.y, pt.opacity);
+      const before = pointerAt(timeline, n - 1);
+      pointerMoving = !before || before.x !== pt.x || before.y !== pt.y || before.opacity !== pt.opacity;
     }
   }
 
@@ -182,7 +188,14 @@ const draw = async (f, { pointer = true, caption = true, outline = true, title =
     captionEl.classList.toggle('title', !!c.title);
     captionEl.style.opacity = String(c.opacity);
   }
-  return { frame: n, caption: c?.text ?? null };
+  // What was drawn, for the render's checks of the poster: rings, a pointer on its way, a camera between two places.
+  return {
+    frame: n,
+    caption: c?.text ?? null,
+    rings,
+    pointerMoving,
+    cameraMoving: step === null && cameraMovingAt(timeline, n),
+  };
 };
 
 /** The caption's lines and box as drawn now: for the render's checks. */

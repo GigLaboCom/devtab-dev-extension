@@ -9,7 +9,7 @@
 // Out, per tool, tour and language (a name carries the hash of its content: a published file is never overwritten):
 //   <out>/<id>/<tour>.<code>.<hash>.mp4          H.264, 1600×1000, 30 a second, no sound, +faststart
 //   <out>/<id>/<tour>.<code>.<hash>.vtt          the captions as subtitles, the same words and times
-//   <out>/<id>/<tour>.<code>.poster.<hash>.webp  the poster: the frame of params.demo.poster with the tour's title, no pointer
+//   <out>/<id>/<tour>.<code>.poster.<hash>.webp  the poster: params.demo.poster's last frame, the title, no pointer
 //   <out>/media.json                             the list: every file's sha256, size, duration, and what it was made from
 //   <out>/index.html                             a page to watch them on this machine: numbered, with contents
 //
@@ -17,9 +17,9 @@
 // the tour reaches what it expects, and it still holds on the step's last frame (checkResults); on every frame each
 // outline lies on the box its part has in that frame's picture (timeline.mjs's checkOutlines: a target the action moved
 // is followed, not left behind), and while fully shown stays inside the window's view and above the caption's band;
-// each caption is drawn in the
-// product's own face (Chrome's report of the fonts it used), in at most two lines, inside the frame, not cut; the film
-// lasts 10–25 seconds. A film that fails them is not written; the films that pass are, and the run ends with exit 1 and
+// each caption is drawn in the product's own face (Chrome's report of the fonts it used), in at most two lines, inside
+// the frame, not cut; the poster (the shot step's last frame) has no click ring, no pointer on its way, no camera
+// between two places and the page at rest; the film lasts 10–25 seconds. A film that fails them is not written; the films that pass are, and the run ends with exit 1 and
 // the list of what failed.
 //
 // Usage: node scripts/tool-docs/media/render.mjs [<dist>] [--only=<id>,…] [--langs=<code>,…] [--out=<dir>] [--repeat=2]
@@ -179,7 +179,17 @@ const compose = async ({ browser, cues, captions, frames, posterFrame, posterSte
     }
     ffmpeg.stdin.end();
     await done;
-    await page.evaluate(([n, step]) => window.TD.posterFrame(n, step), [posterFrame, posterStep]);
+    // The poster: no ring, no pointer on its way, no camera between two places, and the page at rest (its picture the
+    // same as the frame before).
+    const drawn = await page.evaluate(([n, step]) => window.TD.posterFrame(n, step), [posterFrame, posterStep]);
+    const posterProblems = [
+      drawn.rings ? `${drawn.rings} click ring(s)` : null,
+      drawn.pointerMoving ? 'a pointer on its way' : null,
+      drawn.cameraMoving ? 'the camera between two places' : null,
+      posterFrame > 0 && cues.frames[posterFrame] !== cues.frames[posterFrame - 1] ? 'the page still changing' : null,
+    ].filter(Boolean);
+    if (posterProblems.length)
+      return { problems: [`the poster (frame ${posterFrame}) shows ${posterProblems.join(', ')}`] };
     const shot = (await page.screenshot({ type: 'png' })).toString('base64');
     const posterUrl = await page.evaluate(b => window.TD.webp(b), shot);
     const poster = Buffer.from(posterUrl.slice(posterUrl.indexOf(',') + 1), 'base64');
@@ -389,7 +399,8 @@ const main = async () => {
           }
           const captured = Date.now();
           const posterStep = cues.steps.find(s => s.shot === demo.poster);
-          const posterFrame = Math.min(posterStep.end - 1, posterStep.result + 24);
+          // the step's last frame: the result at rest (checkResults holds it there), the pointer and the camera still
+          const posterFrame = posterStep.end - 1;
           const film = await compose({
             browser,
             cues,

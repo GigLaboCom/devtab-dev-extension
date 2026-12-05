@@ -83,6 +83,14 @@ const goneIn = (track, from, to) => {
   return k ? k.f : null;
 };
 
+/** Is the box wholly inside the view? */
+const within = (box, view) =>
+  !!box &&
+  box.x >= view.x &&
+  box.y >= view.y &&
+  box.x + box.width <= view.x + view.width &&
+  box.y + box.height <= view.y + view.height;
+
 const pad = (box, n) => ({ x: box.x - n, y: box.y - n, width: box.width + 2 * n, height: box.height + 2 * n });
 
 /** The region of the film the camera fits a box into: everything above the caption's band, inside the margins. */
@@ -96,14 +104,16 @@ export const region = (film = FILM) => ({
 /**
  * The camera that shows `box` (page pixels): `{ cx, cy, scale }` — the page point at the region's centre and film
  * pixels per page pixel. The box is grown to `minWidth` (keeping the region's proportions) and the scale capped at
- * `maxScale`, times `zoom` when a step asks for it (still capped); the camera does not wander past `bounds` (the
- * captured window) when the view is smaller than it.
+ * `maxScale`, times `zoom` when a step asks for it (still capped, and never closer than the whole box: a close-up does
+ * not cut what it shows); the camera does not wander past `bounds` (the captured window) when the view is smaller than
+ * it.
  */
 export const cameraFor = (box, { bounds, zoom = 1, film = FILM } = {}) => {
   const r = region(film);
   const grown = pad(box, 12);
-  let scale = Math.min(r.width / grown.width, r.height / grown.height, r.width / film.minWidth);
-  scale = Math.min(scale * zoom, film.maxScale);
+  const whole = Math.min(r.width / grown.width, r.height / grown.height);
+  let scale = Math.min(whole, r.width / film.minWidth);
+  scale = Math.min(scale * zoom, film.maxScale, whole);
   let cx = grown.x + grown.width / 2;
   let cy = grown.y + grown.height / 2;
   if (bounds) {
@@ -207,7 +217,9 @@ export const buildTimeline = (cues, captions) => {
     const around = union([target, moved, focus, ...(step.boxes ?? []).map(visible)]);
     // The camera knows the step's end: during the lead it already goes where the action and its result are; a step
     // that zooms goes close to its focus once the page is there.
-    if (step.zoom && focus) move(step.act, cameraFor(focus, { bounds, zoom: step.zoom }));
+    // A close-up of the target itself goes there during the lead, as the outline appears; of a result, once the action
+    // is done.
+    if (step.zoom && focus) move(step.focus ? step.act : step.lead, cameraFor(focus, { bounds, zoom: step.zoom }));
     else if (around) move(step.lead, across(step, around));
     // The page scrolled to the result (it was out of view): the camera goes with it, to the result where it is now —
     // with the target when its outline stays to the end (no focus to hand over to).
@@ -237,7 +249,9 @@ export const buildTimeline = (cues, captions) => {
       // The target's outline hands over to the result's: after the result, or — when the page scrolls to the result —
       // fading while it scrolls, the result's appearing once the page and the camera are there.
       const handOver = Math.min(step.result + PACE.fade * 2, settled?.from ?? Infinity, step.end - PACE.fade);
-      const targetEnd = after ? handOver : step.end - PACE.fade;
+      // a target the scroll to the result takes out of view lets its outline go while the page moves
+      const scrolledAway = settled && !within(settled.target, settled.view ?? cues.view);
+      const targetEnd = after ? handOver : scrolledAway ? settled.from : step.end - PACE.fade;
       const resultFrom = Math.min(arrived ?? handOver, step.end - PACE.fade);
       const outline = (from, to, box, kind) => {
         const own = track[kind];
@@ -312,6 +326,9 @@ const restAt = (k, f) => {
   if (!then || !now) return { x: k.x, y: k.y };
   return { x: k.x + now.x - then.x, y: k.y + now.y - then.y };
 };
+
+/** Is the camera between two places at frame f (a move under way)? */
+export const cameraMovingAt = (timeline, f) => timeline.camera.slice(1).some(k => f >= k.f && f < k.f + PACE.camera);
 
 /** The pointer at frame f, or null before it appears: `{ x, y, opacity }` in page pixels. */
 export const pointerAt = (timeline, f) => {
