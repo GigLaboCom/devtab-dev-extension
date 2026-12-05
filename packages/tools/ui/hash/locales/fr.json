@@ -32,7 +32,7 @@
     "compare": "Collez un hash attendu"
   },
   "messages": {
-    "tooLarge": "Le texte dépasse 16 Mo. Utilisez « Fichier » pour les grandes entrées.",
+    "tooLarge": "Le texte dépasse 16 Mio. Utilisez « Fichier » pour les grandes entrées.",
     "hashing": "Calcul du hash…",
     "cancelled": "Annulé.",
     "empty": "Hash d’une entrée vide.",
@@ -77,9 +77,9 @@
       "many": "{count} octets",
       "other": "{count} octets"
     },
-    "kb": "{value} Ko",
-    "mb": "{value} Mo",
-    "rate": "{value} Mo/s",
+    "kb": "{value} Kio",
+    "mb": "{value} Mio",
+    "rate": "{value} Mio/s",
     "leftSeconds": "environ {value} s restantes",
     "leftMinutes": "environ {value} min restantes"
   },

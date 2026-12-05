@@ -32,7 +32,7 @@
     "compare": "Cole um hash esperado"
   },
   "messages": {
-    "tooLarge": "O texto tem mais de 16 MB. Use “Arquivo” para entradas grandes.",
+    "tooLarge": "O texto tem mais de 16 MiB. Use “Arquivo” para entradas grandes.",
     "hashing": "Calculando o hash…",
     "cancelled": "Cancelado.",
     "empty": "Hash de uma entrada vazia.",
@@ -77,9 +77,9 @@
       "many": "{count} bytes",
       "other": "{count} bytes"
     },
-    "kb": "{value} KB",
-    "mb": "{value} MB",
-    "rate": "{value} MB/s",
+    "kb": "{value} KiB",
+    "mb": "{value} MiB",
+    "rate": "{value} MiB/s",
     "leftSeconds": "faltam cerca de {value} s",
     "leftMinutes": "faltam cerca de {value} min"
   },

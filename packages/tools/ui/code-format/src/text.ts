@@ -64,7 +64,7 @@ export type Say =
 
 const MI = 1024 * 1024;
 
-/** A size in bytes as people read it: «512 bytes», «1.5 KB», «12.3 MB». */
+/** A size in bytes as people read it: «512 bytes», «1.5 KiB», «12.3 MiB». */
 export const sizeWords = (TEXT: CodeFormatText, code: LocaleCode, bytes: number): string => {
   const one = (value: number) => formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, code);
   return bytes < 1024

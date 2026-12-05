@@ -81,7 +81,7 @@ const save = (text: string, name: string): void => {
 const sameJob = (a: PrintJob, b: PrintJob): boolean =>
   a.text === b.text && a.layout === b.layout && a.sortKeys === b.sortKeys && a.allowComments === b.allowComments;
 
-/** `20.0 MB`: 1 MB = 1,048,576 bytes (or characters), one digit after the point, in the tool's language (§8). */
+/** `20.0 MiB`: 1 MiB = 1,048,576 bytes (or characters), one digit after the point, in the tool's language (§8). */
 const megabytesWords = (TEXT: JsonText, n: number, locale: LocaleCode): string =>
   TEXT.messages.megabytes(
     formatNumber(n / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale),

@@ -83,9 +83,9 @@
     },
     "crashed": "Validation could not be run: {message}.",
     "crashedPlain": "Validation could not be run.",
-    "documentTooLong": "The document is longer than {size} MB. JSON Schema works with up to {size} MB.",
-    "samplesTooLong": "The samples are longer than {size} MB. JSON Schema works with up to {size} MB.",
-    "schemaTooLong": "The schema is longer than {size} MB. JSON Schema works with schemas up to {size} MB.",
+    "documentTooLong": "The document is longer than {max} characters. JSON Schema works with up to {max} characters.",
+    "samplesTooLong": "The samples are longer than {max} characters. JSON Schema works with up to {max} characters.",
+    "schemaTooLong": "The schema is longer than {max} characters. JSON Schema works with schemas up to {max} characters.",
     "staleSchema": "The schema has an error. Showing the result of the last valid schema.",
     "staleDocument": "The document has an error. Showing the result of the last valid document.",
     "problems": {

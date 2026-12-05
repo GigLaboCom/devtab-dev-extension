@@ -193,7 +193,7 @@ describe('the Hash tool, rendered with no host', () => {
     expect(row('MD5')).toBe('');
     await waitFor(() => expect(row('MD5')).toBe(md5('a'.repeat(2 * 1024 * 1024))), { timeout: 4000 });
     type('Text', 'a'.repeat(16 * 1024 * 1024 + 1));
-    expect(message('input')).toBe('Text is larger than 16 MB. Use File for large inputs.');
+    expect(message('input')).toBe('Text is larger than 16 MiB. Use File for large inputs.');
     expect(row('MD5')).toBe('');
   });
 });

@@ -63,9 +63,6 @@ import type { ReactElement } from 'react';
 /** After this long without an answer the status line says `Running…` (§5 п. 40). */
 const SLOW_MS = 300;
 
-/** A size limit in megabytes, as the messages quote it. */
-const megabytes = (n: number): number => n / 1024 / 1024;
-
 type ValidateShown =
   | { kind: 'none' }
   | { kind: 'reply'; reply: ValidationReply; schemaKey: number; documentKey: number }
@@ -504,7 +501,7 @@ const JsonSchemaBody = ({ input: initial, host, restore }: ToolProps): ReactElem
                 data-field="schema"
                 data-doc="schema-note">
                 {schemaTooLong ? (
-                  TEXT.messages.schemaTooLong(megabytes(MAX_SCHEMA))
+                  TEXT.messages.schemaTooLong(MAX_SCHEMA)
                 ) : schemaError ? (
                   <ErrorLink
                     error={schemaError}
@@ -536,7 +533,7 @@ const JsonSchemaBody = ({ input: initial, host, restore }: ToolProps): ReactElem
                 role="status"
                 data-field="document">
                 {documentTooLong ? (
-                  TEXT.messages.documentTooLong(megabytes(MAX_DOCUMENT))
+                  TEXT.messages.documentTooLong(MAX_DOCUMENT)
                 ) : documentError ? (
                   <ErrorLink
                     error={documentError}
@@ -623,7 +620,7 @@ const JsonSchemaBody = ({ input: initial, host, restore }: ToolProps): ReactElem
                     role="status"
                     data-field={`referenced-${n}`}>
                     {tooLong ? (
-                      TEXT.messages.schemaTooLong(megabytes(MAX_SCHEMA))
+                      TEXT.messages.schemaTooLong(MAX_SCHEMA)
                     ) : row?.error ? (
                       <ErrorLink
                         error={row.error}
@@ -671,7 +668,7 @@ const JsonSchemaBody = ({ input: initial, host, restore }: ToolProps): ReactElem
             />
             <ToolMessage tone={samplesTooLong || samplesError ? 'error' : 'note'} role="status" data-field="samples">
               {samplesTooLong ? (
-                TEXT.messages.samplesTooLong(megabytes(MAX_DOCUMENT))
+                TEXT.messages.samplesTooLong(MAX_DOCUMENT)
               ) : samplesError ? (
                 <ErrorLink
                   error={samplesError}

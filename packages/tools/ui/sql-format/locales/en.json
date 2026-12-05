@@ -54,8 +54,8 @@
       "one": "{count} byte",
       "other": "{count} bytes"
     },
-    "kilobytes": "{value} KB",
-    "megabytes": "{value} MB"
+    "kilobytes": "{value} KiB",
+    "megabytes": "{value} MiB"
   },
   "messages": {
     "tooLarge": "Input is longer than {max} characters. This tool formats up to {max} characters.",

@@ -397,7 +397,7 @@ describe('Read', () => {
     const big = png('big.png');
     Object.defineProperty(big, 'size', { value: 50 * 1024 * 1024 + 1 });
     chooseFile(big);
-    await waitFor(() => expect(error()?.textContent).toBe('The image is larger than 50 MB.'));
+    await waitFor(() => expect(error()?.textContent).toBe('The image is larger than 50 MiB.'));
     reader.readImage.mockResolvedValue({ ok: false, message: 'This image could not be opened.' });
     chooseFile(png('broken.png'));
     await waitFor(() => expect(error()?.textContent).toBe('This image could not be opened.'));

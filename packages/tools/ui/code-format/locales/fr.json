@@ -75,8 +75,8 @@
       "many": "{count} octets",
       "other": "{count} octets"
     },
-    "kb": "{value} Ko",
-    "mb": "{value} Mo"
+    "kb": "{value} Kio",
+    "mb": "{value} Mio"
   },
   "restore": {
     "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",

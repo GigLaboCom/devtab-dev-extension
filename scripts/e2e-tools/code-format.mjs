@@ -778,7 +778,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
       `${T}: over the limit is refused in words (§6); a result over 200 000 lines is a summary, Copy takes it whole`,
       refused ===
         'Input is longer than 262,144 characters. Formatting works with up to 262,144 characters of Markdown.' &&
-        summaryText === 'Result: 1.7 MB, 250,003 lines. Too large to show here.' &&
+        summaryText === 'Result: 1.7 MiB, 250,003 lines. Too large to show here.' &&
         copiedBig.length > 1_700_000 &&
         copiedBig.startsWith('<r>\n  <a/>\n'),
       `${summaryText} (${copiedBig.length} characters copied)`,

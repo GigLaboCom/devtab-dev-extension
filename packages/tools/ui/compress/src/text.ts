@@ -92,22 +92,22 @@ export type Reason = Why | PageWhy | PlaceWhy | { code: 'other'; message: string
 const number = (value: number, digits: number, code: LocaleCode): string =>
   formatNumber(value, { maximumFractionDigits: digits }, code);
 
-/** `5 bytes`, `1.2 KB`: base 1 024, as the logic counts, in the tool's language. */
+/** `5 bytes`, `1.2 KiB`: base 1 024, as the logic counts, in the tool's language. */
 export const shortSizeWords = (TEXT: CompressText, code: LocaleCode, bytes: number): string => {
   const { value, unit } = sizeParts(bytes);
   const shown = number(value, 1, code);
   return unit === 'byte'
     ? TEXT.size.bytes(value)
-    : unit === 'KB'
+    : unit === 'KiB'
       ? TEXT.size.kb(shown)
-      : unit === 'MB'
+      : unit === 'MiB'
         ? TEXT.size.mb(shown)
-        : unit === 'GB'
+        : unit === 'GiB'
           ? TEXT.size.gb(shown)
           : TEXT.size.tb(shown);
 };
 
-/** A size with the exact count when it is rounded: `812.6 MB (852,040,121 bytes)`. */
+/** A size with the exact count when it is rounded: `812.6 MiB (852,040,121 bytes)`. */
 export const sizeWords = (TEXT: CompressText, code: LocaleCode, bytes: number): string =>
   bytes < 1024
     ? shortSizeWords(TEXT, code, bytes)

@@ -79,14 +79,14 @@ export const textHints = (text: string): TextHint[] => {
 const SIZE = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 
 /** A file's size as a number and a unit (§8): base 1 024; a host words the unit in its own language. */
-export const sizeParts = (bytes: number): { value: number; unit: 'byte' | 'KB' | 'MB' } =>
+export const sizeParts = (bytes: number): { value: number; unit: 'byte' | 'KiB' | 'MiB' } =>
   bytes < 1024
     ? { value: bytes, unit: 'byte' }
     : bytes < 1024 * 1024
-      ? { value: bytes / 1024, unit: 'KB' }
-      : { value: bytes / (1024 * 1024), unit: 'MB' };
+      ? { value: bytes / 1024, unit: 'KiB' }
+      : { value: bytes / (1024 * 1024), unit: 'MiB' };
 
-/** The throughput of a file's hashing in MB/s, as a whole number. */
+/** The throughput of a file's hashing in MiB/s, as a whole number. */
 export const rateMegabytes = (bytesPerSecond: number): number => Math.round(bytesPerSecond / (1024 * 1024));
 
 /** The time left as a number and a unit (§8): seconds under a minute, minutes after. */
@@ -95,17 +95,17 @@ export const remainingParts = (seconds: number): { value: number; unit: 's' | 'm
     ? { value: Math.max(1, Math.round(seconds)), unit: 's' }
     : { value: Math.round(seconds / 60), unit: 'min' };
 
-/** A file's size for people (§8): base 1 024, `bytes`, `KB`, `MB`. */
+/** A file's size for people (§8): base 1 024, `bytes`, `KiB`, `MiB`. */
 export const formatSize = (bytes: number): string =>
   bytes < 1024
     ? `${SIZE.format(bytes)} ${bytes === 1 ? 'byte' : 'bytes'}`
     : bytes < 1024 * 1024
-      ? `${SIZE.format(bytes / 1024)} KB`
-      : `${SIZE.format(bytes / (1024 * 1024))} MB`;
+      ? `${SIZE.format(bytes / 1024)} KiB`
+      : `${SIZE.format(bytes / (1024 * 1024))} MiB`;
 
-/** Throughput while a file is hashed (§8): `312 MB/s`, base 1 024 like the sizes. */
+/** Throughput while a file is hashed (§8): `312 MiB/s`, base 1 024 like the sizes. */
 export const formatRate = (bytesPerSecond: number): string =>
-  `${new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(bytesPerSecond / (1024 * 1024))} MB/s`;
+  `${new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(bytesPerSecond / (1024 * 1024))} MiB/s`;
 
 /** Time left while a file is hashed (§8): `about 12 s left`, `about 3 min left`. */
 export const formatRemaining = (seconds: number): string =>

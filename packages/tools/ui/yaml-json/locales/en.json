@@ -48,8 +48,8 @@
       "one": "{count} byte",
       "other": "{count} bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "notes": {
     "lostInJson": "JSON has no comments, anchors, tags or YAML styles: they are not carried over.",

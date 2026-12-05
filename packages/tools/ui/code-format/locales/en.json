@@ -73,8 +73,8 @@
       "one": "{count} byte",
       "other": "{count} bytes"
     },
-    "kb": "{value} KB",
-    "mb": "{value} MB"
+    "kb": "{value} KiB",
+    "mb": "{value} MiB"
   },
   "restore": {
     "locked": "This entry is encrypted: unlock the history to open it.",

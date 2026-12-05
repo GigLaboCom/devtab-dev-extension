@@ -236,7 +236,7 @@ export const validityWords = (
 export const chainWords = (TEXT: X509Text, links: boolean[], index: number): string | undefined =>
   index >= links.length ? undefined : links[index] ? TEXT.summary.issuedBy(index + 2) : TEXT.summary.notIssuedBy;
 
-/** A size in the tool's language: `703 bytes`, `1.2 KB`, `1 MB` (1 KB = 1 024 bytes), as the logic's `formatSize`. */
+/** A size in the tool's language: `703 bytes`, `1.2 KiB`, `1 MiB` (1 KiB = 1 024 bytes), as the logic's `formatSize`. */
 export const sizeWords = (TEXT: X509Text, bytes: number, locale: string): string => {
   const tenths = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   // English keeps the logic's bare digits ("1009 bytes"); the other languages group them their way ("1 009 байт").

@@ -263,12 +263,12 @@ describe('the JSON tool, rendered with no host', () => {
     const lines = `[\n${'1,\n'.repeat(200_000)}1\n]`;
     open(new File([lines], 'export.json', { type: 'application/json' }));
     await waitFor(() => expect(document.querySelector('[data-part="file"]')).not.toBeNull(), WAIT);
-    expect(document.querySelector('[data-part="file"] p')!.textContent).toBe('export.json — 0.6 MB');
+    expect(document.querySelector('[data-part="file"] p')!.textContent).toBe('export.json — 0.6 MiB');
     expect(document.getElementById('json-input')).toBeNull();
     expect(status()).toBe('Large input: press Run (Ctrl+Enter) to check it.');
     fireEvent.click(button('Run'));
     await waitFor(() => expect(status()).toBe('Valid JSON'), WAIT);
-    expect(summary()).toBe('Result: 1.0 MB, 200,003 lines. Too large to show here.');
+    expect(summary()).toBe('Result: 1.0 MiB, 200,003 lines. Too large to show here.');
     expect(output()).toBeNull();
     fireEvent.click(button('Copy'));
     await act(async () => undefined);

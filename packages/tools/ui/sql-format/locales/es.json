@@ -57,8 +57,8 @@
       "many": "{count} bytes",
       "other": "{count} bytes"
     },
-    "kilobytes": "{value} KB",
-    "megabytes": "{value} MB"
+    "kilobytes": "{value} KiB",
+    "megabytes": "{value} MiB"
   },
   "messages": {
     "tooLarge": "La entrada supera los {max} caracteres. Esta herramienta formatea hasta {max} caracteres.",

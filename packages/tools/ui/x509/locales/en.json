@@ -140,8 +140,8 @@
       "one": "{n} byte",
       "other": "{n} bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "restore": {
     "newerSchema": "This entry was kept by a newer version of the tool.",

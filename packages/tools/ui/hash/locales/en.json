@@ -32,7 +32,7 @@
     "compare": "Paste an expected hash"
   },
   "messages": {
-    "tooLarge": "Text is larger than 16 MB. Use File for large inputs.",
+    "tooLarge": "Text is larger than 16 MiB. Use File for large inputs.",
     "hashing": "Hashing…",
     "cancelled": "Cancelled.",
     "empty": "Hash of empty input.",
@@ -76,9 +76,9 @@
       "one": "{count} byte",
       "other": "{count} bytes"
     },
-    "kb": "{value} KB",
-    "mb": "{value} MB",
-    "rate": "{value} MB/s",
+    "kb": "{value} KiB",
+    "mb": "{value} MiB",
+    "rate": "{value} MiB/s",
     "leftSeconds": "about {value} s left",
     "leftMinutes": "about {value} min left"
   },

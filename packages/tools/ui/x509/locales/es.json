@@ -145,8 +145,8 @@
       "many": "{n} bytes",
       "other": "{n} bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "restore": {
     "newerSchema": "Esta entrada la guardó una versión más reciente de la herramienta.",

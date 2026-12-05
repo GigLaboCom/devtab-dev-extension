@@ -67,7 +67,7 @@ export const indentName = (TEXT: SqlFormatText, indent: SqlIndent): string =>
 
 export const layoutName = (TEXT: SqlFormatText, layout: SqlLayout): string => TEXT.layouts[layout];
 
-/** A size of the result in the language's notation: bytes, then KB and MB with one decimal. */
+/** A size of the result in the language's notation: bytes, then KiB and MiB with one decimal. */
 export const sizeWords = (TEXT: SqlFormatText, bytes: number, locale: LocaleCode): string => {
   const one = (n: number): string => formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale);
   return bytes < 1024

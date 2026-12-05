@@ -328,10 +328,10 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
   report.json = { ...report.json, fileBytes, run20MiB: timing };
   check(
     'JSON: §2.8 a 20 MiB file is a card; Run prints it in the worker (Working… meanwhile) without holding the page',
-    cardText === 'export.json — 20.0 MB' &&
+    cardText === 'export.json — 20.0 MiB' &&
       timing.working &&
       timing.status === 'Valid JSON' &&
-      /^Result: \d+\.\d MB, [\d,]+ lines\. Too large to show here\.$/.test(timing.summary ?? ''),
+      /^Result: \d+\.\d MiB, [\d,]+ lines\. Too large to show here\.$/.test(timing.summary ?? ''),
     // «Without holding the page»: the work is the worker's («Working…» shown meanwhile); the longest task and the time
     // are the machine's numbers for the report, not a pass mark.
     `${cardText}; ${timing.summary}; Run → result ${timing.elapsed} ms, ${timing.frames} frames, longest task ${timing.longest} ms`,
@@ -347,14 +347,14 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
   const saved = join(dir, 'formatted.json');
   await download.saveAs(saved);
   const savedBytes = statSync(saved).size;
-  const summaryMb = Number(/Result: ([\d.]+) MB/.exec(timing.summary ?? '')?.[1]);
+  const summaryMb = Number(/Result: ([\d.]+) MiB/.exec(timing.summary ?? '')?.[1]);
   check(
     'JSON: §3 the summary’s result is copied and saved whole (formatted.json)',
     bigCopied.length === 1 &&
       bigCopied[0].length > 20 * MiB &&
       download.suggestedFilename() === 'formatted.json' &&
       Math.abs(savedBytes / MiB - summaryMb) <= 0.05,
-    `copied ${bigCopied[0]?.length} characters; saved ${download.suggestedFilename()} ${savedBytes} bytes; summary ${summaryMb} MB`,
+    `copied ${bigCopied[0]?.length} characters; saved ${download.suggestedFilename()} ${savedBytes} bytes; summary ${summaryMb} MiB`,
   );
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
 
