@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "string-inspector",
-  "facts": "978a076eaa05eaa3",
+  "facts": "594218d5b005c370",
   "links": "24cb1f0f5822c517",
   "tours": {
     "main": {
@@ -52,6 +52,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "e89206a6d58dfff3",
+          "refs": "68f7e3b5484620e5"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
