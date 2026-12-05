@@ -18,10 +18,13 @@ use crate::fonts;
 use crate::glyphs::CodeGlyphs;
 use crate::grid::paint_grid;
 use crate::metrics::Metrics;
+use crate::mouse::Rect;
 use crate::options::ModuleOptions;
+use crate::pointer::{Layout, Pointer};
 use crate::runs::{CursorStyle, Frame, build_frame};
 use crate::stats::{FrameStats, FrameWork};
 use crate::workspace::{FIRST_PANE, Workspace};
+use crate::{listen, overlay};
 
 /// What the module keeps between calls and frames.
 pub struct Shared {
@@ -30,6 +33,8 @@ pub struct Shared {
     pub rules: ColourRules,
     pub stats: FrameStats,
     pub first_frame: bool,
+    /// The mouse, the menu and the notice (step 10).
+    pub pointer: Pointer,
     snapshot: GridSnapshot,
     frame: Frame,
 }
@@ -42,6 +47,7 @@ impl Shared {
             options,
             stats: FrameStats::default(),
             first_frame: false,
+            pointer: Pointer::default(),
             snapshot: GridSnapshot::default(),
             frame: Frame::default(),
         }
@@ -86,9 +92,15 @@ impl Render for TerminalView {
     }
 }
 
-fn paint(shared: &Rc<RefCell<Shared>>, events: &EventSink, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+fn paint(
+    shared_rc: &Rc<RefCell<Shared>>,
+    events: &EventSink,
+    bounds: Bounds<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) {
     let started = Instant::now();
-    let mut guard = shared.borrow_mut();
+    let mut guard = shared_rc.borrow_mut();
     let shared = &mut *guard;
     let font_size = shared.options.font_size;
     let metrics = Metrics::new(font_size, fonts::advance(font_size, window), window.scale_factor());
@@ -102,17 +114,26 @@ fn paint(shared: &Rc<RefCell<Shared>>, events: &EventSink, bounds: Bounds<Pixels
         return;
     };
     pane.core.snapshot(&mut shared.snapshot);
-    let select_all = pane.select_all;
     // The one pane is the focused one (`state().focusedPane`); `input: false` comes with the bindings of step 11.
     let style = CursorStyle { focused: true };
-    build_frame(
-        &shared.snapshot,
-        &mut shared.rules,
-        style,
-        select_all,
-        &mut shared.frame,
-    );
+    build_frame(&shared.snapshot, &mut shared.rules, style, &mut shared.frame);
     let painted = paint_grid(&shared.frame, &metrics, bounds, &CodeGlyphs, window, cx);
+    // The mouse (step 10): what positions mean for the listeners, the menu and the notice over the panes.
+    let canvas = Rect {
+        x: f32::from(bounds.origin.x),
+        y: f32::from(bounds.origin.y),
+        w: f32::from(bounds.size.width),
+        h: f32::from(bounds.size.height),
+    };
+    shared.pointer.layout = Some(Layout {
+        canvas,
+        panes: vec![(FIRST_PANE, canvas)],
+        cell: metrics.cell,
+        line: metrics.line,
+        scale: metrics.scale,
+    });
+    overlay::paint(&shared.pointer, &shared.options, &metrics, canvas, window, cx);
+    listen::listen(shared_rc, events, window);
     let work = FrameWork {
         columns,
         lines,

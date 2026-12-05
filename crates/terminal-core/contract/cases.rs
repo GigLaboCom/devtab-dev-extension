@@ -11,8 +11,8 @@
 //! `for_each_case!` names every case once for both.
 
 use terminal_core::{
-    CoreEvent, CorePalette, GridSnapshot, HostReplies, MouseMode, PRODUCT_IDENTITY, SCROLLBACK_MAX_LINES, TerminalCore,
-    flags, modes, new_core,
+    CoreEvent, CorePalette, GridSnapshot, HostReplies, MouseMode, PRODUCT_IDENTITY, SCROLLBACK_MAX_LINES,
+    SelectionKind, Side, TerminalCore, flags, modes, new_core,
 };
 
 /// Calls `$then!(case, case, …)` with every case of the suite.
@@ -44,6 +44,18 @@ macro_rules! for_each_case {
             dirty_rows_name_the_changed_rows,
             the_view_scrolls_through_the_history,
             window_size_is_answered_in_pixels,
+            drag_selects_cells,
+            double_click_word,
+            triple_click_line,
+            wrapped_line_joins,
+            select_all_drops_trailing_blank,
+            history_scroll,
+            overwrite_clears_selection,
+            output_below_keeps_selection,
+            select_all_and_clear,
+            the_selection_is_marked_on_the_screen,
+            output_keeps_the_view,
+            alternate_scroll_is_on,
         );
     };
 }
@@ -399,4 +411,162 @@ pub fn window_size_is_answered_in_pixels() {
     pane.set_cell_pixels(9, 18);
     pane.feed(b"\x1b[14t", 0.0);
     assert_eq!(replies(&mut pane), "\x1b[4;54;180t");
+}
+
+// ---- the local selection (step 10): the same text on both cores ----
+
+/// Two lines of probe 4, the cursor on the third.
+fn two_lines() -> Pane {
+    let mut pane = pane(40, 10);
+    pane.feed(b"alpha beta gamma\r\nsecond line here\r\n", 0.0);
+    pane
+}
+
+/// Clicks `count` times at a cell, as the view starts a selection for a double or a triple click.
+fn click(pane: &mut Pane, line: i32, column: u16, count: usize) {
+    let kind = match count {
+        1 => SelectionKind::Simple,
+        2 => SelectionKind::Word,
+        _ => SelectionKind::Line,
+    };
+    pane.selection_start(line, column, Side::Left, kind);
+}
+
+pub fn drag_selects_cells() {
+    let mut pane = two_lines();
+    pane.selection_start(0, 6, Side::Left, SelectionKind::Simple);
+    assert!(!pane.has_selection(), "a press alone selects nothing");
+    pane.selection_update(1, 5, Side::Right);
+    assert_eq!(pane.selection_text().as_deref(), Some("beta gamma\nsecond"));
+    // Dragged back from the press: the cells before it, the press's own cell out (its left half is not covered).
+    pane.selection_start(0, 10, Side::Left, SelectionKind::Simple);
+    pane.selection_update(0, 0, Side::Left);
+    assert_eq!(pane.selection_text().as_deref(), Some("alpha beta"));
+}
+
+pub fn double_click_word() {
+    let mut pane = two_lines();
+    click(&mut pane, 0, 13, 2);
+    assert_eq!(pane.selection_text().as_deref(), Some("gamma"));
+}
+
+pub fn triple_click_line() {
+    let mut pane = two_lines();
+    click(&mut pane, 1, 3, 3);
+    assert_eq!(pane.selection_text().as_deref(), Some("second line here"));
+}
+
+pub fn wrapped_line_joins() {
+    let mut pane = pane(149, 10);
+    let long: String = (0..250).map(|index| char::from(b'a' + (index % 26) as u8)).collect();
+    pane.feed(format!("{long}\r\n").as_bytes(), 0.0);
+    click(&mut pane, 1, 10, 3);
+    assert_eq!(pane.selection_text(), Some(long));
+}
+
+pub fn select_all_drops_trailing_blank() {
+    let mut pane = pane(40, 24);
+    let lines: Vec<String> = (0..81).map(|index| format!("filler {index}")).collect();
+    pane.feed(format!("{}\r\n\r\n", lines.join("\r\n")).as_bytes(), 0.0);
+    pane.select_all();
+    let text = pane.selection_text().expect("all of it is selected");
+    assert_eq!(text, lines.join("\n"));
+    assert_eq!(text.lines().count(), 81);
+}
+
+pub fn history_scroll() {
+    let mut pane = pane(80, 24);
+    let output: String = (0..300).map(|index| format!("line {index}\r\n")).collect();
+    pane.feed(output.as_bytes(), 0.0);
+    assert_eq!(line(&mut pane, 0), "line 277");
+    pane.scroll(24);
+    assert_eq!(pane.display_offset(), 24);
+    assert_eq!(line(&mut pane, 0), "line 253");
+    // A selection in the history reads the history's text.
+    click(&mut pane, -24, 0, 3);
+    assert_eq!(pane.selection_text().as_deref(), Some("line 253"));
+}
+
+pub fn overwrite_clears_selection() {
+    let mut pane = pane(40, 10);
+    pane.feed(b"zero\r\none\r\nthis line changes\r\nthree\r\n", 0.0);
+    pane.output_touched_selection();
+    click(&mut pane, 2, 2, 3);
+    assert_eq!(pane.selection_text().as_deref(), Some("this line changes"));
+    // The first output after the selection (Ghostty: a new selection made the whole screen dirty; probe 7).
+    pane.feed(b"\x1b[3;1Hchanged\x1b[5;1H", 1.0);
+    assert!(pane.output_touched_selection());
+    assert_eq!(pane.selection_text(), None);
+    assert!(!pane.has_selection());
+    // A clear of the line: alacritty_terminal drops the selection itself; either way it is gone.
+    click(&mut pane, 3, 1, 3);
+    assert_eq!(pane.selection_text().as_deref(), Some("three"));
+    pane.feed(b"\x1b[4;1H\x1b[2K\x1b[5;1H", 2.0);
+    pane.output_touched_selection();
+    assert_eq!(pane.selection_text(), None);
+}
+
+pub fn output_below_keeps_selection() {
+    let mut pane = pane(40, 20);
+    pane.feed(b"keep this line\r\nsecond\r\nthird\r\n", 0.0);
+    pane.output_touched_selection();
+    click(&mut pane, 0, 0, 3);
+    pane.feed(b"\x1b[11;1Hbelow", 1.0);
+    assert!(!pane.output_touched_selection());
+    pane.feed(b" and more", 2.0);
+    assert!(!pane.output_touched_selection());
+    assert_eq!(pane.selection_text().as_deref(), Some("keep this line"));
+}
+
+pub fn select_all_and_clear() {
+    let mut pane = pane(40, 24);
+    let lines: Vec<String> = (0..83).map(|index| format!("filler {index}")).collect();
+    pane.feed(format!("{}\r\n", lines.join("\r\n")).as_bytes(), 0.0);
+    assert!(pane.history_lines() > 0);
+    pane.select_all();
+    let text = pane.selection_text().expect("all of it is selected");
+    assert!(
+        text.starts_with("filler 0\n") && text.ends_with("filler 82"),
+        "{text:?}"
+    );
+    assert_eq!(text.lines().count(), 83);
+    pane.clear_history();
+    assert_eq!(pane.history_lines(), 0);
+    assert!(!pane.has_selection());
+    // The screen stays.
+    assert_eq!(line(&mut pane, 22), "filler 82");
+}
+
+pub fn the_selection_is_marked_on_the_screen() {
+    let mut pane = two_lines();
+    pane.selection_start(0, 6, Side::Left, SelectionKind::Simple);
+    pane.selection_update(1, 5, Side::Right);
+    let screen = snapshot(&mut pane);
+    let selected = |line: u16, column: u16| screen.cell(line, column).flags & flags::SELECTED != 0;
+    assert!(!selected(0, 5) && selected(0, 6) && selected(0, 39));
+    assert!(selected(1, 0) && selected(1, 5) && !selected(1, 6));
+    assert!(!selected(2, 0));
+    pane.selection_clear();
+    let screen = snapshot(&mut pane);
+    assert!(screen.cells.iter().all(|cell| cell.flags & flags::SELECTED == 0));
+}
+
+pub fn output_keeps_the_view() {
+    let mut pane = pane(20, 5);
+    let output: String = (0..40).map(|index| format!("line {index}\r\n")).collect();
+    pane.feed(output.as_bytes(), 0.0);
+    pane.scroll(10);
+    let top = line(&mut pane, 0);
+    pane.feed(b"more\r\nand more\r\n", 1.0);
+    assert_eq!(line(&mut pane, 0), top);
+    assert!(pane.display_offset() >= 10);
+}
+
+pub fn alternate_scroll_is_on() {
+    let mut pane = pane(20, 5);
+    assert!(pane.alternate_scroll());
+    pane.feed(b"\x1b[?1007l", 0.0);
+    assert!(!pane.alternate_scroll());
+    pane.feed(b"\x1b[?1007h", 0.0);
+    assert!(pane.alternate_scroll());
 }

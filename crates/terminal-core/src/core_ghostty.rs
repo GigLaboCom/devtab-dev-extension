@@ -20,7 +20,7 @@ use libghostty_vt_sys as g;
 
 use crate::{
     Cell, CoreEvent, CorePalette, Cursor, CursorShape, GridSnapshot, Hyperlink, MouseMode, Rgb, RowText,
-    SYNC_TIMEOUT_MS, TerminalCore, flags, modes, trim_row,
+    SYNC_TIMEOUT_MS, SelectionKind, Side, TerminalCore, finish_selection_text, flags, modes, trim_row,
 };
 
 /// What the callbacks collect; reached through the terminal's userdata pointer.
@@ -162,6 +162,11 @@ pub struct GhosttyCore {
     mouse_encoder: g::MouseEncoder,
     mouse_event: g::MouseEvent,
     out: Box<Outbox>,
+    /// The press a local selection grows from: line, column, side, kind.
+    anchor: Option<(i32, u16, Side, SelectionKind)>,
+    /// Rows changed since `take_dirty_rows` last ran that were taken from the render state already (by the selection
+    /// check or a new selection); `None` — the whole screen.
+    dirty: Option<Vec<u16>>,
 }
 
 impl GhosttyCore {
@@ -208,6 +213,8 @@ impl GhosttyCore {
             mouse_encoder,
             mouse_event,
             out,
+            anchor: None,
+            dirty: Some(Vec::new()),
         };
         core.set_history_lines(history_lines);
         core.set_palette(&CorePalette::default());
@@ -261,9 +268,141 @@ impl GhosttyCore {
         config.value
     }
 
-    fn display_offset(&self) -> usize {
-        let bar: g::TerminalScrollbar = self.get(g::TerminalData::SCROLLBAR);
-        bar.total.saturating_sub(bar.offset + bar.len) as usize
+    /// The render state's dirty rows (rows only: the library keeps no columns) added to `dirty`, its marks cleared
+    /// after (the library only ever sets them). With `selection`, whether a dirty row meets the selection; a dirty
+    /// whole screen meets nothing (as alacritty_terminal: the library moves a selection with scrolled text).
+    fn absorb_dirty(&mut self, selection: bool) -> bool {
+        let mut dirty: g::RenderStateDirty::Type = g::RenderStateDirty::FALSE;
+        unsafe {
+            g::ghostty_render_state_get(
+                self.render_state,
+                g::RenderStateData::DIRTY,
+                &mut dirty as *mut _ as *mut c_void,
+            )
+        };
+        if dirty == g::RenderStateDirty::FULL {
+            self.dirty = None;
+        }
+        let mut touched = false;
+        self.row_iterator();
+        let mut row = 0u16;
+        unsafe {
+            while g::ghostty_render_state_row_iterator_next(self.rows) {
+                let mut row_dirty = false;
+                g::ghostty_render_state_row_get(
+                    self.rows,
+                    g::RenderStateRowData::DIRTY,
+                    &mut row_dirty as *mut bool as *mut c_void,
+                );
+                if row_dirty {
+                    if let Some(rows) = self.dirty.as_mut()
+                        && !rows.contains(&row)
+                    {
+                        rows.push(row);
+                    }
+                    if selection && dirty == g::RenderStateDirty::PARTIAL {
+                        let mut range = g::RenderStateRowSelection {
+                            size: std::mem::size_of::<g::RenderStateRowSelection>(),
+                            ..Default::default()
+                        };
+                        touched |= g::ghostty_render_state_row_get(
+                            self.rows,
+                            g::RenderStateRowData::SELECTION,
+                            &mut range as *mut _ as *mut c_void,
+                        ) == g::Result::SUCCESS;
+                    }
+                }
+                let clean = false;
+                g::ghostty_render_state_row_set(
+                    self.rows,
+                    g::RenderStateRowOption::DIRTY,
+                    &clean as *const bool as *const c_void,
+                );
+                row += 1;
+            }
+            let none: g::RenderStateDirty::Type = g::RenderStateDirty::FALSE;
+            g::ghostty_render_state_set(
+                self.render_state,
+                g::RenderStateOption::DIRTY,
+                &none as *const _ as *const c_void,
+            );
+        }
+        touched
+    }
+
+    /// Makes `selection` the terminal's (none: no selection). A new selection makes the next render-state update dirty
+    /// everywhere: that update is taken now, so that the next output's dirty rows say what the output changed (probe 7
+    /// found the first output after a selection counted as the whole screen, and the selection stayed).
+    fn install(&mut self, selection: Option<&g::Selection>) {
+        if !self.out.held {
+            self.update();
+            self.absorb_dirty(false);
+        }
+        let value = selection.map_or(ptr::null(), |selection| {
+            selection as *const g::Selection as *const c_void
+        });
+        unsafe { g::ghostty_terminal_set(self.terminal, g::TerminalOption::SELECTION, value) };
+        if !self.out.held {
+            self.update();
+            let kept = self.dirty.take();
+            self.absorb_dirty(false);
+            self.dirty = kept;
+        }
+    }
+
+    /// The screen coordinate (x, y from the top of the history) of a grid reference.
+    fn screen_of(&self, grid_ref: &g::GridRef) -> (u16, u32) {
+        let mut coordinate = g::PointCoordinate::default();
+        unsafe {
+            g::ghostty_terminal_point_from_grid_ref(self.terminal, grid_ref, g::PointTag::SCREEN, &mut coordinate)
+        };
+        (coordinate.x, coordinate.y)
+    }
+
+    /// The word or the line under a cell, as screen coordinates of its ends, in order.
+    fn unit_at(&self, line: i32, column: u16, kind: SelectionKind) -> Option<((u16, u32), (u16, u32))> {
+        let grid_ref = self.grid_ref(line, column)?;
+        let mut selection = g::Selection::default();
+        let result = unsafe {
+            if kind == SelectionKind::Word {
+                let options = g::TerminalSelectWordOptions {
+                    size: std::mem::size_of::<g::TerminalSelectWordOptions>(),
+                    ref_: grid_ref,
+                    ..Default::default()
+                };
+                g::ghostty_terminal_select_word(self.terminal, &options, &mut selection)
+            } else {
+                let options = g::TerminalSelectLineOptions {
+                    size: std::mem::size_of::<g::TerminalSelectLineOptions>(),
+                    ref_: grid_ref,
+                    ..Default::default()
+                };
+                g::ghostty_terminal_select_line(self.terminal, &options, &mut selection)
+            }
+        };
+        if result != g::Result::SUCCESS {
+            return None;
+        }
+        let (a, b) = (self.screen_of(&selection.start), self.screen_of(&selection.end));
+        Some(if (a.1, a.0) <= (b.1, b.0) { (a, b) } else { (b, a) })
+    }
+
+    /// Makes the cells from `start` to `end` (screen coordinates, both included) the selection.
+    fn select_screen(&mut self, start: (u16, u32), end: (u16, u32)) {
+        let history = self.history_lines() as i64;
+        let line_of = |y: u32| (y as i64 - history) as i32;
+        let (Some(start), Some(end)) = (
+            self.grid_ref(line_of(start.1), start.0),
+            self.grid_ref(line_of(end.1), end.0),
+        ) else {
+            return;
+        };
+        let selection = g::Selection {
+            start,
+            end,
+            rectangle: false,
+        };
+        self.install(Some(&selection));
     }
 
     /// A grid reference for a line of the seam (0: the top of the screen at the bottom of the history; negative:
@@ -441,47 +580,11 @@ impl TerminalCore for GhosttyCore {
         self.mode_on(1006)
     }
 
-    /// The render state's dirty rows (rows only: the library keeps no columns); its marks are cleared after.
+    /// The render state's dirty rows (rows only: the library keeps no columns), with those the selection check took.
     fn take_dirty_rows(&mut self) -> Option<Vec<u16>> {
         self.update();
-        let mut dirty: g::RenderStateDirty::Type = g::RenderStateDirty::FALSE;
-        unsafe {
-            g::ghostty_render_state_get(
-                self.render_state,
-                g::RenderStateData::DIRTY,
-                &mut dirty as *mut _ as *mut c_void,
-            )
-        };
-        let mut rows = Some(Vec::new());
-        self.row_iterator();
-        let mut row = 0u16;
-        unsafe {
-            while g::ghostty_render_state_row_iterator_next(self.rows) {
-                let mut row_dirty = false;
-                g::ghostty_render_state_row_get(
-                    self.rows,
-                    g::RenderStateRowData::DIRTY,
-                    &mut row_dirty as *mut bool as *mut c_void,
-                );
-                if row_dirty && let Some(rows) = rows.as_mut() {
-                    rows.push(row);
-                }
-                let clean = false;
-                g::ghostty_render_state_row_set(
-                    self.rows,
-                    g::RenderStateRowOption::DIRTY,
-                    &clean as *const bool as *const c_void,
-                );
-                row += 1;
-            }
-            let none: g::RenderStateDirty::Type = g::RenderStateDirty::FALSE;
-            g::ghostty_render_state_set(
-                self.render_state,
-                g::RenderStateOption::DIRTY,
-                &none as *const _ as *const c_void,
-            );
-        }
-        if dirty == g::RenderStateDirty::FULL { None } else { rows }
+        self.absorb_dirty(false);
+        std::mem::replace(&mut self.dirty, Some(Vec::new()))
     }
 
     fn snapshot(&mut self, out: &mut GridSnapshot) {
@@ -512,7 +615,18 @@ impl TerminalCore for GhosttyCore {
         self.row_iterator();
         unsafe {
             while g::ghostty_render_state_row_iterator_next(self.rows) {
+                let mut range = g::RenderStateRowSelection {
+                    size: std::mem::size_of::<g::RenderStateRowSelection>(),
+                    ..Default::default()
+                };
+                let selected = (g::ghostty_render_state_row_get(
+                    self.rows,
+                    g::RenderStateRowData::SELECTION,
+                    &mut range as *mut _ as *mut c_void,
+                ) == g::Result::SUCCESS)
+                    .then_some(range.start_x..=range.end_x);
                 self.row_cells();
+                let mut column = 0u16;
                 while g::ghostty_render_state_row_cells_next(self.cells) {
                     let cells = self.cells;
                     let get = |data, value: *mut c_void| g::ghostty_render_state_row_cells_get(cells, data, value);
@@ -555,6 +669,10 @@ impl TerminalCore for GhosttyCore {
                     if cell_data::<bool>(raw, g::CellData::HAS_HYPERLINK) {
                         bits |= flags::HYPERLINK;
                     }
+                    if selected.as_ref().is_some_and(|range| range.contains(&column)) {
+                        bits |= flags::SELECTED;
+                    }
+                    column += 1;
                     let (mut underline, mut fg_index) = (None, None);
                     if cell_data::<bool>(raw, g::CellData::HAS_STYLING) {
                         let mut style = g::Style::default();
@@ -740,6 +858,164 @@ impl TerminalCore for GhosttyCore {
         };
         unsafe { g::ghostty_terminal_scroll_viewport(self.terminal, behaviour) };
         true
+    }
+
+    fn display_offset(&self) -> usize {
+        let bar: g::TerminalScrollbar = self.get(g::TerminalData::SCROLLBAR);
+        bar.total.saturating_sub(bar.offset + bar.len) as usize
+    }
+
+    fn alternate_scroll(&self) -> bool {
+        self.mode_on(1007)
+    }
+
+    /// The library's selection: a word and a line by its rules (`select_word`, `select_line`), selected at the press.
+    fn selection_start(&mut self, line: i32, column: u16, side: Side, kind: SelectionKind) {
+        self.anchor = Some((line, column, side, kind));
+        match kind {
+            // A press alone selects nothing; the drag makes the range.
+            SelectionKind::Simple => self.install(None),
+            _ => match self.unit_at(line, column, kind) {
+                Some((start, end)) => self.select_screen(start, end),
+                None => self.install(None),
+            },
+        }
+    }
+
+    /// Cells: from the two ends by the rule of the cell's halves alacritty_terminal has (a cell is in when the range
+    /// covers its half towards the other end). A word or a line: the union of the one under the press and the one under
+    /// the pointer.
+    fn selection_update(&mut self, line: i32, column: u16, side: Side) {
+        let Some((anchor_line, anchor_column, anchor_side, kind)) = self.anchor else {
+            return;
+        };
+        if kind != SelectionKind::Simple {
+            let (Some(first), Some(second)) = (
+                self.unit_at(anchor_line, anchor_column, kind),
+                self.unit_at(line, column, kind),
+            ) else {
+                return;
+            };
+            let key = |point: (u16, u32)| (point.1, point.0);
+            let start = if key(first.0) <= key(second.0) {
+                first.0
+            } else {
+                second.0
+            };
+            let end = if key(first.1) >= key(second.1) {
+                first.1
+            } else {
+                second.1
+            };
+            self.select_screen(start, end);
+            return;
+        }
+        let history = self.history_lines() as i64;
+        let columns = self.out.columns as i64;
+        let position = |line: i32, column: u16| (history + line as i64) * columns + column as i64;
+        let anchor = (position(anchor_line, anchor_column), anchor_side == Side::Right);
+        let pointer = (position(line, column), side == Side::Right);
+        let ((first, first_side), (last, last_side)) = if anchor <= pointer {
+            (anchor, pointer)
+        } else {
+            (pointer, anchor)
+        };
+        let start = first + i64::from(first_side);
+        let end = last - i64::from(!last_side);
+        if start > end || start < 0 {
+            self.install(None);
+            return;
+        }
+        let at = |position: i64| ((position % columns) as u16, (position / columns) as u32);
+        self.select_screen(at(start), at(end));
+    }
+
+    /// The library's formatter: plain text, wrapped lines joined, trailing blanks trimmed (what Ghostty copies).
+    fn selection_text(&mut self) -> Option<String> {
+        let mut selection = g::Selection::default();
+        let result = unsafe {
+            g::ghostty_terminal_get(
+                self.terminal,
+                g::TerminalData::SELECTION,
+                &mut selection as *mut _ as *mut c_void,
+            )
+        };
+        if result != g::Result::SUCCESS {
+            return None;
+        }
+        let text = unsafe {
+            let mut formatter: g::Formatter = ptr::null_mut();
+            if g::ghostty_formatter_terminal_new(ptr::null(), &mut formatter, self.terminal) != g::Result::SUCCESS {
+                return None;
+            }
+            let set = |option, value: *const c_void| g::ghostty_formatter_set(formatter, option, value);
+            let plain: g::FormatterFormat::Type = g::FormatterFormat::PLAIN;
+            let yes = true;
+            set(g::FormatterOption::EMIT, &plain as *const _ as *const c_void);
+            set(g::FormatterOption::UNWRAP, &yes as *const bool as *const c_void);
+            set(g::FormatterOption::TRIM, &yes as *const bool as *const c_void);
+            set(g::FormatterOption::SELECTION, &selection as *const _ as *const c_void);
+            let mut data: *mut u8 = ptr::null_mut();
+            let mut len = 0usize;
+            let result = g::ghostty_formatter_format_alloc(formatter, ptr::null(), &mut data, &mut len);
+            let text = (result == g::Result::SUCCESS && !data.is_null())
+                .then(|| String::from_utf8_lossy(std::slice::from_raw_parts(data, len)).into_owned());
+            if !data.is_null() {
+                g::ghostty_free(ptr::null(), data, len);
+            }
+            g::ghostty_formatter_free(formatter);
+            text
+        };
+        text.and_then(finish_selection_text)
+    }
+
+    fn has_selection(&self) -> bool {
+        let mut selection = g::Selection::default();
+        let result = unsafe {
+            g::ghostty_terminal_get(
+                self.terminal,
+                g::TerminalData::SELECTION,
+                &mut selection as *mut _ as *mut c_void,
+            )
+        };
+        result == g::Result::SUCCESS
+    }
+
+    fn selection_clear(&mut self) {
+        self.anchor = None;
+        if self.has_selection() {
+            self.install(None);
+        }
+    }
+
+    fn select_all(&mut self) {
+        self.anchor = None;
+        let mut selection = g::Selection::default();
+        if unsafe { g::ghostty_terminal_select_all(self.terminal, &mut selection) } == g::Result::SUCCESS {
+            self.install(Some(&selection));
+        }
+    }
+
+    /// ED 3, "erase saved lines", given to the core as output: what Ghostty's own clear-scrollback does to the history.
+    /// Nothing reaches the program.
+    fn clear_history(&mut self) {
+        self.selection_clear();
+        let clear = b"\x1b[3J";
+        unsafe { g::ghostty_terminal_vt_write(self.terminal, clear.as_ptr(), clear.len()) };
+    }
+
+    /// The render state's dirty rows against the rows the selection covers on the screen.
+    fn output_touched_selection(&mut self) -> bool {
+        if self.out.held {
+            return false;
+        }
+        self.update();
+        let selection = self.has_selection();
+        let touched = self.absorb_dirty(selection);
+        if touched {
+            self.selection_clear();
+        }
+        touched
     }
 
     fn memory_bytes(&self) -> Option<u64> {

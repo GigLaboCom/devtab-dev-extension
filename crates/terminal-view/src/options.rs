@@ -62,14 +62,8 @@ impl TerminalPalette {
     }
 }
 
-/// What the right button does (step 10 acts on it).
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum RightButton {
-    Menu,
-    CopyOrMenu,
-    CopyOnSelect,
-}
+/// What the right button does: seam `RightButton`, in `mouse`.
+pub use crate::mouse::RightButton;
 
 /// Which graphics the window asks for: WebGPU, then WebGL2 (`auto`), or one of them.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Deserialize)]

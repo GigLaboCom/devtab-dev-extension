@@ -88,13 +88,11 @@ pub struct CursorStyle {
     pub focused: bool,
 }
 
-/// Builds `frame` from the visible screen. `select_all` marks every cell selected (the view's stand-in until the
-/// core's selection comes).
+/// Builds `frame` from the visible screen; the core marks the selected cells (`flags::SELECTED`).
 pub fn build_frame<S: SelectionStyle, P: ContrastPolicy>(
     snapshot: &GridSnapshot,
     rules: &mut ColourRules<S, P>,
     style: CursorStyle,
-    select_all: bool,
     frame: &mut Frame,
 ) {
     let (columns, lines) = (snapshot.columns, snapshot.lines);
@@ -132,16 +130,9 @@ pub fn build_frame<S: SelectionStyle, P: ContrastPolicy>(
             let on_block = block.filter(|cursor| {
                 cursor.line == line && (cursor.column..cursor.column + cursor.columns).contains(&column)
             });
-            let colours = if select_all && cell.flags & flags::SELECTED == 0 {
-                let selected = Cell {
-                    flags: cell.flags | flags::SELECTED,
-                    ..cell.clone()
-                };
-                rules.cell(&selected, on_block.map(|cursor| cursor.colour))
-            } else {
-                rules.cell(cell, on_block.map(|cursor| cursor.colour))
-            };
-            frame.colours.push(colours);
+            frame
+                .colours
+                .push(rules.cell(cell, on_block.map(|cursor| cursor.colour)));
         }
     }
     for line in 0..lines {
@@ -446,9 +437,9 @@ mod tests {
             ..Cell::default()
         });
         let mut frame = Frame::default();
-        build_frame(&screen, &mut rules, CursorStyle { focused: true }, false, &mut frame);
+        build_frame(&screen, &mut rules, CursorStyle { focused: true }, &mut frame);
         assert_eq!(rules.take_raises(), 1);
-        build_frame(&screen, &mut rules, CursorStyle { focused: true }, false, &mut frame);
+        build_frame(&screen, &mut rules, CursorStyle { focused: true }, &mut frame);
         assert_eq!(rules.take_raises(), 0, "the next frame finds it in the cache");
     }
 
@@ -463,7 +454,7 @@ mod tests {
             ..Cell::default()
         });
         let mut frame = Frame::default();
-        build_frame(&screen, &mut rules, CursorStyle { focused: true }, false, &mut frame);
+        build_frame(&screen, &mut rules, CursorStyle { focused: true }, &mut frame);
         assert!(frame.runs.len() <= 160 * 48);
         assert!(frame.rects.len() <= 160 * 48);
         assert!(
@@ -491,7 +482,7 @@ mod tests {
         };
         screen.cursor = Some(cursor);
         let mut frame = Frame::default();
-        build_frame(&screen, &mut rules, CursorStyle { focused: true }, false, &mut frame);
+        build_frame(&screen, &mut rules, CursorStyle { focused: true }, &mut frame);
         assert_eq!(
             frame.rects,
             [BgRect {
@@ -504,14 +495,14 @@ mod tests {
         );
         assert_eq!(frame.colours_at(1, 5), (palette.cursor_text, palette.cursor));
         // Unfocused: a hollow block, the cells keep their colours.
-        build_frame(&screen, &mut rules, CursorStyle { focused: false }, false, &mut frame);
+        build_frame(&screen, &mut rules, CursorStyle { focused: false }, &mut frame);
         assert_eq!(frame.cursor.map(|cursor| cursor.shape), Some(CursorShape::HollowBlock));
         assert!(frame.rects.is_empty());
         screen.cursor = Some(Cursor {
             shape: CursorShape::Hidden,
             ..cursor
         });
-        build_frame(&screen, &mut rules, CursorStyle { focused: true }, false, &mut frame);
+        build_frame(&screen, &mut rules, CursorStyle { focused: true }, &mut frame);
         assert_eq!(frame.cursor, None);
     }
 
@@ -537,7 +528,7 @@ mod tests {
             core.snapshot(&mut snapshot);
             let mut rules = ColourRules::new(palette_of("tokyo-night", 3.0, false));
             let mut frame = Frame::default();
-            build_frame(&snapshot, &mut rules, CursorStyle { focused: true }, false, &mut frame);
+            build_frame(&snapshot, &mut rules, CursorStyle { focused: true }, &mut frame);
             (
                 core.history_lines(),
                 frame.runs.len(),
@@ -553,6 +544,7 @@ mod tests {
         assert!(runs >= 70 && rects >= 70);
     }
 
+    /// The cells the core marks selected (step 9 had the view mark every cell for `selectAll`; the core marks them now).
     #[test]
     fn select_all_marks_every_cell() {
         let palette = palette_of("default-light", 3.0, false);
@@ -561,10 +553,11 @@ mod tests {
             c: 'x',
             fg: palette.ansi[3],
             bg: (200, 0, 0),
+            flags: flags::SELECTED,
             ..Cell::default()
         });
         let mut frame = Frame::default();
-        build_frame(&screen, &mut rules, CursorStyle { focused: true }, true, &mut frame);
+        build_frame(&screen, &mut rules, CursorStyle { focused: true }, &mut frame);
         assert_eq!(
             frame.rects,
             [BgRect {
@@ -575,5 +568,26 @@ mod tests {
                 colour: palette.selection
             }]
         );
+    }
+
+    #[cfg(any(feature = "ghostty", feature = "alacritty"))]
+    #[test]
+    fn the_cores_select_all_paints_the_whole_grid() {
+        use terminal_core::TerminalCore;
+        let palette = palette_of("default-light", 3.0, false);
+        let mut rules = ColourRules::new(palette.clone());
+        let mut core = terminal_core::new_core(6, 3, 100);
+        core.feed(b"ab\r\ncd", 0.0);
+        core.select_all();
+        let mut snapshot = GridSnapshot::default();
+        core.snapshot(&mut snapshot);
+        let mut frame = Frame::default();
+        build_frame(&snapshot, &mut rules, CursorStyle { focused: true }, &mut frame);
+        assert_eq!(frame.colours_at(0, 0).1, palette.selection);
+        assert_eq!(frame.colours_at(1, 1).1, palette.selection);
+        core.selection_clear();
+        core.snapshot(&mut snapshot);
+        build_frame(&snapshot, &mut rules, CursorStyle { focused: true }, &mut frame);
+        assert_ne!(frame.colours_at(0, 0).1, palette.selection);
     }
 }

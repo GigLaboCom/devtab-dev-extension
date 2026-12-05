@@ -177,6 +177,21 @@ pub enum MouseMode {
     Motion,
 }
 
+/// What a press selects: cells from the press to the pointer, the word under it (two clicks), its line (three).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SelectionKind {
+    Simple,
+    Word,
+    Line,
+}
+
+/// The half of a cell the pointer is over: a drag takes a cell when it covers the half towards the other end.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Side {
+    Left,
+    Right,
+}
+
 /// What a program asked of the terminal besides drawing.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum CoreEvent {
@@ -222,6 +237,28 @@ pub trait TerminalCore {
     fn scroll(&mut self, lines: i32);
     /// Back to the bottom; whether the view moved.
     fn scroll_to_bottom(&mut self) -> bool;
+    /// How far the view is scrolled back into the history, in lines.
+    fn display_offset(&self) -> usize;
+    /// Mode 1007: the wheel on the alternate screen is arrow keys for the program (on unless a program turned it off).
+    fn alternate_scroll(&self) -> bool;
+    /// A new local selection at a press; `line` as in `row_text` (0 the top of the screen at the bottom of the history,
+    /// negative — history). A press alone selects no cells; a word or a line is selected at once.
+    fn selection_start(&mut self, line: i32, column: u16, side: Side, kind: SelectionKind);
+    /// The pointer of a drag moved: the selection runs from the press to here (a word or a line grows by whole ones).
+    fn selection_update(&mut self, line: i32, column: u16, side: Side);
+    /// The selected text: wrapped lines joined, trailing blanks of each line dropped, no line break and no blank lines
+    /// at the end — the same on both cores (`finish_selection_text`). `None` when nothing is selected.
+    fn selection_text(&mut self) -> Option<String>;
+    fn has_selection(&self) -> bool;
+    fn selection_clear(&mut self);
+    /// Everything there is, the history included.
+    fn select_all(&mut self);
+    /// Empties the history; the screen stays, the selection goes.
+    fn clear_history(&mut self);
+    /// Whether the output since the last call changed rows under the selection (the core's changed rows; Ghostty knows
+    /// rows only): then the selection is dropped. A change of the whole screen (scrolling, a resize) is left to the
+    /// core, which moves the selection with the text. The cursor's cell always counts as changed.
+    fn output_touched_selection(&mut self) -> bool;
     /// Memory the core reports for itself (Ghostty); `None` when it cannot (alacritty).
     fn memory_bytes(&self) -> Option<u64>;
     /// `"ghostty"` or `"alacritty"`.
@@ -290,6 +327,36 @@ impl<T: TerminalCore + ?Sized> TerminalCore for Box<T> {
     fn scroll_to_bottom(&mut self) -> bool {
         (**self).scroll_to_bottom()
     }
+    fn display_offset(&self) -> usize {
+        (**self).display_offset()
+    }
+    fn alternate_scroll(&self) -> bool {
+        (**self).alternate_scroll()
+    }
+    fn selection_start(&mut self, line: i32, column: u16, side: Side, kind: SelectionKind) {
+        (**self).selection_start(line, column, side, kind)
+    }
+    fn selection_update(&mut self, line: i32, column: u16, side: Side) {
+        (**self).selection_update(line, column, side)
+    }
+    fn selection_text(&mut self) -> Option<String> {
+        (**self).selection_text()
+    }
+    fn has_selection(&self) -> bool {
+        (**self).has_selection()
+    }
+    fn selection_clear(&mut self) {
+        (**self).selection_clear()
+    }
+    fn select_all(&mut self) {
+        (**self).select_all()
+    }
+    fn clear_history(&mut self) {
+        (**self).clear_history()
+    }
+    fn output_touched_selection(&mut self) -> bool {
+        (**self).output_touched_selection()
+    }
     fn memory_bytes(&self) -> Option<u64> {
         (**self).memory_bytes()
     }
@@ -309,6 +376,16 @@ pub fn new_core(columns: u16, lines: u16, history_lines: usize) -> Box<dyn Termi
     {
         Box::new(AlacrittyCore::new(columns, lines, history_lines))
     }
+}
+
+/// The selection's text as both cores give it: no line break and no blank lines at the end (Ghostty's formatter does
+/// this itself; alacritty_terminal ends a line selection with `\n`), so that a pasted line waits for the person's
+/// Enter. `None` when nothing is left.
+#[cfg(any(feature = "ghostty", feature = "alacritty"))]
+pub(crate) fn finish_selection_text(mut text: String) -> Option<String> {
+    let kept = text.trim_end_matches(['\n', '\r']).len();
+    text.truncate(kept);
+    (!text.is_empty()).then_some(text)
 }
 
 /// Trailing blanks of a line dropped, the columns kept in step.

@@ -5,7 +5,7 @@
 //! and feeds on — the answers stay in the order the program asked. A query cut between two pieces of output is held
 //! (at most `HELD_MAX` bytes) until the next piece shows what it is.
 
-use crate::{CoreEvent, CorePalette, GridSnapshot, Hyperlink, MouseMode, RowText, TerminalCore};
+use crate::{CoreEvent, CorePalette, GridSnapshot, Hyperlink, MouseMode, RowText, SelectionKind, Side, TerminalCore};
 
 /// The name and version XTVERSION answers (temporary: the name is the owner's question, overview §13).
 pub const PRODUCT_IDENTITY: &str = concat!("DevTab.Dev ", env!("CARGO_PKG_VERSION"));
@@ -285,6 +285,46 @@ impl<C: TerminalCore> TerminalCore for HostReplies<C> {
         self.core.scroll_to_bottom()
     }
 
+    fn display_offset(&self) -> usize {
+        self.core.display_offset()
+    }
+
+    fn alternate_scroll(&self) -> bool {
+        self.core.alternate_scroll()
+    }
+
+    fn selection_start(&mut self, line: i32, column: u16, side: Side, kind: SelectionKind) {
+        self.core.selection_start(line, column, side, kind)
+    }
+
+    fn selection_update(&mut self, line: i32, column: u16, side: Side) {
+        self.core.selection_update(line, column, side)
+    }
+
+    fn selection_text(&mut self) -> Option<String> {
+        self.core.selection_text()
+    }
+
+    fn has_selection(&self) -> bool {
+        self.core.has_selection()
+    }
+
+    fn selection_clear(&mut self) {
+        self.core.selection_clear()
+    }
+
+    fn select_all(&mut self) {
+        self.core.select_all()
+    }
+
+    fn clear_history(&mut self) {
+        self.core.clear_history()
+    }
+
+    fn output_touched_selection(&mut self) -> bool {
+        self.core.output_touched_selection()
+    }
+
     fn memory_bytes(&self) -> Option<u64> {
         self.core.memory_bytes()
     }
@@ -356,6 +396,26 @@ mod tests {
         }
         fn scroll(&mut self, _: i32) {}
         fn scroll_to_bottom(&mut self) -> bool {
+            false
+        }
+        fn display_offset(&self) -> usize {
+            0
+        }
+        fn alternate_scroll(&self) -> bool {
+            true
+        }
+        fn selection_start(&mut self, _: i32, _: u16, _: Side, _: SelectionKind) {}
+        fn selection_update(&mut self, _: i32, _: u16, _: Side) {}
+        fn selection_text(&mut self) -> Option<String> {
+            None
+        }
+        fn has_selection(&self) -> bool {
+            false
+        }
+        fn selection_clear(&mut self) {}
+        fn select_all(&mut self) {}
+        fn clear_history(&mut self) {}
+        fn output_touched_selection(&mut self) -> bool {
             false
         }
         fn memory_bytes(&self) -> Option<u64> {

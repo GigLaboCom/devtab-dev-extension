@@ -9,7 +9,8 @@ use std::time::Duration;
 
 use alacritty_terminal::event::{Event, EventListener, WindowSize};
 use alacritty_terminal::grid::{Dimensions, Scroll};
-use alacritty_terminal::index::{Column, Line, Point};
+use alacritty_terminal::index::{Column, Line, Point, Side as TheirSide};
+use alacritty_terminal::selection::{Selection, SelectionRange, SelectionType};
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::color::Colors;
 use alacritty_terminal::term::{Config, Term, TermDamage, TermMode};
@@ -17,7 +18,7 @@ use alacritty_terminal::vte::ansi::{self, Color, NamedColor, Processor, Timeout}
 
 use crate::{
     Cell, CoreEvent, CorePalette, Cursor, CursorShape, GridSnapshot, Hyperlink, MouseMode, Rgb, RowText,
-    SYNC_TIMEOUT_MS, TerminalCore, flags, modes, trim_row,
+    SYNC_TIMEOUT_MS, SelectionKind, Side, TerminalCore, finish_selection_text, flags, modes, trim_row,
 };
 
 thread_local! {
@@ -127,6 +128,9 @@ pub struct AlacrittyCore {
     term: Term<Listener>,
     parser: Processor<HostTimeout>,
     out: Rc<RefCell<Outbox>>,
+    /// Rows changed since `take_dirty_rows` last ran that the selection check has read already (it resets the core's
+    /// damage); `None` — the whole screen.
+    dirty: Option<Vec<u16>>,
 }
 
 impl AlacrittyCore {
@@ -152,6 +156,38 @@ impl AlacrittyCore {
             term,
             parser: Processor::new(),
             out,
+            dirty: Some(Vec::new()),
+        }
+    }
+
+    /// Adds the core's damage to `dirty`, then resets it.
+    fn absorb_damage(&mut self) {
+        let damaged = match self.term.damage() {
+            TermDamage::Full => None,
+            TermDamage::Partial(lines) => Some(lines.map(|bounds| bounds.line as u16).collect::<Vec<u16>>()),
+        };
+        self.dirty = match (self.dirty.take(), damaged) {
+            (Some(mut rows), Some(more)) => {
+                for row in more {
+                    if !rows.contains(&row) {
+                        rows.push(row);
+                    }
+                }
+                Some(rows)
+            }
+            _ => None,
+        };
+        self.term.reset_damage();
+    }
+
+    fn point(line: i32, column: u16) -> Point {
+        Point::new(Line(line), Column(column as usize))
+    }
+
+    fn side(side: Side) -> TheirSide {
+        match side {
+            Side::Left => TheirSide::Left,
+            Side::Right => TheirSide::Right,
         }
     }
 
@@ -161,6 +197,24 @@ impl AlacrittyCore {
         let line = Line(line);
         (line >= grid.topmost_line() && line <= grid.bottommost_line()).then_some(line)
     }
+}
+
+/// Whether the damaged span of a row (`line` in the grid's terms) meets the selection.
+fn overlaps(range: &SelectionRange, line: i32, left: usize, right: usize, columns: usize) -> bool {
+    let (start, end) = (range.start, range.end);
+    if line < start.line.0 || line > end.line.0 {
+        return false;
+    }
+    if range.is_block {
+        return right >= start.column.0 && left <= end.column.0;
+    }
+    let from = if line == start.line.0 { start.column.0 } else { 0 };
+    let to = if line == end.line.0 {
+        end.column.0
+    } else {
+        columns.saturating_sub(1)
+    };
+    right >= from && left <= to
 }
 
 /// A colour of a cell: the program's own changes to the palette (OSC 4, 10, 11) first, then the theme's.
@@ -307,12 +361,8 @@ impl TerminalCore for AlacrittyCore {
     }
 
     fn take_dirty_rows(&mut self) -> Option<Vec<u16>> {
-        let rows = match self.term.damage() {
-            TermDamage::Full => None,
-            TermDamage::Partial(lines) => Some(lines.map(|bounds| bounds.line as u16).collect()),
-        };
-        self.term.reset_damage();
-        rows
+        self.absorb_damage();
+        std::mem::replace(&mut self.dirty, Some(Vec::new()))
     }
 
     fn snapshot(&mut self, out: &mut GridSnapshot) {
@@ -323,6 +373,7 @@ impl TerminalCore for AlacrittyCore {
         let grid = term.grid();
         let offset = grid.display_offset() as i32;
         let (columns, lines) = (grid.columns(), grid.screen_lines());
+        let selection = term.selection.as_ref().and_then(|selection| selection.to_range(term));
         out.columns = columns as u16;
         out.lines = lines as u16;
         out.display_offset = grid.display_offset();
@@ -334,9 +385,12 @@ impl TerminalCore for AlacrittyCore {
             for column in 0..columns {
                 let cell = &row[Column(column)];
                 let mut bits = cell_flags(cell.flags);
-                let hyperlink = cell.hyperlink().is_some();
-                if hyperlink {
+                if cell.hyperlink().is_some() {
                     bits |= flags::HYPERLINK;
+                }
+                let point = Point::new(Line(line as i32 - offset), Column(column));
+                if selection.is_some_and(|range| range.contains(point)) {
+                    bits |= flags::SELECTED;
                 }
                 extra.clear();
                 if let Some(zerowidth) = cell.zerowidth() {
@@ -449,6 +503,84 @@ impl TerminalCore for AlacrittyCore {
         }
         self.term.scroll_display(Scroll::Bottom);
         true
+    }
+
+    fn display_offset(&self) -> usize {
+        self.term.grid().display_offset()
+    }
+
+    fn alternate_scroll(&self) -> bool {
+        self.term.mode().contains(TermMode::ALTERNATE_SCROLL)
+    }
+
+    /// As probe 4: cells while dragging, the semantic word for two clicks, the line (its wrapped rows with it) for three.
+    fn selection_start(&mut self, line: i32, column: u16, side: Side, kind: SelectionKind) {
+        let kind = match kind {
+            SelectionKind::Simple => SelectionType::Simple,
+            SelectionKind::Word => SelectionType::Semantic,
+            SelectionKind::Line => SelectionType::Lines,
+        };
+        self.term.selection = Some(Selection::new(kind, Self::point(line, column), Self::side(side)));
+    }
+
+    fn selection_update(&mut self, line: i32, column: u16, side: Side) {
+        if let Some(selection) = self.term.selection.as_mut() {
+            selection.update(Self::point(line, column), Self::side(side));
+        }
+    }
+
+    fn selection_text(&mut self) -> Option<String> {
+        if !self.has_selection() {
+            return None;
+        }
+        self.term.selection_to_string().and_then(finish_selection_text)
+    }
+
+    fn has_selection(&self) -> bool {
+        self.term
+            .selection
+            .as_ref()
+            .is_some_and(|selection| !selection.is_empty())
+    }
+
+    fn selection_clear(&mut self) {
+        self.term.selection = None;
+    }
+
+    fn select_all(&mut self) {
+        let grid = self.term.grid();
+        let (top, bottom) = (grid.topmost_line(), grid.bottommost_line());
+        let last = Column(grid.columns() - 1);
+        let mut selection = Selection::new(SelectionType::Lines, Point::new(top, Column(0)), TheirSide::Left);
+        selection.update(Point::new(bottom, last), TheirSide::Right);
+        self.term.selection = Some(selection);
+    }
+
+    fn clear_history(&mut self) {
+        self.term.selection = None;
+        self.term.grid_mut().clear_history();
+    }
+
+    /// The core's damage, by line and column, against the selection's cells.
+    fn output_touched_selection(&mut self) -> bool {
+        let range = self
+            .term
+            .selection
+            .as_ref()
+            .and_then(|selection| selection.to_range(&self.term));
+        let grid = self.term.grid();
+        let (columns, offset) = (grid.columns(), grid.display_offset() as i32);
+        let touched = match (&range, self.term.damage()) {
+            (Some(range), TermDamage::Partial(lines)) => lines
+                .into_iter()
+                .any(|bounds| overlaps(range, bounds.line as i32 - offset, bounds.left, bounds.right, columns)),
+            _ => false,
+        };
+        self.absorb_damage();
+        if touched {
+            self.term.selection = None;
+        }
+        touched
     }
 
     fn memory_bytes(&self) -> Option<u64> {

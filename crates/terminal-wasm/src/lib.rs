@@ -3,11 +3,12 @@
 //! on it. The page owns the transport, the keys and the clipboard; the module owns the cores and the drawing.
 //!
 //! The exports are the overview's §9, one interface for either core. `start`, `set_options`, `state`, `pane_feed`,
-//! `pane_reset`, `pane_take_replies`, `pane_modes`, `pane_text`, `tick`, `stats` and `glyph_report` work; `act` takes
-//! `selectAll` (the view's stand-in until the core's selection, step 10); the others throw
+//! `pane_reset`, `pane_take_replies`, `pane_modes`, `pane_text`, `pane_selection`, `tick`, `notice`, `stats` and
+//! `glyph_report` work; `act` takes the actions of the selection, the history and the menu; the others throw
 //! `terminal-wasm: <name> comes with step <N>`. A call the module refuses (bad JSON, an unknown pane, before
 //! `start`) throws a string. Events go to the `on_event(name, detailJson)` that `start` was given, after the current
-//! call has returned (`queueMicrotask`): `ready` — the first frame is painted; `pane-resize` — a pane's grid changed.
+//! call has returned (`queueMicrotask`): `ready` — the first frame is painted; `pane-resize` — a pane's grid changed;
+//! from the mouse (step 10) `clipboard-write`, `paste-request`, `pane-input`, `menu`, `focus-changed`.
 #![cfg(target_family = "wasm")]
 
 use std::cell::RefCell;
@@ -145,30 +146,40 @@ pub fn layout_dump() -> Result<String, JsValue> {
     Err(later_step("layout_dump", 11))
 }
 
-/// `ModuleAction`. This step takes `{"action": "selectAll", "pane"?}`: every visible cell of the pane is drawn
-/// selected (the view's stand-in, so that the selection's colours can be seen; the core's selection replaces it with
-/// step 10) until the pane is reset. The other actions come with steps 10 and 11.
+/// `ModuleAction`. This step takes the selection's, the history's and the menu's (`clear`, `selectAll`,
+/// `takeSelection` → `{"text", "wasDragging"}`, `scroll`, `scrollToBottom`, `menuMove`, `menuChoose`, `menuClose`:
+/// `terminal_view::pointer`); the tabs' and the panes' come with step 11.
 #[wasm_bindgen]
 pub fn act(action: &str) -> Result<String, JsValue> {
     let value: serde_json::Value = serde_json::from_str(action).map_err(|error| refuse(format!("act: {error}")))?;
-    if value["action"] != "selectAll" {
-        return Err(later_step("act", 11));
-    }
-    let pane = match value.get("pane") {
-        None => terminal_view::workspace::FIRST_PANE,
-        Some(pane) => pane
-            .as_u64()
-            .and_then(|pane| u32::try_from(pane).ok())
-            .ok_or_else(|| refuse("act: pane is not a pane number"))?,
+    let shared = shared()?;
+    let (answer, events) = {
+        let mut guard = shared.borrow_mut();
+        let shared = &mut *guard;
+        let answer = shared.pointer.act(&mut shared.workspace, &value);
+        (answer, shared.pointer.take_events())
     };
-    shared()?.borrow_mut().workspace.pane(pane).map_err(refuse)?.select_all = true;
-    redraw();
-    Ok("{}".to_owned())
+    for (name, detail) in events {
+        notify_later(name, detail);
+    }
+    match answer {
+        Some(answer) => {
+            redraw();
+            answer
+                .map(|answer| answer.to_string())
+                .map_err(|error| refuse(format!("act: {error}")))
+        }
+        None => Err(later_step("act", 11)),
+    }
 }
 
 #[wasm_bindgen]
 pub fn state() -> Result<String, JsValue> {
-    Ok(shared()?.borrow().workspace.state().to_string())
+    let shared = shared()?;
+    let shared = shared.borrow();
+    let mut state = shared.workspace.state();
+    state["menuOpen"] = shared.pointer.menu_open().into();
+    Ok(state.to_string())
 }
 
 #[wasm_bindgen]
@@ -180,7 +191,12 @@ pub fn pane_bind(_pane: u32, _binding: Option<String>) -> Result<(), JsValue> {
 #[wasm_bindgen]
 pub fn pane_feed(pane: u32, bytes: &[u8], now: f64) -> Result<bool, JsValue> {
     let shared = shared()?;
-    let open = shared.borrow_mut().workspace.feed(pane, bytes, now).map_err(refuse)?;
+    let open = {
+        let mut shared = shared.borrow_mut();
+        shared.pointer.clock = Some(now);
+        shared.pointer.notice.tick(now);
+        shared.workspace.feed(pane, bytes, now).map_err(refuse)?
+    };
     redraw();
     Ok(open)
 }
@@ -214,9 +230,16 @@ pub fn pane_modes(pane: u32) -> Result<u32, JsValue> {
         .modes())
 }
 
+/// The pane's selection as text (wrapped lines joined, no line break at the end), or null.
 #[wasm_bindgen]
-pub fn pane_selection(_pane: u32) -> Result<Option<String>, JsValue> {
-    Err(later_step("pane_selection", 10))
+pub fn pane_selection(pane: u32) -> Result<Option<String>, JsValue> {
+    Ok(shared()?
+        .borrow_mut()
+        .workspace
+        .pane(pane)
+        .map_err(refuse)?
+        .core
+        .selection_text())
 }
 
 #[wasm_bindgen]
@@ -234,14 +257,22 @@ pub fn pane_text(pane: u32) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn tick(now: f64) -> Result<bool, JsValue> {
     let shared = shared()?;
-    let open = shared.borrow_mut().workspace.tick(now);
+    let open = {
+        let mut shared = shared.borrow_mut();
+        shared.pointer.clock = Some(now);
+        shared.pointer.notice.tick(now);
+        shared.workspace.tick(now)
+    };
     redraw();
     Ok(open)
 }
 
+/// The line over the workspace (null: none), until `NOTICE_MS` of the host's clock pass (`tick`, `pane_feed`).
 #[wasm_bindgen]
-pub fn notice(_text: Option<String>) -> Result<(), JsValue> {
-    Err(later_step("notice", 10))
+pub fn notice(text: Option<String>) -> Result<(), JsValue> {
+    shared()?.borrow_mut().pointer.notice.set(text);
+    redraw();
+    Ok(())
 }
 
 /// `{"frames", "paintMsMean", "paintMsWorst", "grid": {"columns", "lines"}, "lastFrame": {"runs", "shaped",

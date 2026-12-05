@@ -27,9 +27,6 @@ pub struct Pane {
     pub title: Option<String>,
     /// The program rang since the pane was shown (step 11 marks the tab).
     pub bell: bool,
-    /// Every visible cell drawn selected (`act` `selectAll`): the view's stand-in until the core's selection (step
-    /// 10) takes it over.
-    pub select_all: bool,
 }
 
 impl Pane {
@@ -47,7 +44,6 @@ impl Pane {
             cell_pixels,
             title: None,
             bell: false,
-            select_all: false,
         }
     }
 
@@ -154,10 +150,12 @@ impl Workspace {
         }
     }
 
-    /// The program's output; whether a synchronized update is still open in the pane.
+    /// The program's output; whether a synchronized update is still open in the pane. A selection goes when the
+    /// output changes the text under it.
     pub fn feed(&mut self, id: u32, bytes: &[u8], now_ms: f64) -> Result<bool, String> {
         let pane = self.pane(id)?;
         pane.core.feed(bytes, now_ms);
+        pane.core.output_touched_selection();
         pane.take_events();
         Ok(pane.core.sync_pending())
     }
@@ -210,6 +208,16 @@ impl Workspace {
             })
             .collect();
         json!({ "tabs": tabs, "activeTab": 0, "focusedPane": FIRST_PANE, "menuOpen": false })
+    }
+}
+
+/// What the mouse needs of the panes (step 10, `pointer`).
+impl Workspace {
+    /// One local selection in the workspace: a new one drops the others.
+    pub fn clear_selections(&mut self) {
+        for pane in self.panes.values_mut() {
+            pane.core.selection_clear();
+        }
     }
 }
 
