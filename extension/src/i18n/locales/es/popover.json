@@ -29,8 +29,8 @@
     },
     "terminalLayoutPresets": {
       "title": "Terminal layouts",
-      "about": "A terminal tab’s panes arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
-      "sentence": "The terminal’s ready-made layouts are part of Pro."
+      "about": "The panes of a terminal tab arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "Ready-made layouts of the terminal are part of Pro."
     }
   }
 }
