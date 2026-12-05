@@ -1179,4 +1179,95 @@ out.push(
     ],
   ),
 );
+// The terminal's view: the module's constants (Rust), the page's options until the settings have them, the palette
+// generator's rules.
+const rustConst = (file, name) =>
+  Number(new RegExp(`const ${name}:[^=]+=\\s*([\\d_.]+)`).exec(src(file))?.[1].replaceAll('_', ''));
+const pageConst = (file, name) =>
+  Number(new RegExp(`const ${name}\\s*=\\s*([\\d_.]+)`).exec(src(file))?.[1].replaceAll('_', ''));
+const ruleOf = name =>
+  Number(new RegExp(`\\b${name}:\\s*([\\d.]+)`).exec(src('packages/dna/scripts/terminal-palettes.mjs'))?.[1]);
+const TERMINAL_PAGE = 'extension/src/terminal/main.ts';
+const GENERATOR = '`packages/dna/scripts/terminal-palettes.mjs` → `terminal-palettes.json`';
+const METRICS = 'crates/terminal-view/src/metrics.rs';
+const HISTORY = 'crates/terminal-core/src/history.rs';
+const COLOUR = 'crates/terminal-view/src/colour.rs';
+const CONTRAST = 'crates/terminal-view/src/contrast.rs';
+h('Терминал: вид, цвета, история');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Высота строки (`LINE_HEIGHT`)',
+        `${rustConst(METRICS, 'LINE_HEIGHT')} размера шрифта; ширина ячейки — ширина «m»; обе в целых пикселях устройства`,
+        `\`${METRICS}\``,
+      ],
+      ['Поле вокруг сетки (`PANE_PADDING_PX`)', `${rustConst(METRICS, 'PANE_PADDING_PX')} px`, `\`${METRICS}\``],
+      [
+        'Бюджет истории всех панелей (`HISTORY_BUDGET_BYTES`)',
+        `${pageConst(TERMINAL_PAGE, 'HISTORY_BUDGET_BYTES')} байт`,
+        `\`${TERMINAL_PAGE}\` → \`ModuleOptions.historyBudgetBytes\``,
+      ],
+      [
+        'Строк истории на панель',
+        `бюджет / панели / (колонки × байт на ячейку), от ${rustConst(HISTORY, 'SCROLLBACK_MIN_LINES')} до ${rustConst(HISTORY, 'SCROLLBACK_MAX_LINES')}`,
+        `\`${HISTORY}\``,
+      ],
+      [
+        'Байт на ячейку истории',
+        `Ghostty ${rustConst(HISTORY, 'HISTORY_CELL_BYTES')}, alacritty_terminal ${rustConst(HISTORY, 'HISTORY_CELL_BYTES_ALACRITTY')}`,
+        `\`${HISTORY}\``,
+      ],
+      [
+        'Палитра',
+        'из темы страницы, своя у каждой из 30 тем; терминал следует теме страницы (временно, вопрос владельцу)',
+        GENERATOR,
+      ],
+      [
+        'Цвета ANSI против фона',
+        `≥ ${ruleOf('contrastMin')}:1, кроме 0 в тёмной теме и 7, 15 в светлой (сторона фона); подъём — светлота OKLCH шагами ${ruleOf('step')}, оттенок сохраняется`,
+        GENERATOR,
+      ],
+      [
+        'Цвета 1–6',
+        `\`base.*\` темы, если оттенок годен (хрома OKLCH ≥ ${ruleOf('hueChromaMin')}, не дальше ${ruleOf('hueMaxDistance')}° от места, не повтор); иначе цвет подсветки темы (≤ ${ruleOf('replacementMaxDistance')}°), иначе синтез`,
+        GENERATOR,
+      ],
+      [
+        'Яркие 9–14',
+        `обычный цвет ± ${ruleOf('brightLightness')} светлоты OKLCH от фона; в тёмной — \`base.<цвет>.light\`, если он непрозрачный, светлее и того же оттенка`,
+        GENERATOR,
+      ],
+      [
+        'Выделение',
+        `\`--selection\` темы, наложенный на фон (непрозрачный, ΔL OKLCH к фону ≥ ${ruleOf('selectionMinLightness')}); текст своим цветом, если ≥ ${rustConst(COLOUR, 'SELECTION_TEXT_MIN')}:1 к выделению, иначе поднят`,
+        `\`${COLOUR}\`, генератор`,
+      ],
+      [
+        'Тусклый текст (SGR 2)',
+        `на ${rustConst(COLOUR, 'DIM_MIX') * 100} % к фону ячейки, не ниже ${rustConst(COLOUR, 'DIM_MIN')}:1 (или исходного, если тот ниже)`,
+        `\`${COLOUR}\`, генератор`,
+      ],
+      [
+        'Минимальный контраст цветов программы',
+        `${pageConst(TERMINAL_PAGE, 'MIN_CONTRAST')}:1 (временно, вопрос владельцу; 1 — выкл.); светлота OKLCH шагами ${rustConst(CONTRAST, 'LIGHTNESS_STEP')}, кэш до ${rustConst(CONTRAST, 'RAISE_CACHE_LIMIT')} пар`,
+        `\`${TERMINAL_PAGE}\` → \`ModuleOptions.minimumContrast\`; \`${CONTRAST}\``,
+      ],
+      ['Жирный 0–7', 'не ярче (`boldIsBright: false`; временно, вопрос владельцу)', `\`${TERMINAL_PAGE}\``],
+      [
+        'Начертание',
+        'одно — JetBrains Mono Regular; жирный — те же глифы ещё раз на пиксель правее; курсива нет',
+        '`crates/terminal-view/src/fonts.rs`, `grid.rs`',
+      ],
+      [
+        'Знаки вне шрифта',
+        'рамки, блоки, брайль, powerline и `⎿ ✻ ✘ ★ ☐ ⏵ ↵` рисует код; штриховка `░ ▒ ▓` — прозрачностью; прочее — шрифты браузера (эмодзи, CJK)',
+        '`crates/terminal-view/src/glyphs.rs`',
+      ],
+      ['Подчёркивания `DOTTED`, `DASHED`', 'сплошные', '`crates/terminal-view/src/runs.rs`'],
+      ['Курсор', 'не мигает; без фокуса — рамкой', '`crates/terminal-view/src/runs.rs`, `grid.rs`'],
+    ],
+  ),
+);
 process.stdout.write(`${out.join('\n')}\n`);
