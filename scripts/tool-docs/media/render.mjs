@@ -15,7 +15,8 @@
 //
 // Before anything is encoded the checks, in code: the documentation passes scripts/tool-docs.mjs's checks; every step of
 // the tour reaches what it expects; each caption is drawn in the product's own face (Chrome's report of the fonts it
-// used), in at most two lines, inside the frame, not cut; the film lasts 10–25 seconds.
+// used), in at most two lines, inside the frame, not cut; the film lasts 10–25 seconds. A film that fails them is not
+// written; the films that pass are, and the run ends with exit 1 and the list of what failed.
 //
 // Usage: node scripts/tool-docs/media/render.mjs [<dist>] [--only=<id>,…] [--langs=<code>,…] [--out=<dir>] [--repeat=2]
 //   <dist>     the built extension, the free edition: DEVTAB_VARIANT=edition:fixedFree with DEVTAB_OUT_DIR (default
@@ -225,6 +226,62 @@ ${rows}
 `;
 };
 
+/**
+ * Writes the films that were made into <out>: each file named by its content (the same film's earlier files go), and
+ * media.json with index.html — the films of earlier runs that this run did not make are kept in the list. Called also
+ * when other films failed: one failure does not throw away the hour of the others.
+ */
+export const writeFilms = ({ out, results, build, environment }) => {
+  // The files, named by their content, and the list.
+  mkdirSync(out, { recursive: true });
+  const listFile = join(out, 'media.json');
+  const media = existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : { films: {} };
+  for (const r of results) {
+    const dir = join(out, r.id);
+    mkdirSync(dir, { recursive: true });
+    const prefix = `${r.tour.id}.${r.code}.`;
+    for (const old of readdirSync(dir).filter(f => f.startsWith(prefix))) rmSync(join(dir, old));
+    const put = (bytes, name) => {
+      writeFileSync(join(dir, `${name}.tmp`), bytes);
+      renameSync(join(dir, `${name}.tmp`), join(dir, name));
+      return { file: `${r.id}/${name}`, sha256: sha256(bytes), bytes: bytes.length };
+    };
+    const h = bytes => sha256(bytes).slice(0, 12);
+    media.films[r.key] = {
+      tool: r.id,
+      tour: r.tour.id,
+      language: r.code,
+      seconds: Number(r.film.seconds.toFixed(3)),
+      frames: r.film.frames,
+      size: [FILM.width, FILM.height],
+      mp4: put(r.film.mp4, `${prefix}${h(r.film.mp4)}.mp4`),
+      vtt: put(r.film.vtt, `${prefix}${h(r.film.vtt)}.vtt`),
+      poster: put(r.film.poster, `${prefix}poster.${h(r.film.poster)}.webp`),
+      captions: [r.captions.title, ...Object.values(r.captions.steps)],
+      source: {
+        tour: tourHash(r.tours, r.tour),
+        captions: sha256(JSON.stringify(r.captions)).slice(0, 16),
+        clock: r.cues.start,
+        shots: Object.fromEntries(
+          r.cues.steps.filter(s => s.shot).map(s => [s.shot, r.cues.frames[s.shotFrame].replace(/\.png$/, '')]),
+        ),
+      },
+    };
+  }
+  media.generator = GENERATOR;
+  media.build = build;
+  media.environment = environment;
+  const sorted = {
+    generator: media.generator,
+    build: media.build,
+    environment: media.environment,
+    films: Object.fromEntries(Object.entries(media.films).sort(([a], [b]) => (a < b ? -1 : 1))),
+  };
+  writeFileSync(listFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  writeFileSync(join(out, 'index.html'), viewer(sorted));
+  return sorted;
+};
+
 const main = async () => {
   const argv = process.argv.slice(2).filter(a => a !== '--');
   const flag = name => argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -360,59 +417,14 @@ const main = async () => {
   } finally {
     await browser.close();
   }
+  if (results.length) writeFilms({ out, results, build: buildOf(dist), environment });
+  console.log(`\nFILMS DONE — ${results.length} film(s) in ${out}`);
   if (problems.length) {
-    console.error(`\nFILMS FAILED — ${problems.length} problem(s):\n  ${problems.join('\n  ')}`);
+    console.error(
+      `\nFILMS FAILED — ${problems.length} problem(s)${results.length ? ` (the ${results.length} film(s) made are written)` : ''}:\n  ${problems.join('\n  ')}`,
+    );
     process.exit(1);
   }
-
-  // The files, named by their content, and the list.
-  mkdirSync(out, { recursive: true });
-  const listFile = join(out, 'media.json');
-  const media = existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : { films: {} };
-  for (const r of results) {
-    const dir = join(out, r.id);
-    mkdirSync(dir, { recursive: true });
-    const prefix = `${r.tour.id}.${r.code}.`;
-    for (const old of readdirSync(dir).filter(f => f.startsWith(prefix))) rmSync(join(dir, old));
-    const put = (bytes, name) => {
-      writeFileSync(join(dir, `${name}.tmp`), bytes);
-      renameSync(join(dir, `${name}.tmp`), join(dir, name));
-      return { file: `${r.id}/${name}`, sha256: sha256(bytes), bytes: bytes.length };
-    };
-    const h = bytes => sha256(bytes).slice(0, 12);
-    media.films[r.key] = {
-      tool: r.id,
-      tour: r.tour.id,
-      language: r.code,
-      seconds: Number(r.film.seconds.toFixed(3)),
-      frames: r.film.frames,
-      size: [FILM.width, FILM.height],
-      mp4: put(r.film.mp4, `${prefix}${h(r.film.mp4)}.mp4`),
-      vtt: put(r.film.vtt, `${prefix}${h(r.film.vtt)}.vtt`),
-      poster: put(r.film.poster, `${prefix}poster.${h(r.film.poster)}.webp`),
-      captions: [r.captions.title, ...Object.values(r.captions.steps)],
-      source: {
-        tour: tourHash(r.tours, r.tour),
-        captions: sha256(JSON.stringify(r.captions)).slice(0, 16),
-        clock: r.cues.start,
-        shots: Object.fromEntries(
-          r.cues.steps.filter(s => s.shot).map(s => [s.shot, r.cues.frames[s.shotFrame].replace(/\.png$/, '')]),
-        ),
-      },
-    };
-  }
-  media.generator = GENERATOR;
-  media.build = buildOf(dist);
-  media.environment = environment;
-  const sorted = {
-    generator: media.generator,
-    build: media.build,
-    environment: media.environment,
-    films: Object.fromEntries(Object.entries(media.films).sort(([a], [b]) => (a < b ? -1 : 1))),
-  };
-  writeFileSync(listFile, `${JSON.stringify(sorted, null, 2)}\n`);
-  writeFileSync(join(out, 'index.html'), viewer(sorted));
-  console.log(`\nFILMS DONE — ${results.length} film(s) in ${out}`);
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(HERE, 'render.mjs')) await main();
