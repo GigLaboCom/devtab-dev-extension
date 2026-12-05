@@ -46,7 +46,7 @@
     "custom": "Eigener…"
   },
   "errors": {
-    "count": "Die Anzahl muss eine ganze Zahl von 1 bis 1000 sein.",
+    "count": "Die Anzahl muss eine ganze Zahl von 1 bis {max} sein.",
     "namespace": "Der Namespace muss eine UUID sein.",
     "ulidOverflow": "Der Zufallsteil der ULID ist innerhalb einer Millisekunde übergelaufen. Versuchen Sie es erneut.",
     "clockRange": "Die Uhr liegt außerhalb dessen, was UUID v7 und ULID speichern können."

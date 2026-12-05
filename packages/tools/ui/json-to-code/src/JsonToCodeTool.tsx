@@ -173,7 +173,7 @@ const JsonToCodeBody = ({ input: initial, host, restore }: ToolProps): ReactElem
   let tone: 'error' | 'note' = 'note';
   if (message) [status, tone] = [message, 'error'];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge, 'error'];
+  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge(MAX_INPUT), 'error'];
   else if (!result) status = TEXT.messages.large;
   else if (!result.ok) {
     const { line, column, message: what, offset } = result.error;

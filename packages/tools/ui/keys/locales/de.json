@@ -89,7 +89,7 @@
     "unknown": "keinen Schlüssel, den dieses Tool kennt"
   },
   "reasons": {
-    "tooLarge": "Der Text ist größer als 1 MB; Schlüssel sind viel kleiner.",
+    "tooLarge": "Der Text ist länger als {max} Zeichen; Schlüssel sind viel kleiner.",
     "noKey": "Kein Schlüssel gefunden. Fügen Sie einen PEM-Block (-----BEGIN PUBLIC KEY-----), ein JWK, ein JWK Set oder eine OpenSSH-Zeile mit einem öffentlichen Schlüssel ein.",
     "certificate": "Das ist ein Zertifikat, kein Schlüssel. Das Tool „X.509-Zertifikat“ liest Zertifikate und zeigt ihren öffentlichen Schlüssel.",
     "csr": "Das ist eine Zertifikatsanforderung (CSR), kein Schlüssel.",

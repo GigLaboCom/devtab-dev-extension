@@ -127,9 +127,9 @@ first, and its note gives the second with its offset, `2024-10-27T02:30:00+01:00
 
 ### Which dates and times can I type? {#faq.formats}
 
-ISO 8601 as [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) writes it: a date (`2024-03-31`), a date and time
+ISO 8601 as [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.html) writes it: a date (`2024-03-31`), a date and time
 (`2024-03-31T14:30` or with a space instead of `T`), with seconds and a fraction, with an offset or `Z`, and with a zone
-in brackets as [RFC 9557](https://www.rfc-editor.org/rfc/rfc9557) adds it (`2023-11-14T23:13:20+01:00[Europe/Berlin]`).
+in brackets as [RFC 9557](https://www.rfc-editor.org/rfc/rfc9557.html) adds it (`2023-11-14T23:13:20+01:00[Europe/Berlin]`).
 A Unix timestamp of up to 11 digits is read as seconds, of 12 to 14 digits as milliseconds, and the tool says which;
 more digits are refused, and {{tool:unix-time}} reads them. Time is counted in whole milliseconds:
 {{ui:says.finerDropped}} {{ui:says.leapSecond}} A date that does not exist, such as 2023-02-29, is refused with the
@@ -141,7 +141,7 @@ number of days of its month. Other writing is refused too:
 ### Which durations can I type? {#faq.durations}
 
 As people write them — `1h30m`, `90 min`, `2 weeks`, `1 year, 2 months and 3 days`, `-3d` — or as ISO 8601 durations
-such as `P3DT4H` and `PT1.5H` ([RFC 3339, appendix A](https://www.rfc-editor.org/rfc/rfc3339#appendix-A)). Under the
+such as `P3DT4H` and `PT1.5H` ([RFC 3339, appendix A](https://www.rfc-editor.org/rfc/rfc3339.html#appendix-A)). Under the
 field the tool says how it read the duration, in ISO 8601 and in words. Units are not turned into larger ones: `90 min`
 stays 90 minutes. The usual surprises, in the tool's words:
 

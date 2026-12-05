@@ -17,7 +17,7 @@ export const jsonToCodeHistory: HistoryDeclaration = {
   records:
     'The JSON sample you typed or pasted with the language and options, and each result you copied or generated, with the result.',
   never:
-    'A sample over 16 MiB (the tool does not take it). Samples are kept in clear as written — a master password does not encrypt them.',
+    'A sample over 16,777,216 characters (the tool does not take it). Samples are kept in clear as written — a master password does not encrypt them.',
 };
 
 /** The options of an entry. */

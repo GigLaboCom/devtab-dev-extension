@@ -17,6 +17,9 @@ const area = defineArea('tool-markdown-preview', en, code => import(`../locales/
 export const WORDS = wordsOf(
   area,
   {
+    errors: {
+      tooLarge: (m: Message, max: number) => m({ max }),
+    },
     restore: {
       opened: (m: Message, label: string) => m({ label }),
     },

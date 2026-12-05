@@ -209,7 +209,7 @@ describe('large commands (§12)', () => {
   it('above 16 MiB: refused', () => {
     render(<CurlToCodeTool />);
     type(big(16 * 1024 * 1024));
-    expect(status().textContent).toBe('Command is larger than 16 MB.');
+    expect(status().textContent).toBe('Command is longer than 16,777,216 characters.');
     expect(screen.queryByRole('button', { name: 'Convert' })).toBeNull();
   });
 });

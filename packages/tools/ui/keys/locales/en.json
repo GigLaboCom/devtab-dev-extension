@@ -89,7 +89,7 @@
     "unknown": "no key this tool knows"
   },
   "reasons": {
-    "tooLarge": "The text is larger than 1 MB; keys are much smaller.",
+    "tooLarge": "The text is longer than {max} characters; keys are much smaller.",
     "noKey": "No key found. Paste a PEM block (-----BEGIN PUBLIC KEY-----), a JWK, a JWK Set or an OpenSSH public key line.",
     "certificate": "This is a certificate, not a key. The X.509 Certificate tool reads certificates and shows their public key.",
     "csr": "This is a certificate request (CSR), not a key.",

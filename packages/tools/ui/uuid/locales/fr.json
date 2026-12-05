@@ -46,7 +46,7 @@
     "custom": "Personnalisé…"
   },
   "errors": {
-    "count": "Combien doit être un nombre entier de 1 à 1000.",
+    "count": "Combien doit être un nombre entier de 1 à {max}.",
     "namespace": "L’espace de noms doit être un UUID.",
     "ulidOverflow": "La partie aléatoire de l’ULID a débordé dans la même milliseconde. Réessayez.",
     "clockRange": "L’horloge dépasse ce que UUID v7 et ULID peuvent stocker."

@@ -209,7 +209,7 @@ describe('the HTML to JSX tool, rendered with no host', () => {
     render(<HtmlToJsxTool />);
     type('x'.repeat(MAX_INPUT + 1));
     await settle();
-    expect(statusLine()).toBe('Input is larger than 4 MB.');
+    expect(statusLine()).toBe('Input is longer than 4,194,304 characters.');
     expect(screen.queryByRole('button', { name: 'Convert' })).toBeNull();
     expect(output()).toBe('');
     expect(button('Copy').disabled).toBe(true);

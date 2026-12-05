@@ -7,8 +7,10 @@ import type { TextEncodingId } from './logic';
 /** `N bytes` (`1 byte` for one), with `,` between thousands (§3). */
 export const bytesLabel = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'byte' : 'bytes'}`;
 
-export const TEXT_TOO_LARGE = 'Text is larger than 1 MB. Text to hex works with up to 1 MB.';
-export const HEX_TOO_LARGE = 'Input is larger than 5 MB. Hex to text works with up to 5 MB.';
+export const TEXT_TOO_LARGE =
+  'Text is longer than 1,048,576 characters. Text to hex works with up to 1,048,576 characters.';
+export const HEX_TOO_LARGE =
+  'Input is longer than 5,242,880 characters. Hex to text works with up to 5,242,880 characters.';
 export const SURROGATES_NOTE = 'Unpaired surrogates were replaced with U+FFFD (ef bf bd).';
 export const BOM_NOTE = 'Starts with a byte order mark (U+FEFF).';
 

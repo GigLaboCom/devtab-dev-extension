@@ -33,6 +33,7 @@ export const WORDS = wordsOf(
     },
     messages: {
       fileTooLarge: (m: Message, bytes: number, size: string) => m({ bytes, size }),
+      inputTooLarge: (m: Message, max: number) => m({ max }),
       shown: (m: Message, shown: number, total: number) => m({ shown, total }),
       declaredMismatch: (m: Message, declared: string, type: string) => m({ declared, type }),
       errorAt: (m: Message, line: number, column: number, message: string) =>

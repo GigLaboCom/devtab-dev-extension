@@ -17,6 +17,10 @@ import type { ParseReason, PartKey } from '@workspace/tool-logic-url';
 const area = defineArea('tool-url', en, code => import(`../locales/${code}.json`));
 
 export const WORDS = wordsOf(area, {
+  messages: {
+    tooLarge: (m: Message, max: number) => m({ max }),
+    tooLong: (m: Message, max: number) => m({ max }),
+  },
   parse: {
     queryParameters: (m: Message, count: number) => m({ count }),
     copyValue: (m: Message, name: string) => m({ name }),

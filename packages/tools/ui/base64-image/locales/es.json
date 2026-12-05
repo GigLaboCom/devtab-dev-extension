@@ -67,7 +67,7 @@
   },
   "messages": {
     "fileTooLarge": "La imagen pesa {bytes} bytes ({size}). Esta herramienta trabaja con imágenes de hasta 10 MiB.",
-    "inputTooLarge": "La entrada supera los 14 MB de Base64 (unos 10 MiB de imagen).",
+    "inputTooLarge": "La entrada supera los {max} caracteres de Base64 (unos 10 MiB de imagen).",
     "shown": "Se muestran los primeros {shown} de {total} caracteres. «Copiar» copia todo.",
     "onlyFirst": "Solo se usa el primer archivo.",
     "unreadable": "No se pudo leer este archivo.",

@@ -19,8 +19,8 @@
     "hint": "Dieses Tool liest Zertifikate. Es prüft weder Signaturen noch Vertrauen oder Sperrung."
   },
   "messages": {
-    "textTooLarge": "Der Text ist größer als 1 MB; Zertifikate sind viel kleiner.",
-    "fileTooLarge": "Diese Datei ist größer als 1 MB; Zertifikate sind viel kleiner.",
+    "textTooLarge": "Der Text ist länger als {max} Zeichen; Zertifikate sind viel kleiner.",
+    "fileTooLarge": "Diese Datei ist größer als {max} Byte; Zertifikate sind viel kleiner.",
     "atLine": "Zeile {line}: {message}"
   },
   "reasons": {

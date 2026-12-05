@@ -215,7 +215,9 @@ describe('the Markdown Preview tool’s limits (§6, §12)', () => {
     await loaded();
     vi.useFakeTimers();
     type('x'.repeat(MAX_INPUT + 1));
-    expect(errorLine()).toBe('Text is larger than 1 MB. Markdown Preview works with up to 1 MB.');
+    expect(errorLine()).toBe(
+      'Text is longer than 1,048,576 characters. Markdown Preview works with up to 1,048,576 characters.',
+    );
     expect(body().childElementCount).toBe(0);
     expect(button('Copy HTML').disabled).toBe(true);
     type('x'.repeat(MAX_INPUT));
@@ -305,6 +307,8 @@ describe('the Markdown Preview tool in its host’s language (D55: ToolHost.loca
     await waitFor(() => expect(preview.contentDocument!.body.className).toBe('md-preview'));
     expect(preview.contentDocument!.body.textContent).toBe('Здесь появится предпросмотр.');
     fireEvent.change(input, { target: { value: 'x'.repeat(MAX_INPUT + 1) } });
-    expect(errorLine()).toBe('Текст больше 1 МБ. Предпросмотр Markdown работает с текстом до 1 МБ.');
+    expect(errorLine()).toBe(
+      'Текст длиннее 1\u00a0048\u00a0576 знаков. Предпросмотр Markdown работает с текстом до 1\u00a0048\u00a0576 знаков.',
+    );
   });
 });

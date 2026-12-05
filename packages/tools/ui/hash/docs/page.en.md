@@ -57,8 +57,8 @@ MD5 and SHA-1 are not collision-resistant: use them only to compare with existin
 - How the input is read: as UTF-8 text, as bytes written in hex or Base64, or as a file. {#setting.inputFormat}
 - How the hashes are written: hex in lower or upper case, or Base64. Changing it does not hash again.
   {#setting.output}
-- Computes the HMAC of each algorithm with the key instead of the plain hash. The key itself is never saved.
-  {#setting.hmac}
+- Computes the HMAC of each algorithm with the key instead of the plain hash. The saved settings never include the
+  key; only the history keeps it, encrypted, when a master password is set. {#setting.hmac}
 - How the HMAC key is read: as UTF-8 text, hex or Base64. {#setting.keyFormat}
 
 ## Limits {#limits}
@@ -75,7 +75,7 @@ MD5 and SHA-1 are not collision-resistant: use them only to compare with existin
 
 No. A hash is not encryption: there is no key and nothing to decrypt, and this tool only computes hashes. The SHA-2
 algorithms are called secure because it is computationally infeasible to find a message that gives a known digest
-([RFC 6234, section 1](https://www.rfc-editor.org/rfc/rfc6234#section-1)). A hash of a short or common password can
+([RFC 6234, section 1](https://www.rfc-editor.org/rfc/rfc6234.html#section-1)). A hash of a short or common password can
 still be found by hashing guesses until one matches, so a password needs a slow password hash: {{tool:password-hash}}
 makes bcrypt, Argon2, scrypt and PBKDF2 hashes.
 
@@ -83,9 +83,9 @@ makes bcrypt, Argon2, scrypt and PBKDF2 hashes.
 
 For checksums, yes; for security, no. The tool says {{ui:notes.weak}} The published attacks on both show that they
 should not be used where collision resistance is needed, that is where two inputs with one hash would do harm, such as
-signatures ([RFC 6151, section 2](https://www.rfc-editor.org/rfc/rfc6151#section-2),
-[RFC 6194, section 1](https://www.rfc-editor.org/rfc/rfc6194#section-1)). A checksum that guards only against errors
-is still an acceptable use of {{logic:MD5}} ([RFC 6151, section 1](https://www.rfc-editor.org/rfc/rfc6151#section-1)).
+signatures ([RFC 6151, section 2](https://www.rfc-editor.org/rfc/rfc6151.html#section-2),
+[RFC 6194, section 1](https://www.rfc-editor.org/rfc/rfc6194.html#section-1)). A checksum that guards only against errors
+is still an acceptable use of {{logic:MD5}} ([RFC 6151, section 1](https://www.rfc-editor.org/rfc/rfc6151.html#section-1)).
 For anything new, use {{logic:SHA-256}} or longer.
 
 ### Why is my hash different from sha256sum or another tool? {#faq.different}
@@ -106,7 +106,7 @@ background, with the percentage, the speed and the time left, and its size is no
 
 ### What is {{ui:options.hmac}}, and how is it different from a hash? {#faq.hmac}
 
-HMAC is a hash computed with a secret key ([RFC 2104](https://www.rfc-editor.org/rfc/rfc2104)): only someone who has
+HMAC is a hash computed with a secret key ([RFC 2104](https://www.rfc-editor.org/rfc/rfc2104.html)): only someone who has
 the key can compute it, so it shows that a message comes from a holder of the key and was not changed. A plain hash
 anyone can compute. With {{ui:options.hmac}} on, every row shows the HMAC of its algorithm; until you type a
 {{ui:options.key}}, the rows say {{ui:messages.enterKey}} {{ui:options.keyFormat}} says how the key is read: as UTF-8
@@ -118,14 +118,14 @@ secret.
 A {{logic:SHA-256}} digest is 32 bytes, and hex writes each byte as two digits. The digests are 16 bytes for
 {{logic:MD5}}, 20 for {{logic:SHA-1}}, 32 for {{logic:SHA-256}}, 48 for {{logic:SHA-384}} and 64 for
 {{logic:SHA-512}}: 32, 40, 64, 96 and 128 hex digits. {{ui:options.output}} writes them as hex in lower or upper case,
-or as Base64 with padding ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4)), shorter: 44
+or as Base64 with padding ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)), shorter: 44
 characters for {{logic:SHA-256}}. Changing it does not hash again.
 
 ### What is the hash of an empty string? {#faq.empty}
 
 With nothing in the field, the tool says {{ui:messages.empty}} and shows the hashes of zero bytes: for
 {{logic:SHA-256}} `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`, for {{logic:MD5}}
-`d41d8cd98f00b204e9800998ecf8427e` ([RFC 1321, appendix A.5](https://www.rfc-editor.org/rfc/rfc1321#appendix-A.5)). If
+`d41d8cd98f00b204e9800998ecf8427e` ([RFC 1321, appendix A.5](https://www.rfc-editor.org/rfc/rfc1321.html#appendix-A.5)). If
 you see one of these where you expected the hash of something, the input was empty. An empty file gives the same.
 
 ### How large an input can it hash? {#faq.limits}
@@ -144,11 +144,11 @@ file's contents; without a master password it keeps nothing. The saved options n
 
 ### Which algorithms and standards does it use? {#faq.standards}
 
-{{logic:MD5}} ([RFC 1321](https://www.rfc-editor.org/rfc/rfc1321)), {{logic:SHA-1}}
-([RFC 3174](https://www.rfc-editor.org/rfc/rfc3174)), {{logic:SHA-256}}, {{logic:SHA-384}} and {{logic:SHA-512}}
-([RFC 6234](https://www.rfc-editor.org/rfc/rfc6234)), all five at once, and their HMAC
-([RFC 2104](https://www.rfc-editor.org/rfc/rfc2104)). They are tested on the examples of these RFCs and on the HMAC
-test cases of [RFC 2202](https://www.rfc-editor.org/rfc/rfc2202) and [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231).
+{{logic:MD5}} ([RFC 1321](https://www.rfc-editor.org/rfc/rfc1321.html)), {{logic:SHA-1}}
+([RFC 3174](https://www.rfc-editor.org/rfc/rfc3174.html)), {{logic:SHA-256}}, {{logic:SHA-384}} and {{logic:SHA-512}}
+([RFC 6234](https://www.rfc-editor.org/rfc/rfc6234.html)), all five at once, and their HMAC
+([RFC 2104](https://www.rfc-editor.org/rfc/rfc2104.html)). They are tested on the examples of these RFCs and on the HMAC
+test cases of [RFC 2202](https://www.rfc-editor.org/rfc/rfc2202.html) and [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231.html).
 SHA-224, SHA-3 and CRC32 are not among them.
 
 ## Related tools {#related}

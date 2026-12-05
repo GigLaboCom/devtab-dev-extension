@@ -100,7 +100,7 @@ a fuller sample gives a real type.
 ### Why is a date a string? {#faq.dates}
 
 JSON has no date type: its values are objects, arrays, numbers, strings, `true`, `false` and `null`
-([RFC 8259, section 3](https://www.rfc-editor.org/rfc/rfc8259#section-3)). A date is a string, and the tool keeps it a
+([RFC 8259, section 3](https://www.rfc-editor.org/rfc/rfc8259.html#section-3)). A date is a string, and the tool keeps it a
 string, even when it looks like `2026-11-19T10:00:00Z`. It does not guess from what a string looks like, so ids, UUIDs
 and enum values are strings too.
 
@@ -132,7 +132,7 @@ functional form of `TypedDict`, which takes any string as a key.
   closed. Comments and trailing commas are not errors here.
 - A duplicate key: a key repeats in one object. The type follows its last value, as `JSON.parse` does.
 - {{ui:messages.large}} The sample is longer than {{facts.limits.LIVE_INPUT}} characters, so it is read when you ask.
-- {{ui:messages.tooLarge}}
+- {{ui:messages.tooLarge max=MAX_INPUT}}
 
 ### How large a sample can it take? {#faq.limits}
 

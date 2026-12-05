@@ -51,7 +51,7 @@
   },
   "status": {
     "undetected": "Choisissez un langage : ce texte ne ressemble à aucun d’eux.",
-    "tooLarge": "L’entrée dépasse {size}. Le formatage traite jusqu’à {size} de {language}.",
+    "tooLarge": "L’entrée dépasse {max} caractères. Le formatage traite jusqu’à {max} caractères de {language}.",
     "large": "Entrée volumineuse : appuyez sur « Exécuter » (Ctrl+Entrée) pour la formater.",
     "loading": "Chargement du formateur {language}…",
     "formatting": "Formatage…",
@@ -59,7 +59,7 @@
     "stopped": "Le formateur s’est arrêté : {reason}",
     "noWorkers": "Cette page ne peut pas démarrer le formateur : les workers n’y sont pas disponibles.",
     "tooDeep": "Le code est imbriqué trop profondément pour être formaté.",
-    "resultTooLarge": "Le résultat dépasserait 64 Mo.",
+    "resultTooLarge": "Le résultat dépasserait {max} caractères.",
     "notUtf8": "Le fichier n’est pas un texte UTF-8 valide.",
     "errorAt": "Ligne {line}, colonne {column} : {message}",
     "summary": {

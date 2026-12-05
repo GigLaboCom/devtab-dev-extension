@@ -71,7 +71,7 @@
       "one": "{count} year from {from} to {to}",
       "other": "{count} years from {from} to {to}"
     },
-    "never": "This never runs: no matching day in a full 400-year calendar cycle."
+    "never": "This never runs: no matching day in a full {years}-year calendar cycle."
   },
   "fields": {
     "second": "second",

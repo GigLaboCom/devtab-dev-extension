@@ -67,7 +67,7 @@
   },
   "messages": {
     "fileTooLarge": "L’image fait {bytes} octets ({size}). Cet outil traite les images jusqu’à 10 Mio.",
-    "inputTooLarge": "L’entrée dépasse 14 Mo de Base64 (environ 10 Mio d’image).",
+    "inputTooLarge": "L’entrée dépasse {max} caractères de Base64 (environ 10 Mio d’image).",
     "shown": "Affichage des {shown} premiers caractères sur {total}. « Copier » copie tout.",
     "onlyFirst": "Seul le premier fichier est utilisé.",
     "unreadable": "Ce fichier n’a pas pu être lu.",

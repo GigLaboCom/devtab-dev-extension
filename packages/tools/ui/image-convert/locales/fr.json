@@ -65,7 +65,7 @@
   "drop": {
     "imagesLabel": "Déposez des images ici, collez-en une ou",
     "imagesChoose": "Choisissez des images",
-    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF ou SVG · jusqu’à 20 fichiers de 100 Mpx chacun",
+    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF ou SVG · jusqu’à {files} fichiers de {megapixels} Mpx chacun",
     "sourceLabel": "Déposez une image ici, collez-la ou",
     "sourceChoose": "Choisissez une image",
     "sourceHint": "Une image carrée de 512 px ou plus, ou un SVG, donne les icônes les plus nettes"

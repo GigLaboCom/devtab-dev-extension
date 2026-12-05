@@ -65,7 +65,7 @@
   "drop": {
     "imagesLabel": "Suelta imágenes aquí, pega una o",
     "imagesChoose": "Elige imágenes",
-    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF o SVG · hasta 20 archivos de 100 MP cada uno",
+    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF o SVG · hasta {files} archivos de {megapixels} MP cada uno",
     "sourceLabel": "Suelta una imagen aquí, pégala o",
     "sourceChoose": "Elige una imagen",
     "sourceHint": "Una imagen cuadrada de 512 px o más, o un SVG, da los iconos más nítidos"

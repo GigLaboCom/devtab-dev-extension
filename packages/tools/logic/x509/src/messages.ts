@@ -10,8 +10,8 @@ export const PRIVATE_KEY_FILE = 'This file is a private key; it was not read. Th
 export const CSR = 'Certificate requests (CSR) are not supported.';
 export const ONLY_FIRST = (n: number): string => `Only the first ${n} certificates are shown.`;
 export const ONLY_FIRST_BLOCKS = (n: number): string => `Only the first ${n} PEM blocks were read.`;
-export const FILE_TOO_LARGE = 'This file is larger than 1 MB; certificates are much smaller.';
-export const TEXT_TOO_LARGE = 'The text is larger than 1 MB; certificates are much smaller.';
+export const FILE_TOO_LARGE = 'This file is larger than 1,048,576 bytes; certificates are much smaller.';
+export const TEXT_TOO_LARGE = 'The text is longer than 1,048,576 characters; certificates are much smaller.';
 export const TRUST_SETTINGS = 'OpenSSL trust settings after the certificate are not shown.';
 export const NOT_A_CERTIFICATE = 'this is not a certificate (expected a SEQUENCE of three elements)';
 export const TRUNCATED_HINT = ' (truncated certificate?)';

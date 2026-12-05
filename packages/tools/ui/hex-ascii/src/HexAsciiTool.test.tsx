@@ -332,7 +332,9 @@ describe('the Hex and Text tool’s limits (§12)', () => {
     expect(errorLine()).toBe('');
     expect(byteLine()).toBe('1,048,576 bytes');
     type('a'.repeat(MAX_TEXT_INPUT + 1));
-    expect(errorLine()).toBe('Text is larger than 1 MB. Text to hex works with up to 1 MB.');
+    expect(errorLine()).toBe(
+      'Text is longer than 1,048,576 characters. Text to hex works with up to 1,048,576 characters.',
+    );
     expect(output()).toBe('');
     expect(button('Swap').disabled).toBe(true);
   });
@@ -350,7 +352,9 @@ describe('the Hex and Text tool’s limits (§12)', () => {
       'Showing the first 262,144 of 2,621,440 characters. Copy copies all.',
     );
     type(`${'41'.repeat(MAX_HEX_INPUT / 2)} `);
-    expect(errorLine()).toBe('Input is larger than 5 MB. Hex to text works with up to 5 MB.');
+    expect(errorLine()).toBe(
+      'Input is longer than 5,242,880 characters. Hex to text works with up to 5,242,880 characters.',
+    );
     expect(output()).toBe('');
   });
 });

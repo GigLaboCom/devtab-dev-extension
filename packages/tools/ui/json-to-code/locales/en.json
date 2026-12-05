@@ -9,7 +9,7 @@
       "result": "Result"
     },
     "records": "The JSON sample you typed or pasted with the language and options, and each result you copied or generated, with the result.",
-    "never": "A sample over 16 MiB (the tool does not take it). Samples are kept in clear as written — a master password does not encrypt them."
+    "never": "A sample over 16,777,216 characters (the tool does not take it). Samples are kept in clear as written — a master password does not encrypt them."
   },
   "options": {
     "language": "Language",
@@ -24,7 +24,7 @@
     "result": "Result"
   },
   "messages": {
-    "tooLarge": "Input is larger than 16 MB; paste a smaller sample.",
+    "tooLarge": "Input is longer than {max} characters; paste a smaller sample.",
     "large": "Large input: press Generate (Ctrl+Enter).",
     "stopped": "Generate stopped: {reason}",
     "stoppedPlain": "Generate stopped.",

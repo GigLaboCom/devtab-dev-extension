@@ -9,7 +9,7 @@
       "to-yaml": "JSON → YAML"
     },
     "records": "O YAML ou JSON que você digitou, colou ou abriu, a direção, a versão do YAML e o recuo, e o resultado.",
-    "never": "Uma entrada acima de 8 MB (a ferramenta a recusa). YAML e JSON são guardados em claro, como foram escritos, com os segredos que houver neles — uma senha mestra não os criptografa."
+    "never": "Uma entrada acima de 8.388.608 caracteres (a ferramenta a recusa). YAML e JSON são guardados em claro, como foram escritos, com os segredos que houver neles — uma senha mestra não os criptografa."
   },
   "options": {
     "direction": "Direção",
@@ -30,7 +30,9 @@
     "save": "Salvar"
   },
   "messages": {
-    "tooLarge": "A entrada tem mais de 8 MB. Esta ferramenta converte até 8 MB.",
+    "tooLarge": "A entrada tem mais de {max} caracteres. Esta ferramenta converte até {max} caracteres.",
+    "fileTooLarge": "O arquivo tem mais de {max} bytes. Esta ferramenta abre arquivos de até {max} bytes.",
+    "notUtf8": "O arquivo não é texto UTF-8 válido.",
     "large": "Entrada grande: pressione “Executar” (Ctrl+Enter) para convertê-la.",
     "converting": "Convertendo…",
     "stopped": "A conversão parou: {reason}",
@@ -78,7 +80,7 @@
     "tooDeepParser": "aninhamento fundo demais para o analisador de YAML: aqui ele ficou sem pilha",
     "tooDeepPrinter": "aninhamento fundo demais para a saída em YAML: aqui a pilha acabou",
     "tooDeepConvert": "aninhamento fundo demais para converter: a pilha acabou",
-    "resultTooLarge": "o JSON teria mais de 64 Mi caracteres: recusado",
+    "resultTooLarge": "o JSON teria mais de {max} caracteres: recusado",
     "mergeNeedsMaps": "uma chave de mesclagem (<<) precisa de um mapa ou de uma lista de mapas",
     "complexKey": "uma chave que é um mapa ou uma sequência não tem equivalente em JSON",
     "unknownAlias": "alias desconhecido *{name}",

@@ -250,7 +250,9 @@ describe('the JSON tool, rendered with no host', () => {
     type(' '.repeat(MAX_INPUT + 1));
     expect(status()).toBe('');
     type(`[${' '.repeat(MAX_INPUT)}]`);
-    expect(status()).toBe('Input is larger than 32 MB. This tool works with up to 32 MB.');
+    expect(status()).toBe(
+      'Input is longer than 33,554,432 characters. This tool works with up to 33,554,432 characters.',
+    );
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
   });
 
@@ -293,7 +295,11 @@ describe('the JSON tool, rendered with no host', () => {
     const huge = new File(['{}'], 'huge.json');
     Object.defineProperty(huge, 'size', { value: MAX_INPUT + 1 });
     open(huge);
-    await waitFor(() => expect(status()).toBe('Input is larger than 32 MB. This tool works with up to 32 MB.'));
+    await waitFor(() =>
+      expect(status()).toBe(
+        'The file is larger than 33,554,432 bytes. This tool opens files of up to 33,554,432 bytes.',
+      ),
+    );
     type('[1]');
     expect(status()).toBe('Valid JSON');
   });

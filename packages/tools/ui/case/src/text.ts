@@ -19,6 +19,7 @@ const area = defineArea('tool-case', en, code => import(`../locales/${code}.json
 export const WORDS = wordsOf(area, {
   messages: {
     copy: (m: Message, name: string) => m({ name }),
+    tooLarge: (m: Message, max: number) => m({ max }),
     copied: (m: Message, name: string) => m({ name }),
   },
   restore: {

@@ -67,7 +67,7 @@
     }
   },
   "errors": {
-    "tooLong": "Demasiado largo para una marca de tiempo o una fecha (más de 200 caracteres).",
+    "tooLong": "Demasiado largo para una marca de tiempo o una fecha (más de {max} caracteres).",
     "outOfRange": "Fuera de rango: se admiten fechas de -271821-04-20 a +275760-09-13 UTC (±8,64e15 ms).",
     "exponent": "La notación exponencial no se lee: escribe todos los dígitos.",
     "decimalComma": "Usa un punto para la fracción decimal.",

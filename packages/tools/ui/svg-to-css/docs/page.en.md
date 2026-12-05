@@ -80,7 +80,7 @@ moment after you stop typing, in a background worker. The tool takes up to {{fac
 Paste the SVG and keep {{ui:options.output}} at `background-image`. The tool writes a whole declaration, such as
 `background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' …");`, and
 {{kit:copy.copy}} puts it on the clipboard. The image is inside the CSS as a `data:` URI
-([RFC 2397, section 3](https://www.rfc-editor.org/rfc/rfc2397#section-3)), so the page needs no separate file. For
+([RFC 2397, section 3](https://www.rfc-editor.org/rfc/rfc2397.html#section-3)), so the page needs no separate file. For
 another property, choose `url()` and put the value where you need it; `Data URI` gives the bare URI, for an `<img>`
 `src`, for example.
 
@@ -89,14 +89,14 @@ another property, choose `url()` and put the value where you need it; `Data URI`
 Whichever is shorter, and the line under the result says it: it gives the length in the current encoding and in the
 other one, and marks the other as shorter when it is. For an SVG in plain ASCII, URL encoding is usually shorter and
 stays readable: a small icon takes 144 characters URL-encoded and 174 in Base64. Base64 writes 4 characters for every
-3 bytes ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4)), while URL encoding writes 3 for every
+3 bytes ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)), while URL encoding writes 3 for every
 byte of a letter outside ASCII, so for an SVG with much text in another alphabet Base64 can be shorter.
 
 ### Which characters does it encode, and why is # written as %23? {#faq.characters}
 
 Only what has to be encoded, as `%` and two hex digits
-([RFC 3986, section 2.1](https://www.rfc-editor.org/rfc/rfc3986#section-2.1)): `%`; `#`, which would start the
-fragment and cut the rest of the URI off ([RFC 3986, section 3.5](https://www.rfc-editor.org/rfc/rfc3986#section-3.5));
+([RFC 3986, section 2.1](https://www.rfc-editor.org/rfc/rfc3986.html#section-2.1)): `%`; `#`, which would start the
+fragment and cut the rest of the URI off ([RFC 3986, section 3.5](https://www.rfc-editor.org/rfc/rfc3986.html#section-3.5));
 `"`, which would end `url("…")`; `\`, which starts an escape in CSS; `&`, for an HTML attribute; `<` and `>`; control
 characters, line breaks and tabs among them; and every character outside ASCII, as the bytes of its UTF-8. Spaces,
 `'`, `=`, `/` and the rest stay as they are. Attribute values in double quotes are rewritten in single quotes, so they
@@ -140,9 +140,10 @@ proportions; how large it is drawn is up to CSS, such as
 ### How large an SVG can it take? {#faq.limits}
 
 Up to {{facts.limits.MAX_INPUT}} characters, or a file of as many bytes; above that the tool says
-{{ui:messages.tooLarge}} Up to {{facts.limits.LIVE_INPUT}} characters are converted on every edit. A larger SVG is
-converted a moment after you stop typing, in a background worker, and {{ui:messages.working}} shows meanwhile. A very
-long result is shown in part, and {{kit:copy.copy}} still takes all of it.
+{{ui:messages.tooLarge max=MAX_INPUT}} A larger file: {{ui:messages.fileTooLarge max=MAX_INPUT}} Up to
+{{facts.limits.LIVE_INPUT}} characters are converted on every edit. A larger SVG is converted a moment after you stop
+typing, in a background worker, and {{ui:messages.working}} shows meanwhile. A very long result is shown in part, and
+{{kit:copy.copy}} still takes all of it.
 
 ### Is the SVG I paste sent anywhere? {#faq.sent}
 

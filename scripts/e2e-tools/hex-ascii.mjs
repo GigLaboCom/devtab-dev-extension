@@ -276,13 +276,19 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
     await input.fill('');
     const toHex = await timed(text, textBytes * 3 - 1);
     const toHexBox = await textBox(textBytes * 3 - 1);
-    const refusedText = await timed(`${text}a`, 'Text is larger than 1 MB. Text to hex works with up to 1 MB.');
+    const refusedText = await timed(
+      `${text}a`,
+      'Text is longer than 1,048,576 characters. Text to hex works with up to 1,048,576 characters.',
+    );
     await input.fill('');
     await radio('Hex to text').click();
     // 5 Mi characters less two, ending on a whole byte and its space.
     const hex = '48 65 78 20 61 '.repeat(349_526).slice(0, 5 * 1024 * 1024 - 2);
     const toText = await timed(hex, Math.ceil(hex.length / 3));
-    const refusedHex = await timed(`${hex}   `, 'Input is larger than 5 MB. Hex to text works with up to 5 MB.');
+    const refusedHex = await timed(
+      `${hex}   `,
+      'Input is longer than 5,242,880 characters. Hex to text works with up to 5,242,880 characters.',
+    );
     check(
       `${T}: §12 256 Ki follows the edit; 1 Mi of text and 5 Mi of hex come after the pause; one more is refused`,
       live.ok &&

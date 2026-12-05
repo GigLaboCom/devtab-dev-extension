@@ -79,7 +79,7 @@ stop, in a background worker. The tool takes up to {{facts.limits.MAX_INPUT}} ch
 ### Which characters does JSON escape? {#faq.json}
 
 A JSON string must escape the quotation mark, the backslash and the control characters U+0000 to U+001F
-([RFC 8259, section 7](https://www.rfc-editor.org/rfc/rfc8259#section-7)). With JSON in {{ui:options.escape}} mode, the
+([RFC 8259, section 7](https://www.rfc-editor.org/rfc/rfc8259.html#section-7)). With JSON in {{ui:options.escape}} mode, the
 tool writes `\"`, `\\`, the short forms `\b`, `\f`, `\n`, `\r` and `\t`, and `\u` with four hex digits for the other
 control characters, such as `\u0007`. Everything else stays as it is: the result is what JavaScript's
 [JSON.stringify](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify) writes
@@ -88,7 +88,7 @@ between its quotes. {{ui:options.withQuotes}} puts the quotes around it.
 ### Why is the forward slash sometimes escaped? {#faq.slash}
 
 JSON allows `\/` but does not require it: `/` is not one of the characters that must be escaped
-([RFC 8259, section 7](https://www.rfc-editor.org/rfc/rfc8259#section-7)). The tool never writes `\/`, and in
+([RFC 8259, section 7](https://www.rfc-editor.org/rfc/rfc8259.html#section-7)). The tool never writes `\/`, and in
 {{ui:options.unescape}} mode it reads `\/` back as `/`, in JSON and in JavaScript. Python keeps `\/` with its backslash,
 and C / C++ does not know it.
 
@@ -108,7 +108,7 @@ In {{ui:options.unescape}} mode the tool reads these escapes back into the chara
 The input has a backslash before a character the chosen dialect has no escape for. The error names the line, the column
 and the escape, and says in which other dialect it is an escape: `\x41` with JSON gives
 `unknown escape "\x" in JSON. It is an escape in JavaScript, Python, C / C++.` JSON knows only `\"`, `\\`, `\/`, `\b`,
-`\f`, `\n`, `\r`, `\t` and `\u` with four hex digits ([RFC 8259, section 7](https://www.rfc-editor.org/rfc/rfc8259#section-7)),
+`\f`, `\n`, `\r`, `\t` and `\u` with four hex digits ([RFC 8259, section 7](https://www.rfc-editor.org/rfc/rfc8259.html#section-7)),
 so `\'` is an error in JSON. C / C++ refuses an unknown escape too. JavaScript reads any other character after a
 backslash as the character itself, so `\q` is `q`
 ([ECMA-262, String Literals](https://tc39.es/ecma262/#sec-literals-string-literals)).
@@ -160,7 +160,7 @@ keeps the text, the options and the result in this browser, in clear: a master p
 
 ### How much text can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:messages.tooLarge}} Up to
+Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:messages.tooLarge max=MAX_INPUT}} Up to
 {{facts.limits.LIVE_INPUT}} characters are worked on as you type. A larger input is worked on a moment after you stop,
 in a background worker, so the page keeps answering.
 

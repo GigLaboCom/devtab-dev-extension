@@ -39,6 +39,7 @@ export const WORDS = wordsOf(
   {
     messages: {
       hint: (m: Message, kept: string) => m({ kept }),
+      tooLarge: (m: Message, max: number) => m({ max }),
       signHint: (m: Message, kept: string) => m({ kept }),
       algorithmLine: (m: Message, alg: string, name: string) => m({ alg, name }),
     },

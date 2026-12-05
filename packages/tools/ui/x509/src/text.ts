@@ -27,6 +27,8 @@ export const WORDS = wordsOf(
   {
     messages: {
       atLine: (m: Message, line: number, message: string) => m({ line: String(line), message }),
+      textTooLarge: (m: Message, max: number) => m({ max }),
+      fileTooLarge: (m: Message, max: number) => m({ max }),
     },
     reasons: {
       onlyFirst: count,

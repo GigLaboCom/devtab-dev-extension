@@ -71,7 +71,7 @@
       "one": "{count} Jahr von {from} bis {to}",
       "other": "{count} Jahren von {from} bis {to}"
     },
-    "never": "Das läuft nie: Kein passender Tag in einem vollen 400-Jahre-Kalenderzyklus."
+    "never": "Das läuft nie: Kein passender Tag in einem vollen {years}-Jahre-Kalenderzyklus."
   },
   "fields": {
     "second": "Sekunde",

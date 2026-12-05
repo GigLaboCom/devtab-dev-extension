@@ -205,7 +205,7 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
       decodeMax.length === (big.length / 4) * 3 &&
       hexMax.length === 3 * 3_932_160 - 1 &&
       encodeMax.length === 6_990_508 &&
-      refusal === 'Input is larger than 5 MB. This tool works with up to 5 MB.' &&
+      refusal === 'Input is longer than 5,242,880 characters. This tool works with up to 5,242,880 characters.' &&
       refused.length === 0,
     `256 Ki encode ${liveRun.elapsed} ms (longest task ${liveRun.longest} ms); 5 Mi decode ${decodeMax.elapsed} ms (longest task ${decodeMax.longest} ms); 5 Mi to hex ${hexMax.elapsed} ms (longest task ${hexMax.longest} ms); 5 Mi encode ${encodeMax.elapsed} ms (longest task ${encodeMax.longest} ms); 5 Mi + 1 refused in ${refused.elapsed} ms; 4 keys typed into the 5 Mi input in ${typing} ms`,
   );

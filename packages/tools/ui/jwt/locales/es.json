@@ -57,7 +57,7 @@
     "signedKeptUnlocked": "Los tokens firmados se guardan cifrados en este navegador.",
     "signedKeptLocked": "Los tokens firmados no se guardan mientras el historial esté bloqueado.",
     "signedKeptNoPassword": "Los tokens firmados no se guardan (no hay contraseña maestra).",
-    "tooLarge": "El token es mayor que 1 MB. Esta herramienta decodifica tokens de hasta 1 MB.",
+    "tooLarge": "El token es más largo que {max} caracteres. Esta herramienta decodifica tokens de hasta {max} caracteres.",
     "emptySignature": "vacía",
     "signatureBytes": {
       "one": "{count} byte",

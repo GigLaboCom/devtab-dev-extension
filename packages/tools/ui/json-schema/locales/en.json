@@ -22,7 +22,10 @@
     "enums": "Enums",
     "formats": "Formats",
     "noAdditional": "No additional properties",
-    "allowLong": "Allow 10 seconds",
+    "allowLong": {
+      "one": "Allow {count} second",
+      "other": "Allow {count} seconds"
+    },
     "validateWithIt": "Validate with it",
     "addReferenced": "Add a referenced schema"
   },

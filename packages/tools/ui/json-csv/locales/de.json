@@ -56,7 +56,8 @@
     "omit": "Weglassen"
   },
   "status": {
-    "tooLarge": "Die Eingabe ist größer als 32 MB. Dieses Tool wandelt bis zu 32 MB um.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen. Dieses Tool wandelt bis zu {max} Zeichen um.",
+    "fileTooLarge": "Die Datei ist größer als {max} Byte. Dieses Tool öffnet Dateien bis zu {max} Byte.",
     "large": "Große Eingabe: Klicken Sie auf „Ausführen“ (Ctrl+Enter), um sie umzuwandeln.",
     "notUtf8": "Die Datei ist kein gültiger UTF-8-Text. Speichern Sie sie in der Tabellenkalkulation als „CSV UTF-8“.",
     "validJson": "Gültiges JSON",

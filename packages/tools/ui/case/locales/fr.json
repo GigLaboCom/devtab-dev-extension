@@ -8,7 +8,7 @@
       "convert": "Converti"
     },
     "records": "Le texte que vous avez saisi ou collé, et la forme que vous avez copiée.",
-    "never": "Les résultats convertis (ils sont recalculés à partir du texte) et un texte de plus de 512 Ko (l’outil le refuse)."
+    "never": "Les résultats convertis (ils sont recalculés à partir du texte) et un texte de plus de 524 288 caractères (l’outil le refuse)."
   },
   "panes": {
     "text": "Texte"
@@ -18,7 +18,7 @@
   },
   "messages": {
     "hint": "Chaque ligne est convertie séparément. Les mots se séparent aux espaces, à la ponctuation, à _ - . / et aux changements de casse.",
-    "tooLarge": "Le texte dépasse 512 Ko. Le convertisseur de casse traite jusqu’à 512 Ko.",
+    "tooLarge": "Le texte dépasse {max} caractères. Le convertisseur de casse traite jusqu’à {max} caractères.",
     "cases": "Formes",
     "copy": "Copier {name}",
     "copied": "{name} copié"

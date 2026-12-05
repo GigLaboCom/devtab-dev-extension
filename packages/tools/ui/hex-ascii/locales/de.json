@@ -9,7 +9,7 @@
       "to-text": "Hex → Text"
     },
     "records": "Der Text oder das Hex, das Sie eingegeben oder eingefügt haben, die Richtung, Kodierung und das Format und das Ergebnis.",
-    "never": "Eine Eingabe über den Grenzen (1 MB Text, 5 MB Hex: das Tool lehnt sie ab). Hex und Text werden unverschlüsselt gespeichert — ein Master-Passwort verschlüsselt sie nicht."
+    "never": "Eine Eingabe über den Grenzen (1.048.576 Zeichen Text, 5.242.880 Zeichen Hex: das Tool lehnt sie ab). Hex und Text werden unverschlüsselt gespeichert — ein Master-Passwort verschlüsselt sie nicht."
   },
   "options": {
     "direction": "Richtung",
@@ -45,8 +45,8 @@
   },
   "errors": {
     "placed": "Zeile {line}, Spalte {column}: {message}",
-    "textTooLarge": "Der Text ist größer als 1 MB. „Text zu Hex“ verarbeitet bis zu 1 MB.",
-    "hexTooLarge": "Die Eingabe ist größer als 5 MB. „Hex zu Text“ verarbeitet bis zu 5 MB.",
+    "textTooLarge": "Der Text ist länger als {max} Zeichen. „Text zu Hex“ verarbeitet bis zu {max} Zeichen.",
+    "hexTooLarge": "Die Eingabe ist länger als {max} Zeichen. „Hex zu Text“ verarbeitet bis zu {max} Zeichen.",
     "notHexDigit": "{char} ist keine Hexadezimalziffer",
     "hexOdd": "ungerade Anzahl von Hexadezimalziffern in „{chunk}“",
     "escapeEmpty": "\\x ohne Hexadezimalziffern",

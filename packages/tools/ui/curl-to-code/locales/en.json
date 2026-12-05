@@ -27,7 +27,7 @@
   },
   "status": {
     "large": "Large command: press Convert (Ctrl+Enter).",
-    "tooLarge": "Command is larger than 16 MB.",
+    "tooLarge": "Command is longer than {max} characters.",
     "error": "Line {line}, column {column}: {message}",
     "writerNotLoaded": "The {target} writer did not load: {detail}",
     "convertStopped": "Convert stopped: {detail}",

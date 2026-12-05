@@ -9,7 +9,7 @@
       "unescape": "Escape desfeito"
     },
     "records": "O texto que você digitou ou colou, o sentido, o dialeto, as aspas e as opções, e o resultado.",
-    "never": "Uma entrada acima de 5 MB (a ferramenta a recusa). O texto e o resultado são guardados sem criptografia: a senha mestra não os criptografa."
+    "never": "Uma entrada acima de 5.242.880 caracteres (a ferramenta a recusa). O texto e o resultado são guardados sem criptografia: a senha mestra não os criptografa."
   },
   "options": {
     "mode": "Modo",
@@ -35,7 +35,7 @@
     "unescape": "Texto com \\n, \\\" e outros escapes"
   },
   "messages": {
-    "tooLarge": "A entrada é maior que 5 MB. Esta ferramenta trabalha com até 5 MB.",
+    "tooLarge": "A entrada tem mais de {max} caracteres. Esta ferramenta trabalha com até {max} caracteres.",
     "invalidUtf8": "Os bytes dos escapes \\x e octais não são UTF-8 válido: exibidos como U+FFFD.",
     "unfinished": "Não foi possível concluir: {message}",
     "errorAt": "Linha {line}, coluna {column}: {message}",

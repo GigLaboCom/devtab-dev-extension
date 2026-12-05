@@ -384,7 +384,7 @@ describe('§5 beyond the rows of §10', () => {
     for (let i = 1; i < 600; i++) lines.push(`l${i}: &l${i} [*l${i - 1}]`);
     // The refusal is the behaviour; the test's limit only stops a hang.
     expect(err(y2j(lines.join('\n'), '1.2', 2))).toMatch(
-      /^\d+:\d+ the JSON would be longer than 64 Mi characters: refusing$/,
+      /^\d+:\d+ the JSON would be longer than 67,108,864 characters: refusing$/,
     );
     expect(ok(y2j(lines.join('\n'))).length).toBeGreaterThan(300_000);
   }, 120_000);

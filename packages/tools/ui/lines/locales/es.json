@@ -143,7 +143,7 @@
     "noChange": "sin cambios"
   },
   "errors": {
-    "tooLarge": "El texto es más largo que 8 388 608 caracteres. Esta herramienta admite hasta 8 388 608 caracteres.",
+    "tooLarge": "El texto es más largo que {max} caracteres. Esta herramienta admite hasta {max} caracteres.",
     "tooManyLines": {
       "one": "El texto tiene {count} línea. Esta herramienta admite hasta {max} líneas.",
       "many": "El texto tiene {count} de líneas. Esta herramienta admite hasta {max} líneas.",

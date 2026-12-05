@@ -5,7 +5,7 @@ import { RegexpRunner } from './runner';
 import { regexpSettings } from './settings';
 import { WORDS } from './text';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { runRegexp } from '@workspace/tool-logic-regexp';
+import { MAX_TEXT, runRegexp } from '@workspace/tool-logic-regexp';
 import { fixedLocale, memoryHost } from '@workspace/tools-host';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobMessage } from './runner';
@@ -336,7 +336,7 @@ describe('the RegExp tool, rendered with no host', () => {
     render(<RegexpTool />);
     type('Pattern', 'a');
     type('Test text', 'a'.repeat(1_000_001));
-    expect(message('text')).toBe(TEXT.messages.textTooLong);
+    expect(message('text')).toBe(TEXT.messages.textTooLong(MAX_TEXT));
     await new Promise(r => setTimeout(r, 250));
     expect(workers).toHaveLength(0);
     expect(status()).toBe('');

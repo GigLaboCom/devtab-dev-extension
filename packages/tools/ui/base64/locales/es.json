@@ -9,7 +9,7 @@
       "decode": "Decodificado"
     },
     "records": "El texto o Base64 que escribiste o pegaste, la dirección, el alfabeto, el relleno, la longitud de línea y el resultado.",
-    "never": "Una entrada de más de 5 MB (la herramienta la rechaza). El Base64 y lo que se decodifica de él se guardan sin cifrar: la contraseña maestra no los cifra."
+    "never": "Una entrada de más de 5.242.880 caracteres (la herramienta la rechaza). El Base64 y lo que se decodifica de él se guardan sin cifrar: la contraseña maestra no los cifra."
   },
   "options": {
     "direction": "Dirección",
@@ -31,7 +31,7 @@
     "toDecode": "Base64 para decodificar"
   },
   "messages": {
-    "tooLarge": "La entrada supera los 5 MB. Esta herramienta trabaja con hasta 5 MB.",
+    "tooLarge": "La entrada supera los {max} caracteres. Esta herramienta trabaja con hasta {max} caracteres.",
     "notUtf8": {
       "one": "No es texto UTF-8: se muestra {count} byte en hexadecimal.",
       "many": "No es texto UTF-8: se muestran {count} bytes en hexadecimal.",

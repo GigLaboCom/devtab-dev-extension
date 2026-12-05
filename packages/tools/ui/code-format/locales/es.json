@@ -51,7 +51,7 @@
   },
   "status": {
     "undetected": "Elige un lenguaje: este texto no se parece a ninguno de ellos.",
-    "tooLarge": "La entrada supera {size}. El formateo trabaja con hasta {size} de {language}.",
+    "tooLarge": "La entrada supera los {max} caracteres. El formateo trabaja con hasta {max} caracteres de {language}.",
     "large": "Entrada grande: pulsa «Ejecutar» (Ctrl+Intro) para formatearla.",
     "loading": "Cargando el formateador de {language}…",
     "formatting": "Formateando…",
@@ -59,7 +59,7 @@
     "stopped": "El formateador se detuvo: {reason}",
     "noWorkers": "Esta página no puede iniciar el formateador: aquí no hay workers disponibles.",
     "tooDeep": "El código tiene un anidamiento demasiado profundo para formatearlo.",
-    "resultTooLarge": "El resultado sería mayor de 64 MB.",
+    "resultTooLarge": "El resultado tendría más de {max} caracteres.",
     "notUtf8": "El archivo no es texto UTF-8 válido.",
     "errorAt": "Línea {line}, columna {column}: {message}",
     "summary": {

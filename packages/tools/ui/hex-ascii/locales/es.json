@@ -9,7 +9,7 @@
       "to-text": "Hex → texto"
     },
     "records": "El texto o el hex que escribiste o pegaste, la dirección, la codificación y el formato, y el resultado.",
-    "never": "Una entrada por encima de los límites (1 MB de texto, 5 MB de hex: la herramienta la rechaza). El hex y el texto se guardan sin cifrar — una contraseña maestra no los cifra."
+    "never": "Una entrada por encima de los límites (1.048.576 caracteres de texto, 5.242.880 caracteres de hex: la herramienta la rechaza). El hex y el texto se guardan sin cifrar — una contraseña maestra no los cifra."
   },
   "options": {
     "direction": "Dirección",
@@ -46,8 +46,8 @@
   },
   "errors": {
     "placed": "Línea {line}, columna {column}: {message}",
-    "textTooLarge": "El texto supera 1 MB. «Texto a hex» admite hasta 1 MB.",
-    "hexTooLarge": "La entrada supera 5 MB. «Hex a texto» admite hasta 5 MB.",
+    "textTooLarge": "El texto supera {max} caracteres. «Texto a hex» admite hasta {max} caracteres.",
+    "hexTooLarge": "La entrada supera {max} caracteres. «Hex a texto» admite hasta {max} caracteres.",
     "notHexDigit": "{char} no es un dígito hexadecimal",
     "hexOdd": "número impar de dígitos hexadecimales en «{chunk}»",
     "escapeEmpty": "\\x sin dígitos hexadecimales",

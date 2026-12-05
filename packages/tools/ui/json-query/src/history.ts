@@ -16,7 +16,7 @@ export const jsonQueryHistory: HistoryDeclaration = {
   records:
     'The JSON document and the query you typed or pasted, and each result you copied, with the query and the number of results.',
   never:
-    'A document over 16 MB (the tool does not take it), and the copied text itself. Kept in clear as written — a master password does not encrypt it.',
+    'A document over 16,777,216 characters (the tool does not take it), and the copied text itself. Kept in clear as written — a master password does not encrypt it.',
 };
 
 /** Schema 1: an edit snapshot (`edit`). */

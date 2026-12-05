@@ -65,7 +65,7 @@
   "drop": {
     "imagesLabel": "Drop images here, paste one, or",
     "imagesChoose": "Choose images",
-    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF or SVG · up to 20 files, 100 megapixels each",
+    "imagesHint": "PNG, JPEG, WebP, GIF, BMP, ICO, AVIF or SVG · up to {files} files, {megapixels} megapixels each",
     "sourceLabel": "Drop an image here, paste it, or",
     "sourceChoose": "Choose image",
     "sourceHint": "A square image of 512 px or more, or an SVG, makes the sharpest icons"

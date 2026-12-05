@@ -156,7 +156,7 @@ const CaseBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           />
           {/* The hint, and in its place the refusal: it changes while typing, so it is read out politely (status). */}
           <ToolMessage tone={tooLarge ? 'error' : 'note'} role="status" data-part="hint">
-            {tooLarge ? TEXT.messages.tooLarge : TEXT.messages.hint}
+            {tooLarge ? TEXT.messages.tooLarge(MAX_INPUT) : TEXT.messages.hint}
           </ToolMessage>
         </ToolPane>
       </ToolPanes>

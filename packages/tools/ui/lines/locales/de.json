@@ -142,7 +142,7 @@
     "noChange": "keine Änderung"
   },
   "errors": {
-    "tooLarge": "Der Text ist länger als 8.388.608 Zeichen. Dieses Tool verarbeitet Texte bis 8.388.608 Zeichen.",
+    "tooLarge": "Der Text ist länger als {max} Zeichen. Dieses Tool verarbeitet Texte bis {max} Zeichen.",
     "tooManyLines": {
       "one": "Der Text hat {count} Zeile. Dieses Tool verarbeitet bis zu {max} Zeilen.",
       "other": "Der Text hat {count} Zeilen. Dieses Tool verarbeitet bis zu {max} Zeilen."

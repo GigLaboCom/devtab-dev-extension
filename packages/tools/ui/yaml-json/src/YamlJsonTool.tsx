@@ -22,6 +22,7 @@ import {
   LIVE_INPUT,
   MAX_DEPTH,
   MAX_INPUT,
+  MAX_OUTPUT,
   SETTLE_MS,
   SHOW_RESULT_CHARS,
   SHOW_RESULT_LINES,
@@ -259,12 +260,12 @@ const YamlJsonBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   const openFile = async (file: File): Promise<void> => {
     if (file.size > MAX_INPUT) {
-      edit(() => setMessage(TEXT.messages.tooLarge));
+      edit(() => setMessage(TEXT.messages.fileTooLarge(MAX_INPUT)));
       return;
     }
     const decoded = decodeTextFile(new Uint8Array(await file.arrayBuffer()));
     if (!decoded.ok) {
-      edit(() => setMessage(decoded.message));
+      edit(() => setMessage(TEXT.messages.notUtf8));
       return;
     }
     const name = file.name.toLowerCase();
@@ -325,7 +326,7 @@ const YamlJsonBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
   let tone: 'error' | 'note' | 'success' = 'note';
   if (message) [status, tone] = [message, 'error'];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge, 'error'];
+  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge(MAX_INPUT), 'error'];
   else if (working) status = TEXT.messages.converting;
   else if (large && !current) status = TEXT.messages.large;
   else if (shown && !shown.ok) {
@@ -333,7 +334,7 @@ const YamlJsonBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
     // What the tool itself refused comes as a reason and is worded here; a diagnosis of the YAML library or the JSON
     // scanner is shown as it came.
     const what = shown.reason
-      ? reasonWords(TEXT, shown.reason, { aliasBudget: ALIAS_BUDGET, maxDepth: MAX_DEPTH })
+      ? reasonWords(TEXT, shown.reason, { aliasBudget: ALIAS_BUDGET, maxOutput: MAX_OUTPUT, maxDepth: MAX_DEPTH })
       : shown.error.message;
     tone = 'error';
     status = (

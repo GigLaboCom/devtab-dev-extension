@@ -67,7 +67,7 @@
     }
   },
   "errors": {
-    "tooLong": "Longo demais para um timestamp ou uma data (mais de 200 caracteres).",
+    "tooLong": "Longo demais para um timestamp ou uma data (mais de {max} caracteres).",
     "outOfRange": "Fora do intervalo: há suporte para datas de -271821-04-20 a +275760-09-13 UTC (±8,64e15 ms).",
     "exponent": "A notação exponencial não é lida: escreva todos os dígitos.",
     "decimalComma": "Use um ponto para a fração decimal.",

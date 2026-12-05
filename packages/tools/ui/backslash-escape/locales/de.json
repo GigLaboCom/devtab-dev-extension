@@ -9,7 +9,7 @@
       "unescape": "Maskierung aufgehoben"
     },
     "records": "Der eingegebene oder eingefügte Text, die Richtung, Dialekt, Anführungszeichen und Optionen sowie das Ergebnis.",
-    "never": "Eine Eingabe über 5 MB (das Tool lehnt sie ab). Text und Ergebnis werden unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt sie nicht."
+    "never": "Eine Eingabe über 5.242.880 Zeichen (das Tool lehnt sie ab). Text und Ergebnis werden unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt sie nicht."
   },
   "options": {
     "mode": "Modus",
@@ -35,7 +35,7 @@
     "unescape": "Text mit \\n, \\\" und anderen Escape-Sequenzen"
   },
   "messages": {
-    "tooLarge": "Die Eingabe ist größer als 5 MB. Dieses Tool verarbeitet bis zu 5 MB.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen. Dieses Tool verarbeitet bis zu {max} Zeichen.",
     "invalidUtf8": "Bytes aus \\x- und Oktal-Sequenzen sind kein gültiges UTF-8: als U+FFFD angezeigt.",
     "unfinished": "Konnte nicht abgeschlossen werden: {message}",
     "errorAt": "Zeile {line}, Spalte {column}: {message}",

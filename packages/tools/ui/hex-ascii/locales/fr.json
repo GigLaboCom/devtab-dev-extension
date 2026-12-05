@@ -9,7 +9,7 @@
       "to-text": "Hex → texte"
     },
     "records": "Le texte ou l’hexadécimal que vous avez saisi ou collé, le sens, l’encodage et le format, et le résultat.",
-    "never": "Une entrée au-delà des limites (1 Mo de texte, 5 Mo d’hexadécimal : l’outil la refuse). L’hexadécimal et le texte sont conservés en clair — un mot de passe principal ne les chiffre pas."
+    "never": "Une entrée au-delà des limites (1 048 576 caractères de texte, 5 242 880 caractères d’hexadécimal : l’outil la refuse). L’hexadécimal et le texte sont conservés en clair — un mot de passe principal ne les chiffre pas."
   },
   "options": {
     "direction": "Sens",
@@ -46,8 +46,8 @@
   },
   "errors": {
     "placed": "Ligne {line}, colonne {column} : {message}",
-    "textTooLarge": "Le texte dépasse 1 Mo. « Texte en hex » accepte jusqu’à 1 Mo.",
-    "hexTooLarge": "L’entrée dépasse 5 Mo. « Hex en texte » accepte jusqu’à 5 Mo.",
+    "textTooLarge": "Le texte dépasse {max} caractères. « Texte en hex » accepte jusqu’à {max} caractères.",
+    "hexTooLarge": "L’entrée dépasse {max} caractères. « Hex en texte » accepte jusqu’à {max} caractères.",
     "notHexDigit": "{char} n’est pas un chiffre hexadécimal",
     "hexOdd": "nombre impair de chiffres hexadécimaux dans « {chunk} »",
     "escapeEmpty": "\\x sans chiffres hexadécimaux",

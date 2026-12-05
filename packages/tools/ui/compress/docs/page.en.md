@@ -92,9 +92,9 @@ for them.
 ### Why does it say the format is not recognised? {#faq.unrecognised}
 
 {{ui:formats.auto}} looks only at the first bytes: gzip starts with `1f 8b`
-([RFC 1952, section 2](https://www.rfc-editor.org/rfc/rfc1952#section-2)), zlib with a two-byte header whose check
-holds ([RFC 1950, section 2](https://www.rfc-editor.org/rfc/rfc1950#section-2)), zstd with `28 b5 2f fd`
-([RFC 8878, section 3.1.1](https://www.rfc-editor.org/rfc/rfc8878#section-3.1.1)). Raw deflate and brotli start with
+([RFC 1952, section 2](https://www.rfc-editor.org/rfc/rfc1952.html#section-2)), zlib with a two-byte header whose check
+holds ([RFC 1950, section 2](https://www.rfc-editor.org/rfc/rfc1950.html#section-2)), zstd with `28 b5 2f fd`
+([RFC 8878, section 3.1.1](https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1)). Raw deflate and brotli start with
 no such bytes, so the tool says {{ui:errors.notRecognised}} Choose the format in {{ui:options.format}}. If the input is
 written the other way, the tool says {{ui:hints.base64}} or {{ui:hints.hex}}
 
@@ -106,12 +106,12 @@ becomes `eJ`, as in `eJz…`, and zstd's `28 b5 2f fd` becomes `KLUv/`. Paste su
 
 ### What is the difference between gzip, zlib and raw deflate? {#faq.wrappers}
 
-All three hold the same deflate data ([RFC 1951](https://www.rfc-editor.org/rfc/rfc1951)). Raw deflate is that data
+All three hold the same deflate data ([RFC 1951](https://www.rfc-editor.org/rfc/rfc1951.html)). Raw deflate is that data
 alone. zlib adds a two-byte header and an Adler-32 checksum at the end
-([RFC 1950](https://www.rfc-editor.org/rfc/rfc1950#section-2)). gzip adds a longer header, which can carry a file name
-and a time, and a CRC-32 and the length at the end ([RFC 1952](https://www.rfc-editor.org/rfc/rfc1952#section-2)); the
+([RFC 1950](https://www.rfc-editor.org/rfc/rfc1950.html#section-2)). gzip adds a longer header, which can carry a file name
+and a time, and a CRC-32 and the length at the end ([RFC 1952](https://www.rfc-editor.org/rfc/rfc1952.html#section-2)); the
 tool shows the header's fields under the result. The HTTP coding called `deflate` is zlib, not raw deflate
-([RFC 9110, section 8.4.1.2](https://www.rfc-editor.org/rfc/rfc9110#section-8.4.1.2)).
+([RFC 9110, section 8.4.1.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.4.1.2)).
 
 ### What do the error messages mean? {#faq.messages}
 
@@ -147,7 +147,7 @@ no level. The same input always gives the same bytes: the gzip header carries no
 ### How large an input can it take? {#faq.limits}
 
 In the text field, up to {{facts.limits.MAX_TEXT_INPUT}} characters; above that the tool says
-{{ui:errors.textTooLarge}} A file has no such limit: it is read a piece at a time. The output stops at
+{{ui:errors.textTooLarge max=MAX_TEXT_INPUT}} A file has no such limit: it is read a piece at a time. The output stops at
 {{facts.limits.MAX_OUTPUT}} bytes. Brotli compression is the exception: {{ui:errors.brotliTooLarge}} Up to
 {{facts.limits.LIVE_INPUT}} characters the result follows every change; a larger input is worked on when you stop
 typing.
@@ -161,9 +161,9 @@ encrypt them. An input over {{facts.limits.MAX_KEPT_INPUT}} bytes, a file's name
 
 ### Which standards does it follow? {#faq.standards}
 
-[RFC 1951](https://www.rfc-editor.org/rfc/rfc1951) (deflate), [RFC 1950](https://www.rfc-editor.org/rfc/rfc1950)
-(zlib), [RFC 1952](https://www.rfc-editor.org/rfc/rfc1952) (gzip), [RFC 8878](https://www.rfc-editor.org/rfc/rfc8878)
-(zstd) and [RFC 7932](https://www.rfc-editor.org/rfc/rfc7932) (brotli). Several gzip members are decompressed one after
+[RFC 1951](https://www.rfc-editor.org/rfc/rfc1951.html) (deflate), [RFC 1950](https://www.rfc-editor.org/rfc/rfc1950.html)
+(zlib), [RFC 1952](https://www.rfc-editor.org/rfc/rfc1952.html) (gzip), [RFC 8878](https://www.rfc-editor.org/rfc/rfc8878.html)
+(zstd) and [RFC 7932](https://www.rfc-editor.org/rfc/rfc7932.html) (brotli). Several gzip members are decompressed one after
 another, and bytes after the end of the data are ignored with a note.
 
 ## Related tools {#related}

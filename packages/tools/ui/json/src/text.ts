@@ -25,6 +25,8 @@ export const WORDS = wordsOf(area, {
     lineColumn: (m: Message, line: number, column: number, message: string) =>
       m({ line: String(line), column: String(column), message }),
     megabytes: (m: Message, size: string) => m({ size }),
+    tooLarge: (m: Message, max: number) => m({ max }),
+    fileTooLarge: (m: Message, max: number) => m({ max }),
     fileSize: (m: Message, name: string, size: string) => m({ name, size }),
     resultTooLarge: (m: Message, size: string, lines: number) => m({ size, count: lines }),
     checkStopped: (m: Message, message: string) => m({ message }),

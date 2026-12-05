@@ -9,7 +9,7 @@
       "result": "Résultat"
     },
     "records": "Le JSON que vous avez saisi, collé ou ouvert avec ses options (mode, indentation, ordre des clés, commentaires), et chaque résultat que vous avez copié, enregistré ou exécuté, avec le résultat.",
-    "never": "Un texte de plus de 32 Mio (l’outil ne l’accepte pas). Le JSON est conservé en clair tel qu’il est écrit : un mot de passe principal ne le chiffre pas."
+    "never": "Un texte de plus de 33 554 432 caractères (l’outil ne l’accepte pas). Le JSON est conservé en clair tel qu’il est écrit : un mot de passe principal ne le chiffre pas."
   },
   "options": {
     "mode": "Mode",
@@ -35,7 +35,8 @@
     "placeholder": "{\"collez\": \"JSON ici\"}"
   },
   "messages": {
-    "tooLarge": "L’entrée dépasse 32 Mo. Cet outil accepte jusqu’à 32 Mo.",
+    "tooLarge": "L’entrée dépasse {max} caractères. Cet outil accepte jusqu’à {max} caractères.",
+    "fileTooLarge": "Le fichier dépasse {max} octets. Cet outil ouvre les fichiers jusqu’à {max} octets.",
     "large": "Entrée volumineuse : appuyez sur « Exécuter » (Ctrl+Enter) pour la vérifier.",
     "valid": "JSON valide",
     "validWithComments": "JSON valide avec commentaires",

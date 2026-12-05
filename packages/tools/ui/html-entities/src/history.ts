@@ -19,7 +19,7 @@ export const htmlEntitiesHistory: HistoryDeclaration = {
   records:
     'The text you typed or pasted, the direction, what Encode escapes and how it writes numbers, and the result.',
   never:
-    'An input over 5 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it.',
+    'An input over 5,242,880 characters (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it.',
 };
 
 /** Payload of schema 1. `action` is set when the person took the result (committed), absent for an edit snapshot. */

@@ -9,7 +9,7 @@
       "result": "Ergebnis"
     },
     "records": "Das JSON-Dokument und die Abfrage, die Sie eingegeben oder eingefügt haben, und jedes kopierte Ergebnis mit der Abfrage und der Anzahl der Ergebnisse.",
-    "never": "Ein Dokument über 16 MB (das Tool nimmt es nicht an) und den kopierten Text selbst. Was gespeichert wird, liegt im Klartext wie geschrieben — ein Master-Passwort verschlüsselt es nicht."
+    "never": "Ein Dokument über 16.777.216 Zeichen (das Tool nimmt es nicht an) und den kopierten Text selbst. Was gespeichert wird, liegt im Klartext wie geschrieben — ein Master-Passwort verschlüsselt es nicht."
   },
   "fields": {
     "query": "Abfrage",
@@ -23,7 +23,10 @@
   },
   "hint": "JSONPath, wie RFC 9535 es definiert: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
   "running": "Läuft …",
-  "allow": "10 Sekunden erlauben",
+  "allow": {
+    "one": "{count} Sekunde erlauben",
+    "other": "{count} Sekunden erlauben"
+  },
   "count": {
     "none": "Keine Ergebnisse",
     "noneLower": "keine Ergebnisse",
@@ -33,7 +36,7 @@
     }
   },
   "status": {
-    "documentTooLong": "Das Dokument ist länger als 16 MB. Die JSON-Abfrage arbeitet mit bis zu 16 MB.",
+    "documentTooLong": "Das Dokument ist länger als {max} Zeichen. Die JSON-Abfrage arbeitet mit bis zu {max} Zeichen.",
     "staleQueryNone": "Die Abfrage hat einen Fehler. Die letzte gültige Abfrage, {query}, ergab keine Ergebnisse.",
     "staleQuery": "Die Abfrage hat einen Fehler. Angezeigt: {results} der letzten gültigen Abfrage: {query}",
     "staleDocumentNone": "Das Dokument hat einen Fehler. Das letzte gültige Dokument ergab keine Ergebnisse.",
@@ -49,8 +52,8 @@
       "one": "{shown} von {count} Ergebnis angezeigt.",
       "other": "{shown} von {count} Ergebnissen angezeigt."
     },
-    "valuesTooLarge": "Die Werte sind zusammen länger als 16 MB: Schränken Sie die Abfrage ein, um sie zu kopieren.",
-    "pathsTooLarge": "Die Pfade sind zusammen länger als 16 MB: Schränken Sie die Abfrage ein, um sie zu kopieren.",
+    "valuesTooLarge": "Die Werte sind zusammen länger als {max} Zeichen: Schränken Sie die Abfrage ein, um sie zu kopieren.",
+    "pathsTooLarge": "Die Pfade sind zusammen länger als {max} Zeichen: Schränken Sie die Abfrage ein, um sie zu kopieren.",
     "lonePath": "Ein Pfad enthält ein einzelnes Surrogat (\\ud800): RFC 9535 kann es nicht schreiben, daher ist dieser Pfad keine gültige Abfrage.",
     "documentError": "Zeile {line}, Spalte {column}: {message}"
   },
@@ -104,7 +107,7 @@
     "notComparison": "! gilt für eine Abfrage, eine Funktion oder eine Klammer, nicht für einen Vergleich: Schreiben Sie !(…)",
     "atOutsideFilter": "@ ist der aktuelle Knoten und wird in einem Filter verwendet: Eine Abfrage beginnt mit $",
     "dollarStart": "eine Abfrage beginnt mit $ (dem Wurzelknoten)",
-    "tooManyNodes": "Die Abfrage wählt mehr als 1.000.000 Knoten aus. Schränken Sie sie ein."
+    "tooManyNodes": "Die Abfrage wählt mehr als {max} Knoten aus. Schränken Sie sie ein."
   },
   "expected": {
     "index": "ein Index",

@@ -15,6 +15,9 @@ export type DialectOption = 'auto' | Dialect;
 export const MAX_INPUT = 1000;
 /** §5.8: the Gregorian calendar with its weekdays repeats every 400 years (146 097 days). */
 export const HORIZON_YEARS = 400;
+/** §5.2: the years a year field takes (Quartz's own range). */
+export const MIN_YEAR = 1970;
+export const MAX_YEAR = 2099;
 export const RUN_COUNTS = [5, 10, 20, 50] as const;
 
 export type DomSpec =
@@ -155,7 +158,7 @@ const DOM: FieldSpec = { name: 'day of month', key: 'day-of-month', min: 1, max:
 const MONTH: FieldSpec = { name: 'month', key: 'month', min: 1, max: 12, names: MONTHS, nameBase: 1 };
 const DOW_UNIX: FieldSpec = { name: 'day of week', key: 'day-of-week', min: 0, max: 7, names: DAYS, nameBase: 0 };
 const DOW_QUARTZ: FieldSpec = { name: 'day of week', key: 'day-of-week', min: 1, max: 7, names: DAYS, nameBase: 1 };
-const YEAR: FieldSpec = { name: 'year', key: 'year', min: 1970, max: 2099 };
+const YEAR: FieldSpec = { name: 'year', key: 'year', min: MIN_YEAR, max: MAX_YEAR };
 
 const DIGITS = /^\d+$/;
 const QUESTION_ONLY_IN_DAYS = '? is allowed only in day of month and day of week';

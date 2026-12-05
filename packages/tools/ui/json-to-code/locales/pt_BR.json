@@ -9,7 +9,7 @@
       "result": "Resultado"
     },
     "records": "O exemplo de JSON que você digitou ou colou, com a linguagem e as opções, e cada resultado que você copiou ou gerou, com o resultado.",
-    "never": "Um exemplo acima de 16 MiB (a ferramenta não o aceita). Os exemplos são guardados em claro, como foram escritos — uma senha mestra não os criptografa."
+    "never": "Um exemplo acima de 16.777.216 caracteres (a ferramenta não o aceita). Os exemplos são guardados em claro, como foram escritos — uma senha mestra não os criptografa."
   },
   "options": {
     "language": "Linguagem",
@@ -24,7 +24,7 @@
     "result": "Resultado"
   },
   "messages": {
-    "tooLarge": "A entrada tem mais de 16 MB; cole um exemplo menor.",
+    "tooLarge": "A entrada tem mais de {max} caracteres; cole um exemplo menor.",
     "large": "Entrada grande: pressione “Gerar” (Ctrl+Enter).",
     "stopped": "A geração parou: {reason}",
     "stoppedPlain": "A geração parou.",

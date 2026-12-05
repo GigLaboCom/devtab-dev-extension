@@ -16,7 +16,7 @@ import en from '../locales/en.json';
 import { formatNumber } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
-import { showKey } from '@workspace/tool-logic-json-query';
+import { MAX_NODES, showKey } from '@workspace/tool-logic-json-query';
 import type { DocumentFacts } from './runner';
 import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
@@ -29,6 +29,9 @@ const named = (m: Message, name: string) => m({ name });
 export const WORDS = wordsOf(area, {
   status: {
     staleQueryNone: (m: Message, query: string) => m({ query }),
+    documentTooLong: (m: Message, max: number) => m({ max }),
+    valuesTooLarge: (m: Message, max: number) => m({ max }),
+    pathsTooLarge: (m: Message, max: number) => m({ max }),
     staleQuery: (m: Message, results: string, query: string) => m({ results, query }),
     staleDocument: (m: Message, results: string) => m({ results }),
     stopped: (m: Message, time: string) => m({ time }),
@@ -39,6 +42,7 @@ export const WORDS = wordsOf(area, {
   },
   errors: {
     position: (m: Message, position: string, message: string) => m({ position, message }),
+    tooManyNodes: (m: Message, max: number) => m({ max }),
     tooLong: (m: Message, max: string) => m({ max }),
     unexpectedEnd: (m: Message, expected: string) => m({ expected }),
     unexpectedChar: (m: Message, what: string, expected: string) => m({ what, expected }),
@@ -191,7 +195,7 @@ export const reasonWords = (TEXT: JsonQueryText, locale: LocaleCode, reason: Que
     case 'dollar-start':
       return e.dollarStart;
     case 'too-many-nodes':
-      return e.tooManyNodes;
+      return e.tooManyNodes(MAX_NODES);
   }
   return '';
 };

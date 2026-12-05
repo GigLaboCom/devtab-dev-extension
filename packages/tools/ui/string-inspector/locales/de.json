@@ -8,12 +8,12 @@
       "inspect": "Untersucht"
     },
     "records": "Der Text, den Sie eingegeben oder eingefügt haben, und ob Sie die Zusammenfassung oder die Tabelle kopiert haben.",
-    "never": "Die Zählwerte, Warnungen und die Tabelle (sie werden aus dem Text neu berechnet) und ein Text über 1 MB (das Tool lehnt ihn ab)."
+    "never": "Die Zählwerte, Warnungen und die Tabelle (sie werden aus dem Text neu berechnet) und ein Text über 1.048.576 Zeichen (das Tool lehnt ihn ab)."
   },
   "panes": {
     "text": "Text",
     "placeholder": "Fügen Sie eine zu untersuchende Zeichenfolge ein",
-    "tooLarge": "Der Text ist größer als 1 MB. Der String-Inspektor verarbeitet bis zu 1 MB.",
+    "tooLarge": "Der Text ist länger als {max} Zeichen. Der String-Inspektor verarbeitet bis zu {max} Zeichen.",
     "counting": "Wird gezählt …",
     "summary": "Zusammenfassung",
     "copySummary": "Zusammenfassung kopieren",

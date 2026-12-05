@@ -142,7 +142,7 @@
     "noChange": "no change"
   },
   "errors": {
-    "tooLarge": "Text is longer than 8,388,608 characters. This tool works with up to 8,388,608 characters.",
+    "tooLarge": "Text is longer than {max} characters. This tool works with up to {max} characters.",
     "tooManyLines": {
       "one": "Text has {count} line. This tool works with up to {max} lines.",
       "other": "Text has {count} lines. This tool works with up to {max} lines."

@@ -9,7 +9,7 @@
       "decode": "Dekodiert"
     },
     "records": "Der eingegebene oder eingefügte Text bzw. das Base64, die Richtung, das Alphabet, das Padding, die Zeilenlänge und das Ergebnis.",
-    "never": "Eine Eingabe über 5 MB (das Tool lehnt sie ab). Base64 und das Dekodierte werden unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt sie nicht."
+    "never": "Eine Eingabe über 5.242.880 Zeichen (das Tool lehnt sie ab). Base64 und das Dekodierte werden unverschlüsselt gespeichert – ein Master-Passwort verschlüsselt sie nicht."
   },
   "options": {
     "direction": "Richtung",
@@ -31,7 +31,7 @@
     "toDecode": "Zu dekodierendes Base64"
   },
   "messages": {
-    "tooLarge": "Die Eingabe ist größer als 5 MB. Dieses Tool verarbeitet bis zu 5 MB.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen. Dieses Tool verarbeitet bis zu {max} Zeichen.",
     "notUtf8": {
       "one": "Kein UTF-8-Text: {count} Byte wird hexadezimal angezeigt.",
       "other": "Kein UTF-8-Text: {count} Bytes werden hexadezimal angezeigt."

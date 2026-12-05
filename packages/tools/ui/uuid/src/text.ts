@@ -22,6 +22,9 @@ const position = (m: Message, at: number) => m({ position: String(at) });
 const character = (m: Message, char: string, at: number) => m({ char, position: String(at) });
 
 export const WORDS = wordsOf(area, {
+  errors: {
+    count: (m: Message, max: number) => m({ max }),
+  },
   restore: {
     opened: (m: Message, label: string) => m({ label }),
   },

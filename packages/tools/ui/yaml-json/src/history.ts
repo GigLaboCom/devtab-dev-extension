@@ -15,5 +15,5 @@ export const yamlJsonHistory: HistoryDeclaration = {
   schema: 1,
   records: 'The YAML or JSON you typed, pasted or opened, the direction, YAML version and indent, and the result.',
   never:
-    'An input over 8 MB (the tool refuses it). YAML and JSON are kept in clear as written, secrets in them included — a master password does not encrypt them.',
+    'An input over 8,388,608 characters (the tool refuses it). YAML and JSON are kept in clear as written, secrets in them included — a master password does not encrypt them.',
 };

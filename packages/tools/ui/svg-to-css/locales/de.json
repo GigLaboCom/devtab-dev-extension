@@ -26,7 +26,8 @@
     "previewFailed": "Die Vorschau konnte nicht angezeigt werden."
   },
   "messages": {
-    "tooLarge": "Das SVG ist größer als 4 MB.",
+    "tooLarge": "Das SVG ist länger als {max} Zeichen.",
+    "fileTooLarge": "Die Datei ist größer als {max} Byte.",
     "unreadable": "Diese Datei konnte nicht gelesen werden.",
     "notKept": "Dieses SVG ist größer als 1 MiB: Der Verlauf speichert es nicht.",
     "working": "Wird verarbeitet …",

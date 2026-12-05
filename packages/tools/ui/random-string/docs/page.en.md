@@ -90,10 +90,10 @@ strings someone would have to try.
 
 {{ui:mode.characters}} draws each character from an alphabet, so you choose the length of the string. {{ui:mode.bytes}}
 takes random bytes and writes them in an encoding, so you choose how much randomness it holds: hex writes each byte as
-two characters, Base64 as about one and a third ([RFC 4648](https://www.rfc-editor.org/rfc/rfc4648#section-4)), with `=`
+two characters, Base64 as about one and a third ([RFC 4648](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)), with `=`
 padding at the end when the bytes do not fill a group. Base64url uses `-` and `_` instead of `+` and `/` and has no
 padding, so the string can go into a URL or a file name
-([RFC 4648, section 5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
+([RFC 4648, section 5](https://www.rfc-editor.org/rfc/rfc4648.html#section-5)).
 
 ### What is Crockford Base32? {#faq.crockford}
 

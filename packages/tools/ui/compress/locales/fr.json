@@ -131,7 +131,7 @@
     "hexOdd": "nombre impair de chiffres hexadécimaux dans « {chunk} »",
     "hexEscapeEmpty": "\\x sans chiffres hexadécimaux",
     "hexPrefixEmpty": "0x sans chiffres hexadécimaux",
-    "textTooLarge": "L’entrée dépasse 16 Mo. Utilisez « Fichier » pour les grandes entrées.",
+    "textTooLarge": "L’entrée dépasse {max} caractères. Utilisez « Fichier » pour les grandes entrées.",
     "fileEmpty": "Le fichier est vide : il n’y a rien à décompresser.",
     "notRecognised": "Le format n’est pas reconnu : les données ne commencent pas comme du gzip (1f 8b), du zlib (78 9c, 78 da, …) ou du zstd (28 b5 2f fd). Le deflate brut et le brotli n’ont pas de signature : choisissez le format.",
     "notGzip": "Ce ne sont pas des données gzip : elles ne commencent pas par 1f 8b.",

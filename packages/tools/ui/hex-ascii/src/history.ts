@@ -21,7 +21,7 @@ export const hexAsciiHistory: HistoryDeclaration = {
   schema: 1,
   records: 'The text or hex you typed or pasted, the direction, encoding and format, and the result.',
   never:
-    'An input over the limits (1 MB of text, 5 MB of hex: the tool refuses it). Hex and text are kept in clear — a master password does not encrypt them.',
+    'An input over the limits (1,048,576 characters of text, 5,242,880 characters of hex: the tool refuses it). Hex and text are kept in clear — a master password does not encrypt them.',
 };
 
 /** Payload of schema 1. `action` is set when the person took the result (committed), absent for an edit snapshot. */

@@ -22,7 +22,10 @@
     "enums": "Enums",
     "formats": "Formate",
     "noAdditional": "Keine zusätzlichen Eigenschaften",
-    "allowLong": "10 Sekunden erlauben",
+    "allowLong": {
+      "one": "{count} Sekunde erlauben",
+      "other": "{count} Sekunden erlauben"
+    },
     "validateWithIt": "Damit validieren",
     "addReferenced": "Referenziertes Schema hinzufügen"
   },

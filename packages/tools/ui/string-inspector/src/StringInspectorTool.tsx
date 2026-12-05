@@ -199,7 +199,7 @@ const StringInspectorBody = ({ input: initial, host, restore }: ToolProps): Reac
           />
           {/* The refusal, and while a large text is counted a note: both change while typing (status). */}
           <ToolMessage tone={tooLarge ? 'error' : 'note'} role="status" data-part="input-message">
-            {tooLarge ? TEXT.panes.tooLarge : pending ? TEXT.panes.counting : undefined}
+            {tooLarge ? TEXT.panes.tooLarge(MAX_INPUT) : pending ? TEXT.panes.counting : undefined}
           </ToolMessage>
         </ToolPane>
       </ToolPanes>

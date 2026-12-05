@@ -250,7 +250,7 @@ describe('the YAML and JSON tool, rendered with no host', () => {
     fireEvent.keyDown(input(), { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(output()!.endsWith('"other"\n  ]\n}')).toBe(true), WAIT);
     type('x'.repeat(MAX_INPUT + 1));
-    expect(status()).toBe('Input is larger than 8 MB. This tool converts up to 8 MB.');
+    expect(status()).toBe('Input is longer than 8,388,608 characters. This tool converts up to 8,388,608 characters.');
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
   }, 60_000);
 

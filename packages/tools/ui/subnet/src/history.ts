@@ -17,7 +17,7 @@ export const subnetHistory: HistoryDeclaration = {
   records:
     'The block you explained or split (with how it was split), and the lists of addresses and blocks you matched or summarized, with the outcome.',
   never:
-    'A list over 8 MB or 500,000 entries (the tool does not take it), and the copied text itself. Kept in clear — a master password does not encrypt it.',
+    'A list over 8,388,608 characters or 500,000 entries (the tool does not take it), and the copied text itself. Kept in clear — a master password does not encrypt it.',
 };
 
 /** Schema 1, `explain`: the Block field as typed and the block it reads as. */

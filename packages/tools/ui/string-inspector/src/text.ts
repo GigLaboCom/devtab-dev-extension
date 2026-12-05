@@ -24,6 +24,7 @@ const listed = (m: Message, count: number, list: string) => m({ count, list });
 export const WORDS = wordsOf(area, {
   panes: {
     unicode: (m: Message, version: string) => m({ version }),
+    tooLarge: (m: Message, max: number) => m({ max }),
     versionLater: (m: Message, version: string) => m({ version }),
     versionOlder: (m: Message, version: string) => m({ version }),
   },

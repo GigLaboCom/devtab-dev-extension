@@ -22,7 +22,11 @@
     "enums": "Enums",
     "formats": "Formatos",
     "noAdditional": "Sem propriedades adicionais",
-    "allowLong": "Permitir 10 segundos",
+    "allowLong": {
+      "one": "Permitir {count} segundo",
+      "many": "Permitir {count} de segundos",
+      "other": "Permitir {count} segundos"
+    },
     "validateWithIt": "Validar com ele",
     "addReferenced": "Adicionar um esquema referenciado"
   },

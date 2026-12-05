@@ -178,7 +178,7 @@ const SvgToCssBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
 
   const openFile = (file: File): void => {
     edit(() => undefined);
-    if (file.size > MAX_INPUT) return setFileError(TEXT.messages.tooLarge);
+    if (file.size > MAX_INPUT) return setFileError(TEXT.messages.fileTooLarge(MAX_INPUT));
     file.text().then(
       text => {
         pendingCommit.current = 'open';
@@ -225,7 +225,8 @@ const SvgToCssBody = ({ input: initial, host, restore }: ToolProps): ReactElemen
   // ---- The line under the input
   let error: ReactElement | null = null;
   const errorWords =
-    fileError ?? (tooLarge ? TEXT.messages.tooLarge : result && !result.ok ? reasonWords(TEXT, result.error) : null);
+    fileError ??
+    (tooLarge ? TEXT.messages.tooLarge(MAX_INPUT) : result && !result.ok ? reasonWords(TEXT, result.error) : null);
   if (errorWords) {
     const place =
       !fileError && !tooLarge && result && !result.ok && result.error.line !== undefined ? result.error : null;

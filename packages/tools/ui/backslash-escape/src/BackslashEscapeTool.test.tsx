@@ -327,7 +327,9 @@ describe('the String Escape tool’s limits (§12)', () => {
     expect(output()).toBe('\n'.repeat(MAX_SHOWN_LINES - 1));
     expect(limitLine()).toBe('Showing the first 10,000 of 2,621,441 lines. Copy copies all.');
     type(`${'\\n'.repeat(MAX_INPUT / 2)}x`);
-    expect(errorLine()).toBe('Input is larger than 5 MB. This tool works with up to 5 MB.');
+    expect(errorLine()).toBe(
+      'Input is longer than 5,242,880 characters. This tool works with up to 5,242,880 characters.',
+    );
     expect(output()).toBe('');
     expect(button('Copy').disabled).toBe(true);
   });

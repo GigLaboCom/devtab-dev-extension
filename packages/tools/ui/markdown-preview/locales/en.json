@@ -8,7 +8,7 @@
       "preview": "Previewed"
     },
     "records": "The Markdown you typed or pasted, and when you copied its HTML.",
-    "never": "The preview’s HTML (it is drawn again from the Markdown), or a text over 1 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it."
+    "never": "The preview’s HTML (it is drawn again from the Markdown), or a text over 1,048,576 characters (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it."
   },
   "panes": {
     "preview": "Preview",
@@ -17,7 +17,7 @@
     "empty": "The preview appears here."
   },
   "errors": {
-    "tooLarge": "Text is larger than 1 MB. Markdown Preview works with up to 1 MB."
+    "tooLarge": "Text is longer than {max} characters. Markdown Preview works with up to {max} characters."
   },
   "restore": {
     "locked": "This entry is encrypted: unlock the history to open it.",

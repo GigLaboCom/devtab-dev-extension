@@ -2,8 +2,8 @@
  * The Hex and Text tool's page (docs/tools/specs/hex-ascii.md §8): the direction, the encoding and the Text to hex
  * options in one row, the input and the result side by side, the byte count under the hex side, an error under the input
  * and notes under the result. All logic is in @workspace/tool-logic-hex-ascii. The result follows every edit up to
- * LIVE_INPUT characters and comes SETTLE_MS after the last edit above that; above 1 MB of text or 5 MB of hex the tool
- * refuses (§12). It records into the tool history through its host: an edit snapshot (`change`) and a commit when the
+ * LIVE_INPUT characters and comes SETTLE_MS after the last edit above that; above MAX_TEXT_INPUT characters of text or
+ * MAX_HEX_INPUT of hex the tool refuses (§12). It records into the tool history through its host: an edit snapshot (`change`) and a commit when the
  * result is taken — Copy or Swap; an entry the host asks to open comes back as the input and the options. The page frame
  * (title, summary, the history line) is the host's.
  *
@@ -83,7 +83,11 @@ const limitOf = (mode: Mode): number => (mode === 'to-hex' ? MAX_TEXT_INPUT : MA
 
 const work = (input: string, mode: Mode, options: Options, TEXT: HexAsciiText): Outcome => {
   if (input.length > limitOf(mode))
-    return { ...EMPTY, byteCount: null, error: mode === 'to-hex' ? TEXT.errors.textTooLarge : TEXT.errors.hexTooLarge };
+    return {
+      ...EMPTY,
+      byteCount: null,
+      error: mode === 'to-hex' ? TEXT.errors.textTooLarge(MAX_TEXT_INPUT) : TEXT.errors.hexTooLarge(MAX_HEX_INPUT),
+    };
   const base = { mode, ...options };
   const failed = (e: HexError): Outcome => ({
     ...EMPTY,

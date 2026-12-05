@@ -30,7 +30,7 @@ export const MAX_INPUT = 1_048_576;
 /** Keys shown at most (§3). */
 export const MAX_KEYS = 20;
 
-export const TOO_LARGE = 'The text is larger than 1 MB; keys are much smaller.';
+export const TOO_LARGE = 'The text is longer than 1,048,576 characters; keys are much smaller.';
 export const NO_KEY =
   'No key found. Paste a PEM block (-----BEGIN PUBLIC KEY-----), a JWK, a JWK Set or an OpenSSH public key line.';
 export const CERTIFICATE =

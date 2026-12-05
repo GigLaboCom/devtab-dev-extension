@@ -22,7 +22,11 @@
     "enums": "Enums",
     "formats": "Formats",
     "noAdditional": "Aucune propriété supplémentaire",
-    "allowLong": "Autoriser 10 secondes",
+    "allowLong": {
+      "one": "Autoriser {count} seconde",
+      "many": "Autoriser {count} de secondes",
+      "other": "Autoriser {count} secondes"
+    },
     "validateWithIt": "Valider avec",
     "addReferenced": "Ajouter un schéma référencé"
   },

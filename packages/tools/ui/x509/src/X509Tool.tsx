@@ -150,8 +150,8 @@ const X509Body = ({ input: initial, host, restore }: ToolProps): ReactElement =>
     return { tone: m.tone, text: line === undefined ? body : TEXT.messages.atLine(line, body) };
   });
   const messages = [
-    ...(tooLarge ? [{ tone: 'error' as const, text: TEXT.messages.textTooLarge }] : []),
-    ...(file && !file.bytes ? [{ tone: 'error' as const, text: TEXT.messages.fileTooLarge }] : []),
+    ...(tooLarge ? [{ tone: 'error' as const, text: TEXT.messages.textTooLarge(MAX_INPUT_BYTES) }] : []),
+    ...(file && !file.bytes ? [{ tone: 'error' as const, text: TEXT.messages.fileTooLarge(MAX_INPUT_BYTES) }] : []),
     ...worded,
   ];
   const count = certificates.length;

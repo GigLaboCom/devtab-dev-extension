@@ -78,9 +78,9 @@ params:
 Обычные причины, словами инструмента:
 
 - {{logic:trailing comma}}: запятая после последнего элемента объекта или массива. В JSON её нет
-  ([RFC 8259, разделы 4 и 5](https://www.rfc-editor.org/rfc/rfc8259#section-4)).
+  ([RFC 8259, разделы 4 и 5](https://www.rfc-editor.org/rfc/rfc8259.html#section-4)).
 - {{logic:strings must be in double quotes}} или {{logic:property names must be in double quotes}}: одинарные кавычки
-  есть в JavaScript, но не в JSON ([RFC 8259, раздел 7](https://www.rfc-editor.org/rfc/rfc8259#section-7)).
+  есть в JavaScript, но не в JSON ([RFC 8259, раздел 7](https://www.rfc-editor.org/rfc/rfc8259.html#section-7)).
 - {{logic:expected a property name in double quotes}}: ключ без кавычек.
 - «{{ui:messages.commentsNotAllowed}}»: комментарий.
 
@@ -90,15 +90,15 @@ params:
 - {{logic:unexpected text after the JSON value: several values, one per line, are JSON Lines, which this tool does not read}}:
   инструмент читает одно значение JSON.
 - {{logic:leading zeros are not allowed}}: число вроде `01`
-  ([RFC 8259, раздел 6](https://www.rfc-editor.org/rfc/rfc8259#section-6)).
+  ([RFC 8259, раздел 6](https://www.rfc-editor.org/rfc/rfc8259.html#section-6)).
 - {{logic:empty input}}: ничего нет или только пробелы и переносы строк.
 - Невидимый символ, например неразрывный пробел, скопированный с веб-страницы, называется своим кодовым пунктом и
   словами {{logic:(an invisible character)}}.
-- «{{ui:messages.notUtf8}}»: файл должен быть в UTF-8 ([RFC 8259, раздел 8.1](https://www.rfc-editor.org/rfc/rfc8259#section-8.1)).
+- «{{ui:messages.notUtf8}}»: файл должен быть в UTF-8 ([RFC 8259, раздел 8.1](https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1)).
 
 ### Бывают ли в JSON комментарии? {#faq.comments}
 
-В строгом JSON нет: в [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) комментариев нет, и инструмент пишет
+В строгом JSON нет: в [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html) комментариев нет, и инструмент пишет
 «{{ui:messages.commentsNotAllowed}}». Файлы вроде tsconfig.json — это JSON с комментариями и лишними запятыми в конце.
 Если включить «{{ui:options.allowComments}}», инструмент пишет «{{ui:messages.validWithComments}}», а результат — строгий
 JSON без комментариев и лишних запятых; заметка сообщает, сколько их убрано.
@@ -107,9 +107,9 @@ JSON без комментариев и лишних запятых; замет�
 
 Нет. Числа копируются как написаны: `12345678901234567890` не округляется, а `1.0` остаётся `1.0`. Если число нельзя
 точно записать в double, заметка сообщает, что `JSON.parse` в JavaScript его изменил бы
-([RFC 8259, раздел 6](https://www.rfc-editor.org/rfc/rfc8259#section-6)). Ключи сохраняют порядок, пока не включена
+([RFC 8259, раздел 6](https://www.rfc-editor.org/rfc/rfc8259.html#section-6)). Ключи сохраняют порядок, пока не включена
 «{{ui:options.sortKeys}}». Повторяющийся ключ остаётся и попадает в отчёт: парсеры расходятся в том, какой из них
-побеждает ([RFC 8259, раздел 4](https://www.rfc-editor.org/rfc/rfc8259#section-4)).
+побеждает ([RFC 8259, раздел 4](https://www.rfc-editor.org/rfc/rfc8259.html#section-4)).
 
 ### Чем отличаются «{{ui:options.format}}» и «{{ui:options.minify}}»? {#faq.modes}
 
@@ -120,7 +120,8 @@ JSON без комментариев и лишних запятых; замет�
 
 ### Какого размера JSON он принимает? {#faq.limits}
 
-До {{facts.limits.MAX_INPUT}} символов; больше — инструмент пишет «{{ui:messages.tooLarge}}». До
+До {{facts.limits.MAX_INPUT}} символов; больше — инструмент пишет «{{ui:messages.tooLarge max=MAX_INPUT}}» Файл
+больше этого числа байт не читается: «{{ui:messages.fileTooLarge max=MAX_INPUT}}» До
 {{facts.limits.LIVE_INPUT}} символов проверяются при каждом изменении. Больший ввод получает сообщение
 «{{ui:messages.large}}» и обрабатывается в фоновом потоке, поэтому страница продолжает отвечать. Вложенность глубже
 {{facts.limits.MAX_DEPTH}} уровней останавливает проверку.
@@ -137,7 +138,7 @@ JSON без комментариев и лишних запятых; замет�
 
 ### Какому стандарту он следует? {#faq.standard}
 
-[RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), стандарту JSON. Его заметки называют разделы, на которых они
+[RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html), стандарту JSON. Его заметки называют разделы, на которых они
 основаны: метка порядка байтов в начале пропускается, о чём говорит «{{ui:notes.bom}}»
 
 ## Похожие инструменты {#related}

@@ -25,6 +25,7 @@ export const WORDS = wordsOf(area, {
       m({ line: String(line), column: String(column), message }),
     writerNotLoaded: (m: Message, target: string, detail: string) => m({ target, detail }),
     convertStopped: (m: Message, detail: string) => m({ detail }),
+    tooLarge: (m: Message, max: number) => m({ max }),
   },
   hint: { line: (m: Message, kept: string) => m({ kept }) },
   errors: { needsValue: (m: Message, option: string) => m({ option }) },

@@ -122,10 +122,10 @@ images. A comment that holds markup, such as a conditional comment for Outlook, 
 
 ### How large an HTML can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:errors.tooLarge}} Up to
+Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:errors.tooLarge max=MAX_INPUT}} Up to
 {{facts.limits.LIVE_INPUT}} characters, the preview follows every change; a larger input is drawn
 {{facts.limits.SETTLE_MS}} ms after you stop typing. Elements nested deeper than {{facts.limits.MAX_DEPTH}} levels:
-{{ui:errors.tooDeep}}
+{{ui:errors.tooDeep max=MAX_DEPTH}}
 
 ## Related tools {#related}
 

@@ -10,7 +10,8 @@
  *
  * Input, Output, HMAC and Key format are saved parameters (settings.ts; docs/tools/settings.md): the tool opens with
  * what the person chose last time where the host remembers it; text handed over opens in Text and an opened entry shows
- * its own options, both for the visit only. The key and the expected hash are never saved.
+ * its own options, both for the visit only. The key and the expected hash are never among the saved settings (the
+ * history keeps the key, encrypted, only with a master password).
  */
 import { excerpt, isInputFormat, isOutputFormat } from './entries';
 import { hashFile } from './fileHash';

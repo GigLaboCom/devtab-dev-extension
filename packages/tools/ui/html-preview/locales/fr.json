@@ -8,7 +8,7 @@
       "preview": "Prévisualisé"
     },
     "records": "Le HTML que vous avez saisi ou collé, la largeur choisie et le moment où vous avez copié le HTML vérifié.",
-    "never": "Ce que l’aperçu a montré (il est redessiné à partir du HTML) ou un texte de plus de 1 Mo (l’outil le refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
+    "never": "Ce que l’aperçu a montré (il est redessiné à partir du HTML) ou un texte de plus de 1 048 576 caractères (l’outil le refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
   },
   "options": {
     "width": "Largeur",
@@ -24,8 +24,8 @@
   },
   "hint": "Les scripts ne sont pas exécutés. Les images, les polices et les styles externes ne sont pas chargés. Les liens s’ouvrent dans un nouvel onglet.",
   "errors": {
-    "tooLarge": "Le HTML dépasse 1 Mo. L’aperçu HTML travaille jusqu’à 1 Mo.",
-    "tooDeep": "Le HTML imbrique les éléments sur plus de 512 niveaux. L’aperçu HTML travaille jusqu’à 512 niveaux."
+    "tooLarge": "Le HTML dépasse {max} caractères. L’aperçu HTML travaille jusqu’à {max} caractères.",
+    "tooDeep": "Le HTML imbrique les éléments sur plus de {max} niveaux. L’aperçu HTML travaille jusqu’à {max} niveaux."
   },
   "removed": {
     "line": "Non affiché : {list}.",

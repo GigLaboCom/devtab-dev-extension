@@ -94,7 +94,7 @@ The ones that make the request ([curl's manual](https://curl.se/docs/manpage.htm
 headers (`-H`, `-A`, `-e`, `-b`, `--oauth2-bearer`), the body (`-d`, `--data-raw`, `--data-binary`,
 `--data-urlencode`, `--json`, `-F`, `--form-string`, `-T`), credentials (`-u`), `-k`, `-m`, `--compressed` and `-L`.
 `-u user:password` is sent as Basic credentials in an `Authorization` header
-([RFC 7617, section 2](https://www.rfc-editor.org/rfc/rfc7617#section-2)), each client in its own way. Options that
+([RFC 7617, section 2](https://www.rfc-editor.org/rfc/rfc7617.html#section-2)), each client in its own way. Options that
 change only what curl itself prints, such as `-s`, `-v`, `-i` or `-o`, are dropped without a word. Any other option curl knows, such as a proxy or a
 client certificate, is named under the code as not translated, and an option curl does not know is named as unknown.
 
@@ -150,7 +150,7 @@ The line under the command names the line and the column of the problem; press i
 
 ### How large a command can it take? {#faq.limits}
 
-Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:status.tooLarge}} Up to
+Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:status.tooLarge max=MAX_INPUT}} Up to
 {{facts.limits.LIVE_INPUT}} characters the code follows every change. A larger command says {{ui:status.large}} and is
 converted in a background worker, so the page keeps answering.
 

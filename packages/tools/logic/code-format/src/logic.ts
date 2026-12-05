@@ -113,12 +113,13 @@ export const SHOW_RESULT_LINES = 200_000;
 /** `detectLanguage` looks at this many characters (§5 п. 7). */
 export const DETECT_CHARS = 16 * 1024;
 
-const sizeLabel = (chars: number): string => (chars >= MI ? `${chars / MI} MB` : `${chars / 1024} KB`);
+/** A limit in characters, as the tool counts them (UTF-16 code units): `2,097,152`. */
+const characters = (chars: number): string => `${chars.toLocaleString('en-US')} characters`;
 
-/** §6: `Input is larger than 2 MB. Formatting works with up to 2 MB of JavaScript.` */
+/** §6: `Input is longer than 2,097,152 characters. Formatting works with up to 2,097,152 characters of JavaScript.` */
 export const tooLargeMessage = (language: CodeLanguage): string => {
-  const size = sizeLabel(MAX_INPUT[language]);
-  return `Input is larger than ${size}. Formatting works with up to ${size} of ${LANGUAGE_LABELS[language]}.`;
+  const size = characters(MAX_INPUT[language]);
+  return `Input is longer than ${size}. Formatting works with up to ${size} of ${LANGUAGE_LABELS[language]}.`;
 };
 
 export const LARGE_MESSAGE = 'Large input: press Run (Ctrl+Enter) to format it.';
@@ -127,7 +128,7 @@ export const HTML_NOTE = "Code inside <script> and <style> that doesn't parse is
 export const NOT_UTF8_MESSAGE = 'The file is not valid UTF-8 text.';
 export const TIMED_OUT_MESSAGE = `Formatting took longer than ${TIME_LIMIT_MS / 1000} seconds and was stopped.`;
 export const TOO_DEEP_MESSAGE = 'The code is nested too deeply to format.';
-export const RESULT_TOO_LARGE_MESSAGE = 'The result would be larger than 64 MB.';
+export const RESULT_TOO_LARGE_MESSAGE = `The result would be longer than ${characters(MAX_RESULT)}.`;
 export const loadingMessage = (language: CodeLanguage): string => `Loading the ${LANGUAGE_LABELS[language]} formatter…`;
 
 /** Which options a language has (§4, §8): the second row shows only these; XML has no Line width. */

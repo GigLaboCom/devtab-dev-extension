@@ -32,6 +32,7 @@ import {
   DEBOUNCE_MS,
   LONG_TIMEOUT_MS,
   MAX_MATCHES,
+  MAX_RESULT,
   MAX_TABLE_ROWS,
   MAX_TEXT,
   normalizeFlags,
@@ -383,7 +384,7 @@ const RegexpBody = ({ input: initial, host, restore }: ToolProps): ReactElement 
             onChange={e => edit({ text: e.target.value })}
           />
           <ToolMessage tone={textTooLong ? 'error' : 'note'} role="status" data-field="text">
-            {textTooLong ? TEXT.messages.textTooLong : ' '}
+            {textTooLong ? TEXT.messages.textTooLong(MAX_TEXT) : ' '}
           </ToolMessage>
         </ToolPane>
         <ToolPane label={TEXT.panes.matchesInText}>
@@ -497,7 +498,7 @@ const RegexpBody = ({ input: initial, host, restore }: ToolProps): ReactElement 
               value={result?.result.replaced ?? ''}
             />
             <ToolMessage tone={result?.result.replacedTooLarge ? 'error' : 'note'} role="status" data-field="result">
-              {result?.result.replacedTooLarge ? TEXT.messages.resultTooLarge : ' '}
+              {result?.result.replacedTooLarge ? TEXT.messages.resultTooLarge(MAX_RESULT) : ' '}
             </ToolMessage>
           </ToolPane>
         </ToolPanes>

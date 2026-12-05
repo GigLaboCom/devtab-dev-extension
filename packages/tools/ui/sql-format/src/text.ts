@@ -32,6 +32,7 @@ export const WORDS = wordsOf(
     },
     messages: {
       stopped: (m: Message, message: string) => m({ message }),
+      tooLarge: (m: Message, max: number) => m({ max }),
       loading: (m: Message, dialect: string) => m({ dialect }),
     },
     errors: {
