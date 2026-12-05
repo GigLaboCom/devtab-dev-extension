@@ -11,10 +11,11 @@
 // with «Restored the terminals from your last visit.»; the port lost (`exit`) and the host back — the panes go on where
 // they were fed, no `hello` twice; the companion started again (`terminalRestart`) and a reload — the panes come back
 // without a stream (their line «no longer running»), Enter opens a shell. Free: the free words of the lifetime; a
-// reload brings the panes back; a closed tab's session is ended by the next tab (`terminal.end`), with the line and the
-// quiet Pro line. Screenshots: terminal-layout-*.png.
+// reload brings the panes back; a tab gone to another section keeps its session when the terminal opens in another tab,
+// and has its pane back when it returns; a closed tab's session is ended by the next tab (`terminal.end`), with the line
+// and the quiet Pro line. Screenshots: terminal-layout-*.png.
 
-/* global document, chrome -- page.evaluate callbacks run in the pages */
+/* global document, chrome, location -- page.evaluate callbacks run in the pages */
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
@@ -394,6 +395,33 @@ export const runFreeLayoutChecks = async (deps, freeId) => {
     'terminal layout (free): a reload of the same tab — the pane back with `hello` (attached), nothing ended',
     back && h.methods(mark, 'terminal.attach').length === 1 && h.methods(mark, 'terminal.end').length === 0,
     `${h.methods(mark, 'terminal.attach').length} attach, ${h.methods(mark, 'terminal.end').length} end`,
+  );
+
+  // ---- the tab goes to another section: the terminal in another tab ends nothing; back, the pane is there ----------
+  await page.evaluate(() => (location.hash = '#/history'));
+  await page.locator('iframe[title="Terminal"]').waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS });
+  mark = logOf().length;
+  const other = await open();
+  const otherFresh = (await h.ready(other)) && (await h.until(async () => (await h.lastLine(other, 1)) === '$'));
+  const endedMeanwhile = h.methods(mark, 'terminal.end').length;
+  const noClosedLine = (await h.line(other, 'closed-tab').count()) === 0;
+  // Its shell exits: its record goes, nothing of it is left for the next tab.
+  await h.clickCanvas(other, 0.5);
+  await h.typeLine(other, 'exit');
+  await h.until(() => h.methods(mark, 'terminal.end').length === endedMeanwhile + 1);
+  await other.close();
+  const comingBack = logOf().length;
+  await page.evaluate(() => (location.hash = '#/terminal'));
+  await page.locator('iframe[title="Terminal"]').waitFor({ timeout: STEP_TIMEOUT_MS });
+  const backInSection = (await h.ready(page)) && (await h.until(async () => (await helloCount(h, page, 1)) === 1));
+  check(
+    'terminal layout (free): the tab goes to another section, the terminal in another tab — nothing ended, no «Ended…», a shell of its own; the tab back in the section — its pane with `hello` (attached)',
+    otherFresh &&
+      endedMeanwhile === 0 &&
+      noClosedLine &&
+      backInSection &&
+      h.methods(comingBack, 'terminal.attach').length === 1,
+    `${endedMeanwhile} end; ${h.methods(comingBack, 'terminal.attach').length} attach back`,
   );
 
   await page.close();
