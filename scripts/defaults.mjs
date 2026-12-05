@@ -1453,6 +1453,69 @@ out.push(
     ],
   ),
 );
+// The layout between visits (step 16): its constants, its seams, what the opening does in each edition.
+const LAYOUT_STORE = 'extension/src/terminal/layout/store.ts';
+const LAYOUT_MEMORY = 'extension/src/terminal/layout/memory.ts';
+const LAYOUT_RESTORE = 'extension/src/terminal/layout/restore.ts';
+const LAYOUT_HOLDERS = 'extension/src/terminal/layout/holders.ts';
+const terminalRoot = src('extension/src/terminal/behaviors.ts');
+const layouts = /layouts:\s*([a-z]\w*),/.exec(terminalRoot)?.[1];
+const holders = /holders:\s*([a-z]\w*),/.exec(terminalRoot)?.[1];
+const restorePolicy = /restore:\s*([a-z]\w*),/.exec(terminalRoot)?.[1];
+h('Терминал: раскладка между визитами');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Раскладка на вкладку Chrome',
+        'одна на рабочее место; id рабочего места — `sessionStorage` вкладки (`terminalWorkspace`, `w_` и 10 знаков base32)',
+        `\`${LAYOUT_HOLDERS}\``,
+      ],
+      [
+        'Где хранится (шов `TerminalLayoutStore`)',
+        `\`${layouts}\`: \`chrome.storage.local\`, ключ \`terminalLayouts\`, версия ${pageConst(LAYOUT_STORE, 'LAYOUT_VERSION')}; запись другой версии выбрасывается целиком, раскладка неверной формы — одна`,
+        `\`${LAYOUT_STORE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Кто держит раскладку (шов `WorkspaceHolders`)',
+        `\`${holders}\`: Web Lock на рабочее место, пока страница жива; занят живой страницей (копия вкладки) — она говорит это в BroadcastChannel, и страница берёт новое рабочее место`,
+        `\`${LAYOUT_HOLDERS}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Что встаёт (шов `RestorePolicy`)',
+        `\`${restorePolicy}\`: вся раскладка; сеанс жив (идёт или вышел с кодом) — присоединение с начала буфера; нет — строка «больше не идёт», Enter — новая оболочка; панель без сеанса — как новая панель`,
+        `\`${LAYOUT_RESTORE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Запись (`LAYOUT_SAVE_DELAY_MS`)',
+        `через ${pageConst(LAYOUT_MEMORY, 'LAYOUT_SAVE_DELAY_MS')} мс после последнего изменения; та же раскладка не пишется; пустое рабочее место убирает запись; уход страницы (\`pagehide\`) пишет сразу`,
+        `\`${LAYOUT_MEMORY}\``,
+      ],
+      [
+        'Отцеплённых раскладок хранится (`MAX_DETACHED_LAYOUTS`)',
+        `${pageConst(LAYOUT_STORE, 'MAX_DETACHED_LAYOUTS')}, самые свежие; старше — удаляются`,
+        `\`${LAYOUT_STORE}\``,
+      ],
+      ['Своя раскладка (перезагрузка той же вкладки)', 'встаёт в обоих изданиях', `\`${LAYOUT_MEMORY}\``],
+      [
+        'Закрытая вкладка, Pro (`terminalRestoreAfterClose`)',
+        'самая свежая отцеплённая с живым сеансом встаёт сама; строка «Restored the terminals from your last visit.»',
+        `\`${LAYOUT_MEMORY}\``,
+      ],
+      [
+        'Закрытая вкладка, Free',
+        'живые сеансы страницы из отцеплённых раскладок заканчиваются при следующем открытии терминала (в `watch` — нет), раскладки удаляются; строка `layout.endedFree` и тихая строка Pro',
+        `\`${LAYOUT_MEMORY}\``,
+      ],
+      [
+        'Строка о жизни сеансов',
+        'над рабочим местом, пока её не закроют ×; один раз на профиль (`terminalToldLifetime`, chrome.storage.local)',
+        '`extension/src/terminal/layout/told.ts`',
+      ],
+    ],
+  ),
+);
 h('Настройки терминала (`terminalSettings`, chrome.storage.local)');
 out.push(
   table(
