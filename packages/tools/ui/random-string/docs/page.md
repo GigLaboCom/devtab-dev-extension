@@ -42,5 +42,4 @@ params:
       label: ui:options.count
       shot: strings
   limits: [LIVE_TOTAL]
-  related: [password, uuid, keys, hash, base64]
 ---

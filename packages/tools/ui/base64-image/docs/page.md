@@ -27,5 +27,4 @@ params:
         '64': '64'
         '76': '76'
   limits: [MAX_IMAGE_BYTES, MAX_INPUT_CHARS, LIVE_INPUT_CHARS, MAX_PREVIEW_PIXELS]
-  related: [base64-file, base64, image-convert, svg-to-css, html-preview]
 ---

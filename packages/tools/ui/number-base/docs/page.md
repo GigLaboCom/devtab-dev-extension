@@ -29,5 +29,4 @@ params:
     radix:
       label: ui:fields.base
   limits: [MAX_DIGITS, MIN_RADIX, MAX_RADIX, MAX_SHOWN_BYTES]
-  related: [data-units, hex-ascii, subnet, color, unix-time]
 ---

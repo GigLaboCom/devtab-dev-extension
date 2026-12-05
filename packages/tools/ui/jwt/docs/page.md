@@ -24,5 +24,4 @@ params:
         hex: Hex
         jwk: JWK
   limits: [MAX_TOKEN]
-  related: [base64, json, x509, keys, unix-time]
 ---

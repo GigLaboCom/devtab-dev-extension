@@ -8,7 +8,9 @@ import {
   flatten,
   hash,
   loadTools,
+  linksProblems,
   lockDifferences,
+  literalsIn,
   lockNow,
   mergeFront,
   pageStructure,
@@ -21,6 +23,7 @@ import { limitsIn, toolLimits } from './tool-docs/limits.mjs';
 import { schemaChecker } from './tool-docs/schema.mjs';
 import { saysOf, wordsOf } from './e2e-tours.mjs';
 import assert from 'node:assert/strict';
+import { parse } from 'yaml';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -100,7 +103,6 @@ params:
       values: { fast: ui:options.fast, slow: ui:options.slow }
     strict: { label: ui:options.strict }
   limits: [MAX_INPUT]
-  related: [other]
 ---
 `;
 const PAGE = `---
@@ -393,8 +395,13 @@ test('what fails, named: a word, a marker, a caption, its time, a setting, a val
       /params.demo: no shot nothing/,
     ],
     [
-      { 'packages/tools/ui/demo/docs/page.md': SHARED.replace('related: [other]', 'related: [other, gone]') },
-      /params.related: no tool gone/,
+      {
+        'packages/tools/ui/demo/docs/page.md': SHARED.replace(
+          '  limits: [MAX_INPUT]\n',
+          '  limits: [MAX_INPUT]\n  related: [other]\n',
+        ),
+      },
+      /related.*not allowed/,
     ],
     [
       {
@@ -417,6 +424,187 @@ test('what fails, named: a word, a marker, a caption, its time, a setting, a val
       `${expected} among ${JSON.stringify(problems)}`,
     );
   }
+});
+
+const FAQ = `
+## Questions {#faq}
+
+### Why does it say {{logic:nothing to read}}? {#faq.empty}
+
+The input is empty. JSON is defined by [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).
+
+### How much does it take? {#faq.limit}
+
+Up to {{facts.limits.MAX_INPUT}} characters.
+
+- One item.
+`;
+const LOGIC = {
+  'packages/tools/logic/demo/src/logic.ts':
+    "export const EMPTY = 'nothing to read'; // it's said\nconst at = n => `at ${n} chars`;\n",
+};
+
+test('the strings of a source: whole literals and the fixed parts of a template, comments skipped', () => {
+  assert.deepEqual(
+    literalsIn(
+      [
+        "// don't read 'this'",
+        'const a = \'trailing comma\'; /* or "this" */',
+        'const b = "say \\"hi\\"";',
+        'const c = `nesting deeper than ${MAX} levels`;',
+        "const d = `${x ? 'inner' : `deep ${y}`} end`;",
+      ].join('\n'),
+    ),
+    ['trailing comma', 'say "hi"', 'nesting deeper than', 'levels', 'inner', 'deep', 'end'],
+  );
+});
+
+test('the questions: a section of questions with their answers, links out, a translation that asks the same', async () => {
+  const s = pageStructure(`# T\n${FAQ}`, 1);
+  assert.deepEqual(
+    s.faq.questions.map(q => [q.id, q.question, q.answer.split('\n')[0]]),
+    [
+      [
+        'empty',
+        'Why does it say {{logic:nothing to read}}?',
+        'The input is empty. JSON is defined by [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).',
+      ],
+      ['limit', 'How much does it take?', 'Up to {{facts.limits.MAX_INPUT}} characters.'],
+    ],
+  );
+  assert.deepEqual(s.faq.stray, []);
+  assert.deepEqual(s.links, [{ text: 'RFC 8259', href: 'https://www.rfc-editor.org/rfc/rfc8259', line: 7 }]);
+  assert.deepEqual(
+    await problemsOf({
+      ...LOGIC,
+      'packages/tools/ui/demo/docs/page.en.md': `${PAGE}${FAQ}`,
+      'packages/tools/ui/demo/docs/page.de.md': `${PAGE}${FAQ}`,
+    }),
+    [],
+  );
+  assert.equal(resolveRef('logic:nothing to read', 'de', ctxOf()).value, 'nothing to read');
+});
+
+test('what fails in the questions, the links and the numbers, named', async () => {
+  const page = text => ({ ...LOGIC, 'packages/tools/ui/demo/docs/page.en.md': `${PAGE}${text}` });
+  const cases = [
+    [page(FAQ.replace('{{logic:nothing to read}}', '{{logic:nothing at all}}')), /no string "nothing at all"/],
+    [page(FAQ.replace('How much does it take?', 'How much it takes')), /\{#faq.limit\}: a question ends with "\?"/],
+    [
+      page(FAQ.replace('\nUp to {{facts.limits.MAX_INPUT}} characters.\n\n- One item.\n', '\n')),
+      /\{#faq.limit\}: no answer/,
+    ],
+    [
+      page(FAQ.replace('## Questions {#faq}\n', '## Questions {#faq}\n\nAn introduction.\n')),
+      /holds questions only .*"An introduction."/,
+    ],
+    [
+      page(FAQ.replace('### How much does it take? {#faq.limit}', '### How much does it take?')),
+      /holds questions only .*"### How much/,
+    ],
+    [page(FAQ.replace('## Questions {#faq}', '## Questions')), /unknown marker \{#faq.empty\}/],
+    [page(FAQ.replace('{#faq.limit}', '{#faq.empty}')), /\{#faq.empty\} appears twice/],
+    [
+      page(FAQ.replace('https://www.rfc-editor.org', 'https://example.com')),
+      /link to https:\/\/example.com.*first source/,
+    ],
+    [
+      page(FAQ.replace('https://www.rfc-editor.org', 'http://www.rfc-editor.org')),
+      /link to http:\/\/www.rfc-editor.org/,
+    ],
+    [page(FAQ.replace('{{facts.limits.MAX_INPUT}}', '1,048,576')), /1,048,576 is the limit MAX_INPUT written by hand/],
+    [
+      {
+        ...page(FAQ),
+        'packages/tools/ui/demo/docs/page.de.md': `${PAGE}${FAQ.replace(/\n### How much[\s\S]*$/, '\n')}`,
+      },
+      /the questions are \{#faq.…\} empty; the en page asks empty, limit/,
+    ],
+  ];
+  for (const [files, expected] of cases) {
+    const problems = await problemsOf(files);
+    assert.ok(
+      problems.some(p => expected.test(p)),
+      `${expected} among ${JSON.stringify(problems)}`,
+    );
+  }
+});
+
+const LINKS = `version: 1
+categories: [text, numbers]
+tools:
+  demo:
+    category: text
+    related:
+      other: { en: Another tool. }
+      third: { en: A third tool. }
+      fourth: { en: A fourth tool. }
+`;
+const linksCtx = { ...ctxOf(), tools: ['demo', 'other', 'third', 'fourth'] };
+
+test('the links: a category and related tools with reasons, in one file; the export and the lock carry them', async () => {
+  const root = workspace({ 'packages/tools/docs/links.yaml': LINKS });
+  const checked = await checkDocs(root, 'demo', linksCtx);
+  assert.deepEqual(checked.problems, []);
+  assert.deepEqual(checked.links, {
+    categories: ['text', 'numbers'],
+    category: 'text',
+    related: [
+      { tool: 'other', reason: { en: 'Another tool.' } },
+      { tool: 'third', reason: { en: 'A third tool.' } },
+      { tool: 'fourth', reason: { en: 'A fourth tool.' } },
+    ],
+  });
+  const lock = lockNow('demo', { ...checked, facts: FACTS, ctx: linksCtx }, null);
+  const moved = lockNow(
+    'demo',
+    { ...checked, links: { ...checked.links, category: 'numbers' }, facts: FACTS, ctx: linksCtx },
+    null,
+  );
+  assert.ok(lockDifferences(moved, lock).some(line => /links changed/.test(line)));
+});
+
+test('what fails in the links, named: the schema, a tool without an entry, an unknown tool, itself, a missing reason', async () => {
+  const one = async (text, files = {}) =>
+    (await checkDocs(workspace({ 'packages/tools/docs/links.yaml': text, ...files }), 'demo', linksCtx)).problems.map(
+      p => p.message,
+    );
+  const cases = [
+    [
+      await one(LINKS.replace('other: { en: Another tool. }', 'gone: { en: Gone. }')),
+      /tools.demo.related: no tool gone/,
+    ],
+    [await one(LINKS.replace('other: { en: Another tool. }', 'demo: { en: Itself. }')), /names the tool itself/],
+    [await one(LINKS.replace('category: text', 'category: colours')), /colours is not one of the categories/],
+    [
+      await one(LINKS, { 'packages/tools/ui/demo/docs/page.de.md': PAGE }),
+      /related.other: no reason in de, a language of its pages/,
+    ],
+    [await one(LINKS.replace(/tools:\n {2}demo:/, 'tools:\n  someone:')), /tool demo has no entry/],
+  ];
+  for (const [problems, expected] of cases)
+    assert.ok(
+      problems.some(p => expected.test(p)),
+      `${expected} among ${JSON.stringify(problems)}`,
+    );
+  const ids = ['demo', 'other', 'third', 'fourth', 'lost'];
+  const whole = async text => linksProblems(parse(text), ids);
+  assert.ok((await whole(LINKS)).some(p => /tool lost has no entry/.test(p)));
+  assert.ok((await whole(LINKS)).some(p => /category numbers has no tool/.test(p)));
+  const two = LINKS.replace('      fourth: { en: A fourth tool. }\n', '').replace(
+    '      third: { en: A third tool. }\n',
+    '',
+  );
+  assert.ok(
+    (await whole(two)).some(p => /related/.test(p)),
+    'fewer than 3 related tools',
+  );
+  assert.ok(
+    (await whole(LINKS.replace('A third tool.', 'x'.repeat(91)))).some(p => /third/.test(p)),
+    'a long reason',
+  );
+  assert.ok((await whole(LINKS.replace('    category: text\n', '    category: text\n    color: red\n'))).length > 0);
+  assert.ok((await whole(LINKS.replace('other: { en: Another tool. }', 'other: { de: Ein Werkzeug. }'))).length > 0);
 });
 
 test('a page in a language whose catalogue lacks a word names the language', async () => {

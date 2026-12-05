@@ -15,5 +15,4 @@ params:
         '1024': 1024 px
       shot: narrow
   limits: [MAX_INPUT, LIVE_INPUT, MAX_DEPTH]
-  related: [markdown-preview, html-entities, html-to-jsx, code-format, svg-to-css]
 ---

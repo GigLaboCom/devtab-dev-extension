@@ -44,5 +44,4 @@ params:
       label: ui:options.count
       shot: several
   limits: [WORD_LIST_SIZE]
-  related: [random-string, password-hash, hash, keys, uuid]
 ---

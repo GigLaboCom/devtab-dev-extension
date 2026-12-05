@@ -24,9 +24,12 @@ import {
   checkDocs,
   documentedTools,
   GENERATOR,
+  LINKS_FILE,
+  linksProblems,
   lockDifferences,
   lockNow,
   readAll,
+  readLinks,
   readLock,
   ROOT,
   toolIds,
@@ -63,16 +66,28 @@ const from = () => {
 
 let broken = 0;
 const results = {};
+// The links between the tools, checked as a whole once (each tool's own entry is checked with its documentation).
+let links = null;
+try {
+  links = readLinks(ROOT);
+  for (const message of await linksProblems(links, known)) {
+    console.log(`✗ ${LINKS_FILE}: ${message}`);
+    broken++;
+  }
+} catch (e) {
+  console.log(`✗ ${LINKS_FILE}: ${e.message}`);
+  broken++;
+}
 for (const id of documented) {
   const { ui, facts } = read.tools[id];
-  const ctx = { facts, ui, kit: read.kit, titles: read.titles, tools: read.all };
+  const ctx = { facts, ui, kit: read.kit, titles: read.titles, tools: read.all, links };
   const checked = await checkDocs(ROOT, id, ctx);
   results[id] = { ctx, checked };
   for (const p of checked.problems) console.log(`✗ ${id}: ${p.file}: ${p.message}`);
   broken += checked.problems.length;
   const now = lockNow(
     id,
-    { facts, refsUsed: checked.refsUsed, ctx, tours: checked.tours, pages: checked.pages },
+    { facts, refsUsed: checked.refsUsed, ctx, tours: checked.tours, pages: checked.pages, links: checked.links },
     readLock(ROOT, id),
   );
   results[id].lock = now;
@@ -101,6 +116,7 @@ if (!CHECK && !ACCEPT) {
               { front: page.front, body: page.body },
             ]),
           ),
+          links: results[id].checked.links,
           lock: results[id].lock,
         }
       : null;

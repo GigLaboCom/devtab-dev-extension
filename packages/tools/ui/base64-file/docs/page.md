@@ -32,5 +32,4 @@ params:
         '64': '64'
         '76': '76'
   limits: [MAX_FILE_BYTES, MAX_TEXT_BYTES, LIVE_CHARS]
-  related: [base64, base64-image, x509, hash, compress]
 ---

@@ -7,5 +7,4 @@ params:
     poster: converted
   settings: {}
   limits: [MAX_INPUT]
-  related: [svg-to-css, number-base, hex-ascii, image-convert]
 ---

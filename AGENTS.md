@@ -127,8 +127,18 @@ and the settings by reference, `{{ui:<key>}}`, `{{facts.settings}}`), their fixt
 - **A tour points at words, not at the DOM.** A target is a catalogue key (`ui:`, `kit:`) or a `data-doc` marker
   (`doc:`), added only where a part has no accessible name (`scripts/doc-markers.mjs` lists and checks them). A tool
   whose tours point at a marker keeps it.
+- **Links between the tools in one place.** `packages/tools/docs/links.yaml` gives every tool its category (a fixed set,
+  in the site's order) and 3 to 5 related tools, each with the reason to go there — a fact of the two tools — in every
+  language the tool's pages are written in (`links.schema.json`). The site builds its related tools, its list of tools
+  by category and its breadcrumbs from it; a page's front matter names no related tools. A new tool needs its entry.
+- **Questions only from what is true.** A page's `## … {#faq}` holds questions (`### …? {#faq.<id>}`) and their
+  answers, which the site turns into its FAQPage. Each answer rests on the tool's code (a limit `{{facts.limits.…}}`, a
+  string of its logic `{{logic:…}}`, such as the scanner's detail of a syntax error), its catalogue (`{{ui:…}}`), a
+  tour or test that proves it, or a standard linked over https (`LINK_HOSTS` of `lib.mjs`: the RFCs, MDN, json.org; no
+  other link out). No number or control name by hand: the check fails on a limit's number written out. A question the
+  sources cannot answer stays off the page.
 - **Checks.** `pnpm tool-docs --check` (schemas, references, captions and the time to read them, a line for every
-  setting, what changed against the lock) and `pnpm doc-markers` without a browser; the tours in the built extension —
+  setting, the questions and the links, what changed against the lock) and `pnpm doc-markers` without a browser; the tours in the built extension —
   `pnpm test:e2e -- --only=tours`, or `pnpm tours [-- --repeat=2] [--accept]`. A tour that breaks fails; a page that
   changed while its tours pass is printed against the lock, and `--accept` takes it after a look.
 - **Films.** `pnpm tool-films [<dist>] [--only=<id>] [--langs=en,ru] [--out=<dir>] [--repeat=2]`

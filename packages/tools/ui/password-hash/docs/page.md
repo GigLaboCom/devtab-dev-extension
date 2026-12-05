@@ -58,5 +58,4 @@ params:
         hex: Hex
         base64: Base64
   limits: [MAX_PASSWORD_BYTES, MAX_SALT_BYTES, MAX_SECRET_BYTES, MAX_HASH_CHARS]
-  related: [hash, password, keys, base64, jwt]
 ---

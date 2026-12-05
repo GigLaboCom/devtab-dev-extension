@@ -24,5 +24,4 @@ params:
         hex: ui:formats.hex
       shot: hex
   limits: [MAX_INPUT, LIVE_INPUT]
-  related: [html-to-jsx, html-preview, url, backslash-escape, base64]
 ---

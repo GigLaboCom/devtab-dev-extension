@@ -31,5 +31,4 @@ params:
         '2': '2'
         '4': '4'
   limits: [MAX_INPUT, LIVE_INPUT, MAX_DEPTH]
-  related: [json, json-query, json-schema, json-csv, json-to-code]
 ---
