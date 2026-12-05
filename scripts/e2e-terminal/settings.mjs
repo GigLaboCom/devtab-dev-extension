@@ -253,12 +253,12 @@ export const runSettingsChecks = async ({
   // Back to the defaults for what runs after.
   await settings.getByRole('spinbutton', { name: 'Font size' }).fill('13');
   await settings.getByRole('combobox', { name: 'Right button' }).click();
-  await settings.getByRole('option', { name: 'Show a menu' }).click();
-  await until(
-    async () =>
-      (await settings.evaluate(() => chrome.storage.local.get('terminalSettings'))).terminalSettings?.fontSize ===
-      undefined,
-  );
+  // Exact: «Copy the selection, otherwise show a menu» holds the same words.
+  await settings.getByRole('option', { name: 'Show a menu', exact: true }).click();
+  await until(async () => {
+    const stored = (await settings.evaluate(() => chrome.storage.local.get('terminalSettings'))).terminalSettings;
+    return stored?.fontSize === undefined && stored?.rightButton === undefined;
+  });
   await term.close();
   await settings.close();
   check('terminal settings: no console error or page error', errors.length === 0, errors.join(' | '));
