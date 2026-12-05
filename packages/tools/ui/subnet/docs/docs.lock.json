@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "subnet",
-  "facts": "0729259b0e1d3e28",
+  "facts": "36f678b8b26cec7d",
   "links": "3e79cfb2b610cc41",
   "tours": {
     "main": {
@@ -61,6 +61,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "a1f0a58d16bd443b",
+          "refs": "0ee940d8a0e0e04d"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
