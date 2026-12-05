@@ -9,6 +9,7 @@ import {
   hash,
   loadTools,
   lockDifferences,
+  literalsIn,
   lockNow,
   mergeFront,
   pageStructure,
@@ -408,6 +409,110 @@ test('what fails, named: a word, a marker, a caption, its time, a setting, a val
     [
       { 'packages/tools/ui/demo/docs/page.md': `${SHARED}Text in the shared file.\n` },
       /holds the shared front matter only/,
+    ],
+  ];
+  for (const [files, expected] of cases) {
+    const problems = await problemsOf(files);
+    assert.ok(
+      problems.some(p => expected.test(p)),
+      `${expected} among ${JSON.stringify(problems)}`,
+    );
+  }
+});
+
+const FAQ = `
+## Questions {#faq}
+
+### Why does it say {{logic:nothing to read}}? {#faq.empty}
+
+The input is empty. JSON is defined by [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).
+
+### How much does it take? {#faq.limit}
+
+Up to {{facts.limits.MAX_INPUT}} characters.
+
+- One item.
+`;
+const LOGIC = {
+  'packages/tools/logic/demo/src/logic.ts':
+    "export const EMPTY = 'nothing to read'; // it's said\nconst at = n => `at ${n} chars`;\n",
+};
+
+test('the strings of a source: whole literals and the fixed parts of a template, comments skipped', () => {
+  assert.deepEqual(
+    literalsIn(
+      [
+        "// don't read 'this'",
+        'const a = \'trailing comma\'; /* or "this" */',
+        'const b = "say \\"hi\\"";',
+        'const c = `nesting deeper than ${MAX} levels`;',
+        "const d = `${x ? 'inner' : `deep ${y}`} end`;",
+      ].join('\n'),
+    ),
+    ['trailing comma', 'say "hi"', 'nesting deeper than', 'levels', 'inner', 'deep', 'end'],
+  );
+});
+
+test('the questions: a section of questions with their answers, links out, a translation that asks the same', async () => {
+  const s = pageStructure(`# T\n${FAQ}`, 1);
+  assert.deepEqual(
+    s.faq.questions.map(q => [q.id, q.question, q.answer.split('\n')[0]]),
+    [
+      [
+        'empty',
+        'Why does it say {{logic:nothing to read}}?',
+        'The input is empty. JSON is defined by [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).',
+      ],
+      ['limit', 'How much does it take?', 'Up to {{facts.limits.MAX_INPUT}} characters.'],
+    ],
+  );
+  assert.deepEqual(s.faq.stray, []);
+  assert.deepEqual(s.links, [{ text: 'RFC 8259', href: 'https://www.rfc-editor.org/rfc/rfc8259', line: 7 }]);
+  assert.deepEqual(
+    await problemsOf({
+      ...LOGIC,
+      'packages/tools/ui/demo/docs/page.en.md': `${PAGE}${FAQ}`,
+      'packages/tools/ui/demo/docs/page.de.md': `${PAGE}${FAQ}`,
+    }),
+    [],
+  );
+  assert.equal(resolveRef('logic:nothing to read', 'de', ctxOf()).value, 'nothing to read');
+});
+
+test('what fails in the questions, the links and the numbers, named', async () => {
+  const page = text => ({ ...LOGIC, 'packages/tools/ui/demo/docs/page.en.md': `${PAGE}${text}` });
+  const cases = [
+    [page(FAQ.replace('{{logic:nothing to read}}', '{{logic:nothing at all}}')), /no string "nothing at all"/],
+    [page(FAQ.replace('How much does it take?', 'How much it takes')), /\{#faq.limit\}: a question ends with "\?"/],
+    [
+      page(FAQ.replace('\nUp to {{facts.limits.MAX_INPUT}} characters.\n\n- One item.\n', '\n')),
+      /\{#faq.limit\}: no answer/,
+    ],
+    [
+      page(FAQ.replace('## Questions {#faq}\n', '## Questions {#faq}\n\nAn introduction.\n')),
+      /holds questions only .*"An introduction."/,
+    ],
+    [
+      page(FAQ.replace('### How much does it take? {#faq.limit}', '### How much does it take?')),
+      /holds questions only .*"### How much/,
+    ],
+    [page(FAQ.replace('## Questions {#faq}', '## Questions')), /unknown marker \{#faq.empty\}/],
+    [page(FAQ.replace('{#faq.limit}', '{#faq.empty}')), /\{#faq.empty\} appears twice/],
+    [
+      page(FAQ.replace('https://www.rfc-editor.org', 'https://example.com')),
+      /link to https:\/\/example.com.*first source/,
+    ],
+    [
+      page(FAQ.replace('https://www.rfc-editor.org', 'http://www.rfc-editor.org')),
+      /link to http:\/\/www.rfc-editor.org/,
+    ],
+    [page(FAQ.replace('{{facts.limits.MAX_INPUT}}', '1,048,576')), /1,048,576 is the limit MAX_INPUT written by hand/],
+    [
+      {
+        ...page(FAQ),
+        'packages/tools/ui/demo/docs/page.de.md': `${PAGE}${FAQ.replace(/\n### How much[\s\S]*$/, '\n')}`,
+      },
+      /the questions are \{#faq.…\} empty; the en page asks empty, limit/,
     ],
   ];
   for (const [files, expected] of cases) {

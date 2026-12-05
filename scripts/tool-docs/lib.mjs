@@ -17,12 +17,22 @@
 //                                     of its LIMITS object: {{facts.limits.LIMITS.maxLines}})
 //   {{facts.defaults.<field>}}        a setting's default, in the words of the page's front matter
 //   {{facts.summary}}  {{facts.title}}
+//   {{logic:<text>}}                  a string of the tool's logic as it is, in English on every page: the detail the
+//                                     shared JSON scanner gives of a syntax error (`trailing comma`), an algorithm's
+//                                     name; it must be a whole string literal (or a whole fixed part of a template
+//                                     literal) of packages/tools/logic/<id>/src or packages/tools/logic/shared
 //   blocks, alone on their line: {{facts.settings}} {{facts.limits}} {{facts.history}} {{facts.newTab}}
 //                                {{facts.shortcut}} {{facts.related}} {{facts.checked}} {{media.demo}} {{media.shot.<name>}}
+//   [words](https://…)                a link out, only to a first source (LINK_HOSTS: the RFCs, MDN, json.org); the site
+//                                     marks it nofollow noopener; a link to another tool is {{tool:<id>}}
 // and markers at the end of a heading or a list item, in Pandoc's attribute manner:
 //   ### <title> {#tour.<tour>}                     a tour's title
 //   1. <caption> {#step.<tour>.<step>}             a step's caption (every step that is not `silent` has one)
 //   - <what it does> {#setting.<field>}            a setting's line in the table {{facts.settings}} builds
+//   ## <heading> {#faq}                            the frequently asked questions, nothing in it but questions:
+//   ### <question>? {#faq.<id>}                    a question, its answer the text under it (the site's FAQPage);
+//                                                  every language asks the source's questions, in its order
+// A number a limit of the tool's logic is, written by hand (`262,144`), fails the check: write {{facts.limits.<NAME>}}.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -53,6 +63,25 @@ export const READING = { charsPerSecond: 15, leadMs: 600 };
  * `titleSuffix`, at most `title` characters together (and about 580 pixels, which only the site measures).
  */
 export const SEO = { title: 60, titleSuffix: ' · DevTab.Dev', description: [120, 160] };
+
+/**
+ * Where a page may link out: first sources only (the owner's rule for the tool pages' questions) — the RFCs, the
+ * specifications, MDN, json.org. Over https, nothing else; a link to another tool is `{{tool:<id>}}`.
+ */
+export const LINK_HOSTS = new Set([
+  'www.rfc-editor.org',
+  'datatracker.ietf.org',
+  'www.iana.org',
+  'developer.mozilla.org',
+  'www.json.org',
+  'ecma-international.org',
+  'tc39.es',
+  'www.w3.org',
+]);
+/** A Markdown link: `[words](address)` (the site reads the same). */
+export const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+/** A limit smaller than this is a word of everyday text ("2 spaces"), not looked for as a number written by hand. */
+const HAND_LIMIT_FROM = 1000;
 
 const PLURAL = new Set(['zero', 'one', 'two', 'few', 'many', 'other']);
 const isPlural = value =>
@@ -184,6 +213,89 @@ ${ids.map((id, i) => `  ${JSON.stringify(id)}: { definition: { ...d${i}, load: u
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+};
+
+/**
+ * The string literals of a TypeScript source, as they read (escapes of quotes and backslashes taken away): whole
+ * literals, and the fixed parts of a template literal between its `${…}`, trimmed. Comments are skipped; a quoted
+ * string ends at its line's end.
+ */
+export const literalsIn = source => {
+  const out = [];
+  const unescape = s => s.replace(/\\(['"`\\])/g, '$1');
+  let i = 0;
+  const n = source.length;
+  /** Code until `}` at depth 0 (a template's `${…}`) or the end. */
+  const code = closeAtBrace => {
+    let depth = 0;
+    while (i < n) {
+      const c = source[i];
+      if (c === '/' && source[i + 1] === '/') {
+        const end = source.indexOf('\n', i);
+        i = end < 0 ? n : end;
+      } else if (c === '/' && source[i + 1] === '*') {
+        const end = source.indexOf('*/', i + 2);
+        i = end < 0 ? n : end + 2;
+      } else if (c === "'" || c === '"') {
+        let j = i + 1;
+        while (j < n && source[j] !== c && source[j] !== '\n') j += source[j] === '\\' ? 2 : 1;
+        if (source[j] === c) out.push(unescape(source.slice(i + 1, j)));
+        i = j + 1;
+      } else if (c === '`') {
+        i++;
+        template();
+      } else if (c === '{') {
+        depth++;
+        i++;
+      } else if (c === '}') {
+        i++;
+        if (depth === 0 && closeAtBrace) return;
+        depth = Math.max(0, depth - 1);
+      } else i++;
+    }
+  };
+  const template = () => {
+    let part = '';
+    while (i < n) {
+      const c = source[i];
+      if (c === '\\') {
+        part += source.slice(i, i + 2);
+        i += 2;
+      } else if (c === '`') {
+        i++;
+        break;
+      } else if (c === '$' && source[i + 1] === '{') {
+        if (part.trim()) out.push(unescape(part).trim());
+        part = '';
+        i += 2;
+        code(true);
+      } else {
+        part += c;
+        i++;
+      }
+    }
+    if (part.trim()) out.push(unescape(part).trim());
+  };
+  code(false);
+  return out;
+};
+
+/** Every string of a tool's logic (`{{logic:…}}`): its own package's sources and the shared ones, tests left out. */
+export const logicStrings = (root, id) => {
+  const under = dir =>
+    existsSync(dir)
+      ? readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+          e.isDirectory()
+            ? e.name === 'node_modules'
+              ? []
+              : under(join(dir, e.name))
+            : /\.ts$/.test(e.name) && !/\.(test|d)\.ts$/.test(e.name)
+              ? [join(dir, e.name)]
+              : [],
+        )
+      : [];
+  const files = [...under(join(root, 'packages/tools/logic', id, 'src')), ...under(join(root, 'packages/tools/logic/shared'))];
+  return new Set(files.flatMap(file => literalsIn(readFileSync(file, 'utf8'))));
 };
 
 /** The kit's catalogues (packages/ui/locales), flattened. */
@@ -336,10 +448,29 @@ const slug = text =>
  */
 export const pageStructure = (body, bodyLine = 1) => {
   const lines = body.split(/\r?\n/);
-  const out = { sections: [], tours: {}, steps: {}, settings: {}, refs: [], unknown: [], repeated: [] };
+  const out = {
+    sections: [],
+    tours: {},
+    steps: {},
+    settings: {},
+    refs: [],
+    unknown: [],
+    repeated: [],
+    faq: null,
+    links: [],
+    texts: [],
+  };
   let section = { key: '_top', line: bodyLine, lines: [] };
-  const close = () =>
+  /** The question being read, its answer's lines. */
+  let question = null;
+  const endQuestion = () => {
+    if (question) out.faq.questions.push({ ...question, answer: question.answer.join('\n').trim() });
+    question = null;
+  };
+  const close = () => {
+    endQuestion();
     out.sections.push({ key: section.key, line: section.line, text: section.lines.join('\n').trim() });
+  };
   let fenced = false;
   let item = null;
   const endItem = () => {
@@ -360,8 +491,11 @@ export const pageStructure = (body, bodyLine = 1) => {
   lines.forEach((raw, i) => {
     const line = bodyLine + i;
     if (/^\s*```/.test(raw)) fenced = !fenced;
-    if (!fenced)
+    if (!fenced) {
       for (const m of raw.matchAll(PLACEHOLDER)) out.refs.push({ ref: m[1], line, alone: raw.trim() === m[0] });
+      for (const m of raw.matchAll(LINK)) out.links.push({ text: m[1], href: m[2], line });
+      out.texts.push({ text: raw, line });
+    }
     const heading = fenced ? null : HEADING.exec(raw);
     if (heading) {
       endItem();
@@ -369,10 +503,26 @@ export const pageStructure = (body, bodyLine = 1) => {
       if (hashes === '##') {
         close();
         section = { key: id ?? slug(text), line, lines: [] };
+        if (id === 'faq') {
+          if (out.faq) out.repeated.push({ marker: id, line });
+          else out.faq = { line, questions: [], stray: [] };
+        }
       }
       const tour = id && /^tour\.([a-z][a-zA-Z0-9]*)$/.exec(id);
+      const asked = id && /^faq\.([a-z][a-z0-9-]*)$/.exec(id);
       if (tour) out.tours[tour[1]] = { title: text, line };
-      else if (id && /^(step|setting)\./.test(id)) out.unknown.push({ marker: id, line });
+      else if (asked && hashes === '###' && section.key === 'faq' && out.faq?.line === section.line) {
+        endQuestion();
+        if (out.faq.questions.some(q => q.id === asked[1])) out.repeated.push({ marker: id, line });
+        question = { id: asked[1], question: text, line, answer: [] };
+      } else if (id && /^(step|setting|faq)\./.test(id)) out.unknown.push({ marker: id, line });
+      else if (section.key === 'faq' && hashes !== '##') {
+        endQuestion();
+        out.faq?.stray.push({ text: raw.trim(), line });
+      }
+    } else if (!fenced && section.key === 'faq' && out.faq) {
+      if (question) question.answer.push(raw);
+      else if (raw.trim() !== '') out.faq.stray.push({ text: raw.trim(), line });
     }
     section.lines.push(raw);
     if (fenced || heading) return;
@@ -412,6 +562,11 @@ export const resolveRef = (ref, code, ctx) => {
     return ctx.titles[m[1]]
       ? { value: ctx.titles[m[1]][code] ?? ctx.titles[m[1]][SOURCE] }
       : { problem: `no tool ${m[1]}` };
+  if ((m = /^logic:(.+)$/s.exec(ref))) {
+    // Checked where the strings are read (checkDocs gives them); elsewhere (a caption, a hash) the words are the text.
+    if (!ctx.strings || ctx.strings.has(m[1])) return { value: m[1] };
+    return { problem: `the tool's logic has no string "${m[1]}" (packages/tools/logic/${ctx.id ?? '<id>'}/src, shared)` };
+  }
   if (ref === 'facts.summary') return { value: ctx.facts.summary[code] ?? ctx.facts.summary[SOURCE] };
   if (ref === 'facts.title') return { value: ctx.facts.title[code] ?? ctx.facts.title[SOURCE] };
   if ((m = /^facts\.limits\.([A-Z][A-Z0-9_]*(?:\.[a-z][A-Za-z0-9]*)?)$/.exec(ref)))
@@ -573,6 +728,8 @@ export const checkDocs = async (root, id, ctx) => {
   }
   const refsUsed = new Set();
   const markers = markersOf(root, id);
+  // The logic's strings, for {{logic:…}}: read here when the caller did not.
+  ctx = { ...ctx, id, strings: ctx.strings ?? logicStrings(root, id) };
 
   // The tours.
   if (tours) {
@@ -720,6 +877,55 @@ export const checkDocs = async (root, id, ctx) => {
     for (const [field, { line }] of Object.entries(structure.settings))
       if (!declared.has(field) || described[field]?.hide)
         say(file, `line ${line}: {#setting.${field}}: no such setting on the page`);
+
+    // The questions: each one a question, with an answer; nothing else in their section; the source's, in its order.
+    const faq = structure.faq;
+    if (faq) {
+      if (faq.questions.length === 0) say(file, `line ${faq.line}: {#faq} holds no question: ### <question>? {#faq.<id>}`);
+      for (const { text, line } of faq.stray)
+        say(file, `line ${line}: the FAQ holds questions only (### <question>? {#faq.<id>} and its answer): "${text}"`);
+      for (const q of faq.questions) {
+        if (!/[?？]$/.test(plainText(q.question, code, refCtx).trim()))
+          say(file, `line ${q.line}: {#faq.${q.id}}: a question ends with "?"`);
+        if (q.answer === '') say(file, `line ${q.line}: {#faq.${q.id}}: no answer under the question`);
+      }
+    }
+    if (code !== SOURCE && pages.pages[SOURCE]) {
+      const ids = s => (s.faq?.questions ?? []).map(q => q.id).join(', ');
+      const source = pageStructure(pages.pages[SOURCE].body, pages.pages[SOURCE].bodyLine);
+      if (ids(structure) !== ids(source))
+        say(file, `the questions are {#faq.…} ${ids(structure) || 'none'}; the ${SOURCE} page asks ${ids(source) || 'none'}`);
+    }
+
+    // Links out: first sources over https only.
+    for (const { href, line } of structure.links) {
+      let url = null;
+      try {
+        url = new URL(href);
+      } catch {
+        // a relative address: not a link out
+      }
+      if (!url || url.protocol !== 'https:' || !LINK_HOSTS.has(url.host))
+        say(
+          file,
+          `line ${line}: link to ${href}: a page links out only to a first source over https (${[...LINK_HOSTS].join(', ')}); ` +
+            'another tool is {{tool:<id>}}',
+        );
+    }
+
+    // A limit's number written by hand: it would not follow the code.
+    const handLimits = Object.entries(ctx.facts.limits)
+      .filter(([, value]) => value >= HAND_LIMIT_FROM)
+      .map(([name, value]) => ({ name, forms: [...new Set([String(value), formatNumber(value, SOURCE), formatNumber(value, code)])] }));
+    for (const { text, line } of structure.texts) {
+      const words = text.replace(PLACEHOLDER, ' ').replace(LINK, ' $1 ').replace(/`[^`]*`/g, ' ');
+      for (const { name, forms } of handLimits)
+        for (const form of forms) {
+          const at = words.indexOf(form);
+          if (at >= 0 && !/\d/.test(words[at - 1] ?? '') && !/\d/.test(words[at + form.length] ?? ''))
+            say(file, `line ${line}: ${form} is the limit ${name} written by hand: {{facts.limits.${name}}}`);
+        }
+    }
     if (typeof front.title === 'string' && `${front.title}${SEO.titleSuffix}`.length > SEO.title)
       say(
         file,
