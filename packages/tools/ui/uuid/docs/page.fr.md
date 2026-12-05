@@ -100,7 +100,7 @@ précédent plus un.
 ### Deux UUID peuvent-ils être identiques ? {#faq.collision}
 
 Un UUID v4 fait 122 bits aléatoires venant de
-[`crypto.getRandomValues`](https://developer.mozilla.org/fr/docs/Web/API/Crypto/getRandomValues) du navigateur, un
+[`crypto.getRandomValues`](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues) du navigateur, un
 générateur cryptographiquement sûr, comme le demande la RFC 9562
 ([section 6.9](https://www.rfc-editor.org/rfc/rfc9562.html#section-6.9)). Une répétition est possible en principe, et la
 RFC demande de peser ce qu’elle coûterait dans votre application

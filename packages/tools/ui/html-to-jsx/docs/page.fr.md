@@ -78,7 +78,7 @@ Ceux dont le nom React diffère, d’après la table de noms de React elle-même
 qu’écrits. Outre les noms :
 
 - Un indicateur comme `disabled` ou `open` est écrit nu, quelle que soit sa valeur : en HTML, c’est sa présence qui
-  compte, donc `disabled="false"` reste désactivé ([MDN](https://developer.mozilla.org/fr/docs/Glossary/Boolean/HTML)).
+  compte, donc `disabled="false"` reste désactivé ([MDN](https://developer.mozilla.org/en-US/docs/Glossary/Boolean/HTML)).
 - Un nombre devient `{2}` dans une propriété que React type comme nombre, comme `colSpan` ou `tabIndex`, seulement
   quand il est écrit comme l’écrit JavaScript ; `007` reste une chaîne.
 - Sur un élément personnalisé, comme `<my-el>`, chaque nom reste tel qu’écrit sauf `class`.
@@ -86,7 +86,7 @@ qu’écrits. Outre les noms :
 
 ### Comment convertit-il l’attribut style ? {#faq.style}
 
-`style="…"` ([MDN](https://developer.mozilla.org/fr/docs/Web/HTML/Reference/Global_attributes/style)) devient un objet :
+`style="…"` ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/style)) devient un objet :
 `margin-top` devient `marginTop`, `-webkit-line-clamp` `WebkitLineClamp`, `-ms-flex` `msFlex`, et une propriété
 personnalisée comme `--gap` reste une clé entre guillemets. Les valeurs restent des chaînes, telles qu’écrites, sauf `0`
 et les nombres dans les propriétés où React n’ajoute pas d’unité, comme `opacity`, `zIndex` ou `lineHeight`. Un
@@ -97,7 +97,7 @@ dit {{ui:notes.important}}
 ### Pourquoi chaque balise vide se termine-t-elle par /> ? {#faq.self-closing}
 
 JSX ferme chaque élément. Un élément vide comme `<br>`, `<img>` ou `<input>`
-([MDN](https://developer.mozilla.org/fr/docs/Glossary/Void_element)) devient `<br />`, et tout élément sans enfants est
+([MDN](https://developer.mozilla.org/en-US/docs/Glossary/Void_element)) devient `<br />`, et tout élément sans enfants est
 écrit de la même façon : `<div></div>` devient `<div />`.
 
 ### Pourquoi value est-il devenu defaultValue ? {#faq.default-value}
@@ -143,7 +143,7 @@ nom est laissé de côté avec son contenu gardé, et une note le nomme.
 ### Le HTML collé exécute-t-il ou charge-t-il quelque chose ? {#faq.safe}
 
 Non. L’outil analyse le balisage avec le `DOMParser` du navigateur dans un document qui n’est jamais montré
-([MDN](https://developer.mozilla.org/fr/docs/Web/API/DOMParser/parseFromString)) : ses scripts et ses gestionnaires ne
+([MDN](https://developer.mozilla.org/en-US/docs/Web/API/DOMParser/parseFromString)) : ses scripts et ses gestionnaires ne
 s’exécutent pas, et ses images, cadres, fichiers liés et `url()` dans les styles ne sont pas récupérés — les tests
 navigateur de l’outil vérifient qu’aucune requête n’est faite. Le code de l’outil lui-même ne fait aucune requête
 réseau : il fonctionne donc hors ligne. Avec Pro, l’historique garde le HTML et le JSX dans ce navigateur, en clair : un

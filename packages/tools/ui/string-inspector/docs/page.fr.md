@@ -78,7 +78,7 @@ jusqu’à {{facts.limits.MAX_INPUT}} unités de code.
 Ils comptent des choses différentes, et l’outil donne chacune. {{ui:summary.graphemes}} sont ce qu’un lecteur voit comme
 un seul caractère ([UAX #29, grapheme clusters](https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries)).
 {{ui:summary.codePoints}} sont les caractères Unicode. {{ui:summary.utf16Units}} sont ce que donne
-[`String.length`](https://developer.mozilla.org/fr/docs/Web/JavaScript/Reference/Global_Objects/String/length) en
+[`String.length`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length) en
 JavaScript. Un pouce levé 👍 fait 1 caractère, 1 point de code et 2 unités de code UTF-16. Avec une teinte de peau 👍🏽,
 c’est toujours 1 caractère, mais 2 points de code et 4 unités de code. `é` écrit comme `e` suivi d’un accent combinant
 fait 1 caractère et 2 points de code.

@@ -94,7 +94,7 @@ choisissez, et écrit dans {{ui:options.markup}} les lignes HTML ou de manifeste
 ### Quels formats peut-il lire et écrire ? {#faq.formats}
 
 Il lit PNG, JPEG, WebP, GIF, BMP, ICO, AVIF et SVG, et écrit PNG, JPEG et WebP ; {{ui:options.icons}} écrit aussi
-favicon.ico ([MDN : types de fichiers image](https://developer.mozilla.org/fr/docs/Web/Media/Guides/Formats/Image_types)).
+favicon.ico ([MDN : types de fichiers image](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types)).
 Le type est lu d’après les premiers octets du fichier, pas d’après son nom : des octets JPEG dans un fichier nommé .png
 sont lus comme du JPEG. HEIC et TIFF sont reconnus et refusés par leur nom, car Chrome ne peut pas les décoder. Tout
 autre cas : {{ui:says.notAnImage}}
@@ -111,7 +111,7 @@ autre cas : {{ui:says.notAnImage}}
 ### La conversion en JPEG garde-t-elle la transparence ? {#faq.transparency}
 
 Non : JPEG n’a pas de canal alpha
-([MDN : JPEG](https://developer.mozilla.org/fr/docs/Web/Media/Guides/Formats/Image_types#jpeg_joint_photographic_experts_group_image)).
+([MDN : JPEG](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types#jpeg_joint_photographic_experts_group_image)).
 L’outil dit {{ui:says.jpegAlpha}} La couleur est {{ui:options.background}}, {{facts.defaults.background}} (blanc) par
 défaut. PNG et WebP gardent la transparence, WebP avec perte aussi.
 
@@ -121,7 +121,7 @@ PNG est sans perte, et WebP avec {{ui:options.lossless}} aussi : les pixels d’
 comme ils ont été décodés. JPEG et WebP avec perte échangent du détail contre de la taille selon {{ui:options.quality}},
 de {{facts.limits.MIN_QUALITY}} à {{facts.limits.MAX_QUALITY}} : {{facts.defaults.jpegQuality}} par défaut pour JPEG et
 {{facts.defaults.webpQuality}} pour WebP, chacune gardée à part. Le nombre va à l’encodeur de Chrome comme une fraction
-de un ([MDN : convertToBlob](https://developer.mozilla.org/fr/docs/Web/API/OffscreenCanvas/convertToBlob)). Avec
+de un ([MDN : convertToBlob](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas/convertToBlob)). Avec
 {{ui:options.lossless}} activé, {{ui:options.quality}} est désactivé.
 
 ### Supprime-t-il les données EXIF et la position GPS ? {#faq.metadata}
@@ -157,7 +157,7 @@ favicon.ico avec les tailles que vous cochez, de 16 à 256 pixels, ses images é
 apple-touch-icon.png de 180 pixels, rempli avec {{ui:options.background}} ; {{ui:iconSets.extension}} crée icon16.png,
 icon32.png, icon48.png et icon128.png ; {{ui:iconSets.pwa}} crée icon-192.png et icon-512.png. {{ui:options.markup}}
 donne les lignes `<link rel="icon">`
-([MDN : rel](https://developer.mozilla.org/fr/docs/Web/HTML/Reference/Attributes/rel)) et les `icons` du manifeste d’une
+([MDN : rel](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel)) et les `icons` du manifeste d’une
 extension ou d’une application web ([W3C Web Application Manifest](https://www.w3.org/TR/appmanifest/)).
 À partir d’une source qui n’est pas carrée : {{ui:says.notSquare}}
 

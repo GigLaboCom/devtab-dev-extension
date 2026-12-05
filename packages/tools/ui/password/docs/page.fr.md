@@ -85,7 +85,7 @@ mots, plus facile à retenir et à saisir.
 ### Peut-on créer un mot de passe ici sans risque ? {#faq.safe}
 
 Le mot de passe est créé dans l’onglet du navigateur avec le générateur aléatoire cryptographique du navigateur
-([`crypto.getRandomValues`](https://developer.mozilla.org/fr/docs/Web/API/Crypto/getRandomValues)), et le code de l’outil
+([`crypto.getRandomValues`](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues)), et le code de l’outil
 ne fait aucune requête réseau : il fonctionne donc hors ligne. Chaque caractère ou mot est tiré par échantillonnage avec
 rejet : chacun est également probable, sans biais vers le début d’un jeu. Avec Pro, l’historique ne garde les mots de
 passe que chiffrés par un mot de passe principal, et jamais en clair.

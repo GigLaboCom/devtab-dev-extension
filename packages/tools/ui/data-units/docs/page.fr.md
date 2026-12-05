@@ -83,7 +83,7 @@ façon dont des programmes comme dd, Kubernetes, la JVM et Redis lisent les suff
 ### Quelle différence entre Mo et Mio ? {#faq.mib}
 
 ko, Mo et Go portent les préfixes SI kilo, méga et giga, qui sont des puissances de 1 000
-([préfixes SI](https://www.bipm.org/fr/measurement-units/si-prefixes)) : 1 Mo font 1 000 000 octets. Kio, Mio et Gio sont
+([préfixes SI](https://www.bipm.org/en/measurement-units/si-prefixes)) : 1 Mo font 1 000 000 octets. Kio, Mio et Gio sont
 les préfixes binaires de l’IEC, des puissances de 1 024 : 1 Mio font 1 048 576 octets. KB, MB et GB servent aussi pour
 des puissances de 1 024, Windows entre autres, l’outil les lit donc selon {{ui:options.reading}}, {{facts.defaults.reading}}
 par défaut, et la ligne sous le champ dit ce que donne l’autre lecture : `250 MB` font 250 000 000 octets, ou

@@ -74,11 +74,11 @@ instant après la fin de la saisie. L’outil accepte jusqu’à {{facts.limits.
 Oui : l’outil est fait pour montrer du HTML auquel vous ne faites pas confiance. Trois couches le séparent de votre
 navigateur. D’abord l’outil contrôle le HTML et retire les scripts, les gestionnaires d’événements, les cadres et les
 objets, et tout attribut qui chargerait ou enverrait quelque chose. Ensuite l’aperçu est une
-[iframe avec sandbox](https://developer.mozilla.org/fr/docs/Web/HTML/Reference/Elements/iframe#sandbox) qui n’autorise
+[iframe avec sandbox](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox) qui n’autorise
 que `allow-same-origin`, pour que la page puisse y mettre le HTML contrôlé, et `allow-popups` avec
 `allow-popups-to-escape-sandbox`, pour qu’un lien s’ouvre dans un onglet normal. Sans `allow-scripts`, rien dans le
 cadre ne s’exécute ; sans `allow-forms`, aucun formulaire n’est envoyé. Enfin, le cadre a sa propre
-[politique de sécurité du contenu](https://developer.mozilla.org/fr/docs/Web/HTTP/Reference/Headers/Content-Security-Policy),
+[politique de sécurité du contenu](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy),
 `default-src 'none'` : aucun script, feuille de style, image, police, média, cadre ni connexion ne peut se charger. Même
 si quelque chose passait entre les mailles du contrôle, cela ne pourrait ni s’exécuter ni se charger. Le HTML n’est
 jamais envoyé ailleurs, et l’outil fonctionne hors ligne. Avec Pro, l’historique garde en clair le HTML que vous avez

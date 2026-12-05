@@ -83,7 +83,7 @@ instant après la fin de la saisie. L’outil accepte jusqu’à {{facts.limits.
 
 {{ui:options.encode}} remplace toujours `&` par `&amp;`, `<` par `&lt;`, `>` par `&gt;`, `"` par `&quot;` et `'` par
 `&#39;` : `<` ouvre une balise, `&` ouvre une référence, et les guillemets terminent la valeur d’un attribut
-([MDN : référence de caractère](https://developer.mozilla.org/fr/docs/Glossary/Character_reference)). Tout autre
+([MDN : référence de caractère](https://developer.mozilla.org/en-US/docs/Glossary/Character_reference)). Tout autre
 caractère reste tel quel. Avec {{ui:scopes.nonAscii}}, chaque caractère hors ASCII devient aussi un nombre, pour une
 page ou un e-mail qui doit rester en ASCII pur ; les caractères de contrôle U+0080–U+009F restent tels quels, et une
 note les compte, car HTML n’a pas de référence pour eux.
@@ -125,7 +125,7 @@ références, l’outil dit {{ui:notes.encodedAgain}}
 
 Seulement la façon d’écrire le nombre : `é` donne `&#233;` en {{ui:formats.decimal}} et `&#xE9;` en {{ui:formats.hex}},
 sans zéros initiaux et avec des lettres majuscules. Les deux désignent le même caractère
-([MDN : référence de caractère](https://developer.mozilla.org/fr/docs/Glossary/Character_reference)). Un caractère hors
+([MDN : référence de caractère](https://developer.mozilla.org/en-US/docs/Glossary/Character_reference)). Un caractère hors
 du plan multilingue de base, comme un emoji, est une seule référence, jamais deux moitiés d’une paire de substituts.
 
 ### Pourquoi `&#150;` se décode-t-il en tiret ? {#faq.c1}
