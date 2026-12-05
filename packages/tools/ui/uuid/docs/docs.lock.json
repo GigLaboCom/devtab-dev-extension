@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "uuid",
-  "facts": "72f8d82c2c80ed86",
+  "facts": "074beb9b0f01742b",
   "links": "c0c3ff83e6845092",
   "tours": {
     "main": {
@@ -50,6 +50,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "37b6d909ff4f6daa",
+          "refs": "2c261de779dc51ec"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
