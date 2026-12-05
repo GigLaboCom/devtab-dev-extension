@@ -13,14 +13,26 @@
  *                    exited while its terminal was closed always keeps its line
  *   ClosePolicy      what closing a pane or a tab does to its sessions (./policies.ts): `settingWithPro` — the
  *                    setting `whenClosed` where the edition keeps sessions (`terminalKeepOnClose`), `end` where not
+ *   TerminalLayoutStore  where the layout between visits is kept (./layout/store.ts): `chromeStorageLayouts` —
+ *                    chrome.storage.local, `terminalLayouts`
+ *   WorkspaceHolders which workspaces the open terminal pages hold (./layout/holders.ts): `pageLocks` — a Web Lock per
+ *                    workspace, held while its page lives
+ *   RestorePolicy    what of a stored layout comes back (./layout/restore.ts): `layoutAndLiveSessions` — the layout,
+ *                    the sessions the companion still has attached again, a gone one's line «no longer running»
  *
  * `offered` is whether this build offers the terminal at all: whether it is paid or free is the owner's question, and
  * this is its one condition — every edition until he decides.
  */
 import { companionTerminal } from './backend/companion';
+import { pageLocks } from './layout/holders';
+import { layoutAndLiveSessions } from './layout/restore';
+import { chromeStorageLayouts } from './layout/store';
 import { closeOnCleanExit, settingWithPro } from './policies';
 import type { CompanionConnection } from '../projects/connection';
 import type { TerminalBackend } from './backend/types';
+import type { WorkspaceHolders } from './layout/holders';
+import type { RestorePolicy } from './layout/restore';
+import type { TerminalLayoutStore } from './layout/store';
 import type { ClosePolicy, ShellExitPolicy } from './policies';
 
 /** Seam `TerminalStandIn`. */
@@ -32,6 +44,9 @@ export interface TerminalBehaviors {
   standIn: TerminalStandIn;
   shellExit: ShellExitPolicy;
   closePolicy: ClosePolicy;
+  layouts: TerminalLayoutStore;
+  holders: WorkspaceHolders;
+  restore: RestorePolicy;
 }
 
 export const terminalBehaviors: TerminalBehaviors = {
@@ -40,4 +55,7 @@ export const terminalBehaviors: TerminalBehaviors = {
   standIn: 'explain',
   shellExit: closeOnCleanExit,
   closePolicy: settingWithPro,
+  layouts: chromeStorageLayouts,
+  holders: pageLocks,
+  restore: layoutAndLiveSessions,
 };

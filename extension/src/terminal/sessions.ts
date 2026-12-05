@@ -14,7 +14,8 @@
  * edition's `terminalKeepOnClose` (keep — Pro: the session lives on without a view and can be reopened; end — with the
  * question when a program runs and `confirmClose` is on, ./closing.ts). The Chrome tab closing never ends a session.
  * A stream cut by a lost connection is attached again from where the pane was fed once the connection is back; a
- * session the companion no longer has is the pane's «no longer running» line.
+ * session the companion no longer has is the pane's «no longer running» line. A layout brought back (./layout/) gives
+ * its panes their sessions here (`restore`): attached from the oldest byte kept, never opened.
  *
  * Everything it touches comes in `SessionsDeps` (the module, the backend, the clock, the timers, the task), so a test
  * gives fakes and counts.
@@ -40,6 +41,7 @@ import type {
   TerminalState,
 } from './backend/types';
 import type { CloseQuestion } from './closing';
+import type { PaneRestore } from './layout/restore';
 import type { ClosePolicy, ShellExitPolicy } from './policies';
 import type { PumpModule, Timers } from './pump';
 import type { ClosedStack } from './reopen';
@@ -128,6 +130,12 @@ export interface PaneSessions {
   refuse(pane: number): void;
   /** A pane without a session gets a shell (it waited for a session to watch, and the terminal is allowed now). */
   adopt(pane: number): void;
+  /**
+   * The panes of a layout brought back (the module has them, without `pane-opened`): a session the companion has is
+   * attached from the oldest byte it keeps, a gone one is the pane's «no longer running» line, a pane without one gets
+   * what a new pane gets once the module has measured it.
+   */
+  restore(panes: readonly PaneRestore[]): void;
   end(session: string): Promise<void>;
   /** The sessions the companion has that no pane of this workspace shows (worth showing: running or exited with a code). */
   withoutView(): TerminalSession[];
@@ -156,6 +164,8 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
   const grids = new Map<number, { columns: number; lines: number }>();
   /** Panes whose shell is being opened. */
   const opening = new Set<number>();
+  /** Panes of a layout brought back without a session: what a new pane gets, once their grid is known. */
+  const waiting = new Set<number>();
   /** What the page's own closings do once the pane is closed. */
   const closings = new Map<number, Closing>();
   let attempts = 0;
@@ -482,9 +492,17 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     });
   };
 
+  /** A new pane's due: a shell while the terminal is allowed, the choice of a session while it only watches. */
+  const fresh = (pane: number, start: TerminalStart): void => {
+    const position = deps.position();
+    if (position === 'allow') openShell(pane, start);
+    else if (position === 'watch') deps.choose(pane);
+  };
+
   const paneClosed = (pane: number): void => {
     panes.delete(pane);
     grids.delete(pane);
+    waiting.delete(pane);
     resizer.forget(pane);
     const closing = closings.get(pane);
     closings.delete(pane);
@@ -611,21 +629,21 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
           const { pane, columns, lines, start } = event.detail;
           panes.add(pane);
           grids.set(pane, { columns, lines });
+          waiting.delete(pane);
           const bound = bindings.get(pane);
           if (bound) {
             // A pane the page gave a session itself (reopened, opened from the list): its size, if it leads.
             leadSize(bound, sessionOf(bound.session) ?? null);
             return;
           }
-          const position = deps.position();
-          if (position === 'allow') openShell(pane, startOf(start));
-          else if (position === 'watch') deps.choose(pane);
+          fresh(pane, startOf(start));
           return;
         }
         case 'pane-resize': {
           const { pane, columns, lines } = event.detail;
           grids.set(pane, { columns, lines });
           if (bindings.has(pane)) resizer.change(pane, columns, lines);
+          else if (waiting.delete(pane)) fresh(pane, { kind: 'home' });
           return;
         }
         case 'pane-closed':
@@ -733,6 +751,46 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     adopt(pane) {
       if (bindings.has(pane) || !panes.has(pane) || deps.position() !== 'allow') return;
       openShell(pane, { kind: 'home' });
+    },
+    restore(restored) {
+      for (const item of restored) {
+        if (bindings.has(item.pane)) continue;
+        panes.add(item.pane);
+        switch (item.kind) {
+          case 'attach':
+            bindPane(item.pane, item.session.session, {
+              origin: item.session.origin,
+              title: item.title || item.session.title,
+              exitedWhileClosed: item.session.state === 'exited',
+            });
+            break;
+          case 'gone': {
+            // No stream: the pane keeps the layout's title and the line; Enter there opens a new shell.
+            const binding: Binding = {
+              pane: item.pane,
+              session: item.session,
+              origin: 'page',
+              title: item.title ?? '',
+              attachment: null,
+              handle: null,
+              input: true,
+              lead: false,
+              from: null,
+              ended: null,
+              exitedWhileClosed: false,
+              lost: false,
+              attempt: ++attempts,
+            };
+            bindings.set(item.pane, binding);
+            bind(binding);
+            showEnded(binding, SESSION_GONE_LINE);
+            break;
+          }
+          case 'fresh':
+            if (grids.has(item.pane)) fresh(item.pane, { kind: 'home' });
+            else waiting.add(item.pane);
+        }
+      }
     },
     async end(session) {
       if (deps.position() !== 'allow') return;

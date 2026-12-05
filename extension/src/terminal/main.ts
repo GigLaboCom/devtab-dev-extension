@@ -6,11 +6,14 @@
  * `terminalLastSeen`, the panes' sessions and the keyboard); opened by its address it is the same page with no section
  * to speak to. The module's events go to the section and on the window for the page's parts (`moduleEvents.ts`); the
  * words the module draws come in the page's language (`moduleTexts`). The terminal settings (./settings.ts) and the
- * shortcuts' registry are followed here and handed to the section. The clipboard comes with a later step.
+ * shortcuts' registry are followed here and handed to the section, with the layout between visits (the composition
+ * root's store, holders and restore policy) and whether the line about the sessions' lifetime was closed. The
+ * clipboard comes with a later step.
  */
 import './terminal.css';
 import { terminalBehaviors } from './behaviors';
 import { terminalConnection } from './connection';
+import { toldLifetime } from './layout/told';
 import { passOnModuleEvent } from './moduleEvents';
 import { FALLBACK_PALETTE, paletteFor } from './palette';
 import { closedStack } from './reopen';
@@ -166,6 +169,16 @@ void language
       closed: closedStack(sessionStorage),
       shellExit: terminalBehaviors.shellExit,
       closePolicy: terminalBehaviors.closePolicy,
+      layout: {
+        store: terminalBehaviors.layouts,
+        holders: terminalBehaviors.holders,
+        policy: terminalBehaviors.restore,
+      },
+      toldLifetime: toldLifetime({
+        area: chrome.storage.local,
+        onChanged: chrome.storage.onChanged,
+        warn: (what, error) => debug.warn(what, error),
+      }),
       warn: (what, error) => debug.warn(what, error),
     });
   })

@@ -13,11 +13,19 @@
  * the strip and the list of sessions without a view and, while it only watches, the choice of a new pane's session
  * (./withoutView.tsx), the question before sessions end (./closing.ts), and a line of its own for what the module
  * cannot draw (a Pro notice). An empty workspace shows «New terminal». The settings (./settings.ts) reach the module as
- * they change. Everything it touches comes in `SectionDeps`, so a test gives fakes.
+ * they change.
+ *
+ * The layout between visits (./layout/): the page holds its Chrome tab's workspace from the start; when the workspace
+ * is first shown its layout comes back before the module's first events reach the sessions (they wait), and from then
+ * on it is kept as it changes; the layout's lines go over the workspace (./layout/lines.tsx). Everything it touches
+ * comes in `SectionDeps`, so a test gives fakes.
  */
 import { dialogQuestion, guardUnload } from './closing';
 import { startKeyboard } from './keyboard';
 import { runTerminalAction } from './keys/run';
+import { renewWorkspace, tabWorkspace } from './layout/holders';
+import { LayoutLines } from './layout/lines';
+import { startLayoutMemory } from './layout/memory';
 import { channelTask } from './pump';
 import { closedStack } from './reopen';
 import { followSection, lastSeenOf, WORKSPACE_KINDS } from './sectionState';
@@ -38,6 +46,12 @@ import type { FromTerminal, TerminalLastSeen } from '../shared/terminalProtocol'
 import type { TerminalBackend, TerminalBackground, TerminalSession } from './backend/types';
 import type { CloseQuestion } from './closing';
 import type { TerminalKeyboard } from './keyboard';
+import type { WorkspaceHolders } from './layout/holders';
+import type { LayoutLine } from './layout/lines';
+import type { LayoutMemory, Restored } from './layout/memory';
+import type { RestorePolicy } from './layout/restore';
+import type { TerminalLayoutStore } from './layout/store';
+import type { ToldLifetime } from './layout/told';
 import type { ClosePolicy, ShellExitPolicy } from './policies';
 import type { Timers } from './pump';
 import type { ClosedStack } from './reopen';
@@ -45,7 +59,7 @@ import type { SectionFollower, SectionState } from './sectionState';
 import type { PaneSessions, SessionsModule, SessionsProFeature } from './sessions';
 import type { TerminalSettings } from './settings';
 import type { SectionActions } from './standIn';
-import type { ModuleEvent, OptionsUpdate } from '@extension/terminal-wasm';
+import type { ModuleEvent, ModuleLayout, OptionsUpdate } from '@extension/terminal-wasm';
 import type { ReactElement, ReactNode } from 'react';
 
 /** A line of the page over the workspace stays this long (as the module's NOTICE_MS). */
@@ -61,6 +75,15 @@ export interface SwitchInPage {
 export interface SectionModule extends SessionsModule {
   paneModes(pane: number): number;
   setOptions(update: OptionsUpdate): void;
+  layoutLoad(layout: ModuleLayout): { panes: number[] };
+  layoutDump(): ModuleLayout;
+}
+
+/** The layout between visits: where it is kept, which workspaces open pages hold, what comes back (./layout/). */
+export interface SectionLayout {
+  store: TerminalLayoutStore;
+  holders: WorkspaceHolders;
+  policy: RestorePolicy;
 }
 
 /** What the terminal takes of the edition in force (read at each use). */
@@ -116,6 +139,14 @@ export interface SectionDeps {
   background?: () => TerminalBackground;
   shellExit?: ShellExitPolicy;
   closePolicy?: ClosePolicy;
+  /** The layout between visits; none kept when absent. */
+  layout?: SectionLayout;
+  /** The Chrome tab's sessionStorage: its workspace (`terminalWorkspace`); the window's when absent. */
+  tabStorage?: Pick<Storage, 'getItem' | 'setItem'>;
+  /** Whether the line about the sessions' lifetime was closed; the line is not shown when absent. */
+  toldLifetime?: ToldLifetime;
+  /** The wall clock (a layout's `savedMs`). */
+  clock?: () => number;
   /** The page's clock, its timers and its tasks (a test's fakes). */
   now?: () => number;
   timers?: Timers;
@@ -142,7 +173,11 @@ interface PageView {
   /** Panes of `watch` waiting for their session, the first one asked. */
   choosing: readonly number[];
   line: { content: ReactNode; id: number } | null;
+  /** The layout's lines of this visit, until closed (the lifetime's line follows `toldLifetime`). */
+  layoutLines: readonly LayoutLine[];
 }
+
+const NEVER_TOLD: ToldLifetime = { current: () => true, subscribe: () => () => undefined, dismiss: () => undefined };
 
 const PRO_LINES: Readonly<Record<SessionsProFeature, ReactNode>> = {
   terminalKeepOnClose: <ProNotice feature="terminalKeepOnClose" place="terminal" />,
@@ -183,27 +218,39 @@ const Root = ({
   follower,
   switchInPage,
   view,
+  told,
+  freeWords,
   actions,
   pageActions,
 }: {
   follower: SectionFollower;
   switchInPage: SwitchInPage;
   view: Store<PageView>;
+  told: ToldLifetime;
+  /** The edition leaves bringing a closed tab back out: the free edition's words of the lifetime. */
+  freeWords: () => boolean;
   actions: SectionActions;
   pageActions: {
     toggle(open: boolean): void;
     open(session: TerminalSession, pane?: number): void;
     end(session: string): void;
     refuse(pane: number): void;
+    dismiss(kind: LayoutLine['kind']): void;
   };
 }): ReactElement | null => {
   const state = useSyncExternalStore(follower.subscribe, follower.current);
   const pro = useSyncExternalStore(switchInPage.subscribe, switchInPage.current);
   const page = useSyncExternalStore(view.subscribe, view.current);
+  const toldNow = useSyncExternalStore(told.subscribe, told.current);
   const workspace = state.kind === 'allow' || state.kind === 'watch';
+  const lines: LayoutLine[] = [
+    ...(toldNow === false ? [{ kind: 'lifetime', free: freeWords() } as const] : []),
+    ...page.layoutLines,
+  ];
   return (
     <>
       <SectionView state={state} switchInPage={pro} workspaceEmpty={page.workspaceEmpty} actions={actions} />
+      {workspace && <LayoutLines lines={lines} onDismiss={pageActions.dismiss} />}
       {workspace && (
         <WithoutView
           sessions={page.withoutView}
@@ -234,13 +281,24 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     setTimeout: (run, ms) => deps.win.setTimeout(run, ms),
     clearTimeout: timer => deps.win.clearTimeout(timer as number),
   };
-  const view = storeOf<PageView>({ workspaceEmpty: false, withoutView: [], listOpen: false, choosing: [], line: null });
+  const view = storeOf<PageView>({
+    workspaceEmpty: false,
+    withoutView: [],
+    listOpen: false,
+    choosing: [],
+    line: null,
+    layoutLines: [],
+  });
   let keys: readonly KeyChord[] = [];
   let module: SectionModule | null = null;
   let loading: Promise<SectionModule> | null = null;
-  /** The module's events from before the workspace started, in order. */
+  /** The module's events from before the workspace started (and while its layout comes back), in order. */
   const early: ModuleEvent[] = [];
   let sessions: PaneSessions | null = null;
+  let memory: LayoutMemory | null = null;
+  /** The layout is coming back: the module's events wait. */
+  let restoring = false;
+  let releaseWorkspace: (() => void) | null = null;
   let keyboard: TerminalKeyboard | null = null;
   let question: CloseQuestion | null = null;
   /** The tab the address names (1-based), selected once the module is there. */
@@ -256,6 +314,30 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
 
   const positionOf = (state: SectionState = follower.current()): 'allow' | 'watch' | null =>
     state.kind === 'allow' || state.kind === 'watch' ? state.kind : null;
+
+  /** The Chrome tab's workspace, held while the page lives (a duplicated tab, whose id another page holds, takes a new one). */
+  const workspace = ((layout: SectionLayout | undefined): Promise<string> | null => {
+    if (!layout) return null;
+    const storage = deps.tabStorage ?? deps.win.sessionStorage;
+    const hold = async (id: string): Promise<boolean> => {
+      const release = await layout.holders.hold(id);
+      if (disposed) release?.();
+      else releaseWorkspace = release;
+      return release !== null;
+    };
+    const first = tabWorkspace(storage);
+    return hold(first)
+      .then(async held => {
+        if (held || disposed) return first;
+        const next = renewWorkspace(storage);
+        await hold(next);
+        return next;
+      })
+      .catch(error => {
+        warn('hold the workspace', error);
+        return first;
+      });
+  })(deps.layout);
 
   const selectTab = (): void => {
     if (!module || wantedTab === null) return;
@@ -281,6 +363,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       warn('read the workspace', error);
     }
     view.set({ workspaceEmpty: empty, withoutView: sessions?.withoutView() ?? [] });
+    memory?.changed();
   };
 
   /** A line over the workspace: a sentence through the module, anything else (a Pro notice) in the page's DOM. */
@@ -426,12 +509,65 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       endedKey: (pane, key) => sessions?.endedKey(pane, key) ?? false,
       warn,
     });
+    if (deps.layout && workspace)
+      memory = startLayoutMemory({
+        module: loaded,
+        sessions,
+        backend: deps.backend,
+        store: deps.layout.store,
+        policy: deps.layout.policy,
+        workspace,
+        position: () => positionOf(),
+        edition: () => deps.edition.current(),
+        clock: deps.clock ?? (() => Date.now()),
+        timers,
+        warn,
+      });
+    // The page goes: a change still waiting for its pause is written now.
+    const onPageHide = (): void => memory?.flush();
+    deps.win.addEventListener('pagehide', onPageHide);
+    undo.push(() => deps.win.removeEventListener('pagehide', onPageHide));
     undo.push(guardUnload(deps.win, () => sessions?.guarded() ?? false));
     undo.push(settings.subscribe(applySettings));
     const onVisibility = (): void => void sessions?.refresh();
     deps.win.document.addEventListener('visibilitychange', onVisibility);
     undo.push(() => deps.win.document.removeEventListener('visibilitychange', onVisibility));
     applySettings();
+    follow();
+  };
+
+  /** The workspace's tab, told to the section when it is not the one told last. */
+  const tellTab = (): void => {
+    if (!module) return;
+    try {
+      const tab = module.state().activeTab + 1;
+      if (tab !== toldTab) {
+        toldTab = tab;
+        deps.post({ type: 'terminal/route', tab });
+      }
+    } catch (error) {
+      warn('read the workspace', error);
+    }
+  };
+
+  /**
+   * The layout came back (or none did): its lines, the tab the address names, then the module's events that waited —
+   * a first pane's `pane-opened` the layout closed is dropped (no shell for a pane that is gone).
+   */
+  const restored = (outcome: Restored | null): void => {
+    restoring = false;
+    if (disposed || !module) return;
+    const lines: LayoutLine[] = [];
+    if (outcome?.from === 'detached') lines.push({ kind: 'restored' });
+    if (outcome?.closedTab) lines.push({ kind: 'closed-tab', ended: outcome.closedTab.ended });
+    if (lines.length > 0) view.set({ layoutLines: lines });
+    const loaded = outcome?.panes ? new Set(outcome.panes) : null;
+    const waited = early
+      .splice(0)
+      .filter(event => !(loaded && event.name === 'pane-opened' && !loaded.has(event.detail.pane)));
+    selectTab();
+    for (const event of waited) onModuleEvent(event);
+    tellTab();
     follow();
   };
 
@@ -451,8 +587,15 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
             warn('read the workspace', error);
           }
           startWorkspace(loaded);
-          selectTab();
-          for (const event of early.splice(0)) onModuleEvent(event);
+          if (!memory) {
+            restored(null);
+            return;
+          }
+          restoring = true;
+          memory.restore().then(restored, error => {
+            warn('bring the layout back', error);
+            restored(null);
+          });
         },
         error => warn('start the terminal module', error),
       );
@@ -505,6 +648,10 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     refuse: (pane: number) => {
       view.set({ choosing: view.current().choosing.filter(p => p !== pane) });
       sessions?.refuse(pane);
+    },
+    dismiss: (kind: LayoutLine['kind']) => {
+      if (kind === 'lifetime') deps.toldLifetime?.dismiss();
+      else view.set({ layoutLines: view.current().layoutLines.filter(line => line.kind !== kind) });
     },
   };
 
@@ -559,6 +706,8 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       follower={follower}
       switchInPage={deps.switchInPage}
       view={view}
+      told={deps.toldLifetime ?? NEVER_TOLD}
+      freeWords={() => !deps.edition.current().terminalRestoreAfterClose}
       actions={actions}
       pageActions={pageActions}
     />,
@@ -566,28 +715,21 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
 
   const onModuleEvent = (event: ModuleEvent): void => {
     if (disposed) return;
-    // What the module says before the workspace is started (its first pane measured early) waits for it.
-    if (!module || !sessions) {
+    // What the module says before the workspace is started (its first pane measured early), and while its layout
+    // comes back, waits for it.
+    if (!module || !sessions || restoring) {
       early.push(event);
       return;
     }
     sessions.onModuleEvent(event);
+    memory?.onModuleEvent(event);
     if (event.name === 'pane-closed') {
       const { pane } = event.detail;
       if (view.current().choosing.includes(pane))
         view.set({ choosing: view.current().choosing.filter(p => p !== pane) });
     }
     if (event.name === 'layout-changed' || event.name === 'pane-closed' || event.name === 'pane-opened') follow();
-    if (event.name !== 'layout-changed' && event.name !== 'ready') return;
-    try {
-      const tab = module.state().activeTab + 1;
-      if (tab !== toldTab) {
-        toldTab = tab;
-        deps.post({ type: 'terminal/route', tab });
-      }
-    } catch (error) {
-      warn('read the workspace', error);
-    }
+    if (event.name === 'layout-changed' || event.name === 'ready') tellTab();
   };
 
   return {
@@ -600,6 +742,8 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       follower.dispose();
       for (const step of undo.splice(0)) step();
       keyboard?.dispose();
+      memory?.dispose();
+      releaseWorkspace?.();
       sessions?.dispose();
       if (lineTimer !== null) timers.clearTimeout(lineTimer);
       if (noticeTimer !== null) timers.clearTimeout(noticeTimer);

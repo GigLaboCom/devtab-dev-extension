@@ -368,3 +368,48 @@ body:not([data-workspace]) > canvas {
 .terminal-chooser-body .terminal-button:last-child {
   align-self: flex-end;
 }
+
+/* ---- The layout between visits (step 16) -------------------------------------------------------------------------- */
+
+/* A line of the layout over the workspace (how long sessions live, what came back), until its ×. */
+.terminal-line {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1) calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+.terminal-line p {
+  flex: 1 1 auto;
+  margin: 0;
+  line-height: var(--leading-gpui);
+}
+
+.terminal-dismiss {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  background: none;
+  font: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.terminal-dismiss:hover {
+  color: var(--foreground);
+  background: var(--button-hover);
+}
+
+.terminal-dismiss:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}

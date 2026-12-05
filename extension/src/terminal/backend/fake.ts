@@ -3,8 +3,8 @@
  * companion's terminal (scripts/e2e-projects/terminalMethods.mjs: the shell's stand-in, the position's rules, the
  * credit, the lead, the errors) called in place, so a page's test and the e2e meet the same terminal; every call the
  * page made is recorded, and what needs the person or a program — the position moved, a session of `devtab run`, a
- * program's output and exit, a restart of the companion, the connection — is the test's to do. Parts, events and the
- * connection's states arrive a microtask later, never inside the call that caused them. Not part of the app.
+ * program's output and exit, a restart of the companion, the connection, its cut — is the test's to do. Parts, events
+ * and the connection's states arrive a microtask later, never inside the call that caused them. Not part of the app.
  */
 import { toBase64 } from './base64';
 import { DEFAULT_TERMINAL_LIMITS } from './types';
@@ -51,8 +51,15 @@ export interface FakeTerminal extends TerminalBackend {
   /** The companion started again: every session is gone. */
   restart(): void;
   setOffer(offer: TerminalOffer): void;
-  /** The connection to the companion changes. */
+  /**
+   * The connection to the companion changes; a connected state ends a cut. Each listener hears it a microtask later.
+   */
   setStatus(status: ConnectionStatus): void;
+  /**
+   * The connection is cut (the worker went, the companion's port closed): the streams fail `not-running`, interrupted,
+   * and every call fails `not-running` until `setStatus` says the connection is back. The sessions go on running.
+   */
+  cut(): void;
 }
 
 /** The contract's name of each limit (`welcome.limits`). */
@@ -76,6 +83,9 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
   let offer: TerminalOffer = options.offer ?? 'full';
   let lastTold: string | null = null;
   let attachments = 0;
+  let cut = false;
+  /** The streams attached now: how each is cut off. */
+  const live = new Set<() => void>();
 
   const terminal = terminalMethods({
     error: (code, message, data) => new CompanionError(code as ErrorCode, message, data),
@@ -110,6 +120,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     if (offer === 'none') throw new CompanionError('not-running', 'the companion is not connected (no-permission)');
     if (offer === 'old-companion')
       throw new CompanionError('unknown-method', `this companion does not offer ${method}`, { method });
+    if (cut) throw new CompanionError('not-running', 'the companion is not connected (reconnecting)');
     return (await terminal.methods[method]!(params, context)) as T;
   };
 
@@ -123,7 +134,9 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     attach(session, from, onPart) {
       let detached = false;
       let cancel: (() => void) | null = null;
-      const done = call<AttachEnd>('terminal.attach', from === null ? { session } : { session, from }, {
+      let cutOff: (error: Error) => void = () => undefined;
+      const severed = new Promise<never>((_, reject) => (cutOff = reject));
+      const answered = call<AttachEnd>('terminal.attach', from === null ? { session } : { session, from }, {
         id: ++attachments,
         send: frame => {
           const part = frame['data'] as AttachPart;
@@ -136,6 +149,13 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
         },
         after: () => undefined,
       });
+      const sever = (): void => {
+        // The companion lets the viewer go; the page hears the cut.
+        cancel?.();
+        cutOff(new CompanionError('not-running', 'the connection to the companion closed', { interrupted: true }));
+      };
+      live.add(sever);
+      const done = Promise.race([answered, severed]).finally(() => live.delete(sever));
       return {
         done,
         detach() {
@@ -173,9 +193,14 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
       offer = next;
     },
     setStatus(status) {
+      if (['ready', 'ready-empty', 'not-initialised'].includes(status.state) && !status.connecting) cut = false;
       queueMicrotask(() => {
         for (const listener of [...statusListeners]) listener(status);
       });
+    },
+    cut() {
+      cut = true;
+      for (const sever of [...live]) sever();
     },
   };
 };
