@@ -4,10 +4,11 @@
  * history, the licence and the plans, the tools' setting —, the small blocks that were inline in SettingsPage.tsx are
  * here (with «Code navigation» in «In a project», D64; «Code completion» holds in every editor and stands among the
  * general rows of Editor, ./CodeCompletionRow.tsx, D66), and «Projects & Companion» is a chunk of its own
- * (./companion/CompanionSettings.tsx), loaded when its tab opens.
+ * (./companion/CompanionSettings.tsx), loaded when its tab opens — as «Terminal» is (./terminal/TerminalSettings.tsx).
  * What a block says where the edition leaves its feature out is its Pro notice (src/proNotice): a block names its
  * feature and place, never words of its own.
  */
+import { SETTINGS_BLOCKS } from './catalog';
 import { EditorSettingsGroup } from './EditorSettingsGroup';
 import { ProSettings } from './ProSettings';
 import { yourDataTexts } from './proTexts';
@@ -34,6 +35,8 @@ import type { Shortcuts } from '../shell/useShortcuts';
 import type { PermissionsApi } from '../useStart';
 import type { SettingsBlockId, SettingsFeature } from './catalog';
 import type { PlansChoice } from './PlansPart';
+import type { TerminalEdition, TerminalSettingsSeams } from './terminal/link';
+import type { TerminalBlockId } from './terminal/TerminalSettings';
 import type { ThemePref } from '@extension/theme';
 import type { SourceState } from '@src/edition/source';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
@@ -48,6 +51,8 @@ import type { ReactElement, ReactNode } from 'react';
 
 // Its own chunk: the companion's connection comes with it, only when the tab opens.
 const CompanionSettings = lazy(() => import('./companion/CompanionSettings'));
+// Settings → Terminal, its own chunk too: the companion's terminal and the clipboard's permission come with it.
+const TerminalSettings = lazy(() => import('./terminal/TerminalSettings'));
 
 /** The shell's own choices drawn in Settings (the breadcrumb). */
 export interface ShellChoices {
@@ -72,6 +77,10 @@ export interface BlockContext {
   features: Readonly<Record<SettingsFeature, boolean>>;
   /** Whether the edition in force applies the terminal's ready-made layouts (D79): Settings → Shortcuts says so. */
   terminalLayoutPresets: boolean;
+  /** What the edition in force lets Settings → Terminal do. */
+  terminalEdition: TerminalEdition;
+  /** Settings → Terminal's link to the companion's terminal and the clipboard's permission (tests give fakes). */
+  terminal?: TerminalSettingsSeams;
   /** The licence's state, where the build follows one. */
   licence?: SourceState;
 }
@@ -329,6 +338,34 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
   );
 };
 
+/** The terminal's prefix key, said in Settings → Terminal → Keys (src/shortcuts/bindings.ts). */
+const TERMINAL_PREFIX = 'terminal:prefix';
+
+/** A block of Settings → Terminal, drawn by the tab's chunk (./terminal/TerminalSettings.tsx). */
+const TerminalBlock = ({ block, context }: { block: TerminalBlockId; context: BlockContext }): ReactElement => (
+  <Suspense fallback={null}>
+    <TerminalSettings
+      block={block}
+      storage={context.store}
+      edition={context.terminalEdition}
+      mac={isMac()}
+      prefix={context.shortcuts?.bindings.get(TERMINAL_PREFIX)}
+      {...context.terminal}
+    />
+  </Suspense>
+);
+const renderTerminal = (block: TerminalBlockId, context: BlockContext): ReactNode => (
+  <TerminalBlock block={block} context={context} />
+);
+// Generated from the catalogue's blocks: a block another step adds to the tab needs no line here.
+const TERMINAL_RENDERERS = Object.fromEntries(
+  SETTINGS_BLOCKS.flatMap(({ id }) =>
+    id.startsWith('terminal-')
+      ? [[id, (context: BlockContext) => renderTerminal(id as TerminalBlockId, context)] as const]
+      : [],
+  ),
+) as Record<TerminalBlockId, (context: BlockContext) => ReactNode>;
+
 /** Each block's renderer; null — not drawn here (its settings are still found, with their note). */
 export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) => ReactNode> = {
   language: context => <LanguageBlock {...context} />,
@@ -361,6 +398,7 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
       <CompanionSettings {...(companion && { link: companion })} />
     </Suspense>
   ),
+  ...TERMINAL_RENDERERS,
   history: ({ history }) => <HistorySettings host={history} />,
   'your-data': context => <YourDataBlock {...context} />,
   pro: ({ history, plans }) => <ProSettings host={history} {...(plans && { plans })} />,

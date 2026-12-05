@@ -1182,6 +1182,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
         'Editor',
         'Shortcuts',
         'Projects & Companion',
+        'Terminal',
         'History & data',
         'Plan',
       ]);

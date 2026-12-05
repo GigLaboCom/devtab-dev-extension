@@ -45,6 +45,13 @@ describe('the search of settings', () => {
     expect(tab.marked).toEqual([[40, 45]]);
   });
 
+  it('search_finds: the terminal’s settings by their words, in the tab Terminal', () => {
+    expect(ids('right click')[0]).toBe('terminal-right-button');
+    expect(ids('prefix')[0]).toBe('terminal-shortcuts');
+    expect(ids('clipboard')).toContain('terminal-clipboard');
+    expect(searchSettings('prefix', PRO)[0]!.place.area).toBe('Terminal');
+  });
+
   it('every row says its tab', () => {
     const found = searchSettings('trusted', PRO)[0]!;
     expect([found.entry.id, found.place.area]).toEqual(['trusted-folders', 'Projects & Companion']);

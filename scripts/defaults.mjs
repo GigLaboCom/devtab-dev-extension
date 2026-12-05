@@ -1580,4 +1580,63 @@ out.push(
     ]),
   ),
 );
+// Settings → Terminal (step 17): each setting as the tab names it, its default and whose it is.
+h('Терминал (Settings → Terminal)');
+const tt = JSON.parse(src('extension/src/i18n/locales/en/settings.json')).terminal;
+const fontBounds = await load(
+  `import { FONT_SIZE_MIN, FONT_SIZE_MAX } from ${at(TERMINAL_SETTINGS)}; export default [FONT_SIZE_MIN, FONT_SIZE_MAX];`,
+);
+const ts = terminalSettings;
+out.push(
+  table(
+    ['Настройка', 'По умолчанию', 'Чьё решение'],
+    [
+      [
+        `«${tt.mouse.rightButton}»`,
+        `«${tt.mouse.rightButtonChoice[ts.rightButton]}» (\`${ts.rightButton}\`)`,
+        'владелец, D79',
+      ],
+      [
+        `«${tt.mouse.afterCopy.replace('{copyKeys}', '⌘C / Ctrl+Shift+C')}»`,
+        `«${tt.mouse.afterCopyChoice[ts.afterCopy]}» (\`${ts.afterCopy}\`)`,
+        'значение — владелец (после проб 7 и 8), настройка — исполнитель',
+      ],
+      [
+        `«${tt.keys.optionKey}» (только Mac)`,
+        `«${tt.keys.optionChoice[ts.optionAsMeta]}» (\`${ts.optionAsMeta}\`)`,
+        'исполнитель',
+      ],
+      [
+        `«${tt.display.fontSize}»`,
+        `${ts.fontSize} (от ${fontBounds[0]} до ${fontBounds[1]}; иное не принимается)`,
+        'исполнитель',
+      ],
+      [
+        `«${tt.display.minimumContrast}»`,
+        `${ts.minimumContrast}:1`,
+        'исполнитель по исследованию цветов; временно, вопрос владельцу',
+      ],
+      [`«${tt.display.boldBright}»`, ts.boldIsBright ? 'вкл.' : 'выкл.', 'исполнитель; временно, вопрос владельцу'],
+      [
+        `«${tt.tabs.whenClosed}»`,
+        `с подпиской «${tt.tabs[ts.whenClosed]}» (\`${ts.whenClosed}\`); без подписки — «${tt.tabs.end}» (\`end\`), «${tt.tabs.keep}» неактивна`,
+        'настройка и два значения — владелец; без подписки `end` — владелец; с подпиской `keep` — исполнитель, временно',
+      ],
+      [`«${tt.tabs.confirmClose}»`, ts.confirmClose ? 'вкл.' : 'выкл.', 'исполнитель (прочтение D79)'],
+      [
+        'Положение терминала («Access»)',
+        'в Pro (`terminalSwitchInPage`) — три радиокнопки; во Free — три команды `devtab terminal …` с копированием; понижение — кнопками в обоих',
+        'владелец, D81 (что положение и есть «разрешение» — прочтение)',
+      ],
+      [
+        `«${tt.mouse.clipboard}»`,
+        'спрашивается при смене «Right button» (в том же щелчке) и кнопкой; после отказа — адрес настроек Chrome',
+        'владелец, D79',
+      ],
+    ],
+  ),
+);
+out.push(
+  `\nХранится — \`terminalSettings\` в chrome.storage.local; задано — \`${TERMINAL_SETTINGS}\`; вкладка — \`extension/src/app/settings/terminal/TerminalSettings.tsx\`.`,
+);
 process.stdout.write(`${out.join('\n')}\n`);

@@ -1,8 +1,8 @@
 /**
  * The words of the Settings page's frame — its areas (tabs), its search, its small blocks, the area «Projects &
- * Companion», the shortcuts, the tools' setting and the history's — in one place. Working placeholders: the owner
- * approves these texts (and the titles, descriptions and words of the settings themselves, ./catalog.ts). Plain, calm
- * words; what a page says about Pro is the list of src/proNotice/features.ts.
+ * Companion», the area «Terminal», the shortcuts, the tools' setting and the history's — in one place. Working
+ * placeholders: the owner approves these texts (and the titles, descriptions and words of the settings themselves,
+ * ./catalog.ts). Plain, calm words; what a page says about Pro is the list of src/proNotice/features.ts.
  *
  * The words are the catalogue `settings` (src/i18n/locales/<code>/settings.json, English the source); this module
  * names how the messages with parameters are filled (src/i18n/text.ts) and keeps what is never translated — the
@@ -26,6 +26,14 @@ export const COMPANION_COMMANDS = {
   initCommand: 'devtab init',
   logBrowserOn: 'devtab log browser on',
   logBrowserOff: 'devtab log browser off',
+} as const;
+
+/** The `devtab` commands Settings → Terminal shows: typed as they are, in every language. */
+export const TERMINAL_COMMANDS = {
+  allow: 'devtab terminal allow',
+  watch: 'devtab terminal watch',
+  off: 'devtab terminal off',
+  doctor: 'devtab doctor',
 } as const;
 
 export const SETTINGS_TEXT = textOf(area, {
@@ -117,5 +125,27 @@ export const SETTINGS_TEXT = textOf(area, {
     scratchesPlaceAbout: (m: Message, provider: 'disk' | 'sync', values: { max: string }) => m.sub(provider, values),
     /** What this browser keeps of scratches (D59): its limits. */
     scratchesHere: (m: Message, count: number, chars: string) => m({ count, chars }),
+  },
+
+  terminal: {
+    access: {
+      /** Read whole: the page puts the command in `{command}`. */
+      unsafePeer: (m: Message) => m(),
+      /** `position`: the position in words, with «(the default)» or «(set here)» after it. */
+      position: (m: Message, position: string) => m({ position }),
+      failed: (m: Message, reason: string) => m({ reason }),
+      turnOffQuestion: (m: Message, count: number) => m({ count }),
+    },
+    mouse: {
+      /** The keys that paste from the browser's own event (⌘V, Ctrl+Shift+V): no permission. */
+      pasteKeys: (m: Message, keys: string) => m({ keys }),
+      afterCopy: (m: Message, copyKeys: string) => m({ copyKeys }),
+    },
+    keys: {
+      prefix: (m: Message, prefix: string) => m({ prefix }),
+    },
+    display: {
+      zoomKeys: (m: Message, zoomKeys: string) => m({ zoomKeys }),
+    },
   },
 });

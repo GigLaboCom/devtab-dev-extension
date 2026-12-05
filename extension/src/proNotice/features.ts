@@ -76,6 +76,7 @@ const TERMINAL_LAYOUTS = (): string => PRO_TEXT.terminalLayouts;
 const TERMINAL_SWITCH = (): string => PRO_TEXT.terminalSwitch;
 const TERMINAL_KEEP = (): string => PRO_TEXT.terminalKeep;
 const TERMINAL_RESTORE = (): string => PRO_TEXT.terminalRestore;
+const TERMINAL_SWITCH_SETTINGS = (): string => PRO_TEXT.terminalSwitchSettings;
 const SEARCH = (title: string): string => PRO_TEXT.search(title);
 /** The quiet mark of a setting the edition leaves out, in the settings search and in the finder. */
 export const proMark = (): string => PRO_TEXT.mark;
@@ -162,6 +163,8 @@ export const PRO_FEATURES = {
        * popover's way towards Pro would lead nowhere from there.
        */
       terminal: { line: TERMINAL_SWITCH, whenExcluded: LINE },
+      /** Settings → Terminal → Access, under the commands that raise it (app/settings/terminal/). */
+      'settings-terminal': { line: TERMINAL_SWITCH_SETTINGS, whenExcluded: NOTICE },
     },
   },
   /** Keeping a terminal's sessions after closing their pane or tab: closing ends them; detach and reopen do nothing. */
@@ -169,6 +172,8 @@ export const PRO_FEATURES = {
     places: {
       /** The line over the terminal's workspace after «Detach pane» or «Reopen closed terminal» (terminal/section.tsx). */
       terminal: { line: TERMINAL_KEEP, whenExcluded: NOTICE },
+      /** Settings → Terminal → Tabs, under «Keep the session», inactive (app/settings/terminal/). */
+      'settings-terminal': { line: TERMINAL_KEEP, whenExcluded: NOTICE },
     },
   },
   /** Bringing back sessions a closed Chrome tab left without a view (D81): they stay listed, «End» works. */
@@ -176,6 +181,8 @@ export const PRO_FEATURES = {
     places: {
       /** The line over the terminal's workspace after «Open» on such a session (terminal/section.tsx). */
       terminal: { line: TERMINAL_RESTORE, whenExcluded: NOTICE },
+      /** Settings → Terminal → Tabs, after what a closed tab's sessions do in this edition (app/settings/terminal/). */
+      'settings-terminal': { line: TERMINAL_RESTORE, whenExcluded: NOTICE },
     },
   },
 } as const satisfies Readonly<Record<ProFeatureId, ProFeature>>;

@@ -7,9 +7,9 @@
 // free build's commands. Then the terminal page's own checks (../e2e-terminal.mjs) run in this browser with the terminal
 // allowed — the module starts there only then — on a companion whose shell says nothing (`terminalShell: 'quiet'`: the
 // panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs), the
-// clipboard (./clipboard.mjs), and the layout between visits (./layout.mjs, in the Pro build and in the free one). The
-// line about the sessions' lifetime takes a row over the workspace: it is closed before the checks that measure the
-// workspace, and ./layout.mjs shows it.
+// clipboard (./clipboard.mjs), Settings → Terminal (./settings.mjs, and in the free build its free tab), and the layout
+// between visits (./layout.mjs, in the Pro build and in the free one). The line about the sessions' lifetime takes a
+// row over the workspace: it is closed before the checks that measure the workspace, and ./layout.mjs shows it.
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
 // the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png.
@@ -19,6 +19,7 @@
 import { runClipboardChecks } from './clipboard.mjs';
 import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
 import { runSessionChecks } from './sessions.mjs';
+import { runFreeSettingsChecks, runSettingsChecks } from './settings.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -377,6 +378,23 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       ctx,
     });
 
+    // ---- Settings → Terminal (step 17): the tab, the position, the clipboard's question, the font on an open page -----
+    await runSettingsChecks({
+      ctx,
+      cdp,
+      id,
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      logOf,
+      open,
+      pageFrame,
+      reach,
+      moduleReady,
+    });
+
     // ---- the layout between visits (step 16) --------------------------------------------------------------------------
     const layoutDeps = {
       check,
@@ -445,6 +463,9 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
         JSON.stringify(copied),
       );
       await page.close();
+
+      // Settings → Terminal in the free build (step 17).
+      await runFreeSettingsChecks({ ctx, id: freeId, check, shoot });
 
       // The layout between visits in the free build (step 16).
       await runFreeLayoutChecks(layoutDeps, freeId);

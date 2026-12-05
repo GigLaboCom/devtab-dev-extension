@@ -355,10 +355,11 @@ test('one unknown path among known ones still runs everything', () => {
   ]);
 });
 
-test('the Settings page: its tabs and search are the shell’s step; its companion area the projects’ too', () => {
+test('the Settings page: its tabs and search are the shell’s step; its companion area the projects’ too, its terminal area the terminal’s', () => {
   assert.deepEqual(plan('extension/src/app/settings/catalog.ts').e2e, ['shell']);
   assert.deepEqual(plan('scripts/e2e-settings.mjs').e2e, ['shell']);
   assert.deepEqual(plan('extension/src/app/settings/companion/CompanionSettings.tsx').e2e, ['projects', 'shell']);
+  assert.deepEqual(plan('extension/src/app/settings/terminal/TerminalSettings.tsx').e2e, ['shell', 'terminal']);
   assert.deepEqual(plan('scripts/e2e-projects/settings.mjs').e2e, ['projects']);
   assert.deepEqual(plan('extension/src/app/settings/catalog.ts', 'scripts/e2e-settings.mjs').full, []);
 });

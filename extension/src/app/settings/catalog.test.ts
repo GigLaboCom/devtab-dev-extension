@@ -99,6 +99,7 @@ describe('what this page has', () => {
       'editor',
       'shortcuts',
       'projects',
+      'terminal',
       'history',
     ]);
     // Its settings are still found — those of the edition with their note; the licence's are not there at all.
@@ -114,6 +115,51 @@ describe('what this page has', () => {
     expect(areasShown(bare)).not.toContain('editor');
     expect(areasShown(bare)).not.toContain('shortcuts');
     expect(entriesHere(bare).map(e => e.id)).not.toContain('breadcrumb');
+  });
+});
+
+describe('Settings → Terminal', () => {
+  /** The step's entries and their blocks; a later step adds blocks and entries to the tab without changing this. */
+  const TERMINAL = [
+    ['terminal-access', 'terminal-access'],
+    ['terminal-right-button', 'terminal-mouse'],
+    ['terminal-clipboard', 'terminal-mouse'],
+    ['terminal-after-copy', 'terminal-mouse'],
+    ['terminal-option-meta', 'terminal-keys'],
+    ['terminal-shortcuts', 'terminal-keys'],
+    ['terminal-font-size', 'terminal-display'],
+    ['terminal-min-contrast', 'terminal-display'],
+    ['terminal-bold-bright', 'terminal-display'],
+    ['terminal-when-closed', 'terminal-tabs'],
+    ['terminal-confirm-close', 'terminal-tabs'],
+  ] as const;
+
+  it('catalog_has_the_area: the tab after Projects & Companion, its blocks in order, the entries in their blocks', () => {
+    expect(SETTINGS_AREAS.indexOf('terminal')).toBe(SETTINGS_AREAS.indexOf('projects') + 1);
+    const blocks = SETTINGS_BLOCKS.filter(b => b.area === 'terminal').map(b => b.id);
+    const order = ['terminal-access', 'terminal-mouse', 'terminal-keys', 'terminal-display', 'terminal-tabs'];
+    expect(blocks.filter(id => order.includes(id))).toEqual(order);
+    const here = settingEntries().filter(e => areaOf(e) === 'terminal');
+    expect(here.map(e => [e.id, e.block])).toEqual(expect.arrayContaining(TERMINAL.map(([id, block]) => [id, block])));
+    for (const entry of here) {
+      expect(entry.block.startsWith('terminal-'), entry.id).toBe(true);
+      expect(entry.anchor, entry.id).toEqual([`[data-setting="${entry.id}"]`]);
+    }
+    expect(areasShown(FREE_FIXED)).toContain('terminal');
+    expect(settingsHash('terminal')).toBe('#/settings/terminal');
+  });
+
+  it('each entry is a place of the finder: «Setting · Terminal»', () => {
+    const places = settingPlaces(ALL);
+    for (const [id] of TERMINAL)
+      expect(
+        places.find(p => p.id === `settings/${id}`),
+        id,
+      ).toMatchObject({ kind: 'setting', area: 'Terminal' });
+    expect(places.find(p => p.id === 'settings/terminal-right-button')).toMatchObject({
+      title: 'Right button',
+      hash: '#/settings/terminal/terminal-right-button',
+    });
   });
 });
 
