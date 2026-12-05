@@ -1720,6 +1720,155 @@ export interface SymbolsStatus {
   symbols: number;
 }
 
+/** `terminal.ack` parameters. */
+export interface TerminalAckParams {
+  attachment: string;
+  /** 1 to what was sent and not acknowledged yet. */
+  bytes: number;
+}
+
+/** `terminal.attach` parameters. */
+export interface TerminalAttachParams {
+  /** The offset to start from: none or older than what is kept — the oldest kept (`truncated` when older); beyond `end` — `invalid-params`. */
+  from?: number | null;
+  session: string;
+}
+
+/** `terminal.attach`: the stream's end. */
+export interface TerminalAttachEnd {
+  /** The exit code, when the program exited with one. */
+  code?: number | null;
+  reason: AttachEndReason;
+}
+
+/** Why a stream of `terminal.attach` ended. A `cancel` of the call ends it with the error `cancelled` instead. */
+export type AttachEndReason = 'exited' | 'ended' | 'position' | 'dropped';
+
+/** `terminal.end` parameters. */
+export interface TerminalEndParams {
+  session: string;
+}
+
+/** `terminal.end`. */
+export interface TerminalSessionEnded {
+  /** False when the session had exited already: its record is gone now. */
+  ended: boolean;
+}
+
+/** `terminal.input` parameters. */
+export interface TerminalInputParams {
+  attachment: string;
+  /** Base64 of 1 to `limits.maxTerminalInputBytes` bytes. The attachment becomes the lead. */
+  data: string;
+}
+
+/** `terminal.open` parameters: the size, where the shell starts, the page's theme. The shell is the person's, by the companion's rule. */
+export interface TerminalOpenParams {
+  /** The page's theme: the shell's `COLORFGBG` follows it; without it the shell gets none. */
+  background?: TerminalBackground | null;
+  /** 2 to `limits.maxTerminalColumns`. */
+  columns: number;
+  /** 1 to `limits.maxTerminalRows`. */
+  rows: number;
+  start: TerminalStart;
+}
+
+/** The page's theme. */
+export type TerminalBackground = 'dark' | 'light';
+
+/** Where a shell starts. */
+export type TerminalStart =
+  | {
+      kind: 'home';
+    }
+  | {
+      kind: 'project';
+      path?: string | null;
+      project: string;
+    }
+  | {
+      kind: 'like';
+      session: string;
+    };
+
+/** `terminal.open`. */
+export interface TerminalOpened {
+  session: string;
+  /** The shell's name. */
+  title: string;
+}
+
+/** `terminal.resize` parameters: the bounds of `terminal.open`. */
+export interface TerminalResizeParams {
+  attachment: string;
+  columns: number;
+  rows: number;
+}
+
+/** `terminal.resize`. */
+export interface TerminalResized {
+  /** False when the attachment is not the lead: the size stays. */
+  applied: boolean;
+}
+
+/** `terminal.setPosition` parameters. */
+export interface TerminalSetPositionParams {
+  position: TerminalPosition;
+}
+
+/** The terminal's position: the one setting that guards it. The order is the width of the rights: `Off < Watch < Allow`; a move to a wider one is a raise. */
+export type TerminalPosition = 'off' | 'watch' | 'allow';
+
+/** `terminal.setPosition`. */
+export interface TerminalPositionSet {
+  /** Whether this call moved it. */
+  changed: boolean;
+  /** Sessions the move ended (`off` ends the page's sessions). */
+  ended: number;
+  position: TerminalPosition;
+  /** When it was set, in milliseconds since the epoch. */
+  positionSinceMs: number;
+}
+
+/** `terminal.state`: the position and the sessions. */
+export interface TerminalState {
+  /** The system said the caller is not sandboxed. Without that, every other terminal method answers `terminal-unsafe-peer`. */
+  peerKnown: boolean;
+  position: TerminalPosition;
+  /** When the position was set, in milliseconds since the epoch; 0 for the default. */
+  positionSinceMs: number;
+  /** Every session, by `startedMs`, then by id; empty when the position is `off` or `peerKnown` is false. */
+  sessions: TerminalSession[];
+}
+
+/** One session of `terminal.state`: no path, no argument. */
+export interface TerminalSession {
+  /** A program other than the shell is in front (always false for a person's session). */
+  busy: boolean;
+  /** The exit code, once the program exited with one. */
+  code?: number | null;
+  columns: number;
+  /** The offset of the output's end: how many bytes the program wrote. */
+  end: number;
+  origin: SessionOrigin;
+  rows: number;
+  /** `t_` and 10 base32 characters. */
+  session: string;
+  /** When it started, in milliseconds since the epoch, by the companion's clock. */
+  startedMs: number;
+  state: SessionState;
+  /** The name of the program in front (its file's name, at most 64 characters); for a person's session the title `devtab run` gave, or its program's name. */
+  title: string;
+  /** Attachments now. */
+  viewers: number;
+}
+
+/** Whose a session is. */
+export type SessionOrigin = 'page' | 'person';
+
+/** Whether a session's program still runs. */
+export type SessionState = 'running' | 'exited';
+
 /** `tree.list`. */
 export interface TreeList {
   entries: TreeEntry[];
@@ -1810,6 +1959,14 @@ export interface ScratchChanged {
 
 /** `server.restarted`: a new server is ready; read again what is shown. No data. Sent once, to every page connected at that moment (`project` null), when the server inside a `devtabd` that just started becomes ready: until then that page's reads were answered `server-restarting`. A server that fails ends `devtabd` (the page sees its connection end and connects again); a page that connects after the server is ready gets nothing. */
 export type ServerRestarted = Record<string, never>;
+
+/** `terminal.changed`: the terminal's position changed, or a session started or ended. Read `terminal.state` again; a title or `busy` changing is not told. */
+export interface TerminalChanged {
+  /** The position now. */
+  position: TerminalPosition;
+  /** Sessions running that this connection may see: 0 when the position is `off` or the companion cannot tell that the caller is not sandboxed. */
+  sessions: number;
+}
 
 /** One language of the page's editor, as the page names it in `hello.languages` (D62): its id (what a scratch keeps), its name as the page shows it, and the file extensions the page gives it, the first being the one a file of it is saved with. The companion keeps the last list a page sent and the menu bar shows it. */
 export interface ScratchLanguage {
@@ -1917,6 +2074,16 @@ export interface AnnouncedLimits {
   maxSymbolItems: number;
   /** Longest `name` of `symbols.find`, in characters. */
   maxSymbolNameChars: number;
+  /** Most columns of a terminal session (`invalid-params` above it). */
+  maxTerminalColumns: number;
+  /** Most bytes of one `terminal.input`, after base64 is decoded (`invalid-params` above it). */
+  maxTerminalInputBytes: number;
+  /** Most rows of a terminal session (`invalid-params` above it). */
+  maxTerminalRows: number;
+  /** Most terminal sessions running at once, the page's and the person's together (`too-many-sessions` above it). */
+  maxTerminalSessions: number;
+  /** Most attachments of one terminal session at once (`too-many-sessions` above it). */
+  maxTerminalViewers: number;
   /** Largest text of a file, a diff side or a history point, in bytes (`too-large` above it). */
   maxTextBytes: number;
   /** Most entries of one `tree.list` answer (`truncated` above it). */
@@ -1945,6 +2112,14 @@ export interface AnnouncedLimits {
   searchesPerConnection: number;
   /** Most bytes of the companion's "before" copies, for all projects together (`disk-low` once reached). */
   snapshotBudgetBytes: number;
+  /** Calls of `terminal.*` per second, for the whole supervisor (`rate-limited` above it). Counted apart from `readsPerSecond`: acknowledgements and typing never eat the reads of projects. */
+  terminalCallsPerSecond: number;
+  /** How far an attachment is sent ahead of what it acknowledged with `terminal.ack`, in bytes. */
+  terminalCreditBytes: number;
+  /** Most bytes of output in one `output` frame of `terminal.attach`, before base64. */
+  terminalFrameBytes: number;
+  /** The output a terminal session keeps for an attachment, in bytes: the last ones (`terminal.attach` from an older offset starts at the oldest kept, `truncated`). */
+  terminalRingBytes: number;
   /** Write calls per second, for the whole supervisor (`rate-limited` above it). */
   writesPerSecond: number;
 }
@@ -2012,6 +2187,12 @@ export type ErrorCode =
   | 'too-many-connections'
   | 'too-many-scratches'
   | 'stale-snapshot'
+  | 'terminal-not-allowed'
+  | 'terminal-unsafe-peer'
+  | 'session-gone'
+  | 'session-read-only'
+  | 'too-many-sessions'
+  | 'pty-failed'
   | 'internal';
 
 /** Every method of the contract: its parameters, its result and, for a streaming one, each part. */
@@ -2203,6 +2384,63 @@ export interface ContractMethods {
   'symbols.outline': { params: PathParams; result: SymbolsOutline; stream: never };
   /** Whether the server still builds its index of the project, and its counts; `symbols.changed` tells when it changes. Scope: project. */
   'symbols.status': { params: ProjectParams; result: SymbolsStatus; stream: never };
+  /** Acknowledges bytes of output an attachment was sent: the credit for more. Scope: terminal-watch. */
+  'terminal.ack': { params: TerminalAckParams; result: Empty; stream: never };
+  /** Attaches to a session: a `start` frame, then its output from `from` in `output` frames within the credit, changes of size, input and lead, until the session ends; cancellable (the attachment goes). Scope: terminal-watch. */
+  'terminal.attach': {
+    params: TerminalAttachParams;
+    result: TerminalAttachEnd;
+    stream:
+      | {
+          attachment: string;
+          columns: number;
+          end: number;
+          from: number;
+          input: boolean;
+          kind: 'start';
+          lead: boolean;
+          rows: number;
+          session: string;
+          truncated: boolean;
+        }
+      | {
+          data: string;
+          kind: 'output';
+          offset: number;
+        }
+      | {
+          columns: number;
+          kind: 'resize';
+          rows: number;
+        }
+      | {
+          input: boolean;
+          kind: 'input';
+        }
+      | {
+          kind: 'lead';
+          lead: boolean;
+        }
+      | {
+          kind: 'lagging';
+        }
+      | {
+          kind: 'skip';
+          to: number;
+        };
+  };
+  /** Ends a page's session: a hang-up, then a kill if its program is still there; an exited one's record goes. Scope: terminal-input. */
+  'terminal.end': { params: TerminalEndParams; result: TerminalSessionEnded; stream: never };
+  /** Types into a page's session through an attachment, which becomes the lead. Scope: terminal-input. */
+  'terminal.input': { params: TerminalInputParams; result: Empty; stream: never };
+  /** Opens the person's shell in a new session, in the home folder, a project's folder or where another session's program is; the companion chooses the shell and its environment. Scope: terminal-input. */
+  'terminal.open': { params: TerminalOpenParams; result: TerminalOpened; stream: never };
+  /** A new size from an attachment: applied when it is the lead. Scope: terminal-input. */
+  'terminal.resize': { params: TerminalResizeParams; result: TerminalResized; stream: never };
+  /** Sets the terminal's position (`off`, `watch`, `allow`) the way `devtab terminal` does: kept in the companion's file, told as `terminal.changed`, journaled; `off` ends the page's sessions. Scope: terminal-switch. */
+  'terminal.setPosition': { params: TerminalSetPositionParams; result: TerminalPositionSet; stream: never };
+  /** The terminal's position, whether the companion knows the caller is not sandboxed, and every session of both origins (none when the position is `off` or the caller's sandboxing is unknown). Scope: companion. */
+  'terminal.state': { params: NoParams; result: TerminalState; stream: never };
   /** The entries of one folder (.git left out, symlinks out of the project shown as leaves). Scope: project. */
   'tree.list': { params: PathParams; result: TreeList; stream: never };
 }
@@ -2231,6 +2469,8 @@ export interface ContractEvents {
   'server.restarted': ServerRestarted;
   /** The state of the server's index of the project, as `symbols.status` answers it: sent when it starts building, when it is built and after each batch of changed files it parsed again. Once `indexing` is false, ask again what `symbols.find` answered while it was true. */
   'symbols.changed': SymbolsStatus;
+  /** Sent to every connection (`project` null): the terminal's position changed (`devtab terminal`, the menu bar, `terminal.setPosition`), or a session started or ended; `sessions` counts the running ones this connection may see. The same state is not sent twice in a row. Read `terminal.state` again for the sessions. */
+  'terminal.changed': TerminalChanged;
 }
 
 /** A frame from the extension. */
@@ -2379,6 +2619,14 @@ export const CONTRACT_METHODS = [
   'symbols.find',
   'symbols.outline',
   'symbols.status',
+  'terminal.ack',
+  'terminal.attach',
+  'terminal.end',
+  'terminal.input',
+  'terminal.open',
+  'terminal.resize',
+  'terminal.setPosition',
+  'terminal.state',
   'tree.list',
 ] as const;
 
@@ -2395,6 +2643,7 @@ export const CONTRACT_EVENTS = [
   'scratch.changed',
   'server.restarted',
   'symbols.changed',
+  'terminal.changed',
 ] as const;
 
 /** Every error code (errors.json), with the version of the companion that first sends it. */
@@ -2453,5 +2702,11 @@ export const CONTRACT_ERRORS = {
   'too-many-connections': 'read',
   'too-many-scratches': 'scratch',
   'stale-snapshot': 'graph',
+  'terminal-not-allowed': 'terminal',
+  'terminal-unsafe-peer': 'terminal',
+  'session-gone': 'terminal',
+  'session-read-only': 'terminal',
+  'too-many-sessions': 'terminal',
+  'pty-failed': 'terminal',
   internal: 'read',
 } as const;
