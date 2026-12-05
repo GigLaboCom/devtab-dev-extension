@@ -13,8 +13,11 @@
  * the strip and the list of sessions without a view and, while it only watches, the choice of a new pane's session
  * (./withoutView.tsx), the question before sessions end (./closing.ts), and a line of its own for what the module
  * cannot draw (a Pro notice). An empty workspace shows «New terminal». The settings (./settings.ts) reach the module as
- * they change. Everything it touches comes in `SectionDeps`, so a test gives fakes.
+ * they change. The clipboard (./clipboard.ts) copies with the keys and for the module, pastes from the browser's paste
+ * event and from the menu; the browser's context menu never opens on the page. Everything it touches comes in
+ * `SectionDeps`, so a test gives fakes.
  */
+import { cancelContextMenus, startTerminalClipboard } from './clipboard';
 import { dialogQuestion, guardUnload } from './closing';
 import { startKeyboard } from './keyboard';
 import { runTerminalAction } from './keys/run';
@@ -36,6 +39,9 @@ import type { ConnectionStatus } from '../projects/backend';
 import type { KeyChord } from '../shared/keys';
 import type { FromTerminal, TerminalLastSeen } from '../shared/terminalProtocol';
 import type { TerminalBackend, TerminalBackground, TerminalSession } from './backend/types';
+import type { CopyRecord, TerminalClipboard } from './clipboard';
+import type { ClipboardPermission } from './clipboardPermission';
+import type { ClipboardReader } from './clipboardReader';
 import type { CloseQuestion } from './closing';
 import type { TerminalKeyboard } from './keyboard';
 import type { ClosePolicy, ShellExitPolicy } from './policies';
@@ -93,7 +99,7 @@ export interface SectionDeps {
   post: (message: FromTerminal) => void;
   /** Keeps what the page learned (chrome.storage.local, `terminalLastSeen`). */
   keep: (seen: TerminalLastSeen) => void;
-  /** The page's clipboard writer, from a click. */
+  /** The page's clipboard writer: a click, the copy keys, the module's copies. */
   write: (text: string) => Promise<void>;
   /** Where the section's DOM goes. */
   root: HTMLElement;
@@ -122,6 +128,12 @@ export interface SectionDeps {
   schedule?: (task: () => void) => void;
   /** For reports: what could not be done (the module's refusal of an action of a later step, say). */
   warn?: (what: string, error: unknown) => void;
+  /** Seam `ClipboardReader`: how the menu's Paste reads the clipboard; without one it reads nothing. */
+  clipboardReader?: ClipboardReader;
+  /** Seam `ClipboardPermission`: the state of the permission to read it. */
+  clipboardPermission?: ClipboardPermission;
+  /** The page's log (debug): a copy with the keys — whether it copied, the length, whether a drag ended. */
+  logCopy?: (record: CopyRecord) => void;
 }
 
 export interface TerminalSection {
@@ -243,6 +255,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
   let sessions: PaneSessions | null = null;
   let keyboard: TerminalKeyboard | null = null;
   let question: CloseQuestion | null = null;
+  let clipboard: TerminalClipboard | null = null;
   /** The tab the address names (1-based), selected once the module is there. */
   let wantedTab: number | null = null;
   /** The workspace's tab last told to the section or taken from it (1-based). */
@@ -253,6 +266,8 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
   let noticeTimer: unknown = null;
   let disposed = false;
   const undo: Array<() => void> = [];
+  // The right button is the terminal's menu (D65): the browser's own never opens on the page but in a field.
+  undo.push(cancelContextMenus(deps.win));
 
   const positionOf = (state: SectionState = follower.current()): 'allow' | 'watch' | null =>
     state.kind === 'allow' || state.kind === 'watch' ? state.kind : null;
@@ -377,7 +392,10 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
             case 'send-prefix':
               typeFocused('\x00');
               return;
-            // Renaming a tab, muting a pane, copying and the palette come with their steps (15, 25).
+            case 'copy':
+              clipboard?.copy();
+              return;
+            // Renaming a tab, muting a pane and the palette come with their steps.
             default:
               warn(`the terminal action ${id}`, new Error(`${operation.kind}: not built yet`));
           }
@@ -389,6 +407,9 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
 
   const startWorkspace = (loaded: SectionModule): void => {
     question = deps.question ?? dialogQuestion(deps.win.document);
+    /** Whether an event is aimed at the page's own controls (the section's DOM, the question): theirs, not the terminal's. */
+    const ours = (target: EventTarget | null): boolean =>
+      target instanceof deps.win.Node && (deps.root.contains(target) || !!(target as Element).closest?.('dialog'));
     sessions = startPaneSessions({
       module: loaded,
       backend: deps.backend,
@@ -417,13 +438,33 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       pageKeys: () => keys,
       module: loaded,
       active: () => positionOf() !== null && !question?.open(),
-      ours: target =>
-        target instanceof deps.win.Node && (deps.root.contains(target) || !!(target as Element).closest?.('dialog')),
+      ours,
       optionAsMeta: () => settings.current().optionAsMeta,
       runAction,
       handUp: chord => deps.post({ type: 'terminal/shortcut', chord }),
       type: (pane, bytes) => sessions?.type(pane, bytes),
       endedKey: (pane, key) => sessions?.endedKey(pane, key) ?? false,
+      warn,
+    });
+    clipboard = startTerminalClipboard({
+      win: deps.win,
+      mac: deps.mac,
+      module: loaded,
+      afterCopy: () => settings.current().afterCopy,
+      canType: pane => {
+        const live = sessions;
+        if (!live || positionOf() !== 'allow') return false;
+        const binding = live.binding(pane);
+        // `endedKey` with no key only asks whether the pane's session is over.
+        return !!binding && binding.input && binding.origin === 'page' && !live.endedKey(pane, '');
+      },
+      type: (pane, bytes) => sessions?.type(pane, bytes),
+      write: text => deps.write(text),
+      ...(deps.clipboardReader && { reader: deps.clipboardReader }),
+      ...(deps.clipboardPermission && { permission: deps.clipboardPermission }),
+      notice,
+      ours,
+      ...(deps.logCopy && { log: deps.logCopy }),
       warn,
     });
     undo.push(guardUnload(deps.win, () => sessions?.guarded() ?? false));
@@ -572,6 +613,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       return;
     }
     sessions.onModuleEvent(event);
+    clipboard?.onModuleEvent(event);
     if (event.name === 'pane-closed') {
       const { pane } = event.detail;
       if (view.current().choosing.includes(pane))
@@ -600,6 +642,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       follower.dispose();
       for (const step of undo.splice(0)) step();
       keyboard?.dispose();
+      clipboard?.dispose();
       sessions?.dispose();
       if (lineTimer !== null) timers.clearTimeout(lineTimer);
       if (noticeTimer !== null) timers.clearTimeout(noticeTimer);

@@ -6,7 +6,8 @@
  * `terminalLastSeen`, the panes' sessions and the keyboard); opened by its address it is the same page with no section
  * to speak to. The module's events go to the section and on the window for the page's parts (`moduleEvents.ts`); the
  * words the module draws come in the page's language (`moduleTexts`). The terminal settings (./settings.ts) and the
- * shortcuts' registry are followed here and handed to the section. The clipboard comes with a later step.
+ * shortcuts' registry are followed here and handed to the section, and the clipboard's seams from the composition root
+ * (./behaviors.ts: `ClipboardReader`, `ClipboardPermission`).
  */
 import './terminal.css';
 import { terminalBehaviors } from './behaviors';
@@ -167,6 +168,9 @@ void language
       shellExit: terminalBehaviors.shellExit,
       closePolicy: terminalBehaviors.closePolicy,
       warn: (what, error) => debug.warn(what, error),
+      clipboardReader: terminalBehaviors.clipboardReader,
+      clipboardPermission: terminalBehaviors.clipboardPermission,
+      logCopy: record => debug.log('copy with the keys', record),
     });
   })
   .catch(error => debug.error('start the terminal section', error));
