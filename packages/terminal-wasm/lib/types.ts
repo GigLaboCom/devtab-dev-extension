@@ -124,16 +124,17 @@ export interface ModuleLayout {
   tabs: { manualTitle: string | null; root: ModuleNode; focusedPane: number; zoomedPane: number | null }[];
 }
 
-/** What `stats()` reports: frames painted, the module's paint time, the last frame's work, the wasm memory, the core. */
+/** What `stats()` reports: frames painted, the module's paint time, the last frame's work, the wasm memory, the core.
+ * The module's events go to `on_event` (the terminal page passes them on: extension/src/terminal/moduleEvents.ts). */
 export interface ModuleStats {
   frames: number;
   paintMsMean: number;
   paintMsWorst: number;
-  /** The pane's grid as the last frame measured it, and a cell's width and a line's height in CSS pixels. */
+  /** The focused pane's grid as the last frame measured it, and a cell's width and a line's height in CSS pixels. */
   grid: { columns: number; lines: number; cell: number; line: number };
   /** The last frame's work, counted: text runs, lines shaped, background rectangles, characters drawn by code,
-   * colours raised for contrast (not found in the module's cache). */
-  lastFrame: { runs: number; shaped: number; rects: number; glyphs: number; raises: number };
+   * colours raised for contrast (not found in the module's cache), panes painted. */
+  lastFrame: { runs: number; shaped: number; rects: number; glyphs: number; raises: number; panes: number };
   wasmMemoryBytes: number;
   core: 'ghostty' | 'alacritty';
 }

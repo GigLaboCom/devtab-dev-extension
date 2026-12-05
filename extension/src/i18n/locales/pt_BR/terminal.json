@@ -4,9 +4,18 @@
   },
   "loading": "Loading the terminal…",
   "module": {
+    "closePane": "Close pane",
+    "closeTab": "Close tab",
+    "endedEnded": "The session was ended. Press Enter to start a new shell here, Esc to close.",
+    "endedExit": "Process exited with code {code}. Press Enter to start a new shell here, Esc to close.",
+    "endedOff": "The terminal was turned off on this computer.",
+    "endedRestart": "This session is no longer running: the companion restarted or it ended while the page was closed. Press Enter to start a new shell here.",
+    "menuClearScrollback": "Clear scrollback",
     "menuCopy": "Copy",
     "menuPaste": "Paste",
     "menuSelectAll": "Select all",
-    "menuClearScrollback": "Clear scrollback"
+    "newTab": "New tab",
+    "typingOff": "Typing is off: the terminal is set to watch only.",
+    "watchPerson": "Watching a session started in a terminal. Type there."
   }
 }

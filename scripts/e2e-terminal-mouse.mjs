@@ -4,11 +4,12 @@
 // the alternate screen, the browser's context menu never opening, the notice and its six seconds on the page's clock.
 //
 // Only synthetic pointer events inside the page, on the module's canvas (gpui-web listens to pointer and wheel events
-// there); nothing at the level of the system. The module's events are heard on the page's window
-// (extension/src/terminal/moduleEvents.ts). The clipboard is a recording stand-in in every context of the run
+// there); nothing at the level of the system. Pane 1 is alone in its tab, under the tab strip (`TAB_BAR_PX`). The
+// module's events are heard on the page's window (extension/src/terminal/moduleEvents.ts; scripts/e2e-terminal.mjs
+// keeps them in `globalThis.__moduleEvents`). The clipboard is a recording stand-in in every context of the run
 // (`installClipboardStub`, as probe 4's): the module never touches the clipboard — a copy is an event — so the run ends
-// with no call to the stand-in and no real clipboard event. Screenshots: terminal-10-menu-light.png,
-// terminal-11-menu-dark.png, terminal-12-notice.png.
+// with no call to the stand-in and no real clipboard event. Screenshots: terminal-16-menu-light.png,
+// terminal-17-menu-dark.png, terminal-18-notice.png.
 
 /* global document, addEventListener, PointerEvent, WheelEvent, MouseEvent -- page.evaluate callbacks */
 
@@ -43,7 +44,10 @@ export const installClipboardStub = () => {
   addEventListener('contextmenu', event => globalThis.__contextMenus.push(event.defaultPrevented));
 };
 
-/** In the page: the pointer as synthetic events on the module's canvas, and the module's events heard. */
+/** The tab strip over the panes, CSS pixels (crates/terminal-view/src/workspace/strip.rs). */
+const TAB_BAR_PX = 30;
+
+/** In the page: the pointer as synthetic events on the module's canvas. */
 const installPointer = () => {
   const canvas = document.querySelector('canvas');
   const options = (x, y, o = {}) => ({
@@ -72,8 +76,6 @@ const installPointer = () => {
       canvas.dispatchEvent(new WheelEvent('wheel', { ...options(x, y), deltaY: -lines, deltaMode: 1 })),
     context: (x, y) => canvas.dispatchEvent(new MouseEvent('contextmenu', { ...options(x, y), button: 2 })),
   };
-  globalThis.__moduleEvents = [];
-  addEventListener('devtab-terminal-module', event => globalThis.__moduleEvents.push(event.detail));
 };
 
 const decode = base64 => Buffer.from(base64, 'base64').toString('latin1');
@@ -86,8 +88,8 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
   await page.evaluate(installPointer);
   const { grid } = await stats();
   const viewport = page.viewportSize();
-  /** The middle of a cell's left half (`at = 0.25`) or right half (`0.75`), CSS pixels of the canvas. */
-  const cell = (column, row, at = 0.25) => [4 + (column + at) * grid.cell, 4 + (row + 0.5) * grid.line];
+  /** The middle of a cell's left half (`at = 0.25`) or right half (`0.75`) in pane 1, CSS pixels of the canvas. */
+  const cell = (column, row, at = 0.25) => [4 + (column + at) * grid.cell, TAB_BAR_PX + 4 + (row + 0.5) * grid.line];
   /** Runs pointer steps in one turn of the page (a double click stays one), then lets the module's events arrive. */
   const pointer = async steps => {
     await page.evaluate(list => {
@@ -132,7 +134,7 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
   await pointer([...right, ['move', ...item(rightAt, 0)]]);
   const opened = await events();
   const menuState = await page.evaluate(() => JSON.parse(globalThis.__term.state()).menuOpen);
-  await shoot(page, 'terminal-10-menu-light.png');
+  await shoot(page, 'terminal-16-menu-light.png');
   await pointer([
     ['down', ...item(rightAt, 0)],
     ['up', ...item(rightAt, 0)],
@@ -154,7 +156,7 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
   // The menu in the dark theme.
   await theme('dark');
   await pointer([...right, ['move', ...item(rightAt, 1)]]);
-  await shoot(page, 'terminal-11-menu-dark.png');
+  await shoot(page, 'terminal-17-menu-dark.png');
   await act({ action: 'menuClose' });
   await theme('light');
   await events();
@@ -291,6 +293,47 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
     JSON.stringify(contextMenus),
   );
 
+  // Two panes (step 11's split): a press in the pane that is not focused focuses it and selects there; one selection
+  // in the workspace; the actions name their pane. Then back to one pane.
+  await show('left pane words\r\n');
+  const split = await act({ action: 'split', direction: 'right' });
+  const second = split.pane;
+  await page.evaluate(
+    pane => globalThis.__term.pane_feed(pane, new TextEncoder().encode('second pane words\r\n'), performance.now()),
+    second,
+  );
+  await frames(3);
+  await act({ action: 'selectAll', pane: second });
+  const rightBefore = await page.evaluate(pane => globalThis.__term.pane_selection(pane) ?? null, second);
+  await events();
+  await pointer([
+    ['down', ...cell(7, 0)],
+    ['up', ...cell(7, 0)],
+    ['down', ...cell(7, 0)],
+    ['up', ...cell(7, 0)],
+  ]);
+  const panes = {
+    split: second,
+    rightBefore,
+    events: (await events()).filter(([name]) => name === 'focus-changed'),
+    left: await selection(),
+    right: await page.evaluate(pane => globalThis.__term.pane_selection(pane) ?? null, second),
+    focused: (await page.evaluate(() => JSON.parse(globalThis.__term.state()))).focusedPane,
+  };
+  mouse.panes = panes;
+  check(
+    'two panes: a double click in the pane without the focus focuses it (focus-changed) and selects a word there; the other pane’s selection goes',
+    rightBefore === 'second pane words' &&
+      JSON.stringify(panes.events) === JSON.stringify([['focus-changed', { pane: 1 }]]) &&
+      panes.left === 'pane' &&
+      panes.right === null &&
+      panes.focused === 1,
+    JSON.stringify(panes),
+  );
+  await act({ action: 'closePane', pane: second });
+  await frames(3);
+  await events();
+
   // The notice: shown, gone after six seconds of the page's clock (tick), not the wall's.
   await show('');
   const palette = await theme('light');
@@ -303,7 +346,7 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
   });
   let image = await pixels(img => near(inside(img), palette.tabBar));
   const visible = inside(image);
-  await shoot(page, 'terminal-12-notice.png');
+  await shoot(page, 'terminal-18-notice.png');
   await page.evaluate(() => globalThis.__term.tick(1_005_999));
   await frames(3);
   const stillVisible = inside(await pixels(() => true));

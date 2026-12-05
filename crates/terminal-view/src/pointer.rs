@@ -1,7 +1,7 @@
 //! What the mouse does over the panes (probe 4; the step's §4 and §5), without gpui so that it is checked natively:
 //! the view hands it the canvas's events as positions, buttons and modifiers, and it acts on the panes' cores and
-//! queues the module's events for the page (`clipboard-write`, `paste-request`, `pane-input`, `menu`,
-//! `focus-changed`). The module never touches the clipboard: it asks the page.
+//! queues the module's events for the page (`clipboard-write`, `paste-request`, `pane-input`, `menu`; a press that moves
+//! the focus makes the workspace send `focus-changed`). The module never touches the clipboard: it asks the page.
 //!
 //! - A program that turned on mouse reports (1000 / 1002 / 1003) gets presses, drags and the wheel as reports, and
 //!   with 1003 a movement without a button, one per change of cell. Shift — on a Mac Option without ⌘ too — keeps the
@@ -13,19 +13,22 @@
 //!   way to a selection (step 21 opens links).
 //! - The copy keys (`takeSelection`) end a drag under way: later movement and the release change nothing.
 //!
-//! One pane fills the canvas until step 11 lays out tabs and splits: `Layout::panes` is what the view painted.
+//! Every press, drag, turn of the wheel and report belongs to the pane under the pointer, in its cells (`Layout::panes`:
+//! the shown panes as the view painted them); a drag that leaves its pane stays its pane's. The tab strip, the
+//! dividers and the line of an ended session are the workspace's (`Workspace::owns`): a press there never selects. A
+//! press in a pane that is not focused focuses it and then does what it would have done there.
 
 use serde_json::{Value, json};
 use terminal_core::{MouseMode, SelectionKind, TerminalCore, modes};
 
-use crate::metrics::PANE_PADDING_PX;
+use crate::metrics::{Metrics, PANE_PADDING_PX};
 use crate::mouse::{
     GridGeometry, Menu, MenuAction, MenuContext, MouseButton, MouseKind, Rect, RightPress, base64, encode_mouse,
     menu_items,
 };
 use crate::notice::Notice;
 use crate::options::ModuleOptions;
-use crate::workspace::{FIRST_PANE, Workspace};
+use crate::workspace::Workspace;
 
 /// What `act` `clear` gives the core as output: the cursor home and the screen erased (the history follows), as ⌘K of
 /// a Mac's terminals; nothing reaches the program.
@@ -35,7 +38,8 @@ const CLEAR_SCREEN: &[u8] = b"\x1b[H\x1b[2J";
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layout {
     pub canvas: Rect,
-    pub panes: Vec<(u32, Rect)>,
+    /// Each shown pane: its rectangle (what a press hits) and the rectangle its grid is painted in.
+    pub panes: Vec<(u32, Rect, Rect)>,
     pub cell: f32,
     pub line: f32,
     /// Device pixels per CSS pixel: the grid starts on a device pixel.
@@ -43,8 +47,33 @@ pub struct Layout {
 }
 
 impl Layout {
+    /// The shown panes as the workspace laid them out on `canvas` in the last frame.
+    pub fn of(workspace: &Workspace, canvas: Rect, metrics: &Metrics) -> Layout {
+        let ours = |rect: crate::workspace::tree::Rect| Rect {
+            x: rect.x,
+            y: rect.y,
+            w: rect.w,
+            h: rect.h,
+        };
+        Layout {
+            canvas,
+            panes: workspace
+                .mouse_panes()
+                .into_iter()
+                .map(|(pane, rect, grid)| (pane, ours(rect), ours(grid)))
+                .collect(),
+            cell: metrics.cell,
+            line: metrics.line,
+            scale: metrics.scale,
+        }
+    }
+
+    /// The pane under a point and the rectangle of its grid.
     fn pane_at(&self, x: f32, y: f32) -> Option<(u32, Rect)> {
-        self.panes.iter().find(|(_, rect)| rect.contains(x, y)).copied()
+        self.panes
+            .iter()
+            .find(|(_, rect, _)| rect.contains(x, y))
+            .map(|&(pane, _, grid)| (pane, grid))
     }
 }
 
@@ -102,8 +131,6 @@ pub struct Pointer {
     press: Option<Press>,
     hover: Option<(u32, (u16, u16))>,
     wheel_rest: f32,
-    /// The pane the keys go to; one pane until step 11 brings focus between panes.
-    focused: u32,
     pub menu: Option<Menu>,
     pub notice: Notice,
     /// The host's clock as the last `tick` or `pane_feed` gave it.
@@ -118,7 +145,6 @@ impl Default for Pointer {
             press: None,
             hover: None,
             wheel_rest: 0.0,
-            focused: FIRST_PANE,
             menu: None,
             notice: Notice::default(),
             clock: None,
@@ -180,13 +206,6 @@ impl Pointer {
 
     fn paste(&mut self, pane: u32, reason: &str) {
         self.emit("paste-request", json!({ "pane": pane, "reason": reason }));
-    }
-
-    fn focus(&mut self, pane: u32) {
-        if pane != self.focused {
-            self.focused = pane;
-            self.emit("focus-changed", json!({ "pane": pane }));
-        }
     }
 
     fn close_menu(&mut self) -> bool {
@@ -312,10 +331,13 @@ impl Pointer {
             }
             return true;
         }
+        if workspace.owns(x, y) {
+            return false;
+        }
         let Some((pane, rect)) = layout.pane_at(x, y) else {
             return false;
         };
-        self.focus(pane);
+        workspace.focus_by_pointer(pane);
         let Some(geometry) = self.geometry(workspace, pane, rect) else {
             return false;
         };
@@ -622,11 +644,12 @@ impl Pointer {
     }
 
     /// The actions of `ModuleAction` this step owns (`clear`, `selectAll`, `takeSelection`, `scroll`,
-    /// `scrollToBottom`, `menuMove`, `menuChoose`, `menuClose`); `None` for the others.
+    /// `scrollToBottom`, `menuMove`, `menuChoose`, `menuClose`); `None` for the others. Without `pane`, the focused one.
     pub fn act(&mut self, workspace: &mut Workspace, action: &Value) -> Option<Result<Value, String>> {
         let name = action.get("action")?.as_str()?;
+        let focused = workspace.focused();
         let pane = || match action.get("pane") {
-            None | Some(Value::Null) => Ok(self.focused),
+            None | Some(Value::Null) => focused.ok_or_else(|| "no pane is focused".to_owned()),
             Some(pane) => pane
                 .as_u64()
                 .and_then(|pane| u32::try_from(pane).ok())
@@ -695,6 +718,7 @@ impl Pointer {
 mod tests {
     use super::*;
     use crate::options::tests::options_json;
+    use crate::workspace::FIRST_PANE;
     use terminal_core::CorePalette;
 
     const CELL: f32 = 8.0;
@@ -722,7 +746,7 @@ mod tests {
         let pointer = Pointer {
             layout: Some(Layout {
                 canvas,
-                panes: vec![(FIRST_PANE, canvas)],
+                panes: vec![(FIRST_PANE, canvas, canvas)],
                 cell: CELL,
                 line: LINE,
                 scale: 1.0,
@@ -1174,5 +1198,174 @@ mod tests {
             stand.pointer.act(&mut stand.workspace, &json!({ "action": "newTab" })),
             None
         );
+    }
+
+    /// Two panes side by side, laid out by the workspace under its strip, as the view lays them out each frame.
+    fn two_panes() -> (Stand, Rect, Rect) {
+        use crate::workspace::{WorkspaceAction, tree};
+        let mut stand = stand("menu");
+        let metrics = Metrics {
+            font_size: 13.0,
+            scale: 1.0,
+            cell: CELL,
+            line: LINE,
+        };
+        let canvas = tree::Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1000.0,
+            h: 500.0,
+        };
+        stand.workspace.arrange(canvas, metrics);
+        let value = json!({ "action": "split", "direction": "right" });
+        let split = WorkspaceAction::parse(&value).unwrap().unwrap();
+        stand.workspace.act(split).unwrap();
+        stand.workspace.take_events();
+        let ours = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1000.0,
+            h: 500.0,
+        };
+        stand.pointer.layout = Some(Layout::of(&stand.workspace, ours, &metrics));
+        let grids: Vec<Rect> = stand
+            .pointer
+            .layout
+            .as_ref()
+            .unwrap()
+            .panes
+            .iter()
+            .map(|p| p.2)
+            .collect();
+        stand.workspace.feed(1, b"left pane words\r\n", 0.0).unwrap();
+        stand.workspace.feed(2, b"right pane words\r\n", 0.0).unwrap();
+        (stand, grids[0], grids[1])
+    }
+
+    /// A cell of a pane whose grid is painted in `grid`.
+    fn in_grid(grid: Rect, column: u16, row: u16) -> (f32, f32) {
+        (
+            grid.x + 4.0 + (column as f32 + 0.25) * CELL,
+            grid.y + 4.0 + (row as f32 + 0.5) * LINE,
+        )
+    }
+
+    fn selection_of(stand: &mut Stand, pane: u32) -> Option<String> {
+        stand.workspace.pane(pane).unwrap().core.selection_text()
+    }
+
+    #[test]
+    fn each_pane_has_its_own_mouse() {
+        let (mut stand, left, right) = two_panes();
+        assert_eq!(stand.workspace.focused(), Some(2), "the new pane has the focus");
+        assert!(left.y >= 30.0, "under the strip: {left:?}");
+        // A press in the other pane focuses it, then selects there: a word of the left pane.
+        stand.down(in_grid(left, 6, 0), Button::Left, NONE, 2);
+        stand.up(Button::Left);
+        assert_eq!(stand.workspace.focused(), Some(1));
+        let focus: Vec<String> = stand
+            .workspace
+            .take_events()
+            .into_iter()
+            .map(|(name, _)| name.to_owned())
+            .collect();
+        assert!(focus.contains(&"focus-changed".to_owned()), "{focus:?}");
+        assert_eq!(selection_of(&mut stand, 1).as_deref(), Some("pane"));
+        // One selection in the workspace: a new one in the right pane drops the left one.
+        stand.down(in_grid(right, 0, 0), Button::Left, NONE, 1);
+        stand.drag(in_grid(right, 5, 0));
+        stand.up(Button::Left);
+        assert_eq!(selection_of(&mut stand, 2).as_deref(), Some("right"));
+        assert_eq!(selection_of(&mut stand, 1), None);
+        // A drag that leaves its pane stays its pane's: into the right pane, the left pane's selection runs to its end.
+        stand.down(in_grid(left, 0, 0), Button::Left, NONE, 1);
+        stand.drag(in_grid(right, 3, 0));
+        stand.up(Button::Left);
+        assert_eq!(selection_of(&mut stand, 1).as_deref(), Some("left pane words"));
+        assert_eq!(selection_of(&mut stand, 2), None);
+        // The pane's own cells in reports.
+        stand.workspace.feed(2, b"\x1b[?1000h\x1b[?1006h", 0.0).unwrap();
+        stand.down(in_grid(right, 2, 1), Button::Left, NONE, 1);
+        stand.up(Button::Left);
+        let inputs: Vec<(u64, String)> = stand
+            .events()
+            .into_iter()
+            .filter(|(name, _)| *name == "pane-input")
+            .map(|(_, detail)| {
+                (
+                    detail["pane"].as_u64().unwrap(),
+                    decode(detail["bytes"].as_str().unwrap()),
+                )
+            })
+            .collect();
+        assert_eq!(inputs, [(2, "\x1b[<0;3;2M".to_owned()), (2, "\x1b[<0;3;2m".to_owned())]);
+    }
+
+    #[test]
+    fn the_menu_and_the_actions_act_on_their_pane() {
+        let (mut stand, left, right) = two_panes();
+        let lines: String = (0..60).map(|index| format!("line {index}\r\n")).collect();
+        stand.workspace.feed(2, lines.as_bytes(), 0.0).unwrap();
+        // The menu opened in the left pane selects all there.
+        stand.down(in_grid(left, 2, 2), Button::Right, NONE, 1);
+        assert_eq!(stand.pointer.menu.as_ref().map(|menu| menu.pane), Some(1));
+        stand.act(json!({ "action": "menuMove", "delta": 1 }));
+        stand.act(json!({ "action": "menuMove", "delta": 1 }));
+        stand.act(json!({ "action": "menuChoose" }));
+        assert_eq!(selection_of(&mut stand, 1).as_deref(), Some("left pane words"));
+        assert_eq!(selection_of(&mut stand, 2), None);
+        // The wheel scrolls the pane under it.
+        stand.pointer.wheel(
+            &mut stand.workspace,
+            &stand.options,
+            in_grid(right, 1, 1),
+            Wheel::Lines(3.0),
+            NONE,
+        );
+        assert_eq!(stand.workspace.pane(2).unwrap().core.display_offset(), 3);
+        assert_eq!(stand.workspace.pane(1).unwrap().core.display_offset(), 0);
+        // The actions name their pane.
+        stand.act(json!({ "action": "scrollToBottom", "pane": 2 }));
+        assert_eq!(stand.workspace.pane(2).unwrap().core.display_offset(), 0);
+        stand.act(json!({ "action": "scroll", "pane": 2, "lines": 5 }));
+        assert_eq!(stand.workspace.pane(2).unwrap().core.display_offset(), 5);
+        stand.act(json!({ "action": "selectAll", "pane": 2 }));
+        assert!(
+            selection_of(&mut stand, 2)
+                .unwrap()
+                .starts_with("right pane words\nline 0")
+        );
+        assert_eq!(selection_of(&mut stand, 1), None);
+        let taken = stand.act(json!({ "action": "takeSelection", "pane": 2, "clear": true }));
+        assert_eq!(taken["wasDragging"], json!(false));
+        assert_eq!(selection_of(&mut stand, 2), None);
+        stand.act(json!({ "action": "clear", "pane": 2 }));
+        assert_eq!(stand.workspace.pane(2).unwrap().core.history_lines(), 0);
+        assert!(
+            stand
+                .workspace
+                .pane(1)
+                .unwrap()
+                .core
+                .text()
+                .starts_with("left pane words")
+        );
+    }
+
+    #[test]
+    fn the_strip_and_the_dividers_are_not_the_panes() {
+        let (mut stand, left, _) = two_panes();
+        // On the strip.
+        assert!(!stand.down((40.0, 10.0), Button::Left, NONE, 1));
+        assert!(!stand.drag((80.0, 10.0)));
+        stand.up(Button::Left);
+        // On the divider's grip, just inside the left pane.
+        let divider = left.x + left.w - 1.0;
+        assert!(!stand.down((divider, left.y + 40.0), Button::Left, NONE, 1));
+        assert!(!stand.drag((divider - 40.0, left.y + 40.0)));
+        stand.up(Button::Left);
+        assert_eq!(selection_of(&mut stand, 1), None);
+        assert_eq!(selection_of(&mut stand, 2), None);
+        assert!(stand.events().is_empty());
     }
 }
