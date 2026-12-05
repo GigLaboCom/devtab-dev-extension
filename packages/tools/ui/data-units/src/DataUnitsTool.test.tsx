@@ -165,7 +165,8 @@ describe('Transfer time (§2 items 5–7)', () => {
       exact: '3008/7 seconds',
       effective: '87.5 Mbps',
     });
-    expect(messages('rate')[0]).toMatch(/^Mbps is read as decimal/);
+    // A bit rate is SI under either reading: no line says how Mbps was read.
+    expect(messages('rate').filter(m => /is read as/.test(m))).toEqual([]);
   });
 
   it('solve for Rate and for Size show ladders', () => {

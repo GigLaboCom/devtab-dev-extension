@@ -101,9 +101,16 @@ describe('§10 conversions', () => {
     expect(rows['MiB/s']).toBe('11.920928955078125');
     expect(rows['Mibit/s']).toBe('95.367431640625');
     expect(sections[0].decimal.rows[1].alias).toBe('Mbps');
-    expect(r.reading).toBe(
-      'Mbps is read as decimal: 1 Mbps = 1,000,000 bits per second (SI). As binary (JEDEC, Windows), 100 Mbps is 104,857,600 bits per second.',
-    );
+    // A bit rate is SI in every reading: no reading line, nothing to choose.
+    expect(r.reading).toBe(null);
+  });
+
+  it('a bit rate is decimal under Binary too; a byte rate and a size in bits follow the reading', () => {
+    expect(read('100 Mbps', 'binary').value.bits).toEqual(read('100 Mbps', 'decimal').value.bits);
+    expect(flatten(ladder(read('100 Mbps', 'binary').value.bits, true, 'bit', 'exact'))['bit/s']).toBe('100,000,000');
+    expect(flatten(ladder(read('1 Gbit/s', 'binary').value.bits, true, 'bit', 'exact'))['bit/s']).toBe('1,000,000,000');
+    expect(flatten(ladder(read('1 MB/s', 'binary').value.bits, true, 'byte', 'exact'))['B/s']).toBe('1,048,576');
+    expect(flatten(ladder(read('1 Mbit', 'binary').value.bits, false, 'bit', 'exact')).bits).toBe('1,048,576');
   });
 
   it('Digits 6: the integer part is never shortened (§5 item 13)', () => {
@@ -353,11 +360,11 @@ describe('§10 parsing table', () => {
     ['kbit', { base: 'bit', step: 1, system: 'decimal', rate: false, word: true }],
     ['kbps', { base: 'bit', step: 1, system: 'decimal', rate: true }],
     ['MB/s', { base: 'byte', step: 2, system: 'ambiguous', rate: true }],
-    ['Mbps', { base: 'bit', step: 2, system: 'ambiguous', rate: true }],
+    ['Mbps', { base: 'bit', step: 2, system: 'decimal', rate: true }],
     ['MBps', { base: 'byte', step: 2, system: 'ambiguous', rate: true }],
     ['MiBps', { base: 'byte', step: 2, system: 'binary', rate: true }],
-    ['Mbit/s', { base: 'bit', step: 2, system: 'ambiguous', rate: true }],
-    ['Gbit/s', { base: 'bit', step: 3, system: 'ambiguous', rate: true }],
+    ['Mbit/s', { base: 'bit', step: 2, system: 'decimal', rate: true }],
+    ['Gbit/s', { base: 'bit', step: 3, system: 'decimal', rate: true }],
     ['bytes/sec', { base: 'byte', step: 0, system: 'none', rate: true }],
     ['bps', { base: 'bit', step: 0, system: 'none', rate: true }],
     ['Bps', { base: 'byte', step: 0, system: 'none', rate: true }],
