@@ -3,7 +3,17 @@
 // (Chrome's own encoder).
 /* global document, window, getComputedStyle, createImageBitmap -- the composition page's own script */
 
-import { buildTimeline, cameraAt, captionAt, FILM, outlinesAt, pointerAt, region, ringsAt } from './timeline.mjs';
+import {
+  buildTimeline,
+  cameraAt,
+  captionAt,
+  FILM,
+  OUTLINE_GAP,
+  outlinesAt,
+  pointerAt,
+  region,
+  ringsAt,
+} from './timeline.mjs';
 
 const canvas = document.getElementById('stage');
 const g = canvas.getContext('2d');
@@ -114,7 +124,7 @@ const draw = async (f, { pointer = true, caption = true, outline = true, title =
   // The outline of the step's target.
   if (outline)
     for (const o of outlinesAt(timeline, n)) {
-      const gap = 6;
+      const gap = OUTLINE_GAP;
       const q = at(o.box.x - gap, o.box.y - gap);
       g.save();
       g.globalAlpha = o.opacity;

@@ -5,12 +5,13 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { captionText, writeFilms } from './render.mjs';
+import { captionText, viewer, writeFilms } from './render.mjs';
 import {
   boxAt,
   buildTimeline,
   cameraAt,
   checkOutlines,
+  checkResults,
   cameraFor,
   captionAt,
   FILM,
@@ -212,6 +213,92 @@ test('a target that goes: its outline has faded by the frame it is gone in', () 
   assert.deepEqual(pointerAt(t, 120), { x: 396, y: 284, opacity: 1 }, 'the pointer stays where the target last was');
   assert.deepEqual(checkOutlines(c, t), []);
   assert.equal(boxAt(c.steps[1].track.target, 95), null);
+});
+
+test('the check finds an outline that leaves the window’s view or goes under the caption', () => {
+  const c = moving();
+  // the result reaches past the bottom of the view: the camera cannot show it whole
+  const low = { x: 802, y: 600, width: 458, height: 300 };
+  c.steps[2].focus = low;
+  c.steps[2].track.focus = [{ f: 150, box: low }];
+  const problems = checkOutlines(c, buildTimeline(c, captions));
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^step sort: the outline of its focus leaves the window's view or goes under the caption/);
+  assert.deepEqual(checkOutlines(moving(), buildTimeline(moving(), captions)), [], 'the outlines in view pass');
+});
+
+test('the page scrolled to the result: the camera goes there with it and shows the result whole', () => {
+  const c = moving();
+  const sort = c.steps[2];
+  // the result was below the view; the capture scrolled 230 px from frame 172 to 190
+  const before = { x: 802, y: 700, width: 458, height: 300 };
+  const after = { ...before, y: 470 };
+  sort.focus = before;
+  sort.track.focus = [
+    { f: 150, box: before },
+    ...Array.from({ length: 18 }, (_, i) => ({ f: 172 + i, box: { ...before, y: 700 - ((i + 1) * 230) / 18 } })),
+  ];
+  // the tool's page, scrolled: it goes on above the view and ends at the view's bottom
+  const scrolled = { x: 332, y: -120, width: 928, height: 920 };
+  sort.page = scrolled;
+  sort.settled = { from: 172, to: 190, focus: after, boxes: [], page: scrolled, view: VIEW, window: WINDOW };
+  const t = buildTimeline(c, captions);
+  const cam = cameraAt(t, 190 + PACE.camera);
+  const top = toFilm(cam, after.x, after.y);
+  const bottom = toFilm(cam, after.x + after.width, after.y + after.height);
+  assert.ok(
+    top.y >= region().y - 0.5 && bottom.y <= region().y + region().height + 0.5,
+    'the result whole, above the caption',
+  );
+  const target = t.outlines.find(o => o.step === 2 && o.kind === 'target');
+  assert.ok(target.to <= 172, 'the target’s outline hands over to the result before the page moves');
+  const result = t.outlines.find(o => o.step === 2 && o.kind === 'focus');
+  assert.ok(result.from >= 190, 'the result’s outline appears once the page and the camera are there');
+  assert.deepEqual(checkOutlines(c, t), []);
+  assert.equal(outlinesAt(t, 250)[0].box.y, 470, 'the result’s outline where the page put it');
+});
+
+test('the check of results: what a step expected still holds on its last frame', () => {
+  const c = moving();
+  c.steps.forEach(step => (step.held = []));
+  assert.deepEqual(checkResults(c), []);
+  c.steps[2].held = [{ expectation: { at: 'doc:status', says: 'ui:messages.valid' }, got: 'says "1 violation"' }];
+  assert.deepEqual(checkResults(c), [
+    'step sort: on its last frame (299) {"at":"doc:status","says":"ui:messages.valid"} no longer holds: says "1 violation"',
+  ]);
+  assert.match(checkResults(cues()).join('\n'), /did not ask again at the step's end/);
+});
+
+test('the page of the films: numbered 1…N in the list’s order, with numbered contents linking to them', () => {
+  const film = (tool, language, captionsOf, seconds) => ({
+    ...{ tool, tour: 'main', language, seconds, captions: captionsOf },
+    mp4: { file: `${tool}/main.${language}.1.mp4`, bytes: 2048 },
+    vtt: { file: `${tool}/main.${language}.1.vtt`, bytes: 1 },
+    poster: { file: `${tool}/main.${language}.poster.1.webp`, bytes: 1 },
+  });
+  const page = viewer({
+    generator: 'g',
+    build: { version: '1.0.0', commit: 'abcdef0123' },
+    films: {
+      'base64/main/en': film('base64', 'en', ['Encode & decode', 'Paste.'], 18.66),
+      'json/main/en': film('json', 'en', ['Format'], 21.8),
+      'json/main/ru': film('json', 'ru', ['Форматирование'], 21.8),
+    },
+  });
+  assert.equal(
+    page.match(/<ol class="toc">(.*?)<\/ol>/)[1],
+    '<li><a href="#f1">base64/main/en</a> — Encode &amp; decode <span>(18.7 s · 2 KB)</span></li>' +
+      '<li><a href="#f2">json/main/en</a> — Format <span>(21.8 s · 2 KB)</span></li>' +
+      '<li><a href="#f3">json/main/ru</a> — Форматирование <span>(21.8 s · 2 KB)</span></li>',
+  );
+  assert.deepEqual(
+    [...page.matchAll(/<section id="(f\d+)"><h2>([^<]*)<\/h2>/g)].map(m => [m[1], m[2]]),
+    [
+      ['f1', '1. base64/main/en'],
+      ['f2', '2. json/main/en'],
+      ['f3', '3. json/main/ru'],
+    ],
+  );
 });
 
 test('the subtitles: the captions with their times', () => {

@@ -19,7 +19,9 @@
 //   (frames are named by hash).
 //
 // Before a step's action come its lead frames — the pointer's way to the target, the outline appearing; a target out of
-// view is first scrolled to, smoothly, as a person would.
+// view is first scrolled to, smoothly, as a person would. After the result, a focus or an expected part (partly) out of
+// view is scrolled to the same way (`settled`: the camera follows). On a step's last frame its expectations are asked
+// again (`held`): the frame a step ends on must show its result.
 /* global document, CSS, getComputedStyle -- locator.evaluate callbacks run in the page */
 
 import { createHash } from 'node:crypto';
@@ -234,9 +236,13 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
         return { page: rect(pageEl), view: rect(main), window: rect(windowEl) };
       });
 
-    /** Scrolls the target's scroll parent so the target is in view, over SCROLL_FRAMES frames (no jump). */
-    const scrollTo = async locator => {
-      const plan = await locator.evaluate(el => {
+    /**
+     * Scrolls the part's scroll parent so the part — with the boxes `also` (page pixels, the same scroll parent) — is in
+     * view, over SCROLL_FRAMES frames (no jump); what is taller than the view keeps its top in view. Returns the frames
+     * it took (0 when nothing had to move).
+     */
+    const scrollTo = async (locator, also = []) => {
+      const plan = await locator.evaluate((el, extra) => {
         let scroller = el.parentElement;
         while (
           scroller &&
@@ -248,7 +254,9 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
           scroller = scroller.parentElement;
         if (!scroller) return null;
         const view = scroller.getBoundingClientRect();
-        const box = el.getBoundingClientRect();
+        const own = el.getBoundingClientRect();
+        const rects = [own, ...extra.map(b => ({ top: b.y, bottom: b.y + b.height }))];
+        const box = { top: Math.min(...rects.map(r => r.top)), bottom: Math.max(...rects.map(r => r.bottom)) };
         const margin = 24;
         let delta = 0;
         if (box.bottom > view.bottom - margin)
@@ -259,8 +267,8 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
         if (Math.abs(to - from) < 1) return null;
         scroller.dataset.filmScroll = '';
         return { from, to };
-      });
-      if (!plan) return;
+      }, also.filter(Boolean));
+      if (!plan) return 0;
       const scroller = page.locator('[data-film-scroll]');
       for (let i = 1; i <= SCROLL_FRAMES; i++) {
         const t = i / SCROLL_FRAMES;
@@ -274,6 +282,7 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
         await frame();
       }
       await scroller.evaluate(el => delete el.dataset.filmScroll);
+      return SCROLL_FRAMES;
     };
 
     /** Waits for an expectation by frames: turns first (the clock standing), then a frame, until it holds. */
@@ -386,12 +395,39 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
         record.focus = await boxOf(focus);
       }
       record.boxes = [];
+      const shown = [];
       for (const e of step.expect ?? [])
-        if (e.at && e.state !== 'hidden') record.boxes.push(await boxOf(locate(page, e.at, words)));
+        if (e.at && e.state !== 'hidden') {
+          const part = locate(page, e.at, words);
+          shown.push(part);
+          record.boxes.push(await boxOf(part));
+        }
       if (step.do === 'show' && target) record.target = await boxOf(target);
       Object.assign(record, await layout());
       record.clicks = clicks;
-      await framesFor(Math.round(((step.hold ?? 0) * fps) / 1000));
+      // The result in view: the focus and what was expected, scrolled to as a person would when the action put them
+      // (partly) out of view; the camera then goes there too (`settled`).
+      let scrolled = 0;
+      const first = step.focus ? locate(page, step.focus, words) : shown[0];
+      if (first && (await single(first)).ok) {
+        const from = f;
+        scrolled = await scrollTo(first, [record.focus, ...record.boxes]);
+        if (scrolled) {
+          const settled = { from, to: f, boxes: [] };
+          if (step.focus) settled.focus = await boxOf(first);
+          for (const part of shown) settled.boxes.push(await boxOf(part));
+          if (target) settled.target = await boxOf(target);
+          Object.assign(settled, await layout());
+          record.settled = settled;
+        }
+      }
+      await framesFor(Math.max(0, Math.round(((step.hold ?? 0) * fps) / 1000) - scrolled));
+      // What the step's last frame shows: each expectation must still hold there (the check before encoding reads it).
+      record.held = [];
+      for (const expectation of step.expect ?? []) {
+        const now = await holds(page, expectation, words);
+        if (!now.ok) record.held.push({ expectation, got: now.got });
+      }
       await unwatch();
       record.end = f;
       if (step.shot) record.shotFrame = record.end - 1;

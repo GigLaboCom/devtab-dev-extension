@@ -83,9 +83,6 @@ const goneIn = (track, from, to) => {
   return k ? k.f : null;
 };
 
-/** A box cut to what the view shows (a part partly out of view is outlined where it is seen). */
-const clipTo = (view, box) => (box && view ? (intersect(box, view) ?? box) : box);
-
 const pad = (box, n) => ({ x: box.x - n, y: box.y - n, width: box.width + 2 * n, height: box.height + 2 * n });
 
 /** The region of the film the camera fits a box into: everything above the caption's band, inside the margins. */
@@ -182,11 +179,13 @@ export const buildTimeline = (cues, captions) => {
       Math.abs(to.cx - previous.cx) < 1 &&
       Math.abs(to.cy - previous.cy) < 1 &&
       Math.abs(to.scale / previous.scale - 1) < 0.01;
-    if (same) return;
+    if (same) return f;
     // a move that would start before the previous one ended waits for it
     const last = camera.at(-1);
-    camera.push({ f: Math.max(f, last.f + PACE.camera), to });
+    const start = Math.max(f, last.f + PACE.camera);
+    camera.push({ f: start, to });
     previous = to;
+    return start;
   };
   for (const [stepIndex, step] of cues.steps.entries()) {
     const index = spoken.indexOf(step);
@@ -210,6 +209,24 @@ export const buildTimeline = (cues, captions) => {
     // that zooms goes close to its focus once the page is there.
     if (step.zoom && focus) move(step.act, cameraFor(focus, { bounds, zoom: step.zoom }));
     else if (around) move(step.lead, across(step, around));
+    // The page scrolled to the result (it was out of view): the camera goes with it, to the result where it is now —
+    // with the target when its outline stays to the end (no focus to hand over to).
+    const settled = step.settled;
+    // the frame the result is in view and the camera there: its outline appears then
+    let arrived = null;
+    if (settled) {
+      arrived = settled.to;
+      const seen = box => (box ? (intersect(box, settled.view ?? cues.view) ?? box) : null);
+      const result = union([
+        seen(settled.focus),
+        ...(settled.boxes ?? []).map(seen),
+        step.focus ? null : seen(settled.target),
+      ]);
+      if (result) {
+        const at = step.zoom ? cameraFor(result, { bounds, zoom: step.zoom }) : across(settled, result);
+        arrived = Math.max(settled.to, move(settled.from, at) + PACE.camera);
+      }
+    }
     for (const click of step.clicks ?? []) {
       const follow = click.follows && track.target ? { track: track.target } : {};
       pointer.push({ f: click.f, x: click.x, y: click.y, ...follow });
@@ -217,7 +234,11 @@ export const buildTimeline = (cues, captions) => {
     }
     if (target) {
       const after = focus && !sameBox(focus, target) ? focus : null;
-      const targetEnd = after ? Math.min(step.result + PACE.fade * 2, step.end - PACE.fade) : step.end - PACE.fade;
+      // The target's outline hands over to the result's: after the result, or — when the page scrolls to the result —
+      // fading while it scrolls, the result's appearing once the page and the camera are there.
+      const handOver = Math.min(step.result + PACE.fade * 2, settled?.from ?? Infinity, step.end - PACE.fade);
+      const targetEnd = after ? handOver : step.end - PACE.fade;
+      const resultFrom = Math.min(arrived ?? handOver, step.end - PACE.fade);
       const outline = (from, to, box, kind) => {
         const own = track[kind];
         // a part that goes is let go: the outline has faded by the frame it is gone in
@@ -227,7 +248,7 @@ export const buildTimeline = (cues, captions) => {
         outlines.push({ from, to: end, box, ...(own ? { track: own } : {}), step: stepIndex, kind });
       };
       outline(Math.max(step.lead, step.act - PACE.outlineLead), targetEnd, step.target, 'target');
-      if (after) outline(targetEnd, step.end - PACE.fade, step.focus ?? step.target, step.focus ? 'focus' : 'target');
+      if (after) outline(resultFrom, step.end - PACE.fade, step.focus ?? step.target, step.focus ? 'focus' : 'target');
     }
   }
   const last = cues.steps.at(-1);
@@ -325,7 +346,7 @@ export const outlinesAt = (timeline, f) =>
   timeline.outlines
     .filter(o => f >= o.from && f < o.to + PACE.fade)
     .map(o => ({
-      box: clipTo(timeline.view, (o.track ? boxAt(o.track, f) : null) ?? o.box),
+      box: (o.track ? boxAt(o.track, f) : null) ?? o.box,
       opacity: clamp(Math.min((f - o.from) / PACE.fade, (o.to + PACE.fade - f) / PACE.fade), 0, 1),
       step: o.step,
       kind: o.kind,
@@ -343,16 +364,57 @@ const drift = (a, b) =>
 
 /** How far a drawn outline may be from its part's box, page pixels. */
 export const OUTLINE_TOLERANCE = 3;
+/** The space between a part and its outline, page pixels (the composition draws it so). */
+export const OUTLINE_GAP = 6;
+/** How far a fully shown outline may go past the window's view or into the caption's band, film pixels. */
+export const OUTLINE_SPILL = 3;
+
+/**
+ * Where an outline may be drawn at frame f, in film pixels: the window's view (the page under the window's top bar)
+ * as the camera shows it, inside the film and above the caption's band.
+ */
+export const outlineRoom = (cues, timeline, f, film = FILM) => {
+  const cam = cameraAt(timeline, f);
+  const view = intersect(cues.view, cues.window) ?? cues.view;
+  const a = toFilm(cam, view.x, view.y, film);
+  const b = toFilm(cam, view.x + view.width, view.y + view.height, film);
+  return intersect(
+    { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y },
+    { x: 0, y: 0, width: film.width, height: film.height - film.captionBand },
+  );
+};
+
+/** An outline's rectangle in film pixels at frame f (with its gap round the part). */
+const outlineRect = (timeline, f, box, film = FILM) => {
+  const cam = cameraAt(timeline, f);
+  const a = toFilm(cam, box.x - OUTLINE_GAP, box.y - OUTLINE_GAP, film);
+  const b = toFilm(cam, box.x + box.width + OUTLINE_GAP, box.y + box.height + OUTLINE_GAP, film);
+  return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
+};
+
+/** How far a rectangle goes past a room: the largest overflow over its four sides, 0 inside. */
+const spill = (rect, room) =>
+  room
+    ? Math.max(
+        0,
+        room.x - rect.x,
+        room.y - rect.y,
+        rect.x + rect.width - (room.x + room.width),
+        rect.y + rect.height - (room.y + room.height),
+      )
+    : Infinity;
 
 /**
  * The film's check of its outlines, before it is encoded: on every frame, every outline drawn must lie on the box its
  * part has in that frame's picture (the capture's track) — within OUTLINE_TOLERANCE — and never over a part that is
- * gone; a click on a target lands inside it. `drawnAt(f)`: the outlines drawn at frame f (outlinesAt by default).
- * Returns problems, one per outline at fault: its step, part, first frame and largest drift.
+ * gone; while fully shown (not fading), it stays inside the window's view as the camera shows it and above the
+ * caption's band (OUTLINE_SPILL); a click on a target lands inside it. `drawnAt(f)`: the outlines drawn at frame f
+ * (outlinesAt by default). Returns problems, one per outline at fault: its step, part, first frame and how far off.
  */
 export const checkOutlines = (cues, timeline, drawnAt = f => outlinesAt(timeline, f)) => {
   const problems = [];
   const faults = new Map();
+  const spills = new Map();
   for (let f = 0; f < cues.frames.length; f++)
     for (const o of drawnAt(f)) {
       const step = cues.steps[o.step];
@@ -362,8 +424,17 @@ export const checkOutlines = (cues, timeline, drawnAt = f => outlinesAt(timeline
         if (!faults.has(key)) faults.set(key, { step, kind: o.kind, f, none: true });
         continue;
       }
+      if (o.opacity >= 1) {
+        const out = spill(outlineRect(timeline, f, o.box), outlineRoom(cues, timeline, f));
+        if (out > OUTLINE_SPILL) {
+          const fault = spills.get(key) ?? { step, kind: o.kind, f, out: 0, frames: 0 };
+          fault.out = Math.max(fault.out, out);
+          fault.frames++;
+          spills.set(key, fault);
+        }
+      }
       const truth = boxAt(track, f);
-      const off = truth === null ? Infinity : drift(o.box, clipTo(cues.view, truth));
+      const off = truth === null ? Infinity : drift(o.box, truth);
       if (off <= OUTLINE_TOLERANCE) continue;
       const fault = faults.get(key) ?? { step, kind: o.kind, f, off: 0, frames: 0 };
       fault.off = Math.max(fault.off, off);
@@ -380,6 +451,12 @@ export const checkOutlines = (cues, timeline, drawnAt = f => outlinesAt(timeline
           (fault.off === Infinity ? 'drawn over a part that is gone' : `by up to ${Math.round(fault.off)} px`),
       );
   }
+  for (const fault of spills.values())
+    problems.push(
+      `step ${fault.step?.id}: the outline of its ${fault.kind} leaves the window's view or goes under the caption ` +
+        `from frame ${fault.f} (${(fault.f / FILM.fps).toFixed(1)} s), ${fault.frames} frame(s), by up to ` +
+        `${fault.out === Infinity ? 'all of it' : `${Math.round(fault.out)} px`}`,
+    );
   for (const step of cues.steps)
     for (const click of step.clicks ?? []) {
       if (!click.follows || !step.track?.target) continue;
@@ -394,6 +471,20 @@ export const checkOutlines = (cues, timeline, drawnAt = f => outlinesAt(timeline
     }
   return problems;
 };
+
+/**
+ * The film's check of its results, before it is encoded: what a step expected still holds on the step's last frame
+ * (the capture asks again there, `held`), so the frame a step ends on — and its shot — shows the result.
+ */
+export const checkResults = cues =>
+  cues.steps.flatMap(step =>
+    step.held === undefined
+      ? [`step ${step.id}: the capture did not ask again at the step's end (captured before it did): capture again`]
+      : step.held.map(
+          h =>
+            `step ${step.id}: on its last frame (${step.end - 1}) ${JSON.stringify(h.expectation)} no longer holds: ${h.got}`,
+        ),
+  );
 
 /** The caption at frame f: `{ text, count, title, opacity }` or null. A caption fades in and out over PACE.fade. */
 export const captionAt = (timeline, f) => {
