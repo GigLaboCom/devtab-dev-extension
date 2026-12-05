@@ -168,8 +168,9 @@ POPUP_BUDGET=145000
 # probe's full module on Ghostty's core was 3 614 754 (docs: spikes/terminal-core, probe 9). Growing past it is a
 # decision: raise it here with the reason. Raised 2026-12-05 from 3 680 000: with the font, the grid, the mouse and the
 # workspace Ghostty's core measured 3 630 109 (Linux build; 3 620 678 on macOS), and the links, the images and the
-# signals of attention still add to the module; the same rule, that plus 10 % rounded up to 10 000, gives 4 000 000.
-TERMINAL_WASM_GZIP_BUDGET=4000000
+# signals of attention still add to the module; that plus 30 % (the room the owner set for the module), rounded up to
+# 10 000, gives 4 720 000.
+TERMINAL_WASM_GZIP_BUDGET=4720000
 # The terminal module the build must ship: the ready module of the manifest for the core the build ships —
 # DEVTAB_VARIANT's terminalCore, else the manifest's default (Check 13) —, which packages/terminal-wasm/scripts/sync.sh
 # installed into pkg/ (pkg/SOURCE: its release, or `local`, and its core); its licences per core (Check 14).
