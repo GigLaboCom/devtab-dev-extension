@@ -2,12 +2,15 @@
 //! page (gpui-web appends one canvas to <body>), keeps one workspace and turns the exports' JSON and bytes into calls
 //! on it. The page owns the transport, the keys and the clipboard; the module owns the cores and the drawing.
 //!
-//! The exports are the overview's §9, one interface for either core. `start`, `set_options`, `state`, `pane_feed`,
-//! `pane_reset`, `pane_take_replies`, `pane_modes`, `pane_text`, `tick`, `stats` and `glyph_report` work; `act` takes
-//! `selectAll` (the view's stand-in until the core's selection, step 10); the others throw
-//! `terminal-wasm: <name> comes with step <N>`. A call the module refuses (bad JSON, an unknown pane, before
-//! `start`) throws a string. Events go to the `on_event(name, detailJson)` that `start` was given, after the current
-//! call has returned (`queueMicrotask`): `ready` — the first frame is painted; `pane-resize` — a pane's grid changed.
+//! The exports are the overview's §9, one interface for either core. `start`, `set_options`, `layout_load`,
+//! `layout_dump`, `state`, `pane_bind`, `pane_feed`, `pane_reset`, `pane_take_replies`, `pane_modes`, `pane_ended`,
+//! `pane_text`, `tick`, `stats` and `glyph_report` work; `act` takes the workspace's actions (tabs, splits, focus,
+//! resize, zoom, rename, ready-made layouts) and `selectAll` (the view's stand-in until the core's selection, step 10);
+//! the others throw `terminal-wasm: <name> comes with step <N>`. A call the module refuses (bad JSON, an unknown pane
+//! or action, before `start`) throws a string. Events go to the `on_event(name, detailJson)` that `start` was given,
+//! after the current call has returned (`queueMicrotask`): `ready` — the first frame is painted; the workspace's —
+//! `pane-opened`, `pane-resize`, `tab-close-request`, `pane-closed`, `pane-title`, `pane-restart`,
+//! `tab-rename-request`, `layout-changed`, `focus-changed`, `bell`.
 #![cfg(target_family = "wasm")]
 
 use std::cell::RefCell;
@@ -21,6 +24,8 @@ use terminal_view::glyphs;
 use terminal_view::options::{Backend, ModuleOptions};
 use terminal_view::terminal_core::TerminalCore as _;
 use terminal_view::view::{Shared, TerminalView};
+use terminal_view::workspace::tree::ModuleLayout;
+use terminal_view::workspace::{PaneBinding, PaneEnded, WorkspaceAction};
 use wasm_bindgen::prelude::*;
 
 thread_local! {
@@ -52,6 +57,13 @@ fn notify_later(event: &'static str, detail: String) {
         && let Some(queue) = queue.dyn_ref::<js_sys::Function>()
     {
         let _ = queue.call1(&JsValue::NULL, &task);
+    }
+}
+
+/// What the workspace has for the page since the last call, to `on_event` after this call returns.
+fn flush_events(shared: &Rc<RefCell<Shared>>) {
+    for (name, detail) in shared.borrow_mut().workspace.take_events() {
+        notify_later(name, detail);
     }
 }
 
@@ -135,24 +147,66 @@ pub fn set_options(options: &str) -> Result<(), JsValue> {
     Ok(())
 }
 
+/// `ModuleLayout` → `{"panes": [numbers]}`: the workspace becomes the layout (refused, the workspace as it was, for a
+/// pane twice, a ratio outside (0, 1), too many tabs or panes).
 #[wasm_bindgen]
-pub fn layout_load(_layout: &str) -> Result<String, JsValue> {
-    Err(later_step("layout_load", 11))
+pub fn layout_load(layout: &str) -> Result<String, JsValue> {
+    let layout = serde_json::from_str(layout)
+        .map_err(|error| error.to_string())
+        .and_then(|value| ModuleLayout::from_json(&value))
+        .map_err(|error| refuse(format!("layout_load: {error}")))?;
+    let shared = shared()?;
+    let panes = shared
+        .borrow_mut()
+        .workspace
+        .load(&layout)
+        .map_err(|error| refuse(format!("layout_load: {error}")))?;
+    flush_events(&shared);
+    redraw();
+    Ok(serde_json::json!({ "panes": panes }).to_string())
 }
 
+/// The workspace as `ModuleLayout`.
 #[wasm_bindgen]
 pub fn layout_dump() -> Result<String, JsValue> {
-    Err(later_step("layout_dump", 11))
+    Ok(shared()?.borrow().workspace.dump().to_json().to_string())
 }
 
-/// `ModuleAction`. This step takes `{"action": "selectAll", "pane"?}`: every visible cell of the pane is drawn
-/// selected (the view's stand-in, so that the selection's colours can be seen; the core's selection replaces it with
-/// step 10) until the pane is reset. The other actions come with steps 10 and 11.
+/// The mouse inside a pane's actions: step 10's.
+const MOUSE_ACTIONS: [&str; 7] = [
+    "clear",
+    "takeSelection",
+    "scroll",
+    "scrollToBottom",
+    "menuMove",
+    "menuChoose",
+    "menuClose",
+];
+
+/// `ModuleAction` → its answer. The workspace's actions (`newTab` → `{"tab", "pane"}`, `split` → `{"pane"}`, `layout` →
+/// `{"applied"}`, the others `{}`); closing never asks (the page has asked). `{"action": "selectAll", "pane"?}`: every
+/// visible cell of the pane is drawn selected (the view's stand-in, so that the selection's colours can be seen; the
+/// core's selection replaces it with step 10) until the pane is reset. An unknown action is refused.
 #[wasm_bindgen]
 pub fn act(action: &str) -> Result<String, JsValue> {
     let value: serde_json::Value = serde_json::from_str(action).map_err(|error| refuse(format!("act: {error}")))?;
+    // The workspace's actions (step 11).
+    if let Some(action) = WorkspaceAction::parse(&value).map_err(|error| refuse(format!("act: {error}")))? {
+        let shared = shared()?;
+        let answer = shared
+            .borrow_mut()
+            .workspace
+            .act(action)
+            .map_err(|error| refuse(format!("act: {error}")))?;
+        flush_events(&shared);
+        redraw();
+        return Ok(answer.to_string());
+    }
     if value["action"] != "selectAll" {
-        return Err(later_step("act", 11));
+        return match value["action"].as_str() {
+            Some(name) if MOUSE_ACTIONS.contains(&name) => Err(later_step("act", 10)),
+            _ => Err(refuse(format!("act: unknown action {}", value["action"]))),
+        };
     }
     let pane = match value.get("pane") {
         None => terminal_view::workspace::FIRST_PANE,
@@ -171,9 +225,22 @@ pub fn state() -> Result<String, JsValue> {
     Ok(shared()?.borrow().workspace.state().to_string())
 }
 
+/// `PaneBinding` (or `null`: none): the session the pane shows, whether typing reaches it, its program's name.
 #[wasm_bindgen]
-pub fn pane_bind(_pane: u32, _binding: Option<String>) -> Result<(), JsValue> {
-    Err(later_step("pane_bind", 11))
+pub fn pane_bind(pane: u32, binding: Option<String>) -> Result<(), JsValue> {
+    let binding = binding
+        .map(|binding| {
+            serde_json::from_str(&binding)
+                .map_err(|error| error.to_string())
+                .and_then(|value| PaneBinding::from_json(&value))
+        })
+        .transpose()
+        .map_err(|error| refuse(format!("pane_bind: {error}")))?;
+    let shared = shared()?;
+    shared.borrow_mut().workspace.bind(pane, binding).map_err(refuse)?;
+    flush_events(&shared);
+    redraw();
+    Ok(())
 }
 
 /// The program's output for a pane, with the host's clock; whether a synchronized update is still open in it.
@@ -181,13 +248,16 @@ pub fn pane_bind(_pane: u32, _binding: Option<String>) -> Result<(), JsValue> {
 pub fn pane_feed(pane: u32, bytes: &[u8], now: f64) -> Result<bool, JsValue> {
     let shared = shared()?;
     let open = shared.borrow_mut().workspace.feed(pane, bytes, now).map_err(refuse)?;
+    flush_events(&shared);
     redraw();
     Ok(open)
 }
 
 #[wasm_bindgen]
 pub fn pane_reset(pane: u32) -> Result<(), JsValue> {
-    shared()?.borrow_mut().workspace.reset(pane).map_err(refuse)?;
+    let shared = shared()?;
+    shared.borrow_mut().workspace.reset(pane).map_err(refuse)?;
+    flush_events(&shared);
     redraw();
     Ok(())
 }
@@ -219,9 +289,24 @@ pub fn pane_selection(_pane: u32) -> Result<Option<String>, JsValue> {
     Err(later_step("pane_selection", 10))
 }
 
+/// `PaneEnded` (or `null`: a session runs again): the line at the bottom of the pane says why it is over.
 #[wasm_bindgen]
-pub fn pane_ended(_pane: u32, _ended: Option<String>) -> Result<(), JsValue> {
-    Err(later_step("pane_ended", 11))
+pub fn pane_ended(pane: u32, ended: Option<String>) -> Result<(), JsValue> {
+    let ended = ended
+        .map(|ended| {
+            serde_json::from_str(&ended)
+                .map_err(|error| error.to_string())
+                .and_then(|value| PaneEnded::from_json(&value))
+        })
+        .transpose()
+        .map_err(|error| refuse(format!("pane_ended: {error}")))?;
+    shared()?
+        .borrow_mut()
+        .workspace
+        .set_ended(pane, ended)
+        .map_err(refuse)?;
+    redraw();
+    Ok(())
 }
 
 /// The pane's visible text, a line per row (trailing blanks dropped): for the tests and for reading the screen aloud.
@@ -244,8 +329,9 @@ pub fn notice(_text: Option<String>) -> Result<(), JsValue> {
     Err(later_step("notice", 10))
 }
 
-/// `{"frames", "paintMsMean", "paintMsWorst", "grid": {"columns", "lines"}, "lastFrame": {"runs", "shaped",
-/// "rects", "glyphs", "raises"}, "wasmMemoryBytes", "core"}`.
+/// `{"frames", "paintMsMean", "paintMsWorst", "grid": {"columns", "lines", "cell", "line"} (the focused pane's),
+/// "lastFrame": {"runs", "shaped", "rects", "glyphs", "raises", "panes"}, "wasmMemoryBytes", "core", "events":
+/// {"counts", "recent"}}` — `events`: the events the module sent, counted, and the last ones (for the checks).
 #[wasm_bindgen]
 pub fn stats() -> Result<String, JsValue> {
     let shared = shared()?;
@@ -253,6 +339,7 @@ pub fn stats() -> Result<String, JsValue> {
     let mut stats = shared.stats.json();
     stats["wasmMemoryBytes"] = wasm_memory_bytes().into();
     stats["core"] = shared.workspace.core_name().into();
+    stats["events"] = shared.workspace.event_log();
     Ok(stats.to_string())
 }
 

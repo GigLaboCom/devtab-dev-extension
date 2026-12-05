@@ -1,7 +1,6 @@
-//! terminal-view: what the terminal module draws and keeps, over `terminal-core`: the window with its canvas, the grid
-//! of one pane painted from the core's visible screen in the palette of the page's theme, one workspace of one tab
-//! with one pane, the module's options and the frame counts; the mouse comes with step 10, tabs and splits with
-//! step 11.
+//! terminal-view: what the terminal module draws and keeps, over `terminal-core`: the window with its canvas, the
+//! workspace — tabs of split panes, each pane's grid painted from its core's visible screen in the palette of the
+//! page's theme —, the module's options and the frame counts; the mouse inside a pane comes with step 10.
 //!
 //! Pure, checked natively:
 //! - `options` — `ModuleOptions` as the page sends them (JSON), checked; the palette the cores and the view take;
@@ -11,9 +10,13 @@
 //! - `runs` — a frame as data: background rectangles, text runs, cells drawn by code, the cursor;
 //! - `glyphs` — the characters drawn by code (seam `GlyphPainter`, wasm);
 //! - `stats` — frames painted, their paint time and work;
-//! - `workspace` (with a core feature) — the panes, each a core behind `HostReplies`, and their share of history.
+//! - `workspace` (with a core feature) — the tabs and their tree of splits (`tree`, seam `SplitPolicy`), the
+//!   ready-made layouts (`presets`, seam `LayoutPresets`), the tab strip's geometry (`strip`), the panes, each a core
+//!   behind `HostReplies`, their share of history, titles (seam `SessionTitle`) and marks (seam `ActivityMarker`),
+//!   the mouse of the strip and the dividers.
 //!
-//! wasm only: `fonts` (the carried face), `grid` (painting a frame), `view` (the gpui view).
+//! wasm only: `fonts` (the carried face), `grid` (painting a frame), `view` (the gpui view), `workspace::view`
+//! (painting the workspace: the strip, the panes, the dividers, the lines over a pane; seam `TabStrip`).
 
 /// The core crate, for the module's entry point (the seam's trait is how it reads a pane).
 pub use terminal_core;
