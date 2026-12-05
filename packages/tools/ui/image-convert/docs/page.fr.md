@@ -42,7 +42,7 @@ choisissez, et écrit dans {{ui:options.markup}} les lignes HTML ou de manifeste
 ### Convertir une capture d’écran en WebP {#tour.main}
 
 1. Choisissez une image. {#step.main.choose}
-2. Choisissez WebP. {#step.main.format}
+2. {{ui:options.format}} : WebP. {#step.main.format}
 3. Sous {{ui:options.size}} : {{ui:sizeModes.width}}. {#step.main.size}
 4. Saisissez la largeur ; la hauteur suit. {#step.main.width}
 5. {{ui:options.convert}} crée l’image WebP, prête à enregistrer. {#step.main.convert}
