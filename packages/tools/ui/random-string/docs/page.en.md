@@ -67,6 +67,66 @@ stop typing. A long batch is shown in one field, ready to copy.
 
 {{facts.history}}
 
+## Questions and answers {#faq}
+
+### Are the strings secure enough for tokens and secrets? {#faq.secure}
+
+They come from the browser's cryptographic random generator
+([`crypto.getRandomValues`](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues)), not from
+`Math.random`, which is not meant for security
+([MDN](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/random)). Every character
+is drawn with rejection sampling, so each character of the alphabet is equally likely, whatever its size; in
+{{ui:mode.bytes}} mode the bytes are written as the generator gives them. The tool's code makes no network request, and
+it works offline.
+
+### How many bits of entropy does a string have? {#faq.entropy}
+
+The line under the buttons gives it for each string. In {{ui:mode.characters}} mode it is the length times log2 of the
+alphabet's size: a hex character gives 4 bits, a {{ui:presets.base64url}} character 6. In {{ui:mode.bytes}} mode every
+byte gives 8 bits, whatever the encoding. More bits make a string harder to guess: each bit doubles the number of
+strings someone would have to try.
+
+### What is the difference between {{ui:mode.characters}} and {{ui:mode.bytes}}? {#faq.modes}
+
+{{ui:mode.characters}} draws each character from an alphabet, so you choose the length of the string. {{ui:mode.bytes}}
+takes random bytes and writes them in an encoding, so you choose how much randomness it holds: hex writes each byte as
+two characters, Base64 as about one and a third ([RFC 4648](https://www.rfc-editor.org/rfc/rfc4648#section-4)), with `=`
+padding at the end when the bytes do not fill a group. Base64url uses `-` and `_` instead of `+` and `/` and has no
+padding, so the string can go into a URL or a file name
+([RFC 4648, section 5](https://www.rfc-editor.org/rfc/rfc4648#section-5)).
+
+### What is Crockford Base32? {#faq.crockford}
+
+An alphabet of the digits and the capital letters without `I`, `L`, `O` and `U`. A string copied by hand has no `O` to
+take for `0` and no `I` or `L` to take for `1`.
+
+### Can two strings be the same? {#faq.repeat}
+
+Yes, in principle: every string is drawn on its own, and the tool does not remove repeats. With few bits, such as a
+short string of {{ui:presets.digits}}, a repeat in a large batch is likely; with many bits it is not to be expected.
+
+### What does a custom alphabet accept? {#faq.custom}
+
+At least two different characters and no spaces or line breaks; a character typed twice is used once.
+
+- {{ui:errors.customEmpty}}
+- {{ui:errors.customTwo}}
+- {{ui:errors.customSpace}}
+- A combining mark or half of a surrogate pair is refused: it is not a whole character, or it joins the character next
+  to it.
+
+### How many strings can it make at once? {#faq.limits}
+
+Up to {{facts.limits.LIMITS.count}} strings, each of up to {{facts.limits.LIMITS.length}} characters or
+{{facts.limits.LIMITS.bytes}} bytes, and {{facts.limits.LIMITS.total}} characters or bytes in all. A custom alphabet has
+up to {{facts.limits.LIMITS.alphabet}} characters. Up to {{facts.limits.LIVE_TOTAL}} characters in all are made on every
+change; a larger batch is made {{facts.limits.SETTLE_MS}} ms after you stop typing.
+
+### Does the tool keep the strings? {#faq.kept}
+
+Only with Pro, a master password set and the history unlocked, and then only encrypted. Without a master password, or
+while the history is locked, nothing is kept, and a batch over 1 MiB is never kept.
+
 ## Related tools {#related}
 
 {{facts.related}}
