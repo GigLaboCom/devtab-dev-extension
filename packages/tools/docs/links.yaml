@@ -1,0 +1,515 @@
+# The links between the tools' pages, in one place (decision D74; the owner: «и готовь метаданные перелинковки тулов»).
+# Checked by scripts/tool-docs.mjs against scripts/tool-docs/links.schema.json; never in the build.
+#
+# - categories: the fixed set, in the order the site lists them; the site names each in its catalogue
+#   (`tools.categories.<id>`, six languages).
+# - tools.<id>.category: every tool has one.
+# - tools.<id>.related: 3 to 5 other tools, in this order, each with why one would go there — a fact of the two tools
+#   (their summaries, their code, a standard), in every language the tool's pages are written in (English always).
+#   A link back is written on the other tool where it helps the reader there too.
+version: 1
+categories: [formatting, encoding, converters, security, text, web, time-numbers, generators]
+tools:
+  # Formatting & validation
+  json:
+    category: formatting
+    related:
+      json-query:
+        en: Query the JSON with JSONPath and get the matching values with their paths.
+        ru: Запросите JSON через JSONPath и получите найденные значения вместе с путями.
+      json-schema:
+        en: Validate the JSON against a JSON Schema and see every violation in place.
+        ru: Проверьте JSON по JSON Schema и увидьте каждое нарушение на месте.
+      yaml-json:
+        en: Convert the JSON to YAML, or YAML to JSON.
+        ru: Преобразуйте JSON в YAML или YAML в JSON.
+      json-csv:
+        en: Turn a JSON array into CSV for a spreadsheet.
+        ru: Превратите массив JSON в CSV для таблицы.
+      json-to-code:
+        en: Generate TypeScript, Go, Rust or Python types from the JSON.
+        ru: Сгенерируйте типы TypeScript, Go, Rust или Python по JSON.
+  code-format:
+    category: formatting
+    related:
+      json:
+        en: 'JSON alone: format, validate and minify it, numbers kept as written.'
+      sql-format:
+        en: Lay out SQL queries for reading.
+      html-to-jsx:
+        en: Convert HTML or SVG markup to JSX for React.
+      markdown-preview:
+        en: See how the Markdown renders.
+      text-diff:
+        en: Compare two versions side by side.
+  sql-format:
+    category: formatting
+    related:
+      code-format:
+        en: Format JavaScript, CSS, HTML, XML, Markdown and YAML.
+      json:
+        en: Format and validate the JSON a query returns.
+      text-diff:
+        en: Compare two queries side by side.
+  json-schema:
+    category: formatting
+    related:
+      json:
+        en: Format and validate the JSON before checking it against the schema.
+      json-to-code:
+        en: Generate TypeScript, Go, Rust or Python types from the same sample.
+      json-query:
+        en: Query the JSON with JSONPath.
+      yaml-json:
+        en: Convert a document between YAML and JSON.
+  json-query:
+    category: formatting
+    related:
+      json:
+        en: Format and validate the JSON first.
+      json-schema:
+        en: Validate the JSON against a JSON Schema.
+      json-csv:
+        en: Turn a JSON array of matches into CSV.
+      json-to-code:
+        en: Generate types from the JSON.
+
+  # Encoding
+  base64:
+    category: encoding
+    related:
+      base64-file:
+        en: Encode a whole file, or decode Base64 back into a file.
+      base64-image:
+        en: Turn an image into a data URI, or a data URI back into an image.
+      url:
+        en: Percent-encode text for a URL instead.
+      hex-ascii:
+        en: See text as hex bytes, or hex as text.
+      jwt:
+        en: 'Decode a JSON Web Token: its parts are Base64url.'
+  base64-file:
+    category: encoding
+    related:
+      base64:
+        en: Encode and decode text rather than a file.
+      base64-image:
+        en: For an image, see it and get its data URI.
+      compress:
+        en: Decompress gzip, zlib, deflate, zstd or brotli given in Base64.
+      hash:
+        en: Hash the same file with MD5, SHA-1 or SHA-2.
+  base64-image:
+    category: encoding
+    related:
+      base64-file:
+        en: Any other file to Base64 or a data URI.
+      image-convert:
+        en: Convert or resize the image before encoding it.
+      svg-to-css:
+        en: An SVG as a data URI for CSS background-image or mask-image.
+      base64:
+        en: Encode and decode text.
+  url:
+    category: encoding
+    related:
+      base64:
+        en: Base64, standard or URL-safe, rather than percent-encoding.
+      html-entities:
+        en: Escape text for HTML instead of a URL.
+      backslash-escape:
+        en: Escape text for a string literal instead.
+      curl-to-code:
+        en: Turn a curl command into fetch, Python, Go and other code.
+  html-entities:
+    category: encoding
+    related:
+      url:
+        en: Percent-encode text for a URL instead.
+      backslash-escape:
+        en: Escape text for a JSON, JavaScript, Python or C string instead.
+      html-preview:
+        en: Render the HTML and see the result.
+      html-to-jsx:
+        en: Convert the HTML to JSX for React.
+  backslash-escape:
+    category: encoding
+    related:
+      json:
+        en: Format and validate the JSON the string goes into.
+      html-entities:
+        en: Escape text for HTML instead.
+      url:
+        en: Percent-encode text for a URL instead.
+      string-inspector:
+        en: Find invisible and look-alike characters in the text.
+      regexp:
+        en: Test a regular expression before writing it into a string.
+  hex-ascii:
+    category: encoding
+    related:
+      number-base:
+        en: Convert one number between hex, binary and decimal.
+      base64:
+        en: Encode the same text as Base64.
+      string-inspector:
+        en: Count characters and bytes, and reveal invisible characters.
+      compress:
+        en: Decompress gzip, zlib, deflate, zstd or brotli given in hex.
+  compress:
+    category: encoding
+    related:
+      base64-file:
+        en: Turn a file into Base64, or Base64 back into a file.
+      base64:
+        en: Decode Base64 that holds text rather than compressed data.
+      hex-ascii:
+        en: See text as hex bytes, or hex as text.
+      data-units:
+        en: Work out sizes in KB and KiB, and how long a transfer takes.
+
+  # Converters
+  yaml-json:
+    category: converters
+    related:
+      json:
+        en: Format, validate and minify the JSON.
+      json-schema:
+        en: Validate the JSON against a JSON Schema.
+      json-query:
+        en: Query the JSON with JSONPath.
+      json-csv:
+        en: Turn a JSON array into CSV.
+  json-csv:
+    category: converters
+    related:
+      json:
+        en: Format and validate the JSON.
+      yaml-json:
+        en: Convert the JSON to YAML.
+      json-query:
+        en: Pick the array out of a larger JSON with JSONPath.
+      lines:
+        en: Sort, deduplicate and filter lines of text.
+  json-to-code:
+    category: converters
+    related:
+      json:
+        en: Format and validate the sample first.
+      json-schema:
+        en: Generate a JSON Schema from samples instead of types.
+      curl-to-code:
+        en: Turn the request that returns the JSON into code.
+      yaml-json:
+        en: A sample in YAML? Convert it to JSON.
+  curl-to-code:
+    category: converters
+    related:
+      json-to-code:
+        en: Generate types for the JSON the request returns.
+      url:
+        en: Split the request's URL into parts and list its query.
+      json:
+        en: Format the JSON body of the request.
+      jwt:
+        en: Decode the bearer token of its Authorization header.
+      base64:
+        en: 'Decode a Basic Authorization header: it is Base64.'
+  html-to-jsx:
+    category: converters
+    related:
+      code-format:
+        en: Format the HTML first.
+      html-preview:
+        en: Render the HTML and see the result.
+      html-entities:
+        en: Decode the character references in the markup.
+      svg-to-css:
+        en: Use the SVG in CSS as a data URI instead.
+
+  # Security & crypto
+  jwt:
+    category: security
+    related:
+      base64:
+        en: 'A token''s parts are Base64url: decode one of them by hand.'
+        ru: 'Части токена записаны в Base64url: расшифруйте любую вручную.'
+      json:
+        en: Format the header or the payload as JSON.
+        ru: Отформатируйте заголовок или полезную нагрузку как JSON.
+      keys:
+        en: Generate the key pair a token is signed with, or convert it between PEM and JWK.
+        ru: Создайте пару ключей для подписи токена или преобразуйте её между PEM и JWK.
+      x509:
+        en: Read the certificate a public key comes from.
+        ru: Прочитайте сертификат, из которого взят открытый ключ.
+      unix-time:
+        en: 'exp, nbf and iat are Unix times: turn one into a date.'
+        ru: 'exp, nbf и iat — это время Unix: превратите его в дату.'
+  keys:
+    category: security
+    related:
+      x509:
+        en: Read a certificate's names, dates, key and fingerprints.
+      jwt:
+        en: Check a token's signature with the public key.
+      base64:
+        en: 'A PEM key is Base64 between two lines: decode it.'
+  x509:
+    category: security
+    related:
+      keys:
+        en: Generate a key pair, or convert keys between PEM, JWK and OpenSSH.
+      jwt:
+        en: Check a token signed with the certificate's key.
+      base64:
+        en: 'PEM is Base64 between two lines: decode it.'
+      hash:
+        en: Compute other hashes of the certificate's file.
+  hash:
+    category: security
+    related:
+      password-hash:
+        en: For passwords, use bcrypt, Argon2, scrypt or PBKDF2 instead.
+      jwt:
+        en: 'An HS256 token is signed with HMAC-SHA-256: check one with its secret.'
+      x509:
+        en: A certificate's fingerprints are hashes of it.
+      random-string:
+        en: Random bytes for an HMAC key.
+  password-hash:
+    category: security
+    related:
+      hash:
+        en: Plain hashes and HMAC, for data rather than passwords.
+      password:
+        en: Generate the password to hash.
+      random-string:
+        en: Random strings and bytes for tokens and keys.
+  password:
+    category: security
+    related:
+      password-hash:
+        en: Hash the password with bcrypt, Argon2, scrypt or PBKDF2.
+      random-string:
+        en: Random strings and bytes for tokens and keys.
+      uuid:
+        en: Unique ids rather than secrets.
+      keys:
+        en: Key pairs rather than passwords.
+
+  # Text
+  case:
+    category: text
+    related:
+      lines:
+        en: Sort, deduplicate and join many identifiers, one per line.
+      string-inspector:
+        en: Count characters and reveal invisible ones.
+      text-diff:
+        en: Compare the text before and after.
+  lines:
+    category: text
+    related:
+      case:
+        en: Change the case of identifiers.
+      text-diff:
+        en: Compare two lists side by side.
+      string-inspector:
+        en: Reveal invisible characters that make two lines differ.
+      json-csv:
+        en: Turn CSV into a JSON array, or JSON into CSV.
+  string-inspector:
+    category: text
+    related:
+      hex-ascii:
+        en: See the text's bytes as hex.
+      backslash-escape:
+        en: Escape the text for a string literal.
+      html-entities:
+        en: Write characters as HTML character references.
+      lines:
+        en: Sort, deduplicate and trim lines of text.
+  regexp:
+    category: text
+    related:
+      backslash-escape:
+        en: Escape the pattern for a string literal.
+      string-inspector:
+        en: Reveal invisible characters that keep a pattern from matching.
+      lines:
+        en: Sort, deduplicate and filter lines of text.
+      case:
+        en: Convert identifiers between camelCase, snake_case and kebab-case.
+  text-diff:
+    category: text
+    related:
+      json:
+        en: Sort the keys of two JSON documents before comparing them.
+      code-format:
+        en: Format both texts the same way first.
+      lines:
+        en: Sort both lists before comparing them.
+      sql-format:
+        en: Lay out two queries the same way first.
+
+  # Web
+  html-preview:
+    category: web
+    related:
+      markdown-preview:
+        en: See how Markdown renders.
+      html-entities:
+        en: Escape text for HTML, or decode character references.
+      html-to-jsx:
+        en: Convert the HTML to JSX for React.
+      code-format:
+        en: Format the HTML.
+  markdown-preview:
+    category: web
+    related:
+      html-preview:
+        en: Render HTML with its styles.
+      code-format:
+        en: Format the Markdown.
+      text-diff:
+        en: Compare two versions side by side.
+  svg-to-css:
+    category: web
+    related:
+      base64-image:
+        en: Turn any image into a data URI.
+      image-convert:
+        en: Rasterise the SVG to PNG, JPEG or WebP instead.
+      html-to-jsx:
+        en: Use the SVG in React as JSX instead.
+      color:
+        en: Convert a CSS colour between hex, rgb, hsl and oklch.
+  color:
+    category: web
+    related:
+      svg-to-css:
+        en: Turn an SVG into a data URI for CSS.
+      image-convert:
+        en: Convert images between PNG, JPEG and WebP.
+      number-base:
+        en: Convert a hex number to decimal and back.
+  image-convert:
+    category: web
+    related:
+      base64-image:
+        en: Turn the image into a data URI.
+      svg-to-css:
+        en: An SVG straight into CSS as a data URI.
+      qr:
+        en: Read a QR code from an image, or make one.
+      color:
+        en: Convert a CSS colour and check contrast.
+
+  # Time & numbers
+  unix-time:
+    category: time-numbers
+    related:
+      date-calc:
+        en: The difference between two moments, or a moment plus a duration.
+      cron:
+        en: List the next runs of a cron expression.
+      jwt:
+        en: 'A token''s exp, nbf and iat are Unix times: read them with their token.'
+      uuid:
+        en: 'A UUID v7 or a ULID carries a time: inspect it.'
+      number-base:
+        en: Convert the timestamp to hex or binary.
+  date-calc:
+    category: time-numbers
+    related:
+      unix-time:
+        en: Turn a Unix timestamp into a date, and back.
+      cron:
+        en: List the next runs of a cron expression.
+      data-units:
+        en: How long a transfer of a given size takes.
+  cron:
+    category: time-numbers
+    related:
+      unix-time:
+        en: Turn a run's moment into a Unix timestamp, in any time zone.
+      date-calc:
+        en: Add a duration to a moment, or count the time between two.
+      lines:
+        en: Sort and deduplicate the lines of a crontab.
+  number-base:
+    category: time-numbers
+    related:
+      hex-ascii:
+        en: Turn text into hex bytes and back.
+      data-units:
+        en: Bytes, KB and KiB, bits and bytes — exact.
+      subnet:
+        en: IPv4 and IPv6 masks, ranges and host counts.
+      color:
+        en: A hex colour is three numbers in base 16.
+      unix-time:
+        en: 'A Unix timestamp is a number: see its date.'
+  data-units:
+    category: time-numbers
+    related:
+      number-base:
+        en: Convert a byte count between hex, binary and decimal.
+      compress:
+        en: Compress or decompress data with gzip, zstd or brotli.
+      base64-file:
+        en: 'Base64 makes data a third larger: encode a file.'
+  subnet:
+    category: time-numbers
+    related:
+      number-base:
+        en: Convert an address or a mask between binary, hex and decimal.
+      lines:
+        en: Sort and deduplicate a list of addresses.
+      text-diff:
+        en: Compare two lists of addresses side by side.
+
+  # Generators
+  uuid:
+    category: generators
+    related:
+      random-string:
+        en: Random strings and bytes for tokens, keys and test data.
+      unix-time:
+        en: Turn the time part of a v7 UUID into a date.
+      hash:
+        en: 'A v5 UUID is made with SHA-1, a v3 with MD5: compute those hashes.'
+      password:
+        en: Secret passwords rather than ids.
+  random-string:
+    category: generators
+    related:
+      password:
+        en: Passwords and passphrases, kept only encrypted.
+      uuid:
+        en: UUIDs and ULIDs rather than random strings.
+      hash:
+        en: Compute an HMAC with the random key.
+      lorem-ipsum:
+        en: Placeholder words and sentences rather than random characters.
+  lorem-ipsum:
+    category: generators
+    related:
+      random-string:
+        en: Random strings for test data.
+      uuid:
+        en: Ids for test records.
+      string-inspector:
+        en: Count the words and characters of the text.
+  qr:
+    category: generators
+    related:
+      image-convert:
+        en: Convert the QR image to another format or size.
+      base64-image:
+        en: Turn the QR image into a data URI.
+      url:
+        en: Percent-encode or split the URL you put in the code.
+      password:
+        en: Generate the Wi-Fi password the code carries.

@@ -8,6 +8,8 @@
 //   packages/tools/ui/<id>/docs/fixtures/          files the tours paste or open
 //   packages/tools/ui/<id>/docs/snapshots/         the tours' text snapshots, one per shot (scripts/e2e-tours.mjs)
 //   packages/tools/ui/<id>/docs/docs.lock.json     what the documentation last agreed with: hashes
+//   packages/tools/docs/links.yaml                 every tool's category and related tools with the reason to go
+//                                                  there, in one place (links.schema.json)
 //
 // What a page's Markdown may hold besides text — the references are resolved on the page's language, so a renamed
 // button or a changed limit changes every page without a person:
@@ -366,6 +368,60 @@ export const mergeFront = (shared, own) => {
   return out;
 };
 
+/** Where the links between the tools live. */
+export const LINKS_FILE = 'packages/tools/docs/links.yaml';
+
+/** The links between the tools (packages/tools/docs/links.yaml), or null when the file is not there. */
+export const readLinks = root => {
+  const file = join(root, LINKS_FILE);
+  return existsSync(file) ? parseYaml(readFileSync(file, 'utf8'), LINKS_FILE) : null;
+};
+
+/** One tool's links as the export gives them: its category, the categories' order, its related tools with reasons. */
+export const linksOf = (links, id) => {
+  const entry = links?.tools?.[id];
+  if (!entry) return null;
+  return {
+    categories: links.categories,
+    category: entry.category,
+    related: Object.entries(entry.related ?? {}).map(([tool, reason]) => ({ tool, reason })),
+  };
+};
+
+/**
+ * What is wrong with the links as a whole: the schema, a tool of the repository without an entry (so without a
+ * category), an entry for no tool, a category no tool is in. `ids`: every tool of the repository.
+ */
+export const linksProblems = async (links, ids) => {
+  if (!links) return [`no ${LINKS_FILE}: every tool needs its category and related tools there`];
+  const problems = [];
+  const { links: schema } = await schemas();
+  for (const v of schema(links)) problems.push(`${v.at || '/'}: ${v.message}`);
+  const tools = links.tools ?? {};
+  for (const id of ids) if (!tools[id]) problems.push(`tool ${id} has no entry: no category, no related tools`);
+  for (const id of Object.keys(tools)) if (!ids.includes(id)) problems.push(`tools.${id}: no tool ${id}`);
+  const used = new Set(Object.values(tools).map(t => t?.category));
+  for (const category of links.categories ?? [])
+    if (!used.has(category)) problems.push(`category ${category} has no tool`);
+  return problems;
+};
+
+/** What is wrong with one tool's links: an unknown category or tool, itself, a reason missing in a page's language. */
+export const toolLinksProblems = (links, id, { tools, languages }) => {
+  const entry = links?.tools?.[id];
+  if (!entry) return [`tool ${id} has no entry in ${LINKS_FILE}: no category, no related tools`];
+  const problems = [];
+  if (!(links.categories ?? []).includes(entry.category))
+    problems.push(`tools.${id}.category: ${entry.category} is not one of the categories`);
+  for (const [other, reason] of Object.entries(entry.related ?? {})) {
+    if (other === id) problems.push(`tools.${id}.related names the tool itself`);
+    else if (!tools.includes(other)) problems.push(`tools.${id}.related: no tool ${other}`);
+    for (const code of languages)
+      if (!reason?.[code]) problems.push(`tools.${id}.related.${other}: no reason in ${code}, a language of its pages`);
+  }
+  return problems;
+};
+
 /** The tool's tours, or null: `{ file, data, fixtures: { <name>: text } }`. */
 export const readTour = (root, id) => {
   const file = join(docsDir(root, id), 'tour.yaml');
@@ -697,7 +753,13 @@ const schemas = async () => {
       params: { ...page.properties.params, required: complete.properties.params.required },
     },
   };
-  checkers = { tour: await schemaChecker(tour), page: await schemaChecker(page), complete: await schemaChecker(whole) };
+  const links = JSON.parse(readFileSync(join(HERE, 'links.schema.json'), 'utf8'));
+  checkers = {
+    tour: await schemaChecker(tour),
+    page: await schemaChecker(page),
+    complete: await schemaChecker(whole),
+    links: await schemaChecker(links),
+  };
   return checkers;
 };
 
@@ -827,10 +889,6 @@ export const checkDocs = async (root, id, ctx) => {
     }
     for (const name of params.limits ?? [])
       if (!(name in ctx.facts.limits)) say(file, `params.limits: the tool's logic has no limit ${name}`);
-    for (const other of params.related ?? []) {
-      if (!ctx.tools.includes(other)) say(file, `params.related: no tool ${other}`);
-      if (other === id) say(file, 'params.related names the tool itself');
-    }
 
     // The text: references, captions, settings' lines.
     const structure = pageStructure(page.body, page.bodyLine);
@@ -932,7 +990,18 @@ export const checkDocs = async (root, id, ctx) => {
         `title: ${`${front.title}${SEO.titleSuffix}`.length} characters with "${SEO.titleSuffix}", the site takes ${SEO.title}`,
       );
   }
-  return { problems, tours, pages, refsUsed: [...refsUsed].sort() };
+  // The tool's links (packages/tools/docs/links.yaml): read here when the caller did not.
+  let links = ctx.links;
+  if (links === undefined) {
+    try {
+      links = readLinks(root);
+    } catch (e) {
+      say(LINKS_FILE, e.message);
+      links = null;
+    }
+  }
+  if (links) for (const message of toolLinksProblems(links, id, { tools: ctx.tools, languages })) say(LINKS_FILE, message);
+  return { problems, tours, pages, refsUsed: [...refsUsed].sort(), links: linksOf(links, id) };
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -981,7 +1050,7 @@ export const pageHashes = (page, code, ctx) => {
  * The lock as the documentation stands now: facts, tour sources, pages. `checkpoints` (a tour's shots' text snapshot
  * hashes) come from a run of the tours; kept from `previous` while the tour's source is unchanged.
  */
-export const lockNow = (id, { facts, refsUsed, ctx, tours, pages }, previous = null, checkpoints = null) => {
+export const lockNow = (id, { facts, refsUsed, ctx, tours, pages, links = null }, previous = null, checkpoints = null) => {
   const lockTours = {};
   for (const tour of tours?.data?.tours ?? []) {
     const source = tourHash(tours, tour);
@@ -992,6 +1061,7 @@ export const lockNow = (id, { facts, refsUsed, ctx, tours, pages }, previous = n
     version: 1,
     tool: id,
     facts: factsHash(facts, refsUsed, ctx),
+    ...(links ? { links: hash(links) } : {}),
     tours: lockTours,
     pages: Object.fromEntries(
       Object.entries(pages.pages).map(([code, page]) => [
@@ -1010,6 +1080,8 @@ export const lockDifferences = (now, locked) => {
   if (!locked) return ['no docs.lock.json: run the tours and accept (pnpm tours -- --accept)'];
   const out = [];
   if (now.facts !== locked.facts) out.push('facts changed: rebuild the pages and the pictures; look at the pages');
+  if (now.links !== locked.links)
+    out.push(`links changed (${LINKS_FILE}): look at the related tools; the reasons' translations may be behind`);
   for (const [id, tour] of Object.entries(now.tours)) {
     const was = locked.tours?.[id];
     if (!was) out.push(`tour ${id} is new: run the tours and accept`);
