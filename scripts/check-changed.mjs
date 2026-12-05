@@ -237,7 +237,7 @@ const RULES = [
   [/^scripts\/e2e-projects-demo\.mjs$/, ['projects-demo']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],
-  [/^scripts\/e2e-terminal\.mjs$/, ['terminal']],
+  [/^scripts\/e2e-terminal(-mouse)?\.mjs$/, ['terminal']],
 ];
 
 /** What the start route reads: a change here also needs validate:growth. */

@@ -6,7 +6,8 @@
 // without a reload (the canvas's background pixel, the answers to the colour queries); the selection's text readable
 // in the light theme (pixels of the screenshot); the cursor's shapes. The page shows no CSP violation and no console
 // error. The frame's paint time and work at 120×40 and 240×70 under a synthetic full-screen program, with and without
-// the whole screen selected, go into the report (`report.terminal.frames`) — measurements, not checks.
+// the whole screen selected, go into the report (`report.terminal.frames`) — measurements, not checks. The mouse, the
+// menu and the notice: scripts/e2e-terminal-mouse.mjs.
 //
 // The module is reached as the page reached it, without a hook of ours in the build: its JS is a chunk of its own
 // (packages/terminal-wasm/lib/host.ts imports it lazily), found as scripts/validate-build.sh finds it — from the page's
@@ -16,6 +17,7 @@
 
 /* global document, addEventListener, chrome, requestAnimationFrame -- page.evaluate callbacks run in the pages */
 
+import { installClipboardStub, runTerminalMouseChecks } from './e2e-terminal-mouse.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -131,7 +133,6 @@ const measureInPage = async ({ selectAll, count }) => {
     return `${out}${E}[?2026l`;
   };
   m.pane_reset(1);
-  if (selectAll) m.act(JSON.stringify({ action: 'selectAll' }));
   const { columns, lines } = JSON.parse(m.stats()).grid;
   await new Promise(r => requestAnimationFrame(r));
   const before = JSON.parse(m.stats());
@@ -139,6 +140,8 @@ const measureInPage = async ({ selectAll, count }) => {
   let last = performance.now();
   for (let tick = 0; tick < count; tick++) {
     m.pane_feed(1, new TextEncoder().encode(frame(columns, lines, tick)), performance.now());
+    // The core drops a selection whose text the output changed: the whole screen is selected again for each frame.
+    if (selectAll) m.act(JSON.stringify({ action: 'selectAll' }));
     await new Promise(r => requestAnimationFrame(r));
     const now = performance.now();
     gaps.push(now - last);
@@ -173,6 +176,8 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
     errors.push(String(e));
   });
   // Before any script of the page: every CSP violation it causes.
+  // The clipboard records instead of acting, and every context menu is kept (scripts/e2e-terminal-mouse.mjs).
+  await page.addInitScript(installClipboardStub);
   await page.addInitScript(() => {
     globalThis.__cspViolations = [];
     addEventListener('securitypolicyviolation', e =>
@@ -256,13 +261,14 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
       const replies = Array.from(m.pane_take_replies(1));
       const refusal = (() => {
         try {
-          m.pane_selection(1);
+          m.act(JSON.stringify({ action: 'newTab' }));
           return null;
         } catch (error) {
           return String(error);
         }
       })();
-      return { open, text, replies, modes: m.pane_modes(1), state: JSON.parse(m.state()), refusal };
+      const selection = m.pane_selection(1) ?? null;
+      return { open, text, replies, modes: m.pane_modes(1), state: JSON.parse(m.state()), refusal, selection };
     });
     terminal.basics = basics;
     check(
@@ -281,9 +287,9 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
       JSON.stringify(basics.state),
     );
     check(
-      'an export of a later step says which step brings it',
-      basics.refusal === 'terminal-wasm: pane_selection comes with step 10',
-      String(basics.refusal),
+      'an action of a later step says which step brings it; pane_selection with nothing selected is null',
+      basics.refusal === 'terminal-wasm: act comes with step 11' && basics.selection === null,
+      `${basics.refusal}; selection ${JSON.stringify(basics.selection)}`,
     );
 
     // The theme: light default-light, dark tokyo-night; the page follows the choice without a reload.
@@ -442,6 +448,15 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
       await show(`$ echo ${name}${sequence}`);
       await shoot(page, file);
     }
+
+    // The mouse, the menu and the notice (step 10).
+    const theme = async mode => {
+      const name = mode === 'dark' ? 'tokyo-night' : 'default-light';
+      await setTheme(mode, 'default-light', 'tokyo-night');
+      await waitForPixels(img => near(corner(img), hex(PALETTES[name].background)));
+      return { tabBar: hex(PALETTES[name].tabBar), background: hex(PALETTES[name].background) };
+    };
+    await runTerminalMouseChecks({ page, check, shoot, report, frames, show, stats, theme, pixels: waitForPixels });
 
     // Measurements: the frame's paint time and work under a synthetic full-screen program (probe 2's frame: the
     // whole screen in one synchronized update, truecolor in every run, bold every fourth, a spinner line).

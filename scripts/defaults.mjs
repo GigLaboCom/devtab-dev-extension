@@ -1273,4 +1273,48 @@ out.push(
     ],
   ),
 );
+// The terminal's mouse: the page's option until the settings have it (step 17), the module's rules and constants.
+const POINTER = 'crates/terminal-view/src/pointer.rs';
+const NOTICE = 'crates/terminal-view/src/notice.rs';
+const rightButton = /rightButton:\s*'([\w-]+)'/.exec(src(TERMINAL_PAGE))?.[1];
+h('Терминал: мышь, выделение, меню, строка поверх');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Правая кнопка (шов `RightButton`)',
+        `\`${rightButton}\` (решение владельца, D79); варианты \`copy-or-menu\`, \`copy-on-select\``,
+        `\`${TERMINAL_PAGE}\` → \`ModuleOptions.rightButton\`; \`crates/terminal-view/src/mouse.rs\``,
+      ],
+      ['Мышь у терминала поверх программы, взявшей мышь', 'Shift; на Mac ещё Option без ⌘', `\`${POINTER}\``],
+      [
+        'Движение без кнопки (режим 1003)',
+        'программе, один отчёт на смену ячейки; при 1000 / 1002 — нет',
+        `\`${POINTER}\``,
+      ],
+      [
+        'Колесо',
+        'программе с мышью — отчёты; на альтернативном экране с 1007 — стрелки; иначе история (пиксели — делённые на высоту строки)',
+        `\`${POINTER}\``,
+      ],
+      [
+        'Перетаскивание за край панели',
+        'строка истории на каждое движение мыши за краем, без таймера',
+        `\`${POINTER}\``,
+      ],
+      ['Новый вывод', 'вид истории не сдвигает; выделение под изменённым текстом снимается', '`crates/terminal-core`'],
+      [
+        'Текст выделения',
+        'перенесённые строки склеены, пробелы справа обрезаны, без перевода строки и пустых строк в конце',
+        '`crates/terminal-core/src/lib.rs` (`finish_selection_text`)',
+      ],
+      [
+        'Строка поверх (`notice`)',
+        `${rustConst(NOTICE, 'NOTICE_MS')} мс часов хозяина (\`tick\`, \`pane_feed\`), не больше ${rustConst(NOTICE, 'NOTICE_LINES')} строк`,
+        `\`${NOTICE}\``,
+      ],
+    ],
+  ),
+);
 process.stdout.write(`${out.join('\n')}\n`);

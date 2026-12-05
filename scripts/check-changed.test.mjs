@@ -120,6 +120,13 @@ test('the terminal’s keys run what the shortcuts run; its words the page’s s
   assert.deepEqual(plan('extension/src/i18n/locales/ru/terminal.json').e2e, ['languages', 'terminal']);
 });
 
+test('the terminal’s e2e checks, its mouse’s too, run the terminal’s step alone', () => {
+  for (const file of ['scripts/e2e-terminal.mjs', 'scripts/e2e-terminal-mouse.mjs']) {
+    const p = plan(file);
+    assert.deepEqual([p.full, p.e2e], [[], ['terminal']], file);
+  }
+});
+
 test('the terminal’s palettes run the terminal’s step, the rest of the style package the themes’', () => {
   for (const file of [
     'packages/dna/terminal-palettes.json',
