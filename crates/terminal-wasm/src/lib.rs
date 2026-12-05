@@ -2,17 +2,22 @@
 //! page (gpui-web appends one canvas to <body>), keeps one workspace and turns the exports' JSON and bytes into calls
 //! on it. The page owns the transport, the keys and the clipboard; the module owns the cores and the drawing.
 //!
-//! The exports are the overview's §9, one interface for either core. In this step `start`, `set_options`, `state`,
-//! `pane_feed`, `pane_reset`, `pane_take_replies`, `pane_modes`, `pane_text`, `tick` and `stats` work; the others
-//! throw `terminal-wasm: <name> comes with step <N>`. A call the module refuses (bad JSON, an unknown pane, before
+//! The exports are the overview's §9, one interface for either core. `start`, `set_options`, `state`, `pane_feed`,
+//! `pane_reset`, `pane_take_replies`, `pane_modes`, `pane_text`, `tick`, `stats` and `glyph_report` work; `act` takes
+//! `selectAll` (the view's stand-in until the core's selection, step 10); the others throw
+//! `terminal-wasm: <name> comes with step <N>`. A call the module refuses (bad JSON, an unknown pane, before
 //! `start`) throws a string. Events go to the `on_event(name, detailJson)` that `start` was given, after the current
-//! call has returned (`queueMicrotask`): `ready` — the first frame is painted.
+//! call has returned (`queueMicrotask`): `ready` — the first frame is painted; `pane-resize` — a pane's grid changed.
 #![cfg(target_family = "wasm")]
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use std::borrow::Cow;
+
 use gpui::{AnyWindowHandle, AppContext as _, Application, ApplicationHandle, WeakEntity, WindowOptions};
+use terminal_view::fonts;
+use terminal_view::glyphs;
 use terminal_view::options::{Backend, ModuleOptions};
 use terminal_view::terminal_core::TerminalCore as _;
 use terminal_view::view::{Shared, TerminalView};
@@ -100,6 +105,9 @@ pub fn start(options: &str, on_event: js_sys::Function) -> Result<(), JsValue> {
     ));
     let app = Application::with_platform(platform);
     let launch = move |cx: &mut gpui::App| {
+        cx.text_system()
+            .add_fonts(vec![Cow::Borrowed(fonts::FONT_BYTES)])
+            .expect("load the module's font");
         cx.open_window(WindowOptions::default(), |window, cx| {
             let view = cx.new(|_| TerminalView::new(shared.clone(), Rc::new(notify_later)));
             WINDOW.with(|slot| *slot.borrow_mut() = Some((window.window_handle(), view.downgrade())));
@@ -121,8 +129,7 @@ pub fn set_options(options: &str) -> Result<(), JsValue> {
             .options
             .update(options)
             .map_err(|error| refuse(format!("set_options: {error}")))?;
-        let palette = shared.options.palette.core();
-        shared.workspace.set_palette(palette);
+        shared.apply_options();
     }
     redraw();
     Ok(())
@@ -138,9 +145,25 @@ pub fn layout_dump() -> Result<String, JsValue> {
     Err(later_step("layout_dump", 11))
 }
 
+/// `ModuleAction`. This step takes `{"action": "selectAll", "pane"?}`: every visible cell of the pane is drawn
+/// selected (the view's stand-in, so that the selection's colours can be seen; the core's selection replaces it with
+/// step 10) until the pane is reset. The other actions come with steps 10 and 11.
 #[wasm_bindgen]
-pub fn act(_action: &str) -> Result<String, JsValue> {
-    Err(later_step("act", 11))
+pub fn act(action: &str) -> Result<String, JsValue> {
+    let value: serde_json::Value = serde_json::from_str(action).map_err(|error| refuse(format!("act: {error}")))?;
+    if value["action"] != "selectAll" {
+        return Err(later_step("act", 11));
+    }
+    let pane = match value.get("pane") {
+        None => terminal_view::workspace::FIRST_PANE,
+        Some(pane) => pane
+            .as_u64()
+            .and_then(|pane| u32::try_from(pane).ok())
+            .ok_or_else(|| refuse("act: pane is not a pane number"))?,
+    };
+    shared()?.borrow_mut().workspace.pane(pane).map_err(refuse)?.select_all = true;
+    redraw();
+    Ok("{}".to_owned())
 }
 
 #[wasm_bindgen]
@@ -221,22 +244,78 @@ pub fn notice(_text: Option<String>) -> Result<(), JsValue> {
     Err(later_step("notice", 10))
 }
 
-/// `{"frames", "paintMsMean", "paintMsWorst", "wasmMemoryBytes", "core"}`.
+/// `{"frames", "paintMsMean", "paintMsWorst", "grid": {"columns", "lines"}, "lastFrame": {"runs", "shaped",
+/// "rects", "glyphs", "raises"}, "wasmMemoryBytes", "core"}`.
 #[wasm_bindgen]
 pub fn stats() -> Result<String, JsValue> {
     let shared = shared()?;
     let shared = shared.borrow();
-    let stats = serde_json::json!({
-        "frames": shared.stats.frames,
-        "paintMsMean": shared.stats.paint_ms_mean(),
-        "paintMsWorst": shared.stats.paint_ms_worst,
-        "wasmMemoryBytes": wasm_memory_bytes(),
-        "core": shared.workspace.core_name(),
-    });
+    let mut stats = shared.stats.json();
+    stats["wasmMemoryBytes"] = wasm_memory_bytes().into();
+    stats["core"] = shared.workspace.core_name().into();
     Ok(stats.to_string())
 }
 
+/// Runs `f` with the open window; refused before the window is open.
+fn with_window<R>(f: impl FnOnce(&mut gpui::Window, &mut gpui::App) -> R) -> Result<R, JsValue> {
+    let (handle, _) = WINDOW
+        .with(|slot| slot.borrow().clone())
+        .ok_or_else(|| refuse("the window is not open yet"))?;
+    APPLICATION.with(|application| {
+        let application = application.borrow();
+        let application = application.as_ref().ok_or_else(|| refuse("start() was not called"))?;
+        application
+            .update(|cx| handle.update(cx, |_, window, cx| f(window, cx)))
+            .map_err(refuse)
+    })
+}
+
+/// How each character of `text` (blanks left out) is drawn: `[{"char", "via"}]`, `via` — `code` (rectangles and
+/// paths of the module), `font` (the module's font), `fallback` (the browser's fonts through gpui's canvas fallback:
+/// emoji, CJK) or `missing` (an empty box).
 #[wasm_bindgen]
-pub fn glyph_report(_text: &str) -> Result<String, JsValue> {
-    Err(later_step("glyph_report", 9))
+pub fn glyph_report(text: &str) -> Result<String, JsValue> {
+    let font_size = shared()?.borrow().options.font_size;
+    let text = text.to_owned();
+    with_window(move |window, _| {
+        let report: Vec<serde_json::Value> = text
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .map(|c| {
+                let via = if glyphs::drawn(c) {
+                    "code"
+                } else {
+                    let piece = c.to_string();
+                    let run = gpui::TextRun {
+                        len: piece.len(),
+                        font: fonts::font(),
+                        color: gpui::black(),
+                        background_color: None,
+                        underline: None,
+                        strikethrough: None,
+                    };
+                    let layout = window
+                        .text_system()
+                        .layout_line(&piece, gpui::px(font_size), &[run], None);
+                    // gpui's canvas fallback marks the fonts it draws with by the top bit of their id.
+                    let browser_bit = 1usize << (usize::BITS - 1);
+                    let mut via = "missing";
+                    for shaped in &layout.runs {
+                        for glyph in &shaped.glyphs {
+                            via = if shaped.font_id.0 & browser_bit != 0 {
+                                "fallback"
+                            } else if glyph.id.0 == 0 {
+                                "missing"
+                            } else {
+                                "font"
+                            };
+                        }
+                    }
+                    via
+                };
+                serde_json::json!({ "char": c.to_string(), "via": via })
+            })
+            .collect();
+        serde_json::Value::from(report).to_string()
+    })
 }
