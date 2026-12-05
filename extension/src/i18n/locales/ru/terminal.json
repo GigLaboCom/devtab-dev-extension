@@ -1,4 +1,11 @@
 {
+  "clipboard": {
+    "pasteBlocked": "Paste from the menu needs permission to read the clipboard, and Chrome blocks it for DevTab.Dev. To allow it: Chrome’s settings for this extension → Clipboard → Allow (no reload needed). {keys} pastes without any permission.",
+    "copyFailed": "Couldn’t copy to the clipboard.",
+    "nothingSelected": "Nothing is selected in the terminal: the program has the mouse, so a drag went to it. {drag} selects in the terminal.",
+    "dragMac": "Shift- or Option-drag",
+    "dragOther": "Shift-drag"
+  },
   "layout": {
     "noRoom": "Not enough room in this tab for that layout.",
     "restored": "Restored the terminals from your last visit.",

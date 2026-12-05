@@ -19,17 +19,25 @@
  *                    its page lives, and the Chrome tab while it is open (chrome.storage.session)
  *   RestorePolicy    what of a stored layout comes back (./layout/restore.ts): `layoutAndLiveSessions` — the layout,
  *                    the sessions the companion still has attached again, a gone one's line «no longer running»
+ *   ClipboardReader  how the page reads the clipboard for the menu's Paste (./clipboardReader.ts):
+ *                    `navigator.clipboard.readText()` under Chrome's own question, no `clipboardRead` in the manifest
+ *   ClipboardPermission  the state of the permission to read it, the question and the way back after a «No»
+ *                    (./clipboardPermission.ts): `navigator.permissions`, a trial read, Chrome's site settings
  *
  * `offered` is whether this build offers the terminal at all: whether it is paid or free is the owner's question, and
  * this is its one condition — every edition until he decides.
  */
 import { companionTerminal } from './backend/companion';
+import { chromeClipboardPermission } from './clipboardPermission';
+import { navigatorClipboardReader } from './clipboardReader';
 import { pageHolders } from './layout/holders';
 import { layoutAndLiveSessions } from './layout/restore';
 import { chromeStorageLayouts } from './layout/store';
 import { closeOnCleanExit, settingWithPro } from './policies';
 import type { CompanionConnection } from '../projects/connection';
 import type { TerminalBackend } from './backend/types';
+import type { ClipboardPermission } from './clipboardPermission';
+import type { ClipboardReader } from './clipboardReader';
 import type { WorkspaceHolders } from './layout/holders';
 import type { RestorePolicy } from './layout/restore';
 import type { TerminalLayoutStore } from './layout/store';
@@ -47,6 +55,8 @@ export interface TerminalBehaviors {
   layouts: TerminalLayoutStore;
   holders: WorkspaceHolders;
   restore: RestorePolicy;
+  clipboardReader: ClipboardReader;
+  clipboardPermission: ClipboardPermission;
 }
 
 export const terminalBehaviors: TerminalBehaviors = {
@@ -58,4 +68,6 @@ export const terminalBehaviors: TerminalBehaviors = {
   layouts: chromeStorageLayouts,
   holders: pageHolders,
   restore: layoutAndLiveSessions,
+  clipboardReader: navigatorClipboardReader,
+  clipboardPermission: chromeClipboardPermission,
 };

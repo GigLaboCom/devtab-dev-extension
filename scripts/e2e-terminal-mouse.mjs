@@ -7,9 +7,10 @@
 // there); nothing at the level of the system. Pane 1 is alone in its tab, under the tab strip (`TAB_BAR_PX`). The
 // module's events are heard on the page's window (extension/src/terminal/moduleEvents.ts; scripts/e2e-terminal.mjs
 // keeps them in `globalThis.__moduleEvents`). The clipboard is a recording stand-in in every context of the run
-// (`installClipboardStub`, as probe 4's): the module never touches the clipboard — a copy is an event — so the run ends
-// with no call to the stand-in and no real clipboard event. Screenshots: terminal-16-menu-light.png,
-// terminal-17-menu-dark.png, terminal-18-notice.png.
+// (`installClipboardStub`, as probe 4's): the module never touches the clipboard — a copy is an event — and the page
+// (step 15, extension/src/terminal/clipboard.ts) writes each `clipboard-write` and reads for each `paste-request` unless
+// Chrome blocks reading, so the run ends with those calls to the stand-in and no real clipboard event. Screenshots:
+// terminal-16-menu-light.png, terminal-17-menu-dark.png, terminal-18-notice.png.
 
 /* global document, addEventListener, PointerEvent, WheelEvent, MouseEvent -- page.evaluate callbacks */
 
@@ -361,11 +362,22 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
     JSON.stringify(mouse.notice),
   );
 
+  // The page's calls (step 15): a writeText for each of the three clipboard-write above, a readText for each of the two
+  // paste-request unless Chrome blocks reading (the run sets no permission: what Chrome for Testing starts with).
   const clipboard = await page.evaluate(() => globalThis.__clipboardLog);
-  mouse.clipboard = clipboard;
+  const readPermission = await page.evaluate(
+    async () => (await navigator.permissions.query({ name: 'clipboard-read' })).state,
+  );
+  const expected = [
+    'writeText',
+    'writeText',
+    'writeText',
+    ...(readPermission === 'denied' ? [] : ['readText', 'readText']),
+  ];
+  mouse.clipboard = { calls: clipboard, readPermission };
   check(
-    'the clipboard: no call to the stand-in, no real clipboard event in the run',
-    clipboard.length === 0,
-    clipboard.join(', '),
+    'the clipboard: the page wrote each clipboard-write (3 × writeText) and read for each paste-request unless Chrome blocks it (2 × readText) — the stand-in only, no real clipboard event in the run',
+    JSON.stringify([...clipboard].sort()) === JSON.stringify([...expected].sort()),
+    `${clipboard.join(', ')}; clipboard-read: ${readPermission}`,
   );
 };

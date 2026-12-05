@@ -3,7 +3,9 @@
  * — the Terminal section's states (group `section`: without a companion, with an older one, while the terminal is
  * off, the strip of `watch`), the panes' sessions (group `sessions`: the lines over the workspace, the question before
  * sessions end, the sessions without a view), the layouts (group `layout`: a ready-made layout without room, the lines
- * of the layout between visits) — and the words the module draws (the group `module`, handed to it as `ModuleTexts`).
+ * of the layout between visits), the clipboard (group `clipboard`: the lines when a paste is blocked, a copy fails,
+ * nothing is selected over a program with the mouse) — and the words the module draws (the group `module`, handed to
+ * it as `ModuleTexts`).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
  * message whose `{command}` is drawn as code is read whole (its place kept; the page puts the command in it); the
@@ -21,6 +23,13 @@ const whole = (m: Message): string => m();
 export const TERMINAL_TEXT = textOf(
   area,
   {
+    clipboard: {
+      // `{keys}`: the paste keys of this system (`pasteKeys`, never translated).
+      pasteBlocked: (m: Message, keys: string) => m({ keys }),
+      // `{drag}`: how to select over a program with the mouse on this system.
+      nothingSelected: (m: Message, mac: boolean) =>
+        m({ drag: m.at(mac ? 'clipboard.dragMac' : 'clipboard.dragOther') }),
+    },
     layout: {
       endedFree: (m: Message, count: number) => m({ count }),
       lifetimeLost: (m: Message, duration: string) => m({ duration }),
@@ -52,6 +61,8 @@ export const TERMINAL_TEXT = textOf(
       watch: 'devtab terminal watch',
       run: 'devtab run -- <program>',
     },
+    // The keys that paste without any permission (the browser's paste event), named in `clipboard.pasteBlocked`.
+    pasteKeys: { mac: '⌘V', other: 'Ctrl+Shift+V' },
   },
 );
 
