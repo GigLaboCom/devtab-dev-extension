@@ -8,5 +8,6 @@
   "openFiles": "Editing files opened from your computer is part of Pro.",
   "search": "{title} is part of Pro.",
   "mark": "Part of Pro",
-  "terminalLayouts": "Ready-made terminal layouts are part of Pro."
+  "terminalLayouts": "Ready-made terminal layouts are part of Pro.",
+  "terminalSwitch": "Allowing the terminal from here is part of Pro."
 }

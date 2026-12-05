@@ -17,6 +17,10 @@
       "title": "Проекты",
       "summary": "Ваши локальные репозитории: файлы, изменения, коммиты и история."
     },
+    "terminal": {
+      "title": "Terminal",
+      "summary": "Shells on this computer, in tabs and tiles."
+    },
     "history": {
       "title": "История",
       "summary": "Что ваши инструменты сохранили в этом браузере."

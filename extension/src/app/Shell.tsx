@@ -4,7 +4,9 @@
  * current part; the palette (⌘K / Ctrl+K) over all of it. A chunk of its own (App.tsx loads it lazily), with a
  * stylesheet of its own (shell.css), so a new tab's start page does not wait for the parts, Radix, the tools or their
  * rules. `Bare` is the current part alone, for an address that asks for no frame (`?bare`: the options page in
- * Chrome's dialog, where the sidebar's links would open the product inside the dialog).
+ * Chrome's dialog, where the sidebar's links would open the product inside the dialog). The Terminal section is listed
+ * as its root's seam `TerminalStandIn` says (always, or not while the terminal was last seen off or without a
+ * companion: ./terminal/shown.ts); its address opens it either way.
  */
 import './shell.css';
 import { iconOf } from './destinationIcons';
@@ -21,6 +23,7 @@ import { Toolbar } from './shell/Toolbar';
 import { useFind } from './shell/useFind';
 import { useShellSettings } from './shell/useShellSettings';
 import { useShortcuts } from './shell/useShortcuts';
+import { useTerminalShown } from './terminal/shown';
 import { useHostEdition } from './useHostEdition';
 import product from '../../product.json';
 import { compareBehaviors } from '@src/compare/behaviors';
@@ -32,6 +35,7 @@ import { shellBehaviors } from '@src/shell/behaviors';
 import { trailOf } from '@src/shell/trail';
 import { ask } from '@src/shortcuts/intent';
 import { START_TEXT } from '@src/start/text';
+import { terminalBehaviors } from '@src/terminal/behaviors';
 import { lazy, Suspense, use, useMemo, useRef } from 'react';
 import type { Route } from './route';
 import type { SettingsProps, ShellChoices } from './sections/SettingsPage';
@@ -57,6 +61,17 @@ const ProjectsSection = lazy(() =>
     return m;
   }),
 );
+
+// «Terminal»: a chunk of its own too, loaded when the section opens (the terminal page is its iframe).
+const TerminalSection = lazy(() =>
+  import('./sections/TerminalPage').then(async m => {
+    await whenTextReady();
+    return m;
+  }),
+);
+
+/** The place of the Terminal section (shared/destinations.ts). */
+const TERMINAL_PLACE = 'terminal';
 
 /** The command "New scratch file" (src/shortcuts/actions.ts). */
 const NEW_SCRATCH = 'scratch:new';
@@ -86,7 +101,15 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
   const { commands, targets, bindings } = shortcuts;
   // Every setting, found by the palette as a place (app/settings/catalog.ts).
   const settingPlaces = useSettingPlaces(history, settings.newTab);
-  const context = useMemo(() => ({ recent, commands, settings: settingPlaces }), [recent, commands, settingPlaces]);
+  // The Terminal section in the sidebar and the palette, as its root's stand-in says.
+  const terminalShown = useTerminalShown(terminalBehaviors.standIn, settings.store);
+  const hidden = useMemo(() => (terminalShown ? [] : [TERMINAL_PLACE]), [terminalShown]);
+  const sections = useMemo(() => SECTION_DESTINATIONS.filter(d => !hidden.includes(d.id)), [hidden]);
+  const places = useMemo(() => DESTINATIONS.filter(d => !hidden.includes(d.id)), [hidden]);
+  const context = useMemo(
+    () => ({ recent, commands, settings: settingPlaces, hidden }),
+    [recent, commands, settingPlaces, hidden],
+  );
   // What a section gets of the shortcuts: it offers its commands and shows their keys (app/shell/sectionKeys.ts).
   const sectionKeys = useMemo<SectionKeys>(
     () => ({ offer: targets.offer, keyOf: id => bindings.get(id), mac: find.mac }),
@@ -100,8 +123,8 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
         </a>
         <SidebarNav
           hash={hash}
-          sections={SECTION_DESTINATIONS}
-          places={DESTINATIONS}
+          sections={sections}
+          places={places}
           settings={groups.settings}
           onGroup={groups.setGroup}
           keyOf={id => shortcuts.bindings.get(`open:${id}`)}
@@ -215,6 +238,11 @@ const Part = ({
             keys={sectionKeys}
             editorSettings={editorSettings}
           />
+        </Suspense>
+      )}
+      {route.section === 'terminal' && (
+        <Suspense fallback={null}>
+          <TerminalSection route={route} frameKeys={frameKeys} keys={sectionKeys} />
         </Suspense>
       )}
       {route.section === 'settings' && (

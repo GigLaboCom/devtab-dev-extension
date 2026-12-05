@@ -33,6 +33,8 @@ export interface PaletteContext {
   commands?: readonly PaletteCommand[];
   /** The settings as places (app/settings/catalog.ts): found by a query, never listed before one. */
   settings?: readonly Destination[];
+  /** Places not offered now, by id (the Terminal section while its root hides it: app/terminal/shown.ts). */
+  hidden?: readonly string[];
 }
 
 export interface PaletteSource {
@@ -54,8 +56,9 @@ const open = (destination: Destination): FieldResult => ({ kind: 'open', destina
  * the places opened last first. Before anything is typed: the places opened
  * last, then the menu as the sidebar has it — the top-level places, then each one's places under its title (Tools).
  */
-export const placesPalette = (destinations: readonly Destination[]): PaletteSource => ({
-  offer(query, { recent, commands = [], settings = [] }) {
+export const placesPalette = (all: readonly Destination[]): PaletteSource => ({
+  offer(query, { recent, commands = [], settings = [], hidden = [] }) {
+    const destinations = hidden.length ? all.filter(d => !hidden.includes(d.id)) : all;
     if (query.trim()) {
       // A command is matched as a place would be: by its title and its words; the hash only tells them apart.
       const asPlaces = commands.map((c): Destination => ({
@@ -66,8 +69,8 @@ export const placesPalette = (destinations: readonly Destination[]): PaletteSour
         hash: `${COMMAND}${c.id}`,
       }));
       // The settings after the places: among equal matches a section or a tool comes first.
-      const all = [...destinations, ...settings, ...asPlaces];
-      const found = matchDestinations(query, all, all.length, recent);
+      const rows = [...destinations, ...settings, ...asPlaces];
+      const found = matchDestinations(query, rows, rows.length, recent);
       const results = found.map(({ destination, match }): FieldResult => {
         const command = destination.hash.startsWith(COMMAND) ? destination.id : null;
         return command

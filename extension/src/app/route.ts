@@ -12,6 +12,11 @@
  * once (`routeHash` never writes a token back). The address only shows: nothing is written, committed or asked for from
  * an address — a token only says «ask the companion». `#/review` (the section's former stub) opens Projects.
  *
+ * The Terminal section is `#/terminal`; `#/terminal/<n>` names the workspace's tab `n` (1 to `MAX_TERMINAL_TABS`),
+ * which the terminal page selects — and the section writes the tab back when the person picks another one. Anything
+ * else after it is the section alone (`#/terminal/sessions` is a place of its own later, never a tab). The address
+ * opens no shell and names no folder.
+ *
  * Settings has two depths: `#/settings/<area>` — one of its tabs (app/settings/catalog.ts); `#/settings/<area>/<id>` —
  * a setting in it, which the page scrolls to and marks for a moment, then takes off the address. `#/settings` opens the
  * tab chosen last, or the first.
@@ -19,7 +24,7 @@
 import { BARE_FLAG, OPTIONS_FLAG, hasFlag } from '@src/shared/pages';
 import { useSyncExternalStore } from 'react';
 
-export type SectionId = 'start' | 'settings' | 'compare' | 'tools' | 'projects' | 'history';
+export type SectionId = 'start' | 'settings' | 'compare' | 'tools' | 'projects' | 'terminal' | 'history';
 
 export interface Route {
   section: SectionId;
@@ -39,6 +44,8 @@ export interface Route {
   area?: string;
   /** Settings: a setting in that tab, to scroll to and mark. */
   setting?: string;
+  /** The Terminal section: the workspace's tab the address names (1-based). */
+  tab?: number;
 }
 
 /** The second part of a scratch's address: `#/projects/scratches/<id>`. */
@@ -50,10 +57,14 @@ const OPEN = 'open';
 const TOKEN = /^[0-9a-f]{32}$/;
 /** What a settings tab's id or a setting's id looks like (app/settings/catalog.ts); anything else is not taken. */
 const SETTINGS_WORD = /^[a-z][a-z0-9-]*$/;
+/** The most tabs the terminal's workspace holds (the module's MAX_TABS). */
+export const MAX_TERMINAL_TABS = 32;
+/** A tab's number in the address: a whole number without a leading zero. */
+const TAB = /^[1-9][0-9]?$/;
 
 export const DEFAULT_ROUTE: Route = { section: 'start' };
 
-const SECTIONS: readonly SectionId[] = ['start', 'settings', 'compare', 'tools', 'projects', 'history'];
+const SECTIONS: readonly SectionId[] = ['start', 'settings', 'compare', 'tools', 'projects', 'terminal', 'history'];
 
 const decoded = (part: string): string | undefined => {
   try {
@@ -82,6 +93,10 @@ export const parseRoute = (hash: string): Route => {
     const path = project && rest.length ? decoded(rest.join('/')) : undefined;
     return { section, ...(project && { project }), ...(path && { path }) };
   }
+  if (section === 'terminal') {
+    const tab = tool !== undefined && rest.length === 0 && TAB.test(tool) ? Number(tool) : 0;
+    return tab >= 1 && tab <= MAX_TERMINAL_TABS ? { section, tab } : { section };
+  }
   if (SECTIONS.includes(section as SectionId)) return { section: section as SectionId };
   return DEFAULT_ROUTE;
 };
@@ -97,6 +112,7 @@ export const routeHash = (route: Route): string => {
     const project = `#/projects/${encodeURIComponent(route.project)}`;
     return route.path ? `${project}/${encodeURIComponent(route.path)}` : project;
   }
+  if (route.section === 'terminal' && route.tab) return `#/terminal/${route.tab}`;
   return `#/${route.section}`;
 };
 
