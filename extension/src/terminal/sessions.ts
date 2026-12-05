@@ -366,6 +366,8 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     // The page let the stream go itself.
     if (isCompanionError(error, 'cancelled')) return;
     release(binding);
+    // Only a lost connection is tried again: a session gone is not asked for at the next status.
+    binding.lost = false;
     if (isCompanionError(error, 'session-gone')) showEnded(binding, SESSION_GONE_LINE);
     else if (isCompanionError(error, 'terminal-not-allowed')) showEnded(binding, { kind: 'off' });
     else if (isCompanionError(error, 'not-running')) {

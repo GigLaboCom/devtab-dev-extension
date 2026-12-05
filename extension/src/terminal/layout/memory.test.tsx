@@ -14,7 +14,7 @@ import { layoutAndLiveSessions, moduleLayoutOf } from './restore';
 import { layoutStore, TERMINAL_LAYOUTS_KEY } from './store';
 import { TOLD_LIFETIME_KEY, toldLifetime } from './told';
 import { fakeStorage } from '../../test/fakes';
-import { settle } from '../../test/settle';
+import { idle, settle } from '../../test/settle';
 import { fakeTerminal } from '../backend/fake';
 import { fakeModule } from '../fakeModule';
 import { closedStack } from '../reopen';
@@ -519,6 +519,21 @@ describe('a cut connection (the same page)', () => {
     act(() => p.backend.setStatus(READY));
     await settle(() => expect(page.module.text(1)).toBe(`$ ${'x'.repeat(17_998)}more`));
     expect(p.calls('terminal.attach').at(-1)).toEqual({ session: t1, from: 18_000 });
+  });
+
+  it('reconnect_gone: the companion started again while the connection was away — one attach, the line; not asked again at the next status', async () => {
+    const p = profile();
+    const page = await p.open();
+    const t1 = await page.opened(1);
+    const attaches = p.calls('terminal.attach').length;
+    act(() => p.backend.cut());
+    p.backend.restart();
+    act(() => p.backend.setStatus(READY));
+    await settle(() => expect(page.module.ended.get(1)).toEqual({ kind: 'restart' }));
+    expect(p.calls('terminal.attach').slice(attaches)).toEqual([{ session: t1, from: 2 }]);
+    act(() => p.backend.setStatus(READY));
+    await idle();
+    expect(p.calls('terminal.attach').slice(attaches)).toHaveLength(1);
   });
 
   it('reconnect_truncated: what was to come fell out of the companion’s buffer — `pane_reset` before the output', async () => {
