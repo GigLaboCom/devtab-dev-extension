@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "html-to-jsx",
-  "facts": "eb96df047852d93d",
+  "facts": "b31d4dcb6af26778",
   "links": "f75a8be09640735a",
   "tours": {
     "main": {
@@ -45,6 +45,10 @@
         "privacy": {
           "text": "30f2b5a4b1ffe292",
           "refs": "4650a78357f15afb"
+        },
+        "faq": {
+          "text": "87bc77780eb4213f",
+          "refs": "4211c8de96f5d65e"
         },
         "related": {
           "text": "a80875a5ef6ed01d",

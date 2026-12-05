@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "date-calc",
-  "facts": "140571efc1cd4ad8",
+  "facts": "9bcf9ce6737ad052",
   "links": "566919b65be57612",
   "tours": {
     "main": {
@@ -55,6 +55,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "e17f0ce48d21fa12",
+          "refs": "aa4c53be1a7a3475"
         },
         "related": {
           "text": "a80875a5ef6ed01d",

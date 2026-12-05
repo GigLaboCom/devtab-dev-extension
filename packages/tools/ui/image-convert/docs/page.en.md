@@ -86,6 +86,83 @@ that link them in {{ui:options.markup}}.
 
 {{facts.history}}
 
+## Questions and answers {#faq}
+
+### Which formats can it read and write? {#faq.formats}
+
+It reads PNG, JPEG, WebP, GIF, BMP, ICO, AVIF and SVG, and writes PNG, JPEG and WebP; {{ui:options.icons}} also writes
+favicon.ico ([MDN: image file types](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types)).
+The type is read from the file's first bytes, not from its name: JPEG bytes in a file named .png are read as JPEG. HEIC
+and TIFF are recognised and refused by name, because Chrome cannot decode them. Anything else:
+{{ui:says.notAnImage}}
+
+### What do the notes under a file mean? {#faq.notes}
+
+- {{ui:says.animated}} The result is a still image.
+- {{ui:says.depth16}}
+- {{ui:says.cmyk}}
+- An ICO holds several images: the one Chrome decodes is converted, and the note names its size.
+- {{ui:says.undecodable}}
+- {{ui:says.sizeUnknown}} The size is checked before anything is decoded.
+
+### Does converting to JPEG keep transparency? {#faq.transparency}
+
+No: JPEG has no alpha channel
+([MDN: JPEG](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types#jpeg_joint_photographic_experts_group_image)).
+The tool says {{ui:says.jpegAlpha}} The colour is {{ui:options.background}}, {{facts.defaults.background}} (white) by
+default. PNG and WebP keep transparency, lossy WebP too.
+
+### Does converting lose quality? {#faq.quality}
+
+PNG is lossless, and so is WebP with {{ui:options.lossless}}: the pixels of an opaque picture come out exactly as they
+were decoded. JPEG and lossy WebP trade detail for size by {{ui:options.quality}}, from {{facts.limits.MIN_QUALITY}} to
+{{facts.limits.MAX_QUALITY}}: {{facts.defaults.jpegQuality}} by default for JPEG and {{facts.defaults.webpQuality}} for
+WebP, each kept on its own. The number goes to Chrome's encoder as a fraction of one
+([MDN: convertToBlob](https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas/convertToBlob)). With
+{{ui:options.lossless}} on, {{ui:options.quality}} is off.
+
+### Does it remove EXIF data and the GPS location? {#faq.metadata}
+
+Yes. {{ui:messages.metadata}} A photo that carries an EXIF orientation is first turned upright, so the result looks the
+same without it, and a note under the file says so.
+
+### Are my images uploaded? {#faq.sent}
+
+No. The images are read, decoded, resized and encoded in the browser tab and in its background worker; the tool's code
+makes no network request, so it works offline too. An SVG is drawn only as an image: its scripts do not run and nothing
+it links to is loaded. For such an SVG the tool says {{ui:says.svgActive}} With Pro: {{ui:messages.keeping}}
+
+### Can it turn an SVG into a large PNG? {#faq.svg}
+
+Yes. An SVG is drawn anew at the size you choose, so it stays sharp, and it needs no {{ui:options.enlarge}}. Its own
+size comes from its width and height, or else from its viewBox; with neither, {{ui:says.svgDefault}} An SVG of up to
+{{facts.limits.MAX_SVG_BYTES}} bytes is read. One case is refused: {{ui:says.svgForeignObject}}
+
+### Why is my image not larger after resizing? {#faq.enlarge}
+
+A picture is never enlarged silently. Without {{ui:options.enlarge}} the tool keeps the original size and says so; with
+it, the note says that enlarging adds no detail. With {{ui:sizeModes.both}}, {{ui:options.fit}} decides the shape:
+{{ui:fits.contain}} keeps the proportions inside the box, {{ui:fits.cover}} fills it and crops the edges, and
+{{ui:fits.exact}} stretches the picture to it.
+
+### What does it make for a favicon? {#faq.favicon}
+
+favicon.ico with the sizes you tick, from 16 to 256 pixels, its images written as {{ui:icoImageKinds.png}} or as
+{{ui:icoImageKinds.bmp}}. The {{ui:iconSets.favicon}} set adds favicon-16x16.png, favicon-32x32.png and
+apple-touch-icon.png of 180 pixels, filled with {{ui:options.background}}; {{ui:iconSets.extension}} makes icon16.png,
+icon32.png, icon48.png and icon128.png; {{ui:iconSets.pwa}} makes icon-192.png and icon-512.png. {{ui:options.markup}}
+gives the `<link rel="icon">` lines
+([MDN: rel](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel)) and the `icons` of an
+extension's or a web app's manifest ([W3C Web Application Manifest](https://www.w3.org/TR/appmanifest/)).
+From a source that is not square: {{ui:says.notSquare}}
+
+### How large an image can it take? {#faq.limits}
+
+Up to {{facts.limits.MAX_FILES}} files at once; the rest are left out with a note. A file of up to
+{{facts.limits.MAX_FILE_BYTES}} bytes, and an image whose header claims at most {{facts.limits.MAX_SOURCE_PIXELS}}
+pixels: a larger claim is refused before decoding. A result has at most {{facts.limits.MAX_OUTPUT_PIXELS}} pixels and
+{{facts.limits.MAX_SIDE}} pixels a side, the largest canvas Chrome makes.
+
 ## Related tools {#related}
 
 {{facts.related}}
