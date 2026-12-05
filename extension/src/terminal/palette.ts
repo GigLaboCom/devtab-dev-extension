@@ -1,10 +1,42 @@
 /**
- * The terminal's palette until step 9 takes it from the page's theme: the probe's two hand-made palettes (dark and
- * light), with the colours the module's interface adds — the character under the cursor on the background, the text on
- * the selection and dimmed text as the text.
+ * The terminal's palette follows the page's theme: each theme's palette is generated into @workspace/dna's
+ * terminal-palettes.json (packages/dna/scripts/terminal-palettes.mjs — colours from the theme's tokens and its gpui-kit
+ * file, raised where their contrast falls short). `FALLBACK_PALETTE` is only for a theme the file does not have, which
+ * a test keeps from happening.
  */
+import palettes from '@workspace/dna/terminal-palettes.json';
 import type { TerminalPalette } from '@extension/terminal-wasm';
+import type { ResolvedTheme } from '@extension/theme';
 
+/** The fields the module takes (it refuses any other); the file's entries carry more: the generator's record. */
+const FIELDS = [
+  'foreground',
+  'background',
+  'cursor',
+  'selection',
+  'ansi',
+  'tabBar',
+  'tabActive',
+  'tabForeground',
+  'tabActiveForeground',
+  'border',
+  'accent',
+  'muted',
+  'cursorText',
+  'selectionForeground',
+  'dimForeground',
+] as const satisfies readonly (keyof TerminalPalette)[];
+
+const GENERATED = palettes as unknown as Record<string, TerminalPalette | undefined>;
+
+/** The palette of `theme`, as the module takes it. */
+export const paletteFor = (theme: Pick<ResolvedTheme, 'id' | 'dark'>): TerminalPalette => {
+  const entry = GENERATED[theme.id];
+  if (!entry) return FALLBACK_PALETTE[theme.dark ? 'dark' : 'light'];
+  return Object.fromEntries(FIELDS.map(field => [field, entry[field]])) as unknown as TerminalPalette;
+};
+
+/** The probe's two hand-made palettes (dark and light), for a theme terminal-palettes.json does not have. */
 export const FALLBACK_PALETTE: Record<'dark' | 'light', TerminalPalette> = {
   dark: {
     foreground: '#d4d7dd',

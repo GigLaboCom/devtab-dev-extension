@@ -124,13 +124,25 @@ export interface ModuleLayout {
   tabs: { manualTitle: string | null; root: ModuleNode; focusedPane: number; zoomedPane: number | null }[];
 }
 
-/** What `stats()` reports: frames painted, the module's paint time, the wasm memory, the core. */
+/** What `stats()` reports: frames painted, the module's paint time, the last frame's work, the wasm memory, the core. */
 export interface ModuleStats {
   frames: number;
   paintMsMean: number;
   paintMsWorst: number;
+  /** The pane's grid as the last frame measured it, and a cell's width and a line's height in CSS pixels. */
+  grid: { columns: number; lines: number; cell: number; line: number };
+  /** The last frame's work, counted: text runs, lines shaped, background rectangles, characters drawn by code,
+   * colours raised for contrast (not found in the module's cache). */
+  lastFrame: { runs: number; shaped: number; rects: number; glyphs: number; raises: number };
   wasmMemoryBytes: number;
   core: 'ghostty' | 'alacritty';
+}
+
+/** How `glyph_report` says a character is drawn: by the module's code, its font, the browser's fonts through gpui's
+ * canvas fallback (emoji, CJK), or not at all (an empty box). */
+export interface GlyphReportItem {
+  char: string;
+  via: 'code' | 'font' | 'fallback' | 'missing';
 }
 
 /** The module's events (`on_event(name, detailJson)`), the detail parsed. */
