@@ -1,5 +1,5 @@
-# cargo-deny: licences, bans and sources of the Rust dependencies of the editor module, as it is built for the
-# browser. Run `pnpm validate:licences` (part of `pnpm check`), which also checks the npm packages.
+# cargo-deny: licences, bans and sources of the Rust dependencies of the editor module and the terminal module, as they
+# are built for the browser. Run `pnpm validate:licences` (part of `pnpm check`), which also checks the npm packages.
 #
 # Advisories are not checked here yet: `cargo deny check advisories` needs the network, and each finding needs a
 # decision (see the developer documents).
@@ -7,6 +7,8 @@
 [graph]
 targets = ["wasm32-unknown-unknown"]
 all-features = false
+# Both terminal cores: the default build has Ghostty's, the second ready module alacritty_terminal.
+features = ["terminal-wasm/alacritty"]
 
 [licenses]
 # Permissive licences only. A copyleft dependency would put conditions on the module that ships.
@@ -38,6 +40,12 @@ allow-wildcard-paths = true
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# The editor's library, pinned by commit in Cargo.toml (a local checkout replaces it when vendor/ has one).
-allow-git = ["https://github.com/longbridge/gpui-kit"]
+# The editor's library, pinned by commit in Cargo.toml (a local checkout replaces it when vendor/ has one). The terminal
+# module's cores, pinned by commit too: alacritty_terminal at the commit that adds the WebAssembly build (no release has
+# it), and Ghostty's raw bindings from their repository's master (the crates.io release does not build for wasm).
+allow-git = [
+  "https://github.com/longbridge/gpui-kit",
+  "https://github.com/alacritty/alacritty",
+  "https://github.com/Uzaaft/libghostty-rs",
+]
 unused-allowed-source = "allow"
