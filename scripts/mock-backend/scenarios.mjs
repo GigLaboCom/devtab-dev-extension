@@ -230,7 +230,7 @@ export const FAULTS = Object.freeze([
   },
   {
     name: 'too-large',
-    summary: 'Answers 200 with a JSON body one byte over the client’s limit (16 KB; plans 32 KB).',
+    summary: 'Answers 200 with a JSON body one byte over the client’s limit (16 KiB; plans 32 KiB).',
     expect: 'too large → server: nothing changes.',
   },
   {
