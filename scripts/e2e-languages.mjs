@@ -85,10 +85,11 @@ const ROUTES = [
   { name: 'tool/json-schema', hash: '#/tools/json-schema', ready: '#json-schema-schema' },
   { name: 'tool/json-csv', hash: '#/tools/json-csv', ready: '#json-csv-input' },
   { name: 'tool/json-query', hash: '#/tools/json-query', ready: '#json-query-query' },
-  ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'history'].map(area => ({
+  ...['general', 'start', 'appearance', 'editor', 'shortcuts', 'projects', 'terminal', 'history'].map(area => ({
     name: `settings/${area}`,
     hash: `#/settings/${area}`,
-    ready: '[role="tablist"]',
+    // Settings → Terminal draws its blocks from a chunk of its own: measured once «Access» is past waiting.
+    ready: area === 'terminal' ? '[data-setting="terminal-access"]:not([aria-busy])' : '[role="tablist"]',
   })),
 ];
 const PAGES = process.env.LANGUAGES_PAGES?.split(',').map(s => s.trim());

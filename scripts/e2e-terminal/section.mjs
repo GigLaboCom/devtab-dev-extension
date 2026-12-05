@@ -6,7 +6,8 @@
 // from the section and by the person (`terminalPosition` commands), the module loaded only for the workspace, and the
 // free build's commands. Then the terminal page's own checks (../e2e-terminal.mjs) run in this browser with the terminal
 // allowed — the module starts there only then — on a companion whose shell says nothing (`terminalShell: 'quiet'`: the
-// panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs).
+// panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs); then
+// Settings → Terminal (./settings.mjs), and in the free build its free tab.
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
 // the person's clipboard is never written. Screenshots: terminal-section-*.png.
@@ -14,6 +15,7 @@
 /* global document, window, location, chrome -- page.evaluate callbacks run in the pages */
 
 import { runSessionChecks } from './sessions.mjs';
+import { runFreeSettingsChecks, runSettingsChecks } from './settings.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -321,6 +323,23 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       moduleReady,
     });
 
+    // ---- Settings → Terminal (step 17): the tab, the position, the clipboard's question, the font on an open page -----
+    await runSettingsChecks({
+      ctx,
+      cdp,
+      id,
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      logOf,
+      open,
+      pageFrame,
+      reach,
+      moduleReady,
+    });
+
     // ---- the free build: off — the sentence, two commands with «Copy», the quiet Pro line; «Copy» recorded -----------
     const freeDist = join(state, 'dist-free-terminal');
     const started = Date.now();
@@ -370,6 +389,8 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
         JSON.stringify(copied),
       );
       await page.close();
+      // Settings → Terminal in the free build (step 17).
+      await runFreeSettingsChecks({ ctx, id: freeId, check, shoot });
     }
   } finally {
     result.hostLog = logOf().length;
