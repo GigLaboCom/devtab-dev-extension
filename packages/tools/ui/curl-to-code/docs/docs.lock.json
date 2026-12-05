@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "curl-to-code",
-  "facts": "dbb2120c6531bc54",
+  "facts": "3956233617b4efdb",
   "links": "0eb4139daf22d3ae",
   "tours": {
     "main": {
@@ -55,6 +55,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "cae9a78e628201cf",
+          "refs": "874a56582b8de483"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
