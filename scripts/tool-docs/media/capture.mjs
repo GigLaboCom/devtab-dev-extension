@@ -20,7 +20,8 @@
 //
 // Before a step's action come its lead frames — the pointer's way to the target, the outline appearing; a target out of
 // view is first scrolled to, smoothly, as a person would. After the result, a focus or an expected part (partly) out of
-// view is scrolled to the same way (`settled`: the camera follows). On a step's last frame its expectations are asked
+// view is scrolled to the same way (`settled`: the camera follows). The part scrolled to keeps the room its outline takes
+// from the view's edges whenever it fits there (scrollDelta). On a step's last frame its expectations are asked
 // again (`held`): the frame a step ends on must show its result.
 /* global document, CSS, getComputedStyle -- locator.evaluate callbacks run in the page */
 
@@ -29,7 +30,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { harnessNoise, holds, locate, pageSetup, single, until } from '../../e2e-tours.mjs';
 import { docsDir, fixtureText } from '../lib.mjs';
-import { FILM } from './timeline.mjs';
+import { FILM, OUTLINE_GAP } from './timeline.mjs';
 
 export const VIEWPORT = { width: 1280, height: 800 };
 export const DPR = 2;
@@ -46,6 +47,31 @@ const HANG_FRAMES = 300;
 const SHOT_TRIES = 6;
 /** Characters a second of `type`. */
 const TYPING = 13;
+
+/** Room a scroll leaves between the view's edges and what it brings into view, page pixels. */
+const SCROLL_MARGIN = 24;
+/** The least room it leaves round the part it scrolls to: the part's outline (OUTLINE_GAP) and a little air. */
+const PART_ROOM = OUTLINE_GAP + 6;
+
+/**
+ * How far to scroll (page pixels, down positive) so that the part `own` — with the boxes `extra` — is in view (`view`):
+ * all of them SCROLL_MARGIN from the view's edges; together taller than the view, their top stays in view. The part
+ * itself always ends in view with the room its outline takes (PART_ROOM) when it fits there alone, and what does not
+ * fit with it gives way: a longer language that makes the page taller never puts the outline of the part out of view
+ * or under the caption. Rectangles: `{ top, bottom }`.
+ */
+export const scrollDelta = (view, own, extra = []) => {
+  const rects = [own, ...extra];
+  const top = Math.min(...rects.map(r => r.top));
+  const bottom = Math.max(...rects.map(r => r.bottom));
+  let delta = 0;
+  if (bottom > view.bottom - SCROLL_MARGIN)
+    delta = Math.min(bottom - view.bottom + SCROLL_MARGIN, top - view.top - SCROLL_MARGIN);
+  else if (top < view.top + SCROLL_MARGIN) delta = top - view.top - SCROLL_MARGIN;
+  const least = own.bottom + PART_ROOM - view.bottom;
+  const most = own.top - PART_ROOM - view.top;
+  return least <= most ? Math.min(most, Math.max(least, delta)) : delta;
+};
 
 /** What elementBox says of an element no longer in the page. */
 const DETACHED = 'detached';
@@ -238,11 +264,11 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
 
     /**
      * Scrolls the part's scroll parent so the part — with the boxes `also` (page pixels, the same scroll parent) — is in
-     * view, over SCROLL_FRAMES frames (no jump); what is taller than the view keeps its top in view. Returns the frames
-     * it took (0 when nothing had to move).
+     * view, over SCROLL_FRAMES frames (no jump), as scrollDelta says. Returns the frames it took (0 when nothing had to
+     * move).
      */
     const scrollTo = async (locator, also = []) => {
-      const plan = await locator.evaluate((el, extra) => {
+      const where = await locator.evaluate((el, extra) => {
         let scroller = el.parentElement;
         while (
           scroller &&
@@ -255,21 +281,28 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
         if (!scroller) return null;
         const view = scroller.getBoundingClientRect();
         const own = el.getBoundingClientRect();
-        const rects = [own, ...extra.map(b => ({ top: b.y, bottom: b.y + b.height }))];
-        const box = { top: Math.min(...rects.map(r => r.top)), bottom: Math.max(...rects.map(r => r.bottom)) };
-        const margin = 24;
-        let delta = 0;
-        if (box.bottom > view.bottom - margin)
-          delta = Math.min(box.bottom - view.bottom + margin, box.top - view.top - margin);
-        else if (box.top < view.top + margin) delta = box.top - view.top - margin;
-        const from = scroller.scrollTop;
-        const to = Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, from + delta));
-        if (Math.abs(to - from) < 1) return null;
         scroller.dataset.filmScroll = '';
-        return { from, to };
+        return {
+          view: { top: view.top, bottom: view.bottom },
+          own: { top: own.top, bottom: own.bottom },
+          extra: extra.map(b => ({ top: b.y, bottom: b.y + b.height })),
+          from: scroller.scrollTop,
+          max: scroller.scrollHeight - scroller.clientHeight,
+        };
       }, also.filter(Boolean));
-      if (!plan) return 0;
+      if (!where) return 0;
       const scroller = page.locator('[data-film-scroll]');
+      // the part as its outline is drawn: a check box with its labels
+      const drawn = await boxOf(locator);
+      const own = drawn
+        ? { top: Math.min(where.own.top, drawn.y), bottom: Math.max(where.own.bottom, drawn.y + drawn.height) }
+        : where.own;
+      const to = Math.max(0, Math.min(where.max, where.from + scrollDelta(where.view, own, where.extra)));
+      const plan = Math.abs(to - where.from) < 1 ? null : { from: where.from, to };
+      if (!plan) {
+        await scroller.evaluate(el => delete el.dataset.filmScroll);
+        return 0;
+      }
       for (let i = 1; i <= SCROLL_FRAMES; i++) {
         const t = i / SCROLL_FRAMES;
         const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;

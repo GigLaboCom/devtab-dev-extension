@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { scrollDelta } from './capture.mjs';
 import { captionText, viewer, writeFilms } from './render.mjs';
 import {
   boxAt,
@@ -421,4 +422,24 @@ test('the films made are written next to the earlier ones, and a film made again
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+test('a scroll keeps the room of the outline round the part it brings into view', () => {
+  const view = { top: 40, bottom: 800 };
+  // In view with room to spare: nothing moves.
+  assert.equal(scrollDelta(view, { top: 300, bottom: 500 }), 0);
+  // Below the view: up, to SCROLL_MARGIN above its bottom.
+  assert.equal(scrollDelta(view, { top: 700, bottom: 900 }), 124);
+  // Above the view: down, to SCROLL_MARGIN under its top.
+  assert.equal(scrollDelta(view, { top: -100, bottom: 50 }), -164);
+  // Lines' trim step in German: the check box at the top (an expected part) and the result (the focus) ending on the
+  // view's bottom are together taller than the view; the result, with its outline, wins over the check box's margin.
+  const result = { top: 440, bottom: 800 };
+  const delta = scrollDelta(view, result, [{ top: 64, bottom: 80 }, result]);
+  assert.ok(result.bottom - delta <= view.bottom - 12, 'the result and its outline are in view');
+  assert.ok(64 - delta >= view.top, 'the check box stays in view');
+  // In French the result ends 16 px higher and was already shown whole with its outline: the same as before.
+  assert.equal(scrollDelta(view, { top: 424, bottom: 784 }, [{ top: 64, bottom: 80 }]), 0);
+  // A part taller than the view alone: its top stays in view, as before.
+  assert.equal(scrollDelta(view, { top: 100, bottom: 1000 }), 36);
 });
