@@ -1,11 +1,11 @@
 /**
  * The terminal page (the Terminal section's iframe from step 13; opened by its address it works alone): starts the
  * terminal module on its canvas, in the page's theme, and takes the placeholder away once the module has painted its
- * first frame. It follows the theme through chrome.storage itself. Sessions, keys and the section come with later
- * steps; the palette is the fallback one until step 9 takes it from the theme.
+ * first frame. It follows the theme through chrome.storage itself: a new theme reaches the module as its palette, without
+ * a reload. Sessions, keys and the section come with later steps.
  */
 import './terminal.css';
-import { FALLBACK_PALETTE } from './palette';
+import { FALLBACK_PALETTE, paletteFor } from './palette';
 import { TERMINAL_TEXT } from './text';
 import { createDebug } from '@extension/logger';
 import { loadTerminalModule } from '@extension/terminal-wasm/host';
@@ -21,7 +21,7 @@ const debug = createDebug('extension:terminal');
 const FONT_SIZE_DEFAULT = 13;
 /** All panes' history together (the overview's HISTORY_BUDGET_BYTES: 16 full histories 199 wide took 670 MB). */
 const HISTORY_BUDGET_BYTES = 268_435_456;
-/** The minimum contrast of the colours a program chooses (step 9 applies it). */
+/** The minimum contrast of the colours a program chooses, until the settings have one (step 17); 1 is off. */
 const MIN_CONTRAST = 3;
 
 // The page's records, and what nobody caught here, wait in the session area for the companion (src/shared/
@@ -51,10 +51,11 @@ const options = (palette: TerminalPalette): ModuleOptions => ({
 const main = async (): Promise<void> => {
   // The module loads while the theme is read; a theme changed after it started reaches it at once.
   const loading = loadTerminalModule();
+  // watchTheme calls back with the theme before it resolves; the fallback only stands until then.
   const live: { palette: TerminalPalette; module?: TerminalModule } = { palette: FALLBACK_PALETTE.light };
   await watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChanged, win: window }, ({ theme }) => {
     applyTheme(document.documentElement, theme);
-    live.palette = FALLBACK_PALETTE[theme.dark ? 'dark' : 'light'];
+    live.palette = paletteFor(theme);
     live.module?.setOptions({ palette: live.palette });
   });
   const module = await loading;

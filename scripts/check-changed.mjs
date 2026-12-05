@@ -209,6 +209,11 @@ const RULES = [
   [/^extension\/src\/(app\/tabPresence|shared\/tabWire)\./, ['shell', 'projects']],
   [/^extension\/src\/shared\/theme\//, ['themes']],
   [/^extension\/src\/app\/(useTheme\.ts|ThemePicker\.tsx)$/, ['themes']],
+  // The terminal's palettes and the colour arithmetic that writes them: only the terminal page takes them.
+  [
+    /^packages\/dna\/(terminal-palettes\.json|tests\/raise-vectors\.json|scripts\/(terminal-palettes|colour)\.mjs)$/,
+    ['terminal'],
+  ],
   [/^packages\/(dna|theme|ui)\//, ['themes', 'shell']],
   [/^packages\/tools\/shared\//, ['tools']],
   [/^scripts\/e2e-(start|start-assembly)\.mjs$/, ['start']],

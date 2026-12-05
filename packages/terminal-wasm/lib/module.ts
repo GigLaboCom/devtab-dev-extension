@@ -3,6 +3,7 @@
  * (`TerminalGlue`) so it is tested without the wasm; `loadTerminalModule` (host.ts) hands it the real ones.
  */
 import type {
+  GlyphReportItem,
   ModuleAction,
   ModuleEvent,
   ModuleLayout,
@@ -58,7 +59,8 @@ export interface TerminalModule {
   tick(now: number): boolean;
   notice(text: string | null): void;
   stats(): ModuleStats;
-  glyphReport(text: string): unknown;
+  /** How each character of `text` (blanks left out) is drawn. */
+  glyphReport(text: string): GlyphReportItem[];
 }
 
 /** An event as the module sends it: its name and its detail as JSON. */

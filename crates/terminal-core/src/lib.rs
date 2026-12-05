@@ -21,6 +21,7 @@ compile_error!(
 mod core_alacritty;
 #[cfg(feature = "ghostty")]
 mod core_ghostty;
+mod history;
 mod host_replies;
 mod palette;
 
@@ -28,14 +29,16 @@ mod palette;
 pub use core_alacritty::AlacrittyCore;
 #[cfg(feature = "ghostty")]
 pub use core_ghostty::GhosttyCore;
+pub use history::{
+    HISTORY_CELL_BYTES, HISTORY_CELL_BYTES_ALACRITTY, SCROLLBACK_MAX_LINES, SCROLLBACK_MIN_LINES, history_cell_bytes,
+    history_lines,
+};
 pub use host_replies::{HostReplies, PRODUCT_IDENTITY};
 pub use palette::CorePalette;
 
 /// A synchronized update (mode 2026) a program left open is ended by the host after this long (probe 1). Neither core
 /// keeps a clock in a wasm module: `tick` and `feed` carry the host's.
 pub const SYNC_TIMEOUT_MS: f64 = 150.0;
-/// The most lines of history a pane keeps.
-pub const SCROLLBACK_MAX_LINES: usize = 10_000;
 
 pub type Rgb = (u8, u8, u8);
 

@@ -120,6 +120,16 @@ test('the terminal’s keys run what the shortcuts run; its words the page’s s
   assert.deepEqual(plan('extension/src/i18n/locales/ru/terminal.json').e2e, ['languages', 'terminal']);
 });
 
+test('the terminal’s palettes run the terminal’s step, the rest of the style package the themes’', () => {
+  for (const file of [
+    'packages/dna/terminal-palettes.json',
+    'packages/dna/scripts/terminal-palettes.mjs',
+    'packages/dna/scripts/colour.mjs',
+  ])
+    assert.deepEqual(plan(file).e2e, ['terminal'], file);
+  assert.deepEqual(plan('packages/dna/theme.css').e2e, ['shell', 'themes']);
+});
+
 test('a tool runs its own module when it has one, the tools step otherwise', () => {
   assert.deepEqual(plan('packages/tools/logic/jwt/src/decode.ts').e2e, ['jwt']);
   assert.deepEqual(plan('packages/tools/ui/case/src/CaseTool.tsx').e2e, ['tools']);
