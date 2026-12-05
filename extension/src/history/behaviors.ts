@@ -131,6 +131,8 @@ export interface HistoryHost {
    * change (`onEdition`).
    */
   readonly openFiles: OpenFilesEdition;
+  /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
+  readonly terminalLayoutPresets: boolean;
   /** Called after `included`, `automaticCopying`, `scratches`, the editor's members (or the licence state) changed; returns the undo. */
   onEdition(listener: () => void): () => void;
   /** Settings → Pro: the licence's state and controls — only where the build follows a licence (source `licensed`). */
@@ -400,6 +402,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get openFiles() {
       return editionFor(source.current()).openFiles;
+    },
+    get terminalLayoutPresets() {
+      return editionFor(source.current()).terminalLayoutPresets;
     },
     onEdition: listener => {
       editionListeners.add(listener);

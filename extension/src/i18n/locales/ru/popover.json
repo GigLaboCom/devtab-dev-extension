@@ -26,6 +26,11 @@
       "title": "Редактирование открытых файлов",
       "about": "Файлы, открытые с вашего компьютера, можно редактировать и сохранять здесь.",
       "sentence": "Редактирование открытых файлов входит в Pro."
+    },
+    "terminalLayoutPresets": {
+      "title": "Terminal layouts",
+      "about": "A terminal tab’s panes arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "The terminal’s ready-made layouts are part of Pro."
     }
   }
 }

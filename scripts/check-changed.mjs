@@ -118,6 +118,8 @@ const RULES = [
   [/^extension\/src\/i18n\/locales\/[^/]+\/(editor|viewer)\.json$/, [...EDITOR_USERS, 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/(start|popup)\.json$/, ['start', 'own-page', 'toolbar', 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/(shell|shortcuts)\.json$/, ['shell', 'project-keys', 'languages']],
+  // The terminal's page words: no page draws them yet but the languages' step reads every catalogue.
+  [/^extension\/src\/i18n\/locales\/[^/]+\/terminal\.json$/, ['languages']],
   [
     /^extension\/src\/i18n\/locales\/[^/]+\/(settings|licence|plans|pro|popover)\.json$/,
     ['shell', 'licence', 'pro-notice', 'history', 'languages'],
@@ -133,7 +135,10 @@ const RULES = [
   [/^extension\/src\/app\/sections\/ComparePage/, ['compare', 'editor-strip']],
   [/^extension\/src\/app\/handoff\.ts$/, ['compare', 'history']],
   // Scratches on disk go through the companion (D58): the Projects step checks them against the fake host.
-  [/^extension\/src\/projects\/scratch\/(disk|factory|engine|providers|storage)/, ['projects', 'scratches', 'project-keys']],
+  [
+    /^extension\/src\/projects\/scratch\/(disk|factory|engine|providers|storage)/,
+    ['projects', 'scratches', 'project-keys'],
+  ],
   [/^extension\/src\/projects\/scratch\//, ['scratches', 'project-keys']],
   [
     /^extension\/src\/app\/projects\/(Scratch|DeleteScratch|LanguagePicker|scratches)/,
@@ -172,6 +177,8 @@ const RULES = [
   ],
   [/^packages\/licence\//, ['licence']],
   [/^extension\/src\/(shell|shortcuts|options)\//, ['shell', 'start', 'project-keys']],
+  // The terminal's keys: the shortcuts' registry lists its actions (Settings → Shortcuts, the palette, the start page).
+  [/^extension\/src\/terminal\//, ['shell', 'start', 'project-keys']],
   [/^extension\/src\/shared\/(keys|keyLabels|destinations|pages|finder)\.ts$/, ['shell', 'start', 'project-keys']],
   // Settings → Projects & Companion: its own step checks it against the scripted companion (scripts/e2e-projects/).
   [/^extension\/src\/app\/settings\/companion\//, ['shell', 'projects']],
@@ -211,7 +218,7 @@ const RULES = [
 
 /** What the start route reads: a change here also needs validate:growth. */
 const START_ROUTE =
-  /^extension\/src\/(start|newTab|shortcuts|shared|tools)\/|^extension\/src\/app\/(start\/|useStart)|^scripts\/start-route/;
+  /^extension\/src\/(start|newTab|shortcuts|shared|tools|terminal\/keys)\/|^extension\/src\/app\/(start\/|useStart)|^scripts\/start-route/;
 
 /** Scripts that are neither shipped nor a check of the build: linted and formatted, nothing else. */
 const PLAIN_SCRIPT =

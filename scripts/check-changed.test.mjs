@@ -112,6 +112,14 @@ test('what the start route reads also runs the growth check', () => {
   assert.deepEqual(p.e2e, ['project-keys', 'shell', 'start']);
 });
 
+test('the terminal’s keys run what the shortcuts run; its words only the languages’ step', () => {
+  const keys = plan('extension/src/terminal/keys/actions.ts');
+  assert.deepEqual(keys.full, []);
+  assert.equal(keys.growth, true);
+  assert.deepEqual(keys.e2e, ['project-keys', 'shell', 'start']);
+  assert.deepEqual(plan('extension/src/i18n/locales/ru/terminal.json').e2e, ['languages']);
+});
+
 test('a tool runs its own module when it has one, the tools step otherwise', () => {
   assert.deepEqual(plan('packages/tools/logic/jwt/src/decode.ts').e2e, ['jwt']);
   assert.deepEqual(plan('packages/tools/ui/case/src/CaseTool.tsx').e2e, ['tools']);

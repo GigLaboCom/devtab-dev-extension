@@ -33,6 +33,11 @@
  *                     line and «Copy to a scratch» (a way out without buying, D40), and nothing names the command. The
  *                     companion knows nothing of the edition; when Pro ends nothing is deleted — the list stays, the
  *                     files open read only. The one place where the line between Free and Pro is drawn for these files.
+ *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
+ *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
+ *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
+ *                     terminal module and the companion know nothing of the edition; splitting by hand, dragging and
+ *                     moving a divider and zooming a pane are free (src/terminal/keys/run.tsx).
  *
  * The tools never see any of it: they get their settings, their history and whether to copy from their host either way
  * (D14). Which edition is in force is seam `EditionSource` (./source.ts): the composition root (index.ts) names a
@@ -85,6 +90,8 @@ export interface Edition {
   readonly projectEditorSettings: ProjectEditorSettingsFactory;
   /** Files opened from the system (D42): written as the companion allows (`edit`), or shown read only (`read`). */
   readonly openFiles: OpenFilesEdition;
+  /** Whether the terminal's ready-made layouts apply in this edition (D79). */
+  readonly terminalLayoutPresets: boolean;
 }
 
 /** What an edition does with a file opened from the system. */

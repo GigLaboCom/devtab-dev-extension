@@ -146,6 +146,11 @@ const code = await load(
     const r = resolveBindings(actions, DEFAULT_SHORTCUTS, mac);
     return Object.fromEntries(actions.map(a => [a.id, r.bindings.get(a.id) ?? null]));
   };
+  // The terminal's keys after the prefix: the same on every platform.
+  const after = (() => {
+    const r = resolveBindings(actions, DEFAULT_SHORTCUTS, true);
+    return Object.fromEntries(actions.filter(a => a.afterPrefixDefault).map(a => [a.id, r.after.get(a.id) ?? null]));
+  })();
   export default {
     start: { settings: DEFAULT_SETTINGS, keys: { SETTINGS_KEY, SHORTCUTS_KEY, RECENT_KEY, START_CACHE_KEY }, MAX_SHORTCUTS, MAX_RECENT, MAX_TILES,
       parts: START_PARTS.map(p => ({ id: p.id, kind: p.kind, title: p.title, defaultOn: p.defaultOn, loadAt: p.loadAt,
@@ -154,7 +159,7 @@ const code = await load(
     language: { choice: DEFAULT_LANGUAGE_CHOICE, key: LANGUAGE_KEY, cache: LANGUAGE_CACHE_KEY, source: languageSource.id,
       implemented: [...IMPLEMENTED_LOCALE_CODES], sourceLocale: SOURCE_LOCALE, supported: Object.keys(SUPPORTED_LANGUAGES).length },
     shell: { settings: DEFAULT_SHELL, key: SHELL_KEY, cache: SHELL_CACHE_KEY },
-    shortcuts: { key: SHORTCUT_KEYS_KEY, actions: actions.map(a => ({ id: a.id, title: a.title, group: a.group })), mac: resolved(true), other: resolved(false) },
+    shortcuts: { key: SHORTCUT_KEYS_KEY, actions: actions.map(a => ({ id: a.id, title: a.title, group: a.group })), mac: resolved(true), other: resolved(false), after },
     history: { settings: DEFAULT_HISTORY_SETTINGS, key: HISTORY_SETTINGS_KEY, choices: { RETENTION_DAYS, BUDGET_MIB, IDLE_LOCK_MINUTES },
       factory: { DEFAULT_MAX_BLOB_BYTES, IDLE_MS, MIN_GAP_MS, SESSION_IDLE_MS, LABEL_MAX, TEXT_MAX } },
     toolSettings: { key: TOOL_SETTINGS_KEY, autoCopy: AUTO_COPY, saveAfterMs: SAVE_AFTER_MS, maxChars: SAVED_PARAMETERS_MAX_CHARS, writeAttempts: WRITE_ATTEMPTS,
@@ -333,13 +338,37 @@ if (process.argv.includes('--json')) {
 // The tables, in the document's form (Markdown; the hand-written columns are left to the document).
 const keyName = chord => {
   const k = chord.code?.replace(/^Key|^Digit/, '') ?? chord.key;
-  const named = { Comma: ',', Period: '.', Slash: '/', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+  const named = {
+    Comma: ',',
+    Period: '.',
+    Slash: '/',
+    Equal: '=',
+    Minus: '-',
+    BracketLeft: '[',
+    BracketRight: ']',
+    Backquote: '`',
+    Quote: "'",
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+  };
   return named[k] ?? (k.length === 1 ? k.toUpperCase() : k);
 };
 const chordLabel = (chord, mac) => {
   if (!chord) return '—';
-  if (mac) return `${chord.alt ? '⌥' : ''}${chord.shift ? '⇧' : ''}${chord.mod ? '⌘' : ''}${keyName(chord)}`;
-  return [chord.mod && 'Ctrl', chord.alt && 'Alt', chord.shift && 'Shift', keyName(chord)].filter(Boolean).join('+');
+  if (mac)
+    return `${chord.other ? '⌃' : ''}${chord.alt ? '⌥' : ''}${chord.shift ? '⇧' : ''}${chord.mod ? '⌘' : ''}${keyName(chord)}`;
+  return [chord.mod && 'Ctrl', chord.alt && 'Alt', chord.shift && 'Shift', chord.other && 'Win', keyName(chord)]
+    .filter(Boolean)
+    .join('+');
+};
+/** A key after the terminal's prefix: the character it types (`c`, `X`, `&`), or the named key with its modifiers. */
+const afterLabel = chord => {
+  if (!chord) return '—';
+  if (chord.mod || chord.alt || chord.other || [...chord.key].length > 1) return chordLabel(chord, false);
+  if (chord.key === ' ') return 'Space';
+  return `\`${chord.shift ? chord.key.toUpperCase() : chord.key}\``;
 };
 const row = cells => `| ${cells.join(' | ')} |`;
 const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
@@ -790,6 +819,19 @@ out.push(
       chordLabel(code.shortcuts.other[a.id], false),
     ]),
   ),
+);
+h('Клавиши терминала после префикса (одинаковы на всех системах; префикс — действие `terminal:prefix`)');
+out.push(
+  table(
+    ['Действие', 'После префикса'],
+    Object.entries(code.shortcuts.after).map(([id, chord]) => [
+      `${code.shortcuts.actions.find(a => a.id === id).title} (\`${id}\`)`,
+      afterLabel(chord),
+    ]),
+  ),
+);
+out.push(
+  '\nПрефикс ещё раз — префикс программе (`0x00`); Escape — отмена; другая клавиша без действия — отмена и ничего программе; времени предел не ставится, уход фокуса из рабочего места — отмена. Вторая клавиша сравнивается по набранному знаку, затем по знаку физической клавиши на американской раскладке.',
 );
 h('Клавиши команд редактора (полоса кнопок; привязывает модуль редактора, в настройках не меняются)');
 // The module's one table (crates/review-view/src/editor_keys.json), in gpui's notation: `cmd-shift-z`, `ctrl-y`.

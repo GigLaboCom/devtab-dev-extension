@@ -1,0 +1,102 @@
+/**
+ * What one `keydown` on the terminal's page does: a terminal action, the prefix and the key after it, a key of the
+ * page around (handed up, as the editor's page does), the browser's own, or bytes for the program. Pure: the page
+ * keeps the state (whether the prefix waits, whether the module's menu is open) and does what the answer says.
+ *
+ * The order: a modifier alone is nobody's; an open menu takes every key; while the prefix waits the key names an
+ * action (Escape cancels, the prefix again sends it to the program, anything else cancels and sends nothing, as tmux
+ * does); a direct key of a terminal action; a key of the page around, except the program's keys (Ctrl or Alt with a
+ * letter); the browser's paste and tab numbers; then the encoder.
+ */
+import { afterAction } from './after';
+import { xtermKeys } from './encode';
+import { chordOf, sameChord } from '../../shared/keys';
+import type { KeyChord } from '../../shared/keys';
+import type { EncodeOptions, KeyEncoder, KeyLike } from './encode';
+
+export type Route =
+  | { kind: 'action'; id: string }
+  | { kind: 'prefix' }
+  | { kind: 'cancel' }
+  | { kind: 'page'; chord: KeyChord }
+  | { kind: 'program'; bytes: string }
+  | { kind: 'browser' }
+  | { kind: 'menu'; delta?: 1 | -1; choose?: boolean; close?: boolean };
+
+export interface RouteContext {
+  mac: boolean;
+  prefixPending: boolean;
+  menuOpen: boolean;
+  /** The direct keys of the terminal actions now. */
+  direct: ReadonlyMap<string, KeyChord>;
+  /** The keys after the prefix. */
+  after: ReadonlyMap<string, KeyChord>;
+  /** The keys of the page around (`FrameKeys`). */
+  pageKeys: readonly KeyChord[];
+  encode: EncodeOptions;
+  /** Seam `KeyEncoder`; the xterm one when absent. */
+  encoder?: KeyEncoder;
+}
+
+export const PREFIX_ID = 'terminal:prefix';
+
+const MODIFIER_KEYS = new Set([
+  'Shift',
+  'Control',
+  'Alt',
+  'Meta',
+  'AltGraph',
+  'OS',
+  'Hyper',
+  'Super',
+  'Fn',
+  'CapsLock',
+]);
+
+export const isModifierKey = (key: string): boolean => MODIFIER_KEYS.has(key);
+
+const isLetter = (code: string): boolean => /^Key[A-Z]$/.test(code);
+
+/** Ctrl + a letter, or Alt / Option + a letter, without Shift and without ⌘: always the program's. */
+export const isProgramKey = (event: KeyLike): boolean =>
+  isLetter(event.code) && !event.shiftKey && !event.metaKey && (event.ctrlKey || event.altKey);
+
+const isBrowserKey = (event: KeyLike, mac: boolean): boolean => {
+  const { code } = event;
+  if (event.key === 'Insert' && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) return true;
+  if (mac)
+    return (
+      event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.shiftKey &&
+      (code === 'KeyV' || /^Digit[1-9]$/.test(code))
+    );
+  return event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && code === 'KeyV';
+};
+
+export const routeKey = (event: KeyLike & { location?: number }, context: RouteContext): Route => {
+  const { mac } = context;
+  if (isModifierKey(event.key)) return { kind: 'browser' };
+  if (context.menuOpen) {
+    if (event.key === 'ArrowUp') return { kind: 'menu', delta: -1 };
+    if (event.key === 'ArrowDown') return { kind: 'menu', delta: 1 };
+    if (event.key === 'Enter') return { kind: 'menu', choose: true };
+    return { kind: 'menu', close: true };
+  }
+  const pressed = chordOf(event, mac);
+  if (context.prefixPending) {
+    if (event.key === 'Escape') return { kind: 'cancel' };
+    const prefix = context.direct.get(PREFIX_ID);
+    if (prefix && sameChord(prefix, pressed)) return { kind: 'program', bytes: '\x00' };
+    const id = afterAction(event, context.after, mac);
+    return id ? { kind: 'action', id } : { kind: 'cancel' };
+  }
+  for (const [id, chord] of context.direct)
+    if (sameChord(chord, pressed)) return id === PREFIX_ID ? { kind: 'prefix' } : { kind: 'action', id };
+  if (!isProgramKey(event) && context.pageKeys.some(chord => sameChord(chord, pressed)))
+    return { kind: 'page', chord: pressed };
+  if (isBrowserKey(event, mac)) return { kind: 'browser' };
+  const bytes = (context.encoder ?? xtermKeys).encodeKey(event, context.encode);
+  return bytes === null ? { kind: 'browser' } : { kind: 'program', bytes };
+};

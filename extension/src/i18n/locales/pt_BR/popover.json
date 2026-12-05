@@ -26,6 +26,11 @@
       "title": "Edição de arquivos abertos",
       "about": "Arquivos que você abre do seu computador podem ser editados e salvos aqui.",
       "sentence": "A edição de arquivos abertos faz parte do Pro."
+    },
+    "terminalLayoutPresets": {
+      "title": "Terminal layouts",
+      "about": "A terminal tab’s panes arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "The terminal’s ready-made layouts are part of Pro."
     }
   }
 }

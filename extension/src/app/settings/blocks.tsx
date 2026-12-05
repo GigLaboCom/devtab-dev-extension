@@ -70,6 +70,8 @@ export interface BlockContext {
   editorSettings?: EditorSettingsBehaviors;
   companion?: () => CompanionLink;
   features: Readonly<Record<SettingsFeature, boolean>>;
+  /** Whether the edition in force applies the terminal's ready-made layouts (D79): Settings → Shortcuts says so. */
+  terminalLayoutPresets: boolean;
   /** The licence's state, where the build follows one. */
   licence?: SourceState;
 }
@@ -345,8 +347,15 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
   toolbar: ({ shell }) => (shell ? <ToolbarBlock shell={shell} /> : null),
   editor: ({ editorSettings }) => (editorSettings ? <EditorSettingsGroup behaviors={editorSettings} /> : null),
   'editor-projects': context => <EditorProjectsBlock {...context} />,
-  shortcuts: ({ shortcuts }) =>
-    shortcuts ? <ShortcutSettings shortcuts={shortcuts} fixed={fixedShortcuts()} mac={isMac()} /> : null,
+  shortcuts: ({ shortcuts, terminalLayoutPresets }) =>
+    shortcuts ? (
+      <ShortcutSettings
+        shortcuts={shortcuts}
+        fixed={fixedShortcuts()}
+        mac={isMac()}
+        layoutPresets={terminalLayoutPresets}
+      />
+    ) : null,
   companion: ({ companion }) => (
     <Suspense fallback={null}>
       <CompanionSettings {...(companion && { link: companion })} />

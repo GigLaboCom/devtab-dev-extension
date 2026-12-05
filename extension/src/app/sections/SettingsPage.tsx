@@ -129,7 +129,8 @@ const reveal = (element: HTMLElement): (() => void) => {
 export const SettingsPage = (props: SettingsProps): ReactElement => {
   const { newTab, history, parts, shell, shortcuts, editorSettings, memory } = props;
   // What the edition in force offers, followed while the page is open.
-  const { included, automaticCopying, editorProfiles, projectEditorSettings } = useHostEdition(history);
+  const { included, automaticCopying, editorProfiles, projectEditorSettings, terminalLayoutPresets } =
+    useHostEdition(history);
   const licence = useLicenceState(history);
   const features = useMemo(
     () => ({
@@ -229,7 +230,12 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
     return () => observer.disconnect();
   }, [searching, keepInView]);
 
-  const blockContext: BlockContext = { ...props, features, ...(licence !== undefined && { licence }) };
+  const blockContext: BlockContext = {
+    ...props,
+    features,
+    terminalLayoutPresets,
+    ...(licence !== undefined && { licence }),
+  };
 
   return (
     <section className="kit-section" aria-labelledby="settings-title" data-page="settings" data-area={area}>

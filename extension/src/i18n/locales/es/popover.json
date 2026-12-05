@@ -26,6 +26,11 @@
       "title": "Edición de archivos abiertos",
       "about": "Los archivos que abres desde tu ordenador se pueden editar y guardar aquí.",
       "sentence": "La edición de archivos abiertos es parte de Pro."
+    },
+    "terminalLayoutPresets": {
+      "title": "Terminal layouts",
+      "about": "A terminal tab’s panes arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "The terminal’s ready-made layouts are part of Pro."
     }
   }
 }

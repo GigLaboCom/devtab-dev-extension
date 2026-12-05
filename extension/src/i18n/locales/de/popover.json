@@ -26,6 +26,11 @@
       "title": "Geöffnete Dateien bearbeiten",
       "about": "Dateien, die Sie von Ihrem Computer öffnen, können hier bearbeitet und gespeichert werden.",
       "sentence": "Das Bearbeiten geöffneter Dateien gehört zu Pro."
+    },
+    "terminalLayoutPresets": {
+      "title": "Terminal layouts",
+      "about": "A terminal tab’s panes arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "The terminal’s ready-made layouts are part of Pro."
     }
   }
 }

@@ -6,8 +6,8 @@
  * automatically after generating" exists; the editor has profiles, kept in a record of their own in the browser's
  * storage (`editorProfiles`, D39), and a project's `.editorconfig` applies to its files (read through the backend, in
  * a chunk loaded when the first project asks); a file opened from the system is written as the companion's mode for
- * it says (D42). Another storage for Pro (a remote one) is the line `parameters` changed
- * (docs/tools/settings-storage.md §7).
+ * it says (D42); the terminal's ready-made layouts apply (D79). Another storage for Pro (a remote one) is the line
+ * `parameters` changed (docs/tools/settings-storage.md §7).
  */
 import { areaEditorProfiles } from '../editorSettings/profilesStore';
 import { lazyProjectEditorSettings } from '../editorSettings/project';
@@ -28,4 +28,6 @@ export const pro: Edition = {
   ),
   // D42 (owner's decision): editing a file opened from the system is Pro.
   openFiles: 'edit',
+  // D79 (owner's decision): the terminal's ready-made layouts are Pro.
+  terminalLayoutPresets: true,
 };

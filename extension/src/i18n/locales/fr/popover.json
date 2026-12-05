@@ -26,6 +26,11 @@
       "title": "Modification des fichiers ouverts",
       "about": "Les fichiers que vous ouvrez depuis votre ordinateur peuvent être modifiés et enregistrés ici.",
       "sentence": "La modification des fichiers ouverts fait partie de Pro."
+    },
+    "terminalLayoutPresets": {
+      "title": "Terminal layouts",
+      "about": "A terminal tab’s panes arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "The terminal’s ready-made layouts are part of Pro."
     }
   }
 }

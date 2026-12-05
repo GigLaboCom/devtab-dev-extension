@@ -26,6 +26,11 @@
       "title": "Editing opened files",
       "about": "Files you open from your computer can be edited and saved here.",
       "sentence": "Editing opened files is part of Pro."
+    },
+    "terminalLayoutPresets": {
+      "title": "Terminal layouts",
+      "about": "A terminal tab’s panes arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "The terminal’s ready-made layouts are part of Pro."
     }
   }
 }

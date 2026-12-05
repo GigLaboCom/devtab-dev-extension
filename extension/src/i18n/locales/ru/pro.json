@@ -7,5 +7,6 @@
   "editorconfigSettings": "Собственные настройки проекта входят в Pro.",
   "openFiles": "Редактирование файлов, открытых с компьютера, входит в Pro.",
   "search": "{title} — часть Pro.",
-  "mark": "Входит в Pro"
+  "mark": "Входит в Pro",
+  "terminalLayouts": "Ready-made terminal layouts are part of Pro."
 }

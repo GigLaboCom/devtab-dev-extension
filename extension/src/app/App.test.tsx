@@ -775,8 +775,9 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
     // (Ctrl+Shift+J is Chrome's devtools console on Windows and Linux: refused since D38.)
     await record(fieldOf('JSON'), { key: 'J', code: 'KeyJ', ctrlKey: true, altKey: true, shiftKey: true });
     expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({
-      version: 2,
+      version: 3,
       keys: { 'open:tools/json': { key: 'j', code: 'KeyJ', mod: true, shift: true, alt: true } },
+      after: {},
     });
     await settle(() => expect(fieldOf('JSON').value).toBe('Ctrl+Alt+Shift+J'));
     // Live in this page: the shortcut opens the tool, from a text field too (it has Ctrl).
@@ -810,7 +811,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
     await act(async () =>
       fireEvent.click(within(block()).getByRole('button', { name: 'Clear the shortcut for Find a tool or section' })),
     );
-    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 2, keys: { find: null } });
+    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 3, keys: { find: null }, after: {} });
     await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBeNull());
     expect(button().querySelector('kbd')).toBeNull();
 
@@ -824,7 +825,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
     await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBe('Control+K'));
     await record(fieldOf('Hash'), { key: 'h', code: 'KeyH', altKey: true });
     await act(async () => fireEvent.click(within(block()).getByRole('button', { name: 'Reset all shortcuts' })));
-    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 2, keys: {} });
+    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 3, keys: {}, after: {} });
   });
 });
 

@@ -7,5 +7,6 @@
   "editorconfigSettings": "A project’s own settings are part of Pro.",
   "openFiles": "Editing files opened from your computer is part of Pro.",
   "search": "{title} is part of Pro.",
-  "mark": "Part of Pro"
+  "mark": "Part of Pro",
+  "terminalLayouts": "Ready-made terminal layouts are part of Pro."
 }

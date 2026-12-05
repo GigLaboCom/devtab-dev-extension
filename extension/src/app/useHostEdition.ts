@@ -2,7 +2,8 @@
  * What the edition in force says to the pages, followed while the page is open: whether the history is part of it and
  * whether automatic copying exists, whether the Projects section has scratch files, what stands behind the editor's
  * profiles and a project's editor settings, and what the section does with a file opened from the system (HistoryHost
- * `included`, `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`, `openFiles`), and — where
+ * `included`, `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`, `openFiles`,
+ * `terminalLayoutPresets`), and — where
  * the build follows a licence — the licence's state. A page reads them here, never once at mount: when the edition or the licence state
  * changes (`onEdition`), every place re-renders with the new values.
  */
@@ -23,6 +24,7 @@ export const useHostEdition = (
   readonly editorProfiles: EditorProfilesStore;
   readonly projectEditorSettings: ProjectEditorSettingsFactory;
   readonly openFiles: OpenFilesEdition;
+  readonly terminalLayoutPresets: boolean;
 } => {
   const subscribe = useCallback((listener: () => void) => host.onEdition(listener), [host]);
   const included = useSyncExternalStore(
@@ -49,7 +51,19 @@ export const useHostEdition = (
     subscribe,
     useCallback(() => host.openFiles, [host]),
   );
-  return { included, automaticCopying, scratches, editorProfiles, projectEditorSettings, openFiles };
+  const terminalLayoutPresets = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.terminalLayoutPresets, [host]),
+  );
+  return {
+    included,
+    automaticCopying,
+    scratches,
+    editorProfiles,
+    projectEditorSettings,
+    openFiles,
+    terminalLayoutPresets,
+  };
 };
 
 /**
