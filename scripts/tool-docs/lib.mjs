@@ -39,6 +39,7 @@
 //   ### <question>? {#faq.<id>}                    a question, its answer the text under it (the site's FAQPage);
 //                                                  every language asks the source's questions, in its order
 // A number a limit of the tool's logic is, written by hand (`262,144`), fails the check: write {{facts.limits.<NAME>}}.
+// A size in a decimal unit (`16 MB`, `16 МБ`, `16 Mo`) for a limit written in powers of 1,024 fails too: it is MiB.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -46,7 +47,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseDocument } from 'yaml';
-import { isYear, toolLimits } from './limits.mjs';
+import { isYear, toolLimits, uiLimits } from './limits.mjs';
 import { schemaChecker } from './schema.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -890,6 +891,50 @@ export const catalogueNumberProblems = (ui, limits) => {
 };
 
 /**
+ * A size written with a unit of bytes, as the catalogues and pages write it: a number, a space (or none, or a no-break
+ * one) and a decimal unit in the words of the six languages — kB, MB, GB, TB, КБ, МБ, Mo …; KiB, МиБ, Mio do not match.
+ */
+const DECIMAL_SIZE = /(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)[ \u00a0\u202f]?([KkКMМGГTТ])(?:B|Б|o)(?![\p{L}\p{N}])/gu;
+const POWER = { K: 1, k: 1, К: 1, M: 2, М: 2, G: 3, Г: 3, T: 4, Т: 4 };
+const BINARY_UNIT = { 1: 'KiB', 2: 'MiB', 3: 'GiB', 4: 'TiB' };
+
+/**
+ * A size in `text` written in a decimal unit for a limit counted in powers of 1,024 (`limits`: `[{ name, value,
+ * binary }]`, as limits.mjs reads them): `16 MB` where the limit is `16 * 1024 * 1024`. MB is 1,000², so the words say
+ * less than the code takes: they must say MiB. A size that is also a limit as written (16,000,000), or no limit at all,
+ * is left alone: the Data Units tool writes both kinds. Returns the problems' messages.
+ */
+export const byteUnitProblems = (text, limits) => {
+  const problems = [];
+  for (const m of text.matchAll(DECIMAL_SIZE)) {
+    const n = Number(m[1].replace(',', '.'));
+    const power = POWER[m[2]];
+    const said = n * 1000 ** power;
+    if (limits.some(l => l.value === said)) continue;
+    const limit = limits.find(l => l.binary && l.value === n * 1024 ** power);
+    if (limit)
+      problems.push(
+        `${m[0]} is ${said.toLocaleString('en-US')} bytes, but the limit ${limit.name} is counted in powers of 1,024 ` +
+          `(${limit.value.toLocaleString('en-US')}): ${n} ${BINARY_UNIT[power]}, in this language's words`,
+      );
+  }
+  return problems;
+};
+
+/** The byte-unit problems of a tool's catalogues (`ui`, flattened by language): `[{ code, key, message }]`. */
+export const catalogueUnitProblems = (ui, limits) =>
+  Object.entries(ui).flatMap(([code, messages]) =>
+    Object.entries(messages).flatMap(([key, message]) => {
+      const texts = typeof message === 'string' ? [message] : Object.values(message);
+      return [...new Set(texts.flatMap(text => byteUnitProblems(text, limits)))].map(problem => ({
+        code,
+        key,
+        message: problem,
+      }));
+    }),
+  );
+
+/**
  * Everything about one tool's documentation that can be checked without a browser. `ctx`: `{ facts, ui, kit, titles,
  * tools }` (the tools' ids). Returns `{ problems: [{ file, message }], tours, pages, refsUsed }` — `refsUsed`: the
  * catalogue messages the documentation names (English), for the facts' hash.
@@ -913,6 +958,8 @@ export const checkDocs = async (root, id, ctx) => {
   }
   const refsUsed = new Set();
   const markers = markersOf(root, id);
+  // Every limit of the tool's code, the page side's too, with whether it is counted in powers of 1,024 (MiB, not MB).
+  const sized = [...toolLimits(root, id), ...uiLimits(root, id)];
   // The logic's strings, for {{logic:…}}: read here when the caller did not.
   ctx = { ...ctx, id, strings: ctx.strings ?? logicStrings(root, id) };
 
@@ -1112,6 +1159,7 @@ export const checkDocs = async (root, id, ctx) => {
           if (at >= 0 && !/\d/.test(words[at - 1] ?? '') && !/\d/.test(words[at + form.length] ?? ''))
             say(file, `line ${line}: ${form} is the limit ${name} written by hand: {{facts.limits.${name}}}`);
         }
+      for (const problem of byteUnitProblems(words, sized)) say(file, `line ${line}: ${problem}`);
     }
     if (typeof front.title === 'string' && `${front.title}${SEO.titleSuffix}`.length > SEO.title)
       say(
@@ -1121,6 +1169,9 @@ export const checkDocs = async (root, id, ctx) => {
   }
   // The catalogues: a limit's number in a message is a parameter, not written by hand.
   for (const { code, key, message } of catalogueNumberProblems(ctx.ui ?? {}, ctx.facts.limits))
+    say(`packages/tools/ui/${id}/locales/${code}.json`, `${key}: ${message}`);
+  // The catalogues: a limit counted in powers of 1,024 is said in MiB, not MB.
+  for (const { code, key, message } of catalogueUnitProblems(ctx.ui ?? {}, sized))
     say(`packages/tools/ui/${id}/locales/${code}.json`, `${key}: ${message}`);
   // The tool's links (packages/tools/docs/links.yaml): read here when the caller did not.
   let links = ctx.links;
