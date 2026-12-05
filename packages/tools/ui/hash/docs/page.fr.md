@@ -21,7 +21,7 @@ Il fonctionne dans l’onglet du navigateur, hors ligne. Ni l’entrée ni la cl
 
 ## Comment ça marche {#how}
 
-Choisissez ce qu’est {{ui:options.input}} : {{ui:options.modeText}}, Hex, Base64 ou {{ui:options.modeFile}}. Le texte est
+Choisissez ce qu’est {{ui:options.input}} : {{ui:options.modeText}}, Hex, Base64 ou {{ui:options.modeFile}}. Le texte est
 haché en UTF-8, exactement tel qu’il est dans le champ : les espaces et les sauts de ligne sont aussi des octets. L’outil
 le signale quand le texte se termine par un saut de ligne ou commence ou se termine par une espace. Un texte allant
 jusqu’à {{facts.limits.LIVE_BYTES}} octets est haché à chaque modification ; une entrée plus grande attend une pause dans la
@@ -30,7 +30,7 @@ frappe. Le texte, l’hex et le Base64 acceptent jusqu’à {{facts.limits.MAX_I
 Un fichier est lu par morceaux en arrière-plan, avec le pourcentage, la vitesse et le temps restant. Sa taille n’est pas
 limitée, et son contenu n’entre jamais dans l’historique.
 
-Collez un hash attendu dans {{ui:panes.compare}} : de l’hex en minuscules ou en majuscules, ou du Base64, éventuellement
+Collez un hash attendu dans {{ui:panes.compare}} : de l’hex en minuscules ou en majuscules, ou du Base64, éventuellement
 suivi d’un nom de fichier comme l’écrivent les fichiers de sommes de contrôle. La ligne qui correspond est marquée
 {{ui:compare.match}}.
 
@@ -42,7 +42,7 @@ MD5 et SHA-1 ne résistent pas aux collisions : ne les utilisez que pour compar
 
 1. Saisissez un texte : ses cinq hashes apparaissent. {#step.main.text}
 2. Un saut de ligne final fait partie des octets hachés, et l’outil le signale. {#step.main.newline}
-3. Collez le hash attendu dans {{ui:panes.compare}} : la bonne ligne est marquée. {#step.main.compare}
+3. Collez le hash attendu dans {{ui:panes.compare}} : la bonne ligne est marquée. {#step.main.compare}
 4. Copiez le hash voulu. {#step.main.copy}
 
 ### HMAC avec une clé {#tour.hmac}
@@ -50,7 +50,7 @@ MD5 et SHA-1 ne résistent pas aux collisions : ne les utilisez que pour compar
 {{media.shot.hmac}}
 
 1. Saisissez le message. {#step.hmac.text}
-2. Activez {{ui:options.hmac}} : les hashes attendent une clé. {#step.hmac.on}
+2. Activez {{ui:options.hmac}} : les hashes attendent une clé. {#step.hmac.on}
 3. Saisissez la clé : chaque ligne montre son HMAC. {#step.hmac.key}
 
 ## Réglages {#settings}
@@ -107,7 +107,7 @@ façons.
 Réglez {{ui:options.input}} sur {{ui:options.modeFile}} et choisissez le fichier, puis collez le hash publié dans
 {{ui:panes.compare}}. Il accepte l’hex en minuscules ou en majuscules, aussi avec des deux-points entre les octets, le
 Base64, et une ligne d’un fichier de sommes de contrôle comme l’écrivent `sha256sum` (le hash, puis le nom du fichier)
-ou BSD (`SHA256 (file) = …`). La ligne dont le hash correspond est marquée {{ui:compare.match}} ; sinon l’outil affiche
+ou BSD (`SHA256 (file) = …`). La ligne dont le hash correspond est marquée {{ui:compare.match}} ; sinon l’outil affiche
 {{ui:compare.noMatch}} Le fichier est lu par morceaux en arrière-plan, avec le pourcentage, la vitesse et le temps
 restant, et sa taille n’est pas limitée.
 
@@ -118,13 +118,13 @@ possède la clé peut le calculer, il prouve donc qu’un message vient d’un d
 hash simple, n’importe qui peut le calculer. Avec {{ui:options.hmac}} activé, chaque ligne montre le HMAC de son
 algorithme ; tant que vous n’avez pas saisi de {{ui:options.key}}, les lignes affichent {{ui:messages.enterKey}}
 {{ui:options.keyFormat}} indique comment la clé est lue : comme du texte UTF-8, de l’hex ou du Base64. Un JWT signé en
-HS256 porte le HMAC de {{logic:SHA-256}} : {{tool:jwt}} en vérifie un avec son secret.
+HS256 porte le HMAC de {{logic:SHA-256}} : {{tool:jwt}} en vérifie un avec son secret.
 
 ### Pourquoi un hash {{logic:SHA-256}} fait-il 64 caractères ? {#faq.length}
 
 Un condensat {{logic:SHA-256}} fait 32 octets, et l’hex écrit chaque octet avec deux chiffres. Les condensats font 16
 octets pour {{logic:MD5}}, 20 pour {{logic:SHA-1}}, 32 pour {{logic:SHA-256}}, 48 pour {{logic:SHA-384}} et 64 pour
-{{logic:SHA-512}} : 32, 40, 64, 96 et 128 chiffres hex. {{ui:options.output}} les écrit en hex minuscules ou majuscules,
+{{logic:SHA-512}} : 32, 40, 64, 96 et 128 chiffres hex. {{ui:options.output}} les écrit en hex minuscules ou majuscules,
 ou en Base64 avec bourrage ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)), plus court :
 44 caractères pour {{logic:SHA-256}}. Le changer ne recalcule pas les hashes.
 

@@ -36,7 +36,7 @@ instant après l’arrêt de la frappe. L’outil accepte jusqu’à {{facts.lim
 
 ### Convertir un nom {#tour.main}
 
-1. Collez un nom : toutes les casses s’affichent, les unes sous les autres. {#step.main.paste}
+1. Collez un nom : toutes les casses s’affichent, les unes sous les autres. {#step.main.paste}
 2. Title Case garde tel quel un mot en capitales : `XML Http Request`. {#step.main.title}
 3. Chaque casse a son propre bouton {{kit:copy.copy}}. {#step.main.copy}
 
@@ -59,17 +59,17 @@ instant après l’arrêt de la frappe. L’outil accepte jusqu’à {{facts.lim
 
 ### Quelle différence entre camelCase, PascalCase, snake_case et kebab-case ? {#faq.cases}
 
-Ils assemblent les mêmes mots de façons différentes. Pour `user id` :
+Ils assemblent les mêmes mots de façons différentes. Pour `user id` :
 
-- {{logic:camelCase}} : le premier mot en minuscules, les autres avec une majuscule, rien entre eux : `userId`.
-- {{logic:PascalCase}} : chaque mot avec une majuscule : `UserId`.
-- {{logic:snake_case}} et {{logic:CONSTANT_CASE}} : mots reliés par `_`, en minuscules ou en majuscules : `user_id`,
+- {{logic:camelCase}} : le premier mot en minuscules, les autres avec une majuscule, rien entre eux : `userId`.
+- {{logic:PascalCase}} : chaque mot avec une majuscule : `UserId`.
+- {{logic:snake_case}} et {{logic:CONSTANT_CASE}} : mots reliés par `_`, en minuscules ou en majuscules : `user_id`,
   `USER_ID`.
-- {{logic:kebab-case}}, {{logic:UPPER-KEBAB-CASE}} et {{logic:Train-Case}} : mots reliés par `-` : `user-id`, `USER-ID`,
+- {{logic:kebab-case}}, {{logic:UPPER-KEBAB-CASE}} et {{logic:Train-Case}} : mots reliés par `-` : `user-id`, `USER-ID`,
   `User-Id`.
-- {{logic:dot.case}} et {{logic:path/case}} : mots reliés par `.` ou `/` : `user.id`, `user/id`.
-- {{logic:Title Case}} et {{logic:Sentence case}} : mots séparés par des espaces, pour du texte : `User Id`, `User id`.
-- {{logic:lower case}} et {{logic:UPPER CASE}} : toute la ligne, avec seulement ses lettres changées.
+- {{logic:dot.case}} et {{logic:path/case}} : mots reliés par `.` ou `/` : `user.id`, `user/id`.
+- {{logic:Title Case}} et {{logic:Sentence case}} : mots séparés par des espaces, pour du texte : `User Id`, `User id`.
+- {{logic:lower case}} et {{logic:UPPER CASE}} : toute la ligne, avec seulement ses lettres changées.
 
 L’outil les affiche toutes à la fois.
 
@@ -84,14 +84,14 @@ suite, ne produisent pas de mots vides : `_private` donne donc `private`.
 ### Que deviennent les sigles comme ID ou HTTP ? {#faq.acronyms}
 
 Dans les formes pour le code, un sigle devient un mot comme les autres : `getID` donne `getId` en {{logic:camelCase}} et
-`get_id` en {{logic:snake_case}} ; `HTTPServer` donne `httpServer` et `HttpServer`. {{logic:Title Case}} et
+`get_id` en {{logic:snake_case}} ; `HTTPServer` donne `httpServer` et `HttpServer`. {{logic:Title Case}} et
 {{logic:Sentence case}} gardent un sigle en capitales : `Get ID`, `HTTP server`. Une ligne écrite tout en capitales n’est
 pas conservée ainsi : `USE HTTP` donne `Use Http` en {{logic:Title Case}}.
 
 ### Quels mots Title Case laisse-t-il en minuscules ? {#faq.title}
 
-À l’intérieur d’une ligne, les articles `a`, `an` et `the` ; les conjonctions `and`, `but`, `or`, `nor`, `for`, `so` et
-`yet` ; et les prépositions courtes `as`, `at`, `by`, `in`, `of`, `off`, `on`, `per`, `to`, `up`, `via` et `vs`. Le
+À l’intérieur d’une ligne, les articles `a`, `an` et `the` ; les conjonctions `and`, `but`, `or`, `nor`, `for`, `so` et
+`yet` ; et les prépositions courtes `as`, `at`, `by`, `in`, `of`, `off`, `on`, `per`, `to`, `up`, `via` et `vs`. Le
 premier et le dernier mot reçoivent toujours une majuscule : `of mice and men` donne `Of Mice and Men`.
 {{logic:Sentence case}} ne met une majuscule qu’au premier mot et n’ajoute pas de point final.
 

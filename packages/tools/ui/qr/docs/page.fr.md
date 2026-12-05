@@ -1,6 +1,6 @@
 ---
 title: Générateur et lecteur de code QR
-description: 'Créez un code QR à partir d’un texte ou d’un Wi-Fi et enregistrez-le en SVG ou PNG, ou lisez le code d’une image. Tout reste dans l’onglet : rien n’est envoyé.'
+description: 'Créez un code QR à partir d’un texte ou d’un Wi-Fi et enregistrez-le en SVG ou PNG, ou lisez le code d’une image. Tout reste dans l’onglet : rien n’est envoyé.'
 draft: true
 keywords: [générateur de code qr, lecteur de code qr, code qr wifi, code qr svg, lire un code qr depuis une image, décoder un code qr, qr code generator]
 params:
@@ -25,7 +25,7 @@ En mode {{ui:mode.generate}}, saisissez ou collez du texte dans {{ui:make.text}}
 frappe, et la ligne dessous donne sa version, sa taille, son niveau et sa longueur. Enregistrez-le avec
 {{ui:make.downloadSvg}} ou {{ui:make.downloadPng}}, mettez-le dans le presse-papiers avec {{ui:make.copyImage}}, ou
 copiez ce qu’il contient avec {{ui:make.copyText}}. Pour un réseau, passez à Wi-Fi et remplissez
-{{ui:make.networkName}}, {{ui:make.security}} et {{ui:make.password}} : l’outil écrit la chaîne Wi-Fi qu’un téléphone
+{{ui:make.networkName}}, {{ui:make.security}} et {{ui:make.password}} : l’outil écrit la chaîne Wi-Fi qu’un téléphone
 comprend et dessine son code.
 
 En mode {{ui:mode.read}}, déposez une image sur la page, collez-la, ou appuyez sur {{ui:read.choose}}. L’outil trouve le
@@ -36,8 +36,8 @@ Wi-Fi est aussi montré comme un tableau, avec le mot de passe masqué jusqu’�
 
 ### Créer un code et en lire un {#tour.main}
 
-1. Collez un lien : son code apparaît aussitôt. {#step.main.text}
-2. Le niveau H résiste à plus de dégâts ; le code grandit. {#step.main.level}
+1. Collez un lien : son code apparaît aussitôt. {#step.main.text}
+2. Le niveau H résiste à plus de dégâts ; le code grandit. {#step.main.level}
 3. {{ui:mode.read}} montre le texte du code d’une image. {#step.main.image}
 4. {{kit:copy.copy}} prend le texte. {#step.main.copy}
 
@@ -45,11 +45,11 @@ Wi-Fi est aussi montré comme un tableau, avec le mot de passe masqué jusqu’�
 
 {{facts.settings}}
 
-- {{ui:mode.generate}} crée un code ; {{ui:mode.read}} en lit un depuis une image. {#setting.mode}
-- De quoi un code est fait : n’importe quel texte, ou les données d’un réseau Wi-Fi. {#setting.content}
+- {{ui:mode.generate}} crée un code ; {{ui:mode.read}} en lit un depuis une image. {#setting.mode}
+- De quoi un code est fait : n’importe quel texte, ou les données d’un réseau Wi-Fi. {#setting.content}
 - Quelle part du code peut être abîmée ou couverte tout en restant lisible. Un niveau plus haut donne un code plus
   grand. {#setting.level}
-- La bordure blanche autour du code, en modules. Les lecteurs en attendent 4 ; certains échouent avec moins.
+- La bordure blanche autour du code, en modules. Les lecteurs en attendent 4 ; certains échouent avec moins.
   {#setting.quiet}
 - Pixels par module du fichier PNG et de l’image copiée. {#setting.px}
 
@@ -63,38 +63,38 @@ Wi-Fi est aussi montré comme un tableau, avec le mot de passe masqué jusqu’�
 
 ## Questions et réponses {#faq}
 
-### Un code QR créé ici expire-t-il ? {#faq.expire}
+### Un code QR créé ici expire-t-il ? {#faq.expire}
 
-Non. Le code contient votre texte lui-même, comme un lien ou une chaîne Wi-Fi, sans rien entre les deux : il n’y a ni
+Non. Le code contient votre texte lui-même, comme un lien ou une chaîne Wi-Fi, sans rien entre les deux : il n’y a ni
 lien court ni redirection qui pourrait cesser de fonctionner, et rien ne compte les scans. Un lien dans le code
 fonctionne tant que la page vers laquelle il pointe fonctionne.
 
-### Quelle quantité de texte un code QR peut-il contenir ? {#faq.capacity}
+### Quelle quantité de texte un code QR peut-il contenir ? {#faq.capacity}
 
-Cela dépend des caractères et du niveau. L’outil écrit tout le texte dans un seul mode : des chiffres seulement en mode
-numérique ; chiffres, lettres capitales, l’espace et `$ % * + - . / :` en mode alphanumérique ; tout le reste en mode
+Cela dépend des caractères et du niveau. L’outil écrit tout le texte dans un seul mode : des chiffres seulement en mode
+numérique ; chiffres, lettres capitales, l’espace et `$ % * + - . / :` en mode alphanumérique ; tout le reste en mode
 octets, comptés en octets UTF-8. Au niveau L, un code contient jusqu’à 7 089 chiffres, 4 296 caractères alphanumériques
-ou 2 953 octets ; au niveau H jusqu’à 3 057, 1 852 ou 1 273. La ligne sous le code donne sa version, sa taille, son
+ou 2 953 octets ; au niveau H jusqu’à 3 057, 1 852 ou 1 273. La ligne sous le code donne sa version, sa taille, son
 niveau et sa longueur, et un texte qui ne tient pas reçoit un message avec la limite de son mode et de son niveau.
 
-### Que signifient les niveaux de correction d’erreurs ? {#faq.levels}
+### Que signifient les niveaux de correction d’erreurs ? {#faq.levels}
 
-Quelle part du code peut être abîmée ou couverte tout en restant lisible : {{ui:levels.L}}, {{ui:levels.M}},
+Quelle part du code peut être abîmée ou couverte tout en restant lisible : {{ui:levels.L}}, {{ui:levels.M}},
 {{ui:levels.Q}} ou {{ui:levels.H}}. Un niveau plus haut ajoute plus de correction, le même texte donne donc un code plus
-grand ; l’outil part de {{facts.defaults.level}}.
+grand ; l’outil part de {{facts.defaults.level}}.
 
-### Comment créer un code QR pour le Wi-Fi ? {#faq.wifi}
+### Comment créer un code QR pour le Wi-Fi ? {#faq.wifi}
 
 Passez {{ui:make.content}} à Wi-Fi et remplissez {{ui:make.networkName}}, {{ui:make.security}} et
 {{ui:make.password}}, et cochez {{ui:make.hiddenNetwork}} si le réseau ne montre pas son nom. L’outil écrit la chaîne
 qu’un téléphone lit, comme `WIFI:T:WPA;S:name;P:password;;`, avec une barre oblique inverse devant `\`, `;`, `,`, `:` et
-`"` dans le nom et le mot de passe, et dessine son code. Il signale un mot de passe qu’un téléphone peut refuser :
+`"` dans le nom et le mot de passe, et dessine son code. Il signale un mot de passe qu’un téléphone peut refuser :
 
 - {{ui:notes.wpaLength}}
 - {{ui:notes.wpaRawKey}}
 - {{ui:notes.noPassword}}
 
-### Pourquoi ne peut-il pas lire mon image ? {#faq.read}
+### Pourquoi ne peut-il pas lire mon image ? {#faq.read}
 
 - {{ui:problems.notFound}}
 - {{ui:problems.unreadable}}
@@ -104,27 +104,27 @@ qu’un téléphone lit, comme `WIFI:T:WPA;S:name;P:password;;`, avec une barre 
 Une image plus grande est réduite à {{facts.limits.MAX_SIDE}} pixels sur son plus grand côté avant d’être lue. Quand une
 image contient plusieurs codes, le premier trouvé est montré et l’outil dit combien il y en a.
 
-### Peut-on lire un code QR ici sans risque ? {#faq.safe}
+### Peut-on lire un code QR ici sans risque ? {#faq.safe}
 
-La lecture n’ouvre rien : {{ui:read.linkNote}} Vous voyez où mène un lien avant de décider de le visiter. Un mot de
+La lecture n’ouvre rien : {{ui:read.linkNote}} Vous voyez où mène un lien avant de décider de le visiter. Un mot de
 passe Wi-Fi lu depuis un code reste masqué jusqu’à ce que vous le demandiez.
 
-### Quelque chose est-il envoyé, et faut-il Internet ? {#faq.sent}
+### Quelque chose est-il envoyé, et faut-il Internet ? {#faq.sent}
 
 Non. Les codes sont créés et lus dans l’onglet du navigateur, le code de l’outil ne fait aucune requête réseau, et il
 fonctionne hors ligne. Les images ne sont jamais envoyées ni gardées. Avec Pro, l’historique garde le texte des codes
-que vous créez et lisez ; les données Wi-Fi et les clés de mots de passe à usage unique seulement chiffrées, avec un mot
+que vous créez et lisez ; les données Wi-Fi et les clés de mots de passe à usage unique seulement chiffrées, avec un mot
 de passe principal.
 
-### Qu’est-ce que la zone de silence ? {#faq.quiet}
+### Qu’est-ce que la zone de silence ? {#faq.quiet}
 
 La bordure blanche autour du code, comptée en modules, les carrés dont le code est fait. {{ui:make.quietNote}} L’outil
 part de {{facts.defaults.quiet}}.
 
-### SVG ou PNG ? {#faq.formats}
+### SVG ou PNG ? {#faq.formats}
 
 {{ui:make.downloadSvg}} donne un dessin qui reste net à toute taille, pour l’impression. {{ui:make.downloadPng}} donne
-des pixels : {{ui:make.pngSize}} règle combien par module, et l’image fait au plus {{facts.limits.MAX_PNG_SIDE}} pixels
+des pixels : {{ui:make.pngSize}} règle combien par module, et l’image fait au plus {{facts.limits.MAX_PNG_SIDE}} pixels
 de côté. Le code est toujours noir sur blanc, dans chaque thème de la page, car il est fait pour qu’une caméra le lise.
 
 ## Outils liés {#related}

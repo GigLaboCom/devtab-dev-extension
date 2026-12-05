@@ -1,5 +1,5 @@
 ---
-title: 'Échappement de chaînes : JSON, JS, Python, C'
+title: 'Échappement de chaînes : JSON, JS, Python, C'
 description: 'Échappez du texte pour un littéral de chaîne, ou retransformez \n, \" et \u en texte, selon JSON, JavaScript, Python ou C. Rien ne quitte l’onglet.'
 draft: true
 keywords: [échapper une chaîne, déséchapper une chaîne, échappement json, escape string, unescape string, json escape, json unescape, antislash, littéral de chaîne, échapper les guillemets]
@@ -21,9 +21,9 @@ L’outil fonctionne dans l’onglet du navigateur, hors ligne : le texte n’e
 
 ## Comment ça marche {#how}
 
-Choisissez {{ui:options.escape}} ou {{ui:options.unescape}}, puis le {{ui:options.dialect}} : JSON, JavaScript, Python
+Choisissez {{ui:options.escape}} ou {{ui:options.unescape}}, puis le {{ui:options.dialect}} : JSON, JavaScript, Python
 ou C / C++. Chacun a son propre jeu de séquences, et le résultat est ce que ce langage écrirait ou lirait lui-même. Tapez
-ou collez dans {{ui:panes.input}} ; le résultat apparaît dans {{ui:panes.result}} au fil de la frappe.
+ou collez dans {{ui:panes.input}} ; le résultat apparaît dans {{ui:panes.result}} au fil de la frappe.
 
 En mode {{ui:options.unescape}}, une séquence que le dialecte ne connaît pas est une erreur, affichée sous la saisie avec
 sa ligne et sa colonne, et le résultat reste vide. Quand la séquence existe dans un autre dialecte, le message dit
@@ -39,7 +39,7 @@ longue l’est un instant après l’arrêt de la frappe, dans un worker en arri
 
 ### Échapper un texte et le retrouver {#tour.main}
 
-1. Collez un texte : le saut de ligne et les guillemets sont échappés pour JSON. {#step.main.paste}
+1. Collez un texte : le saut de ligne et les guillemets sont échappés pour JSON. {#step.main.paste}
 2. {{ui:options.nonAscii}} écrit € sous la forme `€`. {#step.main.ascii}
 3. {{ui:options.swap}} déséchappe le résultat : c’est le texte du départ. {#step.main.swap}
 
@@ -47,7 +47,7 @@ longue l’est un instant après l’arrêt de la frappe, dans un worker en arri
 
 {{media.shot.error}}
 
-1. `\u` veut quatre chiffres hex : l’erreur donne la ligne et la colonne. {#step.unescape.broken}
+1. `\u` veut quatre chiffres hex : l’erreur donne la ligne et la colonne. {#step.unescape.broken}
 2. Ajoutez le chiffre manquant, et le résultat apparaît. {#step.unescape.fix}
 
 ## Réglages {#settings}
@@ -97,7 +97,7 @@ C / C++ ne le connaît pas.
 
 ### Comment écrire € ou un emoji sous forme de séquence ? {#faq.unicode}
 
-Activez {{ui:options.nonAscii}} : chaque caractère au-delà de U+007F devient une séquence, et le résultat est de l’ASCII
+Activez {{ui:options.nonAscii}} : chaque caractère au-delà de U+007F devient une séquence, et le résultat est de l’ASCII
 pur : avec JSON, € devient `€`. Chaque dialecte écrit `café 😀` à sa façon :
 
 - JSON et JavaScript : `café 😀`. Un caractère au-delà de U+FFFF donne deux séquences `\u`, une paire
@@ -127,15 +127,15 @@ fait de même, et une note sous le résultat liste les séquences conservées, p
 
 Chaque erreur donne la ligne et la colonne de l’antislash, et le résultat reste vide tant qu’elle n’est pas corrigée.
 
-- {{ui:errors.u4}} : `\u` est suivi de moins de quatre chiffres hexadécimaux, comme `\u00e`.
-- {{ui:errors.loneBackslash}} : le dernier caractère est un antislash sans rien à échapper.
-- {{ui:errors.jsonLineBreak}} : JavaScript, Python et C / C++ lisent un antislash devant un saut de ligne comme une
+- {{ui:errors.u4}} : `\u` est suivi de moins de quatre chiffres hexadécimaux, comme `\u00e`.
+- {{ui:errors.loneBackslash}} : le dernier caractère est un antislash sans rien à échapper.
+- {{ui:errors.jsonLineBreak}} : JavaScript, Python et C / C++ lisent un antislash devant un saut de ligne comme une
   continuation de ligne ; JSON, non.
-- {{ui:errors.octalJs}} : `\101` ou `\8` en JavaScript, où les séquences octales ne sont pas permises.
-- {{ui:errors.u8}} : en Python et en C / C++, `\U` prend exactement huit chiffres hexadécimaux, comme `\U0001F600`.
-- {{ui:errors.named}} : le `\N{BULLET}` de Python désigne un caractère par son nom, et l’outil ne sait pas lire les
+- {{ui:errors.octalJs}} : `\101` ou `\8` en JavaScript, où les séquences octales ne sont pas permises.
+- {{ui:errors.u8}} : en Python et en C / C++, `\U` prend exactement huit chiffres hexadécimaux, comme `\U0001F600`.
+- {{ui:errors.named}} : le `\N{BULLET}` de Python désigne un caractère par son nom, et l’outil ne sait pas lire les
   noms.
-- {{ui:errors.xByte}} et {{ui:errors.octalByte}} : en C / C++, une telle séquence vaut un octet.
+- {{ui:errors.xByte}} et {{ui:errors.octalByte}} : en C / C++, une telle séquence vaut un octet.
 - Avec {{ui:options.withQuotes}} activé en mode {{ui:options.unescape}}, une saisie qui ne commence pas et ne finit pas
   par le même guillemet du dialecte est une erreur.
 
@@ -154,7 +154,7 @@ Chaque dialecte écrit ce que ce langage écrit lui-même :
 
 En mode {{ui:options.unescape}}, les dialectes lisent aussi différemment : voir les séquences inconnues plus haut.
 
-### Quelle différence entre {{ui:options.escape}} et {{ui:options.unescape}} ? {#faq.modes}
+### Quelle différence entre {{ui:options.escape}} et {{ui:options.unescape}} ? {#faq.modes}
 
 {{ui:options.escape}} transforme un texte en l’intérieur d’un littéral de chaîne ; il accepte n’importe quel texte et ne
 produit aucune erreur. {{ui:options.unescape}} relit un littéral pour en refaire du texte et nomme la première séquence

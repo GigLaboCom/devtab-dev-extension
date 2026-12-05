@@ -13,21 +13,21 @@ params:
 
 {{media.demo}}
 
-L’outil Heure Unix lit un seul champ : un timestamp Unix ou une date écrite en texte. Il montre ce moment sous toutes les
-formes courantes à la fois : le nombre en quatre unités, ISO 8601, RFC 2822, la date HTTP, une date lisible, le jour de
+L’outil Heure Unix lit un seul champ : un timestamp Unix ou une date écrite en texte. Il montre ce moment sous toutes les
+formes courantes à la fois : le nombre en quatre unités, ISO 8601, RFC 2822, la date HTTP, une date lisible, le jour de
 la semaine et de l’année, la semaine ISO et il y a combien de temps c’était. Chaque valeur a son propre bouton de copie.
 
-Il fonctionne dans l’onglet du navigateur, hors ligne, et garde chaque chiffre : un timestamp en nanosecondes n’est pas
+Il fonctionne dans l’onglet du navigateur, hors ligne, et garde chaque chiffre : un timestamp en nanosecondes n’est pas
 arrondi.
 
 ## Comment ça marche {#how}
 
-Saisissez ou collez dans {{ui:field.label}}. Un nombre est un timestamp ; son unité est devinée d’après le nombre de
+Saisissez ou collez dans {{ui:field.label}}. Un nombre est un timestamp ; son unité est devinée d’après le nombre de
 chiffres, et la ligne sous le champ dit comment il a été lu. Choisissez vous-même l’unité dans {{ui:options.unit}}
 quand la déduction est fausse. Une date est lue comme de l’ISO 8601, de la RFC 2822, une date HTTP ou le texte que
 `Date` de JavaScript imprime. Une date sans décalage est lue dans le fuseau horaire choisi.
 
-{{ui:options.timeZone}} ajoute une ligne avec le moment en ISO 8601 dans ce fuseau ; la RFC 2822 et la date lisible sont
+{{ui:options.timeZone}} ajoute une ligne avec le moment en ISO 8601 dans ce fuseau ; la RFC 2822 et la date lisible sont
 aussi montrées dedans. Saisissez une partie d’un nom pour trouver un fuseau. Tant que vous n’en choisissez pas, l’outil
 utilise le fuseau horaire de votre ordinateur.
 
@@ -39,14 +39,14 @@ la façon de l’écrire.
 
 ### Lire un timestamp dans un autre fuseau horaire {#tour.main}
 
-1. Collez un timestamp : l’outil dit comment il l’a lu et montre toutes les formes. {#step.main.paste}
-2. Choisissez un fuseau horaire : une ligne montre le moment là-bas. {#step.main.pick}
+1. Collez un timestamp : l’outil dit comment il l’a lu et montre toutes les formes. {#step.main.paste}
+2. Choisissez un fuseau horaire : une ligne montre le moment là-bas. {#step.main.pick}
 3. Chaque ligne a son propre bouton de copie. {#step.main.copy}
 
 ### Choisir l’unité {#tour.unit}
 
-1. Dix chiffres : lus comme des secondes. {#step.unit.guess}
-2. Choisissez {{ui:options.units.ms}} : le même nombre est maintenant un moment de 1970. {#step.unit.milliseconds}
+1. Dix chiffres : lus comme des secondes. {#step.unit.guess}
+2. Choisissez {{ui:options.units.ms}} : le même nombre est maintenant un moment de 1970. {#step.unit.milliseconds}
 
 ### Une date avec des barres obliques {#tour.slashes}
 
@@ -58,7 +58,7 @@ la façon de l’écrire.
 
 {{facts.settings}}
 
-- Comment un nombre est lu. {{ui:options.units.auto}} devine d’après le nombre de chiffres : jusqu’à 11 ce sont des
+- Comment un nombre est lu. {{ui:options.units.auto}} devine d’après le nombre de chiffres : jusqu’à 11 ce sont des
   secondes, jusqu’à 14 des millisecondes, jusqu’à 17 des microsecondes, jusqu’à 20 des nanosecondes. {#setting.unit}
 - Le fuseau dans lequel le moment est montré et une date sans décalage est lue. Par défaut, celui de votre ordinateur.
   {#setting.timeZone}
@@ -77,42 +77,42 @@ la façon de l’écrire.
 
 ## Questions et réponses {#faq}
 
-### Mon timestamp est-il en secondes ou en millisecondes ? {#faq.unit}
+### Mon timestamp est-il en secondes ou en millisecondes ? {#faq.unit}
 
-Avec {{ui:options.unit}} sur {{ui:options.units.auto}}, l’outil devine d’après le nombre de chiffres : jusqu’à 11 ce sont
+Avec {{ui:options.unit}} sur {{ui:options.units.auto}}, l’outil devine d’après le nombre de chiffres : jusqu’à 11 ce sont
 des secondes, jusqu’à 14 des millisecondes, jusqu’à 17 des microsecondes et jusqu’à 20 des nanosecondes. Ainsi
-`1700000000`, dix chiffres, est en secondes, et `1700000000000`, treize chiffres, en millisecondes : le même moment. La
+`1700000000`, dix chiffres, est en secondes, et `1700000000000`, treize chiffres, en millisecondes : le même moment. La
 ligne sous le champ dit comment le nombre a été lu. Quand la déduction est fausse, choisissez vous-même l’unité, et le
 même nombre devient un autre moment. Plus de 20 chiffres est refusé. {{ui:options.unit}} ne vaut que pour les nombres
 et est désactivée tant que le champ contient une date.
 
-### Qu’est-ce qu’un timestamp Unix ? {#faq.what}
+### Qu’est-ce qu’un timestamp Unix ? {#faq.what}
 
 Le nombre de secondes depuis l’époque, 1970-01-01T00:00:00Z, comme le définit POSIX ([POSIX, 4.19 Seconds Since the
-Epoch](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html#tag_04_19)). Il peut être négatif : `-1`
+Epoch](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html#tag_04_19)). Il peut être négatif : `-1`
 est 1969-12-31T23:59:59Z, et les dates plus anciennes sont des nombres négatifs plus grands. Il peut avoir une
-fraction : `1700000000.5` est une demi-seconde après `1700000000`.
+fraction : `1700000000.5` est une demi-seconde après `1700000000`.
 
-### L’heure Unix compte-t-elle les secondes intercalaires ? {#faq.leap}
+### L’heure Unix compte-t-elle les secondes intercalaires ? {#faq.leap}
 
 Non. POSIX compte chaque jour comme exactement 86 400 secondes ([POSIX,
-4.19](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html#tag_04_19)) : une seconde intercalaire
+4.19](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html#tag_04_19)) : une seconde intercalaire
 n’a donc pas de nombre à elle. Une date avec la seconde 60, comme `2016-12-31T23:59:60Z`, dit {{ui:notes.leapSecond}}
 
-### Un timestamp Unix a-t-il un fuseau horaire ? {#faq.zone}
+### Un timestamp Unix a-t-il un fuseau horaire ? {#faq.zone}
 
-Non. Il compte depuis un moment en UTC : le même nombre est donc le même moment partout. Le fuseau horaire ne change que
-la façon d’écrire ce moment : {{ui:options.timeZone}} ajoute une ligne avec l’ISO 8601 dans ce fuseau, et la date RFC
+Non. Il compte depuis un moment en UTC : le même nombre est donc le même moment partout. Le fuseau horaire ne change que
+la façon d’écrire ce moment : {{ui:options.timeZone}} ajoute une ligne avec l’ISO 8601 dans ce fuseau, et la date RFC
 2822, la date lisible, le jour de la semaine, le jour de l’année et la semaine ISO le suivent. Les quatre nombres,
 l’ISO 8601 en UTC et la date HTTP restent les mêmes. Tant que vous ne choisissez pas de fuseau, l’outil utilise celui de
 votre ordinateur.
 
 Une date écrite sans décalage est lue dans le fuseau choisi, et une note sous le champ le dit. Un fuseau entre crochets,
 comme dans `2023-11-14T23:13:20[Europe/Berlin]` ([RFC 9557](https://www.rfc-editor.org/rfc/rfc9557.html)), est utilisé à
-la place. Une heure que les horloges sautent ou répètent quand elles changent est signalée : pour une heure qui se
+la place. Une heure que les horloges sautent ou répètent quand elles changent est signalée : pour une heure qui se
 produit deux fois, l’outil montre la première et donne la seconde.
 
-### Quels formats de date peut-il lire ? {#faq.formats}
+### Quels formats de date peut-il lire ? {#faq.formats}
 
 - ISO 8601 et RFC 3339, comme `2023-11-14T22:13:20Z` ou `2023-11-14 23:13:20+01:00`, ou une date seule ([RFC 3339,
   section 5.6](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6)).
@@ -124,17 +124,17 @@ produit deux fois, l’outil montre la première et donne la seconde.
 
 Les guillemets autour de tout le texte, comme en a une valeur copiée depuis du JSON ou du code, sont retirés.
 
-### Pourquoi une date avec des barres obliques est-elle refusée ? {#faq.slashes}
+### Pourquoi une date avec des barres obliques est-elle refusée ? {#faq.slashes}
 
-L’ordre du jour et du mois diffère selon les pays : `03/04/2023` est le 4 mars dans l’un et le 3 avril dans l’autre.
+L’ordre du jour et du mois diffère selon les pays : `03/04/2023` est le 4 mars dans l’un et le 3 avril dans l’autre.
 L’outil ne lit donc aucune date avec `/` ou `.` et dit comment l’écrire avec des tirets, AAAA-MM-JJ. Quand les deux
 lectures sont possibles, il nomme les deux. Quand les nombres ne conviennent à aucune, il dit {{ui:errors.notReadSlashed}}
 
-### Que signifient les autres messages ? {#faq.messages}
+### Que signifient les autres messages ? {#faq.messages}
 
 - {{ui:errors.exponent}} Un nombre comme `1.7e9`.
 - {{ui:errors.decimalComma}} Un nombre comme `1700000000,5`.
-- Un nombre avec des séparateurs de chiffres, comme `1,700,000,000` : l’outil le redonne sans eux.
+- Un nombre avec des séparateurs de chiffres, comme `1,700,000,000` : l’outil le redonne sans eux.
 - {{ui:notes.finerDropped}} Une fraction avec plus de chiffres que n’en atteint une nanoseconde, comme `1.0000000001`
   seconde.
 - Un nombre de huit chiffres qui est aussi une date de 1900 à 2099, comme `20231114`, est lu comme un timestamp, et une
@@ -142,33 +142,33 @@ lectures sont possibles, il nomme les deux. Quand les nombres ne conviennent à 
 - Un jour de la semaine qui ne correspond pas à la date est signalé, et la date est utilisée.
 - {{ui:errors.hours}} {{ui:errors.minutes}} Un mois ou un jour qui n’existe pas est nommé aussi.
 
-### Peut-il convertir des nanosecondes sans arrondi ? {#faq.precision}
+### Peut-il convertir des nanosecondes sans arrondi ? {#faq.precision}
 
 Oui. L’outil compte des nanosecondes entières en grands entiers, pas dans un `Date` JavaScript, dont la valeur de temps
 tient des millisecondes ([ECMAScript, Time Values and Time Range](https://tc39.es/ecma262/#sec-time-values-and-time-range)).
 Ainsi `1700000000123456789` garde chaque chiffre dans {{ui:results.rows.nanoseconds}} et donne
 `2023-11-14T22:13:20.123456789Z` dans {{ui:results.rows.isoUtc}}.
 
-### Comment obtenir le timestamp Unix actuel ? {#faq.now}
+### Comment obtenir le timestamp Unix actuel ? {#faq.now}
 
-Laissez le champ vide : {{ui:field.showingNow}} Les lignes changent chaque seconde. {{ui:field.now}} écrit le moment
-actuel dans le champ et l’y arrête : en millisecondes avec {{ui:options.units.auto}} ou {{ui:options.units.ms}}, en
+Laissez le champ vide : {{ui:field.showingNow}} Les lignes changent chaque seconde. {{ui:field.now}} écrit le moment
+actuel dans le champ et l’y arrête : en millisecondes avec {{ui:options.units.auto}} ou {{ui:options.units.ms}}, en
 secondes entières avec {{ui:options.units.s}}. Avec {{ui:options.units.us}} ou {{ui:options.units.ns}}, il écrit les
 millisecondes suivies de zéros.
 
-### Quel est le plus grand timestamp qu’il lit, et fonctionne-t-il après 2038 ? {#faq.limits}
+### Quel est le plus grand timestamp qu’il lit, et fonctionne-t-il après 2038 ? {#faq.limits}
 
-Il fonctionne après 2038 : `2147483647` est 2038-01-19T03:14:07Z, et les secondes suivantes sont lues comme toutes les
+Il fonctionne après 2038 : `2147483647` est 2038-01-19T03:14:07Z, et les secondes suivantes sont lues comme toutes les
 autres. La plage est celle des valeurs de temps de JavaScript ([ECMAScript, Time Values and Time
-Range](https://tc39.es/ecma262/#sec-time-values-and-time-range)) ; au-delà, l’outil dit {{ui:errors.outOfRange}} Deux
-lignes ont une plage plus étroite : en dehors, la date RFC 2822 et la date HTTP disent {{ui:results.years}} La date
+Range](https://tc39.es/ecma262/#sec-time-values-and-time-range)) ; au-delà, l’outil dit {{ui:errors.outOfRange}} Deux
+lignes ont une plage plus étroite : en dehors, la date RFC 2822 et la date HTTP disent {{ui:results.years}} La date
 lisible dit {{ui:results.beforeAd}} Le champ prend jusqu’à {{facts.limits.MAX_INPUT}} caractères.
 
-### Ce que je saisis est-il envoyé quelque part ? {#faq.sent}
+### Ce que je saisis est-il envoyé quelque part ? {#faq.sent}
 
-Non. L’outil lit et convertit dans l’onglet du navigateur, et son code ne fait aucune requête réseau : il fonctionne
+Non. L’outil lit et convertit dans l’onglet du navigateur, et son code ne fait aucune requête réseau : il fonctionne
 donc hors ligne. Avec Pro, l’historique garde les timestamps et les dates que vous avez saisis, avec l’unité, le fuseau
-horaire et l’instant lu, en clair : un mot de passe principal ne les chiffre pas. L’unité et le fuseau horaire sont
+horaire et l’instant lu, en clair : un mot de passe principal ne les chiffre pas. L’unité et le fuseau horaire sont
 retenus pour la prochaine fois.
 
 ## Outils liés {#related}

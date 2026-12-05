@@ -21,13 +21,13 @@ ne sont jamais envoyés ailleurs, et l’outil fonctionne hors ligne.
 
 ## Comment ça marche {#how}
 
-Un mot de passe est prêt dès l’ouverture de l’outil. Choisissez {{ui:options.length}} et les jeux de caractères : chaque
+Un mot de passe est prêt dès l’ouverture de l’outil. Choisissez {{ui:options.length}} et les jeux de caractères : chaque
 jeu choisi donne au moins un caractère de chaque mot de passe. Chaque changement d’un réglage crée aussitôt de nouveaux
 mots de passe, le mot de passe montré correspond donc toujours aux réglages montrés. {{ui:result.generate}} en crée de
 nouveaux avec les mêmes réglages.
 
-Sous le mot de passe, une ligne donne sa force : l’entropie des réglages, en bits, et ce dont elle est comptée. C’est la
-force des réglages, pas d’un mot de passe : quelqu’un qui les connaît doit encore essayer jusqu’à autant de
+Sous le mot de passe, une ligne donne sa force : l’entropie des réglages, en bits, et ce dont elle est comptée. C’est la
+force des réglages, pas d’un mot de passe : quelqu’un qui les connaît doit encore essayer jusqu’à autant de
 possibilités.
 
 Le mode {{ui:mode.words}} crée une phrase secrète à partir de la EFF Large Wordlist de {{facts.limits.WORD_LIST_SIZE}}
@@ -44,7 +44,7 @@ mots, plus facile à retenir et à saisir.
 
 ### Seulement les symboles qu’un site accepte {#tour.symbols}
 
-1. Gardez seulement les symboles que le site accepte : la force est recomptée. {#step.symbols.allowed}
+1. Gardez seulement les symboles que le site accepte : la force est recomptée. {#step.symbols.allowed}
 2. {{ui:options.avoidLookAlike}} les écarte. {#step.symbols.lookAlike}
 
 ### Plusieurs mots de passe à la fois {#tour.several}
@@ -63,7 +63,7 @@ mots, plus facile à retenir et à saisir.
 - Utilise les lettres minuscules a à z. {#setting.setsLower}
 - Utilise les chiffres 0 à 9. {#setting.setsDigits}
 - Utilise les symboles listés dans {{ui:options.symbolsToUse}}. {#setting.setsSymbols}
-- Les symboles où puiser : au départ les 32 caractères de ponctuation ASCII. Retirez ceux qu’un site n’accepte pas ;
+- Les symboles où puiser : au départ les 32 caractères de ponctuation ASCII. Retirez ceux qu’un site n’accepte pas ;
   {{ui:options.resetSymbols}} les rétablit tous. {#setting.symbols}
 - Écarte 0, O, 1, I, l et |, faciles à confondre quand un mot de passe est lu sur un écran. {#setting.avoidLookAlike}
 - Combien de mots a une phrase secrète. {#setting.words}
@@ -82,48 +82,48 @@ mots, plus facile à retenir et à saisir.
 
 ## Questions et réponses {#faq}
 
-### Peut-on créer un mot de passe ici sans risque ? {#faq.safe}
+### Peut-on créer un mot de passe ici sans risque ? {#faq.safe}
 
 Le mot de passe est créé dans l’onglet du navigateur avec le générateur aléatoire cryptographique du navigateur
 ([`crypto.getRandomValues`](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues)), et le code de l’outil
-ne fait aucune requête réseau : il fonctionne donc hors ligne. Chaque caractère ou mot est tiré par échantillonnage avec
-rejet : chacun est également probable, sans biais vers le début d’un jeu. Avec Pro, l’historique ne garde les mots de
+ne fait aucune requête réseau : il fonctionne donc hors ligne. Chaque caractère ou mot est tiré par échantillonnage avec
+rejet : chacun est également probable, sans biais vers le début d’un jeu. Avec Pro, l’historique ne garde les mots de
 passe que chiffrés par un mot de passe principal, et jamais en clair.
 
-### Que signifient les « bits d’entropie » ? {#faq.entropy}
+### Que signifient les « bits d’entropie » ? {#faq.entropy}
 
-Combien d’essais il faut à quelqu’un qui connaît vos réglages mais pas le mot de passe : jusqu’à 2 puissance ce nombre.
-Chaque bit double les essais. L’outil compte chaque mot de passe que les réglages peuvent donner : le nombre est donc la
+Combien d’essais il faut à quelqu’un qui connaît vos réglages mais pas le mot de passe : jusqu’à 2 puissance ce nombre.
+Chaque bit double les essais. L’outil compte chaque mot de passe que les réglages peuvent donner : le nombre est donc la
 force des réglages, pas du seul mot de passe montré, et il est arrondi vers le bas pour ne jamais en dire plus qu’il n’y
 en a.
 
-### Comment la longueur et les jeux de caractères changent-ils la force ? {#faq.length}
+### Comment la longueur et les jeux de caractères changent-ils la force ? {#faq.length}
 
 Un mot de passe plus long et plus de jeux donnent plus de bits, et la ligne de force montre le résultat aussitôt. Un
-caractère de plus multiplie les essais environ par la taille de tous les jeux choisis ensemble ; un jeu de plus rend
+caractère de plus multiplie les essais environ par la taille de tous les jeux choisis ensemble ; un jeu de plus rend
 cette taille plus grande. {{ui:options.avoidLookAlike}} rend les jeux plus petits, et la ligne le compte aussi.
 
-### Pourquoi chaque mot de passe a-t-il un chiffre et un symbole ? {#faq.sets}
+### Pourquoi chaque mot de passe a-t-il un chiffre et un symbole ? {#faq.sets}
 
 Chaque jeu choisi donne au moins un caractère de chaque mot de passe. L’outil crée des mots de passe entiers et jette
-ceux auxquels il manque un jeu : chaque mot de passe gardé est donc également probable. La ligne de force ne compte que
+ceux auxquels il manque un jeu : chaque mot de passe gardé est donc également probable. La ligne de force ne compte que
 les mots de passe avec chaque jeu, ce qui explique qu’elle soit un peu plus basse que pour la même longueur sans la
 règle.
 
-### Un site n’accepte pas certains symboles. Que faire ? {#faq.symbols}
+### Un site n’accepte pas certains symboles. Que faire ? {#faq.symbols}
 
-Retirez-les de {{ui:options.symbolsToUse}} : l’outil ne puise que dans les symboles qui restent là, et
+Retirez-les de {{ui:options.symbolsToUse}} : l’outil ne puise que dans les symboles qui restent là, et
 {{ui:options.resetSymbols}} les rétablit tous. Seule la ponctuation ASCII peut y être utilisée. Si le site n’accepte
 aucun symbole, désactivez {{ui:options.symbols}}.
 
-### Mot de passe ou phrase secrète ? {#faq.passphrase}
+### Mot de passe ou phrase secrète ? {#faq.passphrase}
 
 {{ui:mode.words}} crée une phrase secrète de mots aléatoires tirés de la EFF Large Wordlist de
-{{facts.limits.WORD_LIST_SIZE}} mots : chaque mot multiplie les essais par {{facts.limits.WORD_LIST_SIZE}}. Une phrase
+{{facts.limits.WORD_LIST_SIZE}} mots : chaque mot multiplie les essais par {{facts.limits.WORD_LIST_SIZE}}. Une phrase
 secrète est plus facile à retenir et à saisir que des caractères aléatoires. Les mots sont tirés indépendamment, un mot
 peut donc se répéter. Le séparateur et {{ui:options.capitalize}} ne sont pas aléatoires et n’ajoutent aucune force.
 
-### Que signifient les messages ? {#faq.messages}
+### Que signifient les messages ? {#faq.messages}
 
 - {{ui:errors.sets}}
 - {{ui:errors.symbolsEmpty}}
@@ -132,7 +132,7 @@ peut donc se répéter. Le séparateur et {{ui:options.capitalize}} ne sont pas 
   s’arrête après {{facts.limits.MAX_REJECTED}} essais de suite.
 - {{ui:errors.random}}
 
-### L’outil garde-t-il mes mots de passe ? {#faq.kept}
+### L’outil garde-t-il mes mots de passe ? {#faq.kept}
 
 Seulement avec Pro, un mot de passe principal défini et l’historique déverrouillé, et alors seulement chiffrés. Sans mot
 de passe principal, ou tant que l’historique est verrouillé, rien n’est gardé. Un mot de passe copié reste dans le

@@ -32,7 +32,7 @@ texte, ou pourquoi il n’a pas pu.
 Viennent ensuite les totaux, chacun dans une seule unité, et deux durées ISO 8601. Les unités du calendrier sont
 comptées sur l’horloge du fuseau de {{ui:fields.from}}.
 
-{{ui:parts.shift}} décale {{ui:fields.start}} d’une {{ui:fields.duration}} : `1h30m`, `90 min`, `2 weeks`, `-3d` ou une
+{{ui:parts.shift}} décale {{ui:fields.start}} d’une {{ui:fields.duration}} : `1h30m`, `90 min`, `2 weeks`, `-3d` ou une
 durée ISO 8601 comme `P3DT4H`. Un jour est un jour de calendrier : un jour à travers un changement d’heure peut donc
 durer 23 ou 25 heures. Un mois à partir du 31 janvier se termine le dernier jour de février, et l’outil le signale.
 
@@ -46,7 +46,7 @@ Rien ne suit l’horloge : un champ vide reste vide, et {{ui:moment.now}} écri
 ### Le temps entre deux instants {#tour.main}
 
 1. Saisissez le premier instant dans {{ui:fields.from}}. L’outil dit sa lecture. {#step.main.from}
-2. Saisissez le second dans {{ui:fields.to}} : la différence s’affiche en unités du calendrier et en temps exact. {#step.main.to}
+2. Saisissez le second dans {{ui:fields.to}} : la différence s’affiche en unités du calendrier et en temps exact. {#step.main.to}
 3. Les totaux donnent la même durée, une unité chacun. {#step.main.totals}
 4. Copiez une ligne, ici la durée ISO 8601. {#step.main.copy}
 
@@ -60,8 +60,8 @@ Rien ne suit l’horloge : un champ vide reste vide, et {{ui:moment.now}} écri
 
 {{media.shot.zones}}
 
-1. Saisissez un instant dans {{ui:fields.moment}} : chaque fuseau affiche son heure. {#step.zones.moment}
-2. Cherchez un fuseau dans {{ui:fields.addZone}} ; Entrée l’ajoute. {#step.zones.add}
+1. Saisissez un instant dans {{ui:fields.moment}} : chaque fuseau affiche son heure. {#step.zones.moment}
+2. Cherchez un fuseau dans {{ui:fields.addZone}} ; Entrée l’ajoute. {#step.zones.add}
 3. {{ui:table.copyAll}} copie tous les fuseaux, une ligne chacun. {#step.zones.copyAll}
 
 ## Réglages {#settings}
@@ -91,7 +91,7 @@ Non. {{ui:parts.difference}} compte de {{ui:fields.from}} à {{ui:fields.to}} co
 2024-02-29, il y a 29 jours, et la même date dans les deux champs donne 0. Une date sans heure est minuit dans le fuseau
 indiqué à côté du champ. Pour un décompte qui inclut à la fois la première et la dernière date, ajoutez un jour.
 
-### Quelle est la différence entre {{ui:rows.calendar}}, {{ui:rows.calendarDays}} et {{ui:rows.exact}} ? {#faq.rows}
+### Quelle est la différence entre {{ui:rows.calendar}}, {{ui:rows.calendarDays}} et {{ui:rows.exact}} ? {#faq.rows}
 
 {{ui:rows.calendar}} donne des années, des mois et des jours, puis le temps restant ; {{ui:rows.calendarDays}} donne la
 même durée avec le jour comme plus grande unité. Les deux sont comptés sur l’horloge du fuseau de {{ui:fields.from}}.
@@ -130,7 +130,7 @@ de {{ui:parts.shift}} qui tombe là est traité de la même façon, et une note 
 
 ### Quelles dates et heures puis-je saisir ? {#faq.formats}
 
-L’ISO 8601 telle que la décrit la [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.html) : une date (`2024-03-31`), une
+L’ISO 8601 telle que la décrit la [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.html) : une date (`2024-03-31`), une
 date et une heure (`2024-03-31T14:30` ou avec une espace à la place du `T`), avec des secondes et une fraction, avec un
 décalage ou `Z`, et avec un fuseau entre crochets comme l’ajoute la
 [RFC 9557](https://www.rfc-editor.org/rfc/rfc9557.html) (`2023-11-14T23:13:20+01:00[Europe/Berlin]`). Un horodatage Unix
@@ -144,7 +144,7 @@ D’autres écritures sont refusées aussi :
 
 ### Quelles durées puis-je saisir ? {#faq.durations}
 
-Comme on les écrit : `1h30m`, `90 min`, `2 weeks`, `1 year, 2 months and 3 days`, `-3d` ; ou en durées ISO 8601 comme
+Comme on les écrit : `1h30m`, `90 min`, `2 weeks`, `1 year, 2 months and 3 days`, `-3d` ; ou en durées ISO 8601 comme
 `P3DT4H` et `PT1.5H` ([RFC 3339, annexe A](https://www.rfc-editor.org/rfc/rfc3339.html#appendix-A)). Sous le champ,
 l’outil indique comment il a lu la durée, en ISO 8601 et en toutes lettres. Les unités ne sont pas converties en unités
 plus grandes : `90 min` reste 90 minutes. Les surprises habituelles, dans les mots de l’outil :

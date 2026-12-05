@@ -39,8 +39,8 @@ une note avertit qu’ils peuvent s’exécuter quand le fichier enregistré est
 
 ### Mettre une icône dans du CSS {#tour.main}
 
-1. Choisissez une image : type, taille et URI de données s’affichent. {#step.main.image}
-2. {{ui:options.output}} : CSS url() entoure l’URI pour une feuille de style. {#step.main.css}
+1. Choisissez une image : type, taille et URI de données s’affichent. {#step.main.image}
+2. {{ui:options.output}} : CSS url() entoure l’URI pour une feuille de style. {#step.main.css}
 3. {{kit:copy.copy}} copie le résultat. {#step.main.copy}
 
 ### Voir l’image d’une URI de données {#tour.decode}
@@ -123,13 +123,13 @@ tiers que le fichier : un PNG de 78 octets fait 104 caractères. L’outil affi
 
 ### Que signifient les messages d’erreur ? {#faq.messages}
 
-- {{ui:errors.noComma}} : la saisie commence par `data:`, mais rien ne sépare le type des données.
+- {{ui:errors.noComma}} : la saisie commence par `data:`, mais rien ne sépare le type des données.
 - {{ui:errors.noSrc}}
 - Un caractère invalide, cité, avec sa ligne et sa colonne : il n’appartient à aucun alphabet Base64. Les espaces et les
   sauts de ligne sont ignorés. {{ui:errors.misplacedPadding}} et {{ui:errors.oneTooMany}} signifient que le Base64 est
   coupé ou contient des caractères en trop
   ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)).
-- {{ui:errors.notAnImage}} : les octets ne sont d’aucun des formats acceptés.
+- {{ui:errors.notAnImage}} : les octets ne sont d’aucun des formats acceptés.
 - {{ui:preview.damaged}} Le type a été reconnu, mais le navigateur n’a pas pu dessiner l’image.
 - Pas d’aperçu pour une image dont l’en-tête annonce plus de {{facts.limits.MAX_PREVIEW_PIXELS}} pixels : un petit
   fichier peut annoncer une taille énorme, et la décoder prendrait des gigaoctets. Le message donne la taille annoncée

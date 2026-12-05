@@ -1,6 +1,6 @@
 ---
 title: Encodeur et décodeur Base64 de fichiers
-description: 'Transformez un fichier en Base64 ou en URI de données, et du Base64 en fichier. Le type est reconnu d’après les octets ; le fichier reste sur votre ordinateur.'
+description: 'Transformez un fichier en Base64 ou en URI de données, et du Base64 en fichier. Le type est reconnu d’après les octets ; le fichier reste sur votre ordinateur.'
 draft: true
 keywords: [base64 fichier, fichier en base64, base64 en fichier, data uri, décoder base64 en fichier, base64 pdf, file to base64]
 params:
@@ -40,8 +40,8 @@ enregistré comme fichier texte avec {{ui:buttons.save}}.
 
 ### Encoder un fichier {#tour.main}
 
-1. Choisissez un fichier : son type est reconnu d’après les octets, son Base64 s’affiche. {#step.main.file}
-2. Choisissez {{ui:options.dataUri}} dans {{ui:options.output}} : le Base64 reçoit devant le type du fichier.
+1. Choisissez un fichier : son type est reconnu d’après les octets, son Base64 s’affiche. {#step.main.file}
+2. Choisissez {{ui:options.dataUri}} dans {{ui:options.output}} : le Base64 reçoit devant le type du fichier.
    {#step.main.dataUri}
 3. {{kit:copy.copy}} copie le résultat. {#step.main.copy}
 
@@ -133,12 +133,12 @@ Une erreur dans le Base64 donne la ligne et la colonne du premier caractère inc
 
 - Un caractère invalide, cité : il n’appartient à aucun des deux alphabets. Les espaces, les tabulations et les sauts de
   ligne sont ignorés ; un caractère invisible est désigné par son point de code.
-- {{ui:errors.misplacedPadding}} : un `=` se trouve avant la fin, ou la longueur avec lui n’est pas un multiple de
+- {{ui:errors.misplacedPadding}} : un `=` se trouve avant la fin, ou la longueur avec lui n’est pas un multiple de
   quatre.
-- {{ui:errors.oneTooMany}} : il reste un caractère après les groupes de quatre : un caractère a donc été perdu ou ajouté
+- {{ui:errors.oneTooMany}} : il reste un caractère après les groupes de quatre : un caractère a donc été perdu ou ajouté
   lors de la copie ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)).
-- {{ui:errors.noComma}} : la saisie commence par `data:`, mais rien ne sépare le type des données.
-- {{ui:errors.pemBegin}} : la ligne BEGIN d’un bloc PEM est brisée
+- {{ui:errors.noComma}} : la saisie commence par `data:`, mais rien ne sépare le type des données.
+- {{ui:errors.pemBegin}} : la ligne BEGIN d’un bloc PEM est brisée
   ([RFC 7468, section 2](https://www.rfc-editor.org/rfc/rfc7468.html#section-2)).
 - Ce texte PEM a besoin de sa ligne END, avec l’étiquette : le bloc est coupé avant sa ligne END, ou la ligne END porte
   une autre étiquette.

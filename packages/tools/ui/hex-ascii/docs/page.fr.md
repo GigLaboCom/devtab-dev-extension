@@ -35,8 +35,8 @@ note nomme le premier.
 
 ### Du texte à l’hex et retour {#tour.main}
 
-1. Saisissez un texte : octets hex et nombre s’affichent. {#step.main.text}
-2. {{ui:options.format}} : octets espacés, avec deux-points, tableau C ou dump. {#step.main.format}
+1. Saisissez un texte : octets hex et nombre s’affichent. {#step.main.text}
+2. {{ui:options.format}} : octets espacés, avec deux-points, tableau C ou dump. {#step.main.format}
 3. {{ui:options.swap}} relit l’hex comme du texte. {#step.main.swap}
 4. Copiez le résultat. {#step.main.copy}
 
@@ -96,7 +96,7 @@ Chaque erreur nomme la ligne et la colonne.
 - Un caractère n’est pas un chiffre hex : une faute de frappe, ou une lettre après `f`. Un caractère que personne ne voit
   est nommé par son point de code, comme U+200B.
 - Un nombre impair de chiffres hex : il manque la moitié d’un octet à un groupe, et l’erreur cite le groupe.
-- {{ui:errors.prefixEmpty}}, {{ui:errors.escapeEmpty}} : un préfixe sans rien derrière.
+- {{ui:errors.prefixEmpty}}, {{ui:errors.escapeEmpty}} : un préfixe sans rien derrière.
 - Dans {{ui:options.toHex}}, un caractère n’est pas en ISO-8859-1 : cet encodage n’a que les 256 premiers points de code.
   Choisissez UTF-8 ou UTF-16 pour lui.
 

@@ -1,6 +1,6 @@
 ---
 title: 'Testeur de regex JavaScript'
-description: 'Testez une expression régulière JavaScript sur votre texte : correspondances surlignées, groupes numérotés et nommés, remplacement. Tout reste dans l’onglet.'
+description: 'Testez une expression régulière JavaScript sur votre texte : correspondances surlignées, groupes numérotés et nommés, remplacement. Tout reste dans l’onglet.'
 draft: true
 keywords: [testeur regex, regex tester, tester une regex, regexp tester, expression régulière, regex javascript, remplacement regex, groupes nommés]
 params:

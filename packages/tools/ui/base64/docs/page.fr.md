@@ -20,7 +20,7 @@ Il fonctionne dans l’onglet du navigateur, hors ligne : ni le texte ni le Bas
 
 ## Comment ça marche {#how}
 
-En mode {{ui:options.encode}}, tapez ou collez du texte dans {{ui:panes.input}} ; le Base64 apparaît dans
+En mode {{ui:options.encode}}, tapez ou collez du texte dans {{ui:panes.input}} ; le Base64 apparaît dans
 {{ui:panes.result}} au fil de la frappe. Choisissez l’{{ui:options.alphabet}}, ajoutez ou non le
 {{ui:options.padding}}, et une {{ui:options.lineLength}} si le Base64 doit être coupé en lignes.
 
@@ -89,14 +89,14 @@ Non. L’outil encode et décode dans l’onglet du navigateur, son code ne fait
 aussi hors ligne. Avec Pro, l’historique garde dans ce navigateur le texte ou le Base64, les options et le résultat, en
 clair : un mot de passe maître ne les chiffre pas. Une saisie plus grande que ce que l’outil accepte n’est pas conservée.
 
-### Quelle différence entre {{ui:options.standard}} et {{ui:options.urlSafe}} ? {#faq.alphabets}
+### Quelle différence entre {{ui:options.standard}} et {{ui:options.urlSafe}} ? {#faq.alphabets}
 
 Seulement deux caractères. {{ui:options.standard}} utilise `+` et `/`
 ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)) ; {{ui:options.urlSafe}}, aussi appelé
 base64url, utilise `-` et `_`, qui peuvent figurer dans une adresse web ou un nom de fichier sans échappement
 ([RFC 4648, section 5](https://www.rfc-editor.org/rfc/rfc4648.html#section-5)). Les parties d’un JSON Web Token sont en
 base64url ([RFC 7515, section 2](https://www.rfc-editor.org/rfc/rfc7515.html#section-2)). Choisir un alphabet règle aussi
-le {{ui:options.padding}} : activé pour {{ui:options.standard}}, désactivé pour {{ui:options.urlSafe}}. En mode
+le {{ui:options.padding}} : activé pour {{ui:options.standard}}, désactivé pour {{ui:options.urlSafe}}. En mode
 {{ui:options.decode}}, l’outil accepte les deux alphabets, même mélangés dans une seule saisie.
 
 ### À quoi sert le = à la fin, et puis-je le supprimer ? {#faq.padding}
@@ -112,16 +112,16 @@ longueur est connue autrement, comme le fait d’ordinaire le base64url dans les
 
 Une erreur donne la ligne et la colonne du premier caractère incorrect, et le résultat reste vide.
 
-- {{ui:errors.misplacedPadding}} : un `=` se trouve avant la fin, ou la longueur avec lui n’est pas un multiple de
+- {{ui:errors.misplacedPadding}} : un `=` se trouve avant la fin, ou la longueur avec lui n’est pas un multiple de
   quatre. Taper `=` après `YWRtaW46c2VjcmV0` le signale à la ligne 1, colonne 17.
-- {{ui:errors.oneTooMany}} : il reste un caractère après les groupes de quatre. Un caractère porte 6 bits, moins qu’un
+- {{ui:errors.oneTooMany}} : il reste un caractère après les groupes de quatre. Un caractère porte 6 bits, moins qu’un
   octet ([RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648.html#section-4)) : un caractère a donc été perdu
   ou ajouté.
 - Un caractère invalide, cité : il n’appartient à aucun des deux alphabets, et le Base64 doit alors être refusé
   ([RFC 4648, section 3.3](https://www.rfc-editor.org/rfc/rfc4648.html#section-3.3)). Les espaces, les tabulations et
   les sauts de ligne sont ignorés ; un caractère invisible, comme une espace insécable, est désigné par son point de
   code (`U+00A0`).
-- {{ui:errors.dataUrl}} La saisie commence par `data:` ; {{tool:base64-image}} affiche l’image qu’elle contient.
+- {{ui:errors.dataUrl}} La saisie commence par `data:` ; {{tool:base64-image}} affiche l’image qu’elle contient.
 
 ### Pourquoi le résultat s’affiche-t-il en hexadécimal ? {#faq.hex}
 
@@ -152,7 +152,7 @@ de la frappe.
 
 ### Quelle norme suit-il ? {#faq.standard}
 
-[RFC 4648](https://www.rfc-editor.org/rfc/rfc4648.html) : le Base64 à la section 4, le base64url à la section 5, le
+[RFC 4648](https://www.rfc-editor.org/rfc/rfc4648.html) : le Base64 à la section 4, le base64url à la section 5, le
 remplissage à la section 3.2. Les tests de l’outil vérifient les vecteurs de test de la norme
 ([section 10](https://www.rfc-editor.org/rfc/rfc4648.html#section-10)) dans les deux sens et dans les deux alphabets.
 
