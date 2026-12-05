@@ -6,13 +6,16 @@
 // from the section and by the person (`terminalPosition` commands), the module loaded only for the workspace, and the
 // free build's commands. Then the terminal page's own checks (../e2e-terminal.mjs) run in this browser with the terminal
 // allowed — the module starts there only then — on a companion whose shell says nothing (`terminalShell: 'quiet'`: the
-// panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs).
+// panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs), and the
+// layout between visits (./layout.mjs, in the Pro build and in the free one). The line about the sessions' lifetime
+// takes a row over the workspace: it is closed before the checks that measure the workspace, and ./layout.mjs shows it.
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
 // the person's clipboard is never written. Screenshots: terminal-section-*.png.
 
 /* global document, window, location, chrome -- page.evaluate callbacks run in the pages */
 
+import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
 import { runSessionChecks } from './sessions.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -65,8 +68,10 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
 
   // The fake host and how it is steered (scripts/e2e-projects/fake-host.mjs).
   const setMode = mode => {
-    // A position moved earlier is kept by the host's folder (as the companion keeps it): a new mode starts afresh.
+    // A position moved earlier and the sessions are kept by the host's folder (as the companion keeps them): a new mode
+    // starts afresh.
     rmSync(join(host, 'terminal-position'), { force: true });
+    rmSync(join(host, 'terminal-sessions.json'), { force: true });
     writeFileSync(join(host, 'mode.json'), JSON.stringify({ mode: 'normal', ...mode }));
   };
   let commands = 0;
@@ -174,6 +179,16 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
         .catch(() => false);
     const canvases = async page =>
       (await pageFrame(page)?.evaluate(() => document.querySelectorAll('canvas').length)) ?? -1;
+    /** `fn(arg)` in a page of the extension that is not the terminal's (its storage changed without a workspace). */
+    const local = async (extension, fn, arg) => {
+      const other = await ctx.newPage();
+      try {
+        await other.goto(`chrome-extension://${extension}/src/app/index.html#/`);
+        return await other.evaluate(fn, arg);
+      } finally {
+        await other.close();
+      }
+    };
 
     // ---- no permission: the sentence and «Open Projects», over the service worker from the iframe -----------------------
     let page = await open();
@@ -302,6 +317,7 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     // ---- the terminal page's own checks, the terminal allowed (the module starts only then) ---------------------------
     // The shell says nothing there, and the workspace's checks open more panes than the companion's 20 sessions.
     await freshMode({ terminal: 'allow', terminalShell: 'quiet', terminalLimits: { maxTerminalSessions: 40 } });
+    await local(id, () => chrome.storage.local.set({ terminalToldLifetime: true }));
     if (moduleChecks) await moduleChecks({ ctx, id });
 
     // ---- the panes and the companion's sessions (step 14) -------------------------------------------------------------
@@ -320,6 +336,25 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       reach,
       moduleReady,
     });
+
+    // ---- the layout between visits (step 16) --------------------------------------------------------------------------
+    const layoutDeps = {
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      command,
+      logOf,
+      open,
+      frameOf,
+      pageFrame,
+      reach,
+      moduleReady,
+      local,
+      id,
+    };
+    await runLayoutChecks(layoutDeps);
 
     // ---- the free build: off — the sentence, two commands with «Copy», the quiet Pro line; «Copy» recorded -----------
     const freeDist = join(state, 'dist-free-terminal');
@@ -370,6 +405,9 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
         JSON.stringify(copied),
       );
       await page.close();
+
+      // The layout between visits in the free build (step 16).
+      await runFreeLayoutChecks(layoutDeps, freeId);
     }
   } finally {
     result.hostLog = logOf().length;
