@@ -16,63 +16,84 @@ tools:
     related:
       json-query:
         en: Query the JSON with JSONPath and get the matching values with their paths.
+        pt_BR: Consulte o JSON com JSONPath e receba os valores encontrados junto com seus caminhos.
         ru: Запросите JSON через JSONPath и получите найденные значения вместе с путями.
       json-schema:
         en: Validate the JSON against a JSON Schema and see every violation in place.
+        pt_BR: Valide o JSON com um JSON Schema e veja cada violação no próprio lugar.
         ru: Проверьте JSON по JSON Schema и увидьте каждое нарушение на месте.
       yaml-json:
         en: Convert the JSON to YAML, or YAML to JSON.
+        pt_BR: Converta o JSON em YAML, ou o YAML em JSON.
         ru: Преобразуйте JSON в YAML или YAML в JSON.
       json-csv:
         en: Turn a JSON array into CSV for a spreadsheet.
+        pt_BR: Transforme um array JSON em CSV para uma planilha.
         ru: Превратите массив JSON в CSV для таблицы.
       json-to-code:
         en: Generate TypeScript, Go, Rust or Python types from the JSON.
+        pt_BR: Gere tipos em TypeScript, Go, Rust ou Python a partir do JSON.
         ru: Сгенерируйте типы TypeScript, Go, Rust или Python по JSON.
   code-format:
     category: formatting
     related:
       json:
         en: 'JSON alone: format, validate and minify it, numbers kept as written.'
+        pt_BR: 'Só o JSON: formate, valide e minifique, com os números mantidos como foram escritos.'
       sql-format:
         en: Lay out SQL queries for reading.
+        pt_BR: Organize consultas SQL para facilitar a leitura.
       html-to-jsx:
         en: Convert HTML or SVG markup to JSX for React.
+        pt_BR: Converta marcação HTML ou SVG em JSX para o React.
       markdown-preview:
         en: See how the Markdown renders.
+        pt_BR: Veja como o Markdown é renderizado.
       text-diff:
         en: Compare two versions side by side.
+        pt_BR: Compare duas versões lado a lado.
   sql-format:
     category: formatting
     related:
       code-format:
         en: Format JavaScript, CSS, HTML, XML, Markdown and YAML.
+        pt_BR: Formate JavaScript, CSS, HTML, XML, Markdown e YAML.
       json:
         en: Format and validate the JSON a query returns.
+        pt_BR: Formate e valide o JSON que uma consulta retorna.
       text-diff:
         en: Compare two queries side by side.
+        pt_BR: Compare duas consultas lado a lado.
   json-schema:
     category: formatting
     related:
       json:
         en: Format and validate the JSON before checking it against the schema.
+        pt_BR: Formate e valide o JSON antes de conferi-lo com o schema.
       json-to-code:
         en: Generate TypeScript, Go, Rust or Python types from the same sample.
+        pt_BR: Gere tipos em TypeScript, Go, Rust ou Python a partir do mesmo exemplo.
       json-query:
         en: Query the JSON with JSONPath.
+        pt_BR: Consulte o JSON com JSONPath.
       yaml-json:
         en: Convert a document between YAML and JSON.
+        pt_BR: Converta um documento entre YAML e JSON.
   json-query:
     category: formatting
     related:
       json:
         en: Format and validate the JSON first.
+        pt_BR: Formate e valide o JSON primeiro.
       json-schema:
         en: Validate the JSON against a JSON Schema.
+        pt_BR: Valide o JSON com um JSON Schema.
       json-csv:
         en: Turn a JSON array of matches into CSV.
+        pt_BR: Transforme um array JSON de resultados em CSV.
       json-to-code:
         en: Generate types from the JSON.
+        pt_BR: Gere tipos a partir do JSON.
 
   # Encoding
   base64:
@@ -80,93 +101,127 @@ tools:
     related:
       base64-file:
         en: Encode a whole file, or decode Base64 back into a file.
+        pt_BR: Codifique um arquivo inteiro, ou decodifique Base64 de volta em arquivo.
       base64-image:
         en: Turn an image into a data URI, or a data URI back into an image.
+        pt_BR: Transforme uma imagem em data URI, ou uma data URI de volta em imagem.
       url:
         en: Percent-encode text for a URL instead.
+        pt_BR: Codifique o texto com porcentagem para uma URL.
       hex-ascii:
         en: See text as hex bytes, or hex as text.
+        pt_BR: Veja o texto como bytes em hex, ou o hex como texto.
       jwt:
         en: 'Decode a JSON Web Token: its parts are Base64url.'
+        pt_BR: 'Decodifique um JSON Web Token: suas partes estão em Base64url.'
   base64-file:
     category: encoding
     related:
       base64:
         en: Encode and decode text rather than a file.
+        pt_BR: Codifique e decodifique texto, e não um arquivo.
       base64-image:
         en: For an image, see it and get its data URI.
+        pt_BR: Para uma imagem, veja-a e obtenha sua data URI.
       compress:
         en: Decompress gzip, zlib, deflate, zstd or brotli given in Base64.
+        pt_BR: Descompacte gzip, zlib, deflate, zstd ou brotli fornecido em Base64.
       hash:
         en: Hash the same file with MD5, SHA-1 or SHA-2.
+        pt_BR: Calcule o hash do mesmo arquivo com MD5, SHA-1 ou SHA-2.
   base64-image:
     category: encoding
     related:
       base64-file:
         en: Any other file to Base64 or a data URI.
+        pt_BR: Qualquer outro arquivo para Base64 ou data URI.
       image-convert:
         en: Convert or resize the image before encoding it.
+        pt_BR: Converta ou redimensione a imagem antes de codificá-la.
       svg-to-css:
         en: An SVG as a data URI for CSS background-image or mask-image.
+        pt_BR: Um SVG como data URI para o background-image ou mask-image do CSS.
       base64:
         en: Encode and decode text.
+        pt_BR: Codifique e decodifique texto.
   url:
     category: encoding
     related:
       base64:
         en: Base64, standard or URL-safe, rather than percent-encoding.
+        pt_BR: Base64, padrão ou seguro para URL, em vez da codificação com porcentagem.
       html-entities:
         en: Escape text for HTML instead of a URL.
+        pt_BR: Escape o texto para HTML, e não para uma URL.
       backslash-escape:
         en: Escape text for a string literal instead.
+        pt_BR: Escape o texto para um literal de string.
       curl-to-code:
         en: Turn a curl command into fetch, Python, Go and other code.
+        pt_BR: Transforme um comando curl em código fetch, Python, Go e outros.
   html-entities:
     category: encoding
     related:
       url:
         en: Percent-encode text for a URL instead.
+        pt_BR: Codifique o texto com porcentagem para uma URL.
       backslash-escape:
         en: Escape text for a JSON, JavaScript, Python or C string instead.
+        pt_BR: Escape o texto para uma string JSON, JavaScript, Python ou C.
       html-preview:
         en: Render the HTML and see the result.
+        pt_BR: Renderize o HTML e veja o resultado.
       html-to-jsx:
         en: Convert the HTML to JSX for React.
+        pt_BR: Converta o HTML em JSX para o React.
   backslash-escape:
     category: encoding
     related:
       json:
         en: Format and validate the JSON the string goes into.
+        pt_BR: Formate e valide o JSON em que a string vai entrar.
       html-entities:
         en: Escape text for HTML instead.
+        pt_BR: Escape o texto para HTML.
       url:
         en: Percent-encode text for a URL instead.
+        pt_BR: Codifique o texto com porcentagem para uma URL.
       string-inspector:
         en: Find invisible and look-alike characters in the text.
+        pt_BR: Encontre no texto caracteres invisíveis e parecidos com outros.
       regexp:
         en: Test a regular expression before writing it into a string.
+        pt_BR: Teste uma expressão regular antes de escrevê-la em uma string.
   hex-ascii:
     category: encoding
     related:
       number-base:
         en: Convert one number between hex, binary and decimal.
+        pt_BR: Converta um número entre hex, binário e decimal.
       base64:
         en: Encode the same text as Base64.
+        pt_BR: Codifique o mesmo texto em Base64.
       string-inspector:
         en: Count characters and bytes, and reveal invisible characters.
+        pt_BR: Conte caracteres e bytes, e revele caracteres invisíveis.
       compress:
         en: Decompress gzip, zlib, deflate, zstd or brotli given in hex.
+        pt_BR: Descompacte gzip, zlib, deflate, zstd ou brotli fornecido em hex.
   compress:
     category: encoding
     related:
       base64-file:
         en: Turn a file into Base64, or Base64 back into a file.
+        pt_BR: Transforme um arquivo em Base64, ou o Base64 de volta em arquivo.
       base64:
         en: Decode Base64 that holds text rather than compressed data.
+        pt_BR: Decodifique Base64 que contém texto, e não dados compactados.
       hex-ascii:
         en: See text as hex bytes, or hex as text.
+        pt_BR: Veja o texto como bytes em hex, ou o hex como texto.
       data-units:
         en: Work out sizes in KB and KiB, and how long a transfer takes.
+        pt_BR: Calcule tamanhos em KB e KiB, e quanto tempo leva uma transferência.
 
   # Converters
   yaml-json:
@@ -174,58 +229,79 @@ tools:
     related:
       json:
         en: Format, validate and minify the JSON.
+        pt_BR: Formate, valide e minifique o JSON.
       json-schema:
         en: Validate the JSON against a JSON Schema.
+        pt_BR: Valide o JSON com um JSON Schema.
       json-query:
         en: Query the JSON with JSONPath.
+        pt_BR: Consulte o JSON com JSONPath.
       json-csv:
         en: Turn a JSON array into CSV.
+        pt_BR: Transforme um array JSON em CSV.
   json-csv:
     category: converters
     related:
       json:
         en: Format and validate the JSON.
+        pt_BR: Formate e valide o JSON.
       yaml-json:
         en: Convert the JSON to YAML.
+        pt_BR: Converta o JSON em YAML.
       json-query:
         en: Pick the array out of a larger JSON with JSONPath.
+        pt_BR: Extraia o array de um JSON maior com JSONPath.
       lines:
         en: Sort, deduplicate and filter lines of text.
+        pt_BR: Ordene, remova duplicatas e filtre linhas de texto.
   json-to-code:
     category: converters
     related:
       json:
         en: Format and validate the sample first.
+        pt_BR: Formate e valide o exemplo primeiro.
       json-schema:
         en: Generate a JSON Schema from samples instead of types.
+        pt_BR: Gere um JSON Schema a partir de exemplos, em vez de tipos.
       curl-to-code:
         en: Turn the request that returns the JSON into code.
+        pt_BR: Transforme em código a requisição que retorna o JSON.
       yaml-json:
         en: A sample in YAML? Convert it to JSON.
+        pt_BR: Um exemplo em YAML? Converta-o em JSON.
   curl-to-code:
     category: converters
     related:
       json-to-code:
         en: Generate types for the JSON the request returns.
+        pt_BR: Gere tipos para o JSON que a requisição retorna.
       url:
         en: Split the request's URL into parts and list its query.
+        pt_BR: Divida a URL da requisição em partes e liste sua consulta.
       json:
         en: Format the JSON body of the request.
+        pt_BR: Formate o corpo JSON da requisição.
       jwt:
         en: Decode the bearer token of its Authorization header.
+        pt_BR: Decodifique o token bearer do cabeçalho Authorization.
       base64:
         en: 'Decode a Basic Authorization header: it is Base64.'
+        pt_BR: 'Decodifique um cabeçalho Authorization Basic: ele é Base64.'
   html-to-jsx:
     category: converters
     related:
       code-format:
         en: Format the HTML first.
+        pt_BR: Formate o HTML primeiro.
       html-preview:
         en: Render the HTML and see the result.
+        pt_BR: Renderize o HTML e veja o resultado.
       html-entities:
         en: Decode the character references in the markup.
+        pt_BR: Decodifique as referências de caractere da marcação.
       svg-to-css:
         en: Use the SVG in CSS as a data URI instead.
+        pt_BR: Use o SVG no CSS como data URI.
 
   # Security & crypto
   jwt:
@@ -233,70 +309,93 @@ tools:
     related:
       base64:
         en: 'A token''s parts are Base64url: decode one of them by hand.'
+        pt_BR: 'As partes de um token estão em Base64url: decodifique uma delas manualmente.'
         ru: 'Части токена записаны в Base64url: расшифруйте любую вручную.'
       json:
         en: Format the header or the payload as JSON.
+        pt_BR: Formate o cabeçalho ou o payload como JSON.
         ru: Отформатируйте заголовок или полезную нагрузку как JSON.
       keys:
         en: Generate the key pair a token is signed with, or convert it between PEM and JWK.
+        pt_BR: Gere o par de chaves com que um token é assinado, ou converta-o entre PEM e JWK.
         ru: Создайте пару ключей для подписи токена или преобразуйте её между PEM и JWK.
       x509:
         en: Read the certificate a public key comes from.
+        pt_BR: Leia o certificado de onde vem uma chave pública.
         ru: Прочитайте сертификат, из которого взят открытый ключ.
       unix-time:
         en: 'exp, nbf and iat are Unix times: turn one into a date.'
+        pt_BR: 'exp, nbf e iat são horários Unix: transforme um deles em data.'
         ru: 'exp, nbf и iat — это время Unix: превратите его в дату.'
   keys:
     category: security
     related:
       x509:
         en: Read a certificate's names, dates, key and fingerprints.
+        pt_BR: Leia os nomes, as datas, a chave e as impressões digitais de um certificado.
       jwt:
         en: Check a token's signature with the public key.
+        pt_BR: Verifique a assinatura de um token com a chave pública.
       base64:
         en: 'A PEM key is Base64 between two lines: decode it.'
+        pt_BR: 'Uma chave PEM é Base64 entre duas linhas: decodifique-a.'
   x509:
     category: security
     related:
       keys:
         en: Generate a key pair, or convert keys between PEM, JWK and OpenSSH.
+        pt_BR: Gere um par de chaves, ou converta chaves entre PEM, JWK e OpenSSH.
       jwt:
         en: Check a token signed with the certificate's key.
+        pt_BR: Verifique um token assinado com a chave do certificado.
       base64:
         en: 'PEM is Base64 between two lines: decode it.'
+        pt_BR: 'PEM é Base64 entre duas linhas: decodifique-o.'
       hash:
         en: Compute other hashes of the certificate's file.
+        pt_BR: Calcule outros hashes do arquivo do certificado.
   hash:
     category: security
     related:
       password-hash:
         en: For passwords, use bcrypt, Argon2, scrypt or PBKDF2 instead.
+        pt_BR: Para senhas, use bcrypt, Argon2, scrypt ou PBKDF2.
       jwt:
         en: 'An HS256 token is signed with HMAC-SHA-256: check one with its secret.'
+        pt_BR: 'Um token HS256 é assinado com HMAC-SHA-256: verifique um com o seu segredo.'
       x509:
         en: A certificate's fingerprints are hashes of it.
+        pt_BR: As impressões digitais de um certificado são hashes dele.
       random-string:
         en: Random bytes for an HMAC key.
+        pt_BR: Bytes aleatórios para uma chave HMAC.
   password-hash:
     category: security
     related:
       hash:
         en: Plain hashes and HMAC, for data rather than passwords.
+        pt_BR: Hashes simples e HMAC, para dados e não para senhas.
       password:
         en: Generate the password to hash.
+        pt_BR: Gere a senha a ser transformada em hash.
       random-string:
         en: Random strings and bytes for tokens and keys.
+        pt_BR: Strings e bytes aleatórios para tokens e chaves.
   password:
     category: security
     related:
       password-hash:
         en: Hash the password with bcrypt, Argon2, scrypt or PBKDF2.
+        pt_BR: Calcule o hash da senha com bcrypt, Argon2, scrypt ou PBKDF2.
       random-string:
         en: Random strings and bytes for tokens and keys.
+        pt_BR: Strings e bytes aleatórios para tokens e chaves.
       uuid:
         en: Unique ids rather than secrets.
+        pt_BR: Identificadores únicos, e não segredos.
       keys:
         en: Key pairs rather than passwords.
+        pt_BR: Pares de chaves, e não senhas.
 
   # Text
   case:
@@ -304,54 +403,73 @@ tools:
     related:
       lines:
         en: Sort, deduplicate and join many identifiers, one per line.
+        pt_BR: Ordene, remova duplicatas e junte muitos identificadores, um por linha.
       string-inspector:
         en: Count characters and reveal invisible ones.
+        pt_BR: Conte caracteres e revele os invisíveis.
       text-diff:
         en: Compare the text before and after.
+        pt_BR: Compare o texto antes e depois.
   lines:
     category: text
     related:
       case:
         en: Change the case of identifiers.
+        pt_BR: Altere a caixa dos identificadores.
       text-diff:
         en: Compare two lists side by side.
+        pt_BR: Compare duas listas lado a lado.
       string-inspector:
         en: Reveal invisible characters that make two lines differ.
+        pt_BR: Revele caracteres invisíveis que fazem duas linhas diferirem.
       json-csv:
         en: Turn CSV into a JSON array, or JSON into CSV.
+        pt_BR: Transforme CSV em array JSON, ou JSON em CSV.
   string-inspector:
     category: text
     related:
       hex-ascii:
         en: See the text's bytes as hex.
+        pt_BR: Veja os bytes do texto em hex.
       backslash-escape:
         en: Escape the text for a string literal.
+        pt_BR: Escape o texto para um literal de string.
       html-entities:
         en: Write characters as HTML character references.
+        pt_BR: Escreva caracteres como referências de caractere HTML.
       lines:
         en: Sort, deduplicate and trim lines of text.
+        pt_BR: Ordene, remova duplicatas e apare linhas de texto.
   regexp:
     category: text
     related:
       backslash-escape:
         en: Escape the pattern for a string literal.
+        pt_BR: Escape o padrão para um literal de string.
       string-inspector:
         en: Reveal invisible characters that keep a pattern from matching.
+        pt_BR: Revele caracteres invisíveis que impedem um padrão de corresponder.
       lines:
         en: Sort, deduplicate and filter lines of text.
+        pt_BR: Ordene, remova duplicatas e filtre linhas de texto.
       case:
         en: Convert identifiers between camelCase, snake_case and kebab-case.
+        pt_BR: Converta identificadores entre camelCase, snake_case e kebab-case.
   text-diff:
     category: text
     related:
       json:
         en: Sort the keys of two JSON documents before comparing them.
+        pt_BR: Ordene as chaves de dois documentos JSON antes de compará-los.
       code-format:
         en: Format both texts the same way first.
+        pt_BR: Formate os dois textos do mesmo jeito primeiro.
       lines:
         en: Sort both lists before comparing them.
+        pt_BR: Ordene as duas listas antes de compará-las.
       sql-format:
         en: Lay out two queries the same way first.
+        pt_BR: Organize as duas consultas do mesmo jeito primeiro.
 
   # Web
   html-preview:
@@ -359,52 +477,70 @@ tools:
     related:
       markdown-preview:
         en: See how Markdown renders.
+        pt_BR: Veja como o Markdown é renderizado.
       html-entities:
         en: Escape text for HTML, or decode character references.
+        pt_BR: Escape o texto para HTML, ou decodifique referências de caractere.
       html-to-jsx:
         en: Convert the HTML to JSX for React.
+        pt_BR: Converta o HTML em JSX para o React.
       code-format:
         en: Format the HTML.
+        pt_BR: Formate o HTML.
   markdown-preview:
     category: web
     related:
       html-preview:
         en: Render HTML with its styles.
+        pt_BR: Renderize o HTML com seus estilos.
       code-format:
         en: Format the Markdown.
+        pt_BR: Formate o Markdown.
       text-diff:
         en: Compare two versions side by side.
+        pt_BR: Compare duas versões lado a lado.
   svg-to-css:
     category: web
     related:
       base64-image:
         en: Turn any image into a data URI.
+        pt_BR: Transforme qualquer imagem em data URI.
       image-convert:
         en: Rasterise the SVG to PNG, JPEG or WebP instead.
+        pt_BR: Rasterize o SVG em PNG, JPEG ou WebP.
       html-to-jsx:
         en: Use the SVG in React as JSX instead.
+        pt_BR: Use o SVG no React como JSX.
       color:
         en: Convert a CSS colour between hex, rgb, hsl and oklch.
+        pt_BR: Converta uma cor CSS entre hex, rgb, hsl e oklch.
   color:
     category: web
     related:
       svg-to-css:
         en: Turn an SVG into a data URI for CSS.
+        pt_BR: Transforme um SVG em data URI para o CSS.
       image-convert:
         en: Convert images between PNG, JPEG and WebP.
+        pt_BR: Converta imagens entre PNG, JPEG e WebP.
       number-base:
         en: Convert a hex number to decimal and back.
+        pt_BR: Converta um número hex em decimal e vice-versa.
   image-convert:
     category: web
     related:
       base64-image:
         en: Turn the image into a data URI.
+        pt_BR: Transforme a imagem em data URI.
       svg-to-css:
         en: An SVG straight into CSS as a data URI.
+        pt_BR: Um SVG direto no CSS como data URI.
       qr:
         en: Read a QR code from an image, or make one.
+        pt_BR: Leia um QR code de uma imagem, ou crie um.
       color:
         en: Convert a CSS colour and check contrast.
+        pt_BR: Converta uma cor CSS e verifique o contraste.
 
   # Time & numbers
   unix-time:
@@ -412,63 +548,85 @@ tools:
     related:
       date-calc:
         en: The difference between two moments, or a moment plus a duration.
+        pt_BR: A diferença entre dois momentos, ou um momento mais uma duração.
       cron:
         en: List the next runs of a cron expression.
+        pt_BR: Liste as próximas execuções de uma expressão cron.
       jwt:
         en: 'A token''s exp, nbf and iat are Unix times: read them with their token.'
+        pt_BR: 'O exp, o nbf e o iat de um token são horários Unix: leia-os junto com o token.'
       uuid:
         en: 'A UUID v7 or a ULID carries a time: inspect it.'
+        pt_BR: 'Um UUID v7 ou um ULID carrega um horário: inspecione-o.'
       number-base:
         en: Convert the timestamp to hex or binary.
+        pt_BR: Converta o timestamp em hex ou binário.
   date-calc:
     category: time-numbers
     related:
       unix-time:
         en: Turn a Unix timestamp into a date, and back.
+        pt_BR: Transforme um timestamp Unix em data, e vice-versa.
       cron:
         en: List the next runs of a cron expression.
+        pt_BR: Liste as próximas execuções de uma expressão cron.
       data-units:
         en: How long a transfer of a given size takes.
+        pt_BR: Quanto tempo leva uma transferência de um dado tamanho.
   cron:
     category: time-numbers
     related:
       unix-time:
         en: Turn a run's moment into a Unix timestamp, in any time zone.
+        pt_BR: Transforme o momento de uma execução em timestamp Unix, em qualquer fuso horário.
       date-calc:
         en: Add a duration to a moment, or count the time between two.
+        pt_BR: Some uma duração a um momento, ou conte o tempo entre dois.
       lines:
         en: Sort and deduplicate the lines of a crontab.
+        pt_BR: Ordene e remova duplicatas das linhas de um crontab.
   number-base:
     category: time-numbers
     related:
       hex-ascii:
         en: Turn text into hex bytes and back.
+        pt_BR: Transforme texto em bytes hex e vice-versa.
       data-units:
         en: Bytes, KB and KiB, bits and bytes — exact.
+        pt_BR: Bytes, KB e KiB, bits e bytes — com exatidão.
       subnet:
         en: IPv4 and IPv6 masks, ranges and host counts.
+        pt_BR: Máscaras, intervalos e contagens de hosts de IPv4 e IPv6.
       color:
         en: A hex colour is three numbers in base 16.
+        pt_BR: Uma cor hex são três números na base 16.
       unix-time:
         en: 'A Unix timestamp is a number: see its date.'
+        pt_BR: 'Um timestamp Unix é um número: veja a sua data.'
   data-units:
     category: time-numbers
     related:
       number-base:
         en: Convert a byte count between hex, binary and decimal.
+        pt_BR: Converta uma contagem de bytes entre hex, binário e decimal.
       compress:
         en: Compress or decompress data with gzip, zstd or brotli.
+        pt_BR: Compacte ou descompacte dados com gzip, zstd ou brotli.
       base64-file:
         en: 'Base64 makes data a third larger: encode a file.'
+        pt_BR: 'O Base64 deixa os dados um terço maiores: codifique um arquivo.'
   subnet:
     category: time-numbers
     related:
       number-base:
         en: Convert an address or a mask between binary, hex and decimal.
+        pt_BR: Converta um endereço ou uma máscara entre binário, hex e decimal.
       lines:
         en: Sort and deduplicate a list of addresses.
+        pt_BR: Ordene e remova duplicatas de uma lista de endereços.
       text-diff:
         en: Compare two lists of addresses side by side.
+        pt_BR: Compare duas listas de endereços lado a lado.
 
   # Generators
   uuid:
@@ -476,40 +634,55 @@ tools:
     related:
       random-string:
         en: Random strings and bytes for tokens, keys and test data.
+        pt_BR: Strings e bytes aleatórios para tokens, chaves e dados de teste.
       unix-time:
         en: Turn the time part of a v7 UUID into a date.
+        pt_BR: Transforme a parte de tempo de um UUID v7 em data.
       hash:
         en: 'A v5 UUID is made with SHA-1, a v3 with MD5: compute those hashes.'
+        pt_BR: 'Um UUID v5 é feito com SHA-1, e um v3 com MD5: calcule esses hashes.'
       password:
         en: Secret passwords rather than ids.
+        pt_BR: Senhas secretas, e não identificadores.
   random-string:
     category: generators
     related:
       password:
         en: Passwords and passphrases, kept only encrypted.
+        pt_BR: Senhas e frases secretas, guardadas somente criptografadas.
       uuid:
         en: UUIDs and ULIDs rather than random strings.
+        pt_BR: UUIDs e ULIDs, e não strings aleatórias.
       hash:
         en: Compute an HMAC with the random key.
+        pt_BR: Calcule um HMAC com a chave aleatória.
       lorem-ipsum:
         en: Placeholder words and sentences rather than random characters.
+        pt_BR: Palavras e frases de preenchimento, e não caracteres aleatórios.
   lorem-ipsum:
     category: generators
     related:
       random-string:
         en: Random strings for test data.
+        pt_BR: Strings aleatórios para dados de teste.
       uuid:
         en: Ids for test records.
+        pt_BR: Identificadores para registros de teste.
       string-inspector:
         en: Count the words and characters of the text.
+        pt_BR: Conte as palavras e os caracteres do texto.
   qr:
     category: generators
     related:
       image-convert:
         en: Convert the QR image to another format or size.
+        pt_BR: Converta a imagem do QR em outro formato ou tamanho.
       base64-image:
         en: Turn the QR image into a data URI.
+        pt_BR: Transforme a imagem do QR em data URI.
       url:
         en: Percent-encode or split the URL you put in the code.
+        pt_BR: Codifique com porcentagem ou divida a URL que você colocou no código.
       password:
         en: Generate the Wi-Fi password the code carries.
+        pt_BR: Gere a senha do Wi-Fi que o código carrega.
