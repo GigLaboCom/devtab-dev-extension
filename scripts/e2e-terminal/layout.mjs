@@ -126,6 +126,11 @@ const helpers = ({ sleep, logOf, open, frameOf, pageFrame, reach, moduleReady, l
           : chrome.storage.local.remove('terminalToldLifetime'),
       value,
     );
+  /**
+   * The layouts the checks before left go: the scripted companion numbers its sessions from the first again in a new
+   * mode, so a layout left by them could name a session of this part (the companion's own ids do not come back).
+   */
+  const forgetLayouts = extension => local(extension, () => chrome.storage.local.remove('terminalLayouts'));
   const reload = async page => {
     await page.reload();
     await page.locator('iframe[title="Terminal"]').waitFor({ timeout: STEP_TIMEOUT_MS });
@@ -149,9 +154,36 @@ const helpers = ({ sleep, logOf, open, frameOf, pageFrame, reach, moduleReady, l
     panesOf,
     keptWith,
     told,
+    forgetLayouts,
     reload,
     open,
   };
+};
+
+/**
+ * The mode set and every host running let go, not one: with two builds loaded each worker has a host of its own, and a
+ * command is taken by whichever host sees it first. A host started before the mode was set is told to exit until none
+ * is left; each worker wins its port back from a host with the new mode.
+ */
+const freshEveryHost = async ({ freshMode, command, logOf, sleep }, mode) => {
+  const since = Date.now();
+  await freshMode(mode);
+  for (let round = 0; round < 8; round++) {
+    const running = new Map();
+    for (const r of logOf())
+      if (r.event === 'start') running.set(r.pid, r.at);
+      else if (r.event === 'exit') running.delete(r.pid);
+    if (![...running.values()].some(at => at < since)) return true;
+    const from = logOf().length;
+    const exited = () =>
+      logOf()
+        .slice(from)
+        .some(r => r.event === 'exit');
+    command({ exit: true });
+    // Only against a hang: a host takes a command in a few turns of its own.
+    for (let i = 0; i < 100 && !exited(); i++) await sleep(100);
+  }
+  return false;
 };
 
 /** `hello` typed in each shown pane: the pane clicked, then the line. */
@@ -171,8 +203,9 @@ export const runLayoutChecks = async deps => {
   const { check, shoot, report, freshMode, command, logOf, id } = deps;
   const h = helpers(deps);
   const result = (report.terminalLayout = {});
-  // A new mode: the host started again without the sessions of the checks before (no layout left has a live one).
+  // A new mode: the host started again without the sessions of the checks before, and without their layouts.
   await freshMode({ terminal: 'allow' });
+  await h.forgetLayouts(id);
 
   // ---- the line about the sessions' lifetime, until × -------------------------------------------------------------
   await h.told(id, false);
@@ -329,10 +362,12 @@ export const runLayoutChecks = async deps => {
 
 /** The free build (`edition:fixedFree`, its own id): the words of the lifetime, a reload, a closed tab's sessions ended. */
 export const runFreeLayoutChecks = async (deps, freeId) => {
-  const { check, shoot, freshMode, logOf } = deps;
+  const { check, shoot, logOf } = deps;
   const h = helpers(deps);
   const open = () => h.open(freeId);
-  await freshMode({ terminal: 'allow' });
+  // The Pro build's worker keeps its host too: both are let go, so the free build's host has the new mode.
+  await freshEveryHost(deps, { terminal: 'allow' });
+  await h.forgetLayouts(freeId);
   await h.told(freeId, false);
 
   let page = await open();
