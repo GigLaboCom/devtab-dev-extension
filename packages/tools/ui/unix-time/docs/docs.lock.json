@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "unix-time",
-  "facts": "57b51e05b004fb15",
+  "facts": "9e5c310ea9cbe0ce",
   "links": "787fd5abb35577cf",
   "tours": {
     "main": {
@@ -55,6 +55,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "640a413794a8f351",
+          "refs": "e60cdc626e00fadb"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
