@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "json-schema",
-  "facts": "ed1eea86897feb61",
+  "facts": "fa095c97d088d521",
   "links": "94c298664090672b",
   "tours": {
     "main": {
@@ -27,8 +27,8 @@
           "refs": "6755772efff00cf7"
         },
         "how": {
-          "text": "5a5e5ad1fb67cf20",
-          "refs": "eb9eec8fd4224749"
+          "text": "028fd79fb2eb95cc",
+          "refs": "4fa074a050afde6e"
         },
         "steps": {
           "text": "2a9d9a0cd48bc5d0",
@@ -51,8 +51,8 @@
           "refs": "241a95032ba48577"
         },
         "faq": {
-          "text": "cf32f46a8860e270",
-          "refs": "35d62994b36515d7"
+          "text": "9acaaed2916c40ba",
+          "refs": "ddc4252a5bfe4e36"
         },
         "related": {
           "text": "a80875a5ef6ed01d",

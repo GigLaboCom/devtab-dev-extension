@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "string-inspector",
-  "facts": "594218d5b005c370",
+  "facts": "42168088168582c3",
   "links": "24cb1f0f5822c517",
   "tours": {
     "main": {
@@ -54,8 +54,8 @@
           "refs": "241a95032ba48577"
         },
         "faq": {
-          "text": "e89206a6d58dfff3",
-          "refs": "68f7e3b5484620e5"
+          "text": "33f8aa1625cf10ef",
+          "refs": "52667d1c4e6a3e09"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
