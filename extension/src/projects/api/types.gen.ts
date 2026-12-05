@@ -463,7 +463,7 @@ export interface CheckedOut {
 
 /** What `git.checkout` with `mode` did with the files in the way. */
 export interface CheckoutChanges {
-  /** `smart`, when not all came back: what to run in a terminal to see the conflicts and the stash (`cd … && git status`); after resolving, `git stash drop` removes the stash. */
+  /** `smart`, when not all came back: what to run in a terminal to see the conflicts and the stash (`git -C … status`); after resolving, `git stash drop` removes the stash. */
   command?: string | null;
   /** `smart`, when not all came back: the project's files that did not come back as they were — in conflict (git's conflict markers in the file, unmerged in the index, as a terminal's `git stash pop` leaves them), or new and ignored files the new branch has too (the branch's version on disk). At most 100. */
   conflicts: string[];
