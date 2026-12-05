@@ -1,7 +1,7 @@
 import { grammarFiles } from './build/highlighter';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
-import { parseVariants, ROOT_LINE } from './build/variants';
+import { OUTSIDE_PARTS, parseVariants, ROOT_LINE } from './build/variants';
 import manifest from './manifest.config';
 import product from './product.json';
 import { toolbarButton } from './src/toolbar';
@@ -44,13 +44,13 @@ const crxWatchRebuildFix = (): Plugin => ({
  * (`edition:fixedFree`) reads src/<part>/index.ts with its first `export { … as <name> } from './…';` line naming that
  * variant instead — the same one-line change a person would make. Several pairs, comma-separated, switch several roots
  * (each part at most once); a pair that is not two words of letters is an error (build/variants.ts reads them; the
- * manifest reads the licence pair the same way, build/licenceOrigin.ts). Unset (every normal build): the roots as
- * written.
+ * manifest reads the licence pair the same way, build/licenceOrigin.ts). A part chosen outside the sources
+ * (`terminalCore`, build/variants.ts OUTSIDE_PARTS) switches no root. Unset (every normal build): the roots as written.
  */
 const variantOverride = (spec: string | undefined): Plugin | false => {
-  const variants = parseVariants(spec, SRC);
-  if (variants.size === 0) return false;
-  const roots = new Map([...variants].map(([part, variant]) => [resolve(SRC, part, 'index.ts'), variant]));
+  const variants = [...parseVariants(spec, SRC)].filter(([part]) => !OUTSIDE_PARTS.has(part));
+  if (variants.length === 0) return false;
+  const roots = new Map(variants.map(([part, variant]) => [resolve(SRC, part, 'index.ts'), variant]));
   return {
     name: 'extension:variant-override',
     enforce: 'pre',

@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "default": "ghostty",
+  "modules": {
+    "ghostty": {
+      "core": "ghostty",
+      "coreRevision": {
+        "crate": "libghostty-vt-sys",
+        "rev": "7fb042e0a4994df5d7b73e36e8a68235d8ff2805",
+        "ghosttySource": "vt-1.0.2",
+        "ghosttyCommit": "573c4a21e02311ae87844af26b6a7a179f82858e"
+      },
+      "sourceDigest": "6d523bd7937d08c1a901968231c72f4032fb211e83d2ad141337ebbcf0521ecd",
+      "tools": {
+        "rustc": "1.100.0",
+        "wasm-bindgen": "0.2.127",
+        "wasm-opt": "116",
+        "zig": "0.17.1"
+      },
+      "release": "terminal-wasm-6d523bd7937d",
+      "files": {
+        "terminal_wasm_bg.wasm": {
+          "raw": 9508948,
+          "gzip": 3379430,
+          "sha256": "57ba3a79ddd42d08d8f95257667196656972685f357b5febb616ade02182fffa"
+        },
+        "terminal_wasm.js": {
+          "raw": 175424,
+          "sha256": "b7e075136c69ac66330e0b60a7d6da4c49d29040e32a068db9cbdd26dc7dbb54"
+        }
+      }
+    },
+    "alacritty": {
+      "core": "alacritty",
+      "coreRevision": {
+        "crate": "alacritty_terminal",
+        "rev": "aa5d942f46c40184a3f214830ff5f7989f4733a1"
+      },
+      "sourceDigest": "6d523bd7937d08c1a901968231c72f4032fb211e83d2ad141337ebbcf0521ecd",
+      "tools": {
+        "rustc": "1.100.0",
+        "wasm-bindgen": "0.2.127",
+        "wasm-opt": "116"
+      },
+      "release": "terminal-wasm-6d523bd7937d",
+      "files": {
+        "terminal_wasm_bg.wasm": {
+          "raw": 9211097,
+          "gzip": 3289661,
+          "sha256": "8534b84eb90cd774ce2c599b7023a74cca8b7cdeaa80eb6f9ea2695ad5a5ea51"
+        },
+        "terminal_wasm.js": {
+          "raw": 175424,
+          "sha256": "40ec5db286fb294ca7dfc8d4f12267add6f1c230d5099982e02ef19219be8261"
+        }
+      }
+    }
+  }
+}

@@ -12,8 +12,15 @@ import { resolve } from 'node:path';
 export const ROOT_LINE = /^export \{ (\w+) as (\w+) \} from '\.\/(\w+)';$/m;
 
 /**
+ * Parts whose variant is chosen outside the sources, with no root in src/: `terminalCore`, the core of the ready
+ * terminal module the build installs (packages/terminal-wasm/scripts/sync.sh reads the pair; without it, the default
+ * of packages/terminal-wasm/manifest.json).
+ */
+export const OUTSIDE_PARTS: ReadonlySet<string> = new Set(['terminalCore']);
+
+/**
  * Part → variant from DEVTAB_VARIANT; empty when unset. A pair that is not two words of letters, a part named twice or
- * a part without a root is an error.
+ * a part without a root (other than the OUTSIDE_PARTS) is an error.
  */
 export const parseVariants = (spec: string | undefined, srcDir: string): ReadonlyMap<string, string> => {
   const variants = new Map<string, string>();
@@ -24,7 +31,8 @@ export const parseVariants = (spec: string | undefined, srcDir: string): Readonl
       throw new Error(`DEVTAB_VARIANT is <part>:<variant>[,<part>:<variant>…] (edition:fixedFree), not "${spec}"`);
     if (variants.has(part)) throw new Error(`DEVTAB_VARIANT names the part "${part}" twice: "${spec}"`);
     const root = resolve(srcDir, part, 'index.ts');
-    if (!existsSync(root)) throw new Error(`DEVTAB_VARIANT: there is no composition root ${root}`);
+    if (!OUTSIDE_PARTS.has(part) && !existsSync(root))
+      throw new Error(`DEVTAB_VARIANT: there is no composition root ${root}`);
     variants.set(part, variant);
   }
   return variants;

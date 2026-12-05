@@ -1,7 +1,7 @@
 {
   "name": "@extension/terminal-wasm",
   "version": "0.0.1",
-  "description": "The terminal module (gpui in wasm, built from crates/terminal-wasm over crates/terminal-view and crates/terminal-core, with one emulation core: Ghostty's by default or alacritty_terminal) as the extension consumes it: the built module copied into pkg/ by scripts/sync.sh, the licences of what each core embeds, its types and a typed host wrapper.",
+  "description": "The terminal module (gpui in wasm, built from crates/terminal-wasm over crates/terminal-view and crates/terminal-core, with one emulation core: Ghostty's by default or alacritty_terminal) as the extension consumes it: the ready module of manifest.json installed into pkg/ by scripts/sync.sh, the licences of what each core embeds, its types and a typed host wrapper.",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,6 +10,7 @@
   },
   "scripts": {
     "ready": "bash scripts/sync.sh",
+    "manifest": "node scripts/manifest.mjs write",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "clean:bundle": "rm -rf pkg",
