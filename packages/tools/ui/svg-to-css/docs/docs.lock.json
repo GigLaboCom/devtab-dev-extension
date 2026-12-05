@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "svg-to-css",
-  "facts": "c1c8c85198b37f35",
+  "facts": "dc94eb631f3c17da",
   "links": "98b9a28153efb9ce",
   "tours": {
     "main": {
@@ -56,6 +56,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "715408827915ed47",
+          "refs": "e199726a2a0b0fea"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
