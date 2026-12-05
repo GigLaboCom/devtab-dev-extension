@@ -14,8 +14,27 @@ const MESSAGE = 'THE COMPANION’S OWN ENGLISH <b>message</b>';
 const said = (code: string, data?: Record<string, unknown>, context: Parameters<typeof errorText>[1] = 'write') =>
   errorText(new CompanionError(code as ErrorCode, MESSAGE, data), context, 'p_abcdefgh23');
 
+/**
+ * The codes a call of this page can meet: the terminal's (`since: "terminal"`) answer only `terminal.*`, which the
+ * Terminal section calls with words of its own.
+ */
+const PROJECTS_ERRORS = Object.entries(CONTRACT_ERRORS)
+  .filter(([, since]) => since !== 'terminal')
+  .map(([code]) => code);
+
 describe('errorText', () => {
-  it.each(Object.keys(CONTRACT_ERRORS))('%s: a sentence of the page’s own, not the companion’s message', code => {
+  it('the terminal’s codes are the only ones left to its section', () => {
+    expect(Object.keys(CONTRACT_ERRORS).filter(code => !PROJECTS_ERRORS.includes(code))).toEqual([
+      'terminal-not-allowed',
+      'terminal-unsafe-peer',
+      'session-gone',
+      'session-read-only',
+      'too-many-sessions',
+      'pty-failed',
+    ]);
+  });
+
+  it.each(PROJECTS_ERRORS)('%s: a sentence of the page’s own, not the companion’s message', code => {
     const { text } = said(code);
     expect(text.trim().length).toBeGreaterThan(5);
     expect(text).not.toContain(MESSAGE);

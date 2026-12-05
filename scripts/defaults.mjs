@@ -228,6 +228,7 @@ const ROOT_FILES = [
   'extension/src/history/behaviors.ts',
   'extension/src/projects/behaviors.ts',
   'extension/src/editorSettings/behaviors.ts',
+  'extension/src/terminal/behaviors.ts',
   'extension/src/i18n/index.ts',
 ];
 const picks = ROOT_FILES.map(file => ({
