@@ -120,6 +120,19 @@ test('the terminal’s keys run what the shortcuts run; its words the page’s s
   assert.deepEqual(plan('extension/src/i18n/locales/ru/terminal.json').e2e, ['languages', 'terminal']);
 });
 
+test('the Terminal section runs the terminal’s step and the shell’s; the terminal page and its e2e the terminal’s', () => {
+  for (const file of [
+    'extension/src/app/sections/TerminalPage.tsx',
+    'extension/src/app/terminal/useTerminalFrame.ts',
+    'extension/src/shared/terminalProtocol.ts',
+  ]) {
+    assert.deepEqual(plan(file).full, [], file);
+    assert.deepEqual(plan(file).e2e, ['shell', 'terminal'], file);
+  }
+  for (const file of ['extension/src/terminal/section.tsx', 'scripts/e2e-terminal/section.mjs'])
+    assert.deepEqual(plan(file).e2e, ['terminal'], file);
+});
+
 test('the terminal’s palettes run the terminal’s step, the rest of the style package the themes’', () => {
   for (const file of [
     'packages/dna/terminal-palettes.json',

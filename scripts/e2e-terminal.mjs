@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import { runTerminalSection } from './e2e-terminal/section.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The palettes the page gives the module (packages/dna/scripts/terminal-palettes.mjs). */
@@ -478,3 +479,19 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
     await page.close();
   }
 };
+
+// ---- The step (step 13) ---------------------------------------------------------------------------------------------
+// The Terminal section first, in a browser of its own with the scripted companion (./e2e-terminal/section.mjs): the
+// terminal page loads its module only while the terminal is allowed or watching, so the page's own checks above run
+// there, opened by its address, once the section has allowed it.
+export const runTerminalStep = ({ chromium, dist, check, time, shoot, report, sleep }) =>
+  runTerminalSection({
+    chromium,
+    dist,
+    check,
+    time,
+    shoot,
+    report,
+    sleep,
+    moduleChecks: ({ ctx, id }) => runTerminalChecks({ ctx, id, check, time, shoot, report }),
+  });
