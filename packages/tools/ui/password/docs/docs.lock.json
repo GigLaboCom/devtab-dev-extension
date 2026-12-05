@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "password",
-  "facts": "84245b22d414b105",
+  "facts": "5e38fa79356863f3",
   "links": "5fea4edbc7d99f79",
   "tours": {
     "main": {
@@ -53,6 +53,10 @@
         "privacy": {
           "text": "30f2b5a4b1ffe292",
           "refs": "4650a78357f15afb"
+        },
+        "faq": {
+          "text": "72069c463faa13bb",
+          "refs": "2dacf02ce4b23a3d"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
