@@ -495,8 +495,8 @@
   "failed": "Fehlgeschlagen: {message}",
   "size": {
     "bytes": "{size} B",
-    "kb": "{size} KB",
-    "mb": "{size} MB"
+    "kb": "{size} KiB",
+    "mb": "{size} MiB"
   },
   "durationMinutes": {
     "one": "{count} Minute",
@@ -577,7 +577,7 @@
     "paused": "Die Begleit-App hat das Schreiben pausiert. Um fortzufahren, führen Sie aus:",
     "binary": "Dies ist eine Binärdatei: Die Seite bearbeitet sie nicht.",
     "tooLarge": "Der Text ist größer, als die Begleit-App annimmt ({limit}).",
-    "textLimitDefault": "5 MB",
+    "textLimitDefault": "5 MiB",
     "tooManyFiles": "Der Ordner enthält {size} Dateien; die Begleit-App verschiebt höchstens {limit} auf einmal.",
     "exists": "Etwas mit diesem Namen ist bereits vorhanden.",
     "staleHead": "Das Repository hat sich weiterentwickelt, seit die Änderungen angezeigt wurden. Die Liste ist aktualisiert; wählen Sie sie erneut aus.",

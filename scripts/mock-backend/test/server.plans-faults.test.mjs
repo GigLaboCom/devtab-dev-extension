@@ -115,7 +115,7 @@ describe('faults, switched without a restart', () => {
       assert.equal((await plans()).status, 200, 'back to normal');
     });
 
-  test('too-large on a licence endpoint: one byte over 16 KB', async () => {
+  test('too-large on a licence endpoint: one byte over 16 KiB', async () => {
     await settings({ fault: 'too-large' });
     const answer = await activate(m.url, KEY);
     assert.equal(Buffer.byteLength(answer.text), LIMITS.licenceAnswerBytes + 1);

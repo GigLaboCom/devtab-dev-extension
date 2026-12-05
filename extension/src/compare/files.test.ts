@@ -61,7 +61,7 @@ describe('readEntries', () => {
     const folder = await readEntries([{ name: 'src', file: null, handle: null, directory: true, text: null }]);
     expect(folder.problems).toEqual(['src is a folder; drop files']);
     const large = await readEntries([entry(file('huge.log', 'x', MAX_BYTES * 2 + 1))]);
-    expect(large.problems).toEqual(['huge.log is too large (10.0 MB; the limit is 5.0 MB)']);
+    expect(large.problems).toEqual(['huge.log is too large (10.0 MiB; the limit is 5.0 MiB)']);
     const broken = file('gone.txt', 'x');
     broken.arrayBuffer = () => Promise.reject(new DOMException('The file was removed', 'NotReadableError'));
     expect((await readEntries([entry(broken)])).problems).toEqual([

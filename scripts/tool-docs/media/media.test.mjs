@@ -333,9 +333,9 @@ test('the page of the films: numbered 1…N in the list’s order, with numbered
   });
   assert.equal(
     page.match(/<ol class="toc">(.*?)<\/ol>/)[1],
-    '<li><a href="#f1">base64/main/en</a> — Encode &amp; decode <span>(18.7 s · 2 KB)</span></li>' +
-      '<li><a href="#f2">json/main/en</a> — Format <span>(21.8 s · 2 KB)</span></li>' +
-      '<li><a href="#f3">json/main/ru</a> — Форматирование <span>(21.8 s · 2 KB)</span></li>',
+    '<li><a href="#f1">base64/main/en</a> — Encode &amp; decode <span>(18.7 s · 2 KiB)</span></li>' +
+      '<li><a href="#f2">json/main/en</a> — Format <span>(21.8 s · 2 KiB)</span></li>' +
+      '<li><a href="#f3">json/main/ru</a> — Форматирование <span>(21.8 s · 2 KiB)</span></li>',
   );
   assert.deepEqual(
     [...page.matchAll(/<section id="(f\d+)"><h2>([^<]*)<\/h2>/g)].map(m => [m[1], m[2]]),

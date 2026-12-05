@@ -244,7 +244,7 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
       { freeBytes: 1_048_576, floorBytes: 2_147_483_648, usedBytes: 0, budgetBytes: 2_147_483_648 },
       'Too little free disk space',
     ],
-    ['too-large', { size: 6_000_000, limit: 5_242_880 }, 'The text is larger than the companion takes (5.0 MB).'],
+    ['too-large', { size: 6_000_000, limit: 5_242_880 }, 'The text is larger than the companion takes (5.0 MiB).'],
   ];
   const refused = [];
   for (const [code, data, words] of refusals) {

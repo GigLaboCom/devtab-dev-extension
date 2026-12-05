@@ -172,7 +172,7 @@ describe('httpLicenceServer: what is not the server', () => {
     expect(aborted).toBe(true);
   });
 
-  it('a body over 16 KB is not read: too large — declared, or streamed without a length', async () => {
+  it('a body over 16 KiB is not read: too large — declared, or streamed without a length', async () => {
     const big = JSON.stringify({ token: 'x'.repeat(MAX_ANSWER_BYTES) });
     const declared = serverAnswering(() =>
       Promise.resolve(new Response(big, { status: 200, headers: { 'Content-Length': String(big.length) } })),

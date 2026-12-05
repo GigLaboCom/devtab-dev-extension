@@ -121,8 +121,8 @@
     "year": "1 Jahr",
     "budget": "Höchstens belegen",
     "budgetSize": {
-      "gb": "{size} GB",
-      "mb": "{size} MB"
+      "gb": "{size} GiB",
+      "mb": "{size} MiB"
     },
     "used": "Derzeit: {entries}, {size} ({files}). Über dem Limit werden die ältesten Einträge zuerst entfernt.",
     "usedUnknown": "Derzeit: unbekannt.",

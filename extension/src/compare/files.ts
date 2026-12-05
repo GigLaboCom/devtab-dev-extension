@@ -53,6 +53,7 @@ export interface Incoming {
 const oneDecimal = (n: number): string =>
   formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
 
+/** A size as the page writes it, counted in powers of 1,024: bytes, KiB, MiB (never KB, MB: powers of 1,000). */
 export const formatBytes = (bytes: number): string =>
   bytes < 1024
     ? COMPARE_TEXT.files.bytes(bytes)

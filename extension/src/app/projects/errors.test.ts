@@ -104,7 +104,7 @@ describe('errorText', () => {
     const texts = rules.map(rule => said('protected-path', { rule }).text);
     expect(new Set(texts).size).toBe(rules.length);
     expect(said('not-encodable', { encoding: 'windows-1252' }).text).toContain('windows-1252');
-    expect(said('disk-low', { freeBytes: 1024, floorBytes: 2 * 1024 * 1024 * 1024 }).text).toContain('2048.0 MB');
+    expect(said('disk-low', { freeBytes: 1024, floorBytes: 2 * 1024 * 1024 * 1024 }).text).toContain('2048.0 MiB');
     expect(said('too-many-files', { size: 2500, limit: 2000 }).text).toContain('2,500');
     expect(said('not-found', {}, 'add').text).toBe(TEXT.errors.addNotFound);
   });

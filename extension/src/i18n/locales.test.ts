@@ -33,6 +33,35 @@ const parameters = (leaf: Leaf): string[] => {
 
 const english = catalogues.get(SOURCE_LOCALE)!;
 
+/**
+ * A size in a decimal unit, in the words of the six languages (kB, MB, GB, TB; КБ, МБ …; Ko, Mo …), after a number or
+ * a parameter (`5 MB`, `{size} МБ`, `16 Mo`); KiB, МиБ, Mio do not match. The same words as the check of the
+ * tools' catalogues (scripts/tool-docs/lib.mjs `DECIMAL_SIZE`), which also takes a parameter here: the shell counts
+ * every size in powers of 1,024 — the formatters (app/history/format.ts, app/projects/text.ts, compare/files.ts), the
+ * history's filters and budget, the companion's limits — so none of its words may say a power of 1,000.
+ */
+const DECIMAL_SIZE =
+  /(?<![\p{L}\p{N}.,])(?:\d+(?:[.,]\d+)?|\{\w+\})[ \u00a0\u202f]?[KkКMМGГTТ](?:B|Б|o)(?![\p{L}\p{N}])/u;
+
+const decimalSizes = (leaf: Leaf): string[] =>
+  (typeof leaf.value === 'string' ? [leaf.value] : Object.values(leaf.value)).filter(text => DECIMAL_SIZE.test(text));
+
+describe('a size in the catalogues', () => {
+  it('is found in a decimal unit, after a number or a parameter, in every language', () => {
+    for (const text of ['5 MB', '{size} KB', 'Больше 1 МБ', '{size} ГБ', 'Plus de 10\u00a0Ko', '16MB', '2.5 GB'])
+      expect(DECIMAL_SIZE.test(text), text).toBe(true);
+    for (const text of ['5 MiB', '{size} KiB', 'Больше 1 МиБ', '{size} ГиБ', 'Plus de 10\u00a0Kio', '{size} o', 'MB'])
+      expect(DECIMAL_SIZE.test(text), text).toBe(false);
+  });
+
+  for (const [code, areas] of catalogues)
+    for (const [area, catalogue] of areas)
+      it(`${code}/${area}: says KiB, MiB, GiB, never KB, MB, GB (the shell counts in powers of 1,024)`, () => {
+        const wrong = leaves(catalogue).flatMap(leaf => decimalSizes(leaf).map(text => `${leaf.path}: ${text}`));
+        expect(wrong).toEqual([]);
+      });
+});
+
 describe('the catalogues', () => {
   it('exist for every implemented language and no other', () => {
     expect([...catalogues.keys()].sort()).toEqual([...IMPLEMENTED_LOCALE_CODES].sort());

@@ -228,7 +228,7 @@ const buildOf = dist => {
 export const viewer = media => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const films = Object.entries(media.films);
-  const size = f => `${f.seconds.toFixed(1)} s · ${(f.mp4.bytes / 1024).toFixed(0)} KB`;
+  const size = f => `${f.seconds.toFixed(1)} s · ${(f.mp4.bytes / 1024).toFixed(0)} KiB`;
   const contents = films
     .map(
       ([key, f], i) =>
@@ -417,7 +417,7 @@ const main = async () => {
           const unique = new Set(cues.frames).size;
           console.log(
             `  ${key}${n ? ` (run ${n + 1})` : ''}: ${film.frames} frames (${unique} different captured, ${cues.retaken ?? 0} retaken), ${film.seconds.toFixed(1)} s, ` +
-              `${(film.mp4.length / 1024).toFixed(0)} KB — capture ${((captured - t0) / 1000).toFixed(0)} s, ` +
+              `${(film.mp4.length / 1024).toFixed(0)} KiB — capture ${((captured - t0) / 1000).toFixed(0)} s, ` +
               `drawing and encoding ${((Date.now() - captured) / 1000).toFixed(0)} s`,
           );
           runs.push({ cues, film, captions, tour });

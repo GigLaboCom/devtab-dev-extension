@@ -268,7 +268,7 @@ export const runHistoryChecks = async ({ ctx, id, check, shoot, report, sleep, r
   const confirmText = await confirm.innerText();
   check(
     'before deleting, it says how many entries and bytes go, and asks',
-    /1 entry and [\d.]+ (B|KB)/.test(confirmText) && /cannot be undone/.test(confirmText),
+    /1 entry and [\d.]+ (B|KiB)/.test(confirmText) && /cannot be undone/.test(confirmText),
     confirmText,
   );
   await shoot(history, 'tool-history-06-confirm-delete.png');

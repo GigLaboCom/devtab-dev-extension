@@ -122,8 +122,8 @@
     "year": "1 ano",
     "budget": "Usar no máximo",
     "budgetSize": {
-      "gb": "{size} GB",
-      "mb": "{size} MB"
+      "gb": "{size} GiB",
+      "mb": "{size} MiB"
     },
     "used": "Agora: {entries}, {size} ({files}). Acima do limite, as entradas mais antigas saem primeiro.",
     "usedUnknown": "Agora: desconhecido.",

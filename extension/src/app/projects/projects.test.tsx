@@ -220,9 +220,9 @@ describe('a project', () => {
     );
     expect(await settle(() => screen.getByText('Read only: this file holds secrets.'))).toBeTruthy();
     goTo('#/projects/p_demo0ledgr/assets%2Flogo.png', rerender);
-    expect(await settle(() => screen.getByText('Binary file, 18.0 KB'))).toBeTruthy();
+    expect(await settle(() => screen.getByText('Binary file, 18.0 KiB'))).toBeTruthy();
     goTo('#/projects/p_demo0ledgr/fixtures%2Flarge-export.csv', rerender);
-    expect(await settle(() => screen.getByText('Too large to show (7.0 MB)'))).toBeTruthy();
+    expect(await settle(() => screen.getByText('Too large to show (7.0 MiB)'))).toBeTruthy();
   });
 
   it('a read-only project opens its files read only; its Commit view has one line instead of the commit', async () => {

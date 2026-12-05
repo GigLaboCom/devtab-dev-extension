@@ -264,7 +264,7 @@ describe('malformed requests', () => {
     }
   });
 
-  test('a body over 4 KB: 413 payload-too-large', async () => {
+  test('a body over 4 KiB: 413 payload-too-large', async () => {
     const answer = await post(m.url, '/v1/activate', { key: 'K'.repeat(5000), inst });
     assert.equal(answer.status, 413);
     assert.deepEqual(errorProblems('activate', 413, answer.json), []);
