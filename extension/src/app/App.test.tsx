@@ -645,6 +645,66 @@ describe('the Tools section’s own page: an overview', () => {
   });
 });
 
+/** The Terminal section's frame, once the section's chunk has drawn it. */
+const terminalFrame = () => {
+  const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Terminal"]');
+  expect(frame).not.toBeNull();
+  return frame!;
+};
+
+describe('the Terminal section in the shell', () => {
+  it('sidebar_has_terminal: «Terminal» after «Projects», with its icon; its page titles the tab', async () => {
+    setup('#/terminal/2');
+    const frame = await settle(terminalFrame);
+    expect(frame.getAttribute('src')).toBe('/src/terminal/index.html');
+    const links = within(sections()).getAllByRole('link');
+    const names = links.map(a => a.textContent);
+    expect(names.indexOf('Terminal')).toBe(names.indexOf('Projects') + 1);
+    const terminal = within(sections()).getByRole('link', { name: 'Terminal' });
+    expect(terminal.getAttribute('href')).toBe('#/terminal');
+    expect(terminal.getAttribute('aria-current')).toBe('page');
+    expect(terminal.querySelector('svg')).toBeTruthy();
+    expect(document.title).toBe('Terminal — DevTab.Dev');
+  });
+
+  it('offers_commands: the page’s terminal commands are in the palette while the section is open, not after', async () => {
+    setup('#/terminal');
+    const frame = await settle(terminalFrame);
+    const sent: unknown[] = [];
+    vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(((m: unknown) => sent.push(m)) as never);
+    fireEvent.load(frame);
+    act(() =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: 'terminal/offers', ids: ['terminal:new-tab'] },
+          origin: location.origin,
+          source: frame.contentWindow,
+        }),
+      ),
+    );
+    await act(async () => findKey());
+    fireEvent.change(paletteField(), { target: { value: 'New terminal tab' } });
+    const option = await settle(() => within(palette()!).getAllByRole('option')[0]!);
+    expect(option.textContent).toContain('New terminal tab');
+    await act(async () => fireEvent.keyDown(paletteField(), { key: 'Enter' }));
+    await settle(() => expect(sent).toContainEqual({ type: 'terminal/command', id: 'terminal:new-tab' }));
+    await settle(() => expect(palette()).toBeNull());
+
+    goTo('#/compare');
+    await settle(() => screen.getByRole('heading', { name: 'Compare code' }));
+    await act(async () => findKey());
+    fireEvent.change(paletteField(), { target: { value: 'New terminal tab' } });
+    await settle(() =>
+      expect(
+        within(palette()!)
+          .queryAllByRole('option')
+          .map(o => o.textContent)
+          .some(text => text?.startsWith('New terminal tab')),
+      ).toBe(false),
+    );
+  });
+});
+
 describe('the shell’s toolbar and palette', () => {
   it('the toolbar’s button shows its shortcut and opens a dialog with a combobox and a listbox, recent places first', async () => {
     setup('#/history', { [RECENT_KEY]: { last: '#/tools/hash', used: ['#/tools/hash', '#/compare'] } });

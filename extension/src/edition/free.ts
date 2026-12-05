@@ -15,7 +15,9 @@
  *   - a file opened from the system opens read only, with one quiet line and «Copy to a scratch» (D42): the scratch is
  *     editable and downloadable, a way out without buying; nothing names the command that sends files here;
  *   - the terminal's ready-made layouts say in one quiet line that they are part of Pro and leave the panes as they are
- *     (D79); splitting, the dividers and zoom work as in Pro.
+ *     (D79); splitting, the dividers and zoom work as in Pro;
+ *   - the Terminal section shows the command that allows the terminal (`devtab terminal allow`, `… watch`) with a copy
+ *     button and one quiet line, instead of a button (D81); turning it off or to watching is a button as in Pro.
  */
 import { noEditorProfiles } from '../editorSettings/profilesStore';
 import { noProjectEditorSettings } from '../editorSettings/project';
@@ -36,4 +38,6 @@ export const free: Edition = {
   openFiles: 'read',
   // D79 (owner's decision): the terminal's ready-made layouts are Pro; splitting, dividers and zoom stay free.
   terminalLayoutPresets: false,
+  // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.
+  terminalSwitchInPage: false,
 };

@@ -17,6 +17,10 @@
       "title": "Projekte",
       "summary": "Ihre lokalen Repositorys: Dateien, Änderungen, Commits und Verlauf."
     },
+    "terminal": {
+      "title": "Terminal",
+      "summary": "Shells on this computer, in tabs and tiles."
+    },
     "history": {
       "title": "Verlauf",
       "summary": "Was Ihre Tools in diesem Browser gespeichert haben."

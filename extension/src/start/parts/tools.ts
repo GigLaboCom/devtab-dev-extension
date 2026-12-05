@@ -4,9 +4,13 @@ import { MAX_TILES } from '../tileSources';
 import type { RowPart } from '../part';
 import type { Place } from './deps';
 
-/** The places the row shows: all but "Tools" and "Settings" — the field and the page's corner lead there. */
-export const tilePlaces = (destinations: readonly Place[]): Place[] =>
-  destinations.filter(d => d.id !== 'tools' && d.id !== 'settings');
+/**
+ * The places the row shows: all but "Tools" and "Settings" — the field and the page's corner lead there — and the
+ * Terminal section, which has no tile of its own (the field and the sidebar find it).
+ */
+const NO_TILE: ReadonlySet<string> = new Set(['tools', 'settings', 'terminal']);
+
+export const tilePlaces = (destinations: readonly Place[]): Place[] => destinations.filter(d => !NO_TILE.has(d.id));
 
 export const toolsPart: RowPart = {
   id: 'tools',

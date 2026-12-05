@@ -8,5 +8,6 @@
   "openFiles": "Редактирование файлов, открытых с компьютера, входит в Pro.",
   "search": "{title} — часть Pro.",
   "mark": "Входит в Pro",
-  "terminalLayouts": "Ready-made terminal layouts are part of Pro."
+  "terminalLayouts": "Ready-made terminal layouts are part of Pro.",
+  "terminalSwitch": "Allowing the terminal from here is part of Pro."
 }

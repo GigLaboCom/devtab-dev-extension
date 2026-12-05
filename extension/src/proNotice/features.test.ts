@@ -72,6 +72,8 @@ describe('the list of Pro places', () => {
     );
     expect(proLine('projectEditorSettings', 'settings-in-project')).toBe('A project’s own settings are part of Pro.');
     expect(proLine('openFiles', 'opened-file')).toBe('Editing files opened from your computer is part of Pro.');
+    expect(proLine('terminalSwitchInPage', 'terminal')).toBe('Allowing the terminal from here is part of Pro.');
+    expect(proShows('popover', 'terminalSwitchInPage', 'terminal')).toBe('line');
     expect(proLine('automaticCopying', 'settings-search', 'Copy automatically after generating')).toBe(
       'Copy automatically after generating is part of Pro.',
     );

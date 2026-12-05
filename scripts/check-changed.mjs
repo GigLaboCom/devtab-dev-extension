@@ -148,8 +148,13 @@ const RULES = [
   [/^extension\/src\/(viewer|highlighter)\//, EDITOR_USERS],
   // The terminal's keys: the shortcuts' registry lists its actions (Settings → Shortcuts, the palette, the start page).
   [/^extension\/src\/terminal\/keys\//, ['shell', 'start', 'project-keys']],
-  // The terminal page: its own step opens it.
+  // The terminal page: its own step opens it (as the Terminal section's iframe and by its address).
   [/^extension\/src\/terminal\//, ['terminal']],
+  // The Terminal section around it: the step opens it from the shell; the protocol is both sides'.
+  [
+    /^extension\/src\/(app\/sections\/TerminalPage|app\/terminal\/|shared\/terminalProtocol\.ts$)/,
+    ['terminal', 'shell'],
+  ],
   [/^extension\/src\/shared\/viewerProtocol\.ts$/, EDITOR_USERS],
   [/^extension\/src\/compare\//, ['compare', 'scratches', 'editor-strip']],
   [/^extension\/src\/app\/sections\/ComparePage/, ['compare', 'editor-strip']],
@@ -237,7 +242,7 @@ const RULES = [
   [/^scripts\/e2e-projects-demo\.mjs$/, ['projects-demo']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],
-  [/^scripts\/e2e-terminal(-mouse)?\.mjs$/, ['terminal']],
+  [/^scripts\/e2e-terminal(-mouse)?(\.mjs|\/)/, ['terminal']],
 ];
 
 /** What the start route reads: a change here also needs validate:growth. */

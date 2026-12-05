@@ -1,6 +1,6 @@
 /**
  * The one list of what the edition in force can leave out of a page, and of every place that speaks about it (D24,
- * D25, D39, D40, D42, D79). A place never writes its own words about Pro: it names its feature and its place here and draws
+ * D25, D39, D40, D42, D79, D81). A place never writes its own words about Pro: it names its feature and its place here and draws
  * what seam `ProNotice` (./notice.ts) makes of them, through the one component (./ProNotice.tsx). A test fails when a
  * page says "part of Pro" anywhere else (./features.test.ts).
  *
@@ -23,7 +23,13 @@ import type { Message } from '../i18n/text';
 
 /** What the edition in force can leave out, as a page reacts to it. */
 export type ProFeatureId =
-  'history' | 'automaticCopying' | 'editorProfiles' | 'projectEditorSettings' | 'openFiles' | 'terminalLayoutPresets';
+  | 'history'
+  | 'automaticCopying'
+  | 'editorProfiles'
+  | 'projectEditorSettings'
+  | 'openFiles'
+  | 'terminalLayoutPresets'
+  | 'terminalSwitchInPage';
 
 /** What a place shows where the edition leaves its feature out, in each variant of seam `ProNotice`. */
 export interface WhenExcluded {
@@ -65,6 +71,7 @@ const EDITORCONFIG_INDICATOR = (): string => PRO_TEXT.editorconfigIndicator;
 const EDITORCONFIG_SETTINGS = (): string => PRO_TEXT.editorconfigSettings;
 const OPEN_FILES = (): string => PRO_TEXT.openFiles;
 const TERMINAL_LAYOUTS = (): string => PRO_TEXT.terminalLayouts;
+const TERMINAL_SWITCH = (): string => PRO_TEXT.terminalSwitch;
 const SEARCH = (title: string): string => PRO_TEXT.search(title);
 /** The quiet mark of a setting the edition leaves out, in the settings search and in the finder. */
 export const proMark = (): string => PRO_TEXT.mark;
@@ -140,6 +147,17 @@ export const PRO_FEATURES = {
       terminal: { line: TERMINAL_LAYOUTS, whenExcluded: NOTICE },
       /** Settings → Shortcuts, under the rows of the layout actions (app/sections/ShortcutSettings.tsx). */
       'settings-shortcuts': { line: TERMINAL_LAYOUTS, whenExcluded: NOTICE },
+    },
+  },
+  /** Raising the terminal's position from the page (D81): the section shows the command instead. */
+  terminalSwitchInPage: {
+    places: {
+      /**
+       * The Terminal section while the terminal is off (terminal/standIn.tsx), in the terminal page: the sentence alone
+       * in both variants — the page takes the section only to Projects and Settings' terminal and projects tabs, so a
+       * popover's way towards Pro would lead nowhere from there.
+       */
+      terminal: { line: TERMINAL_SWITCH, whenExcluded: LINE },
     },
   },
 } as const satisfies Readonly<Record<ProFeatureId, ProFeature>>;

@@ -50,9 +50,10 @@ const TAB_BAR_PX = 30;
 /** In the page: the pointer as synthetic events on the module's canvas. */
 const installPointer = () => {
   const canvas = document.querySelector('canvas');
+  // Positions are the canvas's (the page may lay the section's row above it).
   const options = (x, y, o = {}) => ({
-    clientX: x,
-    clientY: y,
+    clientX: canvas.getBoundingClientRect().left + x,
+    clientY: canvas.getBoundingClientRect().top + y,
     bubbles: true,
     cancelable: true,
     composed: true,

@@ -38,6 +38,12 @@
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
  *                     terminal module and the companion know nothing of the edition; splitting by hand, dragging and
  *                     moving a divider and zooming a pane are free (src/terminal/keys/run.tsx).
+ *   terminalSwitchInPage  whether the page raises the terminal's position itself (D81: `off` → `watch` or `allow`,
+ *                     `watch` → `allow`, through `terminal.setPosition`). Pro: the Terminal section's «Allow the
+ *                     terminal» and «Allow typing»; free: the section shows the `devtab terminal …` command to run, with
+ *                     a copy button and one quiet line. Lowering it (turning it off, only watching) is never the
+ *                     edition's: both have it. The companion takes the call from any page and knows nothing of the
+ *                     edition (src/terminal/standIn.tsx).
  *
  * The tools never see any of it: they get their settings, their history and whether to copy from their host either way
  * (D14). Which edition is in force is seam `EditionSource` (./source.ts): the composition root (index.ts) names a
@@ -92,6 +98,8 @@ export interface Edition {
   readonly openFiles: OpenFilesEdition;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
+  /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */
+  readonly terminalSwitchInPage: boolean;
 }
 
 /** What an edition does with a file opened from the system. */
