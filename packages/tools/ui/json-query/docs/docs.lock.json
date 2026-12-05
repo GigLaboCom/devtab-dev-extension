@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "json-query",
-  "facts": "ccd9038117a84219",
+  "facts": "9d7334803c42abb3",
   "links": "348864b13ee4bbd9",
   "tours": {
     "main": {
@@ -45,6 +45,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "c545db1e2671d5d7",
+          "refs": "76c72bf39ed2363e"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
