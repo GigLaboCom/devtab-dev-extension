@@ -1,0 +1,181 @@
+/**
+ * For the tests: `fakeTerminal` — seam `TerminalBackend` (./types.ts) in memory, with no connection. It is the scripted
+ * companion's terminal (scripts/e2e-projects/terminalMethods.mjs: the shell's stand-in, the position's rules, the
+ * credit, the lead, the errors) called in place, so a page's test and the e2e meet the same terminal; every call the
+ * page made is recorded, and what needs the person or a program — the position moved, a session of `devtab run`, a
+ * program's output and exit, a restart of the companion, the connection — is the test's to do. Parts, events and the
+ * connection's states arrive a microtask later, never inside the call that caused them. Not part of the app.
+ */
+import { toBase64 } from './base64';
+import { DEFAULT_TERMINAL_LIMITS } from './types';
+import { terminalMethods } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
+import { CompanionError } from '../../projects/types';
+import type { HandlerContext } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
+import type { ErrorCode } from '../../projects/api/types.gen';
+import type { ConnectionStatus } from '../../projects/backend';
+import type {
+  AttachEnd,
+  AttachPart,
+  TerminalBackend,
+  TerminalChange,
+  TerminalLimits,
+  TerminalOffer,
+  TerminalPosition,
+  TerminalPositionSet,
+  TerminalState,
+} from './types';
+
+export interface FakeTerminalOptions {
+  /** The position as the fake starts; `allow` by default. */
+  position?: TerminalPosition;
+  /** False: the companion cannot tell that the page is not sandboxed. */
+  peerKnown?: boolean;
+  /** Limits other than the contract's (a smaller `creditBytes`, say). */
+  limits?: Partial<TerminalLimits>;
+  /** What the terminal can do; `full` by default. `none` refuses every call `not-running`, `old-companion` `unknown-method`. */
+  offer?: TerminalOffer;
+  now?: () => number;
+}
+
+export interface FakeTerminal extends TerminalBackend {
+  /** Every call the page made, in order, with its parameters as the companion would get them (input in base64). */
+  readonly calls: { method: string; params: unknown }[];
+  /** The person moves the position (`devtab terminal`). */
+  movePosition(position: TerminalPosition): void;
+  /** A session of the person (`devtab run`) with this output so far; its id. */
+  personSession(title: string, text?: string): string;
+  /** A session's program writes this. */
+  output(session: string, text: string): void;
+  /** A session's program exits with this code. */
+  exit(session: string, code?: number): void;
+  /** The companion started again: every session is gone. */
+  restart(): void;
+  setOffer(offer: TerminalOffer): void;
+  /** The connection to the companion changes. */
+  setStatus(status: ConnectionStatus): void;
+}
+
+/** The contract's name of each limit (`welcome.limits`). */
+const CONTRACT_NAMES: Record<keyof TerminalLimits, string> = {
+  maxSessions: 'maxTerminalSessions',
+  ringBytes: 'terminalRingBytes',
+  frameBytes: 'terminalFrameBytes',
+  creditBytes: 'terminalCreditBytes',
+  maxInputBytes: 'maxTerminalInputBytes',
+  maxColumns: 'maxTerminalColumns',
+  maxRows: 'maxTerminalRows',
+  maxViewers: 'maxTerminalViewers',
+  callsPerSecond: 'terminalCallsPerSecond',
+};
+
+export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal => {
+  const limits: TerminalLimits = { ...DEFAULT_TERMINAL_LIMITS, ...options.limits };
+  const calls: { method: string; params: unknown }[] = [];
+  const changeListeners = new Set<(change: TerminalChange) => void>();
+  const statusListeners = new Set<(status: ConnectionStatus) => void>();
+  let offer: TerminalOffer = options.offer ?? 'full';
+  let lastTold: string | null = null;
+  let attachments = 0;
+
+  const terminal = terminalMethods({
+    error: (code, message, data) => new CompanionError(code as ErrorCode, message, data),
+    ...(options.now && { now: options.now }),
+    position: options.position ?? 'allow',
+    peerKnown: options.peerKnown ?? true,
+    limits: Object.fromEntries(
+      (Object.keys(CONTRACT_NAMES) as (keyof TerminalLimits)[]).map(name => [CONTRACT_NAMES[name], limits[name]]),
+    ),
+    // `terminal.changed` as one connection hears it: never the same state twice in a row.
+    changed: () => {
+      const change = terminal.told();
+      const said = JSON.stringify(change);
+      if (said === lastTold) return;
+      lastTold = said;
+      queueMicrotask(() => {
+        for (const listener of [...changeListeners]) listener(change);
+      });
+    },
+  });
+
+  const noContext = (): HandlerContext => ({
+    id: 0,
+    send: () => undefined,
+    onCancel: () => undefined,
+    after: run => queueMicrotask(run),
+  });
+
+  /** One method, as the companion would answer it; the handler runs within this call, before its first await. */
+  const call = async <T>(method: string, params: unknown, context: HandlerContext = noContext()): Promise<T> => {
+    calls.push({ method, params });
+    if (offer === 'none') throw new CompanionError('not-running', 'the companion is not connected (no-permission)');
+    if (offer === 'old-companion')
+      throw new CompanionError('unknown-method', `this companion does not offer ${method}`, { method });
+    return (await terminal.methods[method]!(params, context)) as T;
+  };
+
+  return {
+    calls,
+    offer: () => offer,
+    limits: () => ({ ...limits }),
+    state: () => call<TerminalState>('terminal.state', {}),
+    open: (columns, rows, start, background) =>
+      call('terminal.open', { columns, rows, start, ...(background && { background }) }),
+    attach(session, from, onPart) {
+      let detached = false;
+      let cancel: (() => void) | null = null;
+      const done = call<AttachEnd>('terminal.attach', from === null ? { session } : { session, from }, {
+        id: ++attachments,
+        send: frame => {
+          const part = frame['data'] as AttachPart;
+          queueMicrotask(() => {
+            if (!detached) onPart(part);
+          });
+        },
+        onCancel: run => {
+          cancel = run;
+        },
+        after: () => undefined,
+      });
+      return {
+        done,
+        detach() {
+          if (detached) return;
+          detached = true;
+          cancel?.();
+        },
+      };
+    },
+    async ack(attachment, bytes) {
+      await call('terminal.ack', { attachment, bytes });
+    },
+    async input(attachment, data) {
+      if (data.length > limits.maxInputBytes)
+        throw new RangeError(`at most ${limits.maxInputBytes} bytes are typed at once, not ${data.length}`);
+      await call('terminal.input', { attachment, data: toBase64(data) });
+    },
+    resize: (attachment, columns, rows) => call('terminal.resize', { attachment, columns, rows }),
+    end: session => call('terminal.end', { session }),
+    setPosition: position => call<TerminalPositionSet>('terminal.setPosition', { position }),
+    onChanged(listener) {
+      changeListeners.add(listener);
+      return () => changeListeners.delete(listener);
+    },
+    onConnection(listener) {
+      statusListeners.add(listener);
+      return () => statusListeners.delete(listener);
+    },
+    movePosition: position => void terminal.setPosition(position),
+    personSession: (title, text = '') => terminal.personSession({ title, text }),
+    output: (session, text) => terminal.output(session, text),
+    exit: (session, code) => terminal.exit(session, code),
+    restart: () => terminal.restart(),
+    setOffer(next) {
+      offer = next;
+    },
+    setStatus(status) {
+      queueMicrotask(() => {
+        for (const listener of [...statusListeners]) listener(status);
+      });
+    },
+  };
+};
