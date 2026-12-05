@@ -64,5 +64,4 @@ params:
         tab: ui:layouts.tab
         minify: ui:layouts.minify
   limits: [LIVE_INPUT, MAX_INPUT, MAX_DEPTH]
-  related: [json, yaml-json, json-query, json-to-code, json-schema]
 ---

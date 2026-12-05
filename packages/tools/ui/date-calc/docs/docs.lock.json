@@ -2,6 +2,7 @@
   "version": 1,
   "tool": "date-calc",
   "facts": "140571efc1cd4ad8",
+  "links": "566919b65be57612",
   "tours": {
     "main": {
       "source": "fca965026a8c5111",
@@ -25,7 +26,7 @@
   },
   "pages": {
     "en": {
-      "front": "0f9ce76f8f52eb32",
+      "front": "64e3cd7e038c3d21",
       "sections": {
         "_top": {
           "text": "0f4f4edada1f4b0e",

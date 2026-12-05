@@ -2,6 +2,7 @@
   "version": 1,
   "tool": "subnet",
   "facts": "0729259b0e1d3e28",
+  "links": "3e79cfb2b610cc41",
   "tours": {
     "main": {
       "source": "e8fe62803406cd35",
@@ -31,7 +32,7 @@
   },
   "pages": {
     "en": {
-      "front": "a53274ec9ea5dec2",
+      "front": "7ab0c0f9830089c4",
       "sections": {
         "_top": {
           "text": "d240f01895264c62",

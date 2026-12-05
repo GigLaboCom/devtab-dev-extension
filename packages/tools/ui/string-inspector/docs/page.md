@@ -8,5 +8,4 @@ params:
     poster: invisible
   settings: {}
   limits: [LIVE_INPUT, MAX_INPUT, MAX_VISIBLE, MAX_ROWS]
-  related: [hex-ascii, html-entities, backslash-escape, case, text-diff]
 ---

@@ -37,5 +37,4 @@ params:
     closed:
       label: ui:options.noAdditional
   limits: [MAX_SCHEMA, MAX_DOCUMENT, MAX_REFERENCED, MAX_ROWS, MAX_VIOLATIONS, MAX_ENUM, TIMEOUT_MS, LONG_TIMEOUT_MS]
-  related: [json, json-query, json-to-code, yaml-json, json-csv]
 ---

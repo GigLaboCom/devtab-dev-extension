@@ -23,5 +23,4 @@ params:
         '20': '20'
         '50': '50'
   limits: [MAX_INPUT]
-  related: [unix-time, date-calc, regexp]
 ---

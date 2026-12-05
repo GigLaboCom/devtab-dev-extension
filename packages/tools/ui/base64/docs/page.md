@@ -27,5 +27,4 @@ params:
         '64': '64'
         '76': '76'
   limits: [MAX_INPUT, LIVE_INPUT]
-  related: [base64-file, base64-image, url, hex-ascii, jwt]
 ---

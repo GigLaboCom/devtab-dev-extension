@@ -58,5 +58,4 @@ params:
         always: ui:options.wrapAlways
         never: ui:options.wrapNever
   limits: [LIVE_INPUT]
-  related: [json, sql-format, yaml-json, html-to-jsx, markdown-preview]
 ---

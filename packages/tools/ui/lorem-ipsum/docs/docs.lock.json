@@ -2,6 +2,7 @@
   "version": 1,
   "tool": "lorem-ipsum",
   "facts": "da0d37dd55d00cf6",
+  "links": "7cd14c33289f1c56",
   "tours": {
     "main": {
       "source": "e433878f15a2a9be",
@@ -22,7 +23,7 @@
   },
   "pages": {
     "en": {
-      "front": "fd75d4cda5eb06ff",
+      "front": "d1a25fb763d3c9f8",
       "sections": {
         "_top": {
           "text": "0c046ff5941c5a4a",

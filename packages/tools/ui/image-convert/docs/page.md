@@ -64,5 +64,4 @@ params:
       label: ui:options.pngSets
       shot: icons
   limits: [MAX_FILES, MAX_FILE_BYTES, MAX_SVG_BYTES, MAX_SOURCE_PIXELS, MAX_OUTPUT_PIXELS]
-  related: [base64-image, svg-to-css, base64-file, qr, color]
 ---

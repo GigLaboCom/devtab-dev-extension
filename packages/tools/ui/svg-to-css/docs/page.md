@@ -23,5 +23,4 @@ params:
     minify:
       label: ui:options.minify
   limits: [MAX_INPUT, LIVE_INPUT]
-  related: [base64-image, url, base64, html-entities, image-convert]
 ---

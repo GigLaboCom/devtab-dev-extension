@@ -7,5 +7,4 @@ slug: compare-code
 aliases: [/tools/text-diff/]
 params:
   settings: {}
-  related: [json, yaml-json, sql-format, code-format, lines]
 ---

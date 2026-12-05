@@ -16,5 +16,4 @@ params:
         subtract: ui:operation.subtract
       shot: subtracted
   limits: [MAX_INPUT, MAX_ZONES]
-  related: [unix-time, cron, number-base, data-units]
 ---
