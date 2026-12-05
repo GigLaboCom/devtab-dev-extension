@@ -16,6 +16,9 @@
 //                build — the build, validate:build and validate:growth — not by unit tests and e2e of everything
 //   the editor   its Rust code and its module: the unit tests of the module and of the extension, the build, and the
 //                steps of the sections that hold an editor — not the tools, which never load it
+//   the terminal its crates and its module's package: the module rebuilt (crates/terminal-wasm/build.sh), the crates'
+//                tests on both cores (crates/terminal-core/test.sh), the package's and the extension's unit tests, the
+//                build and the terminal's e2e step
 //   everything   what no rule can vouch for: dependencies, the lockfile, build configuration, the manifest — and any
 //                path no rule knows. Unknown means everything. A change to the e2e harness itself runs every e2e
 //                step, with the unit tests the other files choose; a change to the script that only orders the
@@ -66,6 +69,18 @@ const EDITOR_MODULE = /^(crates|vendor)\/|^packages\/review-wasm\//;
 const EDITOR_PACKAGE = '@extension/review-wasm';
 const EDITOR_NOTE =
   "the editor's Rust code changed: rebuild the module first (crates/review-wasm/build.sh) and run the crates' own tests";
+/**
+ * The terminal module: its crates and its package. Only the terminal page loads it. Unlike the editor's, its build and
+ * its crates' tests are part of the plan (the module is small enough to rebuild): `TERMINAL_COMMANDS`.
+ */
+const TERMINAL_MODULE = /^crates\/terminal-[^/]+\/|^packages\/terminal-wasm\//;
+/** The Rust workspace's own files (its manifest, lock, toolchain, licence policy): both modules, the editor's rule too. */
+const RUST_WORKSPACE = /^crates\/[^/]+$/;
+const TERMINAL_PACKAGE = '@extension/terminal-wasm';
+const TERMINAL_COMMANDS = [
+  ['bash', ['crates/terminal-wasm/build.sh']],
+  ['bash', ['crates/terminal-core/test.sh']],
+];
 /** The steps that load the editor: the sections that hold one, and the steps that open its page or paint it. */
 const editorSteps = () => [...new Set([...EDITOR_USERS, 'history', 'own-page', 'shell', 'themes'])];
 
@@ -118,6 +133,7 @@ const RULES = [
   [/^extension\/src\/i18n\/locales\/[^/]+\/(editor|viewer)\.json$/, [...EDITOR_USERS, 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/(start|popup)\.json$/, ['start', 'own-page', 'toolbar', 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/(shell|shortcuts)\.json$/, ['shell', 'project-keys', 'languages']],
+  [/^extension\/src\/i18n\/locales\/[^/]+\/terminal\.json$/, ['terminal', 'languages']],
   [
     /^extension\/src\/i18n\/locales\/[^/]+\/(settings|licence|plans|pro|popover)\.json$/,
     ['shell', 'licence', 'pro-notice', 'history', 'languages'],
@@ -128,12 +144,17 @@ const RULES = [
   [/^extension\/src\/(editorSettings|app\/editor)\//, EDITOR_USERS],
   [/^extension\/src\/app\/settings\/EditorSettings/, ['editor-settings', 'shell']],
   [/^extension\/src\/(viewer|highlighter)\//, EDITOR_USERS],
+  // The terminal page: its own step opens it.
+  [/^extension\/src\/terminal\//, ['terminal']],
   [/^extension\/src\/shared\/viewerProtocol\.ts$/, EDITOR_USERS],
   [/^extension\/src\/compare\//, ['compare', 'scratches', 'editor-strip']],
   [/^extension\/src\/app\/sections\/ComparePage/, ['compare', 'editor-strip']],
   [/^extension\/src\/app\/handoff\.ts$/, ['compare', 'history']],
   // Scratches on disk go through the companion (D58): the Projects step checks them against the fake host.
-  [/^extension\/src\/projects\/scratch\/(disk|factory|engine|providers|storage)/, ['projects', 'scratches', 'project-keys']],
+  [
+    /^extension\/src\/projects\/scratch\/(disk|factory|engine|providers|storage)/,
+    ['projects', 'scratches', 'project-keys'],
+  ],
   [/^extension\/src\/projects\/scratch\//, ['scratches', 'project-keys']],
   [
     /^extension\/src\/app\/projects\/(Scratch|DeleteScratch|LanguagePicker|scratches)/,
@@ -207,6 +228,7 @@ const RULES = [
   [/^scripts\/e2e-projects-demo\.mjs$/, ['projects-demo']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],
+  [/^scripts\/e2e-terminal\.mjs$/, ['terminal']],
 ];
 
 /** What the start route reads: a change here also needs validate:growth. */
@@ -215,7 +237,7 @@ const START_ROUTE =
 
 /** Scripts that are neither shipped nor a check of the build: linted and formatted, nothing else. */
 const PLAIN_SCRIPT =
-  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package)\./;
+  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source)\./;
 
 const isTest = file => /\.test\.[cm]?tsx?$/.test(file) || /(^|\/)(tests?|__tests__)\//.test(file);
 const isCode = file => /\.[cm]?[jt]sx?$/.test(file);
@@ -252,6 +274,7 @@ export const planFor = (files, options = {}) => {
     allE2e: false,
     allTools: false,
     tools: [],
+    terminalModule: false,
     build: false,
     growth: false,
     e2e: [],
@@ -276,6 +299,26 @@ export const planFor = (files, options = {}) => {
     if (everything) {
       plan.full.push(`${file}: ${everything[1]}`);
       continue;
+    }
+    if (TERMINAL_MODULE.test(file)) {
+      // The package's TypeScript is linted, formatted and tested like any other; the crates' Rust by their own tests.
+      if (file.startsWith('packages/')) {
+        plan.format.push(file);
+        if (isCode(file)) plan.lint.push(file);
+        plan.typeCheck = true;
+        packages.add(TERMINAL_PACKAGE);
+        if (isTest(file)) continue;
+      }
+      plan.terminalModule = true;
+      plan.build = true;
+      steps.add('terminal');
+      note('terminal', file);
+      continue;
+    }
+    if (RUST_WORKSPACE.test(file)) {
+      plan.terminalModule = true;
+      steps.add('terminal');
+      note('terminal', file);
     }
     if (EDITOR_MODULE.test(file)) {
       // The module's TypeScript is linted and formatted like any other; Rust and the library are not ours to format.
@@ -398,6 +441,8 @@ export const commandsFor = plan => {
   if (plan.self) commands.push(['pnpm', ['test:check-changed']]);
   if (plan.toolDocsTests) commands.push(['pnpm', ['test:tool-docs']]);
   if (plan.toolDocs) commands.push(['pnpm', ['tool-docs', '--check']], ['pnpm', ['doc-markers']]);
+  // The module first: the extension's build installs it.
+  if (plan.terminalModule) commands.push(...TERMINAL_COMMANDS);
   if (plan.build) commands.push(['pnpm', ['build']], ['pnpm', ['validate:build']]);
   if (plan.growth) commands.push(['pnpm', ['validate:growth']]);
   if (plan.allE2e) {
