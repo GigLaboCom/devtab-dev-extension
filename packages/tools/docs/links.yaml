@@ -106,6 +106,19 @@ tools:
       text-diff:
         en: Compare two versions side by side.
         pt_BR: Compare duas versões lado a lado.
+        ru: 'Только JSON: форматирование, проверка и минификация, числа остаются как записаны.'
+      sql-format:
+        en: Lay out SQL queries for reading.
+        ru: Оформите SQL-запросы так, чтобы их было удобно читать.
+      html-to-jsx:
+        en: Convert HTML or SVG markup to JSX for React.
+        ru: Преобразуйте HTML или SVG в JSX для React.
+      markdown-preview:
+        en: See how the Markdown renders.
+        ru: Посмотрите, как отображается Markdown.
+      text-diff:
+        en: Compare two versions side by side.
+        ru: Сравните две версии рядом.
   sql-format:
     category: formatting
     related:
@@ -139,6 +152,13 @@ tools:
       text-diff:
         en: Compare two queries side by side.
         pt_BR: Compare duas consultas lado a lado.
+        ru: Отформатируйте JavaScript, CSS, HTML, XML, Markdown и YAML.
+      json:
+        en: Format and validate the JSON a query returns.
+        ru: Отформатируйте и проверьте JSON, который вернул запрос.
+      text-diff:
+        en: Compare two queries side by side.
+        ru: Сравните два запроса рядом.
   json-schema:
     category: formatting
     related:
@@ -184,6 +204,16 @@ tools:
       yaml-json:
         en: Convert a document between YAML and JSON.
         pt_BR: Converta um documento entre YAML e JSON.
+        ru: Отформатируйте и проверьте JSON, прежде чем сверять его со схемой.
+      json-to-code:
+        en: Generate TypeScript, Go, Rust or Python types from the same sample.
+        ru: Сгенерируйте типы TypeScript, Go, Rust или Python по тому же образцу.
+      json-query:
+        en: Query the JSON with JSONPath.
+        ru: Запросите JSON через JSONPath.
+      yaml-json:
+        en: Convert a document between YAML and JSON.
+        ru: Преобразуйте документ из YAML в JSON и обратно.
   json-query:
     category: formatting
     related:
@@ -229,6 +259,16 @@ tools:
       json-to-code:
         en: Generate types from the JSON.
         pt_BR: Gere tipos a partir do JSON.
+        ru: Сначала отформатируйте и проверьте JSON.
+      json-schema:
+        en: Validate the JSON against a JSON Schema.
+        ru: Проверьте JSON по JSON Schema.
+      json-csv:
+        en: Turn a JSON array of matches into CSV.
+        ru: Превратите массив найденного в JSON в CSV.
+      json-to-code:
+        en: Generate types from the JSON.
+        ru: Сгенерируйте типы по JSON.
 
   # Encoding
   base64:
@@ -288,6 +328,19 @@ tools:
       jwt:
         en: 'Decode a JSON Web Token: its parts are Base64url.'
         pt_BR: 'Decodifique um JSON Web Token: suas partes estão em Base64url.'
+        ru: Кодируйте файл целиком или декодируйте Base64 обратно в файл.
+      base64-image:
+        en: Turn an image into a data URI, or a data URI back into an image.
+        ru: Превратите изображение в data URI или data URI обратно в изображение.
+      url:
+        en: Percent-encode text for a URL instead.
+        ru: Закодируйте текст процентной записью для URL.
+      hex-ascii:
+        en: See text as hex bytes, or hex as text.
+        ru: Посмотрите на текст как на байты hex или на hex как на текст.
+      jwt:
+        en: 'Decode a JSON Web Token: its parts are Base64url.'
+        ru: 'Декодируйте JSON Web Token: его части записаны в Base64url.'
   base64-file:
     category: encoding
     related:
@@ -333,6 +386,16 @@ tools:
       hash:
         en: Hash the same file with MD5, SHA-1 or SHA-2.
         pt_BR: Calcule o hash do mesmo arquivo com MD5, SHA-1 ou SHA-2.
+        ru: Кодируйте и декодируйте текст, а не файл.
+      base64-image:
+        en: For an image, see it and get its data URI.
+        ru: 'Для изображения: посмотрите его и получите его data URI.'
+      compress:
+        en: Decompress gzip, zlib, deflate, zstd or brotli given in Base64.
+        ru: Распакуйте gzip, zlib, deflate, zstd или brotli, заданные в Base64.
+      hash:
+        en: Hash the same file with MD5, SHA-1 or SHA-2.
+        ru: Посчитайте для того же файла хеш MD5, SHA-1 или SHA-2.
   base64-image:
     category: encoding
     related:
@@ -378,6 +441,16 @@ tools:
       base64:
         en: Encode and decode text.
         pt_BR: Codifique e decodifique texto.
+        ru: Любой другой файл в Base64 или data URI.
+      image-convert:
+        en: Convert or resize the image before encoding it.
+        ru: Преобразуйте изображение или измените его размер перед кодированием.
+      svg-to-css:
+        en: An SVG as a data URI for CSS background-image or mask-image.
+        ru: SVG как data URI для background-image или mask-image в CSS.
+      base64:
+        en: Encode and decode text.
+        ru: Кодируйте и декодируйте текст.
   url:
     category: encoding
     related:
@@ -423,6 +496,16 @@ tools:
       curl-to-code:
         en: Turn a curl command into fetch, Python, Go and other code.
         pt_BR: Transforme um comando curl em código fetch, Python, Go e outros.
+        ru: Base64, обычный или для URL, вместо процентной записи.
+      html-entities:
+        en: Escape text for HTML instead of a URL.
+        ru: Экранируйте текст для HTML вместо URL.
+      backslash-escape:
+        en: Escape text for a string literal instead.
+        ru: Экранируйте текст для строкового литерала.
+      curl-to-code:
+        en: Turn a curl command into fetch, Python, Go and other code.
+        ru: Превратите команду curl в код для fetch, Python, Go и других.
   html-entities:
     category: encoding
     related:
@@ -468,6 +551,16 @@ tools:
       html-to-jsx:
         en: Convert the HTML to JSX for React.
         pt_BR: Converta o HTML em JSX para o React.
+        ru: Закодируйте текст для URL процентной записью.
+      backslash-escape:
+        en: Escape text for a JSON, JavaScript, Python or C string instead.
+        ru: Экранируйте текст для строки JSON, JavaScript, Python или C.
+      html-preview:
+        en: Render the HTML and see the result.
+        ru: Отрисуйте HTML и посмотрите результат.
+      html-to-jsx:
+        en: Convert the HTML to JSX for React.
+        ru: Преобразуйте HTML в JSX для React.
   backslash-escape:
     category: encoding
     related:
@@ -525,6 +618,19 @@ tools:
       regexp:
         en: Test a regular expression before writing it into a string.
         pt_BR: Teste uma expressão regular antes de escrevê-la em uma string.
+        ru: Отформатируйте и проверьте JSON, в который попадёт строка.
+      html-entities:
+        en: Escape text for HTML instead.
+        ru: Экранируйте текст для HTML.
+      url:
+        en: Percent-encode text for a URL instead.
+        ru: Закодируйте текст процентной записью для URL.
+      string-inspector:
+        en: Find invisible and look-alike characters in the text.
+        ru: Найдите в тексте невидимые и похожие друг на друга символы.
+      regexp:
+        en: Test a regular expression before writing it into a string.
+        ru: Проверьте регулярное выражение, прежде чем записывать его в строку.
   hex-ascii:
     category: encoding
     related:
@@ -570,6 +676,16 @@ tools:
       compress:
         en: Decompress gzip, zlib, deflate, zstd or brotli given in hex.
         pt_BR: Descompacte gzip, zlib, deflate, zstd ou brotli fornecido em hex.
+        ru: Переведите число между hex, двоичной и десятичной записью.
+      base64:
+        en: Encode the same text as Base64.
+        ru: Закодируйте тот же текст в Base64.
+      string-inspector:
+        en: Count characters and bytes, and reveal invisible characters.
+        ru: Сосчитайте символы и байты и покажите невидимые символы.
+      compress:
+        en: Decompress gzip, zlib, deflate, zstd or brotli given in hex.
+        ru: Распакуйте gzip, zlib, deflate, zstd или brotli, заданные в hex.
   compress:
     category: encoding
     related:
@@ -615,6 +731,16 @@ tools:
       data-units:
         en: Work out sizes in KB and KiB, and how long a transfer takes.
         pt_BR: Calcule tamanhos em KB e KiB, e quanto tempo leva uma transferência.
+        ru: Превратите файл в Base64 или Base64 обратно в файл.
+      base64:
+        en: Decode Base64 that holds text rather than compressed data.
+        ru: Декодируйте Base64, в котором лежит текст, а не сжатые данные.
+      hex-ascii:
+        en: See text as hex bytes, or hex as text.
+        ru: Посмотрите на текст как на байты hex или на hex как на текст.
+      data-units:
+        en: Work out sizes in KB and KiB, and how long a transfer takes.
+        ru: Посчитайте размеры в КБ и КиБ и время передачи.
 
   # Converters
   yaml-json:
@@ -662,6 +788,16 @@ tools:
       json-csv:
         en: Turn a JSON array into CSV.
         pt_BR: Transforme um array JSON em CSV.
+        ru: Отформатируйте, проверьте и минифицируйте JSON.
+      json-schema:
+        en: Validate the JSON against a JSON Schema.
+        ru: Проверьте JSON по JSON Schema.
+      json-query:
+        en: Query the JSON with JSONPath.
+        ru: Запросите JSON через JSONPath.
+      json-csv:
+        en: Turn a JSON array into CSV.
+        ru: Превратите массив JSON в CSV.
   json-csv:
     category: converters
     related:
@@ -707,6 +843,16 @@ tools:
       lines:
         en: Sort, deduplicate and filter lines of text.
         pt_BR: Ordene, remova duplicatas e filtre linhas de texto.
+        ru: Отформатируйте и проверьте JSON.
+      yaml-json:
+        en: Convert the JSON to YAML.
+        ru: Преобразуйте JSON в YAML.
+      json-query:
+        en: Pick the array out of a larger JSON with JSONPath.
+        ru: Выберите массив из большого JSON через JSONPath.
+      lines:
+        en: Sort, deduplicate and filter lines of text.
+        ru: Сортируйте, убирайте дубликаты и фильтруйте строки текста.
   json-to-code:
     category: converters
     related:
@@ -752,6 +898,16 @@ tools:
       yaml-json:
         en: A sample in YAML? Convert it to JSON.
         pt_BR: Um exemplo em YAML? Converta-o em JSON.
+        ru: Сначала отформатируйте и проверьте образец.
+      json-schema:
+        en: Generate a JSON Schema from samples instead of types.
+        ru: Сгенерируйте JSON Schema по образцам вместо типов.
+      curl-to-code:
+        en: Turn the request that returns the JSON into code.
+        ru: Превратите запрос, который возвращает этот JSON, в код.
+      yaml-json:
+        en: A sample in YAML? Convert it to JSON.
+        ru: Образец в YAML? Преобразуйте его в JSON.
   curl-to-code:
     category: converters
     related:
@@ -809,6 +965,19 @@ tools:
       base64:
         en: 'Decode a Basic Authorization header: it is Base64.'
         pt_BR: 'Decodifique um cabeçalho Authorization Basic: ele é Base64.'
+        ru: Сгенерируйте типы для JSON, который возвращает запрос.
+      url:
+        en: Split the request's URL into parts and list its query.
+        ru: Разберите URL запроса на части и выведите его query.
+      json:
+        en: Format the JSON body of the request.
+        ru: Отформатируйте JSON в теле запроса.
+      jwt:
+        en: Decode the bearer token of its Authorization header.
+        ru: Декодируйте токен из заголовка Authorization.
+      base64:
+        en: 'Decode a Basic Authorization header: it is Base64.'
+        ru: 'Декодируйте заголовок Basic Authorization: это Base64.'
   html-to-jsx:
     category: converters
     related:
@@ -854,6 +1023,16 @@ tools:
       svg-to-css:
         en: Use the SVG in CSS as a data URI instead.
         pt_BR: Use o SVG no CSS como data URI.
+        ru: Сначала отформатируйте HTML.
+      html-preview:
+        en: Render the HTML and see the result.
+        ru: Отрисуйте HTML и посмотрите результат.
+      html-entities:
+        en: Decode the character references in the markup.
+        ru: Декодируйте символьные ссылки в разметке.
+      svg-to-css:
+        en: Use the SVG in CSS as a data URI instead.
+        ru: Либо используйте SVG в CSS как data URI.
 
   # Security & crypto
   jwt:
@@ -927,6 +1106,13 @@ tools:
       base64:
         en: 'A PEM key is Base64 between two lines: decode it.'
         pt_BR: 'Uma chave PEM é Base64 entre duas linhas: decodifique-a.'
+        ru: Прочитайте имена, даты, ключ и отпечатки сертификата.
+      jwt:
+        en: Check a token's signature with the public key.
+        ru: Проверьте подпись токена открытым ключом.
+      base64:
+        en: 'A PEM key is Base64 between two lines: decode it.'
+        ru: 'Ключ PEM — это Base64 между двумя строками: декодируйте его.'
   x509:
     category: security
     related:
@@ -972,6 +1158,16 @@ tools:
       hash:
         en: Compute other hashes of the certificate's file.
         pt_BR: Calcule outros hashes do arquivo do certificado.
+        ru: Создайте пару ключей или преобразуйте ключи между PEM, JWK и OpenSSH.
+      jwt:
+        en: Check a token signed with the certificate's key.
+        ru: Проверьте токен, подписанный ключом сертификата.
+      base64:
+        en: 'PEM is Base64 between two lines: decode it.'
+        ru: 'PEM — это Base64 между двумя строками: декодируйте его.'
+      hash:
+        en: Compute other hashes of the certificate's file.
+        ru: Вычислите другие хеши файла сертификата.
   hash:
     category: security
     related:
@@ -1017,6 +1213,16 @@ tools:
       random-string:
         en: Random bytes for an HMAC key.
         pt_BR: Bytes aleatórios para uma chave HMAC.
+        ru: Для паролей используйте bcrypt, Argon2, scrypt или PBKDF2.
+      jwt:
+        en: 'An HS256 token is signed with HMAC-SHA-256: check one with its secret.'
+        ru: 'Токен HS256 подписан HMAC-SHA-256: проверьте его по секрету.'
+      x509:
+        en: A certificate's fingerprints are hashes of it.
+        ru: Отпечатки сертификата — это его хеши.
+      random-string:
+        en: Random bytes for an HMAC key.
+        ru: Случайные байты для ключа HMAC.
   password-hash:
     category: security
     related:
@@ -1050,6 +1256,13 @@ tools:
       random-string:
         en: Random strings and bytes for tokens and keys.
         pt_BR: Strings e bytes aleatórios para tokens e chaves.
+        ru: Обычные хеши и HMAC — для данных, а не для паролей.
+      password:
+        en: Generate the password to hash.
+        ru: Сгенерируйте пароль, который нужно захешировать.
+      random-string:
+        en: Random strings and bytes for tokens and keys.
+        ru: Случайные строки и байты для токенов и ключей.
   password:
     category: security
     related:
@@ -1095,6 +1308,16 @@ tools:
       keys:
         en: Key pairs rather than passwords.
         pt_BR: Pares de chaves, e não senhas.
+        ru: Захешируйте пароль через bcrypt, Argon2, scrypt или PBKDF2.
+      random-string:
+        en: Random strings and bytes for tokens and keys.
+        ru: Случайные строки и байты для токенов и ключей.
+      uuid:
+        en: Unique ids rather than secrets.
+        ru: Уникальные идентификаторы, а не секреты.
+      keys:
+        en: Key pairs rather than passwords.
+        ru: Пары ключей вместо паролей.
 
   # Text
   case:
@@ -1130,6 +1353,13 @@ tools:
       text-diff:
         en: Compare the text before and after.
         pt_BR: Compare o texto antes e depois.
+        ru: Отсортируйте, уберите повторы и склейте много идентификаторов, по одному в строке.
+      string-inspector:
+        en: Count characters and reveal invisible ones.
+        ru: Посчитайте символы и покажите невидимые.
+      text-diff:
+        en: Compare the text before and after.
+        ru: Сравните текст до и после.
   lines:
     category: text
     related:
@@ -1175,6 +1405,16 @@ tools:
       json-csv:
         en: Turn CSV into a JSON array, or JSON into CSV.
         pt_BR: Transforme CSV em array JSON, ou JSON em CSV.
+        ru: Смените регистр идентификаторов.
+      text-diff:
+        en: Compare two lists side by side.
+        ru: Сравните два списка рядом.
+      string-inspector:
+        en: Reveal invisible characters that make two lines differ.
+        ru: Покажите невидимые символы, из-за которых две строки различаются.
+      json-csv:
+        en: Turn CSV into a JSON array, or JSON into CSV.
+        ru: Превратите CSV в массив JSON или JSON в CSV.
   string-inspector:
     category: text
     related:
@@ -1220,6 +1460,16 @@ tools:
       lines:
         en: Sort, deduplicate and trim lines of text.
         pt_BR: Ordene, remova duplicatas e apare linhas de texto.
+        ru: Посмотрите байты текста в hex.
+      backslash-escape:
+        en: Escape the text for a string literal.
+        ru: Экранируйте текст для строкового литерала.
+      html-entities:
+        en: Write characters as HTML character references.
+        ru: Запишите символы как символьные ссылки HTML.
+      lines:
+        en: Sort, deduplicate and trim lines of text.
+        ru: Сортируйте, убирайте дубликаты и обрезайте строки текста.
   regexp:
     category: text
     related:
@@ -1265,6 +1515,16 @@ tools:
       case:
         en: Convert identifiers between camelCase, snake_case and kebab-case.
         pt_BR: Converta identificadores entre camelCase, snake_case e kebab-case.
+        ru: Экранируйте шаблон для строкового литерала.
+      string-inspector:
+        en: Reveal invisible characters that keep a pattern from matching.
+        ru: Покажите невидимые символы, из-за которых шаблон не совпадает.
+      lines:
+        en: Sort, deduplicate and filter lines of text.
+        ru: Сортируйте, убирайте дубликаты и фильтруйте строки текста.
+      case:
+        en: Convert identifiers between camelCase, snake_case and kebab-case.
+        ru: Преобразуйте идентификаторы между camelCase, snake_case и kebab-case.
   text-diff:
     category: text
     related:
@@ -1310,6 +1570,16 @@ tools:
       sql-format:
         en: Lay out two queries the same way first.
         pt_BR: Organize as duas consultas do mesmo jeito primeiro.
+        ru: Отсортируйте ключи двух документов JSON перед сравнением.
+      code-format:
+        en: Format both texts the same way first.
+        ru: Сначала отформатируйте оба текста одинаково.
+      lines:
+        en: Sort both lists before comparing them.
+        ru: Отсортируйте оба списка перед сравнением.
+      sql-format:
+        en: Lay out two queries the same way first.
+        ru: Сначала разложите два запроса одинаково.
 
   # Web
   html-preview:
@@ -1357,6 +1627,16 @@ tools:
       code-format:
         en: Format the HTML.
         pt_BR: Formate o HTML.
+        ru: Посмотрите, как отображается Markdown.
+      html-entities:
+        en: Escape text for HTML, or decode character references.
+        ru: Экранируйте текст для HTML или декодируйте символьные ссылки.
+      html-to-jsx:
+        en: Convert the HTML to JSX for React.
+        ru: Преобразуйте HTML в JSX для React.
+      code-format:
+        en: Format the HTML.
+        ru: Отформатируйте HTML.
   markdown-preview:
     category: web
     related:
@@ -1390,6 +1670,13 @@ tools:
       text-diff:
         en: Compare two versions side by side.
         pt_BR: Compare duas versões lado a lado.
+        ru: Отрисуйте HTML вместе со стилями.
+      code-format:
+        en: Format the Markdown.
+        ru: Отформатируйте Markdown.
+      text-diff:
+        en: Compare two versions side by side.
+        ru: Сравните две версии рядом.
   svg-to-css:
     category: web
     related:
@@ -1435,6 +1722,16 @@ tools:
       color:
         en: Convert a CSS colour between hex, rgb, hsl and oklch.
         pt_BR: Converta uma cor CSS entre hex, rgb, hsl e oklch.
+        ru: Превратите любое изображение в data URI.
+      image-convert:
+        en: Rasterise the SVG to PNG, JPEG or WebP instead.
+        ru: Растеризуйте SVG в PNG, JPEG или WebP.
+      html-to-jsx:
+        en: Use the SVG in React as JSX instead.
+        ru: Используйте SVG в React как JSX.
+      color:
+        en: Convert a CSS colour between hex, rgb, hsl and oklch.
+        ru: Переведите цвет CSS между hex, rgb, hsl и oklch.
   color:
     category: web
     related:
@@ -1468,6 +1765,13 @@ tools:
       number-base:
         en: Convert a hex number to decimal and back.
         pt_BR: Converta um número hex em decimal e vice-versa.
+        ru: Превратите SVG в data URI для CSS.
+      image-convert:
+        en: Convert images between PNG, JPEG and WebP.
+        ru: Преобразуйте изображения между PNG, JPEG и WebP.
+      number-base:
+        en: Convert a hex number to decimal and back.
+        ru: Переведите число из hex в десятичное и обратно.
   image-convert:
     category: web
     related:
@@ -1513,6 +1817,16 @@ tools:
       color:
         en: Convert a CSS colour and check contrast.
         pt_BR: Converta uma cor CSS e verifique o contraste.
+        ru: Превратите изображение в data URI.
+      svg-to-css:
+        en: An SVG straight into CSS as a data URI.
+        ru: SVG сразу в CSS как data URI.
+      qr:
+        en: Read a QR code from an image, or make one.
+        ru: Прочитайте QR-код с изображения или сделайте его.
+      color:
+        en: Convert a CSS colour and check contrast.
+        ru: Преобразуйте цвет CSS и проверьте контрастность.
 
   # Time & numbers
   unix-time:
@@ -1572,6 +1886,19 @@ tools:
       number-base:
         en: Convert the timestamp to hex or binary.
         pt_BR: Converta o timestamp em hex ou binário.
+        ru: Разница между двумя моментами или момент плюс промежуток.
+      cron:
+        en: List the next runs of a cron expression.
+        ru: Покажите ближайшие запуски выражения cron.
+      jwt:
+        en: 'A token''s exp, nbf and iat are Unix times: read them with their token.'
+        ru: 'exp, nbf и iat токена — это время Unix: прочитайте их вместе с токеном.'
+      uuid:
+        en: 'A UUID v7 or a ULID carries a time: inspect it.'
+        ru: 'UUID v7 или ULID несёт время: разберите его.'
+      number-base:
+        en: Convert the timestamp to hex or binary.
+        ru: Переведите метку времени в hex или двоичную запись.
   date-calc:
     category: time-numbers
     related:
@@ -1605,6 +1932,13 @@ tools:
       data-units:
         en: How long a transfer of a given size takes.
         pt_BR: Quanto tempo leva uma transferência de um dado tamanho.
+        ru: Превратите метку времени Unix в дату и обратно.
+      cron:
+        en: List the next runs of a cron expression.
+        ru: Покажите ближайшие запуски выражения cron.
+      data-units:
+        en: How long a transfer of a given size takes.
+        ru: Сколько займёт передача данных заданного размера.
   cron:
     category: time-numbers
     related:
@@ -1638,6 +1972,13 @@ tools:
       lines:
         en: Sort and deduplicate the lines of a crontab.
         pt_BR: Ordene e remova duplicatas das linhas de um crontab.
+        ru: Превратите момент запуска в метку времени Unix в любом часовом поясе.
+      date-calc:
+        en: Add a duration to a moment, or count the time between two.
+        ru: Прибавьте промежуток к моменту или посчитайте время между двумя.
+      lines:
+        en: Sort and deduplicate the lines of a crontab.
+        ru: Отсортируйте строки crontab и уберите повторы.
   number-base:
     category: time-numbers
     related:
@@ -1695,6 +2036,19 @@ tools:
       unix-time:
         en: 'A Unix timestamp is a number: see its date.'
         pt_BR: 'Um timestamp Unix é um número: veja a sua data.'
+        ru: Превратите текст в байты hex и обратно.
+      data-units:
+        en: Bytes, KB and KiB, bits and bytes — exact.
+        ru: Байты, КБ и КиБ, биты и байты — точно.
+      subnet:
+        en: IPv4 and IPv6 masks, ranges and host counts.
+        ru: Маски, диапазоны и число хостов IPv4 и IPv6.
+      color:
+        en: A hex colour is three numbers in base 16.
+        ru: Цвет в hex — это три числа в системе 16.
+      unix-time:
+        en: 'A Unix timestamp is a number: see its date.'
+        ru: 'Метка времени Unix — число: посмотрите её дату.'
   data-units:
     category: time-numbers
     related:
@@ -1728,6 +2082,13 @@ tools:
       base64-file:
         en: 'Base64 makes data a third larger: encode a file.'
         pt_BR: 'O Base64 deixa os dados um terço maiores: codifique um arquivo.'
+        ru: Переведите число байт между hex, двоичной и десятичной записью.
+      compress:
+        en: Compress or decompress data with gzip, zstd or brotli.
+        ru: Сожмите или распакуйте данные с gzip, zstd или brotli.
+      base64-file:
+        en: 'Base64 makes data a third larger: encode a file.'
+        ru: 'Base64 делает данные на треть больше: закодируйте файл.'
   subnet:
     category: time-numbers
     related:
@@ -1761,6 +2122,13 @@ tools:
       text-diff:
         en: Compare two lists of addresses side by side.
         pt_BR: Compare duas listas de endereços lado a lado.
+        ru: Переведите адрес или маску между двоичной, hex и десятичной записью.
+      lines:
+        en: Sort and deduplicate a list of addresses.
+        ru: Отсортируйте список адресов и уберите дубликаты.
+      text-diff:
+        en: Compare two lists of addresses side by side.
+        ru: Сравните два списка адресов рядом.
 
   # Generators
   uuid:
@@ -1808,6 +2176,16 @@ tools:
       password:
         en: Secret passwords rather than ids.
         pt_BR: Senhas secretas, e não identificadores.
+        ru: Случайные строки и байты для токенов, ключей и тестовых данных.
+      unix-time:
+        en: Turn the time part of a v7 UUID into a date.
+        ru: Превратите часть времени в UUID v7 в дату.
+      hash:
+        en: 'A v5 UUID is made with SHA-1, a v3 with MD5: compute those hashes.'
+        ru: 'UUID v5 делается через SHA-1, v3 — через MD5: вычислите эти хеши.'
+      password:
+        en: Secret passwords rather than ids.
+        ru: Секретные пароли вместо идентификаторов.
   random-string:
     category: generators
     related:
@@ -1853,6 +2231,16 @@ tools:
       lorem-ipsum:
         en: Placeholder words and sentences rather than random characters.
         pt_BR: Palavras e frases de preenchimento, e não caracteres aleatórios.
+        ru: Пароли и парольные фразы, которые хранятся только в зашифрованном виде.
+      uuid:
+        en: UUIDs and ULIDs rather than random strings.
+        ru: UUID и ULID вместо случайных строк.
+      hash:
+        en: Compute an HMAC with the random key.
+        ru: Вычислите HMAC со случайным ключом.
+      lorem-ipsum:
+        en: Placeholder words and sentences rather than random characters.
+        ru: Слова и предложения-заполнители вместо случайных символов.
   lorem-ipsum:
     category: generators
     related:
@@ -1886,6 +2274,13 @@ tools:
       string-inspector:
         en: Count the words and characters of the text.
         pt_BR: Conte as palavras e os caracteres do texto.
+        ru: Случайные строки для тестовых данных.
+      uuid:
+        en: Ids for test records.
+        ru: Идентификаторы для тестовых записей.
+      string-inspector:
+        en: Count the words and characters of the text.
+        ru: Сосчитайте слова и знаки текста.
   qr:
     category: generators
     related:
@@ -1931,3 +2326,13 @@ tools:
       password:
         en: Generate the Wi-Fi password the code carries.
         pt_BR: Gere a senha do Wi-Fi que o código carrega.
+        ru: Преобразуйте изображение QR в другой формат или размер.
+      base64-image:
+        en: Turn the QR image into a data URI.
+        ru: Превратите изображение QR в data URI.
+      url:
+        en: Percent-encode or split the URL you put in the code.
+        ru: Закодируйте процентной записью или разберите URL, который кладёте в код.
+      password:
+        en: Generate the Wi-Fi password the code carries.
+        ru: Сгенерируйте пароль Wi-Fi, который несёт код.
