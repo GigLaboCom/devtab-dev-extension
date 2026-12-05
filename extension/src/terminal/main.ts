@@ -2,9 +2,11 @@
  * The terminal page (the Terminal section's iframe from step 13; opened by its address it works alone): starts the
  * terminal module on its canvas, in the page's theme, and takes the placeholder away once the module has painted its
  * first frame. It follows the theme through chrome.storage itself: a new theme reaches the module as its palette, without
- * a reload. Sessions, keys and the section come with later steps.
+ * a reload. The module's events go on the window for the page's parts (`moduleEvents.ts`); the words the module draws
+ * (the menu) come in the page's language. Sessions, keys, the clipboard and the section come with later steps.
  */
 import './terminal.css';
+import { passOnModuleEvent } from './moduleEvents';
 import { FALLBACK_PALETTE, paletteFor } from './palette';
 import { TERMINAL_TEXT } from './text';
 import { createDebug } from '@extension/logger';
@@ -13,7 +15,7 @@ import { startLanguage } from '@src/i18n/boot';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { isMac } from '@src/shared/keys';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
-import type { ModuleOptions, TerminalModule, TerminalPalette } from '@extension/terminal-wasm';
+import type { ModuleOptions, ModuleTexts, TerminalModule, TerminalPalette } from '@extension/terminal-wasm';
 
 const debug = createDebug('extension:terminal');
 
@@ -37,10 +39,18 @@ const language = startLanguage({ area: chrome.storage.local, win: window, root: 
     if (element && !element.hidden) element.textContent = TERMINAL_TEXT.loading;
   });
 
+/** The words the module draws, in the page's language (step 13 gives the whole set). */
+const moduleTexts = (): Pick<ModuleTexts, 'menuCopy' | 'menuPaste' | 'menuSelectAll' | 'menuClearScrollback'> => ({
+  menuCopy: TERMINAL_TEXT.module.menuCopy,
+  menuPaste: TERMINAL_TEXT.module.menuPaste,
+  menuSelectAll: TERMINAL_TEXT.module.menuSelectAll,
+  menuClearScrollback: TERMINAL_TEXT.module.menuClearScrollback,
+});
+
 const options = (palette: TerminalPalette): ModuleOptions => ({
   fontSize: FONT_SIZE_DEFAULT,
   palette,
-  texts: {},
+  texts: moduleTexts(),
   rightButton: 'menu',
   mac: isMac(),
   historyBudgetBytes: HISTORY_BUDGET_BYTES,
@@ -61,9 +71,12 @@ const main = async (): Promise<void> => {
   const module = await loading;
   module.start(options(live.palette), event => {
     if (event.name === 'ready') placeholder()?.setAttribute('hidden', '');
+    passOnModuleEvent(window, event);
   });
   live.module = module;
   await language;
+  // The words in the language the page settled on.
+  module.setOptions({ texts: moduleTexts() });
 };
 
 main().catch(error => debug.error('start the terminal', error));

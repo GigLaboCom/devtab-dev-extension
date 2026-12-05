@@ -2,5 +2,11 @@
   "layout": {
     "noRoom": "Not enough room in this tab for that layout."
   },
-  "loading": "Loading the terminal…"
+  "loading": "Loading the terminal…",
+  "module": {
+    "menuCopy": "Copy",
+    "menuPaste": "Paste",
+    "menuSelectAll": "Select all",
+    "menuClearScrollback": "Clear scrollback"
+  }
 }
