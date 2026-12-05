@@ -1,0 +1,87 @@
+/**
+ * The typed face of the terminal module: JSON in and out, events parsed. Built over the module's raw exports
+ * (`TerminalGlue`) so it is tested without the wasm; `loadTerminalModule` (host.ts) hands it the real ones.
+ */
+import type {
+  ModuleAction,
+  ModuleEvent,
+  ModuleLayout,
+  ModuleOptions,
+  ModuleStats,
+  OptionsUpdate,
+  PaneBinding,
+  PaneEnded,
+  WorkspaceState,
+} from './types';
+
+/** The module's exports as wasm-bindgen makes them (crates/terminal-wasm/src/lib.rs). */
+export interface TerminalGlue {
+  start: (options: string, onEvent: (name: string, detail: string) => void) => void;
+  set_options: (options: string) => void;
+  layout_load: (layout: string) => string;
+  layout_dump: () => string;
+  act: (action: string) => string;
+  state: () => string;
+  pane_bind: (pane: number, binding?: string | null) => void;
+  pane_feed: (pane: number, bytes: Uint8Array, now: number) => boolean;
+  pane_reset: (pane: number) => void;
+  pane_take_replies: (pane: number) => Uint8Array;
+  pane_modes: (pane: number) => number;
+  pane_selection: (pane: number) => string | undefined;
+  pane_ended: (pane: number, ended?: string | null) => void;
+  pane_text: (pane: number) => string;
+  tick: (now: number) => boolean;
+  notice: (text?: string | null) => void;
+  stats: () => string;
+  glyph_report: (text: string) => string;
+}
+
+export interface TerminalModule {
+  /** Starts the module on the page: one terminal per page. Events come after the call that caused them returned. */
+  start(options: ModuleOptions, onEvent: (event: ModuleEvent) => void): void;
+  setOptions(update: OptionsUpdate): void;
+  layoutLoad(layout: ModuleLayout): { panes: number[] };
+  layoutDump(): ModuleLayout;
+  act(action: ModuleAction): unknown;
+  state(): WorkspaceState;
+  paneBind(pane: number, binding: PaneBinding | null): void;
+  /** The program's output with the page's clock (ms); whether a synchronized update is still open. */
+  paneFeed(pane: number, bytes: Uint8Array, now: number): boolean;
+  paneReset(pane: number): void;
+  /** What the terminal owes the program: answers to its queries, for the session's input. */
+  paneTakeReplies(pane: number): Uint8Array;
+  paneModes(pane: number): number;
+  paneSelection(pane: number): string | null;
+  paneEnded(pane: number, ended: PaneEnded | null): void;
+  paneText(pane: number): string;
+  /** The page's clock; `true` — call again: a synchronized update is still open. */
+  tick(now: number): boolean;
+  notice(text: string | null): void;
+  stats(): ModuleStats;
+  glyphReport(text: string): unknown;
+}
+
+/** An event as the module sends it: its name and its detail as JSON. */
+export const parseEvent = (name: string, detail: string): ModuleEvent =>
+  ({ name, detail: detail ? JSON.parse(detail) : {} }) as ModuleEvent;
+
+export const createTerminalModule = (glue: TerminalGlue): TerminalModule => ({
+  start: (options, onEvent) => glue.start(JSON.stringify(options), (name, detail) => onEvent(parseEvent(name, detail))),
+  setOptions: update => glue.set_options(JSON.stringify(update)),
+  layoutLoad: layout => JSON.parse(glue.layout_load(JSON.stringify(layout))),
+  layoutDump: () => JSON.parse(glue.layout_dump()),
+  act: action => JSON.parse(glue.act(JSON.stringify(action))),
+  state: () => JSON.parse(glue.state()),
+  paneBind: (pane, binding) => glue.pane_bind(pane, binding === null ? null : JSON.stringify(binding)),
+  paneFeed: (pane, bytes, now) => glue.pane_feed(pane, bytes, now),
+  paneReset: pane => glue.pane_reset(pane),
+  paneTakeReplies: pane => glue.pane_take_replies(pane),
+  paneModes: pane => glue.pane_modes(pane),
+  paneSelection: pane => glue.pane_selection(pane) ?? null,
+  paneEnded: (pane, ended) => glue.pane_ended(pane, ended === null ? null : JSON.stringify(ended)),
+  paneText: pane => glue.pane_text(pane),
+  tick: now => glue.tick(now),
+  notice: text => glue.notice(text),
+  stats: () => JSON.parse(glue.stats()),
+  glyphReport: text => JSON.parse(glue.glyph_report(text)),
+});
