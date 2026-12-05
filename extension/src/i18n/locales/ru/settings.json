@@ -296,6 +296,8 @@
       "watchOnly": "Watch only",
       "turnOffQuestion": {
         "one": "Turn the terminal off? {count} session a terminal page opened will end.",
+        "few": "Turn the terminal off? {count} sessions terminal pages opened will end.",
+        "many": "Turn the terminal off? {count} sessions terminal pages opened will end.",
         "other": "Turn the terminal off? {count} sessions terminal pages opened will end."
       },
       "cancel": "Cancel",
