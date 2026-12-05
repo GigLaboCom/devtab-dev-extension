@@ -758,7 +758,13 @@ describe('the shell’s toolbar and palette', () => {
 // on a free machine, so the default five-second limit is not theirs.
 describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
   const block = () => document.querySelector<HTMLElement>('[data-settings="shortcuts"]')!;
-  const fieldOf = (title: string) => within(block()).getByLabelText(title, { selector: 'input' }) as HTMLInputElement;
+  // The field by its label's text and `for`: getByLabelText asks every element of the page for its labels, which grows
+  // with the square of a list of more than a hundred rows; this grows with the rows.
+  const fieldOf = (title: string) => {
+    const label = [...block().querySelectorAll('label')].find(l => l.textContent?.trim() === title);
+    if (!label) throw new Error(`no shortcut field labelled “${title}”`);
+    return document.getElementById(label.htmlFor) as HTMLInputElement;
+  };
   const record = async (field: HTMLElement, init: KeyboardEventInit) => {
     field.focus();
     await act(async () => fireEvent.keyDown(field, init));
