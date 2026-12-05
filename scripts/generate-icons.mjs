@@ -12,7 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const source = (name) => readFileSync(join(root, 'extension/icons-src', name), 'utf8');
+const source = name => readFileSync(join(root, 'extension/icons-src', name), 'utf8');
 const out = join(root, 'extension/public/icons');
 mkdirSync(out, { recursive: true });
 
