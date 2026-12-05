@@ -1384,6 +1384,59 @@ out.push(
   ),
 );
 
+// The terminal's clipboard (step 15): the page's two seams and the rules it keeps.
+const CLIPBOARD = 'extension/src/terminal/clipboard.ts';
+const clipboardReader = /clipboardReader:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+const clipboardPermission = /clipboardPermission:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+h('Терминал: буфер обмена');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Чтение буфера для Paste из меню (шов `ClipboardReader`)',
+        `\`${clipboardReader}\`: \`navigator.clipboard.readText()\` под вопросом Chrome; \`clipboardRead\` в манифесте нет`,
+        '`extension/src/terminal/clipboardReader.ts`, `extension/src/terminal/behaviors.ts`',
+      ],
+      [
+        'Разрешение на чтение (шов `ClipboardPermission`)',
+        `\`${clipboardPermission}\`: состояние — \`navigator.permissions\` (\`change\` без перезагрузки); вопрос — пробное чтение в жесте человека, только при \`prompt\`, прочитанное выбрасывается; путь возврата — настройки Chrome для источника расширения (\`chrome.tabs.create\`)`,
+        '`extension/src/terminal/clipboardPermission.ts`, `extension/src/terminal/behaviors.ts`',
+      ],
+      [
+        'Когда Chrome спрашивает',
+        'при выборе значения правой кнопки и по кнопке в Settings → Terminal; иначе — у первой вставки из меню',
+        '`extension/src/terminal/clipboardPermission.ts` (`ask`)',
+      ],
+      [
+        'Вставка из меню при отказе',
+        'буфер не читается; строка поверх рабочего места: что не так, как вернуть, что ⌘V / Ctrl+Shift+V вставляют без разрешения',
+        `\`${CLIPBOARD}\``,
+      ],
+      [
+        'Вставка клавишами',
+        '⌘V; Ctrl+Shift+V и Shift+Insert — событие `paste` браузера, без разрешений; в скобках, если программа включила 2004; событие гасится',
+        `\`${CLIPBOARD}\``,
+      ],
+      [
+        'Копия клавишами (`terminal:copy`)',
+        'сразу, в том же обработчике клавиши; идущая протяжка кончается; без выделения — ничего, поверх программы с мышью — строка про Shift-протяжку',
+        `\`${CLIPBOARD}\``,
+      ],
+      [
+        'Выделение после копии клавишами',
+        `снимается (\`afterCopy: ${JSON.stringify(terminalSettings.afterCopy)}\`; \`"keep"\` — остаётся); копия из меню и правой кнопкой его не трогает`,
+        `\`${TERMINAL_SETTINGS}\`, \`${CLIPBOARD}\``,
+      ],
+      [
+        'Меню браузера (`contextmenu`)',
+        'отменяется на всей странице терминала, кроме полей ввода (D65)',
+        `\`${CLIPBOARD}\``,
+      ],
+    ],
+  ),
+);
+
 // The panes and the companion's sessions (step 14): the page's constants, its two seams, the terminal settings.
 const SESSIONS = 'extension/src/terminal/sessions.ts';
 const PUMP = 'extension/src/terminal/pump.ts';
