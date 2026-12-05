@@ -212,6 +212,10 @@ runs: the tests of a hundred packages and every end-to-end step prove nothing ab
   touched. Documents need nothing. Dependencies, the lockfile, build configuration, the manifest, the editor's Rust
   code and any path the script has no rule for run everything: unknown means everything
   (`scripts/check-changed.mjs`; a new section or script gets a rule there, with a line in its test).
+- **Lint and format are always fixed, whoever wrote them.** When ESLint or Prettier reports a problem in any file — the
+  change's own or one an earlier commit left — fix it in the same work with the tool (`prettier --write <file>`,
+  `eslint --fix <file>`, by hand only what the tool cannot), in a commit of its own that names the file. A lint or
+  format failure is never left standing or reported as someone else's.
 - While iterating, run single test files; run the plan once, when the change is done.
 - An end-to-end check that failed once is run alone and repeated, not its whole step again and again:
   `pnpm test:e2e -- --only=projects --check=<part of its name> --repeat=<n>` reaches the state it needs the short way
