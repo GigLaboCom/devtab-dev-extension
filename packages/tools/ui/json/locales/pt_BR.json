@@ -42,7 +42,7 @@
     "validWithComments": "JSON válido com comentários",
     "lineColumn": "Linha {line}, coluna {column}: {message}",
     "commentsNotAllowed": "comentários não são permitidos em JSON (ative “Permitir comentários”)",
-    "megabytes": "{size} MB",
+    "megabytes": "{size} MiB",
     "fileSize": "{name} — {size}",
     "resultTooLarge": {
       "one": "Resultado: {size}, {count} linha. Grande demais para mostrar aqui.",

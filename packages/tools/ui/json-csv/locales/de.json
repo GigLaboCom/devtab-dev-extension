@@ -66,7 +66,7 @@
     "stopped": "Die Umwandlung wurde abgebrochen: {detail}"
   },
   "units": {
-    "megabytes": "{value} MB"
+    "megabytes": "{value} MiB"
   },
   "summary": {
     "result": {

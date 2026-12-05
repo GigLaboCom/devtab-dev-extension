@@ -219,7 +219,7 @@ describe('§6 and §8 details', () => {
     const picker = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(picker, { target: { files: [new File([new Uint8Array(1_048_577)], 'big.bin')] } });
     expect(messages()).toEqual(['This file is larger than 1,048,576 bytes; certificates are much smaller.']);
-    expect(document.querySelector('[data-file]')!.textContent).toBe('big.bin — 1 MB');
+    expect(document.querySelector('[data-file]')!.textContent).toBe('big.bin — 1 MiB');
   });
 
   it('v1 without extensions and with no expiration date; weak key and signature are warned about', () => {

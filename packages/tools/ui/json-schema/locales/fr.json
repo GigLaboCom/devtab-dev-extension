@@ -90,9 +90,9 @@
     },
     "crashed": "La validation n’a pas pu être exécutée : {message}.",
     "crashedPlain": "La validation n’a pas pu être exécutée.",
-    "documentTooLong": "Le document dépasse {size} Mo. JSON Schema accepte jusqu’à {size} Mo.",
-    "samplesTooLong": "Les exemples dépassent {size} Mo. JSON Schema accepte jusqu’à {size} Mo.",
-    "schemaTooLong": "Le schéma dépasse {size} Mo. JSON Schema accepte des schémas jusqu’à {size} Mo.",
+    "documentTooLong": "Le document dépasse {max} caractères. JSON Schema accepte jusqu’à {max} caractères.",
+    "samplesTooLong": "Les exemples dépassent {max} caractères. JSON Schema accepte jusqu’à {max} caractères.",
+    "schemaTooLong": "Le schéma dépasse {max} caractères. JSON Schema accepte des schémas jusqu’à {max} caractères.",
     "staleSchema": "Le schéma contient une erreur. Affichage du résultat du dernier schéma valide.",
     "staleDocument": "Le document contient une erreur. Affichage du résultat du dernier document valide.",
     "problems": {

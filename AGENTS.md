@@ -140,7 +140,9 @@ and the settings by reference, `{{ui:<key>}}`, `{{facts.settings}}`), their fixt
   out). No number or control name by hand: the check fails on a limit's number written out on a page, and on one
   written out in a catalogue, where a message takes it as a parameter filled from the constant (`{max}`) — only the
   history's `records` and `never`, which take no parameters, write it out, and there it must be a limit's value. A
-  question the sources cannot answer stays off the page.
+  size in bytes says the unit the code counts in: a limit written in powers of 1,024 (`16 * 1024 * 1024`) is MiB, KiB,
+  GiB (МиБ, Mio …), never MB — the check fails on `16 MB` in a catalogue or on a page for such a limit of the logic or
+  of the page side (`packages/tools/ui/<id>/src`). A question the sources cannot answer stays off the page.
 - **Checks.** `pnpm tool-docs --check` (schemas, references, captions and the time to read them, a line for every
   setting, the questions and the links, what changed against the lock) and `pnpm doc-markers` without a browser; the tours in the built extension —
   `pnpm test:e2e -- --only=tours`, or `pnpm tours [-- --repeat=2] [--accept]`. A tour that breaks fails; a page that

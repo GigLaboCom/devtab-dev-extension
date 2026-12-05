@@ -291,10 +291,10 @@ export default async ({ ctx, page, base, check, time, shoot, sleep, report }) =>
   const csvRun = await runTimed();
   check(
     'JSON and CSV: §2.8 a CSV of 100,000 records is a card; Run converts it in the worker',
-    csvCard === `export.csv — ${(csvBytes / MiB).toFixed(1)} MB` &&
+    csvCard === `export.csv — ${(csvBytes / MiB).toFixed(1)} MiB` &&
       csvRun.working &&
       csvRun.status === 'Valid CSV: 100,000 rows × 10 columns' &&
-      /^Result: \d+\.\d MB, [\d,]+ lines\. Too large to show here\.$/.test(csvRun.summary ?? ''),
+      /^Result: \d+\.\d MiB, [\d,]+ lines\. Too large to show here\.$/.test(csvRun.summary ?? ''),
     `${csvCard}; ${csvRun.summary}; Run → result ${csvRun.elapsed} ms, ${csvRun.frames} frames, longest task ${csvRun.longest} ms`,
   );
   time('JSON and CSV: longest task while Run converts a CSV of 100,000 records', csvRun.longest, 200);
@@ -309,14 +309,14 @@ export default async ({ ctx, page, base, check, time, shoot, sleep, report }) =>
   const savedJsonPath = join(dir, 'converted.json');
   await savedJson.saveAs(savedJsonPath);
   const savedJsonBytes = statSync(savedJsonPath).size;
-  const summaryMb = Number(/Result: ([\d.]+) MB/.exec(csvRun.summary ?? '')?.[1]);
+  const summaryMb = Number(/Result: ([\d.]+) MiB/.exec(csvRun.summary ?? '')?.[1]);
   check(
     'JSON and CSV: §3 the summary’s result is copied and saved whole (converted.json)',
     bigCopied.length === 1 &&
       bigCopied[0].startsWith('[\n  {\n    "id": 0,') &&
       savedJson.suggestedFilename() === 'converted.json' &&
       Math.abs(savedJsonBytes / MiB - summaryMb) <= 0.05,
-    `copied ${bigCopied[0]?.length} characters; saved ${savedJson.suggestedFilename()} ${savedJsonBytes} bytes; summary ${summaryMb} MB`,
+    `copied ${bigCopied[0]?.length} characters; saved ${savedJson.suggestedFilename()} ${savedJsonBytes} bytes; summary ${summaryMb} MiB`,
   );
 
   // §12: a 20 MiB JSON array opened as a file goes to JSON → CSV; Run converts it in the worker.
@@ -330,10 +330,10 @@ export default async ({ ctx, page, base, check, time, shoot, sleep, report }) =>
   report.jsonCsv = { ...report.jsonCsv, csvFileBytes: csvBytes, csvRun, jsonRun };
   check(
     'JSON and CSV: §12 a 20 MiB JSON file is converted to CSV by Run in the worker',
-    jsonCard === 'export.json — 20.0 MB' &&
+    jsonCard === 'export.json — 20.0 MiB' &&
       toCsvDirection === 'true' &&
       jsonRun.status === 'Valid JSON' &&
-      /^Result: \d+\.\d MB, [\d,]+ lines\. Too large to show here\.$/.test(jsonRun.summary ?? ''),
+      /^Result: \d+\.\d MiB, [\d,]+ lines\. Too large to show here\.$/.test(jsonRun.summary ?? ''),
     `${jsonCard}; ${jsonRun.summary}; Run → result ${jsonRun.elapsed} ms, ${jsonRun.frames} frames, longest task ${jsonRun.longest} ms`,
   );
   time('JSON and CSV: longest task while Run converts a 20 MiB JSON file', jsonRun.longest, 200);

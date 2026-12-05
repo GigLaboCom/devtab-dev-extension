@@ -262,7 +262,7 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
     'YAML and JSON: §12 a 7.5 MB YAML document converts by Run in the worker; "Converting…" meanwhile; the result is a summary',
     largeSaid === 'Large input: press Run (Ctrl+Enter) to convert it.' &&
       runTimed.sawConverting &&
-      /^Result: [\d.]+ MB, [\d,]+ lines\. Too large to show here\.$/.test(runTimed.summary) &&
+      /^Result: [\d.]+ MiB, [\d,]+ lines\. Too large to show here\.$/.test(runTimed.summary) &&
       !(await button('Copy').isDisabled()),
     `${(bigYaml.length / 1048576).toFixed(2)} Mi characters (the input field took ${pasted} ms to show them): Run → result ${runTimed.elapsed} ms, ${runTimed.frames} frames drawn meanwhile, longest task on the page ${runTimed.longest} ms; ${runTimed.summary}`,
   );

@@ -261,7 +261,7 @@ describe('the YAML and JSON tool, rendered with no host', () => {
     fireEvent.click(button('Run'));
     await waitFor(() => expect(document.querySelector('[data-part="summary"]')).toBeTruthy(), WAIT);
     expect(document.querySelector('[data-part="summary"]')!.textContent).toBe(
-      'Result: 781.3 KB, 200,002 lines. Too large to show here.',
+      'Result: 781.3 KiB, 200,002 lines. Too large to show here.',
     );
     expect(output()).toBeNull();
     expect(button('Copy').disabled).toBe(false);

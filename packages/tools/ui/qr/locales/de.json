@@ -118,7 +118,7 @@
   },
   "problems": {
     "notImage": "Diese Datei ist kein Bild.",
-    "tooLarge": "Das Bild ist größer als 50 MB.",
+    "tooLarge": "Das Bild ist größer als 50 MiB.",
     "open": "Dieses Bild konnte nicht geöffnet werden.",
     "svg": "SVG-Bilder können hier nicht gelesen werden; verwenden Sie ein PNG oder einen Screenshot.",
     "notFound": "Kein QR-Code gefunden. Versuchen Sie ein schärferes oder größeres Bild oder schneiden Sie es auf den Code zu.",

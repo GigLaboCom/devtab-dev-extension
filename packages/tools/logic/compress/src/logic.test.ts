@@ -554,7 +554,7 @@ describe('the pieces', () => {
 
   it('writes sizes, ratios and names (§5.7, §5.10)', () => {
     expect(formatSize(1)).toBe('1 byte');
-    expect(formatSize(852_040_121)).toBe('812.6 MB (852,040,121 bytes)');
+    expect(formatSize(852_040_121)).toBe('812.6 MiB (852,040,121 bytes)');
     expect(formatRatio(23, 5)).toBe('4.60 : 1');
     expect(formatRatio(1029.9, 1)).toBe('1,029 : 1');
     expect(sizesLine(5, 25, 'compress')).toBe('5 bytes → 25 bytes · ratio 0.20 : 1');

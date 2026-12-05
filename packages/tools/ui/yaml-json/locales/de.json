@@ -48,8 +48,8 @@
       "one": "{count} Byte",
       "other": "{count} Bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "notes": {
     "lostInJson": "JSON kennt keine Kommentare, Anker, Tags oder YAML-Stile: Sie werden nicht übernommen.",

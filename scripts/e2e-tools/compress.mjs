@@ -271,7 +271,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
       .catch(() => {});
     check(
       `${T}: a result over 1 MiB is not shown: the line, the preview of 4 KiB`,
-      (await text('too-large')).startsWith('The result is 3 MB: too large to show here. Save it as a file.') &&
+      (await text('too-large')).startsWith('The result is 3 MiB: too large to show here. Save it as a file.') &&
         (await result.inputValue()) === plain.subarray(0, 4096).toString(),
       await text('too-large'),
     );

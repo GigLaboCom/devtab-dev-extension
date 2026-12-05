@@ -150,8 +150,8 @@
       "many": "{n} байт",
       "other": "{n} байта"
     },
-    "kilobytes": "{size} КБ",
-    "megabytes": "{size} МБ"
+    "kilobytes": "{size} КиБ",
+    "megabytes": "{size} МиБ"
   },
   "restore": {
     "newerSchema": "Эту запись сохранила более новая версия инструмента.",

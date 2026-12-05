@@ -52,12 +52,12 @@ describe('readCertificates', () => {
 });
 
 describe('formatSize and timeLines', () => {
-  it('sizes as hash §8: bytes, KB, MB (1 024)', () => {
+  it('sizes as hash §8: bytes, KiB, MiB (1 024)', () => {
     expect([formatSize(1), formatSize(703), formatSize(1229), formatSize(1_048_577)]).toEqual([
       '1 byte',
       '703 bytes',
-      '1.2 KB',
-      '1 MB',
+      '1.2 KiB',
+      '1 MiB',
     ]);
   });
 

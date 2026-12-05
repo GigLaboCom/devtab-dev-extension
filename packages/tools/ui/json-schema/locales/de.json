@@ -83,9 +83,9 @@
     },
     "crashed": "Die Validierung konnte nicht ausgeführt werden: {message}.",
     "crashedPlain": "Die Validierung konnte nicht ausgeführt werden.",
-    "documentTooLong": "Das Dokument ist länger als {size} MB. JSON Schema verarbeitet bis zu {size} MB.",
-    "samplesTooLong": "Die Beispiele sind länger als {size} MB. JSON Schema verarbeitet bis zu {size} MB.",
-    "schemaTooLong": "Das Schema ist länger als {size} MB. JSON Schema verarbeitet Schemas bis zu {size} MB.",
+    "documentTooLong": "Das Dokument ist länger als {max} Zeichen. JSON Schema verarbeitet bis zu {max} Zeichen.",
+    "samplesTooLong": "Die Beispiele sind länger als {max} Zeichen. JSON Schema verarbeitet bis zu {max} Zeichen.",
+    "schemaTooLong": "Das Schema ist länger als {max} Zeichen. JSON Schema verarbeitet Schemas bis zu {max} Zeichen.",
     "staleSchema": "Das Schema enthält einen Fehler. Angezeigt wird das Ergebnis des letzten gültigen Schemas.",
     "staleDocument": "Das Dokument enthält einen Fehler. Angezeigt wird das Ergebnis des letzten gültigen Dokuments.",
     "problems": {

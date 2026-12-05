@@ -54,8 +54,8 @@
       "many": "{count} байт",
       "other": "{count} байта"
     },
-    "kilobytes": "{size} КБ",
-    "megabytes": "{size} МБ"
+    "kilobytes": "{size} КиБ",
+    "megabytes": "{size} МиБ"
   },
   "notes": {
     "lostInJson": "В JSON нет комментариев, якорей, тегов и стилей YAML: они не переносятся.",

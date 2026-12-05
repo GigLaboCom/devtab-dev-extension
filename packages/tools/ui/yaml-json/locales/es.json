@@ -51,8 +51,8 @@
       "many": "{count} bytes",
       "other": "{count} bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "notes": {
     "lostInJson": "JSON no tiene comentarios, anclas, etiquetas ni estilos de YAML: no se conservan.",

@@ -32,7 +32,7 @@
     "compare": "Erwarteten Hash einfügen"
   },
   "messages": {
-    "tooLarge": "Der Text ist größer als 16 MB. Verwenden Sie „Datei“ für große Eingaben.",
+    "tooLarge": "Der Text ist größer als 16 MiB. Verwenden Sie „Datei“ für große Eingaben.",
     "hashing": "Hashe …",
     "cancelled": "Abgebrochen.",
     "empty": "Hash der leeren Eingabe.",
@@ -76,9 +76,9 @@
       "one": "{count} Byte",
       "other": "{count} Bytes"
     },
-    "kb": "{value} KB",
-    "mb": "{value} MB",
-    "rate": "{value} MB/s",
+    "kb": "{value} KiB",
+    "mb": "{value} MiB",
+    "rate": "{value} MiB/s",
     "leftSeconds": "noch etwa {value} s",
     "leftMinutes": "noch etwa {value} Min."
   },

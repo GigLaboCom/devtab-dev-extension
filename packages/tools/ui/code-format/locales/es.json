@@ -75,8 +75,8 @@
       "many": "{count} bytes",
       "other": "{count} bytes"
     },
-    "kb": "{value} KB",
-    "mb": "{value} MB"
+    "kb": "{value} KiB",
+    "mb": "{value} MiB"
   },
   "restore": {
     "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",

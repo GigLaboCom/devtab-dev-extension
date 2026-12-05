@@ -2,6 +2,7 @@
 // structure, the references, Hugo's cascade, the checks that fail and the lock's differences — on a small workspace made
 // for each test — and the two documented tools of this repository, which must pass.
 import {
+  byteUnitProblems,
   checkDocs,
   factsOf,
   fill,
@@ -321,15 +322,20 @@ test('the limits of a source: constants, the fields of a LIMITS object of number
     '} as const;',
     'export const SETTLE_MS = 300;',
   ].join('\n');
+  // Written in powers of 1,024 (`binary`): its words say MiB, not MB.
   assert.deepEqual(limitsIn(source), [
-    { name: 'MAX_INPUT', value: 1048576 },
+    { name: 'MAX_INPUT', value: 1048576, binary: true },
     { name: 'LIMITS.liveLines', value: 20000 },
-    { name: 'LIMITS.maxChars', value: 8388608 },
+    { name: 'LIMITS.maxChars', value: 8388608, binary: true },
     { name: 'SETTLE_MS', value: 300 },
   ]);
   assert.deepEqual(limitsIn('export const LIMITS = { length: 1024, count: 10_000 };'), [
-    { name: 'LIMITS.length', value: 1024 },
+    { name: 'LIMITS.length', value: 1024, binary: true },
     { name: 'LIMITS.count', value: 10000 },
+  ]);
+  assert.deepEqual(limitsIn('export const MAX_BYTES = 2 ** 20;\nexport const MAX_TEXT = 1_000_000;'), [
+    { name: 'MAX_BYTES', value: 1048576, binary: true },
+    { name: 'MAX_TEXT', value: 1000000 },
   ]);
   // A range or a name of another constant: the object is not read (its numbers are read where they are written).
   assert.deepEqual(limitsIn('export const LIMITS = {\n  length: { min: 4, max: 128 },\n} as const;'), []);
@@ -541,6 +547,65 @@ test('the questions: a section of questions with their answers, links out, a tra
     [],
   );
   assert.equal(resolveRef('logic:nothing to read', 'de', ctxOf()).value, 'nothing to read');
+});
+
+test('a size in MB, KB, МБ or Mo for a limit counted in powers of 1,024 is named; MiB, or a limit as written, is not', () => {
+  const limits = [
+    { name: 'MAX_INPUT_BYTES', value: 16 * 1024 * 1024, binary: true },
+    { name: 'SHOW_BYTES', value: 512 * 1024, binary: true },
+    { name: 'MAX_TEXT', value: 5_000_000 },
+  ];
+  const named = text => byteUnitProblems(text, limits);
+  assert.deepEqual(named('Text is larger than 16 MB.'), [
+    "16 MB is 16,000,000 bytes, but the limit MAX_INPUT_BYTES is counted in powers of 1,024 (16,777,216): 16 MiB, in this language's words",
+  ]);
+  for (const text of ['Текст больше 16 МБ.', 'Le texte dépasse 16\u00a0Mo.', 'Größer als 16MB.', 'up to 512 KB'])
+    assert.equal(named(text).length, 1, text);
+  // Binary units; a decimal size that is a limit as written; a size that is no limit (Data Units writes any).
+  for (const text of ['up to 16 MiB', '16 МиБ', '16 Mio', '5 MB of text', '250 MB is 250,000,000 bytes', '1.5 GB'])
+    assert.deepEqual(named(text), [], text);
+});
+
+test('a size’s unit against its limit: the catalogues in every language, the page, a limit of the page side', async () => {
+  const files = {
+    'packages/tools/logic/demo/src/logic.ts': 'export const MAX_INPUT_BYTES = 16 * 1024 * 1024;\n',
+    'packages/tools/ui/demo/src/reader.ts': 'export const MAX_FILE_BYTES = 50 * 1024 * 1024;\n',
+  };
+  const ui = said => ({
+    en: {
+      ...UI.en,
+      'messages.text': `Text is larger than 16 ${said}.`,
+      'messages.image': `The image is larger than 50 ${said}.`,
+    },
+    de: {
+      ...UI.de,
+      'messages.text': `Der Text ist größer als 16 ${said}.`,
+      'messages.image': `Das Bild ist größer als 50 ${said}.`,
+    },
+  });
+  const page = said => PAGE.replace('characters.', `characters; a file up to 50 ${said}.`);
+  const decimal = await problemsOf(
+    { ...files, 'packages/tools/ui/demo/docs/page.en.md': page('MB') },
+    { ...ctxOf(), ui: ui('MB') },
+  );
+  for (const expected of [
+    /^messages\.text: 16 MB is 16,000,000 bytes, but the limit MAX_INPUT_BYTES is counted in powers of 1,024/,
+    /^messages\.image: 50 MB is 50,000,000 bytes, but the limit MAX_FILE_BYTES is counted in powers of 1,024/,
+    /^line \d+: 50 MB is 50,000,000 bytes, but the limit MAX_FILE_BYTES/,
+  ])
+    assert.ok(
+      decimal.some(p => expected.test(p)),
+      `${expected} among ${JSON.stringify(decimal)}`,
+    );
+  assert.equal(decimal.filter(p => /powers of 1,024/.test(p)).length, 5, JSON.stringify(decimal));
+  const binary = await problemsOf(
+    { ...files, 'packages/tools/ui/demo/docs/page.en.md': page('MiB') },
+    { ...ctxOf(), ui: ui('MiB') },
+  );
+  assert.deepEqual(
+    binary.filter(p => /powers of 1,024/.test(p)),
+    [],
+  );
 });
 
 test('what fails in the questions, the links and the numbers, named', async () => {

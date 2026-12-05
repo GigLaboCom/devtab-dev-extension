@@ -389,8 +389,8 @@ describe('measureText and formatMegabytes', () => {
     expect(measureText('é🙂ж€\ud800')).toEqual({ chars: 6, lines: 1, bytes: 2 + 4 + 2 + 3 + 3 });
     expect(measureText('é🙂ж€').bytes).toBe(new TextEncoder().encode('é🙂ж€').length);
   });
-  it('one digit after the point, 1 MB = 1,048,576', () => {
-    expect(formatMegabytes(20 * 1024 * 1024)).toBe('20.0 MB');
-    expect(formatMegabytes(31_142_707)).toBe('29.7 MB');
+  it('one digit after the point, 1 MiB = 1,048,576', () => {
+    expect(formatMegabytes(20 * 1024 * 1024)).toBe('20.0 MiB');
+    expect(formatMegabytes(31_142_707)).toBe('29.7 MiB');
   });
 });

@@ -145,8 +145,8 @@
       "many": "{n} octets",
       "other": "{n} octets"
     },
-    "kilobytes": "{size} Ko",
-    "megabytes": "{size} Mo"
+    "kilobytes": "{size} Kio",
+    "megabytes": "{size} Mio"
   },
   "restore": {
     "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",

@@ -303,7 +303,7 @@ describe('the SQL Formatter, rendered', () => {
     render(<SqlFormatTool startWorker={start} />);
     type(`select ${Array.from({ length: 200_001 }, (_, i) => `c${i}`).join(',')} from t`);
     fireEvent.click(button('Run'));
-    await waitFor(() => expect(summary()).toMatch(/^Result: .* MB, 200,004 lines\. Too large to show here\.$/), WAIT);
+    await waitFor(() => expect(summary()).toMatch(/^Result: .* MiB, 200,004 lines\. Too large to show here\.$/), WAIT);
     expect(button('Copy').disabled).toBe(false);
     expect(button('Save').disabled).toBe(false);
   });

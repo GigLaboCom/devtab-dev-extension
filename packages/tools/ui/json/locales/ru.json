@@ -42,7 +42,7 @@
     "validWithComments": "JSON корректен, с комментариями",
     "lineColumn": "Строка {line}, столбец {column}: {message}",
     "commentsNotAllowed": "в JSON комментарии не допускаются (включите «Разрешить комментарии»)",
-    "megabytes": "{size} МБ",
+    "megabytes": "{size} МиБ",
     "fileSize": "{name} — {size}",
     "resultTooLarge": {
       "one": "Результат: {size}, {count} строка. Слишком велик, чтобы показать его здесь.",

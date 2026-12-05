@@ -61,7 +61,7 @@ export type JsonCsvText = ReturnType<typeof WORDS.in>;
 export const tableWords = (TEXT: JsonCsvText, rows: number, columns: number): string =>
   TEXT.table.size(TEXT.table.rows(rows), TEXT.table.columns(columns));
 
-/** `20.0 MB`: 1 MB = 1,048,576 bytes, one digit after the point, in the language's notation. */
+/** `20.0 MiB`: 1 MiB = 1,048,576 bytes, one digit after the point, in the language's notation. */
 export const megabytesWords = (TEXT: JsonCsvText, locale: LocaleCode, bytes: number): string =>
   TEXT.units.megabytes(
     formatNumber(bytes / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale),

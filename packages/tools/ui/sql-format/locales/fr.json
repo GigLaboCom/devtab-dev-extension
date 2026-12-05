@@ -57,8 +57,8 @@
       "many": "{count} octets",
       "other": "{count} octets"
     },
-    "kilobytes": "{value} Ko",
-    "megabytes": "{value} Mo"
+    "kilobytes": "{value} Kio",
+    "megabytes": "{value} Mio"
   },
   "messages": {
     "tooLarge": "L’entrée dépasse {max} caractères. Cet outil formate jusqu’à {max} caractères.",

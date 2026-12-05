@@ -51,8 +51,8 @@
       "many": "{count} octets",
       "other": "{count} octets"
     },
-    "kilobytes": "{size} Ko",
-    "megabytes": "{size} Mo"
+    "kilobytes": "{size} Kio",
+    "megabytes": "{size} Mio"
   },
   "notes": {
     "lostInJson": "JSON n’a ni commentaires, ni ancres, ni étiquettes, ni styles YAML : ils ne sont pas repris.",

@@ -340,13 +340,13 @@ describe('the JSON and CSV tool, rendered with no host', () => {
     const lines = `n\n${'1\n'.repeat(200_000)}`;
     open(new File([lines], 'export.csv', { type: 'text/csv' }));
     await waitFor(() => expect(document.querySelector('[data-part="file"]')).not.toBeNull(), WAIT);
-    expect(document.querySelector('[data-part="file"] p')!.textContent).toBe('export.csv — 0.4 MB');
+    expect(document.querySelector('[data-part="file"] p')!.textContent).toBe('export.csv — 0.4 MiB');
     expect(screen.getByRole('radio', { name: 'CSV → JSON' }).getAttribute('aria-checked')).toBe('true');
     expect(document.getElementById('json-csv-input')).toBeNull();
     expect(status()).toBe('Large input: press Run (Ctrl+Enter) to convert it.');
     fireEvent.click(button('Run'));
     await waitFor(() => expect(status()).toBe('Valid CSV: 200,000 rows × 1 column'), WAIT);
-    expect(summary()).toBe('Result: 3.8 MB, 600,002 lines. Too large to show here.');
+    expect(summary()).toBe('Result: 3.8 MiB, 600,002 lines. Too large to show here.');
     expect(output()).toBeNull();
     fireEvent.click(button('Copy'));
     await act(async () => undefined);

@@ -163,12 +163,12 @@ describe('§2 scenarios', () => {
     const big = Buffer.alloc(1100 * 1024, 'abcdefgh');
     choose(new File([gzipSync(big)], 'big.txt.gz'));
     await waitFor(
-      () => expect(line('too-large')).toMatch(/^The result is 1\.1 MB: too large to show here\. Save it as a file\./),
+      () => expect(line('too-large')).toMatch(/^The result is 1\.1 MiB: too large to show here\. Save it as a file\./),
       WAIT,
     );
     expect(result()).toBe(big.subarray(0, 4096).toString());
     expect((screen.getByRole('button', { name: 'Copy' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(line('file')).toMatch(/^big\.txt\.gz — \d[\d.]* KB \([\d,]+ bytes\)$/);
+    expect(line('file')).toMatch(/^big\.txt\.gz — \d[\d.]* KiB \([\d,]+ bytes\)$/);
   });
 
   it('two gzip members read one after another, with the note', async () => {

@@ -534,7 +534,7 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
       NESTED.test(deep['1000 parentheses'].status) &&
       NESTED.test(deep['5000 parentheses'].status) &&
       NESTED.test(deep['400 subqueries'].status) &&
-      /^Result: [\d.]+ MB, 200,007 lines\. Too large to show here\.$/.test(inList.summary),
+      /^Result: [\d.]+ MiB, 200,007 lines\. Too large to show here\.$/.test(inList.summary),
     `${Object.entries(deep)
       .map(
         ([k, r]) =>

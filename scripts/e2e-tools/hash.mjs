@@ -147,7 +147,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
   await until('SHA-256', sha256);
   check(
     'Hash: a file shows its name and size, then its hashes',
-    (await page.locator('[data-file]').innerText()) === 'installer.bin — 3 MB' &&
+    (await page.locator('[data-file]').innerText()) === 'installer.bin — 3 MiB' &&
       (await value('MD5')) === createHash('md5').update(bytes).digest('hex'),
   );
   check(
@@ -190,7 +190,7 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
   await page.locator('input[type="file"]').setInputFiles(sparse('long.iso', 8 * 1024 * 1024 * 1024));
   const progress = page
     .locator('[data-progress]')
-    .filter({ hasText: /^Hashing… \d+% · [\d,]+ MB\/s · about \d+ (s|min) left$/ });
+    .filter({ hasText: /^Hashing… \d+% · [\d,]+ MiB\/s · about \d+ (s|min) left$/ });
   await progress.waitFor({ timeout: 15_000 });
   const shown = await progress.innerText();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();

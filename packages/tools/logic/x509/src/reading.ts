@@ -41,10 +41,10 @@ export const readCertificates = (input: { text: string } | { bytes: Uint8Array }
 
 const SIZE = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 
-/** A file's size under the field (§3, as `hash` §8): `703 bytes`, `1.2 KB`, `1 MB` (1 KB = 1 024 bytes). */
+/** A file's size under the field (§3, as `hash` §8): `703 bytes`, `1.2 KiB`, `1 MiB` (1 KiB = 1 024 bytes). */
 export const formatSize = (bytes: number): string =>
   bytes < 1024
     ? `${bytes} ${bytes === 1 ? 'byte' : 'bytes'}`
     : bytes < 1024 * 1024
-      ? `${SIZE.format(bytes / 1024)} KB`
-      : `${SIZE.format(bytes / (1024 * 1024))} MB`;
+      ? `${SIZE.format(bytes / 1024)} KiB`
+      : `${SIZE.format(bytes / (1024 * 1024))} MiB`;
