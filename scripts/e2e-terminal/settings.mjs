@@ -9,6 +9,8 @@
 
 /* global document, window, location, chrome, requestAnimationFrame -- page.evaluate callbacks run in the pages */
 
+import { themeMode } from '../e2e-theme.mjs';
+
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
 /** Only against a hang: the module is ~10 MB of wasm. */
@@ -117,7 +119,10 @@ export const runSettingsChecks = async ({
   );
   await frames(settings);
   await shoot(settings, 'terminal-settings-01-light.png');
-  await settings.emulateMedia({ colorScheme: 'dark' });
+  // Dark chosen in Appearance (the open tab follows through storage), then the theme as it was. Not the system's scheme
+  // (`emulateMedia`): an earlier check of this browser stores the mode Light, which the system's scheme does not move.
+  const themeBefore = (await settings.evaluate(() => chrome.storage.local.get('theme'))).theme;
+  await themeMode(ctx, `${origin}/src/app/index.html`, 'Dark');
   const dark = await settings
     .locator('html[data-mode="dark"]')
     .waitFor({ state: 'attached', timeout: STEP_TIMEOUT_MS })
@@ -125,9 +130,19 @@ export const runSettingsChecks = async ({
     .catch(() => false);
   await frames(settings);
   await shoot(settings, 'terminal-settings-02-dark.png');
-  await settings.emulateMedia({ colorScheme: 'light' });
+  check(
+    'terminal settings: the tab follows Appearance → Dark without a reload (screenshot light and dark)',
+    dark,
+    `html[data-mode="dark"]: ${dark}`,
+  );
+  await settings.evaluate(
+    before =>
+      before === undefined ? chrome.storage.local.remove('theme') : chrome.storage.local.set({ theme: before }),
+    themeBefore,
+  );
   await settings.locator('html[data-mode="light"]').waitFor({ state: 'attached', timeout: STEP_TIMEOUT_MS });
   result.dark = dark;
+  result.themeBefore = themeBefore ?? null;
 
   // ---- Pro: the radio buttons move the position (log.jsonl: by the page) ------------------------------------------
   const moves = () => logOf().filter(r => r.event === 'terminal-position');
