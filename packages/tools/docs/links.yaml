@@ -52,10 +52,13 @@ tools:
     related:
       code-format:
         en: Format JavaScript, CSS, HTML, XML, Markdown and YAML.
+        ru: Отформатируйте JavaScript, CSS, HTML, XML, Markdown и YAML.
       json:
         en: Format and validate the JSON a query returns.
+        ru: Отформатируйте и проверьте JSON, который вернул запрос.
       text-diff:
         en: Compare two queries side by side.
+        ru: Сравните два запроса рядом.
   json-schema:
     category: formatting
     related:
@@ -141,12 +144,16 @@ tools:
     related:
       base64:
         en: Base64, standard or URL-safe, rather than percent-encoding.
+        ru: Base64, обычный или для URL, вместо процентной записи.
       html-entities:
         en: Escape text for HTML instead of a URL.
+        ru: Экранируйте текст для HTML вместо URL.
       backslash-escape:
         en: Escape text for a string literal instead.
+        ru: Экранируйте текст для строкового литерала.
       curl-to-code:
         en: Turn a curl command into fetch, Python, Go and other code.
+        ru: Превратите команду curl в код для fetch, Python, Go и других.
   html-entities:
     category: encoding
     related:
@@ -217,12 +224,16 @@ tools:
     related:
       json:
         en: Format, validate and minify the JSON.
+        ru: Отформатируйте, проверьте и минифицируйте JSON.
       json-schema:
         en: Validate the JSON against a JSON Schema.
+        ru: Проверьте JSON по JSON Schema.
       json-query:
         en: Query the JSON with JSONPath.
+        ru: Запросите JSON через JSONPath.
       json-csv:
         en: Turn a JSON array into CSV.
+        ru: Превратите массив JSON в CSV.
   json-csv:
     category: converters
     related:
@@ -323,12 +334,16 @@ tools:
     related:
       keys:
         en: Generate a key pair, or convert keys between PEM, JWK and OpenSSH.
+        ru: Создайте пару ключей или преобразуйте ключи между PEM, JWK и OpenSSH.
       jwt:
         en: Check a token signed with the certificate's key.
+        ru: Проверьте токен, подписанный ключом сертификата.
       base64:
         en: 'PEM is Base64 between two lines: decode it.'
+        ru: 'PEM — это Base64 между двумя строками: декодируйте его.'
       hash:
         en: Compute other hashes of the certificate's file.
+        ru: Вычислите другие хеши файла сертификата.
   hash:
     category: security
     related:
@@ -349,21 +364,28 @@ tools:
     related:
       hash:
         en: Plain hashes and HMAC, for data rather than passwords.
+        ru: Обычные хеши и HMAC — для данных, а не для паролей.
       password:
         en: Generate the password to hash.
+        ru: Сгенерируйте пароль, который нужно захешировать.
       random-string:
         en: Random strings and bytes for tokens and keys.
+        ru: Случайные строки и байты для токенов и ключей.
   password:
     category: security
     related:
       password-hash:
         en: Hash the password with bcrypt, Argon2, scrypt or PBKDF2.
+        ru: Захешируйте пароль через bcrypt, Argon2, scrypt или PBKDF2.
       random-string:
         en: Random strings and bytes for tokens and keys.
+        ru: Случайные строки и байты для токенов и ключей.
       uuid:
         en: Unique ids rather than secrets.
+        ru: Уникальные идентификаторы, а не секреты.
       keys:
         en: Key pairs rather than passwords.
+        ru: Пары ключей вместо паролей.
 
   # Text
   case:
@@ -398,12 +420,16 @@ tools:
     related:
       hex-ascii:
         en: See the text's bytes as hex.
+        ru: Посмотрите байты текста в hex.
       backslash-escape:
         en: Escape the text for a string literal.
+        ru: Экранируйте текст для строкового литерала.
       html-entities:
         en: Write characters as HTML character references.
+        ru: Запишите символы как символьные ссылки HTML.
       lines:
         en: Sort, deduplicate and trim lines of text.
+        ru: Сортируйте, убирайте дубликаты и обрезайте строки текста.
   regexp:
     category: text
     related:
@@ -424,12 +450,16 @@ tools:
     related:
       json:
         en: Sort the keys of two JSON documents before comparing them.
+        ru: Отсортируйте ключи двух документов JSON перед сравнением.
       code-format:
         en: Format both texts the same way first.
+        ru: Сначала отформатируйте оба текста одинаково.
       lines:
         en: Sort both lists before comparing them.
+        ru: Отсортируйте оба списка перед сравнением.
       sql-format:
         en: Lay out two queries the same way first.
+        ru: Сначала разложите два запроса одинаково.
 
   # Web
   html-preview:
@@ -464,12 +494,16 @@ tools:
     related:
       base64-image:
         en: Turn any image into a data URI.
+        ru: Превратите любое изображение в data URI.
       image-convert:
         en: Rasterise the SVG to PNG, JPEG or WebP instead.
+        ru: Растеризуйте SVG в PNG, JPEG или WebP.
       html-to-jsx:
         en: Use the SVG in React as JSX instead.
+        ru: Используйте SVG в React как JSX.
       color:
         en: Convert a CSS colour between hex, rgb, hsl and oklch.
+        ru: Переведите цвет CSS между hex, rgb, hsl и oklch.
   color:
     category: web
     related:
@@ -504,14 +538,19 @@ tools:
     related:
       date-calc:
         en: The difference between two moments, or a moment plus a duration.
+        ru: Разница между двумя моментами или момент плюс промежуток.
       cron:
         en: List the next runs of a cron expression.
+        ru: Покажите ближайшие запуски выражения cron.
       jwt:
         en: 'A token''s exp, nbf and iat are Unix times: read them with their token.'
+        ru: 'exp, nbf и iat токена — это время Unix: прочитайте их вместе с токеном.'
       uuid:
         en: 'A UUID v7 or a ULID carries a time: inspect it.'
+        ru: 'UUID v7 или ULID несёт время: разберите его.'
       number-base:
         en: Convert the timestamp to hex or binary.
+        ru: Переведите метку времени в hex или двоичную запись.
   date-calc:
     category: time-numbers
     related:
@@ -541,14 +580,19 @@ tools:
     related:
       hex-ascii:
         en: Turn text into hex bytes and back.
+        ru: Превратите текст в байты hex и обратно.
       data-units:
         en: Bytes, KB and KiB, bits and bytes — exact.
+        ru: Байты, КБ и КиБ, биты и байты — точно.
       subnet:
         en: IPv4 and IPv6 masks, ranges and host counts.
+        ru: Маски, диапазоны и число хостов IPv4 и IPv6.
       color:
         en: A hex colour is three numbers in base 16.
+        ru: Цвет в hex — это три числа в системе 16.
       unix-time:
         en: 'A Unix timestamp is a number: see its date.'
+        ru: 'Метка времени Unix — число: посмотрите её дату.'
   data-units:
     category: time-numbers
     related:
@@ -566,10 +610,13 @@ tools:
     related:
       number-base:
         en: Convert an address or a mask between binary, hex and decimal.
+        ru: Переведите адрес или маску между двоичной, hex и десятичной записью.
       lines:
         en: Sort and deduplicate a list of addresses.
+        ru: Отсортируйте список адресов и уберите дубликаты.
       text-diff:
         en: Compare two lists of addresses side by side.
+        ru: Сравните два списка адресов рядом.
 
   # Generators
   uuid:
@@ -577,12 +624,16 @@ tools:
     related:
       random-string:
         en: Random strings and bytes for tokens, keys and test data.
+        ru: Случайные строки и байты для токенов, ключей и тестовых данных.
       unix-time:
         en: Turn the time part of a v7 UUID into a date.
+        ru: Превратите часть времени в UUID v7 в дату.
       hash:
         en: 'A v5 UUID is made with SHA-1, a v3 with MD5: compute those hashes.'
+        ru: 'UUID v5 делается через SHA-1, v3 — через MD5: вычислите эти хеши.'
       password:
         en: Secret passwords rather than ids.
+        ru: Секретные пароли вместо идентификаторов.
   random-string:
     category: generators
     related:
@@ -615,9 +666,13 @@ tools:
     related:
       image-convert:
         en: Convert the QR image to another format or size.
+        ru: Преобразуйте изображение QR в другой формат или размер.
       base64-image:
         en: Turn the QR image into a data URI.
+        ru: Превратите изображение QR в data URI.
       url:
         en: Percent-encode or split the URL you put in the code.
+        ru: Закодируйте процентной записью или разберите URL, который кладёте в код.
       password:
         en: Generate the Wi-Fi password the code carries.
+        ru: Сгенерируйте пароль Wi-Fi, который несёт код.
