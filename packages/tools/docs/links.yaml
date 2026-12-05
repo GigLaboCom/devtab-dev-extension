@@ -16,22 +16,27 @@ tools:
     related:
       json-query:
         en: Query the JSON with JSONPath and get the matching values with their paths.
+        es: Consulta el JSON con JSONPath y obtén los valores encontrados junto con sus rutas.
         ru: Запросите JSON через JSONPath и получите найденные значения вместе с путями.
         de: Fragen Sie das JSON mit JSONPath ab und erhalten Sie Treffer samt Pfaden.
       json-schema:
         en: Validate the JSON against a JSON Schema and see every violation in place.
+        es: Valida el JSON con un JSON Schema y ve cada infracción en su sitio.
         ru: Проверьте JSON по JSON Schema и увидьте каждое нарушение на месте.
         de: Validieren Sie das JSON gegen ein JSON Schema und sehen Sie jeden Verstoß vor Ort.
       yaml-json:
         en: Convert the JSON to YAML, or YAML to JSON.
+        es: Convierte el JSON a YAML, o el YAML a JSON.
         ru: Преобразуйте JSON в YAML или YAML в JSON.
         de: Wandeln Sie JSON in YAML um oder YAML in JSON.
       json-csv:
         en: Turn a JSON array into CSV for a spreadsheet.
+        es: Convierte un array JSON en CSV para una hoja de cálculo.
         ru: Превратите массив JSON в CSV для таблицы.
         de: Machen Sie aus einem JSON-Array eine CSV für eine Tabellenkalkulation.
       json-to-code:
         en: Generate TypeScript, Go, Rust or Python types from the JSON.
+        es: Genera tipos de TypeScript, Go, Rust o Python a partir del JSON.
         ru: Сгенерируйте типы TypeScript, Go, Rust или Python по JSON.
         de: Erzeugen Sie TypeScript-, Go-, Rust- oder Python-Typen aus dem JSON.
   code-format:
@@ -52,6 +57,19 @@ tools:
       text-diff:
         en: Compare two versions side by side.
         de: Vergleichen Sie zwei Versionen nebeneinander.
+        es: 'Solo JSON: dale formato, valídalo y minifícalo, con los números tal como están escritos.'
+      sql-format:
+        en: Lay out SQL queries for reading.
+        es: Da formato a las consultas SQL para leerlas mejor.
+      html-to-jsx:
+        en: Convert HTML or SVG markup to JSX for React.
+        es: Convierte el marcado HTML o SVG a JSX para React.
+      markdown-preview:
+        en: See how the Markdown renders.
+        es: Mira cómo se renderiza el Markdown.
+      text-diff:
+        en: Compare two versions side by side.
+        es: Compara dos versiones lado a lado.
   sql-format:
     category: formatting
     related:
@@ -64,6 +82,13 @@ tools:
       text-diff:
         en: Compare two queries side by side.
         de: Vergleichen Sie zwei Abfragen nebeneinander.
+        es: Da formato a JavaScript, CSS, HTML, XML, Markdown y YAML.
+      json:
+        en: Format and validate the JSON a query returns.
+        es: Da formato y valida el JSON que devuelve una consulta.
+      text-diff:
+        en: Compare two queries side by side.
+        es: Compara dos consultas lado a lado.
   json-schema:
     category: formatting
     related:
@@ -79,6 +104,16 @@ tools:
       yaml-json:
         en: Convert a document between YAML and JSON.
         de: Wandeln Sie ein Dokument zwischen YAML und JSON um.
+        es: Da formato y valida el JSON antes de comprobarlo con el esquema.
+      json-to-code:
+        en: Generate TypeScript, Go, Rust or Python types from the same sample.
+        es: Genera tipos de TypeScript, Go, Rust o Python a partir de la misma muestra.
+      json-query:
+        en: Query the JSON with JSONPath.
+        es: Consulta el JSON con JSONPath.
+      yaml-json:
+        en: Convert a document between YAML and JSON.
+        es: Convierte un documento entre YAML y JSON.
   json-query:
     category: formatting
     related:
@@ -94,6 +129,16 @@ tools:
       json-to-code:
         en: Generate types from the JSON.
         de: Erzeugen Sie Typen aus dem JSON.
+        es: Primero da formato y valida el JSON.
+      json-schema:
+        en: Validate the JSON against a JSON Schema.
+        es: Valida el JSON con un JSON Schema.
+      json-csv:
+        en: Turn a JSON array of matches into CSV.
+        es: Convierte un array JSON de resultados en CSV.
+      json-to-code:
+        en: Generate types from the JSON.
+        es: Genera tipos a partir del JSON.
 
   # Encoding
   base64:
@@ -114,6 +159,19 @@ tools:
       jwt:
         en: 'Decode a JSON Web Token: its parts are Base64url.'
         de: 'Dekodieren Sie ein JSON Web Token: Seine Teile sind Base64url.'
+        es: Codifica un archivo completo, o decodifica Base64 de vuelta a un archivo.
+      base64-image:
+        en: Turn an image into a data URI, or a data URI back into an image.
+        es: Convierte una imagen en un data URI, o un data URI de vuelta en imagen.
+      url:
+        en: Percent-encode text for a URL instead.
+        es: Codifica el texto con porcentaje para una URL, en su lugar.
+      hex-ascii:
+        en: See text as hex bytes, or hex as text.
+        es: Ve el texto como bytes en hexadecimal, o el hexadecimal como texto.
+      jwt:
+        en: 'Decode a JSON Web Token: its parts are Base64url.'
+        es: 'Decodifica un JSON Web Token: sus partes están en Base64url.'
   base64-file:
     category: encoding
     related:
@@ -129,6 +187,16 @@ tools:
       hash:
         en: Hash the same file with MD5, SHA-1 or SHA-2.
         de: Berechnen Sie den Hash derselben Datei mit MD5, SHA-1 oder SHA-2.
+        es: Codifica y decodifica texto en lugar de un archivo.
+      base64-image:
+        en: For an image, see it and get its data URI.
+        es: Para una imagen, míralo y obtén su data URI.
+      compress:
+        en: Decompress gzip, zlib, deflate, zstd or brotli given in Base64.
+        es: Descomprime gzip, zlib, deflate, zstd o brotli dados en Base64.
+      hash:
+        en: Hash the same file with MD5, SHA-1 or SHA-2.
+        es: Calcula el hash del mismo archivo con MD5, SHA-1 o SHA-2.
   base64-image:
     category: encoding
     related:
@@ -144,6 +212,16 @@ tools:
       base64:
         en: Encode and decode text.
         de: Kodieren und dekodieren Sie Text.
+        es: Cualquier otro archivo a Base64 o a un data URI.
+      image-convert:
+        en: Convert or resize the image before encoding it.
+        es: Convierte o redimensiona la imagen antes de codificarla.
+      svg-to-css:
+        en: An SVG as a data URI for CSS background-image or mask-image.
+        es: Un SVG como data URI para background-image o mask-image de CSS.
+      base64:
+        en: Encode and decode text.
+        es: Codifica y decodifica texto.
   url:
     category: encoding
     related:
@@ -159,6 +237,16 @@ tools:
       curl-to-code:
         en: Turn a curl command into fetch, Python, Go and other code.
         de: Machen Sie aus einem curl-Befehl fetch-, Python-, Go- und anderen Code.
+        es: Base64, estándar o seguro para URL, en lugar de la codificación con porcentaje.
+      html-entities:
+        en: Escape text for HTML instead of a URL.
+        es: Escapa el texto para HTML en lugar de para una URL.
+      backslash-escape:
+        en: Escape text for a string literal instead.
+        es: Escapa el texto para un literal de cadena, en su lugar.
+      curl-to-code:
+        en: Turn a curl command into fetch, Python, Go and other code.
+        es: Convierte un comando curl en código fetch, Python, Go y más.
   html-entities:
     category: encoding
     related:
@@ -174,6 +262,16 @@ tools:
       html-to-jsx:
         en: Convert the HTML to JSX for React.
         de: Wandeln Sie das HTML in JSX für React um.
+        es: Codifica el texto con porcentaje para una URL, en su lugar.
+      backslash-escape:
+        en: Escape text for a JSON, JavaScript, Python or C string instead.
+        es: Escapa el texto para una cadena de JSON, JavaScript, Python o C, en su lugar.
+      html-preview:
+        en: Render the HTML and see the result.
+        es: Renderiza el HTML y mira el resultado.
+      html-to-jsx:
+        en: Convert the HTML to JSX for React.
+        es: Convierte el HTML a JSX para React.
   backslash-escape:
     category: encoding
     related:
@@ -192,6 +290,19 @@ tools:
       regexp:
         en: Test a regular expression before writing it into a string.
         de: Testen Sie einen regulären Ausdruck, bevor Sie ihn in einen String schreiben.
+        es: Da formato y valida el JSON en el que va la cadena.
+      html-entities:
+        en: Escape text for HTML instead.
+        es: Escapa el texto para HTML, en su lugar.
+      url:
+        en: Percent-encode text for a URL instead.
+        es: Codifica el texto con porcentaje para una URL, en su lugar.
+      string-inspector:
+        en: Find invisible and look-alike characters in the text.
+        es: Encuentra en el texto los caracteres invisibles y los que se parecen a otros.
+      regexp:
+        en: Test a regular expression before writing it into a string.
+        es: Prueba una expresión regular antes de escribirla en una cadena.
   hex-ascii:
     category: encoding
     related:
@@ -207,6 +318,16 @@ tools:
       compress:
         en: Decompress gzip, zlib, deflate, zstd or brotli given in hex.
         de: Dekomprimieren Sie gzip, zlib, deflate, zstd oder brotli, die als Hex vorliegen.
+        es: Convierte un número entre hexadecimal, binario y decimal.
+      base64:
+        en: Encode the same text as Base64.
+        es: Codifica el mismo texto como Base64.
+      string-inspector:
+        en: Count characters and bytes, and reveal invisible characters.
+        es: Cuenta caracteres y bytes, y descubre los caracteres invisibles.
+      compress:
+        en: Decompress gzip, zlib, deflate, zstd or brotli given in hex.
+        es: Descomprime gzip, zlib, deflate, zstd o brotli dados en hexadecimal.
   compress:
     category: encoding
     related:
@@ -222,6 +343,16 @@ tools:
       data-units:
         en: Work out sizes in KB and KiB, and how long a transfer takes.
         de: Rechnen Sie Größen in KB und KiB aus und wie lange eine Übertragung dauert.
+        es: Convierte un archivo en Base64, o Base64 de vuelta en archivo.
+      base64:
+        en: Decode Base64 that holds text rather than compressed data.
+        es: Decodifica Base64 que contiene texto y no datos comprimidos.
+      hex-ascii:
+        en: See text as hex bytes, or hex as text.
+        es: Ve el texto como bytes en hexadecimal, o el hexadecimal como texto.
+      data-units:
+        en: Work out sizes in KB and KiB, and how long a transfer takes.
+        es: Calcula tamaños en KB y KiB, y cuánto tarda una transferencia.
 
   # Converters
   yaml-json:
@@ -239,6 +370,16 @@ tools:
       json-csv:
         en: Turn a JSON array into CSV.
         de: Machen Sie aus einem JSON-Array eine CSV.
+        es: Da formato, valida y minifica el JSON.
+      json-schema:
+        en: Validate the JSON against a JSON Schema.
+        es: Valida el JSON con un JSON Schema.
+      json-query:
+        en: Query the JSON with JSONPath.
+        es: Consulta el JSON con JSONPath.
+      json-csv:
+        en: Turn a JSON array into CSV.
+        es: Convierte un array JSON en CSV.
   json-csv:
     category: converters
     related:
@@ -254,6 +395,16 @@ tools:
       lines:
         en: Sort, deduplicate and filter lines of text.
         de: Sortieren, entdoppeln und filtern Sie Textzeilen.
+        es: Da formato y valida el JSON.
+      yaml-json:
+        en: Convert the JSON to YAML.
+        es: Convierte el JSON a YAML.
+      json-query:
+        en: Pick the array out of a larger JSON with JSONPath.
+        es: Extrae el array de un JSON más grande con JSONPath.
+      lines:
+        en: Sort, deduplicate and filter lines of text.
+        es: Ordena, deduplica y filtra líneas de texto.
   json-to-code:
     category: converters
     related:
@@ -269,6 +420,16 @@ tools:
       yaml-json:
         en: A sample in YAML? Convert it to JSON.
         de: Ein Beispiel in YAML? Wandeln Sie es in JSON um.
+        es: Primero da formato y valida la muestra.
+      json-schema:
+        en: Generate a JSON Schema from samples instead of types.
+        es: Genera un JSON Schema a partir de muestras en lugar de tipos.
+      curl-to-code:
+        en: Turn the request that returns the JSON into code.
+        es: Convierte en código la petición que devuelve el JSON.
+      yaml-json:
+        en: A sample in YAML? Convert it to JSON.
+        es: ¿Una muestra en YAML? Conviértela a JSON.
   curl-to-code:
     category: converters
     related:
@@ -287,6 +448,19 @@ tools:
       base64:
         en: 'Decode a Basic Authorization header: it is Base64.'
         de: 'Dekodieren Sie einen Basic-Authorization-Header: Er ist Base64.'
+        es: Genera tipos para el JSON que devuelve la petición.
+      url:
+        en: Split the request's URL into parts and list its query.
+        es: Divide la URL de la petición en partes y lista su query.
+      json:
+        en: Format the JSON body of the request.
+        es: Da formato al cuerpo JSON de la petición.
+      jwt:
+        en: Decode the bearer token of its Authorization header.
+        es: Decodifica el bearer token de su cabecera Authorization.
+      base64:
+        en: 'Decode a Basic Authorization header: it is Base64.'
+        es: 'Decodifica una cabecera Basic Authorization: está en Base64.'
   html-to-jsx:
     category: converters
     related:
@@ -302,6 +476,16 @@ tools:
       svg-to-css:
         en: Use the SVG in CSS as a data URI instead.
         de: Verwenden Sie das SVG stattdessen als Data-URI in CSS.
+        es: Primero da formato al HTML.
+      html-preview:
+        en: Render the HTML and see the result.
+        es: Renderiza el HTML y mira el resultado.
+      html-entities:
+        en: Decode the character references in the markup.
+        es: Decodifica las referencias de caracteres del marcado.
+      svg-to-css:
+        en: Use the SVG in CSS as a data URI instead.
+        es: Usa el SVG en CSS como data URI, en su lugar.
 
   # Security & crypto
   jwt:
@@ -309,22 +493,27 @@ tools:
     related:
       base64:
         en: 'A token''s parts are Base64url: decode one of them by hand.'
+        es: 'Las partes de un token están en Base64url: decodifica una a mano.'
         ru: 'Части токена записаны в Base64url: расшифруйте любую вручную.'
         de: 'Die Teile eines Tokens sind Base64url: Dekodieren Sie einen davon von Hand.'
       json:
         en: Format the header or the payload as JSON.
+        es: Da formato a la cabecera o al payload como JSON.
         ru: Отформатируйте заголовок или полезную нагрузку как JSON.
         de: Formatieren Sie den Header oder den Payload als JSON.
       keys:
         en: Generate the key pair a token is signed with, or convert it between PEM and JWK.
+        es: Genera el par de claves con el que se firma un token, o conviértelo entre PEM y JWK.
         ru: Создайте пару ключей для подписи токена или преобразуйте её между PEM и JWK.
         de: Erzeugen Sie das Schlüsselpaar eines Tokens oder wandeln Sie es zwischen PEM und JWK um.
       x509:
         en: Read the certificate a public key comes from.
+        es: Lee el certificado del que procede una clave pública.
         ru: Прочитайте сертификат, из которого взят открытый ключ.
         de: Lesen Sie das Zertifikat, aus dem ein öffentlicher Schlüssel stammt.
       unix-time:
         en: 'exp, nbf and iat are Unix times: turn one into a date.'
+        es: 'exp, nbf e iat son tiempos Unix: convierte uno en una fecha.'
         ru: 'exp, nbf и iat — это время Unix: превратите его в дату.'
         de: 'exp, nbf und iat sind Unix-Zeiten: Wandeln Sie eine in ein Datum um.'
   keys:
@@ -339,6 +528,13 @@ tools:
       base64:
         en: 'A PEM key is Base64 between two lines: decode it.'
         de: 'Ein PEM-Schlüssel ist Base64 zwischen zwei Zeilen: Dekodieren Sie ihn.'
+        es: Lee los nombres, las fechas, la clave y las huellas de un certificado.
+      jwt:
+        en: Check a token's signature with the public key.
+        es: Comprueba la firma de un token con la clave pública.
+      base64:
+        en: 'A PEM key is Base64 between two lines: decode it.'
+        es: 'Una clave PEM es Base64 entre dos líneas: decodifícala.'
   x509:
     category: security
     related:
@@ -354,6 +550,16 @@ tools:
       hash:
         en: Compute other hashes of the certificate's file.
         de: Berechnen Sie weitere Hashes der Zertifikatsdatei.
+        es: Genera un par de claves, o convierte claves entre PEM, JWK y OpenSSH.
+      jwt:
+        en: Check a token signed with the certificate's key.
+        es: Comprueba un token firmado con la clave del certificado.
+      base64:
+        en: 'PEM is Base64 between two lines: decode it.'
+        es: 'PEM es Base64 entre dos líneas: decodifícalo.'
+      hash:
+        en: Compute other hashes of the certificate's file.
+        es: Calcula otros hashes del archivo del certificado.
   hash:
     category: security
     related:
@@ -369,6 +575,16 @@ tools:
       random-string:
         en: Random bytes for an HMAC key.
         de: Zufällige Bytes für einen HMAC-Schlüssel.
+        es: Para contraseñas, usa bcrypt, Argon2, scrypt o PBKDF2.
+      jwt:
+        en: 'An HS256 token is signed with HMAC-SHA-256: check one with its secret.'
+        es: 'Un token HS256 se firma con HMAC-SHA-256: compruébalo con su secreto.'
+      x509:
+        en: A certificate's fingerprints are hashes of it.
+        es: Las huellas de un certificado son hashes de él.
+      random-string:
+        en: Random bytes for an HMAC key.
+        es: Bytes aleatorios para una clave HMAC.
   password-hash:
     category: security
     related:
@@ -381,6 +597,13 @@ tools:
       random-string:
         en: Random strings and bytes for tokens and keys.
         de: Zufällige Strings und Bytes für Tokens und Schlüssel.
+        es: Hashes simples y HMAC, para datos y no para contraseñas.
+      password:
+        en: Generate the password to hash.
+        es: Genera la contraseña que vas a hashear.
+      random-string:
+        en: Random strings and bytes for tokens and keys.
+        es: Cadenas y bytes aleatorios para tokens y claves.
   password:
     category: security
     related:
@@ -396,6 +619,16 @@ tools:
       keys:
         en: Key pairs rather than passwords.
         de: Schlüsselpaare statt Passwörter.
+        es: Calcula el hash de la contraseña con bcrypt, Argon2, scrypt o PBKDF2.
+      random-string:
+        en: Random strings and bytes for tokens and keys.
+        es: Cadenas y bytes aleatorios para tokens y claves.
+      uuid:
+        en: Unique ids rather than secrets.
+        es: Identificadores únicos en lugar de secretos.
+      keys:
+        en: Key pairs rather than passwords.
+        es: Pares de claves en lugar de contraseñas.
 
   # Text
   case:
@@ -410,6 +643,13 @@ tools:
       text-diff:
         en: Compare the text before and after.
         de: Vergleichen Sie den Text vorher und nachher.
+        es: Ordena, deduplica y une muchos identificadores, uno por línea.
+      string-inspector:
+        en: Count characters and reveal invisible ones.
+        es: Cuenta caracteres y descubre los invisibles.
+      text-diff:
+        en: Compare the text before and after.
+        es: Compara el texto antes y después.
   lines:
     category: text
     related:
@@ -425,6 +665,16 @@ tools:
       json-csv:
         en: Turn CSV into a JSON array, or JSON into CSV.
         de: Machen Sie aus CSV ein JSON-Array oder aus JSON eine CSV.
+        es: Cambia las mayúsculas y minúsculas de los identificadores.
+      text-diff:
+        en: Compare two lists side by side.
+        es: Compara dos listas lado a lado.
+      string-inspector:
+        en: Reveal invisible characters that make two lines differ.
+        es: Descubre los caracteres invisibles que hacen que dos líneas difieran.
+      json-csv:
+        en: Turn CSV into a JSON array, or JSON into CSV.
+        es: Convierte CSV en un array JSON, o JSON en CSV.
   string-inspector:
     category: text
     related:
@@ -440,6 +690,16 @@ tools:
       lines:
         en: Sort, deduplicate and trim lines of text.
         de: Sortieren, entdoppeln und trimmen Sie Textzeilen.
+        es: Ve los bytes del texto en hexadecimal.
+      backslash-escape:
+        en: Escape the text for a string literal.
+        es: Escapa el texto para un literal de cadena.
+      html-entities:
+        en: Write characters as HTML character references.
+        es: Escribe los caracteres como referencias de caracteres HTML.
+      lines:
+        en: Sort, deduplicate and trim lines of text.
+        es: Ordena, deduplica y recorta líneas de texto.
   regexp:
     category: text
     related:
@@ -455,6 +715,16 @@ tools:
       case:
         en: Convert identifiers between camelCase, snake_case and kebab-case.
         de: Wandeln Sie Bezeichner zwischen camelCase, snake_case und kebab-case um.
+        es: Escapa el patrón para un literal de cadena.
+      string-inspector:
+        en: Reveal invisible characters that keep a pattern from matching.
+        es: Descubre los caracteres invisibles que impiden que un patrón coincida.
+      lines:
+        en: Sort, deduplicate and filter lines of text.
+        es: Ordena, deduplica y filtra líneas de texto.
+      case:
+        en: Convert identifiers between camelCase, snake_case and kebab-case.
+        es: Convierte identificadores entre camelCase, snake_case y kebab-case.
   text-diff:
     category: text
     related:
@@ -470,6 +740,16 @@ tools:
       sql-format:
         en: Lay out two queries the same way first.
         de: Formatieren Sie zuerst beide Abfragen gleich.
+        es: Ordena las claves de dos documentos JSON antes de compararlos.
+      code-format:
+        en: Format both texts the same way first.
+        es: Primero da a ambos textos el mismo formato.
+      lines:
+        en: Sort both lists before comparing them.
+        es: Ordena ambas listas antes de compararlas.
+      sql-format:
+        en: Lay out two queries the same way first.
+        es: Primero da a las dos consultas el mismo formato.
 
   # Web
   html-preview:
@@ -487,6 +767,16 @@ tools:
       code-format:
         en: Format the HTML.
         de: Formatieren Sie das HTML.
+        es: Mira cómo se renderiza Markdown.
+      html-entities:
+        en: Escape text for HTML, or decode character references.
+        es: Escapa texto para HTML, o decodifica referencias de caracteres.
+      html-to-jsx:
+        en: Convert the HTML to JSX for React.
+        es: Convierte el HTML a JSX para React.
+      code-format:
+        en: Format the HTML.
+        es: Da formato al HTML.
   markdown-preview:
     category: web
     related:
@@ -499,6 +789,13 @@ tools:
       text-diff:
         en: Compare two versions side by side.
         de: Vergleichen Sie zwei Versionen nebeneinander.
+        es: Renderiza HTML con sus estilos.
+      code-format:
+        en: Format the Markdown.
+        es: Da formato al Markdown.
+      text-diff:
+        en: Compare two versions side by side.
+        es: Compara dos versiones lado a lado.
   svg-to-css:
     category: web
     related:
@@ -514,6 +811,16 @@ tools:
       color:
         en: Convert a CSS colour between hex, rgb, hsl and oklch.
         de: Wandeln Sie eine CSS-Farbe zwischen hex, rgb, hsl und oklch um.
+        es: Convierte cualquier imagen en un data URI.
+      image-convert:
+        en: Rasterise the SVG to PNG, JPEG or WebP instead.
+        es: Rasteriza el SVG a PNG, JPEG o WebP, en su lugar.
+      html-to-jsx:
+        en: Use the SVG in React as JSX instead.
+        es: Usa el SVG en React como JSX, en su lugar.
+      color:
+        en: Convert a CSS colour between hex, rgb, hsl and oklch.
+        es: Convierte un color CSS entre hex, rgb, hsl y oklch.
   color:
     category: web
     related:
@@ -526,6 +833,13 @@ tools:
       number-base:
         en: Convert a hex number to decimal and back.
         de: Wandeln Sie eine Hex-Zahl in Dezimal um und zurück.
+        es: Convierte un SVG en un data URI para CSS.
+      image-convert:
+        en: Convert images between PNG, JPEG and WebP.
+        es: Convierte imágenes entre PNG, JPEG y WebP.
+      number-base:
+        en: Convert a hex number to decimal and back.
+        es: Convierte un número hexadecimal a decimal y viceversa.
   image-convert:
     category: web
     related:
@@ -541,6 +855,16 @@ tools:
       color:
         en: Convert a CSS colour and check contrast.
         de: Wandeln Sie eine CSS-Farbe um und prüfen Sie den Kontrast.
+        es: Convierte la imagen en un data URI.
+      svg-to-css:
+        en: An SVG straight into CSS as a data URI.
+        es: Un SVG directo a CSS como data URI.
+      qr:
+        en: Read a QR code from an image, or make one.
+        es: Lee un código QR de una imagen, o crea uno.
+      color:
+        en: Convert a CSS colour and check contrast.
+        es: Convierte un color CSS y comprueba el contraste.
 
   # Time & numbers
   unix-time:
@@ -561,6 +885,19 @@ tools:
       number-base:
         en: Convert the timestamp to hex or binary.
         de: Wandeln Sie den Zeitstempel in Hex oder Binär um.
+        es: La diferencia entre dos momentos, o un momento más una duración.
+      cron:
+        en: List the next runs of a cron expression.
+        es: Lista las próximas ejecuciones de una expresión cron.
+      jwt:
+        en: 'A token''s exp, nbf and iat are Unix times: read them with their token.'
+        es: 'Los exp, nbf e iat de un token son tiempos Unix: léelos junto con su token.'
+      uuid:
+        en: 'A UUID v7 or a ULID carries a time: inspect it.'
+        es: 'Un UUID v7 o un ULID lleva una hora: inspecciónalo.'
+      number-base:
+        en: Convert the timestamp to hex or binary.
+        es: Convierte la marca de tiempo a hexadecimal o binario.
   date-calc:
     category: time-numbers
     related:
@@ -573,6 +910,13 @@ tools:
       data-units:
         en: How long a transfer of a given size takes.
         de: Wie lange eine Übertragung einer bestimmten Größe dauert.
+        es: Convierte una marca de tiempo Unix en fecha, y viceversa.
+      cron:
+        en: List the next runs of a cron expression.
+        es: Lista las próximas ejecuciones de una expresión cron.
+      data-units:
+        en: How long a transfer of a given size takes.
+        es: Cuánto tarda una transferencia de un tamaño dado.
   cron:
     category: time-numbers
     related:
@@ -585,6 +929,13 @@ tools:
       lines:
         en: Sort and deduplicate the lines of a crontab.
         de: Sortieren und entdoppeln Sie die Zeilen einer Crontab.
+        es: Convierte el momento de una ejecución en una marca de tiempo Unix, en cualquier zona.
+      date-calc:
+        en: Add a duration to a moment, or count the time between two.
+        es: Suma una duración a un momento, o cuenta el tiempo entre dos.
+      lines:
+        en: Sort and deduplicate the lines of a crontab.
+        es: Ordena y deduplica las líneas de un crontab.
   number-base:
     category: time-numbers
     related:
@@ -603,6 +954,19 @@ tools:
       unix-time:
         en: 'A Unix timestamp is a number: see its date.'
         de: 'Ein Unix-Zeitstempel ist eine Zahl: Sehen Sie sein Datum.'
+        es: Convierte texto en bytes hexadecimales y viceversa.
+      data-units:
+        en: Bytes, KB and KiB, bits and bytes — exact.
+        es: 'Bytes, KB y KiB, bits y bytes: con exactitud.'
+      subnet:
+        en: IPv4 and IPv6 masks, ranges and host counts.
+        es: Máscaras, rangos y cantidad de hosts de IPv4 e IPv6.
+      color:
+        en: A hex colour is three numbers in base 16.
+        es: Un color hex son tres números en base 16.
+      unix-time:
+        en: 'A Unix timestamp is a number: see its date.'
+        es: 'Una marca de tiempo Unix es un número: mira su fecha.'
   data-units:
     category: time-numbers
     related:
@@ -615,6 +979,13 @@ tools:
       base64-file:
         en: 'Base64 makes data a third larger: encode a file.'
         de: 'Base64 macht Daten um ein Drittel größer: Kodieren Sie eine Datei.'
+        es: Convierte una cantidad de bytes entre hexadecimal, binario y decimal.
+      compress:
+        en: Compress or decompress data with gzip, zstd or brotli.
+        es: Comprime o descomprime datos con gzip, zstd o brotli.
+      base64-file:
+        en: 'Base64 makes data a third larger: encode a file.'
+        es: 'Base64 hace los datos un tercio más grandes: codifica un archivo.'
   subnet:
     category: time-numbers
     related:
@@ -627,6 +998,13 @@ tools:
       text-diff:
         en: Compare two lists of addresses side by side.
         de: Vergleichen Sie zwei Adresslisten nebeneinander.
+        es: Convierte una dirección o una máscara entre binario, hexadecimal y decimal.
+      lines:
+        en: Sort and deduplicate a list of addresses.
+        es: Ordena y deduplica una lista de direcciones.
+      text-diff:
+        en: Compare two lists of addresses side by side.
+        es: Compara dos listas de direcciones lado a lado.
 
   # Generators
   uuid:
@@ -644,6 +1022,16 @@ tools:
       password:
         en: Secret passwords rather than ids.
         de: Geheime Passwörter statt IDs.
+        es: Cadenas y bytes aleatorios para tokens, claves y datos de prueba.
+      unix-time:
+        en: Turn the time part of a v7 UUID into a date.
+        es: Convierte la parte de tiempo de un UUID v7 en una fecha.
+      hash:
+        en: 'A v5 UUID is made with SHA-1, a v3 with MD5: compute those hashes.'
+        es: 'Un UUID v5 se crea con SHA-1 y uno v3 con MD5: calcula esos hashes.'
+      password:
+        en: Secret passwords rather than ids.
+        es: Contraseñas secretas en lugar de identificadores.
   random-string:
     category: generators
     related:
@@ -659,6 +1047,16 @@ tools:
       lorem-ipsum:
         en: Placeholder words and sentences rather than random characters.
         de: Platzhalterwörter und -sätze statt zufälliger Zeichen.
+        es: Contraseñas y frases de contraseña, guardadas solo cifradas.
+      uuid:
+        en: UUIDs and ULIDs rather than random strings.
+        es: UUID y ULID en lugar de cadenas aleatorias.
+      hash:
+        en: Compute an HMAC with the random key.
+        es: Calcula un HMAC con la clave aleatoria.
+      lorem-ipsum:
+        en: Placeholder words and sentences rather than random characters.
+        es: Palabras y frases de relleno en lugar de caracteres aleatorios.
   lorem-ipsum:
     category: generators
     related:
@@ -671,6 +1069,13 @@ tools:
       string-inspector:
         en: Count the words and characters of the text.
         de: Zählen Sie die Wörter und Zeichen des Texts.
+        es: Cadenas aleatorias para datos de prueba.
+      uuid:
+        en: Ids for test records.
+        es: Identificadores para registros de prueba.
+      string-inspector:
+        en: Count the words and characters of the text.
+        es: Cuenta las palabras y los caracteres del texto.
   qr:
     category: generators
     related:
@@ -686,3 +1091,13 @@ tools:
       password:
         en: Generate the Wi-Fi password the code carries.
         de: Erzeugen Sie das WLAN-Passwort, das der Code enthält.
+        es: Convierte la imagen QR a otro formato o tamaño.
+      base64-image:
+        en: Turn the QR image into a data URI.
+        es: Convierte la imagen QR en un data URI.
+      url:
+        en: Percent-encode or split the URL you put in the code.
+        es: Codifica con porcentaje o divide la URL que pones en el código.
+      password:
+        en: Generate the Wi-Fi password the code carries.
+        es: Genera la contraseña Wi-Fi que lleva el código.
