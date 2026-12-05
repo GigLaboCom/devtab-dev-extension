@@ -16,11 +16,16 @@
       "type": "object",
       "additionalProperties": false,
       "description": "What a run holds fixed. What is not named here is the runner's default (UTC, light, English, 1280×800).",
+      "dependentRequired": { "clockStands": ["clock"] },
       "properties": {
         "clock": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
           "description": "The page's time, in UTC (`2026-01-15T10:00:00Z`): the check holds it fixed; a film starts from it and moves it by frames."
+        },
+        "clockStands": {
+          "const": true,
+          "description": "The page's time (Date) stays at `clock` in a film too, as in the check; the film's timers and animations still move by frames. For a tool whose output carries the time it was made (a UUID v7, a ULID): its expectations then hold in the check and the film alike."
         },
         "seed": {
           "type": "integer",

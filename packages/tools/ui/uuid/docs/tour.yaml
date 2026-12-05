@@ -1,11 +1,13 @@
 # The UUID / ULID tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
 # {#step.<tour>.<step>}. The stories are scenarios 2 and 4 (main: a batch of UUID v7, then one of them inspected) and 3
 # (named: UUID v5 and v3 of the RFC 9562 examples A.4 and A.2) of the tool's specification §2. The seed makes the
-# random part repeat, the clock the time part: the identifiers of main are the same on every run.
+# random part repeat, the clock the time part: the identifiers of main are the same on every run. The clock stands in
+# the film too (clockStands): a film moves the page's time by frames, and a UUID v7 made 2.2 s in would carry that.
 version: 1
 tool: uuid
 env:
   clock: '2026-01-15T10:00:00Z'
+  clockStands: true
   seed: 9562
 tours:
   - id: main
