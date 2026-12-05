@@ -6,7 +6,7 @@
  */
 import './terminal.css';
 import { FALLBACK_PALETTE, paletteFor } from './palette';
-import { TERMINAL_TEXT } from './text';
+import { TERMINAL_TEXT, moduleTexts } from './text';
 import { createDebug } from '@extension/logger';
 import { loadTerminalModule } from '@extension/terminal-wasm/host';
 import { startLanguage } from '@src/i18n/boot';
@@ -40,7 +40,7 @@ const language = startLanguage({ area: chrome.storage.local, win: window, root: 
 const options = (palette: TerminalPalette): ModuleOptions => ({
   fontSize: FONT_SIZE_DEFAULT,
   palette,
-  texts: {},
+  texts: moduleTexts(),
   rightButton: 'menu',
   mac: isMac(),
   historyBudgetBytes: HISTORY_BUDGET_BYTES,
@@ -64,6 +64,8 @@ const main = async (): Promise<void> => {
   });
   live.module = module;
   await language;
+  // The words in the page's language, once it is known.
+  module.setOptions({ texts: moduleTexts() });
 };
 
 main().catch(error => debug.error('start the terminal', error));

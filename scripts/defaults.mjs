@@ -1274,4 +1274,62 @@ out.push(
     ],
   ),
 );
+// The terminal's workspace (step 11): the module's constants and its default behaviours.
+const TREE = 'crates/terminal-view/src/workspace/tree.rs';
+const STRIP = 'crates/terminal-view/src/workspace/strip.rs';
+const PRESETS = 'crates/terminal-view/src/workspace/presets.rs';
+const WORKSPACE = 'crates/terminal-view/src/workspace.rs';
+h('Терминал: рабочее место');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      ['Вкладок в рабочем месте (`MAX_TABS`)', `${rustConst(TREE, 'MAX_TABS')}`, `\`${TREE}\``],
+      ['Панелей во всём рабочем месте (`MAX_PANES`)', `${rustConst(TREE, 'MAX_PANES')}`, `\`${TREE}\``],
+      ['Линия между панелями (`DIVIDER_PX`)', `${rustConst(TREE, 'DIVIDER_PX')} px`, `\`${TREE}\``],
+      ['Делитель хватается (`GRAB_PX`)', `на ${rustConst(TREE, 'GRAB_PX')} px по обе стороны`, `\`${TREE}\``],
+      [
+        'Сдвиг делителя клавишей',
+        `${rustConst(TREE, 'RESIZE_STEP_COLUMNS')} колонки по горизонтали, ${rustConst(TREE, 'RESIZE_STEP_ROWS')} строки по вертикали`,
+        `\`${TREE}\``,
+      ],
+      [
+        'Наименьшая панель',
+        `${rustConst(TREE, 'MIN_PANE_COLUMNS')} × ${rustConst(TREE, 'MIN_PANE_ROWS')}: меньше разбить, сдвинуть делитель или разложить нельзя`,
+        `\`${TREE}\``,
+      ],
+      [
+        'Полоса вкладок',
+        `своя (без gpui-kit); высота ${rustConst(STRIP, 'TAB_BAR_PX')} px, вкладка ${rustConst(STRIP, 'TAB_MIN_PX')}…${rustConst(STRIP, 'TAB_MAX_PX')} px поровну, не влезают — прокрутка колесом, показанная вкладка видна`,
+        `\`${STRIP}\`, \`workspace/view.rs\``,
+      ],
+      ['Новая вкладка', 'одна панель, оболочка в домашней папке; встаёт в конец полосы', `\`${TREE}\``],
+      [
+        'Разбиение',
+        'фокусная панель пополам, новая справа или снизу, папка — от панели (`like`)',
+        `\`${TREE}\` (\`HalfLike\`)`,
+      ],
+      [
+        'Закрытие',
+        'без вопроса в модуле; последняя панель закрывает вкладку, активной становится соседняя справа (иначе слева); последняя вкладка — пустое рабочее место',
+        `\`${TREE}\``,
+      ],
+      [
+        'Готовые раскладки',
+        `пять раскладок tmux, главная — фокусная панель, доля ${rustConst(PRESETS, 'LAYOUT_MAIN_RATIO')}; «следующая» — по кругу от последней применённой`,
+        `\`${PRESETS}\` (\`TmuxPresets\`)`,
+      ],
+      [
+        'Заголовок панели и вкладки',
+        'заголовок программы (OSC 0 / 2) → имя программы от компаньона → `shell`; ручное имя вкладки побеждает',
+        `\`${WORKSPACE}\` (\`ProgramFirst\`)`,
+      ],
+      [
+        'Отметки вкладки',
+        'точка — вывод в фоновой вкладке; колокольчик — звонок в фоновой вкладке или в панели без фокуса; показ вкладки снимает обе',
+        `\`${WORKSPACE}\` (\`DotAndBell\`)`,
+      ],
+    ],
+  ),
+);
 process.stdout.write(`${out.join('\n')}\n`);

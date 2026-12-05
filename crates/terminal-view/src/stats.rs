@@ -1,6 +1,6 @@
 //! What `stats()` reports of the frames: how many were painted, what the module's paint took (the mean and the worst)
 //! and the work of the last frame in counts — runs, lines shaped, background rectangles, characters drawn by code,
-//! colours raised for contrast. Counts, for the page and the checks; nothing decides on them.
+//! colours raised for contrast, panes painted. Counts, for the page and the checks; nothing decides on them.
 
 /// The work of one frame, counted, and the grid it painted.
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
@@ -15,6 +15,8 @@ pub struct FrameWork {
     pub rects: u64,
     pub glyphs: u64,
     pub raises: u64,
+    /// Panes painted (the shown tab's).
+    pub panes: u64,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
@@ -55,6 +57,7 @@ impl FrameStats {
                 "rects": work.rects,
                 "glyphs": work.glyphs,
                 "raises": work.raises,
+                "panes": work.panes,
             },
         })
     }
@@ -93,12 +96,14 @@ mod tests {
             rects: 3,
             glyphs: 2,
             raises: 1,
+            panes: 3,
         };
         stats.record(2.0, work);
         let json = stats.json();
         assert_eq!(json["grid"]["columns"], 120);
         assert_eq!(json["grid"]["line"], 16.0);
         assert_eq!(json["lastFrame"]["raises"], 1);
+        assert_eq!(json["lastFrame"]["panes"], 3);
         assert_eq!(json["frames"], 1);
     }
 }

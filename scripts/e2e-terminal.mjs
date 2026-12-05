@@ -6,15 +6,17 @@
 // without a reload (the canvas's background pixel, the answers to the colour queries); the selection's text readable
 // in the light theme (pixels of the screenshot); the cursor's shapes. The page shows no CSP violation and no console
 // error. The frame's paint time and work at 120×40 and 240×70 under a synthetic full-screen program, with and without
-// the whole screen selected, go into the report (`report.terminal.frames`) — measurements, not checks.
+// the whole screen selected, go into the report (`report.terminal.frames`) — measurements, not checks. Then the
+// workspace (`runWorkspaceChecks`): tabs, tiles, the ready-made layouts, a divider dragged, the strip's buttons, the
+// line of an ended session, the mark of a background tab, the frame with 1 and 6 panes.
 //
 // The module is reached as the page reached it, without a hook of ours in the build: its JS is a chunk of its own
 // (packages/terminal-wasm/lib/host.ts imports it lazily), found as scripts/validate-build.sh finds it — from the page's
 // script through the chunks it imports, by its marks (`__wbindgen` with `pane_feed`) — and imported again in the page:
 // the same module, already started. (Chrome records no resource timing for an extension's own files.) Screenshots
-// are decoded here (zlib) to read pixels. Screenshots: terminal-01-ready.png … terminal-09-cursor-underline.png.
+// are decoded here (zlib) to read pixels. Screenshots: terminal-01-ready.png … terminal-15-six-panes.png.
 
-/* global document, addEventListener, chrome, requestAnimationFrame -- page.evaluate callbacks run in the pages */
+/* global document, addEventListener, chrome, requestAnimationFrame, PointerEvent, devicePixelRatio -- page.evaluate callbacks run in the pages */
 
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -42,6 +44,8 @@ const SHEET = [
   '中文 😀 Latin abc 123',
 ];
 const ESC = '\x1b';
+/** The tab strip over the panes (crates/terminal-view/src/workspace/strip.rs `TAB_BAR_PX`), CSS pixels. */
+const TAB_BAR_PX = 30;
 
 const hex = colour => [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16));
 const luminance = rgb => {
@@ -305,10 +309,10 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
     const viewport = page.viewportSize();
     const fits = {
       columns: Math.floor((viewport.width - 8) / first.grid.cell),
-      lines: Math.floor((viewport.height - 8) / first.grid.line),
+      lines: Math.floor((viewport.height - TAB_BAR_PX - 8) / first.grid.line),
     };
     check(
-      'the grid fills the canvas: (size − 2 × 4 px padding) / cell, the cell in whole device pixels',
+      'the grid fills the canvas under the tab strip: (size − 2 × 4 px padding) / cell, the cell in whole device pixels',
       first.grid.columns === fits.columns &&
         first.grid.lines === fits.lines &&
         Number.isInteger(first.grid.cell) &&
@@ -413,11 +417,12 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
     image = await shot();
     const { grid } = await stats();
     const selection = hex(PALETTES['default-light'].selection);
-    const background = image.at(4 + Math.round(4.5 * grid.cell), 4 + Math.round(grid.line / 2));
+    const top = TAB_BAR_PX + 4;
+    const background = image.at(4 + Math.round(4.5 * grid.cell), top + Math.round(grid.line / 2));
     const ratios = samples.map((_, index) => {
       let best = 0;
       for (let x = Math.floor(4 + index * 5 * grid.cell); x < 4 + (index * 5 + 4) * grid.cell; x++)
-        for (let y = 4; y < 4 + grid.line; y++) best = Math.max(best, contrast(image.at(x, y), background));
+        for (let y = top; y < top + grid.line; y++) best = Math.max(best, contrast(image.at(x, y), background));
       return +best.toFixed(2);
     });
     terminal.selection = { background, ratios };
@@ -428,7 +433,7 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
     );
     await setTheme('light', 'solarized-light', 'tokyo-night');
     const solarized = hex(PALETTES['solarized-light'].selection);
-    await waitForPixels(img => near(img.at(4 + Math.round(4.5 * grid.cell), 6), solarized));
+    await waitForPixels(img => near(img.at(4 + Math.round(4.5 * grid.cell), TAB_BAR_PX + 6), solarized));
     await shoot(page, 'terminal-06-selection-solarized-light.png');
     await setTheme('light', 'default-light', 'tokyo-night');
     await waitForPixels(img => near(corner(img), light));
@@ -447,7 +452,7 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
     // whole screen in one synchronized update, truecolor in every run, bold every fourth, a spinner line).
     const measure = async (columns, lines, selectAll) => {
       const width = Math.ceil(8 + columns * grid.cell) + 1;
-      const height = Math.ceil(8 + lines * grid.line) + 1;
+      const height = TAB_BAR_PX + Math.ceil(8 + lines * grid.line) + 1;
       await page.setViewportSize({ width, height });
       for (let turn = 0; turn < FRAMES_AT_MOST / 10; turn++) {
         const now = (await stats()).grid;
@@ -471,10 +476,301 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
       measured.map(m => `${m.grid}${m.selectAll ? ' selected' : ''}: ${m.frames} frames`).join('; '),
     );
 
+    await runWorkspaceChecks({ page, check, shoot, terminal, frames, shot, setTheme, waitForPixels });
+
     const csp = await page.evaluate(() => globalThis.__cspViolations);
     check('no CSP violation on the terminal page', csp.length === 0, csp.join(' | '));
     check('no console error on the terminal page', errors.length === 0, errors.join(' | '));
   } finally {
     await page.close();
   }
+};
+
+// ---- The workspace (step 11): tabs, tiles, ready-made layouts, the strip's buttons, a divider, the line of an ended
+// session, the marks of a background tab. Driven through `act` and synthetic pointer events on the canvas (no input of
+// the machine); what the module sent is read from `stats().events`. Screenshots terminal-10-… to terminal-16-….
+
+/** The synthetic frame of `measureInPage`, in several panes at once: each pane's own grid, every frame. */
+const measurePanesInPage = async ({ grids, count }) => {
+  const m = globalThis.__term;
+  const E = '\x1b';
+  const frame = (columns, lines, tick) => {
+    let out = `${E}[?2026h${E}[H`;
+    for (let line = 0; line < lines; line += 1) {
+      const r = (line * 5 + tick) % 256;
+      out += `${E}[38;2;${r};120;200m${'lorem ipsum dolor sit amet '.repeat(Math.ceil(columns / 27)).slice(0, columns)}`;
+      out += `${E}[0m${line === lines - 1 ? '' : '\r\n'}`;
+    }
+    return `${out}${E}[?2026l`;
+  };
+  await new Promise(r => requestAnimationFrame(r));
+  const before = JSON.parse(m.stats());
+  for (let tick = 0; tick < count; tick++) {
+    for (const [pane, grid] of Object.entries(grids))
+      m.pane_feed(+pane, new TextEncoder().encode(frame(grid.columns, grid.lines, tick)), performance.now());
+    await new Promise(r => requestAnimationFrame(r));
+  }
+  const after = JSON.parse(m.stats());
+  const painted = after.frames - before.frames;
+  const paintMs = (after.paintMsMean * after.frames - before.paintMsMean * before.frames) / Math.max(1, painted);
+  return {
+    panes: after.lastFrame.panes,
+    frames: painted,
+    paintMsMean: +paintMs.toFixed(2),
+    lastFrame: after.lastFrame,
+  };
+};
+
+const runWorkspaceChecks = async ({ page, check, shoot, terminal, frames, shot, setTheme, waitForPixels }) => {
+  const workspace = {};
+  terminal.workspace = workspace;
+  const act = action => page.evaluate(a => JSON.parse(globalThis.__term.act(JSON.stringify(a))), action);
+  const state = () => page.evaluate(() => JSON.parse(globalThis.__term.state()));
+  const log = () => page.evaluate(() => JSON.parse(globalThis.__term.stats()).events);
+  const total = events => Object.values(events.counts).reduce((sum, n) => sum + n, 0);
+  /** Runs `step`; its result and the events the module sent meanwhile. */
+  const during = async step => {
+    const before = total(await log());
+    const result = await step();
+    const after = await log();
+    const sent = total(after) - before;
+    return { result, events: after.recent.slice(Math.max(0, after.recent.length - sent)) };
+  };
+  const named = (events, name) => events.filter(event => event.name === name);
+  const feed = (pane, text) =>
+    page.evaluate(
+      ([p, t]) => globalThis.__term.pane_feed(p, new TextEncoder().encode(t), performance.now()),
+      [pane, text],
+    );
+  /** Each pane's grid as a program asks it (XTWINOPS 18). */
+  const sizes = panes =>
+    page.evaluate(
+      list =>
+        Object.fromEntries(
+          list.map(pane => {
+            const m = globalThis.__term;
+            m.pane_take_replies(pane);
+            m.pane_feed(pane, new TextEncoder().encode('\x1b[18t'), performance.now());
+            const [, lines, columns] = /\[8;(\d+);(\d+)t/.exec(String.fromCharCode(...m.pane_take_replies(pane))) ?? [];
+            return [pane, { columns: +columns, lines: +lines }];
+          }),
+        ),
+      panes,
+    );
+  /** Pointer events on the canvas, dispatched in one go (a double click is two presses in the same turn). */
+  const pointer = steps =>
+    page.evaluate(list => {
+      const canvas = document.querySelector('canvas');
+      const box = canvas.getBoundingClientRect();
+      for (const [type, x, y, buttons] of list)
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            clientX: box.left + x,
+            clientY: box.top + y,
+            button: 0,
+            buttons,
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+          }),
+        );
+    }, steps);
+  const click = (x, y) =>
+    pointer([
+      ['pointerdown', x, y, 1],
+      ['pointerup', x, y, 0],
+    ]);
+  const viewport = page.viewportSize();
+  const scale = await page.evaluate(() => devicePixelRatio);
+  /** The strip's geometry (strip.rs): tabs of equal width within 80…220 px, `+` after them, a 30 px square. */
+  const tabWidth = count =>
+    Math.floor(Math.min(220, Math.max(80, (viewport.width - TAB_BAR_PX) / count)) * scale) / scale;
+  const plusX = count => Math.min(count * tabWidth(count), viewport.width - TAB_BAR_PX);
+  const tabOf = (current, index) => current.tabs[index];
+
+  // Tabs and tiles: two new tabs, the third split right and down; then a 2 × 2.
+  await act({ action: 'newTab' });
+  await act({ action: 'newTab' });
+  await act({ action: 'split', direction: 'right' });
+  await act({ action: 'split', direction: 'down' });
+  let now = await state();
+  check(
+    'workspace: newTab × 2, split right, split down — 3 tabs, the third of 3 panes',
+    now.tabs.length === 3 && now.tabs[2].panes.length === 3 && now.activeTab === 2,
+    JSON.stringify(now.tabs.map(tab => tab.panes)),
+  );
+  await act({ action: 'focusPane', pane: now.tabs[2].panes[0] });
+  await act({ action: 'split', direction: 'down' });
+  now = await state();
+  const tiles = now.tabs[2].panes;
+  for (const [index, pane] of tiles.entries())
+    await feed(pane, `\x1b[2J\x1b[H\x1b[1;3${index + 1}mpane ${pane}\x1b[0m\r\n$ ls\r\nsrc  docs  README.md\r\n`);
+  await frames(3);
+  await shoot(page, 'terminal-10-tiles-2x2-light.png');
+  const dark = hex(PALETTES['tokyo-night'].background);
+  const light = hex(PALETTES['default-light'].background);
+  const corner = image => image.at(image.width - 2, image.height - 2);
+  await setTheme('dark', 'default-light', 'tokyo-night');
+  await waitForPixels(image => near(corner(image), dark));
+  await shoot(page, 'terminal-10-tiles-2x2-dark.png');
+  await setTheme('light', 'default-light', 'tokyo-night');
+  await waitForPixels(image => near(corner(image), light));
+  check('workspace: a 2 × 2 of four panes in one tab', tiles.length === 4, JSON.stringify(tiles));
+
+  // The ready-made layouts over the same four panes.
+  const layouts = [];
+  for (const preset of ['main-vertical', 'main-horizontal', 'even-horizontal', 'even-vertical', 'tiled']) {
+    const before = await sizes(tiles);
+    const { result, events } = await during(() => act({ action: 'layout', preset }));
+    const after = await sizes(tiles);
+    const changed = tiles.filter(pane => JSON.stringify(before[pane]) !== JSON.stringify(after[pane])).sort();
+    const resized = [...new Set(named(events, 'pane-resize').map(event => event.detail.pane))].sort();
+    const panes = (await state()).tabs[2].panes;
+    layouts.push({ preset, applied: result.applied, changed, resized, panes });
+    await frames(3);
+    await shoot(page, `terminal-11-layout-${preset}.png`);
+  }
+  workspace.layouts = layouts;
+  check(
+    'workspace: each of the 5 layouts applies to the same panes; pane-resize came for exactly the panes whose grid changed',
+    layouts.every(
+      one =>
+        one.applied === true &&
+        one.changed.length > 0 &&
+        JSON.stringify(one.changed) === JSON.stringify(one.resized) &&
+        JSON.stringify([...one.panes].sort()) === JSON.stringify([...tiles].sort()),
+    ),
+    layouts.map(one => `${one.preset}: ${one.applied} ${one.changed.join(',')} / ${one.resized.join(',')}`).join('; '),
+  );
+
+  // A divider dragged 320 px to the right.
+  await act({ action: 'newTab' });
+  await act({ action: 'split', direction: 'right' });
+  now = await state();
+  const [left] = now.tabs[now.activeTab].panes;
+  const { grid } = JSON.parse(await page.evaluate(() => globalThis.__term.stats()));
+  await frames(2);
+  const divider = Math.round((viewport.width - 1) * 0.5 * scale) / scale;
+  const y = TAB_BAR_PX + 200;
+  const from = await sizes([left]);
+  const dragged = await during(async () => {
+    const steps = [['pointerdown', divider + 1, y, 1]];
+    for (let step = 1; step <= 16; step++) steps.push(['pointermove', divider + 1 + step * 20, y, 1]);
+    steps.push(['pointerup', divider + 321, y, 0]);
+    await pointer(steps);
+  });
+  const to = await sizes([left]);
+  const grew = to[left].columns - from[left].columns;
+  workspace.drag = {
+    from: from[left],
+    to: to[left],
+    cell: grid.cell,
+    resizes: named(dragged.events, 'pane-resize').length,
+  };
+  check(
+    'workspace: a divider dragged 320 px — pane-resize came and the left pane grew by floor(320 / cell) ± 1 columns',
+    named(dragged.events, 'pane-resize').some(event => event.detail.pane === left) &&
+      Math.abs(grew - Math.floor(320 / grid.cell)) <= 1,
+    `${from[left].columns} → ${to[left].columns} columns (cell ${grid.cell} px), ${workspace.drag.resizes} pane-resize`,
+  );
+  await frames(2);
+  await shoot(page, 'terminal-12-divider-dragged.png');
+
+  // The strip's buttons: +, the × of the first tab, a double click on the second.
+  now = await state();
+  let count = now.tabs.length;
+  const plus = await during(() => click(plusX(count) + TAB_BAR_PX / 2, TAB_BAR_PX / 2));
+  const afterPlus = await state();
+  check(
+    'workspace: the strip’s + opens a tab (pane-opened)',
+    named(plus.events, 'pane-opened').length === 1 && afterPlus.tabs.length === count + 1,
+    JSON.stringify(named(plus.events, 'pane-opened')),
+  );
+  count += 1;
+  const width = tabWidth(count);
+  const closing = await during(() => click(width - 12, TAB_BAR_PX / 2));
+  const request = named(closing.events, 'tab-close-request');
+  check(
+    'workspace: the × of a tab asks the page (tab-close-request) and closes nothing itself',
+    request.length === 1 && request[0].detail.tab === tabOf(afterPlus, 0).tab && (await state()).tabs.length === count,
+    JSON.stringify(request),
+  );
+  const renaming = await during(() =>
+    pointer([
+      ['pointerdown', width + 20, TAB_BAR_PX / 2, 1],
+      ['pointerup', width + 20, TAB_BAR_PX / 2, 0],
+      ['pointerdown', width + 20, TAB_BAR_PX / 2, 1],
+      ['pointerup', width + 20, TAB_BAR_PX / 2, 0],
+    ]),
+  );
+  const rename = named(renaming.events, 'tab-rename-request')[0]?.detail;
+  workspace.rename = rename;
+  check(
+    'workspace: a double click on a tab asks for its name (tab-rename-request) with its place inside the strip',
+    rename?.tab === tabOf(afterPlus, 1).tab &&
+      rename.y >= 0 &&
+      rename.y < TAB_BAR_PX &&
+      rename.x === width &&
+      rename.width === width &&
+      rename.x + rename.width <= viewport.width,
+    JSON.stringify(rename),
+  );
+
+  // The line of an ended session, and a click on it.
+  now = await state();
+  const ended = now.focusedPane;
+  await page.evaluate(pane => globalThis.__term.pane_ended(pane, JSON.stringify({ kind: 'exit', code: 3 })), ended);
+  await frames(3);
+  await shoot(page, 'terminal-13-ended-exit.png');
+  const restart = await during(() => click(120, viewport.height - 6));
+  check(
+    'workspace: pane_ended(exit, code 3) draws its line; a click on it asks for a new shell (pane-restart)',
+    named(restart.events, 'pane-restart').some(event => event.detail.pane === ended),
+    JSON.stringify(named(restart.events, 'pane-restart')),
+  );
+  await page.evaluate(pane => globalThis.__term.pane_ended(pane, null), ended);
+
+  // Output in a background tab: its dot on the strip.
+  await feed(tabOf(now, 0).panes[0], 'background output\r\n');
+  now = await state();
+  await frames(3);
+  const strip = await shot();
+  // The strip alone: a target whose screenshot is clipped to it.
+  const stripOnly = { x: 0, y: 0, width: viewport.width, height: TAB_BAR_PX };
+  await shoot(
+    { screenshot: options => page.screenshot({ ...options, clip: stripOnly }) },
+    'terminal-14-strip-activity.png',
+  );
+  const accent = hex(PALETTES['default-light'].accent);
+  const dot = strip.at(Math.round((10 + 3) * scale), Math.round((TAB_BAR_PX / 2) * scale));
+  check(
+    'workspace: output in a background tab marks it — the dot in the accent colour before its title',
+    now.tabs[0].activity === true && now.tabs[now.activeTab].activity === false && near(dot, accent, 6),
+    `activity ${now.tabs.map(tab => tab.activity).join(',')}; pixel rgb(${dot.join(', ')}) vs accent rgb(${accent.join(', ')})`,
+  );
+
+  // The frame's cost on one canvas: one pane, then six (a measurement).
+  await act({ action: 'newTab' });
+  now = await state();
+  const lone = now.tabs[now.activeTab].panes;
+  const one = await page.evaluate(measurePanesInPage, { grids: await sizes(lone), count: 30 });
+  for (let split = 0; split < 5; split++) await act({ action: 'split', direction: split % 2 ? 'down' : 'right' });
+  await act({ action: 'layout', preset: 'tiled' });
+  now = await state();
+  const six = now.tabs[now.activeTab].panes;
+  await frames(2);
+  const many = await page.evaluate(measurePanesInPage, { grids: await sizes(six), count: 30 });
+  await shoot(page, 'terminal-15-six-panes.png');
+  workspace.frameCost = [one, many];
+  console.log(
+    `  frame cost: 1 pane ${one.paintMsMean} ms (${one.frames} frames), 6 panes ${many.paintMsMean} ms (${many.frames} frames)`,
+  );
+  check(
+    'workspace: one canvas painted with 1 and with 6 panes (the paint time in the report)',
+    one.panes === 1 && many.panes === 6 && one.frames > 0 && many.frames > 0,
+    `1 pane ${one.paintMsMean} ms, 6 panes ${many.paintMsMean} ms`,
+  );
 };
