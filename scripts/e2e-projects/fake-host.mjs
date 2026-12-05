@@ -37,15 +37,29 @@
 //   down-until     written by `stop`: until when the companion is down (ms since the epoch)
 //   terminal-position  the terminal's position once it was moved (by the page or a command): a host started later
 //                  starts in it, as the companion keeps its position in a file
+//   terminal-sessions.json  the terminal's sessions and their kept output, written as the host exits and read by the
+//                  host started next: the sessions live in the companion, not in the relay Chrome starts (a lost port
+//                  leaves them running). Not written when mode.json changed while the host ran (a new mode starts
+//                  afresh); `terminalRestart` leaves none
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
 //                  commit, a rollback, a save — a text by its length —, of adding a project, of a push and of
 //                  `log.write` — the records the page sent —, of `scratch.write` (a text by its length), `scratch.read`,
 //                  `scratch.rename`, `completion.names`, `completion.paths`, `symbols.find` and `symbols.outline`;
 //                  `install` of a `hello`), each call held
-//                  and released, the terminal's acknowledgements and inputs (by their length, never the text) and
-//                  each move of its position (before and after), stdin's end, exit
+//                  and released, the parameters of `terminal.attach` and `terminal.end`, the terminal's
+//                  acknowledgements and inputs (by their length, never the text) and each move of its position (before
+//                  and after), stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
-import { appendFileSync, existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCompanion } from './companion.mjs';
@@ -57,7 +71,12 @@ const VECTORS = resolve(HERE, '../../extension/src/projects/api/companion-api-v1
 
 const log = record =>
   appendFileSync(join(DIR, 'log.jsonl'), `${JSON.stringify({ at: Date.now(), pid: process.pid, ...record })}\n`);
-const options = existsSync(join(DIR, 'mode.json')) ? JSON.parse(readFileSync(join(DIR, 'mode.json'), 'utf8')) : {};
+const MODE_FILE = join(DIR, 'mode.json');
+/** The mode as this host read it: the sessions are kept for the next host only while it is the same. */
+const modeSeen = () =>
+  existsSync(MODE_FILE) ? `${statSync(MODE_FILE).mtimeMs}:${readFileSync(MODE_FILE, 'utf8')}` : '';
+const modeAtStart = modeSeen();
+const options = existsSync(MODE_FILE) ? JSON.parse(readFileSync(MODE_FILE, 'utf8')) : {};
 const vectors = Object.fromEntries(
   readdirSync(VECTORS)
     .filter(f => f.endsWith('.json'))
@@ -65,10 +84,13 @@ const vectors = Object.fromEntries(
 );
 const POSITION_FILE = join(DIR, 'terminal-position');
 const keptPosition = existsSync(POSITION_FILE) ? readFileSync(POSITION_FILE, 'utf8').trim() : null;
+const SESSIONS_FILE = join(DIR, 'terminal-sessions.json');
+const keptSessions = existsSync(SESSIONS_FILE) ? JSON.parse(readFileSync(SESSIONS_FILE, 'utf8')) : null;
 const companion = createCompanion({
   vectors,
   ...options,
   ...(keptPosition && options.terminal !== false && { terminal: keptPosition }),
+  ...(keptSessions && options.terminal !== false && { terminalKept: keptSessions }),
   note: record => {
     log(record);
     if (record.event === 'terminal-position') writeFileSync(POSITION_FILE, String(record.after));
@@ -83,7 +105,14 @@ const send = frame => {
   process.stdout.write(Buffer.concat([head, body]));
   if (frame.type === 'chunk') log({ event: 'out', type: 'chunk', id: frame.id, seq: frame.seq, bytes: body.length });
 };
+/** The sessions left for the host started next — none when the mode changed meanwhile. */
+const keepSessions = () => {
+  if (options.terminal !== false && modeSeen() === modeAtStart)
+    writeFileSync(SESSIONS_FILE, JSON.stringify(companion.terminal.keep()));
+  else rmSync(SESSIONS_FILE, { force: true });
+};
 const quit = code => {
+  keepSessions();
   log({ event: 'exit', code });
   process.stdout.write('', () => process.exit(code));
 };
@@ -146,6 +175,8 @@ process.stdin.on('data', data => {
       'git.createBranch',
       'git.renameBranch',
       'git.deleteBranch',
+      'terminal.attach',
+      'terminal.end',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};

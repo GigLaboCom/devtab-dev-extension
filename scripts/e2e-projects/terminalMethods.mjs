@@ -25,7 +25,12 @@
 // the person's side, a restart, a session of the person (`devtab run`), a program's output and its exit — is what the
 // object returns besides `methods`.
 //
-//   terminalMethods({ error, now, position, peerKnown, limits, shell, projectOf, checkPath, isFolder, changed, note })
+//   terminalMethods({ error, now, position, peerKnown, limits, shell, projectOf, checkPath, isFolder, changed, note,
+//                     kept })
+//
+// The sessions live in the companion, not in the relay Chrome starts: `keep()` gives them as data (each session's
+// record and its kept output) and `kept` starts with them, so a fake host started after another one went (the port
+// lost, `exit`) finds the sessions the other left, as the companion's relay does. `restart()` ends them all.
 //
 // `changed()` is called after each change `terminal.changed` tells (the companion sends it to every connection);
 // `note(record)` gets what the fake host writes to its log: each acknowledgement and each input by its length, never the
@@ -133,6 +138,7 @@ export const terminalMethods = ({
   isFolder = () => true,
   changed = () => undefined,
   note = () => undefined,
+  kept = null,
 }) => {
   const limit = name => limits[name] ?? TERMINAL_LIMITS[name];
   let position = startPosition;
@@ -345,6 +351,30 @@ export const terminalMethods = ({
     write(session, all);
     if (exit !== null && stop(session, 'exited', exit)) changed();
   };
+
+  // The sessions a host before this one left (`keep()`), with their kept output.
+  if (kept && Array.isArray(kept.sessions)) {
+    made = Number.isSafeInteger(kept.made) ? kept.made : 0;
+    for (const k of kept.sessions) {
+      const bytes = fromBase64(k.data) ?? new Uint8Array();
+      sessions.set(k.id, {
+        id: k.id,
+        origin: k.origin,
+        state: k.state,
+        code: k.code,
+        title: k.title,
+        columns: k.columns,
+        rows: k.rows,
+        startedMs: k.startedMs,
+        busy: k.busy,
+        chunks: bytes.length ? [{ offset: k.start, bytes }] : [],
+        start: k.start,
+        end: k.start + bytes.length,
+        line: k.line,
+        attachments: new Set(),
+      });
+    }
+  }
 
   const newSession = (origin, title, columns, rows) => {
     const session = {
@@ -566,6 +596,24 @@ export const terminalMethods = ({
     sessions,
     /** The person moves the position (`devtab terminal`, the menu bar). */
     setPosition: next => setPosition(next, 'terminal'),
+    /** The sessions as data, for the host started next (`kept`). */
+    keep: () => ({
+      made,
+      sessions: [...sessions.values()].map(s => ({
+        id: s.id,
+        origin: s.origin,
+        state: s.state,
+        code: s.code,
+        title: s.title,
+        columns: s.columns,
+        rows: s.rows,
+        startedMs: s.startedMs,
+        busy: s.busy,
+        start: s.start,
+        line: s.line,
+        data: toBase64(read(s, s.start, s.end - s.start)),
+      })),
+    }),
     /** The companion started again: every session is gone with its process; its streams end with the connection. */
     restart() {
       for (const a of attachments.values()) a.session.attachments.delete(a);

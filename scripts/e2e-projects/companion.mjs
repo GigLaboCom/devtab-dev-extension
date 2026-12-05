@@ -385,6 +385,8 @@ export const createCompanion = ({
   terminalLimits = {},
   terminalPeerKnown = true,
   terminalShell = 'echo',
+  // The sessions a scripted companion before this one left (its terminal's `keep()`).
+  terminalKept = null,
   note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -2044,6 +2046,7 @@ export const createCompanion = ({
     isFolder: (id, path) => [...projectOf(id).files.keys()].some(f => f.startsWith(`${path}/`)),
     changed: terminalChanged,
     note,
+    kept: terminalKept,
   });
   Object.assign(methods, terminalModel.methods);
 

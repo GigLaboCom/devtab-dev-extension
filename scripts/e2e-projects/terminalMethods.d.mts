@@ -23,6 +23,8 @@ export interface ScriptedTerminal {
   sessions: Map<string, { id: string; origin: 'page' | 'person'; state: 'running' | 'exited'; busy: boolean }>;
   setPosition(position: TerminalPosition): { changed: boolean; ended: number };
   restart(): void;
+  /** The sessions as data, for a scripted companion started next (`kept`). */
+  keep(): { made: number; sessions: unknown[] };
   personSession(spec?: { title?: string; text?: string; columns?: number; rows?: number }): string;
   output(session: string, text: string): void;
   exit(session: string, code?: number): void;
@@ -38,5 +40,6 @@ export declare const terminalMethods: (options: {
   checkPath?: (path: string) => void;
   isFolder?: (project: string, path: string) => boolean;
   changed?: () => void;
+  kept?: { made: number; sessions: unknown[] } | null;
   note?: (record: Record<string, unknown>) => void;
 }) => ScriptedTerminal;
