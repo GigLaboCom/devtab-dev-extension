@@ -14,7 +14,9 @@
 //   between two frames the page is given turns (the clock standing) to finish what does not need the clock. An
 //   expectation not reached fails the capture, naming the step.
 // - Nothing is put into the product's page: the pointer, the outline and the captions are drawn by the composition from
-//   the boxes recorded here (cues.json). A frame equal to an earlier one is written once (frames are named by hash).
+//   the boxes recorded here (cues.json). The boxes of a step's target and focus are taken with every frame (`track`):
+//   a part the action moves is followed by the outline and the pointer. A frame equal to an earlier one is written once
+//   (frames are named by hash).
 //
 // Before a step's action come its lead frames — the pointer's way to the target, the outline appearing; a target out of
 // view is first scrolled to, smoothly, as a person would.
@@ -42,6 +44,32 @@ const HANG_FRAMES = 300;
 const SHOT_TRIES = 6;
 /** Characters a second of `type`. */
 const TYPING = 13;
+
+/** What elementBox says of an element no longer in the page. */
+const DETACHED = 'detached';
+/**
+ * An element's box as a person sees the control (runs in the page): a check box, a radio button or a switch with its
+ * labels; null when it has no size, DETACHED when it is not in the page. Rounded to 1/100 px.
+ */
+const elementBox = el => {
+  if (!el.isConnected) return 'detached';
+  const toggle = /^(checkbox|radio|switch)$/.test(el.getAttribute('role') ?? el.type ?? '');
+  const labels = toggle
+    ? [...(el.labels ?? []), ...(el.id ? document.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`) : [])]
+    : [];
+  const parts = [el, ...new Set(labels)];
+  const rects = parts.map(p => p.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+  if (rects.length === 0) return null;
+  const x = Math.min(...rects.map(r => r.left));
+  const y = Math.min(...rects.map(r => r.top));
+  const round = v => Math.round(v * 100) / 100;
+  return {
+    x: round(x),
+    y: round(y),
+    width: round(Math.max(...rects.map(r => r.right)) - x),
+    height: round(Math.max(...rects.map(r => r.bottom)) - y),
+  };
+};
 
 const bcp47 = code => code.replace(/_/g, '-');
 const ms = (n, fps) => Math.round((n * 1000) / fps);
@@ -123,9 +151,35 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
       }
       return { png, name };
     };
+    // The parts the composition draws round (the step's target and focus): their boxes are taken with every frame, so
+    // the outline goes where the part is in that very picture — a part the action moves (a row of options appearing
+    // above a field, a preview pushing a button up) is followed, a part gone is let go. A box is taken before and after
+    // the picture: when they differ (the page moved between), the picture and the box are taken again.
+    let watched = [];
+    const measure = async () => {
+      const boxes = [];
+      for (const w of watched) boxes.push(await boxNow(w));
+      return boxes;
+    };
+    const unwatch = async () => {
+      await Promise.all(watched.map(w => w.handle?.dispose()));
+      watched = [];
+    };
     const frame = async () => {
       await page.clock.runFor(ms(f + 1, fps) - ms(f, fps));
-      const { png, name } = await picture();
+      let boxes = await measure();
+      let { png, name } = await picture();
+      for (let tries = 0; watched.length && tries < SHOT_TRIES; tries++) {
+        const again = await measure();
+        if (JSON.stringify(again) === JSON.stringify(boxes)) break;
+        boxes = again;
+        ({ png, name } = await picture());
+        retaken++;
+      }
+      watched.forEach((w, i) => {
+        const last = w.track.at(-1);
+        if (!last || JSON.stringify(last.box) !== JSON.stringify(boxes[i])) w.track.push({ f, box: boxes[i] });
+      });
       if (!written.has(name)) {
         writeFileSync(join(out, 'frames', name), png);
         written.add(name);
@@ -137,25 +191,37 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
     const framesFor = async n => {
       for (let i = 0; i < n; i++) await frame();
     };
-    /** A part's box; a check box or a radio button with its label (what a person sees as the control). */
-    const boxOf = locator =>
-      locator.evaluate(el => {
-        const toggle = /^(checkbox|radio|switch)$/.test(el.getAttribute('role') ?? el.type ?? '');
-        const labels = toggle
-          ? [...(el.labels ?? []), ...(el.id ? document.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`) : [])]
-          : [];
-        const parts = [el, ...new Set(labels)];
-        const rects = parts.map(p => p.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
-        if (rects.length === 0) return null;
-        const x = Math.min(...rects.map(r => r.left));
-        const y = Math.min(...rects.map(r => r.top));
-        return {
-          x,
-          y,
-          width: Math.max(...rects.map(r => r.right)) - x,
-          height: Math.max(...rects.map(r => r.bottom)) - y,
-        };
-      });
+    /**
+     * A part's box; a check box or a radio button with its label (what a person sees as the control). Does not wait:
+     * null unless exactly one element matches and it has a size. Rounded to 1/100 px (the record stays small).
+     */
+    const boxOf = async locator => {
+      const handles = await locator.elementHandles();
+      const box = handles.length === 1 ? await handles[0].evaluate(elementBox) : null;
+      await Promise.all(handles.map(h => h.dispose()));
+      return box === DETACHED ? null : box;
+    };
+    /**
+     * A watched part's box now: the element it was found as, while that element is in the page — a button whose name
+     * changes («Copy» → «Copied») is still the same part; when it is gone from the page, the element its words find now
+     * (the page drew it anew), or null.
+     */
+    const boxNow = async w => {
+      if (w.handle) {
+        const box = await w.handle.evaluate(elementBox);
+        if (box !== DETACHED) return box;
+        await w.handle.dispose();
+        w.handle = null;
+      }
+      const handles = await w.locator.elementHandles();
+      if (handles.length !== 1) {
+        await Promise.all(handles.map(h => h.dispose()));
+        return null;
+      }
+      w.handle = handles[0];
+      const box = await w.handle.evaluate(elementBox);
+      return box === DETACHED ? null : box;
+    };
     const layout = () =>
       page.evaluate(() => {
         const rect = el => {
@@ -236,10 +302,18 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
       };
       record.lead = f;
       let target = null;
+      record.track = {};
+      await unwatch();
+      const watch = (kind, locator) => {
+        record.track[kind] = [];
+        watched.push({ locator, track: record.track[kind] });
+      };
+      if (step.focus) watch('focus', locate(page, step.focus, words));
       if (step.at) {
         target = locate(page, step.at, words);
         const found = await until(page, () => single(target));
         if (!found.ok) throw new Error(`step ${step.id}: target ${JSON.stringify(step.at)}: ${found.got}`);
+        watch('target', target);
         await scrollTo(target);
         record.target = await boxOf(target);
       }
@@ -256,11 +330,13 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
             : LEAD.pointer;
       await framesFor(Math.max(0, lead - (f - record.lead)));
       record.act = f;
+      // The action goes where the target is now: it may have moved during the lead.
+      if (target) record.target = (await boxOf(target)) ?? record.target;
       const text = step.fixture ? fixtureText(tours.fixtures[step.fixture]) : step.text;
       if (step.do === 'paste' || step.do === 'type' || step.do === 'clear') {
         const point = pointAt(record.target, 'field');
         await page.mouse.click(point.x, point.y);
-        clicks.push({ f, ...point });
+        clicks.push({ f, ...point, follows: true });
         if (step.do === 'paste') await target.fill(text);
         else if (step.do === 'clear') await target.fill('');
         else {
@@ -275,16 +351,17 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
         const point = pointAt(record.target, 'button');
         if (step.do === 'click') await page.mouse.click(point.x, point.y);
         else await page.mouse.move(point.x, point.y);
-        clicks.push({ f, ...point, ...(step.do === 'hover' ? { hover: true } : {}) });
+        clicks.push({ f, ...point, follows: true, ...(step.do === 'hover' ? { hover: true } : {}) });
       } else if (step.do === 'choose') {
         const point = pointAt(record.target, 'button');
         await page.mouse.click(point.x, point.y);
-        clicks.push({ f, ...point });
+        clicks.push({ f, ...point, follows: true });
         const option = locate(page, step.option, words);
         const found = await until(page, () => single(option));
         if (!found.ok) throw new Error(`step ${step.id}: option ${JSON.stringify(step.option)}: ${found.got}`);
         await framesFor(LEAD.pointer - 6);
         const box = await boxOf(option);
+        if (!box) throw new Error(`step ${step.id}: option ${JSON.stringify(step.option)}: gone before its click`);
         const second = pointAt(box, 'button');
         await page.mouse.click(second.x, second.y);
         clicks.push({ f, ...second });
@@ -293,7 +370,7 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
       } else if (step.do === 'file') {
         const point = pointAt(record.target, 'button');
         const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.mouse.click(point.x, point.y)]);
-        clicks.push({ f, ...point });
+        clicks.push({ f, ...point, follows: true });
         await chooser.setFiles(join(docsDir(root, id), 'fixtures', step.fixture));
       }
       if (step.do !== 'hold') await frame();
@@ -315,6 +392,7 @@ export const captureTour = async ({ chromium, dist, root, id, code, tours, tour,
       Object.assign(record, await layout());
       record.clicks = clicks;
       await framesFor(Math.round(((step.hold ?? 0) * fps) / 1000));
+      await unwatch();
       record.end = f;
       if (step.shot) record.shotFrame = record.end - 1;
       steps.push(record);

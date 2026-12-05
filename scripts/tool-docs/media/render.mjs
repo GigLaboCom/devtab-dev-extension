@@ -14,9 +14,11 @@
 //   <out>/index.html                             a page to watch them on this machine
 //
 // Before anything is encoded the checks, in code: the documentation passes scripts/tool-docs.mjs's checks; every step of
-// the tour reaches what it expects; each caption is drawn in the product's own face (Chrome's report of the fonts it
-// used), in at most two lines, inside the frame, not cut; the film lasts 10–25 seconds. A film that fails them is not
-// written; the films that pass are, and the run ends with exit 1 and the list of what failed.
+// the tour reaches what it expects; on every frame each outline lies on the box its part has in that frame's picture
+// (timeline.mjs's checkOutlines: a target the action moved is followed, not left behind); each caption is drawn in the
+// product's own face (Chrome's report of the fonts it used), in at most two lines, inside the frame, not cut; the film
+// lasts 10–25 seconds. A film that fails them is not written; the films that pass are, and the run ends with exit 1 and
+// the list of what failed.
 //
 // Usage: node scripts/tool-docs/media/render.mjs [<dist>] [--only=<id>,…] [--langs=<code>,…] [--out=<dir>] [--repeat=2]
 //   <dist>     the built extension, the free edition: DEVTAB_VARIANT=edition:fixedFree with DEVTAB_OUT_DIR (default
@@ -43,7 +45,7 @@ import {
   tourHash,
 } from '../lib.mjs';
 import { captureTour, freeHistoryLine } from './capture.mjs';
-import { buildTimeline, FILM, webvtt } from './timeline.mjs';
+import { buildTimeline, checkOutlines, FILM, webvtt } from './timeline.mjs';
 
 const HERE = resolve(ROOT, 'scripts/tool-docs/media');
 const ORIGIN = 'https://tool-docs.media.invalid';
@@ -121,6 +123,8 @@ const compose = async ({ browser, cues, captions, frames, posterFrame, posterSte
     const seconds = info.frames / FILM.fps;
     if (seconds < SECONDS[0] || seconds > SECONDS[1])
       problems.push(`the film lasts ${seconds.toFixed(1)} s (${SECONDS[0]}–${SECONDS[1]} s)`);
+    // Every outline on the box its part has in that frame's picture.
+    problems.push(...checkOutlines(cues, buildTimeline(cues, captions)));
 
     // The checks of the captions, each in the middle of its time.
     const cdp = await ctx.newCDPSession(page);

@@ -137,8 +137,10 @@ and the settings by reference, `{{ui:<key>}}`, `{{facts.settings}}`), their fixt
   history line is not the free one is refused), captured on the page's fake clock frame by frame (`capture.mjs`),
   edited as data (`timeline.mjs`: the camera, the pointer, the outline of each step's target, the step's caption from
   `page.<code>.md`), drawn by `composition.html` under a made-up origin without the network, encoded by ffmpeg — an mp4,
-  its `.vtt` and a WebP poster, named by their hashes, and `media.json`. The captions are checked in code (the product's
-  face, two lines at most, inside the frame); a step's `hold` must give its caption the time to read it in every
+  its `.vtt` and a WebP poster, named by their hashes, and `media.json`. The capture takes the boxes of each step's
+  target and focus with every frame, and the outline and the pointer follow them when the action moves the part; before
+  encoding, an outline more than 3 px off its part's box in any frame fails the film (`checkOutlines`). The captions are
+  checked in code (the product's face, two lines at most, inside the frame); a step's `hold` must give its caption the time to read it in every
   language of the pages. `--repeat=2` films everything twice and fails unless the bytes are the same. The films are
   never committed here.
 

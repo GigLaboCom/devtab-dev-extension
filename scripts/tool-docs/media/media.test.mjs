@@ -7,8 +7,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { captionText, writeFilms } from './render.mjs';
 import {
+  boxAt,
   buildTimeline,
   cameraAt,
+  checkOutlines,
   cameraFor,
   captionAt,
   FILM,
@@ -128,6 +130,88 @@ test('the outline: the target before the action, the focus after it when the ste
   assert.equal(later.length, 1);
   assert.equal(later[0].box.x, 802, 'the result afterwards');
   assert.equal(later[0].opacity, 1);
+});
+
+/** A paste after which the page grows a row above the field: the field goes 45 px down at the result. */
+const MOVES = { x: 332, y: 258, width: 458, height: 360 };
+const down = box => ({ ...box, y: box.y + 45 });
+const moving = () => {
+  const c = cues();
+  const paste = c.steps[1];
+  paste.track = {
+    target: [
+      { f: 30, box: MOVES },
+      { f: 52, box: down(MOVES) },
+    ],
+  };
+  paste.boxes = [down(paste.boxes[0])];
+  paste.clicks = [{ ...paste.clicks[0], follows: true }];
+  const sort = c.steps[2];
+  sort.track = { target: [{ f: 150, box: sort.target }], focus: [{ f: 150, box: sort.focus }] };
+  return c;
+};
+
+test('the camera moving, the target standing: the outline stays on the target in the film', () => {
+  const c = moving();
+  c.steps[1].track = { target: [{ f: 30, box: MOVES }] };
+  const t = buildTimeline(c, captions);
+  // the outline appears (its first frame transparent) while the camera still moves to the paste
+  const first = 51 - PACE.outlineLead + 1;
+  assert.ok(first < 30 + PACE.camera, 'the test needs the outline to appear during the move');
+  for (let f = first; f < 30 + PACE.camera; f++) {
+    const [o] = outlinesAt(t, f);
+    assert.deepEqual(o.box, MOVES, `frame ${f}: the outline keeps the page box`);
+    const cam = cameraAt(t, f);
+    // the composition draws the page and the outline under the same camera: in the film they stay together
+    assert.deepEqual(toFilm(cam, o.box.x, o.box.y), toFilm(cam, MOVES.x, MOVES.y));
+  }
+  assert.notDeepEqual(cameraAt(t, first), cameraAt(t, 30 + PACE.camera), 'the camera did move meanwhile');
+  assert.deepEqual(checkOutlines(c, t), []);
+});
+
+test('the target moved by the action: the outline, the pointer and the camera follow it', () => {
+  const c = moving();
+  const t = buildTimeline(c, captions);
+  assert.equal(outlinesAt(t, 51)[0].box.y, 258, 'on the field before the paste');
+  assert.equal(outlinesAt(t, 52)[0].box.y, 303, 'on the field where the paste put it');
+  assert.equal(outlinesAt(t, 140)[0].box.y, 303);
+  assert.deepEqual(pointerAt(t, 51), { x: 396, y: 284, opacity: 1 }, 'the click on the field');
+  assert.deepEqual(pointerAt(t, 100), { x: 396, y: 329, opacity: 1 }, 'the pointer rests on the field as it moved');
+  assert.deepEqual(ringsAt(t, 52), [{ x: 396, y: 329, t: 1 / PACE.ring }], 'the ring goes with the field too');
+  const cam = cameraAt(t, 60);
+  const bottom = toFilm(cam, MOVES.x, MOVES.y + 45 + MOVES.height);
+  assert.ok(bottom.y <= region().y + region().height + 0.5, 'the camera shows the field where it went');
+  assert.deepEqual(checkOutlines(c, t), []);
+});
+
+test('the check finds an outline left where its target was, and a capture without boxes per frame', () => {
+  const c = moving();
+  const t = buildTimeline(c, captions);
+  // the outline as drawn before films-ring: the box taken once, before the action
+  const before = f => outlinesAt(t, f).map(o => ({ ...o, box: o.kind === 'target' ? c.steps[o.step].target : o.box }));
+  const problems = checkOutlines(c, t, before);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^step paste: the outline of its target is off its box from frame 52 .* by up to 45 px$/);
+  const old = cues();
+  assert.match(checkOutlines(old, buildTimeline(old, captions)).join('\n'), /has no boxes per frame/);
+});
+
+test('a target that goes: its outline has faded by the frame it is gone in', () => {
+  const c = moving();
+  c.steps[1].track = {
+    target: [
+      { f: 30, box: MOVES },
+      { f: 90, box: null },
+    ],
+  };
+  const t = buildTimeline(c, captions);
+  assert.equal(outlinesAt(t, 80)[0].opacity, 1);
+  assert.ok(outlinesAt(t, 88)[0].opacity < 1, 'fading');
+  assert.equal(outlinesAt(t, 90).length, 0, 'gone with its target');
+  assert.equal(outlinesAt(t, 120).length, 0);
+  assert.deepEqual(pointerAt(t, 120), { x: 396, y: 284, opacity: 1 }, 'the pointer stays where the target last was');
+  assert.deepEqual(checkOutlines(c, t), []);
+  assert.equal(boxAt(c.steps[1].track.target, 95), null);
 });
 
 test('the subtitles: the captions with their times', () => {
