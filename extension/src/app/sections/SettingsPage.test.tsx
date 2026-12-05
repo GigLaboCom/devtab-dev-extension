@@ -76,6 +76,7 @@ describe('Settings in tabs', { timeout: 30_000 }, () => {
       'Editor',
       'Shortcuts',
       'Projects & Companion',
+      'Terminal',
       'History & data',
     ]);
     const appearance = await selected();
@@ -376,6 +377,7 @@ describe('every setting the page draws is in the list', { timeout: 60_000 }, () 
     editor: '[data-setting="editorconfig"]',
     shortcuts: '[data-shortcut]',
     projects: '[data-setting="companion-decides"]',
+    terminal: '[data-setting="terminal-access"][data-terminal-state]',
     history: '[data-setting="your-data"]',
     plan: '[data-setting="licence-key"]',
   };
