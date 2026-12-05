@@ -39,10 +39,10 @@ that link them in {{ui:options.markup}}.
 
 ### Convert a screenshot to WebP {#tour.main}
 
-1. Choose an image: the list shows its type, size and weight. {#step.main.choose}
+1. Choose an image to convert. {#step.main.choose}
 2. Choose WebP in {{ui:options.format}}. {#step.main.format}
 3. Under {{ui:options.size}}, choose {{ui:sizeModes.width}}. {#step.main.size}
-4. Type the width; the height follows the proportions. {#step.main.width}
+4. Type the width; the height follows. {#step.main.width}
 5. {{ui:options.convert}} makes the WebP image, ready to save. {#step.main.convert}
 
 ### Make a favicon from an SVG {#tour.icons}
