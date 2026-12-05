@@ -11,6 +11,9 @@
 // ready-made layouts, a divider dragged, the strip's buttons, the line of an ended session, the mark of a background
 // tab, the frame with 1 and 6 panes. The module's events are heard where the page passes them on: the window's
 // `devtab-terminal-module` events (extension/src/terminal/moduleEvents.ts), kept in `globalThis.__moduleEvents`.
+// Each pane the module opens gets a session of the scripted companion (step 14; its shell says nothing here), and the
+// terminal settings say `whenClosed: 'end'` while these checks run: a tab closed ends its sessions, so no strip of
+// sessions without a view comes over the canvas the checks point at.
 //
 // The module is reached as the page reached it, without a hook of ours in the build: its JS is a chunk of its own
 // (packages/terminal-wasm/lib/host.ts imports it lazily), found as scripts/validate-build.sh finds it — from the page's
@@ -223,6 +226,7 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
   try {
     const opened = Date.now();
     await page.goto(`chrome-extension://${id}/src/terminal/index.html`);
+    await page.evaluate(() => chrome.storage.local.set({ terminalSettings: { version: 1, whenClosed: 'end' } }));
     check('the terminal page has its title', (await page.title()).endsWith(' — terminal'), await page.title());
     const ready = await page
       .locator('#placeholder[hidden]')
@@ -468,6 +472,28 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
     };
     await runTerminalMouseChecks({ page, check, shoot, report, frames, show, stats, theme, pixels: waitForPixels });
 
+    // The pane the mouse checks closed through `act` — the module's own closing, no word from the page — left its
+    // session running without a view (step 14: only the page's closings end sessions). It is listed over the
+    // workspace; «End» there ends it, the strip goes and the canvas has its height again for what follows.
+    const strip = page.locator('[data-terminal-without-view]');
+    const listed = await strip
+      .waitFor({ timeout: 5_000 })
+      .then(() => strip.getAttribute('data-terminal-without-view'))
+      .catch(() => null);
+    if (listed !== null) {
+      await strip.getByRole('button', { name: /without a view$/ }).click();
+      await strip.locator('[data-session]').getByRole('button', { name: 'End' }).click();
+    }
+    const stripGone = await strip
+      .waitFor({ state: 'detached', timeout: 5_000 })
+      .then(() => true)
+      .catch(() => false);
+    check(
+      'the session of the pane closed through `act` is listed without a view («1 session without a view»); «End» ends it and the strip goes',
+      listed === '1' && stripGone,
+      `${listed} listed`,
+    );
+
     // Measurements: the frame's paint time and work under a synthetic full-screen program (probe 2's frame: the
     // whole screen in one synchronized update, truecolor in every run, bold every fourth, a spinner line).
     const measure = async (columns, lines, selectAll) => {
@@ -502,6 +528,7 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
     check('no CSP violation on the terminal page', csp.length === 0, csp.join(' | '));
     check('no console error on the terminal page', errors.length === 0, errors.join(' | '));
   } finally {
+    await page.evaluate(() => chrome.storage.local.remove('terminalSettings')).catch(() => undefined);
     await page.close();
   }
 };
@@ -710,14 +737,20 @@ const runWorkspaceChecks = async ({ page, check, shoot, terminal, frames, shot, 
     JSON.stringify(named(plus.events, 'pane-opened')),
   );
   count += 1;
-  const width = tabWidth(count);
-  const closing = await during(() => click(width - 12, TAB_BAR_PX / 2));
+  const closing = await during(() => click(tabWidth(count) - 12, TAB_BAR_PX / 2));
   const request = named(closing.events, 'tab-close-request');
+  const afterClose = await state();
   check(
-    'workspace: the × of a tab asks the page (tab-close-request) and closes nothing itself',
-    request.length === 1 && request[0].detail.tab === tabOf(afterPlus, 0).tab && (await state()).tabs.length === count,
+    'workspace: the × of a tab asks the page (tab-close-request), and the page closes that tab (step 14)',
+    request.length === 1 &&
+      request[0].detail.tab === tabOf(afterPlus, 0).tab &&
+      afterClose.tabs.length === count - 1 &&
+      !afterClose.tabs.some(tab => tab.tab === request[0].detail.tab),
     JSON.stringify(request),
   );
+  // One tab fewer: the tabs are wider, and the second is the one that was third.
+  count -= 1;
+  const width = tabWidth(count);
   const renaming = await during(() =>
     pointer([
       ['pointerdown', width + 20, TAB_BAR_PX / 2, 1],
@@ -730,7 +763,7 @@ const runWorkspaceChecks = async ({ page, check, shoot, terminal, frames, shot, 
   workspace.rename = rename;
   check(
     'workspace: a double click on a tab asks for its name (tab-rename-request) with its place inside the strip',
-    rename?.tab === tabOf(afterPlus, 1).tab &&
+    rename?.tab === tabOf(afterPlus, 2).tab &&
       rename.y >= 0 &&
       rename.y < TAB_BAR_PX &&
       rename.x === width &&
@@ -739,9 +772,12 @@ const runWorkspaceChecks = async ({ page, check, shoot, terminal, frames, shot, 
     JSON.stringify(rename),
   );
 
-  // The line of an ended session, and a click on it.
+  // The line of an ended session, and a click on it. Since step 14 the × closes its tab, so the double click above
+  // selected a tab of several panes: the focused pane is zoomed for the click, its line at the bottom of the page.
   now = await state();
   const ended = now.focusedPane;
+  const zoomed = now.tabs[now.activeTab].zoomed !== ended;
+  if (zoomed) await act({ action: 'zoom' });
   await page.evaluate(pane => globalThis.__term.pane_ended(pane, JSON.stringify({ kind: 'exit', code: 3 })), ended);
   await frames(3);
   await shoot(page, 'terminal-13-ended-exit.png');
@@ -752,6 +788,7 @@ const runWorkspaceChecks = async ({ page, check, shoot, terminal, frames, shot, 
     JSON.stringify(named(restart.events, 'pane-restart')),
   );
   await page.evaluate(pane => globalThis.__term.pane_ended(pane, null), ended);
+  if (zoomed) await act({ action: 'zoom' });
 
   // Output in a background tab: its dot on the strip.
   await feed(tabOf(now, 0).panes[0], 'background output\r\n');

@@ -5,13 +5,15 @@
 // worker, as Projects does (`chrome.runtime.connect` from the iframe): every state of the section, the position moved
 // from the section and by the person (`terminalPosition` commands), the module loaded only for the workspace, and the
 // free build's commands. Then the terminal page's own checks (../e2e-terminal.mjs) run in this browser with the terminal
-// allowed — the module starts there only then.
+// allowed — the module starts there only then — on a companion whose shell says nothing (`terminalShell: 'quiet'`: the
+// panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs).
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
 // the person's clipboard is never written. Screenshots: terminal-section-*.png.
 
 /* global document, window, location, chrome -- page.evaluate callbacks run in the pages */
 
+import { runSessionChecks } from './sessions.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -216,7 +218,7 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     );
     await page.close();
 
-    // ---- off, Pro: «Allow the terminal» → terminal.setPosition, then the workspace with «New terminal» ------------------
+    // ---- off, Pro: «Allow the terminal» → terminal.setPosition, then the workspace: its first pane opens its shell -----
     await freshMode({ terminal: 'off' });
     page = await open();
     seen = await reach(page, 'off');
@@ -233,22 +235,26 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     await shoot(page, 'terminal-section-02-off-pro.png');
     await pageFrame(page).evaluate(() => (window.__sameDocument = true));
     const movesBefore = logOf().filter(r => r.event === 'terminal-position').length;
+    const opens = () => logOf().filter(r => r.event === 'in' && r.method === 'terminal.open').length;
     await frameOf(page).getByRole('button', { name: 'Allow the terminal' }).click();
     seen = await reach(page, 'allow');
     const moved = logOf()
       .filter(r => r.event === 'terminal-position')
       .slice(movesBefore);
     const loadedAllow = await moduleReady(page);
+    // The module's first pane, once measured, opens its shell (step 14): the workspace is not empty, no «New terminal».
+    for (let i = 0; i < 100 && opens() === 0; i++) await sleep(100);
     check(
-      'terminal section: «Allow the terminal» → `terminal.setPosition` (log.jsonl: off → allow, by the page), the workspace with «New terminal», the module ready',
+      'terminal section: «Allow the terminal» → `terminal.setPosition` (log.jsonl: off → allow, by the page), the module ready, its first pane’s shell opened (`terminal.open`)',
       seen.reached &&
         moved.length === 1 &&
         moved[0].before === 'off' &&
         moved[0].after === 'allow' &&
         moved[0].via === 'page' &&
-        (await frameOf(page).getByRole('button', { name: 'New terminal' }).isVisible()) &&
+        opens() === 1 &&
+        (await frameOf(page).getByRole('button', { name: 'New terminal' }).count()) === 0 &&
         loadedAllow,
-      JSON.stringify(moved),
+      `${JSON.stringify(moved)}; ${opens()} terminal.open`,
     );
     await shoot(page, 'terminal-section-03-allowed.png');
 
@@ -263,25 +269,27 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     command({ terminalPosition: 'watch' });
     seen = await reach(page, 'watch');
     const loadedWatch = await moduleReady(page);
+    // The pane whose session `off` ended keeps its line (step 14): the workspace is not empty, so no «No sessions…».
     check(
-      'terminal section: watch — the strip «Watch only — typing is off…», «Turn off», the module ready',
+      'terminal section: watch — the strip «Watch only — typing is off…», «Turn off», the module ready; no session opened',
       seen.reached &&
         seen.text.includes('Watch only — typing is off. Start a session to watch with devtab run -- <program>') &&
-        seen.text.includes('No sessions to watch yet.') &&
         (await frameOf(page).getByRole('button', { name: 'Turn off' }).isVisible()) &&
+        opens() === 1 &&
         loadedWatch,
       seen.text.slice(0, 160),
     );
     await shoot(page, 'terminal-section-04-watch.png');
     command({ terminalPosition: 'allow' });
     seen = await reach(page, 'allow');
+    await sleep(500);
     check(
-      'terminal section: allow again — «New terminal», the module loaded once in all (one canvas), the same document',
+      'terminal section: allow again — the pane keeps its line (no new shell by itself), the module loaded once in all (one canvas), the same document',
       seen.reached &&
-        (await frameOf(page).getByRole('button', { name: 'New terminal' }).isVisible()) &&
+        opens() === 1 &&
         (await canvases(page)) === 1 &&
         (await pageFrame(page).evaluate(() => window.__sameDocument === true)),
-      `${await canvases(page)} canvas(es)`,
+      `${await canvases(page)} canvas(es); ${opens()} terminal.open`,
     );
     const kept = await page.evaluate(() => chrome.storage.local.get('terminalLastSeen'));
     check(
@@ -292,7 +300,26 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     await page.close();
 
     // ---- the terminal page's own checks, the terminal allowed (the module starts only then) ---------------------------
+    // The shell says nothing there, and the workspace's checks open more panes than the companion's 20 sessions.
+    await freshMode({ terminal: 'allow', terminalShell: 'quiet', terminalLimits: { maxTerminalSessions: 40 } });
     if (moduleChecks) await moduleChecks({ ctx, id });
+
+    // ---- the panes and the companion's sessions (step 14) -------------------------------------------------------------
+    await runSessionChecks({
+      check,
+      time,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      command,
+      logOf,
+      open,
+      frameOf,
+      pageFrame,
+      reach,
+      moduleReady,
+    });
 
     // ---- the free build: off — the sentence, two commands with «Copy», the quiet Pro line; «Copy» recorded -----------
     const freeDist = join(state, 'dist-free-terminal');
