@@ -1,0 +1,151 @@
+# The ready terminal modules: both cores built on Linux from the repository's sources, their sums compared with
+# packages/terminal-wasm/manifest.json — the reference the extension's build installs a module by
+# (packages/terminal-wasm/scripts/sync.sh, which compiles nothing). On a pull request whose modules differ from the
+# manifest the job fails and leaves the new manifest as the artifact `manifest`: put it into the change. On a push to
+# init or main whose modules match it, they go into the GitHub release the manifest names (`release`,
+# terminal-wasm-<first 12 characters of the sources' digest>), unless that release exists.
+# Every action is pinned to a full commit SHA, its tag in the comment; every binary is checked against its SHA-256.
+
+name: terminal-wasm
+
+on:
+  pull_request:
+    paths:
+      - 'crates/terminal-*/**'
+      - 'crates/Cargo.toml'
+      - 'crates/Cargo.lock'
+      - 'packages/terminal-wasm/**'
+      - '.github/workflows/terminal-wasm.yml'
+  push:
+    branches: [init, main]
+    paths:
+      - 'crates/terminal-*/**'
+      - 'crates/Cargo.toml'
+      - 'crates/Cargo.lock'
+      - 'packages/terminal-wasm/**'
+      - '.github/workflows/terminal-wasm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # https://ziglang.org/download/index.json, 0.17.1, x86_64-linux
+  ZIG_VERSION: 0.17.1
+  ZIG_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+  # The release's binaryen-version_116-x86_64-linux.tar.gz.sha256 (wasm-opt 116, as crates/terminal-wasm/build.sh wants)
+  BINARYEN_VERSION: '116'
+  BINARYEN_SHA256: c55b74f3109cdae97490faf089b0286d3bba926bb6ea5ed00c8c784fc53718fd
+
+jobs:
+  modules:
+    name: modules
+    # wasm does not depend on the system it is built on (the owner's decision); Linux is the reference.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust from crates/rust-toolchain.toml, with wasm32-unknown-unknown
+        working-directory: crates
+        run: |
+          rustup toolchain install
+          rustc --version
+          rustup target list --installed | grep -qx wasm32-unknown-unknown
+      - name: wasm-bindgen's CLI, the version of crates/Cargo.lock
+        working-directory: crates
+        run: |
+          version="$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' Cargo.lock)"
+          cargo install wasm-bindgen-cli --version "$version" --locked --root .tools
+          .tools/bin/wasm-bindgen --version
+      - name: wasm-opt (binaryen ${{ env.BINARYEN_VERSION }}), checked against its SHA-256
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/binaryen.tar.gz" \
+            "https://github.com/WebAssembly/binaryen/releases/download/version_${BINARYEN_VERSION}/binaryen-version_${BINARYEN_VERSION}-x86_64-linux.tar.gz"
+          echo "${BINARYEN_SHA256}  $RUNNER_TEMP/binaryen.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/binaryen-version_${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Zig ${{ env.ZIG_VERSION }}, checked against its SHA-256
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/zig.tar.xz" \
+            "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz"
+          echo "${ZIG_SHA256}  $RUNNER_TEMP/zig.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
+          echo "ZIG=$RUNNER_TEMP/zig-x86_64-linux-${ZIG_VERSION}/zig" >> "$GITHUB_ENV"
+      # The last steps with the network: gpui-kit's prepared copy (the workspace's [patch] needs it to resolve), the
+      # crates, Ghostty's source at its tag with the commit checked, and Ghostty's Zig packages, their hashes checked
+      # against its build.zig.zon.
+      - name: Sources
+        run: |
+          vendor/gpui-kit/prepare.sh
+          (cd crates && cargo fetch --locked)
+          bash scripts/fetch-ghostty-source.sh "$RUNNER_TEMP/ghostty-src"
+          echo "GHOSTTY_SOURCE_DIR=$RUNNER_TEMP/ghostty-src" >> "$GITHUB_ENV"
+          ZIG_GLOBAL_CACHE_DIR="$RUNNER_TEMP/zig-fetch" \
+            bash scripts/fetch-ghostty-packages.sh "$RUNNER_TEMP/ghostty-src" "$RUNNER_TEMP/zig-system"
+          echo "GHOSTTY_ZIG_SYSTEM_DIR=$RUNNER_TEMP/zig-system" >> "$GITHUB_ENV"
+      - name: Build both modules, offline
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: |
+          crates/terminal-wasm/build.sh ghostty
+          crates/terminal-wasm/build.sh alacritty
+          cat crates/terminal-wasm/out/ghostty/BUILD crates/terminal-wasm/out/alacritty/BUILD
+      - name: The manifest of the built modules
+        run: |
+          node packages/terminal-wasm/scripts/manifest.mjs write --out "$RUNNER_TEMP/manifest.json"
+          cat "$RUNNER_TEMP/manifest.json"
+      - name: Compare with the manifest in git
+        id: compare
+        run: |
+          if ! node packages/terminal-wasm/scripts/manifest.mjs compare packages/terminal-wasm/manifest.json "$RUNNER_TEMP/manifest.json"; then
+            echo "::error file=packages/terminal-wasm/manifest.json::The built modules differ from packages/terminal-wasm/manifest.json: put this job's manifest.json (the artifact 'manifest') into the change."
+            exit 1
+          fi
+      - name: The new manifest, to put into the change
+        if: failure() && steps.compare.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: manifest
+          path: ${{ runner.temp }}/manifest.json
+          if-no-files-found: error
+      - name: The release's files
+        run: node packages/terminal-wasm/scripts/manifest.mjs stage "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terminal-wasm-modules
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only this job may write, and it runs nothing of the sources: it publishes what the job above built and checked.
+  release:
+    name: release
+    needs: modules
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: terminal-wasm-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: terminal-wasm-modules
+          path: release
+      - name: The release named after the sources, unless it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="$(cat release/RELEASE)"
+          if gh release view "$name" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $name exists: nothing to do"
+            exit 0
+          fi
+          gh release create "$name" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "$name" \
+            --notes "The ready terminal modules of the sources $name: one per core, built by .github/workflows/terminal-wasm.yml at $GITHUB_SHA and described by packages/terminal-wasm/manifest.json." \
+            release/*-terminal_wasm_bg.wasm release/*-terminal_wasm.js release/*-SHA256SUMS
