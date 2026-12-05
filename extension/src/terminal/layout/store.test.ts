@@ -3,14 +3,25 @@
  * workspaces the open pages hold (seam `WorkspaceHolders`, ./holders.ts, over fake Web Locks): a layout comes back
  * equal; a layout no page holds is detached, newest first, eight kept; a record of another version is dropped whole, a
  * layout of a bad shape alone; taking a detached layout over moves it; a page's hold is exact and goes with the page;
- * a duplicated tab's id held already is refused; the record's changes go one at a time.
+ * a duplicated tab's id held already is refused; the record's changes go one at a time; a Chrome tab still open holds
+ * its workspace when its page is gone (`whileTabOpen`, over fake tabs and a fake chrome.storage.session).
  */
 import { fakeChannels, fakeLocks } from './fakeLocks';
-import { isWorkspace, newWorkspace, renewWorkspace, tabWorkspace, webLocks, WORKSPACE_KEY } from './holders';
+import {
+  isWorkspace,
+  newWorkspace,
+  renewWorkspace,
+  tabWorkspace,
+  webLocks,
+  whileTabOpen,
+  WORKSPACE_KEY,
+  WORKSPACE_TABS_KEY,
+} from './holders';
 import { isLayout, layoutStore, MAX_DETACHED_LAYOUTS, storedOf, TERMINAL_LAYOUTS_KEY } from './store';
 import { fakeStorage } from '../../test/fakes';
 import { settle } from '../../test/settle';
 import { describe, expect, it } from 'vitest';
+import type { ChromeTabs } from './holders';
 import type { TerminalLayout } from './store';
 
 const ws = (n: number): string => `w_${'a'.repeat(9)}${'abcdefghijklmnopqrstuvwxyz234567'[n]}`;
@@ -141,6 +152,71 @@ describe('seam WorkspaceHolders: webLocks', () => {
     open();
     expect(await Promise.all([first, second])).toEqual([1, 2]);
     expect(order).toEqual(['first in', 'first out', 'second']);
+  });
+});
+
+describe('seam WorkspaceHolders: whileTabOpen', () => {
+  /** Pages in Chrome tabs: which tabs are open, and the tab each page is in (null: outside a tab). */
+  const tabbed = () => {
+    const base = setup();
+    const session = fakeStorage();
+    const open = new Set<number>();
+    const inTab = (tab: number | null) => {
+      if (tab !== null) open.add(tab);
+      const tabs: ChromeTabs = { current: () => Promise.resolve(tab), isOpen: id => Promise.resolve(open.has(id)) };
+      return whileTabOpen(
+        base.page().holders,
+        () => tabs,
+        () => session.area,
+      );
+    };
+    const noLock = () => settle(async () => expect((await base.locks.locks.query()).held).toEqual([]));
+    return { ...base, session, open, inTab, noLock };
+  };
+
+  it('a tab still open holds its workspace once its page is gone (another section, Memory Saver); closed, it does not', async () => {
+    const { inTab, open, noLock } = tabbed();
+    const release = await inTab(7).hold(ws(0));
+    release!();
+    await noLock();
+    const other = inTab(8);
+    expect([...(await other.held())]).toEqual([ws(0)]);
+    open.delete(7);
+    expect([...(await other.held())]).toEqual([]);
+  });
+
+  it('a hold records its tab and drops the records of closed tabs; a page outside a tab is held by its lock alone', async () => {
+    const { inTab, open, session, noLock } = tabbed();
+    (await inTab(7).hold(ws(0)))!();
+    open.delete(7);
+    const release = await inTab(9).hold(ws(1));
+    expect(session.rows.get(WORKSPACE_TABS_KEY)).toEqual({ [ws(1)]: 9 });
+    const outside = inTab(null);
+    const releaseOutside = await outside.hold(ws(2));
+    expect(session.rows.get(WORKSPACE_TABS_KEY)).toEqual({ [ws(1)]: 9 });
+    expect([...(await outside.held())].sort()).toEqual([ws(1), ws(2)]);
+    release!();
+    releaseOutside!();
+    await noLock();
+    expect([...(await outside.held())]).toEqual([ws(1)]);
+  });
+
+  it('a record of another shape, or a storage that fails: the locks alone', async () => {
+    const { inTab, session, page, noLock } = tabbed();
+    session.rows.set(WORKSPACE_TABS_KEY, { [ws(0)]: 'seven', nonsense: 3 });
+    const holders = inTab(7);
+    expect([...(await holders.held())]).toEqual([]);
+    const failing = whileTabOpen(
+      page().holders,
+      () => ({ current: () => Promise.resolve(7), isOpen: () => Promise.resolve(true) }),
+      () => ({ get: () => Promise.reject(new Error('no area')), set: () => Promise.reject(new Error('no area')) }),
+    );
+    const release = await failing.hold(ws(1));
+    expect(release).not.toBeNull();
+    expect([...(await failing.held())]).toEqual([ws(1)]);
+    release!();
+    await noLock();
+    expect([...(await failing.held())]).toEqual([]);
   });
 });
 

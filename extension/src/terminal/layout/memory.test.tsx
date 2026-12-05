@@ -8,7 +8,7 @@
  * lines over the workspace and their ×.
  */
 import { fakeChannels, fakeLocks } from './fakeLocks';
-import { webLocks, WORKSPACE_KEY } from './holders';
+import { webLocks, whileTabOpen, WORKSPACE_KEY } from './holders';
 import { LAYOUT_SAVE_DELAY_MS } from './memory';
 import { layoutAndLiveSessions, moduleLayoutOf } from './restore';
 import { layoutStore, TERMINAL_LAYOUTS_KEY } from './store';
@@ -47,10 +47,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A Chrome tab's sessionStorage. */
+let tabs = 0;
+/** A Chrome tab: its id and its sessionStorage. */
 const chromeTab = () => {
   const rows = new Map<string, string>();
-  return { rows, getItem: (k: string) => rows.get(k) ?? null, setItem: (k: string, v: string) => void rows.set(k, v) };
+  return {
+    id: ++tabs,
+    rows,
+    getItem: (k: string) => rows.get(k) ?? null,
+    setItem: (k: string, v: string) => void rows.set(k, v),
+  };
 };
 type ChromeTab = ReturnType<typeof chromeTab>;
 
@@ -67,16 +73,24 @@ interface PageOptions {
 const profile = (options: FakeTerminalOptions = {}) => {
   const backend = fakeTerminal(options);
   const storage = fakeStorage();
+  /** chrome.storage.session: the tab that last held each workspace. */
+  const session = fakeStorage();
   const locks = fakeLocks();
   const channels = fakeChannels();
-  /** The test's own reader of the record (a page of its own). */
-  const store = layoutStore({
-    area: storage.area,
-    holders: webLocks(
-      () => locks.locks,
-      () => channels.open(),
-    ),
-  });
+  /** The Chrome tabs open now. */
+  const openTabs = new Set<number>();
+  /** A page's holders: its Web Locks and channel, and the Chrome tab it is in (null: outside one). */
+  const holdersIn = (tab: number | null, channel = channels.open()) =>
+    whileTabOpen(
+      webLocks(
+        () => locks.locks,
+        () => channel,
+      ),
+      () => ({ current: () => Promise.resolve(tab), isOpen: id => Promise.resolve(openTabs.has(id)) }),
+      () => session.area,
+    );
+  /** The test's own reader of the record (a page of its own, outside a tab). */
+  const store = layoutStore({ area: storage.area, holders: holdersIn(null) });
   let clock = 1_000;
   /** The writes of the layouts' record. */
   let writes = 0;
@@ -93,12 +107,10 @@ const profile = (options: FakeTerminalOptions = {}) => {
 
   const open = async ({ edition = 'pro', tab = chromeTab(), lifetime, workspace: shown = true }: PageOptions = {}) => {
     const module = fakeModule();
+    openTabs.add(tab.id);
     // The page's own holders: its channel goes with it.
     const channel = channels.open();
-    const holders = webLocks(
-      () => locks.locks,
-      () => channel,
-    );
+    const holders = holdersIn(tab.id, channel);
     const pageStore = layoutStore({ area: storage.area, holders });
     const root = document.createElement('div');
     document.body.append(root);
@@ -149,13 +161,17 @@ const profile = (options: FakeTerminalOptions = {}) => {
       await settle(() => expect(record()?.layouts[workspace()]).toBeDefined());
       return record()!.layouts[workspace()]!;
     };
-    /** The Chrome tab closes or reloads: the page goes (its hold with it). */
-    const close = () => {
+    /**
+     * The Chrome tab closes or reloads: the page goes (its hold with it). `tabStays`: only the page goes — the tab
+     * shows another section, or Memory Saver unloaded it.
+     */
+    const close = ({ tabStays = false } = {}) => {
       act(() => {
         window.dispatchEvent(new Event('pagehide'));
         section.dispose();
       });
       channel.close();
+      if (!tabStays) openTabs.delete(tab.id);
       started = started.filter(s => s !== section);
     };
     const line = (kind: string) => root.querySelector<HTMLElement>(`[data-terminal-line="${kind}"]`);
@@ -330,6 +346,29 @@ describe('the same Chrome tab again (a reload)', () => {
     expect(duplicate.workspace()).not.toBe(first.workspace());
     expect(duplicate.module.loads).toEqual([]);
   });
+
+  for (const edition of ['pro', 'free'] as const)
+    it(`a tab still open (another section, Memory Saver), ${edition}: a page in another tab neither takes its layout nor ends its session; back, the layout returns`, async () => {
+      const p = profile();
+      const tab = chromeTab();
+      const a = await p.open({ edition, tab });
+      const t1 = await a.opened(1);
+      await a.kept();
+      a.close({ tabStays: true });
+
+      const b = await p.open({ edition });
+      const t2 = await b.opened(1);
+      expect(t2).not.toBe(t1);
+      expect(b.module.loads).toEqual([]);
+      expect(b.line('restored')).toBeNull();
+      expect(b.line('closed-tab')).toBeNull();
+      expect(p.calls('terminal.end')).toEqual([]);
+      expect(p.record()!.layouts[a.workspace()]?.tabs[0]!.root).toMatchObject({ session: t1 });
+
+      const back = await p.open({ edition, tab });
+      await restoredPanes(back, [1]);
+      expect(back.module.bound.get(1)?.session).toBe(t1);
+    });
 });
 
 describe('a closed Chrome tab (a detached layout)', () => {

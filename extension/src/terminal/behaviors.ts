@@ -15,8 +15,8 @@
  *                    setting `whenClosed` where the edition keeps sessions (`terminalKeepOnClose`), `end` where not
  *   TerminalLayoutStore  where the layout between visits is kept (./layout/store.ts): `chromeStorageLayouts` —
  *                    chrome.storage.local, `terminalLayouts`
- *   WorkspaceHolders which workspaces the open terminal pages hold (./layout/holders.ts): `pageLocks` — a Web Lock per
- *                    workspace, held while its page lives
+ *   WorkspaceHolders which workspaces are held (./layout/holders.ts): `pageHolders` — a Web Lock per workspace while
+ *                    its page lives, and the Chrome tab while it is open (chrome.storage.session)
  *   RestorePolicy    what of a stored layout comes back (./layout/restore.ts): `layoutAndLiveSessions` — the layout,
  *                    the sessions the companion still has attached again, a gone one's line «no longer running»
  *
@@ -24,7 +24,7 @@
  * this is its one condition — every edition until he decides.
  */
 import { companionTerminal } from './backend/companion';
-import { pageLocks } from './layout/holders';
+import { pageHolders } from './layout/holders';
 import { layoutAndLiveSessions } from './layout/restore';
 import { chromeStorageLayouts } from './layout/store';
 import { closeOnCleanExit, settingWithPro } from './policies';
@@ -56,6 +56,6 @@ export const terminalBehaviors: TerminalBehaviors = {
   shellExit: closeOnCleanExit,
   closePolicy: settingWithPro,
   layouts: chromeStorageLayouts,
-  holders: pageLocks,
+  holders: pageHolders,
   restore: layoutAndLiveSessions,
 };

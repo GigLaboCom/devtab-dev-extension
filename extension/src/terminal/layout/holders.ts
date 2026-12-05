@@ -1,13 +1,15 @@
 /**
  * The workspace of a terminal page and seam `WorkspaceHolders` (AGENTS.md, "Replaceable Behavior") — which workspaces
- * the open terminal pages hold. A workspace is the terminal of one Chrome tab: its id (`w_` and ten base32 characters)
- * lives in that tab's sessionStorage (`terminalWorkspace`), so it outlives a reload and goes with the tab. A stored
- * layout no open page holds is detached (./store.ts): its tab is gone, and a new page may take it over.
+ * are held: by an open terminal page, or by the Chrome tab that is still open. A workspace is the terminal of one Chrome
+ * tab: its id (`w_` and ten base32 characters) lives in that tab's sessionStorage (`terminalWorkspace`), so it outlives
+ * a reload and goes with the tab. A stored layout nothing holds is detached (./store.ts): its tab is gone, and a new
+ * page may take it over.
  *
- * The default, `webLocks`, holds a Web Lock named after the workspace for as long as the page lives: the browser lets
- * it go with the page, even when the page fails, and `navigator.locks.query()` says at once which are held — an exact
- * answer, no waiting for replies. (A BroadcastChannel's «who holds?» needs every open page to answer; across pages the
- * answer comes tens of event-loop turns later, so «nobody answered by the next turn» is not «nobody holds it».)
+ * The open pages' holders, `webLocks`, hold a Web Lock named after the workspace for as long as the page lives: the
+ * browser lets it go with the page, even when the page fails, and `navigator.locks.query()` says at once which are
+ * held — an exact answer, no waiting for replies. (A BroadcastChannel's «who holds?» needs every open page to answer;
+ * across pages the answer comes tens of event-loop turns later, so «nobody answered by the next turn» is not «nobody
+ * holds it».)
  *
  * Taking the lock waits for it: on a reload the old page's lock goes a moment after the new page asks (the browser lets
  * it go once the old document is gone). A duplicated Chrome tab copies sessionStorage, so its page asks for a lock an
@@ -15,6 +17,10 @@
  * lock, for a page that asked before — and the asking page takes a new workspace. Whichever comes first decides: the
  * lock, or the holder's word. One more lock keeps the stored layouts' changes to one page at a time (a read, a change,
  * a write).
+ *
+ * The page's default, `pageHolders`, adds the Chrome tab (`whileTabOpen`): a tab whose page went to another section,
+ * was unloaded by Memory Saver or went elsewhere is still open and keeps its sessionStorage — its layout is not a
+ * closed tab's.
  */
 
 /** sessionStorage key: the Chrome tab's workspace. */
@@ -158,3 +164,89 @@ export const webLocks = (
 
 /** The page's own locks (read at the first use: the page's composition root names them before a page exists). */
 export const pageLocks: WorkspaceHolders = webLocks(() => navigator.locks);
+
+/** What a page knows of Chrome's tabs (`chrome.tabs`: no permission needed for these two). */
+export interface ChromeTabs {
+  /** The Chrome tab the page is in, or null outside one. */
+  current(): Promise<number | null>;
+  /** Whether the tab is still open (discarded by Memory Saver or showing something else counts). */
+  isOpen(tab: number): Promise<boolean>;
+}
+
+/** chrome.storage.session key: the Chrome tab that last held each workspace (tab ids, like this area, end with Chrome). */
+export const WORKSPACE_TABS_KEY = 'terminalWorkspaceTabs';
+
+type TabRecords = Record<string, number>;
+
+const recordsOf = (raw: unknown): TabRecords =>
+  typeof raw === 'object' && raw !== null
+    ? Object.fromEntries(
+        Object.entries(raw).filter(
+          (entry): entry is [string, number] => isWorkspace(entry[0]) && Number.isSafeInteger(entry[1]),
+        ),
+      )
+    : {};
+
+/**
+ * Holders that count a Chrome tab still open as holding its workspace, whatever its page shows now: a tab whose page went
+ * to another section, was unloaded by Memory Saver or went elsewhere keeps its sessionStorage, and its terminal comes
+ * back with it — the layout is still that tab's, not a closed tab's. The open pages' holders say the rest (a page
+ * outside a tab, a Chrome started again: tab ids and chrome.storage.session end with Chrome).
+ */
+export const whileTabOpen = (
+  pages: WorkspaceHolders,
+  tabs: () => ChromeTabs,
+  area: () => Pick<chrome.storage.StorageArea, 'get' | 'set'>,
+): WorkspaceHolders => {
+  const read = async (): Promise<TabRecords> => recordsOf((await area().get(WORKSPACE_TABS_KEY))[WORKSPACE_TABS_KEY]);
+  const openOf = async (records: TabRecords): Promise<TabRecords> => {
+    const open = await Promise.all(
+      Object.entries(records).map(async ([workspace, tab]) =>
+        (await tabs()
+          .isOpen(tab)
+          .catch(() => false))
+          ? [[workspace, tab] as const]
+          : [],
+      ),
+    );
+    return Object.fromEntries(open.flat());
+  };
+  return {
+    async hold(workspace) {
+      const release = await pages.hold(workspace);
+      if (release === null) return null;
+      try {
+        const tab = await tabs().current();
+        if (tab !== null)
+          await pages.serially(async () => {
+            // The records of tabs that closed go; this tab holds the workspace now.
+            const records = await openOf(await read());
+            await area().set({ [WORKSPACE_TABS_KEY]: { ...records, [workspace]: tab } });
+          });
+      } catch {
+        // Not recorded: the workspace is held while the page is open, as the pages' holders say.
+      }
+      return release;
+    },
+    async held() {
+      const byPages = await pages.held();
+      const records = await read().catch((): TabRecords => ({}));
+      const byTabs = await openOf(Object.fromEntries(Object.entries(records).filter(([w]) => !byPages.has(w))));
+      return new Set([...byPages, ...Object.keys(byTabs)]);
+    },
+    serially: work => pages.serially(work),
+  };
+};
+
+/** Chrome's own tabs, from the page (read at the first use). */
+export const chromeTabs = (): ChromeTabs => ({
+  current: async () => (await chrome.tabs.getCurrent())?.id ?? null,
+  isOpen: tab =>
+    chrome.tabs.get(tab).then(
+      () => true,
+      () => false,
+    ),
+});
+
+/** The page's default: its locks, and its Chrome tab while the tab is open (all read at the first use). */
+export const pageHolders: WorkspaceHolders = whileTabOpen(pageLocks, chromeTabs, () => chrome.storage.session);

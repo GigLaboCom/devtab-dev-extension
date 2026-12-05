@@ -8,7 +8,7 @@
  * alone; the workspace then starts as on a first visit. The record's changes go one page at a time
  * (`WorkspaceHolders.serially`): a read, a change, a write.
  */
-import { isWorkspace, pageLocks } from './holders';
+import { isWorkspace, pageHolders } from './holders';
 import type { WorkspaceHolders } from './holders';
 
 /** The record's version. */
@@ -182,9 +182,10 @@ export const layoutStore = ({ area, holders }: LayoutStoreDeps): TerminalLayoutS
 };
 
 let pageStore: TerminalLayoutStore | null = null;
-const page = (): TerminalLayoutStore => (pageStore ??= layoutStore({ area: chrome.storage.local, holders: pageLocks }));
+const page = (): TerminalLayoutStore =>
+  (pageStore ??= layoutStore({ area: chrome.storage.local, holders: pageHolders }));
 
-/** The default: chrome.storage.local, the page's own locks (both read at the first use). */
+/** The default: chrome.storage.local, the page's holders (both read at the first use). */
 export const chromeStorageLayouts: TerminalLayoutStore = {
   load: workspace => page().load(workspace),
   save: layout => page().save(layout),
