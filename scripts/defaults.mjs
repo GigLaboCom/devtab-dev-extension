@@ -1192,6 +1192,9 @@ const pageConst = (file, name) =>
 const ruleOf = name =>
   Number(new RegExp(`\\b${name}:\\s*([\\d.]+)`).exec(src('packages/dna/scripts/terminal-palettes.mjs'))?.[1]);
 const TERMINAL_PAGE = 'extension/src/terminal/main.ts';
+const TERMINAL_SETTINGS = 'extension/src/terminal/settings.ts';
+/** The terminal settings' defaults (step 14), as the page reads them (the settings' module, bundled). */
+const terminalSettings = await load(`export { DEFAULT_TERMINAL_SETTINGS as default } from ${at(TERMINAL_SETTINGS)};`);
 const GENERATOR = '`packages/dna/scripts/terminal-palettes.mjs` → `terminal-palettes.json`';
 const METRICS = 'crates/terminal-view/src/metrics.rs';
 const HISTORY = 'crates/terminal-core/src/history.rs';
@@ -1255,10 +1258,14 @@ out.push(
       ],
       [
         'Минимальный контраст цветов программы',
-        `${pageConst(TERMINAL_PAGE, 'MIN_CONTRAST')}:1 (временно, вопрос владельцу; 1 — выкл.); светлота OKLCH шагами ${rustConst(CONTRAST, 'LIGHTNESS_STEP')}, кэш до ${rustConst(CONTRAST, 'RAISE_CACHE_LIMIT')} пар`,
-        `\`${TERMINAL_PAGE}\` → \`ModuleOptions.minimumContrast\`; \`${CONTRAST}\``,
+        `${terminalSettings.minimumContrast}:1 (временно, вопрос владельцу; 1 — выкл.); светлота OKLCH шагами ${rustConst(CONTRAST, 'LIGHTNESS_STEP')}, кэш до ${rustConst(CONTRAST, 'RAISE_CACHE_LIMIT')} пар`,
+        `\`${TERMINAL_SETTINGS}\` (\`minimumContrast\`) → \`ModuleOptions.minimumContrast\`; \`${CONTRAST}\``,
       ],
-      ['Жирный 0–7', 'не ярче (`boldIsBright: false`; временно, вопрос владельцу)', `\`${TERMINAL_PAGE}\``],
+      [
+        'Жирный 0–7',
+        `${terminalSettings.boldIsBright ? 'ярче' : 'не ярче'} (\`boldIsBright: ${terminalSettings.boldIsBright}\`; временно, вопрос владельцу)`,
+        `\`${TERMINAL_SETTINGS}\``,
+      ],
       [
         'Начертание',
         'одно — JetBrains Mono Regular; жирный — те же глифы ещё раз на пиксель правее; курсива нет',
@@ -1335,7 +1342,7 @@ out.push(
 // The terminal's mouse: the page's option until the settings have it (step 17), the module's rules and constants.
 const POINTER = 'crates/terminal-view/src/pointer.rs';
 const NOTICE = 'crates/terminal-view/src/notice.rs';
-const rightButton = /rightButton:\s*'([\w-]+)'/.exec(src(TERMINAL_PAGE))?.[1];
+const { rightButton } = terminalSettings;
 h('Терминал: мышь, выделение, меню, строка поверх');
 out.push(
   table(
@@ -1344,7 +1351,7 @@ out.push(
       [
         'Правая кнопка (шов `RightButton`)',
         `\`${rightButton}\` (решение владельца, D79); варианты \`copy-or-menu\`, \`copy-on-select\``,
-        `\`${TERMINAL_PAGE}\` → \`ModuleOptions.rightButton\`; \`crates/terminal-view/src/mouse.rs\``,
+        `\`${TERMINAL_SETTINGS}\` → \`ModuleOptions.rightButton\`; \`crates/terminal-view/src/mouse.rs\``,
       ],
       ['Мышь у терминала поверх программы, взявшей мышь', 'Shift; на Mac ещё Option без ⌘', `\`${POINTER}\``],
       [
@@ -1374,6 +1381,87 @@ out.push(
         `\`${NOTICE}\``,
       ],
     ],
+  ),
+);
+
+// The panes and the companion's sessions (step 14): the page's constants, its two seams, the terminal settings.
+const SESSIONS = 'extension/src/terminal/sessions.ts';
+const PUMP = 'extension/src/terminal/pump.ts';
+const RESIZE = 'extension/src/terminal/resize.ts';
+const REOPEN = 'extension/src/terminal/reopen.ts';
+const POLICIES = 'extension/src/terminal/policies.ts';
+const shellExit = /shellExit:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+const closePolicy = /closePolicy:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+h('Терминал: панели и сеансы');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Подтверждение вывода (`ACK_MIN_BYTES`, `ACK_MAX_DELAY_MS`)',
+        `сразу от ${pageConst(PUMP, 'ACK_MIN_BYTES')} байт, иначе через ${pageConst(PUMP, 'ACK_MAX_DELAY_MS')} мс после первого неподтверждённого; одно в полёте на присоединение`,
+        `\`${PUMP}\``,
+      ],
+      ['Кусок насоса (`FEED_SLICE_MS`)', `не дольше ${pageConst(PUMP, 'FEED_SLICE_MS')} мс за задачу`, `\`${PUMP}\``],
+      [
+        'Синхронный вывод открыт (`SYNC_TICK_MS`)',
+        `\`tick\` каждые ${pageConst(PUMP, 'SYNC_TICK_MS')} мс, пока не закроется`,
+        `\`${PUMP}\``,
+      ],
+      [
+        'Размер в PTY (`RESIZE_MIN_GAP_MS`, `RESIZE_SETTLE_MS`)',
+        `не чаще ${pageConst(RESIZE, 'RESIZE_MIN_GAP_MS')} мс и через ${pageConst(RESIZE, 'RESIZE_SETTLE_MS')} мс после последнего изменения; только ведущий вид сеанса страницы`,
+        `\`${RESIZE}\``,
+      ],
+      [
+        'Занятость после ввода (`BUSY_REFRESH_DELAY_MS`)',
+        `\`terminal.state\` через ${pageConst(SESSIONS, 'BUSY_REFRESH_DELAY_MS')} мс после ввода с Enter или Ctrl+C`,
+        `\`${SESSIONS}\``,
+      ],
+      [
+        'Закрытых терминалов помнится (`CLOSED_STACK_MAX`)',
+        `${pageConst(REOPEN, 'CLOSED_STACK_MAX')}, в \`sessionStorage\` вкладки Chrome (\`terminalClosed\`)`,
+        `\`${REOPEN}\``,
+      ],
+      [
+        'Выход программы (шов `ShellExitPolicy`)',
+        `\`${shellExit}\`: код 0 — панель закрывается, запись сеанса убирается; иначе — последний экран и строка с кодом; вышла, пока терминал был закрыт, — строка всегда`,
+        `\`${POLICIES}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Закрытие панели и вкладки терминала (шов `ClosePolicy`)',
+        `\`${closePolicy}\`: с Pro (\`terminalKeepOnClose\`) — настройка \`whenClosed\`, без Pro — \`end\` (сохранённое \`keep\` хранится, не действует)`,
+        `\`${POLICIES}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      ['Закрытая вкладка Chrome', 'сеансы не заканчивает никогда, при любой настройке', `\`${SESSIONS}\``],
+      [
+        'Вопрос перед концом сеансов',
+        'только когда в них идёт программа (`busy` по последнему `terminal.state`) и включена `confirmClose`; «Cancel» в фокусе',
+        '`extension/src/terminal/closing.ts`',
+      ],
+      [
+        '«Leave site?» Chrome',
+        'только при `whenClosed: end` в силе, `confirmClose` и идущей программе сеанса страницы',
+        '`extension/src/terminal/closing.ts` (`beforeunload` страницы терминала)',
+      ],
+      ['Ответы ядра программе', 'шлёт только ведущий вид, который может печатать в сеанс', `\`${SESSIONS}\``],
+      [
+        'Первая панель при `allow`',
+        'открывает оболочку сама (домашняя папка); «New terminal» — только в пустом рабочем месте',
+        `\`${SESSIONS}\``,
+      ],
+    ],
+  ),
+);
+h('Настройки терминала (`terminalSettings`, chrome.storage.local)');
+out.push(
+  table(
+    ['Поле', 'По умолчанию', 'Где'],
+    Object.entries(terminalSettings).map(([field, value]) => [
+      `\`${field}\``,
+      `\`${JSON.stringify(value)}\``,
+      `\`${TERMINAL_SETTINGS}\``,
+    ]),
   ),
 );
 process.stdout.write(`${out.join('\n')}\n`);
