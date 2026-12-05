@@ -1,6 +1,17 @@
 {
   "layout": {
-    "noRoom": "Not enough room in this tab for that layout."
+    "noRoom": "Not enough room in this tab for that layout.",
+    "restored": "Restored the terminals from your last visit.",
+    "lifetime": "Sessions run in the companion: they keep running when you close this tab and end when the companion stops.",
+    "lifetimeLost": "… or after {duration} without a view.",
+    "lifetimeFree": "Sessions run in the companion. Reloading this tab brings them back; sessions from a closed tab end the next time you open the terminal.",
+    "endedFree": {
+      "one": "Ended {count} terminal session left from a closed tab.",
+      "few": "Ended {count} terminal sessions left from a closed tab.",
+      "many": "Ended {count} terminal sessions left from a closed tab.",
+      "other": "Ended {count} terminal sessions left from a closed tab."
+    },
+    "dismiss": "Dismiss"
   },
   "loading": "Loading the terminal…",
   "module": {

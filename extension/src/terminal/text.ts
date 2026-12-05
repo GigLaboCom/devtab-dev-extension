@@ -2,8 +2,8 @@
  * The words of the terminal's page: its placeholder while the module loads, what the page says around the module
  * — the Terminal section's states (group `section`: without a companion, with an older one, while the terminal is
  * off, the strip of `watch`), the panes' sessions (group `sessions`: the lines over the workspace, the question before
- * sessions end, the sessions without a view) — and the words the module draws (the group `module`, handed to it as
- * `ModuleTexts`).
+ * sessions end, the sessions without a view), the layouts (group `layout`: a ready-made layout without room, the lines
+ * of the layout between visits) — and the words the module draws (the group `module`, handed to it as `ModuleTexts`).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
  * message whose `{command}` is drawn as code is read whole (its place kept; the page puts the command in it); the
@@ -21,6 +21,10 @@ const whole = (m: Message): string => m();
 export const TERMINAL_TEXT = textOf(
   area,
   {
+    layout: {
+      endedFree: (m: Message, count: number) => m({ count }),
+      lifetimeLost: (m: Message, duration: string) => m({ duration }),
+    },
     // The module fills `{code}` itself: it gets the message with the parameter in it.
     module: { endedExit: (m: Message) => m() },
     section: {
