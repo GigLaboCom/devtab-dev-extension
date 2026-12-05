@@ -12,6 +12,8 @@
 //   1c. the toolbar button as its chosen definition says (scripts/e2e-toolbar.mjs): the menu in the real popup — its
 //      items, focus and keys, "New tab" and "Settings", the theme, what it loads and its first paint — or, without a
 //      popup, a new tab;
+//   1d. the terminal page by its address (scripts/e2e-terminal.mjs, step terminal): the terminal module starts, paints
+//      the palette's background and reads a program's output back as text, with no CSP violation;
 //   2. «Compare code» in the default light theme: the wasm editor draws the opening example, then two files dropped on
 //      the page (language from their names, then from the shadcn Select) give a coloured diff in the editor (the editor
 //      reports `shown` for the right path; the iframe's pixels have the added-green and removed-red of the diff). The
@@ -74,7 +76,7 @@
 //   pnpm test:e2e [-- <dist>] [--shots=<dir>] [--json=<file>] [--only=<step or tool>,…] [--skip=<step>,…]
 //   --only  run only these after the extension has loaded: a tool's id (its module of scripts/e2e-tools/, e.g.
 //           `--only=jwt`), or a step — start, own-page, toolbar, compare (2–2c), tools (3: every tool and the JSON
-//           controls), shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, tool-languages, tours, history. The console-error check runs over what
+//           controls), terminal, shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, tool-languages, tours, history. The console-error check runs over what
 //           ran.
 //   --skip  leave these steps out (e.g. `--skip=tools`: every step but the tools' own checks).
 //   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects step, n times in a row (1 by
@@ -94,6 +96,7 @@ import { fileURLToPath } from 'node:url';
 import { dropFiles, fixtures, pointOn, runCompareChecks } from './e2e-compare.mjs';
 import { forgetSavedParameters } from './e2e-helpers.mjs';
 import { runOwnPageChecks } from './e2e-own-page.mjs';
+import { runTerminalChecks } from './e2e-terminal.mjs';
 import { runHistoryChecks } from './e2e-history.mjs';
 import { runStartChecks } from './e2e-start.mjs';
 import { recordedErrors, runToolChecks, toolCheckModules } from './e2e-tools.mjs';
@@ -478,6 +481,8 @@ try {
   if (want('own-page')) await runOwnPageChecks({ ctx, sw, id, dist: DIST, check, shoot, report, sleep });
   // 1c. The toolbar button.
   if (want('toolbar')) await runToolbarChecks({ ctx, sw, id, dist: DIST, check, time, shoot, report, sleep });
+  // 1d. The terminal page by its address.
+  if (want('terminal')) await runTerminalChecks({ ctx, id, check, time, shoot, report });
 
   const page = await ctx.newPage();
   page.on('console', m => {

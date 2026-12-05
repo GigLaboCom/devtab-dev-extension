@@ -112,12 +112,12 @@ test('what the start route reads also runs the growth check', () => {
   assert.deepEqual(p.e2e, ['project-keys', 'shell', 'start']);
 });
 
-test('the terminal’s keys run what the shortcuts run; its words only the languages’ step', () => {
+test('the terminal’s keys run what the shortcuts run; its words the page’s step and the languages’', () => {
   const keys = plan('extension/src/terminal/keys/actions.ts');
   assert.deepEqual(keys.full, []);
   assert.equal(keys.growth, true);
   assert.deepEqual(keys.e2e, ['project-keys', 'shell', 'start']);
-  assert.deepEqual(plan('extension/src/i18n/locales/ru/terminal.json').e2e, ['languages']);
+  assert.deepEqual(plan('extension/src/i18n/locales/ru/terminal.json').e2e, ['languages', 'terminal']);
 });
 
 test('a tool runs its own module when it has one, the tools step otherwise', () => {
@@ -210,6 +210,38 @@ test('the editor runs the sections that hold one and leaves the tools alone', ()
     ),
     ['jwt'],
   );
+});
+
+test('the terminal rebuilds its module, runs its crates and its own step, and leaves the editor alone', () => {
+  for (const file of [
+    'crates/terminal-core/src/lib.rs',
+    'crates/terminal-wasm/build.sh',
+    'packages/terminal-wasm/lib/host.ts',
+  ]) {
+    const p = plan(file);
+    assert.deepEqual(p.full, [], file);
+    assert.deepEqual(p.e2e, ['terminal'], file);
+    assert.deepEqual(p.notes, [], file);
+    assert.equal(p.build, true, file);
+    const all = commandsFor(p).map(([cmd, args]) => [cmd, ...args].join(' '));
+    const build = all.indexOf('pnpm build');
+    assert.ok(all.indexOf('bash crates/terminal-wasm/build.sh') >= 0, file);
+    assert.ok(all.indexOf('bash crates/terminal-wasm/build.sh') < build, `${file}: the module before the build`);
+    assert.ok(all.includes('bash crates/terminal-core/test.sh'), file);
+    assert.ok(all.includes('pnpm validate:build'), file);
+    assert.ok(all.includes('pnpm test:e2e -- --only=terminal'), file);
+  }
+  assert.deepEqual(plan('packages/terminal-wasm/lib/host.ts').packages, ['@extension/terminal-wasm']);
+  assert.deepEqual(plan('crates/terminal-core/src/lib.rs').lint, []);
+  // A test of the package proves itself; the page and its words run the terminal's step.
+  assert.equal(plan('packages/terminal-wasm/lib/module.test.ts').terminalModule, false);
+  assert.deepEqual(plan('extension/src/terminal/main.ts').e2e, ['terminal']);
+  assert.deepEqual(plan('extension/src/i18n/locales/ru/terminal.json').e2e, ['languages', 'terminal']);
+  assert.deepEqual(plan('scripts/e2e-terminal.mjs').e2e, ['terminal']);
+  // The Rust workspace's own files serve both modules.
+  const workspace = plan('crates/Cargo.lock');
+  assert.equal(workspace.terminalModule, true);
+  assert.ok(workspace.e2e.includes('terminal') && workspace.e2e.includes('compare'));
 });
 
 test('the script that orders the steps runs every step but the tools, and one tool as a proof', () => {

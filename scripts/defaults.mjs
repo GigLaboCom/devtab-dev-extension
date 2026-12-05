@@ -249,6 +249,7 @@ const budget = (file, name) => Number(new RegExp(`${name}\\s*=\\s*([\\d_]+)`).ex
 const budgets = {
   startRoute: budget('scripts/validate-build.sh', 'START_ROUTE_BUDGET'),
   popup: budget('scripts/validate-build.sh', 'POPUP_BUDGET'),
+  terminalWasm: budget('scripts/validate-build.sh', 'TERMINAL_WASM_GZIP_BUDGET'),
   firstPaint: budget('scripts/e2e-start.mjs', 'FIRST_PAINT_BUDGET'),
   fieldReady: budget('scripts/e2e-start.mjs', 'READY_BUDGET'),
   popupPaint: budget('scripts/e2e-toolbar.mjs', 'POPUP_PAINT_BUDGET'),
@@ -961,6 +962,7 @@ out.push(
         '`scripts/start-route-growth.mjs`',
       ],
       ['Меню под кнопкой', `${budgets.popup} байт`, '`scripts/validate-build.sh`, Check 16'],
+      ['Модуль терминала, gzip -9', `${budgets.terminalWasm} байт`, '`scripts/validate-build.sh`, Check 22'],
       ['Первая отрисовка новой вкладки, p90 из 20', `${budgets.firstPaint} мс`, '`scripts/e2e-start.mjs`'],
       ['Готовность поля, p90 из 20', `${budgets.fieldReady} мс`, '`scripts/e2e-start.mjs`'],
       ['Первая отрисовка меню, p90 из 10', `${budgets.popupPaint} мс`, '`scripts/e2e-toolbar.mjs`'],

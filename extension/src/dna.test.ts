@@ -93,12 +93,13 @@ describe('the extension’s styling keeps the @workspace/dna contract', () => {
       './app/app.css',
       './app/shell.css',
       './popup/popup.css',
+      './terminal/terminal.css',
       './viewer/viewer.css',
     ]);
     // vitest.config.ts processes CSS: without it a `?raw` CSS import is '' and the lint below proves nothing.
     for (const [file, css] of CSS) expect(css.length, file).toBeGreaterThan(300);
     expect(TSX.length).toBeGreaterThanOrEqual(10);
-    expect(HTML).toHaveLength(3);
+    expect(HTML).toHaveLength(4);
   });
 
   it.each(CSS)('%s: tokens only', (file, css) => {

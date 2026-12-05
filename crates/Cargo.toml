@@ -1,13 +1,17 @@
 # The review view in Rust: the comparison of two texts and its display, shared by the browser module and a
-# native viewer (docs/extension-structure.md, docs/replaceable-behaviors.md).
+# native viewer (docs/extension-structure.md, docs/replaceable-behaviors.md). And the terminal module, a wasm module of
+# its own that the terminal page loads.
 #
-#   review-view   the shared crate: comparison seams (LineDiffer, …) with no gpui, and the gpui view (feature `view`)
-#   review-wasm   the wasm entry point the extension loads: wasm-bindgen exports over review-view
+#   review-view     the shared crate: comparison seams (LineDiffer, …) with no gpui, and the gpui view (feature `view`)
+#   review-wasm     the wasm entry point the extension loads: wasm-bindgen exports over review-view
+#   terminal-core   the terminal's emulation core behind the seam TerminalCore (Ghostty's or alacritty_terminal), no gpui
+#   terminal-view   the terminal's gpui view: the window, the canvas, the workspace of panes
+#   terminal-wasm   the wasm entry point the terminal page loads: wasm-bindgen exports over terminal-view
 #
 # Cargo.lock starts as gpui-kit's own lock file at the pinned commit with the patches (the versions it is tested
 # with); cargo resolves the rest. ../vendor/gpui-kit/bump.sh remakes it that way on every bump.
 [workspace]
-members = ["review-view", "review-wasm"]
+members = ["review-view", "review-wasm", "terminal-core", "terminal-view", "terminal-wasm"]
 resolver = "2"
 
 [workspace.package]
@@ -42,6 +46,16 @@ web-time = "1.1"
 # gpui-kit's own requirement (its highlighter's runtime): review-view checks grammar files against the same one.
 tree-sitter = "0.27.2"
 
+# The terminal's emulation cores, behind the seam TerminalCore; a module is built with one of them (features of
+# terminal-core). Ghostty's core is the default (the owner's decision, D79 «О ядрах»: «дефолт пока ghostty»).
+# Ghostty's libghostty-vt, raw bindings: the crates.io release (0.2.2) does not build for wasm; the newest master
+# revision older than two weeks (2026-11-18), pointed at Ghostty's source vt-1.0.2 through GHOSTTY_SOURCE_DIR, so its
+# build script clones nothing (docs: spikes/terminal-core, probes 6, 7, 9).
+libghostty-vt-sys = { git = "https://github.com/Uzaaft/libghostty-rs", rev = "7fb042e0a4994df5d7b73e36e8a68235d8ff2805" }
+# alacritty_terminal (Apache-2.0): the commit that adds the WebAssembly build (2026-11-06); the released 0.26.0 does
+# not build for wasm (probe 1). The second implementation of the seam.
+alacritty_terminal = { git = "https://github.com/alacritty/alacritty", rev = "aa5d942f46c40184a3f214830ff5f7989f4733a1", default-features = false }
+
 # ---- gpui-kit checkout: vendor/gpui-kit/bump.sh writes this block ----
 # Patch mode: the pinned commit of upstream main plus the patches of ../vendor/gpui-kit/patches/manifest, prepared by
 # ../vendor/gpui-kit/prepare.sh (crates/review-wasm/build.sh runs it; run it once by hand before `cargo test` or
@@ -59,6 +73,13 @@ strip = "symbols"
 [profile.small]
 inherits = "release"
 opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# The terminal module: speed first, as probe 2 measured it (fat LTO, one codegen unit, abort on panic).
+[profile.terminal]
+inherits = "release"
 lto = "fat"
 codegen-units = 1
 panic = "abort"

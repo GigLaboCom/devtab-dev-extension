@@ -18,6 +18,7 @@
     "@extension/licence": "workspace:*",
     "@extension/logger": "workspace:*",
     "@extension/review-wasm": "workspace:*",
+    "@extension/terminal-wasm": "workspace:*",
     "@extension/theme": "workspace:*",
     "@workspace/dna": "workspace:*",
     "@workspace/i18n": "workspace:*",

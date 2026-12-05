@@ -1,5 +1,6 @@
 {
   "layout": {
     "noRoom": "Not enough room in this tab for that layout."
-  }
+  },
+  "loading": "Loading the terminal…"
 }

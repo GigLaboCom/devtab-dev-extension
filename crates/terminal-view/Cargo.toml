@@ -1,0 +1,22 @@
+[package]
+name = "terminal-view"
+description = "The terminal's gpui view: the window and its canvas, the workspace of panes over terminal-core, the module's options."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# The core comes from terminal-core, one per build (terminal-wasm chooses it). The options and, with a core, the
+# workspace build natively too, so their tests run without a browser:
+# `cargo test -p terminal-view --features alacritty` (or `ghostty`, with Zig). The gpui view is wasm-only.
+[features]
+ghostty = ["terminal-core/ghostty"]
+alacritty = ["terminal-core/alacritty"]
+
+[dependencies]
+terminal-core = { path = "../terminal-core", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+gpui.workspace = true
+web-time.workspace = true
