@@ -25,8 +25,9 @@
 //                                     literal) of packages/tools/logic/<id>/src or packages/tools/logic/shared
 //   blocks, alone on their line: {{facts.settings}} {{facts.limits}} {{facts.history}} {{facts.newTab}}
 //                                {{facts.shortcut}} {{facts.related}} {{facts.checked}} {{media.demo}} {{media.shot.<name>}}
-//   [words](https://…)                a link out, only to a first source (LINK_HOSTS: the RFCs, MDN, json.org); the site
-//                                     marks it nofollow noopener; a link to another tool is {{tool:<id>}}
+//   [words](https://…)                a link out, only to a first source (LINK_HOSTS: the RFCs, the specifications,
+//                                     MDN, json.org); the site marks it nofollow noopener; a link to another tool is
+//                                     {{tool:<id>}}
 // and markers at the end of a heading or a list item, in Pandoc's attribute manner:
 //   ### <title> {#tour.<tour>}                     a tour's title
 //   1. <caption> {#step.<tour>.<step>}             a step's caption (every step that is not `silent` has one)
@@ -68,8 +69,8 @@ export const SEO = { title: 60, titleSuffix: ' · DevTab.Dev', description: [120
 
 /**
  * Where a page may link out: first sources only (the owner's rule for the tool pages' questions) — the RFCs, the
- * specifications (W3C, ECMA, POSIX at the Open Group, YAML), MDN, json.org, the SI prefixes at the BIPM, curl's own
- * manual. Over https, nothing else; a link to another tool is `{{tool:<id>}}`.
+ * specifications (W3C, ECMA, POSIX at the Open Group, YAML, the WHATWG URL Standard, Unicode), MDN, json.org, the SI
+ * prefixes at the BIPM, curl's own manual. Over https, nothing else; a link to another tool is `{{tool:<id>}}`.
  */
 export const LINK_HOSTS = new Set([
   'www.rfc-editor.org',
@@ -84,6 +85,8 @@ export const LINK_HOSTS = new Set([
   'curl.se',
   'yaml.org',
   'www.bipm.org',
+  'url.spec.whatwg.org',
+  'www.unicode.org',
 ]);
 /** A Markdown link: `[words](address)` (the site reads the same). */
 export const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;

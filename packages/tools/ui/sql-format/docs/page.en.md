@@ -79,6 +79,92 @@ characters is formatted as you type; a larger one waits for {{ui:options.run}} (
 
 {{facts.newTab}}
 
+## Questions and answers {#faq}
+
+### Does it check that my SQL is valid? {#faq.valid}
+
+No: {{ui:panes.notChecked}} The formatter reads the query only as far as it needs to lay it out. A query the database
+would refuse, with a column that does not exist or even words that are not SQL, is still laid out. Only what it cannot
+read in the chosen {{ui:options.dialect}} stops it, with a message that names the line and the column.
+
+### What do the error messages mean? {#faq.errors}
+
+Each message starts with the line and the column; press it to put the caret there.
+
+- {{ui:errors.endsTooEarly}}: the query stops before a parenthesis, a `CASE` or a statement is closed.
+- An unexpected piece of the query, in quotes: the formatter cannot read it here. A closing parenthesis too many is
+  `")"`; a `CASE` without `END` stops at the word after it; a string without its closing quote is shown from the quote.
+- {{ui:errors.unclosedComment}}: a block comment that never closes.
+- Brackets nested more than {{facts.limits.MAX_NESTING}} levels deep are refused before formatting, which would take
+  too long; {{ui:errors.tooDeep}} is said when the formatter runs out of stack on deep nesting.
+- {{ui:errors.changed}}: the result would differ from your query in more than spaces, line breaks and keyword case,
+  so it is not shown.
+- {{ui:messages.notUtf8}} A file must be UTF-8.
+
+### Why does it say Standard SQL does not have this syntax? {#faq.dialect}
+
+{{ui:dialects.standard}} has no syntax of a particular database. When the query does not parse there and shows a sign
+of another dialect outside its strings and comments, the message names the dialects to try:
+
+- a backtick: {{logic:MySQL}}, {{logic:MariaDB}}, {{logic:BigQuery}}, {{logic:Spark}}, {{logic:ClickHouse}};
+- `::`: {{logic:PostgreSQL}}, {{logic:Redshift}}, {{logic:DuckDB}}, {{logic:Snowflake}};
+- a name in square brackets: {{logic:SQL Server}};
+- `#` at the start of a line: {{logic:MySQL}}, {{logic:MariaDB}};
+- `$1`: {{logic:PostgreSQL}}, {{logic:DuckDB}}.
+
+Choose your database in {{ui:options.dialect}} and the query is laid out.
+
+### Which SQL dialects does it support? {#faq.dialects}
+
+{{ui:dialects.standard}}, {{logic:PostgreSQL}}, {{logic:MySQL}}, {{logic:MariaDB}}, {{logic:SQLite}}, {{logic:SQL
+Server}} (T-SQL), {{logic:Oracle PL/SQL}}, {{logic:BigQuery}}, {{logic:Snowflake}}, {{logic:Redshift}}, {{logic:Spark}},
+{{logic:Trino}}, {{logic:DuckDB}} and {{logic:ClickHouse}}; {{facts.defaults.dialect}} by default. The dialect decides
+which quotes, comments, operators and keywords the formatter knows. `#`, for example, starts a comment in
+{{logic:MySQL}}, {{logic:MariaDB}}, {{logic:BigQuery}} and {{logic:ClickHouse}}, is an operator in {{logic:PostgreSQL}},
+{{logic:SQL Server}} and {{logic:Redshift}}, and is an error in the others. Query parameters stay as written: `?`,
+`:name`, `@name`, `$1`, or {{logic:ClickHouse}}'s `{id:UInt32}`.
+
+### Will formatting change my query? {#faq.changes}
+
+Only its layout and, unless you choose {{ui:keywordCases.preserve}}, the case of keywords and data types. Comments stay
+where they were, a block comment over several lines comes out byte for byte, and strings, quoted names and numbers are
+kept as written. Names of tables, columns and functions keep their case. Before the result is shown, it is compared
+with your query word by word; if anything else differs, the tool says {{ui:errors.changed}} instead. Line breaks in the
+result are line feeds, while a line break inside a string is kept as it was.
+
+### How do the layouts and the keyword case differ? {#faq.modes}
+
+{{ui:layouts.standard}}, the default, puts each clause on its own line and its columns and conditions indented under
+it. {{ui:layouts.tabularLeft}} and {{ui:layouts.tabularRight}} put the keywords in a column of their own, aligned to
+the left or to the right, with their contents next to them; they align with spaces, so {{ui:indents.tab}} is not offered
+with them. {{ui:options.keywordCase}} is {{facts.defaults.keywordCase}} by default, or {{ui:keywordCases.lower}}, or
+{{ui:keywordCases.preserve}} to keep keywords as typed. A comma stays at the end of its line: there is no option to
+put commas first.
+
+### Can it format several statements at once? {#faq.statements}
+
+Yes. Statements separated by `;` are laid out one after another, with an empty line between them. In
+{{logic:Oracle PL/SQL}}, the statements between `BEGIN` and `END` are laid out each on its own, without being indented
+under the block.
+
+### Can I keep part of a query as it is? {#faq.disable}
+
+Yes. Text between the comments `/* sql-formatter-disable */` and `/* sql-formatter-enable */` comes out as it stands.
+
+### How large a query can it take? {#faq.limits}
+
+Up to {{facts.limits.MAX_INPUT}} characters; above that the tool says {{ui:messages.tooLarge}} A query of up to
+{{facts.limits.LIVE_INPUT}} characters is formatted as you type. A larger one says {{ui:messages.large}} Formatting
+runs in a background worker, so the page keeps answering, and a run that takes too long is stopped. A very long result
+is not shown in the field, but {{kit:copy.copy}} and {{ui:options.save}} still take all of it.
+
+### Is my query sent anywhere? {#faq.sent}
+
+No. The query is formatted in a worker of the browser tab, and the tool's code makes no network request, so it works
+offline too. With Pro, the history keeps the query, the options and the result in this browser. A query with a password
+or a secret key written in it, such as `IDENTIFIED BY` or `PASSWORD '…'`, is kept only encrypted with a master
+password, and not at all without one or while the history is locked. Other data in a query is kept as typed.
+
 ## Related tools {#related}
 
 {{facts.related}}

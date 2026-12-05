@@ -1,7 +1,7 @@
 {
   "version": 1,
   "tool": "yaml-json",
-  "facts": "36ee18b41d71cab7",
+  "facts": "9592c90a68e266d0",
   "links": "7ded5aa07b523e67",
   "tours": {
     "main": {
@@ -56,6 +56,10 @@
         "new-tab": {
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
+        },
+        "faq": {
+          "text": "38b12bcfe979e1a4",
+          "refs": "e24494c290e9889c"
         },
         "related": {
           "text": "a80875a5ef6ed01d",
