@@ -11,7 +11,7 @@
 // between visits (./layout.mjs, in the Pro build and in the free one). The line about the sessions' lifetime takes a
 // row over the workspace: it is closed before the checks that measure the workspace, and ./layout.mjs shows it.
 // Sessions without a view (step 23: the sessions' place, the time limit, a frozen page) follow, in both builds
-// (./lost.mjs).
+// (./lost.mjs), then the terminal's help — its toolbar, cheat sheet, menus and first line (./help.mjs), in both.
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
 // the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png.
@@ -19,6 +19,7 @@
 /* global document, window, location, chrome, addEventListener -- page.evaluate callbacks run in the pages */
 
 import { runClipboardChecks } from './clipboard.mjs';
+import { runFreeHelpChecks, runHelpChecks } from './help.mjs';
 import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
 import { runLinkChecks } from './links.mjs';
 import { runFreeLostChecks, runLostChecks } from './lost.mjs';
@@ -346,7 +347,8 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     // ---- the terminal page's own checks, the terminal allowed (the module starts only then) ---------------------------
     // The shell says nothing there, and the workspace's checks open more panes than the companion's 20 sessions.
     await freshMode({ terminal: 'allow', terminalShell: 'quiet', terminalLimits: { maxTerminalSessions: 40 } });
-    await local(id, () => chrome.storage.local.set({ terminalToldLifetime: true }));
+    // The help's first line takes a row too (./help.mjs shows it).
+    await local(id, () => chrome.storage.local.set({ terminalToldLifetime: true, terminalToldHelp: true }));
     if (moduleChecks) await moduleChecks({ ctx, id });
 
     // ---- the panes and the companion's sessions (step 14) -------------------------------------------------------------
@@ -457,6 +459,24 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     };
     await runLostChecks(lostDeps);
 
+    // ---- the terminal's help: the toolbar, the cheat sheet, the menus, the first line, the setting --------------------
+    const helpDeps = {
+      ctx,
+      id,
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      open,
+      frameOf,
+      pageFrame,
+      reach,
+      moduleReady,
+      local,
+    };
+    await runHelpChecks(helpDeps);
+
     // ---- the free build: off — the sentence, two commands with «Copy», the quiet Pro line; «Copy» recorded -----------
     const freeDist = join(state, 'dist-free-terminal');
     const started = Date.now();
@@ -474,6 +494,8 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       cpSync(freeDist, freeExt, { recursive: true });
       const freeId = await loadGranted(cdp, freeExt);
       registerHost([id, freeId]);
+      // The help's first line takes a row too (./help.mjs shows it in the Pro build).
+      await local(freeId, () => chrome.storage.local.set({ terminalToldHelp: true }));
       await freshMode({ terminal: 'off' });
       page = await open(freeId);
       seen = await reach(page, 'off');
@@ -515,6 +537,9 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
 
       // Sessions without a view in the free build (step 23).
       await runFreeLostChecks(lostDeps, freeId);
+
+      // The terminal's help in the free build: the dimmed Pro items, their marks, the quiet line.
+      await runFreeHelpChecks(helpDeps, freeId);
     }
   } finally {
     result.hostLog = logOf().length;

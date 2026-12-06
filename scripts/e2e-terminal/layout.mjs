@@ -122,9 +122,12 @@ const helpers = ({ sleep, logOf, open, frameOf, pageFrame, reach, moduleReady, l
     local(
       extension,
       v =>
+        // The help's first line stays closed here (./help.mjs shows it).
         v
-          ? chrome.storage.local.set({ terminalToldLifetime: true })
-          : chrome.storage.local.remove('terminalToldLifetime'),
+          ? chrome.storage.local.set({ terminalToldLifetime: true, terminalToldHelp: true })
+          : chrome.storage.local
+              .remove('terminalToldLifetime')
+              .then(() => chrome.storage.local.set({ terminalToldHelp: true })),
       value,
     );
   /**
