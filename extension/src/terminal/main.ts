@@ -19,7 +19,7 @@ import { FALLBACK_PALETTE, paletteFor } from './palette';
 import { closedStack } from './reopen';
 import { startSection } from './section';
 import { DEFAULT_TERMINAL_SETTINGS, saveTerminalSettings, watchTerminalSettings } from './settings';
-import { TERMINAL_TEXT, moduleTexts } from './text';
+import { TERMINAL_TEXT, fileManagerName, moduleTexts } from './text';
 import { createDebug } from '@extension/logger';
 import { loadTerminalModule } from '@extension/terminal-wasm/host';
 import { editionSource } from '@src/edition';
@@ -29,6 +29,7 @@ import { whenTextReady } from '@src/i18n/text';
 import { DESTINATIONS } from '@src/shared/destinations';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { isMac } from '@src/shared/keys';
+import { APP_PAGE } from '@src/shared/pages';
 import { TERMINAL_LAST_SEEN_KEY } from '@src/shared/terminalProtocol';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { shortcutActions, suggestedKeys } from '@src/shortcuts/actions';
@@ -140,6 +141,9 @@ void watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChange
 const connection = terminalConnection();
 const edition = editionSource({ chrome });
 const parent = window.parent === window ? null : window.parent;
+/** Step 21: a link's tab — a new Chrome tab in front, with no opener; `chrome.tabs.create` needs no permission for it. */
+const openTab = (url: string): void =>
+  void chrome.tabs.create({ url, active: true }).catch((error: unknown) => debug.warn('open a tab', error));
 void language
   .then(() => whenTextReady())
   .then(() => {
@@ -183,6 +187,14 @@ void language
       clipboardReader: terminalBehaviors.clipboardReader,
       clipboardPermission: terminalBehaviors.clipboardPermission,
       logCopy: record => debug.log('copy with the keys', record),
+      // Step 21: links in the output.
+      links: {
+        gesture: terminalBehaviors.linkGesture(mac),
+        addressOpener: terminalBehaviors.addressOpener,
+        placement: terminalBehaviors.pathOpenPlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
+        openTab,
+        fileManager: () => fileManagerName(),
+      },
     });
   })
   .catch(error => debug.error('start the terminal section', error));

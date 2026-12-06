@@ -14,7 +14,8 @@
  * (./withoutView.tsx), the question before sessions end (./closing.ts), and a line of its own for what the module
  * cannot draw (a Pro notice). An empty workspace shows «New terminal». The settings (./settings.ts) reach the module as
  * they change. The clipboard (./clipboard.ts) copies with the keys and for the module, pastes from the browser's paste
- * event and from the menu; the browser's context menu never opens on the page.
+ * event and from the menu; the browser's context menu never opens on the page. The links of the output (./links.ts,
+ * step 21): the gesture's modifiers go to the module, its probes and opens to the companion and to Chrome's tabs.
  *
  * The layout between visits (./layout/): the page holds its Chrome tab's workspace from the start; when the workspace
  * is first shown its layout comes back before the module's first events reach the sessions (they wait), and from then
@@ -24,6 +25,7 @@
 import { cancelContextMenus, startTerminalClipboard } from './clipboard';
 import { dialogQuestion, guardUnload } from './closing';
 import { startKeyboard } from './keyboard';
+import { startLinkGesture, startPageLinks } from './links';
 import { runTerminalAction } from './keys/run';
 import { renewWorkspace, tabWorkspace } from './layout/holders';
 import { LayoutLines } from './layout/lines';
@@ -53,6 +55,7 @@ import type { CloseQuestion } from './closing';
 import type { TerminalKeyboard } from './keyboard';
 import type { WorkspaceHolders } from './layout/holders';
 import type { LayoutLine } from './layout/lines';
+import type { LinksModule, PageLinks, SectionLinks } from './links';
 import type { LayoutMemory, Restored } from './layout/memory';
 import type { RestorePolicy } from './layout/restore';
 import type { TerminalLayoutStore } from './layout/store';
@@ -77,7 +80,7 @@ export interface SwitchInPage {
 }
 
 /** What the page needs of the module once it is loaded. */
-export interface SectionModule extends SessionsModule {
+export interface SectionModule extends SessionsModule, LinksModule {
   paneModes(pane: number): number;
   setOptions(update: OptionsUpdate): void;
   layoutLoad(layout: ModuleLayout): { panes: number[] };
@@ -164,6 +167,8 @@ export interface SectionDeps {
   clipboardPermission?: ClipboardPermission;
   /** The page's log (debug): a copy with the keys — whether it copied, the length, whether a drag ended. */
   logCopy?: (record: CopyRecord) => void;
+  /** Step 21: the links of the output; none followed when absent. */
+  links?: SectionLinks;
 }
 
 export interface TerminalSection {
@@ -313,6 +318,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
   let keyboard: TerminalKeyboard | null = null;
   let question: CloseQuestion | null = null;
   let clipboard: TerminalClipboard | null = null;
+  let links: PageLinks | null = null;
   /** The tab the address names (1-based), selected once the module is there. */
   let wantedTab: number | null = null;
   /** The workspace's tab last told to the section or taken from it (1-based). */
@@ -567,6 +573,40 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       ...(deps.logCopy && { log: deps.logCopy }),
       warn,
     });
+    // Step 21: links in the output.
+    if (deps.links) {
+      const seams = deps.links;
+      links = startPageLinks({
+        module: loaded,
+        backend: deps.backend,
+        position: () => positionOf(),
+        session: pane => sessions?.binding(pane)?.session ?? null,
+        settings: () => settings.current(),
+        opener: seams.addressOpener({
+          setting: () => settings.current().addressOpensIn,
+          openTab: seams.openTab,
+          backend: deps.backend,
+          position: () => positionOf(),
+          notice,
+          now: deps.now ?? (() => deps.win.performance.now()),
+        }),
+        placement: seams.placement,
+        notice,
+        fileManager: seams.fileManager,
+        warn,
+      });
+      undo.push(
+        startLinkGesture({
+          win: deps.win,
+          gesture: seams.gesture,
+          module: loaded,
+          active: () => positionOf() !== null && !question?.open(),
+          warn,
+        }),
+      );
+      undo.push(settings.subscribe(() => links?.apply()));
+      links.apply();
+    }
     undo.push(guardUnload(deps.win, () => sessions?.guarded() ?? false));
     undo.push(settings.subscribe(applySettings));
     const onVisibility = (): void => void sessions?.refresh();
@@ -641,6 +681,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       );
     }
     sessions?.positionChanged();
+    links?.apply();
     if (state.kind !== 'watch' && view.current().choosing.length > 0) {
       // Allowed now: the panes that waited for a session to watch get shells; elsewhere they wait no more.
       const waiting = view.current().choosing;
@@ -764,6 +805,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     sessions.onModuleEvent(event);
     memory?.onModuleEvent(event);
     clipboard?.onModuleEvent(event);
+    links?.onModuleEvent(event);
     if (event.name === 'pane-closed') {
       const { pane } = event.detail;
       if (view.current().choosing.includes(pane))
