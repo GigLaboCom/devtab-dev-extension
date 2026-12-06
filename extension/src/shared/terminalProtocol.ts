@@ -5,11 +5,12 @@
  *
  * The section tells the page where the address points (`terminal/route`: a tab of the workspace, or none), runs the
  * terminal's commands of the palette and the main page's keys on it (`terminal/command`), says which of the main page's
- * keys the page hands up instead of keeping (`terminal/keys`, the shell's `FrameKeys`) and gives it the keyboard when
- * the section opens (`terminal/focus`). The page hands those keys up (`terminal/shortcut`), says the workspace's tab
+ * keys the page hands up instead of keeping (`terminal/keys`, the shell's `FrameKeys`), gives it the keyboard when
+ * the section opens (`terminal/focus`) and says whether the section is shown or kept hidden (`terminal/shown`). The page hands those keys up (`terminal/shortcut`), says the workspace's tab
  * changed (`terminal/route`: the section shows it in the address without a new entry), that something happened while
- * the Chrome tab is in the background (`terminal/attention`), asks the section to go to another place — Projects or a
- * tab of Settings, nothing else (`terminal/navigate`) —, names the commands it offers now (`terminal/offers`) and says
+ * the Chrome tab is in the background, and how many of its panes need attention (`terminal/attention`), asks the
+ * section to go to another place — Projects, a tab of Settings or the section itself, nothing else
+ * (`terminal/navigate`) —, names the commands it offers now (`terminal/offers`) and says
  * what it last learned of the companion (`terminal/seen`; it also keeps that in chrome.storage.local,
  * `terminalLastSeen`, for the sidebar of every page).
  *
@@ -32,7 +33,9 @@ export type ToTerminal =
   /** The main page's keys the terminal page hands up instead of keeping. */
   | { type: 'terminal/keys'; keys: KeyChord[] }
   /** The section was opened: the page takes the keyboard. */
-  | { type: 'terminal/focus' };
+  | { type: 'terminal/focus' }
+  /** Step 25: the section is shown in its Chrome tab, or kept hidden behind another section (`TerminalKeepAlive`). */
+  | { type: 'terminal/shown'; shown: boolean };
 
 /** Terminal page → main page. */
 export type FromTerminal =
@@ -40,8 +43,11 @@ export type FromTerminal =
   | { type: 'terminal/shortcut'; chord: KeyChord }
   /** The workspace's tab changed (1-based), or there is none: the section shows it in the address. */
   | { type: 'terminal/route'; tab: number | null }
-  /** New output or a bell while the Chrome tab is in the background, or no more. */
-  | { type: 'terminal/attention'; on: boolean }
+  /**
+   * New output or a bell while the Chrome tab is in the background, or no more; step 25: `count`, the panes that need
+   * attention (the title shows `({count}) ` while it is above 0).
+   */
+  | { type: 'terminal/attention'; on: boolean; count?: number }
   /** Go to another place: one of `TERMINAL_NAVIGABLE` only. */
   | { type: 'terminal/navigate'; hash: string }
   /** The terminal commands (`terminal:…`) the page offers now. */
@@ -50,7 +56,13 @@ export type FromTerminal =
   | ({ type: 'terminal/seen' } & TerminalLastSeen);
 
 /** The places the terminal page may send the section to; the section drops `terminal/navigate` to any other. */
-export const TERMINAL_NAVIGABLE: readonly string[] = ['#/projects', '#/settings/terminal', '#/settings/projects'];
+export const TERMINAL_NAVIGABLE: readonly string[] = [
+  '#/projects',
+  '#/settings/terminal',
+  '#/settings/projects',
+  // Step 25: a notification's «Go to terminal» brings the section back from another one (`TerminalKeepAlive`).
+  '#/terminal',
+];
 
 /** The key of chrome.storage.local the terminal page keeps what it last learned in. */
 export const TERMINAL_LAST_SEEN_KEY = 'terminalLastSeen';
@@ -91,6 +103,8 @@ export const isToTerminal = (data: unknown): data is ToTerminal => {
       return Array.isArray(data.keys) && data.keys.every(isChord);
     case 'terminal/focus':
       return true;
+    case 'terminal/shown':
+      return typeof data.shown === 'boolean';
     default:
       return false;
   }
@@ -104,7 +118,10 @@ export const isFromTerminal = (data: unknown): data is FromTerminal => {
     case 'terminal/route':
       return isTab(data.tab);
     case 'terminal/attention':
-      return typeof data.on === 'boolean';
+      return (
+        typeof data.on === 'boolean' &&
+        (data.count === undefined || (Number.isSafeInteger(data.count) && (data.count as number) >= 0))
+      );
     case 'terminal/navigate':
       return typeof data.hash === 'string';
     case 'terminal/offers':
