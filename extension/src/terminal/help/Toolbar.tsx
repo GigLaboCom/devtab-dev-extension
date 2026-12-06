@@ -17,6 +17,8 @@ import type { ReactElement } from 'react';
 
 /** The strip's right end the toolbar takes, CSS pixels: two buttons of 24 with 4 around each. */
 export const TOOLBAR_PX = 60;
+/** The module's tab strip, CSS pixels (its `TAB_BAR_PX`): the toolbar's height; «Rename tab» from a menu goes under it. */
+export const STRIP_PX = 30;
 
 export interface ToolbarProps {
   /** The help's key now (the direct one, else after the prefix), for its tooltip; empty: none. */
@@ -47,7 +49,8 @@ export const Toolbar = ({
   const help = SHORTCUTS_TEXT.commands.terminalHelp;
   return (
     <div className="terminal-toolbar-anchor">
-      <div className="terminal-toolbar" data-terminal-toolbar="">
+      {/* The module's pixels, not the page's tokens: the strip it leaves free is this box. */}
+      <div className="terminal-toolbar" data-terminal-toolbar="" style={{ width: TOOLBAR_PX, height: STRIP_PX }}>
         <button
           type="button"
           className="terminal-toolbar-button"
