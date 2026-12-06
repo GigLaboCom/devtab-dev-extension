@@ -7,5 +7,5 @@
   "compare": "Code vergleichen",
   "history": "Verlauf",
   "settings": "Einstellungen",
-  "terminalsWaiting": "Terminals waiting: {count}"
+  "terminalsWaiting": "Wartende Terminals: {count}"
 }
