@@ -481,12 +481,16 @@ body:not([data-workspace]) > canvas {
 
 .terminal-place-what {
   display: flex;
+  align-items: baseline;
+  /* A flex item drops its leading space: the gap keeps «title · running» apart. */
+  gap: 0.25em;
   min-width: 0;
   white-space: nowrap;
 }
 
+/* The time limit will end a program still running: said in the error's colour, which reads on every theme. */
 .terminal-place-warning {
-  color: var(--warning);
+  color: var(--destructive);
 }
 
 @media (width < 640px) {
