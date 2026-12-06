@@ -391,6 +391,9 @@ export const createCompanion = ({
   terminalPaths = {},
   terminalSystemOpen = true,
   terminalSystemBrowser = true,
+  // Step 22: the images among the paths, and how a sample's file is read (the fake host's disk).
+  terminalImages = {},
+  terminalReadFile = undefined,
   note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -2055,6 +2058,8 @@ export const createCompanion = ({
     systemOpen: terminalSystemOpen,
     systemBrowser: terminalSystemBrowser,
     offerFile: spec => opened.offer(spec),
+    images: terminalImages,
+    ...(terminalReadFile && { readFile: terminalReadFile }),
   });
   Object.assign(methods, terminalModel.methods);
 

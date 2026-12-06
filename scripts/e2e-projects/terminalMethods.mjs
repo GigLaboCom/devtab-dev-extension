@@ -44,6 +44,14 @@
 // system with no program for the file (`open-unavailable`), `systemBrowser: false` one without a browser to hand an
 // address to (`browser-unavailable`). Each call is noted by the length of its text (an address by its scheme too),
 // never the text.
+//
+// Step 22, images from a path: `terminal.readImage`, and an image in `terminal.resolvePath` and `terminal.openPath`.
+// `images` — `{ "<text>": { file | bytes, place: {project, path} | null } }` — are paths that are there whose sample's
+// bytes say what they are, read again by every call (`readFile(file)`, the caller's: the fake host reads its disk, a
+// unit test hands the bytes): PNG, JPEG, GIF, WebP, AVIF, BMP or ICO by their first bytes is an image (`image: true`;
+// `openPath` with `editor` keeps it under an id `i_…` and answers `{opened: 'image', image}`; `readImage` gives its
+// bytes), HEIC and TIFF are `unsupported-image`, anything else is a file as `paths` has them (an SVG opens as text).
+// Larger than `maxTerminalImageBytes` is `too-large`. `readImage` is noted by the image's id and the answer's length.
 
 /** The terminal's methods, in the contract's order. */
 export const TERMINAL_METHODS = [
@@ -59,6 +67,8 @@ export const TERMINAL_METHODS = [
   'terminal.resolvePath',
   'terminal.openPath',
   'terminal.openAddress',
+  // Step 22: images from a path.
+  'terminal.readImage',
 ];
 
 /** The terminal's event. */
@@ -75,6 +85,8 @@ export const TERMINAL_LIMITS = {
   maxTerminalRows: 300,
   maxTerminalViewers: 8,
   terminalCallsPerSecond: 2_000,
+  // Step 22: the largest image opened from a path.
+  maxTerminalImageBytes: 5_242_880,
 };
 
 const POSITIONS = ['off', 'watch', 'allow'];
@@ -137,6 +149,51 @@ const strict = (error, params, fields) => {
   }
 };
 
+// ---- step 22: an image by its first bytes (the companion's terminal/image.rs, never the file's name) ------------------
+
+const IMAGE_MIME = {
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+};
+const BMP_HEADER_SIZES = new Set([12, 40, 52, 56, 64, 108, 124]);
+const HEIF_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis']);
+
+/** `{ kind }` of an image the page shows; `kind: null` and `unsupported: 'heic' | 'tiff'`, or `kind: null` alone: another file. */
+export const sniffSample = bytes => {
+  const b = bytes.subarray(0, 64);
+  const at = (offset, list) => list.every((v, i) => b[offset + i] === v);
+  const ascii = (offset, text) => [...text].every((c, i) => b[offset + i] === c.charCodeAt(0));
+  const u16le = offset => (b[offset] ?? 0) | ((b[offset + 1] ?? 0) << 8);
+  const u32le = offset => (u16le(offset) | (u16le(offset + 2) << 16)) >>> 0;
+  const u32be = offset =>
+    (((b[offset] ?? 0) << 24) | ((b[offset + 1] ?? 0) << 16) | ((b[offset + 2] ?? 0) << 8) | (b[offset + 3] ?? 0)) >>>
+    0;
+  if (b.length >= 6 && (at(0, [0, 0, 1, 0]) || at(0, [0, 0, 2, 0])) && u16le(4) > 0) return { kind: 'ico' };
+  if (ascii(0, 'BM') && BMP_HEADER_SIZES.has(u32le(14))) return { kind: 'bmp' };
+  if (ascii(0, 'GIF87a') || ascii(0, 'GIF89a')) return { kind: 'gif' };
+  if (ascii(0, 'RIFF') && ascii(8, 'WEBPVP')) return { kind: 'webp' };
+  if (at(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { kind: 'png' };
+  if (at(0, [0xff, 0xd8, 0xff])) return { kind: 'jpeg' };
+  if (ascii(4, 'ftyp') && b.length >= 16) {
+    const size = Math.min(u32be(0), b.length);
+    const brand = offset => String.fromCharCode(...b.subarray(offset, offset + 4));
+    const brands = [brand(8)];
+    for (let offset = 16; offset + 4 <= size; offset += 4) brands.push(brand(offset));
+    const avif = brands.some(x => x === 'avif' || x === 'avis');
+    if (brands[0] === 'avif' || brands[0] === 'avis') return { kind: 'avif' };
+    if ((brands[0] === 'mif1' || brands[0] === 'msf1') && avif) return { kind: 'avif' };
+    if (HEIF_BRANDS.has(brands[0]) || brands[0] === 'mif1' || brands[0] === 'msf1')
+      return { kind: null, unsupported: 'heic' };
+  }
+  if (at(0, [0x49, 0x49, 0x2a, 0x00]) || at(0, [0x4d, 0x4d, 0x00, 0x2a])) return { kind: null, unsupported: 'tiff' };
+  return { kind: null };
+};
+
 export const terminalMethods = ({
   error,
   now = Date.now,
@@ -157,6 +214,11 @@ export const terminalMethods = ({
   systemOpen = true,
   systemBrowser = true,
   offerFile = null,
+  // Step 22: images from a path.
+  images = {},
+  readFile = () => {
+    throw error('not-found', 'this companion reads no files');
+  },
 }) => {
   const limit = name => limits[name] ?? TERMINAL_LIMITS[name];
   let position = startPosition;
@@ -472,14 +534,14 @@ export const terminalMethods = ({
     const pathOf = text => {
       const suffix = /^(.+?)(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\))$/.exec(text);
       const number = value => (value === undefined || Number(value) === 0 ? null : Number(value));
-      if (suffix && paths[suffix[1]])
+      if (suffix && linkPaths[suffix[1]])
         return {
-          ...paths[suffix[1]],
+          ...linkPaths[suffix[1]],
           base: suffix[1],
           line: number(suffix[2] ?? suffix[4]),
           column: number(suffix[3] ?? suffix[5]),
         };
-      return paths[text] ? { ...paths[text], base: text, line: null, column: null } : null;
+      return linkPaths[text] ? { ...linkPaths[text], base: text, line: null, column: null } : null;
     };
     return {
       'terminal.resolvePath': params => {
@@ -496,7 +558,7 @@ export const terminalMethods = ({
           line: found.line,
           column: found.column,
           place: found.place ?? null,
-          ...(found.image && found.kind === 'file' && { image: true }),
+          ...(found.kind === 'file' && isImage(found) && { image: true }),
         };
       },
       'terminal.openPath': params => {
@@ -515,6 +577,8 @@ export const terminalMethods = ({
             throw error('open-unavailable', 'no program of the system opens this file', { reason: 'no-association' });
           return { opened: 'system' };
         }
+        const image = openImage(found);
+        if (image) return image;
         if (!offerFile) throw error('not-found', 'this companion opens no files');
         const at = {
           ...(found.line !== null && { line: found.line - 1 }),
@@ -552,6 +616,97 @@ export const terminalMethods = ({
       },
     };
   }
+
+  // ---- step 22: images from a path ----------------------------------------------------------------------------------
+
+  /** The paths of the links: `paths`, and each image as a file of its place (its bytes say the rest). */
+  const linkPaths = {
+    ...paths,
+    ...Object.fromEntries(
+      Object.entries(images).map(([text, sample]) => [text, { kind: 'file', place: sample.place ?? null, sample }]),
+    ),
+  };
+  const IMAGE_ID = /^i_[a-z2-7]{10}$/;
+  const MAX_OPEN_IMAGES = 64;
+  /** The images opened, by id (the oldest first), and the id of each image's text. */
+  const openImages = new Map();
+  const imageIds = new Map();
+  let imagesMade = 0;
+  /** A sample's bytes now, or null when it is gone. */
+  const sampleBytes = sample => {
+    try {
+      return sample.bytes ? Uint8Array.from(sample.bytes) : new Uint8Array(readFile(sample.file));
+    } catch {
+      return null;
+    }
+  };
+  /** Whether a path the links found is an image now (a sample's bytes, or the flag of `paths`). */
+  function isImage(found) {
+    if (!found.sample) return !!found.image;
+    const bytes = sampleBytes(found.sample);
+    return !!bytes && sniffSample(bytes).kind !== null;
+  }
+  const unsupported = format =>
+    error(
+      'unsupported-image',
+      format === 'other'
+        ? 'the file is no longer an image the page shows'
+        : `Chrome does not show ${format.toUpperCase()} images`,
+      { format },
+    );
+  const tooLarge = size =>
+    error('too-large', 'the file is larger than the companion shows', {
+      size,
+      limit: limit('maxTerminalImageBytes'),
+    });
+  /** `openPath` with `editor` on an image: its id; null for a file that is not one (it opens as `paths` has it). */
+  function openImage(found) {
+    if (!found.sample) return null;
+    const bytes = sampleBytes(found.sample);
+    if (!bytes) throw error('not-found', 'the path is not there');
+    const sniffed = sniffSample(bytes);
+    if (sniffed.unsupported) throw unsupported(sniffed.unsupported);
+    if (!sniffed.kind) return null;
+    if (bytes.length > limit('maxTerminalImageBytes')) throw tooLarge(bytes.length);
+    let id = imageIds.get(found.base);
+    if (!id || !openImages.has(id)) {
+      id = idOf('i_', ++imagesMade);
+      imageIds.set(found.base, id);
+    } else openImages.delete(id);
+    openImages.set(id, { base: found.base, sample: found.sample });
+    for (const oldest of openImages.keys()) {
+      if (openImages.size <= MAX_OPEN_IMAGES) break;
+      openImages.delete(oldest);
+    }
+    return { opened: 'image', image: id };
+  }
+  const imageMethods = () => ({
+    'terminal.readImage': params => {
+      admit('input');
+      strict(error, params, { image: 'string' });
+      if (!IMAGE_ID.test(params.image))
+        throw error('invalid-params', 'image is i_ and 10 base32 characters, as terminal.openPath gives it', {
+          field: 'image',
+        });
+      const open = openImages.get(params.image);
+      if (!open) throw error('not-found', 'no such image for this page: open it again from the terminal');
+      const bytes = sampleBytes(open.sample);
+      if (!bytes) throw error('not-found', 'no such file or folder');
+      if (bytes.length > limit('maxTerminalImageBytes')) throw tooLarge(bytes.length);
+      const sniffed = sniffSample(bytes);
+      if (!sniffed.kind) throw unsupported(sniffed.unsupported ?? 'other');
+      const data = toBase64(bytes);
+      note({ event: 'terminal-image', method: 'terminal.readImage', image: params.image, length: data.length });
+      return {
+        name: open.base.split('/').pop() || open.base,
+        type: IMAGE_MIME[sniffed.kind],
+        size: bytes.length,
+        mtimeMs: now(),
+        place: open.sample.place ?? null,
+        data,
+      };
+    },
+  });
 
   const methods = {
     'terminal.state': params => {
@@ -703,6 +858,7 @@ export const terminalMethods = ({
       return { ended: true };
     },
     ...linkMethods(),
+    ...imageMethods(),
   };
 
   return {
@@ -712,6 +868,8 @@ export const terminalMethods = ({
     sessions,
     /** The person moves the position (`devtab terminal`, the menu bar). */
     setPosition: next => setPosition(next, 'terminal'),
+    /** Step 22: the image a path of `images` names, opened as `terminal.openPath` opens it — its answer (a page's test). */
+    openImage: text => openImage({ ...linkPaths[text], base: text }),
     /** The sessions as data, for the host started next (`kept`). */
     keep: () => ({
       made,

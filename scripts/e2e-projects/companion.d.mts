@@ -1,5 +1,5 @@
 // The types of ./companion.mjs, for the extension's unit tests that run against it.
-import type { ScriptedTerminal, TerminalPosition } from './terminalMethods.mjs';
+import type { ScriptedTerminal, TerminalImageSample, TerminalPosition } from './terminalMethods.mjs';
 
 export type { ScriptedTerminal, TerminalPosition };
 export declare const MAX_FRAME_BYTES: number;
@@ -220,6 +220,9 @@ export declare const createCompanion: (options?: {
   terminalSystemOpen?: boolean;
   /** False: no browser of the system to hand an address to (`browser-unavailable`). */
   terminalSystemBrowser?: boolean;
+  /** Step 22: the images among the paths (./terminalMethods.mjs, `images`) and how a sample's file is read. */
+  terminalImages?: Record<string, TerminalImageSample>;
+  terminalReadFile?: (file: string) => Uint8Array;
   /** What the fake host writes to its log: acknowledgements, inputs by their length, changes of the position. */
   note?: (record: Record<string, unknown>) => void;
 }) => ScriptedCompanion;

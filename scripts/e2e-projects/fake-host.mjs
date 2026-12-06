@@ -10,7 +10,8 @@
 //                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches", "completions",
 //                  "symbols", "symbolIndex", "indexing", "terminal": "off" | "watch" | "allow" | false,
 //                  "terminalLimits", "terminalPeerKnown", "terminalShell": "echo" | "quiet", "terminalPaths",
-//                  "terminalSystemOpen", "terminalSystemBrowser" }
+//                  "terminalSystemOpen", "terminalSystemBrowser", "terminalImages": { "<text>": { "file": "<path of
+//                  a sample>", "place" } } — read again from the disk by every call }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -50,7 +51,8 @@
 //                  and released, the parameters of `terminal.attach` and `terminal.end`, the terminal's
 //                  acknowledgements and inputs (by their length, never the text), each move of its position (before
 //                  and after), each link of the output asked about or opened (`terminal-link`: the method, the action,
-//                  an address's scheme, the text's length — never the text), stdin's end, exit
+//                  an address's scheme, the text's length — never the text), each image read (`terminal-image`: its
+//                  id and the answer's length — never the bytes), stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
 import {
   appendFileSync,
@@ -93,6 +95,8 @@ const companion = createCompanion({
   ...options,
   ...(keptPosition && options.terminal !== false && { terminal: keptPosition }),
   ...(keptSessions && options.terminal !== false && { terminalKept: keptSessions }),
+  // Step 22: an image's sample, read from the disk as it is now.
+  terminalReadFile: file => new Uint8Array(readFileSync(file)),
   note: record => {
     log(record);
     if (record.event === 'terminal-position') writeFileSync(POSITION_FILE, String(record.after));
