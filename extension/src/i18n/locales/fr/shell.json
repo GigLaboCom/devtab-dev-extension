@@ -6,6 +6,10 @@
     "hide": "Masquer la liste {section}",
     "show": "Afficher la liste {section}"
   },
+  "sidebar": {
+    "collapse": "Réduire la barre latérale",
+    "expand": "Développer la barre latérale"
+  },
   "toolbar": {
     "breadcrumb": "Fil d’Ariane",
     "find": "Trouver un outil ou une section…"

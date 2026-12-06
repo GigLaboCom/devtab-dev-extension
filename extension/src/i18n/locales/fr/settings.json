@@ -29,6 +29,7 @@
     "startOptions": "Le champ et les vignettes",
     "theme": "Thème",
     "toolbar": "Barre d’outils",
+    "layout": "Disposition",
     "editorProjects": "Dans un projet",
     "yourData": "Vos données",
     "language": "Langue"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Fil d’Ariane",
     "breadcrumbHint": "Où vous êtes, dans la barre d’outils : « Outils / Base64 ». Tant qu’il est affiché, il sert de titre à la page."
+  },
+  "sidebar": {
+    "label": "Barre latérale",
+    "hint": "Réduite : une bande étroite avec les icônes des sections.",
+    "expanded": "Développée",
+    "collapsed": "Réduite"
   },
   "tools": {
     "autoCopy": "Copier automatiquement après la génération",
@@ -380,6 +387,9 @@
     },
     "breadcrumb": {
       "description": "Où vous êtes, dans la barre d’outils : « Outils / Base64 »."
+    },
+    "sidebar": {
+      "description": "Les sections avec leur nom, ou une bande étroite avec leurs icônes."
     },
     "editor-profiles": {
       "title": "Profils",
