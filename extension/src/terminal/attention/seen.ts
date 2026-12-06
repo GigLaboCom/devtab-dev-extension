@@ -39,3 +39,20 @@ export const isTerminalNoticesSeen = (value: unknown): value is TerminalNoticesS
 /** The record as read: what it says, or nothing known. */
 export const noticesSeenOf = (value: unknown): TerminalNoticesSeen =>
   isTerminalNoticesSeen(value) ? value : { ...NOTHING_SEEN };
+
+/** Keeps a change of the record (read, merged, written; one change at a time). */
+export const noticesSeenKeeper = (
+  area: Pick<chrome.storage.StorageArea, 'get' | 'set'>,
+  warn: (what: string, error: unknown) => void,
+): ((change: Partial<TerminalNoticesSeen>) => void) => {
+  let chain = Promise.resolve();
+  return change => {
+    chain = chain
+      .then(async () => {
+        const rows = await area.get(TERMINAL_NOTICES_SEEN_KEY);
+        const next = { ...noticesSeenOf(rows[TERMINAL_NOTICES_SEEN_KEY]), ...change };
+        await area.set({ [TERMINAL_NOTICES_SEEN_KEY]: next });
+      })
+      .catch(error => warn('keep what the companion said of its notifications', error));
+  };
+};
