@@ -238,6 +238,9 @@ importers:
       '@workspace/i18n':
         specifier: workspace:*
         version: link:../packages/i18n
+      '@workspace/tool-logic-image-convert':
+        specifier: workspace:*
+        version: link:../packages/tools/logic/image-convert
       '@workspace/tools-host':
         specifier: workspace:*
         version: link:../packages/tools/ui/host
