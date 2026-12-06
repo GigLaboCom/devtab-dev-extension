@@ -540,6 +540,7 @@ export const runFreeAttentionChecks = async (deps, freeId) => {
     lined && (await line.innerText()).includes(PRO_LINE) && asked === 0,
     `${lined ? await line.innerText() : ''}; ${asked} question(s)`,
   );
+  if (lined) await line.scrollIntoViewIfNeeded();
   await shoot(page, 'terminal-attention-07-settings-free.png');
   await page.close();
   await h.permit(cdp, origin, 'prompt');
