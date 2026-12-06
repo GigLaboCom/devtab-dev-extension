@@ -20,13 +20,13 @@
       "release": "terminal-wasm-1f72bcb31e66",
       "files": {
         "terminal_wasm_bg.wasm": {
-          "raw": 10197241,
-          "gzip": 3662908,
-          "sha256": "0260166c16e9e353acebdeb22b8ff026a73d90d64a1c21ef8a39c52e166bdae8"
+          "raw": 10197217,
+          "gzip": 3663028,
+          "sha256": "8773e5753dc4edcb0c8dd14d6db621adeee0883a1d4a4ec6f062d5ed19e5d8f9"
         },
         "terminal_wasm.js": {
           "raw": 176947,
-          "sha256": "63d4d0fa14f76b5b9bd70c5a7b5b9f78009565e41d37d2bbad50a7d7b68301ed"
+          "sha256": "97d07024157afbf7ae1817a4bbb55ad0d63d4d93a1115f569349617cbb54196d"
         }
       }
     },
@@ -45,13 +45,13 @@
       "release": "terminal-wasm-1f72bcb31e66",
       "files": {
         "terminal_wasm_bg.wasm": {
-          "raw": 9800357,
-          "gzip": 3545592,
-          "sha256": "264b7fa13af87edbbacfefe6d7350ecc523cec285b907022000cde64cd367367"
+          "raw": 9800373,
+          "gzip": 3545688,
+          "sha256": "31ef570191537db09331cd0c74847956ca64ab2ade1fc22994985a6364e5f2b4"
         },
         "terminal_wasm.js": {
           "raw": 176947,
-          "sha256": "d6bc0f384b83f2ffc3ce56e98a7a60eed1c02d420f90d7ebaee622d24d5757b6"
+          "sha256": "48cf1c8e6eb62b9ad1c79bc67bdf000e3eeb3caf3d43996ccb5187ae2dbf619e"
         }
       }
     }
