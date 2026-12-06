@@ -2344,6 +2344,8 @@ export const createCompanion = ({
     terminalLostAfter: word => terminalModel.setLostAfter(word),
     /** Step 25: the person clicked the notification `notice` (the menu bar program): `terminal.reveal`. */
     terminalReveal: notice => terminalModel.reveal(notice),
+    /** `terminal.changed` to every welcomed connection again, the same state (`terminalTell`): a barrier for the e2e. */
+    terminalTell: () => terminalChanged(true),
     terminal: terminalModel,
   };
 };

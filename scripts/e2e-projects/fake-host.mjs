@@ -35,6 +35,8 @@
 //                  a view and ends those whose time ran out), { "terminalLostAfter": word } (the person runs
 //                  `devtab terminal lost-after <word>`),
 //                  { "terminalReveal": notice } (the person clicked a notification `terminal.notify` asked for),
+//                  { "terminalTell": true } (`terminal.changed` again with the same state: the page answers with
+//                  `terminal.state`, behind everything the companion sent it before — the e2e's barrier),
 //                  { "exit": true } (the port is lost without a word),
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
@@ -318,6 +320,7 @@ setInterval(() => {
         notice: command.terminalReveal,
         sent: companion.terminalReveal(command.terminalReveal),
       });
+    if (command.terminalTell) companion.terminalTell();
     if (command.terminalRestart) {
       companion.terminalRestart();
       quit(1);
