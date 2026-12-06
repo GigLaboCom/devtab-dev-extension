@@ -18,8 +18,8 @@
       "summary": "Ваши локальные репозитории: файлы, изменения, коммиты и история."
     },
     "terminal": {
-      "title": "Terminal",
-      "summary": "Shells on this computer, in tabs and tiles."
+      "title": "Терминал",
+      "summary": "Оболочки на этом компьютере, во вкладках и плитках."
     },
     "history": {
       "title": "История",

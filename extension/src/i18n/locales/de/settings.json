@@ -267,191 +267,191 @@
   },
   "terminal": {
     "blocks": {
-      "access": "Access",
-      "mouse": "Mouse",
+      "access": "Zugriff",
+      "mouse": "Maus",
       "links": "Links",
-      "keys": "Keys",
-      "display": "Display",
+      "keys": "Tasten",
+      "display": "Anzeige",
       "tabs": "Tabs"
     },
     "attention": {
-      "title": "Notifications",
-      "when": "Notify me",
-      "whenAsks": "When a program asks for attention",
-      "whenFinishes": "When a command finishes after {seconds}",
+      "title": "Benachrichtigungen",
+      "when": "Benachrichtigen, wenn",
+      "whenAsks": "ein Programm Aufmerksamkeit verlangt",
+      "whenFinishes": "ein Befehl nach {seconds} fertig ist",
       "seconds": {
-        "one": "{count} second",
-        "other": "{count} seconds"
+        "one": "{count} Sekunde",
+        "other": "{count} Sekunden"
       },
       "minutes": {
-        "one": "{count} minute",
-        "other": "{count} minutes"
+        "one": "{count} Minute",
+        "other": "{count} Minuten"
       },
-      "whenNeedsShellMarks": "Needs shell integration (below).",
-      "marks": "Mark terminals that need attention",
-      "tabTitle": "Show the count in the browser tab’s title",
-      "badge": "Show the count on the toolbar button",
-      "toast": "Show a notification on DevTab.Dev pages",
-      "toastHint": "Shown only on DevTab.Dev pages. When you’re somewhere else, choose a system notification.",
-      "chrome": "System notifications from Chrome",
-      "chromeGranted": "Allowed.",
-      "chromePrompt": "Chrome will ask when you turn this on.",
-      "chromeDenied": "Blocked: Chrome won’t show notifications from DevTab.Dev. To allow them, open Chrome’s settings for DevTab.Dev → Notifications → Allow.",
-      "chromeOpenSettings": "Open Chrome’s settings",
-      "chromeCopyAddress": "Copy address",
-      "chromeNothingAppears": "If nothing appears, allow notifications for Google Chrome in your system’s settings.",
-      "companion": "System notifications from the companion",
-      "companionNoMenuBar": "The companion’s menu bar program isn’t running, so it can’t show notifications.",
-      "companionUpdate": "Update the companion to use this.",
-      "companionConnect": "Connect the companion in Projects & Companion to use this.",
-      "text": "In system notifications, show",
+      "whenNeedsShellMarks": "Braucht die Shell-Integration (unten).",
+      "marks": "Terminals markieren, die Aufmerksamkeit brauchen",
+      "tabTitle": "Die Zahl im Titel des Browser-Tabs anzeigen",
+      "badge": "Die Zahl auf der Schaltfläche der Symbolleiste anzeigen",
+      "toast": "Eine Benachrichtigung auf DevTab.Dev-Seiten anzeigen",
+      "toastHint": "Wird nur auf DevTab.Dev-Seiten angezeigt. Wenn Sie woanders sind, wählen Sie eine Systembenachrichtigung.",
+      "chrome": "Systembenachrichtigungen von Chrome",
+      "chromeGranted": "Erlaubt.",
+      "chromePrompt": "Chrome fragt nach, wenn Sie dies einschalten.",
+      "chromeDenied": "Blockiert: Chrome zeigt keine Benachrichtigungen von DevTab.Dev an. Zum Erlauben öffnen Sie die Chrome-Einstellungen für DevTab.Dev → Benachrichtigungen → Zulassen.",
+      "chromeOpenSettings": "Chrome-Einstellungen öffnen",
+      "chromeCopyAddress": "Adresse kopieren",
+      "chromeNothingAppears": "Wenn nichts erscheint, erlauben Sie Benachrichtigungen für Google Chrome in den Systemeinstellungen.",
+      "companion": "Systembenachrichtigungen von der Begleit-App",
+      "companionNoMenuBar": "Das Menüleistenprogramm der Begleit-App läuft nicht und kann deshalb keine Benachrichtigungen anzeigen.",
+      "companionUpdate": "Aktualisieren Sie die Begleit-App, um dies zu nutzen.",
+      "companionConnect": "Verbinden Sie die Begleit-App unter Projekte & Begleit-App, um dies zu nutzen.",
+      "text": "In Systembenachrichtigungen anzeigen",
       "textChoice": {
-        "generic": "Only which terminal",
-        "program": "The program’s message"
+        "generic": "Nur, welches Terminal",
+        "program": "Die Nachricht des Programms"
       },
-      "textHint": "A program’s message can contain anything it prints, such as file paths.",
-      "textWatchOnly": "While the terminal is on Watch only, the companion shows only which terminal.",
+      "textHint": "Die Nachricht eines Programms kann alles enthalten, was es ausgibt, etwa Dateipfade.",
+      "textWatchOnly": "Solange das Terminal auf „Nur zusehen“ steht, zeigt die Begleit-App nur, welches Terminal gemeint ist.",
       "sound": "Sound",
       "soundChoice": {
-        "off": "Off",
-        "notifications": "For notifications",
-        "notifications-and-bell": "For notifications and the bell"
+        "off": "Aus",
+        "notifications": "Bei Benachrichtigungen",
+        "notifications-and-bell": "Bei Benachrichtigungen und dem Signalton"
       },
-      "soundHint": "Chrome plays the sound only after you’ve typed or clicked in the terminal since the page opened."
+      "soundHint": "Chrome spielt den Ton erst ab, nachdem Sie seit dem Öffnen der Seite im Terminal getippt oder geklickt haben."
     },
     "shellMarks": {
-      "title": "Shell integration",
+      "title": "Shell-Integration",
       "choice": {
-        "off": "Off",
-        "companion": "Let the companion add it to shells it starts"
+        "off": "Aus",
+        "companion": "Die Begleit-App in den von ihr gestarteten Shells hinzufügen lassen"
       },
-      "ownLine": "Or add this line to your shell’s start file:",
-      "copyLine": "Copy the line for {shell}",
-      "hint": "Without it, the terminal can’t tell when a command finishes. Your shell’s files are never changed.",
-      "unsupported": "Not available for {shell}."
+      "ownLine": "Oder fügen Sie diese Zeile zur Startdatei Ihrer Shell hinzu:",
+      "copyLine": "Zeile für {shell} kopieren",
+      "hint": "Ohne sie erkennt das Terminal nicht, wann ein Befehl fertig ist. Die Dateien Ihrer Shell werden nie geändert.",
+      "unsupported": "Für {shell} nicht verfügbar."
     },
     "access": {
-      "noCompanion": "The terminal runs in the DevTab.Dev Companion. Connect it in Projects & Companion.",
-      "openProjects": "Open Projects & Companion",
-      "noTerminal": "This companion has no terminal yet.",
-      "unsafePeer": "The companion can’t tell whether this connection comes from a sandbox, so the terminal is unavailable. Run {command} in a terminal.",
-      "position": "Terminal on this computer: {position}",
+      "noCompanion": "Das Terminal läuft in der DevTab.Dev Companion. Verbinden Sie sie unter Projekte & Begleit-App.",
+      "openProjects": "Projekte & Begleit-App öffnen",
+      "noTerminal": "Diese Begleit-App hat noch kein Terminal.",
+      "unsafePeer": "Die Begleit-App kann nicht erkennen, ob diese Verbindung aus einer Sandbox kommt, deshalb ist das Terminal nicht verfügbar. Führen Sie {command} in einem Terminal aus.",
+      "position": "Terminal auf diesem Computer: {position}",
       "positions": {
-        "off": "Off",
-        "watch": "Watch only",
-        "allow": "Allowed"
+        "off": "Aus",
+        "watch": "Nur zusehen",
+        "allow": "Erlaubt"
       },
-      "byDefault": "(the default)",
-      "setHere": "(set here)",
-      "allowMeans": "Allowed, this page can open shells on this computer and type into them as you.",
-      "failed": "Couldn’t change it: {reason}",
-      "menuBar": "You can also choose it in the DevTab.Dev menu bar icon.",
-      "turnOff": "Turn the terminal off",
-      "watchOnly": "Watch only",
+      "byDefault": "(Standard)",
+      "setHere": "(hier eingestellt)",
+      "allowMeans": "Erlaubt: Diese Seite kann auf diesem Computer Shells öffnen und wie Sie darin tippen.",
+      "failed": "Änderung nicht möglich: {reason}",
+      "menuBar": "Sie können es auch im DevTab.Dev-Symbol der Menüleiste wählen.",
+      "turnOff": "Terminal ausschalten",
+      "watchOnly": "Nur zusehen",
       "turnOffQuestion": {
-        "one": "Turn the terminal off? {count} session a terminal page opened will end.",
-        "other": "Turn the terminal off? {count} sessions terminal pages opened will end."
+        "one": "Terminal ausschalten? {count} Sitzung, die eine Terminal-Seite geöffnet hat, wird beendet.",
+        "other": "Terminal ausschalten? {count} Sitzungen, die Terminal-Seiten geöffnet haben, werden beendet."
       },
-      "cancel": "Cancel",
-      "updateCompanion": "Update the companion to change it here."
+      "cancel": "Abbrechen",
+      "updateCompanion": "Aktualisieren Sie die Begleit-App, um dies hier zu ändern."
     },
     "mouse": {
-      "rightButton": "Right button",
+      "rightButton": "Rechte Maustaste",
       "rightButtonChoice": {
-        "menu": "Show a menu",
-        "copy-or-menu": "Copy the selection, otherwise show a menu",
-        "copy-on-select": "Copy on select, paste with the right button"
+        "menu": "Ein Menü anzeigen",
+        "copy-or-menu": "Die Auswahl kopieren, sonst ein Menü anzeigen",
+        "copy-on-select": "Beim Auswählen kopieren, mit der rechten Maustaste einfügen"
       },
-      "clipboard": "Clipboard reading",
-      "clipboardGranted": "Allowed: Paste in the menu works.",
-      "clipboardPrompt": "Chrome will ask the first time you paste from the menu.",
-      "askNow": "Ask Chrome now",
-      "clipboardDenied": "Blocked: Paste in the menu can’t read the clipboard. To allow it, open Chrome’s settings for DevTab.Dev → Clipboard → Allow; no reload is needed.",
-      "openSettings": "Open Chrome’s settings",
-      "copyAddress": "Copy address",
-      "pasteKeys": "{keys} pastes without any permission.",
-      "afterCopy": "After copying with {copyKeys}",
+      "clipboard": "Lesen der Zwischenablage",
+      "clipboardGranted": "Erlaubt: Einfügen im Menü funktioniert.",
+      "clipboardPrompt": "Chrome fragt beim ersten Einfügen aus dem Menü nach.",
+      "askNow": "Chrome jetzt fragen",
+      "clipboardDenied": "Blockiert: Einfügen im Menü kann die Zwischenablage nicht lesen. Zum Erlauben öffnen Sie die Chrome-Einstellungen für DevTab.Dev → Zwischenablage → Zulassen; ein Neuladen ist nicht nötig.",
+      "openSettings": "Chrome-Einstellungen öffnen",
+      "copyAddress": "Adresse kopieren",
+      "pasteKeys": "{keys} fügt ohne jede Berechtigung ein.",
+      "afterCopy": "Nach dem Kopieren mit {copyKeys}",
       "afterCopyChoice": {
-        "clear": "Clear the selection",
-        "keep": "Keep the selection"
+        "clear": "Auswahl aufheben",
+        "keep": "Auswahl beibehalten"
       }
     },
     "links": {
-      "addressOpensIn": "Open web addresses in",
+      "addressOpensIn": "Webadressen öffnen in",
       "addressOpensInChoice": {
-        "chrome": "A new Chrome tab",
-        "system": "The system’s default browser"
+        "chrome": "Einem neuen Chrome-Tab",
+        "system": "Dem Standardbrowser des Systems"
       },
-      "addressOpensInSystemHint": "The companion opens it. If the companion isn’t connected or can’t open it, addresses open in a Chrome tab.",
-      "pathClick": "Clicking a file path",
+      "addressOpensInSystemHint": "Die Begleit-App öffnet sie. Ist die Begleit-App nicht verbunden oder kann sie die Adresse nicht öffnen, öffnen sich Adressen in einem Chrome-Tab.",
+      "pathClick": "Klick auf einen Dateipfad",
       "pathClickChoice": {
-        "editor": "Open it in the editor",
-        "reveal": "Show it in {fileManager}",
-        "system": "Open it with the default app"
+        "editor": "Im Editor öffnen",
+        "reveal": "Im {fileManager} anzeigen",
+        "system": "Mit der Standard-App öffnen"
       },
-      "pathClickHint": "{altGesture} does the other one. Every action is in the menu on a path.",
-      "pathClickSystemHint": "The system decides which program opens each type of file — it can be a program of your own, or the file itself if it runs.",
-      "linksInText": "Find links in text",
-      "linksHint": "{gesture} opens a link. Paths open only while the terminal is allowed on this computer.",
+      "pathClickHint": "{altGesture} führt die jeweils andere Aktion aus. Jede Aktion steht im Menü eines Pfads.",
+      "pathClickSystemHint": "Das System entscheidet, welches Programm jeden Dateityp öffnet. Das kann ein eigenes Programm von Ihnen sein, oder die Datei selbst, wenn sie ausführbar ist.",
+      "linksInText": "Links im Text finden",
+      "linksHint": "{gesture} öffnet einen Link. Pfade öffnen sich nur, solange das Terminal auf diesem Computer erlaubt ist.",
       "fileManagers": {
         "mac": "Finder",
-        "windows": "File Explorer",
-        "linux": "file manager"
+        "windows": "Datei-Explorer",
+        "linux": "Dateimanager"
       }
     },
     "keys": {
-      "optionKey": "Option key",
+      "optionKey": "Option-Taste",
       "optionChoice": {
-        "left": "Left Option is Meta, right Option types characters",
-        "both": "Both Option keys are Meta",
-        "off": "Option types characters"
+        "left": "Linke Option-Taste ist Meta, rechte Option-Taste gibt Zeichen ein",
+        "both": "Beide Option-Tasten sind Meta",
+        "off": "Option-Taste gibt Zeichen ein"
       },
-      "shortcuts": "Terminal shortcuts",
-      "prefix": "The prefix is {prefix}: press it, then one key."
+      "shortcuts": "Terminal-Tastenkürzel",
+      "prefix": "Das Präfix ist {prefix}: Drücken Sie es, dann eine Taste."
     },
     "display": {
-      "fontSize": "Font size",
-      "zoomKeys": "{zoomKeys} in the terminal change it too.",
-      "minimumContrast": "Minimum contrast",
+      "fontSize": "Schriftgröße",
+      "zoomKeys": "{zoomKeys} im Terminal ändern sie ebenfalls.",
+      "minimumContrast": "Mindestkontrast",
       "contrastChoice": {
-        "off": "Off",
+        "off": "Aus",
         "three": "3:1",
-        "fourAndHalf": "4.5:1",
+        "fourAndHalf": "4,5:1",
         "seven": "7:1"
       },
-      "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
-      "boldBright": "Bold text in bright colours",
-      "showToolbar": "Show the terminal toolbar",
-      "toolbarHint": "The help and actions buttons at the right of the tab strip. Hidden, the actions stay on their keys and in a pane’s menu.",
-      "followTheme": "Terminal colours follow the theme."
+      "contrastHint": "Hebt Textfarben an, die Programme zu blass zum Lesen zeichnen. Hintergründe werden nie geändert.",
+      "boldBright": "Fetter Text in hellen Farben",
+      "showToolbar": "Die Terminal-Symbolleiste anzeigen",
+      "toolbarHint": "Die Schaltflächen für Hilfe und Aktionen rechts in der Tab-Leiste. Ausgeblendet bleiben die Aktionen auf ihren Tasten und im Menü eines Bereichs.",
+      "followTheme": "Die Terminal-Farben folgen dem Design."
     },
     "tabs": {
-      "whenClosed": "When a terminal is closed",
-      "keep": "Keep the session",
-      "keepLike": "as tmux does",
-      "keepHint": "Closing a pane or a terminal tab leaves its shell running in the companion. You can bring it back (Reopen closed terminal, Sessions); it ends after the time set below or when you press End.",
-      "end": "End the session",
-      "endLike": "as ordinary terminals do",
-      "endHint": "Closing a pane or a terminal tab ends its shell at once. If a program is still running in it, you’re asked first. It can’t be brought back.",
-      "chromeTab": "Closing the Chrome tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again.",
-      "lifetime": "Sessions run in the companion: they keep running when you close this tab and end when the companion stops.",
-      "lifetimeFree": "Sessions run in the companion. Reloading this tab brings them back; sessions from a closed tab end the next time you open the terminal.",
-      "confirmClose": "Ask before ending a session with a running program",
-      "lostAfter": "End sessions without a view after",
+      "whenClosed": "Wenn ein Terminal geschlossen wird",
+      "keep": "Sitzung behalten",
+      "keepLike": "wie tmux",
+      "keepHint": "Wenn Sie einen Bereich oder Terminal-Tab schließen, läuft seine Shell in der Begleit-App weiter. Sie können sie zurückholen (Geschlossenes Terminal wieder öffnen, Sitzungen); sie endet nach der unten eingestellten Zeit oder wenn Sie auf „Beenden“ drücken.",
+      "end": "Sitzung beenden",
+      "endLike": "wie gewöhnliche Terminals",
+      "endHint": "Wenn Sie einen Bereich oder Terminal-Tab schließen, endet seine Shell sofort. Läuft darin noch ein Programm, werden Sie vorher gefragt. Sie lässt sich nicht zurückholen.",
+      "chromeTab": "Das Schließen des Chrome-Tabs oder des Browsers beendet nie Sitzungen: Sie warten ohne Ansicht und kommen zurück, wenn Sie das Terminal wieder öffnen.",
+      "lifetime": "Sitzungen laufen in der Begleit-App: Sie laufen weiter, wenn Sie diesen Tab schließen, und enden, wenn die Begleit-App stoppt.",
+      "lifetimeFree": "Sitzungen laufen in der Begleit-App. Das Neuladen dieses Tabs holt sie zurück; Sitzungen eines geschlossenen Tabs enden, wenn Sie das Terminal das nächste Mal öffnen.",
+      "confirmClose": "Vor dem Beenden einer Sitzung mit laufendem Programm nachfragen",
+      "lostAfter": "Sitzungen ohne Ansicht beenden nach",
       "lostAfterChoice": {
-        "15m": "15 minutes",
-        "1h": "1 hour",
-        "8h": "8 hours",
-        "24h": "24 hours",
-        "1w": "1 week",
-        "never": "Never"
+        "15m": "15 Minuten",
+        "1h": "1 Stunde",
+        "8h": "8 Stunden",
+        "24h": "24 Stunden",
+        "1w": "1 Woche",
+        "never": "Nie"
       },
-      "lostAfterSetIn": "Set in the companion:",
-      "lostAfterMenuBar": "or from the DevTab.Dev menu in the menu bar.",
-      "lostAfterUnknown": "Unknown until the companion is connected.",
-      "lostAfterFailed": "Couldn’t change it: {reason}",
-      "lostAfterSessions": "See every session in {sessions}.",
-      "sessionsLink": "Sessions"
+      "lostAfterSetIn": "Einzustellen in der Begleit-App:",
+      "lostAfterMenuBar": "oder im DevTab.Dev-Menü der Menüleiste.",
+      "lostAfterUnknown": "Unbekannt, bis die Begleit-App verbunden ist.",
+      "lostAfterFailed": "Änderung nicht möglich: {reason}",
+      "lostAfterSessions": "Alle Sitzungen sehen Sie unter {sessions}.",
+      "sessionsLink": "Sitzungen"
     }
   },
   "entries": {
@@ -589,83 +589,83 @@
       "description": "Ob die Begleit-App Diagnose aus dem Browser annimmt; geändert mit devtab log im Terminal."
     },
     "terminal-access": {
-      "description": "Whether this page may open shells on this computer: off, watch only or allowed."
+      "description": "Ob diese Seite Shells auf diesem Computer öffnen darf: aus, nur zusehen oder erlaubt."
     },
     "terminal-right-button": {
-      "description": "What the right button does over a pane: a menu, or copy and paste."
+      "description": "Was die rechte Maustaste über einem Bereich tut: ein Menü oder Kopieren und Einfügen."
     },
     "terminal-clipboard": {
-      "description": "Whether Paste in the terminal’s menu may read the clipboard, and how to allow it."
+      "description": "Ob Einfügen im Menü des Terminals die Zwischenablage lesen darf und wie man es erlaubt."
     },
     "terminal-after-copy": {
-      "title": "After copying",
-      "description": "Whether copying from the terminal with its keys clears the selection or keeps it."
+      "title": "Nach dem Kopieren",
+      "description": "Ob das Kopieren aus dem Terminal mit seinen Tasten die Auswahl aufhebt oder beibehält."
     },
     "terminal-address-opens-in": {
-      "description": "Whether a web address clicked in the terminal opens in a new Chrome tab or in the system’s default browser."
+      "description": "Ob eine im Terminal angeklickte Webadresse in einem neuen Chrome-Tab oder im Standardbrowser des Systems öffnet."
     },
     "terminal-path-click": {
-      "description": "What clicking a file path in the terminal does: open it in the editor, show it in the file manager or open it with the default app."
+      "description": "Was ein Klick auf einen Dateipfad im Terminal tut: im Editor öffnen, im Dateimanager anzeigen oder mit der Standard-App öffnen."
     },
     "terminal-links-in-text": {
-      "description": "Whether the terminal finds web addresses and file paths in its text, or opens only the links programs declare."
+      "description": "Ob das Terminal Webadressen und Dateipfade in seinem Text findet oder nur die Links öffnet, die Programme angeben."
     },
     "terminal-option-meta": {
-      "description": "On a Mac, which Option key is Meta in the terminal."
+      "description": "Auf einem Mac: welche Option-Taste im Terminal Meta ist."
     },
     "terminal-shortcuts": {
-      "description": "The terminal’s keys and its prefix, in Settings → Shortcuts."
+      "description": "Die Tasten des Terminals und sein Präfix, unter Einstellungen → Tastenkürzel."
     },
     "terminal-font-size": {
-      "description": "The size of the terminal’s text."
+      "description": "Die Größe des Terminal-Textes."
     },
     "terminal-min-contrast": {
-      "description": "Raises text colours a program draws too faint to read."
+      "description": "Hebt Textfarben an, die ein Programm zu blass zum Lesen zeichnet."
     },
     "terminal-bold-bright": {
-      "description": "Whether bold text in the first eight colours is drawn in their bright versions."
+      "description": "Ob fetter Text in den ersten acht Farben in deren hellen Varianten gezeichnet wird."
     },
     "terminal-toolbar": {
-      "description": "Whether the terminal shows its help and actions buttons at the right of the tab strip."
+      "description": "Ob das Terminal seine Schaltflächen für Hilfe und Aktionen rechts in der Tab-Leiste zeigt."
     },
     "terminal-when-closed": {
-      "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."
+      "description": "Ob das Schließen eines Bereichs oder Terminal-Tabs seine Shell weiterlaufen lässt oder beendet."
     },
     "terminal-lost-after": {
-      "description": "How long a session nobody shows keeps running in the companion before it ends."
+      "description": "Wie lange eine Sitzung, die niemand anzeigt, in der Begleit-App weiterläuft, bevor sie endet."
     },
     "terminal-confirm-close": {
-      "description": "A question before a session with a program still running in it ends."
+      "description": "Eine Rückfrage, bevor eine Sitzung endet, in der noch ein Programm läuft."
     },
     "terminal-attention-when": {
-      "description": "What a notification is for: a program asking for attention, a command that ran long finishing."
+      "description": "Wofür eine Benachrichtigung dient: ein Programm, das Aufmerksamkeit verlangt, oder ein lang laufender Befehl, der fertig ist."
     },
     "terminal-attention-marks": {
-      "description": "A mark on a terminal’s tab and pane while its program waits for you or has finished."
+      "description": "Eine Markierung auf Tab und Bereich eines Terminals, solange sein Programm auf Sie wartet oder fertig ist."
     },
     "terminal-attention-title": {
-      "description": "The number of terminals that need attention, before the browser tab’s title."
+      "description": "Die Zahl der Terminals, die Aufmerksamkeit brauchen, vor dem Titel des Browser-Tabs."
     },
     "terminal-attention-badge": {
-      "description": "The number of terminals that need attention, on the DevTab.Dev toolbar button."
+      "description": "Die Zahl der Terminals, die Aufmerksamkeit brauchen, auf der Schaltfläche von DevTab.Dev in der Symbolleiste."
     },
     "terminal-attention-toast": {
-      "description": "A notification in the corner of DevTab.Dev pages when a terminal needs attention."
+      "description": "Eine Benachrichtigung in der Ecke von DevTab.Dev-Seiten, wenn ein Terminal Aufmerksamkeit braucht."
     },
     "terminal-attention-chrome": {
-      "description": "Notifications on your system’s screen shown by Chrome, which asks for permission first."
+      "description": "Benachrichtigungen auf dem Bildschirm Ihres Systems, von Chrome angezeigt, das zuerst um Erlaubnis fragt."
     },
     "terminal-attention-companion": {
-      "description": "Notifications on your system’s screen shown by the companion’s menu bar program."
+      "description": "Benachrichtigungen auf dem Bildschirm Ihres Systems, vom Menüleistenprogramm der Begleit-App angezeigt."
     },
     "terminal-attention-text": {
-      "description": "Whether a system notification shows only which terminal it is about, or the program’s own message."
+      "description": "Ob eine Systembenachrichtigung nur zeigt, um welches Terminal es geht, oder die eigene Nachricht des Programms."
     },
     "terminal-attention-sound": {
-      "description": "A short sound for notifications, and for the terminal’s bell if you choose."
+      "description": "Ein kurzer Ton bei Benachrichtigungen und, wenn Sie es wählen, beim Signalton des Terminals."
     },
     "terminal-shell-marks": {
-      "description": "Lets the terminal tell when a command finishes, without changing your shell’s files."
+      "description": "Lässt das Terminal erkennen, wann ein Befehl fertig ist, ohne die Dateien Ihrer Shell zu ändern."
     },
     "history-on": {
       "description": "Tools behalten, was Sie in ihnen getan haben, damit Sie es wieder öffnen können."

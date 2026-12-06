@@ -28,29 +28,29 @@
       "sentence": "Das Bearbeiten geöffneter Dateien gehört zu Pro."
     },
     "terminalLayoutPresets": {
-      "title": "Terminal layouts",
-      "about": "The panes of a terminal tab arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
-      "sentence": "Ready-made layouts of the terminal are part of Pro."
+      "title": "Terminal-Layouts",
+      "about": "Die Bereiche eines Terminal-Tabs in einem Zug angeordnet: gleiche Spalten, gleiche Zeilen, ein Hauptbereich mit den anderen daneben oder ein Raster.",
+      "sentence": "Fertige Terminal-Layouts gehören zu Pro."
     },
     "terminalSwitchInPage": {
-      "title": "Switching the terminal on",
-      "about": "The terminal is allowed, or set to watch your sessions, from its section, without a command.",
-      "sentence": "Switching the terminal on from the page is part of Pro."
+      "title": "Terminal einschalten",
+      "about": "Das Terminal wird in seinem Bereich ohne Befehl erlaubt oder auf „Nur zusehen“ gestellt.",
+      "sentence": "Das Einschalten des Terminals auf der Seite gehört zu Pro."
     },
     "terminalKeepOnClose": {
-      "title": "Keeping terminal sessions",
-      "about": "A closed pane or tab of the terminal leaves its session running, to reopen it later.",
-      "sentence": "Keeping terminal sessions when a pane closes is part of Pro."
+      "title": "Terminal-Sitzungen behalten",
+      "about": "Ein geschlossener Bereich oder Tab des Terminals lässt seine Sitzung weiterlaufen, damit Sie sie später wieder öffnen können.",
+      "sentence": "Terminal-Sitzungen beim Schließen eines Bereichs zu behalten gehört zu Pro."
     },
     "terminalRestoreAfterClose": {
-      "title": "Restoring terminal sessions",
-      "about": "Sessions a closed Chrome tab left without a view open again in the terminal.",
-      "sentence": "Bringing back the sessions of a closed tab is part of Pro."
+      "title": "Terminal-Sitzungen wiederherstellen",
+      "about": "Sitzungen ohne Ansicht, die ein geschlossener Chrome-Tab hinterlassen hat, öffnen sich im Terminal wieder.",
+      "sentence": "Die Sitzungen eines geschlossenen Tabs zurückzuholen gehört zu Pro."
     },
     "terminalAttention": {
-      "title": "Notifications about terminals",
-      "about": "The terminal tells you when a program wants your attention or a long command has finished: marks, a count, notifications and a sound.",
-      "sentence": "Notifications from the terminal are part of Pro."
+      "title": "Benachrichtigungen über Terminals",
+      "about": "Das Terminal meldet sich, wenn ein Programm Ihre Aufmerksamkeit braucht oder ein langer Befehl fertig ist: mit Markierungen, einer Zahl, Benachrichtigungen und einem Ton.",
+      "sentence": "Benachrichtigungen aus dem Terminal gehören zu Pro."
     }
   }
 }
