@@ -80,6 +80,11 @@ export interface SessionsDeps {
   notice(text: string): void;
   /** The place's Pro line over the workspace. */
   proNotice(feature: SessionsProFeature): void;
+  /**
+   * As many sessions run as the companion allows and some have no view (step 23): the line with the way to the
+   * sessions' place; absent, the plain line about the limit.
+   */
+  tooManyWithoutView?(limit: number, withoutView: number): void;
   /** In `watch`, a new pane waits for the person to choose its session. */
   choose(pane: number): void;
   /** What the sessions or the panes' bindings changed (the strip of sessions without a view follows). */
@@ -147,6 +152,10 @@ export interface PaneSessions {
   guarded(): boolean;
   /** The pane's binding as the module has it (null: no session). */
   binding(pane: number): PaneBinding | null;
+  /** The sessions this workspace's panes show, each with its pane (the sessions' place says «Shown here»). */
+  shownHere(): ReadonlyMap<string, number>;
+  /** The sessions' state as last read (null: none read yet). */
+  lastRead(): TerminalState | null;
   dispose(): void;
 }
 
@@ -363,8 +372,14 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
 
   const onError = (binding: Binding, attempt: number, error: unknown): void => {
     if (binding.attempt !== attempt || bindings.get(binding.pane) !== binding || disposed) return;
-    // The page let the stream go itself.
-    if (isCompanionError(error, 'cancelled')) return;
+    // A cancel the page did not make (its own comes with a new attempt): the worker's lease was dropped by the
+    // companion (step 23, src/background/companion/lease.ts) — the stream is attached again from where it was fed, as
+    // after a cut connection.
+    if (isCompanionError(error, 'cancelled')) {
+      release(binding);
+      attach(binding);
+      return;
+    }
     release(binding);
     // Only a lost connection is tried again: a session gone is not asked for at the next status.
     binding.lost = false;
@@ -436,8 +451,13 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
       return;
     }
     if (isCompanionError(error, 'too-many-sessions')) {
-      const limit = error.data?.['limit'];
-      deps.notice(TERMINAL_TEXT.sessions.tooMany(typeof limit === 'number' ? limit : backend.limits().maxSessions));
+      const said = error.data?.['limit'];
+      const limit = typeof said === 'number' ? said : backend.limits().maxSessions;
+      const withoutView = error.data?.['withoutView'];
+      // Some of them have no view (step 23): the line says so and leads to the sessions' place.
+      if (typeof withoutView === 'number' && withoutView > 0 && deps.tooManyWithoutView)
+        deps.tooManyWithoutView(limit, withoutView);
+      else deps.notice(TERMINAL_TEXT.sessions.tooMany(limit));
     } else if (isCompanionError(error, 'pty-failed')) deps.notice(TERMINAL_TEXT.sessions.ptyFailed);
     // `terminal-not-allowed`: the section changes its state on the event; the pane goes either way.
     else if (!isCompanionError(error, 'terminal-not-allowed')) warn('open a shell', error);
@@ -830,6 +850,8 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
           }
         : null;
     },
+    shownHere: () => new Map([...bindings.values()].map(b => [b.session, b.pane])),
+    lastRead: () => lastState,
     dispose() {
       disposed = true;
       undoChanged();

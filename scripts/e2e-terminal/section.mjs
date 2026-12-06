@@ -10,6 +10,8 @@
 // clipboard (./clipboard.mjs), the links in the output (./links.mjs), Settings → Terminal (./settings.mjs, and in the free build its free tab), and the layout
 // between visits (./layout.mjs, in the Pro build and in the free one). The line about the sessions' lifetime takes a
 // row over the workspace: it is closed before the checks that measure the workspace, and ./layout.mjs shows it.
+// Sessions without a view (step 23: the sessions' place, the time limit, a frozen page) follow, in both builds
+// (./lost.mjs).
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
 // the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png.
@@ -19,6 +21,7 @@
 import { runClipboardChecks } from './clipboard.mjs';
 import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
 import { runLinkChecks } from './links.mjs';
+import { runFreeLostChecks, runLostChecks } from './lost.mjs';
 import { runSessionChecks } from './sessions.mjs';
 import { runFreeSettingsChecks, runSettingsChecks } from './settings.mjs';
 import { spawnSync } from 'node:child_process';
@@ -436,6 +439,24 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     };
     await runLayoutChecks(layoutDeps);
 
+    // ---- sessions without a view: the sessions' place, the time limit, a frozen page, the setting (step 23) -----------
+    const lostDeps = {
+      ctx,
+      id,
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      command,
+      logOf,
+      open,
+      frameOf,
+      reach,
+      moduleReady,
+    };
+    await runLostChecks(lostDeps);
+
     // ---- the free build: off — the sentence, two commands with «Copy», the quiet Pro line; «Copy» recorded -----------
     const freeDist = join(state, 'dist-free-terminal');
     const started = Date.now();
@@ -491,6 +512,9 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
 
       // The layout between visits in the free build (step 16).
       await runFreeLayoutChecks(layoutDeps, freeId);
+
+      // Sessions without a view in the free build (step 23).
+      await runFreeLostChecks(lostDeps, freeId);
     }
   } finally {
     result.hostLog = logOf().length;

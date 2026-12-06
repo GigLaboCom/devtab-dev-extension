@@ -108,6 +108,42 @@
     "started": "Started {time}",
     "open": "Open",
     "end": "End",
-    "chooseTitle": "Choose a session to watch"
+    "chooseTitle": "Choose a session to watch",
+    "withoutViewRunning": {
+      "one": "{count} session without a view, {running} still running",
+      "many": "{count} sessions without a view, {running} still running",
+      "other": "{count} sessions without a view, {running} still running"
+    },
+    "allSessions": "All sessions",
+    "tooManyWithoutView": "As many terminal sessions as the companion allows are open ({limit}), {count} of them without a view. End the ones you don’t need in {sessions}."
+  },
+  "sessionsPlace": {
+    "title": "Sessions",
+    "back": "Back to terminals",
+    "lostAfter": "Sessions without a view end after {duration}.",
+    "lostNever": "Sessions without a view are kept until you end them.",
+    "change": "Change it",
+    "here": "Shown here",
+    "elsewhere": "Shown in another tab",
+    "withoutView": "No view since {time}",
+    "person": "Started by you for watching",
+    "exited": "Exited with code {code}",
+    "endsAt": "ends {time}",
+    "kept": "kept until you end it",
+    "started": "started {time}",
+    "runningEnds": "{title} is still running · ends {time}",
+    "running": "running",
+    "exitedCode": "exited ({code})",
+    "show": "Show",
+    "attach": "Attach",
+    "end": "End",
+    "endAll": "End all without a view",
+    "endAllQuestion": {
+      "one": "End {count} session without a view? A program is still running in it.",
+      "many": "End {count} sessions without a view? Programs are still running in {busy} of them.",
+      "other": "End {count} sessions without a view? Programs are still running in {busy} of them."
+    },
+    "watchOnly": "Ending sessions needs the terminal allowed on this computer ({command}).",
+    "empty": "No sessions."
   }
 }

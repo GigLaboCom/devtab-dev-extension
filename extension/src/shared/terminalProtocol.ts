@@ -13,7 +13,9 @@
  * what it last learned of the companion (`terminal/seen`; it also keeps that in chrome.storage.local,
  * `terminalLastSeen`, for the sidebar of every page).
  *
- * The address only shows (F6, D38): a tab number in it selects a tab, never opens a shell or names a folder.
+ * The address only shows (F6, D38): a tab number in it selects a tab, never opens a shell or names a folder. The
+ * sessions' place (step 23, `#/terminal/sessions`) goes both ways in `terminal/route` too (`place`): the address opens
+ * it on the page, and the page opening or leaving it moves the address.
  */
 import type { TerminalOffer, TerminalPosition } from '../terminal/backend/types';
 import type { KeyChord } from './keys';
@@ -23,10 +25,13 @@ export type { KeyChord };
 /** The terminal page: the Terminal section's iframe. */
 export const TERMINAL_PAGE = 'src/terminal/index.html';
 
+/** The section's places besides its workspace: the sessions' place (step 23). */
+export type TerminalPagePlace = 'sessions';
+
 /** Main page → terminal page. */
 export type ToTerminal =
-  /** The address changed: the workspace's tab it names (1-based), or none. */
-  | { type: 'terminal/route'; tab: number | null }
+  /** The address changed: the workspace's tab it names (1-based), or none; or the sessions' place. */
+  | { type: 'terminal/route'; tab: number | null; place?: TerminalPagePlace }
   /** A terminal command of the palette, or of a key pressed in the main page. */
   | { type: 'terminal/command'; id: string }
   /** The main page's keys the terminal page hands up instead of keeping. */
@@ -38,8 +43,11 @@ export type ToTerminal =
 export type FromTerminal =
   /** A key of the main page pressed in the terminal page. */
   | { type: 'terminal/shortcut'; chord: KeyChord }
-  /** The workspace's tab changed (1-based), or there is none: the section shows it in the address. */
-  | { type: 'terminal/route'; tab: number | null }
+  /**
+   * The workspace's tab changed (1-based), or there is none: the section shows it in the address; or the sessions'
+   * place opened (`place`) or was left (a route without it): the address goes there as a new entry.
+   */
+  | { type: 'terminal/route'; tab: number | null; place?: TerminalPagePlace }
   /** New output or a bell while the Chrome tab is in the background, or no more. */
   | { type: 'terminal/attention'; on: boolean }
   /** Go to another place: one of `TERMINAL_NAVIGABLE` only. */
@@ -50,7 +58,13 @@ export type FromTerminal =
   | ({ type: 'terminal/seen' } & TerminalLastSeen);
 
 /** The places the terminal page may send the section to; the section drops `terminal/navigate` to any other. */
-export const TERMINAL_NAVIGABLE: readonly string[] = ['#/projects', '#/settings/terminal', '#/settings/projects'];
+export const TERMINAL_NAVIGABLE: readonly string[] = [
+  '#/projects',
+  '#/settings/terminal',
+  '#/settings/projects',
+  // The time limit of sessions without a view (step 23: the sessions' place's «Change it»).
+  '#/settings/terminal/terminal-lost-after',
+];
 
 /** The key of chrome.storage.local the terminal page keeps what it last learned in. */
 export const TERMINAL_LAST_SEEN_KEY = 'terminalLastSeen';
@@ -67,6 +81,7 @@ const OFFERS: readonly unknown[] = ['none', 'old-companion', 'full'];
 const isObject = (data: unknown): data is Record<string, unknown> => typeof data === 'object' && data !== null;
 const isTab = (value: unknown): value is number | null =>
   value === null || (Number.isInteger(value) && (value as number) >= 1);
+const isPlace = (value: unknown): value is TerminalPagePlace | undefined => value === undefined || value === 'sessions';
 const isCommand = (value: unknown): value is string => typeof value === 'string' && value.startsWith('terminal:');
 const isChord = (value: unknown): value is KeyChord =>
   isObject(value) &&
@@ -84,7 +99,7 @@ export const isToTerminal = (data: unknown): data is ToTerminal => {
   if (!isObject(data)) return false;
   switch (data.type) {
     case 'terminal/route':
-      return isTab(data.tab);
+      return isTab(data.tab) && isPlace(data.place);
     case 'terminal/command':
       return isCommand(data.id);
     case 'terminal/keys':
@@ -102,7 +117,7 @@ export const isFromTerminal = (data: unknown): data is FromTerminal => {
     case 'terminal/shortcut':
       return isChord(data.chord);
     case 'terminal/route':
-      return isTab(data.tab);
+      return isTab(data.tab) && isPlace(data.place);
     case 'terminal/attention':
       return typeof data.on === 'boolean';
     case 'terminal/navigate':

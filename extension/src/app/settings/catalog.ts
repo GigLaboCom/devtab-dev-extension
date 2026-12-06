@@ -166,6 +166,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'terminal-min-contrast': () => SETTINGS_TEXT.terminal.display.minimumContrast,
   'terminal-bold-bright': () => SETTINGS_TEXT.terminal.display.boldBright,
   'terminal-when-closed': () => SETTINGS_TEXT.terminal.tabs.whenClosed,
+  'terminal-lost-after': () => SETTINGS_TEXT.terminal.tabs.lostAfter,
   'terminal-confirm-close': () => SETTINGS_TEXT.terminal.tabs.confirmClose,
   'history-on': () => SETTINGS_TEXT.history.on,
   'history-retention': () => SETTINGS_TEXT.history.retention,
@@ -529,6 +530,13 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'terminal-tabs',
       words: ['close', 'closed', 'keep', 'end', 'session', 'tmux', 'detach', 'reopen', 'restore'],
       anchor: ['[data-setting="terminal-when-closed"]'],
+    },
+    // Step 23: the companion's time limit for sessions without a view.
+    {
+      id: 'terminal-lost-after',
+      block: 'terminal-tabs',
+      words: ['session', 'without', 'view', 'lost', 'end', 'after', 'hours', 'time', 'limit', 'never', 'sessions'],
+      anchor: ['[data-setting="terminal-lost-after"]'],
     },
     {
       id: 'terminal-confirm-close',

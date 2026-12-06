@@ -413,3 +413,95 @@ body:not([data-workspace]) > canvas {
   outline: none;
   box-shadow: var(--shadow-focus);
 }
+
+/* ---- The sessions' place (step 23) -------------------------------------------------------------------------------- */
+
+/* In place of the workspace: over the canvas (which keeps its size, so no pane is resized) and the placeholder. */
+.terminal-place {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: auto;
+  padding: calc(var(--spacing) * 6);
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.terminal-place-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+  max-width: calc(var(--spacing) * 220);
+  margin: 0 auto;
+}
+
+.terminal-place-body p {
+  margin: 0;
+  line-height: var(--leading-gpui);
+}
+
+.terminal-place-head,
+.terminal-place-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 3);
+}
+
+.terminal-place-head h1 {
+  margin: 0;
+}
+
+.terminal-place-body code {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+}
+
+.terminal-place-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+/* A session: what runs, its view, its time, its actions — in columns while there is room. */
+.terminal-place-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+}
+
+.terminal-place-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.terminal-place-what {
+  display: flex;
+  align-items: baseline;
+  /* A flex item drops its leading space: the gap keeps «title · running» apart. */
+  gap: 0.25em;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The time limit will end a program still running: said in the error's colour, which reads on every theme. */
+.terminal-place-warning {
+  color: var(--destructive);
+}
+
+@media (width < 640px) {
+  .terminal-place-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* Under the list of sessions without a view: the way to the sessions' place. */
+.terminal-sessions-all {
+  margin: 0;
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+  border-top: 1px solid var(--border);
+}

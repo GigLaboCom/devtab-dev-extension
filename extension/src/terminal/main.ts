@@ -195,6 +195,8 @@ void language
         openTab,
         fileManager: () => fileManagerName(),
       },
+      // Opened on the sessions' place (the section's address `#/terminal/sessions`, step 23).
+      ...(location.hash === '#sessions' && { initialPlace: 'sessions' as const }),
     });
   })
   .catch(error => debug.error('start the terminal section', error));

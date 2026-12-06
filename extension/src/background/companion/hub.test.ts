@@ -83,6 +83,28 @@ const portPair = (): { page: RelayPort; worker: RelayPort } => {
   return { page: end(a, b), worker: end(b, a) };
 };
 
+/** The lease's clock (./lease.ts): its minute runs when the test says. */
+const leaseClock = () => {
+  const pending = new Map<number, { run: () => void; ms: number }>();
+  let next = 1;
+  const timers: Timers = {
+    set: (run, ms) => (pending.set(next, { run, ms }), next++),
+    clear: handle => void pending.delete(handle as number),
+  };
+  return {
+    timers,
+    /** The next minute passes: the timer due runs; false when none was set. */
+    minute(): boolean {
+      const [id, timer] = [...pending][0] ?? [];
+      if (!timer) return false;
+      pending.delete(id!);
+      timer.run();
+      return true;
+    },
+    delays: () => [...pending.values()].map(t => t.ms),
+  };
+};
+
 type Options = Parameters<typeof fakeCompanion>[0] & { granted?: boolean; place?: OpenPlacement };
 
 /** The worker: a hub over a connection to the fake relay; and pages that attach to it. */
@@ -91,6 +113,7 @@ const setup = (options: Options = {}) => {
   const fake = fakeCompanion({ mode: 'normal', methods: 'all', ...companion });
   const permission = permissionOf(granted);
   const clock = manualTimers();
+  const lease = leaseClock();
   const openTab = vi.fn<(hash: string) => Promise<void>>(() => Promise.resolve());
   const introduce = vi.fn(() => Promise.resolve());
   let workerPorts: RelayPort[] = [];
@@ -107,6 +130,7 @@ const setup = (options: Options = {}) => {
       openTab,
       introduce: [introduce],
       ...(place && { place }),
+      leaseTimers: lease.timers,
     });
   const world = { hub: makeHub() };
   /** A page; `tabId`: in that tab, as Chrome says on the worker's side (none: the menu, or a host without tabs). */
@@ -130,7 +154,7 @@ const setup = (options: Options = {}) => {
     world.hub = makeHub();
     for (const port of ports) port.disconnect();
   };
-  return { fake, permission, clock, openTab, introduce, world, page, restartWorker };
+  return { fake, permission, clock, lease, openTab, introduce, world, page, restartWorker };
 };
 
 const sentCalls = (fake: ReturnType<typeof fakeCompanion>, method: string) =>
@@ -501,5 +525,115 @@ describe('one connection to the companion for every page', () => {
       connecting: false,
       detail: 'Extension context invalidated.',
     });
+  });
+});
+
+describe('the lease of the terminal’s views (step 23)', () => {
+  /** A page's shell, attached: its stream's attachment, how it ends, and how the page lets it go. */
+  const attached = async (tab: CompanionConnection) => {
+    const client = await tab.client();
+    const { session } = (await client.call('terminal.open', { columns: 80, rows: 24, start: { kind: 'home' } })) as {
+      session: string;
+    };
+    const abort = new AbortController();
+    let attachment: string | null = null;
+    const done = client
+      .call(
+        'terminal.attach',
+        { session },
+        {
+          signal: abort.signal,
+          onStream: part => {
+            const start = part as { kind?: string; attachment?: string };
+            if (start.kind === 'start') attachment = start.attachment ?? null;
+          },
+        },
+      )
+      .catch((error: unknown) => error);
+    await settle();
+    expect(attachment).toMatch(/^a_/);
+    return { session, attachment: attachment!, done, detach: () => abort.abort() };
+  };
+  const leases = (fake: ReturnType<typeof fakeCompanion>) =>
+    sentCalls(fake, 'terminal.lease').map(f => (f as { params: { attachments: string[] } }).params.attachments);
+
+  it('lease_lists_open_ports: three streams, one page gone — a minute later the lease names the other two', async () => {
+    const { fake, page, lease } = setup();
+    const tabs = [page(), page(), page()];
+    await Promise.all(tabs.map(t => t.start()));
+    const streams = [];
+    for (const tab of tabs) streams.push(await attached(tab));
+    expect(lease.delays()).toEqual([60_000]);
+    tabs[1]!.dispose();
+    await settle();
+    expect(leases(fake)).toEqual([]);
+    expect(lease.minute()).toBe(true);
+    await settle();
+    expect(leases(fake)).toEqual([[streams[0]!.attachment, streams[2]!.attachment]]);
+    // A stream the page let go is no longer leased; with none left, the clock stops.
+    streams[0]!.detach();
+    streams[2]!.detach();
+    await settle();
+    expect(lease.delays()).toEqual([]);
+  });
+
+  it('lease_dropped_cancels: an attachment the companion dropped ends at its page with `cancelled`', async () => {
+    const { fake, page, lease } = setup();
+    const [a, b] = [page(), page()];
+    await Promise.all([a.start(), b.start()]);
+    const first = await attached(a);
+    const second = await attached(b);
+    fake.companion.answerNext('terminal.lease', { dropped: [first.attachment] });
+    lease.minute();
+    await settle();
+    expect(isCompanionError(await first.done, 'cancelled')).toBe(true);
+    // The companion heard the cancel: the attachment is let go there too; the other stream goes on.
+    expect(fake.ports[0]!.sent.some(f => (f as { type: string }).type === 'cancel')).toBe(true);
+    let ended = false;
+    void second.done.then(() => (ended = true));
+    await settle();
+    expect(ended).toBe(false);
+    lease.minute();
+    await settle();
+    expect(leases(fake).at(-1)).toEqual([second.attachment]);
+  });
+
+  it('hidden_page_keeps_view: ten minutes of a hidden page — ten leases, each with its attachment', async () => {
+    const { fake, page, lease } = setup();
+    const tab = page();
+    await tab.start();
+    const client = await tab.client();
+    await client.call('page.activity', { visible: false, focusedAt: 0 });
+    const stream = await attached(tab);
+    for (let minute = 0; minute < 10; minute++) {
+      expect(lease.minute()).toBe(true);
+      await settle();
+    }
+    expect(leases(fake)).toEqual(Array.from({ length: 10 }, () => [stream.attachment]));
+    const state = (await client.call('terminal.state', {})) as { sessions: { viewers: number }[] };
+    expect(state.sessions[0]).toMatchObject({ viewers: 1, withoutViewSinceMs: null });
+  });
+
+  it('nothing is leased with the terminal off, nor to a companion without the method', async () => {
+    const { fake, page, lease } = setup();
+    const tab = page();
+    await tab.start();
+    const stream = await attached(tab);
+    fake.companion.terminalPosition('off');
+    await settle();
+    // Off ends the page's sessions and their streams: nothing to lease, and the clock stops.
+    expect(isCompanionError(await stream.done)).toBe(false);
+    expect(lease.delays()).toEqual([]);
+    expect(leases(fake)).toEqual([]);
+
+    const old = setup({ terminal: 'allow' });
+    const welcome = old.fake.companion.welcome as { methods: string[] };
+    welcome.methods = welcome.methods.filter(m => m !== 'terminal.lease');
+    const other = old.page();
+    await other.start();
+    await attached(other);
+    old.lease.minute();
+    await settle();
+    expect(leases(old.fake)).toEqual([]);
   });
 });

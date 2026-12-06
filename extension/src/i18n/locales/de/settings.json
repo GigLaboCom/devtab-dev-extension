@@ -371,7 +371,22 @@
       "chromeTab": "Closing the Chrome tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again.",
       "lifetime": "Sessions run in the companion: they keep running when you close this tab and end when the companion stops.",
       "lifetimeFree": "Sessions run in the companion. Reloading this tab brings them back; sessions from a closed tab end the next time you open the terminal.",
-      "confirmClose": "Ask before ending a session with a running program"
+      "confirmClose": "Ask before ending a session with a running program",
+      "lostAfter": "End sessions without a view after",
+      "lostAfterChoice": {
+        "15m": "15 minutes",
+        "1h": "1 hour",
+        "8h": "8 hours",
+        "24h": "24 hours",
+        "1w": "1 week",
+        "never": "Never"
+      },
+      "lostAfterSetIn": "Set in the companion:",
+      "lostAfterMenuBar": "or from the DevTab.Dev menu in the menu bar.",
+      "lostAfterUnknown": "Unknown until the companion is connected.",
+      "lostAfterFailed": "Couldn’t change it: {reason}",
+      "lostAfterSessions": "See every session in {sessions}.",
+      "sessionsLink": "Sessions"
     }
   },
   "entries": {
@@ -544,6 +559,9 @@
     },
     "terminal-when-closed": {
       "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."
+    },
+    "terminal-lost-after": {
+      "description": "How long a session nobody shows keeps running in the companion before it ends."
     },
     "terminal-confirm-close": {
       "description": "A question before a session with a program still running in it ends."

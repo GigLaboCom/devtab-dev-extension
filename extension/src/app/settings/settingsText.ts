@@ -34,6 +34,8 @@ export const TERMINAL_COMMANDS = {
   watch: 'devtab terminal watch',
   off: 'devtab terminal off',
   doctor: 'devtab doctor',
+  /** The time limit of sessions without a view (step 23): the word of the value goes after it. */
+  lostAfter: 'devtab terminal lost-after',
 } as const;
 
 export const SETTINGS_TEXT = textOf(area, {
@@ -152,6 +154,11 @@ export const SETTINGS_TEXT = textOf(area, {
     },
     display: {
       zoomKeys: (m: Message, zoomKeys: string) => m({ zoomKeys }),
+    },
+    tabs: {
+      lostAfterFailed: (m: Message, reason: string) => m({ reason }),
+      /** Read whole: the page puts the link to the sessions' place in `{sessions}`. */
+      lostAfterSessions: (m: Message) => m(),
     },
   },
 });

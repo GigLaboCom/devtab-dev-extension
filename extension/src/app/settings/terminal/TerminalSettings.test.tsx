@@ -614,3 +614,76 @@ describe('a terminal page open on the same storage', () => {
     await settle(() => expect(module.options.at(-1)).toMatchObject({ fontSize: 20 }));
   });
 });
+
+describe('Tabs: the time limit of sessions without a view (step 23)', () => {
+  const lostAfterCalls = (backend: TerminalBackend) =>
+    (backend as ReturnType<typeof fakeTerminal>).calls
+      .filter(c => c.method === 'terminal.setLostAfter')
+      .map(c => c.params);
+
+  it('settings_pro: «1 hour» is set at once; a refusal puts the value back and says why under the row', async () => {
+    const backend = fakeTerminal({ lostAfterMs: 86_400_000 });
+    draw('terminal-tabs', { backend });
+    const lost = await row('terminal-lost-after');
+    await settle(() => expect(lost.getAttribute('data-value')).toBe('24h'));
+    await choose('End sessions without a view after', '1 hour');
+    await settle(() => expect(lostAfterCalls(backend)).toEqual([{ after: '1h' }]));
+    await settle(() => expect(lost.getAttribute('data-value')).toBe('1h'));
+    expect(lost.querySelector('[data-command]')).toBeNull();
+    expect(lost.querySelector('[data-pro-line]')).toBeNull();
+    // The companion refuses: the value goes back to what it holds, the reason under the row.
+    backend.setLostAfter = () => Promise.reject(new Error('not now'));
+    await choose('End sessions without a view after', 'Never');
+    await settle(() => expect(within(lost).getByRole('alert').textContent).toBe('Couldn’t change it: not now'));
+    expect(lost.getAttribute('data-value')).toBe('1h');
+    expect(within(lost).getByRole('combobox').textContent).toBe('1 hour');
+    // The way to every session.
+    expect(lost.querySelector('[data-sessions-place]')?.getAttribute('href')).toBe('#/terminal/sessions');
+  });
+
+  it('settings_free: «8 hours» shown with its command and the quiet Pro line, never set; without a companion, unknown', async () => {
+    const backend = fakeTerminal({ lostAfterMs: 28_800_000 });
+    draw('terminal-tabs', { backend, edition: FREE });
+    const lost = await row('terminal-lost-after');
+    await settle(() => expect(lost.querySelector('[data-lost-after-shown]')?.textContent).toBe('8 hours'));
+    expect(lost.querySelector('[data-command]')?.getAttribute('data-command')).toBe('devtab terminal lost-after 8h');
+    expect(within(lost).getByRole('button', { name: /copy/i })).toBeTruthy();
+    expect(lost.textContent).toContain('Set in the companion:');
+    expect(lost.textContent).toContain('or from the DevTab.Dev menu in the menu bar.');
+    expect(lost.querySelector('[data-pro-line="terminalSwitchInPage"]')?.textContent).toBe(
+      'Changing terminal permissions from here is part of Pro.',
+    );
+    expect(within(lost).queryByRole('combobox')).toBeNull();
+    expect(lostAfterCalls(backend)).toEqual([]);
+    cleanup();
+
+    const away = fakeTerminal({ offer: 'none' });
+    draw('terminal-tabs', { backend: away, edition: FREE, status: NO_PERMISSION });
+    const unknown = await row('terminal-lost-after');
+    await settle(() =>
+      expect(unknown.querySelector('[data-lost-after-shown]')?.textContent).toBe(
+        'Unknown until the companion is connected.',
+      ),
+    );
+    expect(lostAfterCalls(away)).toEqual([]);
+  });
+
+  it('Pro with a companion before the time limit could be set from the page: shown, with the command', async () => {
+    const backend = fakeTerminal({ lostAfterMs: 86_400_000, lostAfter: false });
+    draw('terminal-tabs', { backend });
+    const lost = await row('terminal-lost-after');
+    await settle(() => expect(lost.querySelector('[data-lost-after-shown]')?.textContent).toBe('24 hours'));
+    expect(lost.querySelector('[data-command]')?.getAttribute('data-command')).toBe('devtab terminal lost-after 24h');
+    expect(lost.querySelector('[data-pro-line]')).toBeNull();
+    expect(within(lost).queryByRole('combobox')).toBeNull();
+  });
+
+  it('a change from elsewhere (`terminal.changed`) is shown without a reload', async () => {
+    const backend = fakeTerminal({ lostAfterMs: 86_400_000 });
+    draw('terminal-tabs', { backend, edition: FREE });
+    const lost = await row('terminal-lost-after');
+    await settle(() => expect(lost.getAttribute('data-value')).toBe('24h'));
+    act(() => backend.personLostAfter('1w'));
+    await settle(() => expect(lost.querySelector('[data-lost-after-shown]')?.textContent).toBe('1 week'));
+  });
+});

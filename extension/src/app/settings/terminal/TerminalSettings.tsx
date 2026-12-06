@@ -21,7 +21,9 @@
  *             colours follow the theme
  *   Tabs      what closing a terminal does to its sessions — «Keep» is the edition's (`terminalKeepOnClose`): without
  *             it «End» holds and «Keep» is inactive with its quiet line —, what closing the Chrome tab does in this
- *             edition, the question before a running program's session ends
+ *             edition, the companion's time limit for sessions without a view (step 23: changed here with
+ *             `terminalSwitchInPage`, else shown with its `devtab terminal lost-after` command and the quiet line; the
+ *             way to the sessions' place), the question before a running program's session ends
  *
  * Every change is written to `terminalSettings` (src/terminal/settings.ts) at once; every terminal page follows the
  * key and applies it without a reload. Nothing is read from the clipboard here: the question is a read Chrome turns
@@ -54,7 +56,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SettingsBlockId } from '../catalog';
 import type { TerminalEdition, TerminalLink } from './link';
 import type { KeyChord } from '@src/shared/keys';
-import type { TerminalBackend, TerminalPosition, TerminalPositionSet } from '@src/terminal/backend/types';
+import type { LostAfter, TerminalBackend, TerminalPosition, TerminalPositionSet } from '@src/terminal/backend/types';
 import type { ClipboardPermission, ReadPermission } from '@src/terminal/clipboardPermission';
 import type { SectionState } from '@src/terminal/sectionState';
 import type { TerminalSettings as Settings, TerminalSettingsDeps } from '@src/terminal/settings';
@@ -736,7 +738,138 @@ const DisplayBlock = ({ settings, save, mac }: BlockProps): ReactElement => (
 
 // ---- Tabs -------------------------------------------------------------------------------------------------------------
 
-const TabsBlock = ({ settings, save, edition }: BlockProps): ReactElement => {
+// ---- Tabs: the time limit of sessions without a view (step 23) -------------------------------------------------------
+
+/** The companion's choices (`terminal.setLostAfter`, `devtab terminal lost-after`), shortest first. */
+const LOST_AFTER: readonly LostAfter[] = ['15m', '1h', '8h', '24h', '1w', 'never'];
+const LOST_AFTER_MS: Readonly<Record<LostAfter, number | null>> = {
+  '15m': 900_000,
+  '1h': 3_600_000,
+  '8h': 28_800_000,
+  '24h': 86_400_000,
+  '1w': 604_800_000,
+  never: null,
+};
+/** The word of a time limit in milliseconds; null: one that is not a choice (the companion's own). */
+const lostWordOf = (ms: number | null): LostAfter | null => LOST_AFTER.find(word => LOST_AFTER_MS[word] === ms) ?? null;
+/** The sessions' place of the Terminal section (src/app/route.ts). */
+const SESSIONS_PLACE = '#/terminal/sessions';
+
+const LostAfterRow = ({ link, edition }: { link: TerminalLink; edition: TerminalEdition }): ReactElement => {
+  // The time limit as the companion said it last; undefined: not known (no companion, an older one).
+  const [known, setKnown] = useState<number | null | undefined>(undefined);
+  const [pending, setPending] = useState<LostAfter | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = (): void =>
+      void link.backend.state().then(
+        state => alive && setKnown(state.lostAfterMs),
+        () => alive && setKnown(undefined),
+      );
+    void link.start().then(read, () => undefined);
+    const undoChanged = link.backend.onChanged(read);
+    const undoConnection = link.backend.onConnection(read);
+    return () => {
+      alive = false;
+      undoChanged();
+      undoConnection();
+    };
+  }, [link]);
+
+  const word = known === undefined ? null : lostWordOf(known);
+  const settable = known !== undefined && link.backend.canSetLostAfter();
+  const select = settable && edition.switchInPage;
+  const change = (next: LostAfter): void => {
+    setFailed(null);
+    setPending(next);
+    link.backend
+      .setLostAfter(next)
+      .then(result => setKnown(result.lostAfterMs === undefined ? LOST_AFTER_MS[next] : result.lostAfterMs))
+      .catch((error: unknown) => setFailed(T.tabs.lostAfterFailed(reasonOf(error))))
+      .finally(() => setPending(null));
+  };
+  const said = known === undefined ? T.tabs.lostAfterUnknown : word ? T.tabs.lostAfterChoice[word] : null;
+  return (
+    <div className="kit-settings-row" data-setting="terminal-lost-after" data-value={word ?? undefined}>
+      <div className="kit-settings-text">
+        <span id="settings-terminal-lost-after" className="kit-settings-label">
+          {T.tabs.lostAfter}
+        </span>
+        {!select && said !== null && (
+          <span className="kit-settings-note" data-lost-after-shown="">
+            {said}
+          </span>
+        )}
+        {!select && (
+          <>
+            <span className="kit-settings-hint">{T.tabs.lostAfterSetIn}</span>
+            <Command command={`${TERMINAL_COMMANDS.lostAfter} ${word ?? '24h'}`} />
+            <span className="kit-settings-hint">{T.tabs.lostAfterMenuBar}</span>
+            {settable && !edition.switchInPage && (
+              <span className="kit-settings-hint" data-pro-line="terminalSwitchInPage">
+                <ProNotice feature="terminalSwitchInPage" place="settings-terminal" />
+              </span>
+            )}
+          </>
+        )}
+        {failed !== null && (
+          <span className="kit-settings-note" role="alert">
+            {failed}
+          </span>
+        )}
+        <span className="kit-settings-hint">
+          {richText(T.tabs.lostAfterSessions(), {
+            sessions: (
+              <a href={SESSIONS_PLACE} data-sessions-place="">
+                {T.tabs.sessionsLink}
+              </a>
+            ),
+          })}
+        </span>
+      </div>
+      {select && (
+        <div className="kit-settings-controls">
+          <Select
+            value={pending ?? word ?? undefined}
+            disabled={pending !== null}
+            onValueChange={value => {
+              const next = LOST_AFTER.find(choice => choice === value);
+              if (next && next !== word) change(next);
+            }}>
+            <SelectTrigger aria-labelledby="settings-terminal-lost-after" className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LOST_AFTER.map(choice => (
+                <SelectItem key={choice} value={choice}>
+                  {T.tabs.lostAfterChoice[choice]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** The row of the time limit, over its own link to the companion's terminal for the tab's life (as «Access»'s). */
+const LostAfterSetting = ({ link: make, edition }: Pick<BlockProps, 'link' | 'edition'>): ReactElement => {
+  const [link, setLink] = useState<TerminalLink | null>(null);
+  useEffect(() => {
+    const made = make();
+    setLink(made);
+    return () => made.dispose();
+  }, [make]);
+  return link ? (
+    <LostAfterRow link={link} edition={edition} />
+  ) : (
+    <div className="kit-settings-row" data-setting="terminal-lost-after" aria-busy />
+  );
+};
+
+const TabsBlock = ({ settings, save, edition, link }: BlockProps): ReactElement => {
   // What holds: the stored choice where the edition keeps sessions, «End» where it does not (the stored value stays).
   const inForce = edition.keepOnClose ? (settings?.whenClosed ?? DEFAULT_TERMINAL_SETTINGS.whenClosed) : 'end';
   const choice = (value: Settings['whenClosed'], title: string, like: string, hint: string, disabled: boolean) => (
@@ -789,6 +922,7 @@ const TabsBlock = ({ settings, save, edition }: BlockProps): ReactElement => {
           )}
         </div>
       </div>
+      <LostAfterSetting link={link} edition={edition} />
       <div className="kit-settings-row" data-setting="terminal-confirm-close">
         <div className="kit-settings-text">
           <Label htmlFor="settings-terminal-confirm-close" className="kit-settings-label">
