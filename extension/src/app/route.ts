@@ -13,9 +13,9 @@
  * an address — a token only says «ask the companion». `#/review` (the section's former stub) opens Projects.
  *
  * The Terminal section is `#/terminal`; `#/terminal/<n>` names the workspace's tab `n` (1 to `MAX_TERMINAL_TABS`),
- * which the terminal page selects — and the section writes the tab back when the person picks another one. Anything
- * else after it is the section alone (`#/terminal/sessions` is a place of its own later, never a tab). The address
- * opens no shell and names no folder.
+ * which the terminal page selects — and the section writes the tab back when the person picks another one.
+ * `#/terminal/sessions` is the sessions' place (step 23: every session the companion has, those without a view among
+ * them), never a tab. Anything else after it is the section alone. The address opens no shell and names no folder.
  *
  * Settings has two depths: `#/settings/<area>` — one of its tabs (app/settings/catalog.ts); `#/settings/<area>/<id>` —
  * a setting in it, which the page scrolls to and marks for a moment, then takes off the address. `#/settings` opens the
@@ -46,7 +46,14 @@ export interface Route {
   setting?: string;
   /** The Terminal section: the workspace's tab the address names (1-based). */
   tab?: number;
+  /** The Terminal section: its place of the sessions (`#/terminal/sessions`) in place of the workspace. */
+  place?: TerminalPlace;
 }
+
+/** The Terminal section's places besides its workspace. */
+export type TerminalPlace = 'sessions';
+/** The word of the sessions' place in the address. */
+const SESSIONS_PLACE = 'sessions';
 
 /** The second part of a scratch's address: `#/projects/scratches/<id>`. */
 const SCRATCHES = 'scratches';
@@ -94,6 +101,7 @@ export const parseRoute = (hash: string): Route => {
     return { section, ...(project && { project }), ...(path && { path }) };
   }
   if (section === 'terminal') {
+    if (tool === SESSIONS_PLACE && rest.length === 0) return { section, place: 'sessions' };
     const tab = tool !== undefined && rest.length === 0 && TAB.test(tool) ? Number(tool) : 0;
     return tab >= 1 && tab <= MAX_TERMINAL_TABS ? { section, tab } : { section };
   }
@@ -112,6 +120,7 @@ export const routeHash = (route: Route): string => {
     const project = `#/projects/${encodeURIComponent(route.project)}`;
     return route.path ? `${project}/${encodeURIComponent(route.path)}` : project;
   }
+  if (route.section === 'terminal' && route.place) return `#/terminal/${SESSIONS_PLACE}`;
   if (route.section === 'terminal' && route.tab) return `#/terminal/${route.tab}`;
   return `#/${route.section}`;
 };

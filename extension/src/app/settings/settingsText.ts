@@ -34,6 +34,8 @@ export const TERMINAL_COMMANDS = {
   watch: 'devtab terminal watch',
   off: 'devtab terminal off',
   doctor: 'devtab doctor',
+  /** The time limit of sessions without a view (step 23): the word of the value goes after it. */
+  lostAfter: 'devtab terminal lost-after',
 } as const;
 
 /**
@@ -155,11 +157,22 @@ export const SETTINGS_TEXT = textOf(area, {
       pasteKeys: (m: Message, keys: string) => m({ keys }),
       afterCopy: (m: Message, copyKeys: string) => m({ copyKeys }),
     },
+    // Step 21: links in the output. `{fileManager}` — the system's (`links.fileManagers`); the gestures are keys.
+    links: {
+      pathClickChoice: { reveal: (m: Message, fileManager: string) => m({ fileManager }) },
+      pathClickHint: (m: Message, altGesture: string) => m({ altGesture }),
+      linksHint: (m: Message, gesture: string) => m({ gesture }),
+    },
     keys: {
       prefix: (m: Message, prefix: string) => m({ prefix }),
     },
     display: {
       zoomKeys: (m: Message, zoomKeys: string) => m({ zoomKeys }),
+    },
+    tabs: {
+      lostAfterFailed: (m: Message, reason: string) => m({ reason }),
+      /** Read whole: the page puts the link to the sessions' place in `{sessions}`. */
+      lostAfterSessions: (m: Message) => m(),
     },
     // Step 25: Notifications.
     attention: {

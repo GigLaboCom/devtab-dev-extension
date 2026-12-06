@@ -99,10 +99,11 @@ export const runSettingsChecks = async ({
   const tab = await settings.locator('[role="tab"][aria-selected="true"]').textContent();
   const said = reached ? await textOf(position) : '';
   check(
-    'terminal settings: `#/settings/terminal` — the tab Terminal, its blocks Access, Mouse, Keys, Display, Tabs, Notifications (step 25); the position from the companion, the radio buttons of Pro',
+    'terminal settings: `#/settings/terminal` — the tab Terminal, its blocks Access, Mouse, Links, Keys, Display, Tabs, Notifications (step 25); the position from the companion, the radio buttons of Pro',
     reached &&
       tab === 'Terminal' &&
-      JSON.stringify(groups) === JSON.stringify(['Access', 'Mouse', 'Keys', 'Display', 'Tabs', 'Notifications']) &&
+      JSON.stringify(groups) ===
+        JSON.stringify(['Access', 'Mouse', 'Links', 'Keys', 'Display', 'Tabs', 'Notifications']) &&
       said === 'Terminal on this computer: Allowed (the default)' &&
       (await access.getByRole('radio').count()) === 3 &&
       (await access.locator('[data-command]').count()) === 0,

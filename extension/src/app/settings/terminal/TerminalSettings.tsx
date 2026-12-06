@@ -13,12 +13,17 @@
  *             (`ClipboardPermission.ask`, before anything is awaited) —; whether the clipboard may be read, followed
  *             without a reload, with the question at hand and the way back after a «No»; what a copy does to the
  *             selection
+ *   Links     (step 21) where a web address opens — a new Chrome tab or the system's default browser —, what the
+ *             gesture does with a file's path (the editor, the system's file manager by its name, the default app),
+ *             whether links are found in the text; the gestures said as this system's keys
  *   Keys      on a Mac, which Option key is Meta; where the terminal's shortcuts are, and its prefix now
  *   Display   the font size (8 to 32; anything else is not taken), the minimum contrast, bold in bright colours; the
  *             colours follow the theme
  *   Tabs      what closing a terminal does to its sessions — «Keep» is the edition's (`terminalKeepOnClose`): without
  *             it «End» holds and «Keep» is inactive with its quiet line —, what closing the Chrome tab does in this
- *             edition, the question before a running program's session ends
+ *             edition, the companion's time limit for sessions without a view (step 23: changed here with
+ *             `terminalSwitchInPage`, else shown with its `devtab terminal lost-after` command and the quiet line; the
+ *             way to the sessions' place), the question before a running program's session ends
  *   Notifications  (step 25, ./AttentionSettings.tsx) what tells the person that a program wants attention or has
  *             finished — each channel a setting, Chrome's permission asked inside the click —, and the shell's marks;
  *             the edition's (`terminalAttention`): without it every entry is inactive with one quiet line
@@ -44,6 +49,7 @@ import {
   saveTerminalSettings,
   watchTerminalSettings,
 } from '@src/terminal/settings';
+import { desktopSystemOf } from '@src/terminal/system';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
 import { Input } from '@workspace/ui/input';
@@ -55,10 +61,11 @@ import type { SettingsBlockId } from '../catalog';
 import type { TerminalEdition, TerminalLink } from './link';
 import type { KeyChord } from '@src/shared/keys';
 import type { NotificationPermission } from '@src/terminal/attention/notificationPermission';
-import type { TerminalBackend, TerminalPosition, TerminalPositionSet } from '@src/terminal/backend/types';
+import type { LostAfter, TerminalBackend, TerminalPosition, TerminalPositionSet } from '@src/terminal/backend/types';
 import type { ClipboardPermission, ReadPermission } from '@src/terminal/clipboardPermission';
 import type { SectionState } from '@src/terminal/sectionState';
 import type { TerminalSettings as Settings, TerminalSettingsDeps } from '@src/terminal/settings';
+import type { DesktopSystem } from '@src/terminal/system';
 import type { ReactElement, ReactNode } from 'react';
 
 const T = SETTINGS_TEXT.terminal;
@@ -79,6 +86,8 @@ export interface TerminalSettingsProps {
   link?: () => TerminalLink;
   /** The clipboard's permission (tests give a fake); default: Chrome's. */
   permission?: ClipboardPermission;
+  /** The desktop system, for the file manager's name (step 21); default: this browser's. */
+  system?: DesktopSystem;
   /** The permission for Web Notifications (tests give a fake); default: the composition root's (step 25). */
   notificationPermission?: NotificationPermission;
 }
@@ -469,6 +478,110 @@ const MouseBlock = ({ settings, save, permission, mac }: BlockProps): ReactEleme
   </Group>
 );
 
+// ---- Links (step 21) --------------------------------------------------------------------------------------------------
+
+const ADDRESS_OPENS_IN: readonly Settings['addressOpensIn'][] = ['chrome', 'system'];
+const PATH_CLICK: readonly Settings['pathClick'][] = ['editor', 'reveal', 'system'];
+
+/** The link gesture and the second one, as this system's keys (never translated). */
+const linkGestures = (mac: boolean): { gesture: string; alternate: string } =>
+  mac ? { gesture: '⌘-click', alternate: '⌘⌥-click' } : { gesture: 'Ctrl-click', alternate: 'Ctrl+Alt-click' };
+
+const LinksBlock = ({ settings, save, mac, system = desktopSystemOf() }: BlockProps): ReactElement => {
+  const address = settings?.addressOpensIn ?? DEFAULT_TERMINAL_SETTINGS.addressOpensIn;
+  const path = settings?.pathClick ?? DEFAULT_TERMINAL_SETTINGS.pathClick;
+  const { gesture, alternate } = linkGestures(mac);
+  const pathWord = (value: Settings['pathClick']): string =>
+    value === 'reveal' ? T.links.pathClickChoice.reveal(T.links.fileManagers[system]) : T.links.pathClickChoice[value];
+  return (
+    <Group id="terminal-links" title={T.blocks.links}>
+      <div className="kit-settings-row" data-setting="terminal-address-opens-in" data-value={settings?.addressOpensIn}>
+        <div className="kit-settings-text">
+          <span id="settings-terminal-address-opens-in" className="kit-settings-label">
+            {T.links.addressOpensIn}
+          </span>
+          {address === 'system' && (
+            <span id="settings-terminal-address-opens-in-hint" className="kit-settings-hint">
+              {T.links.addressOpensInSystemHint}
+            </span>
+          )}
+        </div>
+        <div className="kit-settings-controls">
+          <Select
+            value={address}
+            disabled={!settings}
+            onValueChange={value => isOneOf(ADDRESS_OPENS_IN, value) && save({ addressOpensIn: value })}>
+            <SelectTrigger
+              aria-labelledby="settings-terminal-address-opens-in"
+              {...(address === 'system' && { 'aria-describedby': 'settings-terminal-address-opens-in-hint' })}
+              className="min-w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ADDRESS_OPENS_IN.map(value => (
+                <SelectItem key={value} value={value}>
+                  {T.links.addressOpensInChoice[value]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="kit-settings-row" data-setting="terminal-path-click" data-value={settings?.pathClick}>
+        <div className="kit-settings-text">
+          <span id="settings-terminal-path-click" className="kit-settings-label">
+            {T.links.pathClick}
+          </span>
+          <span id="settings-terminal-path-click-hint" className="kit-settings-hint">
+            {T.links.pathClickHint(alternate)}
+          </span>
+          {path === 'system' && (
+            <span className="kit-settings-hint" data-hint="path-click-system">
+              {T.links.pathClickSystemHint}
+            </span>
+          )}
+        </div>
+        <div className="kit-settings-controls">
+          <Select
+            value={path}
+            disabled={!settings}
+            onValueChange={value => isOneOf(PATH_CLICK, value) && save({ pathClick: value })}>
+            <SelectTrigger
+              aria-labelledby="settings-terminal-path-click"
+              aria-describedby="settings-terminal-path-click-hint"
+              className="min-w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PATH_CLICK.map(value => (
+                <SelectItem key={value} value={value}>
+                  {pathWord(value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="kit-settings-row" data-setting="terminal-links-in-text">
+        <div className="kit-settings-text">
+          <Label htmlFor="settings-terminal-links-in-text" className="kit-settings-label">
+            {T.links.linksInText}
+          </Label>
+        </div>
+        <div className="kit-settings-controls">
+          <Switch
+            id="settings-terminal-links-in-text"
+            checked={settings?.linksInText ?? DEFAULT_TERMINAL_SETTINGS.linksInText}
+            disabled={!settings}
+            onCheckedChange={on => save({ linksInText: on })}
+          />
+        </div>
+      </div>
+      <p className="kit-settings-hint kit-settings-prose">{T.links.linksHint(gesture)}</p>
+    </Group>
+  );
+};
+
 // ---- Keys -------------------------------------------------------------------------------------------------------------
 
 const OPTION: readonly Settings['optionAsMeta'][] = ['left', 'both', 'off'];
@@ -632,7 +745,138 @@ const DisplayBlock = ({ settings, save, mac }: BlockProps): ReactElement => (
 
 // ---- Tabs -------------------------------------------------------------------------------------------------------------
 
-const TabsBlock = ({ settings, save, edition }: BlockProps): ReactElement => {
+// ---- Tabs: the time limit of sessions without a view (step 23) -------------------------------------------------------
+
+/** The companion's choices (`terminal.setLostAfter`, `devtab terminal lost-after`), shortest first. */
+const LOST_AFTER: readonly LostAfter[] = ['15m', '1h', '8h', '24h', '1w', 'never'];
+const LOST_AFTER_MS: Readonly<Record<LostAfter, number | null>> = {
+  '15m': 900_000,
+  '1h': 3_600_000,
+  '8h': 28_800_000,
+  '24h': 86_400_000,
+  '1w': 604_800_000,
+  never: null,
+};
+/** The word of a time limit in milliseconds; null: one that is not a choice (the companion's own). */
+const lostWordOf = (ms: number | null): LostAfter | null => LOST_AFTER.find(word => LOST_AFTER_MS[word] === ms) ?? null;
+/** The sessions' place of the Terminal section (src/app/route.ts). */
+const SESSIONS_PLACE = '#/terminal/sessions';
+
+const LostAfterRow = ({ link, edition }: { link: TerminalLink; edition: TerminalEdition }): ReactElement => {
+  // The time limit as the companion said it last; undefined: not known (no companion, an older one).
+  const [known, setKnown] = useState<number | null | undefined>(undefined);
+  const [pending, setPending] = useState<LostAfter | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = (): void =>
+      void link.backend.state().then(
+        state => alive && setKnown(state.lostAfterMs),
+        () => alive && setKnown(undefined),
+      );
+    void link.start().then(read, () => undefined);
+    const undoChanged = link.backend.onChanged(read);
+    const undoConnection = link.backend.onConnection(read);
+    return () => {
+      alive = false;
+      undoChanged();
+      undoConnection();
+    };
+  }, [link]);
+
+  const word = known === undefined ? null : lostWordOf(known);
+  const settable = known !== undefined && link.backend.canSetLostAfter();
+  const select = settable && edition.switchInPage;
+  const change = (next: LostAfter): void => {
+    setFailed(null);
+    setPending(next);
+    link.backend
+      .setLostAfter(next)
+      .then(result => setKnown(result.lostAfterMs === undefined ? LOST_AFTER_MS[next] : result.lostAfterMs))
+      .catch((error: unknown) => setFailed(T.tabs.lostAfterFailed(reasonOf(error))))
+      .finally(() => setPending(null));
+  };
+  const said = known === undefined ? T.tabs.lostAfterUnknown : word ? T.tabs.lostAfterChoice[word] : null;
+  return (
+    <div className="kit-settings-row" data-setting="terminal-lost-after" data-value={word ?? undefined}>
+      <div className="kit-settings-text">
+        <span id="settings-terminal-lost-after" className="kit-settings-label">
+          {T.tabs.lostAfter}
+        </span>
+        {!select && said !== null && (
+          <span className="kit-settings-note" data-lost-after-shown="">
+            {said}
+          </span>
+        )}
+        {!select && (
+          <>
+            <span className="kit-settings-hint">{T.tabs.lostAfterSetIn}</span>
+            <Command command={`${TERMINAL_COMMANDS.lostAfter} ${word ?? '24h'}`} />
+            <span className="kit-settings-hint">{T.tabs.lostAfterMenuBar}</span>
+            {settable && !edition.switchInPage && (
+              <span className="kit-settings-hint" data-pro-line="terminalSwitchInPage">
+                <ProNotice feature="terminalSwitchInPage" place="settings-terminal" />
+              </span>
+            )}
+          </>
+        )}
+        {failed !== null && (
+          <span className="kit-settings-note" role="alert">
+            {failed}
+          </span>
+        )}
+        <span className="kit-settings-hint">
+          {richText(T.tabs.lostAfterSessions(), {
+            sessions: (
+              <a href={SESSIONS_PLACE} data-sessions-place="">
+                {T.tabs.sessionsLink}
+              </a>
+            ),
+          })}
+        </span>
+      </div>
+      {select && (
+        <div className="kit-settings-controls">
+          <Select
+            value={pending ?? word ?? undefined}
+            disabled={pending !== null}
+            onValueChange={value => {
+              const next = LOST_AFTER.find(choice => choice === value);
+              if (next && next !== word) change(next);
+            }}>
+            <SelectTrigger aria-labelledby="settings-terminal-lost-after" className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LOST_AFTER.map(choice => (
+                <SelectItem key={choice} value={choice}>
+                  {T.tabs.lostAfterChoice[choice]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** The row of the time limit, over its own link to the companion's terminal for the tab's life (as «Access»'s). */
+const LostAfterSetting = ({ link: make, edition }: Pick<BlockProps, 'link' | 'edition'>): ReactElement => {
+  const [link, setLink] = useState<TerminalLink | null>(null);
+  useEffect(() => {
+    const made = make();
+    setLink(made);
+    return () => made.dispose();
+  }, [make]);
+  return link ? (
+    <LostAfterRow link={link} edition={edition} />
+  ) : (
+    <div className="kit-settings-row" data-setting="terminal-lost-after" aria-busy />
+  );
+};
+
+const TabsBlock = ({ settings, save, edition, link }: BlockProps): ReactElement => {
   // What holds: the stored choice where the edition keeps sessions, «End» where it does not (the stored value stays).
   const inForce = edition.keepOnClose ? (settings?.whenClosed ?? DEFAULT_TERMINAL_SETTINGS.whenClosed) : 'end';
   const choice = (value: Settings['whenClosed'], title: string, like: string, hint: string, disabled: boolean) => (
@@ -685,6 +929,7 @@ const TabsBlock = ({ settings, save, edition }: BlockProps): ReactElement => {
           )}
         </div>
       </div>
+      <LostAfterSetting link={link} edition={edition} />
       <div className="kit-settings-row" data-setting="terminal-confirm-close">
         <div className="kit-settings-text">
           <Label htmlFor="settings-terminal-confirm-close" className="kit-settings-label">
@@ -711,6 +956,7 @@ const TabsBlock = ({ settings, save, edition }: BlockProps): ReactElement => {
 const BLOCKS: Record<TerminalBlockId, (props: BlockProps) => ReactElement> = {
   'terminal-access': AccessBlock,
   'terminal-mouse': MouseBlock,
+  'terminal-links': LinksBlock,
   'terminal-keys': KeysBlock,
   'terminal-display': DisplayBlock,
   'terminal-tabs': TabsBlock,

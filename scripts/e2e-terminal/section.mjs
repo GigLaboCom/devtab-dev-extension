@@ -7,9 +7,11 @@
 // free build's commands. Then the terminal page's own checks (../e2e-terminal.mjs) run in this browser with the terminal
 // allowed — the module starts there only then — on a companion whose shell says nothing (`terminalShell: 'quiet'`: the
 // panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs), the
-// clipboard (./clipboard.mjs), Settings → Terminal (./settings.mjs, and in the free build its free tab), and the layout
+// clipboard (./clipboard.mjs), the links in the output (./links.mjs), Settings → Terminal (./settings.mjs, and in the free build its free tab), and the layout
 // between visits (./layout.mjs, in the Pro build and in the free one). The line about the sessions' lifetime takes a
 // row over the workspace: it is closed before the checks that measure the workspace, and ./layout.mjs shows it.
+// Sessions without a view (step 23: the sessions' place, the time limit, a frozen page) follow, in both builds
+// (./lost.mjs).
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
 // the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png. A program that wants
@@ -21,6 +23,8 @@
 import { installAttentionStubs, runAttentionChecks, runFreeAttentionChecks } from './attention.mjs';
 import { runClipboardChecks } from './clipboard.mjs';
 import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
+import { runLinkChecks } from './links.mjs';
+import { runFreeLostChecks, runLostChecks } from './lost.mjs';
 import { runSessionChecks } from './sessions.mjs';
 import { runFreeSettingsChecks, runSettingsChecks } from './settings.mjs';
 import { spawnSync } from 'node:child_process';
@@ -386,6 +390,24 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       ctx,
     });
 
+    // ---- links in the output: the gesture, the menu's items, the companion's answers (step 21) ------------------------
+    await runLinkChecks({
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      command,
+      logOf,
+      open,
+      frameOf,
+      pageFrame,
+      reach,
+      moduleReady,
+      ctx,
+      id,
+    });
+
     // ---- Settings → Terminal (step 17): the tab, the position, the clipboard's question, the font on an open page -----
     await runSettingsChecks({
       ctx,
@@ -421,6 +443,24 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       id,
     };
     await runLayoutChecks(layoutDeps);
+
+    // ---- sessions without a view: the sessions' place, the time limit, a frozen page, the setting (step 23) -----------
+    const lostDeps = {
+      ctx,
+      id,
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      command,
+      logOf,
+      open,
+      frameOf,
+      reach,
+      moduleReady,
+    };
+    await runLostChecks(lostDeps);
 
     // ---- a program that wants attention (step 25) ---------------------------------------------------------------------
     const attentionDeps = { ...layoutDeps, ctx, cdp };
@@ -481,6 +521,9 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
 
       // The layout between visits in the free build (step 16).
       await runFreeLayoutChecks(layoutDeps, freeId);
+
+      // Sessions without a view in the free build (step 23).
+      await runFreeLostChecks(lostDeps, freeId);
 
       // A program that wants attention in the free build (step 25).
       await runFreeAttentionChecks(attentionDeps, freeId);

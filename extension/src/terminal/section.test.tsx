@@ -7,6 +7,7 @@
  */
 import { fakeTerminal } from './backend/fake';
 import { fakeModule } from './fakeModule';
+import { modifierGesture, newTabPlacement, settingAddressOpener } from './links';
 import { startSection } from './section';
 import { idle, settle } from '../test/settle';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
@@ -14,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ConnectionStatus } from '../projects/backend';
 import type { FromTerminal, TerminalLastSeen } from '../shared/terminalProtocol';
 import type { FakeTerminalOptions } from './backend/fake';
+import type { SectionLinks } from './links';
 import type { TerminalSection } from './section';
 
 const READY: ConnectionStatus = { state: 'ready', connecting: false, companion: '0.9.0' };
@@ -32,9 +34,10 @@ afterEach(() => {
 interface Setup extends FakeTerminalOptions {
   edition?: 'free' | 'pro';
   status?: ConnectionStatus;
+  links?: SectionLinks;
 }
 
-const setup = ({ edition = 'pro', status = READY, ...options }: Setup = {}) => {
+const setup = ({ edition = 'pro', status = READY, links, ...options }: Setup = {}) => {
   const backend = fakeTerminal(options);
   const root = document.createElement('div');
   document.body.append(root);
@@ -71,6 +74,7 @@ const setup = ({ edition = 'pro', status = READY, ...options }: Setup = {}) => {
     parent: null,
     hidePlaceholder: () => undefined,
     mac: false,
+    ...(links && { links }),
   });
   started.push(section);
   const setPositions = () => backend.calls.filter(c => c.method === 'terminal.setPosition').map(c => c.params);
@@ -350,5 +354,46 @@ describe('what the section’s buttons do', () => {
     fireEvent.click(await settle(() => button('Open Projects')));
     expect(page.posted).toContainEqual({ type: 'terminal/navigate', hash: '#/projects' });
     expect(page.kept).toEqual([{ position: null, offer: 'none' }]);
+  });
+});
+
+describe('links in the output (step 21)', () => {
+  const links = () => {
+    const tabs: string[] = [];
+    const openTab = (url: string) => void tabs.push(url);
+    const seams: SectionLinks = {
+      gesture: modifierGesture(false),
+      addressOpener: settingAddressOpener,
+      placement: newTabPlacement({ openTab, appUrl: 'chrome-extension://x/src/app/index.html' }),
+      openTab,
+      fileManager: () => 'file manager',
+    };
+    return { tabs, seams };
+  };
+
+  it('set_links at the start and on each move between watch and allow; the gesture and the opens reach their places', async () => {
+    const { tabs, seams } = links();
+    const page = setup({ position: 'watch', links: seams });
+    await settle(() =>
+      expect(page.module.linkOptions).toEqual([{ plainText: true, paths: 'copy-only', pathClick: 'editor' }]),
+    );
+    page.backend.movePosition('allow');
+    await settle(() => expect(page.module.linkOptions.at(-1)).toMatchObject({ paths: 'confirm' }));
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', ctrlKey: true })));
+    expect(page.module.linkModifiers).toEqual([{ held: true, alternate: false }]);
+    act(() =>
+      page.section.onModuleEvent({
+        name: 'link-open',
+        detail: { pane: 1, kind: 'address', target: 'https://example.com', action: 'open' },
+      }),
+    );
+    await settle(() => expect(tabs).toEqual(['https://example.com/']));
+  });
+
+  it('without the links’ seams nothing of them is followed', async () => {
+    const page = setup({ position: 'allow' });
+    await settle(() => expect(page.loads()).toBe(1));
+    await idle();
+    expect(page.module.linkOptions).toEqual([]);
   });
 });

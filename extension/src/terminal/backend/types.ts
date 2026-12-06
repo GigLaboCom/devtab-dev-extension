@@ -26,6 +26,13 @@ export type AttachEnd = Contract.TerminalAttachEnd;
 /** The event `terminal.changed`: the position now and how many sessions run that this connection may see. */
 export type TerminalChange = Contract.TerminalChanged;
 export type TerminalPositionSet = Contract.TerminalPositionSet;
+/** Step 21: what `terminal.resolvePath` says of a path read in the output, and what `terminal.openPath` does with it. */
+export type TerminalPathAnswer = Contract.TerminalPathFound | Contract.TerminalPathMissing;
+export type TerminalOpenAction = Contract.TerminalOpenAction;
+export type TerminalPathOpened = Contract.ContractMethods['terminal.openPath']['result'];
+/** The time limit of sessions without a view, in the contract's words (`15m` … `1w`, `never`). */
+export type LostAfter = Contract.LostAfter;
+export type TerminalLostAfterSet = Contract.TerminalLostAfterSet;
 /** Step 25: `terminal.notify`, its answer, the event `terminal.reveal`, and whether a shell takes the companion's marks. */
 export type TerminalNotifyParams = Contract.TerminalNotifyParams;
 export type TerminalNotified = Contract.TerminalNotified;
@@ -94,10 +101,21 @@ export interface TerminalBackend {
   resize(attachment: string, columns: number, rows: number): Promise<{ applied: boolean }>;
   end(session: string): Promise<{ ended: boolean }>;
   setPosition(position: TerminalPosition): Promise<TerminalPositionSet>;
+  /** Whether the companion offers `terminal.setLostAfter` (one before sessions without a view does not). */
+  canSetLostAfter(): boolean;
+  /** Sets the time limit of sessions without a view (`terminal.setLostAfter`, any position). */
+  setLostAfter(after: LostAfter): Promise<TerminalLostAfterSet>;
   /** Each `terminal.changed`; returns the undo. */
   onChanged(listener: (change: TerminalChange) => void): () => void;
   /** Each change of the connection to the companion; returns the undo. */
   onConnection(listener: (status: ConnectionStatus) => void): () => void;
+  // Step 21: links in the output.
+  /** Whether a path the page read in a session's output is there (never an absolute path back). */
+  resolvePath(session: string, text: string): Promise<TerminalPathAnswer>;
+  /** Opens it: a file's token for the editor, the file manager, or the system's program for its type. */
+  openPath(session: string, text: string, action: TerminalOpenAction): Promise<TerminalPathOpened>;
+  /** Hands an `http` / `https` address to the system's default browser. */
+  openAddress(url: string): Promise<{ opened: true }>;
   // ---- Step 25: system notifications through the companion's menu bar program ----
   /** Whether the companion offers `terminal.notify` (its `welcome.methods`). */
   notifyOffered(): boolean;

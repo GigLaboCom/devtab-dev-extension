@@ -48,6 +48,9 @@ describe('the terminal settings', () => {
       whenClosed: 'keep',
       minimumContrast: 3,
       boldIsBright: false,
+      addressOpensIn: 'chrome',
+      pathClick: 'editor',
+      linksInText: true,
       afterCopy: 'clear',
       attention: {
         whenAsks: true,
@@ -73,6 +76,18 @@ describe('the terminal settings', () => {
     );
     expect(terminalSettingsOf({ version: 2, fontSize: 20 })).toEqual(DEFAULT_TERMINAL_SETTINGS);
     expect(terminalSettingsOf('keep')).toEqual(DEFAULT_TERMINAL_SETTINGS);
+  });
+
+  it('address_setting_unknown, path_click_unknown: a value the links do not know is the default (step 21)', () => {
+    expect(terminalSettingsOf({ version: 1, addressOpensIn: 'firefox', pathClick: 'run', linksInText: 'no' })).toEqual(
+      DEFAULT_TERMINAL_SETTINGS,
+    );
+    expect(terminalSettingsOf({ addressOpensIn: 'system', pathClick: 'system', linksInText: false })).toEqual({
+      ...DEFAULT_TERMINAL_SETTINGS,
+      addressOpensIn: 'system',
+      pathClick: 'system',
+      linksInText: false,
+    });
   });
 
   it('stores only what differs from the defaults; the fields it does not change stay as stored', async () => {

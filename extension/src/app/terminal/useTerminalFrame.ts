@@ -4,7 +4,8 @@
  * address names and to take the keyboard; then each change of either. What it says:
  *
  *   terminal/shortcut   one of those keys, pressed in the terminal page: the shell's action runs (`FrameKeys.run`)
- *   terminal/route      the workspace's tab changed: the address shows it, without a new entry in the tab's history
+ *   terminal/route      the workspace's tab changed: the address shows it, without a new entry in the tab's history;
+ *                       the sessions' place opened or was left (step 23): the address goes there, a new entry
  *   terminal/attention  output or a bell while the Chrome tab is hidden: `• ` before the tab's title until it is seen;
  *                       with a count (step 25, Pro): `({count}) ` before the title while it is above 0, in place of
  *                       the `• ` — put back when the main page changes its title (another section)
@@ -22,7 +23,7 @@ import { isFromTerminal, TERMINAL_NAVIGABLE } from '@src/shared/terminalProtocol
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { FrameKeys } from '@src/shared/keys';
-import type { TerminalLastSeen, ToTerminal } from '@src/shared/terminalProtocol';
+import type { TerminalLastSeen, TerminalPagePlace, ToTerminal } from '@src/shared/terminalProtocol';
 import type { RefObject } from 'react';
 
 /** Before the tab's title while the terminal has news and the Chrome tab is hidden. */
@@ -33,14 +34,16 @@ export const countMark = (count: number): string => `(${count}) `;
 export interface TerminalFrameDeps {
   /** The workspace's tab the address names (1-based), or none. */
   tab: number | null;
+  /** The section's place the address names in place of the workspace (step 23), or none. */
+  place?: TerminalPagePlace | null;
   frameKeys?: FrameKeys;
   keys?: SectionKeys;
   /** Goes to a place of the main page (a hash). */
   go: (hash: string) => void;
   /** Shows another address in place of this one (no new entry). */
   replace: (hash: string) => void;
-  /** The hash of the section with a tab, or without one. */
-  hashOf: (tab: number | null) => string;
+  /** The hash of the section with a tab, or without one; or of its place. */
+  hashOf: (tab: number | null, place?: TerminalPagePlace | null) => string;
   /** The main page's document: its title and whether it is seen. */
   doc?: Document;
   /** Step 25: the section is shown (false: kept mounted, hidden, under another section). */
@@ -57,6 +60,7 @@ export interface TerminalFrame {
 
 export const useTerminalFrame = ({
   tab,
+  place = null,
   frameKeys,
   keys,
   go,
@@ -71,8 +75,10 @@ export const useTerminalFrame = ({
   const [seen, setSeen] = useState<TerminalLastSeen | null>(null);
   // The tab the frame said last: the address follows it, and it is not told back.
   const fromFrame = useRef<number | null>(null);
-  const latest = useRef({ tab, frameKeys, go, replace, hashOf, shown });
-  latest.current = { tab, frameKeys, go, replace, hashOf, shown };
+  // The place the frame said last (step 23), likewise.
+  const placeFromFrame = useRef<TerminalPagePlace | null>(null);
+  const latest = useRef({ tab, place, frameKeys, go, replace, hashOf, shown });
+  latest.current = { tab, place, frameKeys, go, replace, hashOf, shown };
   const attention = useRef(false);
   /** Step 25: how many terminals need attention, as the frame said (null: it says no count — the `• ` only). */
   const count = useRef<number | null>(null);
@@ -98,7 +104,8 @@ export const useTerminalFrame = ({
       toldShown.current = false;
       send({ type: 'terminal/shown', shown: false });
     }
-    send({ type: 'terminal/route', tab: latest.current.tab });
+    const { place: placeNow } = latest.current;
+    send({ type: 'terminal/route', tab: latest.current.tab, ...(placeNow && { place: placeNow }) });
     // The keyboard goes to the terminal unless the person put it elsewhere meanwhile.
     const active = doc.activeElement;
     if (active === null || active === doc.body || active.matches('.kit-main') || active === frame.current) {
@@ -113,8 +120,17 @@ export const useTerminalFrame = ({
   }, [keyList, sendKeys]);
 
   useEffect(() => {
-    if (loaded.current && shown && tab !== fromFrame.current) send({ type: 'terminal/route', tab });
-  }, [tab, shown, send]);
+    // Hidden under another section (step 25), the address is that section's: nothing of it is told.
+    if (!loaded.current || !shown) return;
+    // What the frame said itself is not told back: its place (whose address names no tab), or its tab.
+    const said =
+      place !== null ? place === placeFromFrame.current : placeFromFrame.current === null && tab === fromFrame.current;
+    if (said) return;
+    send({ type: 'terminal/route', tab, ...(place && { place }) });
+    // What the page is told is what it shows now: an address back to what the frame said before is told again.
+    fromFrame.current = tab;
+    placeFromFrame.current = place;
+  }, [tab, place, shown, send]);
 
   useEffect(() => {
     if (!loaded.current || toldShown.current === shown) return;
@@ -171,11 +187,19 @@ export const useTerminalFrame = ({
         case 'terminal/shortcut':
           latest.current.frameKeys?.run(data.chord);
           return;
-        case 'terminal/route':
+        case 'terminal/route': {
+          const placed = data.place ?? null;
+          const moved = placed !== placeFromFrame.current || placed !== latest.current.place;
           fromFrame.current = data.tab;
-          // Hidden under another section, the address is that section's.
-          if (latest.current.shown) latest.current.replace(latest.current.hashOf(data.tab));
+          placeFromFrame.current = placed;
+          // Hidden under another section (step 25), the address is that section's.
+          if (!latest.current.shown) return;
+          // Into the sessions' place or out of it: a new entry (Back returns); a tab chosen: the same entry.
+          const hash = latest.current.hashOf(data.tab, placed);
+          if (moved) latest.current.go(hash);
+          else latest.current.replace(hash);
           return;
+        }
         case 'terminal/attention':
           if (data.count !== undefined) count.current = data.count;
           else attention.current = data.on && doc.visibilityState === 'hidden';

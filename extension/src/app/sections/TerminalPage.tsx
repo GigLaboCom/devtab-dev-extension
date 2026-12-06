@@ -16,6 +16,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Route } from '../route';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { FrameKeys } from '@src/shared/keys';
+import type { TerminalPagePlace } from '@src/shared/terminalProtocol';
 import type { CSSProperties, ReactElement } from 'react';
 
 export interface TerminalPageProps {
@@ -28,11 +29,15 @@ export interface TerminalPageProps {
   shown?: boolean;
 }
 
-const hashOf = (tab: number | null): string => routeHash({ section: 'terminal', ...(tab !== null && { tab }) });
+const hashOf = (tab: number | null, place?: TerminalPagePlace | null): string =>
+  routeHash({ section: 'terminal', ...(place ? { place } : tab !== null && { tab }) });
 
 export const TerminalPage = ({ route, frameKeys, keys, shown = true }: TerminalPageProps): ReactElement => {
+  // Opened on the sessions' place (step 23): the page starts there, before its workspace (its address says so once).
+  const [src] = useState(() => `/${TERMINAL_PAGE}${route.place === 'sessions' ? '#sessions' : ''}`);
   const { frame, onLoad, seen } = useTerminalFrame({
     tab: route.tab ?? null,
+    place: route.place ?? null,
     ...(frameKeys && { frameKeys }),
     ...(keys && { keys }),
     go,
@@ -73,7 +78,7 @@ export const TerminalPage = ({ route, frameKeys, keys, shown = true }: TerminalP
       <iframe
         ref={frame}
         className="block min-h-0 w-full flex-1 border-0"
-        src={`/${TERMINAL_PAGE}`}
+        src={src}
         title={TERMINAL_TEXT.section.frameTitle}
         onLoad={onLoad}
       />

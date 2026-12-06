@@ -23,6 +23,13 @@
  *                    `navigator.clipboard.readText()` under Chrome's own question, no `clipboardRead` in the manifest
  *   ClipboardPermission  the state of the permission to read it, the question and the way back after a «No»
  *                    (./clipboardPermission.ts): `navigator.permissions`, a trial read, Chrome's site settings
+ *   LinkGesture      which modifiers open a link in the output and which do the other thing (./links.ts):
+ *                    `modifierGesture` — ⌘ / Ctrl (Shift too where a program took the mouse), ⌥ / Alt the second;
+ *                    AltGr never
+ *   AddressOpener    where a web address opens (./links.ts): `settingAddressOpener` — the setting `addressOpensIn`, a
+ *                    new Chrome tab by default, the system's browser through the companion, a Chrome tab when it cannot
+ *   PathOpenPlacement  where a file opened from a path goes (./links.ts): `newTabPlacement` — a new Chrome tab on the
+ *                    app's `#/projects/open/<token>`
  *   NotificationPermission  the state of the permission for Web Notifications (the channel «System notifications
  *                    from Chrome», step 25), the question and the way back after a «No»
  *                    (./attention/notificationPermission.ts): `navigator.permissions`, `Notification.requestPermission()`
@@ -46,6 +53,7 @@ import { navigatorClipboardReader } from './clipboardReader';
 import { pageHolders } from './layout/holders';
 import { layoutAndLiveSessions } from './layout/restore';
 import { chromeStorageLayouts } from './layout/store';
+import { modifierGesture, newTabPlacement, settingAddressOpener } from './links';
 import { closeOnCleanExit, settingWithPro } from './policies';
 import type { CompanionConnection } from '../projects/connection';
 import type { TerminalKeepAlive } from './attention/keepAlive';
@@ -58,6 +66,7 @@ import type { ClipboardReader } from './clipboardReader';
 import type { WorkspaceHolders } from './layout/holders';
 import type { RestorePolicy } from './layout/restore';
 import type { TerminalLayoutStore } from './layout/store';
+import type { AddressOpenerFactory, LinkGesture, PathOpenPlacementFactory } from './links';
 import type { ClosePolicy, ShellExitPolicy } from './policies';
 
 /** Seam `TerminalStandIn`. */
@@ -74,6 +83,11 @@ export interface TerminalBehaviors {
   restore: RestorePolicy;
   clipboardReader: ClipboardReader;
   clipboardPermission: ClipboardPermission;
+  // Step 21: links in the output.
+  linkGesture: (mac: boolean) => LinkGesture;
+  addressOpener: AddressOpenerFactory;
+  pathOpenPlacement: PathOpenPlacementFactory;
+  // Step 25: a program's call for attention.
   notificationPermission: NotificationPermission;
   attentionView: AttentionView;
   attentionPolicy: AttentionPolicy;
@@ -91,6 +105,9 @@ export const terminalBehaviors: TerminalBehaviors = {
   restore: layoutAndLiveSessions,
   clipboardReader: navigatorClipboardReader,
   clipboardPermission: chromeClipboardPermission,
+  linkGesture: modifierGesture,
+  addressOpener: settingAddressOpener,
+  pathOpenPlacement: newTabPlacement,
   notificationPermission: chromeNotificationPermission,
   attentionView: shownVisibleFocused,
   attentionPolicy: toldWhenAway,

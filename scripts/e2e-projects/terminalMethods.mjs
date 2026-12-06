@@ -34,14 +34,35 @@
 // record and its kept output) and `kept` starts with them, so a fake host started after another one went (the port
 // lost, `exit`) finds the sessions the other left, as the companion's relay does. `restart()` ends them all.
 //
+// `changed(again)` is called after each change `terminal.changed` tells (the companion sends it to every connection;
+// `again`: even when the position and the count stay — a session's views went to none or from none, or the time limit
+// changed); `note(record)` gets what the fake host writes to its log: each acknowledgement and each input by its length,
+// never the text typed, and each change of the position (before and after) and of the time limit.
+//
+// Step 21, links in the output: `terminal.resolvePath`, `terminal.openPath` and `terminal.openAddress`. Nothing is read
+// from a disk and nothing is started: `paths` — `{ "<text>": { kind: "file" | "folder", place: {project, path} | null,
+// image? } }` — are the paths that are there (the text without its `:12`, `:12:5`, `(12)`, `(12,5)`); `openPath` with
+// `editor` gives the token of a file waiting to be opened (`offerFile`, the scripted host's open files: a file of a
+// project at its line, a file outside them read-only); `reveal` and `system` only answer; `systemOpen: false` is a
+// system with no program for the file (`open-unavailable`), `systemBrowser: false` one without a browser to hand an
+// address to (`browser-unavailable`). Each call is noted by the length of its text (an address by its scheme too),
+// never the text.
+//
+// Sessions without a view (step 23): a running session of the page with no attachment has its clock — since the last
+// view left, or since it opened — and ends by itself (`ended`, as `terminal.end`) once it has had none for the time
+// limit (`lostAfterMs`, 24 hours by default, `null`: never; `terminal.setLostAfter` changes it) and at least
+// LOST_MIN_AWAKE_MS. The companion looks once a minute; here the look runs when the e2e moves the clock (`advance(ms)`,
+// the fake host's `terminalClock`): the sessions' clock is `now` plus what was moved. `terminal.lease` names the
+// attachments of one connection (the handler's `conn`) that open pages still hold: one older than LEASE_INTERVAL_MS it
+// leaves out is detached (its stream ends with `cancelled`); a connection that leased once and not again for
+// LEASE_GRACE_MS loses every attachment at the next look. The lease's time is the real clock (`leaseNow`): moving the
+// sessions' clock does not stop the extension's worker from leasing, as it does not in the companion while the machine
+// is awake.
+//
 // Step 25: `terminal.notify` answers `{notice, menuBar}` — `menuBar: 'running'` unless `notify: {menuBar: false}` —
 // and `note`s its parameters without the program's words; `reveal(notice)` is the person's click on such a
 // notification: `revealed({session, notice})` gets the event `terminal.reveal` to send (false: no such notification).
 // `terminal.open` with `shellMarks: true` answers `marks: 'on'` (the stand-in marks nothing itself; `signal` does).
-//
-// `changed()` is called after each change `terminal.changed` tells (the companion sends it to every connection);
-// `note(record)` gets what the fake host writes to its log: each acknowledgement and each input by its length, never the
-// text typed, and each change of the position (before and after).
 
 /** The terminal's methods, in the contract's order. */
 export const TERMINAL_METHODS = [
@@ -53,9 +74,34 @@ export const TERMINAL_METHODS = [
   'terminal.input',
   'terminal.resize',
   'terminal.end',
+  // Step 21: links in the output.
+  'terminal.resolvePath',
+  'terminal.openPath',
+  'terminal.openAddress',
+  // Sessions without a view (step 23).
+  'terminal.lease',
+  'terminal.setLostAfter',
   // Step 25.
   'terminal.notify',
 ];
+
+/** The time limit's words (`terminal.setLostAfter`, `devtab terminal lost-after`) and their milliseconds; null: never. */
+export const LOST_AFTER_CHOICES = {
+  '15m': 900_000,
+  '1h': 3_600_000,
+  '8h': 28_800_000,
+  '24h': 86_400_000,
+  '1w': 604_800_000,
+  never: null,
+};
+/** The companion's default time limit: 24 hours. */
+export const LOST_AFTER_DEFAULT_MS = 86_400_000;
+/** A session without a view ends only once the companion was awake this long since its last view left. */
+export const LOST_MIN_AWAKE_MS = 300_000;
+/** How often the extension's worker leases its attachments; one older than this the lease leaves out is detached. */
+export const LEASE_INTERVAL_MS = 60_000;
+/** A connection that leased once and not again for this long loses every attachment. */
+export const LEASE_GRACE_MS = 180_000;
 
 /** The terminal's event. */
 export const TERMINAL_EVENTS = ['terminal.changed', 'terminal.reveal'];
@@ -156,6 +202,9 @@ const strict = (error, params, fields) => {
   }
 };
 
+/** The word of a time limit in milliseconds (null: never). */
+const lostWord = ms => Object.keys(LOST_AFTER_CHOICES).find(word => LOST_AFTER_CHOICES[word] === ms) ?? String(ms);
+
 export const terminalMethods = ({
   error,
   now = Date.now,
@@ -171,10 +220,24 @@ export const terminalMethods = ({
   changed = () => undefined,
   note = () => undefined,
   kept = null,
+  // Step 21: links in the output.
+  paths = {},
+  systemOpen = true,
+  systemBrowser = true,
+  offerFile = null,
+  lostAfterMs: startLostAfter = LOST_AFTER_DEFAULT_MS,
+  leaseNow = Date.now,
   notify = { menuBar: true },
   revealed = () => undefined,
 }) => {
   const limit = name => limits[name] ?? TERMINAL_LIMITS[name];
+  /** What the e2e moved the sessions' clock by (`advance`); a host after another goes on from its clock. */
+  let moved = kept?.movedMs ?? 0;
+  const clock = () => now() + moved;
+  // The companion keeps its time limit in a file (terminal-lost.json): a host after another one has the other's.
+  let lostAfterMs = kept && kept.lostAfterMs !== undefined ? kept.lostAfterMs : startLostAfter;
+  /** Each connection that leased: when it did last, by the real clock. */
+  const leased = new Map();
   let position = startPosition;
   /** Step 25: the notifications asked for, by id: their session. */
   const notices = new Map();
@@ -272,6 +335,30 @@ export const terminalMethods = ({
     a.resolve(end);
   };
 
+  /** An attachment let go while its session runs (a cancel, a lease): the last view gone starts the session's clock. */
+  const letGo = a => {
+    if (!attachments.delete(a.id)) return false;
+    a.session.attachments.delete(a);
+    leadGoes(a);
+    viewsGone(a.session);
+    return true;
+  };
+
+  /** Whether a session has a clock: a running session of the page. */
+  const clocked = session => session.origin === 'page' && session.state === 'running';
+
+  const viewsGone = session => {
+    if (session.attachments.size > 0 || !clocked(session) || session.withoutViewSince !== null) return;
+    session.withoutViewSince = clock();
+    changed(true);
+  };
+
+  /** When a session without a view ends by the time limit, at the earliest; null: it does not. */
+  const endsAt = session =>
+    session.withoutViewSince === null || lostAfterMs === null || !clocked(session)
+      ? null
+      : session.withoutViewSince + Math.max(lostAfterMs, LOST_MIN_AWAKE_MS);
+
   /** The lead detached: the oldest attachment left takes it. */
   const leadGoes = a => {
     if (!a.lead) return;
@@ -303,6 +390,7 @@ export const terminalMethods = ({
     session.state = 'exited';
     session.code = code;
     session.busy = false;
+    session.withoutViewSince = null;
     for (const a of [...session.attachments]) {
       if (reason === 'exited') {
         // The rest of its output first, within the credit, then the end.
@@ -410,6 +498,7 @@ export const terminalMethods = ({
         start: k.start,
         end: k.start + bytes.length,
         line: k.line,
+        withoutViewSince: k.withoutViewSince ?? null,
         attachments: new Set(),
       });
     }
@@ -424,12 +513,14 @@ export const terminalMethods = ({
       title,
       columns,
       rows,
-      startedMs: now(),
+      startedMs: clock(),
       busy: false,
       chunks: [],
       start: 0,
       end: 0,
       line: [],
+      // A session of the page opens without a view: its clock runs until one attaches.
+      withoutViewSince: origin === 'page' ? clock() : null,
       attachments: new Set(),
     };
     sessions.set(session.id, session);
@@ -448,6 +539,8 @@ export const terminalMethods = ({
     state: s.state,
     title: s.title,
     viewers: s.attachments.size,
+    withoutViewSinceMs: clocked(s) ? s.withoutViewSince : null,
+    endsAtMs: endsAt(s),
   });
 
   /** Moves the position, as `devtab terminal`, the menu bar or the page does: what each position ends or changes. */
@@ -455,7 +548,7 @@ export const terminalMethods = ({
     const before = position;
     if (before === next) return { changed: false, ended: 0 };
     position = next;
-    positionSinceMs = now();
+    positionSinceMs = clock();
     let ended = 0;
     if (next === 'off') {
       // The page's sessions end, the person's mirrors close; every stream ends with `position`; nothing is kept.
@@ -477,10 +570,108 @@ export const terminalMethods = ({
     return { changed: true, ended };
   };
 
+  // ---- step 21: links in the output ---------------------------------------------------------------------------------
+
+  function linkMethods() {
+    const MAX_PATH_CHARS = 1_024;
+    const MAX_ADDRESS_CHARS = 2_048;
+    // eslint-disable-next-line no-control-regex
+    const CONTROL = /[\u0000-\u001f\u007f]/;
+    const textOf = params => {
+      const text = params.text;
+      if (text.length === 0 || text.length > MAX_PATH_CHARS || CONTROL.test(text)) throw schemaError(error, 'text');
+      return text;
+    };
+    /** The path the text names, its line and column (from 1), or null when it is not one of `paths`. */
+    const pathOf = text => {
+      const suffix = /^(.+?)(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\))$/.exec(text);
+      const number = value => (value === undefined || Number(value) === 0 ? null : Number(value));
+      if (suffix && paths[suffix[1]])
+        return {
+          ...paths[suffix[1]],
+          base: suffix[1],
+          line: number(suffix[2] ?? suffix[4]),
+          column: number(suffix[3] ?? suffix[5]),
+        };
+      return paths[text] ? { ...paths[text], base: text, line: null, column: null } : null;
+    };
+    return {
+      'terminal.resolvePath': params => {
+        admit('input');
+        strict(error, params, { session: 'string', text: 'string' });
+        const text = textOf(params);
+        sessionOf(params.session);
+        note({ event: 'terminal-link', method: 'terminal.resolvePath', length: text.length });
+        const found = pathOf(text);
+        if (!found) return { found: false, reason: 'missing' };
+        return {
+          found: true,
+          kind: found.kind,
+          line: found.line,
+          column: found.column,
+          place: found.place ?? null,
+          ...(found.image && found.kind === 'file' && { image: true }),
+        };
+      },
+      'terminal.openPath': params => {
+        admit('input');
+        strict(error, params, { session: 'string', text: 'string', action: 'string' });
+        if (!['editor', 'reveal', 'system'].includes(params.action)) throw schemaError(error, 'action');
+        const text = textOf(params);
+        sessionOf(params.session);
+        note({ event: 'terminal-link', method: 'terminal.openPath', action: params.action, length: text.length });
+        const found = pathOf(text);
+        if (!found) throw error('not-found', 'the path is not there');
+        // A folder is shown in the file manager whatever was asked.
+        if (found.kind === 'folder' || params.action === 'reveal') return { opened: 'reveal' };
+        if (params.action === 'system') {
+          if (!systemOpen)
+            throw error('open-unavailable', 'no program of the system opens this file', { reason: 'no-association' });
+          return { opened: 'system' };
+        }
+        if (!offerFile) throw error('not-found', 'this companion opens no files');
+        const at = {
+          ...(found.line !== null && { line: found.line - 1 }),
+          ...(found.column !== null && { column: found.column - 1 }),
+        };
+        const name = found.base.split('/').pop() || found.base;
+        const { token } = found.place
+          ? offerFile({ project: found.place.project, path: found.place.path, ...at })
+          : offerFile({
+              name,
+              displayPath: found.base,
+              mode: 'read',
+              reason: 'requested',
+              via: 'terminal-page',
+              ...at,
+            });
+        return { opened: 'editor', token };
+      },
+      'terminal.openAddress': params => {
+        admit('watch');
+        strict(error, params, { url: 'string' });
+        const url = params.url;
+        const scheme = /^([a-z]+):\/\/[^/\s]/i.exec(url)?.[1]?.toLowerCase();
+        if (
+          url.length > MAX_ADDRESS_CHARS ||
+          /\s/.test(url) ||
+          CONTROL.test(url) ||
+          !['http', 'https'].includes(scheme)
+        )
+          throw schemaError(error, 'url');
+        note({ event: 'terminal-link', method: 'terminal.openAddress', scheme, length: url.length });
+        if (!systemBrowser)
+          throw error('browser-unavailable', 'no browser of the system to hand it to', { reason: 'no-opener' });
+        return { opened: true };
+      },
+    };
+  }
+
   const methods = {
     'terminal.state': params => {
       strict(error, params, {});
       return {
+        lostAfterMs,
         peerKnown,
         position,
         positionSinceMs,
@@ -523,14 +714,17 @@ export const terminalMethods = ({
         sessionOf(start.session);
       } else throw schemaError(error, 'start.kind');
       if (running().length >= limit('maxTerminalSessions'))
-        throw error('too-many-sessions', 'too many terminal sessions run', { limit: limit('maxTerminalSessions') });
+        throw error('too-many-sessions', 'too many terminal sessions run', {
+          limit: limit('maxTerminalSessions'),
+          withoutView: running().filter(r => r.withoutViewSince !== null).length,
+        });
       const session = newSession('page', 'sh', params.columns, params.rows);
       if (shell !== 'quiet') write(session, '$ ');
       after(changed);
       note({ event: 'terminal-open', session: session.id, shellMarks: params.shellMarks === true });
       return { session: session.id, title: session.title, marks: params.shellMarks === true ? 'on' : 'off' };
     },
-    'terminal.attach': (params, { id, send, onCancel }) => {
+    'terminal.attach': (params, { id, send, onCancel, conn = null }) => {
       admit('watch');
       strict(error, params, { session: 'string', from: 'int?' });
       const session = sessionOf(params.session);
@@ -551,15 +745,21 @@ export const terminalMethods = ({
           ending: null,
           part: data => send({ type: 'stream', id, seq: seq++, data }),
           resolve,
+          // Whose it is (`terminal.lease`), and since when, by the lease's clock.
+          conn,
+          at: leaseNow(),
+          cancel: () => {
+            if (letGo(a)) reject(error('cancelled', 'the attachment was cancelled'));
+          },
         };
         attachments.set(a.id, a);
         session.attachments.add(a);
-        onCancel(() => {
-          if (!attachments.delete(a.id)) return;
-          session.attachments.delete(a);
-          leadGoes(a);
-          reject(error('cancelled', 'the attachment was cancelled'));
-        });
+        // The first view stops the session's clock.
+        if (session.withoutViewSince !== null && clocked(session)) {
+          session.withoutViewSince = null;
+          changed(true);
+        }
+        onCancel(() => a.cancel());
         a.part({
           kind: 'start',
           attachment: a.id,
@@ -633,6 +833,42 @@ export const terminalMethods = ({
       after(changed);
       return { ended: true };
     },
+    ...linkMethods(),
+    'terminal.lease': (params, { conn = null }) => {
+      admit('watch');
+      strict(error, params, { attachments: 'object' });
+      const list = params.attachments;
+      if (
+        !Array.isArray(list) ||
+        list.some(id => typeof id !== 'string') ||
+        list.length > limit('maxTerminalSessions') * limit('maxTerminalViewers')
+      )
+        throw schemaError(error, 'attachments');
+      const at = leaseNow();
+      leased.set(conn, at);
+      const dropped = [...attachments.values()]
+        .filter(a => a.conn === conn && !list.includes(a.id) && at - a.at > LEASE_INTERVAL_MS)
+        .sort((a, b) => (a.id < b.id ? -1 : 1));
+      for (const a of dropped) a.cancel();
+      return { dropped: dropped.map(a => a.id) };
+    },
+    'terminal.setLostAfter': (params, { after }) => {
+      admit('switch');
+      strict(error, params, { after: 'string' });
+      if (!Object.hasOwn(LOST_AFTER_CHOICES, params.after)) throw schemaError(error, 'after');
+      const before = lostAfterMs;
+      lostAfterMs = LOST_AFTER_CHOICES[params.after];
+      const differs = before !== lostAfterMs;
+      note({
+        event: 'terminal-lost-after',
+        before: lostWord(before),
+        after: params.after,
+        via: 'page',
+        changed: differs,
+      });
+      if (differs) after(() => changed(true));
+      return { lostAfterMs, changed: differs };
+    },
     // ---- step 25 ----
     'terminal.notify': params => {
       admit('watch');
@@ -677,6 +913,27 @@ export const terminalMethods = ({
     },
   };
 
+  /**
+   * The companion's look (once a minute there; here when the clock moves): the connections whose lease ran out lose
+   * their attachments, then each session without a view whose time ran out ends — whatever runs in it.
+   */
+  const look = () => {
+    const real = leaseNow();
+    for (const [conn, at] of leased)
+      if (real - at > LEASE_GRACE_MS) for (const a of [...attachments.values()]) if (a.conn === conn) a.cancel();
+    let ended = 0;
+    for (const session of [...sessions.values()]) {
+      const end = endsAt(session);
+      if (end === null || clock() < end) continue;
+      const { busy } = session;
+      stop(session, 'ended');
+      note({ event: 'terminal-lost-ended', session: session.id, afterMs: lostAfterMs, busy });
+      ended++;
+    }
+    if (ended > 0) changed();
+    return ended;
+  };
+
   return {
     methods,
     told,
@@ -694,6 +951,8 @@ export const terminalMethods = ({
     /** The sessions as data, for the host started next (`kept`). */
     keep: () => ({
       made,
+      lostAfterMs,
+      movedMs: moved,
       sessions: [...sessions.values()].map(s => ({
         id: s.id,
         origin: s.origin,
@@ -706,9 +965,26 @@ export const terminalMethods = ({
         busy: s.busy,
         start: s.start,
         line: s.line,
+        // The host goes, and its attachments with it: a running session of the page is without a view from now.
+        withoutViewSince: clocked(s) ? (s.withoutViewSince ?? clock()) : null,
         data: toBase64(read(s, s.start, s.end - s.start)),
       })),
     }),
+    /** The sessions' clock moves on (`terminalClock`): the companion looks then. */
+    advance(ms) {
+      moved += ms;
+      note({ event: 'terminal-clock', ms, ended: look() });
+    },
+    /** The time limit now (null: never). */
+    lostAfterMs: () => lostAfterMs,
+    /** The person sets the time limit (`devtab terminal lost-after`, the menu bar). */
+    setLostAfter(word) {
+      if (!Object.hasOwn(LOST_AFTER_CHOICES, word)) return;
+      const before = lostAfterMs;
+      lostAfterMs = LOST_AFTER_CHOICES[word];
+      note({ event: 'terminal-lost-after', before: lostWord(before), after: word, via: 'terminal' });
+      if (before !== lostAfterMs) changed(true);
+    },
     /** The companion started again: every session is gone with its process; its streams end with the connection. */
     restart() {
       for (const a of attachments.values()) a.session.attachments.delete(a);

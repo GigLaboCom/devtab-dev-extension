@@ -80,6 +80,8 @@ interface PageOptions {
   lifetime?: boolean;
   /** False: the terminal is `off`, no workspace is waited for. */
   workspace?: boolean;
+  /** The page opens on the sessions' place (step 23): no workspace is waited for. */
+  initialPlace?: 'sessions';
   /** Step 25: the page tells about programs (in view and when, nothing told outside) — its panes can be muted. */
   attention?: boolean;
 }
@@ -124,6 +126,7 @@ const profile = (options: FakeTerminalOptions = {}) => {
     tab = chromeTab(),
     lifetime,
     workspace: shown = true,
+    initialPlace,
     attention,
   }: PageOptions = {}) => {
     const module = fakeModule();
@@ -166,6 +169,7 @@ const profile = (options: FakeTerminalOptions = {}) => {
       now: () => module.clock.now,
       schedule: task => queueMicrotask(task),
       timers: { setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: t => clearTimeout(t as number) },
+      ...(initialPlace && { initialPlace }),
     });
     module.onEvent = event => section.onModuleEvent(event);
     started.push(section);
@@ -197,7 +201,7 @@ const profile = (options: FakeTerminalOptions = {}) => {
     };
     const line = (kind: string) => root.querySelector<HTMLElement>(`[data-terminal-line="${kind}"]`);
     const closeActs = () => module.acts.filter(a => a.action === 'closePane' || a.action === 'closeTab');
-    if (shown) await settle(() => expect(section.sessions()).not.toBeNull());
+    if (shown && !initialPlace) await settle(() => expect(section.sessions()).not.toBeNull());
     return { module, root, section, tab, workspace, opened, kept, close, line, closeActs };
   };
 
@@ -655,5 +659,30 @@ describe('the line about the sessions’ lifetime', () => {
     const later = await p.open({ lifetime: true });
     await later.opened(1);
     expect(later.line('lifetime')).toBeNull();
+  });
+});
+
+describe('the sessions’ place over a closed tab’s layout (step 23)', () => {
+  it('a page opened on the place: the closed tab’s session without a view; «Attach» — the layout taken over shows it, no second attach', async () => {
+    // Back to the terminals the page takes the keyboard (jsdom has no `window.focus`).
+    const focused = vi.spyOn(window, 'focus').mockImplementation(() => undefined);
+    const p = profile();
+    const a = await p.open();
+    const t1 = await a.opened(1);
+    await a.kept();
+    a.close();
+
+    const b = await p.open({ initialPlace: 'sessions' });
+    const row = () => b.root.querySelector<HTMLElement>(`[data-session="${t1}"][data-place-row]`);
+    await settle(() => expect(row()?.getAttribute('data-place-row')).toBe('without-view'));
+    expect(b.module.loads).toHaveLength(0);
+    const attaches = p.calls('terminal.attach').length;
+    fireEvent.click([...row()!.querySelectorAll('button')].find(button => button.textContent === 'Attach')!);
+    await restoredPanes(b, [1]);
+    await settle(() => expect(b.module.acts).toContainEqual({ action: 'focusPane', pane: 1 }));
+    expect(p.calls('terminal.attach').slice(attaches)).toEqual([{ session: t1 }]);
+    expect(b.module.acts.filter(a => a.action === 'newTab')).toEqual([]);
+    expect(b.root.querySelector('[data-terminal-place]')).toBeNull();
+    focused.mockRestore();
   });
 });

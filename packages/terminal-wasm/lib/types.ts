@@ -38,6 +38,14 @@ export interface ModuleTexts {
   endedEnded: string;
   endedOff: string;
   watchPerson: string;
+  // Step 21: a link's items of the menu (`menuShowInFileManager` with the system's file manager filled in).
+  menuOpenLink: string;
+  menuCopyLink: string;
+  menuOpenInEditor: string;
+  menuOpenImage: string;
+  menuOpenWithDefaultApp: string;
+  menuShowInFileManager: string;
+  menuCopyPath: string;
   /** The pane's menu: notifications about its session off, and on again (step 25). */
   menuMute: string;
   menuUnmute: string;
@@ -173,16 +181,48 @@ export type ModuleEvent =
   | { name: 'pane-input'; detail: { pane: number; bytes: string } }
   | { name: 'pane-restart'; detail: { pane: number } }
   | { name: 'tab-rename-request'; detail: { tab: number; title: string; x: number; y: number; width: number } }
-  | { name: 'clipboard-write'; detail: { pane: number; text: string; reason: 'copy' | 'select' } }
+  | { name: 'clipboard-write'; detail: { pane: number; text: string; reason: 'copy' | 'select' | 'link' } }
   | { name: 'paste-request'; detail: { pane: number; reason: 'menu' | 'right-button' } }
   | { name: 'layout-changed'; detail: Record<string, never> }
   | { name: 'focus-changed'; detail: { pane: number } }
   | { name: 'bell'; detail: { pane: number; tab: number } }
   | { name: 'menu'; detail: { open: boolean } }
+  // Step 21: a path under the pointer to ask the companion about; a link opened by the gesture or the menu.
+  | { name: 'link-probe'; detail: { pane: number; request: number; text: string } }
+  | {
+      name: 'link-open';
+      detail: {
+        pane: number;
+        kind: 'address' | 'path';
+        target: string;
+        action: 'open' | 'editor' | 'reveal' | 'system';
+      };
+    }
   // Step 25: what a program or the shell said in a pane's output (never while `pane_replay` is on), and the pane's menu
   // asking to mute or unmute it.
   | { name: 'pane-signal'; detail: { pane: number; tab: number; signal: PaneSignal } }
   | { name: 'pane-mute-request'; detail: { pane: number } };
+
+/** `set_links` (step 21): which links the module finds and what the gesture does with a path. */
+export interface LinkOptions {
+  /** «Find links in text»; false — only the hyperlinks programs declare (OSC 8). */
+  plainText: boolean;
+  /** `confirm` — paths are asked about (`link-probe`) and opened (`allow`); `copy-only` — only «Copy path» (`watch`). */
+  paths: 'confirm' | 'copy-only';
+  /** «Clicking a file path»: the gesture's action; the second gesture (⌥ / Alt) does another. */
+  pathClick: 'editor' | 'reveal' | 'system';
+}
+
+/** `pane_link_resolved` (step 21): the companion's answer to a probe, as the page passes it on. */
+export interface PathAnswer {
+  found: boolean;
+  kind?: 'file' | 'folder';
+  /** A file whose first bytes are an image (step 22): its first item is «Open image». */
+  image?: boolean;
+  line?: number | null;
+  column?: number | null;
+  inProject?: boolean;
+}
 
 // ---- A program wants attention (step 25) ----------------------------------------------------------------------------
 

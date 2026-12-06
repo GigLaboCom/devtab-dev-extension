@@ -101,11 +101,17 @@ export const companionTerminal = (connection: CompanionConnection): TerminalBack
     resize: (attachment, columns, rows) => ask('terminal.resize', { attachment, columns, rows }),
     end: session => ask('terminal.end', { session }),
     setPosition: position => ask('terminal.setPosition', { position }),
+    canSetLostAfter: () => connection.welcome()?.methods.includes('terminal.setLostAfter') === true,
+    setLostAfter: after => ask('terminal.setLostAfter', { after }),
     onChanged: listener =>
       connection.onEvent(event => {
         if (event.name === 'terminal.changed') listener(event.data as TerminalChange);
       }),
     onConnection: listener => connection.onStatus(listener),
+    // Step 21: links in the output.
+    resolvePath: (session, text) => ask('terminal.resolvePath', { session, text }),
+    openPath: (session, text, action) => ask('terminal.openPath', { session, text, action }),
+    openAddress: url => ask('terminal.openAddress', { url }),
     // Step 25.
     notifyOffered: () => {
       const welcome = connection.welcome();

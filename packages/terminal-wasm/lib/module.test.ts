@@ -42,6 +42,9 @@ const fakeGlue = () => {
       '{"frames":3,"paintMsMean":0.2,"paintMsWorst":0.5,"wasmMemoryBytes":1048576,"core":"ghostty"}',
     ),
     glyph_report: record('glyph_report', '[]'),
+    set_links: record('set_links', undefined),
+    link_modifier: record('link_modifier', undefined),
+    pane_link_resolved: record('pane_link_resolved', undefined),
     pane_replay: record('pane_replay', undefined),
     pane_marks: record('pane_marks', undefined),
   };
@@ -102,6 +105,29 @@ describe('the terminal module behind its typed face', () => {
       ['pane_selection', 1],
       ['layout_load', '{"activeTab":0,"tabs":[]}'],
       ['act', '{"action":"layout","preset":"tiled"}'],
+    ]);
+  });
+
+  it('passes the links’ options, the modifier and the probes’ answers on (step 21)', () => {
+    const { glue, calls, emit } = fakeGlue();
+    const module = createTerminalModule(glue);
+    const events: ModuleEvent[] = [];
+    module.start(OPTIONS, event => events.push(event));
+    module.setLinks({ plainText: true, paths: 'confirm', pathClick: 'editor' });
+    module.linkModifier(true, false);
+    module.paneLinkResolved(1, 3, { found: true, kind: 'file', line: 12 });
+    module.paneLinkResolved(1, 4, null);
+    expect(calls.slice(1)).toEqual([
+      ['set_links', '{"plainText":true,"paths":"confirm","pathClick":"editor"}'],
+      ['link_modifier', true, false],
+      ['pane_link_resolved', 1, 3, '{"found":true,"kind":"file","line":12}'],
+      ['pane_link_resolved', 1, 4, null],
+    ]);
+    emit('link-probe', '{"pane":1,"request":3,"text":"src/a.rs:12"}');
+    emit('link-open', '{"pane":1,"kind":"address","target":"https://e.com","action":"open"}');
+    expect(events).toEqual([
+      { name: 'link-probe', detail: { pane: 1, request: 3, text: 'src/a.rs:12' } },
+      { name: 'link-open', detail: { pane: 1, kind: 'address', target: 'https://e.com', action: 'open' } },
     ]);
   });
 

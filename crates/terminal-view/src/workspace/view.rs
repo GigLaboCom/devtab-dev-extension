@@ -3,7 +3,8 @@
 //! above a grid when typing is off; the line of an ended session at the bottom of its pane; the tab strip on top (seam
 //! `TabStrip`, default `OwnStrip`: our own, no gpui-kit). Background tabs are not painted; their cores are fed. An empty
 //! workspace is the background alone. The mouse of the strip and the dividers goes to the workspace (`crate::listen`);
-//! the cursor shows a divider can be moved.
+//! the cursor shows a divider can be moved, and a hand over the link the gesture would open (step 21: its underline
+//! goes over the grid).
 //!
 //! Step 25: the page's marks (`attention::PaneMarks`) — on a tab, the sign of an unseen event (a dot in a ring,
 //! `accent`; a failure in `ansi[1]`), the program's state, a thin ring of progress around the sign (still: the module
@@ -22,9 +23,10 @@ use super::tree::Rect;
 use super::{EndedKind, Origin, TabLook, ended_rect};
 use crate::fonts;
 use crate::glyphs::CodeGlyphs;
-use crate::grid::{hsla, paint_grid};
+use crate::grid::{hsla, paint_grid, paint_link_underlines};
 use crate::metrics::{LINE_HEIGHT, Metrics, PANE_PADDING_PX};
 use crate::options::TerminalPalette;
+use crate::pointer::underlines;
 use crate::runs::{CursorStyle, build_frame};
 use crate::stats::FrameWork;
 use crate::view::Shared;
@@ -442,6 +444,8 @@ pub fn paint_workspace(
     let several = matches!(tab.root, super::tree::Node::Split { .. });
     let focused = tab.focused;
     let placement = shared.workspace.placement().clone();
+    // The link under the pointer while the gesture's modifier is held (step 21).
+    let link = shared.pointer.link_shown();
     for &(id, rect) in &placement.panes {
         let grid = shared.workspace.grid_rect(id, rect, metrics);
         let Ok(pane) = shared.workspace.pane(id) else {
@@ -453,6 +457,10 @@ pub fn paint_workspace(
         };
         build_frame(&shared.snapshot, &mut shared.rules, style, &mut shared.frame);
         let painted = paint_grid(&shared.frame, metrics, bounds(grid), &CodeGlyphs, window, cx);
+        if let Some(shown) = link.as_ref().filter(|shown| shown.pane == id) {
+            let pieces = underlines(shown, pane.core.display_offset(), &shared.frame, palette.accent.0);
+            paint_link_underlines(&pieces, metrics, bounds(grid), window);
+        }
         work.runs += shared.frame.runs.len() as u64;
         work.shaped += painted.shaped;
         work.rects += painted.rects;
@@ -556,6 +564,8 @@ pub fn paint_workspace(
         } else {
             Pointer::ResizeUpDown
         });
+    } else if link.is_some() {
+        window.set_window_cursor_style(Pointer::PointingHand);
     }
     work.raises = shared.rules.take_raises();
     work.panes = placement.panes.len() as u64;

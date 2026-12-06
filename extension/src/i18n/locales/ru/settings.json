@@ -272,6 +272,7 @@
     "blocks": {
       "access": "Access",
       "mouse": "Mouse",
+      "links": "Links",
       "keys": "Keys",
       "display": "Display",
       "tabs": "Tabs"
@@ -384,6 +385,29 @@
         "keep": "Keep the selection"
       }
     },
+    "links": {
+      "addressOpensIn": "Open web addresses in",
+      "addressOpensInChoice": {
+        "chrome": "A new Chrome tab",
+        "system": "The system’s default browser"
+      },
+      "addressOpensInSystemHint": "The companion opens it. If the companion isn’t connected or can’t open it, addresses open in a Chrome tab.",
+      "pathClick": "Clicking a file path",
+      "pathClickChoice": {
+        "editor": "Open it in the editor",
+        "reveal": "Show it in {fileManager}",
+        "system": "Open it with the default app"
+      },
+      "pathClickHint": "{altGesture} does the other one. Every action is in the menu on a path.",
+      "pathClickSystemHint": "The system decides which program opens each type of file — it can be a program of your own, or the file itself if it runs.",
+      "linksInText": "Find links in text",
+      "linksHint": "{gesture} opens a link. Paths open only while the terminal is allowed on this computer.",
+      "fileManagers": {
+        "mac": "Finder",
+        "windows": "File Explorer",
+        "linux": "file manager"
+      }
+    },
     "keys": {
       "optionKey": "Option key",
       "optionChoice": {
@@ -419,7 +443,22 @@
       "chromeTab": "Closing the Chrome tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again.",
       "lifetime": "Sessions run in the companion: they keep running when you close this tab and end when the companion stops.",
       "lifetimeFree": "Sessions run in the companion. Reloading this tab brings them back; sessions from a closed tab end the next time you open the terminal.",
-      "confirmClose": "Ask before ending a session with a running program"
+      "confirmClose": "Ask before ending a session with a running program",
+      "lostAfter": "End sessions without a view after",
+      "lostAfterChoice": {
+        "15m": "15 minutes",
+        "1h": "1 hour",
+        "8h": "8 hours",
+        "24h": "24 hours",
+        "1w": "1 week",
+        "never": "Never"
+      },
+      "lostAfterSetIn": "Set in the companion:",
+      "lostAfterMenuBar": "or from the DevTab.Dev menu in the menu bar.",
+      "lostAfterUnknown": "Unknown until the companion is connected.",
+      "lostAfterFailed": "Couldn’t change it: {reason}",
+      "lostAfterSessions": "See every session in {sessions}.",
+      "sessionsLink": "Sessions"
     }
   },
   "entries": {
@@ -566,6 +605,15 @@
       "title": "After copying",
       "description": "Whether copying from the terminal with its keys clears the selection or keeps it."
     },
+    "terminal-address-opens-in": {
+      "description": "Whether a web address clicked in the terminal opens in a new Chrome tab or in the system’s default browser."
+    },
+    "terminal-path-click": {
+      "description": "What clicking a file path in the terminal does: open it in the editor, show it in the file manager or open it with the default app."
+    },
+    "terminal-links-in-text": {
+      "description": "Whether the terminal finds web addresses and file paths in its text, or opens only the links programs declare."
+    },
     "terminal-option-meta": {
       "description": "On a Mac, which Option key is Meta in the terminal."
     },
@@ -583,6 +631,9 @@
     },
     "terminal-when-closed": {
       "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."
+    },
+    "terminal-lost-after": {
+      "description": "How long a session nobody shows keeps running in the companion before it ends."
     },
     "terminal-confirm-close": {
       "description": "A question before a session with a program still running in it ends."
