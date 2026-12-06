@@ -80,8 +80,11 @@ export const startParts = ({ ctx, check, report }) => {
   const ours = url => typeof url === 'string' && url.startsWith('chrome-extension://');
   ctx.on('console', message => {
     if (message.type() !== 'error' || current === null) return;
+    // A page's console (the service worker's is not a page's).
+    const page = message.page();
+    if (!page) return;
     const url = message.location()?.url ?? '';
-    if (!ours(url) && !ours(message.page()?.url())) return;
+    if (!ours(url) && !ours(page.url())) return;
     const text = message.text();
     heard.push({ part: current, kind: /Content Security Policy/i.test(text) ? 'csp' : 'console', text, url });
   });
