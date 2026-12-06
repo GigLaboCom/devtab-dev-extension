@@ -41,6 +41,9 @@ pub const LINK_CACHE_ENTRIES: usize = 256;
 /// The accent below this ratio to a cell's background: the underline takes the cell's text colour (step 9, §6.5).
 const UNDERLINE_CONTRAST: f64 = 3.0;
 
+/// A link under the pointer: its pane, its cell (line, column), what was found, what it opens and its answer's key.
+type Under = (u32, (i32, u16), Found, Target, Key);
+
 /// Whether paths are asked about (`allow`) or only copied (`watch`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -345,7 +348,7 @@ impl Pointer {
 
     /// The link the held modifier would show at the pointer: none over a pane with a selection, during a press or a
     /// drag, with the menu open.
-    fn link_under(&self, workspace: &mut Workspace) -> Option<(u32, (i32, u16), Found, Target, Key)> {
+    fn link_under(&self, workspace: &mut Workspace) -> Option<Under> {
         if !self.links.held || self.press.is_some() || self.menu.is_some() {
             return None;
         }
@@ -642,13 +645,16 @@ impl Pointer {
         let kind = answer.and_then(menu_of);
         let mut changed = false;
         for (item, label) in menu.items.iter_mut().zip(menu.labels.iter_mut()) {
-            let off = match (item.action, kind) {
-                (MenuAction::OpenInEditor | MenuAction::OpenWithDefaultApp, Some(LinkMenu::Folder)) => true,
-                (MenuAction::OpenInEditor | MenuAction::OpenWithDefaultApp | MenuAction::ShowInFileManager, None) => {
-                    true
-                }
-                _ => false,
-            };
+            let off = matches!(
+                (item.action, kind),
+                (
+                    MenuAction::OpenInEditor | MenuAction::OpenWithDefaultApp,
+                    Some(LinkMenu::Folder)
+                ) | (
+                    MenuAction::OpenInEditor | MenuAction::OpenWithDefaultApp | MenuAction::ShowInFileManager,
+                    None
+                )
+            );
             if off && item.enabled {
                 item.enabled = false;
                 changed = true;

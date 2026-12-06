@@ -74,7 +74,7 @@ fn file_path(uri: &str) -> Option<String> {
     if !(host.is_empty() || host.eq_ignore_ascii_case("localhost")) {
         return None;
     }
-    let bytes = rest[slash..].as_bytes();
+    let bytes = &rest.as_bytes()[slash..];
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;
     while index < bytes.len() {
@@ -223,7 +223,7 @@ fn is_path(text: &[char], start: usize, end: usize, suffix: bool) -> bool {
         let prefix: Vec<char> = prefix.chars().collect();
         base.len() > prefix.len() && base.starts_with(&prefix)
     };
-    if base.iter().any(|&c| c == '/') && base.windows(3).any(|three| three == [':', '/', '/']) {
+    if base.contains(&'/') && base.windows(3).any(|three| three == [':', '/', '/']) {
         // Another scheme's address (`ftp://…`), never a path.
         return false;
     }
