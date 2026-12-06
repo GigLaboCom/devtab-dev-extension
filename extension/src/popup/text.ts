@@ -10,7 +10,9 @@
  */
 import en from '../i18n/locales/en/popup.json';
 import { defineArea, textOf } from '../i18n/text';
+import type { Message } from '../i18n/text';
 
 const area = defineArea('popup', en, code => import(`../i18n/locales/${code}/popup.json`));
 
-export const POPUP_TEXT = textOf(area);
+// Step 25: «Terminals waiting: {count}» (./attention.ts).
+export const POPUP_TEXT = textOf(area, { terminalsWaiting: (m: Message, count: number) => m({ count }) });

@@ -3,6 +3,7 @@
  * and the theme. Kept small on purpose — no React, nothing of the main page, no wasm: it opens on every click.
  */
 import './popup.css';
+import { attentionItem } from './attention';
 import { menuItems } from './items';
 import { mountMenu } from './menu';
 import { createDebug } from '@extension/logger';
@@ -15,15 +16,21 @@ const debug = createDebug('extension:popup');
 
 // The menu is drawn in the page's language: picked first (the choice's copy, or chrome.storage on the first run), its
 // words loaded, then the rows.
+// Step 25: while terminals need attention, the menu starts with them (asked of the service worker meanwhile).
+const waiting = attentionItem({ runtime: chrome.runtime }).catch(error => {
+  debug.warn('ask how many terminals wait', error);
+  return null;
+});
 startLanguage({ area: chrome.storage.local, win: window, root: document.documentElement })
   .catch(error => debug.warn('pick the language', error))
-  .then(() =>
+  .then(() => waiting)
+  .then(first =>
     mountMenu(
       {
         list: document.getElementById('menu')!,
         row: document.getElementById('menu-row') as HTMLTemplateElement,
       },
-      menuItems,
+      first ? [first, ...menuItems] : menuItems,
       {
         api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
         close: () => window.close(),
