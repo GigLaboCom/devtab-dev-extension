@@ -20,11 +20,18 @@
  * open, a scratch open, an edition with scratch files; the indent indicator of an open editor (D39); Commit while the
  * keyboard is in an open project's Commit view, Undo last commit while it is offered, Add project on the list of projects. Without one the action does not take its key: the key goes on to
  * the page, and the editor is not asked to hand it up. Why each default: docs/research/hotkeys.md §9.
+ *
+ * The terminal's actions (src/terminal/keys/actions.ts) are commands of the Terminal section (`scope: 'terminal'`):
+ * each has a direct key per platform and, most of them, a key after the prefix (`afterPrefixDefault`). The terminal's
+ * page routes their keys itself while the keyboard is in its workspace; here they are listed, recorded and offered to
+ * the palette like the other commands.
  */
 import { SHORTCUTS_TEXT } from './text';
 import { FIND_SHORTCUT } from '@src/shared/keys';
+import { TERMINAL_ACTIONS, terminalActionTitle } from '@src/terminal/keys/actions';
 import type { Destination } from '@src/shared/destinations';
 import type { KeyChord } from '@src/shared/keys';
+import type { TerminalActionDefinition } from '@src/terminal/keys/actions';
 
 /** What the page that caught a shortcut can do. */
 export interface ShortcutContext {
@@ -57,6 +64,10 @@ export interface ShortcutAction {
   command?: boolean;
   /** More words the palette finds a command by. */
   keywords?: readonly string[];
+  /** A terminal action's key after the prefix until the person changes it; null or absent: none. */
+  afterPrefixDefault?: KeyChord | null;
+  /** The part whose keyboard the action belongs to: the terminal's workspace (group «Terminal»). */
+  scope?: 'terminal';
   run(context: ShortcutContext): void;
 }
 
@@ -95,6 +106,9 @@ export const PLACE_DEFAULTS: Readonly<Record<string, DefaultKey>> = {
   // L — the list of projects (and back to it from a project or a scratch). Ctrl+Shift+P is Chrome's printing through
   // the system dialog on Windows and Linux, so P is not one family on both; ⇧⌘L is a macOS service, hence ⌥ there.
   projects: { mac: shifted('KeyL', 'l', true), other: shifted('KeyL', 'l') },
+  // The Terminal section: T with ⌥⇧⌘ on a Mac (⇧⌘T is Chrome's reopen); Ctrl+Shift+T is Chrome's elsewhere, so the
+  // key terminals' own toggles use there, Ctrl+Shift+`.
+  terminal: { mac: shifted('KeyT', 't', true), other: shifted('Backquote', '`') },
 };
 
 /** The commands of a section (D38), in the order the options list them. */
@@ -105,7 +119,9 @@ interface CommandDefinition {
   keywords: readonly string[];
 }
 
-type CommandWords = keyof typeof SHORTCUTS_TEXT.commands;
+type CommandWords = {
+  [K in keyof typeof SHORTCUTS_TEXT.commands]: (typeof SHORTCUTS_TEXT.commands)[K] extends string ? K : never;
+}[keyof typeof SHORTCUTS_TEXT.commands];
 type GroupWords = keyof typeof SHORTCUTS_TEXT.groups;
 
 /** A command: its name and group from the catalogue, read at each use (the page's language may change). */
@@ -199,12 +215,30 @@ export const COMMAND_DEFAULTS: Readonly<Record<string, DefaultKey>> = {
   'editor:file-structure': plain('F12', 'f12'),
 };
 
+/** A terminal action as an entry of the registry: a command of the Terminal section. */
+const terminalAction = (definition: TerminalActionDefinition): ShortcutAction => ({
+  id: definition.id,
+  get title() {
+    return terminalActionTitle(definition);
+  },
+  get group() {
+    return SHORTCUTS_TEXT.groups.terminal;
+  },
+  keywords: ['terminal'],
+  command: true,
+  scope: 'terminal',
+  defaultKey: definition.direct.mac || definition.direct.other ? definition.direct : null,
+  afterPrefixDefault: definition.afterPrefix,
+  run: context => void context.command(definition.id),
+});
+
 export const shortcutActions = (
   destinations: readonly Destination[],
   /** The keys tools suggest, by tool id (`ToolDescription.shortcut`). */
   suggested: Readonly<Record<string, DefaultKey | undefined>> = {},
   defaults: Readonly<Record<string, DefaultKey>> = PLACE_DEFAULTS,
   commandDefaults: Readonly<Record<string, DefaultKey>> = COMMAND_DEFAULTS,
+  terminal: readonly TerminalActionDefinition[] = TERMINAL_ACTIONS,
 ): readonly ShortcutAction[] => {
   const parent = (d: Destination): Destination | undefined => destinations.find(p => p.id === d.parent);
   return [
@@ -242,6 +276,8 @@ export const shortcutActions = (
       defaultKey: defaults[d.id] ?? (d.kind === 'tool' ? suggested[d.id.replace(/^tools\//, '')] : undefined) ?? null,
       run: (context: ShortcutContext) => context.go(d.hash),
     })),
+    // The terminal's commands before the other sections' (listed in that order in Settings → Shortcuts).
+    ...terminal.map(terminalAction),
     ...COMMANDS.map(c => ({
       id: c.id,
       get title() {

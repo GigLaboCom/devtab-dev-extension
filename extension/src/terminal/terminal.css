@@ -1,0 +1,415 @@
+/* The terminal page: gpui-web appends its canvas to <body>, which lays it out in the workspace's row, under the
+   section's strip (`watch`), and the section's other states over it. A file, not an inline <style> (the CSP has no
+   'unsafe-inline' for styles). Only the tokens and the base of @workspace/dna: the module draws the workspace, and the
+   section's few controls below are plain buttons on the tokens. */
+@import '@workspace/dna/theme.css';
+
+* {
+  box-sizing: border-box;
+}
+
+/* Chrome's own sheet for extension pages sets `body { font-family: system-ui; font-size: 75% }` unlayered; the
+   placeholder and the section keep the product's face. */
+:root > body {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  background: var(--background);
+}
+
+body > canvas {
+  grid-row: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* A module once loaded stays: outside the workspace's states its canvas keeps its size, unseen under the stand-in. */
+body:not([data-workspace]) > canvas {
+  visibility: hidden;
+}
+
+/* Over the canvas until the module's first frame, or until the section's state is known. */
+.placeholder {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+}
+
+.placeholder[hidden] {
+  display: none;
+}
+
+/* The section's row: the strip of `watch` takes room there; the stand-in and an empty workspace's line stand over all. */
+.section {
+  grid-row: 1;
+  min-width: 0;
+}
+
+/* The section's states without the workspace: the whole page, its sentences in a readable column. */
+.terminal-standin {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: calc(var(--spacing) * 6);
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.terminal-standin-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 3);
+  max-width: calc(var(--spacing) * 140);
+}
+
+.terminal-standin-body p {
+  margin: 0;
+  line-height: var(--leading-gpui);
+}
+
+.terminal-standin-title {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+}
+
+.terminal-small {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.terminal-error {
+  color: var(--destructive);
+}
+
+/* A command as the person types it, and its «Copy». */
+.terminal-command {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  max-width: 100%;
+}
+
+.terminal-command code,
+.terminal-standin-body code {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  overflow-wrap: anywhere;
+}
+
+.terminal-command code {
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+}
+
+/* The section's buttons: the kit's look on the tokens (the page carries no component library). */
+.terminal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-control);
+  padding: 0 calc(var(--spacing) * 3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--button-foreground);
+  background: var(--button);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.terminal-button:hover {
+  background: var(--button-hover);
+}
+
+.terminal-button:active {
+  background: var(--button-active);
+}
+
+.terminal-button[data-tone='primary'] {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.terminal-button[data-tone='primary']:hover {
+  background: var(--primary-hover);
+}
+
+.terminal-button[data-size='small'] {
+  min-height: var(--size-control-sm);
+  padding: 0 calc(var(--spacing) * 2);
+  font-size: var(--text-xs);
+}
+
+.terminal-button:disabled,
+.terminal-link:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.terminal-button:focus-visible,
+.terminal-link:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+/* A button that reads as a link: the second way of the off state. */
+.terminal-link {
+  padding: 0;
+  border: 0;
+  color: var(--link);
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.terminal-link:hover {
+  color: var(--link-hover);
+}
+
+/* Over the workspace while the terminal only watches: what is off, how to start a session, and the switches. */
+.terminal-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  border-bottom: 1px solid var(--status-info-border);
+  color: var(--foreground);
+  background: var(--status-info-background);
+}
+
+.terminal-strip p {
+  flex: 1 1 auto;
+  margin: 0;
+  line-height: var(--leading-gpui);
+}
+
+.terminal-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+/* An empty workspace's line or button, in its middle; the canvas around it still takes the pointer. */
+.terminal-empty {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}
+
+.terminal-empty > * {
+  pointer-events: auto;
+}
+
+.terminal-empty p {
+  margin: 0;
+}
+
+/* ---- The panes' sessions (step 14) ---------------------------------------------------------------------------------- */
+
+/* The question before sessions end: the page's own dialog, modal, on the tokens. */
+.terminal-dialog {
+  max-width: min(calc(var(--spacing) * 120), calc(100vw - var(--spacing) * 8));
+  padding: calc(var(--spacing) * 4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-dialog);
+}
+
+.terminal-dialog::backdrop {
+  background: var(--overlay);
+}
+
+.terminal-dialog p {
+  margin: 0 0 calc(var(--spacing) * 4);
+  line-height: var(--leading-gpui);
+}
+
+.terminal-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--spacing) * 2);
+}
+
+/* A line over the workspace the module does not draw (a Pro notice): at the bottom, like the module's own. */
+.terminal-notice {
+  position: fixed;
+  right: calc(var(--spacing) * 4);
+  bottom: calc(var(--spacing) * 4);
+  z-index: 1;
+  max-width: calc(100vw - var(--spacing) * 8);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-md);
+}
+
+/* The sessions no pane of this workspace shows: a link over the workspace, and its list when opened. */
+.terminal-sessions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+}
+
+.terminal-sessions-panel {
+  position: absolute;
+  top: 100%;
+  left: calc(var(--spacing) * 2);
+  z-index: 1;
+  width: min(calc(var(--spacing) * 120), calc(100vw - var(--spacing) * 4));
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-lg);
+}
+
+.terminal-sessions-list {
+  margin: 0;
+  padding: calc(var(--spacing) * 1) 0;
+  list-style: none;
+}
+
+.terminal-sessions-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+}
+
+.terminal-session-about {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 0.5);
+  min-width: 0;
+}
+
+.terminal-session-title {
+  overflow: hidden;
+  color: var(--foreground);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-session-actions {
+  display: flex;
+  flex: none;
+  gap: calc(var(--spacing) * 2);
+}
+
+/* While the terminal only watches: the choice of the session a new pane shows, over the workspace. */
+.terminal-chooser {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--spacing) * 6);
+  background: var(--overlay);
+}
+
+.terminal-chooser-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 3);
+  width: min(calc(var(--spacing) * 120), 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: calc(var(--spacing) * 4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-dialog);
+}
+
+.terminal-chooser-body p {
+  margin: 0;
+}
+
+.terminal-chooser-body .terminal-button:last-child {
+  align-self: flex-end;
+}
+
+/* ---- The layout between visits (step 16) -------------------------------------------------------------------------- */
+
+/* A line of the layout over the workspace (how long sessions live, what came back), until its ×. */
+.terminal-line {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1) calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+.terminal-line p {
+  flex: 1 1 auto;
+  margin: 0;
+  line-height: var(--leading-gpui);
+}
+
+.terminal-dismiss {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  background: none;
+  font: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.terminal-dismiss:hover {
+  color: var(--foreground);
+  background: var(--button-hover);
+}
+
+.terminal-dismiss:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}

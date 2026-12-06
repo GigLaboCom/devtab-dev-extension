@@ -7,5 +7,10 @@
   "editorconfigSettings": "As configurações próprias de um projeto fazem parte do Pro.",
   "openFiles": "Editar arquivos abertos do seu computador faz parte do Pro.",
   "search": "{title} faz parte do Pro.",
-  "mark": "Parte do Pro"
+  "mark": "Parte do Pro",
+  "terminalLayouts": "Ready-made terminal layouts are part of Pro.",
+  "terminalSwitch": "Allowing the terminal from here is part of Pro.",
+  "terminalKeep": "Keeping sessions after closing is part of Pro.",
+  "terminalRestore": "Bringing terminals back after closing the tab is part of Pro.",
+  "terminalSwitchSettings": "Changing terminal permissions from here is part of Pro."
 }

@@ -1,0 +1,24 @@
+[package]
+name = "terminal-core"
+description = "The terminal's emulation core behind the seam TerminalCore: Ghostty's libghostty-vt (the default) or alacritty_terminal, and the answers the host gives for either. No gpui."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# One core per build: `ghostty` (the default) or `alacritty`, never both (lib.rs refuses to compile with both).
+# Without either feature only the seam's types and HostReplies are built. The tests: ./test.sh (contract/cases.rs says
+# how the suite runs on each core).
+[features]
+default = ["ghostty"]
+ghostty = ["dep:libghostty-vt-sys"]
+alacritty = ["dep:alacritty_terminal"]
+
+# The contract suite as wasm for Node (contract-wasm.mjs); natively empty.
+[[example]]
+name = "contract-wasm"
+path = "examples/contract_wasm.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+libghostty-vt-sys = { workspace = true, optional = true }
+alacritty_terminal = { workspace = true, optional = true }

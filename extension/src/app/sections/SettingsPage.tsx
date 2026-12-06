@@ -22,6 +22,9 @@
  *   Projects & Companion  the connection, the page's own settings for a file that arrives, and what the companion
  *                         decides — shown with the command that changes it, never set from here
  *                         (app/settings/companion/, a chunk of its own)
+ *   Terminal              the terminal's position (in Pro chosen here, D81; otherwise the commands, and lowering it),
+ *                         the mouse and the clipboard's permission, the keys, the display, what closing a terminal does
+ *                         (app/settings/terminal/, a chunk of its own; the settings are src/terminal/settings.ts)
  *   History & data        the tool history (D17, app/history/HistorySettings.tsx; one sentence where the edition has
  *                         none, D25) and "Your data": what is stored and what is not
  *   Plan                  the licence and the Pro plans (app/settings/ProSettings.tsx) — only where the build follows a
@@ -61,6 +64,7 @@ import type { BlockContext, ShellChoices } from '../settings/blocks';
 import type { SettingEntry, SettingsAreaId, SettingsContext, SettingsFeature } from '../settings/catalog';
 import type { PlansChoice } from '../settings/PlansPart';
 import type { SettingMatch } from '../settings/search';
+import type { TerminalSettingsSeams } from '../settings/terminal/link';
 import type { Shortcuts } from '../shell/useShortcuts';
 import type { PermissionsApi } from '../useStart';
 import type { ThemePref } from '@extension/theme';
@@ -101,6 +105,8 @@ export interface SettingsProps {
   memory?: { area?: string; remember: (area: string) => void };
   /** Makes the link to the companion (tests give a fake); default: Chrome's (src/projects/companionLink.ts). */
   companion?: () => CompanionLink;
+  /** Settings → Terminal's link to the companion's terminal and the clipboard's permission; default: Chrome's. */
+  terminal?: TerminalSettingsSeams;
 }
 
 /** How long the page looks for a setting whose block is still on its way (a chunk, a promise). */
@@ -129,7 +135,16 @@ const reveal = (element: HTMLElement): (() => void) => {
 export const SettingsPage = (props: SettingsProps): ReactElement => {
   const { newTab, history, parts, shell, shortcuts, editorSettings, memory } = props;
   // What the edition in force offers, followed while the page is open.
-  const { included, automaticCopying, editorProfiles, projectEditorSettings } = useHostEdition(history);
+  const {
+    included,
+    automaticCopying,
+    editorProfiles,
+    projectEditorSettings,
+    terminalLayoutPresets,
+    terminalSwitchInPage,
+    terminalKeepOnClose,
+    terminalRestoreAfterClose,
+  } = useHostEdition(history);
   const licence = useLicenceState(history);
   const features = useMemo(
     () => ({
@@ -229,7 +244,22 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
     return () => observer.disconnect();
   }, [searching, keepInView]);
 
-  const blockContext: BlockContext = { ...props, features, ...(licence !== undefined && { licence }) };
+  const terminalEdition = useMemo(
+    () => ({
+      switchInPage: terminalSwitchInPage,
+      keepOnClose: terminalKeepOnClose,
+      restoreAfterClose: terminalRestoreAfterClose,
+    }),
+    [terminalSwitchInPage, terminalKeepOnClose, terminalRestoreAfterClose],
+  );
+
+  const blockContext: BlockContext = {
+    ...props,
+    features,
+    terminalLayoutPresets,
+    terminalEdition,
+    ...(licence !== undefined && { licence }),
+  };
 
   return (
     <section className="kit-section" aria-labelledby="settings-title" data-page="settings" data-area={area}>

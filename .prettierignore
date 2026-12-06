@@ -11,12 +11,16 @@ vendor
 docs
 packages/review-wasm/pkg
 packages/review-wasm/pkg-tree-sitter
+packages/terminal-wasm/pkg
 # The Rust workspace: its target/, tools and the module's generated JS
 crates
 # generated: copied byte for byte from spikes/theme-export (packages/dna/scripts/sync-themes.mjs) and derived from it
 packages/dna/themes.css
 packages/dna/themes.index.json
 packages/dna/tokens.json
+# written by packages/dna/scripts/terminal-palettes.mjs (--write, --vectors); the tests compare them byte for byte
+packages/dna/terminal-palettes.json
+packages/dna/tests/raise-vectors.json
 # shadcn's nova style as published, kept unchanged for diffs against style-gpui.css
 packages/dna/upstream
 # gpui-kit's theme files, as they are (packages/theme/scripts/sync-gpui-themes.mjs)

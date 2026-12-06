@@ -8,7 +8,8 @@
 //   mode.json      read at start: { "mode": "normal" | "empty" | "fresh" | "version" | "not-running", "hostile", "big",
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
 //                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches", "completions",
-//                  "symbols", "symbolIndex", "indexing" }
+//                  "symbols", "symbolIndex", "indexing", "terminal": "off" | "watch" | "allow" | false,
+//                  "terminalLimits", "terminalPeerKnown", "terminalShell": "echo" | "quiet" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -20,6 +21,11 @@
 //                  opened file's history), { "expireTokens": true }, { "symbols": [declarations] } (the server's
 //                  index from now on, D64), { "indexing": true|false } (the server starts or ends building its index:
 //                  `symbols.changed`),
+//                  { "terminalPosition": "off" | "watch" | "allow" } (the person moves the terminal's position:
+//                  `terminal.changed`, the page's sessions end in `off`), { "terminalRestart": true } (the companion
+//                  started again: its sessions are gone and the port is lost; the next host answers `session-gone`),
+//                  { "personSession": { title, text } } (a session of `devtab run` with that output),
+//                  { "terminalOutput": { session, text } }, { "terminalExit": { session, code } },
 //                  { "exit": true } (the port is lost without a word),
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
@@ -29,14 +35,31 @@
 //                  in order, until { "release": true } answers them: a state the page is in while it waits for an
 //                  answer lasts as long as the check needs to see it; a command holding both runs `hold` first)
 //   down-until     written by `stop`: until when the companion is down (ms since the epoch)
+//   terminal-position  the terminal's position once it was moved (by the page or a command): a host started later
+//                  starts in it, as the companion keeps its position in a file
+//   terminal-sessions.json  the terminal's sessions and their kept output, written as the host exits and read by the
+//                  host started next: the sessions live in the companion, not in the relay Chrome starts (a lost port
+//                  leaves them running). Not written when mode.json changed while the host ran (a new mode starts
+//                  afresh); `terminalRestart` leaves none
 //   log.jsonl      what happened: start (with the caller's origin), each frame in (type, id, method; the parameters of a
 //                  commit, a rollback, a save — a text by its length —, of adding a project, of a push and of
 //                  `log.write` — the records the page sent —, of `scratch.write` (a text by its length), `scratch.read`,
 //                  `scratch.rename`, `completion.names`, `completion.paths`, `symbols.find` and `symbols.outline`;
 //                  `install` of a `hello`), each call held
-//                  and released, stdin's end, exit
+//                  and released, the parameters of `terminal.attach` and `terminal.end`, the terminal's
+//                  acknowledgements and inputs (by their length, never the text) and each move of its position (before
+//                  and after), stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
-import { appendFileSync, existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCompanion } from './companion.mjs';
@@ -48,13 +71,31 @@ const VECTORS = resolve(HERE, '../../extension/src/projects/api/companion-api-v1
 
 const log = record =>
   appendFileSync(join(DIR, 'log.jsonl'), `${JSON.stringify({ at: Date.now(), pid: process.pid, ...record })}\n`);
-const options = existsSync(join(DIR, 'mode.json')) ? JSON.parse(readFileSync(join(DIR, 'mode.json'), 'utf8')) : {};
+const MODE_FILE = join(DIR, 'mode.json');
+/** The mode as this host read it: the sessions are kept for the next host only while it is the same. */
+const modeSeen = () =>
+  existsSync(MODE_FILE) ? `${statSync(MODE_FILE).mtimeMs}:${readFileSync(MODE_FILE, 'utf8')}` : '';
+const modeAtStart = modeSeen();
+const options = existsSync(MODE_FILE) ? JSON.parse(readFileSync(MODE_FILE, 'utf8')) : {};
 const vectors = Object.fromEntries(
   readdirSync(VECTORS)
     .filter(f => f.endsWith('.json'))
     .map(f => [f, JSON.parse(readFileSync(join(VECTORS, f), 'utf8'))]),
 );
-const companion = createCompanion({ vectors, ...options });
+const POSITION_FILE = join(DIR, 'terminal-position');
+const keptPosition = existsSync(POSITION_FILE) ? readFileSync(POSITION_FILE, 'utf8').trim() : null;
+const SESSIONS_FILE = join(DIR, 'terminal-sessions.json');
+const keptSessions = existsSync(SESSIONS_FILE) ? JSON.parse(readFileSync(SESSIONS_FILE, 'utf8')) : null;
+const companion = createCompanion({
+  vectors,
+  ...options,
+  ...(keptPosition && options.terminal !== false && { terminal: keptPosition }),
+  ...(keptSessions && options.terminal !== false && { terminalKept: keptSessions }),
+  note: record => {
+    log(record);
+    if (record.event === 'terminal-position') writeFileSync(POSITION_FILE, String(record.after));
+  },
+});
 log({ event: 'start', origin: process.argv.slice(2).find(a => a.startsWith('chrome-extension://')) ?? null, options });
 
 const send = frame => {
@@ -64,7 +105,14 @@ const send = frame => {
   process.stdout.write(Buffer.concat([head, body]));
   if (frame.type === 'chunk') log({ event: 'out', type: 'chunk', id: frame.id, seq: frame.seq, bytes: body.length });
 };
+/** The sessions left for the host started next — none when the mode changed meanwhile. */
+const keepSessions = () => {
+  if (options.terminal !== false && modeSeen() === modeAtStart)
+    writeFileSync(SESSIONS_FILE, JSON.stringify(companion.terminal.keep()));
+  else rmSync(SESSIONS_FILE, { force: true });
+};
 const quit = code => {
+  keepSessions();
   log({ event: 'exit', code });
   process.stdout.write('', () => process.exit(code));
 };
@@ -127,6 +175,8 @@ process.stdin.on('data', data => {
       'git.createBranch',
       'git.renameBranch',
       'git.deleteBranch',
+      'terminal.attach',
+      'terminal.end',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};
@@ -222,6 +272,19 @@ setInterval(() => {
     if (command.stop) {
       writeFileSync(join(DIR, 'down-until'), String(Date.now() + (command.stop.forMs ?? 0)));
       notRunning('the companion stopped; run `devtab doctor`');
+      quit(1);
+    }
+    if (command.terminalPosition) companion.terminalPosition(command.terminalPosition);
+    try {
+      if (command.personSession)
+        log({ event: 'person-session', session: companion.personSession(command.personSession) });
+    } catch (error) {
+      log({ event: 'person-session', refused: error.code ?? String(error) });
+    }
+    if (command.terminalOutput) companion.terminalOutput(command.terminalOutput.session, command.terminalOutput.text);
+    if (command.terminalExit) companion.terminalExit(command.terminalExit.session, command.terminalExit.code);
+    if (command.terminalRestart) {
+      companion.terminalRestart();
       quit(1);
     }
     if (command.exit) quit(1);

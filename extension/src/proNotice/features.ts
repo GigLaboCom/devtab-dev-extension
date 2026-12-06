@@ -1,6 +1,6 @@
 /**
  * The one list of what the edition in force can leave out of a page, and of every place that speaks about it (D24,
- * D25, D39, D40, D42). A place never writes its own words about Pro: it names its feature and its place here and draws
+ * D25, D39, D40, D42, D79, D81, and keeping the terminal's sessions after closing). A place never writes its own words about Pro: it names its feature and its place here and draws
  * what seam `ProNotice` (./notice.ts) makes of them, through the one component (./ProNotice.tsx). A test fails when a
  * page says "part of Pro" anywhere else (./features.test.ts).
  *
@@ -22,7 +22,16 @@ import { defineArea, textOf } from '../i18n/text';
 import type { Message } from '../i18n/text';
 
 /** What the edition in force can leave out, as a page reacts to it. */
-export type ProFeatureId = 'history' | 'automaticCopying' | 'editorProfiles' | 'projectEditorSettings' | 'openFiles';
+export type ProFeatureId =
+  | 'history'
+  | 'automaticCopying'
+  | 'editorProfiles'
+  | 'projectEditorSettings'
+  | 'openFiles'
+  | 'terminalLayoutPresets'
+  | 'terminalSwitchInPage'
+  | 'terminalKeepOnClose'
+  | 'terminalRestoreAfterClose';
 
 /** What a place shows where the edition leaves its feature out, in each variant of seam `ProNotice`. */
 export interface WhenExcluded {
@@ -63,6 +72,11 @@ const PROFILES_REFUSAL = (): string => PRO_TEXT.profilesRefusal;
 const EDITORCONFIG_INDICATOR = (): string => PRO_TEXT.editorconfigIndicator;
 const EDITORCONFIG_SETTINGS = (): string => PRO_TEXT.editorconfigSettings;
 const OPEN_FILES = (): string => PRO_TEXT.openFiles;
+const TERMINAL_LAYOUTS = (): string => PRO_TEXT.terminalLayouts;
+const TERMINAL_SWITCH = (): string => PRO_TEXT.terminalSwitch;
+const TERMINAL_KEEP = (): string => PRO_TEXT.terminalKeep;
+const TERMINAL_RESTORE = (): string => PRO_TEXT.terminalRestore;
+const TERMINAL_SWITCH_SETTINGS = (): string => PRO_TEXT.terminalSwitchSettings;
 const SEARCH = (title: string): string => PRO_TEXT.search(title);
 /** The quiet mark of a setting the edition leaves out, in the settings search and in the finder. */
 export const proMark = (): string => PRO_TEXT.mark;
@@ -129,6 +143,46 @@ export const PRO_FEATURES = {
       'opened-file': { line: OPEN_FILES, whenExcluded: NOTICE },
       /** Why Save and Restore are inactive (their titles) and the quiet line of the file's history. */
       'opened-file-reason': { line: OPEN_FILES, whenExcluded: LINE },
+    },
+  },
+  /** The terminal's ready-made layouts (D79): the panes stay as they are. */
+  terminalLayoutPresets: {
+    places: {
+      /** The line over the terminal's workspace after a layout action (terminal/keys/run.tsx). */
+      terminal: { line: TERMINAL_LAYOUTS, whenExcluded: NOTICE },
+      /** Settings → Shortcuts, under the rows of the layout actions (app/sections/ShortcutSettings.tsx). */
+      'settings-shortcuts': { line: TERMINAL_LAYOUTS, whenExcluded: NOTICE },
+    },
+  },
+  /** Raising the terminal's position from the page (D81): the section shows the command instead. */
+  terminalSwitchInPage: {
+    places: {
+      /**
+       * The Terminal section while the terminal is off (terminal/standIn.tsx), in the terminal page: the sentence alone
+       * in both variants — the page takes the section only to Projects and Settings' terminal and projects tabs, so a
+       * popover's way towards Pro would lead nowhere from there.
+       */
+      terminal: { line: TERMINAL_SWITCH, whenExcluded: LINE },
+      /** Settings → Terminal → Access, under the commands that raise it (app/settings/terminal/). */
+      'settings-terminal': { line: TERMINAL_SWITCH_SETTINGS, whenExcluded: NOTICE },
+    },
+  },
+  /** Keeping a terminal's sessions after closing their pane or tab: closing ends them; detach and reopen do nothing. */
+  terminalKeepOnClose: {
+    places: {
+      /** The line over the terminal's workspace after «Detach pane» or «Reopen closed terminal» (terminal/section.tsx). */
+      terminal: { line: TERMINAL_KEEP, whenExcluded: NOTICE },
+      /** Settings → Terminal → Tabs, under «Keep the session», inactive (app/settings/terminal/). */
+      'settings-terminal': { line: TERMINAL_KEEP, whenExcluded: NOTICE },
+    },
+  },
+  /** Bringing back sessions a closed Chrome tab left without a view (D81): they stay listed, «End» works. */
+  terminalRestoreAfterClose: {
+    places: {
+      /** The line over the terminal's workspace after «Open» on such a session (terminal/section.tsx). */
+      terminal: { line: TERMINAL_RESTORE, whenExcluded: NOTICE },
+      /** Settings → Terminal → Tabs, after what a closed tab's sessions do in this edition (app/settings/terminal/). */
+      'settings-terminal': { line: TERMINAL_RESTORE, whenExcluded: NOTICE },
     },
   },
 } as const satisfies Readonly<Record<ProFeatureId, ProFeature>>;

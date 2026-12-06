@@ -146,6 +146,11 @@ const code = await load(
     const r = resolveBindings(actions, DEFAULT_SHORTCUTS, mac);
     return Object.fromEntries(actions.map(a => [a.id, r.bindings.get(a.id) ?? null]));
   };
+  // The terminal's keys after the prefix: the same on every platform.
+  const after = (() => {
+    const r = resolveBindings(actions, DEFAULT_SHORTCUTS, true);
+    return Object.fromEntries(actions.filter(a => a.afterPrefixDefault).map(a => [a.id, r.after.get(a.id) ?? null]));
+  })();
   export default {
     start: { settings: DEFAULT_SETTINGS, keys: { SETTINGS_KEY, SHORTCUTS_KEY, RECENT_KEY, START_CACHE_KEY }, MAX_SHORTCUTS, MAX_RECENT, MAX_TILES,
       parts: START_PARTS.map(p => ({ id: p.id, kind: p.kind, title: p.title, defaultOn: p.defaultOn, loadAt: p.loadAt,
@@ -154,7 +159,7 @@ const code = await load(
     language: { choice: DEFAULT_LANGUAGE_CHOICE, key: LANGUAGE_KEY, cache: LANGUAGE_CACHE_KEY, source: languageSource.id,
       implemented: [...IMPLEMENTED_LOCALE_CODES], sourceLocale: SOURCE_LOCALE, supported: Object.keys(SUPPORTED_LANGUAGES).length },
     shell: { settings: DEFAULT_SHELL, key: SHELL_KEY, cache: SHELL_CACHE_KEY },
-    shortcuts: { key: SHORTCUT_KEYS_KEY, actions: actions.map(a => ({ id: a.id, title: a.title, group: a.group })), mac: resolved(true), other: resolved(false) },
+    shortcuts: { key: SHORTCUT_KEYS_KEY, actions: actions.map(a => ({ id: a.id, title: a.title, group: a.group })), mac: resolved(true), other: resolved(false), after },
     history: { settings: DEFAULT_HISTORY_SETTINGS, key: HISTORY_SETTINGS_KEY, choices: { RETENTION_DAYS, BUDGET_MIB, IDLE_LOCK_MINUTES },
       factory: { DEFAULT_MAX_BLOB_BYTES, IDLE_MS, MIN_GAP_MS, SESSION_IDLE_MS, LABEL_MAX, TEXT_MAX } },
     toolSettings: { key: TOOL_SETTINGS_KEY, autoCopy: AUTO_COPY, saveAfterMs: SAVE_AFTER_MS, maxChars: SAVED_PARAMETERS_MAX_CHARS, writeAttempts: WRITE_ATTEMPTS,
@@ -223,6 +228,7 @@ const ROOT_FILES = [
   'extension/src/history/behaviors.ts',
   'extension/src/projects/behaviors.ts',
   'extension/src/editorSettings/behaviors.ts',
+  'extension/src/terminal/behaviors.ts',
   'extension/src/i18n/index.ts',
 ];
 const picks = ROOT_FILES.map(file => ({
@@ -239,11 +245,15 @@ const standIn = /^export \{ (\w+) as standIn \}/m.exec(src('extension/src/projec
 // The Pro notices and the way towards buying Pro as their roots name them (the variants import React and the kit).
 const proNotice = /^export \{ (\w+) as proNotice \}/m.exec(src('extension/src/proNotice/index.ts'))?.[1] ?? null;
 const purchaseWay = /^export \{ (\w+) as purchase \}/m.exec(src('extension/src/purchase/index.ts'))?.[1] ?? null;
+// The core of the ready terminal module the build installs: the manifest's default (DEVTAB_VARIANT=terminalCore:<core>
+// builds another).
+const terminalCore = JSON.parse(src('packages/terminal-wasm/manifest.json')).default;
 
 const budget = (file, name) => Number(new RegExp(`${name}\\s*=\\s*([\\d_]+)`).exec(src(file))?.[1].replaceAll('_', ''));
 const budgets = {
   startRoute: budget('scripts/validate-build.sh', 'START_ROUTE_BUDGET'),
   popup: budget('scripts/validate-build.sh', 'POPUP_BUDGET'),
+  terminalWasm: budget('scripts/validate-build.sh', 'TERMINAL_WASM_GZIP_BUDGET'),
   firstPaint: budget('scripts/e2e-start.mjs', 'FIRST_PAINT_BUDGET'),
   fieldReady: budget('scripts/e2e-start.mjs', 'READY_BUDGET'),
   popupPaint: budget('scripts/e2e-toolbar.mjs', 'POPUP_PAINT_BUDGET'),
@@ -333,13 +343,37 @@ if (process.argv.includes('--json')) {
 // The tables, in the document's form (Markdown; the hand-written columns are left to the document).
 const keyName = chord => {
   const k = chord.code?.replace(/^Key|^Digit/, '') ?? chord.key;
-  const named = { Comma: ',', Period: '.', Slash: '/', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+  const named = {
+    Comma: ',',
+    Period: '.',
+    Slash: '/',
+    Equal: '=',
+    Minus: '-',
+    BracketLeft: '[',
+    BracketRight: ']',
+    Backquote: '`',
+    Quote: "'",
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+  };
   return named[k] ?? (k.length === 1 ? k.toUpperCase() : k);
 };
 const chordLabel = (chord, mac) => {
   if (!chord) return '—';
-  if (mac) return `${chord.alt ? '⌥' : ''}${chord.shift ? '⇧' : ''}${chord.mod ? '⌘' : ''}${keyName(chord)}`;
-  return [chord.mod && 'Ctrl', chord.alt && 'Alt', chord.shift && 'Shift', keyName(chord)].filter(Boolean).join('+');
+  if (mac)
+    return `${chord.other ? '⌃' : ''}${chord.alt ? '⌥' : ''}${chord.shift ? '⇧' : ''}${chord.mod ? '⌘' : ''}${keyName(chord)}`;
+  return [chord.mod && 'Ctrl', chord.alt && 'Alt', chord.shift && 'Shift', chord.other && 'Win', keyName(chord)]
+    .filter(Boolean)
+    .join('+');
+};
+/** A key after the terminal's prefix: the character it types (`c`, `X`, `&`), or the named key with its modifiers. */
+const afterLabel = chord => {
+  if (!chord) return '—';
+  if (chord.mod || chord.alt || chord.other || [...chord.key].length > 1) return chordLabel(chord, false);
+  if (chord.key === ' ') return 'Space';
+  return `\`${chord.shift ? chord.key.toUpperCase() : chord.key}\``;
 };
 const row = cells => `| ${cells.join(' | ')} |`;
 const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
@@ -791,6 +825,19 @@ out.push(
     ]),
   ),
 );
+h('Клавиши терминала после префикса (одинаковы на всех системах; префикс — действие `terminal:prefix`)');
+out.push(
+  table(
+    ['Действие', 'После префикса'],
+    Object.entries(code.shortcuts.after).map(([id, chord]) => [
+      `${code.shortcuts.actions.find(a => a.id === id).title} (\`${id}\`)`,
+      afterLabel(chord),
+    ]),
+  ),
+);
+out.push(
+  '\nПрефикс ещё раз — префикс программе (`0x00`); Escape — отмена; другая клавиша без действия — отмена и ничего программе; времени предел не ставится, уход фокуса из рабочего места — отмена. Вторая клавиша сравнивается по набранному знаку, затем по знаку физической клавиши на американской раскладке.',
+);
 h('Клавиши команд редактора (полоса кнопок; привязывает модуль редактора, в настройках не меняются)');
 // The module's one table (crates/review-view/src/editor_keys.json), in gpui's notation: `cmd-shift-z`, `ctrl-y`.
 const editorKeys = JSON.parse(src('crates/review-view/src/editor_keys.json'));
@@ -881,7 +928,7 @@ out.push(
   ),
 );
 out.push(
-  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, как страница выбирает язык — \`${code.language.source}\`.`,
+  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, как страница выбирает язык — \`${code.language.source}\`, ядро модуля терминала — \`${terminalCore}\` (\`default\` в \`packages/terminal-wasm/manifest.json\`; другое — вариант сборки \`DEVTAB_VARIANT=terminalCore:<ядро>\`).`,
 );
 h('Инструменты');
 out.push(
@@ -920,6 +967,7 @@ out.push(
         '`scripts/start-route-growth.mjs`',
       ],
       ['Меню под кнопкой', `${budgets.popup} байт`, '`scripts/validate-build.sh`, Check 16'],
+      ['Модуль терминала, gzip -9', `${budgets.terminalWasm} байт`, '`scripts/validate-build.sh`, Check 22'],
       ['Первая отрисовка новой вкладки, p90 из 20', `${budgets.firstPaint} мс`, '`scripts/e2e-start.mjs`'],
       ['Готовность поля, p90 из 20', `${budgets.fieldReady} мс`, '`scripts/e2e-start.mjs`'],
       ['Первая отрисовка меню, p90 из 10', `${budgets.popupPaint} мс`, '`scripts/e2e-toolbar.mjs`'],
@@ -1135,5 +1183,461 @@ out.push(
       ],
     ],
   ),
+);
+// The terminal's view: the module's constants (Rust), the page's options until the settings have them, the palette
+// generator's rules.
+const rustConst = (file, name) =>
+  Number(new RegExp(`const ${name}:[^=]+=\\s*([\\d_.]+)`).exec(src(file))?.[1].replaceAll('_', ''));
+const pageConst = (file, name) =>
+  Number(new RegExp(`const ${name}\\s*=\\s*([\\d_.]+)`).exec(src(file))?.[1].replaceAll('_', ''));
+const ruleOf = name =>
+  Number(new RegExp(`\\b${name}:\\s*([\\d.]+)`).exec(src('packages/dna/scripts/terminal-palettes.mjs'))?.[1]);
+const TERMINAL_PAGE = 'extension/src/terminal/main.ts';
+const TERMINAL_SETTINGS = 'extension/src/terminal/settings.ts';
+/** The terminal settings' defaults (step 14), as the page reads them (the settings' module, bundled). */
+const terminalSettings = await load(`export { DEFAULT_TERMINAL_SETTINGS as default } from ${at(TERMINAL_SETTINGS)};`);
+const GENERATOR = '`packages/dna/scripts/terminal-palettes.mjs` → `terminal-palettes.json`';
+const METRICS = 'crates/terminal-view/src/metrics.rs';
+const HISTORY = 'crates/terminal-core/src/history.rs';
+const COLOUR = 'crates/terminal-view/src/colour.rs';
+const CONTRAST = 'crates/terminal-view/src/contrast.rs';
+h('Терминал: вид, цвета, история');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Высота строки (`LINE_HEIGHT`)',
+        `${rustConst(METRICS, 'LINE_HEIGHT')} размера шрифта; ширина ячейки — ширина «m»; обе в целых пикселях устройства`,
+        `\`${METRICS}\``,
+      ],
+      ['Поле вокруг сетки (`PANE_PADDING_PX`)', `${rustConst(METRICS, 'PANE_PADDING_PX')} px`, `\`${METRICS}\``],
+      [
+        'Бюджет истории всех панелей (`HISTORY_BUDGET_BYTES`)',
+        `${pageConst(TERMINAL_PAGE, 'HISTORY_BUDGET_BYTES')} байт`,
+        `\`${TERMINAL_PAGE}\` → \`ModuleOptions.historyBudgetBytes\``,
+      ],
+      [
+        'Строк истории на панель',
+        `бюджет / панели / (колонки × байт на ячейку), от ${rustConst(HISTORY, 'SCROLLBACK_MIN_LINES')} до ${rustConst(HISTORY, 'SCROLLBACK_MAX_LINES')}`,
+        `\`${HISTORY}\``,
+      ],
+      [
+        'Байт на ячейку истории',
+        `Ghostty ${rustConst(HISTORY, 'HISTORY_CELL_BYTES')}, alacritty_terminal ${rustConst(HISTORY, 'HISTORY_CELL_BYTES_ALACRITTY')}`,
+        `\`${HISTORY}\``,
+      ],
+      [
+        'Палитра',
+        'из темы страницы, своя у каждой из 30 тем; терминал следует теме страницы (временно, вопрос владельцу)',
+        GENERATOR,
+      ],
+      [
+        'Цвета ANSI против фона',
+        `≥ ${ruleOf('contrastMin')}:1, кроме 0 в тёмной теме и 7, 15 в светлой (сторона фона); подъём — светлота OKLCH шагами ${ruleOf('step')}, оттенок сохраняется`,
+        GENERATOR,
+      ],
+      [
+        'Цвета 1–6',
+        `\`base.*\` темы, если оттенок годен (хрома OKLCH ≥ ${ruleOf('hueChromaMin')}, не дальше ${ruleOf('hueMaxDistance')}° от места, не повтор); иначе цвет подсветки темы (≤ ${ruleOf('replacementMaxDistance')}°), иначе синтез`,
+        GENERATOR,
+      ],
+      [
+        'Яркие 9–14',
+        `обычный цвет ± ${ruleOf('brightLightness')} светлоты OKLCH от фона; в тёмной — \`base.<цвет>.light\`, если он непрозрачный, светлее и того же оттенка`,
+        GENERATOR,
+      ],
+      [
+        'Выделение',
+        `\`--selection\` темы, наложенный на фон (непрозрачный, ΔL OKLCH к фону ≥ ${ruleOf('selectionMinLightness')}); текст своим цветом, если ≥ ${rustConst(COLOUR, 'SELECTION_TEXT_MIN')}:1 к выделению, иначе поднят`,
+        `\`${COLOUR}\`, генератор`,
+      ],
+      [
+        'Тусклый текст (SGR 2)',
+        `на ${rustConst(COLOUR, 'DIM_MIX') * 100} % к фону ячейки, не ниже ${rustConst(COLOUR, 'DIM_MIN')}:1 (или исходного, если тот ниже)`,
+        `\`${COLOUR}\`, генератор`,
+      ],
+      [
+        'Минимальный контраст цветов программы',
+        `${terminalSettings.minimumContrast}:1 (временно, вопрос владельцу; 1 — выкл.); светлота OKLCH шагами ${rustConst(CONTRAST, 'LIGHTNESS_STEP')}, кэш до ${rustConst(CONTRAST, 'RAISE_CACHE_LIMIT')} пар`,
+        `\`${TERMINAL_SETTINGS}\` (\`minimumContrast\`) → \`ModuleOptions.minimumContrast\`; \`${CONTRAST}\``,
+      ],
+      [
+        'Жирный 0–7',
+        `${terminalSettings.boldIsBright ? 'ярче' : 'не ярче'} (\`boldIsBright: ${terminalSettings.boldIsBright}\`; временно, вопрос владельцу)`,
+        `\`${TERMINAL_SETTINGS}\``,
+      ],
+      [
+        'Начертание',
+        'одно — JetBrains Mono Regular; жирный — те же глифы ещё раз на пиксель правее; курсива нет',
+        '`crates/terminal-view/src/fonts.rs`, `grid.rs`',
+      ],
+      [
+        'Знаки вне шрифта',
+        'рамки, блоки, брайль, powerline и `⎿ ✻ ✘ ★ ☐ ⏵ ↵` рисует код; штриховка `░ ▒ ▓` — прозрачностью; прочее — шрифты браузера (эмодзи, CJK)',
+        '`crates/terminal-view/src/glyphs.rs`',
+      ],
+      ['Подчёркивания `DOTTED`, `DASHED`', 'сплошные', '`crates/terminal-view/src/runs.rs`'],
+      ['Курсор', 'не мигает; без фокуса — рамкой', '`crates/terminal-view/src/runs.rs`, `grid.rs`'],
+    ],
+  ),
+);
+// The terminal's workspace (step 11): the module's constants and its default behaviours.
+const TREE = 'crates/terminal-view/src/workspace/tree.rs';
+const STRIP = 'crates/terminal-view/src/workspace/strip.rs';
+const PRESETS = 'crates/terminal-view/src/workspace/presets.rs';
+const WORKSPACE = 'crates/terminal-view/src/workspace.rs';
+h('Терминал: рабочее место');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      ['Вкладок в рабочем месте (`MAX_TABS`)', `${rustConst(TREE, 'MAX_TABS')}`, `\`${TREE}\``],
+      ['Панелей во всём рабочем месте (`MAX_PANES`)', `${rustConst(TREE, 'MAX_PANES')}`, `\`${TREE}\``],
+      ['Линия между панелями (`DIVIDER_PX`)', `${rustConst(TREE, 'DIVIDER_PX')} px`, `\`${TREE}\``],
+      ['Делитель хватается (`GRAB_PX`)', `на ${rustConst(TREE, 'GRAB_PX')} px по обе стороны`, `\`${TREE}\``],
+      [
+        'Сдвиг делителя клавишей',
+        `${rustConst(TREE, 'RESIZE_STEP_COLUMNS')} колонки по горизонтали, ${rustConst(TREE, 'RESIZE_STEP_ROWS')} строки по вертикали`,
+        `\`${TREE}\``,
+      ],
+      [
+        'Наименьшая панель',
+        `${rustConst(TREE, 'MIN_PANE_COLUMNS')} × ${rustConst(TREE, 'MIN_PANE_ROWS')}: меньше разбить, сдвинуть делитель или разложить нельзя`,
+        `\`${TREE}\``,
+      ],
+      [
+        'Полоса вкладок',
+        `своя (без gpui-kit); высота ${rustConst(STRIP, 'TAB_BAR_PX')} px, вкладка ${rustConst(STRIP, 'TAB_MIN_PX')}…${rustConst(STRIP, 'TAB_MAX_PX')} px поровну, не влезают — прокрутка колесом, показанная вкладка видна`,
+        `\`${STRIP}\`, \`workspace/view.rs\``,
+      ],
+      ['Новая вкладка', 'одна панель, оболочка в домашней папке; встаёт в конец полосы', `\`${TREE}\``],
+      [
+        'Разбиение',
+        'фокусная панель пополам, новая справа или снизу, папка — от панели (`like`)',
+        `\`${TREE}\` (\`HalfLike\`)`,
+      ],
+      [
+        'Закрытие',
+        'без вопроса в модуле; последняя панель закрывает вкладку, активной становится соседняя справа (иначе слева); последняя вкладка — пустое рабочее место',
+        `\`${TREE}\``,
+      ],
+      [
+        'Готовые раскладки',
+        `пять раскладок tmux, главная — фокусная панель, доля ${rustConst(PRESETS, 'LAYOUT_MAIN_RATIO')}; «следующая» — по кругу от последней применённой`,
+        `\`${PRESETS}\` (\`TmuxPresets\`)`,
+      ],
+      [
+        'Заголовок панели и вкладки',
+        'заголовок программы (OSC 0 / 2) → имя программы от компаньона → `shell`; ручное имя вкладки побеждает',
+        `\`${WORKSPACE}\` (\`ProgramFirst\`)`,
+      ],
+      [
+        'Отметки вкладки',
+        'точка — вывод в фоновой вкладке; колокольчик — звонок в фоновой вкладке или в панели без фокуса; показ вкладки снимает обе',
+        `\`${WORKSPACE}\` (\`DotAndBell\`)`,
+      ],
+    ],
+  ),
+);
+// The terminal's mouse: the page's option until the settings have it (step 17), the module's rules and constants.
+const POINTER = 'crates/terminal-view/src/pointer.rs';
+const NOTICE = 'crates/terminal-view/src/notice.rs';
+const { rightButton } = terminalSettings;
+h('Терминал: мышь, выделение, меню, строка поверх');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Правая кнопка (шов `RightButton`)',
+        `\`${rightButton}\` (решение владельца, D79); варианты \`copy-or-menu\`, \`copy-on-select\``,
+        `\`${TERMINAL_SETTINGS}\` → \`ModuleOptions.rightButton\`; \`crates/terminal-view/src/mouse.rs\``,
+      ],
+      ['Мышь у терминала поверх программы, взявшей мышь', 'Shift; на Mac ещё Option без ⌘', `\`${POINTER}\``],
+      [
+        'Движение без кнопки (режим 1003)',
+        'программе, один отчёт на смену ячейки; при 1000 / 1002 — нет',
+        `\`${POINTER}\``,
+      ],
+      [
+        'Колесо',
+        'программе с мышью — отчёты; на альтернативном экране с 1007 — стрелки; иначе история (пиксели — делённые на высоту строки)',
+        `\`${POINTER}\``,
+      ],
+      [
+        'Перетаскивание за край панели',
+        'строка истории на каждое движение мыши за краем, без таймера',
+        `\`${POINTER}\``,
+      ],
+      ['Новый вывод', 'вид истории не сдвигает; выделение под изменённым текстом снимается', '`crates/terminal-core`'],
+      [
+        'Текст выделения',
+        'перенесённые строки склеены, пробелы справа обрезаны, без перевода строки и пустых строк в конце',
+        '`crates/terminal-core/src/lib.rs` (`finish_selection_text`)',
+      ],
+      [
+        'Строка поверх (`notice`)',
+        `${rustConst(NOTICE, 'NOTICE_MS')} мс часов хозяина (\`tick\`, \`pane_feed\`), не больше ${rustConst(NOTICE, 'NOTICE_LINES')} строк`,
+        `\`${NOTICE}\``,
+      ],
+    ],
+  ),
+);
+
+// The terminal's clipboard (step 15): the page's two seams and the rules it keeps.
+const CLIPBOARD = 'extension/src/terminal/clipboard.ts';
+const clipboardReader = /clipboardReader:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+const clipboardPermission = /clipboardPermission:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+h('Терминал: буфер обмена');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Чтение буфера для Paste из меню (шов `ClipboardReader`)',
+        `\`${clipboardReader}\`: \`navigator.clipboard.readText()\` под вопросом Chrome; \`clipboardRead\` в манифесте нет`,
+        '`extension/src/terminal/clipboardReader.ts`, `extension/src/terminal/behaviors.ts`',
+      ],
+      [
+        'Разрешение на чтение (шов `ClipboardPermission`)',
+        `\`${clipboardPermission}\`: состояние — \`navigator.permissions\` (\`change\` без перезагрузки); вопрос — пробное чтение в жесте человека, только при \`prompt\`, прочитанное выбрасывается; путь возврата — настройки Chrome для источника расширения (\`chrome.tabs.create\`)`,
+        '`extension/src/terminal/clipboardPermission.ts`, `extension/src/terminal/behaviors.ts`',
+      ],
+      [
+        'Когда Chrome спрашивает',
+        'при выборе значения правой кнопки и по кнопке в Settings → Terminal; иначе — у первой вставки из меню',
+        '`extension/src/terminal/clipboardPermission.ts` (`ask`)',
+      ],
+      [
+        'Вставка из меню при отказе',
+        'буфер не читается; строка поверх рабочего места: что не так, как вернуть, что ⌘V / Ctrl+Shift+V вставляют без разрешения',
+        `\`${CLIPBOARD}\``,
+      ],
+      [
+        'Вставка клавишами',
+        '⌘V; Ctrl+Shift+V и Shift+Insert — событие `paste` браузера, без разрешений; в скобках, если программа включила 2004; событие гасится',
+        `\`${CLIPBOARD}\``,
+      ],
+      [
+        'Копия клавишами (`terminal:copy`)',
+        'сразу, в том же обработчике клавиши; идущая протяжка кончается; без выделения — ничего, поверх программы с мышью — строка про Shift-протяжку',
+        `\`${CLIPBOARD}\``,
+      ],
+      [
+        'Выделение после копии клавишами',
+        `снимается (\`afterCopy: ${JSON.stringify(terminalSettings.afterCopy)}\`; \`"keep"\` — остаётся); копия из меню и правой кнопкой его не трогает`,
+        `\`${TERMINAL_SETTINGS}\`, \`${CLIPBOARD}\``,
+      ],
+      [
+        'Меню браузера (`contextmenu`)',
+        'отменяется на всей странице терминала, кроме полей ввода (D65)',
+        `\`${CLIPBOARD}\``,
+      ],
+    ],
+  ),
+);
+
+// The panes and the companion's sessions (step 14): the page's constants, its two seams, the terminal settings.
+const SESSIONS = 'extension/src/terminal/sessions.ts';
+const PUMP = 'extension/src/terminal/pump.ts';
+const RESIZE = 'extension/src/terminal/resize.ts';
+const REOPEN = 'extension/src/terminal/reopen.ts';
+const POLICIES = 'extension/src/terminal/policies.ts';
+const shellExit = /shellExit:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+const closePolicy = /closePolicy:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+h('Терминал: панели и сеансы');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Подтверждение вывода (`ACK_MIN_BYTES`, `ACK_MAX_DELAY_MS`)',
+        `сразу от ${pageConst(PUMP, 'ACK_MIN_BYTES')} байт, иначе через ${pageConst(PUMP, 'ACK_MAX_DELAY_MS')} мс после первого неподтверждённого; одно в полёте на присоединение`,
+        `\`${PUMP}\``,
+      ],
+      ['Кусок насоса (`FEED_SLICE_MS`)', `не дольше ${pageConst(PUMP, 'FEED_SLICE_MS')} мс за задачу`, `\`${PUMP}\``],
+      [
+        'Синхронный вывод открыт (`SYNC_TICK_MS`)',
+        `\`tick\` каждые ${pageConst(PUMP, 'SYNC_TICK_MS')} мс, пока не закроется`,
+        `\`${PUMP}\``,
+      ],
+      [
+        'Размер в PTY (`RESIZE_MIN_GAP_MS`, `RESIZE_SETTLE_MS`)',
+        `не чаще ${pageConst(RESIZE, 'RESIZE_MIN_GAP_MS')} мс и через ${pageConst(RESIZE, 'RESIZE_SETTLE_MS')} мс после последнего изменения; только ведущий вид сеанса страницы`,
+        `\`${RESIZE}\``,
+      ],
+      [
+        'Занятость после ввода (`BUSY_REFRESH_DELAY_MS`)',
+        `\`terminal.state\` через ${pageConst(SESSIONS, 'BUSY_REFRESH_DELAY_MS')} мс после ввода с Enter или Ctrl+C`,
+        `\`${SESSIONS}\``,
+      ],
+      [
+        'Закрытых терминалов помнится (`CLOSED_STACK_MAX`)',
+        `${pageConst(REOPEN, 'CLOSED_STACK_MAX')}, в \`sessionStorage\` вкладки Chrome (\`terminalClosed\`)`,
+        `\`${REOPEN}\``,
+      ],
+      [
+        'Выход программы (шов `ShellExitPolicy`)',
+        `\`${shellExit}\`: код 0 — панель закрывается, запись сеанса убирается; иначе — последний экран и строка с кодом; вышла, пока терминал был закрыт, — строка всегда`,
+        `\`${POLICIES}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Закрытие панели и вкладки терминала (шов `ClosePolicy`)',
+        `\`${closePolicy}\`: с Pro (\`terminalKeepOnClose\`) — настройка \`whenClosed\`, без Pro — \`end\` (сохранённое \`keep\` хранится, не действует)`,
+        `\`${POLICIES}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      ['Закрытая вкладка Chrome', 'сеансы не заканчивает никогда, при любой настройке', `\`${SESSIONS}\``],
+      [
+        'Вопрос перед концом сеансов',
+        'только когда в них идёт программа (`busy` по последнему `terminal.state`) и включена `confirmClose`; «Cancel» в фокусе',
+        '`extension/src/terminal/closing.ts`',
+      ],
+      [
+        '«Leave site?» Chrome',
+        'только при `whenClosed: end` в силе, `confirmClose` и идущей программе сеанса страницы',
+        '`extension/src/terminal/closing.ts` (`beforeunload` страницы терминала)',
+      ],
+      ['Ответы ядра программе', 'шлёт только ведущий вид, который может печатать в сеанс', `\`${SESSIONS}\``],
+      [
+        'Первая панель при `allow`',
+        'открывает оболочку сама (домашняя папка); «New terminal» — только в пустом рабочем месте',
+        `\`${SESSIONS}\``,
+      ],
+    ],
+  ),
+);
+// The layout between visits (step 16): its constants, its seams, what the opening does in each edition.
+const LAYOUT_STORE = 'extension/src/terminal/layout/store.ts';
+const LAYOUT_MEMORY = 'extension/src/terminal/layout/memory.ts';
+const LAYOUT_RESTORE = 'extension/src/terminal/layout/restore.ts';
+const LAYOUT_HOLDERS = 'extension/src/terminal/layout/holders.ts';
+const terminalRoot = src('extension/src/terminal/behaviors.ts');
+const layouts = /layouts:\s*([a-z]\w*),/.exec(terminalRoot)?.[1];
+const holders = /holders:\s*([a-z]\w*),/.exec(terminalRoot)?.[1];
+const restorePolicy = /restore:\s*([a-z]\w*),/.exec(terminalRoot)?.[1];
+h('Терминал: раскладка между визитами');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Раскладка на вкладку Chrome',
+        'одна на рабочее место; id рабочего места — `sessionStorage` вкладки (`terminalWorkspace`, `w_` и 10 знаков base32)',
+        `\`${LAYOUT_HOLDERS}\``,
+      ],
+      [
+        'Где хранится (шов `TerminalLayoutStore`)',
+        `\`${layouts}\`: \`chrome.storage.local\`, ключ \`terminalLayouts\`, версия ${pageConst(LAYOUT_STORE, 'LAYOUT_VERSION')}; запись другой версии выбрасывается целиком, раскладка неверной формы — одна`,
+        `\`${LAYOUT_STORE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Кто держит раскладку (шов `WorkspaceHolders`)',
+        `\`${holders}\`: Web Lock на рабочее место, пока страница жива, и вкладка Chrome, пока она открыта (ушла в другой раздел, выгружена Memory Saver — держит; вкладка рабочего места — в \`chrome.storage.session\`, ключ \`terminalWorkspaceTabs\`); занят живой страницей (копия вкладки) — она говорит это в BroadcastChannel, и страница берёт новое рабочее место`,
+        `\`${LAYOUT_HOLDERS}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Что встаёт (шов `RestorePolicy`)',
+        `\`${restorePolicy}\`: вся раскладка; сеанс жив (идёт или вышел с кодом) — присоединение с начала буфера; нет — строка «больше не идёт», Enter — новая оболочка; панель без сеанса — как новая панель`,
+        `\`${LAYOUT_RESTORE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Запись (`LAYOUT_SAVE_DELAY_MS`)',
+        `через ${pageConst(LAYOUT_MEMORY, 'LAYOUT_SAVE_DELAY_MS')} мс после последнего изменения; та же раскладка не пишется; пустое рабочее место убирает запись; уход страницы (\`pagehide\`) пишет сразу`,
+        `\`${LAYOUT_MEMORY}\``,
+      ],
+      [
+        'Отцеплённых раскладок хранится (`MAX_DETACHED_LAYOUTS`)',
+        `${pageConst(LAYOUT_STORE, 'MAX_DETACHED_LAYOUTS')}, самые свежие; старше — удаляются`,
+        `\`${LAYOUT_STORE}\``,
+      ],
+      ['Своя раскладка (перезагрузка той же вкладки)', 'встаёт в обоих изданиях', `\`${LAYOUT_MEMORY}\``],
+      [
+        'Закрытая вкладка, Pro (`terminalRestoreAfterClose`)',
+        'самая свежая отцеплённая с живым сеансом встаёт сама; строка «Restored the terminals from your last visit.»',
+        `\`${LAYOUT_MEMORY}\``,
+      ],
+      [
+        'Закрытая вкладка, Free',
+        'живые сеансы страницы из отцеплённых раскладок заканчиваются при следующем открытии терминала (в `watch` — нет), раскладки удаляются; строка `layout.endedFree` и тихая строка Pro',
+        `\`${LAYOUT_MEMORY}\``,
+      ],
+      [
+        'Строка о жизни сеансов',
+        'над рабочим местом, пока её не закроют ×; один раз на профиль (`terminalToldLifetime`, chrome.storage.local)',
+        '`extension/src/terminal/layout/told.ts`',
+      ],
+    ],
+  ),
+);
+h('Настройки терминала (`terminalSettings`, chrome.storage.local)');
+out.push(
+  table(
+    ['Поле', 'По умолчанию', 'Где'],
+    Object.entries(terminalSettings).map(([field, value]) => [
+      `\`${field}\``,
+      `\`${JSON.stringify(value)}\``,
+      `\`${TERMINAL_SETTINGS}\``,
+    ]),
+  ),
+);
+// Settings → Terminal (step 17): each setting as the tab names it, its default and whose it is.
+h('Терминал (Settings → Terminal)');
+const tt = JSON.parse(src('extension/src/i18n/locales/en/settings.json')).terminal;
+const fontBounds = await load(
+  `import { FONT_SIZE_MIN, FONT_SIZE_MAX } from ${at(TERMINAL_SETTINGS)}; export default [FONT_SIZE_MIN, FONT_SIZE_MAX];`,
+);
+const ts = terminalSettings;
+out.push(
+  table(
+    ['Настройка', 'По умолчанию', 'Чьё решение'],
+    [
+      [
+        `«${tt.mouse.rightButton}»`,
+        `«${tt.mouse.rightButtonChoice[ts.rightButton]}» (\`${ts.rightButton}\`)`,
+        'владелец, D79',
+      ],
+      [
+        `«${tt.mouse.afterCopy.replace('{copyKeys}', '⌘C / Ctrl+Shift+C')}»`,
+        `«${tt.mouse.afterCopyChoice[ts.afterCopy]}» (\`${ts.afterCopy}\`)`,
+        'значение — владелец (после проб 7 и 8), настройка — исполнитель',
+      ],
+      [
+        `«${tt.keys.optionKey}» (только Mac)`,
+        `«${tt.keys.optionChoice[ts.optionAsMeta]}» (\`${ts.optionAsMeta}\`)`,
+        'исполнитель',
+      ],
+      [
+        `«${tt.display.fontSize}»`,
+        `${ts.fontSize} (от ${fontBounds[0]} до ${fontBounds[1]}; иное не принимается)`,
+        'исполнитель',
+      ],
+      [
+        `«${tt.display.minimumContrast}»`,
+        `${ts.minimumContrast}:1`,
+        'исполнитель по исследованию цветов; временно, вопрос владельцу',
+      ],
+      [`«${tt.display.boldBright}»`, ts.boldIsBright ? 'вкл.' : 'выкл.', 'исполнитель; временно, вопрос владельцу'],
+      [
+        `«${tt.tabs.whenClosed}»`,
+        `с подпиской «${tt.tabs[ts.whenClosed]}» (\`${ts.whenClosed}\`); без подписки — «${tt.tabs.end}» (\`end\`), «${tt.tabs.keep}» неактивна`,
+        'настройка и два значения — владелец; без подписки `end` — владелец; с подпиской `keep` — исполнитель, временно',
+      ],
+      [`«${tt.tabs.confirmClose}»`, ts.confirmClose ? 'вкл.' : 'выкл.', 'исполнитель (прочтение D79)'],
+      [
+        'Положение терминала («Access»)',
+        'в Pro (`terminalSwitchInPage`) — три радиокнопки; во Free — три команды `devtab terminal …` с копированием; понижение — кнопками в обоих',
+        'владелец, D81 (что положение и есть «разрешение» — прочтение)',
+      ],
+      [
+        `«${tt.mouse.clipboard}»`,
+        'спрашивается при смене «Right button» (в том же щелчке) и кнопкой; после отказа — адрес настроек Chrome',
+        'владелец, D79',
+      ],
+    ],
+  ),
+);
+out.push(
+  `\nХранится — \`terminalSettings\` в chrome.storage.local; задано — \`${TERMINAL_SETTINGS}\`; вкладка — \`extension/src/app/settings/terminal/TerminalSettings.tsx\`.`,
 );
 process.stdout.write(`${out.join('\n')}\n`);

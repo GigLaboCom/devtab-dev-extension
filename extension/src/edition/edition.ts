@@ -33,6 +33,27 @@
  *                     line and «Copy to a scratch» (a way out without buying, D40), and nothing names the command. The
  *                     companion knows nothing of the edition; when Pro ends nothing is deleted — the list stays, the
  *                     files open read only. The one place where the line between Free and Pro is drawn for these files.
+ *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
+ *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
+ *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
+ *                     terminal module and the companion know nothing of the edition; splitting by hand, dragging and
+ *                     moving a divider and zooming a pane are free (src/terminal/keys/run.tsx).
+ *   terminalSwitchInPage  whether the page raises the terminal's position itself (D81: `off` → `watch` or `allow`,
+ *                     `watch` → `allow`, through `terminal.setPosition`). Pro: the Terminal section's «Allow the
+ *                     terminal» and «Allow typing»; free: the section shows the `devtab terminal …` command to run, with
+ *                     a copy button and one quiet line. Lowering it (turning it off, only watching) is never the
+ *                     edition's: both have it. The companion takes the call from any page and knows nothing of the
+ *                     edition (src/terminal/standIn.tsx).
+ *   terminalKeepOnClose  whether closing a pane or a tab of the terminal may leave its sessions running (owner's
+ *                     decision, step 14). Pro: the setting `whenClosed` decides (`keep`: detached and remembered, to
+ *                     reopen; `end`: ended, after a question while a program runs); free: closing ends them, a stored
+ *                     `keep` is left as it is, and «Detach pane» and «Reopen closed terminal» say in one quiet line that
+ *                     they are part of Pro (src/terminal/sessions.ts, seam `ClosePolicy`). A Chrome tab closed never ends
+ *                     a session in either.
+ *   terminalRestoreAfterClose  whether the page brings back sessions a closed Chrome tab left without a view (D81).
+ *                     Pro: «Open» in the list of sessions without a view attaches one; free: for a page's session no tab
+ *                     shows it says in one quiet line that this is part of Pro. A session of `devtab run`, or one open
+ *                     in another tab, opens in both (src/terminal/sessions.ts).
  *
  * The tools never see any of it: they get their settings, their history and whether to copy from their host either way
  * (D14). Which edition is in force is seam `EditionSource` (./source.ts): the composition root (index.ts) names a
@@ -85,6 +106,14 @@ export interface Edition {
   readonly projectEditorSettings: ProjectEditorSettingsFactory;
   /** Files opened from the system (D42): written as the companion allows (`edit`), or shown read only (`read`). */
   readonly openFiles: OpenFilesEdition;
+  /** Whether the terminal's ready-made layouts apply in this edition (D79). */
+  readonly terminalLayoutPresets: boolean;
+  /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */
+  readonly terminalSwitchInPage: boolean;
+  /** Whether closing a pane or a tab of the terminal may leave its sessions running (the setting `whenClosed`). */
+  readonly terminalKeepOnClose: boolean;
+  /** Whether the page brings back the sessions a closed Chrome tab left without a view (D81). */
+  readonly terminalRestoreAfterClose: boolean;
 }
 
 /** What an edition does with a file opened from the system. */

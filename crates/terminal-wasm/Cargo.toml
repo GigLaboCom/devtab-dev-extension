@@ -1,0 +1,26 @@
+[package]
+name = "terminal-wasm"
+description = "The terminal module (terminal-view over terminal-core) in the browser: the wasm-bindgen exports the extension's terminal page calls."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+# The core of the module: one per build. `ghostty` (the default, the owner's decision) needs Zig 0.17 and Ghostty's
+# source; `alacritty` needs neither. ./build.sh [ghostty|alacritty] passes `--no-default-features --features <core>`.
+[features]
+default = ["ghostty"]
+ghostty = ["terminal-view/ghostty"]
+alacritty = ["terminal-view/alacritty"]
+
+# Everything is wasm-only: natively the crate is empty and pulls in nothing.
+[target.'cfg(target_family = "wasm")'.dependencies]
+terminal-view = { path = "../terminal-view" }
+gpui.workspace = true
+gpui_web.workspace = true
+serde_json.workspace = true
+wasm-bindgen = "0.2"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"

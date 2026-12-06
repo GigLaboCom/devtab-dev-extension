@@ -11,7 +11,7 @@
 #   9   the surface: a module service worker + the main page (the New Tab page when the build overrides it, and the
 #       options page at its ?options#/settings route — both exactly as their chosen definitions say:
 #       extension/src/newTab/index.ts and extension/src/options/index.ts, read by scripts/entry-pages.mjs) + the editor
-#       page + the toolbar button exactly as its chosen definition says
+#       page + the terminal page (src/terminal/index.html) + the toolbar button exactly as its chosen definition says
 #       (extension/src/toolbar/index.ts, read by scripts/toolbar-button.mjs): `action.default_popup` is its popup page or
 #       absent, and the shipped pages are exactly these — without a popup no popup page ships and no script nothing
 #       loads; no side panel, other overrides, content scripts, web-accessible resources…
@@ -29,16 +29,25 @@
 #       what the Projects page's chunk imports statically; and no `sendNativeMessage` at all — hygiene that keeps the
 #       code in one place, not a boundary: the permission holds for the whole origin, and the companion's supervisor
 #       is what protects (the companion's specification §8.7, S17)
-#   13  the editor module: exactly one .wasm — the one packages/review-wasm/pkg holds (sha256) — loaded by the editor
-#       page only; the main page's chunks stay free of it (D3: the wasm loads lazily, the tools never wait for it).
-#       Which module is the highlighter's choice (extension/src/highlighter as written, or the DEVTAB_VARIANT the build
-#       was made with; scripts/highlighter-config.mjs): the default ships that one wasm and no grammars/; the mixed
-#       tree-sitter build ships packages/review-wasm/pkg-tree-sitter's module and, besides it, exactly the grammar files
-#       its grammars/index.json lists — each with the size and sha256 the index states, the index as that package holds
-#       it — and no other file
+#   13  the modules, exactly these: outside grammars/ exactly two .wasm — the editor module, the one packages/review-wasm/pkg
+#       holds (sha256), and the terminal module terminal_wasm_bg.wasm, the ready module packages/terminal-wasm/manifest.json
+#       names (sha256) for the core the build ships: DEVTAB_VARIANT's terminalCore, else the manifest's default; the
+#       core packages/terminal-wasm/pkg/SOURCE names must be that one. A local build of the module (pkg/SOURCE:
+#       `release local`) passes only with TERMINAL_WASM_LOCAL=1, compared with packages/terminal-wasm/pkg, and warns. The
+#       editor module's JS (wasm-bindgen's `__wbindgen` without the terminal's mark) is loaded by the editor page only,
+#       the terminal module's (`__wbindgen` with `pane_feed`: its export's name, kept by the minifier because the JS calls
+#       it on the wasm's exports object) by the terminal page only; the main page and the popup load neither (D3: the
+#       wasm loads lazily, the tools never wait for it). Which editor module is the highlighter's choice
+#       (extension/src/highlighter as written, or the DEVTAB_VARIANT the build was made with;
+#       scripts/highlighter-config.mjs): the default ships it and no grammars/; the mixed tree-sitter build ships
+#       packages/review-wasm/pkg-tree-sitter's module and, besides the two, exactly the grammar files its
+#       grammars/index.json lists — each with the size and sha256 the index states, the index as that package holds it
+#       — and no other file
 #   14  the licences of what the editor module embeds (gpui-kit and imara-diff Apache-2.0, the fonts' OFL) ship with it;
 #       a tree-sitter build also the tree-sitter runtime's and every grammar crate's it ships (built in or a file): the
-#       list made from the split table crates/review-wasm/grammars.json, each text as its package's licenses/ has it
+#       list made from the split table crates/review-wasm/grammars.json, each text as its package's licenses/ has it; and
+#       what the terminal module embeds beyond the editor's — packages/terminal-wasm/licenses/*.txt and the shipped
+#       core's licenses/<core>/ (the core of Check 13), each text as the package has it
 #   15  the start route's initial load — what a new tab loads before its first paint: the boot scripts, the main page's
 #       script with its static imports, its stylesheet — stays within a byte budget, and loads none of the chunks the
 #       page imports lazily (the shell, the parts, the tools, the editor's theme files)
@@ -62,6 +71,8 @@
 #   21  the tools' documentation (D74) stays out of the build: no file of packages/tools/ui/<id>/docs/ or of the facts'
 #       export tool-docs/ by place or name, and none of their text, their locks' hashes or the export's mark in any
 #       file (scripts/docs-out-of-build.mjs)
+#   22  the terminal module stays within its budget: `gzip -9` of the shipped terminal_wasm_bg.wasm at most
+#       TERMINAL_WASM_GZIP_BUDGET bytes
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
@@ -71,6 +82,7 @@
 # A build of another variant is checked with the DEVTAB_VARIANT it was made with:
 #   DEVTAB_VARIANT=highlighter:treeSitter scripts/validate-build.sh dist-tree-sitter   (pnpm validate:build:tree-sitter)
 #   DEVTAB_VARIANT=projects:noDemo scripts/validate-build.sh dist-no-demo              (pnpm validate:build:no-demo)
+#   DEVTAB_VARIANT=terminalCore:alacritty scripts/validate-build.sh dist                (after the same variant's pnpm build)
 
 set -u
 
@@ -116,9 +128,10 @@ ALLOWED_HOST_PERMISSIONS=""
 #   json-schema.org        the identifiers of the JSON Schema drafts and their meta-schemas ($schema, $id,
 #                          $vocabulary), which the JSON Schema tool matches and writes; never fetched
 ALLOWED_JS_HOSTS='^(www\.w3\.org|reactjs\.org|react\.dev|example\.com|www\.npmjs\.com|github\.com|prettier\.io|git\.io|evilmartians\.com|json-schema\.org)$'
-# The two extension pages (not manifest entries; vite.config.ts builds them as inputs).
+# The extension pages (not manifest entries; vite.config.ts builds them as inputs).
 APP_PAGE="src/app/index.html"
 VIEWER_PAGE="src/viewer/index.html"
+TERMINAL_PAGE="src/terminal/index.html"
 # Whether the build is the New Tab page and how its options page opens: the definitions chosen in
 # extension/src/newTab/index.ts and extension/src/options/index.ts. Check 9.
 ENTRY_JSON="$(node "$ROOT/scripts/entry-pages.mjs")" || { echo -e "${RED}ERROR: scripts/entry-pages.mjs failed${NC}"; exit 1; }
@@ -139,6 +152,10 @@ PLAN_SOURCE="$(jq -r '.planSource' <<<"$LICENCE_JSON")"
 # The keys the store build trusts, pinned (Check 17, part 2): a change of the keys changes this line too. Until the
 # licence server exists the list is empty — this is the sha256 of `[]`.
 LICENCE_KEYS_SHA256='4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'  # gitleaks:allow — the sha256 of a public list of public keys, not a key
+# The size budgets below (Checks 15, 16 and 22) are guards against growing unnoticed, not hard limits. When a change
+# needs more, the budget is raised here in the same change to what was measured plus up to 30 %, rounded up, with the
+# reason in its comment; that room is fine. The terminal module's budget is for Ghostty's core, the default one; the
+# other core (alacritty_terminal) is smaller and its size is not tracked.
 # What a new tab loads before its first paint (Check 15), in bytes: JS + CSS + the boot scripts, fonts aside. Measured
 # 466 353 at the start (docs/decisions.md D16: 20 opens, first paint 52 ms median in Chrome for Testing); the budget is
 # that plus about 10 %. Growing past it is a decision: raise it here with the reason.
@@ -150,6 +167,27 @@ START_ROUTE_BUDGET=512000
 # popup catalogue, 77 bytes), 49 more make about 4 200; the tools add nothing, the popup loads none of their words. So
 # about 120 000 bytes once every language is in, and the budget is that plus 20 %.
 POPUP_BUDGET=145000
+# The terminal module, gzip -9 (Check 22): measured with Ghostty's core 3 339 998 bytes (alacritty_terminal: 3 249 344)
+# at its start (the window, the canvas, the background; no font, no grid yet), plus 10 %, rounded up to 10 000. The
+# probe's full module on Ghostty's core was 3 614 754 (docs: spikes/terminal-core, probe 9). Growing past it is a
+# decision: raise it here with the reason. Raised 2026-12-05 from 3 680 000: with the font, the grid, the mouse and the
+# workspace Ghostty's core measured 3 630 109 (Linux build; 3 620 678 on macOS), and the links, the images and the
+# signals of attention still add to the module; that plus 30 % (the room the owner set for the module), rounded up to
+# 10 000, gives 4 720 000.
+TERMINAL_WASM_GZIP_BUDGET=4720000
+# The terminal module the build must ship: the ready module of the manifest for the core the build ships —
+# DEVTAB_VARIANT's terminalCore, else the manifest's default (Check 13) —, which packages/terminal-wasm/scripts/sync.sh
+# installed into pkg/ (pkg/SOURCE: its release, or `local`, and its core); its licences per core (Check 14).
+TERMINAL_MANIFEST="$ROOT/packages/terminal-wasm/manifest.json"
+TERMINAL_PKG="$ROOT/packages/terminal-wasm/pkg"
+TERMINAL_WASM="$TERMINAL_PKG/terminal_wasm_bg.wasm"
+TERMINAL_CORE="$(tr ',' '\n' <<<"${DEVTAB_VARIANT:-}" | awk -F: '$1 == "terminalCore" { print $2 }')"
+[ -n "$TERMINAL_CORE" ] || TERMINAL_CORE="$(jq -r '.default // empty' "$TERMINAL_MANIFEST" 2>/dev/null)"
+TERMINAL_RELEASE="$(jq -r --arg core "$TERMINAL_CORE" '.modules[$core].release // empty' "$TERMINAL_MANIFEST" 2>/dev/null)"
+TERMINAL_MANIFEST_SHA="$(jq -r --arg core "$TERMINAL_CORE" '.modules[$core].files["terminal_wasm_bg.wasm"].sha256 // empty' "$TERMINAL_MANIFEST" 2>/dev/null)"
+TERMINAL_INSTALLED_CORE="$(awk '$1 == "core" { print $2 }' "$TERMINAL_PKG/SOURCE" 2>/dev/null)"
+TERMINAL_INSTALLED_RELEASE="$(awk '$1 == "release" { print $2 }' "$TERMINAL_PKG/SOURCE" 2>/dev/null)"
+TERMINAL_LICENSES="$ROOT/packages/terminal-wasm/licenses"
 # The editor's highlighter and the module the build must ship (packages/review-wasm/scripts/sync.sh puts it there); for
 # the mixed tree-sitter build, also its grammar files and the licences they need (scripts/highlighter-config.mjs).
 HIGHLIGHTER_JSON="$(node "$ROOT/scripts/highlighter-config.mjs")" || { echo -e "${RED}ERROR: scripts/highlighter-config.mjs failed${NC}"; exit 1; }
@@ -547,8 +585,9 @@ page_scripts() {
     done < <(grep -oE '<(script|link)[^>]*(src|href)="[^"]+\.js"' "$html" | sed -E 's/^.*(src|href)="([^"]+)"$/\2/')
 }
 
-# Check 9: surface scope — a module service worker + the main page (New Tab page, options) + the editor page
-echo "Check 9: Extension surfaces (service worker + main page as New Tab ('$NEWTAB_ID') and options + editor page)..."
+# Check 9: surface scope — a module service worker + the main page (New Tab page, options) + the editor page + the
+# terminal page
+echo "Check 9: Extension surfaces (service worker + main page as New Tab ('$NEWTAB_ID') and options + editor and terminal pages)..."
 SURFACE_ERRORS=()
 [ -n "$(jq -r '.background.service_worker // empty' "$MANIFEST")" ] || SURFACE_ERRORS+=("background.service_worker is missing")
 [ "$(jq -r '.background.type // empty' "$MANIFEST")" = "module" ] || SURFACE_ERRORS+=("background.type is not 'module'")
@@ -557,8 +596,9 @@ SURFACE_ERRORS=()
 ACTUAL_POPUP="$(jq -r '.action.default_popup // empty' "$MANIFEST")"
 [ "$ACTUAL_POPUP" = "$TOOLBAR_POPUP" ] \
     || SURFACE_ERRORS+=("action.default_popup is '${ACTUAL_POPUP}', the toolbar button '$TOOLBAR_ID' says '${TOOLBAR_POPUP}'")
-# The pages shipped are exactly the main page, the editor page and the button's popup page, if it has one.
-EXPECTED_PAGES=$(printf '%s\n' "$APP_PAGE" "$VIEWER_PAGE" ${TOOLBAR_POPUP:+"$TOOLBAR_POPUP"} | sort)
+# The pages shipped are exactly the main page, the editor page, the terminal page and the button's popup page, if it
+# has one.
+EXPECTED_PAGES=$(printf '%s\n' "$APP_PAGE" "$VIEWER_PAGE" "$TERMINAL_PAGE" ${TOOLBAR_POPUP:+"$TOOLBAR_POPUP"} | sort)
 ACTUAL_PAGES=$(cd "$INSPECT_DIR" && find . -name '*.html' | sed 's#^\./##' | sort)
 for page in $(comm -23 <(echo "$EXPECTED_PAGES") <(echo "$ACTUAL_PAGES")); do SURFACE_ERRORS+=("$page is not shipped"); done
 for page in $(comm -13 <(echo "$EXPECTED_PAGES") <(echo "$ACTUAL_PAGES")); do SURFACE_ERRORS+=("unexpected page $page"); done
@@ -605,7 +645,7 @@ if [ ${#SURFACE_ERRORS[@]} -gt 0 ]; then
     fail "surface scope violated (update manifest.config.ts AND this validator together to widen it):"
     printf '  - %s\n' "${SURFACE_ERRORS[@]}"
 else
-    pass "only a module service worker, the toolbar button '$TOOLBAR_ID' (${TOOLBAR_POPUP:-no popup}), $APP_PAGE (New Tab: $NTP; options: $OPTIONS) and $VIEWER_PAGE"
+    pass "only a module service worker, the toolbar button '$TOOLBAR_ID' (${TOOLBAR_POPUP:-no popup}), $APP_PAGE (New Tab: $NTP; options: $OPTIONS), $VIEWER_PAGE and $TERMINAL_PAGE"
 fi
 
 # Check 10: permission model must not widen
@@ -792,21 +832,16 @@ else
     pass "CSP as declared (default-src 'none' + the iframe pair); no inline scripts/styles; DOM-free service worker; the Native Messaging port only in the service worker: $(echo "$PORT_REFS" | sed "s#^$INSPECT_DIR/##" | tr '\n' ' ')"
 fi
 
-# Check 13: the editor module — one .wasm, the expected one, loaded by the editor page only
-echo "Check 13: Editor module (one wasm, pinned by sha256, only in the editor page)..."
+# Check 13: the modules — exactly the editor's and the terminal's .wasm, each the expected one and loaded by its page only
+echo "Check 13: Modules (the editor's and the terminal's wasm, pinned by sha256, each only in its page)..."
 WASM_ERRORS=()
 WASMS=()
 GRAMMARS_NOTE=""
 if [ "$HIGHLIGHTER" = "treeSitter" ]; then
     # The mixed tree-sitter build: its module, and under grammars/ exactly the files the index lists.
     while IFS= read -r -d '' w; do WASMS+=("$w"); done < <(find "$INSPECT_DIR" -name '*.wasm' -not -path "$INSPECT_DIR/grammars/*" -print0)
-    if [ ${#WASMS[@]} -ne 1 ]; then
-        WASM_ERRORS+=("${#WASMS[@]} .wasm files outside grammars/, expected exactly 1 (the editor module)")
-    elif [ ! -f "$REVIEW_WASM" ]; then
-        WASM_ERRORS+=("$REVIEW_WASM is missing — cannot compare (run: pnpm --filter @extension/review-wasm ready:tree-sitter)")
-    elif [ "$(sha256 "${WASMS[0]}")" != "$(sha256 "$REVIEW_WASM")" ]; then
-        WASM_ERRORS+=("${WASMS[0]#"$INSPECT_DIR"/} is not ${REVIEW_WASM#"$ROOT"/}")
-    fi
+    WASM_WHERE="outside grammars/"
+    REVIEW_READY="ready:tree-sitter"
     INDEX="$INSPECT_DIR/grammars/index.json"
     if [ ! -f "$INDEX" ]; then
         WASM_ERRORS+=("grammars/index.json is missing")
@@ -836,41 +871,103 @@ if [ "$HIGHLIGHTER" = "treeSitter" ]; then
     fi
 else
     while IFS= read -r -d '' w; do WASMS+=("$w"); done < <(find "$INSPECT_DIR" -name '*.wasm' -print0)
-    if [ ${#WASMS[@]} -ne 1 ]; then
-        WASM_ERRORS+=("${#WASMS[@]} .wasm files shipped, expected exactly 1 (the editor module)")
-    elif [ ! -f "$REVIEW_WASM" ]; then
-        WASM_ERRORS+=("$REVIEW_WASM is missing — cannot compare (run: pnpm --filter @extension/review-wasm ready)")
-    elif [ "$(sha256 "${WASMS[0]}")" != "$(sha256 "$REVIEW_WASM")" ]; then
-        WASM_ERRORS+=("${WASMS[0]#"$INSPECT_DIR"/} is not packages/review-wasm/pkg/review_wasm_bg.wasm")
-    fi
+    WASM_WHERE="shipped"
+    REVIEW_READY="ready"
     [ -e "$INSPECT_DIR/grammars" ] && WASM_ERRORS+=("grammars/ shipped by a $HIGHLIGHTER build (only the tree-sitter build has grammar files)")
 fi
+# Exactly two modules: the terminal's by its name, the editor's the other one.
+[ ${#WASMS[@]} -eq 2 ] \
+    || WASM_ERRORS+=("${#WASMS[@]} .wasm files $WASM_WHERE, expected exactly 2 (the editor module and the terminal module)")
+EDITOR_SHIPPED=""
+TERMINAL_SHIPPED=""
+for w in "${WASMS[@]}"; do
+    case "$(basename "$w")" in
+        terminal_wasm_bg*.wasm) TERMINAL_SHIPPED="$w" ;;
+        *) EDITOR_SHIPPED="$w" ;;
+    esac
+done
+if [ -z "$EDITOR_SHIPPED" ]; then
+    WASM_ERRORS+=("no editor module shipped")
+elif [ ! -f "$REVIEW_WASM" ]; then
+    WASM_ERRORS+=("$REVIEW_WASM is missing — cannot compare (run: pnpm --filter @extension/review-wasm $REVIEW_READY)")
+elif [ "$(sha256 "$EDITOR_SHIPPED")" != "$(sha256 "$REVIEW_WASM")" ]; then
+    WASM_ERRORS+=("${EDITOR_SHIPPED#"$INSPECT_DIR"/} is not ${REVIEW_WASM#"$ROOT"/}")
+fi
+# The terminal's: the manifest's module for the core the build ships, installed as such — or a local build, only when
+# asked for.
+TERMINAL_PINNED="${TERMINAL_MANIFEST#"$ROOT"/}, release $TERMINAL_RELEASE"
+if [ -z "$TERMINAL_SHIPPED" ]; then
+    WASM_ERRORS+=("no terminal module (terminal_wasm_bg*.wasm) shipped")
+elif [ -z "$TERMINAL_MANIFEST_SHA" ]; then
+    WASM_ERRORS+=("${TERMINAL_MANIFEST#"$ROOT"/} has no module of core '$TERMINAL_CORE' (DEVTAB_VARIANT=${DEVTAB_VARIANT:-})")
+elif [ ! -f "$TERMINAL_WASM" ] || [ "$TERMINAL_INSTALLED_CORE" != "$TERMINAL_CORE" ]; then
+    WASM_ERRORS+=("${TERMINAL_PKG#"$ROOT"/} holds core '${TERMINAL_INSTALLED_CORE}', the build ships core $TERMINAL_CORE (run: [DEVTAB_VARIANT=terminalCore:<core>] pnpm --filter @extension/terminal-wasm ready)")
+elif [ "$TERMINAL_INSTALLED_RELEASE" = local ]; then
+    if [ "${TERMINAL_WASM_LOCAL:-}" = 1 ]; then
+        warn "the terminal module is a local build (pkg/SOURCE: release local; TERMINAL_WASM_LOCAL=1): compared with ${TERMINAL_PKG#"$ROOT"/}, not with the manifest — not a build to publish"
+        TERMINAL_PINNED="${TERMINAL_PKG#"$ROOT"/}, a local build"
+        [ "$(sha256 "$TERMINAL_SHIPPED")" = "$(sha256 "$TERMINAL_WASM")" ] \
+            || WASM_ERRORS+=("${TERMINAL_SHIPPED#"$INSPECT_DIR"/} is not ${TERMINAL_WASM#"$ROOT"/}")
+    else
+        WASM_ERRORS+=("${TERMINAL_PKG#"$ROOT"/} holds a local build of the terminal module (pkg/SOURCE: release local): install the manifest's (pnpm --filter @extension/terminal-wasm ready), or check a local build with TERMINAL_WASM_LOCAL=1")
+    fi
+elif [ "$(sha256 "$TERMINAL_SHIPPED")" != "$TERMINAL_MANIFEST_SHA" ]; then
+    WASM_ERRORS+=("${TERMINAL_SHIPPED#"$INSPECT_DIR"/} is not the module ${TERMINAL_MANIFEST#"$ROOT"/} names for core $TERMINAL_CORE ($TERMINAL_MANIFEST_SHA)")
+fi
+# The modules' JS: wasm-bindgen's glue, the terminal's told apart by its export `pane_feed` (the JS calls it on the
+# wasm's exports object, a property name the minifier keeps).
 GLUE_MARK='__wbindgen'
-VIEWER_HAS=false
-if [ -f "$INSPECT_DIR/$VIEWER_PAGE" ]; then
+TERMINAL_GLUE_MARK='pane_feed'
+# The modules' JS a page loads, a line each: "editor <file>" or "terminal <file>".
+page_glue() {
+    local f
+    [ -f "$INSPECT_DIR/$1" ] || return 0
     while IFS= read -r f; do
-        grep -q "$GLUE_MARK" "$f" && VIEWER_HAS=true
-    done < <(walk_chunks $(page_scripts "$INSPECT_DIR/$VIEWER_PAGE"))
-fi
-$VIEWER_HAS || WASM_ERRORS+=("the editor page does not load the module's JS")
-if [ -f "$INSPECT_DIR/$APP_PAGE" ]; then
-    while IFS= read -r f; do
-        if grep -q "$GLUE_MARK" "$f"; then WASM_ERRORS+=("the main page loads the editor module: ${f#"$INSPECT_DIR"/}"); fi
-    done < <(walk_chunks $(page_scripts "$INSPECT_DIR/$APP_PAGE"))
-fi
+        grep -q "$GLUE_MARK" "$f" || continue
+        if grep -q "$TERMINAL_GLUE_MARK" "$f"; then echo "terminal $f"; else echo "editor $f"; fi
+    done < <(walk_chunks $(page_scripts "$INSPECT_DIR/$1"))
+}
+VIEWER_GLUE="$(page_glue "$VIEWER_PAGE")"
+TERMINAL_GLUE="$(page_glue "$TERMINAL_PAGE")"
+APP_GLUE="$(page_glue "$APP_PAGE")"
+grep -q '^editor ' <<<"$VIEWER_GLUE" || WASM_ERRORS+=("the editor page does not load the editor module's JS")
+grep -q '^terminal ' <<<"$TERMINAL_GLUE" || WASM_ERRORS+=("the terminal page does not load the terminal module's JS")
+while read -r kind f; do
+    [ "$kind" = terminal ] && WASM_ERRORS+=("the editor page loads the terminal module: ${f#"$INSPECT_DIR"/}")
+done <<<"$VIEWER_GLUE"
+while read -r kind f; do
+    [ "$kind" = editor ] && WASM_ERRORS+=("the terminal page loads the editor module: ${f#"$INSPECT_DIR"/}")
+done <<<"$TERMINAL_GLUE"
+while read -r kind f; do
+    [ -n "$kind" ] && WASM_ERRORS+=("the main page loads the $kind module: ${f#"$INSPECT_DIR"/}")
+done <<<"$APP_GLUE"
 if [ ${#WASM_ERRORS[@]} -gt 0 ]; then
-    fail "editor module:"
+    fail "modules:"
     printf '  - %s\n' "${WASM_ERRORS[@]}"
 else
-    pass "one wasm ($(wc -c < "${WASMS[0]}" | tr -d ' ') bytes, sha256 as ${REVIEW_PKG#"$ROOT"/}); only the editor page loads it$GRAMMARS_NOTE"
+    pass "two wasm — the editor's ($(wc -c < "$EDITOR_SHIPPED" | tr -d ' ') bytes, sha256 as ${REVIEW_PKG#"$ROOT"/}) only in the editor page, the terminal's ($(wc -c < "$TERMINAL_SHIPPED" | tr -d ' ') bytes, core $TERMINAL_CORE, sha256 as $TERMINAL_PINNED) only in the terminal page$GRAMMARS_NOTE"
 fi
 
-# Check 14: licences of what the editor module embeds
-echo "Check 14: Licences (gpui-kit, imara-diff, the fonts in the wasm, the pages' IBM Plex)..."
+# Check 14: licences of what the modules embed
+echo "Check 14: Licences (gpui-kit, imara-diff, the fonts in the wasm, the pages' IBM Plex, the terminal module's core)..."
 MISSING_LICENSES=()
 for file in $REQUIRED_LICENSES; do
     [ -s "$INSPECT_DIR/licenses/$file" ] || MISSING_LICENSES+=("licenses/$file")
 done
+# The terminal module's: what every terminal module embeds beyond the editor's and what the shipped core embeds.
+TERMINAL_LICENCE_FILES=()
+if [ -z "$TERMINAL_CORE" ] || [ ! -d "$TERMINAL_LICENSES/$TERMINAL_CORE" ]; then
+    MISSING_LICENSES+=("the terminal core's licences (packages/terminal-wasm/licenses/${TERMINAL_CORE} for the core '${TERMINAL_CORE}' the build ships)")
+else
+    for f in "$TERMINAL_LICENSES"/*.txt "$TERMINAL_LICENSES/$TERMINAL_CORE"/*.txt; do
+        [ -e "$f" ] || continue
+        TERMINAL_LICENCE_FILES+=("${f##*/}")
+        cmp -s "$f" "$INSPECT_DIR/licenses/${f##*/}" \
+            || MISSING_LICENSES+=("licenses/${f##*/} (as ${f#"$ROOT"/} has it)")
+    done
+    [ ${#TERMINAL_LICENCE_FILES[@]} -gt 0 ] || MISSING_LICENSES+=("no licence text in $TERMINAL_LICENSES/$TERMINAL_CORE")
+fi
+TERMINAL_LICENCE_NOTE="; the terminal module's core $TERMINAL_CORE: ${TERMINAL_LICENCE_FILES[*]}"
 if [ "$HIGHLIGHTER" = "treeSitter" ]; then
     # The table's list (runtime and every shipped grammar crate), and every text the package made, as it made it.
     for file in $GRAMMAR_LICENSES; do
@@ -884,9 +981,9 @@ fi
 if [ ${#MISSING_LICENSES[@]} -gt 0 ]; then
     fail "missing licence files: ${MISSING_LICENSES[*]}"
 elif [ "$HIGHLIGHTER" = "treeSitter" ]; then
-    pass "licenses/: $REQUIRED_LICENSES, and the tree-sitter runtime's and grammars' ($(ls "$REVIEW_PKG"/licenses/*.txt | wc -l | tr -d ' ') files)"
+    pass "licenses/: $REQUIRED_LICENSES, and the tree-sitter runtime's and grammars' ($(ls "$REVIEW_PKG"/licenses/*.txt | wc -l | tr -d ' ') files)$TERMINAL_LICENCE_NOTE"
 else
-    pass "licenses/: $REQUIRED_LICENSES"
+    pass "licenses/: $REQUIRED_LICENSES$TERMINAL_LICENCE_NOTE"
 fi
 
 # Check 15: the start route's initial load — what a new tab loads before its first paint
@@ -1116,6 +1213,20 @@ else
     else
         pass "Check 21: none of the $(jq -r '.files' <<<"$DOCS_JSON") documentation file(s) by place or name, none of their $(jq -r '.fragments' <<<"$DOCS_JSON") pieces of text and $(jq -r '.hashes' <<<"$DOCS_JSON") mark(s) in any file of the build"
     fi
+fi
+
+# Check 22: the terminal module's size, compressed as a download would be
+echo "Check 22: Terminal module size (gzip -9, budget $TERMINAL_WASM_GZIP_BUDGET bytes)..."
+if [ -n "$TERMINAL_SHIPPED" ] && [ -f "$TERMINAL_SHIPPED" ]; then
+    TERMINAL_RAW=$(wc -c < "$TERMINAL_SHIPPED" | tr -d ' ')
+    TERMINAL_GZIP=$(gzip -9 -c "$TERMINAL_SHIPPED" | wc -c | tr -d ' ')
+    if [ "$TERMINAL_GZIP" -le "$TERMINAL_WASM_GZIP_BUDGET" ]; then
+        pass "the terminal module (core $TERMINAL_CORE): $TERMINAL_RAW bytes, gzip -9 $TERMINAL_GZIP bytes (budget $TERMINAL_WASM_GZIP_BUDGET)"
+    else
+        fail "the terminal module (core $TERMINAL_CORE): gzip -9 $TERMINAL_GZIP bytes, over the budget of $TERMINAL_WASM_GZIP_BUDGET"
+    fi
+else
+    fail "no terminal module shipped to measure (Check 13)"
 fi
 
 # Summary

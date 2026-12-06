@@ -7,5 +7,10 @@
   "editorconfigSettings": "Die eigenen Einstellungen eines Projekts gehören zu Pro.",
   "openFiles": "Das Bearbeiten von Dateien, die von Ihrem Computer geöffnet wurden, gehört zu Pro.",
   "search": "{title} gehört zu Pro.",
-  "mark": "Teil von Pro"
+  "mark": "Teil von Pro",
+  "terminalLayouts": "Ready-made terminal layouts are part of Pro.",
+  "terminalSwitch": "Allowing the terminal from here is part of Pro.",
+  "terminalKeep": "Keeping sessions after closing is part of Pro.",
+  "terminalRestore": "Bringing terminals back after closing the tab is part of Pro.",
+  "terminalSwitchSettings": "Changing terminal permissions from here is part of Pro."
 }

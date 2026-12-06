@@ -59,8 +59,11 @@ const KEYS = MAC
       previousChange: chord('F7', 'F7'),
       projects: chord('L', 'L'),
     };
-/** "New scratch file" recorded again in Settings: free on every system. */
-const RECORDED = chord('7', '7');
+/**
+ * "New scratch file" recorded again in Settings: free on every system, of the terminal too — Ctrl+Shift+1…9 are the
+ * terminal's tabs on Windows and Linux (extension/src/terminal/keys/actions.ts), a conflict the page refuses.
+ */
+const RECORDED = chord('F9', 'F9');
 const NEW_SCRATCH = KEYS.newScratch.press;
 /** Whether a tooltip ends with the chord, as `New scratch… (⌥⇧⌘N)` does. */
 const saysKey = (title, { label }) => (title ?? '').endsWith(`(${label})`);

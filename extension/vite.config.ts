@@ -1,7 +1,7 @@
 import { grammarFiles } from './build/highlighter';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
-import { parseVariants, ROOT_LINE } from './build/variants';
+import { OUTSIDE_PARTS, parseVariants, ROOT_LINE } from './build/variants';
 import manifest from './manifest.config';
 import product from './product.json';
 import { toolbarButton } from './src/toolbar';
@@ -44,13 +44,13 @@ const crxWatchRebuildFix = (): Plugin => ({
  * (`edition:fixedFree`) reads src/<part>/index.ts with its first `export { … as <name> } from './…';` line naming that
  * variant instead — the same one-line change a person would make. Several pairs, comma-separated, switch several roots
  * (each part at most once); a pair that is not two words of letters is an error (build/variants.ts reads them; the
- * manifest reads the licence pair the same way, build/licenceOrigin.ts). Unset (every normal build): the roots as
- * written.
+ * manifest reads the licence pair the same way, build/licenceOrigin.ts). A part chosen outside the sources
+ * (`terminalCore`, build/variants.ts OUTSIDE_PARTS) switches no root. Unset (every normal build): the roots as written.
  */
 const variantOverride = (spec: string | undefined): Plugin | false => {
-  const variants = parseVariants(spec, SRC);
-  if (variants.size === 0) return false;
-  const roots = new Map([...variants].map(([part, variant]) => [resolve(SRC, part, 'index.ts'), variant]));
+  const variants = [...parseVariants(spec, SRC)].filter(([part]) => !OUTSIDE_PARTS.has(part));
+  if (variants.length === 0) return false;
+  const roots = new Map(variants.map(([part, variant]) => [resolve(SRC, part, 'index.ts'), variant]));
   return {
     name: 'extension:variant-override',
     enforce: 'pre',
@@ -165,9 +165,21 @@ const toolLicenceDirs = (): string[] =>
       .map(id => resolve(root, id, 'licenses'))
       .filter(dir => existsSync(dir));
   });
+/**
+ * The terminal module's licences: what every terminal module embeds that the editor's does not
+ * (packages/terminal-wasm/licenses/*.txt) and what its core embeds (licenses/<core>/), for the core of the module the
+ * build ships — the one packages/terminal-wasm/pkg/SOURCE names.
+ */
+const terminalLicences = (): string[] => {
+  const root = resolve(__dirname, '../packages/terminal-wasm');
+  const source = resolve(root, 'pkg/SOURCE');
+  const core = existsSync(source) ? /^core (\S+)$/m.exec(readFileSync(source, 'utf-8'))?.[1] : undefined;
+  return [...textsIn(resolve(root, 'licenses')), ...(core ? textsIn(resolve(root, 'licenses', core)) : [])];
+};
 const emitLicences = (): Plugin => {
   const sources = [
     ...textsIn(resolve(__dirname, '../packages/review-wasm/licenses')),
+    ...terminalLicences(),
     resolve(__dirname, '../packages/dna/fonts/OFL-IBMPlex.txt'),
     ...toolLicenceDirs().flatMap(textsIn),
   ];
@@ -240,18 +252,20 @@ export default defineConfig({
   build: {
     outDir,
     emptyOutDir: true,
-    // The main page (a tab: the New Tab page and the options) and the editor page (its iframe), plus the pages the chosen
-    // toolbar button needs (src/toolbar/index.ts): the menu's popup page, or none — then nothing of it is built.
+    // The main page (a tab: the New Tab page and the options), the editor page (its iframe) and the terminal page (the
+    // Terminal section's iframe), plus the pages the chosen toolbar button needs (src/toolbar/index.ts): the menu's
+    // popup page, or none — then nothing of it is built.
     rollupOptions: {
       input: {
         app: resolve(__dirname, 'src/app/index.html'),
         viewer: resolve(__dirname, 'src/viewer/index.html'),
+        terminal: resolve(__dirname, 'src/terminal/index.html'),
         ...Object.fromEntries(
           Object.entries(pagesOf(toolbarButton)).map(([name, page]) => [name, resolve(__dirname, page)]),
         ),
       },
     },
-    // The editor module is ~20 MB of wasm: a file of its own (`?url`), never inlined.
+    // The editor module is ~20 MB of wasm, the terminal module ~10 MB: files of their own (`?url`), never inlined.
     assetsInlineLimit: 0,
     // Dev is a real `vite build --watch` (as in the sibling extensions), not the Vite dev server: watch mode emits
     // real files into dist/, so the loaded unpacked extension behaves like prod.

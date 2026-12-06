@@ -131,6 +131,14 @@ export interface HistoryHost {
    * change (`onEdition`).
    */
   readonly openFiles: OpenFilesEdition;
+  /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
+  readonly terminalLayoutPresets: boolean;
+  /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
+  readonly terminalSwitchInPage: boolean;
+  /** Settings → Terminal: closing may keep a terminal's sessions (the edition's `terminalKeepOnClose`). */
+  readonly terminalKeepOnClose: boolean;
+  /** Settings → Terminal: a closed tab's sessions come back (the edition's `terminalRestoreAfterClose`, D81). */
+  readonly terminalRestoreAfterClose: boolean;
   /** Called after `included`, `automaticCopying`, `scratches`, the editor's members (or the licence state) changed; returns the undo. */
   onEdition(listener: () => void): () => void;
   /** Settings → Pro: the licence's state and controls — only where the build follows a licence (source `licensed`). */
@@ -400,6 +408,18 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get openFiles() {
       return editionFor(source.current()).openFiles;
+    },
+    get terminalLayoutPresets() {
+      return editionFor(source.current()).terminalLayoutPresets;
+    },
+    get terminalSwitchInPage() {
+      return editionFor(source.current()).terminalSwitchInPage;
+    },
+    get terminalKeepOnClose() {
+      return editionFor(source.current()).terminalKeepOnClose;
+    },
+    get terminalRestoreAfterClose() {
+      return editionFor(source.current()).terminalRestoreAfterClose;
     },
     onEdition: listener => {
       editionListeners.add(listener);

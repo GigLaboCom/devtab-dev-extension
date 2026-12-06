@@ -1,0 +1,797 @@
+/**
+ * The terminal page as the Terminal section's iframe: it follows the companion's terminal (./sectionState.ts) and
+ * shows the section's state (./standIn.tsx), loads the module only for the workspace — `watch` and `allow`; in the other
+ * states the page is its DOM alone, and a module once loaded stays (`allow → off → allow` loads it once) — and speaks
+ * with the section over shared/terminalProtocol.ts: it says what it learned (`terminal/seen`, also kept in
+ * chrome.storage.local as `terminalLastSeen` for the sidebar of every page), hands up the main page's keys
+ * (`terminal/shortcut`), asks to go to Projects (`terminal/navigate`), takes the keyboard when the section opens
+ * (`terminal/focus`), selects the tab the address names (`terminal/route`; a tab chosen in the workspace goes back the
+ * same way) and runs the terminal's commands the section sends (`terminal/command`).
+ *
+ * Once the module is there the workspace's panes get their sessions (./sessions.ts) and the keyboard is the
+ * terminal's (./keyboard.ts): the terminal's actions, the prefix, the program's keys. Over the workspace the page draws
+ * the strip and the list of sessions without a view and, while it only watches, the choice of a new pane's session
+ * (./withoutView.tsx), the question before sessions end (./closing.ts), and a line of its own for what the module
+ * cannot draw (a Pro notice). An empty workspace shows «New terminal». The settings (./settings.ts) reach the module as
+ * they change. The clipboard (./clipboard.ts) copies with the keys and for the module, pastes from the browser's paste
+ * event and from the menu; the browser's context menu never opens on the page.
+ *
+ * The layout between visits (./layout/): the page holds its Chrome tab's workspace from the start; when the workspace
+ * is first shown its layout comes back before the module's first events reach the sessions (they wait), and from then
+ * on it is kept as it changes; the layout's lines go over the workspace (./layout/lines.tsx). Everything it touches
+ * comes in `SectionDeps`, so a test gives fakes.
+ */
+import { cancelContextMenus, startTerminalClipboard } from './clipboard';
+import { dialogQuestion, guardUnload } from './closing';
+import { startKeyboard } from './keyboard';
+import { runTerminalAction } from './keys/run';
+import { renewWorkspace, tabWorkspace } from './layout/holders';
+import { LayoutLines } from './layout/lines';
+import { startLayoutMemory } from './layout/memory';
+import { channelTask } from './pump';
+import { closedStack } from './reopen';
+import { followSection, lastSeenOf, WORKSPACE_KINDS } from './sectionState';
+import { startPaneSessions } from './sessions';
+import { DEFAULT_TERMINAL_SETTINGS, FONT_SIZE_DEFAULT, FONT_SIZE_MAX, FONT_SIZE_MIN } from './settings';
+import { SectionView } from './standIn';
+import { WithoutView } from './withoutView';
+import { ProNotice } from '../proNotice/ProNotice';
+import { chordOf, sameChord } from '../shared/keys';
+import { isToTerminal } from '../shared/terminalProtocol';
+import { behindModal } from '../viewer/focusGuard';
+import { useSyncExternalStore } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Edition } from '../edition/edition';
+import type { ConnectionStatus } from '../projects/backend';
+import type { KeyChord } from '../shared/keys';
+import type { FromTerminal, TerminalLastSeen } from '../shared/terminalProtocol';
+import type { TerminalBackend, TerminalBackground, TerminalSession } from './backend/types';
+import type { CopyRecord, TerminalClipboard } from './clipboard';
+import type { ClipboardPermission } from './clipboardPermission';
+import type { ClipboardReader } from './clipboardReader';
+import type { CloseQuestion } from './closing';
+import type { TerminalKeyboard } from './keyboard';
+import type { WorkspaceHolders } from './layout/holders';
+import type { LayoutLine } from './layout/lines';
+import type { LayoutMemory, Restored } from './layout/memory';
+import type { RestorePolicy } from './layout/restore';
+import type { TerminalLayoutStore } from './layout/store';
+import type { ToldLifetime } from './layout/told';
+import type { ClosePolicy, ShellExitPolicy } from './policies';
+import type { Timers } from './pump';
+import type { ClosedStack } from './reopen';
+import type { SectionFollower, SectionState } from './sectionState';
+import type { PaneSessions, SessionsModule, SessionsProFeature } from './sessions';
+import type { TerminalSettings } from './settings';
+import type { SectionActions } from './standIn';
+import type { ModuleEvent, ModuleLayout, OptionsUpdate } from '@extension/terminal-wasm';
+import type { ReactElement, ReactNode } from 'react';
+
+/** A line of the page over the workspace stays this long (as the module's NOTICE_MS). */
+export const PAGE_NOTICE_MS = 6_000;
+
+/** The edition's `terminalSwitchInPage`, followed while the page is open. */
+export interface SwitchInPage {
+  current(): boolean;
+  subscribe(listener: () => void): () => void;
+}
+
+/** What the page needs of the module once it is loaded. */
+export interface SectionModule extends SessionsModule {
+  paneModes(pane: number): number;
+  setOptions(update: OptionsUpdate): void;
+  layoutLoad(layout: ModuleLayout): { panes: number[] };
+  layoutDump(): ModuleLayout;
+}
+
+/** The layout between visits: where it is kept, which workspaces open pages hold, what comes back (./layout/). */
+export interface SectionLayout {
+  store: TerminalLayoutStore;
+  holders: WorkspaceHolders;
+  policy: RestorePolicy;
+}
+
+/** What the terminal takes of the edition in force (read at each use). */
+export type TerminalEdition = Pick<
+  Edition,
+  'terminalLayoutPresets' | 'terminalKeepOnClose' | 'terminalRestoreAfterClose'
+>;
+
+/** The terminal settings, followed (./settings.ts). */
+export interface SettingsSource {
+  current(): TerminalSettings;
+  subscribe(listener: () => void): () => void;
+  save(change: Partial<Omit<TerminalSettings, 'version'>>): Promise<void>;
+}
+
+/** The terminal actions' keys in force (the shortcuts' registry): direct, and after the prefix. */
+export interface KeysSource {
+  current(): { direct: ReadonlyMap<string, KeyChord>; after: ReadonlyMap<string, KeyChord> };
+}
+
+export interface SectionDeps {
+  backend: TerminalBackend;
+  /** The connection's start (the follower listens first). */
+  start: () => Promise<ConnectionStatus>;
+  switchInPage: SwitchInPage;
+  edition: { current(): TerminalEdition };
+  /** Loads and starts the module on the page; called once, the first time the workspace is shown. */
+  startModule: () => Promise<SectionModule>;
+  /** A message to the section (the parent's window, the extension's origin). */
+  post: (message: FromTerminal) => void;
+  /** Keeps what the page learned (chrome.storage.local, `terminalLastSeen`). */
+  keep: (seen: TerminalLastSeen) => void;
+  /** The page's clipboard writer: a click, the copy keys, the module's copies. */
+  write: (text: string) => Promise<void>;
+  /** Where the section's DOM goes. */
+  root: HTMLElement;
+  /** The page's window: the section's messages and the keys. */
+  win: Window & typeof globalThis;
+  /** The window the section's messages come from (the parent; null for a page opened by its address). */
+  parent: Window | null;
+  /** The placeholder goes: the state is known, and it is not the workspace's (whose module takes it away itself). */
+  hidePlaceholder: () => void;
+  mac: boolean;
+  /** The terminal settings; the defaults, not saved, when absent. */
+  settings?: SettingsSource;
+  /** The terminal actions' keys; none when absent (only the program's keys). */
+  keys?: KeysSource;
+  /** The stack of closed terminals (the Chrome tab's sessionStorage). */
+  closed?: ClosedStack;
+  /** The question before sessions end (the page's `<dialog>`). */
+  question?: CloseQuestion;
+  /** The theme's mode, for a new shell's `COLORFGBG`. */
+  background?: () => TerminalBackground;
+  shellExit?: ShellExitPolicy;
+  closePolicy?: ClosePolicy;
+  /** The layout between visits; none kept when absent. */
+  layout?: SectionLayout;
+  /** The Chrome tab's sessionStorage: its workspace (`terminalWorkspace`); the window's when absent. */
+  tabStorage?: Pick<Storage, 'getItem' | 'setItem'>;
+  /** Whether the line about the sessions' lifetime was closed; the line is not shown when absent. */
+  toldLifetime?: ToldLifetime;
+  /** The wall clock (a layout's `savedMs`). */
+  clock?: () => number;
+  /** The page's clock, its timers and its tasks (a test's fakes). */
+  now?: () => number;
+  timers?: Timers;
+  schedule?: (task: () => void) => void;
+  /** For reports: what could not be done (the module's refusal of an action of a later step, say). */
+  warn?: (what: string, error: unknown) => void;
+  /** Seam `ClipboardReader`: how the menu's Paste reads the clipboard; without one it reads nothing. */
+  clipboardReader?: ClipboardReader;
+  /** Seam `ClipboardPermission`: the state of the permission to read it. */
+  clipboardPermission?: ClipboardPermission;
+  /** The page's log (debug): a copy with the keys — whether it copied, the length, whether a drag ended. */
+  logCopy?: (record: CopyRecord) => void;
+}
+
+export interface TerminalSection {
+  follower: SectionFollower;
+  /** Each event of the module (main.ts passes them on): the panes' sessions, and a tab chosen goes to the address. */
+  onModuleEvent(event: ModuleEvent): void;
+  /** The panes' sessions, once the module is there (null before). */
+  sessions(): PaneSessions | null;
+  dispose(): void;
+}
+
+/** What the page draws over the workspace, besides the section's state. */
+interface PageView {
+  /** The module is there and its workspace has no tab. */
+  workspaceEmpty: boolean;
+  withoutView: readonly TerminalSession[];
+  listOpen: boolean;
+  /** Panes of `watch` waiting for their session, the first one asked. */
+  choosing: readonly number[];
+  line: { content: ReactNode; id: number } | null;
+  /** The layout's lines of this visit, until closed (the lifetime's line follows `toldLifetime`). */
+  layoutLines: readonly LayoutLine[];
+}
+
+const NEVER_TOLD: ToldLifetime = { current: () => true, subscribe: () => () => undefined, dismiss: () => undefined };
+
+const PRO_LINES: Readonly<Record<SessionsProFeature, ReactNode>> = {
+  terminalKeepOnClose: <ProNotice feature="terminalKeepOnClose" place="terminal" />,
+  terminalRestoreAfterClose: <ProNotice feature="terminalRestoreAfterClose" place="terminal" />,
+};
+
+interface Store<T> {
+  current(): T;
+  subscribe(listener: () => void): () => void;
+  set(change: Partial<T>): void;
+}
+
+const storeOf = <T,>(initial: T): Store<T> => {
+  let value = initial;
+  const listeners = new Set<() => void>();
+  return {
+    current: () => value,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set(change) {
+      value = { ...value, ...change };
+      for (const listener of [...listeners]) listener();
+    },
+  };
+};
+
+const fixedSettings: SettingsSource = {
+  current: () => DEFAULT_TERMINAL_SETTINGS,
+  subscribe: () => () => undefined,
+  save: () => Promise.resolve(),
+};
+
+const noKeys: KeysSource = { current: () => ({ direct: new Map(), after: new Map() }) };
+
+const Root = ({
+  follower,
+  switchInPage,
+  view,
+  told,
+  freeWords,
+  actions,
+  pageActions,
+}: {
+  follower: SectionFollower;
+  switchInPage: SwitchInPage;
+  view: Store<PageView>;
+  told: ToldLifetime;
+  /** The edition leaves bringing a closed tab back out: the free edition's words of the lifetime. */
+  freeWords: () => boolean;
+  actions: SectionActions;
+  pageActions: {
+    toggle(open: boolean): void;
+    open(session: TerminalSession, pane?: number): void;
+    end(session: string): void;
+    refuse(pane: number): void;
+    dismiss(kind: LayoutLine['kind']): void;
+  };
+}): ReactElement | null => {
+  const state = useSyncExternalStore(follower.subscribe, follower.current);
+  const pro = useSyncExternalStore(switchInPage.subscribe, switchInPage.current);
+  const page = useSyncExternalStore(view.subscribe, view.current);
+  const toldNow = useSyncExternalStore(told.subscribe, told.current);
+  const workspace = state.kind === 'allow' || state.kind === 'watch';
+  const lines: LayoutLine[] = [
+    ...(toldNow === false ? [{ kind: 'lifetime', free: freeWords() } as const] : []),
+    ...page.layoutLines,
+  ];
+  return (
+    <>
+      <SectionView state={state} switchInPage={pro} workspaceEmpty={page.workspaceEmpty} actions={actions} />
+      {workspace && <LayoutLines lines={lines} onDismiss={pageActions.dismiss} />}
+      {workspace && (
+        <WithoutView
+          sessions={page.withoutView}
+          allow={state.kind === 'allow'}
+          choosing={state.kind === 'watch' ? (page.choosing[0] ?? null) : null}
+          open={page.listOpen}
+          onToggle={pageActions.toggle}
+          onOpen={pageActions.open}
+          onEnd={pageActions.end}
+          onRefuse={pageActions.refuse}
+        />
+      )}
+      {workspace && page.line && (
+        <div key={page.line.id} className="terminal-notice" role="status" data-terminal-notice="">
+          {page.line.content}
+        </div>
+      )}
+    </>
+  );
+};
+
+export const startSection = (deps: SectionDeps): TerminalSection => {
+  const follower = followSection(deps.backend, deps.start);
+  const warn = deps.warn ?? (() => undefined);
+  const settings = deps.settings ?? fixedSettings;
+  const terminalKeys = deps.keys ?? noKeys;
+  const timers: Timers = deps.timers ?? {
+    setTimeout: (run, ms) => deps.win.setTimeout(run, ms),
+    clearTimeout: timer => deps.win.clearTimeout(timer as number),
+  };
+  const view = storeOf<PageView>({
+    workspaceEmpty: false,
+    withoutView: [],
+    listOpen: false,
+    choosing: [],
+    line: null,
+    layoutLines: [],
+  });
+  let keys: readonly KeyChord[] = [];
+  let module: SectionModule | null = null;
+  let loading: Promise<SectionModule> | null = null;
+  /** The module's events from before the workspace started (and while its layout comes back), in order. */
+  const early: ModuleEvent[] = [];
+  let sessions: PaneSessions | null = null;
+  let memory: LayoutMemory | null = null;
+  /** The layout is coming back: the module's events wait. */
+  let restoring = false;
+  let releaseWorkspace: (() => void) | null = null;
+  let keyboard: TerminalKeyboard | null = null;
+  let question: CloseQuestion | null = null;
+  let clipboard: TerminalClipboard | null = null;
+  /** The tab the address names (1-based), selected once the module is there. */
+  let wantedTab: number | null = null;
+  /** The workspace's tab last told to the section or taken from it (1-based). */
+  let toldTab: number | null = null;
+  let lastSeen = '';
+  let lineId = 0;
+  let lineTimer: unknown = null;
+  let noticeTimer: unknown = null;
+  let disposed = false;
+  const undo: Array<() => void> = [];
+  // The right button is the terminal's menu (D65): the browser's own never opens on the page but in a field.
+  undo.push(cancelContextMenus(deps.win));
+
+  const positionOf = (state: SectionState = follower.current()): 'allow' | 'watch' | null =>
+    state.kind === 'allow' || state.kind === 'watch' ? state.kind : null;
+
+  /** The Chrome tab's workspace, held while the page lives (a duplicated tab, whose id another page holds, takes a new one). */
+  const workspace = ((layout: SectionLayout | undefined): Promise<string> | null => {
+    if (!layout) return null;
+    const storage = deps.tabStorage ?? deps.win.sessionStorage;
+    const hold = async (id: string): Promise<boolean> => {
+      const release = await layout.holders.hold(id);
+      if (disposed) release?.();
+      else releaseWorkspace = release;
+      return release !== null;
+    };
+    const first = tabWorkspace(storage);
+    return hold(first)
+      .then(async held => {
+        if (held || disposed) return first;
+        const next = renewWorkspace(storage);
+        await hold(next);
+        return next;
+      })
+      .catch(error => {
+        warn('hold the workspace', error);
+        return first;
+      });
+  })(deps.layout);
+
+  const selectTab = (): void => {
+    if (!module || wantedTab === null) return;
+    const index = wantedTab - 1;
+    wantedTab = null;
+    try {
+      if (index !== module.state().activeTab && index < module.state().tabs.length) {
+        toldTab = index + 1;
+        module.act({ action: 'selectTab', index });
+      }
+    } catch (error) {
+      warn('select the tab the address names', error);
+    }
+  };
+
+  /** What the module's workspace and the sessions say now, for the page's own parts. */
+  const follow = (): void => {
+    if (!module) return;
+    let empty = false;
+    try {
+      empty = module.state().tabs.length === 0;
+    } catch (error) {
+      warn('read the workspace', error);
+    }
+    view.set({ workspaceEmpty: empty, withoutView: sessions?.withoutView() ?? [] });
+    memory?.changed();
+  };
+
+  /** A line over the workspace: a sentence through the module, anything else (a Pro notice) in the page's DOM. */
+  const notice = (content: ReactNode): void => {
+    if (typeof content === 'string') {
+      try {
+        module?.notice(content);
+      } catch (error) {
+        warn('say a notice', error);
+      }
+      if (noticeTimer !== null) timers.clearTimeout(noticeTimer);
+      noticeTimer = timers.setTimeout(() => {
+        noticeTimer = null;
+        try {
+          module?.notice(null);
+        } catch (error) {
+          warn('take the notice away', error);
+        }
+      }, PAGE_NOTICE_MS);
+      return;
+    }
+    const id = ++lineId;
+    view.set({ line: { content, id } });
+    if (lineTimer !== null) timers.clearTimeout(lineTimer);
+    lineTimer = timers.setTimeout(() => {
+      lineTimer = null;
+      if (view.current().line?.id === id) view.set({ line: null });
+    }, PAGE_NOTICE_MS);
+  };
+
+  const applySettings = (): void => {
+    const now = settings.current();
+    try {
+      module?.setOptions({
+        fontSize: now.fontSize,
+        rightButton: now.rightButton,
+        minimumContrast: now.minimumContrast,
+        boldIsBright: now.boldIsBright,
+      });
+    } catch (error) {
+      warn('apply the terminal settings', error);
+    }
+  };
+
+  const typeFocused = (bytes: string): void => {
+    const pane = module?.state().focusedPane ?? null;
+    if (pane !== null) sessions?.type(pane, bytes);
+  };
+
+  const runAction = (id: string): void => {
+    const loaded = module;
+    const live = sessions;
+    if (!loaded || !live || positionOf() === null) return;
+    runTerminalAction(
+      id,
+      {
+        act: json => JSON.stringify(loaded.act(JSON.parse(json)) ?? {}),
+        state: () => JSON.stringify(loaded.state()),
+        notice,
+        operate: operation => {
+          switch (operation.kind) {
+            case 'close-pane':
+              void live.closePane(null, 'close');
+              return;
+            case 'end-pane':
+              void live.closePane(null, 'end');
+              return;
+            case 'close-tab':
+              void live.closeTab(null);
+              return;
+            case 'detach-pane':
+              live.detachPane(null);
+              return;
+            case 'reopen-closed':
+              void live.reopenClosed();
+              return;
+            case 'sessions':
+              view.set({ listOpen: true });
+              void live.refresh();
+              return;
+            case 'font': {
+              const size =
+                operation.step === 0
+                  ? FONT_SIZE_DEFAULT
+                  : Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, settings.current().fontSize + operation.step));
+              try {
+                loaded.setOptions({ fontSize: size });
+              } catch (error) {
+                warn('change the font size', error);
+              }
+              settings.save({ fontSize: size }).catch(error => warn('keep the font size', error));
+              return;
+            }
+            case 'send-prefix':
+              typeFocused('\x00');
+              return;
+            case 'copy':
+              clipboard?.copy();
+              return;
+            // Renaming a tab, muting a pane and the palette come with their steps.
+            default:
+              warn(`the terminal action ${id}`, new Error(`${operation.kind}: not built yet`));
+          }
+        },
+      },
+      deps.edition.current(),
+    );
+  };
+
+  const startWorkspace = (loaded: SectionModule): void => {
+    question = deps.question ?? dialogQuestion(deps.win.document);
+    /** Whether an event is aimed at the page's own controls (the section's DOM, the question): theirs, not the terminal's. */
+    const ours = (target: EventTarget | null): boolean =>
+      target instanceof deps.win.Node && (deps.root.contains(target) || !!(target as Element).closest?.('dialog'));
+    sessions = startPaneSessions({
+      module: loaded,
+      backend: deps.backend,
+      position: () => positionOf(),
+      settings: () => settings.current(),
+      edition: () => deps.edition.current(),
+      background:
+        deps.background ?? (() => (deps.win.document.documentElement.dataset['mode'] === 'dark' ? 'dark' : 'light')),
+      question,
+      closed: deps.closed ?? closedStack(deps.win.sessionStorage),
+      ...(deps.shellExit && { shellExit: deps.shellExit }),
+      ...(deps.closePolicy && { closePolicy: deps.closePolicy }),
+      notice,
+      proNotice: feature => notice(PRO_LINES[feature]),
+      choose: pane => view.set({ choosing: [...view.current().choosing, pane] }),
+      changed: follow,
+      now: deps.now ?? (() => deps.win.performance.now()),
+      schedule: deps.schedule ?? channelTask(),
+      timers,
+      warn,
+    });
+    keyboard = startKeyboard({
+      win: deps.win,
+      mac: deps.mac,
+      keys: () => terminalKeys.current(),
+      pageKeys: () => keys,
+      module: loaded,
+      active: () => positionOf() !== null && !question?.open(),
+      ours,
+      optionAsMeta: () => settings.current().optionAsMeta,
+      runAction,
+      handUp: chord => deps.post({ type: 'terminal/shortcut', chord }),
+      type: (pane, bytes) => sessions?.type(pane, bytes),
+      endedKey: (pane, key) => sessions?.endedKey(pane, key) ?? false,
+      warn,
+    });
+    if (deps.layout && workspace)
+      memory = startLayoutMemory({
+        module: loaded,
+        sessions,
+        backend: deps.backend,
+        store: deps.layout.store,
+        policy: deps.layout.policy,
+        workspace,
+        position: () => positionOf(),
+        edition: () => deps.edition.current(),
+        clock: deps.clock ?? (() => Date.now()),
+        timers,
+        warn,
+      });
+    // The page goes: a change still waiting for its pause is written now.
+    const onPageHide = (): void => memory?.flush();
+    deps.win.addEventListener('pagehide', onPageHide);
+    undo.push(() => deps.win.removeEventListener('pagehide', onPageHide));
+    clipboard = startTerminalClipboard({
+      win: deps.win,
+      mac: deps.mac,
+      module: loaded,
+      afterCopy: () => settings.current().afterCopy,
+      canType: pane => {
+        const live = sessions;
+        if (!live || positionOf() !== 'allow') return false;
+        const binding = live.binding(pane);
+        // `endedKey` with no key only asks whether the pane's session is over.
+        return !!binding && binding.input && binding.origin === 'page' && !live.endedKey(pane, '');
+      },
+      type: (pane, bytes) => sessions?.type(pane, bytes),
+      write: text => deps.write(text),
+      ...(deps.clipboardReader && { reader: deps.clipboardReader }),
+      ...(deps.clipboardPermission && { permission: deps.clipboardPermission }),
+      notice,
+      ours,
+      ...(deps.logCopy && { log: deps.logCopy }),
+      warn,
+    });
+    undo.push(guardUnload(deps.win, () => sessions?.guarded() ?? false));
+    undo.push(settings.subscribe(applySettings));
+    const onVisibility = (): void => void sessions?.refresh();
+    deps.win.document.addEventListener('visibilitychange', onVisibility);
+    undo.push(() => deps.win.document.removeEventListener('visibilitychange', onVisibility));
+    applySettings();
+    follow();
+  };
+
+  /** The workspace's tab, told to the section when it is not the one told last. */
+  const tellTab = (): void => {
+    if (!module) return;
+    try {
+      const tab = module.state().activeTab + 1;
+      if (tab !== toldTab) {
+        toldTab = tab;
+        deps.post({ type: 'terminal/route', tab });
+      }
+    } catch (error) {
+      warn('read the workspace', error);
+    }
+  };
+
+  /**
+   * The layout came back (or none did): its lines, the tab the address names, then the module's events that waited —
+   * a first pane's `pane-opened` the layout closed is dropped (no shell for a pane that is gone).
+   */
+  const restored = (outcome: Restored | null): void => {
+    restoring = false;
+    if (disposed || !module) return;
+    const lines: LayoutLine[] = [];
+    if (outcome?.from === 'detached') lines.push({ kind: 'restored' });
+    if (outcome?.closedTab) lines.push({ kind: 'closed-tab', ended: outcome.closedTab.ended });
+    if (lines.length > 0) view.set({ layoutLines: lines });
+    const loaded = outcome?.panes ? new Set(outcome.panes) : null;
+    const waited = early
+      .splice(0)
+      .filter(event => !(loaded && event.name === 'pane-opened' && !loaded.has(event.detail.pane)));
+    selectTab();
+    for (const event of waited) onModuleEvent(event);
+    tellTab();
+    follow();
+  };
+
+  const shown = (state: SectionState): void => {
+    deps.win.document.body.toggleAttribute('data-workspace', WORKSPACE_KINDS.has(state.kind));
+    deps.win.document.body.dataset['section'] = state.kind;
+    if (state.kind !== 'waiting' && !WORKSPACE_KINDS.has(state.kind)) deps.hidePlaceholder();
+    if (WORKSPACE_KINDS.has(state.kind) && !loading) {
+      loading = deps.startModule();
+      loading.then(
+        loaded => {
+          if (disposed) return;
+          module = loaded;
+          try {
+            toldTab = loaded.state().activeTab + 1;
+          } catch (error) {
+            warn('read the workspace', error);
+          }
+          startWorkspace(loaded);
+          if (!memory) {
+            restored(null);
+            return;
+          }
+          restoring = true;
+          memory.restore().then(restored, error => {
+            warn('bring the layout back', error);
+            restored(null);
+          });
+        },
+        error => warn('start the terminal module', error),
+      );
+    }
+    sessions?.positionChanged();
+    if (state.kind !== 'watch' && view.current().choosing.length > 0) {
+      // Allowed now: the panes that waited for a session to watch get shells; elsewhere they wait no more.
+      const waiting = view.current().choosing;
+      view.set({ choosing: [] });
+      if (state.kind === 'allow') for (const pane of waiting) sessions?.adopt(pane);
+    }
+    const seen = lastSeenOf(state, deps.backend.offer());
+    const said = JSON.stringify(seen);
+    if (seen && said !== lastSeen) {
+      lastSeen = said;
+      deps.keep(seen);
+      deps.post({ type: 'terminal/seen', ...seen });
+    }
+  };
+  shown(follower.current());
+  const undoState = follower.subscribe(shown);
+
+  const actions: SectionActions = {
+    openProjects: () => deps.post({ type: 'terminal/navigate', hash: '#/projects' }),
+    setPosition: position => deps.backend.setPosition(position),
+    pageSessions: async () => {
+      const state = await follower.read();
+      return state ? state.sessions.filter(s => s.origin === 'page' && s.state === 'running').length : 0;
+    },
+    copy: text => deps.write(text),
+    newTerminal: () => {
+      try {
+        module?.act({ action: 'newTab' });
+      } catch (error) {
+        warn('open a new terminal', error);
+      }
+    },
+  };
+
+  const pageActions = {
+    toggle: (open: boolean) => {
+      view.set({ listOpen: open });
+      if (open) void sessions?.refresh();
+    },
+    open: (session: TerminalSession, pane?: number) => {
+      if (pane !== undefined) view.set({ choosing: view.current().choosing.filter(p => p !== pane) });
+      sessions?.openSession(session, pane);
+    },
+    end: (session: string) => void sessions?.end(session),
+    refuse: (pane: number) => {
+      view.set({ choosing: view.current().choosing.filter(p => p !== pane) });
+      sessions?.refuse(pane);
+    },
+    dismiss: (kind: LayoutLine['kind']) => {
+      if (kind === 'lifetime') deps.toldLifetime?.dismiss();
+      else view.set({ layoutLines: view.current().layoutLines.filter(line => line.kind !== kind) });
+    },
+  };
+
+  const focus = (): void => {
+    if (behindModal(deps.win)()) return;
+    deps.win.focus();
+    const page = view.current();
+    const canvas = deps.win.document.querySelector<HTMLElement>('body > canvas');
+    const workspace = positionOf() !== null && module !== null && !page.workspaceEmpty && page.choosing.length === 0;
+    const target = workspace ? canvas : (deps.root.querySelector<HTMLElement>('button:not([disabled])') ?? canvas);
+    target?.focus();
+  };
+
+  const onMessage = (event: MessageEvent): void => {
+    if (deps.parent === null || event.source !== deps.parent || event.origin !== deps.win.location.origin) return;
+    const data: unknown = event.data;
+    if (!isToTerminal(data)) return;
+    switch (data.type) {
+      case 'terminal/route':
+        if (data.tab !== null && data.tab !== toldTab) {
+          wantedTab = data.tab;
+          selectTab();
+        }
+        return;
+      case 'terminal/keys':
+        keys = data.keys;
+        return;
+      case 'terminal/focus':
+        focus();
+        return;
+      case 'terminal/command':
+        runAction(data.id);
+    }
+  };
+  // Before the module's own handlers: a key of the main page goes up, not into the terminal. While the workspace
+  // takes the keyboard, its own listener decides (./keyboard.ts).
+  const onKey = (event: KeyboardEvent): void => {
+    if (keys.length === 0 || event.isComposing) return;
+    if (keyboard && positionOf() !== null) return;
+    const chord = chordOf(event, deps.mac);
+    if (!keys.some(key => sameChord(key, chord))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    deps.post({ type: 'terminal/shortcut', chord });
+  };
+  deps.win.addEventListener('message', onMessage);
+  deps.win.addEventListener('keydown', onKey, true);
+
+  const react = createRoot(deps.root);
+  react.render(
+    <Root
+      follower={follower}
+      switchInPage={deps.switchInPage}
+      view={view}
+      told={deps.toldLifetime ?? NEVER_TOLD}
+      freeWords={() => !deps.edition.current().terminalRestoreAfterClose}
+      actions={actions}
+      pageActions={pageActions}
+    />,
+  );
+
+  const onModuleEvent = (event: ModuleEvent): void => {
+    if (disposed) return;
+    // What the module says before the workspace is started (its first pane measured early), and while its layout
+    // comes back, waits for it.
+    if (!module || !sessions || restoring) {
+      early.push(event);
+      return;
+    }
+    sessions.onModuleEvent(event);
+    memory?.onModuleEvent(event);
+    clipboard?.onModuleEvent(event);
+    if (event.name === 'pane-closed') {
+      const { pane } = event.detail;
+      if (view.current().choosing.includes(pane))
+        view.set({ choosing: view.current().choosing.filter(p => p !== pane) });
+    }
+    if (event.name === 'layout-changed' || event.name === 'pane-closed' || event.name === 'pane-opened') follow();
+    if (event.name === 'layout-changed' || event.name === 'ready') tellTab();
+  };
+
+  return {
+    follower,
+    onModuleEvent,
+    sessions: () => sessions,
+    dispose() {
+      disposed = true;
+      undoState();
+      follower.dispose();
+      for (const step of undo.splice(0)) step();
+      keyboard?.dispose();
+      memory?.dispose();
+      releaseWorkspace?.();
+      clipboard?.dispose();
+      sessions?.dispose();
+      if (lineTimer !== null) timers.clearTimeout(lineTimer);
+      if (noticeTimer !== null) timers.clearTimeout(noticeTimer);
+      deps.win.removeEventListener('message', onMessage);
+      deps.win.removeEventListener('keydown', onKey, true);
+      react.unmount();
+    },
+  };
+};

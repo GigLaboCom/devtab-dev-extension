@@ -9,6 +9,7 @@
     "editor": "Editor",
     "shortcuts": "Shortcuts",
     "projects": "Projects & Companion",
+    "terminal": "Terminal",
     "history": "History & data",
     "plan": "Plan"
   },
@@ -257,6 +258,98 @@
       "error": "errors"
     }
   },
+  "terminal": {
+    "blocks": {
+      "access": "Access",
+      "mouse": "Mouse",
+      "keys": "Keys",
+      "display": "Display",
+      "tabs": "Tabs"
+    },
+    "access": {
+      "noCompanion": "The terminal runs in the DevTab.Dev Companion. Connect it in Projects & Companion.",
+      "openProjects": "Open Projects & Companion",
+      "noTerminal": "This companion has no terminal yet.",
+      "unsafePeer": "The companion can’t tell whether this connection comes from a sandbox, so the terminal is unavailable. Run {command} in a terminal.",
+      "position": "Terminal on this computer: {position}",
+      "positions": {
+        "off": "Off",
+        "watch": "Watch only",
+        "allow": "Allowed"
+      },
+      "byDefault": "(the default)",
+      "setHere": "(set here)",
+      "allowMeans": "Allowed, this page can open shells on this computer and type into them as you.",
+      "failed": "Couldn’t change it: {reason}",
+      "menuBar": "You can also choose it in the DevTab.Dev menu bar icon.",
+      "turnOff": "Turn the terminal off",
+      "watchOnly": "Watch only",
+      "turnOffQuestion": {
+        "one": "Turn the terminal off? {count} session a terminal page opened will end.",
+        "other": "Turn the terminal off? {count} sessions terminal pages opened will end."
+      },
+      "cancel": "Cancel",
+      "updateCompanion": "Update the companion to change it here."
+    },
+    "mouse": {
+      "rightButton": "Right button",
+      "rightButtonChoice": {
+        "menu": "Show a menu",
+        "copy-or-menu": "Copy the selection, otherwise show a menu",
+        "copy-on-select": "Copy on select, paste with the right button"
+      },
+      "clipboard": "Clipboard reading",
+      "clipboardGranted": "Allowed: Paste in the menu works.",
+      "clipboardPrompt": "Chrome will ask the first time you paste from the menu.",
+      "askNow": "Ask Chrome now",
+      "clipboardDenied": "Blocked: Paste in the menu can’t read the clipboard. To allow it, open Chrome’s settings for DevTab.Dev → Clipboard → Allow; no reload is needed.",
+      "openSettings": "Open Chrome’s settings",
+      "copyAddress": "Copy address",
+      "pasteKeys": "{keys} pastes without any permission.",
+      "afterCopy": "After copying with {copyKeys}",
+      "afterCopyChoice": {
+        "clear": "Clear the selection",
+        "keep": "Keep the selection"
+      }
+    },
+    "keys": {
+      "optionKey": "Option key",
+      "optionChoice": {
+        "left": "Left Option is Meta, right Option types characters",
+        "both": "Both Option keys are Meta",
+        "off": "Option types characters"
+      },
+      "shortcuts": "Terminal shortcuts",
+      "prefix": "The prefix is {prefix}: press it, then one key."
+    },
+    "display": {
+      "fontSize": "Font size",
+      "zoomKeys": "{zoomKeys} in the terminal change it too.",
+      "minimumContrast": "Minimum contrast",
+      "contrastChoice": {
+        "off": "Off",
+        "three": "3:1",
+        "fourAndHalf": "4.5:1",
+        "seven": "7:1"
+      },
+      "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
+      "boldBright": "Bold text in bright colours",
+      "followTheme": "Terminal colours follow the theme."
+    },
+    "tabs": {
+      "whenClosed": "When a terminal is closed",
+      "keep": "Keep the session",
+      "keepLike": "as tmux does",
+      "keepHint": "Closing a pane or a terminal tab leaves its shell running in the companion. You can bring it back (Reopen closed terminal, Sessions); it ends after the time set below or when you press End.",
+      "end": "End the session",
+      "endLike": "as ordinary terminals do",
+      "endHint": "Closing a pane or a terminal tab ends its shell at once. If a program is still running in it, you’re asked first. It can’t be brought back.",
+      "chromeTab": "Closing the Chrome tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again.",
+      "lifetime": "Sessions run in the companion: they keep running when you close this tab and end when the companion stops.",
+      "lifetimeFree": "Sessions run in the companion. Reloading this tab brings them back; sessions from a closed tab end the next time you open the terminal.",
+      "confirmClose": "Ask before ending a session with a running program"
+    }
+  },
   "entries": {
     "new-tab": {
       "description": "The start page, or the tool or section you opened last."
@@ -387,6 +480,40 @@
     },
     "companion-browser-log": {
       "description": "Whether the companion accepts diagnostics from the browser; changed with devtab log in Terminal."
+    },
+    "terminal-access": {
+      "description": "Whether this page may open shells on this computer: off, watch only or allowed."
+    },
+    "terminal-right-button": {
+      "description": "What the right button does over a pane: a menu, or copy and paste."
+    },
+    "terminal-clipboard": {
+      "description": "Whether Paste in the terminal’s menu may read the clipboard, and how to allow it."
+    },
+    "terminal-after-copy": {
+      "title": "After copying",
+      "description": "Whether copying from the terminal with its keys clears the selection or keeps it."
+    },
+    "terminal-option-meta": {
+      "description": "On a Mac, which Option key is Meta in the terminal."
+    },
+    "terminal-shortcuts": {
+      "description": "The terminal’s keys and its prefix, in Settings → Shortcuts."
+    },
+    "terminal-font-size": {
+      "description": "The size of the terminal’s text."
+    },
+    "terminal-min-contrast": {
+      "description": "Raises text colours a program draws too faint to read."
+    },
+    "terminal-bold-bright": {
+      "description": "Whether bold text in the first eight colours is drawn in their bright versions."
+    },
+    "terminal-when-closed": {
+      "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."
+    },
+    "terminal-confirm-close": {
+      "description": "A question before a session with a program still running in it ends."
     },
     "history-on": {
       "description": "Tools keep what you did in them, so you can open it again."

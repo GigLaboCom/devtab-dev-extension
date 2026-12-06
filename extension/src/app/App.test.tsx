@@ -645,6 +645,66 @@ describe('the Tools section’s own page: an overview', () => {
   });
 });
 
+/** The Terminal section's frame, once the section's chunk has drawn it. */
+const terminalFrame = () => {
+  const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Terminal"]');
+  expect(frame).not.toBeNull();
+  return frame!;
+};
+
+describe('the Terminal section in the shell', () => {
+  it('sidebar_has_terminal: «Terminal» after «Projects», with its icon; its page titles the tab', async () => {
+    setup('#/terminal/2');
+    const frame = await settle(terminalFrame);
+    expect(frame.getAttribute('src')).toBe('/src/terminal/index.html');
+    const links = within(sections()).getAllByRole('link');
+    const names = links.map(a => a.textContent);
+    expect(names.indexOf('Terminal')).toBe(names.indexOf('Projects') + 1);
+    const terminal = within(sections()).getByRole('link', { name: 'Terminal' });
+    expect(terminal.getAttribute('href')).toBe('#/terminal');
+    expect(terminal.getAttribute('aria-current')).toBe('page');
+    expect(terminal.querySelector('svg')).toBeTruthy();
+    expect(document.title).toBe('Terminal — DevTab.Dev');
+  });
+
+  it('offers_commands: the page’s terminal commands are in the palette while the section is open, not after', async () => {
+    setup('#/terminal');
+    const frame = await settle(terminalFrame);
+    const sent: unknown[] = [];
+    vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(((m: unknown) => sent.push(m)) as never);
+    fireEvent.load(frame);
+    act(() =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: 'terminal/offers', ids: ['terminal:new-tab'] },
+          origin: location.origin,
+          source: frame.contentWindow,
+        }),
+      ),
+    );
+    await act(async () => findKey());
+    fireEvent.change(paletteField(), { target: { value: 'New terminal tab' } });
+    const option = await settle(() => within(palette()!).getAllByRole('option')[0]!);
+    expect(option.textContent).toContain('New terminal tab');
+    await act(async () => fireEvent.keyDown(paletteField(), { key: 'Enter' }));
+    await settle(() => expect(sent).toContainEqual({ type: 'terminal/command', id: 'terminal:new-tab' }));
+    await settle(() => expect(palette()).toBeNull());
+
+    goTo('#/compare');
+    await settle(() => screen.getByRole('heading', { name: 'Compare code' }));
+    await act(async () => findKey());
+    fireEvent.change(paletteField(), { target: { value: 'New terminal tab' } });
+    await settle(() =>
+      expect(
+        within(palette()!)
+          .queryAllByRole('option')
+          .map(o => o.textContent)
+          .some(text => text?.startsWith('New terminal tab')),
+      ).toBe(false),
+    );
+  });
+});
+
 describe('the shell’s toolbar and palette', () => {
   it('the toolbar’s button shows its shortcut and opens a dialog with a combobox and a listbox, recent places first', async () => {
     setup('#/history', { [RECENT_KEY]: { last: '#/tools/hash', used: ['#/tools/hash', '#/compare'] } });
@@ -758,7 +818,13 @@ describe('the shell’s toolbar and palette', () => {
 // on a free machine, so the default five-second limit is not theirs.
 describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
   const block = () => document.querySelector<HTMLElement>('[data-settings="shortcuts"]')!;
-  const fieldOf = (title: string) => within(block()).getByLabelText(title, { selector: 'input' }) as HTMLInputElement;
+  // The field by its label's text and `for`: getByLabelText asks every element of the page for its labels, which grows
+  // with the square of a list of more than a hundred rows; this grows with the rows.
+  const fieldOf = (title: string) => {
+    const label = [...block().querySelectorAll('label')].find(l => l.textContent?.trim() === title);
+    if (!label) throw new Error(`no shortcut field labelled “${title}”`);
+    return document.getElementById(label.htmlFor) as HTMLInputElement;
+  };
   const record = async (field: HTMLElement, init: KeyboardEventInit) => {
     field.focus();
     await act(async () => fireEvent.keyDown(field, init));
@@ -775,8 +841,9 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
     // (Ctrl+Shift+J is Chrome's devtools console on Windows and Linux: refused since D38.)
     await record(fieldOf('JSON'), { key: 'J', code: 'KeyJ', ctrlKey: true, altKey: true, shiftKey: true });
     expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({
-      version: 2,
+      version: 3,
       keys: { 'open:tools/json': { key: 'j', code: 'KeyJ', mod: true, shift: true, alt: true } },
+      after: {},
     });
     await settle(() => expect(fieldOf('JSON').value).toBe('Ctrl+Alt+Shift+J'));
     // Live in this page: the shortcut opens the tool, from a text field too (it has Ctrl).
@@ -810,7 +877,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
     await act(async () =>
       fireEvent.click(within(block()).getByRole('button', { name: 'Clear the shortcut for Find a tool or section' })),
     );
-    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 2, keys: { find: null } });
+    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 3, keys: { find: null }, after: {} });
     await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBeNull());
     expect(button().querySelector('kbd')).toBeNull();
 
@@ -824,7 +891,7 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
     await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBe('Control+K'));
     await record(fieldOf('Hash'), { key: 'h', code: 'KeyH', altKey: true });
     await act(async () => fireEvent.click(within(block()).getByRole('button', { name: 'Reset all shortcuts' })));
-    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 2, keys: {} });
+    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 3, keys: {}, after: {} });
   });
 });
 
@@ -1115,6 +1182,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
         'Editor',
         'Shortcuts',
         'Projects & Companion',
+        'Terminal',
         'History & data',
         'Plan',
       ]);

@@ -18,6 +18,7 @@
     "./menu.css": "./menu.css",
     "./tokens.json": "./tokens.json",
     "./themes.index.json": "./themes.index.json",
+    "./terminal-palettes.json": "./terminal-palettes.json",
     "./lint": "./lint/rules.ts"
   },
   "sideEffects": [
@@ -27,6 +28,7 @@
     "type-check": "tsc --noEmit",
     "test": "vitest run",
     "tokens": "node scripts/tokens.mjs --write",
+    "terminal-palettes": "node scripts/terminal-palettes.mjs --write",
     "sync:themes": "node scripts/sync-themes.mjs",
     "clean:turbo": "rm -rf .turbo",
     "showcase": "node showcase/build.mjs"

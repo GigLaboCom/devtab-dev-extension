@@ -9,7 +9,13 @@
     "ready": {
       "dependsOn": ["^ready"],
       "outputs": ["dist/**"],
-      "passThroughEnv": ["REVIEW_WASM_PKG"],
+      "passThroughEnv": [
+        "REVIEW_WASM_PKG",
+        "TERMINAL_WASM_PKG",
+        "TERMINAL_WASM_LOCAL",
+        "TERMINAL_WASM_RELEASES",
+        "DEVTAB_VARIANT"
+      ],
       "cache": false
     },
     "dev": {

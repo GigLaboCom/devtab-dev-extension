@@ -3,7 +3,7 @@
  * chords may not be taken and why, which action a pressed chord runs. No storage, no DOM (store.ts keeps them;
  * dispatch.ts listens).
  *
- * Stored (version 2) per action, only what the person did — three states, distinct:
+ * Stored (version 3) per action, only what the person did — three states, distinct:
  *   - never set   — the action is not named: it has its default (actions.ts), if the default is free;
  *   - their own   — a chord they recorded: it holds over every default, now and in later versions;
  *   - cleared     — `null`: no key, and it stays so even when a later version gives the action a default.
@@ -11,6 +11,8 @@
  * platform's command modifier and the key is the physical key — so ⌘⇧1 recorded on a Mac is Ctrl+Shift+1 elsewhere.
  * Version 1 (2026-11-21, the first build) had the same three values but cleared an action without a default by removing
  * its entry, so "cleared" and "never set" could not be told apart for those; it migrates as it is (`migrateShortcuts`).
+ * Version 3 (the terminal's keys) adds `after`: the key a terminal action takes after the prefix, in the same three
+ * states; version 2 migrates with its keys as they were and no key after the prefix of the person's own.
  *
  * Who holds a chord (`resolveBindings`): first the person's own chords, in the actions' order; then each default in
  * the actions' order (the registry's), if no one holds its chord yet — a default that meets the person's key or an
@@ -23,22 +25,32 @@
  *   - what the browser, the system or the editor needs on our pages — editing keys, find, print, reload, zoom, back and
  *     forward, the tab numbers, devtools, Chrome's own menu keys and the system's on that platform — a page could take
  *     some of them, but a shortcut that breaks ⌘C or Chrome's History is a trap.
- * A chord another action has, or a fixed shortcut of a page has («Compare code»'s ⌘S), is a conflict, said at once.
+ * A chord another action has, or a fixed shortcut of a page has («Compare code»'s ⌘S), is a conflict, said at once —
+ * except the pairs of `SHARED_CHORDS`, which act in places that never meet.
+ *
+ * A terminal action (`terminal:…`) acts only while the keyboard is in the terminal's workspace, and its page routes
+ * the key before anything else (src/terminal/keys/router.ts). So its rules differ: Ctrl or Alt with a letter is the
+ * program's and never an action's; a key the browser or the editor needs elsewhere may be one of `TERMINAL_MAY_TAKE`;
+ * on a Mac ⌃ goes with ⌘ (⌃⌘ and an arrow) or makes the prefix. A key after the prefix needs no modifier; Escape
+ * cancels the prefix and is not one; it meets only the other keys after the prefix.
  */
 import { defaultFor } from './actions';
 import { sameChord } from '@src/shared/keys';
+import { sameAfter } from '@src/terminal/keys/after';
 import type { ShortcutAction } from './actions';
 import type { KeyChord } from '@src/shared/keys';
 
 export interface ShortcutSettings {
-  version: 2;
+  version: 3;
   /** By action id: the chord the person set, or null when they cleared it; not named: never set. */
   keys: Record<string, KeyChord | null>;
+  /** The terminal actions' keys after the prefix, in the same three states. */
+  after: Record<string, KeyChord | null>;
 }
 
-export const SHORTCUTS_VERSION = 2;
+export const SHORTCUTS_VERSION = 3;
 
-export const DEFAULT_SHORTCUTS: ShortcutSettings = { version: 2, keys: {} };
+export const DEFAULT_SHORTCUTS: ShortcutSettings = { version: 3, keys: {}, after: {} };
 
 /** The chord each action has now (actions without one are absent). */
 export type Bindings = ReadonlyMap<string, KeyChord>;
@@ -56,29 +68,48 @@ export const normalizeChord = (raw: unknown): KeyChord | null => {
     mod: raw.mod,
     shift: raw.shift,
     ...(raw.alt === true ? { alt: true } : {}),
+    ...(raw.other === true ? { other: true } : {}),
   };
 };
 
-/** Version 1 → 2: the values mean the same; what version 1 removed on "clear" is "never set" here (see above). */
+/**
+ * Version 1 → 2: the values mean the same; what version 1 removed on "clear" is "never set" here (see above). 2 → 3:
+ * the keys as they were, no key after the prefix of the person's own.
+ */
 export const migrateShortcuts = (raw: Record<string, unknown>): Record<string, unknown> =>
-  raw.version === SHORTCUTS_VERSION ? raw : { ...raw, version: SHORTCUTS_VERSION };
+  raw.version === SHORTCUTS_VERSION ? raw : { ...raw, version: SHORTCUTS_VERSION, after: {} };
+
+const normalizeEntries = (raw: unknown): Record<string, KeyChord | null> =>
+  Object.fromEntries(
+    Object.entries(isRecord(raw) ? raw : {})
+      .filter(([id]) => /^[a-z][a-z0-9:/-]*$/.test(id))
+      .flatMap(([id, value]): Array<[string, KeyChord | null]> => {
+        if (value === null) return [[id, null]];
+        const chord = normalizeChord(value);
+        return chord ? [[id, chord]] : [];
+      }),
+  );
 
 export const normalizeShortcuts = (raw: unknown): ShortcutSettings => {
   const source = migrateShortcuts(isRecord(raw) ? raw : {});
-  const keys = isRecord(source.keys) ? source.keys : {};
-  return {
-    version: 2,
-    keys: Object.fromEntries(
-      Object.entries(keys)
-        .filter(([id]) => /^[a-z][a-z0-9:/-]*$/.test(id))
-        .flatMap(([id, value]): Array<[string, KeyChord | null]> => {
-          if (value === null) return [[id, null]];
-          const chord = normalizeChord(value);
-          return chord ? [[id, chord]] : [];
-        }),
-    ),
-  };
+  return { version: 3, keys: normalizeEntries(source.keys), after: normalizeEntries(source.after) };
 };
+
+/**
+ * Pairs of actions that may hold one chord: the terminal's acts only while the keyboard is in the terminal's workspace,
+ * whose page routes it before any key of the page around; the other acts everywhere else. ⌘K clears the pane inside
+ * and opens the palette outside; on Windows and Linux Ctrl+Shift+1, 2 and 9 pick a terminal tab inside and open a
+ * panel of the Projects section there.
+ */
+export const SHARED_CHORDS: ReadonlyArray<readonly [string, string]> = [
+  ['find', 'terminal:clear'],
+  ['projects:files', 'terminal:tab-1'],
+  ['projects:commit', 'terminal:tab-2'],
+  ['projects:history', 'terminal:tab-9'],
+];
+
+const shares = (a: string, b: string): boolean =>
+  SHARED_CHORDS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 
 export type Origin = 'own' | 'default';
 
@@ -88,28 +119,42 @@ export interface Resolved {
   origin: ReadonlyMap<string, Origin>;
   /** Actions whose default was not given: the chord, and the action that holds it. */
   blocked: ReadonlyMap<string, { chord: KeyChord; by: string }>;
+  /** The terminal actions' keys after the prefix now, their origins and the defaults another action holds. */
+  after: Bindings;
+  afterOrigin: ReadonlyMap<string, Origin>;
+  afterBlocked: ReadonlyMap<string, { chord: KeyChord; by: string }>;
 }
 
-export const resolveBindings = (
+interface Layer {
+  bindings: Bindings;
+  origin: ReadonlyMap<string, Origin>;
+  blocked: ReadonlyMap<string, { chord: KeyChord; by: string }>;
+}
+
+/** The person's chords first, in the actions' order, then each default whose chord no one holds yet. */
+const resolveLayer = (
   actions: readonly ShortcutAction[],
-  settings: ShortcutSettings,
-  mac: boolean,
-): Resolved => {
+  stored: Record<string, KeyChord | null>,
+  fallback: (action: ShortcutAction) => KeyChord | null,
+  same: (a: KeyChord, b: KeyChord) => boolean,
+  shared: (a: string, b: string) => boolean,
+): Layer => {
   const bindings = new Map<string, KeyChord>();
   const origin = new Map<string, Origin>();
   const blocked = new Map<string, { chord: KeyChord; by: string }>();
-  const holder = (chord: KeyChord): string | undefined => [...bindings].find(([, c]) => sameChord(c, chord))?.[0];
+  const holder = (id: string, chord: KeyChord): string | undefined =>
+    [...bindings].find(([other, c]) => same(c, chord) && !shared(id, other))?.[0];
   for (const action of actions) {
-    const own = settings.keys[action.id];
-    if (!own || holder(own)) continue;
+    const own = stored[action.id];
+    if (!own || holder(action.id, own)) continue;
     bindings.set(action.id, own);
     origin.set(action.id, 'own');
   }
   for (const action of actions) {
-    if (action.id in settings.keys) continue;
-    const chord = defaultFor(action, mac);
+    if (action.id in stored) continue;
+    const chord = fallback(action);
     if (!chord) continue;
-    const by = holder(chord);
+    const by = holder(action.id, chord);
     if (by) blocked.set(action.id, { chord, by });
     else {
       bindings.set(action.id, chord);
@@ -119,6 +164,22 @@ export const resolveBindings = (
   // The map in the actions' order, whoever came first.
   const ordered = new Map(actions.flatMap(a => (bindings.has(a.id) ? [[a.id, bindings.get(a.id)!] as const] : [])));
   return { bindings: ordered, origin, blocked };
+};
+
+export const resolveBindings = (
+  actions: readonly ShortcutAction[],
+  settings: ShortcutSettings,
+  mac: boolean,
+): Resolved => {
+  const direct = resolveLayer(actions, settings.keys, a => defaultFor(a, mac), sameChord, shares);
+  const after = resolveLayer(
+    actions.filter(a => a.afterPrefixDefault),
+    settings.after,
+    a => a.afterPrefixDefault ?? null,
+    sameAfter,
+    () => false,
+  );
+  return { ...direct, after: after.bindings, afterOrigin: after.origin, afterBlocked: after.blocked };
 };
 
 export const bindingsOf = (actions: readonly ShortcutAction[], settings: ShortcutSettings, mac: boolean): Bindings =>
@@ -134,6 +195,18 @@ export const withKey = (
   if (chord === undefined) delete keys[id];
   else keys[id] = chord;
   return { ...settings, keys };
+};
+
+/** The settings with one terminal action's key after the prefix set, cleared (null), or back to its default. */
+export const withAfter = (
+  settings: ShortcutSettings,
+  id: string,
+  chord: KeyChord | null | undefined,
+): ShortcutSettings => {
+  const after = { ...settings.after };
+  if (chord === undefined) delete after[id];
+  else after[id] = chord;
+  return { ...settings, after };
 };
 
 const chord = (code: string, mods: Partial<KeyChord> = {}): KeyChord => ({
@@ -213,12 +286,55 @@ const NEEDED_OTHER: readonly KeyChord[] = [
 /** What the browser, the system and the editor need on this platform. */
 export const browserNeeds = (mac: boolean): readonly KeyChord[] => [...NEEDED, ...(mac ? NEEDED_MAC : NEEDED_OTHER)];
 
+/**
+ * What a terminal action may take while the keyboard is in the terminal, though the browser or the editor needs it
+ * elsewhere: splitting (⌘D, ⇧⌘D), clearing (⌘K), copying, the terminal's font size, the panes in turn (⌘[ ⌘]), its
+ * palette, zoom and the tabs in turn elsewhere — what terminals bind there.
+ */
+export const TERMINAL_MAY_TAKE: { mac: readonly KeyChord[]; other: readonly KeyChord[] } = {
+  mac: [
+    ...letters('D K C'),
+    chord('KeyD', { shift: true }),
+    chord('Equal'),
+    chord('Minus'),
+    chord('Digit0'),
+    chord('BracketLeft'),
+    chord('BracketRight'),
+    chord('KeyP', { shift: true }),
+  ],
+  other: [...letters('C P Z ArrowLeft ArrowRight', { shift: true }), chord('Equal'), chord('Minus'), chord('Digit0')],
+};
+
 export type Refusal =
   | { kind: 'no-modifier' }
   | { kind: 'other-modifier' }
   | { kind: 'chrome' }
   | { kind: 'browser' }
+  /** Ctrl or Alt with a letter: the program's in the terminal. */
+  | { kind: 'program' }
+  /** Not a key after the prefix: Escape cancels it, a modifier alone is no key. */
+  | { kind: 'reserved' }
   | { kind: 'conflict'; with: string };
+
+const isTerminal = (id: string): boolean => id.startsWith('terminal:');
+const PREFIX = 'terminal:prefix';
+
+/** Ctrl or Alt / Option with a letter, without Shift and without ⌘, in the portable form of the platform. */
+const isProgramChord = (candidate: KeyChord, mac: boolean): boolean => {
+  const letter = candidate.code ? /^Key[A-Z]$/.test(candidate.code) : /^[a-z]$/.test(candidate.key);
+  if (!letter || candidate.shift) return false;
+  return mac
+    ? !candidate.mod && (!!candidate.other || !!candidate.alt)
+    : !candidate.other && (candidate.mod || !!candidate.alt);
+};
+
+/** The modifier rules of a terminal action's direct key, or null when they hold. */
+const terminalModifiers = (candidate: KeyChord, id: string, mac: boolean): Refusal | null => {
+  if (isProgramChord(candidate, mac)) return { kind: 'program' };
+  if (candidate.other && !(mac && (candidate.mod || id === PREFIX))) return { kind: 'other-modifier' };
+  if (!candidate.mod && !candidate.alt && !candidate.other) return { kind: 'no-modifier' };
+  return null;
+};
 
 /** Why a chord may not be bound to `id` on this platform, or null when it may. `fixed`: the pages' own shortcuts. */
 export const refusalOf = (
@@ -231,29 +347,54 @@ export const refusalOf = (
     mac: boolean;
   },
 ): Refusal | null => {
-  if (candidate.other) return { kind: 'other-modifier' };
-  if (!candidate.mod && !candidate.alt) return { kind: 'no-modifier' };
+  const terminal = isTerminal(id);
+  if (terminal) {
+    const refused = terminalModifiers(candidate, id, context.mac);
+    if (refused) return refused;
+  } else {
+    if (candidate.other) return { kind: 'other-modifier' };
+    if (!candidate.mod && !candidate.alt) return { kind: 'no-modifier' };
+  }
   if (CHROME_KEEPS.some(c => sameChord(c, candidate))) return { kind: 'chrome' };
-  if (browserNeeds(context.mac).some(c => sameChord(c, candidate))) return { kind: 'browser' };
+  const mayTake = terminal ? TERMINAL_MAY_TAKE[context.mac ? 'mac' : 'other'] : [];
+  if (browserNeeds(context.mac).some(c => sameChord(c, candidate)) && !mayTake.some(c => sameChord(c, candidate)))
+    return { kind: 'browser' };
   for (const [other, bound] of context.bindings)
-    if (other !== id && sameChord(bound, candidate))
+    if (other !== id && !shares(id, other) && sameChord(bound, candidate))
       return { kind: 'conflict', with: context.actions.find(a => a.id === other)?.title ?? other };
   const page = context.fixed?.find(f => sameChord(f.chord, candidate));
   return page ? { kind: 'conflict', with: page.title } : null;
 };
 
-/**
- * Defaults that meet on this platform: [the action that keeps the chord, the one that starts unbound], in the actions'
- * order. The test of the definitions reports every pair; `resolveBindings` settles them the same way.
- */
-export const defaultCollisions = (actions: readonly ShortcutAction[], mac: boolean): Array<[string, string]> => {
+const MODIFIER_KEYS = new Set(['shift', 'control', 'alt', 'meta', 'altgraph', 'os']);
+
+/** Why a key may not be `id`'s key after the prefix, or null when it may. Another action's direct keys do not meet it. */
+export const refusalOfAfter = (
+  candidate: KeyChord,
+  id: string,
+  context: { actions: readonly ShortcutAction[]; after: Bindings },
+): Refusal | null => {
+  if (candidate.key === 'escape' || candidate.code === 'Escape' || MODIFIER_KEYS.has(candidate.key))
+    return { kind: 'reserved' };
+  for (const [other, bound] of context.after)
+    if (other !== id && sameAfter(bound, candidate))
+      return { kind: 'conflict', with: context.actions.find(a => a.id === other)?.title ?? other };
+  return null;
+};
+
+const collisions = (
+  actions: readonly ShortcutAction[],
+  fallback: (action: ShortcutAction) => KeyChord | null | undefined,
+  same: (a: KeyChord, b: KeyChord) => boolean,
+  keep: (a: string, b: string) => boolean,
+): Array<[string, string]> => {
   const out: Array<[string, string]> = [];
   actions.forEach((a, i) => {
-    const mine = defaultFor(a, mac);
+    const mine = fallback(a);
     if (!mine) return;
     const earlier = actions.slice(0, i).find(b => {
-      const theirs = defaultFor(b, mac);
-      return theirs && sameChord(theirs, mine);
+      const theirs = fallback(b);
+      return theirs && same(theirs, mine) && keep(b.id, a.id);
     });
     if (earlier) out.push([earlier.id, a.id]);
   });
@@ -261,16 +402,51 @@ export const defaultCollisions = (actions: readonly ShortcutAction[], mac: boole
 };
 
 /**
+ * Defaults that meet on this platform: [the action that keeps the chord, the one that starts unbound], in the actions'
+ * order. The test of the definitions reports every pair; `resolveBindings` settles them the same way. The pairs of
+ * `SHARED_CHORDS` hold one chord together and are not reported here (`sharedDefaults`).
+ */
+export const defaultCollisions = (actions: readonly ShortcutAction[], mac: boolean): Array<[string, string]> =>
+  collisions(
+    actions,
+    a => defaultFor(a, mac),
+    sameChord,
+    (a, b) => !shares(a, b),
+  );
+
+/** The defaults that meet on this platform and are allowed to: the pairs of `SHARED_CHORDS` that do. */
+export const sharedDefaults = (actions: readonly ShortcutAction[], mac: boolean): Array<[string, string]> =>
+  collisions(actions, a => defaultFor(a, mac), sameChord, shares);
+
+/** The keys after the prefix that meet: [the action that keeps the key, the one that starts unbound]. */
+export const afterCollisions = (actions: readonly ShortcutAction[]): Array<[string, string]> =>
+  collisions(
+    actions,
+    a => a.afterPrefixDefault,
+    sameAfter,
+    () => true,
+  );
+
+/**
  * The action a pressed chord runs, or undefined. In a text field (`typing`) only a chord with ⌘ / Ctrl counts: ⌥ with a
- * letter types a character there on a Mac.
+ * letter types a character there on a Mac. Of two actions that share a chord (`SHARED_CHORDS`) the first that
+ * `available` accepts runs.
  */
 export const actionFor = (
   pressed: KeyChord,
   bindings: Bindings,
   actions: readonly ShortcutAction[],
   typing: boolean,
+  available: (action: ShortcutAction) => boolean = () => true,
 ): ShortcutAction | undefined => {
   if (pressed.other || (typing && !pressed.mod)) return undefined;
-  for (const [id, bound] of bindings) if (sameChord(bound, pressed)) return actions.find(a => a.id === id);
-  return undefined;
+  let first: ShortcutAction | undefined;
+  for (const [id, bound] of bindings) {
+    if (!sameChord(bound, pressed)) continue;
+    const action = actions.find(a => a.id === id);
+    if (!action) continue;
+    if (available(action)) return action;
+    first ??= action;
+  }
+  return first;
 };

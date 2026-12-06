@@ -1,4 +1,4 @@
-import { addressLeavingOptions, isBare, isNewTabLoad, parseRoute, routeHash } from './route';
+import { MAX_TERMINAL_TABS, addressLeavingOptions, isBare, isNewTabLoad, parseRoute, routeHash } from './route';
 import { describe, expect, it } from 'vitest';
 
 describe('route', () => {
@@ -64,8 +64,35 @@ describe('route', () => {
       '#/projects/files/f_0000000001',
       '#/tools',
       '#/tools/json',
+      '#/terminal',
+      '#/terminal/2',
     ])
       expect(routeHash(parseRoute(hash))).toBe(hash);
+  });
+});
+
+describe('the Terminal section: a tab of its workspace, and nothing else (route_terminal)', () => {
+  it('reads `#/terminal` and `#/terminal/<n>`; a word, a number out of range or more parts name no tab', () => {
+    expect(parseRoute('#/terminal')).toEqual({ section: 'terminal' });
+    expect(parseRoute('#/terminal/2')).toEqual({ section: 'terminal', tab: 2 });
+    expect(parseRoute('#/terminal/x')).toEqual({ section: 'terminal' });
+    expect(parseRoute('#/terminal/99')).toEqual({ section: 'terminal' });
+    expect(parseRoute('#/terminal/1')).toEqual({ section: 'terminal', tab: 1 });
+    expect(parseRoute(`#/terminal/${MAX_TERMINAL_TABS}`)).toEqual({ section: 'terminal', tab: MAX_TERMINAL_TABS });
+    for (const hash of [
+      `#/terminal/${MAX_TERMINAL_TABS + 1}`,
+      '#/terminal/0',
+      '#/terminal/02',
+      '#/terminal/-1',
+      '#/terminal/1.5',
+      '#/terminal/2/3',
+      '#/terminal/',
+      // The sessions' place of a later step: a word, never taken for a tab.
+      '#/terminal/sessions',
+    ])
+      expect(parseRoute(hash), hash).toEqual({ section: 'terminal' });
+    expect(routeHash({ section: 'terminal', tab: 3 })).toBe('#/terminal/3');
+    expect(routeHash({ section: 'terminal' })).toBe('#/terminal');
   });
 });
 

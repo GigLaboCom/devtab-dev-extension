@@ -116,8 +116,9 @@ import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs'
 import { graphMethods } from './graphMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
+import { TERMINAL_EVENTS, TERMINAL_LIMITS, TERMINAL_METHODS, terminalMethods } from './terminalMethods.mjs';
 
-export { BRANCH_METHODS, GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS };
+export { BRANCH_METHODS, GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS, TERMINAL_METHODS };
 
 const PROJECT = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
@@ -187,6 +188,7 @@ const STATEFUL = new Set([
   ...FETCH_METHODS,
   ...GIT_HISTORY_METHODS,
   ...BRANCH_METHODS,
+  ...TERMINAL_METHODS,
   'git.identity',
   'file.delete',
 ]);
@@ -379,6 +381,13 @@ export const createCompanion = ({
   graphBlame = false,
   branches = offered === 'all',
   checkoutModes = true,
+  terminal = offered === 'all' ? 'allow' : false,
+  terminalLimits = {},
+  terminalPeerKnown = true,
+  terminalShell = 'echo',
+  // The sessions a scripted companion before this one left (its terminal's `keep()`).
+  terminalKept = null,
+  note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
   const replies = new Map();
@@ -426,6 +435,7 @@ export const createCompanion = ({
           !GIT_HISTORY_METHODS.includes(m) &&
           !isGraphMethod(m) &&
           !BRANCH_METHODS.includes(m) &&
+          !TERMINAL_METHODS.includes(m) &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
       ),
@@ -436,6 +446,7 @@ export const createCompanion = ({
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
+      ...(terminal ? TERMINAL_METHODS : []),
     ],
   };
   const { maxRequestBytes, maxTextBytes } = offeredWelcome.limits;
@@ -445,6 +456,12 @@ export const createCompanion = ({
   };
   // A companion before `scratch.changed` names no events in its welcome (the field came with it).
   if (!scratchEvents) delete welcome.events;
+  // A companion before the terminal names none of its methods, limits and event; `terminalLimits` replaces its limits.
+  if (terminal) Object.assign(welcome.limits, terminalLimits);
+  else {
+    for (const key of Object.keys(TERMINAL_LIMITS)) delete welcome.limits[key];
+    if (welcome.events) welcome.events = welcome.events.filter(e => !TERMINAL_EVENTS.includes(e));
+  }
   // A companion before `hello.languages` announces none of its limits.
   if (helloLanguages === 'refuse')
     for (const key of ['maxScratchLanguages', 'maxScratchLanguageLabelChars', 'maxScratchLanguageExtensions'])
@@ -2004,6 +2021,35 @@ export const createCompanion = ({
     for (const piece of chunked(frame, maxFrameBytes)) send(piece);
   };
 
+  // The terminal (./terminalMethods.mjs): answered only where `terminal` names its position. `terminal.changed` goes
+  // to every connection that was welcomed — never the same state twice in a row to one of them.
+  const welcomed = new Map();
+  const terminalChanged = () => {
+    if (!terminal) return;
+    const data = terminalModel.told();
+    const said = JSON.stringify(data);
+    for (const [send, last] of welcomed) {
+      if (last === said) continue;
+      welcomed.set(send, said);
+      out(send, { type: 'event', name: 'terminal.changed', project: null, data });
+    }
+  };
+  const terminalModel = terminalMethods({
+    error,
+    now,
+    position: terminal || 'off',
+    peerKnown: terminalPeerKnown,
+    limits: welcome.limits,
+    shell: terminalShell,
+    projectOf,
+    checkPath,
+    isFolder: (id, path) => [...projectOf(id).files.keys()].some(f => f.startsWith(`${path}/`)),
+    changed: terminalChanged,
+    note,
+    kept: terminalKept,
+  });
+  Object.assign(methods, terminalModel.methods);
+
   return {
     welcome,
     projects,
@@ -2042,6 +2088,7 @@ export const createCompanion = ({
             id: null,
             error: { code: 'unsupported-version', message: 'no API version in common', data: { supported: [2] } },
           });
+        welcomed.set(send, null);
         return send(copy(welcome));
       }
       if (frame?.type === 'cancel') {
@@ -2081,9 +2128,15 @@ export const createCompanion = ({
         // Never answered, as a call in flight when the companion stops: `apply` does what it asks first (a save that
         // reached the disk), the answer never leaves.
         if (scripted.apply && handler)
-          await Promise.resolve(handler(params, { id, send: () => undefined, cancelled: () => false })).catch(
-            () => undefined,
-          );
+          await Promise.resolve(
+            handler(params, {
+              id,
+              send: () => undefined,
+              cancelled: () => false,
+              onCancel: () => undefined,
+              after: () => undefined,
+            }),
+          ).catch(() => undefined);
         return new Promise(() => undefined);
       }
       if (scripted)
@@ -2097,10 +2150,25 @@ export const createCompanion = ({
           },
         });
       let stop = false;
-      running.set(id, { cancel: () => (stop = true) });
+      // `onCancel`: what a stream does when it is cancelled; `after`: what follows the answer (an event).
+      const cancels = [];
+      const afters = [];
+      running.set(id, {
+        cancel: () => {
+          stop = true;
+          for (const run of cancels.splice(0)) run();
+        },
+      });
       try {
-        const result = await handler(params, { id, send: f => out(send, f), cancelled: () => stop });
+        const result = await handler(params, {
+          id,
+          send: f => out(send, f),
+          cancelled: () => stop,
+          onCancel: run => cancels.push(run),
+          after: run => afters.push(run),
+        });
         out(send, { type: 'result', id, result: asSent(method, result) });
+        for (const run of afters) run();
       } catch (e) {
         if (!e.code) throw e;
         out(send, { type: 'error', id, error: { code: e.code, message: e.message, ...(e.data && { data: e.data }) } });
@@ -2228,5 +2296,16 @@ export const createCompanion = ({
     addScratch: spec => scratchFolder.add(spec),
     changeScratchOnDisk: (id, text) => scratchFolder.changeOnDisk(id, text),
     scratchFiles: scratchFolder.scratches,
+    /** The person moves the terminal's position (`devtab terminal`, the menu bar): `terminal.changed` and what it ends. */
+    terminalPosition: position => terminalModel.setPosition(position),
+    /** The companion started again: its sessions are gone; the caller closes the connection. */
+    terminalRestart: () => terminalModel.restart(),
+    /** A session of the person (`devtab run`) with this output so far; its id. */
+    personSession: spec => terminalModel.personSession(spec),
+    /** A session's program writes this. */
+    terminalOutput: (session, text) => terminalModel.output(session, text),
+    /** A session's program exits with this code. */
+    terminalExit: (session, code) => terminalModel.exit(session, code),
+    terminal: terminalModel,
   };
 };

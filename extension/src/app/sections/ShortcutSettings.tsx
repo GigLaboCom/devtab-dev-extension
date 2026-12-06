@@ -7,11 +7,19 @@
  * that cannot be taken — Chrome keeps it, the browser or the editor needs it, no ⌘ / Ctrl or ⌥ / Alt, or another action
  * or a page already has it — is said at once beside the action and is not saved. Saved at once otherwise, in
  * chrome.storage.local; every open page of ours follows without a reload.
+ *
+ * The group «Terminal» has a second field in each row whose action has one: the key after the prefix, recorded
+ * without a modifier; the prefix's row comes first and says how the prefix works. «Reset» on such a row resets both.
+ * Where the edition leaves the ready-made layouts out, their rows stay (their keys can be set) and one quiet line under
+ * them says the layouts are part of Pro.
  */
 import { SETTINGS_TEXT } from '../settings/settingsText';
+import { ProNotice } from '@src/proNotice/ProNotice';
 import { keyLabel } from '@src/shared/keyLabels';
 import { defaultFor } from '@src/shortcuts/actions';
-import { refusalOf, withKey } from '@src/shortcuts/bindings';
+import { DEFAULT_SHORTCUTS, refusalOf, refusalOfAfter, withAfter, withKey } from '@src/shortcuts/bindings';
+import { SHORTCUTS_TEXT } from '@src/shortcuts/text';
+import { isLayoutAction, TERMINAL_ACTIONS } from '@src/terminal/keys/actions';
 import { Button } from '@workspace/ui/button';
 import { HotkeyInput } from '@workspace/ui/hotkey-input';
 import { Label } from '@workspace/ui/label';
@@ -27,9 +35,13 @@ export interface ShortcutSettingsProps {
   /** The pages' own fixed shortcuts («Compare code»'s Save), which a shortcut may not take. */
   fixed: ReadonlyArray<{ chord: KeyChord; title: string }>;
   mac: boolean;
+  /** Whether the edition in force applies the terminal's ready-made layouts (`terminalLayoutPresets`, D79). */
+  layoutPresets: boolean;
 }
 
 const T = SETTINGS_TEXT.shortcuts;
+const LAYOUTS = new Set(TERMINAL_ACTIONS.filter(isLayoutAction).map(a => a.id));
+const PREFIX = 'terminal:prefix';
 
 const sentence = (refusal: Refusal, chord: KeyChord, mac: boolean): string => {
   const label = keyLabel(chord, mac);
@@ -42,6 +54,10 @@ const sentence = (refusal: Refusal, chord: KeyChord, mac: boolean): string => {
       return T.refusal.chrome(label);
     case 'browser':
       return T.refusal.browser(label);
+    case 'program':
+      return SHORTCUTS_TEXT.refusals.program;
+    case 'reserved':
+      return SHORTCUTS_TEXT.refusals.reserved;
     case 'conflict':
       return T.refusal.conflict(label, refusal.with);
   }
@@ -49,7 +65,7 @@ const sentence = (refusal: Refusal, chord: KeyChord, mac: boolean): string => {
 
 const slug = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProps): ReactElement => {
+export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: ShortcutSettingsProps): ReactElement => {
   const { actions, bindings, resolved, settings, save } = shortcuts;
   const [notes, setNotes] = useState<Record<string, string>>({});
   const note = (id: string, text: string | null): void =>
@@ -60,7 +76,8 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
       return next;
     });
   const groups = [...new Set(actions.map(a => a.group))];
-  const changed = Object.keys(settings.keys).length > 0;
+  const changed = Object.keys(settings.keys).length > 0 || Object.keys(settings.after).length > 0;
+  const lastLayout = actions.filter(a => LAYOUTS.has(a.id)).at(-1)?.id;
 
   return (
     <section className="kit-settings-group" aria-labelledby="settings-shortcuts" data-settings="shortcuts">
@@ -74,10 +91,18 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
           <h3 id={`shortcuts-group-${index}`} className="kit-settings-subtitle">
             {group}
           </h3>
+          {actions.some(a => a.group === group && a.afterPrefixDefault) && (
+            <p id={`shortcuts-after-${index}`} className="kit-settings-hint" data-shortcut-column="after">
+              {SHORTCUTS_TEXT.afterPrefix}
+            </p>
+          )}
           {actions
             .filter(a => a.group === group)
             .map(action => {
               const id = `shortcut-${slug(action.id)}`;
+              const afterId = `${id}-after`;
+              const hasAfter = !!action.afterPrefixDefault;
+              const storedAfter = settings.after[action.id];
               const current = bindings.get(action.id) ?? null;
               const fallback = defaultFor(action, mac);
               const stored = settings.keys[action.id];
@@ -110,16 +135,27 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
                 note(action.id, null);
                 void save(withKey(settings, action.id, null));
               };
+              const recordAfter = (chord: KeyChord): void => {
+                const refusal = refusalOfAfter(chord, action.id, { actions, after: resolved.after });
+                if (refusal) return note(action.id, sentence(refusal, chord, mac));
+                note(action.id, null);
+                void save(withAfter(settings, action.id, chord));
+              };
+              const clearAfter = (): void => {
+                note(action.id, null);
+                void save(withAfter(settings, action.id, null));
+              };
               const reset = (): void => {
                 note(action.id, null);
-                void save(withKey(settings, action.id, undefined));
+                void save(withAfter(withKey(settings, action.id, undefined), action.id, undefined));
               };
-              return (
+              const row = (
                 <div key={action.id} className="kit-settings-row" data-shortcut={action.id} data-origin={state}>
                   <div className="kit-settings-text">
-                    <Label htmlFor={id} className="kit-settings-label">
+                    <Label id={`${id}-label`} htmlFor={id} className="kit-settings-label">
                       {action.title}
                     </Label>
+                    {action.id === PREFIX && <p className="kit-settings-hint">{SHORTCUTS_TEXT.terminalPrefixHint}</p>}
                     {status && <p className="kit-settings-hint">{status}</p>}
                     {notes[action.id] && (
                       <p className="kit-settings-note" role="alert">
@@ -136,6 +172,18 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
                       onRecord={record}
                       onClear={clear}
                     />
+                    {hasAfter && (
+                      <HotkeyInput
+                        id={afterId}
+                        className="kit-shortcut-field"
+                        aria-labelledby={`${id}-label shortcuts-after-${index}`}
+                        data-shortcut-after=""
+                        platform={mac ? 'mac' : 'other'}
+                        value={resolved.after.get(action.id) ?? null}
+                        onRecord={recordAfter}
+                        onClear={clearAfter}
+                      />
+                    )}
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -150,13 +198,20 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
                       size="icon-sm"
                       aria-label={T.resetLabel(action.title)}
                       title={T.resetTitle(label || null)}
-                      disabled={stored === undefined}
+                      disabled={stored === undefined && storedAfter === undefined}
                       onClick={reset}>
                       <RotateCcwIcon aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
               );
+              if (action.id !== lastLayout || layoutPresets) return row;
+              return [
+                row,
+                <p key="terminal-layouts-pro" className="kit-settings-hint" data-shortcut-note="terminalLayoutPresets">
+                  <ProNotice feature="terminalLayoutPresets" place="settings-shortcuts" />
+                </p>,
+              ];
             })}
         </div>
       ))}
@@ -167,7 +222,7 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac }: ShortcutSettingsProp
           disabled={!changed}
           onClick={() => {
             setNotes({});
-            void save({ version: 2, keys: {} });
+            void save(DEFAULT_SHORTCUTS);
           }}>
           {T.resetAll}
         </Button>

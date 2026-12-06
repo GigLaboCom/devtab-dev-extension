@@ -146,6 +146,7 @@ describe('the defaults', () => {
       'open:compare',
       'open:tools',
       'open:projects',
+      'open:terminal',
       'open:history',
       'open:settings',
     ]);
@@ -156,6 +157,7 @@ describe('the defaults', () => {
       'projects',
       'settings',
       'start',
+      'terminal',
       'tools',
     ]);
     // History differs on a Mac (⇧⌘H is Chrome's Home there).
@@ -164,8 +166,9 @@ describe('the defaults', () => {
   });
 
   it('a tool’s suggested key comes from its definition; two tools suggesting one key: the earlier keeps it, reported', () => {
-    // A key no definition has (Ctrl+Shift+Y is «Go to file»'s on Windows and Linux since D38).
-    const key: DefaultKey = k('Digit7', { mod: true, shift: true });
+    // A key no definition has (Ctrl+Shift+Y is «Go to file»'s on Windows and Linux since D38, Ctrl+Shift+7 a terminal
+    // tab's since the terminal's keys).
+    const key: DefaultKey = k('F8', { mod: true, shift: true });
     const tools = [
       { id: 'json', shortcut: key },
       { id: 'base64', shortcut: key },
@@ -205,8 +208,9 @@ describe('the three stored states, and a later version', () => {
     const cleared = withKey(DEFAULT_SHORTCUTS, 'open:settings', null);
     expect(resolveBindings(ACTIONS, cleared, true).bindings.has('open:settings')).toBe(false);
     expect(normalizeShortcuts(JSON.parse(JSON.stringify(cleared)))).toEqual({
-      version: 2,
+      version: 3,
       keys: { 'open:settings': null },
+      after: {},
     });
 
     const reset = withKey(cleared, 'open:settings', undefined);
@@ -234,8 +238,9 @@ describe('the three stored states, and a later version', () => {
       keys: { 'open:tools/json': { key: 'u', code: 'KeyU', mod: true, shift: true }, find: null },
     };
     expect(normalizeShortcuts(v1)).toEqual({
-      version: 2,
+      version: 3,
       keys: { 'open:tools/json': { key: 'u', code: 'KeyU', mod: true, shift: true }, find: null },
+      after: {},
     });
     expect(normalizeShortcuts(undefined)).toEqual(DEFAULT_SHORTCUTS);
   });
@@ -318,7 +323,7 @@ describe('the subscription and the dispatch', () => {
     await tick();
     const chord = k('KeyJ', { mod: true, alt: true, shift: true });
     await saveShortcuts(storage.area, withKey(DEFAULT_SHORTCUTS, 'open:tools/json', chord));
-    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 2, keys: { 'open:tools/json': chord } });
+    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 3, keys: { 'open:tools/json': chord }, after: {} });
     expect(seen).toHaveLength(2);
     expect(page.bindings().get('open:tools/json')?.code).toBe('KeyJ');
     const press = () =>
@@ -363,7 +368,8 @@ describe('the subscription and the dispatch', () => {
 });
 
 describe('the commands of a section (D38)', () => {
-  const commands = ACTIONS.filter(a => a.command);
+  // The terminal's commands have rules of their own (terminal.test.ts).
+  const commands = ACTIONS.filter(a => a.command && a.scope !== 'terminal');
   const at = (mac: boolean, id: string) =>
     defaultFor(
       ACTIONS.find(a => a.id === id)!,

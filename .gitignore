@@ -24,10 +24,13 @@ packages/*/dist/
 # highlighter's module with its grammar files, from crates/review-wasm/pkg-tree-sitter)
 packages/review-wasm/pkg/
 packages/review-wasm/pkg-tree-sitter/
-# the Rust workspace (crates/): build output of crates/review-wasm/build.sh and the wasm-bindgen CLI it installs;
-# crates/target is covered by target/ above
+# the built terminal module, copied from crates/terminal-wasm/out/<core> by packages/terminal-wasm/scripts/sync.sh
+packages/terminal-wasm/pkg/
+# the Rust workspace (crates/): build output of crates/review-wasm/build.sh and crates/terminal-wasm/build.sh and the
+# wasm-bindgen CLI they install; crates/target is covered by target/ above
 crates/review-wasm/pkg/
 crates/review-wasm/pkg-tree-sitter/
+crates/terminal-wasm/out/
 crates/.tools/
 
 # The built showcase page of the style package (pnpm --filter @workspace/dna showcase)

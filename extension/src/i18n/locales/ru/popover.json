@@ -26,6 +26,26 @@
       "title": "Редактирование открытых файлов",
       "about": "Файлы, открытые с вашего компьютера, можно редактировать и сохранять здесь.",
       "sentence": "Редактирование открытых файлов входит в Pro."
+    },
+    "terminalLayoutPresets": {
+      "title": "Terminal layouts",
+      "about": "The panes of a terminal tab arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "Ready-made layouts of the terminal are part of Pro."
+    },
+    "terminalSwitchInPage": {
+      "title": "Switching the terminal on",
+      "about": "The terminal is allowed, or set to watch your sessions, from its section, without a command.",
+      "sentence": "Switching the terminal on from the page is part of Pro."
+    },
+    "terminalKeepOnClose": {
+      "title": "Keeping terminal sessions",
+      "about": "A closed pane or tab of the terminal leaves its session running, to reopen it later.",
+      "sentence": "Keeping terminal sessions when a pane closes is part of Pro."
+    },
+    "terminalRestoreAfterClose": {
+      "title": "Restoring terminal sessions",
+      "about": "Sessions a closed Chrome tab left without a view open again in the terminal.",
+      "sentence": "Bringing back the sessions of a closed tab is part of Pro."
     }
   }
 }

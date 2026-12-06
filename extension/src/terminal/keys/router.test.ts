@@ -1,0 +1,175 @@
+/**
+ * What one keydown on the terminal's page does (`routeKey`): an open menu first, then the prefix and its key, a
+ * terminal action's direct key, a key of the page around except the program's, the browser's keys, the encoder — with
+ * the registry's keys in force, as the page resolves them.
+ */
+import { afterAction, sameAfter } from './after';
+import { isProgramKey, routeKey } from './router';
+import { FIND_SHORTCUT } from '../../shared/keys';
+import { shortcutActions } from '../../shortcuts/actions';
+import { DEFAULT_SHORTCUTS, resolveBindings, withKey } from '../../shortcuts/bindings';
+import { describe, expect, it } from 'vitest';
+import type { ShortcutSettings } from '../../shortcuts/bindings';
+import type { KeyLike } from './encode';
+import type { RouteContext } from './router';
+
+const ACTIONS = shortcutActions([]);
+const terminal = (map: ReadonlyMap<string, unknown>) =>
+  new Map([...map].filter(([id]) => id.startsWith('terminal:'))) as RouteContext['direct'];
+
+/** The context the page builds from the registry: the terminal's keys in force and the page's keys (FrameKeys). */
+const contextOf = (mac: boolean, state: Partial<RouteContext> = {}, settings: ShortcutSettings = DEFAULT_SHORTCUTS) => {
+  const resolved = resolveBindings(ACTIONS, settings, mac);
+  return {
+    mac,
+    prefixPending: false,
+    menuOpen: false,
+    direct: terminal(resolved.bindings),
+    after: terminal(resolved.after),
+    pageKeys: [...resolved.bindings].filter(([id]) => !id.startsWith('terminal:')).map(([, chord]) => chord),
+    encode: { appCursor: false, kittyFlags: 0, optionAsMeta: 'left', mac, lastAltLocation: 0 },
+    ...state,
+  } satisfies RouteContext;
+};
+
+type Mods = Partial<Omit<KeyLike, 'key' | 'code'>>;
+const key = (k: string, code: string, mods: Mods = {}): KeyLike => ({
+  key: k,
+  code,
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  metaKey: false,
+  isComposing: false,
+  ...mods,
+});
+
+describe('route_order', () => {
+  const pending = { prefixPending: true };
+  const cases: Array<[string, KeyLike, RouteContext, ReturnType<typeof routeKey>]> = [
+    ['menu open + ↓', key('ArrowDown', 'ArrowDown'), contextOf(true, { menuOpen: true }), { kind: 'menu', delta: 1 }],
+    ['prefix + c', key('c', 'KeyC'), contextOf(true, pending), { kind: 'action', id: 'terminal:new-tab' }],
+    [
+      'prefix + «с» on a Russian layout',
+      key('с', 'KeyC'),
+      contextOf(false, pending),
+      { kind: 'action', id: 'terminal:new-tab' },
+    ],
+    ['prefix + Escape', key('Escape', 'Escape'), contextOf(true, pending), { kind: 'cancel' }],
+    ['prefix + q (no action)', key('q', 'KeyQ'), contextOf(true, pending), { kind: 'cancel' }],
+    [
+      'prefix twice',
+      key(' ', 'Space', { ctrlKey: true, shiftKey: true }),
+      contextOf(true, pending),
+      { kind: 'program', bytes: '\x00' },
+    ],
+    [
+      '⌥⌘T on a Mac',
+      key('†', 'KeyT', { metaKey: true, altKey: true }),
+      contextOf(true),
+      { kind: 'action', id: 'terminal:new-tab' },
+    ],
+    ['⌘K in a pane', key('k', 'KeyK', { metaKey: true }), contextOf(true), { kind: 'action', id: 'terminal:clear' }],
+    [
+      '⌘K with terminal:clear cleared',
+      key('k', 'KeyK', { metaKey: true }),
+      contextOf(true, {}, withKey(DEFAULT_SHORTCUTS, 'terminal:clear', null)),
+      { kind: 'page', chord: FIND_SHORTCUT },
+    ],
+    [
+      'Ctrl+K on Windows: the program’s',
+      key('k', 'KeyK', { ctrlKey: true }),
+      contextOf(false),
+      { kind: 'program', bytes: '\x0b' },
+    ],
+    ['⌘V', key('v', 'KeyV', { metaKey: true }), contextOf(true), { kind: 'browser' }],
+    ['Ctrl+W', key('w', 'KeyW', { ctrlKey: true }), contextOf(false), { kind: 'program', bytes: '\x17' }],
+  ];
+
+  it('has the 12 cases', () => expect(cases).toHaveLength(12));
+
+  it.each(cases)('%s', (_name, event, context, route) => {
+    expect(routeKey(event, context)).toEqual(route);
+  });
+});
+
+describe('the rest of the order', () => {
+  it('a modifier alone is nobody’s, and does not cancel the prefix', () => {
+    expect(routeKey(key('Shift', 'ShiftLeft', { shiftKey: true }), contextOf(true, { prefixPending: true }))).toEqual({
+      kind: 'browser',
+    });
+  });
+
+  it('an open menu: ↑, Enter, any other key closes it and goes nowhere else', () => {
+    const menu = contextOf(false, { menuOpen: true });
+    expect(routeKey(key('ArrowUp', 'ArrowUp'), menu)).toEqual({ kind: 'menu', delta: -1 });
+    expect(routeKey(key('Enter', 'Enter'), menu)).toEqual({ kind: 'menu', choose: true });
+    expect(routeKey(key('Escape', 'Escape'), menu)).toEqual({ kind: 'menu', close: true });
+    expect(routeKey(key('c', 'KeyC', { ctrlKey: true }), menu)).toEqual({ kind: 'menu', close: true });
+  });
+
+  it('the prefix waits: its direct key on both systems', () => {
+    expect(routeKey(key(' ', 'Space', { ctrlKey: true, shiftKey: true }), contextOf(true))).toEqual({ kind: 'prefix' });
+    expect(routeKey(key(' ', 'Space', { ctrlKey: true, shiftKey: true }), contextOf(false))).toEqual({
+      kind: 'prefix',
+    });
+  });
+
+  it('after the prefix: X is not x, & and % by their characters, Shift+arrows, Space, Alt+5 (also on a Mac, «∞»)', () => {
+    const pending = contextOf(true, { prefixPending: true });
+    const route = (event: KeyLike) => routeKey(event, pending);
+    expect(route(key('x', 'KeyX'))).toEqual({ kind: 'action', id: 'terminal:close-pane' });
+    expect(route(key('X', 'KeyX', { shiftKey: true }))).toEqual({ kind: 'action', id: 'terminal:end-pane' });
+    expect(route(key('&', 'Digit7', { shiftKey: true }))).toEqual({ kind: 'action', id: 'terminal:close-tab' });
+    // A French layout: & is on the 1 key without Shift.
+    expect(route(key('&', 'Digit1'))).toEqual({ kind: 'action', id: 'terminal:close-tab' });
+    expect(route(key('%', 'Digit5', { shiftKey: true }))).toEqual({ kind: 'action', id: 'terminal:split-right' });
+    expect(route(key('ArrowLeft', 'ArrowLeft'))).toEqual({ kind: 'action', id: 'terminal:focus-left' });
+    expect(route(key('ArrowLeft', 'ArrowLeft', { shiftKey: true }))).toEqual({
+      kind: 'action',
+      id: 'terminal:resize-left',
+    });
+    expect(route(key(' ', 'Space'))).toEqual({ kind: 'action', id: 'terminal:layout-next' });
+    expect(route(key('∞', 'Digit5', { altKey: true }))).toEqual({ kind: 'action', id: 'terminal:layout-tiled' });
+    expect(route(key('5', 'Digit5'))).toEqual({ kind: 'action', id: 'terminal:tab-5' });
+  });
+
+  it('a key of the page around goes up; the program’s keys never do', () => {
+    // ⇧⌘K is the start page's place on a Mac.
+    expect(routeKey(key('K', 'KeyK', { metaKey: true, shiftKey: true }), contextOf(true))).toMatchObject({
+      kind: 'page',
+    });
+    expect(isProgramKey(key('k', 'KeyK', { ctrlKey: true }))).toBe(true);
+    expect(isProgramKey(key('k', 'KeyK', { altKey: true }))).toBe(true);
+    expect(isProgramKey(key('K', 'KeyK', { ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(isProgramKey(key('k', 'KeyK', { metaKey: true, ctrlKey: true }))).toBe(false);
+  });
+
+  it('Ctrl+Shift+V and Shift+Insert, ⌘1 on a Mac: the browser’s', () => {
+    expect(routeKey(key('V', 'KeyV', { ctrlKey: true, shiftKey: true }), contextOf(false))).toEqual({
+      kind: 'browser',
+    });
+    expect(routeKey(key('Insert', 'Insert', { shiftKey: true }), contextOf(false))).toEqual({ kind: 'browser' });
+    expect(routeKey(key('1', 'Digit1', { metaKey: true }), contextOf(true))).toEqual({ kind: 'browser' });
+  });
+
+  it('text goes to the program; a dead key to nobody', () => {
+    expect(routeKey(key('a', 'KeyA'), contextOf(true))).toEqual({ kind: 'program', bytes: 'a' });
+    expect(routeKey(key('Dead', 'Quote'), contextOf(true))).toEqual({ kind: 'browser' });
+  });
+
+  it('a person’s own key after the prefix replaces the default; one recorded on a Russian layout matches by key', () => {
+    const own = resolveBindings(
+      ACTIONS,
+      { ...DEFAULT_SHORTCUTS, after: { 'terminal:new-tab': { key: 'т', code: 'KeyN', mod: false, shift: false } } },
+      false,
+    ).after;
+    expect(afterAction(key('т', 'KeyN'), own, false)).toBe('terminal:new-tab');
+    // The typed character first: on a US layout N is still «next tab».
+    expect(afterAction(key('n', 'KeyN'), own, false)).toBe('terminal:next-tab');
+    expect(afterAction(key('c', 'KeyC'), own, false)).toBeUndefined();
+    expect(sameAfter({ key: 'x', mod: false, shift: true }, { key: 'x', code: 'KeyX', mod: false, shift: false })).toBe(
+      false,
+    );
+  });
+});

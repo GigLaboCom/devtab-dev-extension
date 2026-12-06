@@ -44,7 +44,7 @@ export const listenShortcuts = (
   let stopped = false;
   let unwatch: (() => void) | undefined;
   const press = (chord: KeyChord, typing: boolean): boolean => {
-    const action = actionFor(chord, bindings, actions, typing);
+    const action = actionFor(chord, bindings, actions, typing, a => isAvailable(a, context));
     if (!action || !isAvailable(action, context)) return false;
     action.run(context);
     return true;

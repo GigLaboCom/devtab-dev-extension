@@ -48,6 +48,17 @@ describe.each(IMPLEMENTATIONS)('PaletteSource contract: %s', (_name, make) => {
 });
 
 describe('placesPalette', () => {
+  it('place_is_found: “shell” finds the Terminal section first; a hidden place is offered nowhere', async () => {
+    const source = placesPalette(DESTINATIONS);
+    expect(hashes(await source.offer('shell', { recent: [] }))[0]).toBe('#/terminal');
+    for (const word of ['console', 'zsh', 'powershell', 'command line'])
+      expect(hashes(await source.offer(word, { recent: [] }))[0], word).toBe('#/terminal');
+    const hidden = { recent: ['#/terminal'], hidden: ['terminal'] };
+    expect(hashes(await source.offer('shell', hidden))).not.toContain('#/terminal');
+    expect(hashes(await source.offer('', hidden))).not.toContain('#/terminal');
+    expect(hashes(await source.offer('', { recent: [] }))).toContain('#/terminal');
+  });
+
   it('before anything is typed: the places opened last, then the menu — sections, then each one’s places', async () => {
     const groups = await placesPalette(DESTINATIONS).offer('', { recent: ['#/tools/hash', '#/compare', '#/nope'] });
     expect(groups.map(g => [g.id, g.label])).toEqual([

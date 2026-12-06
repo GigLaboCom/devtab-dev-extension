@@ -63,6 +63,30 @@ keys in `.state/mock-backend/`, and Check 17 of `scripts/validate-build.sh` fail
 `scripts/validate-build.sh` needs bash 4 or newer, `jq`, `node` and `unzip`. Load the extension from `dist/` in
 `chrome://extensions` (developer mode, "Load unpacked").
 
+### The terminal module
+
+The terminal page's module (`crates/terminal-*`, built with one emulation core: Ghostty's by default, or
+`alacritty_terminal`) is not compiled by the extension's build. The CI job `.github/workflows/terminal-wasm.yml` builds
+both cores on Linux and describes them in `packages/terminal-wasm/manifest.json` (per core: the release, sizes and the
+sha256 of each file); on a push to `init` or `main` it puts them into a GitHub release named after the sources' digest.
+`pnpm build` installs the module of the manifest's default core — or of `DEVTAB_VARIANT=terminalCore:alacritty` — from
+`$TERMINAL_WASM_PKG`, `.state/terminal-wasm/<release>/<core>/` or that release, with `bash`, `curl` and `shasum` only,
+and refuses a module whose sums are not the manifest's (`packages/terminal-wasm/scripts/sync.sh`). Check 13 of
+`scripts/validate-build.sh` compares the shipped module with the manifest.
+
+After a change to `crates/terminal-*`, build and install the module yourself:
+
+```sh
+crates/terminal-wasm/build.sh alacritty     # no Zig (ghostty needs Zig 0.17.1: crates/terminal-core/ghostty-env.sh)
+DEVTAB_VARIANT=terminalCore:alacritty TERMINAL_WASM_LOCAL=1 pnpm build             # crates/terminal-wasm/out/<core>/, unchecked
+DEVTAB_VARIANT=terminalCore:alacritty TERMINAL_WASM_LOCAL=1 pnpm validate:build    # accepts it, with a warning
+```
+
+The reference is Linux: a module built on macOS or Windows may have other bytes. A pull request that changes the module
+fails the CI job until the manifest the job built (its artifact `manifest`) is in the change. The manifest in git was
+first written from builds on macOS (`node packages/terminal-wasm/scripts/manifest.mjs write`, after both cores were
+built); the first run of the CI job is expected to hand back a different one.
+
 ## Developer documents
 
 The project has four repositories: this one (`devtab-dev-extension`), `devtab-dev-docs`, the product site,

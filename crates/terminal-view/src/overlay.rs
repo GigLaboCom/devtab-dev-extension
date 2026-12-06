@@ -1,0 +1,103 @@
+//! What the module draws over the panes: the menu at the press (the palette's `tabBar` behind, `tabForeground` words,
+//! `accent` under the item the pointer or a key chose, `muted` for a disabled one) and the notice at the bottom
+//! (`tabBar`, `tabForeground`, a `border` frame). Drawn by gpui like the grid, never by the page's DOM.
+
+use gpui::{App, Bounds, SharedString, TextAlign, TextRun, Window, fill, point, px, size};
+use terminal_core::Rgb;
+
+use crate::contrast::contrast;
+use crate::fonts;
+use crate::grid::hsla;
+use crate::metrics::Metrics;
+use crate::mouse::Rect;
+use crate::notice::text_origin;
+use crate::options::ModuleOptions;
+use crate::pointer::Pointer;
+
+fn bounds(rect: Rect) -> Bounds<gpui::Pixels> {
+    Bounds::new(point(px(rect.x), px(rect.y)), size(px(rect.w), px(rect.h)))
+}
+
+/// A frame: a filled rectangle with a one-pixel border and round corners.
+fn frame(rect: Rect, background: Rgb, border: Rgb, window: &mut Window) {
+    let mut quad = fill(bounds(rect), hsla(background));
+    quad.border_widths = px(1.0).into();
+    quad.border_color = hsla(border);
+    quad.corner_radii = gpui::Corners::all(px(4.0));
+    window.paint_quad(quad);
+}
+
+fn text(words: &str, colour: Rgb, at: (f32, f32), metrics: &Metrics, window: &mut Window, cx: &mut App) {
+    let run = TextRun {
+        len: words.len(),
+        font: fonts::font(),
+        color: hsla(colour),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let line = window.text_system().shape_line(
+        SharedString::from(words.to_owned()),
+        px(metrics.font_size),
+        &[run],
+        None,
+    );
+    let _ = line.paint(
+        point(px(at.0), px(at.1)),
+        px(metrics.line),
+        TextAlign::Left,
+        None,
+        window,
+        cx,
+    );
+}
+
+/// The menu and the notice, if there are any, over `canvas`.
+pub fn paint(
+    pointer: &Pointer,
+    options: &ModuleOptions,
+    metrics: &Metrics,
+    canvas: Rect,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let palette = &options.palette;
+    if let Some((lines, outer)) = pointer.notice.layout(metrics.cell, metrics.line, canvas) {
+        frame(outer, palette.tab_bar.0, palette.border.0, window);
+        let (x, y) = text_origin(outer, metrics.cell);
+        for (index, words) in lines.iter().enumerate() {
+            let at = (x, y + index as f32 * metrics.line);
+            text(words, palette.tab_foreground.0, at, metrics, window, cx);
+        }
+    }
+    let Some(menu) = pointer.menu.as_ref() else {
+        return;
+    };
+    let (outer, items) = menu.rects(metrics.cell, metrics.line, canvas);
+    frame(outer, palette.tab_bar.0, palette.border.0, window);
+    let accent = palette.accent.0;
+    // The words on the accent: whichever of the strip's colours reads best on it.
+    let on_accent = [
+        palette.tab_foreground.0,
+        palette.tab_active_foreground.0,
+        palette.background.0,
+    ]
+    .into_iter()
+    .max_by(|a, b| contrast(*a, accent).total_cmp(&contrast(*b, accent)))
+    .unwrap_or(palette.tab_foreground.0);
+    for (index, ((item, words), rect)) in menu.items.iter().zip(&menu.labels).zip(&items).enumerate() {
+        let active = menu.active == Some(index) && item.enabled;
+        if active {
+            let mut quad = fill(bounds(*rect), hsla(accent));
+            quad.corner_radii = gpui::Corners::all(px(3.0));
+            window.paint_quad(quad);
+        }
+        let colour = match (item.enabled, active) {
+            (false, _) => palette.muted.0,
+            (true, true) => on_accent,
+            (true, false) => palette.tab_foreground.0,
+        };
+        let at = (rect.x + metrics.cell, rect.y + (rect.h - metrics.line) / 2.0);
+        text(words, colour, at, metrics, window, cx);
+    }
+}

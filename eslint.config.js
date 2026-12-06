@@ -56,6 +56,7 @@ export default config(
       'docs/**',
       'packages/review-wasm/pkg/**',
       'packages/review-wasm/pkg-tree-sitter/**',
+      'packages/terminal-wasm/pkg/**',
       // The Rust workspace: its target/, tools and the module's generated JS (crates/review-wasm/pkg).
       'crates/**',
     ],

@@ -17,6 +17,10 @@
       "title": "Projets",
       "summary": "Vos dépôts locaux : fichiers, modifications, commits et historique."
     },
+    "terminal": {
+      "title": "Terminal",
+      "summary": "Shells on this computer, in tabs and tiles."
+    },
     "history": {
       "title": "Historique",
       "summary": "Ce que vos outils ont conservé dans ce navigateur."

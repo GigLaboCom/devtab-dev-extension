@@ -45,6 +45,9 @@ export const runSettingsChecks = async ({ ctx, id, check, shoot, report, sleep }
       .first()
       .waitFor({ timeout: 15_000 });
     if (area === 'projects') await page.locator('[data-setting="companion-decides"]').waitFor({ timeout: 15_000 });
+    // Settings → Terminal: its chunk drawn, and «Access» past waiting (no companion in this step).
+    if (area === 'terminal')
+      await page.locator('[data-setting="terminal-access"]:not([aria-busy])').waitFor({ timeout: 15_000 });
     await sleep(250);
   };
   const found = (page, selector) =>
@@ -89,9 +92,9 @@ export const runSettingsChecks = async ({ ctx, id, check, shoot, report, sleep }
   }
   result.tabs = seen;
   check(
-    'settings: tabs by area — General, Start page, Appearance, Editor, Shortcuts, Projects & Companion, History & data — each by its address, chosen, its panel labelled by it, of titled blocks',
+    'settings: tabs by area — General, Start page, Appearance, Editor, Shortcuts, Projects & Companion, Terminal, History & data — each by its address, chosen, its panel labelled by it, of titled blocks',
     tabs.map(t => t.name).join() ===
-      'General,Start page,Appearance,Editor,Shortcuts,Projects & Companion,History & data' &&
+      'General,Start page,Appearance,Editor,Shortcuts,Projects & Companion,Terminal,History & data' &&
       seen.every(s => s.selected === s.name && s.labelled && s.blocks > 0),
     JSON.stringify(seen.map(s => [s.area, s.selected, s.blocks, s.height])),
   );
