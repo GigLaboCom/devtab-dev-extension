@@ -19,15 +19,27 @@
  *
  * The layout between visits (./layout/): the page holds its Chrome tab's workspace from the start; when the workspace
  * is first shown its layout comes back before the module's first events reach the sessions (they wait), and from then
- * on it is kept as it changes; the layout's lines go over the workspace (./layout/lines.tsx). Everything it touches
- * comes in `SectionDeps`, so a test gives fakes.
+ * on it is kept as it changes; the layout's lines go over the workspace (./layout/lines.tsx).
  *
  * The sessions' place (step 23, ./sessionsPlace.tsx): in place of the workspace while the terminal watches or is
  * allowed — opened by the action `terminal:sessions`, «All sessions» under the list of sessions without a view, the
  * line about the limit, or the address (`terminal/route` with `place`; a page opened on it, `#sessions`, starts its
  * workspace only once the person leaves the place, so the sessions a closed tab left show as without a view, not taken
  * back by the layout). It reads the companion's state itself while it is open; the keyboard is not the terminal's then.
+ *
+ * A program that wants attention or has finished (step 25, Pro: the edition's `terminalAttention`): what the module
+ * reads in the output becomes the panes' marks and a message in each channel that is on (./attention/attention.ts);
+ * the main page says whether the section is shown (`terminal/shown`), the page sees whether it is seen and focused,
+ * «Mute notifications» is the action `terminal:mute` and the pane's menu, and a notification's «Go to terminal» or a
+ * click on a system notification selects the pane. Everything it touches comes in `SectionDeps`, so a test gives fakes.
  */
+import { startAttention } from './attention/attention';
+import { badgeChannel } from './attention/channels/badge';
+import { chromeChannel } from './attention/channels/chrome';
+import { companionChannel } from './attention/channels/companion';
+import { soundChannel } from './attention/channels/sound';
+import { titleChannel } from './attention/channels/title';
+import { toastChannel } from './attention/channels/toast';
 import { cancelContextMenus, startTerminalClipboard } from './clipboard';
 import { dialogQuestion, guardUnload } from './closing';
 import { startKeyboard } from './keyboard';
@@ -54,8 +66,18 @@ import { useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Edition } from '../edition/edition';
 import type { ConnectionStatus } from '../projects/backend';
+import type { Toasts } from '../shared/attentionToasts';
+import type { ToastNotice } from '../shared/attentionWire';
 import type { KeyChord } from '../shared/keys';
 import type { FromTerminal, TerminalLastSeen } from '../shared/terminalProtocol';
+import type { Attention } from './attention/attention';
+import type { NotificationApi } from './attention/channels/chrome';
+import type { AudioApi } from './attention/channels/sound';
+import type { AttentionBroadcastChannel } from './attention/channels/toast';
+import type { AttentionChannels } from './attention/channels/types';
+import type { AttentionPolicy } from './attention/policy';
+import type { TerminalNoticesSeen } from './attention/seen';
+import type { AttentionSurroundings, AttentionView } from './attention/view';
 import type { TerminalBackend, TerminalBackground, TerminalSession, TerminalState } from './backend/types';
 import type { CopyRecord, TerminalClipboard } from './clipboard';
 import type { ClipboardPermission } from './clipboardPermission';
@@ -76,7 +98,7 @@ import type { SectionFollower, SectionState } from './sectionState';
 import type { PaneSessions, SessionsModule, SessionsProFeature } from './sessions';
 import type { TerminalSettings } from './settings';
 import type { SectionActions } from './standIn';
-import type { ModuleEvent, ModuleLayout, OptionsUpdate } from '@extension/terminal-wasm';
+import type { ModuleEvent, ModuleLayout, OptionsUpdate, PaneMarks } from '@extension/terminal-wasm';
 import type { ReactElement, ReactNode } from 'react';
 
 /** A line of the page over the workspace stays this long (as the module's NOTICE_MS). */
@@ -98,6 +120,8 @@ export interface SectionModule extends SessionsModule, LinksModule {
   setOptions(update: OptionsUpdate): void;
   layoutLoad(layout: ModuleLayout): { panes: number[] };
   layoutDump(): ModuleLayout;
+  /** Step 25: the marks a pane shows (attention, the program's state, its progress, a line, muted). */
+  paneMarks(pane: number, marks: PaneMarks | null): void;
 }
 
 /** The layout between visits: where it is kept, which workspaces open pages hold, what comes back (./layout/). */
@@ -110,8 +134,37 @@ export interface SectionLayout {
 /** What the terminal takes of the edition in force (read at each use). */
 export type TerminalEdition = Pick<
   Edition,
-  'terminalLayoutPresets' | 'terminalKeepOnClose' | 'terminalRestoreAfterClose'
+  'terminalLayoutPresets' | 'terminalKeepOnClose' | 'terminalRestoreAfterClose' | 'terminalAttention'
 >;
+
+/**
+ * What the terminal's attention takes of the page's browser (step 25): the seams `AttentionView` and `AttentionPolicy`
+ * from the composition root, and each channel's API — a test gives fakes, and leaves out what it does not count.
+ */
+export interface AttentionEnvironment {
+  view: AttentionView;
+  policy: AttentionPolicy;
+  /** Web Notifications (`Notification`). */
+  notifications?: NotificationApi;
+  /** Web Audio (`AudioContext`). */
+  audio?: AudioApi;
+  /** The BroadcastChannel `devtab-terminal-attention`. */
+  broadcast?: () => AttentionBroadcastChannel;
+  /** The port to the service worker (the toolbar button's count). */
+  runtime?: Pick<typeof chrome.runtime, 'connect'>;
+  /** This page's Chrome tab (`chrome.tabs.getCurrent()`; an iframe's is its tab's). */
+  currentTab?: () => Promise<{ tabId: number; windowId: number } | null>;
+  /** Brings a Chrome tab to the front (`tabs.update`, `windows.update`). */
+  front?: (tabId: number, windowId: number) => Promise<void>;
+  /** Keeps what the page learned of the companion's notifications and the shells' marks (`terminalNoticesSeen`). */
+  keepSeen?: (change: Partial<TerminalNoticesSeen>) => void;
+  /** The page's own notifications over it (made at the first); `go` is a notification's «Go to terminal». */
+  toasts?: (go: (notice: ToastNotice) => void) => Toasts;
+  /** This page's id among the terminal pages (its notifications' ids). */
+  page?: string;
+  /** The wall clock. */
+  clock?: () => number;
+}
 
 /** The terminal settings, followed (./settings.ts). */
 export interface SettingsSource {
@@ -184,6 +237,8 @@ export interface SectionDeps {
   links?: SectionLinks;
   /** The page was opened on the sessions' place (its address, `#sessions`): it starts there. */
   initialPlace?: 'sessions';
+  /** Step 25: what the terminal's attention takes of the browser; none — the page tells nothing (only step 11's marks). */
+  attention?: AttentionEnvironment;
 }
 
 export interface TerminalSection {
@@ -230,9 +285,10 @@ interface PlaceActions {
 
 const NEVER_TOLD: ToldLifetime = { current: () => true, subscribe: () => () => undefined, dismiss: () => undefined };
 
-const PRO_LINES: Readonly<Record<SessionsProFeature, ReactNode>> = {
+const PRO_LINES: Readonly<Record<SessionsProFeature | 'terminalAttention', ReactNode>> = {
   terminalKeepOnClose: <ProNotice feature="terminalKeepOnClose" place="terminal" />,
   terminalRestoreAfterClose: <ProNotice feature="terminalRestoreAfterClose" place="terminal" />,
+  terminalAttention: <ProNotice feature="terminalAttention" place="terminal" />,
 };
 
 interface Store<T> {
@@ -402,6 +458,18 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
   const wallClock = deps.clock ?? (() => Date.now());
   let disposed = false;
   const undo: Array<() => void> = [];
+  // ---- Step 25: the terminal's attention ----
+  let attention: Attention | null = null;
+  /** The section is shown in its Chrome tab (the main page's `terminal/shown`; a page opened by its address: always). */
+  let sectionShown = true;
+  /** This page's Chrome tab, once known. */
+  let chromeTab: { tabId: number; windowId: number } | null = null;
+  /** What the page last told of the companion's `terminal.notify` (`terminalNoticesSeen.offer`). */
+  let noticesOffer: TerminalNoticesSeen['offer'] | null = null;
+  deps.attention
+    ?.currentTab?.()
+    .then(tab => (chromeTab = tab))
+    .catch(error => warn("read the page's Chrome tab", error));
   // The right button is the terminal's menu (D65): the browser's own never opens on the page but in a field.
   undo.push(cancelContextMenus(deps.win));
 
@@ -562,7 +630,11 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
             case 'copy':
               clipboard?.copy();
               return;
-            // Renaming a tab, muting a pane and the palette come with their steps.
+            case 'mute':
+              if (!deps.edition.current().terminalAttention) notice(PRO_LINES.terminalAttention);
+              else attention?.toggleMute();
+              return;
+            // Renaming a tab and the palette come with their steps.
             default:
               warn(`the terminal action ${id}`, new Error(`${operation.kind}: not built yet`));
           }
@@ -570,6 +642,138 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       },
       deps.edition.current(),
     );
+  };
+
+  // ---- Step 25: the terminal's attention ----------------------------------------------------------------------------
+  /** Where the page is: the section shown, the page seen, the top window focused. */
+  const surroundings = (): AttentionSurroundings => {
+    const doc = deps.win.document;
+    let focused: boolean;
+    try {
+      focused = (deps.win.top ?? deps.win).document.hasFocus();
+    } catch {
+      focused = doc.hasFocus();
+    }
+    return { shown: sectionShown, visible: doc.visibilityState === 'visible', focused };
+  };
+
+  /** What the page last told of the companion's `terminal.notify`, kept for Settings when it changes. */
+  const tellNoticesOffer = (): void => {
+    const keep = deps.attention?.keepSeen;
+    if (!keep) return;
+    const offer = deps.backend.offer();
+    const next = offer === 'none' ? 'none' : deps.backend.notifyOffered() ? 'offered' : 'old-companion';
+    if (next === noticesOffer) return;
+    noticesOffer = next;
+    keep({ offer: next });
+  };
+
+  const startPageAttention = (loaded: SectionModule, env: AttentionEnvironment): Attention => {
+    const page = env.page ?? Math.random().toString(36).slice(2, 12);
+    let reveal: (pane: number) => void = () => undefined;
+    const companion = companionChannel({
+      backend: { offered: () => deps.backend.notifyOffered(), notify: params => deps.backend.notify(params) },
+      position: () => positionOf(),
+      show: () => settings.current().attention.text,
+      keep: change => env.keepSeen?.(change),
+      warn,
+    });
+    const channels: AttentionChannels = {
+      title: titleChannel(deps.post),
+      ...(env.runtime && { badge: badgeChannel(env.runtime, warn) }),
+      ...(env.broadcast &&
+        env.toasts && {
+          toast: toastChannel({
+            here: () => {
+              const around = surroundings();
+              return around.shown && around.visible && around.focused;
+            },
+            toasts: env.toasts,
+            channel: env.broadcast(),
+            page,
+            tab: () => chromeTab,
+            reveal: pane => reveal(pane),
+          }),
+        }),
+      chrome: chromeChannel(env.notifications, pane => reveal(pane), warn),
+      companion,
+      sound: soundChannel(env.audio, () => settings.current().attention.sound, warn),
+    };
+    const made = startAttention({
+      module: loaded,
+      pro: () => deps.edition.current().terminalAttention,
+      settings: () => settings.current().attention,
+      view: env.view,
+      policy: env.policy,
+      channels,
+      around: surroundings,
+      paneInfo: pane => {
+        const binding = sessions?.binding(pane) ?? null;
+        let manual: string | null = null;
+        try {
+          manual = loaded.state().tabs.find(tab => tab.panes.includes(pane))?.manualTitle ?? null;
+        } catch (error) {
+          warn('read the workspace', error);
+        }
+        // The tab's manual name, else the session's; never the program's own title (OSC 0/2).
+        return { session: binding?.session ?? null, program: manual ?? binding?.title ?? '' };
+      },
+      front: () => {
+        if (chromeTab && env.front)
+          env.front(chromeTab.tabId, chromeTab.windowId).catch(error => warn('bring the terminal to the front', error));
+        deps.post({ type: 'terminal/navigate', hash: '#/terminal' });
+      },
+      notice,
+      proNotice: () => notice(PRO_LINES.terminalAttention),
+      mutedWords: { muted: () => TERMINAL_TEXT.attention.muted, unmuted: () => TERMINAL_TEXT.attention.unmuted },
+      mutedChanged: () => memory?.changed(),
+      clock: env.clock ?? (() => Date.now()),
+      warn,
+    });
+    reveal = pane => made.reveal(pane);
+    undo.push(
+      deps.backend.onReveal(({ notice: id }) => {
+        const pane = companion.paneOf(id);
+        if (pane !== null) made.reveal(pane);
+      }),
+    );
+    // The settings and the edition (followed through its `terminalSwitchInPage` source) change the marks and counts.
+    undo.push(settings.subscribe(() => made.refresh()));
+    undo.push(deps.switchInPage.subscribe(() => made.refresh()));
+    return made;
+  };
+
+  /** The page seen or hidden, the window's focus, and the person's first key or click (the sound wakes). */
+  const watchSurroundings = (): void => {
+    const changed = (): void => attention?.surroundingsChanged();
+    const gesture = (): void => attention?.gesture();
+    const doc = deps.win.document;
+    let top: Window | null = null;
+    try {
+      top = deps.win.top && deps.win.top !== deps.win ? deps.win.top : null;
+      top?.addEventListener('focus', changed);
+      top?.addEventListener('blur', changed);
+    } catch {
+      top = null;
+    }
+    doc.addEventListener('visibilitychange', changed);
+    deps.win.addEventListener('focus', changed);
+    deps.win.addEventListener('blur', changed);
+    deps.win.addEventListener('keydown', gesture, true);
+    deps.win.addEventListener('pointerdown', gesture, true);
+    undo.push(() => {
+      try {
+        top?.removeEventListener('focus', changed);
+        top?.removeEventListener('blur', changed);
+      } catch {
+        // the top window went
+      }
+      doc.removeEventListener('visibilitychange', changed);
+      deps.win.removeEventListener('focus', changed);
+      deps.win.removeEventListener('blur', changed);
+      deps.win.removeEventListener('keydown', gesture, true);
+      deps.win.removeEventListener('pointerdown', gesture, true);
+    });
   };
 
   const startWorkspace = (loaded: SectionModule): void => {
@@ -604,6 +808,11 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
           </span>,
         ),
       choose: pane => view.set({ choosing: [...view.current().choosing, pane] }),
+      // Step 25: the companion marks the shells it starts when the person chose it (Pro).
+      shellMarks: () =>
+        deps.edition.current().terminalAttention && settings.current().attention.shellMarks === 'companion',
+      marked: shell => deps.attention?.keepSeen?.({ shell }),
+      hidden: () => deps.win.document.visibilityState === 'hidden',
       changed: follow,
       now: deps.now ?? (() => deps.win.performance.now()),
       schedule: deps.schedule ?? channelTask(),
@@ -625,6 +834,8 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       endedKey: (pane, key) => sessions?.endedKey(pane, key) ?? false,
       warn,
     });
+    if (deps.attention) watchSurroundings();
+    attention = deps.attention ? startPageAttention(loaded, deps.attention) : null;
     if (deps.layout && workspace)
       memory = startLayoutMemory({
         module: loaded,
@@ -638,6 +849,12 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
         clock: deps.clock ?? (() => Date.now()),
         timers,
         warn,
+        ...(attention && {
+          muted: {
+            of: (pane: number) => attention?.muted(pane) ?? false,
+            restore: (panes: readonly number[]) => attention?.restoreMuted(panes),
+          },
+        }),
       });
     // The page goes: a change still waiting for its pause is written now.
     const onPageHide = (): void => memory?.flush();
@@ -812,6 +1029,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       view.set({ choosing: [] });
       if (state.kind === 'allow') for (const pane of waiting) sessions?.adopt(pane);
     }
+    tellNoticesOffer();
     const seen = lastSeenOf(state, deps.backend.offer());
     const said = JSON.stringify(seen);
     if (seen && said !== lastSeen) {
@@ -982,6 +1200,10 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
         return;
       case 'terminal/command':
         runAction(data.id);
+        return;
+      case 'terminal/shown':
+        sectionShown = data.shown;
+        attention?.surroundingsChanged();
     }
   };
   // Before the module's own handlers: a key of the main page goes up, not into the terminal. While the workspace
@@ -1024,6 +1246,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     memory?.onModuleEvent(event);
     clipboard?.onModuleEvent(event);
     links?.onModuleEvent(event);
+    attention?.onModuleEvent(event);
     if (event.name === 'pane-closed') {
       const { pane } = event.detail;
       if (view.current().choosing.includes(pane))
@@ -1046,6 +1269,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       memory?.dispose();
       releaseWorkspace?.();
       clipboard?.dispose();
+      attention?.dispose();
       sessions?.dispose();
       if (lineTimer !== null) timers.clearTimeout(lineTimer);
       if (noticeTimer !== null) timers.clearTimeout(noticeTimer);

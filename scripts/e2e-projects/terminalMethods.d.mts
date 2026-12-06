@@ -9,6 +9,8 @@ export declare const LOST_AFTER_DEFAULT_MS: number;
 export declare const LOST_MIN_AWAKE_MS: number;
 export declare const LEASE_INTERVAL_MS: number;
 export declare const LEASE_GRACE_MS: number;
+/** Step 25: what `signal <name>` writes. */
+export declare const SIGNALS: Record<string, string>;
 
 /** What a method's handler is given: how it sends a stream's frames, and what it does on a cancel and after its answer. */
 export interface HandlerContext {
@@ -41,6 +43,8 @@ export interface ScriptedTerminal {
   lostAfterMs(): number | null;
   /** The person sets the time limit (`devtab terminal lost-after`). */
   setLostAfter(word: string): void;
+  /** Step 25: the person clicked the notification `notice`; false when there is none such. */
+  reveal(notice: string): boolean;
 }
 
 export declare const terminalMethods: (options: {
@@ -68,4 +72,8 @@ export declare const terminalMethods: (options: {
   lostAfterMs?: number | null;
   /** The lease's clock (the real one by default). */
   leaseNow?: () => number;
+  /** Step 25: what `terminal.notify` says of the menu bar program. */
+  notify?: { menuBar: boolean };
+  /** Step 25: the event `terminal.reveal` to send. */
+  revealed?: (reveal: { session: string; notice: string }) => void;
 }) => ScriptedTerminal;

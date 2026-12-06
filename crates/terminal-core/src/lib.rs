@@ -2,7 +2,9 @@
 //! a grid of cells, a cursor and modes, and owes the program answers to its queries. Two cores implement the seam —
 //! Ghostty's libghostty-vt (`GhosttyCore`, feature `ghostty`, the default: the owner's decision, D79 «О ядрах») and
 //! `alacritty_terminal` (`AlacrittyCore`, feature `alacritty`) — and a module is built with exactly one of them
-//! (`new_core`). `HostReplies` wraps either and answers what the product answers itself (XTVERSION, XTGETTCAP).
+//! (`new_core`). `HostReplies` wraps either and answers what the product answers itself (XTVERSION, XTGETTCAP, the
+//! query of OSC 7501). `SignalReader` reads, beside either core, what a program tells the terminal besides drawing:
+//! notifications, the shell's marks, progress and a program's state.
 //!
 //! The seam is the one probe 7 proved with both cores (docs: spikes/terminal-core, probes 6, 7, 9): colours come out
 //! resolved, reading takes `&mut self` (Ghostty brings its render state up to date first), changed rows have no
@@ -24,6 +26,7 @@ mod core_ghostty;
 mod history;
 mod host_replies;
 mod palette;
+mod signals;
 
 #[cfg(feature = "alacritty")]
 pub use core_alacritty::AlacrittyCore;
@@ -33,8 +36,12 @@ pub use history::{
     HISTORY_CELL_BYTES, HISTORY_CELL_BYTES_ALACRITTY, SCROLLBACK_MAX_LINES, SCROLLBACK_MIN_LINES, history_cell_bytes,
     history_lines,
 };
-pub use host_replies::{HostReplies, PRODUCT_IDENTITY};
+pub use host_replies::{HostReplies, OSC7501_ANSWER, PRODUCT_IDENTITY};
 pub use palette::CorePalette;
+pub use signals::{
+    NOTICE_BODY_MAX_CHARS, NOTICE_TITLE_MAX_CHARS, NotifySource, OscSignals, PaneSignal, ProgressState,
+    SIGNAL_TEXT_MAX_BYTES, SignalNeed, SignalReader, SignalWhen, StatusState, clean, cut,
+};
 
 /// A synchronized update (mode 2026) a program left open is ended by the host after this long (probe 1). Neither core
 /// keeps a clock in a wasm module: `tick` and `feed` carry the host's.

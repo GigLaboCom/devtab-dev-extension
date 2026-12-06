@@ -30,10 +30,23 @@
  *                    new Chrome tab by default, the system's browser through the companion, a Chrome tab when it cannot
  *   PathOpenPlacement  where a file opened from a path goes (./links.ts): `newTabPlacement` — a new Chrome tab on the
  *                    app's `#/projects/open/<token>`
+ *   NotificationPermission  the state of the permission for Web Notifications (the channel «System notifications
+ *                    from Chrome», step 25), the question and the way back after a «No»
+ *                    (./attention/notificationPermission.ts): `navigator.permissions`, `Notification.requestPermission()`
+ *                    inside the gesture, Chrome's site settings
+ *   AttentionView    what «in view» means for a pane (./attention/view.ts): `shownVisibleFocused` — the section shown,
+ *                    the page seen, the window focused, the pane's tab selected
+ *   AttentionPolicy  when a program's signal is told (./attention/policy.ts): `toldWhenAway` — step 25's table
+ *   TerminalKeepAlive whether the main page keeps the section mounted behind another one (./attention/keepAlive.ts):
+ *                    `whileNotifying` — with Pro and a channel outside the terminal's tab on
  *
  * `offered` is whether this build offers the terminal at all: whether it is paid or free is the owner's question, and
  * this is its one condition — every edition until he decides.
  */
+import { whileNotifying } from './attention/keepAlive';
+import { chromeNotificationPermission } from './attention/notificationPermission';
+import { toldWhenAway } from './attention/policy';
+import { shownVisibleFocused } from './attention/view';
 import { companionTerminal } from './backend/companion';
 import { chromeClipboardPermission } from './clipboardPermission';
 import { navigatorClipboardReader } from './clipboardReader';
@@ -43,6 +56,10 @@ import { chromeStorageLayouts } from './layout/store';
 import { modifierGesture, newTabPlacement, settingAddressOpener } from './links';
 import { closeOnCleanExit, settingWithPro } from './policies';
 import type { CompanionConnection } from '../projects/connection';
+import type { TerminalKeepAlive } from './attention/keepAlive';
+import type { NotificationPermission } from './attention/notificationPermission';
+import type { AttentionPolicy } from './attention/policy';
+import type { AttentionView } from './attention/view';
 import type { TerminalBackend } from './backend/types';
 import type { ClipboardPermission } from './clipboardPermission';
 import type { ClipboardReader } from './clipboardReader';
@@ -70,6 +87,11 @@ export interface TerminalBehaviors {
   linkGesture: (mac: boolean) => LinkGesture;
   addressOpener: AddressOpenerFactory;
   pathOpenPlacement: PathOpenPlacementFactory;
+  // Step 25: a program's call for attention.
+  notificationPermission: NotificationPermission;
+  attentionView: AttentionView;
+  attentionPolicy: AttentionPolicy;
+  keepAlive: TerminalKeepAlive;
 }
 
 export const terminalBehaviors: TerminalBehaviors = {
@@ -86,4 +108,8 @@ export const terminalBehaviors: TerminalBehaviors = {
   linkGesture: modifierGesture,
   addressOpener: settingAddressOpener,
   pathOpenPlacement: newTabPlacement,
+  notificationPermission: chromeNotificationPermission,
+  attentionView: shownVisibleFocused,
+  attentionPolicy: toldWhenAway,
+  keepAlive: whileNotifying,
 };

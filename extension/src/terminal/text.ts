@@ -6,8 +6,9 @@
  * of the layout between visits), the clipboard (group `clipboard`: the lines when a paste is blocked, a copy fails,
  * nothing is selected over a program with the mouse), the links of the output (group `links`: what is not opened and
  * why, the names of the system's file manager), the sessions' place (group `sessionsPlace`, step 23: every session the
- * companion has, how long one without a view lives) — and the words the module draws (the group `module`, handed to it
- * as `ModuleTexts`; `menuShowInFileManager` with this system's file manager in it).
+ * companion has, how long one without a view lives), a program that wants attention or has finished (group
+ * `attention`: the pane's line, the notifications, the system's words, step 25) — and the words the module draws (the
+ * group `module`, handed to it as `ModuleTexts`; `menuShowInFileManager` with this system's file manager in it).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
  * message whose `{command}` is drawn as code is read whole (its place kept; the page puts the command in it); the
@@ -27,6 +28,27 @@ const whole = (m: Message): string => m();
 export const TERMINAL_TEXT = textOf(
   area,
   {
+    // Step 25: what the page says of a program that wants attention or has finished. `{code}` is passed as text (an
+    // exit code takes no separator).
+    attention: {
+      waiting: (m: Message, program: string) => m({ program }),
+      waitingPermission: (m: Message, program: string) => m({ program }),
+      waitingQuestion: (m: Message, program: string) => m({ program }),
+      waitingAuth: (m: Message, program: string) => m({ program }),
+      finished: (m: Message, seconds: number) => m({ seconds }),
+      failed: (m: Message, code: number, seconds: number) => m({ code: String(code), seconds }),
+      failedUnknown: (m: Message, code: number) => m({ code: String(code) }),
+      message: (m: Message, program: string) => m({ program }),
+      systemWaiting: (m: Message, tab: string) => m({ tab }),
+      systemWaitingPermission: (m: Message, tab: string) => m({ tab }),
+      systemWaitingQuestion: (m: Message, tab: string) => m({ tab }),
+      systemWaitingAuth: (m: Message, tab: string) => m({ tab }),
+      systemFinished: (m: Message, tab: string, seconds: number) => m({ tab, seconds }),
+      systemFinishedUnknown: (m: Message, tab: string) => m({ tab }),
+      systemFailed: (m: Message, tab: string, code: number) => m({ tab, code: String(code) }),
+      systemMessage: (m: Message, tab: string) => m({ tab }),
+      more: (m: Message, n: number) => m({ n }),
+    },
     clipboard: {
       // `{keys}`: the paste keys of this system (`pasteKeys`, never translated).
       pasteBlocked: (m: Message, keys: string) => m({ keys }),

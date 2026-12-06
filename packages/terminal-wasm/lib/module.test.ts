@@ -45,6 +45,8 @@ const fakeGlue = () => {
     set_links: record('set_links', undefined),
     link_modifier: record('link_modifier', undefined),
     pane_link_resolved: record('pane_link_resolved', undefined),
+    pane_replay: record('pane_replay', undefined),
+    pane_marks: record('pane_marks', undefined),
   };
   return { glue, calls, emit: (name: string, detail: string) => onEvent?.(name, detail) };
 };
@@ -126,6 +128,31 @@ describe('the terminal module behind its typed face', () => {
     expect(events).toEqual([
       { name: 'link-probe', detail: { pane: 1, request: 3, text: 'src/a.rs:12' } },
       { name: 'link-open', detail: { pane: 1, kind: 'address', target: 'https://e.com', action: 'open' } },
+    ]);
+  });
+
+  it('marks a replay and gives the marks as JSON, null as none', () => {
+    const { glue, calls } = fakeGlue();
+    const module = createTerminalModule(glue);
+    module.paneReplay(1, true);
+    module.paneMarks(1, { attention: 'failed', status: null, progress: null, line: 'Command failed', muted: false });
+    module.paneMarks(1, null);
+    module.paneReplay(1, false);
+    expect(calls).toEqual([
+      ['pane_replay', 1, true],
+      ['pane_marks', 1, '{"attention":"failed","status":null,"progress":null,"line":"Command failed","muted":false}'],
+      ['pane_marks', 1, null],
+      ['pane_replay', 1, false],
+    ]);
+  });
+
+  it('hands a signal over parsed', () => {
+    const { glue, emit } = fakeGlue();
+    const events: ModuleEvent[] = [];
+    createTerminalModule(glue).start(OPTIONS, event => events.push(event));
+    emit('pane-signal', '{"pane":2,"tab":1,"signal":{"kind":"finished","seconds":null,"code":0}}');
+    expect(events).toEqual([
+      { name: 'pane-signal', detail: { pane: 2, tab: 1, signal: { kind: 'finished', seconds: null, code: 0 } } },
     ]);
   });
 

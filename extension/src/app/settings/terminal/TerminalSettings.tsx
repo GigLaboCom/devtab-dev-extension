@@ -24,11 +24,15 @@
  *             edition, the companion's time limit for sessions without a view (step 23: changed here with
  *             `terminalSwitchInPage`, else shown with its `devtab terminal lost-after` command and the quiet line; the
  *             way to the sessions' place), the question before a running program's session ends
+ *   Notifications  (step 25, ./AttentionSettings.tsx) what tells the person that a program wants attention or has
+ *             finished — each channel a setting, Chrome's permission asked inside the click —, and the shell's marks;
+ *             the edition's (`terminalAttention`): without it every entry is inactive with one quiet line
  *
  * Every change is written to `terminalSettings` (src/terminal/settings.ts) at once; every terminal page follows the
  * key and applies it without a reload. Nothing is read from the clipboard here: the question is a read Chrome turns
  * into its prompt, dropped unread (src/terminal/clipboardPermission.ts).
  */
+import { AttentionSettings } from './AttentionSettings';
 import { companionTerminalLink } from './link';
 import { richText } from '../../start/richText';
 import { settingsHash } from '../catalog';
@@ -56,6 +60,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SettingsBlockId } from '../catalog';
 import type { TerminalEdition, TerminalLink } from './link';
 import type { KeyChord } from '@src/shared/keys';
+import type { NotificationPermission } from '@src/terminal/attention/notificationPermission';
 import type { LostAfter, TerminalBackend, TerminalPosition, TerminalPositionSet } from '@src/terminal/backend/types';
 import type { ClipboardPermission, ReadPermission } from '@src/terminal/clipboardPermission';
 import type { SectionState } from '@src/terminal/sectionState';
@@ -83,6 +88,8 @@ export interface TerminalSettingsProps {
   permission?: ClipboardPermission;
   /** The desktop system, for the file manager's name (step 21); default: this browser's. */
   system?: DesktopSystem;
+  /** The permission for Web Notifications (tests give a fake); default: the composition root's (step 25). */
+  notificationPermission?: NotificationPermission;
 }
 
 type Change = Partial<Omit<Settings, 'version'>>;
@@ -953,6 +960,7 @@ const BLOCKS: Record<TerminalBlockId, (props: BlockProps) => ReactElement> = {
   'terminal-keys': KeysBlock,
   'terminal-display': DisplayBlock,
   'terminal-tabs': TabsBlock,
+  'terminal-attention': AttentionSettings,
 };
 
 /** The stored settings, followed (null until read), and how a change is written. */

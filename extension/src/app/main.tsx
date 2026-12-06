@@ -115,6 +115,11 @@ startLanguage(languageDeps)
         globalThis.performance?.mark?.('diagnostics');
         m.installChromeDiagnostics('page', window, window);
       });
+    // A terminal's notification over the page (step 25): the page seen and focused draws what a terminal page whose
+    // tab is not seen says on the BroadcastChannel; the drawer loads at the first one.
+    void afterContentfulPaint()
+      .then(() => import('@src/shared/attentionToastsPage'))
+      .then(m => m.listenOnPage());
     // The tab tells the service worker where it is (D63: a file or a scratch from the companion opens in the tab used
     // last): a chunk of its own after the first content too; not a page drawn in Chrome's options dialog, no tab.
     if (!isBare(window.location.search))

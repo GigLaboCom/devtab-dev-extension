@@ -6,6 +6,10 @@
  * Each attachment gives back what was fed as credit (`terminal.ack`): at once when `ACK_MIN_BYTES` wait, else
  * `ACK_MAX_DELAY_MS` after the first byte not yet acknowledged; one acknowledgement in flight per attachment. While a
  * synchronized update stays open the module gets the page's clock every `SYNC_TICK_MS` until it is closed.
+ * Step 25: the bytes a stream starts with that the session had already written (its replay, up to the start frame's
+ * `end`) are fed with the pane's `pane_replay` on, so the program's old notifications wake no one; off once fed.
+ * While the page is hidden (`hidden`: its Chrome tab is not seen, where Chrome calls a timer once a minute) no timer
+ * waits: the credit goes back at `ACK_MIN_BYTES` and at the end of each task of the pump.
  *
  * The clock, the task and the timers come in `PumpDeps`, so a test counts tasks and moves a fake clock.
  */
@@ -25,6 +29,8 @@ export interface PumpModule {
   paneReset(pane: number): void;
   paneTakeReplies(pane: number): Uint8Array;
   tick(now: number): boolean;
+  /** Step 25: what is fed is a replay of what the session wrote before (its signals are not told). */
+  paneReplay?(pane: number, replay: boolean): void;
 }
 
 export interface Timers {
@@ -43,11 +49,13 @@ export interface PumpDeps {
   schedule(task: () => void): void;
   timers: Timers;
   warn?: (what: string, error: unknown) => void;
+  /** Step 25: the page is hidden — no acknowledgement waits for a timer. */
+  hidden?(): boolean;
 }
 
 export interface Pump {
-  /** The pane now shows the attachment's output, fed up to `fed`. */
-  bind(pane: number, attachment: string, fed: number): void;
+  /** The pane now shows the attachment's output, fed up to `fed`; up to `replayTo` it is the session's replay. */
+  bind(pane: number, attachment: string, fed: number, replayTo?: number): void;
   /** A piece of the attachment's output, as it came. */
   output(attachment: string, bytes: Uint8Array): void;
   /** The attachment's output goes on from `to` (what lay between was not kept): the pane starts afresh there. */
@@ -69,6 +77,8 @@ type Piece =
 interface Stream {
   pane: number;
   fed: number;
+  /** Fed with the pane's replay on until here; null: not a replay (any more). */
+  replayTo: number | null;
   unacked: number;
   acking: boolean;
   timer: unknown;
@@ -98,6 +108,20 @@ export const createPump = (deps: PumpDeps): Pump => {
   let ticking: unknown = null;
   let disposed = false;
 
+  const replay = (stream: Stream, on: boolean): void => {
+    try {
+      module.paneReplay?.(stream.pane, on);
+    } catch (error) {
+      warn('mark the replay', error);
+    }
+  };
+  /** The replay is over once the stream was fed up to its end. */
+  const replayDone = (stream: Stream): void => {
+    if (stream.replayTo === null || stream.fed < stream.replayTo) return;
+    stream.replayTo = null;
+    replay(stream, false);
+  };
+
   const sendAck = (id: string, stream: Stream): void => {
     if (stream.timer !== null) {
       timers.clearTimeout(stream.timer);
@@ -112,14 +136,18 @@ export const createPump = (deps: PumpDeps): Pump => {
       .catch(error => warn('acknowledge the output', error))
       .finally(() => {
         stream.acking = false;
-        if (streams.get(id) === stream) ackLater(id, stream);
+        if (streams.get(id) !== stream) return;
+        // Hidden, the end of this task is the time: what came meanwhile goes back now.
+        if (deps.hidden?.()) sendAck(id, stream);
+        else ackLater(id, stream);
       });
   };
 
   const ackLater = (id: string, stream: Stream): void => {
     if (stream.acking || stream.unacked === 0) return;
     if (stream.unacked >= ACK_MIN_BYTES) sendAck(id, stream);
-    else if (stream.timer === null) stream.timer = timers.setTimeout(() => sendAck(id, stream), ACK_MAX_DELAY_MS);
+    else if (stream.timer === null && !deps.hidden?.())
+      stream.timer = timers.setTimeout(() => sendAck(id, stream), ACK_MAX_DELAY_MS);
   };
 
   const tickLater = (): void => {
@@ -144,10 +172,12 @@ export const createPump = (deps: PumpDeps): Pump => {
     if ('skipTo' in piece) {
       module.paneReset(stream.pane);
       stream.fed = piece.skipTo;
+      replayDone(stream);
       return;
     }
     const open = module.paneFeed(stream.pane, piece.bytes, deps.now());
     stream.fed += piece.bytes.length;
+    replayDone(stream);
     stream.unacked += piece.bytes.length;
     const replies = module.paneTakeReplies(stream.pane);
     if (replies.length > 0) deps.replies(stream.pane, replies);
@@ -166,6 +196,8 @@ export const createPump = (deps: PumpDeps): Pump => {
         warn('feed a pane', error);
       }
     }
+    // Hidden: what was fed in this task goes back at its end, not after a timer.
+    if (deps.hidden?.()) for (const [id, stream] of streams) sendAck(id, stream);
     if (queue.length > 0) deps.schedule(run);
     else pumping = false;
   };
@@ -183,12 +215,23 @@ export const createPump = (deps: PumpDeps): Pump => {
     const stream = streams.get(attachment);
     if (!stream) return;
     if (stream.timer !== null) timers.clearTimeout(stream.timer);
+    if (stream.replayTo !== null) replay(stream, false);
     streams.delete(attachment);
   };
 
   return {
-    bind(pane, attachment, fed) {
-      streams.set(attachment, { pane, fed, unacked: 0, acking: false, timer: null });
+    bind(pane, attachment, fed, replayTo) {
+      const replaying = replayTo !== undefined && replayTo > fed;
+      const stream: Stream = {
+        pane,
+        fed,
+        replayTo: replaying ? replayTo : null,
+        unacked: 0,
+        acking: false,
+        timer: null,
+      };
+      streams.set(attachment, stream);
+      if (replaying) replay(stream, true);
     },
     output: (attachment, bytes) => push({ attachment, bytes }),
     skip: (attachment, to) => push({ attachment, skipTo: to }),

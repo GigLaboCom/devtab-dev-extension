@@ -24,7 +24,9 @@ import type {
   TerminalPathAnswer,
   TerminalPathOpened,
   TerminalPosition,
+  TerminalNotified,
   TerminalPositionSet,
+  TerminalReveal,
   TerminalState,
 } from './types';
 
@@ -37,6 +39,8 @@ export interface FakeTerminalOptions {
   limits?: Partial<TerminalLimits>;
   /** What the terminal can do; `full` by default. `none` refuses every call `not-running`, `old-companion` `unknown-method`. */
   offer?: TerminalOffer;
+  /** Step 25: what `terminal.notify` says of the menu bar program (running by default); false: no such method. */
+  notify?: { menuBar: boolean } | false;
   now?: () => number;
   /** Step 21: the paths of the output that are there (the scripted companion's `paths`); none by default. */
   paths?: Record<
@@ -85,6 +89,8 @@ export interface FakeTerminal extends TerminalBackend {
    * and every call fails `not-running` until `setStatus` says the connection is back. The sessions go on running.
    */
   cut(): void;
+  /** Step 25: the person clicks the notification `notice` (`terminal.reveal`); false when there is none such. */
+  reveal(notice: string): boolean;
 }
 
 /** The contract's name of each limit (`welcome.limits`). */
@@ -105,6 +111,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
   const calls: { method: string; params: unknown }[] = [];
   const changeListeners = new Set<(change: TerminalChange) => void>();
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
+  const revealListeners = new Set<(reveal: TerminalReveal) => void>();
   let offer: TerminalOffer = options.offer ?? 'full';
   let lastTold: string | null = null;
   let attachments = 0;
@@ -129,6 +136,11 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     // A file to open in the editor: a token, as the companion's open files give one.
     offerFile: () => ({ token: (++tokens).toString(16).padStart(32, '0') }),
     ...(options.lostAfterMs !== undefined && { lostAfterMs: options.lostAfterMs }),
+    ...(options.notify && { notify: options.notify }),
+    revealed: (reveal: TerminalReveal) =>
+      queueMicrotask(() => {
+        for (const listener of [...revealListeners]) listener(reveal);
+      }),
     // `terminal.changed` as one connection hears it: never the same state twice in a row, unless a session's views
     // went to none or from none, or the time limit changed (`again`).
     changed: again => {
@@ -164,8 +176,14 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     offer: () => offer,
     limits: () => ({ ...limits }),
     state: () => call<TerminalState>('terminal.state', {}),
-    open: (columns, rows, start, background) =>
-      call('terminal.open', { columns, rows, start, ...(background && { background }) }),
+    open: (columns, rows, start, background, open) =>
+      call('terminal.open', {
+        columns,
+        rows,
+        start,
+        ...(background && { background }),
+        ...(open?.shellMarks && { shellMarks: true }),
+      }),
     attach(session, from, onPart) {
       let detached = false;
       let cancel: (() => void) | null = null;
@@ -261,5 +279,21 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
       cut = true;
       for (const sever of [...live]) sever();
     },
+    // Step 25.
+    notifyOffered: () => offer === 'full' && options.notify !== false && !cut,
+    notify: params => {
+      if (options.notify === false)
+        return Promise.reject(
+          new CompanionError('unknown-method', 'this companion does not offer terminal.notify', {
+            method: 'terminal.notify',
+          }),
+        );
+      return call<TerminalNotified>('terminal.notify', params);
+    },
+    onReveal(listener) {
+      revealListeners.add(listener);
+      return () => revealListeners.delete(listener);
+    },
+    reveal: notice => terminal.reveal(notice),
   };
 };

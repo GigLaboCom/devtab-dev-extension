@@ -16,6 +16,10 @@
 //! one), `link_modifier` (the gesture's modifier held, with ⌥ / Alt or not: the page's keys) and `pane_link_resolved`
 //! (the companion's answer to a probe); their events are `link-probe`, `link-open` and `clipboard-write` with
 //! `reason: "link"`.
+//!
+//! Step 25: `pane_replay` (the output that follows is the companion's buffer again: read, not told) and `pane_marks`
+//! (what the page asks the module to draw for a pane); the events `pane-signal` (what a program or the shell said in
+//! a pane's output: `SignalReader`, before the core) and `pane-mute-request` (the pane's menu).
 #![cfg(target_family = "wasm")]
 
 use std::cell::RefCell;
@@ -30,6 +34,7 @@ use terminal_view::options::{Backend, ModuleOptions};
 use terminal_view::pointer::{LinkOptions, PathAnswer};
 use terminal_view::terminal_core::TerminalCore as _;
 use terminal_view::view::{EventSink, Shared, TerminalView, clock_ms, wake_later};
+use terminal_view::workspace::attention::PaneMarks;
 use terminal_view::workspace::tree::ModuleLayout;
 use terminal_view::workspace::{PaneBinding, PaneEnded, WorkspaceAction};
 use wasm_bindgen::prelude::*;
@@ -314,6 +319,40 @@ pub fn pane_ended(pane: u32, ended: Option<String>) -> Result<(), JsValue> {
         .workspace
         .set_ended(pane, ended)
         .map_err(refuse)?;
+    redraw();
+    Ok(())
+}
+
+// ---- step 25: a program wants the person ------------------------------------------------------------------------------
+
+/// The output that follows in the pane replays the companion's buffer (true: read, and no `pane-signal`) or is new.
+#[wasm_bindgen]
+pub fn pane_replay(pane: u32, replay: bool) -> Result<(), JsValue> {
+    shared()?
+        .borrow_mut()
+        .workspace
+        .set_replay(pane, replay)
+        .map_err(refuse)
+}
+
+/// What the page asks the module to draw for a pane (`PaneMarks` JSON; `null` or nothing: no marks).
+#[wasm_bindgen]
+pub fn pane_marks(pane: u32, marks: Option<String>) -> Result<(), JsValue> {
+    let marks = marks
+        .map(|marks| {
+            serde_json::from_str::<serde_json::Value>(&marks)
+                .map_err(|error| error.to_string())
+                .and_then(|value| match value {
+                    serde_json::Value::Null => Ok(None),
+                    value => PaneMarks::from_json(&value).map(Some),
+                })
+        })
+        .transpose()
+        .map_err(|error| refuse(format!("pane_marks: {error}")))?
+        .flatten();
+    let shared = shared()?;
+    shared.borrow_mut().workspace.set_marks(pane, marks).map_err(refuse)?;
+    flush_events(&shared);
     redraw();
     Ok(())
 }

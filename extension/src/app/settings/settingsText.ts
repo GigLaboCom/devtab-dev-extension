@@ -38,6 +38,20 @@ export const TERMINAL_COMMANDS = {
   lostAfter: 'devtab terminal lost-after',
 } as const;
 
+/**
+ * The lines Settings → Terminal → Notifications offers for a shell's own start file (step 25): typed as they are, in
+ * every language. Each runs the companion's marks only inside the terminal (`TERM_PROGRAM`), never elsewhere.
+ */
+export const SHELL_INTEGRATION_LINES = [
+  { shell: 'bash', line: '[ "$TERM_PROGRAM" = "DevTab.Dev" ] && eval "$(devtab shell-integration bash)"' },
+  { shell: 'zsh', line: '[ "$TERM_PROGRAM" = "DevTab.Dev" ] && eval "$(devtab shell-integration zsh)"' },
+  { shell: 'fish', line: 'test "$TERM_PROGRAM" = DevTab.Dev; and devtab shell-integration fish | source' },
+  {
+    shell: 'PowerShell',
+    line: "if ($env:TERM_PROGRAM -eq 'DevTab.Dev') { devtab shell-integration pwsh | Out-String | Invoke-Expression }",
+  },
+] as const;
+
 export const SETTINGS_TEXT = textOf(area, {
   language: {
     /** `language`: the browser's language as the list names it («Deutsch»). */
@@ -159,6 +173,15 @@ export const SETTINGS_TEXT = textOf(area, {
       lostAfterFailed: (m: Message, reason: string) => m({ reason }),
       /** Read whole: the page puts the link to the sessions' place in `{sessions}`. */
       lostAfterSessions: (m: Message) => m(),
+    },
+    // Step 25: Notifications.
+    attention: {
+      /** Read whole: the page puts the threshold's choice in `{seconds}`. */
+      whenFinishes: (m: Message) => m(),
+    },
+    shellMarks: {
+      copyLine: (m: Message, shell: string) => m({ shell }),
+      unsupported: (m: Message, shell: string) => m({ shell }),
     },
   },
 });

@@ -155,6 +155,12 @@ const RULES = [
     /^extension\/src\/(app\/sections\/TerminalPage|app\/terminal\/|shared\/terminalProtocol\.ts$)/,
     ['terminal', 'shell'],
   ],
+  // Step 25: a terminal's notification over the extension's pages (the main page in any section, the start page) and
+  // the wire to the toolbar button's count and menu.
+  [
+    /^extension\/src\/shared\/attention(Toasts|ToastsListen|ToastsPage|Wire)\.(ts|css)$/,
+    ['terminal', 'shell', 'start', 'toolbar'],
+  ],
   [/^extension\/src\/shared\/viewerProtocol\.ts$/, EDITOR_USERS],
   [/^extension\/src\/compare\//, ['compare', 'scratches', 'editor-strip']],
   [/^extension\/src\/app\/sections\/ComparePage/, ['compare', 'editor-strip']],

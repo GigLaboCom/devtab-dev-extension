@@ -10,7 +10,11 @@
 //!
 //! Seams: `SessionTitle` (a pane's and a tab's title), `ActivityMarker` (the marks of a tab), with `SplitPolicy`
 //! (`tree`) and `LayoutPresets` (`presets`); the defaults are set in `Workspace::new`, another one by `with_…`.
+//!
+//! Step 25 (`attention`): each pane's `SignalReader` (seam `SignalReaderFactory`, `with_signals`) reads its output
+//! before the core and the page hears `pane-signal`; the page's `PaneMarks` come back to be drawn.
 
+pub mod attention;
 pub mod presets;
 pub mod strip;
 pub mod tree;
@@ -25,6 +29,7 @@ use terminal_core::{
 };
 
 use crate::metrics::{Metrics, PANE_PADDING_PX, snap};
+use attention::{OscSignalsFactory, PaneMarks, SignalReaderFactory, TabMarks, signal_json};
 use presets::{LayoutPresets, Preset, TmuxPresets};
 use strip::{Hit, Strip};
 use tree::{
@@ -212,11 +217,24 @@ pub struct Pane {
     start: Start,
     /// The title last told to the page.
     shown_title: String,
+    /// What the pane's programs tell the terminal besides drawing (step 25).
+    signals: Box<dyn terminal_core::SignalReader>,
+    /// What the page asks the module to draw for the pane (step 25; `None`: nothing).
+    pub marks: Option<PaneMarks>,
 }
 
 impl Pane {
-    fn new(columns: u16, lines: u16, history: usize, cell_pixels: Option<(u16, u16)>, palette: &CorePalette) -> Pane {
+    fn new(
+        columns: u16,
+        lines: u16,
+        history: usize,
+        cell_pixels: Option<(u16, u16)>,
+        palette: &CorePalette,
+        signals: Box<dyn terminal_core::SignalReader>,
+    ) -> Pane {
         Pane {
+            signals,
+            marks: None,
             core: Self::new_core(columns, lines, history, cell_pixels, palette),
             columns,
             lines,
@@ -259,6 +277,11 @@ impl Pane {
     /// Typing reaches the program (no binding yet counts as yes).
     pub fn input(&self) -> bool {
         self.binding.as_ref().is_none_or(|binding| binding.input)
+    }
+
+    /// The page's line over the grid (step 25).
+    pub fn mark_line(&self) -> Option<&str> {
+        self.marks.as_ref().and_then(|marks| marks.line.as_deref())
     }
 
     /// What the program asked besides drawing, since the last call; whether it rang.
@@ -308,6 +331,8 @@ pub struct TabLook {
     pub active: bool,
     pub activity: bool,
     pub bell: bool,
+    /// Step 25: what the page marked in its panes.
+    pub marks: TabMarks,
 }
 
 /// A press of the mouse until it is released: a divider or a tab being dragged.
@@ -445,6 +470,7 @@ pub struct Workspace {
     presets: Box<dyn LayoutPresets>,
     titles: Box<dyn SessionTitle>,
     marker: Box<dyn ActivityMarker>,
+    signals: Box<dyn SignalReaderFactory>,
 }
 
 impl Workspace {
@@ -466,6 +492,7 @@ impl Workspace {
             presets: Box::new(TmuxPresets),
             titles: Box::new(ProgramFirst),
             marker: Box::new(DotAndBell),
+            signals: Box::new(OscSignalsFactory),
         };
         if let Some((_, pane)) = workspace.tree.new_tab() {
             workspace.add_pane(pane, Start::Home, false);
@@ -490,6 +517,15 @@ impl Workspace {
 
     pub fn with_marker(mut self, marker: impl ActivityMarker + 'static) -> Workspace {
         self.marker = Box::new(marker);
+        self
+    }
+
+    /// The readers of what programs tell the terminal (step 25); the panes there are get new ones.
+    pub fn with_signals(mut self, signals: impl SignalReaderFactory + 'static) -> Workspace {
+        for pane in self.panes.values_mut() {
+            pane.signals = signals.reader();
+        }
+        self.signals = Box::new(signals);
         self
     }
 
@@ -535,7 +571,15 @@ impl Workspace {
     fn add_pane(&mut self, id: u32, start: Start, announced: bool) {
         let history = self.history_for(self.panes.len() + 1, INITIAL_COLUMNS);
         let cell_pixels = self.view.map(|(_, metrics)| metrics.device_cell());
-        let mut pane = Pane::new(INITIAL_COLUMNS, INITIAL_LINES, history, cell_pixels, &self.palette);
+        let signals = self.signals.reader();
+        let mut pane = Pane::new(
+            INITIAL_COLUMNS,
+            INITIAL_LINES,
+            history,
+            cell_pixels,
+            &self.palette,
+            signals,
+        );
         pane.start = start;
         pane.announced = announced;
         pane.shown_title = self.titles.pane_title(None, None);
@@ -581,9 +625,14 @@ impl Workspace {
         Ok(changed)
     }
 
-    /// Where a pane's grid goes in its rectangle: below the line that says typing is off, when it is.
+    /// Where a pane's grid goes in its rectangle: below the line that says typing is off, or the page's line (step 25),
+    /// when there is one.
     pub fn grid_rect(&self, pane: u32, rect: Rect, metrics: &Metrics) -> Rect {
-        if self.panes.get(&pane).is_some_and(|pane| !pane.input()) {
+        if self
+            .panes
+            .get(&pane)
+            .is_some_and(|pane| !pane.input() || pane.mark_line().is_some())
+        {
             let line = metrics.line.min(rect.h);
             Rect {
                 y: rect.y + line,
@@ -811,6 +860,8 @@ impl Workspace {
     /// the text under it.
     pub fn feed(&mut self, id: u32, bytes: &[u8], now_ms: f64) -> Result<bool, String> {
         let pane = self.pane(id)?;
+        let mut said = Vec::new();
+        pane.signals.read(bytes, now_ms, &mut said);
         pane.core.feed(bytes, now_ms);
         pane.core.output_touched_selection();
         let rang = pane.take_events();
@@ -828,6 +879,7 @@ impl Workspace {
                 self.push("bell", json!({ "pane": id, "tab": tab }));
             }
         }
+        self.tell_signals(id, &said);
         self.retitle(id);
         Ok(open)
     }
@@ -871,6 +923,7 @@ impl Workspace {
                     active: index == self.tree.active,
                     activity: tab.activity,
                     bell: tab.bell,
+                    marks: self.tab_marks(index),
                 }
             })
             .collect()
@@ -902,8 +955,10 @@ impl Workspace {
     /// A new empty core of the same size in the pane: what the program left on screen is gone; the binding stays.
     pub fn reset(&mut self, id: u32) -> Result<(), String> {
         let palette = self.palette.clone();
+        let signals = self.signals.reader();
         let pane = self.pane(id)?;
         pane.core = Pane::new_core(pane.columns, pane.lines, pane.history, pane.cell_pixels, &palette);
+        pane.signals = signals;
         pane.title = None;
         self.retitle(id);
         Ok(())
@@ -967,6 +1022,7 @@ impl Workspace {
             .iter()
             .enumerate()
             .map(|(index, tab)| {
+                let marks = self.tab_marks(index);
                 json!({
                     "tab": tab.id,
                     "title": self.tab_title(index),
@@ -975,6 +1031,8 @@ impl Workspace {
                     "activity": tab.activity,
                     "bell": tab.bell,
                     "zoomed": tab.zoomed,
+                    "attention": marks.attention.map(|attention| attention.name()),
+                    "muted": marks.muted,
                 })
             })
             .collect();
@@ -1142,7 +1200,8 @@ impl Workspace {
     }
 
     /// Whether a press at `(x, y)` is the workspace's own (`pointer_down`): the strip, a divider's grip, the line of an
-    /// ended session that restarts it. Such a press never starts a selection nor reaches a program.
+    /// ended session that restarts it, the page's line over a grid (step 25: a press there only focuses the pane). Such
+    /// a press never starts a selection nor reaches a program.
     pub fn owns(&self, x: f32, y: f32) -> bool {
         if self.strip.hit(x, y).is_some() || self.resize_cursor(x, y).is_some() {
             return true;
@@ -1156,7 +1215,7 @@ impl Workspace {
                 .and_then(|pane| pane.ended)
                 .is_some_and(|ended| ended.kind != EndedKind::Off)
                 && ended_rect(rect, &metrics).contains(x, y)
-        })
+        }) || self.on_mark_line(x, y, &metrics)
     }
 
     /// A divider or a tab is being dragged (`pointer_move` takes the movement).
@@ -1186,6 +1245,69 @@ impl Workspace {
             .iter()
             .map(|&(id, rect)| (id, rect, self.grid_rect(id, rect, &metrics)))
             .collect()
+    }
+}
+
+/// A program wants the person (step 25): what the panes' readers found, and the page's marks.
+impl Workspace {
+    /// Tells the page what the pane's reader found in one piece of output, in the stream's order.
+    fn tell_signals(&mut self, id: u32, said: &[terminal_core::PaneSignal]) {
+        if said.is_empty() {
+            return;
+        }
+        let Some(tab) = self.tree.tab_of(id).map(|index| self.tree.tabs[index].id) else {
+            return;
+        };
+        for signal in said {
+            self.push(
+                "pane-signal",
+                json!({ "pane": id, "tab": tab, "signal": signal_json(signal) }),
+            );
+        }
+    }
+
+    /// The output that follows in the pane is a replay of the companion's buffer (true) or new (false): a replay is
+    /// read, and no `pane-signal` goes.
+    pub fn set_replay(&mut self, id: u32, replay: bool) -> Result<(), String> {
+        self.pane(id)?.signals.set_replay(replay);
+        Ok(())
+    }
+
+    /// What the page asks the module to draw for the pane (`None`: nothing). A line over the grid that comes or goes
+    /// changes the grid (`pane-resize`).
+    pub fn set_marks(&mut self, id: u32, marks: Option<PaneMarks>) -> Result<(), String> {
+        let pane = self.pane(id)?;
+        let line = pane.mark_line().is_some();
+        pane.marks = marks;
+        if pane.mark_line().is_some() != line {
+            self.rearrange();
+        }
+        Ok(())
+    }
+
+    /// The marks a tab shows: of its panes, the focused one first.
+    pub fn tab_marks(&self, index: usize) -> TabMarks {
+        let Some(tab) = self.tree.tabs.get(index) else {
+            return TabMarks::default();
+        };
+        let mut panes = tab.root.leaves();
+        if let Some(at) = panes.iter().position(|&pane| pane == tab.focused) {
+            panes[..=at].rotate_right(1);
+        }
+        TabMarks::of(
+            panes
+                .iter()
+                .filter_map(|id| self.panes.get(id).and_then(|pane| pane.marks.as_ref())),
+        )
+    }
+
+    /// Whether `(x, y)` is on the page's line over a shown pane's grid.
+    fn on_mark_line(&self, x: f32, y: f32, metrics: &Metrics) -> bool {
+        self.placement.panes.iter().any(|&(id, rect)| {
+            self.panes.get(&id).is_some_and(|pane| pane.mark_line().is_some())
+                && rect.contains(x, y)
+                && y < self.grid_rect(id, rect, metrics).y
+        })
     }
 }
 
@@ -1777,5 +1899,202 @@ mod tests {
         let events = workspace.take_events();
         assert_eq!(names(&events), ["pane-resize"]);
         assert_eq!(detail(&events[0]), json!({"pane": 1, "columns": 199, "lines": 58}));
+    }
+
+    // ---- step 25: what programs tell the terminal, and the page's marks -------------------------------------------
+
+    fn signals(events: &[(&'static str, String)]) -> Vec<serde_json::Value> {
+        events
+            .iter()
+            .filter(|(name, _)| *name == "pane-signal")
+            .map(detail)
+            .collect()
+    }
+
+    fn marks(value: serde_json::Value) -> Option<PaneMarks> {
+        Some(PaneMarks::from_json(&value).unwrap())
+    }
+
+    #[test]
+    fn programs_signals_reach_the_page() {
+        let mut workspace = Workspace::new(CorePalette::default(), BUDGET);
+        workspace.arrange(CANVAS, METRICS);
+        workspace.take_events();
+        workspace
+            .feed(
+                FIRST_PANE,
+                b"\x1b]133;A\x07$ \x1b]133;C\x07make\r\n\x1b]777;notify;Make;Done\x07\x07",
+                1_000.0,
+            )
+            .unwrap();
+        workspace.feed(FIRST_PANE, b"\x1b]133;D;2\x07", 4_500.0).unwrap();
+        let events = workspace.take_events();
+        assert_eq!(
+            signals(&events),
+            [
+                json!({ "pane": 1, "tab": 1, "signal": { "kind": "prompt" } }),
+                json!({ "pane": 1, "tab": 1, "signal": { "kind": "running", "sinceMs": 1000.0 } }),
+                json!({ "pane": 1, "tab": 1, "signal": { "kind": "notify", "source": "osc777", "title": "Make",
+                        "body": "Done", "when": "always" } }),
+                json!({ "pane": 1, "tab": 1, "signal": { "kind": "finished", "seconds": 3, "code": 2 } }),
+            ]
+        );
+        // The bell is still the core's, and the sequences left nothing on the screen.
+        assert_eq!(count(&events, "bell"), 1);
+        assert!(workspace.pane(FIRST_PANE).unwrap().core.text().starts_with("$ make\n"));
+        // A pane of another tab names its tab.
+        act(&mut workspace, json!({"action": "newTab"}));
+        workspace.take_events();
+        workspace.feed(2, b"\x1b]9;4;1;50\x07", 0.0).unwrap();
+        assert_eq!(
+            signals(&workspace.take_events()),
+            [json!({ "pane": 2, "tab": 2, "signal": { "kind": "progress", "state": "set", "percent": 50 } })]
+        );
+    }
+
+    #[test]
+    fn a_replay_tells_nothing() {
+        let mut workspace = Workspace::new(CorePalette::default(), BUDGET);
+        workspace.set_replay(FIRST_PANE, true).unwrap();
+        workspace
+            .feed(FIRST_PANE, b"\x1b]9;old news\x07\x1b]133;C\x07build\r\n", 0.0)
+            .unwrap();
+        assert!(signals(&workspace.take_events()).is_empty());
+        workspace.set_replay(FIRST_PANE, false).unwrap();
+        workspace.feed(FIRST_PANE, b"\x1b]133;D;0\x07", 90_000.0).unwrap();
+        assert_eq!(
+            signals(&workspace.take_events()),
+            [json!({ "pane": 1, "tab": 1, "signal": { "kind": "finished", "seconds": null, "code": 0 } })]
+        );
+        assert_eq!(workspace.set_replay(9, true), Err("no pane 9".into()));
+    }
+
+    #[test]
+    fn a_reset_pane_reads_afresh() {
+        let mut workspace = Workspace::new(CorePalette::default(), BUDGET);
+        workspace
+            .feed(FIRST_PANE, b"\x1b]133;C\x07\x1b]777;notify;Cut", 0.0)
+            .unwrap();
+        workspace.reset(FIRST_PANE).unwrap();
+        workspace.take_events();
+        // The command and the cut notification were the old session's.
+        workspace
+            .feed(FIRST_PANE, b";off\x07\x1b]133;D;0\x07", 1_000.0)
+            .unwrap();
+        assert!(signals(&workspace.take_events()).is_empty());
+    }
+
+    #[test]
+    fn another_reader_by_the_builder() {
+        struct EveryPiece;
+        impl terminal_core::SignalReader for EveryPiece {
+            fn read(&mut self, _: &[u8], _: f64, out: &mut Vec<terminal_core::PaneSignal>) {
+                out.push(terminal_core::PaneSignal::Prompt);
+            }
+            fn set_replay(&mut self, _: bool) {}
+        }
+        struct EveryPieceFactory;
+        impl SignalReaderFactory for EveryPieceFactory {
+            fn reader(&self) -> Box<dyn terminal_core::SignalReader> {
+                Box::new(EveryPiece)
+            }
+        }
+        let mut workspace = Workspace::new(CorePalette::default(), BUDGET).with_signals(EveryPieceFactory);
+        workspace.feed(FIRST_PANE, b"plain", 0.0).unwrap();
+        act(&mut workspace, json!({"action": "split", "direction": "right"}));
+        workspace.feed(2, b"plain", 0.0).unwrap();
+        let said = signals(&workspace.take_events());
+        assert_eq!(said.len(), 2);
+        assert_eq!(said[1]["pane"], json!(2));
+    }
+
+    #[test]
+    fn marks_show_on_the_tab_and_in_the_state() {
+        let mut workspace = Workspace::new(CorePalette::default(), BUDGET);
+        let tab = |workspace: &Workspace| {
+            let state = workspace.state();
+            (state["tabs"][0]["attention"].clone(), state["tabs"][0]["muted"].clone())
+        };
+        assert_eq!(tab(&workspace), (json!(null), json!(false)));
+        workspace
+            .set_marks(
+                FIRST_PANE,
+                marks(
+                    json!({ "attention": "message", "status": "working", "progress": null, "line": null,
+                              "muted": false }),
+                ),
+            )
+            .unwrap();
+        act(&mut workspace, json!({"action": "split", "direction": "right"}));
+        workspace
+            .set_marks(
+                2,
+                marks(json!({ "attention": "failed", "status": null,
+                              "progress": { "state": "indeterminate", "percent": null }, "line": null,
+                              "muted": true })),
+            )
+            .unwrap();
+        assert_eq!(tab(&workspace), (json!("failed"), json!(true)));
+        let look = workspace.tab_looks()[0].marks;
+        assert_eq!(
+            look,
+            TabMarks {
+                attention: Some(attention::Attention::Failed),
+                status: Some(attention::MarkStatus::Working),
+                progress: Some(attention::MarkProgress {
+                    state: terminal_core::ProgressState::Indeterminate,
+                    percent: None
+                }),
+                muted: true,
+            }
+        );
+        workspace.set_marks(2, None).unwrap();
+        assert_eq!(tab(&workspace), (json!("message"), json!(false)));
+        assert_eq!(workspace.set_marks(9, None), Err("no pane 9".into()));
+    }
+
+    #[test]
+    fn the_marks_line_takes_a_line_and_a_press_there_only_focuses() {
+        let mut workspace = Workspace::new(CorePalette::default(), BUDGET);
+        workspace.arrange(CANVAS, METRICS);
+        workspace.take_events();
+        let line = |text: Option<&str>| {
+            marks(
+                json!({ "attention": "waiting", "status": "waiting", "progress": null, "line": text,
+                          "muted": false }),
+            )
+        };
+        workspace
+            .set_marks(FIRST_PANE, line(Some("Waiting for your answer")))
+            .unwrap();
+        assert_eq!(workspace.pane(FIRST_PANE).unwrap().size(), (199, 58));
+        let events = workspace.take_events();
+        assert_eq!(names(&events), ["pane-resize"]);
+        let (_, rect) = workspace.placement().panes[0];
+        let grid = workspace.grid_rect(FIRST_PANE, rect, &METRICS);
+        assert_eq!(grid.y, rect.y + METRICS.line);
+        // The line is the workspace's: a press there only focuses the pane; the grid under it is the pane's.
+        assert!(workspace.owns(rect.x + 40.0, rect.y + METRICS.line / 2.0));
+        assert!(!workspace.owns(rect.x + 40.0, grid.y + 2.0));
+        // Other marks with the same line change nothing of the grid; no line gives the line back.
+        workspace
+            .set_marks(FIRST_PANE, line(Some("Waiting: Allow running the tests?")))
+            .unwrap();
+        assert!(workspace.take_events().is_empty());
+        workspace.set_marks(FIRST_PANE, line(None)).unwrap();
+        assert_eq!(workspace.pane(FIRST_PANE).unwrap().size(), (199, 59));
+        assert!(!workspace.owns(rect.x + 40.0, rect.y + METRICS.line / 2.0));
+        // With typing off as well, one line.
+        workspace
+            .bind(
+                FIRST_PANE,
+                Some(PaneBinding {
+                    input: false,
+                    ..binding("t_one")
+                }),
+            )
+            .unwrap();
+        workspace.set_marks(FIRST_PANE, line(Some("Done"))).unwrap();
+        assert_eq!(workspace.pane(FIRST_PANE).unwrap().size(), (199, 58));
     }
 }

@@ -14,6 +14,8 @@
 //   Enter after `flood N`  `\r\n`, N lines `line <i>\r\n` (i from 1; sent within the credit), then `$ `
 //   Enter after `size`     `\r\n<rows> <columns>\r\n$ `
 //   Enter after `title T`  `\r\n`, `ESC ] 0 ; T BEL` (the session's title becomes T), then `$ `
+//   Enter after `signal S` `\r\n`, the signal S of SIGNALS (a program's notification, the shell's marks, a status, a
+//                          progress — step 25), then `$ `
 //   Enter after anything   `\r\n$ `
 //
 // With `shell: 'quiet'` the stand-in says nothing at all — no prompt, no echo, no command — for the e2e of the
@@ -56,6 +58,11 @@
 // LEASE_GRACE_MS loses every attachment at the next look. The lease's time is the real clock (`leaseNow`): moving the
 // sessions' clock does not stop the extension's worker from leasing, as it does not in the companion while the machine
 // is awake.
+//
+// Step 25: `terminal.notify` answers `{notice, menuBar}` — `menuBar: 'running'` unless `notify: {menuBar: false}` —
+// and `note`s its parameters without the program's words; `reveal(notice)` is the person's click on such a
+// notification: `revealed({session, notice})` gets the event `terminal.reveal` to send (false: no such notification).
+// `terminal.open` with `shellMarks: true` answers `marks: 'on'` (the stand-in marks nothing itself; `signal` does).
 
 /** The terminal's methods, in the contract's order. */
 export const TERMINAL_METHODS = [
@@ -74,6 +81,8 @@ export const TERMINAL_METHODS = [
   // Sessions without a view (step 23).
   'terminal.lease',
   'terminal.setLostAfter',
+  // Step 25.
+  'terminal.notify',
 ];
 
 /** The time limit's words (`terminal.setLostAfter`, `devtab terminal lost-after`) and their milliseconds; null: never. */
@@ -95,7 +104,7 @@ export const LEASE_INTERVAL_MS = 60_000;
 export const LEASE_GRACE_MS = 180_000;
 
 /** The terminal's event. */
-export const TERMINAL_EVENTS = ['terminal.changed'];
+export const TERMINAL_EVENTS = ['terminal.changed', 'terminal.reveal'];
 
 /** The terminal's limits as the companion announces them (`welcome.limits`, the overview's §6.6). */
 export const TERMINAL_LIMITS = {
@@ -111,6 +120,12 @@ export const TERMINAL_LIMITS = {
 };
 
 const POSITIONS = ['off', 'watch', 'allow'];
+/** Step 25: `terminal.notify`'s kinds, needs and limits (`limits.maxTerminalNotice…`). */
+const NOTICE_KINDS = ['waiting', 'finished', 'failed', 'message'];
+const NOTICE_NEEDS = ['permission', 'question', 'auth'];
+const NOTICE_TITLE_CHARS = 64;
+const NOTICE_BODY_CHARS = 240;
+const NOTICE_SECONDS_MAX = 604_800;
 /** Exited sessions kept for their last screen; the oldest goes beyond it (`dropped`). */
 const MAX_EXITED_KEPT = 10;
 const TITLE_CHARS = 64;
@@ -119,6 +134,23 @@ const MAX_FLOOD = 1_000_000;
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567';
 const ESC = '\u001b';
 const BEL = '\u0007';
+
+/** Step 25: what `signal <name>` writes — the sequences a program or a shell sends to want attention. */
+export const SIGNALS = {
+  osc9: `${ESC}]9;Build finished${BEL}`,
+  osc777: `${ESC}]777;notify;Build;All tests passed${BEL}`,
+  osc99: `${ESC}]99;i=1:d=0:p=title;Deploy${ESC}\\${ESC}]99;i=1:d=1:p=body;Ready to go${ESC}\\`,
+  html: `${ESC}]777;notify;<img src=x onerror=alert(1)>;<b>not bold</b>${BEL}`,
+  bel: BEL,
+  blocked: `${ESC}]7501;state=blocked:kind=question${BEL}`,
+  working: `${ESC}]7501;state=working${BEL}`,
+  done: `${ESC}]7501;state=done${BEL}`,
+  progress: `${ESC}]9;4;1;40${BEL}`,
+  prompt: `${ESC}]133;A${BEL}`,
+  command: `${ESC}]133;C${BEL}`,
+  finished: `${ESC}]133;D;0${BEL}`,
+  failed: `${ESC}]133;D;1${BEL}`,
+};
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -195,6 +227,8 @@ export const terminalMethods = ({
   offerFile = null,
   lostAfterMs: startLostAfter = LOST_AFTER_DEFAULT_MS,
   leaseNow = Date.now,
+  notify = { menuBar: true },
+  revealed = () => undefined,
 }) => {
   const limit = name => limits[name] ?? TERMINAL_LIMITS[name];
   /** What the e2e moved the sessions' clock by (`advance`); a host after another goes on from its clock. */
@@ -205,6 +239,9 @@ export const terminalMethods = ({
   /** Each connection that leased: when it did last, by the real clock. */
   const leased = new Map();
   let position = startPosition;
+  /** Step 25: the notifications asked for, by id: their session. */
+  const notices = new Map();
+  let noticesMade = 0;
   let positionSinceMs = 0;
   /** Sessions by id, in the order they started. */
   const sessions = new Map();
@@ -391,6 +428,8 @@ export const terminalMethods = ({
       return { out: out.join('') };
     }
     if (line === 'size') return { out: `\r\n${session.rows} ${session.columns}\r\n$ ` };
+    const signal = /^signal (\w+)$/.exec(line);
+    if (signal && Object.hasOwn(SIGNALS, signal[1])) return { out: `\r\n${SIGNALS[signal[1]]}$ ` };
     const title = /^title (.+)$/.exec(line);
     if (title) {
       session.title = title[1].slice(0, TITLE_CHARS);
@@ -650,7 +689,13 @@ export const terminalMethods = ({
     },
     'terminal.open': (params, { after }) => {
       admit('input');
-      strict(error, params, { columns: 'int', rows: 'int', start: 'object', background: 'string?' });
+      strict(error, params, {
+        columns: 'int',
+        rows: 'int',
+        start: 'object',
+        background: 'string?',
+        shellMarks: 'boolean?',
+      });
       size(params.columns, params.rows);
       if (params.background != null && !['dark', 'light'].includes(params.background))
         throw schemaError(error, 'background');
@@ -676,7 +721,8 @@ export const terminalMethods = ({
       const session = newSession('page', 'sh', params.columns, params.rows);
       if (shell !== 'quiet') write(session, '$ ');
       after(changed);
-      return { session: session.id, title: session.title };
+      note({ event: 'terminal-open', session: session.id, shellMarks: params.shellMarks === true });
+      return { session: session.id, title: session.title, marks: params.shellMarks === true ? 'on' : 'off' };
     },
     'terminal.attach': (params, { id, send, onCancel, conn = null }) => {
       admit('watch');
@@ -823,6 +869,48 @@ export const terminalMethods = ({
       if (differs) after(() => changed(true));
       return { lostAfterMs, changed: differs };
     },
+    // ---- step 25 ----
+    'terminal.notify': params => {
+      admit('watch');
+      strict(error, params, {
+        session: 'string',
+        kind: 'string',
+        need: 'string?',
+        seconds: 'int?',
+        code: 'int?',
+        text: 'object?',
+      });
+      if (!NOTICE_KINDS.includes(params.kind)) throw schemaError(error, 'kind');
+      if (params.need != null && !NOTICE_NEEDS.includes(params.need)) throw schemaError(error, 'need');
+      if (params.seconds != null && params.seconds > NOTICE_SECONDS_MAX) throw schemaError(error, 'seconds');
+      const session = sessionOf(params.session);
+      if (params.text != null) {
+        if (position !== 'allow')
+          throw error('terminal-not-allowed', `the terminal's position is \`${position}\`; this needs \`allow\``, {
+            position,
+            needs: 'allow',
+          });
+        strict(error, params.text, { title: 'string', body: 'string' });
+        if (params.text.title.length < 1 || params.text.title.length > NOTICE_TITLE_CHARS)
+          throw schemaError(error, 'text.title');
+        if (params.text.body.length < 1 || params.text.body.length > NOTICE_BODY_CHARS)
+          throw schemaError(error, 'text.body');
+      }
+      const notice = idOf('n_', ++noticesMade);
+      notices.set(notice, session.id);
+      // The program's words never reach the log.
+      note({
+        event: 'terminal-notify',
+        notice,
+        session: session.id,
+        kind: params.kind,
+        need: params.need ?? null,
+        seconds: params.seconds ?? null,
+        code: params.code ?? null,
+        text: params.text != null,
+      });
+      return { notice, menuBar: notify?.menuBar === false ? 'absent' : 'running' };
+    },
   };
 
   /**
@@ -849,6 +937,13 @@ export const terminalMethods = ({
   return {
     methods,
     told,
+    /** Step 25: the person clicked the notification `notice`: the event `terminal.reveal` goes (false: none such). */
+    reveal(notice) {
+      const session = notices.get(notice);
+      if (session === undefined) return false;
+      revealed({ session, notice });
+      return true;
+    },
     position: () => position,
     sessions,
     /** The person moves the position (`devtab terminal`, the menu bar). */

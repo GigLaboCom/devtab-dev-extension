@@ -33,6 +33,11 @@ export type TerminalPathOpened = Contract.ContractMethods['terminal.openPath']['
 /** The time limit of sessions without a view, in the contract's words (`15m` … `1w`, `never`). */
 export type LostAfter = Contract.LostAfter;
 export type TerminalLostAfterSet = Contract.TerminalLostAfterSet;
+/** Step 25: `terminal.notify`, its answer, the event `terminal.reveal`, and whether a shell takes the companion's marks. */
+export type TerminalNotifyParams = Contract.TerminalNotifyParams;
+export type TerminalNotified = Contract.TerminalNotified;
+export type TerminalReveal = Contract.TerminalReveal;
+export type ShellMarksState = Contract.ShellMarksState;
 
 /** What the terminal can do here: no companion; a companion without `terminal.*`; all of it. */
 export type TerminalOffer = 'none' | 'old-companion' | 'full';
@@ -77,13 +82,17 @@ export interface TerminalBackend {
   offer(): TerminalOffer;
   limits(): TerminalLimits;
   state(): Promise<TerminalState>;
-  /** Opens the person's shell in a new session; `background` is the page's theme, for the shell's `COLORFGBG`. */
+  /**
+   * Opens the person's shell in a new session; `background` is the page's theme, for the shell's `COLORFGBG`; with
+   * `shellMarks` (step 25) the companion marks its prompts and commands, and `marks` says whether the shell takes them.
+   */
   open(
     columns: number,
     rows: number,
     start: TerminalStart,
     background?: TerminalBackground,
-  ): Promise<{ session: string; title: string }>;
+    options?: { shellMarks?: boolean },
+  ): Promise<{ session: string; title: string; marks?: ShellMarksState }>;
   /** Streams a session's output from `from` (null: from the oldest byte the companion keeps). */
   attach(session: string, from: number | null, onPart: (part: AttachPart) => void): AttachHandle;
   ack(attachment: string, bytes: number): Promise<void>;
@@ -107,4 +116,11 @@ export interface TerminalBackend {
   openPath(session: string, text: string, action: TerminalOpenAction): Promise<TerminalPathOpened>;
   /** Hands an `http` / `https` address to the system's default browser. */
   openAddress(url: string): Promise<{ opened: true }>;
+  // ---- Step 25: system notifications through the companion's menu bar program ----
+  /** Whether the companion offers `terminal.notify` (its `welcome.methods`). */
+  notifyOffered(): boolean;
+  /** A system notification about a session (`terminal.notify`); its id comes back with a click as `terminal.reveal`. */
+  notify(params: TerminalNotifyParams): Promise<TerminalNotified>;
+  /** Each `terminal.reveal` (a click on a notification this connection asked for); returns the undo. */
+  onReveal(listener: (reveal: TerminalReveal) => void): () => void;
 }
