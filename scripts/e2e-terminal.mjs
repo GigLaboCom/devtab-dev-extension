@@ -786,12 +786,14 @@ const runWorkspaceChecks = async ({ page, check, shoot, terminal, frames, shot, 
   );
 };
 
-// ---- The step (step 13) ---------------------------------------------------------------------------------------------
+// ---- The step (steps 13, 19) -----------------------------------------------------------------------------------------
 // The Terminal section first, in a browser of its own with the scripted companion (./e2e-terminal/section.mjs): the
 // terminal page loads its module only while the terminal is allowed or watching, so the page's own checks above run
-// there, opened by its address, once the section has allowed it.
-export const runTerminalStep = ({ chromium, dist, check, time, shoot, report, sleep }) =>
-  runTerminalSection({
+// there, opened by its address, once the section has allowed it — one of the step's parts (./e2e-terminal/parts.mjs),
+// with the part's own `check`. `alone` ({ check, repeat }): only the checks of TERMINAL_ALONE that name has, the short
+// way.
+export const runTerminalStep = async ({ chromium, dist, check, time, shoot, report, sleep, alone = null }) => {
+  await runTerminalSection({
     chromium,
     dist,
     check,
@@ -799,5 +801,8 @@ export const runTerminalStep = ({ chromium, dist, check, time, shoot, report, sl
     shoot,
     report,
     sleep,
-    moduleChecks: ({ ctx, id }) => runTerminalChecks({ ctx, id, check, time, shoot, report }),
+    alone,
+    moduleChecks: ({ ctx, id, check: partCheck }) =>
+      runTerminalChecks({ ctx, id, check: partCheck, time, shoot, report }),
   });
+};
