@@ -28,6 +28,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePng } from './e2e-terminal/png.mjs';
+import { runRealCompanion } from './e2e-terminal/real.mjs';
 import { runTerminalSection } from './e2e-terminal/section.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -791,8 +792,19 @@ const runWorkspaceChecks = async ({ page, check, shoot, terminal, frames, shot, 
 // terminal page loads its module only while the terminal is allowed or watching, so the page's own checks above run
 // there, opened by its address, once the section has allowed it — one of the step's parts (./e2e-terminal/parts.mjs),
 // with the part's own `check`. `alone` ({ check, repeat }): only the checks of TERMINAL_ALONE that name has, the short
-// way.
-export const runTerminalStep = async ({ chromium, dist, check, time, shoot, report, sleep, alone = null }) => {
+// way. Then, with the companion's tree (`--real-companion=<dir>` or DEVTAB_COMPANION_DIR), the same against the real
+// companion (./e2e-terminal/real.mjs); without it, the line that it was skipped.
+export const runTerminalStep = async ({
+  chromium,
+  dist,
+  check,
+  time,
+  shoot,
+  report,
+  sleep,
+  alone = null,
+  companion,
+}) => {
   await runTerminalSection({
     chromium,
     dist,
@@ -805,4 +817,5 @@ export const runTerminalStep = async ({ chromium, dist, check, time, shoot, repo
     moduleChecks: ({ ctx, id, check: partCheck }) =>
       runTerminalChecks({ ctx, id, check: partCheck, time, shoot, report }),
   });
+  if (!alone) await runRealCompanion({ chromium, dist, check, time, shoot, report, sleep, companion });
 };

@@ -88,6 +88,9 @@
 //           take it (PROJECTS_ALONE in scripts/e2e-projects.mjs, TERMINAL_ALONE in scripts/e2e-terminal/parts.mjs); of
 //           those two steps only the one whose list has the name runs, the other steps run as --only says. Without
 //           --check nothing changes.
+//   --real-companion=<the companion's tree>  the terminal step runs its part B against the real companion built there
+//           (target/debug: devtab-host, devtabd, devtab), in a temporary home (scripts/e2e-terminal/real.mjs); also
+//           DEVTAB_COMPANION_DIR. Without either the part says it was skipped.
 // Needs a build (pnpm build) and Playwright with Chrome for Testing: `pnpm e2e:setup` puts both under .state/
 // (Playwright is NOT a workspace dependency, as in the second sibling extension). Elsewhere: PLAYWRIGHT_DIR=<a
 // directory with node_modules/playwright>, PLAYWRIGHT_BROWSERS_PATH=<its browsers>.
@@ -157,6 +160,8 @@ if (ALONE && !aloneIn(PROJECTS_ALONE) && !aloneIn(TERMINAL_ALONE)) {
 }
 /** The step that offers checks alone runs with --check only when its list has the name. */
 const wantAlone = (step, list) => want(step) && (!ALONE || aloneIn(list) !== null);
+/** The companion's tree for the terminal's part B (scripts/e2e-terminal/real.mjs). */
+const COMPANION = flag('real-companion') ?? process.env.DEVTAB_COMPANION_DIR ?? null;
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(ROOT, '.state/extension-e2e/browsers');
 
 if (!existsSync(join(DIST, 'manifest.json'))) {
@@ -507,6 +512,7 @@ try {
       report,
       sleep,
       alone: aloneIn(TERMINAL_ALONE),
+      companion: COMPANION,
     });
 
   const page = await ctx.newPage();
