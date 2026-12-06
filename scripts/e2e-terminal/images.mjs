@@ -16,7 +16,7 @@
 // The PNG over 5 MiB and one of 3,000 × 2,000 (larger than the place) are written here, into the run's state, and never
 // committed.
 
-/* global document, window, chrome, location, requestAnimationFrame, PointerEvent, KeyboardEvent, MouseEvent -- page.evaluate callbacks run in the pages */
+/* global document, window, chrome, location, getComputedStyle, requestAnimationFrame, PointerEvent, KeyboardEvent, MouseEvent -- page.evaluate callbacks run in the pages */
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -362,6 +362,12 @@ export const runImageChecks = async ({
       ],
       [x, y],
     );
+  /** A colour token of the page's theme now (the themes write them as #rrggbb) as [r, g, b]. */
+  const tokenRgb = (page, name) =>
+    page.evaluate(token => {
+      const hex = getComputedStyle(document.documentElement).getPropertyValue(token).trim().replace('#', '');
+      return [0, 2, 4].map(at => parseInt(hex.slice(at, at + 2), 16));
+    }, name);
   const near = (actual, expected, by = 24) =>
     Array.isArray(actual) && expected.every((value, index) => Math.abs(actual[index] - value) <= by);
   /** Every viewer page seen: no `<img>`, no object URL, no breach of the policy. */
@@ -446,12 +452,25 @@ export const runImageChecks = async ({
       JSON.stringify(result.png),
     );
     if (first) {
-      const opaque = await pixelAt(viewer, 0, 0);
-      const clear = await pixelAt(viewer, 63, 47);
+      // The light theme by name, so the checkerboard's colours are known: where the PNG is transparent (its right
+      // edge) the cells of `--background` and `--muted` alternate every 8 pixels — rows 32–39 and 40–47 differ.
+      await theme(viewer, 'light');
+      const checker = async () => ({
+        light: await tokenRgb(viewer, '--background'),
+        dark: await tokenRgb(viewer, '--muted'),
+      });
+      const lightTheme = await checker();
+      const painted = () =>
+        Promise.all([pixelAt(viewer, 0, 0), pixelAt(viewer, 63, 39), pixelAt(viewer, 63, 40)]).then(
+          ([opaque, upper, lower]) => ({ opaque, upper, lower }),
+        );
+      const lightPixels = await painted();
       check(
-        'terminal images: the pixels drawn — opaque where the PNG is, transparent where it is (the checkerboard shows through)',
-        near(opaque, [40, 90, 200, 255], 4) && clear[3] === 0,
-        JSON.stringify({ opaque, clear }),
+        'terminal images: the pixels drawn — the PNG’s where it is opaque, the theme’s checkerboard (--background, --muted) where it is transparent',
+        near(lightPixels.opaque, [40, 90, 200, 255], 4) &&
+          near(lightPixels.upper, [...lightTheme.light, 255], 2) &&
+          near(lightPixels.lower, [...lightTheme.dark, 255], 2),
+        JSON.stringify({ lightPixels, lightTheme }),
       );
       await shoot(viewer, 'terminal-images-02-viewer-light.png');
       const fitPressed = first.pressed.join(',') === 'Fit:true,1:1:false' && first.scale === 'fit';
@@ -471,7 +490,16 @@ export const runImageChecks = async ({
         JSON.stringify({ first: first.pressed, actual: afterActual.pressed, box: afterActual.box }),
       );
       await theme(viewer, 'dark');
+      const darkTheme = await checker();
+      const repainted = await until(async () => near((await painted()).lower, [...darkTheme.dark, 255], 2));
       await shoot(viewer, 'terminal-images-04-viewer-dark.png');
+      check(
+        'terminal images: the dark theme — the checkerboard painted again in its colours, the picture the same',
+        repainted &&
+          near((await painted()).opaque, [40, 90, 200, 255], 4) &&
+          JSON.stringify(darkTheme) !== JSON.stringify(lightTheme),
+        JSON.stringify({ darkTheme, pixels: await painted() }),
+      );
       await theme(viewer, 'light');
 
       // ---- a reload of the viewer's tab: the image again, read once more -------------------------------------------
