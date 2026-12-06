@@ -145,6 +145,17 @@ describe('the rest of the order', () => {
     expect(isProgramKey(key('k', 'KeyK', { metaKey: true, ctrlKey: true }))).toBe(false);
   });
 
+  it('Ctrl+\\ is SIGQUIT for the program, though «Toggle sidebar» has it on the page around off a Mac; ⌘\\ goes up', () => {
+    const quit = key('\\', 'Backslash', { ctrlKey: true });
+    expect(contextOf(false).pageKeys.some(c => c.code === 'Backslash' && c.mod)).toBe(true);
+    expect(isProgramKey(quit)).toBe(true);
+    expect(routeKey(quit, contextOf(false))).toEqual({ kind: 'program', bytes: '\x1c' });
+    expect(routeKey(quit, contextOf(true))).toEqual({ kind: 'program', bytes: '\x1c' });
+    expect(routeKey(key('\\', 'Backslash', { metaKey: true }), contextOf(true))).toMatchObject({ kind: 'page' });
+    // With another modifier it is no signal: Ctrl+Shift+\ is not the program's by this rule.
+    expect(isProgramKey(key('|', 'Backslash', { ctrlKey: true, shiftKey: true }))).toBe(false);
+  });
+
   it('Ctrl+Shift+V and Shift+Insert, ⌘1 on a Mac: the browser’s', () => {
     expect(routeKey(key('V', 'KeyV', { ctrlKey: true, shiftKey: true }), contextOf(false))).toEqual({
       kind: 'browser',
