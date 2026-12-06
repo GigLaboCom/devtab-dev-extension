@@ -13,6 +13,7 @@
 import './terminal.css';
 import { terminalBehaviors } from './behaviors';
 import { terminalConnection } from './connection';
+import { toldHelp } from './help/told';
 import { toldLifetime } from './layout/told';
 import { passOnModuleEvent } from './moduleEvents';
 import { FALLBACK_PALETTE, paletteFor } from './palette';
@@ -89,10 +90,18 @@ const keysOf = (stored: ShortcutSettings): ReturnType<KeysSource['current']> => 
   return { direct: terminalOnly(resolved.bindings), after: terminalOnly(resolved.after) };
 };
 let keysNow = keysOf(DEFAULT_SHORTCUTS);
+const keysListeners = new Set<() => void>();
 void watchShortcuts({ area: chrome.storage.local, onChanged: chrome.storage.onChanged }, stored => {
   keysNow = keysOf(stored);
+  for (const listener of [...keysListeners]) listener();
 }).catch(error => debug.warn('read the shortcuts', error));
-const keys: KeysSource = { current: () => keysNow };
+const keys: KeysSource = {
+  current: () => keysNow,
+  subscribe: listener => {
+    keysListeners.add(listener);
+    return () => keysListeners.delete(listener);
+  },
+};
 
 const options = (palette: TerminalPalette): ModuleOptions => ({
   fontSize: settingsNow.fontSize,
@@ -179,6 +188,12 @@ void language
         policy: terminalBehaviors.restore,
       },
       toldLifetime: toldLifetime({
+        area: chrome.storage.local,
+        onChanged: chrome.storage.onChanged,
+        warn: (what, error) => debug.warn(what, error),
+      }),
+      // The terminal's help: its first line, until closed.
+      toldHelp: toldHelp({
         area: chrome.storage.local,
         onChanged: chrome.storage.onChanged,
         warn: (what, error) => debug.warn(what, error),

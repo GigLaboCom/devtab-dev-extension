@@ -6,7 +6,8 @@
  * of the layout between visits), the clipboard (group `clipboard`: the lines when a paste is blocked, a copy fails,
  * nothing is selected over a program with the mouse), the links of the output (group `links`: what is not opened and
  * why, the names of the system's file manager), the sessions' place (group `sessionsPlace`, step 23: every session the
- * companion has, how long one without a view lives) — and the words the module draws (the group `module`, handed to it
+ * companion has, how long one without a view lives), the terminal's help (group `help`: its cheat sheet, its menus,
+ * its first line) — and the words the module draws (the group `module`, handed to it
  * as `ModuleTexts`; `menuShowInFileManager` with this system's file manager in it).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
@@ -81,6 +82,14 @@ export const TERMINAL_TEXT = textOf(
       // `{command}` is drawn as code by the page.
       watchOnly: whole,
     },
+    // The terminal's help (./help/): `{key}` is a key from the registry; `{help}`, `{keys}`, `{command}` are put in
+    // by the page; `{drag}` is how to select over a program with the mouse on this system.
+    help: {
+      afterPrefix: (m: Message, key: string) => m({ key }),
+      firstTime: whole,
+      exit: whole,
+      drag: (m: Message, mac: boolean) => m({ drag: m.at(mac ? 'clipboard.dragMac' : 'clipboard.dragOther') }),
+    },
   },
   {
     // The companion's commands the section shows, verbatim and copyable: never translated.
@@ -92,6 +101,8 @@ export const TERMINAL_TEXT = textOf(
     },
     // The keys that paste without any permission (the browser's paste event), named in `clipboard.pasteBlocked`.
     pasteKeys: { mac: '⌘V', other: 'Ctrl+Shift+V' },
+    // The help's mark of an item behind the edition: the plan's name, never translated.
+    proMark: 'Pro',
   },
 );
 

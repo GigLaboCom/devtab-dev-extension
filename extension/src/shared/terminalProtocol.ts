@@ -64,6 +64,8 @@ export const TERMINAL_NAVIGABLE: readonly string[] = [
   '#/settings/projects',
   // The time limit of sessions without a view (step 23: the sessions' place's «Change it»).
   '#/settings/terminal/terminal-lost-after',
+  // The terminal's help: «All shortcuts».
+  '#/settings/shortcuts',
 ];
 
 /** The key of chrome.storage.local the terminal page keeps what it last learned in. */

@@ -27,9 +27,14 @@
  * line about the limit, or the address (`terminal/route` with `place`; a page opened on it, `#sessions`, starts its
  * workspace only once the person leaves the place, so the sessions a closed tab left show as without a view, not taken
  * back by the layout). It reads the companion's state itself while it is open; the keyboard is not the terminal's then.
+ *
+ * The terminal's help (./help/): the cheat sheet, the toolbar at the right of the tab strip with its actions menu, the
+ * page's items of a pane's menu, the first line about the help's keys and a tab's new name. Its items run the
+ * registry's actions here, as their keys do; the section runs `help` and `rename-tab` through it.
  */
 import { cancelContextMenus, startTerminalClipboard } from './clipboard';
 import { dialogQuestion, guardUnload } from './closing';
+import { startHelp } from './help';
 import { startKeyboard } from './keyboard';
 import { runTerminalAction } from './keys/run';
 import { renewWorkspace, tabWorkspace } from './layout/holders';
@@ -61,6 +66,7 @@ import type { CopyRecord, TerminalClipboard } from './clipboard';
 import type { ClipboardPermission } from './clipboardPermission';
 import type { ClipboardReader } from './clipboardReader';
 import type { CloseQuestion } from './closing';
+import type { ToldHelp } from './help/told';
 import type { TerminalKeyboard } from './keyboard';
 import type { WorkspaceHolders } from './layout/holders';
 import type { LayoutLine } from './layout/lines';
@@ -123,6 +129,8 @@ export interface SettingsSource {
 /** The terminal actions' keys in force (the shortcuts' registry): direct, and after the prefix. */
 export interface KeysSource {
   current(): { direct: ReadonlyMap<string, KeyChord>; after: ReadonlyMap<string, KeyChord> };
+  /** A change of the keys (the help's items of a pane's menu follow it); none followed when absent. */
+  subscribe?(listener: () => void): () => void;
 }
 
 export interface SectionDeps {
@@ -166,6 +174,8 @@ export interface SectionDeps {
   tabStorage?: Pick<Storage, 'getItem' | 'setItem'>;
   /** Whether the line about the sessions' lifetime was closed; the line is not shown when absent. */
   toldLifetime?: ToldLifetime;
+  /** The terminal's help: whether its first line was closed; the line is not shown when absent. */
+  toldHelp?: ToldHelp;
   /** The wall clock (a layout's `savedMs`). */
   clock?: () => number;
   /** The page's clock, its timers and its tasks (a test's fakes). */
@@ -274,6 +284,7 @@ const Root = ({
   actions,
   pageActions,
   placeActions,
+  help,
 }: {
   follower: SectionFollower;
   switchInPage: SwitchInPage;
@@ -290,6 +301,8 @@ const Root = ({
     refuse(pane: number): void;
     dismiss(kind: LayoutLine['kind']): void;
   };
+  /** The terminal's help (./help/): its line, its toolbar at the canvas's top, its sheet and menus — last. */
+  help: ReactNode;
 }): ReactElement | null => {
   const state = useSyncExternalStore(follower.subscribe, follower.current);
   const pro = useSyncExternalStore(switchInPage.subscribe, switchInPage.current);
@@ -347,6 +360,7 @@ const Root = ({
           {page.line.content}
         </div>
       )}
+      {workspace && !placed && help}
     </>
   );
 };
@@ -371,6 +385,20 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     placeState: null,
     placeNow: 0,
     shownHere: new Map(),
+  });
+  // The terminal's help (./help/): the sheet, the toolbar, the page's items of a pane's menu, a tab's new name.
+  const help = startHelp({
+    win: deps.win,
+    mac: deps.mac,
+    keys: terminalKeys,
+    edition: deps.edition,
+    settings,
+    ...(deps.toldHelp && { told: deps.toldHelp }),
+    run: id => runAction(id),
+    focus: () => focus(),
+    navigate: hash => deps.post({ type: 'terminal/navigate', hash }),
+    offer: ids => deps.post({ type: 'terminal/offers', ids }),
+    warn,
   });
   let keys: readonly KeyChord[] = [];
   let module: SectionModule | null = null;
@@ -562,7 +590,13 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
             case 'copy':
               clipboard?.copy();
               return;
-            // Renaming a tab, muting a pane and the palette come with their steps.
+            case 'help':
+              help.open();
+              return;
+            case 'rename-tab':
+              help.rename();
+              return;
+            // Muting a pane and the palette come with their steps.
             default:
               warn(`the terminal action ${id}`, new Error(`${operation.kind}: not built yet`));
           }
@@ -703,6 +737,8 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     const onVisibility = (): void => void sessions?.refresh();
     deps.win.document.addEventListener('visibilitychange', onVisibility);
     undo.push(() => deps.win.document.removeEventListener('visibilitychange', onVisibility));
+    // The help's items and its end of the strip, before the settings (the module's last options are the settings').
+    help.started(loaded);
     applySettings();
     follow();
   };
@@ -806,6 +842,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     if (view.current().place !== null) readPlace();
     sessions?.positionChanged();
     links?.apply();
+    help.shown(WORKSPACE_KINDS.has(state.kind));
     if (state.kind !== 'watch' && view.current().choosing.length > 0) {
       // Allowed now: the panes that waited for a session to watch get shells; elsewhere they wait no more.
       const waiting = view.current().choosing;
@@ -1009,6 +1046,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       actions={actions}
       pageActions={pageActions}
       placeActions={placeActions}
+      help={help.element}
     />,
   );
 
@@ -1024,6 +1062,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     memory?.onModuleEvent(event);
     clipboard?.onModuleEvent(event);
     links?.onModuleEvent(event);
+    help.onModuleEvent(event);
     if (event.name === 'pane-closed') {
       const { pane } = event.detail;
       if (view.current().choosing.includes(pane))
@@ -1046,6 +1085,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       memory?.dispose();
       releaseWorkspace?.();
       clipboard?.dispose();
+      help.dispose();
       sessions?.dispose();
       if (lineTimer !== null) timers.clearTimeout(lineTimer);
       if (noticeTimer !== null) timers.clearTimeout(noticeTimer);
