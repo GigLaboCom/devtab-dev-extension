@@ -196,9 +196,11 @@ export const runKeyChecks = async ({
     );
     const capText = Buffer.from(cap, 'hex').toString('latin1');
     result.name.tn = JSON.stringify(capText);
+    // The reply's name and value are hex, in either case (xterm writes capitals).
+    const tn = new RegExp(`${ESC}P1\\+r544e=([0-9a-f]+)${ESC}\\\\`, 'i').exec(capText);
     check(
       'terminal keys: XTGETTCAP `TN` (`DCS + q 544e ST`) — `xterm-256color`',
-      capText.includes(`${ESC}P1+r544e=${hexOf('xterm-256color')}${ESC}\\`),
+      tn !== null && Buffer.from(tn[1], 'hex').toString('latin1') === 'xterm-256color',
       result.name.tn,
     );
 
