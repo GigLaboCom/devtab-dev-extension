@@ -7,7 +7,8 @@
 // free build's commands. Then the terminal page's own checks (../e2e-terminal.mjs) run in this browser with the terminal
 // allowed — the module starts there only then — on a companion whose shell says nothing (`terminalShell: 'quiet'`: the
 // panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs), the
-// clipboard (./clipboard.mjs), the links in the output (./links.mjs), Settings → Terminal (./settings.mjs, and in the free build its free tab), and the layout
+// clipboard (./clipboard.mjs), the links in the output (./links.mjs), images from a path and their viewer
+// (./images.mjs), Settings → Terminal (./settings.mjs, and in the free build its free tab), and the layout
 // between visits (./layout.mjs, in the Pro build and in the free one). The line about the sessions' lifetime takes a
 // row over the workspace: it is closed before the checks that measure the workspace, and ./layout.mjs shows it.
 //
@@ -18,6 +19,7 @@
 
 import { runClipboardChecks } from './clipboard.mjs';
 import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
+import { runImageChecks } from './images.mjs';
 import { runLinkChecks } from './links.mjs';
 import { runSessionChecks } from './sessions.mjs';
 import { runFreeSettingsChecks, runSettingsChecks } from './settings.mjs';
@@ -398,6 +400,23 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       moduleReady,
       ctx,
       id,
+    });
+
+    // ---- images from a path: the viewer's tab, the lines of the refusals (step 22) ------------------------------------
+    await runImageChecks({
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      command,
+      logOf,
+      open,
+      frameOf,
+      pageFrame,
+      reach,
+      moduleReady,
+      ctx,
     });
 
     // ---- Settings → Terminal (step 17): the tab, the position, the clipboard's question, the font on an open page -----
