@@ -12,8 +12,8 @@
  *
  * Keeping: a change of the layout (`layout-changed`), of a pane's title (`pane-title`), of a pane's session or its end
  * is written LAYOUT_SAVE_DELAY_MS after the last one — the module's `layout_dump()` with each pane's session and title;
- * the same layout again is not written, an empty workspace removes the record. A pane muted (step 25) is kept muted. When the page goes (`pagehide`) what
- * waits is written at once.
+ * the same layout again is not written, an empty workspace removes the record. A pane muted (step 25) is kept muted.
+ * When the page goes (`pagehide`) what waits is written at once.
  */
 import { panesOf, worthBack } from './restore';
 import type { TerminalBackend, TerminalSession, TerminalState } from '../backend/types';

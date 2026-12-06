@@ -6,7 +6,8 @@
  * The section tells the page where the address points (`terminal/route`: a tab of the workspace, or none), runs the
  * terminal's commands of the palette and the main page's keys on it (`terminal/command`), says which of the main page's
  * keys the page hands up instead of keeping (`terminal/keys`, the shell's `FrameKeys`), gives it the keyboard when
- * the section opens (`terminal/focus`) and says whether the section is shown or kept hidden (`terminal/shown`). The page hands those keys up (`terminal/shortcut`), says the workspace's tab
+ * the section opens (`terminal/focus`) and says whether the section is shown or kept hidden (`terminal/shown`). The
+ * page hands those keys up (`terminal/shortcut`), says the workspace's tab
  * changed (`terminal/route`: the section shows it in the address without a new entry), that something happened while
  * the Chrome tab is in the background, and how many of its panes need attention (`terminal/attention`), asks the
  * section to go to another place — Projects, a tab of Settings or the section itself, nothing else

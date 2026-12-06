@@ -1,8 +1,9 @@
 /**
- * The one list of what the edition in force can leave out of a page, and of every place that speaks about it (D24,
- * D25, D39, D40, D42, D79, D81, keeping the terminal's sessions after closing, and notifications about terminals). A place never writes its own words about Pro: it names its feature and its place here and draws
- * what seam `ProNotice` (./notice.ts) makes of them, through the one component (./ProNotice.tsx). A test fails when a
- * page says "part of Pro" anywhere else (./features.test.ts).
+ * The one list of what the edition in force can leave out of a page, and of every place that speaks about it (D24, D25,
+ * D39, D40, D42, D79, D81, keeping the terminal's sessions after closing, and notifications about terminals). A place
+ * never writes its own words about Pro: it names its feature and its place here and draws what seam `ProNotice`
+ * (./notice.ts) makes of them, through the one component (./ProNotice.tsx). A test fails when a page says "part of Pro"
+ * anywhere else (./features.test.ts).
  *
  *   feature   what the edition leaves out — the members of `Edition` a page reacts to (src/edition/edition.ts)
  *   place     where a page says so: its quiet sentence (`line`, today's words; a function of the setting's title for
