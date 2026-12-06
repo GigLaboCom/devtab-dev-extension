@@ -163,13 +163,14 @@ const real = realTools();
 let result;
 try {
   await buildExtension(join(work, 'now'));
-  // The first entry of the catalogue — the real tool first in order — marks where the array starts.
-  const catalogueText = readFileSync(
-    startFiles(join(work, 'now')).find(f => /\/app-[\w-]+\.js$/.test(f)),
-    'utf8',
-  );
-  const first = /\[\{id:\s*["']([a-z0-9-]+)["'],title:/.exec(catalogueText)?.[1];
-  if (!first) throw new Error('the catalogue was not found in the first chunk');
+  // The first entry of the catalogue — the real tool first in order — marks where the array starts. It is in a chunk
+  // of the start route: the app's own, or one the app shares with another page that reads the catalogue too (the
+  // terminal page resolves the shortcuts' bindings with it).
+  const first = startFiles(join(work, 'now'))
+    .filter(f => f.endsWith('.js'))
+    .map(f => /\[\{id:\s*["']([a-z0-9-]+)["'],title:/.exec(readFileSync(f, 'utf8'))?.[1])
+    .find(Boolean);
+  if (!first) throw new Error('the catalogue was not found in the start route');
   const now = measure(join(work, 'now'), first);
 
   for (let n = 1; n <= count; n++) writeSynthetic(n);
