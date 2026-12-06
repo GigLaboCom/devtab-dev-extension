@@ -387,6 +387,10 @@ export const createCompanion = ({
   terminalShell = 'echo',
   // The sessions a scripted companion before this one left (its terminal's `keep()`).
   terminalKept = null,
+  // Step 21: the paths of the output that are there, and whether the system opens files and addresses.
+  terminalPaths = {},
+  terminalSystemOpen = true,
+  terminalSystemBrowser = true,
   note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -2047,6 +2051,10 @@ export const createCompanion = ({
     changed: terminalChanged,
     note,
     kept: terminalKept,
+    paths: terminalPaths,
+    systemOpen: terminalSystemOpen,
+    systemBrowser: terminalSystemBrowser,
+    offerFile: spec => opened.offer(spec),
   });
   Object.assign(methods, terminalModel.methods);
 

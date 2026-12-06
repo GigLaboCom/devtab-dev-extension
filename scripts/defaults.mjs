@@ -1570,6 +1570,49 @@ out.push(
     ],
   ),
 );
+// Links in the terminal's output (step 21): the module's rules and constants, the page's three seams, the settings.
+const LINKS_RS = 'crates/terminal-view/src/links.rs';
+const LINKS_POINTER = 'crates/terminal-view/src/pointer/links.rs';
+const LINKS_PAGE = 'extension/src/terminal/links.ts';
+const linkSeam = name => new RegExp(`${name}:\\s*([a-z]\\w*),`).exec(src('extension/src/terminal/behaviors.ts'))?.[1];
+h('Терминал: ссылки в выводе');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Что считается ссылкой (шов `LinkDetector`)',
+        `\`TextLinks\`: гиперссылка OSC 8 программы (\`file:\` — путь); в тексте — адрес \`http(s)://\` и путь (\`/…\`, \`./…\`, \`../…\`, \`~/…\`, \`a/b.c\`, \`main.rs:12\`; строка и колонка \`:12\`, \`:12:5\`, \`(12)\`, \`(12,5)\`); подчёркивается путь, который компаньон нашёл; не длиннее ${rustConst(LINKS_RS, 'MAX_LINK_CHARS')} символов и ${rustConst(LINKS_RS, 'MAX_LINK_ROWS')} строк`,
+        `\`${LINKS_RS}\``,
+      ],
+      [
+        'Жест (шов `LinkGesture`)',
+        `\`${linkSeam('linkGesture')}\`: ⌘ на Mac; иначе Ctrl, поверх программы с мышью — Ctrl+Shift; второй жест — с ⌥ / Alt; AltGr не жест`,
+        `\`${LINKS_PAGE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Вопрос компаньону о пути',
+        `через ${rustConst(LINKS_POINTER, 'LINK_PROBE_DELAY_MS')} мс покоя указателя с жестом; ответы — до ${rustConst(LINKS_POINTER, 'LINK_CACHE_ENTRIES')} на панель; в \`watch\` — никогда`,
+        `\`${LINKS_POINTER}\``,
+      ],
+      [
+        'Подчёркивание',
+        `акцент темы, если контраст с фоном не ниже ${Number(/const UNDERLINE_CONTRAST: f64 = ([\d.]+)/.exec(src(LINKS_POINTER))?.[1])}:1, иначе цвет текста; второй жест — пунктиром; при выделении и протяжке — нет`,
+        `\`${LINKS_POINTER}\`, \`crates/terminal-view/src/grid.rs\``,
+      ],
+      [
+        'Где открывается адрес (шов `AddressOpener`)',
+        `\`${linkSeam('addressOpener')}\`: по настройке — новая вкладка Chrome или браузер системы через компаньона (\`terminal.openAddress\`, с \`watch\`); без компаньона или при ошибке — вкладка Chrome и строка поверх (раз в ${pageConst(LINKS_PAGE, 'FALLBACK_NOTICE_GAP_MS') / 1000} с на панель); адрес не длиннее ${pageConst(LINKS_PAGE, 'MAX_ADDRESS_CHARS')}`,
+        `\`${LINKS_PAGE}\``,
+      ],
+      [
+        'Куда открывается файл (шов `PathOpenPlacement`)',
+        `\`${linkSeam('pathOpenPlacement')}\`: новая вкладка Projects на \`#/projects/open/<token>\``,
+        `\`${LINKS_PAGE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+    ],
+  ),
+);
 h('Настройки терминала (`terminalSettings`, chrome.storage.local)');
 out.push(
   table(
@@ -1624,6 +1667,18 @@ out.push(
         'настройка и два значения — владелец; без подписки `end` — владелец; с подпиской `keep` — исполнитель, временно',
       ],
       [`«${tt.tabs.confirmClose}»`, ts.confirmClose ? 'вкл.' : 'выкл.', 'исполнитель (прочтение D79)'],
+      // Step 21: links in the output.
+      [
+        `«${tt.links.addressOpensIn}»`,
+        `«${tt.links.addressOpensInChoice[ts.addressOpensIn]}» (\`${ts.addressOpensIn}\`); второе значение — браузер системы через компаньона`,
+        'настройка и умолчание — владелец (шаг 21)',
+      ],
+      [
+        `«${tt.links.pathClick}»`,
+        `«${tt.links.pathClickChoice[ts.pathClick]}» (\`${ts.pathClick}\`); ещё файловый менеджер и программа системы`,
+        'умолчание — спецификация (дополнение D79); программа системы как значение — владелец (шаг 21)',
+      ],
+      [`«${tt.links.linksInText}»`, ts.linksInText ? 'вкл.' : 'выкл.', 'исполнитель (шаг 21)'],
       [
         'Положение терминала («Access»)',
         'в Pro (`terminalSwitchInPage`) — три радиокнопки; во Free — три команды `devtab terminal …` с копированием; понижение — кнопками в обоих',

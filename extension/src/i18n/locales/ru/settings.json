@@ -272,6 +272,7 @@
     "blocks": {
       "access": "Access",
       "mouse": "Mouse",
+      "links": "Links",
       "keys": "Keys",
       "display": "Display",
       "tabs": "Tabs"
@@ -322,6 +323,29 @@
       "afterCopyChoice": {
         "clear": "Clear the selection",
         "keep": "Keep the selection"
+      }
+    },
+    "links": {
+      "addressOpensIn": "Open web addresses in",
+      "addressOpensInChoice": {
+        "chrome": "A new Chrome tab",
+        "system": "The system’s default browser"
+      },
+      "addressOpensInSystemHint": "The companion opens it. If the companion isn’t connected or can’t open it, addresses open in a Chrome tab.",
+      "pathClick": "Clicking a file path",
+      "pathClickChoice": {
+        "editor": "Open it in the editor",
+        "reveal": "Show it in {fileManager}",
+        "system": "Open it with the default app"
+      },
+      "pathClickHint": "{altGesture} does the other one. Every action is in the menu on a path.",
+      "pathClickSystemHint": "The system decides which program opens each type of file — it can be a program of your own, or the file itself if it runs.",
+      "linksInText": "Find links in text",
+      "linksHint": "{gesture} opens a link. Paths open only while the terminal is allowed on this computer.",
+      "fileManagers": {
+        "mac": "Finder",
+        "windows": "File Explorer",
+        "linux": "file manager"
       }
     },
     "keys": {
@@ -505,6 +529,15 @@
     "terminal-after-copy": {
       "title": "After copying",
       "description": "Whether copying from the terminal with its keys clears the selection or keeps it."
+    },
+    "terminal-address-opens-in": {
+      "description": "Whether a web address clicked in the terminal opens in a new Chrome tab or in the system’s default browser."
+    },
+    "terminal-path-click": {
+      "description": "What clicking a file path in the terminal does: open it in the editor, show it in the file manager or open it with the default app."
+    },
+    "terminal-links-in-text": {
+      "description": "Whether the terminal finds web addresses and file paths in its text, or opens only the links programs declare."
     },
     "terminal-option-meta": {
       "description": "On a Mac, which Option key is Meta in the terminal."

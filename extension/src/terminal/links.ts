@@ -1,0 +1,332 @@
+/**
+ * Links in the output (step 21), the page's side. The module finds the link under the pointer, underlines it while the
+ * gesture's modifier is held and says what the person did — `link-probe` (a path the pointer stays on: is it there?),
+ * `link-open` (the gesture's click or an item of the menu); the page asks the companion and opens. Three seams, chosen
+ * in ./behaviors.ts:
+ *
+ *   LinkGesture        which modifiers are the gesture and which the second one, and what is AltGr: `modifierGesture` —
+ *                      ⌘ on a Mac, Ctrl elsewhere, with Shift where the focused pane's program took the mouse; ⌥ / Alt
+ *                      is the second one; AltGr is never the gesture (its keys come with Ctrl and Alt). The page tells
+ *                      the module (`link_modifier`) on its keys, on a pointer's move with other modifiers than told,
+ *                      and lets go on `blur` and `visibilitychange`
+ *   AddressOpener      where a web address opens: `settingAddressOpener` — the setting `addressOpensIn`: a new Chrome
+ *                      tab (the owner's decision; no companion needed), or the system's default browser through the
+ *                      companion (`terminal.openAddress`); when the companion cannot (none connected, no browser, a
+ *                      peer it cannot tell, the connection gone) the address opens in a Chrome tab after all, with a
+ *                      line at most once a minute per pane; too many opens at once — the line, no tab
+ *   PathOpenPlacement  where a file the companion opened for the editor goes: `newTabPlacement` — a new Chrome tab on the
+ *                      app's `#/projects/open/<token>` (the Projects section claims the token and opens it at its line)
+ *
+ * Only `http` and `https` addresses up to MAX_ADDRESS_CHARS open; paths are asked about and opened only while the
+ * terminal is allowed (in `watch` the module offers only «Copy path», and a click says why). The page never sends an
+ * absolute path of its own: the companion gets the text the module read on the screen and decides what it names.
+ */
+import { TERMINAL_TEXT } from './text';
+import { isCompanionError } from '../projects/types';
+import { MODE_MOUSE } from '@extension/terminal-wasm';
+import type { TerminalBackend, TerminalOpenAction } from './backend/types';
+import type { TerminalSettings } from './settings';
+import type { LinkOptions, ModuleEvent, PathAnswer, WorkspaceState } from '@extension/terminal-wasm';
+
+/** The longest address that opens (`url.href`, characters): the companion's `maxTerminalAddressChars`. */
+export const MAX_ADDRESS_CHARS = 2_048;
+/** The line of an address opened in a Chrome tab in place of the system's browser: at most once a minute per pane. */
+export const FALLBACK_NOTICE_GAP_MS = 60_000;
+
+/** What the page needs of the module for the links. */
+export interface LinksModule {
+  setLinks(options: LinkOptions): void;
+  linkModifier(held: boolean, alternate: boolean): void;
+  paneLinkResolved(pane: number, request: number, answer: PathAnswer | null): void;
+}
+
+// ---- seam LinkGesture -------------------------------------------------------------------------------------------------
+
+/** The modifiers of a key or a pointer's event. */
+export interface ModifierState {
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  getModifierState?(key: string): boolean;
+}
+
+export interface LinkHeld {
+  held: boolean;
+  alternate: boolean;
+}
+
+export const NOT_HELD: Readonly<LinkHeld> = { held: false, alternate: false };
+
+/** Seam `LinkGesture`: from the modifiers held now, the gesture's and the second one's. */
+export interface LinkGesture {
+  /** `captured`: whether the focused pane's program took the mouse (asked only when it matters). */
+  read(state: ModifierState, captured: () => boolean): LinkHeld;
+}
+
+export const modifierGesture = (mac: boolean): LinkGesture => ({
+  read(state, captured) {
+    // AltGr comes as Ctrl and Alt on Windows layouts: typing a character must not light the links up.
+    if (state.getModifierState?.('AltGraph')) return NOT_HELD;
+    const held = mac ? state.metaKey : state.ctrlKey && (state.shiftKey || !captured());
+    return { held, alternate: held && state.altKey };
+  },
+});
+
+export interface GestureDeps {
+  win: Window;
+  gesture: LinkGesture;
+  module: LinksModule & { state(): WorkspaceState; paneModes(pane: number): number };
+  /** Whether the workspace takes the keys now (off: nothing is held). */
+  active: () => boolean;
+  warn?: (what: string, error: unknown) => void;
+}
+
+/** Tells the module the gesture's modifiers as they change; returns the undo. */
+export const startLinkGesture = (deps: GestureDeps): (() => void) => {
+  const warn = deps.warn ?? (() => undefined);
+  let told: LinkHeld = NOT_HELD;
+  const tell = (next: LinkHeld): void => {
+    if (next.held === told.held && next.alternate === told.alternate) return;
+    told = next;
+    try {
+      deps.module.linkModifier(next.held, next.alternate);
+    } catch (error) {
+      warn('tell the module the link gesture', error);
+    }
+  };
+  const captured = (): boolean => {
+    const pane = deps.module.state().focusedPane;
+    return pane !== null && (deps.module.paneModes(pane) & MODE_MOUSE) !== 0;
+  };
+  const onModifiers = (event: KeyboardEvent | PointerEvent): void =>
+    tell(deps.active() ? deps.gesture.read(event, captured) : NOT_HELD);
+  // A move asks the gesture only when a modifier is down or one was told: a plain move costs nothing.
+  const onMove = (event: PointerEvent): void => {
+    if (told.held || event.metaKey || event.ctrlKey) onModifiers(event);
+  };
+  const letGo = (): void => tell(NOT_HELD);
+  deps.win.addEventListener('keydown', onModifiers, true);
+  deps.win.addEventListener('keyup', onModifiers, true);
+  deps.win.addEventListener('pointermove', onMove, { capture: true, passive: true });
+  deps.win.addEventListener('blur', letGo);
+  deps.win.document.addEventListener('visibilitychange', letGo);
+  return () => {
+    deps.win.removeEventListener('keydown', onModifiers, true);
+    deps.win.removeEventListener('keyup', onModifiers, true);
+    deps.win.removeEventListener('pointermove', onMove, { capture: true });
+    deps.win.removeEventListener('blur', letGo);
+    deps.win.document.removeEventListener('visibilitychange', letGo);
+  };
+};
+
+// ---- seam AddressOpener -----------------------------------------------------------------------------------------------
+
+/** Seam `AddressOpener`: opens an address the person clicked in a pane (checked: `http` / `https`, not too long). */
+export interface AddressOpener {
+  open(url: string, pane: number): Promise<void>;
+}
+
+export interface AddressOpenerDeps {
+  setting: () => TerminalSettings['addressOpensIn'];
+  /** A new Chrome tab on the address, in front (`chrome.tabs.create`: no opener). */
+  openTab: (url: string) => void;
+  backend: Pick<TerminalBackend, 'offer' | 'openAddress'>;
+  /** The terminal's position as the section shows it (null: off, or not known). */
+  position: () => 'allow' | 'watch' | null;
+  notice: (text: string) => void;
+  now: () => number;
+}
+
+export type AddressOpenerFactory = (deps: AddressOpenerDeps) => AddressOpener;
+
+export const settingAddressOpener: AddressOpenerFactory = deps => {
+  /** When each pane last said that the address opened in a Chrome tab. */
+  const told = new Map<number, number>();
+  const inChrome = (url: string, pane: number): void => {
+    deps.openTab(url);
+    const now = deps.now();
+    const last = told.get(pane);
+    if (last !== undefined && now - last < FALLBACK_NOTICE_GAP_MS) return;
+    told.set(pane, now);
+    deps.notice(TERMINAL_TEXT.links.systemBrowserFallback);
+  };
+  return {
+    async open(url, pane) {
+      if (deps.setting() !== 'system') {
+        deps.openTab(url);
+        return;
+      }
+      // No companion to ask: it is not asked.
+      if (deps.backend.offer() !== 'full' || deps.position() === null) {
+        inChrome(url, pane);
+        return;
+      }
+      try {
+        await deps.backend.openAddress(url);
+      } catch (error) {
+        // Over the companion's limit a tab would go round it.
+        if (isCompanionError(error) && error.code === 'rate-limited') deps.notice(TERMINAL_TEXT.links.tooFast);
+        else inChrome(url, pane);
+      }
+    },
+  };
+};
+
+// ---- seam PathOpenPlacement -------------------------------------------------------------------------------------------
+
+/** Seam `PathOpenPlacement`: where a file the companion opened for the editor goes, by its one-time token. */
+export interface PathOpenPlacement {
+  place(token: string): void;
+}
+
+export type PathOpenPlacementFactory = (deps: { openTab: (url: string) => void; appUrl: string }) => PathOpenPlacement;
+
+export const newTabPlacement: PathOpenPlacementFactory = ({ openTab, appUrl }) => ({
+  place: token => openTab(`${appUrl}#/projects/open/${token}`),
+});
+
+// ---- the module's events ----------------------------------------------------------------------------------------------
+
+export interface PageLinksDeps {
+  module: LinksModule;
+  backend: Pick<TerminalBackend, 'resolvePath' | 'openPath'>;
+  position: () => 'allow' | 'watch' | null;
+  /** The session a pane shows (null: none). */
+  session: (pane: number) => string | null;
+  settings: () => TerminalSettings;
+  opener: AddressOpener;
+  placement: PathOpenPlacement;
+  /** A line over the workspace. */
+  notice: (text: string) => void;
+  /** The system's file manager, as a line names it (in the page's language now). */
+  fileManager: () => string;
+  warn?: (what: string, error: unknown) => void;
+}
+
+/** What the section takes for the links: the seams (./behaviors.ts) and how the page opens a Chrome tab. */
+export interface SectionLinks {
+  gesture: LinkGesture;
+  addressOpener: AddressOpenerFactory;
+  placement: PathOpenPlacement;
+  openTab: (url: string) => void;
+  /** The system's file manager by name (./text.ts `fileManagerName`). */
+  fileManager: () => string;
+}
+
+export interface PageLinks {
+  /** `set_links` from the position and the settings now: at the start, on a move between `watch` and `allow`, on a change. */
+  apply(): void;
+  onModuleEvent(event: ModuleEvent): void;
+}
+
+/** The command that allows the terminal, named in the line of `watch` (never translated). */
+const ALLOW_COMMAND = TERMINAL_TEXT.commands.allow;
+
+const PATH_ACTIONS: ReadonlySet<string> = new Set<TerminalOpenAction>(['editor', 'reveal', 'system']);
+
+export const startPageLinks = (deps: PageLinksDeps): PageLinks => {
+  const warn = deps.warn ?? (() => undefined);
+  const text = TERMINAL_TEXT.links;
+  let applied = '';
+
+  const resolved = (pane: number, request: number, answer: PathAnswer | null): void => {
+    try {
+      deps.module.paneLinkResolved(pane, request, answer);
+    } catch (error) {
+      warn('hand the module a path’s answer', error);
+    }
+  };
+
+  const probe = async (pane: number, request: number, target: string): Promise<void> => {
+    const session = deps.position() === 'allow' ? deps.session(pane) : null;
+    if (session === null) return resolved(pane, request, null);
+    try {
+      const found = await deps.backend.resolvePath(session, target);
+      resolved(
+        pane,
+        request,
+        found.found
+          ? {
+              found: true,
+              kind: found.kind,
+              line: found.line ?? null,
+              column: found.column ?? null,
+              ...(found.image && { image: true }),
+            }
+          : { found: false },
+      );
+    } catch {
+      // An error, the companion's limit included: no underline; the next hover asks again.
+      resolved(pane, request, null);
+    }
+  };
+
+  const openAddress = (pane: number, target: string): void => {
+    let url: URL;
+    try {
+      url = new URL(target);
+    } catch {
+      return deps.notice(text.scheme);
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return deps.notice(text.scheme);
+    if (url.href.length > MAX_ADDRESS_CHARS) return deps.notice(text.tooLong);
+    deps.opener.open(url.href, pane).catch(error => warn('open an address', error));
+  };
+
+  const openPath = async (pane: number, target: string, action: TerminalOpenAction): Promise<void> => {
+    if (deps.position() !== 'allow') return deps.notice(text.watchPaths(ALLOW_COMMAND));
+    const session = deps.session(pane);
+    if (session === null) return deps.notice(text.missing);
+    try {
+      const opened = await deps.backend.openPath(session, target, action);
+      if (opened.opened === 'editor') deps.placement.place(opened.token);
+      // An answer this step does not know (an image comes with step 22) opens nothing.
+      else if (opened.opened !== 'reveal' && opened.opened !== 'system') deps.notice(text.missing);
+    } catch (error) {
+      switch (isCompanionError(error) ? error.code : null) {
+        case 'not-found':
+        case 'session-gone':
+          return deps.notice(text.missing);
+        case 'reveal-unavailable':
+          return deps.notice(text.revealFailed(deps.fileManager()));
+        case 'open-unavailable':
+          return deps.notice(text.systemOpenFailed);
+        case 'rate-limited':
+          return deps.notice(text.tooFast);
+        case 'terminal-not-allowed':
+          return deps.notice(text.watchPaths(ALLOW_COMMAND));
+        default:
+          warn('open a path', error);
+      }
+    }
+  };
+
+  return {
+    apply() {
+      const settings = deps.settings();
+      const options: LinkOptions = {
+        plainText: settings.linksInText,
+        paths: deps.position() === 'allow' ? 'confirm' : 'copy-only',
+        pathClick: settings.pathClick,
+      };
+      const said = JSON.stringify(options);
+      if (said === applied) return;
+      try {
+        deps.module.setLinks(options);
+        applied = said;
+      } catch (error) {
+        warn('give the module the links’ options', error);
+      }
+    },
+    onModuleEvent(event) {
+      if (event.name === 'link-probe') {
+        void probe(event.detail.pane, event.detail.request, event.detail.text);
+      } else if (event.name === 'link-open') {
+        const { pane, kind, target, action } = event.detail;
+        if (kind === 'address') openAddress(pane, target);
+        else if (PATH_ACTIONS.has(action)) void openPath(pane, target, action as TerminalOpenAction);
+      }
+    },
+  };
+};

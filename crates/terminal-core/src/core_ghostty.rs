@@ -584,7 +584,7 @@ impl TerminalCore for GhosttyCore {
     fn take_dirty_rows(&mut self) -> Option<Vec<u16>> {
         self.update();
         self.absorb_dirty(false);
-        std::mem::replace(&mut self.dirty, Some(Vec::new()))
+        self.dirty.replace(Vec::new())
     }
 
     fn snapshot(&mut self, out: &mut GridSnapshot) {

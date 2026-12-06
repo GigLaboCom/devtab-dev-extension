@@ -42,4 +42,12 @@ export declare const terminalMethods: (options: {
   changed?: () => void;
   kept?: { made: number; sessions: unknown[] } | null;
   note?: (record: Record<string, unknown>) => void;
+  // Step 21: the paths that are there, the system's programs, the open files' tokens.
+  paths?: Record<
+    string,
+    { kind: 'file' | 'folder'; place?: { project: string; path: string } | null; image?: boolean }
+  >;
+  systemOpen?: boolean;
+  systemBrowser?: boolean;
+  offerFile?: ((spec: Record<string, unknown>) => { token: string }) | null;
 }) => ScriptedTerminal;

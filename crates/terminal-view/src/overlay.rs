@@ -1,6 +1,7 @@
 //! What the module draws over the panes: the menu at the press (the palette's `tabBar` behind, `tabForeground` words,
-//! `accent` under the item the pointer or a key chose, `muted` for a disabled one) and the notice at the bottom
-//! (`tabBar`, `tabForeground`, a `border` frame). Drawn by gpui like the grid, never by the page's DOM.
+//! `accent` under the item the pointer or a key chose, `muted` for a disabled one, a `border` line between a link's
+//! items and the others) and the notice at the bottom (`tabBar`, `tabForeground`, a `border` frame). Drawn by gpui like
+//! the grid, never by the page's DOM.
 
 use gpui::{App, Bounds, SharedString, TextAlign, TextRun, Window, fill, point, px, size};
 use terminal_core::Rgb;
@@ -9,7 +10,7 @@ use crate::contrast::contrast;
 use crate::fonts;
 use crate::grid::hsla;
 use crate::metrics::Metrics;
-use crate::mouse::Rect;
+use crate::mouse::{MenuAction, Rect};
 use crate::notice::text_origin;
 use crate::options::ModuleOptions;
 use crate::pointer::Pointer;
@@ -86,6 +87,18 @@ pub fn paint(
     .max_by(|a, b| contrast(*a, accent).total_cmp(&contrast(*b, accent)))
     .unwrap_or(palette.tab_foreground.0);
     for (index, ((item, words), rect)) in menu.items.iter().zip(&menu.labels).zip(&items).enumerate() {
+        if item.action == MenuAction::Separator {
+            let pixel = 1.0 / metrics.scale;
+            let y = ((rect.y + rect.h / 2.0) * metrics.scale).round() / metrics.scale;
+            let line = Rect {
+                x: rect.x + metrics.cell / 2.0,
+                y,
+                w: rect.w - metrics.cell,
+                h: pixel,
+            };
+            window.paint_quad(fill(bounds(line), hsla(palette.border.0)));
+            continue;
+        }
         let active = menu.active == Some(index) && item.enabled;
         if active {
             let mut quad = fill(bounds(*rect), hsla(accent));
