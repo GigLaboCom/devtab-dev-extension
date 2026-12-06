@@ -4,12 +4,14 @@
   "groups": {
     "search": "Buscar",
     "goTo": "Ir a",
+    "view": "Vista",
     "scratch": "Borradores",
     "projects": "Proyectos",
     "editor": "Editor",
     "terminal": "Terminal"
   },
   "commands": {
+    "sidebarToggle": "Alternar la barra lateral",
     "scratchNew": "Nuevo borrador",
     "scratchDownload": "Descargar borrador",
     "scratchRename": "Renombrar borrador",

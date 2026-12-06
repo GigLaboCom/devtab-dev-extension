@@ -4,12 +4,14 @@
   "groups": {
     "search": "Pesquisa",
     "goTo": "Ir para",
+    "view": "Exibir",
     "scratch": "Rascunhos",
     "projects": "Projetos",
     "editor": "Editor",
     "terminal": "Terminal"
   },
   "commands": {
+    "sidebarToggle": "Alternar a barra lateral",
     "scratchNew": "Novo rascunho",
     "scratchDownload": "Baixar rascunho",
     "scratchRename": "Renomear rascunho",

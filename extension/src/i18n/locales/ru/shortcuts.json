@@ -4,12 +4,14 @@
   "groups": {
     "search": "Поиск",
     "goTo": "Перейти",
+    "view": "Вид",
     "scratch": "Черновики",
     "projects": "Проекты",
     "editor": "Редактор",
     "terminal": "Terminal"
   },
   "commands": {
+    "sidebarToggle": "Переключить боковую панель",
     "scratchNew": "Новый черновик",
     "scratchDownload": "Скачать черновик",
     "scratchRename": "Переименовать черновик",

@@ -4,12 +4,14 @@
   "groups": {
     "search": "Suche",
     "goTo": "Gehe zu",
+    "view": "Ansicht",
     "scratch": "Scratch-Dateien",
     "projects": "Projekte",
     "editor": "Editor",
     "terminal": "Terminal"
   },
   "commands": {
+    "sidebarToggle": "Seitenleiste umschalten",
     "scratchNew": "Neue Scratch-Datei",
     "scratchDownload": "Scratch-Datei herunterladen",
     "scratchRename": "Scratch-Datei umbenennen",
