@@ -24,6 +24,7 @@ import { TOOLS } from '@src/tools/registry';
 import { describe, expect, it } from 'vitest';
 import type { TerminalEdition } from '../section';
 import type { HelpInput, HelpKeys, HelpRow } from './model';
+import type { KeyChord } from '@src/shared/keys';
 import type { ShortcutSettings } from '@src/shortcuts/bindings';
 
 const ACTIONS = shortcutActions(DESTINATIONS, suggestedKeys(TOOLS));
@@ -268,7 +269,13 @@ describe('the menus', () => {
 });
 
 describe('the keys’ words', () => {
-  const k = (key: string, code: string, mods: object = {}) => ({ key, code, mod: false, shift: false, ...mods });
+  const k = (key: string, code: string, mods: object = {}): KeyChord => ({
+    key,
+    code,
+    mod: false,
+    shift: false,
+    ...mods,
+  });
   it('a key after the prefix as it is typed', () => {
     expect(afterKeyLabel(k('%', 'Digit5', { shift: true }), true)).toBe('%');
     expect(afterKeyLabel(k('x', 'KeyX', { shift: true }), true)).toBe('X');
@@ -278,7 +285,7 @@ describe('the keys’ words', () => {
   });
 
   it('several keys said once only when they share the modifiers', () => {
-    const label = (c: ReturnType<typeof k>) => keyLabel(c, true);
+    const label = (c: KeyChord) => keyLabel(c, true);
     expect(joinedKeys([k('1', 'Digit1', { mod: true }), k('2', 'Digit2', { mod: true })], label)).toBe('⌘1/2');
     expect(joinedKeys([k('1', 'Digit1', { mod: true }), k('2', 'Digit2', { alt: true })], label)).toBe('⌘1 ⌥2');
     expect(joinedKeys([undefined, undefined], label)).toBeNull();
