@@ -362,12 +362,18 @@ export const runImageChecks = async ({
       ],
       [x, y],
     );
-  /** A colour token of the page's theme now (the themes write them as #rrggbb) as [r, g, b]. */
-  const tokenRgb = (page, name) =>
+  /** A colour token of the page's theme now, read by the browser (a theme may write `#fff` or `#2c304544`): [r, g, b, a]. */
+  const tokenRgba = (page, name) =>
     page.evaluate(token => {
-      const hex = getComputedStyle(document.documentElement).getPropertyValue(token).trim().replace('#', '');
-      return [0, 2, 4].map(at => parseInt(hex.slice(at, at + 2), 16));
+      const context = document.createElement('canvas').getContext('2d');
+      context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+      const said = String(context.fillStyle);
+      if (said.startsWith('#')) return [...[1, 3, 5].map(at => parseInt(said.slice(at, at + 2), 16)), 1];
+      const [r, g, b, a = 1] = said.match(/[\d.]+/g).map(Number);
+      return [r, g, b, a];
     }, name);
+  /** A colour with its alpha laid over an opaque one, as the page composes it: [r, g, b]. */
+  const laid = (over, under) => [0, 1, 2].map(at => Math.round(under[at] + (over[at] - under[at]) * over[3]));
   const near = (actual, expected, by = 24) =>
     Array.isArray(actual) && expected.every((value, index) => Math.abs(actual[index] - value) <= by);
   /** Every viewer page seen: no `<img>`, no object URL, no breach of the policy. */
@@ -456,13 +462,14 @@ export const runImageChecks = async ({
       JSON.stringify(result.png),
     );
     if (first) {
-      // The light theme by name, so the checkerboard's colours are known: where the PNG is transparent (its right
-      // edge) the cells of `--background` and `--muted` alternate every 8 pixels — rows 32–39 and 40–47 differ.
+      // The light theme by name: where the PNG is transparent (its right edge) the cells of the checkerboard alternate
+      // every 8 pixels — rows 32–39 and 40–47 differ.
       await theme(viewer, 'light');
-      const checker = async () => ({
-        light: await tokenRgb(viewer, '--background'),
-        dark: await tokenRgb(viewer, '--muted'),
-      });
+      // The cells: `--background`, and `--muted` laid over it (some themes give `--muted` an alpha).
+      const checker = async () => {
+        const light = (await tokenRgba(viewer, '--background')).slice(0, 3);
+        return { light, dark: laid(await tokenRgba(viewer, '--muted'), light) };
+      };
       const lightTheme = await checker();
       const painted = () =>
         Promise.all([pixelAt(viewer, 0, 0), pixelAt(viewer, 63, 39), pixelAt(viewer, 63, 40)]).then(
