@@ -152,6 +152,9 @@ const helpers = ({ sleep, logOf, command, open, frameOf, pageFrame, reach, modul
   /** Signals written by the session's program in one piece of output (the fake host's `terminalOutput`). */
   const signal = (session, ...names) =>
     command({ terminalOutput: { session, text: names.map(name => SIGNALS[name]).join('') } });
+  /** The same, taken only by the host of the extension `origin` (`chrome-extension://<id>/`): the other's runs too. */
+  const signalFor = (origin, session, ...names) =>
+    command({ for: origin, terminalOutput: { session, text: names.map(name => SIGNALS[name]).join('') } });
   /**
    * The toolbar button's text as Chrome holds it (`chrome.action`), read from a page of that extension: its service
    * worker sets it and may be asleep by the time it is read.
@@ -223,6 +226,7 @@ const helpers = ({ sleep, logOf, command, open, frameOf, pageFrame, reach, modul
     opened,
     notified,
     signal,
+    signalFor,
     badge,
     stubs,
     setAttention,
@@ -502,7 +506,9 @@ export const runFreeAttentionChecks = async (deps, freeId) => {
   await h.clickCanvas(page);
   // One piece of output, the bell last: step 11's mark of the bell shows it was read, and what step 25 would have told
   // about the signals before it is decided by then.
-  h.signal(tabs.session1, 'osc777', 'blocked', 'finished', 'bel');
+  // The full build's worker keeps its host too (it connects again whenever its host exits): the output goes to the free
+  // build's host, which has the session.
+  h.signalFor(`${origin}/`, tabs.session1, 'osc777', 'blocked', 'finished', 'bel');
   const reached = await h.until(async () => {
     const tab = (await h.stateOf(page)).tabs[0];
     return tab.bell === true;
