@@ -19,11 +19,15 @@
  *   Tabs      what closing a terminal does to its sessions — «Keep» is the edition's (`terminalKeepOnClose`): without
  *             it «End» holds and «Keep» is inactive with its quiet line —, what closing the Chrome tab does in this
  *             edition, the question before a running program's session ends
+ *   Notifications  (step 25, ./AttentionSettings.tsx) what tells the person that a program wants attention or has
+ *             finished — each channel a setting, Chrome's permission asked inside the click —, and the shell's marks;
+ *             the edition's (`terminalAttention`): without it every entry is inactive with one quiet line
  *
  * Every change is written to `terminalSettings` (src/terminal/settings.ts) at once; every terminal page follows the
  * key and applies it without a reload. Nothing is read from the clipboard here: the question is a read Chrome turns
  * into its prompt, dropped unread (src/terminal/clipboardPermission.ts).
  */
+import { AttentionSettings } from './AttentionSettings';
 import { companionTerminalLink } from './link';
 import { richText } from '../../start/richText';
 import { settingsHash } from '../catalog';
@@ -50,6 +54,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SettingsBlockId } from '../catalog';
 import type { TerminalEdition, TerminalLink } from './link';
 import type { KeyChord } from '@src/shared/keys';
+import type { NotificationPermission } from '@src/terminal/attention/notificationPermission';
 import type { TerminalBackend, TerminalPosition, TerminalPositionSet } from '@src/terminal/backend/types';
 import type { ClipboardPermission, ReadPermission } from '@src/terminal/clipboardPermission';
 import type { SectionState } from '@src/terminal/sectionState';
@@ -74,6 +79,8 @@ export interface TerminalSettingsProps {
   link?: () => TerminalLink;
   /** The clipboard's permission (tests give a fake); default: Chrome's. */
   permission?: ClipboardPermission;
+  /** The permission for Web Notifications (tests give a fake); default: the composition root's (step 25). */
+  notificationPermission?: NotificationPermission;
 }
 
 type Change = Partial<Omit<Settings, 'version'>>;
@@ -707,6 +714,7 @@ const BLOCKS: Record<TerminalBlockId, (props: BlockProps) => ReactElement> = {
   'terminal-keys': KeysBlock,
   'terminal-display': DisplayBlock,
   'terminal-tabs': TabsBlock,
+  'terminal-attention': AttentionSettings,
 };
 
 /** The stored settings, followed (null until read), and how a change is written. */

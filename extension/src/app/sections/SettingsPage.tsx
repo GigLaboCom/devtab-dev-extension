@@ -144,6 +144,7 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
     terminalSwitchInPage,
     terminalKeepOnClose,
     terminalRestoreAfterClose,
+    terminalAttention,
   } = useHostEdition(history);
   const licence = useLicenceState(history);
   const features = useMemo(
@@ -249,8 +250,9 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
       switchInPage: terminalSwitchInPage,
       keepOnClose: terminalKeepOnClose,
       restoreAfterClose: terminalRestoreAfterClose,
+      attention: terminalAttention,
     }),
-    [terminalSwitchInPage, terminalKeepOnClose, terminalRestoreAfterClose],
+    [terminalSwitchInPage, terminalKeepOnClose, terminalRestoreAfterClose, terminalAttention],
   );
 
   const blockContext: BlockContext = {
