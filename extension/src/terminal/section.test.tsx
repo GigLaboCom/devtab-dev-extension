@@ -7,7 +7,7 @@
  */
 import { fakeTerminal } from './backend/fake';
 import { fakeModule } from './fakeModule';
-import { modifierGesture, newTabPlacement, settingAddressOpener } from './links';
+import { modifierGesture, newTabImagePlacement, newTabPlacement, settingAddressOpener } from './links';
 import { startSection } from './section';
 import { idle, settle } from '../test/settle';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
@@ -365,6 +365,7 @@ describe('links in the output (step 21)', () => {
       gesture: modifierGesture(false),
       addressOpener: settingAddressOpener,
       placement: newTabPlacement({ openTab, appUrl: 'chrome-extension://x/src/app/index.html' }),
+      imagePlacement: newTabImagePlacement({ openTab, appUrl: 'chrome-extension://x/src/app/index.html' }),
       openTab,
       fileManager: () => 'file manager',
     };

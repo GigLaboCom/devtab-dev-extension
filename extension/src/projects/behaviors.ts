@@ -42,6 +42,9 @@
  *                    (./diagnostics/forwarder.ts, the companion's method `log.write`), with the records the other parts kept in
  *                    the session area — by the page's setting «Send diagnostics to the companion» (Off by default) and
  *                    only while the companion lists `log.write`; made with each backend, let go with it
+ *   ImageRenderer    how an image opened from a path in the terminal is drawn (./imageView/renderer.ts, step 22):
+ *                    `createImageBitmap` in a module worker of its own file, drawn once on a `<canvas>` — no `<img>`,
+ *                    `blob:` or `data:`; the bytes are checked before (./imageView/check.ts, seam `ImageKinds`)
  */
 import { standIn } from './index';
 import { AUTOSAVE_DELAY_MS } from './autosave';
@@ -49,6 +52,7 @@ import { companionShown } from './backend';
 import { companionBackend } from './companion/backend';
 import { companionConnection } from './companionLink';
 import { companionDiagnostics } from './diagnostics/forwarder';
+import { workerImageRenderer } from './imageView/renderer';
 import { chromeLastSeen } from './lastSeen';
 import { chromeLayoutMemory } from './layoutMemory';
 import { navigationSource } from './navigation';
@@ -69,6 +73,7 @@ import type { Clipboard } from '../compare/clipboard';
 import type { SideSaver } from '../compare/sideSaver';
 import type { ProjectBackend, ProjectBackendFactory } from './backend';
 import type { CompanionConnection } from './connection';
+import type { ImageRenderer } from './imageView/renderer';
 import type { LastSeen } from './lastSeen';
 import type { LayoutMemory } from './layoutMemory';
 import type { NavigationSourceFactory } from './navigation';
@@ -105,6 +110,8 @@ export interface ProjectsBehaviors {
   openFiles?: OpenFilesBehaviors;
   /** Makes the source behind «Code navigation» from the setting's choice (D64); absent: the editor offers no jump. */
   navigation?: NavigationSourceFactory;
+  /** Images opened from a path in the terminal (step 22); absent: their address opens the section's home. */
+  images?: { renderer: ImageRenderer };
 }
 
 /** What stands behind files opened from the system. */
@@ -186,4 +193,5 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
     tab: extensionOwnTab(),
   },
   navigation: navigationSource,
+  images: { renderer: workerImageRenderer },
 });

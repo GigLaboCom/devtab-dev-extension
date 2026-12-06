@@ -16,14 +16,18 @@
  *                      line at most once a minute per pane; too many opens at once — the line, no tab
  *   PathOpenPlacement  where a file the companion opened for the editor goes: `newTabPlacement` — a new Chrome tab on the
  *                      app's `#/projects/open/<token>` (the Projects section claims the token and opens it at its line)
+ *   ImagePlacement     where an image the companion opened goes (step 22): `newTabImagePlacement` — a new Chrome tab on
+ *                      the app's `#/projects/images/<id>`, the viewer in the Projects section; an image too large, or
+ *                      one Chrome cannot show (HEIC, TIFF), is a line instead
  *
  * Only `http` and `https` addresses up to MAX_ADDRESS_CHARS open; paths are asked about and opened only while the
  * terminal is allowed (in `watch` the module offers only «Copy path», and a click says why). The page never sends an
  * absolute path of its own: the companion gets the text the module read on the screen and decides what it names.
  */
-import { TERMINAL_TEXT } from './text';
+import { TERMINAL_TEXT, imageFormatName } from './text';
 import { isCompanionError } from '../projects/types';
 import { MODE_MOUSE } from '@extension/terminal-wasm';
+import type { CompanionError } from '../projects/types';
 import type { TerminalBackend, TerminalOpenAction } from './backend/types';
 import type { TerminalSettings } from './settings';
 import type { LinkOptions, ModuleEvent, PathAnswer, WorkspaceState } from '@extension/terminal-wasm';
@@ -186,6 +190,19 @@ export const newTabPlacement: PathOpenPlacementFactory = ({ openTab, appUrl }) =
   place: token => openTab(`${appUrl}#/projects/open/${token}`),
 });
 
+// ---- seam ImagePlacement (step 22) ------------------------------------------------------------------------------------
+
+/** Seam `ImagePlacement`: where an image the companion opened from a path goes, by its id (`i_…`). */
+export interface ImagePlacement {
+  place(image: string): void;
+}
+
+export type ImagePlacementFactory = (deps: { openTab: (url: string) => void; appUrl: string }) => ImagePlacement;
+
+export const newTabImagePlacement: ImagePlacementFactory = ({ openTab, appUrl }) => ({
+  place: image => openTab(`${appUrl}#/projects/images/${image}`),
+});
+
 // ---- the module's events ----------------------------------------------------------------------------------------------
 
 export interface PageLinksDeps {
@@ -197,6 +214,8 @@ export interface PageLinksDeps {
   settings: () => TerminalSettings;
   opener: AddressOpener;
   placement: PathOpenPlacement;
+  /** Step 22: where an image opened from a path goes. */
+  imagePlacement: ImagePlacement;
   /** A line over the workspace. */
   notice: (text: string) => void;
   /** The system's file manager, as a line names it (in the page's language now). */
@@ -209,6 +228,8 @@ export interface SectionLinks {
   gesture: LinkGesture;
   addressOpener: AddressOpenerFactory;
   placement: PathOpenPlacement;
+  /** Step 22: where an image opened from a path goes. */
+  imagePlacement: ImagePlacement;
   openTab: (url: string) => void;
   /** The system's file manager by name (./text.ts `fileManagerName`). */
   fileManager: () => string;
@@ -224,6 +245,29 @@ export interface PageLinks {
 const ALLOW_COMMAND = TERMINAL_TEXT.commands.allow;
 
 const PATH_ACTIONS: ReadonlySet<string> = new Set<TerminalOpenAction>(['editor', 'reveal', 'system']);
+
+const MIB = 1024 * 1024;
+
+/**
+ * Step 22: `too-large {size, limit}` of an image, in MiB with one decimal. The size is rounded up to the tenth, so a
+ * file just over the limit never reads as the limit itself («5.1 MiB», not «5.0 MiB; images up to 5.0 MiB»).
+ */
+const imageTooLarge = (error: CompanionError, fileManager: string): string => {
+  const data = (error.data ?? {}) as { size?: unknown; limit?: unknown };
+  const number = (value: unknown): number => (typeof value === 'number' ? value : 0);
+  const size = (Math.ceil((number(data.size) / MIB) * 10) / 10) * MIB;
+  return TERMINAL_TEXT.images.tooLarge(
+    TERMINAL_TEXT.images.megabytes(size),
+    TERMINAL_TEXT.images.megabytes(number(data.limit)),
+    fileManager,
+  );
+};
+
+/** Step 22: `unsupported-image {format}` — the format as people name it (HEIC, TIFF). */
+const imageUnsupported = (error: CompanionError): string => {
+  const format = (error.data as { format?: unknown } | undefined)?.format;
+  return TERMINAL_TEXT.images.unsupported(typeof format === 'string' ? imageFormatName(format) : '');
+};
 
 export const startPageLinks = (deps: PageLinksDeps): PageLinks => {
   const warn = deps.warn ?? (() => undefined);
@@ -281,10 +325,16 @@ export const startPageLinks = (deps: PageLinksDeps): PageLinks => {
     try {
       const opened = await deps.backend.openPath(session, target, action);
       if (opened.opened === 'editor') deps.placement.place(opened.token);
-      // An answer this step does not know (an image comes with step 22) opens nothing.
+      else if (opened.opened === 'image') deps.imagePlacement.place(opened.image);
+      // An answer the page does not know opens nothing.
       else if (opened.opened !== 'reveal' && opened.opened !== 'system') deps.notice(text.missing);
     } catch (error) {
       switch (isCompanionError(error) ? error.code : null) {
+        // Step 22: an image the viewer would not show — a line, no tab (a tab without the picture is a dead end).
+        case 'too-large':
+          return deps.notice(imageTooLarge(error as CompanionError, deps.fileManager()));
+        case 'unsupported-image':
+          return deps.notice(imageUnsupported(error as CompanionError));
         case 'not-found':
         case 'session-gone':
           return deps.notice(text.missing);

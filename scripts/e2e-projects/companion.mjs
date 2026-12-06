@@ -391,6 +391,9 @@ export const createCompanion = ({
   terminalPaths = {},
   terminalSystemOpen = true,
   terminalSystemBrowser = true,
+  // Step 22: the images among the paths, and how a sample's file is read (the fake host's disk).
+  terminalImages = {},
+  terminalReadFile = undefined,
   // Sessions without a view (step 23): the time limit at the start (`{ afterMs }`, null: never; 24 hours by default).
   terminalLost = null,
   // Step 25: what `terminal.notify` says of the menu bar program (`{ menuBar: false }`: it is not running).
@@ -2060,6 +2063,8 @@ export const createCompanion = ({
     systemOpen: terminalSystemOpen,
     systemBrowser: terminalSystemBrowser,
     offerFile: spec => opened.offer(spec),
+    images: terminalImages,
+    ...(terminalReadFile && { readFile: terminalReadFile }),
     ...(terminalLost && 'afterMs' in terminalLost && { lostAfterMs: terminalLost.afterMs }),
     notify: terminalNotify,
     // Step 25: a click on a notification — `terminal.reveal` to the connections (the fake host has one).

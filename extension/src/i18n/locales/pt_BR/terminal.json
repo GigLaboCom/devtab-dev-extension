@@ -36,6 +36,11 @@
     "dragMac": "Shift- or Option-drag",
     "dragOther": "Shift-drag"
   },
+  "images": {
+    "tooLarge": "This image is {size}; images up to {limit} open in the browser. Show it in {fileManager} from the menu.",
+    "unsupported": "Chrome can’t show {format} images.",
+    "megabytes": "{size} MiB"
+  },
   "layout": {
     "noRoom": "Not enough room in this tab for that layout.",
     "restored": "Restored the terminals from your last visit.",

@@ -20,7 +20,7 @@ const granted: PermissionGate = {
   onRemoved: () => () => undefined,
 };
 
-terminalBackendContract('fake', ({ position, creditBytes, peerKnown, paths, systemOpen, systemBrowser }) => {
+terminalBackendContract('fake', ({ position, creditBytes, peerKnown, paths, systemOpen, systemBrowser, images }) => {
   const fake = fakeTerminal({
     position,
     ...(peerKnown !== undefined && { peerKnown }),
@@ -28,6 +28,7 @@ terminalBackendContract('fake', ({ position, creditBytes, peerKnown, paths, syst
     ...(paths && { paths }),
     ...(systemOpen === false && { systemOpen: 'no-association' }),
     ...(systemBrowser === false && { systemBrowser: 'no-opener' }),
+    ...(images && { images }),
   });
   return {
     backend: fake,
@@ -46,6 +47,7 @@ terminalBackendContract('companion (scripted)', ({ position, creditBytes, peerKn
     ...(links.paths && { terminalPaths: links.paths }),
     ...(links.systemOpen !== undefined && { terminalSystemOpen: links.systemOpen }),
     ...(links.systemBrowser !== undefined && { terminalSystemBrowser: links.systemBrowser }),
+    ...(links.images && { terminalImages: links.images }),
   });
   const connection = createConnection({ permission: granted, openLink: fake.openLink, extension: '1.0.0' });
   return {

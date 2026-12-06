@@ -9,8 +9,11 @@
  * `#/projects/scratches/<id>` (a project's id is `p_` and ten base32 characters, so `scratches` is never one). A file
  * opened from the system (D42) is `#/projects/files/<the companion's id>`; `#/projects/open/<token>` is how the companion
  * sends a new tab to a file that waits — the page takes the token, removes it from the address at once and redeems it
- * once (`routeHash` never writes a token back). The address only shows: nothing is written, committed or asked for from
- * an address — a token only says «ask the companion». `#/review` (the section's former stub) opens Projects.
+ * once (`routeHash` never writes a token back). An image opened from a path in the terminal (step 22) is
+ * `#/projects/images/<id>` — the companion's id of it, `i_` and ten base32 characters; unlike a token it stays in the
+ * address, so a reload reads the image again while the companion remembers it. The address only shows: nothing is
+ * written, committed or asked for from an address — a token only says «ask the companion». `#/review` (the section's
+ * former stub) opens Projects.
  *
  * The Terminal section is `#/terminal`; `#/terminal/<n>` names the workspace's tab `n` (1 to `MAX_TERMINAL_TABS`),
  * which the terminal page selects — and the section writes the tab back when the person picks another one.
@@ -40,6 +43,8 @@ export interface Route {
   file?: string;
   /** A one-time token of a file that waits to be opened (D42): taken from the address and redeemed once. */
   open?: string;
+  /** An image opened from a path in the terminal (step 22): the companion's id of it, kept in the address. */
+  image?: string;
   /** Settings: the tab (`general`, `editor`, …). */
   area?: string;
   /** Settings: a setting in that tab, to scroll to and mark. */
@@ -62,6 +67,10 @@ const FILES = 'files';
 const OPEN = 'open';
 /** What a token looks like (the companion's contract): 32 lowercase hexadecimal characters; anything else is not taken. */
 const TOKEN = /^[0-9a-f]{32}$/;
+/** The second part of an image's address (step 22). */
+const IMAGES = 'images';
+/** What an image's id looks like (the companion's contract): `i_` and ten base32 characters; anything else is not taken. */
+const IMAGE_ID = /^i_[a-z2-7]{10}$/;
 /** What a settings tab's id or a setting's id looks like (app/settings/catalog.ts); anything else is not taken. */
 const SETTINGS_WORD = /^[a-z][a-z0-9-]*$/;
 /** The most tabs the terminal's workspace holds (the module's MAX_TABS). */
@@ -96,6 +105,8 @@ export const parseRoute = (hash: string): Route => {
       return id ? { section, [tool === FILES ? 'file' : 'scratch']: id } : { section };
     }
     if (tool === OPEN) return rest.length === 1 && TOKEN.test(rest[0]!) ? { section, open: rest[0] } : { section };
+    if (tool === IMAGES)
+      return rest.length === 1 && IMAGE_ID.test(rest[0]!) ? { section, image: rest[0] } : { section };
     const project = tool ? decoded(tool) : undefined;
     const path = project && rest.length ? decoded(rest.join('/')) : undefined;
     return { section, ...(project && { project }), ...(path && { path }) };
@@ -116,6 +127,7 @@ export const routeHash = (route: Route): string => {
   if (route.section === 'projects' && route.scratch)
     return `#/projects/${SCRATCHES}/${encodeURIComponent(route.scratch)}`;
   if (route.section === 'projects' && route.file) return `#/projects/${FILES}/${encodeURIComponent(route.file)}`;
+  if (route.section === 'projects' && route.image) return `#/projects/${IMAGES}/${route.image}`;
   if (route.section === 'projects' && route.project) {
     const project = `#/projects/${encodeURIComponent(route.project)}`;
     return route.path ? `${project}/${encodeURIComponent(route.path)}` : project;

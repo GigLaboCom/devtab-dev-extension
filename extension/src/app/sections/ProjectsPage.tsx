@@ -30,6 +30,10 @@
  * without it) and redeemed once (./../projects/useOpenedFiles.ts). What the page does with such a file is the edition's
  * (`openFiles`: written as the companion allows, or read only with «Copy to a scratch»).
  *
+ * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
+ * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
+ * root's `images` renderer; neither the list of open files nor the demo's notice change for it.
+ *
  * Keys (D38): the page offers the shell the commands it has a target for (`keys`, app/shell/sectionKeys.ts) — an open
  * scratch its actions (ScratchView.tsx), an open project its panels, quick open and changes (below and
  * EditorPane.tsx). "New scratch file" is asked for from any page (src/shortcuts/intent.ts: in the page's memory, never
@@ -42,6 +46,7 @@ import { ConnectionBar } from '../projects/ConnectionBar';
 import { EditorPane } from '../projects/EditorPane';
 import { FilesGroup } from '../projects/FilesGroup';
 import { HistoryPanel } from '../projects/HistoryPanel';
+import { ImageView } from '../projects/ImageView';
 import { LanguagePicker } from '../projects/LanguagePicker';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
@@ -399,6 +404,8 @@ const Projects = ({
   const project = listed && route.project ? lists?.projects.find(p => p.id === route.project) : undefined;
   const scratch = scratches ? route.scratch : undefined;
   const file = opened.files ? route.file : undefined;
+  // Step 22: an image opened from a path in the terminal.
+  const image = behaviors.images ? route.image : undefined;
   // The stand-in's notice (the demo's), above its projects.
   const Notice = behaviors.notice;
   // The scratch just made: it opens with the keyboard in the editor.
@@ -445,18 +452,28 @@ const Projects = ({
   return (
     <section
       className="kit-projects"
-      aria-labelledby={project || scratch || file ? undefined : 'projects-title'}
-      aria-label={project ? project.name : scratch ? TEXT.scratchesTitle : file ? TEXT.openFiles.title : undefined}
+      aria-labelledby={project || scratch || file || image ? undefined : 'projects-title'}
+      aria-label={
+        project
+          ? project.name
+          : scratch
+            ? TEXT.scratchesTitle
+            : file
+              ? TEXT.openFiles.title
+              : image
+                ? TEXT.imageView.label
+                : undefined
+      }
       data-connection={status.connecting && status.state !== 'reconnecting' ? 'connecting' : status.state}
       data-backend={demo ? 'demo' : listed ? 'companion' : 'none'}>
-      {!scratch && !file && Notice && <Notice demo={demo} state={status.state} />}
+      {!scratch && !file && !image && Notice && <Notice demo={demo} state={status.state} />}
       {!scratch && <ConnectionBar backend={backend} status={status} />}
       {opened.note && (
         <p className="kit-projects-note" data-tone={opened.note.tone} role="status" data-arrival="">
           {opened.note.text}
         </p>
       )}
-      {failed && listed && !scratch && !file && (
+      {failed && listed && !scratch && !file && !image && (
         <p className="kit-projects-note" data-tone="error" role="status">
           {TEXT.failed(failed)}
         </p>
@@ -496,6 +513,8 @@ const Projects = ({
           autosaveDelayMs={behaviors.autosaveDelayMs}
           clipboard={behaviors.clipboard}
         />
+      ) : image && behaviors.images ? (
+        <ImageView key={image} backend={backend} status={status} id={image} renderer={behaviors.images.renderer} />
       ) : project ? (
         <Workspace
           key={`${demo ? 'demo' : 'companion'}:${project.id}`}

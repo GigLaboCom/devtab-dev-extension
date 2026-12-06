@@ -1613,6 +1613,58 @@ out.push(
     ],
   ),
 );
+// Images from a path (step 22): the page's seam, the viewer's seam and its checks, the companion's limit.
+const IMAGE_CHECK = 'extension/src/projects/imageView/check.ts';
+const imageRenderer = /images:\s*\{\s*renderer:\s*([a-z]\w*)\s*\}/.exec(
+  src('extension/src/projects/behaviors.ts'),
+)?.[1];
+const shownKinds = /SHOWN_KINDS[^=]*=\s*new Set\(\[([^\]]+)\]/
+  .exec(src(IMAGE_CHECK))?.[1]
+  .split(',')
+  .map(k => k.trim().replaceAll("'", ''))
+  .map(k => (k === 'webp' ? 'WebP' : k.toUpperCase()))
+  .join(', ');
+const imageBytes = Number(
+  /"maxTerminalImageBytes":\s*(\d+)/.exec(src('extension/src/projects/api/companion-api-v1/vectors/hello.json'))?.[1],
+);
+h('Терминал: картинки по ссылке (шаг 22)');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Куда открывается картинка (шов `ImagePlacement`)',
+        `\`${linkSeam('imagePlacement')}\`: новая вкладка Chrome на \`#/projects/images/<id>\` — просмотр в разделе Projects на месте редактора, только чтение; id остаётся в адресе`,
+        `\`${LINKS_PAGE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Какие картинки показываются (шов `ImageKinds`, половина страницы)',
+        `${shownKinds}; тип — по байтам и тот же, что назвал компаньон; анимация — первый кадр; SVG — текстом в редакторе; HEIC, TIFF — строка в терминале`,
+        `\`${IMAGE_CHECK}\``,
+      ],
+      [
+        'Пределы',
+        `${imageBytes} байт (${imageBytes / 1024 / 1024} МиБ, \`limits.maxTerminalImageBytes\` компаньона; больше — строка в терминале с размером и пределом); ${pageConst(IMAGE_CHECK, 'MAX_IMAGE_PIXELS') / 1e6} Мп по заголовку — больше не декодируется`,
+        `\`${IMAGE_CHECK}\`, компаньон`,
+      ],
+      [
+        'Чем рисуется (шов `ImageRenderer`)',
+        `\`${imageRenderer}\`: \`createImageBitmap\` с поворотом EXIF в модульном worker'е своего файла → \`<canvas>\` один раз, bitmap закрывается сразу; ни \`<img>\`, ни \`blob:\`, ни \`data:\``,
+        '`extension/src/projects/imageView/renderer.ts`, выбор — `extension/src/projects/behaviors.ts`',
+      ],
+      [
+        'Масштаб',
+        `«Fit» (по умолчанию): не больше места и не больше самой картинки; «1:1» — пиксель в пиксель с прокруткой; под прозрачностью — шахматка темы на холсте (\`--background\` и \`--muted\`, клетка ${pageConst('extension/src/projects/imageView/paint.ts', 'CHECKER_CELL')} пикселей картинки), новая тема — картинка рисуется заново`,
+        '`extension/src/app/projects/ImageView.tsx`, `extension/src/projects/imageView/paint.ts`, `packages/dna/sections.css`',
+      ],
+      [
+        'Перечитывание',
+        'каждый `terminal.readImage` читает файл заново: перезагрузка вкладки и «Reload» показывают его как есть сейчас, пока компаньон помнит картинку',
+        '`extension/src/app/projects/ImageView.tsx`',
+      ],
+    ],
+  ),
+);
 // Sessions without a view (step 23): the worker's lease, the sessions' place, the time limit's row in Settings.
 const LEASE = 'extension/src/background/companion/lease.ts';
 const SECTION = 'extension/src/terminal/section.tsx';

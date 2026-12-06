@@ -30,6 +30,8 @@ export type TerminalPositionSet = Contract.TerminalPositionSet;
 export type TerminalPathAnswer = Contract.TerminalPathFound | Contract.TerminalPathMissing;
 export type TerminalOpenAction = Contract.TerminalOpenAction;
 export type TerminalPathOpened = Contract.ContractMethods['terminal.openPath']['result'];
+/** Step 22: an image `terminal.openPath` opened (`{opened: 'image', image}`), as `terminal.readImage` reads it. */
+export type TerminalImage = Contract.TerminalImage;
 /** The time limit of sessions without a view, in the contract's words (`15m` … `1w`, `never`). */
 export type LostAfter = Contract.LostAfter;
 export type TerminalLostAfterSet = Contract.TerminalLostAfterSet;
@@ -116,6 +118,9 @@ export interface TerminalBackend {
   openPath(session: string, text: string, action: TerminalOpenAction): Promise<TerminalPathOpened>;
   /** Hands an `http` / `https` address to the system's default browser. */
   openAddress(url: string): Promise<{ opened: true }>;
+  // Step 22: images from a path.
+  /** The bytes of an image `openPath` opened (`i_…`), read again from the disk; the viewer reads it over Projects. */
+  readImage(image: string): Promise<TerminalImage>;
   // ---- Step 25: system notifications through the companion's menu bar program ----
   /** Whether the companion offers `terminal.notify` (its `welcome.methods`). */
   notifyOffered(): boolean;

@@ -10,7 +10,7 @@ import { toBase64 } from './base64';
 import { DEFAULT_TERMINAL_LIMITS } from './types';
 import { terminalMethods } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
 import { CompanionError } from '../../projects/types';
-import type { HandlerContext } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
+import type { HandlerContext, TerminalImageSample } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
 import type { ErrorCode } from '../../projects/api/types.gen';
 import type { ConnectionStatus } from '../../projects/backend';
 import type {
@@ -18,6 +18,7 @@ import type {
   AttachPart,
   TerminalBackend,
   TerminalChange,
+  TerminalImage,
   TerminalLimits,
   TerminalOffer,
   TerminalLostAfterSet,
@@ -51,6 +52,8 @@ export interface FakeTerminalOptions {
   systemOpen?: 'opens' | 'no-association';
   /** `no-opener`: no browser of the system to hand an address to (`browser-unavailable`). */
   systemBrowser?: 'opens' | 'no-opener';
+  /** Step 22: the images among the paths, by their bytes (the scripted companion's `images`); none by default. */
+  images?: Record<string, TerminalImageSample>;
   /** The time limit of sessions without a view at the start (null: never); 24 hours by default. */
   lostAfterMs?: number | null;
   /** False: a companion before sessions without a view (no `terminal.setLostAfter`). */
@@ -133,6 +136,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     paths: options.paths ?? {},
     systemOpen: options.systemOpen !== 'no-association',
     systemBrowser: options.systemBrowser !== 'no-opener',
+    images: options.images ?? {},
     // A file to open in the editor: a token, as the companion's open files give one.
     offerFile: () => ({ token: (++tokens).toString(16).padStart(32, '0') }),
     ...(options.lostAfterMs !== undefined && { lostAfterMs: options.lostAfterMs }),
@@ -240,6 +244,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     resolvePath: (session, text) => call<TerminalPathAnswer>('terminal.resolvePath', { session, text }),
     openPath: (session, text, action) => call<TerminalPathOpened>('terminal.openPath', { session, text, action }),
     openAddress: url => call<{ opened: true }>('terminal.openAddress', { url }),
+    readImage: image => call<TerminalImage>('terminal.readImage', { image }),
     canSetLostAfter: () => offer === 'full' && options.lostAfter !== false,
     setLostAfter: after => {
       if (options.lostAfter === false)

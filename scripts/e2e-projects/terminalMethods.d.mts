@@ -12,6 +12,19 @@ export declare const LEASE_GRACE_MS: number;
 /** Step 25: what `signal <name>` writes. */
 export declare const SIGNALS: Record<string, string>;
 
+/** Step 22: an image's sample — its file (read by `readFile`) or its bytes — and where it is. */
+export interface TerminalImageSample {
+  file?: string;
+  bytes?: Uint8Array | readonly number[];
+  place?: { project: string; path: string } | null;
+}
+
+/** Step 22: an image the page shows by its first bytes, HEIC or TIFF named, or another file. */
+export declare const sniffSample: (bytes: Uint8Array) => {
+  kind: 'png' | 'jpeg' | 'gif' | 'webp' | 'avif' | 'bmp' | 'ico' | null;
+  unsupported?: 'heic' | 'tiff';
+};
+
 /** What a method's handler is given: how it sends a stream's frames, and what it does on a cancel and after its answer. */
 export interface HandlerContext {
   id: number;
@@ -37,6 +50,8 @@ export interface ScriptedTerminal {
   personSession(spec?: { title?: string; text?: string; columns?: number; rows?: number }): string;
   output(session: string, text: string): void;
   exit(session: string, code?: number): void;
+  /** Step 22: the image a path of `images` names, opened as `terminal.openPath` opens it (a page's test). */
+  openImage(text: string): { opened: 'image'; image: string } | null;
   /** The sessions' clock moves on by `ms`: the companion looks (leases, sessions without a view whose time ran out). */
   advance(ms: number): void;
   /** The time limit of sessions without a view (null: never). */
@@ -68,6 +83,9 @@ export declare const terminalMethods: (options: {
   systemOpen?: boolean;
   systemBrowser?: boolean;
   offerFile?: ((spec: Record<string, unknown>) => { token: string }) | null;
+  // Step 22: the images among the paths, and how a sample's file is read.
+  images?: Record<string, TerminalImageSample>;
+  readFile?: (file: string) => Uint8Array;
   /** The time limit of sessions without a view at the start (null: never); 24 hours by default. */
   lostAfterMs?: number | null;
   /** The lease's clock (the real one by default). */
