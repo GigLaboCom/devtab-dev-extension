@@ -32,6 +32,13 @@ export interface TerminalSettings {
   /** 1 — off. */
   minimumContrast: 1 | 3 | 4.5 | 7;
   boldIsBright: boolean;
+  // Step 21: links in the output.
+  /** Where a web address opens: a new Chrome tab (the owner's decision) or the system's default browser. */
+  addressOpensIn: 'chrome' | 'system';
+  /** What the gesture does with a file's path; the second gesture (⌥ / Alt) does the other one. */
+  pathClick: 'editor' | 'reveal' | 'system';
+  /** Find addresses and paths in the text; off — only the hyperlinks programs declare. */
+  linksInText: boolean;
   /** What a copy does to the selection (step 15). */
   afterCopy: 'clear' | 'keep';
 }
@@ -40,7 +47,7 @@ type Field = Exclude<keyof TerminalSettings, 'version'>;
 
 /**
  * The defaults. `whenClosed: 'keep'`, `minimumContrast: 3` and `boldIsBright: false` are for now (questions to the
- * owner); `rightButton: 'menu'` and `afterCopy: 'clear'` are his words.
+ * owner); `rightButton: 'menu'`, `afterCopy: 'clear'` and `addressOpensIn: 'chrome'` are his words.
  */
 export const DEFAULT_TERMINAL_SETTINGS: Readonly<TerminalSettings> = {
   version: 1,
@@ -51,6 +58,9 @@ export const DEFAULT_TERMINAL_SETTINGS: Readonly<TerminalSettings> = {
   whenClosed: 'keep',
   minimumContrast: 3,
   boldIsBright: false,
+  addressOpensIn: 'chrome',
+  pathClick: 'editor',
+  linksInText: true,
   afterCopy: 'clear',
 };
 
@@ -69,6 +79,9 @@ const VALID: Readonly<Record<Field, (value: unknown) => boolean>> = {
   whenClosed: oneOf(['keep', 'end']),
   minimumContrast: oneOf([1, 3, 4.5, 7]),
   boldIsBright: isBoolean,
+  addressOpensIn: oneOf(['chrome', 'system']),
+  pathClick: oneOf(['editor', 'reveal', 'system']),
+  linksInText: isBoolean,
   afterCopy: oneOf(['clear', 'keep']),
 };
 

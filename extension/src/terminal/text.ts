@@ -4,16 +4,19 @@
  * off, the strip of `watch`), the panes' sessions (group `sessions`: the lines over the workspace, the question before
  * sessions end, the sessions without a view), the layouts (group `layout`: a ready-made layout without room, the lines
  * of the layout between visits), the clipboard (group `clipboard`: the lines when a paste is blocked, a copy fails,
- * nothing is selected over a program with the mouse) — and the words the module draws (the group `module`, handed to
- * it as `ModuleTexts`).
+ * nothing is selected over a program with the mouse), the links of the output (group `links`: what is not opened and
+ * why, the names of the system's file manager) — and the words the module draws (the group `module`, handed to it as
+ * `ModuleTexts`; `menuShowInFileManager` with this system's file manager in it).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
  * message whose `{command}` is drawn as code is read whole (its place kept; the page puts the command in it); the
  * commands themselves are never translated. Working texts; the owner approves them.
  */
+import { desktopSystemOf } from './system';
 import en from '../i18n/locales/en/terminal.json';
 import { defineArea, textOf } from '../i18n/text';
 import type { Message } from '../i18n/text';
+import type { DesktopSystem } from './system';
 
 const area = defineArea('terminal', en, code => import(`../i18n/locales/${code}/terminal.json`));
 
@@ -34,8 +37,16 @@ export const TERMINAL_TEXT = textOf(
       endedFree: (m: Message, count: number) => m({ count }),
       lifetimeLost: (m: Message, duration: string) => m({ duration }),
     },
+    // Step 21: `{fileManager}` is the system's name for it (`fileManagerName`).
+    links: {
+      watchPaths: (m: Message, command: string) => m({ command }),
+      revealFailed: (m: Message, fileManager: string) => m({ fileManager }),
+    },
     // The module fills `{code}` itself: it gets the message with the parameter in it.
-    module: { endedExit: (m: Message) => m() },
+    module: {
+      endedExit: (m: Message) => m(),
+      menuShowInFileManager: (m: Message, fileManager: string) => m({ fileManager }),
+    },
     section: {
       unsafePeer: whole,
       allowAlso: whole,
@@ -66,11 +77,23 @@ export const TERMINAL_TEXT = textOf(
   },
 );
 
-/** The words the module draws (`ModuleTexts`), in the page's language now: the group `module`, every message as it is. */
-export const moduleTexts = (): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(TERMINAL_TEXT.module).map(([key, message]) => [
-      key,
-      typeof message === 'function' ? message() : String(message),
-    ]),
-  );
+/** The name of the file manager on this system (step 21): Finder, File Explorer, the file manager. */
+export const fileManagerName = (system: DesktopSystem = desktopSystemOf()): string =>
+  ({
+    mac: TERMINAL_TEXT.links.fileManagerMac,
+    windows: TERMINAL_TEXT.links.fileManagerWindows,
+    linux: TERMINAL_TEXT.links.fileManagerLinux,
+  })[system];
+
+/**
+ * The words the module draws (`ModuleTexts`), in the page's language now: the group `module`, every message as it is
+ * — but `menuShowInFileManager`, which names this system's file manager.
+ */
+export const moduleTexts = (system: DesktopSystem = desktopSystemOf()): Record<string, string> => ({
+  ...Object.fromEntries(
+    Object.entries(TERMINAL_TEXT.module)
+      .filter(([key]) => key !== 'menuShowInFileManager')
+      .map(([key, message]) => [key, typeof message === 'function' ? message() : String(message)]),
+  ),
+  menuShowInFileManager: TERMINAL_TEXT.module.menuShowInFileManager(fileManagerName(system)),
+});
