@@ -87,7 +87,7 @@ fn hex(text: &str) -> String {
 }
 
 fn unhex(text: &[u8]) -> Option<String> {
-    if text.len() % 2 != 0 {
+    if !text.len().is_multiple_of(2) {
         return None;
     }
     let digits = std::str::from_utf8(text).ok()?;

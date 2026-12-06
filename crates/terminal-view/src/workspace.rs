@@ -1340,8 +1340,10 @@ mod tests {
 
     #[test]
     fn a_reset_pane_is_empty_and_keeps_the_palette() {
-        let mut palette = CorePalette::default();
-        palette.background = (1, 2, 3);
+        let palette = CorePalette {
+            background: (1, 2, 3),
+            ..CorePalette::default()
+        };
         let mut workspace = Workspace::new(CorePalette::default(), BUDGET);
         workspace.set_palette(palette);
         workspace.feed(FIRST_PANE, b"old text\x1b]2;title\x07", 0.0).unwrap();
