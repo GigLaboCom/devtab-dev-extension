@@ -7,7 +7,17 @@
  * `automaticCopying` is): the page reads the value in force through the edition (./sessions.ts, `ClosePolicy`).
  * `storage.onChanged` is the subscription: a change made in Settings → Terminal (step 17) or by the font's keys on
  * another page reaches every terminal page at once.
+ *
+ * `attention` (step 25) is an object of its own: each of its fields is checked on its own too, and only its fields
+ * that differ from their defaults are stored (./attention/settings.ts).
  */
+import {
+  attentionSettingsOf,
+  DEFAULT_ATTENTION_SETTINGS,
+  isAttentionRecord,
+  storedAttention,
+} from './attention/settings';
+import type { TerminalAttentionSettings } from './attention/settings';
 
 /** chrome.storage.local key. */
 export const TERMINAL_SETTINGS_KEY = 'terminalSettings';
@@ -34,6 +44,8 @@ export interface TerminalSettings {
   boldIsBright: boolean;
   /** What a copy does to the selection (step 15). */
   afterCopy: 'clear' | 'keep';
+  /** The notifications about programs that want attention or have finished (step 25; Pro). */
+  attention: TerminalAttentionSettings;
 }
 
 type Field = Exclude<keyof TerminalSettings, 'version'>;
@@ -52,6 +64,7 @@ export const DEFAULT_TERMINAL_SETTINGS: Readonly<TerminalSettings> = {
   minimumContrast: 3,
   boldIsBright: false,
   afterCopy: 'clear',
+  attention: DEFAULT_ATTENTION_SETTINGS,
 };
 
 const oneOf =
@@ -70,6 +83,7 @@ const VALID: Readonly<Record<Field, (value: unknown) => boolean>> = {
   minimumContrast: oneOf([1, 3, 4.5, 7]),
   boldIsBright: isBoolean,
   afterCopy: oneOf(['clear', 'keep']),
+  attention: isAttentionRecord,
 };
 
 const FIELDS = Object.keys(VALID) as Field[];
@@ -86,6 +100,8 @@ export const terminalSettingsOf = (raw: unknown): TerminalSettings => {
   const settings: Record<string, unknown> = { ...DEFAULT_TERMINAL_SETTINGS };
   const record = recordOf(raw);
   if (record) for (const field of FIELDS) if (VALID[field](record[field])) settings[field] = record[field];
+  // Step 25: the notifications' fields one by one.
+  settings['attention'] = attentionSettingsOf(record?.['attention']);
   return settings as unknown as TerminalSettings;
 };
 
@@ -107,7 +123,8 @@ export const saveTerminalSettings = async (
   };
   for (const field of FIELDS) {
     if (!(field in change)) continue;
-    const value = change[field];
+    // Step 25: of the notifications, only their fields that differ from the defaults (none: the object goes).
+    const value = field === 'attention' ? storedAttention(change.attention) : change[field];
     if (value === undefined || value === DEFAULT_TERMINAL_SETTINGS[field] || !VALID[field](value)) delete record[field];
     else record[field] = value;
   }
