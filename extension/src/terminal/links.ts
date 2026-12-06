@@ -246,11 +246,21 @@ const ALLOW_COMMAND = TERMINAL_TEXT.commands.allow;
 
 const PATH_ACTIONS: ReadonlySet<string> = new Set<TerminalOpenAction>(['editor', 'reveal', 'system']);
 
-/** Step 22: `too-large {size, limit}` of an image, in MiB with one decimal. */
+const MIB = 1024 * 1024;
+
+/**
+ * Step 22: `too-large {size, limit}` of an image, in MiB with one decimal. The size is rounded up to the tenth, so a
+ * file just over the limit never reads as the limit itself («5.1 MiB», not «5.0 MiB; images up to 5.0 MiB»).
+ */
 const imageTooLarge = (error: CompanionError, fileManager: string): string => {
   const data = (error.data ?? {}) as { size?: unknown; limit?: unknown };
-  const bytes = (value: unknown): string => TERMINAL_TEXT.images.megabytes(typeof value === 'number' ? value : 0);
-  return TERMINAL_TEXT.images.tooLarge(bytes(data.size), bytes(data.limit), fileManager);
+  const number = (value: unknown): number => (typeof value === 'number' ? value : 0);
+  const size = (Math.ceil((number(data.size) / MIB) * 10) / 10) * MIB;
+  return TERMINAL_TEXT.images.tooLarge(
+    TERMINAL_TEXT.images.megabytes(size),
+    TERMINAL_TEXT.images.megabytes(number(data.limit)),
+    fileManager,
+  );
 };
 
 /** Step 22: `unsupported-image {format}` — the format as people name it (HEIC, TIFF). */

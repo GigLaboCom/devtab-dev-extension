@@ -312,11 +312,16 @@ describe('images from a path (step 22, seam ImagePlacement)', () => {
     expect(s.notices).toEqual([]);
   });
 
-  it('terminal_notices: too large — the line with both sizes in MiB; HEIC — the line with its name; no tab', async () => {
+  it('terminal_notices: too large — the line with both sizes in MiB, the size rounded up; HEIC — the line with its name; no tab', async () => {
     const refusals: Array<[CompanionError, string]> = [
       [
         new CompanionError('too-large', 'too large', { size: 7_340_032, limit: 5_242_880 }),
         'This image is 7.0 MiB; images up to 5.0 MiB open in the browser. Show it in Finder from the menu.',
+      ],
+      // One byte over the limit: the size rounded up, never read as the limit itself.
+      [
+        new CompanionError('too-large', 'too large', { size: 5_242_881, limit: 5_242_880 }),
+        'This image is 5.1 MiB; images up to 5.0 MiB open in the browser. Show it in Finder from the menu.',
       ],
       [new CompanionError('unsupported-image', 'heic', { format: 'heic' }), 'Chrome can’t show HEIC images.'],
       [new CompanionError('unsupported-image', 'tiff', { format: 'tiff' }), 'Chrome can’t show TIFF images.'],
@@ -342,7 +347,7 @@ describe('images from a path (step 22, seam ImagePlacement)', () => {
     await settle(() => expect(s.notices).toHaveLength(2));
     expect([...s.notices].sort()).toEqual([
       'Chrome can’t show HEIC images.',
-      'This image is 5.0 MiB; images up to 5.0 MiB open in the browser. Show it in Finder from the menu.',
+      'This image is 5.1 MiB; images up to 5.0 MiB open in the browser. Show it in Finder from the menu.',
     ]);
     expect(s.tabs).toEqual([]);
   });
