@@ -217,10 +217,10 @@ export const runRealCompanion = async ({ chromium, dist, check, time, shoot, rep
       page.on('console', m => m.type() === 'error' && errors.push(m.text()));
       page.on('pageerror', e => errors.push(String(e)));
       await page.goto(`chrome-extension://${id}/src/app/index.html#/terminal`);
-      await page.locator('iframe[title="Terminal"]').waitFor({ timeout: STEP_TIMEOUT_MS });
+      await page.locator('iframe[src*="/src/terminal/index.html"]').waitFor({ timeout: STEP_TIMEOUT_MS });
       return page;
     };
-    const frameOf = page => page.frameLocator('iframe[title="Terminal"]');
+    const frameOf = page => page.frameLocator('iframe[src*="/src/terminal/index.html"]');
     const pageFrame = page => page.frames().find(f => f.url().endsWith('/src/terminal/index.html'));
     const reach = async (page, kind) => {
       const reached = await frameOf(page)
