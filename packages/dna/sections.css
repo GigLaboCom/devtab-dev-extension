@@ -2094,7 +2094,8 @@
 
   /* An image opened from a path in the terminal (step 22): the picture is a canvas as large as the image, centred by
      its margins (a centred flex line would cut what overflows to the left); «Fit» keeps it within the place, never
-     larger than it is, «1:1» shows its pixels and the place scrolls. Transparency shows the theme's checkerboard. */
+     larger than it is, «1:1» shows its pixels and the place scrolls. The checkerboard under transparency is drawn on
+     the canvas with the theme's colours (flat fills only here). */
   .kit-projects-image {
     position: relative;
   }
@@ -2110,14 +2111,6 @@
   .kit-projects-image-canvas {
     flex: none;
     margin: auto;
-    background-color: var(--background);
-    background-image: conic-gradient(
-      var(--muted) 25%,
-      var(--background) 0 50%,
-      var(--muted) 0 75%,
-      var(--background) 0
-    );
-    background-size: calc(var(--spacing) * 4) calc(var(--spacing) * 4);
     outline: 1px solid var(--border);
   }
 
