@@ -89,11 +89,12 @@ export const fileManagerName = (system: DesktopSystem = desktopSystemOf()): stri
  * The words the module draws (`ModuleTexts`), in the page's language now: the group `module`, every message as it is
  * — but `menuShowInFileManager`, which names this system's file manager.
  */
-export const moduleTexts = (system: DesktopSystem = desktopSystemOf()): Record<string, string> => ({
-  ...Object.fromEntries(
-    Object.entries(TERMINAL_TEXT.module)
-      .filter(([key]) => key !== 'menuShowInFileManager')
-      .map(([key, message]) => [key, typeof message === 'function' ? message() : String(message)]),
-  ),
-  menuShowInFileManager: TERMINAL_TEXT.module.menuShowInFileManager(fileManagerName(system)),
-});
+export const moduleTexts = (system: DesktopSystem = desktopSystemOf()): Record<string, string> => {
+  const { menuShowInFileManager, ...plain } = TERMINAL_TEXT.module;
+  return {
+    ...Object.fromEntries(
+      Object.entries(plain).map(([key, message]) => [key, typeof message === 'function' ? message() : String(message)]),
+    ),
+    menuShowInFileManager: menuShowInFileManager(fileManagerName(system)),
+  };
+};

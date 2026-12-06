@@ -47,9 +47,9 @@ import type { TerminalBackend } from './backend/types';
 import type { ClipboardPermission } from './clipboardPermission';
 import type { ClipboardReader } from './clipboardReader';
 import type { WorkspaceHolders } from './layout/holders';
-import type { AddressOpenerFactory, LinkGesture, PathOpenPlacementFactory } from './links';
 import type { RestorePolicy } from './layout/restore';
 import type { TerminalLayoutStore } from './layout/store';
+import type { AddressOpenerFactory, LinkGesture, PathOpenPlacementFactory } from './links';
 import type { ClosePolicy, ShellExitPolicy } from './policies';
 
 /** Seam `TerminalStandIn`. */
