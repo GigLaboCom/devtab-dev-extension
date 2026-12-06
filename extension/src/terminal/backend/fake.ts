@@ -21,6 +21,8 @@ import type {
   TerminalLimits,
   TerminalOffer,
   TerminalLostAfterSet,
+  TerminalPathAnswer,
+  TerminalPathOpened,
   TerminalPosition,
   TerminalPositionSet,
   TerminalState,
@@ -36,6 +38,15 @@ export interface FakeTerminalOptions {
   /** What the terminal can do; `full` by default. `none` refuses every call `not-running`, `old-companion` `unknown-method`. */
   offer?: TerminalOffer;
   now?: () => number;
+  /** Step 21: the paths of the output that are there (the scripted companion's `paths`); none by default. */
+  paths?: Record<
+    string,
+    { kind: 'file' | 'folder'; place?: { project: string; path: string } | null; image?: boolean }
+  >;
+  /** `no-association`: no program of the system opens a file (`open-unavailable`). */
+  systemOpen?: 'opens' | 'no-association';
+  /** `no-opener`: no browser of the system to hand an address to (`browser-unavailable`). */
+  systemBrowser?: 'opens' | 'no-opener';
   /** The time limit of sessions without a view at the start (null: never); 24 hours by default. */
   lostAfterMs?: number | null;
   /** False: a companion before sessions without a view (no `terminal.setLostAfter`). */
@@ -97,6 +108,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
   let offer: TerminalOffer = options.offer ?? 'full';
   let lastTold: string | null = null;
   let attachments = 0;
+  let tokens = 0;
   let cut = false;
   /** The streams attached now: how each is cut off. */
   const live = new Set<() => void>();
@@ -111,6 +123,11 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     limits: Object.fromEntries(
       (Object.keys(CONTRACT_NAMES) as (keyof TerminalLimits)[]).map(name => [CONTRACT_NAMES[name], limits[name]]),
     ),
+    paths: options.paths ?? {},
+    systemOpen: options.systemOpen !== 'no-association',
+    systemBrowser: options.systemBrowser !== 'no-opener',
+    // A file to open in the editor: a token, as the companion's open files give one.
+    offerFile: () => ({ token: (++tokens).toString(16).padStart(32, '0') }),
     ...(options.lostAfterMs !== undefined && { lostAfterMs: options.lostAfterMs }),
     // `terminal.changed` as one connection hears it: never the same state twice in a row, unless a session's views
     // went to none or from none, or the time limit changed (`again`).
@@ -202,6 +219,9 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     resize: (attachment, columns, rows) => call('terminal.resize', { attachment, columns, rows }),
     end: session => call('terminal.end', { session }),
     setPosition: position => call<TerminalPositionSet>('terminal.setPosition', { position }),
+    resolvePath: (session, text) => call<TerminalPathAnswer>('terminal.resolvePath', { session, text }),
+    openPath: (session, text, action) => call<TerminalPathOpened>('terminal.openPath', { session, text, action }),
+    openAddress: url => call<{ opened: true }>('terminal.openAddress', { url }),
     canSetLostAfter: () => offer === 'full' && options.lostAfter !== false,
     setLostAfter: after => {
       if (options.lostAfter === false)

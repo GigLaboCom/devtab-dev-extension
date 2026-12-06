@@ -26,6 +26,10 @@ export type AttachEnd = Contract.TerminalAttachEnd;
 /** The event `terminal.changed`: the position now and how many sessions run that this connection may see. */
 export type TerminalChange = Contract.TerminalChanged;
 export type TerminalPositionSet = Contract.TerminalPositionSet;
+/** Step 21: what `terminal.resolvePath` says of a path read in the output, and what `terminal.openPath` does with it. */
+export type TerminalPathAnswer = Contract.TerminalPathFound | Contract.TerminalPathMissing;
+export type TerminalOpenAction = Contract.TerminalOpenAction;
+export type TerminalPathOpened = Contract.ContractMethods['terminal.openPath']['result'];
 /** The time limit of sessions without a view, in the contract's words (`15m` … `1w`, `never`). */
 export type LostAfter = Contract.LostAfter;
 export type TerminalLostAfterSet = Contract.TerminalLostAfterSet;
@@ -96,4 +100,11 @@ export interface TerminalBackend {
   onChanged(listener: (change: TerminalChange) => void): () => void;
   /** Each change of the connection to the companion; returns the undo. */
   onConnection(listener: (status: ConnectionStatus) => void): () => void;
+  // Step 21: links in the output.
+  /** Whether a path the page read in a session's output is there (never an absolute path back). */
+  resolvePath(session: string, text: string): Promise<TerminalPathAnswer>;
+  /** Opens it: a file's token for the editor, the file manager, or the system's program for its type. */
+  openPath(session: string, text: string, action: TerminalOpenAction): Promise<TerminalPathOpened>;
+  /** Hands an `http` / `https` address to the system's default browser. */
+  openAddress(url: string): Promise<{ opened: true }>;
 }

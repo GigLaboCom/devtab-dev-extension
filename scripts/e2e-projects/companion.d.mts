@@ -217,6 +217,15 @@ export declare const createCompanion: (options?: {
   terminalLimits?: Record<string, number>;
   /** False: the companion cannot tell that the caller is not sandboxed. */
   terminalPeerKnown?: boolean;
+  /** Step 21: the paths of the output that are there (./terminalMethods.mjs, `paths`). */
+  terminalPaths?: Record<
+    string,
+    { kind: 'file' | 'folder'; place?: { project: string; path: string } | null; image?: boolean }
+  >;
+  /** False: no program of the system opens a file (`open-unavailable`). */
+  terminalSystemOpen?: boolean;
+  /** False: no browser of the system to hand an address to (`browser-unavailable`). */
+  terminalSystemBrowser?: boolean;
   /** Sessions without a view (step 23): the time limit at the start (null: never; 24 hours by default). */
   terminalLost?: { afterMs: number | null } | null;
   /** What the fake host writes to its log: acknowledgements, inputs by their length, changes of the position. */

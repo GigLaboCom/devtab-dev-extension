@@ -56,6 +56,14 @@ export declare const terminalMethods: (options: {
   changed?: (again?: boolean) => void;
   kept?: { made: number; sessions: unknown[]; lostAfterMs?: number | null; movedMs?: number } | null;
   note?: (record: Record<string, unknown>) => void;
+  // Step 21: the paths that are there, the system's programs, the open files' tokens.
+  paths?: Record<
+    string,
+    { kind: 'file' | 'folder'; place?: { project: string; path: string } | null; image?: boolean }
+  >;
+  systemOpen?: boolean;
+  systemBrowser?: boolean;
+  offerFile?: ((spec: Record<string, unknown>) => { token: string }) | null;
   /** The time limit of sessions without a view at the start (null: never); 24 hours by default. */
   lostAfterMs?: number | null;
   /** The lease's clock (the real one by default). */

@@ -33,6 +33,7 @@ import type { TerminalBackend } from '@src/terminal/backend/types';
 import type { ClipboardPermission, ReadPermission } from '@src/terminal/clipboardPermission';
 import type { TerminalSection } from '@src/terminal/section';
 import type { TerminalSettings as Settings } from '@src/terminal/settings';
+import type { DesktopSystem } from '@src/terminal/system';
 
 const READY: ConnectionStatus = { state: 'ready', connecting: false, companion: '0.9.0' };
 const NO_PERMISSION: ConnectionStatus = { state: 'no-permission', connecting: false };
@@ -101,6 +102,7 @@ interface Draw {
   read?: ReadPermission;
   storage?: ReturnType<typeof recordedStorage>;
   order?: string[];
+  system?: DesktopSystem;
 }
 
 const draw = (block: TerminalBlockId, options: Draw = {}) => {
@@ -129,6 +131,7 @@ const draw = (block: TerminalBlockId, options: Draw = {}) => {
         prefix={options.prefix}
         link={make}
         permission={clipboard.permission}
+        {...(options.system && { system: options.system })}
       />
     </ProNoticeProvider>,
   );
@@ -241,6 +244,62 @@ describe('Mouse', () => {
     expect(said).toEqual(['prompt', 'denied', 'granted']);
     expect(within(clipboardRow).queryAllByRole('button')).toEqual([]);
     expect(clipboard.permission.watch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Links (step 21)', () => {
+  it('the defaults: a new Chrome tab, the editor, links found in the text; the gestures are this system’s keys', async () => {
+    draw('terminal-links', { system: 'linux' });
+    const address = await settle(() => screen.getByRole('combobox', { name: 'Open web addresses in' }));
+    expect(address.textContent).toBe('A new Chrome tab');
+    expect(screen.getByRole('combobox', { name: 'Clicking a file path' }).textContent).toBe('Open it in the editor');
+    expect(screen.getByRole('switch', { name: 'Find links in text' }).getAttribute('aria-checked')).toBe('true');
+    const block = document.querySelector('[data-settings="terminal-links"]')!;
+    expect(block.textContent).toContain('Ctrl+Alt-click does the other one. Every action is in the menu on a path.');
+    expect(block.textContent).toContain('Ctrl-click opens a link.');
+    expect(block.textContent).not.toContain('The companion opens it.');
+    cleanup();
+    draw('terminal-links', { mac: true, system: 'mac' });
+    const mac = await found('[data-settings="terminal-links"]');
+    expect(mac.textContent).toContain('⌘⌥-click does the other one.');
+    expect(mac.textContent).toContain('⌘-click opens a link.');
+  });
+
+  it('address_system: the system’s browser is written, with its line under it', async () => {
+    const { stored } = draw('terminal-links');
+    await choose('Open web addresses in', 'The system’s default browser');
+    await settle(() => expect(stored()?.addressOpensIn).toBe('system'));
+    expect((await row('terminal-address-opens-in')).textContent).toContain('The companion opens it.');
+  });
+
+  it('file_manager_name: «Show it in …» names the system’s file manager; the default app has its line', async () => {
+    for (const [system, name] of [
+      ['mac', 'Finder'],
+      ['windows', 'File Explorer'],
+      ['linux', 'file manager'],
+    ] as const) {
+      const { stored } = draw('terminal-links', { system });
+      await choose('Clicking a file path', `Show it in ${name}`);
+      await settle(() => expect(stored()?.pathClick).toBe('reveal'));
+      cleanup();
+    }
+    const { stored } = draw('terminal-links');
+    await choose('Clicking a file path', 'Open it with the default app');
+    await settle(() => expect(stored()?.pathClick).toBe('system'));
+    expect((await row('terminal-path-click')).textContent).toContain(
+      'The system decides which program opens each type of file',
+    );
+  });
+
+  it('links_in_text: the switch turns finding links in the text off', async () => {
+    const { stored } = draw('terminal-links');
+    const toggle = await settle(() => {
+      const element = screen.getByRole('switch', { name: 'Find links in text' });
+      expect(element.hasAttribute('disabled')).toBe(false);
+      return element;
+    });
+    await act(async () => fireEvent.click(toggle));
+    await settle(() => expect(stored()?.linksInText).toBe(false));
   });
 });
 

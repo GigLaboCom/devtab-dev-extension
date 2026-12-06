@@ -143,6 +143,12 @@ export const SETTINGS_TEXT = textOf(area, {
       pasteKeys: (m: Message, keys: string) => m({ keys }),
       afterCopy: (m: Message, copyKeys: string) => m({ copyKeys }),
     },
+    // Step 21: links in the output. `{fileManager}` — the system's (`links.fileManagers`); the gestures are keys.
+    links: {
+      pathClickChoice: { reveal: (m: Message, fileManager: string) => m({ fileManager }) },
+      pathClickHint: (m: Message, altGesture: string) => m({ altGesture }),
+      linksHint: (m: Message, gesture: string) => m({ gesture }),
+    },
     keys: {
       prefix: (m: Message, prefix: string) => m({ prefix }),
     },

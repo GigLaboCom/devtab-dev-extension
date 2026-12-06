@@ -10,7 +10,8 @@
 //!   bottom scrolls the history a line per movement), the wheel scrolls the history — or, on the alternate screen with
 //!   mode 1007, is arrow keys for the program —, the right button does what `RightButton` says.
 //! - The link gesture (⌘ on a Mac, Ctrl elsewhere) over a pane with a selection only drops the selection: links give
-//!   way to a selection (step 21 opens links).
+//!   way to a selection. Elsewhere it opens the link under it, and the right button on a link opens the menu with the
+//!   link's items (step 21: `links`).
 //! - The copy keys (`takeSelection`) end a drag under way: later movement and the release change nothing.
 //!
 //! Every press, drag, turn of the wheel and report belongs to the pane under the pointer, in its cells (`Layout::panes`:
@@ -29,6 +30,13 @@ use crate::mouse::{
 use crate::notice::Notice;
 use crate::options::ModuleOptions;
 use crate::workspace::Workspace;
+
+// Step 21: the links under the pointer, the gesture and the link's items of the menu.
+mod links;
+pub use links::{
+    LINK_CACHE_ENTRIES, LINK_PROBE_DELAY_MS, LinkHover, LinkOptions, PathAction, PathAnswer, PathsRule, Shown,
+    Underline, underlines,
+};
 
 /// What `act` `clear` gives the core as output: the cursor home and the screen erased (the history follows), as ⌘K of
 /// a Mac's terminals; nothing reaches the program.
@@ -136,6 +144,8 @@ pub struct Pointer {
     /// The host's clock as the last `tick` or `pane_feed` gave it.
     pub clock: Option<f64>,
     events: Vec<(&'static str, String)>,
+    /// The links under the pointer (step 21).
+    pub links: LinkHover,
 }
 
 impl Default for Pointer {
@@ -149,6 +159,7 @@ impl Default for Pointer {
             notice: Notice::default(),
             clock: None,
             events: Vec::new(),
+            links: LinkHover::default(),
         }
     }
 }
@@ -186,7 +197,7 @@ impl Pointer {
         self.events.push((name, detail.to_string()));
     }
 
-    fn to_program(&mut self, pane: u32, bytes: &[u8]) {
+    fn send_to_program(&mut self, pane: u32, bytes: &[u8]) {
         if !bytes.is_empty() {
             self.emit("pane-input", json!({ "pane": pane, "bytes": base64(bytes) }));
         }
@@ -254,7 +265,7 @@ impl Pointer {
             sgr,
         );
         if let Some(bytes) = bytes {
-            self.to_program(pane, &bytes);
+            self.send_to_program(pane, &bytes);
         }
     }
 
@@ -275,6 +286,7 @@ impl Pointer {
                     state.core.clear_history();
                 }
             }
+            link => self.run_link_menu(link),
         }
     }
 
@@ -292,6 +304,7 @@ impl Pointer {
             selection,
             pane,
             cell,
+            link: self.link_menu_items(),
         });
         let labels = items.iter().map(|item| label(options, item.action)).collect();
         self.menu = Some(Menu {
@@ -337,6 +350,7 @@ impl Pointer {
         let Some((pane, rect)) = layout.pane_at(x, y) else {
             return false;
         };
+        self.links.at = Some((x, y));
         workspace.focus_by_pointer(pane);
         let Some(geometry) = self.geometry(workspace, pane, rect) else {
             return false;
@@ -348,8 +362,21 @@ impl Pointer {
         let core = &mut state.core;
         if button == Button::Left && link_gesture(modifiers, options.mac) && core.has_selection() {
             core.selection_clear();
+            // The next gesture opens the link: it is underlined again.
+            self.link_hover(workspace);
             return true;
         }
+        let line = i32::from(point.row) - core.display_offset() as i32;
+        if button == Button::Left
+            && point.inside
+            && self.link_click(workspace, options.mac, pane, (line, point.column), modifiers)
+        {
+            return true;
+        }
+        let Ok(state) = workspace.pane(pane) else {
+            return false;
+        };
+        let core = &mut state.core;
         let forced = forced_local(modifiers, options.mac);
         let cell = (point.column, point.row);
         if core.mouse_mode() != MouseMode::Off && !forced {
@@ -364,7 +391,6 @@ impl Pointer {
             self.report(workspace, pane, (button.reported(), MouseKind::Press), cell, modifiers);
             return false;
         }
-        let line = i32::from(point.row) - core.display_offset() as i32;
         match button {
             Button::Left => {
                 workspace.clear_selections();
@@ -388,7 +414,13 @@ impl Pointer {
             }
             Button::Middle => false,
             Button::Right => {
-                match options.right_button.press(core.has_selection()) {
+                // On a link the menu always opens, with the link's items.
+                if self.link_menu_at(workspace, pane, (line, point.column)) {
+                    self.open_menu(workspace, options, pane, (x, y), (line, point.column));
+                    return true;
+                }
+                let selection = workspace.pane(pane).is_ok_and(|state| state.core.has_selection());
+                match options.right_button.press(selection) {
                     RightPress::Copy => {
                         self.copy(workspace, pane, "copy");
                         workspace.clear_selections();
@@ -459,7 +491,8 @@ impl Pointer {
             // A release outside the page was not seen: the press is over.
             self.press = None;
             self.hover_move(workspace, options, &layout, (x, y), modifiers);
-            return false;
+            self.links.at = Some((x, y));
+            return self.link_hover(workspace);
         }
         let Some(press) = self.press else {
             return false;
@@ -591,7 +624,7 @@ impl Pointer {
                 sgr,
             )
             .unwrap_or_default();
-            self.to_program(pane, &one.repeat(count));
+            self.send_to_program(pane, &one.repeat(count));
             return false;
         }
         let bits = core.modes();
@@ -602,10 +635,12 @@ impl Pointer {
                 (false, true) => b"\x1bOB",
                 (false, false) => b"\x1b[B",
             };
-            self.to_program(pane, &arrow.repeat(count));
+            self.send_to_program(pane, &arrow.repeat(count));
             return false;
         }
         core.scroll(lines);
+        // Other text is under the pointer now.
+        self.link_hover(workspace);
         true
     }
 

@@ -17,6 +17,10 @@ export interface TerminalSetup {
   creditBytes?: number;
   /** False: the companion cannot tell that the page is not sandboxed. */
   peerKnown?: boolean;
+  /** Step 21: the paths of the output that are there; whether the system opens files and addresses. */
+  paths?: Record<string, { kind: 'file' | 'folder'; place?: { project: string; path: string } | null }>;
+  systemOpen?: boolean;
+  systemBrowser?: boolean;
 }
 
 export interface TerminalHarness {
@@ -230,6 +234,79 @@ export const terminalBackendContract = (name: string, make: (setup: TerminalSetu
       await backend.input(attachment, encode('size\r'));
       await settle(() => expect(stream.text()).toBe('$ size\r\n30 100\r\n$ '));
       harness.dispose();
+    });
+
+    // ---- step 21: links in the output -------------------------------------------------------------------------------
+
+    const PATHS = {
+      'src/main.rs': { kind: 'file', place: { project: 'p_abcdefgh23', path: 'src/main.rs' } },
+      'report.pdf': { kind: 'file', place: null },
+      build: { kind: 'folder', place: null },
+    } as const;
+
+    it('resolve_path: a path that is there with its line, one that is not, and only in `allow`', async () => {
+      const { harness, backend, session } = await shell({ position: 'allow', paths: PATHS });
+      expect(await backend.resolvePath(session, 'src/main.rs:12')).toEqual({
+        found: true,
+        kind: 'file',
+        line: 12,
+        column: null,
+        place: { project: 'p_abcdefgh23', path: 'src/main.rs' },
+      });
+      expect(await backend.resolvePath(session, 'build')).toMatchObject({ found: true, kind: 'folder' });
+      expect(await backend.resolvePath(session, 'gone.txt')).toEqual({ found: false, reason: 'missing' });
+      expect(await failure(backend.resolvePath(session, ''))).toMatchObject({ code: 'invalid-params' });
+      harness.movePosition('watch');
+      expect(await failure(backend.resolvePath(session, 'build'))).toMatchObject({
+        code: 'terminal-not-allowed',
+        data: { needs: 'allow' },
+      });
+      expect(await failure(backend.openPath(session, 'build', 'reveal'))).toMatchObject({
+        code: 'terminal-not-allowed',
+      });
+      harness.dispose();
+    });
+
+    it('open_path: a token for the editor, the file manager, the system’s program, and their refusals', async () => {
+      const { harness, backend, session } = await shell({ position: 'allow', paths: PATHS });
+      expect(await backend.openPath(session, 'src/main.rs:12', 'editor')).toEqual({
+        opened: 'editor',
+        token: expect.stringMatching(/^[0-9a-f]{32}$/),
+      });
+      expect(await backend.openPath(session, 'report.pdf', 'system')).toEqual({ opened: 'system' });
+      expect(await backend.openPath(session, 'report.pdf', 'reveal')).toEqual({ opened: 'reveal' });
+      // A folder is shown in the file manager whatever was asked.
+      expect(await backend.openPath(session, 'build', 'system')).toEqual({ opened: 'reveal' });
+      expect(await failure(backend.openPath(session, 'gone.txt', 'editor'))).toMatchObject({ code: 'not-found' });
+      harness.dispose();
+      const without = await shell({ position: 'allow', paths: PATHS, systemOpen: false });
+      expect(await failure(without.backend.openPath(without.session, 'report.pdf', 'system'))).toEqual({
+        code: 'open-unavailable',
+        data: { reason: 'no-association' },
+      });
+      without.harness.dispose();
+    });
+
+    it('open_address: handed to the system’s browser in `watch` and `allow`; only http and https', async () => {
+      const harness = await opened({ position: 'watch' });
+      const { backend } = harness;
+      expect(await backend.openAddress('https://example.com/a?b=1')).toEqual({ opened: true });
+      for (const url of ['javascript:alert(1)', 'file:///etc/passwd', 'https://a.b/c d', 'ftp://a.b'])
+        expect(await failure(backend.openAddress(url))).toMatchObject({
+          code: 'invalid-params',
+          data: { field: 'url' },
+        });
+      harness.movePosition('off');
+      expect(await failure(backend.openAddress('https://example.com/'))).toMatchObject({
+        code: 'terminal-not-allowed',
+      });
+      harness.dispose();
+      const without = await opened({ position: 'allow', systemBrowser: false });
+      expect(await failure(without.backend.openAddress('https://example.com/'))).toEqual({
+        code: 'browser-unavailable',
+        data: { reason: 'no-opener' },
+      });
+      without.dispose();
     });
 
     it('end: the stream ends `ended`; a second end removes the record', async () => {

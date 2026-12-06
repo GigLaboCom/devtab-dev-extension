@@ -19,6 +19,19 @@
     },
     "dismiss": "Dismiss"
   },
+  "links": {
+    "scheme": "Only web addresses (http, https) open from the terminal.",
+    "watchPaths": "Opening paths needs the terminal allowed on this computer ({command}). Copy path is in the menu.",
+    "missing": "This path doesn’t exist any more.",
+    "revealFailed": "Couldn’t show it in {fileManager}.",
+    "systemOpenFailed": "Couldn’t open it with the default app. The other ways are in the menu.",
+    "tooFast": "Too many links opened at once. Try again in a moment.",
+    "tooLong": "This address is too long to open.",
+    "systemBrowserFallback": "Opened in a Chrome tab: the companion couldn’t hand the address to the system’s browser.",
+    "fileManagerMac": "Finder",
+    "fileManagerWindows": "File Explorer",
+    "fileManagerLinux": "file manager"
+  },
   "loading": "Loading the terminal…",
   "module": {
     "closePane": "Close pane",
@@ -33,7 +46,14 @@
     "menuSelectAll": "Select all",
     "newTab": "New tab",
     "typingOff": "Typing is off: the terminal is set to watch only.",
-    "watchPerson": "Watching a session started in a terminal. Type there."
+    "watchPerson": "Watching a session started in a terminal. Type there.",
+    "menuOpenLink": "Open link",
+    "menuCopyLink": "Copy link address",
+    "menuOpenInEditor": "Open in editor",
+    "menuOpenImage": "Open image",
+    "menuOpenWithDefaultApp": "Open with the default app",
+    "menuShowInFileManager": "Show in {fileManager}",
+    "menuCopyPath": "Copy path"
   },
   "section": {
     "frameTitle": "Terminal",

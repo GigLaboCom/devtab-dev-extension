@@ -387,6 +387,10 @@ export const createCompanion = ({
   terminalShell = 'echo',
   // The sessions a scripted companion before this one left (its terminal's `keep()`).
   terminalKept = null,
+  // Step 21: the paths of the output that are there, and whether the system opens files and addresses.
+  terminalPaths = {},
+  terminalSystemOpen = true,
+  terminalSystemBrowser = true,
   // Sessions without a view (step 23): the time limit at the start (`{ afterMs }`, null: never; 24 hours by default).
   terminalLost = null,
   note = () => undefined,
@@ -2050,6 +2054,10 @@ export const createCompanion = ({
     changed: terminalChanged,
     note,
     kept: terminalKept,
+    paths: terminalPaths,
+    systemOpen: terminalSystemOpen,
+    systemBrowser: terminalSystemBrowser,
+    offerFile: spec => opened.offer(spec),
     ...(terminalLost && 'afterMs' in terminalLost && { lostAfterMs: terminalLost.afterMs }),
   });
   Object.assign(methods, terminalModel.methods);

@@ -37,6 +37,15 @@
 // changed); `note(record)` gets what the fake host writes to its log: each acknowledgement and each input by its length,
 // never the text typed, and each change of the position (before and after) and of the time limit.
 //
+// Step 21, links in the output: `terminal.resolvePath`, `terminal.openPath` and `terminal.openAddress`. Nothing is read
+// from a disk and nothing is started: `paths` — `{ "<text>": { kind: "file" | "folder", place: {project, path} | null,
+// image? } }` — are the paths that are there (the text without its `:12`, `:12:5`, `(12)`, `(12,5)`); `openPath` with
+// `editor` gives the token of a file waiting to be opened (`offerFile`, the scripted host's open files: a file of a
+// project at its line, a file outside them read-only); `reveal` and `system` only answer; `systemOpen: false` is a
+// system with no program for the file (`open-unavailable`), `systemBrowser: false` one without a browser to hand an
+// address to (`browser-unavailable`). Each call is noted by the length of its text (an address by its scheme too),
+// never the text.
+//
 // Sessions without a view (step 23): a running session of the page with no attachment has its clock — since the last
 // view left, or since it opened — and ends by itself (`ended`, as `terminal.end`) once it has had none for the time
 // limit (`lostAfterMs`, 24 hours by default, `null`: never; `terminal.setLostAfter` changes it) and at least
@@ -58,6 +67,10 @@ export const TERMINAL_METHODS = [
   'terminal.input',
   'terminal.resize',
   'terminal.end',
+  // Step 21: links in the output.
+  'terminal.resolvePath',
+  'terminal.openPath',
+  'terminal.openAddress',
   // Sessions without a view (step 23).
   'terminal.lease',
   'terminal.setLostAfter',
@@ -175,6 +188,11 @@ export const terminalMethods = ({
   changed = () => undefined,
   note = () => undefined,
   kept = null,
+  // Step 21: links in the output.
+  paths = {},
+  systemOpen = true,
+  systemBrowser = true,
+  offerFile = null,
   lostAfterMs: startLostAfter = LOST_AFTER_DEFAULT_MS,
   leaseNow = Date.now,
 }) => {
@@ -513,6 +531,103 @@ export const terminalMethods = ({
     return { changed: true, ended };
   };
 
+  // ---- step 21: links in the output ---------------------------------------------------------------------------------
+
+  function linkMethods() {
+    const MAX_PATH_CHARS = 1_024;
+    const MAX_ADDRESS_CHARS = 2_048;
+    // eslint-disable-next-line no-control-regex
+    const CONTROL = /[\u0000-\u001f\u007f]/;
+    const textOf = params => {
+      const text = params.text;
+      if (text.length === 0 || text.length > MAX_PATH_CHARS || CONTROL.test(text)) throw schemaError(error, 'text');
+      return text;
+    };
+    /** The path the text names, its line and column (from 1), or null when it is not one of `paths`. */
+    const pathOf = text => {
+      const suffix = /^(.+?)(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\))$/.exec(text);
+      const number = value => (value === undefined || Number(value) === 0 ? null : Number(value));
+      if (suffix && paths[suffix[1]])
+        return {
+          ...paths[suffix[1]],
+          base: suffix[1],
+          line: number(suffix[2] ?? suffix[4]),
+          column: number(suffix[3] ?? suffix[5]),
+        };
+      return paths[text] ? { ...paths[text], base: text, line: null, column: null } : null;
+    };
+    return {
+      'terminal.resolvePath': params => {
+        admit('input');
+        strict(error, params, { session: 'string', text: 'string' });
+        const text = textOf(params);
+        sessionOf(params.session);
+        note({ event: 'terminal-link', method: 'terminal.resolvePath', length: text.length });
+        const found = pathOf(text);
+        if (!found) return { found: false, reason: 'missing' };
+        return {
+          found: true,
+          kind: found.kind,
+          line: found.line,
+          column: found.column,
+          place: found.place ?? null,
+          ...(found.image && found.kind === 'file' && { image: true }),
+        };
+      },
+      'terminal.openPath': params => {
+        admit('input');
+        strict(error, params, { session: 'string', text: 'string', action: 'string' });
+        if (!['editor', 'reveal', 'system'].includes(params.action)) throw schemaError(error, 'action');
+        const text = textOf(params);
+        sessionOf(params.session);
+        note({ event: 'terminal-link', method: 'terminal.openPath', action: params.action, length: text.length });
+        const found = pathOf(text);
+        if (!found) throw error('not-found', 'the path is not there');
+        // A folder is shown in the file manager whatever was asked.
+        if (found.kind === 'folder' || params.action === 'reveal') return { opened: 'reveal' };
+        if (params.action === 'system') {
+          if (!systemOpen)
+            throw error('open-unavailable', 'no program of the system opens this file', { reason: 'no-association' });
+          return { opened: 'system' };
+        }
+        if (!offerFile) throw error('not-found', 'this companion opens no files');
+        const at = {
+          ...(found.line !== null && { line: found.line - 1 }),
+          ...(found.column !== null && { column: found.column - 1 }),
+        };
+        const name = found.base.split('/').pop() || found.base;
+        const { token } = found.place
+          ? offerFile({ project: found.place.project, path: found.place.path, ...at })
+          : offerFile({
+              name,
+              displayPath: found.base,
+              mode: 'read',
+              reason: 'requested',
+              via: 'terminal-page',
+              ...at,
+            });
+        return { opened: 'editor', token };
+      },
+      'terminal.openAddress': params => {
+        admit('watch');
+        strict(error, params, { url: 'string' });
+        const url = params.url;
+        const scheme = /^([a-z]+):\/\/[^/\s]/i.exec(url)?.[1]?.toLowerCase();
+        if (
+          url.length > MAX_ADDRESS_CHARS ||
+          /\s/.test(url) ||
+          CONTROL.test(url) ||
+          !['http', 'https'].includes(scheme)
+        )
+          throw schemaError(error, 'url');
+        note({ event: 'terminal-link', method: 'terminal.openAddress', scheme, length: url.length });
+        if (!systemBrowser)
+          throw error('browser-unavailable', 'no browser of the system to hand it to', { reason: 'no-opener' });
+        return { opened: true };
+      },
+    };
+  }
+
   const methods = {
     'terminal.state': params => {
       strict(error, params, {});
@@ -672,6 +787,7 @@ export const terminalMethods = ({
       after(changed);
       return { ended: true };
     },
+    ...linkMethods(),
     'terminal.lease': (params, { conn = null }) => {
       admit('watch');
       strict(error, params, { attachments: 'object' });

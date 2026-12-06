@@ -17,7 +17,10 @@
 //!   the mouse of the strip and the dividers;
 //! - `mouse` — mouse reports for programs, the right button (seam `RightButton`), the menu's items, a pointer's cell;
 //! - `notice` — the line over the workspace, its time and its lines;
-//! - `pointer` (with a core feature) — what the mouse does inside the panes, and the actions of the selection and menu.
+//! - `links` — what counts as a link in a pane's output: hyperlinks, addresses, paths (seam `LinkDetector`);
+//! - `pointer` (with a core feature) — what the mouse does inside the panes, and the actions of the selection and menu;
+//!   its `links` — the link under the pointer while the gesture's modifier is held, the page's probes and their
+//!   answers, the gesture and the link's items of the menu.
 //!
 //! wasm only: `fonts` (the carried face), `grid` (painting a frame), `view` (the gpui view), `workspace::view`
 //! (painting the workspace: the strip, the panes, the dividers, the lines over a pane; seam `TabStrip`), `overlay`
@@ -32,6 +35,8 @@ pub mod fonts;
 pub mod glyphs;
 #[cfg(target_family = "wasm")]
 pub mod grid;
+// Step 21: what counts as a link in the output (seam `LinkDetector`).
+pub mod links;
 #[cfg(all(target_family = "wasm", any(feature = "ghostty", feature = "alacritty")))]
 mod listen;
 pub mod metrics;
