@@ -1450,7 +1450,7 @@ export interface OpenFileSummary {
 }
 
 /** How an open file came. */
-export type OpenedVia = 'open-with' | 'terminal' | 'link';
+export type OpenedVia = 'open-with' | 'terminal' | 'link' | 'terminal-page';
 
 /** `openFile.pending`: the tokens of openings waiting for this page (each lives `limits.openTokenMs`). */
 export interface PendingOpens {
@@ -1736,7 +1736,7 @@ export interface TerminalAttachParams {
 
 /** `terminal.attach`: the stream's end. */
 export interface TerminalAttachEnd {
-  /** The exit code, when the program exited with one. */
+  /** The exit code, when the program exited with one: 0–255 on macOS and Linux; on Windows the process's exit code as the system gives it, an unsigned 32-bit number (`0xC000013A`, a console's Ctrl+C, is 3221225786). */
   code?: number | null;
   reason: AttachEndReason;
 }
@@ -1762,6 +1762,55 @@ export interface TerminalInputParams {
   data: string;
 }
 
+/** `terminal.lease` parameters: the attachments of this connection that open pages still hold. */
+export interface TerminalLeaseParams {
+  /** At most `limits.maxTerminalSessions` × `limits.maxTerminalViewers` ids; an unknown id, or one of another connection, is passed over. */
+  attachments: string[];
+}
+
+/** `terminal.lease`. */
+export interface TerminalLeased {
+  /** The attachments of this connection older than a minute that the list left out: detached now, their streams end with `cancelled`. */
+  dropped: string[];
+}
+
+/** `terminal.notify` parameters: what happened in a session, for a system notification through the companion's menu bar program. Without `text` the companion words it itself from `kind`, the numbers and the session's title; `text` is the program's own words, taken only when the position is `allow`. */
+export interface TerminalNotifyParams {
+  /** The command's exit code, as a session's: 0–255 on macOS and Linux; on Windows the process's exit code as the system gives it, an unsigned 32-bit number (`0xC000013A`, a console's Ctrl+C, is 3221225786), or as a signed one reads it. */
+  code?: number | null;
+  kind: NoticeKind;
+  /** What a waiting program needs (only with `waiting`). */
+  need?: NoticeNeed | null;
+  /** How long the command ran, in whole seconds: 0 to 604800. */
+  seconds?: number | null;
+  session: string;
+  /** The program's own title and text (position `allow` only), cleaned by the companion: control characters and marks of direction taken out, every run of white space one space; then 1 to `limits.maxTerminalNoticeTitleChars` and 1 to `limits.maxTerminalNoticeBodyChars` characters. Plain text, never markup. */
+  text?: TerminalNoticeText | null;
+}
+
+/** What happened in a session. */
+export type NoticeKind = 'waiting' | 'finished' | 'failed' | 'message';
+
+/** What a waiting program needs. */
+export type NoticeNeed = 'permission' | 'question' | 'auth';
+
+/** A program's own words for a notification. */
+export interface TerminalNoticeText {
+  body: string;
+  title: string;
+}
+
+/** `terminal.notify`. */
+export interface TerminalNotified {
+  /** `running`: the menu bar program asked the companion within the last ten seconds and shows the notification within a few seconds. `absent`: it is not running, and the notification is not kept for it. */
+  menuBar: MenuBarPresence;
+  /** The notification's id, `n_` and 10 base32 characters: a click on it comes back as `terminal.reveal`. */
+  notice: string;
+}
+
+/** Whether the companion's menu bar program is there to show a notification. */
+export type MenuBarPresence = 'running' | 'absent';
+
 /** `terminal.open` parameters: the size, where the shell starts, the page's theme. The shell is the person's, by the companion's rule. */
 export interface TerminalOpenParams {
   /** The page's theme: the shell's `COLORFGBG` follows it; without it the shell gets none. */
@@ -1770,6 +1819,8 @@ export interface TerminalOpenParams {
   columns: number;
   /** 1 to `limits.maxTerminalRows`. */
   rows: number;
+  /** Let the companion mark the shell's prompts and commands (OSC 133), so that the page can tell when a command finishes: zsh, bash, fish and PowerShell, without changing the person's files. False when left out. */
+  shellMarks?: boolean;
   start: TerminalStart;
 }
 
@@ -1793,10 +1844,70 @@ export type TerminalStart =
 
 /** `terminal.open`. */
 export interface TerminalOpened {
+  /** Whether the shell marks its prompts and commands: `on`; `off` (not asked, or the companion could not write its scripts); `unsupported` (a shell the companion cannot mark without the person's files: sh, dash, ksh, tcsh, csh, cmd). */
+  marks: ShellMarksState;
   session: string;
   /** The shell's name. */
   title: string;
 }
+
+/** Whether a shell marks its prompts and commands. */
+export type ShellMarksState = 'on' | 'off' | 'unsupported';
+
+/** `terminal.openAddress` parameters. */
+export interface TerminalOpenAddressParams {
+  /** An `http` or `https` address with a host: 1 to `limits.maxTerminalAddressChars` characters, no control character and no space. */
+  url: string;
+}
+
+/** `terminal.openAddress`: the system's default browser was given the address. */
+export interface TerminalAddressOpened {
+  /** Always true. */
+  opened: true;
+}
+
+/** `terminal.openPath` parameters. */
+export interface TerminalOpenPathParams {
+  action: TerminalOpenAction;
+  session: string;
+  /** As `terminal.resolvePath`'s: the path is resolved again. */
+  text: string;
+}
+
+/** What `terminal.openPath` does with a path. */
+export type TerminalOpenAction = 'editor' | 'reveal' | 'system';
+
+/** `terminal.readImage` parameters. */
+export interface TerminalReadImageParams {
+  /** An image `terminal.openPath` opened for this connection's extension: `i_` and 10 base32 characters. */
+  image: string;
+}
+
+/** `terminal.readImage`: the image as it is on disk now, read again by every call. */
+export interface TerminalImage {
+  /** The file's bytes in standard base64, with padding. */
+  data: string;
+  mtimeMs: number;
+  /** The last name of its path, without the folders. */
+  name: string;
+  /** The added project it is in, and the path inside it; null outside the projects. */
+  place?: TerminalPathPlace | null;
+  /** Bytes, at most `limits.maxTerminalImageBytes`. */
+  size: number;
+  /** Its media type, from its first bytes: `image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/avif`, `image/bmp` or `image/x-icon`. */
+  type: TerminalImageType;
+}
+
+/** Where a path is: an added project and the path inside it. */
+export interface TerminalPathPlace {
+  /** The path inside the project (`""` for its root). */
+  path: string;
+  project: string;
+}
+
+/** The media type of an image from a terminal. */
+export type TerminalImageType =
+  'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | 'image/avif' | 'image/bmp' | 'image/x-icon';
 
 /** `terminal.resize` parameters: the bounds of `terminal.open`. */
 export interface TerminalResizeParams {
@@ -1809,6 +1920,58 @@ export interface TerminalResizeParams {
 export interface TerminalResized {
   /** False when the attachment is not the lead: the size stays. */
   applied: boolean;
+}
+
+/** `terminal.resolvePath` parameters: a session and the text the page read under the pointer. */
+export interface TerminalResolvePathParams {
+  session: string;
+  /** 1 to `limits.maxTerminalPathChars` characters, no control character: an absolute path, `~/…` (the home folder of the companion's sessions) or a path relative to the folder of the program in front of the session; after it a line and column may follow — `:12`, `:12:5`, `(12)`, `(12,5)`, counted from 1. */
+  text: string;
+}
+
+/** A path that is there: a file or a folder. */
+export interface TerminalPathFound {
+  /** The column the text named, counted from 1. */
+  column?: number | null;
+  /** Always true. */
+  found: true;
+  /** True for a file whose first bytes are an image the page shows (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO: never told by its name; an SVG is text); absent otherwise. */
+  image?: true;
+  kind: TerminalPathKind;
+  /** The line the text named, counted from 1. */
+  line?: number | null;
+  /** The added project the path is in, and the path inside it; null outside the projects and inside `.git`. */
+  place?: TerminalPathPlace | null;
+}
+
+/** What a path names. */
+export type TerminalPathKind = 'file' | 'folder';
+
+/** A path that is not there, or cannot be told. */
+export interface TerminalPathMissing {
+  /** Always false. */
+  found: false;
+  reason: TerminalPathMissingReason;
+}
+
+/** Why a path was not found. */
+export type TerminalPathMissingReason = 'missing' | 'no-directory';
+
+/** `terminal.setLostAfter` parameters. */
+export interface TerminalSetLostAfterParams {
+  /** After how long a session of the page without a view ends: `15m`, `1h`, `8h`, `24h`, `1w` or `never`. */
+  after: LostAfter;
+}
+
+/** After how long a session of the page without a view ends by itself: the companion's setting (`devtab terminal lost-after`, the menu bar, `terminal.setLostAfter`). The words are the request's, the file's and the journal's. */
+export type LostAfter = '15m' | '1h' | '8h' | '1w' | '24h' | 'never';
+
+/** `terminal.setLostAfter`. */
+export interface TerminalLostAfterSet {
+  /** Whether this call changed it. */
+  changed: boolean;
+  /** The setting now, in milliseconds; null: never. */
+  lostAfterMs?: number | null;
 }
 
 /** `terminal.setPosition` parameters. */
@@ -1832,6 +1995,8 @@ export interface TerminalPositionSet {
 
 /** `terminal.state`: the position and the sessions. */
 export interface TerminalState {
+  /** After how long a session of the page without a view ends by itself, in milliseconds (`terminal.setLostAfter`, `devtab terminal lost-after`); null: never. */
+  lostAfterMs?: number | null;
   /** The system said the caller is not sandboxed. Without that, every other terminal method answers `terminal-unsafe-peer`. */
   peerKnown: boolean;
   position: TerminalPosition;
@@ -1845,11 +2010,13 @@ export interface TerminalState {
 export interface TerminalSession {
   /** A program other than the shell is in front (always false for a person's session). */
   busy: boolean;
-  /** The exit code, once the program exited with one. */
+  /** The exit code, once the program exited with one: 0–255 on macOS and Linux; on Windows the process's exit code as the system gives it, an unsigned 32-bit number (`0xC000013A`, a console's Ctrl+C, is 3221225786). */
   code?: number | null;
   columns: number;
   /** The offset of the output's end: how many bytes the program wrote. */
   end: number;
+  /** When it ends by `lostAfterMs`, at the earliest (the companion looks once a minute, and only once it was awake five minutes since the last view left); null while it has a view, with `lostAfterMs` null, for the person's sessions and exited ones. */
+  endsAtMs?: number | null;
   origin: SessionOrigin;
   rows: number;
   /** `t_` and 10 base32 characters. */
@@ -1861,6 +2028,8 @@ export interface TerminalSession {
   title: string;
   /** Attachments now. */
   viewers: number;
+  /** Since when a running session of the page has had no view (no attachment), in milliseconds since the epoch by the companion's clock; null while it has one, and for the person's sessions and exited ones. */
+  withoutViewSinceMs?: number | null;
 }
 
 /** Whose a session is. */
@@ -1960,12 +2129,20 @@ export interface ScratchChanged {
 /** `server.restarted`: a new server is ready; read again what is shown. No data. Sent once, to every page connected at that moment (`project` null), when the server inside a `devtabd` that just started becomes ready: until then that page's reads were answered `server-restarting`. A server that fails ends `devtabd` (the page sees its connection end and connects again); a page that connects after the server is ready gets nothing. */
 export type ServerRestarted = Record<string, never>;
 
-/** `terminal.changed`: the terminal's position changed, or a session started or ended. Read `terminal.state` again; a title or `busy` changing is not told. */
+/** `terminal.changed`: the terminal's position changed, a session started or ended, a session's views went to none or from none, or the setting of sessions without a view changed. Read `terminal.state` again; a title or `busy` changing is not told. */
 export interface TerminalChanged {
   /** The position now. */
   position: TerminalPosition;
   /** Sessions running that this connection may see: 0 when the position is `off` or the companion cannot tell that the caller is not sandboxed. */
   sessions: number;
+}
+
+/** `terminal.reveal`: the person clicked the system notification this connection asked for with `terminal.notify`; bring the session's terminal in front. */
+export interface TerminalReveal {
+  /** The notification's id, as `terminal.notify` answered it. */
+  notice: string;
+  /** The session the notification was about. */
+  session: string;
 }
 
 /** One language of the page's editor, as the page names it in `hello.languages` (D62): its id (what a scratch keeps), its name as the page shows it, and the file extensions the page gives it, the first being the one a file of it is saved with. The companion keeps the last list a page sent and the menu bar shows it. */
@@ -2074,10 +2251,20 @@ export interface AnnouncedLimits {
   maxSymbolItems: number;
   /** Longest `name` of `symbols.find`, in characters. */
   maxSymbolNameChars: number;
+  /** Longest address of `terminal.openAddress`, in characters (`invalid-params` above it). */
+  maxTerminalAddressChars: number;
   /** Most columns of a terminal session (`invalid-params` above it). */
   maxTerminalColumns: number;
+  /** Largest image `terminal.openPath` opens for the page and `terminal.readImage` reads, in bytes (`too-large` above it): as many as the text of a file, the answer split into `chunk` frames of `maxFrameBytes`. */
+  maxTerminalImageBytes: number;
   /** Most bytes of one `terminal.input`, after base64 is decoded (`invalid-params` above it). */
   maxTerminalInputBytes: number;
+  /** Longest text of such a notification (`text.body`), in characters after cleaning (`invalid-params` above it). */
+  maxTerminalNoticeBodyChars: number;
+  /** Longest title of a system notification a page asks for with `terminal.notify` (`text.title`), in characters after the companion cleaned it (`invalid-params` above it). */
+  maxTerminalNoticeTitleChars: number;
+  /** Longest text of `terminal.resolvePath` and `terminal.openPath`, in characters (`invalid-params` above it): a longer text in a terminal's output is not a link. */
+  maxTerminalPathChars: number;
   /** Most rows of a terminal session (`invalid-params` above it). */
   maxTerminalRows: number;
   /** Most terminal sessions running at once, the page's and the person's together (`too-many-sessions` above it). */
@@ -2118,6 +2305,10 @@ export interface AnnouncedLimits {
   terminalCreditBytes: number;
   /** Most bytes of output in one `output` frame of `terminal.attach`, before base64. */
   terminalFrameBytes: number;
+  /** System notifications one connection may ask for with `terminal.notify` in any minute (`rate-limited` above it); one session's are at least ten seconds apart besides. */
+  terminalNoticesPerMinute: number;
+  /** Calls of `terminal.resolvePath` per second, for the whole supervisor (`rate-limited` above it). Counted on top of `terminalCallsPerSecond`: the page asks only when the pointer rests on a path with the gesture's key held. */
+  terminalResolvesPerSecond: number;
   /** The output a terminal session keeps for an attachment, in bytes: the last ones (`terminal.attach` from an older offset starts at the oldest kept, `truncated`). */
   terminalRingBytes: number;
   /** Write calls per second, for the whole supervisor (`rate-limited` above it). */
@@ -2193,6 +2384,10 @@ export type ErrorCode =
   | 'session-read-only'
   | 'too-many-sessions'
   | 'pty-failed'
+  | 'reveal-unavailable'
+  | 'browser-unavailable'
+  | 'open-unavailable'
+  | 'unsupported-image'
   | 'internal';
 
 /** Every method of the contract: its parameters, its result and, for a streaming one, each part. */
@@ -2433,10 +2628,48 @@ export interface ContractMethods {
   'terminal.end': { params: TerminalEndParams; result: TerminalSessionEnded; stream: never };
   /** Types into a page's session through an attachment, which becomes the lead. Scope: terminal-input. */
   'terminal.input': { params: TerminalInputParams; result: Empty; stream: never };
+  /** The attachments of this connection that open pages still hold, once a minute: one older than a minute the list leaves out is detached (its stream ends with `cancelled`); after a first lease, three minutes without one detach every attachment of the connection. Scope: terminal-watch. */
+  'terminal.lease': { params: TerminalLeaseParams; result: TerminalLeased; stream: never };
+  /** A system notification about a session through the companion's menu bar program: the companion's own words by default, the program's (`text`) only in `allow`; a click comes back as `terminal.reveal`. Counted per connection and per session. Scope: terminal-watch. */
+  'terminal.notify': { params: TerminalNotifyParams; result: TerminalNotified; stream: never };
   /** Opens the person's shell in a new session, in the home folder, a project's folder or where another session's program is; the companion chooses the shell and its environment. Scope: terminal-input. */
   'terminal.open': { params: TerminalOpenParams; result: TerminalOpened; stream: never };
+  /** Opens an `http` or `https` address the person clicked in a session's output in the system's default browser. Scope: terminal-watch. */
+  'terminal.openAddress': { params: TerminalOpenAddressParams; result: TerminalAddressOpened; stream: never };
+  /** Opens a path the person clicked in a session's output: a file in the page's editor (outside the projects read-only), the path in the system's file manager, or a file with the system's default program for its type. Scope: terminal-input. */
+  'terminal.openPath': {
+    params: TerminalOpenPathParams;
+    result:
+      | {
+          opened: 'editor';
+          /** 32 lowercase hexadecimal characters. */
+          token: string;
+        }
+      | {
+          opened: 'reveal';
+        }
+      | {
+          opened: 'system';
+        }
+      | {
+          /** `i_` and 10 base32 characters. */
+          image: string;
+          opened: 'image';
+        };
+    stream: never;
+  };
+  /** The bytes of an image `terminal.openPath` opened for this connection's extension, read again from disk: its last name, its type by its first bytes, its size and the added project it is in. Scope: terminal-input. */
+  'terminal.readImage': { params: TerminalReadImageParams; result: TerminalImage; stream: never };
   /** A new size from an attachment: applied when it is the lead. Scope: terminal-input. */
   'terminal.resize': { params: TerminalResizeParams; result: TerminalResized; stream: never };
+  /** Whether a path the page read in a session's output is there: a file or a folder, the line and column it named, and the added project it is in; never an absolute path. A relative path starts where the session's program in front is. Scope: terminal-input. */
+  'terminal.resolvePath': {
+    params: TerminalResolvePathParams;
+    result: TerminalPathFound | TerminalPathMissing;
+    stream: never;
+  };
+  /** Sets after how long a session of the page without a view ends by itself (`15m` to `1w`, or `never`), the way `devtab terminal lost-after` does: kept in the companion's file, told as `terminal.changed`, journaled. Scope: terminal-switch. */
+  'terminal.setLostAfter': { params: TerminalSetLostAfterParams; result: TerminalLostAfterSet; stream: never };
   /** Sets the terminal's position (`off`, `watch`, `allow`) the way `devtab terminal` does: kept in the companion's file, told as `terminal.changed`, journaled; `off` ends the page's sessions. Scope: terminal-switch. */
   'terminal.setPosition': { params: TerminalSetPositionParams; result: TerminalPositionSet; stream: never };
   /** The terminal's position, whether the companion knows the caller is not sandboxed, and every session of both origins (none when the position is `off` or the caller's sandboxing is unknown). Scope: companion. */
@@ -2469,8 +2702,10 @@ export interface ContractEvents {
   'server.restarted': ServerRestarted;
   /** The state of the server's index of the project, as `symbols.status` answers it: sent when it starts building, when it is built and after each batch of changed files it parsed again. Once `indexing` is false, ask again what `symbols.find` answered while it was true. */
   'symbols.changed': SymbolsStatus;
-  /** Sent to every connection (`project` null): the terminal's position changed (`devtab terminal`, the menu bar, `terminal.setPosition`), or a session started or ended; `sessions` counts the running ones this connection may see. The same state is not sent twice in a row. Read `terminal.state` again for the sessions. */
+  /** Sent to every connection (`project` null): the terminal's position changed (`devtab terminal`, the menu bar, `terminal.setPosition`), or a session started or ended; `sessions` counts the running ones this connection may see. The same state is not sent twice in a row, except after a session's views went to none or from none, or a change of the setting of sessions without a view (`terminal.setLostAfter`, `devtab terminal lost-after`): those are sent even when `position` and `sessions` stay. Read `terminal.state` again for the sessions. */
   'terminal.changed': TerminalChanged;
+  /** Sent to one connection (`project` null): the person clicked the system notification it asked for with `terminal.notify` (the companion's menu bar program, which first let the browser come in front); bring the tab of `session` in front and select it. */
+  'terminal.reveal': TerminalReveal;
 }
 
 /** A frame from the extension. */
@@ -2623,8 +2858,15 @@ export const CONTRACT_METHODS = [
   'terminal.attach',
   'terminal.end',
   'terminal.input',
+  'terminal.lease',
+  'terminal.notify',
   'terminal.open',
+  'terminal.openAddress',
+  'terminal.openPath',
+  'terminal.readImage',
   'terminal.resize',
+  'terminal.resolvePath',
+  'terminal.setLostAfter',
   'terminal.setPosition',
   'terminal.state',
   'tree.list',
@@ -2644,6 +2886,7 @@ export const CONTRACT_EVENTS = [
   'server.restarted',
   'symbols.changed',
   'terminal.changed',
+  'terminal.reveal',
 ] as const;
 
 /** Every error code (errors.json), with the version of the companion that first sends it. */
@@ -2708,5 +2951,9 @@ export const CONTRACT_ERRORS = {
   'session-read-only': 'terminal',
   'too-many-sessions': 'terminal',
   'pty-failed': 'terminal',
+  'reveal-unavailable': 'terminal',
+  'browser-unavailable': 'terminal',
+  'open-unavailable': 'terminal',
+  'unsupported-image': 'terminal',
   internal: 'read',
 } as const;
