@@ -1654,8 +1654,8 @@ out.push(
       ],
       [
         'Масштаб',
-        '«Fit» (по умолчанию): не больше места и не больше самой картинки; «1:1» — пиксель в пиксель с прокруткой; фон за прозрачностью — шахматка из `--muted` и `--background` по 4 шага `--spacing`',
-        '`extension/src/app/projects/ImageView.tsx`, `packages/dna/sections.css`',
+        `«Fit» (по умолчанию): не больше места и не больше самой картинки; «1:1» — пиксель в пиксель с прокруткой; под прозрачностью — шахматка темы на холсте (\`--background\` и \`--muted\`, клетка ${pageConst('extension/src/projects/imageView/paint.ts', 'CHECKER_CELL')} пикселей картинки), новая тема — картинка рисуется заново`,
+        '`extension/src/app/projects/ImageView.tsx`, `extension/src/projects/imageView/paint.ts`, `packages/dna/sections.css`',
       ],
       [
         'Перечитывание',
