@@ -4,7 +4,7 @@
  * its values gives its default, the others stay — and only what differs from the defaults is stored; the object goes
  * when nothing differs. Every channel is a setting (owner's decision): the marks, the count in the Chrome tab's title
  * and on the toolbar button and the notification over the extension's pages are on; both system notifications and
- * the sound are off until the person chooses them (owner's words «да оставляй так»). With the free edition none of it
+ * the sound are off until the person chooses them (the owner's decision). With the free edition none of it
  * applies and what is stored stays as it is (the edition's `terminalAttention`).
  */
 
