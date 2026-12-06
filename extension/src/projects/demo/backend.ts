@@ -638,13 +638,15 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       .sort();
     const dirty = paths.filter(path => !sameFile(p.disk.get(path), p.head.get(path)));
     if (dirty.length && !mode) branchRefusal(p, 'local-changes', command, { paths: dirty.slice(0, 100), outside: 0 });
-    if (paths.some(isSecretPath)) branchRefusal(p, 'secret', command);
+    // A secret is switched as any file: git writes what was committed. In the way, it gets no copy (the local history
+    // never holds one), so force keeps the stash for it.
     // What smart hides: the person's text of each file in the way, and HEAD's it was made from.
     const hidden =
       mode === 'smart' ? dirty.map(path => ({ path, mine: p.disk.get(path), base: p.head.get(path) })) : [];
-    const group = dirty.length ? `Before switching ${p.branch} → ${name}` : null;
+    const copied = dirty.filter(path => !isSecretPath(path));
+    const group = copied.length ? `Before switching ${p.branch} → ${name}` : null;
     const groupTimeMs = now();
-    for (const path of dirty) {
+    for (const path of copied) {
       const current = p.disk.get(path);
       point(p, path, 'Before checkout', isText(current) ? current : null, { group: group!, timeMs: groupTimeMs });
     }
@@ -686,7 +688,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         paths: dirty.slice(0, 100),
         outside: 0,
         group,
-        groupTimeMs,
+        groupTimeMs: group ? groupTimeMs : null,
         restored,
         conflicts: conflicts.slice(0, 100),
         conflictsOutside: 0,
@@ -695,6 +697,8 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
             stash: nameSha(`stash ${p.seed.id} ${groupTimeMs}`),
             command: `cd ${shellWord(p.seed.displayPath)} && git status`,
           }),
+        ...(mode === 'force' &&
+          copied.length < dirty.length && { stash: nameSha(`stash ${p.seed.id} ${groupTimeMs}`) }),
       },
     };
   };
@@ -1552,8 +1556,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       const coming = p.remote.slice(0, p.behind);
       if (coming.length && p.commits.some(c => !c.pushed)) refuse('diverged');
       const touched = [...new Set(coming.flatMap(c => [...c.files.keys()]))];
-      // The companion never writes a secret from the page, a pull's neither.
-      if (touched.some(isSecretPath)) refuse('secret');
+      // A secret comes in as any file: git writes what was committed (the page never edits one itself).
       const dirty = new Set(statusFiles(p).map(f => f.path));
       const overwritten = touched.filter(path => dirty.has(path));
       // Everything it writes is HEAD's then, kept by git: no copy (D77, as the companion).

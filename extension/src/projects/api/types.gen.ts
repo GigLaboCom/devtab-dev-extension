@@ -438,7 +438,7 @@ export interface CheckoutParams {
   remote?: boolean;
 }
 
-/** How `git.checkout` moves uncommitted changes out of a switch's way (D78, as Smart and Force Checkout of `IntelliJ`). Either way the files in the way get copies first (one group of the local history), and a secret among them, a filter or too many files are refused as without a mode. */
+/** How `git.checkout` moves uncommitted changes out of a switch's way (D78, as Smart and Force Checkout of `IntelliJ`). Either way the files in the way get copies first (one group of the local history; none for a secret by its name, whose changes `force` then keeps in the stash), and a filter or too many files are refused as without a mode. */
 export type CheckoutMode = 'smart' | 'force';
 
 /** `git.checkout`: the branch checked out. */

@@ -52,7 +52,6 @@ const BRANCH_REASONS: readonly string[] = [
   'not-merged',
   'operation',
   'local-changes',
-  'secret',
   'filter',
   'too-many-files',
 ];
@@ -336,8 +335,6 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
           return { text: G.operation, ...withCommand };
         case 'filter':
           return { text: G.filter, ...withCommand };
-        case 'secret':
-          return { text: G.secret, ...withCommand };
         case 'too-many-files':
           return { text: G.tooManyFiles, ...withCommand };
         default:

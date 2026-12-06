@@ -1,5 +1,5 @@
-3ceddb57687dbfd8d4f29f4616c7573f2ed7aef0ad13cc88bc9d3a6a25924ec8  companion-api-v1/envelope.schema.json
-e8f5a7a14be721beb62491e4bdc1907c623a84fb6ff35d8880f4d919a93b2a46  companion-api-v1/errors.json
+0cfcba7f9ad22da0a63ef10b9d01f694076a8e5a21c3b186742d0ce617ba5da5  companion-api-v1/envelope.schema.json
+bfe0412b0c28a0acf557dbf05bb9b9c3a45ca0a31636e6bc43ffacbb10c71c42  companion-api-v1/errors.json
 0f2792676181f290be2409d2820a3cea85b75782e75847b29fca5e5126147af5  companion-api-v1/events.schema.json
 5868cf38ef77d910cb9903956efec6696961a70545350c7044247524fa4e4372  companion-api-v1/methods/companion.pause.schema.json
 054fcc53ec8364e30d9b76b3010ff0cac9629c32173acac0455644faf36d0353  companion-api-v1/methods/companion.state.schema.json
@@ -19,7 +19,7 @@ f79429b55a43037503743d434c88b75acc21c03d00b11d1f957bd44e8c25943c  companion-api-
 4ca10c1b91181910da34f447323efe0246250e80034cc42358349dbbfefd1340  companion-api-v1/methods/git.blame.schema.json
 0368cb412db3059c6f3e566d07324f4b5cbe1e2375467af05629dc3937175001  companion-api-v1/methods/git.blockHistory.schema.json
 aa97e26801e58f9f006999da057dca81e73fa617ab40ac46bb063db1622afd6c  companion-api-v1/methods/git.changes.schema.json
-8041a4bed481d88c8903626fe4b32e882cc62a7b63b98e0c0c807bb9b65bd2fe  companion-api-v1/methods/git.checkout.schema.json
+e4b1b3914cf5083d69a916b57a9d4d1e4442dec3665e535fbc380b9b12378eb5  companion-api-v1/methods/git.checkout.schema.json
 b8c173dd2c448c7eb1f2efe660ba2b30d506d7c3321647ca9822b4dbfe4fd15e  companion-api-v1/methods/git.commit.schema.json
 34df371cf730f69f762c63da3a0912d6fb9946bb4c46a715afb85bc9c723d3a7  companion-api-v1/methods/git.createBranch.schema.json
 27f7bf02bed42e740e42dc18183210716fbddcaf79fe878e3ad6299b612d6b70  companion-api-v1/methods/git.deleteBranch.schema.json
@@ -123,7 +123,7 @@ e180dcb631745c0d2e724fcb1a759a739fcaf2cdc15c46772eeb8455aff4c6fd  companion-api-
 151c347b522128916f22b3c13ee0cc1bc83154dcdde8d1ecd19773353929a982  companion-api-v1/vectors/git.log.json
 657bda6875d76cd724c98957f8e8b34d9c1f11698363cf1cbd2d3271e59f670f  companion-api-v1/vectors/git.messages.json
 15f6ce95fb2751d6408e6f9ece86fd826d8310ecc30d5b136fae088a7a4cca2b  companion-api-v1/vectors/git.outgoing.json
-759cd9837370f4b396e16c5c4fb7d3649a0beb1270ff22ffbdaafbdc37802e68  companion-api-v1/vectors/git.pull.json
+a26d5ce6f2635c3b434b1bc6f304cc69b1aa6fa39c8ab513e6f4bb36d587aa02  companion-api-v1/vectors/git.pull.json
 d970d7ea6b639cb3d515e6e7bd95c68d1f51db0a9c5b11130303da99c544db00  companion-api-v1/vectors/git.push.json
 cc72f7b6edb69f6fbf705584b0b041156c8cd44c7accb29d62dc99b1ca4763cc  companion-api-v1/vectors/git.refs.json
 0bbfeeb83f4785c2117803971d4d07d016b8040110a75799caea92e363c72082  companion-api-v1/vectors/git.renameBranch.json

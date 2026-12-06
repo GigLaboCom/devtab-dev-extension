@@ -245,7 +245,6 @@ describe('errorText', () => {
     expect(pull('operation').text).toBe(G.operation);
     expect(pull('filter').text).toBe(G.filter);
     expect(pull('too-many-files').text).toBe(G.tooManyFiles);
-    expect(pull('secret')).toEqual({ text: G.secret, command });
     expect(pull('a-new-reason')).toEqual({ text: G.other, command });
     expect(as('rate-limited', { retryAfterMs: 1000 }, 'pull').text).toBe(TEXT.errors.gitBusy(1));
     expect(as('not-running', { interrupted: true }, 'pull').text).toBe(G.interrupted);
@@ -266,7 +265,7 @@ describe('errorText', () => {
     expect(branch('local-changes', { paths: ['a.txt'], outside: 2 }).text).toBe(
       B.refused('local-changes', `a.txt, ${B.outside(2)}`),
     );
-    for (const reason of ['not-found', 'exists', 'clash', 'worktree', 'not-merged', 'operation', 'secret', 'filter'])
+    for (const reason of ['not-found', 'exists', 'clash', 'worktree', 'not-merged', 'operation', 'filter'])
       expect(branch(reason), reason).toEqual({ text: B.refused(reason, ''), command });
     expect(branch('too-many-files').text).toBe(B.refused('too-many-files', ''));
     // Nothing to do in a terminal about these two.

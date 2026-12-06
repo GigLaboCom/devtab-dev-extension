@@ -314,7 +314,6 @@
     "noUpstream": "{branch} has no upstream that was fetched. Pull in the terminal:",
     "operation": "A merge, rebase, cherry-pick or revert is in progress. Finish it in the terminal first:",
     "filter": "A file that comes with this pull goes through a filter of the repository (Git LFS, say), which the page does not run. Pull in the terminal:",
-    "secret": "A file that comes with this pull holds secrets, and the page never writes those. Pull in the terminal:",
     "tooManyFiles": "Too many files come with this pull for the page. Pull in the terminal:",
     "other": "This pull can’t be done from the page. Pull in the terminal:",
     "interrupted": "The connection to the companion ended during the pull. Whether it finished is not known: look at the changes when the companion is back.",
@@ -1055,7 +1054,6 @@
       "not-merged": "That branch has commits the current one doesn’t have. Delete it from the menu again to confirm, or in the terminal:",
       "operation": "A merge, rebase, cherry-pick or revert is in progress. Finish it in the terminal first:",
       "local-changes": "Your local changes to {paths} would be overwritten by checkout. Commit or discard them first, or switch in the terminal:",
-      "secret": "A file this switch would write holds secrets, and the page never writes those. Switch in the terminal:",
       "filter": "A file this switch would write goes through a filter of the repository (Git LFS, say), which the page does not run. Switch in the terminal:",
       "too-many-files": "Too many files change with this switch for the page. Switch in the terminal:",
       "other": "This can’t be done from the page. In the terminal:"

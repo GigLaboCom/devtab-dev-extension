@@ -3,9 +3,10 @@
 // by the companion's rules, on the repository it keeps in memory. A branch is a line of its own: its HEAD, HEAD's files,
 // the page's commits, the vectors' commits it has, its upstream and what a fetch brought for it. A switch writes the
 // files that differ between the two HEADs, refused (`branch-unavailable`, with the command for the terminal) when one of
-// them is not HEAD's on disk (`local-changes`, with the paths) or is a secret — then what it writes is HEAD's, kept by
-// git, and no copy is made (D77); no hook. With a mode the person chose (D78) the files in the way get copies first, one
-// group of the local history («Before switching main → x»), and do not refuse it: `force` writes over them, `smart`
+// them is not HEAD's on disk (`local-changes`, with the paths) — then what it writes is HEAD's, kept by git, and no copy
+// is made (D77); a secret is written as any file; no hook. With a mode the person chose (D78) the files in the way get
+// copies first (none for a secret: `force` keeps the stash), one group of the local history («Before switching main →
+// x»), and do not refuse it: `force` writes over them, `smart`
 // brings their changes back onto the new branch's text (`bringBack`) and names the files that came back with conflict
 // marks (`changes.conflicts`, the stash kept and the command for the terminal). A delete of a branch with commits the current one does not have needs `unmerged`; its answer's
 // `sha` makes it again. `seed` puts a remote's branches on the remote: each is HEAD's line with one commit of a
@@ -226,13 +227,14 @@ export const branchMethods = ctx => {
       .sort();
     const dirty = paths.filter(path => !asInHead(p, path));
     if (dirty.length && !mode) throw refuse(p, 'local-changes', command, { paths: dirty.slice(0, 100), outside: 0 });
-    if (paths.some(ctx.secret)) throw refuse(p, 'secret', command);
     const hidden =
       mode === 'smart' ? dirty.map(path => ({ path, mine: p.files.get(path), base: p.head.get(path) })) : [];
-    const group = dirty.length
+    // A secret in the way gets no copy (the local history never holds one).
+    const copied = dirty.filter(path => !ctx.secret(path));
+    const group = copied.length
       ? { name: `Before switching ${p.summary.branch} → ${name}`, timeMs: ctx.timeOf(p) }
       : null;
-    for (const path of dirty) {
+    for (const path of copied) {
       const file = p.files.get(path);
       ctx.kept(p, path, 'Before checkout', ctx.textFile(file) ? file.text : null, group);
     }
@@ -271,16 +273,17 @@ export const branchMethods = ctx => {
         mode,
         paths: dirty.slice(0, 100),
         outside: 0,
-        group: group.name,
-        groupTimeMs: group.timeMs,
+        group: group?.name ?? null,
+        groupTimeMs: group?.timeMs ?? null,
         restored,
         conflicts: conflicts.slice(0, 100),
         conflictsOutside: 0,
         ...(mode === 'smart' &&
           !restored && {
-            stash: ctx.sha(`stash ${p.id} ${group.timeMs}`),
+            stash: ctx.sha(`stash ${p.id} ${group?.timeMs ?? ctx.timeOf(p)}`),
             command: `cd ${shellWord(p.summary.displayPath)} && git status`,
           }),
+        ...(mode === 'force' && copied.length < dirty.length && { stash: ctx.sha(`stash ${p.id} ${ctx.timeOf(p)}`) }),
       },
     };
   };
