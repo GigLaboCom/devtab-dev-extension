@@ -32,6 +32,14 @@ export type TerminalOpenAction = Contract.TerminalOpenAction;
 export type TerminalPathOpened = Contract.ContractMethods['terminal.openPath']['result'];
 /** Step 22: an image `terminal.openPath` opened (`{opened: 'image', image}`), as `terminal.readImage` reads it. */
 export type TerminalImage = Contract.TerminalImage;
+/** The time limit of sessions without a view, in the contract's words (`15m` … `1w`, `never`). */
+export type LostAfter = Contract.LostAfter;
+export type TerminalLostAfterSet = Contract.TerminalLostAfterSet;
+/** Step 25: `terminal.notify`, its answer, the event `terminal.reveal`, and whether a shell takes the companion's marks. */
+export type TerminalNotifyParams = Contract.TerminalNotifyParams;
+export type TerminalNotified = Contract.TerminalNotified;
+export type TerminalReveal = Contract.TerminalReveal;
+export type ShellMarksState = Contract.ShellMarksState;
 
 /** What the terminal can do here: no companion; a companion without `terminal.*`; all of it. */
 export type TerminalOffer = 'none' | 'old-companion' | 'full';
@@ -76,13 +84,17 @@ export interface TerminalBackend {
   offer(): TerminalOffer;
   limits(): TerminalLimits;
   state(): Promise<TerminalState>;
-  /** Opens the person's shell in a new session; `background` is the page's theme, for the shell's `COLORFGBG`. */
+  /**
+   * Opens the person's shell in a new session; `background` is the page's theme, for the shell's `COLORFGBG`; with
+   * `shellMarks` (step 25) the companion marks its prompts and commands, and `marks` says whether the shell takes them.
+   */
   open(
     columns: number,
     rows: number,
     start: TerminalStart,
     background?: TerminalBackground,
-  ): Promise<{ session: string; title: string }>;
+    options?: { shellMarks?: boolean },
+  ): Promise<{ session: string; title: string; marks?: ShellMarksState }>;
   /** Streams a session's output from `from` (null: from the oldest byte the companion keeps). */
   attach(session: string, from: number | null, onPart: (part: AttachPart) => void): AttachHandle;
   ack(attachment: string, bytes: number): Promise<void>;
@@ -91,6 +103,10 @@ export interface TerminalBackend {
   resize(attachment: string, columns: number, rows: number): Promise<{ applied: boolean }>;
   end(session: string): Promise<{ ended: boolean }>;
   setPosition(position: TerminalPosition): Promise<TerminalPositionSet>;
+  /** Whether the companion offers `terminal.setLostAfter` (one before sessions without a view does not). */
+  canSetLostAfter(): boolean;
+  /** Sets the time limit of sessions without a view (`terminal.setLostAfter`, any position). */
+  setLostAfter(after: LostAfter): Promise<TerminalLostAfterSet>;
   /** Each `terminal.changed`; returns the undo. */
   onChanged(listener: (change: TerminalChange) => void): () => void;
   /** Each change of the connection to the companion; returns the undo. */
@@ -105,4 +121,11 @@ export interface TerminalBackend {
   // Step 22: images from a path.
   /** The bytes of an image `openPath` opened (`i_…`), read again from the disk; the viewer reads it over Projects. */
   readImage(image: string): Promise<TerminalImage>;
+  // ---- Step 25: system notifications through the companion's menu bar program ----
+  /** Whether the companion offers `terminal.notify` (its `welcome.methods`). */
+  notifyOffered(): boolean;
+  /** A system notification about a session (`terminal.notify`); its id comes back with a click as `terminal.reveal`. */
+  notify(params: TerminalNotifyParams): Promise<TerminalNotified>;
+  /** Each `terminal.reveal` (a click on a notification this connection asked for); returns the undo. */
+  onReveal(listener: (reveal: TerminalReveal) => void): () => void;
 }

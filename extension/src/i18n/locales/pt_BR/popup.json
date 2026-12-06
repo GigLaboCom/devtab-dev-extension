@@ -4,5 +4,6 @@
   "tools": "Ferramentas",
   "compare": "Comparar código",
   "history": "Histórico",
-  "settings": "Configurações"
+  "settings": "Configurações",
+  "terminalsWaiting": "Terminals waiting: {count}"
 }

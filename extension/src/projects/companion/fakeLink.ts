@@ -72,17 +72,17 @@ export const fakeCompanion = (options: Parameters<typeof createCompanion>[0] = {
         port.lose({ kind: 'not-found', message: 'Specified native messaging host not found.' });
         return { send: () => undefined, close: () => void (port.open = false) };
       }
+      // One reply for the port's life: the scripted companion knows a connection by it (`terminal.lease`).
+      const reply = (out: Record<string, unknown>): void => port.inject(out);
       return {
         send(frame) {
           if (!port.open) return;
           port.sent.push(frame);
-          void companion
-            .handle(JSON.parse(JSON.stringify(frame)), out => port.inject(out))
-            .then(() => {
-              // The relay's last word about the connection is followed by its exit.
-              const said = port.sent.length === 1 && (frame as { type?: string }).type === 'hello';
-              if (said && (options.mode === 'not-running' || options.mode === 'version')) port.lose();
-            });
+          void companion.handle(JSON.parse(JSON.stringify(frame)), reply).then(() => {
+            // The relay's last word about the connection is followed by its exit.
+            const said = port.sent.length === 1 && (frame as { type?: string }).type === 'hello';
+            if (said && (options.mode === 'not-running' || options.mode === 'version')) port.lose();
+          });
         },
         close() {
           port.closedByPage = true;

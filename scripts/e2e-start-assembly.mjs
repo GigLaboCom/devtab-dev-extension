@@ -151,6 +151,9 @@ export const runAssemblyChecks = async ({
       ...graph.named('install'),
       // The tab telling the service worker where it is (extension/src/app/tabPresence.ts, D63), after the first paint.
       ...graph.named('tabPresence'),
+      // A terminal's notification over the page (extension/src/shared/attentionToastsPage.ts, step 25): its listener
+      // after the first paint; what draws it, only when one comes.
+      ...graph.named('attentionToastsPage'),
       ...(on.some(p => p.id === 'recognisePaste')
         ? [...graph.named('detectors'), ...graph.named('toolRecogniser')]
         : []),

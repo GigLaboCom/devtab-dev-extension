@@ -1665,6 +1665,85 @@ out.push(
     ],
   ),
 );
+// Sessions without a view (step 23): the worker's lease, the sessions' place, the time limit's row in Settings.
+const LEASE = 'extension/src/background/companion/lease.ts';
+const SECTION = 'extension/src/terminal/section.tsx';
+const PLACE = 'extension/src/terminal/sessionsPlace.tsx';
+const LOST_TIME = 'extension/src/terminal/lostTime.ts';
+const SCRIPTED_TERMINAL = 'scripts/e2e-projects/terminalMethods.mjs';
+h('Терминал: сеансы без вида (шаг 23)');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Аренда видов (`LEASE_INTERVAL_MS`, шов `ViewLiveness`, сторона фоновой части)',
+        `раз в ${pageConst(LEASE, 'LEASE_INTERVAL_MS')} мс таймером worker'а, пока у страниц открыт хоть один поток \`terminal.attach\`; только при стоящем соединении, компаньону с \`terminal.lease\` и не в \`off\`; ответ \`dropped\` — поток страницы кончается \`cancelled\`, страница присоединяется снова с того места, что получила; ошибка аренды — ничья`,
+        `\`${LEASE}\`, \`extension/src/background/companion/hub.ts\`, \`extension/src/terminal/sessions.ts\``,
+      ],
+      [
+        'Место сеансов (`#/terminal/sessions`)',
+        'вместо рабочего места в `watch` и `allow` (в `off` — состояние раздела); вход — действие `terminal:sessions` (префикс, `s`), «All sessions» под списком полосы шага 14, ссылка строки предела, ссылка в Settings → Terminal, адрес; Esc и «Back to terminals» — назад; клавиши терминала, пока место открыто, не его',
+        `\`${PLACE}\`, \`${SECTION}\``,
+      ],
+      [
+        'Страница, открытая на месте сеансов',
+        'рабочее место (модуль, раскладка шага 16) запускается только при уходе с места: сеансы закрытой вкладки видны «No view since …», а не взяты раскладкой',
+        `\`${SECTION}\`, \`extension/src/app/sections/TerminalPage.tsx\` (\`#sessions\` в адресе iframe)`,
+      ],
+      [
+        'Обновление места (`PLACE_REFRESH_MS`)',
+        `по \`terminal.changed\` и раз в ${pageConst(SECTION, 'PLACE_REFRESH_MS')} мс, пока место открыто`,
+        `\`${SECTION}\``,
+      ],
+      [
+        'Строки места',
+        'в порядке `startedMs`; идущие и вышедшие с кодом; «Shown here» → Show, «Shown in another tab» / «Started by you for watching» / «Exited with code …» → Attach; без вида — «No view since …», «ends in …» (с идущей программой — «… is still running · ends in …»), при «never» — «kept until you end it»',
+        `\`${PLACE}\``,
+      ],
+      [
+        '«End» в месте',
+        'только `allow`, у идущего сеанса страницы (в любом состоянии вида); вопрос — если идёт программа и включён `confirmClose`; «End all without a view» — один вопрос со счётом',
+        `\`${PLACE}\`, \`${SECTION}\``,
+      ],
+      [
+        'Издание в месте',
+        'без `terminalRestoreAfterClose` «Attach» сеанса страницы, которого не показывает ни одна вкладка, неактивен и под списком тихая строка Pro; сеанс человека и «Show» — как в Pro',
+        `\`${PLACE}\``,
+      ],
+      [
+        'Время в месте',
+        'срок — неделями, если целые недели, иначе часами, иначе минутами; «ends in …» — минутами до часа, часами до двух суток, дальше днями; момент — время сегодня, иначе дата и время (`Intl`, язык страницы)',
+        `\`${LOST_TIME}\``,
+      ],
+      [
+        'Строка предела с сеансами без вида',
+        '`too-many-sessions` с `withoutView > 0` — строка страницы со ссылкой «Sessions» (место сеансов); с `withoutView = 0` — строка шага 14',
+        '`extension/src/terminal/sessions.ts`, `extension/src/terminal/section.tsx`',
+      ],
+      [
+        'Полоса шага 14',
+        'с идущими программами в сеансах без вида — «{n} sessions without a view, {m} still running»',
+        '`extension/src/terminal/withoutView.tsx`',
+      ],
+      [
+        'Строка о жизни сеансов (Pro)',
+        'с числовым `lostAfterMs` — ещё «… or after {duration} without a view.» (ключ шага 16 `layout.lifetimeLost`)',
+        '`extension/src/terminal/layout/lines.tsx`',
+      ],
+      [
+        'Settings → Terminal: «End sessions without a view after»',
+        'в Pro (`terminalSwitchInPage`) и у компаньона с `terminal.setLostAfter` — список из шести значений, выбор сразу зовёт метод, отказ — значение назад и строка под записью; иначе — значение показом, «Set in the companion:» и `devtab terminal lost-after <текущее>` с копированием, строка про меню, во Free — тихая строка Pro; компаньон не подключён — «Unknown until the companion is connected.»',
+        '`extension/src/app/settings/terminal/TerminalSettings.tsx`',
+      ],
+      [
+        'Сценарный компаньон: срок, часы, аренда',
+        `срок по умолчанию 24 часа (режим \`terminalLost: { afterMs }\`), часы сеансов сдвигает команда \`terminalClock\` (компаньон тогда «смотрит»: кончает сеансы без вида, у которых вышел срок и не меньше ${pageConst(SCRIPTED_TERMINAL, 'LOST_MIN_AWAKE_MS')} мс); аренда — по настоящим часам, соединение без аренды ${pageConst(SCRIPTED_TERMINAL, 'LEASE_GRACE_MS')} мс теряет присоединения`,
+        `\`${SCRIPTED_TERMINAL}\``,
+      ],
+    ],
+  ),
+);
 h('Настройки терминала (`terminalSettings`, chrome.storage.local)');
 out.push(
   table(
@@ -1746,5 +1825,65 @@ out.push(
 );
 out.push(
   `\nХранится — \`terminalSettings\` в chrome.storage.local; задано — \`${TERMINAL_SETTINGS}\`; вкладка — \`extension/src/app/settings/terminal/TerminalSettings.tsx\`.`,
+);
+// Settings → Terminal → Notifications (step 25): each entry as the tab names it, its default and whose it is.
+const ATTENTION_SETTINGS = 'extension/src/terminal/attention/settings.ts';
+const NOTIFICATION_PERMISSION = 'extension/src/terminal/attention/notificationPermission.ts';
+const notificationPermission = /notificationPermission:\s*([a-z]\w*),/.exec(
+  src('extension/src/terminal/behaviors.ts'),
+)?.[1];
+const thresholds = await load(
+  `import { LONG_COMMAND_CHOICES_S } from ${at(ATTENTION_SETTINGS)}; export default LONG_COMMAND_CHOICES_S;`,
+);
+const ta = tt.attention;
+const sm = tt.shellMarks;
+const at_ = ts.attention;
+const attentionOnOff = value => (value ? 'вкл.' : 'выкл.');
+h('Терминал: уведомления (Settings → Terminal → Notifications; Pro — `terminalAttention`)');
+out.push(
+  table(
+    ['Настройка', 'По умолчанию', 'Чьё решение'],
+    [
+      [
+        `«${ta.when}» — «${ta.whenAsks}»`,
+        `${attentionOnOff(at_.whenAsks)} (\`whenAsks\`)`,
+        'спецификация (как kitty и Ghostty)',
+      ],
+      [
+        `«${ta.when}» — «${ta.whenFinishes.replace('{seconds}', '…')}»`,
+        `${attentionOnOff(at_.whenFinishes)} (\`whenFinishes\`), порог ${at_.longCommandSeconds} с (\`longCommandSeconds\`; выбор: ${thresholds.join(', ')} с)`,
+        'спецификация (порог — как Ghostty)',
+      ],
+      [`«${ta.marks}»`, `${attentionOnOff(at_.marks)} (\`marks\`)`, 'владелец (шаг 25)'],
+      [`«${ta.tabTitle}»`, `${attentionOnOff(at_.title)} (\`title\`)`, 'владелец (шаг 25)'],
+      [`«${ta.badge}»`, `${attentionOnOff(at_.badge)} (\`badge\`)`, 'владелец (шаг 25)'],
+      [`«${ta.toast}»`, `${attentionOnOff(at_.toast)} (\`toast\`)`, 'владелец (шаг 25)'],
+      [
+        `«${ta.chrome}»`,
+        `${attentionOnOff(at_.chrome)} (\`chrome\`); Chrome спрашивает в щелчке, включающем её (шов \`NotificationPermission\`: \`${notificationPermission}\`)`,
+        'владелец (шаг 25)',
+      ],
+      [`«${ta.companion}»`, `${attentionOnOff(at_.companion)} (\`companion\`)`, 'владелец (шаг 25)'],
+      [
+        `«${ta.text}»`,
+        `«${ta.textChoice[at_.text]}» (\`${at_.text}\`); слова программы через компаньон — только в \`allow\``,
+        'владелец (шаг 25)',
+      ],
+      [`«${ta.sound}»`, `«${ta.soundChoice[at_.sound]}» (\`${at_.sound}\`)`, 'владелец (шаг 25)'],
+      [
+        `«${sm.title}»`,
+        `«${sm.choice[at_.shellMarks]}» (\`${at_.shellMarks}\`); файлы человека не трогаются, строки для своих файлов — с копированием`,
+        'спецификация',
+      ],
+      [
+        'Без подписки (`terminalAttention`)',
+        'все записи неактивны, одна тихая строка Pro; разрешение не спрашивается и не читается',
+        'владелец (шаг 25)',
+      ],
+    ],
+  ),
+);
+out.push(
+  `\nХранится — \`terminalSettings.attention\` (поле необязательное, хранится только отличное от умолчаний); задано — \`${ATTENTION_SETTINGS}\`; разрешение — \`${NOTIFICATION_PERMISSION}\`; блок — \`extension/src/app/settings/terminal/AttentionSettings.tsx\`.`,
 );
 process.stdout.write(`${out.join('\n')}\n`);

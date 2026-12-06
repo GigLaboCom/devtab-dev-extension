@@ -84,6 +84,7 @@ describe('route', () => {
       '#/tools/json',
       '#/terminal',
       '#/terminal/2',
+      '#/terminal/sessions',
     ])
       expect(routeHash(parseRoute(hash))).toBe(hash);
   });
@@ -105,12 +106,17 @@ describe('the Terminal section: a tab of its workspace, and nothing else (route_
       '#/terminal/1.5',
       '#/terminal/2/3',
       '#/terminal/',
-      // The sessions' place of a later step: a word, never taken for a tab.
-      '#/terminal/sessions',
     ])
       expect(parseRoute(hash), hash).toEqual({ section: 'terminal' });
     expect(routeHash({ section: 'terminal', tab: 3 })).toBe('#/terminal/3');
     expect(routeHash({ section: 'terminal' })).toBe('#/terminal');
+  });
+
+  it('route_sessions: `#/terminal/sessions` is the sessions’ place, never a tab; more after it is the section alone', () => {
+    expect(parseRoute('#/terminal/sessions')).toEqual({ section: 'terminal', place: 'sessions' });
+    expect(routeHash({ section: 'terminal', place: 'sessions' })).toBe('#/terminal/sessions');
+    for (const hash of ['#/terminal/sessions/2', '#/terminal/Sessions', '#/terminal/sessions/x'])
+      expect(parseRoute(hash), hash).toEqual({ section: 'terminal' });
   });
 });
 

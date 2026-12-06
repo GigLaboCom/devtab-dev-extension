@@ -148,6 +148,9 @@ pub enum MenuAction {
     ShowInFileManager,
     CopyPath,
     Separator,
+    /// Step 25: notifications about the pane's session off, and on again.
+    Mute,
+    Unmute,
 }
 
 impl MenuAction {
@@ -166,6 +169,8 @@ impl MenuAction {
             MenuAction::ShowInFileManager => "menuShowInFileManager",
             MenuAction::CopyPath => "menuCopyPath",
             MenuAction::Separator => "",
+            MenuAction::Mute => "menuMute",
+            MenuAction::Unmute => "menuUnmute",
         }
     }
 
@@ -184,6 +189,8 @@ impl MenuAction {
             MenuAction::ShowInFileManager => "Show in file manager",
             MenuAction::CopyPath => "Copy path",
             MenuAction::Separator => "",
+            MenuAction::Mute => "Mute notifications",
+            MenuAction::Unmute => "Unmute notifications",
         }
     }
 }
@@ -204,6 +211,9 @@ pub struct MenuContext {
     pub cell: (i32, u16),
     /// The link under the press (step 21).
     pub link: Option<LinkMenu>,
+    /// Step 25: whether the pane is muted, when the page gave it marks (`None`: it gave none, so it offers no
+    /// notifications and the menu no Mute).
+    pub muted: Option<bool>,
 }
 
 /// What the menu knows of the link under the press: an address, or a path — a file (an image: step 22), a folder,
@@ -239,7 +249,7 @@ fn link_items(link: LinkMenu) -> Vec<MenuAction> {
 pub fn menu_items(context: &MenuContext) -> Vec<MenuItem> {
     let item = |action, enabled| MenuItem { action, enabled };
     let copy = item(MenuAction::Copy, context.selection);
-    let own = match context.right_button {
+    let mut own = match context.right_button {
         RightButton::Menu => vec![
             copy,
             item(MenuAction::Paste, true),
@@ -248,6 +258,10 @@ pub fn menu_items(context: &MenuContext) -> Vec<MenuItem> {
         ],
         RightButton::CopyOrMenu | RightButton::CopyOnSelect => vec![copy, item(MenuAction::Paste, true)],
     };
+    // Step 25: Mute or Unmute last, in every menu, when the page offers notifications for the pane.
+    if let Some(muted) = context.muted {
+        own.push(item(if muted { MenuAction::Unmute } else { MenuAction::Mute }, true));
+    }
     let Some(link) = context.link else {
         return own;
     };
@@ -463,6 +477,7 @@ mod tests {
             pane: 1,
             cell: (0, 0),
             link: None,
+            muted: None,
         }
     }
 
@@ -546,6 +561,34 @@ mod tests {
         menu.step(1);
         menu.step(1);
         assert_eq!(menu.chosen(), Some(Paste));
+    }
+
+    #[test]
+    fn mute_comes_last_when_the_page_offers_it() {
+        use MenuAction::*;
+        let with = |right_button, muted| MenuContext {
+            muted,
+            ..context(right_button, false)
+        };
+        assert_eq!(
+            summary(&menu_items(&with(RightButton::Menu, Some(false)))),
+            [
+                (Copy, false),
+                (Paste, true),
+                (SelectAll, true),
+                (ClearScrollback, true),
+                (Mute, true)
+            ]
+        );
+        assert_eq!(
+            summary(&menu_items(&with(RightButton::CopyOnSelect, Some(true)))),
+            [(Copy, false), (Paste, true), (Unmute, true)]
+        );
+        assert_eq!(
+            summary(&menu_items(&with(RightButton::CopyOrMenu, None))),
+            [(Copy, false), (Paste, true)]
+        );
+        assert_eq!((Mute.text_key(), Unmute.text_key()), ("menuMute", "menuUnmute"));
     }
 
     fn menu(selection: bool) -> Menu {

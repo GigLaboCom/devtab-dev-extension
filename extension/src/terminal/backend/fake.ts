@@ -21,10 +21,13 @@ import type {
   TerminalImage,
   TerminalLimits,
   TerminalOffer,
+  TerminalLostAfterSet,
   TerminalPathAnswer,
   TerminalPathOpened,
   TerminalPosition,
+  TerminalNotified,
   TerminalPositionSet,
+  TerminalReveal,
   TerminalState,
 } from './types';
 
@@ -37,6 +40,8 @@ export interface FakeTerminalOptions {
   limits?: Partial<TerminalLimits>;
   /** What the terminal can do; `full` by default. `none` refuses every call `not-running`, `old-companion` `unknown-method`. */
   offer?: TerminalOffer;
+  /** Step 25: what `terminal.notify` says of the menu bar program (running by default); false: no such method. */
+  notify?: { menuBar: boolean } | false;
   now?: () => number;
   /** Step 21: the paths of the output that are there (the scripted companion's `paths`); none by default. */
   paths?: Record<
@@ -49,6 +54,10 @@ export interface FakeTerminalOptions {
   systemBrowser?: 'opens' | 'no-opener';
   /** Step 22: the images among the paths, by their bytes (the scripted companion's `images`); none by default. */
   images?: Record<string, TerminalImageSample>;
+  /** The time limit of sessions without a view at the start (null: never); 24 hours by default. */
+  lostAfterMs?: number | null;
+  /** False: a companion before sessions without a view (no `terminal.setLostAfter`). */
+  lostAfter?: boolean;
 }
 
 export interface FakeTerminal extends TerminalBackend {
@@ -64,6 +73,15 @@ export interface FakeTerminal extends TerminalBackend {
   exit(session: string, code?: number): void;
   /** The companion started again: every session is gone. */
   restart(): void;
+  /** The terminal's clock moves on: sessions without a view whose time ran out end (`ended`). */
+  advance(ms: number): void;
+  /** The person sets the time limit of sessions without a view (`devtab terminal lost-after <word>`). */
+  personLostAfter(word: string): void;
+  /**
+   * The companion let an attachment go as the worker's lease dropped it (step 23): its stream ends with `cancelled`,
+   * though the page did not cancel it.
+   */
+  dropView(attachment: string): void;
   setOffer(offer: TerminalOffer): void;
   /**
    * The connection to the companion changes; a connected state ends a cut. Each listener hears it a microtask later.
@@ -74,6 +92,8 @@ export interface FakeTerminal extends TerminalBackend {
    * and every call fails `not-running` until `setStatus` says the connection is back. The sessions go on running.
    */
   cut(): void;
+  /** Step 25: the person clicks the notification `notice` (`terminal.reveal`); false when there is none such. */
+  reveal(notice: string): boolean;
 }
 
 /** The contract's name of each limit (`welcome.limits`). */
@@ -94,6 +114,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
   const calls: { method: string; params: unknown }[] = [];
   const changeListeners = new Set<(change: TerminalChange) => void>();
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
+  const revealListeners = new Set<(reveal: TerminalReveal) => void>();
   let offer: TerminalOffer = options.offer ?? 'full';
   let lastTold: string | null = null;
   let attachments = 0;
@@ -101,6 +122,8 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
   let cut = false;
   /** The streams attached now: how each is cut off. */
   const live = new Set<() => void>();
+  /** Each attachment's cancel at the companion, by its id (`dropView`). */
+  const cancels = new Map<string, () => void>();
 
   const terminal = terminalMethods({
     error: (code, message, data) => new CompanionError(code as ErrorCode, message, data),
@@ -110,17 +133,24 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     limits: Object.fromEntries(
       (Object.keys(CONTRACT_NAMES) as (keyof TerminalLimits)[]).map(name => [CONTRACT_NAMES[name], limits[name]]),
     ),
-    // `terminal.changed` as one connection hears it: never the same state twice in a row.
     paths: options.paths ?? {},
     systemOpen: options.systemOpen !== 'no-association',
     systemBrowser: options.systemBrowser !== 'no-opener',
     images: options.images ?? {},
     // A file to open in the editor: a token, as the companion's open files give one.
     offerFile: () => ({ token: (++tokens).toString(16).padStart(32, '0') }),
-    changed: () => {
+    ...(options.lostAfterMs !== undefined && { lostAfterMs: options.lostAfterMs }),
+    ...(options.notify && { notify: options.notify }),
+    revealed: (reveal: TerminalReveal) =>
+      queueMicrotask(() => {
+        for (const listener of [...revealListeners]) listener(reveal);
+      }),
+    // `terminal.changed` as one connection hears it: never the same state twice in a row, unless a session's views
+    // went to none or from none, or the time limit changed (`again`).
+    changed: again => {
       const change = terminal.told();
       const said = JSON.stringify(change);
-      if (said === lastTold) return;
+      if (said === lastTold && again !== true) return;
       lastTold = said;
       queueMicrotask(() => {
         for (const listener of [...changeListeners]) listener(change);
@@ -150,17 +180,28 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     offer: () => offer,
     limits: () => ({ ...limits }),
     state: () => call<TerminalState>('terminal.state', {}),
-    open: (columns, rows, start, background) =>
-      call('terminal.open', { columns, rows, start, ...(background && { background }) }),
+    open: (columns, rows, start, background, open) =>
+      call('terminal.open', {
+        columns,
+        rows,
+        start,
+        ...(background && { background }),
+        ...(open?.shellMarks && { shellMarks: true }),
+      }),
     attach(session, from, onPart) {
       let detached = false;
       let cancel: (() => void) | null = null;
+      let attachment: string | null = null;
       let cutOff: (error: Error) => void = () => undefined;
       const severed = new Promise<never>((_, reject) => (cutOff = reject));
       const answered = call<AttachEnd>('terminal.attach', from === null ? { session } : { session, from }, {
         id: ++attachments,
         send: frame => {
           const part = frame['data'] as AttachPart;
+          if (part.kind === 'start' && cancel) {
+            attachment = part.attachment;
+            cancels.set(attachment, cancel);
+          }
           queueMicrotask(() => {
             if (!detached) onPart(part);
           });
@@ -176,7 +217,10 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
         cutOff(new CompanionError('not-running', 'the connection to the companion closed', { interrupted: true }));
       };
       live.add(sever);
-      const done = Promise.race([answered, severed]).finally(() => live.delete(sever));
+      const done = Promise.race([answered, severed]).finally(() => {
+        live.delete(sever);
+        if (attachment !== null) cancels.delete(attachment);
+      });
       return {
         done,
         detach() {
@@ -201,6 +245,16 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     openPath: (session, text, action) => call<TerminalPathOpened>('terminal.openPath', { session, text, action }),
     openAddress: url => call<{ opened: true }>('terminal.openAddress', { url }),
     readImage: image => call<TerminalImage>('terminal.readImage', { image }),
+    canSetLostAfter: () => offer === 'full' && options.lostAfter !== false,
+    setLostAfter: after => {
+      if (options.lostAfter === false)
+        return Promise.reject(
+          new CompanionError('unknown-method', 'this companion does not offer terminal.setLostAfter', {
+            method: 'terminal.setLostAfter',
+          }),
+        );
+      return call<TerminalLostAfterSet>('terminal.setLostAfter', { after });
+    },
     onChanged(listener) {
       changeListeners.add(listener);
       return () => changeListeners.delete(listener);
@@ -214,6 +268,9 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     output: (session, text) => terminal.output(session, text),
     exit: (session, code) => terminal.exit(session, code),
     restart: () => terminal.restart(),
+    advance: ms => terminal.advance(ms),
+    dropView: attachment => cancels.get(attachment)?.(),
+    personLostAfter: word => terminal.setLostAfter(word),
     setOffer(next) {
       offer = next;
     },
@@ -227,5 +284,21 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
       cut = true;
       for (const sever of [...live]) sever();
     },
+    // Step 25.
+    notifyOffered: () => offer === 'full' && options.notify !== false && !cut,
+    notify: params => {
+      if (options.notify === false)
+        return Promise.reject(
+          new CompanionError('unknown-method', 'this companion does not offer terminal.notify', {
+            method: 'terminal.notify',
+          }),
+        );
+      return call<TerminalNotified>('terminal.notify', params);
+    },
+    onReveal(listener) {
+      revealListeners.add(listener);
+      return () => revealListeners.delete(listener);
+    },
+    reveal: notice => terminal.reveal(notice),
   };
 };

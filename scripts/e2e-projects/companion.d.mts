@@ -45,6 +45,8 @@ export interface ScriptedCompanion {
     data?: Record<string, unknown>,
     options?: { stream?: string[]; pauseMs?: number; hang?: boolean; apply?: boolean; message?: string },
   ): void;
+  /** The next call of `method` is answered with `result` as it is. */
+  answerNext(method: string, result: unknown): void;
   setConfirm(answer: Confirm): void;
   /** The person ran `devtab add --write` (`write` false: `devtab add`) in the project's folder. */
   addInTerminal(project?: string, write?: boolean): void;
@@ -96,6 +98,10 @@ export interface ScriptedCompanion {
   terminalOutput(session: string, text: string): void;
   /** A terminal session's program exits with this code. */
   terminalExit(session: string, code?: number): void;
+  /** The terminal's clock moves on by `ms`: the companion looks at its sessions without a view. */
+  terminalClock(ms: number): void;
+  /** The person sets the time limit of sessions without a view (`devtab terminal lost-after <word>`). */
+  terminalLostAfter(word: string): void;
   terminal: ScriptedTerminal;
 }
 
@@ -223,6 +229,8 @@ export declare const createCompanion: (options?: {
   /** Step 22: the images among the paths (./terminalMethods.mjs, `images`) and how a sample's file is read. */
   terminalImages?: Record<string, TerminalImageSample>;
   terminalReadFile?: (file: string) => Uint8Array;
+  /** Sessions without a view (step 23): the time limit at the start (null: never; 24 hours by default). */
+  terminalLost?: { afterMs: number | null } | null;
   /** What the fake host writes to its log: acknowledgements, inputs by their length, changes of the position. */
   note?: (record: Record<string, unknown>) => void;
 }) => ScriptedCompanion;

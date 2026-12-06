@@ -46,6 +46,9 @@ export interface ModuleTexts {
   menuOpenWithDefaultApp: string;
   menuShowInFileManager: string;
   menuCopyPath: string;
+  /** The pane's menu: notifications about its session off, and on again (step 25). */
+  menuMute: string;
+  menuUnmute: string;
 }
 
 export interface ModuleOptions {
@@ -115,6 +118,9 @@ export interface WorkspaceTab {
   activity: boolean;
   bell: boolean;
   zoomed: number | null;
+  /** Step 25: the attention mark the tab shows from its panes' marks (a failure first), and whether one is muted. */
+  attention?: PaneMarks['attention'];
+  muted?: boolean;
 }
 
 export interface WorkspaceState {
@@ -191,7 +197,11 @@ export type ModuleEvent =
         target: string;
         action: 'open' | 'editor' | 'reveal' | 'system';
       };
-    };
+    }
+  // Step 25: what a program or the shell said in a pane's output (never while `pane_replay` is on), and the pane's menu
+  // asking to mute or unmute it.
+  | { name: 'pane-signal'; detail: { pane: number; tab: number; signal: PaneSignal } }
+  | { name: 'pane-mute-request'; detail: { pane: number } };
 
 /** `set_links` (step 21): which links the module finds and what the gesture does with a path. */
 export interface LinkOptions {
@@ -212,6 +222,55 @@ export interface PathAnswer {
   line?: number | null;
   column?: number | null;
   inProject?: boolean;
+}
+
+// ---- A program wants attention (step 25) ----------------------------------------------------------------------------
+
+/** Where a notification of OSC 99 asks to be shown: always, only when the window has no focus, only when not seen. */
+export type SignalWhen = 'always' | 'unfocused' | 'invisible';
+/** What a program waits for (OSC 7501 `kind`). */
+export type SignalNeed = 'permission' | 'question' | 'auth';
+export type ProgressState = 'set' | 'error' | 'indeterminate' | 'paused';
+
+/**
+ * What the module read in a pane's output, before the core (crates/terminal-core/src/signals.rs, `SignalReader`) — the
+ * same on either core. Texts are cleaned (no control characters, no marks of direction, white space joined) and cut to
+ * 64 (titles) and 240 (bodies) characters with «…».
+ *
+ *   notify    a program asks for a notification: OSC 9, OSC 777 `notify`, OSC 99 (its parts gathered)
+ *   prompt    the shell's prompt starts (OSC 133 A); a program's status (OSC 7501) ends with it
+ *   running   a command starts (OSC 133 C) at the page's clock
+ *   finished  the command ended (OSC 133 D): whole seconds since its start (null: it started in a replay) and its code
+ *   status    a program's state (OSC 7501); `clear` takes it away
+ *   progress  OSC 9;4 (`remove` takes it away)
+ */
+export type PaneSignal =
+  | { kind: 'notify'; source: 'osc9' | 'osc777' | 'osc99'; title: string; body: string; when: SignalWhen }
+  | { kind: 'prompt' }
+  | { kind: 'running'; sinceMs: number | null }
+  | { kind: 'finished'; seconds: number | null; code: number | null }
+  | {
+      kind: 'status';
+      state: 'idle' | 'working' | 'done' | 'blocked' | 'error' | 'clear';
+      need: SignalNeed | null;
+      app: string;
+      title: string;
+      message: string;
+      progress: number | null;
+    }
+  | { kind: 'progress'; state: ProgressState | 'remove'; percent: number | null };
+
+/** What the page asks the module to draw for a pane and its tab (`pane_marks`; null: nothing). */
+export interface PaneMarks {
+  /** The mark of an event the person has not seen yet. */
+  attention: 'waiting' | 'finished' | 'failed' | 'message' | null;
+  /** The sign of the program's state now (OSC 7501). */
+  status: 'working' | 'waiting' | null;
+  progress: { state: ProgressState; percent: number | null } | null;
+  /** The line over the pane's grid: the page's words, at most 120 characters. */
+  line: string | null;
+  /** Notifications of the pane's session are off: a crossed bell on its tab, «Unmute» in its menu. */
+  muted: boolean;
 }
 
 /** The bits of `pane_modes`. */

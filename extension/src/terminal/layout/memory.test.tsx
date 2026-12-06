@@ -10,11 +10,13 @@
 import { fakeChannels, fakeLocks } from './fakeLocks';
 import { webLocks, whileTabOpen, WORKSPACE_KEY } from './holders';
 import { LAYOUT_SAVE_DELAY_MS } from './memory';
-import { layoutAndLiveSessions, moduleLayoutOf } from './restore';
+import { layoutAndLiveSessions, moduleLayoutOf, panesOf } from './restore';
 import { layoutStore, TERMINAL_LAYOUTS_KEY } from './store';
 import { TOLD_LIFETIME_KEY, toldLifetime } from './told';
 import { fakeStorage } from '../../test/fakes';
 import { idle, settle } from '../../test/settle';
+import { toldWhenAway } from '../attention/policy';
+import { shownVisibleFocused } from '../attention/view';
 import { fakeTerminal } from '../backend/fake';
 import { fakeModule } from '../fakeModule';
 import { closedStack } from '../reopen';
@@ -29,8 +31,18 @@ import type { TerminalLayout } from './store';
 
 const READY: ConnectionStatus = { state: 'ready', connecting: false, companion: '0.9.0' };
 const EDITIONS: Record<'pro' | 'free', TerminalEdition> = {
-  pro: { terminalLayoutPresets: true, terminalKeepOnClose: true, terminalRestoreAfterClose: true },
-  free: { terminalLayoutPresets: false, terminalKeepOnClose: false, terminalRestoreAfterClose: false },
+  pro: {
+    terminalLayoutPresets: true,
+    terminalKeepOnClose: true,
+    terminalRestoreAfterClose: true,
+    terminalAttention: true,
+  },
+  free: {
+    terminalLayoutPresets: false,
+    terminalKeepOnClose: false,
+    terminalRestoreAfterClose: false,
+    terminalAttention: false,
+  },
 };
 const KEYS = { direct: new Map(), after: new Map() };
 
@@ -68,6 +80,10 @@ interface PageOptions {
   lifetime?: boolean;
   /** False: the terminal is `off`, no workspace is waited for. */
   workspace?: boolean;
+  /** The page opens on the sessions' place (step 23): no workspace is waited for. */
+  initialPlace?: 'sessions';
+  /** Step 25: the page tells about programs (in view and when, nothing told outside) — its panes can be muted. */
+  attention?: boolean;
 }
 
 const profile = (options: FakeTerminalOptions = {}) => {
@@ -105,7 +121,14 @@ const profile = (options: FakeTerminalOptions = {}) => {
   const calls = (method: string) =>
     backend.calls.filter(c => c.method === method).map(c => c.params as Record<string, unknown>);
 
-  const open = async ({ edition = 'pro', tab = chromeTab(), lifetime, workspace: shown = true }: PageOptions = {}) => {
+  const open = async ({
+    edition = 'pro',
+    tab = chromeTab(),
+    lifetime,
+    workspace: shown = true,
+    initialPlace,
+    attention,
+  }: PageOptions = {}) => {
     const module = fakeModule();
     openTabs.add(tab.id);
     // The page's own holders: its channel goes with it.
@@ -141,10 +164,12 @@ const profile = (options: FakeTerminalOptions = {}) => {
       ...(lifetime !== undefined && {
         toldLifetime: toldLifetime({ area: storage.area, onChanged: storage.onChanged }),
       }),
+      ...(attention && { attention: { view: shownVisibleFocused, policy: toldWhenAway } }),
       clock: () => clock,
       now: () => module.clock.now,
       schedule: task => queueMicrotask(task),
       timers: { setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: t => clearTimeout(t as number) },
+      ...(initialPlace && { initialPlace }),
     });
     module.onEvent = event => section.onModuleEvent(event);
     started.push(section);
@@ -176,7 +201,7 @@ const profile = (options: FakeTerminalOptions = {}) => {
     };
     const line = (kind: string) => root.querySelector<HTMLElement>(`[data-terminal-line="${kind}"]`);
     const closeActs = () => module.acts.filter(a => a.action === 'closePane' || a.action === 'closeTab');
-    if (shown) await settle(() => expect(section.sessions()).not.toBeNull());
+    if (shown && !initialPlace) await settle(() => expect(section.sessions()).not.toBeNull());
     return { module, root, section, tab, workspace, opened, kept, close, line, closeActs };
   };
 
@@ -502,6 +527,32 @@ describe('a closed Chrome tab (a detached layout)', () => {
   });
 });
 
+describe('a muted pane (step 25)', () => {
+  it('is kept as `muted` in the layout, and is muted again after a reload', async () => {
+    const p = profile();
+    const tab = chromeTab();
+    const first = await p.open({ tab, attention: true });
+    await first.opened(1);
+    act(() => first.section.onModuleEvent({ name: 'pane-mute-request', detail: { pane: 1 } }));
+    expect(first.module.marks.get(1)).toMatchObject({ muted: true });
+    const layout = await first.kept();
+    expect(panesOf(layout)).toEqual([expect.objectContaining({ pane: 1, muted: true })]);
+    first.close();
+
+    const again = await p.open({ tab, attention: true });
+    await restoredPanes(again, [1]);
+    await settle(() => expect(again.module.marks.get(1)).toMatchObject({ muted: true }));
+  });
+
+  it('a pane never muted carries no `muted` (the layout’s version stays)', async () => {
+    const p = profile();
+    const page = await p.open({ attention: true });
+    await page.opened(1);
+    const layout = await page.kept();
+    expect(panesOf(layout)[0]).not.toHaveProperty('muted');
+  });
+});
+
 describe('what cannot be brought back', () => {
   it('bad_record_dropped: a record of `version: 7` — thrown away; the workspace starts as on a first visit', async () => {
     const p = profile();
@@ -608,5 +659,30 @@ describe('the line about the sessions’ lifetime', () => {
     const later = await p.open({ lifetime: true });
     await later.opened(1);
     expect(later.line('lifetime')).toBeNull();
+  });
+});
+
+describe('the sessions’ place over a closed tab’s layout (step 23)', () => {
+  it('a page opened on the place: the closed tab’s session without a view; «Attach» — the layout taken over shows it, no second attach', async () => {
+    // Back to the terminals the page takes the keyboard (jsdom has no `window.focus`).
+    const focused = vi.spyOn(window, 'focus').mockImplementation(() => undefined);
+    const p = profile();
+    const a = await p.open();
+    const t1 = await a.opened(1);
+    await a.kept();
+    a.close();
+
+    const b = await p.open({ initialPlace: 'sessions' });
+    const row = () => b.root.querySelector<HTMLElement>(`[data-session="${t1}"][data-place-row]`);
+    await settle(() => expect(row()?.getAttribute('data-place-row')).toBe('without-view'));
+    expect(b.module.loads).toHaveLength(0);
+    const attaches = p.calls('terminal.attach').length;
+    fireEvent.click([...row()!.querySelectorAll('button')].find(button => button.textContent === 'Attach')!);
+    await restoredPanes(b, [1]);
+    await settle(() => expect(b.module.acts).toContainEqual({ action: 'focusPane', pane: 1 }));
+    expect(p.calls('terminal.attach').slice(attaches)).toEqual([{ session: t1 }]);
+    expect(b.module.acts.filter(a => a.action === 'newTab')).toEqual([]);
+    expect(b.root.querySelector('[data-terminal-place]')).toBeNull();
+    focused.mockRestore();
   });
 });

@@ -27,8 +27,18 @@ import type { TerminalSettings } from './settings';
 
 const READY: ConnectionStatus = { state: 'ready', connecting: false, companion: '0.9.0' };
 const EDITIONS: Record<'pro' | 'free', TerminalEdition> = {
-  pro: { terminalLayoutPresets: true, terminalKeepOnClose: true, terminalRestoreAfterClose: true },
-  free: { terminalLayoutPresets: false, terminalKeepOnClose: false, terminalRestoreAfterClose: false },
+  pro: {
+    terminalLayoutPresets: true,
+    terminalKeepOnClose: true,
+    terminalRestoreAfterClose: true,
+    terminalAttention: true,
+  },
+  free: {
+    terminalLayoutPresets: false,
+    terminalKeepOnClose: false,
+    terminalRestoreAfterClose: false,
+    terminalAttention: false,
+  },
 };
 const resolved = resolveBindings(shortcutActions([]), DEFAULT_SHORTCUTS, false);
 const terminalOnly = (map: ReadonlyMap<string, KeyChord>) =>

@@ -178,6 +178,20 @@ describe('Settings → Terminal', () => {
     );
     expect(places.find(p => p.id === 'settings/terminal-links-in-text')?.title).toBe('Find links in text');
   });
+
+  it('step 23: the time limit of sessions without a view, in Tabs right after «When a terminal is closed»', () => {
+    const tabs = settingEntries()
+      .filter(e => e.block === 'terminal-tabs')
+      .map(e => e.id);
+    expect(tabs.indexOf('terminal-lost-after')).toBe(tabs.indexOf('terminal-when-closed') + 1);
+    expect(settingPlaces(ALL).find(p => p.id === 'settings/terminal-lost-after')).toMatchObject({
+      kind: 'setting',
+      area: 'Terminal',
+      title: 'End sessions without a view after',
+      // The sessions' place's «Change it» goes here (src/shared/terminalProtocol.ts, TERMINAL_NAVIGABLE).
+      hash: '#/settings/terminal/terminal-lost-after',
+    });
+  });
 });
 
 describe('the settings as the finder’s places', () => {

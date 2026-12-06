@@ -5,8 +5,10 @@
  * plans list when the person asks; the store build's configuration has no origin yet, so nothing is ever sent. And the
  * extension's one connection to the companion (src/background/companion): the Native Messaging port every page of ours
  * uses through a port of its own to this worker; and the register of our tabs (src/background/tabs, D63), where a file or
- * a scratch the companion opens goes. No DOM.
+ * a scratch the companion opens goes; and the count of terminals that need attention on the button
+ * (./attentionBadge.ts). No DOM.
  */
+import { startAttentionBadge } from './attentionBadge';
 import { startCompanionWorker } from './companion';
 import { startLicence } from './licence';
 import { startTabRegistry } from './tabs';
@@ -37,4 +39,7 @@ startLicence({ chrome, config: licence });
 // The register of our tabs (D63), at the same first run: which tab the person used last, where a file or a scratch the
 // companion opens goes.
 startCompanionWorker(chrome, startTabRegistry(chrome));
+// The count of terminals that need attention on the button (step 25), at the same first run: a terminal page's port
+// that woke the worker reaches it.
+startAttentionBadge(chrome, (what, e) => debug.warn(what, e));
 chrome.runtime.onStartup.addListener(() => undefined);

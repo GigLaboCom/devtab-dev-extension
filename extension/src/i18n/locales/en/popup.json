@@ -4,5 +4,6 @@
   "tools": "Tools",
   "compare": "Compare code",
   "history": "History",
-  "settings": "Settings"
+  "settings": "Settings",
+  "terminalsWaiting": "Terminals waiting: {count}"
 }

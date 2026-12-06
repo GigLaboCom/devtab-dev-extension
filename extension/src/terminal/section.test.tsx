@@ -52,7 +52,12 @@ const setup = ({ edition = 'pro', status = READY, links, ...options }: Setup = {
     start: () => Promise.resolve(status),
     switchInPage: { current: () => edition === 'pro', subscribe: () => () => undefined },
     edition: {
-      current: () => ({ terminalLayoutPresets: pro, terminalKeepOnClose: pro, terminalRestoreAfterClose: pro }),
+      current: () => ({
+        terminalLayoutPresets: pro,
+        terminalKeepOnClose: pro,
+        terminalRestoreAfterClose: pro,
+        terminalAttention: pro,
+      }),
     },
     startModule: () => {
       loads++;
