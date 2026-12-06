@@ -197,7 +197,7 @@ impl Pointer {
         self.events.push((name, detail.to_string()));
     }
 
-    fn to_program(&mut self, pane: u32, bytes: &[u8]) {
+    fn send_to_program(&mut self, pane: u32, bytes: &[u8]) {
         if !bytes.is_empty() {
             self.emit("pane-input", json!({ "pane": pane, "bytes": base64(bytes) }));
         }
@@ -265,7 +265,7 @@ impl Pointer {
             sgr,
         );
         if let Some(bytes) = bytes {
-            self.to_program(pane, &bytes);
+            self.send_to_program(pane, &bytes);
         }
     }
 
@@ -624,7 +624,7 @@ impl Pointer {
                 sgr,
             )
             .unwrap_or_default();
-            self.to_program(pane, &one.repeat(count));
+            self.send_to_program(pane, &one.repeat(count));
             return false;
         }
         let bits = core.modes();
@@ -635,7 +635,7 @@ impl Pointer {
                 (false, true) => b"\x1bOB",
                 (false, false) => b"\x1b[B",
             };
-            self.to_program(pane, &arrow.repeat(count));
+            self.send_to_program(pane, &arrow.repeat(count));
             return false;
         }
         core.scroll(lines);
