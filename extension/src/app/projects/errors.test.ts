@@ -31,6 +31,10 @@ describe('errorText', () => {
       'session-read-only',
       'too-many-sessions',
       'pty-failed',
+      'reveal-unavailable',
+      'browser-unavailable',
+      'open-unavailable',
+      'unsupported-image',
     ]);
   });
 

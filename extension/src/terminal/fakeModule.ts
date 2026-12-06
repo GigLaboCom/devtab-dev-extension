@@ -6,10 +6,12 @@
  * `pane_feed` answers, `replies` what a pane's core owes its program next. A layout loaded keeps its trees until a tab
  * changes (a changed tab dumps its panes as splits to the right, half and half); like the module's, a layout loaded
  * sends no `pane-opened` (the page binds its panes), closes the panes it does not have and measures the shown tab's
- * panes (`pane-resize`). Not part of the app.
+ * panes (`pane-resize`). Step 21: `set_links`, `link_modifier` and `pane_link_resolved` are recorded; step 25:
+ * `pane_replay` and `pane_marks`. Not part of the app.
  */
 import type { SectionModule } from './section';
 import type {
+  LinkOptions,
   ModuleAction,
   ModuleEvent,
   ModuleLayout,
@@ -17,6 +19,8 @@ import type {
   OptionsUpdate,
   PaneBinding,
   PaneEnded,
+  PaneMarks,
+  PathAnswer,
   WorkspaceState,
 } from '@extension/terminal-wasm';
 
@@ -55,6 +59,14 @@ export interface FakeModule extends SectionModule {
   emit(event: ModuleEvent): void;
   /** The text a pane was fed. */
   text(pane: number): string;
+  /** Step 21: every `set_links`, `link_modifier` and `pane_link_resolved`, in order. */
+  readonly linkOptions: LinkOptions[];
+  readonly linkModifiers: Array<{ held: boolean; alternate: boolean }>;
+  readonly linkAnswers: Array<{ pane: number; request: number; answer: PathAnswer | null }>;
+  /** Step 25: every `pane_replay` and every `pane_marks`, in order; each pane's marks now. */
+  readonly replays: Array<{ pane: number; replay: boolean }>;
+  readonly markings: Array<{ pane: number; marks: PaneMarks | null }>;
+  readonly marks: Map<number, PaneMarks>;
 }
 
 interface Tab {
@@ -260,6 +272,29 @@ export const fakeModule = ({ empty = false }: { empty?: boolean } = {}): FakeMod
     },
     emit,
     text: pane => (module.fed.get(pane) ?? []).map(bytes => decoder.decode(bytes)).join(''),
+    linkOptions: [],
+    linkModifiers: [],
+    linkAnswers: [],
+    setLinks(options) {
+      module.linkOptions.push(options);
+    },
+    linkModifier(held, alternate) {
+      module.linkModifiers.push({ held, alternate });
+    },
+    paneLinkResolved(pane, request, answer) {
+      module.linkAnswers.push({ pane, request, answer });
+    },
+    replays: [],
+    markings: [],
+    marks: new Map(),
+    paneReplay(pane, replay) {
+      module.replays.push({ pane, replay });
+    },
+    paneMarks(pane, marks) {
+      module.markings.push({ pane, marks });
+      if (marks) module.marks.set(pane, marks);
+      else module.marks.delete(pane);
+    },
   };
   return module;
 };

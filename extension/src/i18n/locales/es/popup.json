@@ -6,5 +6,6 @@
   "tools": "Herramientas",
   "compare": "Comparar código",
   "history": "Historial",
-  "settings": "Configuración"
+  "settings": "Configuración",
+  "terminalsWaiting": "Terminals waiting: {count}"
 }

@@ -14,6 +14,10 @@ use terminal_core::{
     CoreEvent, CorePalette, GridSnapshot, HostReplies, MouseMode, PRODUCT_IDENTITY, SCROLLBACK_MAX_LINES,
     SelectionKind, Side, TerminalCore, flags, modes, new_core,
 };
+use terminal_core::{
+    NotifySource, OSC7501_ANSWER, OscSignals, PaneSignal, ProgressState, SignalNeed, SignalReader, SignalWhen,
+    StatusState,
+};
 
 /// Calls `$then!(case, case, …)` with every case of the suite.
 macro_rules! for_each_case {
@@ -56,6 +60,8 @@ macro_rules! for_each_case {
             the_selection_is_marked_on_the_screen,
             output_keeps_the_view,
             alternate_scroll_is_on,
+            signals_same_on_both_cores,
+            osc7501_query_both,
         );
     };
 }
@@ -569,4 +575,102 @@ pub fn alternate_scroll_is_on() {
     assert!(!pane.alternate_scroll());
     pane.feed(b"\x1b[?1007h", 0.0);
     assert!(pane.alternate_scroll());
+}
+
+// What a program tells the terminal besides drawing (step 25): the reader runs beside the core over the same bytes,
+// and the core must neither eat nor answer them.
+
+/// Probe 10's stream (spikes/terminal-core/node/attention.mjs), one piece per second of the host's clock; the last
+/// notification is cut between two pieces.
+const ATTENTION: &[&[u8]] = &[
+    b"\x1b]9;Build finished\x07",
+    b"\x1b]777;notify;Agent;Waiting for your answer\x1b\\",
+    b"\x1b]99;i=7:d=0;Needs input\x1b\\\x1b]99;i=7:p=body;Approve the command?\x1b\\",
+    b"\x07",
+    b"\x1b]133;A\x07$ \x1b]133;B\x07\x1b]133;C\x07output\r\n",
+    b"\x1b]133;D;1\x07",
+    b"\x1b]9;4;1;40\x07\x1b]9;4;3\x07\x1b]9;4;0\x07",
+    b"\x1b]7501;state=blocked:kind=permission:app=agent:title=QWdlbnQ=:msg=QWxsb3cgcnVubmluZyB0aGUgdGVzdHM/\x1b\\\x1b]7501;state=done:app=agent\x1b\\",
+    b"\x1b]7501;?\x1b\\",
+    b"\x1b]2;build: running\x07",
+    b"\x1b]777;notify;Split",
+    b";Across chunks\x1b\\",
+];
+
+pub fn signals_same_on_both_cores() {
+    let mut pane = pane(40, 6);
+    let mut reader = OscSignals::new();
+    let mut signals = Vec::new();
+    for (index, piece) in ATTENTION.iter().enumerate() {
+        let now = 1000.0 * index as f64;
+        reader.read(piece, now, &mut signals);
+        pane.feed(piece, now);
+    }
+    let notify = |source, title: &str, body: &str| PaneSignal::Notify {
+        source,
+        title: title.into(),
+        body: body.into(),
+        when: SignalWhen::Always,
+    };
+    let status = |state, need, title: &str, message: &str| PaneSignal::Status {
+        state,
+        need,
+        app: "agent".into(),
+        title: title.into(),
+        message: message.into(),
+        progress: None,
+    };
+    assert_eq!(
+        signals,
+        [
+            notify(NotifySource::Osc9, "", "Build finished"),
+            notify(NotifySource::Osc777, "Agent", "Waiting for your answer"),
+            notify(NotifySource::Osc99, "Needs input", "Approve the command?"),
+            PaneSignal::Prompt,
+            PaneSignal::Running { since_ms: Some(4000.0) },
+            PaneSignal::Finished {
+                seconds: Some(1),
+                code: Some(1)
+            },
+            PaneSignal::Progress {
+                state: ProgressState::Set,
+                percent: Some(40)
+            },
+            PaneSignal::Progress {
+                state: ProgressState::Indeterminate,
+                percent: None
+            },
+            PaneSignal::Progress {
+                state: ProgressState::Remove,
+                percent: None
+            },
+            status(
+                StatusState::Blocked,
+                Some(SignalNeed::Permission),
+                "Agent",
+                "Allow running the tests?"
+            ),
+            status(StatusState::Done, None, "", ""),
+            notify(NotifySource::Osc777, "Split", "Across chunks"),
+        ]
+    );
+    // The core saw every byte but the query: only the bell and the title are its events, only the query is answered,
+    // and the sequences leave nothing on the screen.
+    assert_eq!(
+        pane.take_events(),
+        vec![CoreEvent::Bell, CoreEvent::Title("build: running".into())]
+    );
+    assert_eq!(pane.take_replies(), OSC7501_ANSWER);
+    assert_eq!(line(&mut pane, 0).trim_end(), "$ output");
+    assert_eq!(line(&mut pane, 1).trim_end(), "");
+}
+
+pub fn osc7501_query_both() {
+    let mut pane = pane(20, 3);
+    pane.feed(b"a\x1b]7501;?\x07b\x1b]7501;", 0.0);
+    pane.feed(b"?\x1b", 1.0);
+    pane.feed(b"\\c", 2.0);
+    assert_eq!(pane.take_replies(), [OSC7501_ANSWER, OSC7501_ANSWER].concat());
+    assert_eq!(pane.take_events(), Vec::new());
+    assert_eq!(line(&mut pane, 0).trim_end(), "abc");
 }

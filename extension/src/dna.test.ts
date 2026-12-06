@@ -93,6 +93,7 @@ describe('the extension’s styling keeps the @workspace/dna contract', () => {
       './app/app.css',
       './app/shell.css',
       './popup/popup.css',
+      './shared/attentionToasts.css',
       './terminal/terminal.css',
       './viewer/viewer.css',
     ]);

@@ -26,15 +26,20 @@
  *   companion's own rule, applied among the pages — or a new tab.
  * - **Calls**: forwarded as they are, with their cancellation and the parts of a stream; a call made for a connection
  *   that is gone is refused (`not-running`), as on a closed port.
+ * - **The terminal's views** (step 23, ./lease.ts): the attachment each page's `terminal.attach` stream holds, leased
+ *   to the companion once a minute while the terminal is on (`terminal.lease`); one the companion dropped is cut here
+ *   as the page's own cancel would be.
  *
  * The companion's per-port limits (§4.8: one search at a time, reads and writes per second) are now shared by all the
  * pages — the price of one port, which the companion's contract does not change.
  */
+import { createViewLease } from './lease';
 import { COMPANION_PORT } from '@src/projects/companion/relayWire';
 import { CompanionError } from '@src/projects/types';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionClient, CompanionEventFrame, Welcome } from '@src/projects/companion/client';
 import type { PageMessage, RelayPort, WorkerMessage } from '@src/projects/companion/relayWire';
+import type { Timers } from '@src/projects/companion/timers';
 import type { CompanionConnection } from '@src/projects/connection';
 import type { OpenFilesSettings } from '@src/projects/openFiles/settings';
 
@@ -75,6 +80,8 @@ export interface HubDeps {
   now?: () => number;
   /** This start of the worker, in every `gen` (a page tells a worker started again from the one it knew). */
   boot?: string;
+  /** The clock of the terminal's lease (./lease.ts); the worker's own by default. */
+  leaseTimers?: Timers;
 }
 
 export interface CompanionHub {
@@ -115,6 +122,8 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
   let number = 0;
   let gen: string | null = null;
   let toldClient: CompanionClient | null = null;
+  /** The terminal's position as `terminal.changed` last said it; null: not told on this connection yet. */
+  let terminalPosition: string | null = null;
 
   const post = (page: Page, message: WorkerMessage): void => {
     try {
@@ -142,6 +151,20 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
       .then(client => client.call(method, params))
       .catch(() => undefined);
   };
+
+  /**
+   * The terminal's views (step 23): `terminal.lease` with the attachments the pages' streams hold — only on a connection
+   * that stands, to a companion that offers it, with the terminal not off.
+   */
+  const lease = createViewLease({
+    ...(deps.leaseTimers && { timers: deps.leaseTimers }),
+    lease: async attachments => {
+      if (!connected() || !offers('terminal.lease') || terminalPosition === 'off') return null;
+      const client = await connection.client();
+      const answer = (await client.call('terminal.lease', { attachments })) as { dropped?: unknown };
+      return Array.isArray(answer?.dropped) ? answer.dropped.filter((id): id is string => typeof id === 'string') : [];
+    },
+  });
 
   /** The extension's sum of the pages' activity, told when it changed (and to every new connection). */
   const tellActivity = (): void => {
@@ -186,6 +209,7 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
     if (welcome && welcome !== welcomeSeen) {
       welcomeSeen = welcome;
       gen = `${boot}:${++number}`;
+      terminalPosition = null;
     }
     const message = statusMessage();
     for (const page of pages) post(page, message);
@@ -193,6 +217,8 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
   });
 
   connection.onEvent(event => {
+    if (event.name === 'terminal.changed' && isObject(event.data) && typeof event.data.position === 'string')
+      terminalPosition = event.data.position;
     if (event.name === OPEN_REQUESTED && event.project === null) return void handOver(event);
     for (const page of pages)
       if (event.project === null || page.subscribed.has(event.project)) post(page, { t: 'event', event });
@@ -307,14 +333,26 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
     }
     const abort = new AbortController();
     page.calls.set(id, abort);
+    /** The lease of the attachment a terminal's stream holds (its first part names it), given back as it ends. */
+    let leased: (() => void) | null = null;
+    const watched = method === 'terminal.attach';
     answer(page, id, async () => {
       try {
         const client = await clientFor(message.gen);
         return await client.call(method, params, {
           signal: abort.signal,
-          ...(message.stream && { onStream: (part: unknown) => post(page, { t: 'stream', id, part }) }),
+          ...(message.stream && {
+            onStream: (part: unknown) => {
+              if (watched && leased === null && isObject(part) && part.kind === 'start') {
+                const attachment = part.attachment;
+                if (typeof attachment === 'string') leased = lease.hold(attachment, () => abort.abort());
+              }
+              post(page, { t: 'stream', id, part });
+            },
+          }),
         });
       } finally {
+        leased?.();
         page.calls.delete(id);
       }
     });

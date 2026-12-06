@@ -2,16 +2,19 @@
  * The layout's lines over the workspace, each until the person closes it (×): how long sessions live (once per
  * profile, ./told.ts; the free edition's words say what a reload brings back and what a closed tab's sessions become),
  * that the terminals of the last visit came back (a detached layout taken over), and — without Pro — that the page ended
- * the sessions a closed tab left, with the place's quiet Pro line (seam `ProNotice`).
+ * the sessions a closed tab left, with the place's quiet Pro line (seam `ProNotice`). Where a closed tab's sessions
+ * come back (Pro), the lifetime's line also says the companion's time limit for sessions without a view (step 23).
  */
 import { ProNotice } from '../../proNotice/ProNotice';
+import { durationWords } from '../lostTime';
 import { TERMINAL_TEXT } from '../text';
 import type { ReactElement, ReactNode } from 'react';
 
 const T = TERMINAL_TEXT.layout;
 
 export type LayoutLine =
-  | { kind: 'lifetime'; free: boolean }
+  /** `lostAfterMs`: the companion's time limit for sessions without a view (step 23; null: never; absent: unknown). */
+  | { kind: 'lifetime'; free: boolean; lostAfterMs?: number | null }
   | { kind: 'restored' }
   /** `ended` 0: nothing could be ended (`watch`), the quiet line alone. */
   | { kind: 'closed-tab'; ended: number };
@@ -24,7 +27,10 @@ export interface LayoutLinesProps {
 const words = (line: LayoutLine): ReactNode => {
   switch (line.kind) {
     case 'lifetime':
-      return line.free ? T.lifetimeFree : T.lifetime;
+      if (line.free) return T.lifetimeFree;
+      return typeof line.lostAfterMs === 'number'
+        ? `${T.lifetime} ${T.lifetimeLost(durationWords(line.lostAfterMs))}`
+        : T.lifetime;
     case 'restored':
       return T.restored;
     case 'closed-tab':

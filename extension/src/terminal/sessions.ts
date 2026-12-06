@@ -80,8 +80,19 @@ export interface SessionsDeps {
   notice(text: string): void;
   /** The place's Pro line over the workspace. */
   proNotice(feature: SessionsProFeature): void;
+  /**
+   * As many sessions run as the companion allows and some have no view (step 23): the line with the way to the
+   * sessions' place; absent, the plain line about the limit.
+   */
+  tooManyWithoutView?(limit: number, withoutView: number): void;
   /** In `watch`, a new pane waits for the person to choose its session. */
   choose(pane: number): void;
+  /** Step 25: the page is hidden — the pump's credit goes back without a timer. */
+  hidden?(): boolean;
+  /** Step 25: whether a new shell asks the companion for its marks (Pro and the setting); none: never. */
+  shellMarks?(): boolean;
+  /** Step 25: what the companion said of a shell opened with its marks (whether it takes them). */
+  marked?(shell: { title: string; marks: 'on' | 'off' | 'unsupported' }): void;
   /** What the sessions or the panes' bindings changed (the strip of sessions without a view follows). */
   changed(): void;
   now(): number;
@@ -147,6 +158,10 @@ export interface PaneSessions {
   guarded(): boolean;
   /** The pane's binding as the module has it (null: no session). */
   binding(pane: number): PaneBinding | null;
+  /** The sessions this workspace's panes show, each with its pane (the sessions' place says «Shown here»). */
+  shownHere(): ReadonlyMap<string, number>;
+  /** The sessions' state as last read (null: none read yet). */
+  lastRead(): TerminalState | null;
   dispose(): void;
 }
 
@@ -218,6 +233,7 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     schedule: deps.schedule,
     timers: deps.timers,
     warn,
+    ...(deps.hidden && { hidden: deps.hidden }),
   });
 
   const byAttachment = (attachment: string): Binding | undefined =>
@@ -296,8 +312,11 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
   const onPart = (binding: Binding, attempt: number, part: AttachPart): void => {
     if (binding.attempt !== attempt || bindings.get(binding.pane) !== binding || disposed) return;
     switch (part.kind) {
-      case 'start':
+      case 'start': {
         if (binding.attachment !== null) pump.unbind(binding.attachment);
+        // Step 25: attached from the oldest byte kept (a session shown anew, not one the pane was following), what
+        // the session wrote before — from `from` to `end` — is a replay: its signals are not told.
+        const replayTo = binding.from === null ? part.end : undefined;
         binding.attachment = part.attachment;
         binding.input = part.input;
         binding.lead = part.lead;
@@ -305,11 +324,12 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
         binding.lost = false;
         // Bytes between where the pane was fed and the oldest the companion keeps are lost: the pane starts afresh.
         if (part.truncated) module.paneReset(binding.pane);
-        pump.bind(binding.pane, part.attachment, part.from);
+        pump.bind(binding.pane, part.attachment, part.from, replayTo);
         bind(binding);
         leadSize(binding, part);
         deps.changed();
         return;
+      }
       case 'output':
         if (binding.attachment !== null) pump.output(binding.attachment, fromBase64(part.data));
         return;
@@ -363,8 +383,14 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
 
   const onError = (binding: Binding, attempt: number, error: unknown): void => {
     if (binding.attempt !== attempt || bindings.get(binding.pane) !== binding || disposed) return;
-    // The page let the stream go itself.
-    if (isCompanionError(error, 'cancelled')) return;
+    // A cancel the page did not make (its own comes with a new attempt): the worker's lease was dropped by the
+    // companion (step 23, src/background/companion/lease.ts) — the stream is attached again from where it was fed, as
+    // after a cut connection.
+    if (isCompanionError(error, 'cancelled')) {
+      release(binding);
+      attach(binding);
+      return;
+    }
     release(binding);
     // Only a lost connection is tried again: a session gone is not asked for at the next status.
     binding.lost = false;
@@ -436,8 +462,13 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
       return;
     }
     if (isCompanionError(error, 'too-many-sessions')) {
-      const limit = error.data?.['limit'];
-      deps.notice(TERMINAL_TEXT.sessions.tooMany(typeof limit === 'number' ? limit : backend.limits().maxSessions));
+      const said = error.data?.['limit'];
+      const limit = typeof said === 'number' ? said : backend.limits().maxSessions;
+      const withoutView = error.data?.['withoutView'];
+      // Some of them have no view (step 23): the line says so and leads to the sessions' place.
+      if (typeof withoutView === 'number' && withoutView > 0 && deps.tooManyWithoutView)
+        deps.tooManyWithoutView(limit, withoutView);
+      else deps.notice(TERMINAL_TEXT.sessions.tooMany(limit));
     } else if (isCompanionError(error, 'pty-failed')) deps.notice(TERMINAL_TEXT.sessions.ptyFailed);
     // `terminal-not-allowed`: the section changes its state on the event; the pane goes either way.
     else if (!isCompanionError(error, 'terminal-not-allowed')) warn('open a shell', error);
@@ -451,9 +482,11 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     const grid = grids.get(pane);
     if (!grid || opening.has(pane)) return;
     opening.add(pane);
-    backend.open(grid.columns, grid.lines, start, deps.background()).then(
-      ({ session, title }) => {
+    const shellMarks = deps.shellMarks?.() === true;
+    backend.open(grid.columns, grid.lines, start, deps.background(), shellMarks ? { shellMarks } : undefined).then(
+      ({ session, title, marks }) => {
         opening.delete(pane);
+        if (shellMarks && marks) deps.marked?.({ title, marks });
         if (disposed || !panes.has(pane) || (bindings.has(pane) && !bindings.get(pane)!.ended)) {
           // The pane went (or found a session) while the shell started: nobody saw it, it ends.
           backend.end(session).catch(error => warn('end a shell nobody sees', error));
@@ -830,6 +863,8 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
           }
         : null;
     },
+    shownHere: () => new Map([...bindings.values()].map(b => [b.session, b.pane])),
+    lastRead: () => lastState,
     dispose() {
       disposed = true;
       undoChanged();

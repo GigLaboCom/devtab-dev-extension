@@ -54,6 +54,13 @@
  *                     Pro: «Open» in the list of sessions without a view attaches one; free: for a page's session no tab
  *                     shows it says in one quiet line that this is part of Pro. A session of `devtab run`, or one open
  *                     in another tab, opens in both (src/terminal/sessions.ts).
+ *   terminalAttention  whether the terminal tells the person that a program wants attention or has finished (step 25,
+ *                     owner's decision: every notification is Pro). Pro: the new marks on the terminal's tabs and panes,
+ *                     the count in the Chrome tab's title and on the toolbar button, the notifications over the
+ *                     extension's pages, the system notifications, the sound and muting a terminal, each a setting
+ *                     (src/terminal/attention/); free: the dot and the bell of step 11 and the `• ` in the title as
+ *                     they were, and Settings → Terminal → Notifications in one quiet line. The module reads the
+ *                     signals and the companion takes `terminal.notify` in both (D80: the page draws the line).
  *
  * The tools never see any of it: they get their settings, their history and whether to copy from their host either way
  * (D14). Which edition is in force is seam `EditionSource` (./source.ts): the composition root (index.ts) names a
@@ -114,6 +121,8 @@ export interface Edition {
   readonly terminalKeepOnClose: boolean;
   /** Whether the page brings back the sessions a closed Chrome tab left without a view (D81). */
   readonly terminalRestoreAfterClose: boolean;
+  /** Whether the terminal tells the person that a program wants attention or has finished (step 25). */
+  readonly terminalAttention: boolean;
 }
 
 /** What an edition does with a file opened from the system. */

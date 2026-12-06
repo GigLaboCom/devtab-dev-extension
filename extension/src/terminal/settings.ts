@@ -7,7 +7,17 @@
  * `automaticCopying` is): the page reads the value in force through the edition (./sessions.ts, `ClosePolicy`).
  * `storage.onChanged` is the subscription: a change made in Settings → Terminal (step 17) or by the font's keys on
  * another page reaches every terminal page at once.
+ *
+ * `attention` (step 25) is an object of its own: each of its fields is checked on its own too, and only its fields
+ * that differ from their defaults are stored (./attention/settings.ts).
  */
+import {
+  attentionSettingsOf,
+  DEFAULT_ATTENTION_SETTINGS,
+  isAttentionRecord,
+  storedAttention,
+} from './attention/settings';
+import type { TerminalAttentionSettings } from './attention/settings';
 
 /** chrome.storage.local key. */
 export const TERMINAL_SETTINGS_KEY = 'terminalSettings';
@@ -32,15 +42,27 @@ export interface TerminalSettings {
   /** 1 — off. */
   minimumContrast: 1 | 3 | 4.5 | 7;
   boldIsBright: boolean;
+  // Step 21: links in the output.
+  /** Where a web address opens: a new Chrome tab (the owner's decision) or the system's default browser. */
+  addressOpensIn: 'chrome' | 'system';
+  /** What the gesture does with a file's path; the second gesture (⌥ / Alt) does the other one. */
+  pathClick: 'editor' | 'reveal' | 'system';
+  /** Find addresses and paths in the text; off — only the hyperlinks programs declare. */
+  linksInText: boolean;
   /** What a copy does to the selection (step 15). */
   afterCopy: 'clear' | 'keep';
+  /** The notifications about programs that want attention or have finished (step 25; Pro). */
+  attention: TerminalAttentionSettings;
+  // The terminal's help (its toolbar).
+  /** The help and actions buttons at the right of the tab strip (the owner's word: shown by default). */
+  showToolbar: boolean;
 }
 
 type Field = Exclude<keyof TerminalSettings, 'version'>;
 
 /**
  * The defaults. `whenClosed: 'keep'`, `minimumContrast: 3` and `boldIsBright: false` are for now (questions to the
- * owner); `rightButton: 'menu'` and `afterCopy: 'clear'` are his words.
+ * owner); `rightButton: 'menu'`, `afterCopy: 'clear'` and `addressOpensIn: 'chrome'` are his words.
  */
 export const DEFAULT_TERMINAL_SETTINGS: Readonly<TerminalSettings> = {
   version: 1,
@@ -51,7 +73,12 @@ export const DEFAULT_TERMINAL_SETTINGS: Readonly<TerminalSettings> = {
   whenClosed: 'keep',
   minimumContrast: 3,
   boldIsBright: false,
+  addressOpensIn: 'chrome',
+  pathClick: 'editor',
+  linksInText: true,
   afterCopy: 'clear',
+  attention: DEFAULT_ATTENTION_SETTINGS,
+  showToolbar: true,
 };
 
 const oneOf =
@@ -69,7 +96,12 @@ const VALID: Readonly<Record<Field, (value: unknown) => boolean>> = {
   whenClosed: oneOf(['keep', 'end']),
   minimumContrast: oneOf([1, 3, 4.5, 7]),
   boldIsBright: isBoolean,
+  addressOpensIn: oneOf(['chrome', 'system']),
+  pathClick: oneOf(['editor', 'reveal', 'system']),
+  linksInText: isBoolean,
   afterCopy: oneOf(['clear', 'keep']),
+  attention: isAttentionRecord,
+  showToolbar: isBoolean,
 };
 
 const FIELDS = Object.keys(VALID) as Field[];
@@ -86,6 +118,8 @@ export const terminalSettingsOf = (raw: unknown): TerminalSettings => {
   const settings: Record<string, unknown> = { ...DEFAULT_TERMINAL_SETTINGS };
   const record = recordOf(raw);
   if (record) for (const field of FIELDS) if (VALID[field](record[field])) settings[field] = record[field];
+  // Step 25: the notifications' fields one by one.
+  settings['attention'] = attentionSettingsOf(record?.['attention']);
   return settings as unknown as TerminalSettings;
 };
 
@@ -107,7 +141,8 @@ export const saveTerminalSettings = async (
   };
   for (const field of FIELDS) {
     if (!(field in change)) continue;
-    const value = change[field];
+    // Step 25: of the notifications, only their fields that differ from the defaults (none: the object goes).
+    const value = field === 'attention' ? storedAttention(change.attention) : change[field];
     if (value === undefined || value === DEFAULT_TERMINAL_SETTINGS[field] || !VALID[field](value)) delete record[field];
     else record[field] = value;
   }

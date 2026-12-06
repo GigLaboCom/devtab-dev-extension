@@ -54,6 +54,24 @@ describe('route', () => {
     ])
       expect(parseRoute(hash)).toEqual({ section: 'projects' });
   });
+  it('route_images: an image opened from the terminal (step 22) by its id; anything else is the section’s home', () => {
+    expect(parseRoute('#/projects/images/i_q4m2x7aa3b')).toEqual({ section: 'projects', image: 'i_q4m2x7aa3b' });
+    for (const hash of [
+      '#/projects/images/x',
+      '#/projects/images/i_Q4M2X7AA3B',
+      '#/projects/images/i_q4m2x7aa3',
+      '#/projects/images/i_q4m2x7aa3b1',
+      '#/projects/images/i_q4m2x7aa31',
+      '#/projects/images/i_q4m2x7aa3b/more',
+      '#/projects/images/',
+      '#/projects/images',
+    ])
+      expect(parseRoute(hash), hash).toEqual({ section: 'projects' });
+  });
+  it('route_keeps_id: unlike a token, the image’s id is written back — a reload reads the image again', () => {
+    expect(routeHash({ section: 'projects', image: 'i_q4m2x7aa3b' })).toBe('#/projects/images/i_q4m2x7aa3b');
+    expect(routeHash(parseRoute('#/projects/images/i_q4m2x7aa3b'))).toBe('#/projects/images/i_q4m2x7aa3b');
+  });
   it('writes what it reads', () => {
     for (const hash of [
       '#/start',
@@ -66,6 +84,7 @@ describe('route', () => {
       '#/tools/json',
       '#/terminal',
       '#/terminal/2',
+      '#/terminal/sessions',
     ])
       expect(routeHash(parseRoute(hash))).toBe(hash);
   });
@@ -87,12 +106,17 @@ describe('the Terminal section: a tab of its workspace, and nothing else (route_
       '#/terminal/1.5',
       '#/terminal/2/3',
       '#/terminal/',
-      // The sessions' place of a later step: a word, never taken for a tab.
-      '#/terminal/sessions',
     ])
       expect(parseRoute(hash), hash).toEqual({ section: 'terminal' });
     expect(routeHash({ section: 'terminal', tab: 3 })).toBe('#/terminal/3');
     expect(routeHash({ section: 'terminal' })).toBe('#/terminal');
+  });
+
+  it('route_sessions: `#/terminal/sessions` is the sessions’ place, never a tab; more after it is the section alone', () => {
+    expect(parseRoute('#/terminal/sessions')).toEqual({ section: 'terminal', place: 'sessions' });
+    expect(routeHash({ section: 'terminal', place: 'sessions' })).toBe('#/terminal/sessions');
+    for (const hash of ['#/terminal/sessions/2', '#/terminal/Sessions', '#/terminal/sessions/x'])
+      expect(parseRoute(hash), hash).toEqual({ section: 'terminal' });
   });
 });
 

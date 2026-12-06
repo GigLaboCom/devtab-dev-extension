@@ -3,7 +3,8 @@
 //! module's events they queued go to the host's sink, the workspace's first (a press that moves the focus says
 //! `focus-changed` before what it does in the pane). An open menu takes any press. gpui keeps listeners for one frame,
 //! so the view adds them on every paint. The browser's own context menu never opens over the canvas: gpui-web cancels
-//! `contextmenu` there itself.
+//! `contextmenu` there itself. Each event sets the links' clock first, and a probe the pointer then waits for is woken
+//! by a timer (`view::wake_later`).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,7 +14,7 @@ use gpui::{
 };
 
 use crate::pointer::{Button, Modifiers, Wheel};
-use crate::view::{EventSink, Shared};
+use crate::view::{EventSink, Shared, clock_ms, wake_later};
 use crate::workspace::strip::TAB_BAR_PX;
 
 fn modifiers(modifiers: &gpui::Modifiers) -> Modifiers {
@@ -55,12 +56,13 @@ fn after(shared: &mut Shared, events: &EventSink, changed: bool, window: &mut Wi
 
 pub fn listen(shared: &Rc<RefCell<Shared>>, events: &EventSink, window: &mut Window) {
     let (state, sink) = (shared.clone(), events.clone());
-    window.on_mouse_event(move |event: &MouseDownEvent, phase, window, _| {
+    window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
         let Some(pressed) = button(event.button).filter(|_| phase == DispatchPhase::Bubble) else {
             return;
         };
         let mut guard = state.borrow_mut();
         let shared = &mut *guard;
+        shared.pointer.links.clock = clock_ms();
         let (x, y) = at(event.position);
         let changed = if !shared.pointer.menu_open() && shared.workspace.owns(x, y) {
             pressed == Button::Left && shared.workspace.pointer_down(x, y, event.click_count)
@@ -75,14 +77,17 @@ pub fn listen(shared: &Rc<RefCell<Shared>>, events: &EventSink, window: &mut Win
             )
         };
         after(shared, &sink, changed, window);
+        drop(guard);
+        wake_later(&state, &sink, cx);
     });
     let (state, sink) = (shared.clone(), events.clone());
-    window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, _| {
+    window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
         if phase != DispatchPhase::Bubble {
             return;
         }
         let mut guard = state.borrow_mut();
         let shared = &mut *guard;
+        shared.pointer.links.clock = clock_ms();
         let (x, y) = at(event.position);
         let held = event.pressed_button.and_then(button);
         let changed = if shared.workspace.dragging() {
@@ -103,14 +108,17 @@ pub fn listen(shared: &Rc<RefCell<Shared>>, events: &EventSink, window: &mut Win
         // The cursor's shape follows the pointer over a divider.
         let cursor = shared.workspace.resize_cursor(x, y) != shared.cursor;
         after(shared, &sink, changed || cursor, window);
+        drop(guard);
+        wake_later(&state, &sink, cx);
     });
     let (state, sink) = (shared.clone(), events.clone());
-    window.on_mouse_event(move |event: &MouseUpEvent, phase, window, _| {
+    window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
         let Some(released) = button(event.button).filter(|_| phase == DispatchPhase::Bubble) else {
             return;
         };
         let mut guard = state.borrow_mut();
         let shared = &mut *guard;
+        shared.pointer.links.clock = clock_ms();
         let changed = shared.workspace.pointer_up()
             || shared.pointer.up(
                 &mut shared.workspace,
@@ -119,14 +127,17 @@ pub fn listen(shared: &Rc<RefCell<Shared>>, events: &EventSink, window: &mut Win
                 modifiers(&event.modifiers),
             );
         after(shared, &sink, changed, window);
+        drop(guard);
+        wake_later(&state, &sink, cx);
     });
     let (state, sink) = (shared.clone(), events.clone());
-    window.on_mouse_event(move |event: &ScrollEvent, phase, window, _| {
+    window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
         if phase != DispatchPhase::Bubble {
             return;
         }
         let mut guard = state.borrow_mut();
         let shared = &mut *guard;
+        shared.pointer.links.clock = clock_ms();
         let (x, y) = at(event.position);
         // Over the strip the wheel scrolls the tabs.
         let strip = event.delta.pixel_delta(px(TAB_BAR_PX));
@@ -146,5 +157,7 @@ pub fn listen(shared: &Rc<RefCell<Shared>>, events: &EventSink, window: &mut Win
             )
         };
         after(shared, &sink, changed, window);
+        drop(guard);
+        wake_later(&state, &sink, cx);
     });
 }

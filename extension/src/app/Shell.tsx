@@ -7,7 +7,9 @@
  * the tools or their rules. `Bare` is the current part alone, for an address that asks for no frame (`?bare`: the
  * options page in Chrome's dialog, where the sidebar's links would open the product inside the dialog). The Terminal
  * section is listed as its root's seam `TerminalStandIn` says (always, or not while the terminal was last seen off or
- * without a companion: ./terminal/shown.ts); its address opens it either way.
+ * without a companion: ./terminal/shown.ts); its address opens it either way. Step 25: once opened in this Chrome tab,
+ * the section stays mounted and hidden under the other sections while its root's seam `TerminalKeepAlive` says so
+ * (./terminal/keptAlive.ts), so it goes on telling about its programs.
  */
 import './shell.css';
 import { iconOf } from './destinationIcons';
@@ -25,6 +27,7 @@ import { Toolbar } from './shell/Toolbar';
 import { useFind } from './shell/useFind';
 import { useShellSettings } from './shell/useShellSettings';
 import { useShortcuts } from './shell/useShortcuts';
+import { useTerminalKeptAlive } from './terminal/keptAlive';
 import { useTerminalShown } from './terminal/shown';
 import { useHostEdition } from './useHostEdition';
 import product from '../../product.json';
@@ -39,7 +42,7 @@ import { trailOf } from '@src/shell/trail';
 import { ask } from '@src/shortcuts/intent';
 import { START_TEXT } from '@src/start/text';
 import { terminalBehaviors } from '@src/terminal/behaviors';
-import { lazy, Suspense, use, useMemo, useRef } from 'react';
+import { lazy, Suspense, use, useEffect, useMemo, useRef, useState } from 'react';
 import type { Route } from './route';
 import type { SettingsProps, ShellChoices } from './sections/SettingsPage';
 import type { SectionKeys } from './shell/sectionKeys';
@@ -225,7 +228,16 @@ const Part = ({
   const host = use(history());
   // Whether the edition in force has scratch files (D34), and the editor's profiles and a project's settings (D39),
   // followed while the page is open.
-  const { scratches, editorProfiles, projectEditorSettings, openFiles } = useHostEdition(host);
+  const { scratches, editorProfiles, projectEditorSettings, openFiles, terminalAttention } = useHostEdition(host);
+  // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
+  const onTerminal = route.section === 'terminal';
+  const keepTerminal = useTerminalKeptAlive(terminalBehaviors.keepAlive, terminalAttention, settings.store);
+  const [lastTerminal, setLastTerminal] = useState<Route | null>(null);
+  useEffect(() => {
+    if (onTerminal) setLastTerminal(route);
+    else if (!keepTerminal) setLastTerminal(null);
+  }, [onTerminal, keepTerminal, route]);
+  const terminalRoute = onTerminal ? route : keepTerminal ? lastTerminal : null;
   // "New scratch file" from any section (D38): the Projects section opens its language popup — at once when it is
   // the section shown, on arrival otherwise; the intent goes in the page's memory, not in the address (F6).
   const onProjects = route.section === 'projects';
@@ -267,9 +279,9 @@ const Part = ({
           />
         </Suspense>
       )}
-      {route.section === 'terminal' && (
+      {terminalRoute && (
         <Suspense fallback={null}>
-          <TerminalSection route={route} frameKeys={frameKeys} keys={sectionKeys} />
+          <TerminalSection route={terminalRoute} frameKeys={frameKeys} keys={sectionKeys} shown={onTerminal} />
         </Suspense>
       )}
       {route.section === 'settings' && (
