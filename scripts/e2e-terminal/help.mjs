@@ -1,27 +1,37 @@
 // The terminal's help (tasks: the help button, what is Pro), in the Terminal section of the built extension with the
 // scripted companion: run by ./section.mjs in its browser, the Pro build first, then the free build.
 //
-// Pro: the first line «Press ? or Ctrl+/ for the terminal's keys.» until × (kept as `terminalToldHelp`); the toolbar at
-// the canvas's top right edge with «?» and «⌄»; «?» opens the cheat sheet and Escape gives the keyboard back to the
-// canvas; Ctrl+/ and the prefix then `?` open it too; the sheet in the dark theme; a key after the prefix recorded in
-// Settings → Shortcuts is the sheet's line; the actions menu by the keys (Split right splits) and its «Layout ▸»; a
-// pane's menu (the module's, on the canvas) by the keys: «Terminal help» opens the sheet, «Layout ▸» the page's
-// submenu; «Rename tab» by its key names the tab; «Show the terminal toolbar» off in Settings → Terminal takes the
-// toolbar away from the open page, and Ctrl+/ still opens the sheet; the sheet's layout in every language with the
-// languages step's spare (+5 %: ../e2e-languages.mjs). Free: the Pro items dimmed with their marks and the quiet line
-// under the sheet (light and dark), and a layout of the menu says the quiet line instead of acting.
+// Pro: the first line «Press ? or Ctrl+/ for the terminal's keys.» (⌘/ on a Mac: the system's keys,
+// ../e2e-platform.mjs) until × (kept as `terminalToldHelp`); the toolbar at the canvas's top right edge with «?» and
+// «⌄»; «?» opens the cheat sheet and Escape gives the keyboard back to the canvas; the help's key and the prefix then
+// `?` open it too; the sheet in the dark theme; a key after the prefix recorded in Settings → Shortcuts is the sheet's
+// line; the actions menu by the keys (Split right splits) and its «Layout ▸»; a pane's menu (the module's, on the
+// canvas) by the keys: «Terminal help» opens the sheet, «Layout ▸» the page's submenu; «Rename tab» by its key names
+// the tab; «Show the terminal toolbar» off in Settings → Terminal takes the toolbar away from the open page, and the
+// help's key still opens the sheet; the sheet's layout in every language with the languages step's spare (+5 %:
+// ../e2e-languages.mjs). Free: the Pro items dimmed with their marks and the quiet line under the sheet (light and
+// dark), and a layout of the menu says the quiet line instead of acting.
 //
 // Screenshots: terminal-help-*.png.
 
 /* global document, chrome, addEventListener, requestAnimationFrame -- page.evaluate callbacks run in the pages */
 
 import { LANGUAGES, SPARE_EM, WIDTHS, measurePage, widenWords } from '../e2e-languages.mjs';
+import { MAC, MOD, keyLabel } from '../e2e-platform.mjs';
 import { themeMode, withSettings } from '../e2e-theme.mjs';
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
 
-const FIRST_LINE = 'Press ? or Ctrl+/ for the terminal’s keys.';
+/** The help's key (extension/src/terminal/keys/actions.ts, `help`): ⌘/ on a Mac, Ctrl+/ elsewhere — pressed and read. */
+const HELP_KEY = `${MOD}+Slash`;
+const HELP_LABEL = keyLabel({ key: '/', mod: true });
+/** «Split right»'s direct key as the sheet writes it (the same table): ⌘D on a Mac, Alt+Shift+= elsewhere. */
+const SPLIT_RIGHT_LABEL = MAC ? keyLabel({ key: 'D', mod: true }) : keyLabel({ key: '=', alt: true, shift: true });
+/** The prefix: ⌃⇧Space on a Mac, Ctrl+Shift+Space elsewhere — the same keys pressed. */
+const PREFIX = 'Control+Shift+Space';
+
+const FIRST_LINE = `Press ? or ${HELP_LABEL} for the terminal’s keys.`;
 const PRO_LINE =
   'Ready-made layouts, keeping sessions after closing, bringing back a closed tab’s sessions and notifications are part of Pro.';
 const LAYOUTS_LINE = 'Ready-made terminal layouts are part of Pro.';
@@ -131,7 +141,7 @@ export const runHelpChecks = async deps => {
   const gone = await h.until(async () => (await line.count()) === 0);
   const kept = await page.evaluate(() => chrome.storage.local.get('terminalToldHelp'));
   check(
-    'terminal help: the first line «Press ? or Ctrl+/ for the terminal’s keys.» over the workspace; × takes it away and keeps `terminalToldHelp`',
+    `terminal help: the first line «${FIRST_LINE}» over the workspace; × takes it away and keeps \`terminalToldHelp\``,
     shown && gone && kept.terminalToldHelp === true,
     `${said}; ${JSON.stringify(kept)}`,
   );
@@ -157,7 +167,7 @@ export const runHelpChecks = async deps => {
       Math.abs(bar.toolbar.right - bar.canvas.right) < 1 &&
       bar.toolbar.height === 30 &&
       bar.help?.label === 'Terminal help' &&
-      bar.help?.title === 'Terminal help (Ctrl+/)' &&
+      bar.help?.title === `Terminal help (${HELP_LABEL})` &&
       bar.actions?.label === 'Terminal actions' &&
       bar.actions?.popup === 'menu',
     JSON.stringify(bar),
@@ -176,29 +186,29 @@ export const runHelpChecks = async deps => {
   const back = await h.until(() => h.canvasFocused(page));
   result.sheet = { marks, dimmed, quiet, splitRow };
   check(
-    'terminal help: «?» opens the cheat sheet (Pro: 12 marks, none dimmed, no quiet line; Split right — Alt+Shift+= or prefix, then %); Escape closes it and the canvas has the keyboard',
+    `terminal help: «?» opens the cheat sheet (Pro: 12 marks, none dimmed, no quiet line; Split right — ${SPLIT_RIGHT_LABEL} or prefix, then %); Escape closes it and the canvas has the keyboard`,
     opened &&
       marks === 12 &&
       dimmed === 0 &&
       quiet === 0 &&
-      splitRow.replace(/\s+/g, ' ').includes('Alt+Shift+=') &&
+      splitRow.replace(/\s+/g, ' ').includes(SPLIT_RIGHT_LABEL) &&
       splitRow.includes('prefix, then %') &&
       closed &&
       back,
     JSON.stringify(result.sheet),
   );
 
-  // ---- the keys: Ctrl+/, the prefix then `?` ----------------------------------------------------------------------
+  // ---- the keys: Ctrl+/ (⌘/), the prefix then `?` -----------------------------------------------------------------
   await h.clickCanvas(page);
-  await page.keyboard.press('Control+Slash');
+  await page.keyboard.press(HELP_KEY);
   const byKey = await h.until(() => h.sheetShown(page));
   await page.keyboard.press('Escape');
   await h.until(() => h.sheetGone(page));
-  await page.keyboard.press('Control+Shift+Space');
+  await page.keyboard.press(PREFIX);
   await page.keyboard.press('Shift+Slash');
   const byPrefix = await h.until(() => h.sheetShown(page));
   check(
-    'terminal help: Ctrl+/ opens the sheet; so does the prefix, then `?`',
+    `terminal help: ${HELP_LABEL} opens the sheet; so does the prefix, then \`?\``,
     byKey && byPrefix,
     `${byKey} ${byPrefix}`,
   );
@@ -227,7 +237,7 @@ export const runHelpChecks = async deps => {
     'shortcuts',
   );
   await h.clickCanvas(page);
-  await page.keyboard.press('Control+Slash');
+  await page.keyboard.press(HELP_KEY);
   await h.until(() => h.sheetShown(page));
   let overridden = '';
   const followed = await h.until(async () =>
@@ -314,7 +324,7 @@ export const runHelpChecks = async deps => {
 
   // ---- «Rename tab» by its key (the prefix, then `,`) ---------------------------------------------------------------
   await h.clickCanvas(page);
-  await page.keyboard.press('Control+Shift+Space');
+  await page.keyboard.press(PREFIX);
   await page.keyboard.press('Comma');
   const field = f.getByRole('textbox', { name: 'Tab name' });
   const fieldShown = await h.until(() => field.isVisible());
@@ -333,7 +343,7 @@ export const runHelpChecks = async deps => {
     `${fieldShown} ${renamed}`,
   );
 
-  // ---- «Show the terminal toolbar» off: no toolbar on the open page; Ctrl+/ still opens the sheet ---------------------
+  // ---- «Show the terminal toolbar» off: no toolbar on the open page; the help's key still opens the sheet -----------
   const toggle = () =>
     withSettings(
       ctx,
@@ -346,13 +356,13 @@ export const runHelpChecks = async deps => {
   await h.frames(page);
   await shoot(page, 'terminal-help-07-toolbar-hidden.png');
   await h.clickCanvas(page);
-  await page.keyboard.press('Control+Slash');
+  await page.keyboard.press(HELP_KEY);
   const stillOpens = await h.until(() => h.sheetShown(page));
   await page.keyboard.press('Escape');
   await toggle();
   const again = await h.until(async () => (await f.locator('[data-terminal-toolbar]').count()) === 1);
   check(
-    'terminal help: «Show the terminal toolbar» off in Settings → Terminal — the toolbar goes from the open page, Ctrl+/ still opens the sheet; on — it is back',
+    `terminal help: «Show the terminal toolbar» off in Settings → Terminal — the toolbar goes from the open page, ${HELP_LABEL} still opens the sheet; on — it is back`,
     hidden && stillOpens && again,
     `${hidden} ${stillOpens} ${again}`,
   );
@@ -379,7 +389,7 @@ export const runHelpChecks = async deps => {
       await page.setViewportSize(WIDTHS[0]);
       if (await h.ready(page)) {
         await h.clickCanvas(page);
-        await page.keyboard.press('Control+Slash');
+        await page.keyboard.press(HELP_KEY);
         const open = await h.until(() => h.sheetShown(page));
         if (!open) found.push({ width: WIDTHS[0].width, kind: 'the sheet did not open', selector: '', text: '' });
         await pageFrame(page).evaluate(widenWords, SPARE_EM);
@@ -438,7 +448,7 @@ export const runFreeHelpChecks = async (deps, freeId) => {
   }
   const f = frameOf(page);
   await h.clickCanvas(page);
-  await page.keyboard.press('Control+Slash');
+  await page.keyboard.press(HELP_KEY);
   const opened = await h.until(() => h.sheetShown(page));
   const dimmed = await h.sheet(page).locator('[data-help-row][data-out]').count();
   const marks = await h.sheet(page).locator('[data-help-row] [data-pro-mark]').count();

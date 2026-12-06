@@ -16,8 +16,10 @@ import { themeMode } from '../e2e-theme.mjs';
 const STEP_TIMEOUT_MS = 10_000;
 /** Only against a hang: the worker leases once a minute (LEASE_INTERVAL_MS), its first one a minute after the stream. */
 const LEASE_TIMEOUT_MS = 150_000;
-/** The prefix on Windows and Linux (extension/src/terminal/keys/actions.ts). */
+/** The prefix: ⌃⇧Space on a Mac, Ctrl+Shift+Space on Windows and Linux (extension/src/terminal/keys/actions.ts). */
 const PREFIX = 'Control+Shift+Space';
+/** «Split right»'s direct key: ⌘D on a Mac (the page sees the system's keys), Alt+Shift+= elsewhere. */
+const SPLIT_RIGHT = process.platform !== 'darwin' ? 'Alt+Shift+Equal' : 'Meta+KeyD';
 /** The time limit of the mode these checks run in: 15 minutes. */
 const LOST_AFTER_MS = 900_000;
 
@@ -189,7 +191,7 @@ export const runLostChecks = async ({
   const one = await h.prompted(page);
   await clickCanvas(page);
   await typeLine(page, 'echo first');
-  await page.keyboard.press('Alt+Shift+Equal');
+  await page.keyboard.press(SPLIT_RIGHT);
   let two = null;
   const split = await until(async () => {
     const now = await h.stateOf(page);
@@ -466,7 +468,7 @@ export const runFreeLostChecks = async (
   }
   await h.prompted(page);
   await clickCanvas(page);
-  await page.keyboard.press('Alt+Shift+Equal');
+  await page.keyboard.press(SPLIT_RIGHT);
   let two = null;
   await until(async () => {
     const now = await h.stateOf(page);
