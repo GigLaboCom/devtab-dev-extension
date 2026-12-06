@@ -22,7 +22,7 @@ THIS SOFTWARE.
  * with its own alias table, merge keys and limits; JSON → YAML reads the JSON with the shared exact scanner
  * (@workspace/tools-shared/json-scan) and builds YAML nodes from the literals as written.
  */
-import { ALIAS_BUDGET } from './types';
+import { ALIAS_BUDGET, MAX_OUTPUT } from './types';
 import {
   MAX_DEPTH,
   JSON_NUMBER,
@@ -87,8 +87,7 @@ const TOO_DEEP_TO_CONVERT = 'nesting too deep to convert: it ran out of stack';
  * Aliases under the node budget can still multiply the text (a chain of 900 nested aliases indents its depth at every
  * level: past 500 Mi characters, more than a string can hold). The result is refused well before that.
  */
-const MAX_OUTPUT = 64 * 1024 * 1024;
-const RESULT_TOO_LARGE = 'the JSON would be longer than 64 Mi characters: refusing';
+const RESULT_TOO_LARGE = `the JSON would be longer than ${MAX_OUTPUT.toLocaleString('en-US')} characters: refusing`;
 const MERGE_NEEDS_MAPS = 'a merge key (<<) needs a mapping or a list of mappings';
 
 /** `1_000`, `+12`, `.5`, `5.`, `007.5` → JSON's form of the same decimal, digit for digit; null when it is not one. */

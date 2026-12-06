@@ -23,6 +23,8 @@ export const WORDS = wordsOf(area, {
     placed: (m: Message, line: number, column: number, message: string) =>
       m({ line: String(line), column: String(column), message }),
     notHexDigit: (m: Message, char: string) => m({ char }),
+    textTooLarge: (m: Message, max: number) => m({ max }),
+    hexTooLarge: (m: Message, max: number) => m({ max }),
     hexOdd: (m: Message, chunk: string) => m({ chunk }),
     notInLatin1: (m: Message, char: string) => m({ char }),
   },

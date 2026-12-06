@@ -53,8 +53,8 @@
       "many": "{count} d’octets",
       "other": "{count} octets"
     },
-    "kilobytes": "{size} Ko",
-    "megabytes": "{size} Mo",
+    "kilobytes": "{size} Kio",
+    "megabytes": "{size} Mio",
     "utf16": "est du texte UTF-16 ; seul l’UTF-8 est lu",
     "binary": "semble être un fichier binaire",
     "notUtf8": "n’est pas du texte UTF-8 ; seul l’UTF-8 est lu",

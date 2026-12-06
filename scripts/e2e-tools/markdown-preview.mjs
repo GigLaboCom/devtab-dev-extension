@@ -551,7 +551,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
       'x'.repeat(1024 * 1024 + 1),
     );
     await page
-      .getByText('Text is larger than 1 MB. Markdown Preview works with up to 1 MB.')
+      .getByText('Text is longer than 1,048,576 characters. Markdown Preview works with up to 1,048,576 characters.')
       .waitFor({ timeout: 5000 });
     large.refused = {
       ms: Math.round(performance.now() - refusedAt),

@@ -31,7 +31,7 @@ export interface DecodedImage {
 export type DecodeImageResult =
   { ok: true; image: DecodedImage | null; shape?: InputShape } | { ok: false; error: InputError };
 
-export const INPUT_TOO_LARGE = 'Input is larger than 14 MB of Base64 (about 10 MiB of image).';
+export const INPUT_TOO_LARGE = 'Input is longer than 14,680,064 characters of Base64 (about 10 MiB of image).';
 export const ACTIVE_SVG_NOTE =
   'This SVG contains scripts or external references. They do not run here, but may run if you open the saved file in a browser.';
 

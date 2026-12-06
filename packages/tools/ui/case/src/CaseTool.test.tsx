@@ -244,7 +244,9 @@ describe('the Case Converter’s limits (§6, §12)', () => {
     type('fooBar');
     type(line(MAX_INPUT + 1));
     for (const label of LABELS) expect(result(label)).toBe('');
-    expect(hint().textContent).toBe('Text is larger than 512 KB. Case Converter works with up to 512 KB.');
+    expect(hint().textContent).toBe(
+      'Text is longer than 524,288 characters. Case Converter works with up to 524,288 characters.',
+    );
     expect(hint().getAttribute('data-tone')).toBe('error');
     expect(hint().getAttribute('role')).toBe('status');
     type('fooBar');

@@ -9,7 +9,7 @@
       "result": "Ergebnis"
     },
     "records": "Das JSON, das Sie eingegeben, eingefügt oder geöffnet haben, mit seinen Optionen (Modus, Einrückung, Schlüsselreihenfolge, Kommentare), und jedes Ergebnis, das Sie kopiert, gespeichert oder ausgeführt haben, mit dem Ergebnis.",
-    "never": "Einen Text über 32 MiB (das Tool nimmt ihn nicht an). JSON wird unverschlüsselt so gespeichert, wie es geschrieben wurde – ein Master-Passwort verschlüsselt es nicht."
+    "never": "Einen Text über 33.554.432 Zeichen (das Tool nimmt ihn nicht an). JSON wird unverschlüsselt so gespeichert, wie es geschrieben wurde – ein Master-Passwort verschlüsselt es nicht."
   },
   "options": {
     "mode": "Modus",
@@ -35,13 +35,14 @@
     "placeholder": "{\"einfügen\": \"JSON hier\"}"
   },
   "messages": {
-    "tooLarge": "Die Eingabe ist größer als 32 MB. Dieses Tool verarbeitet Eingaben bis 32 MB.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen. Dieses Tool verarbeitet Eingaben bis {max} Zeichen.",
+    "fileTooLarge": "Die Datei ist größer als {max} Byte. Dieses Tool öffnet Dateien bis zu {max} Byte.",
     "large": "Große Eingabe: Drücken Sie „Ausführen“ (Ctrl+Enter), um sie zu prüfen.",
     "valid": "Gültiges JSON",
     "validWithComments": "Gültiges JSON mit Kommentaren",
     "lineColumn": "Zeile {line}, Spalte {column}: {message}",
     "commentsNotAllowed": "Kommentare sind in JSON nicht erlaubt („Kommentare erlauben“ einschalten)",
-    "megabytes": "{size} MB",
+    "megabytes": "{size} MiB",
     "fileSize": "{name} – {size}",
     "resultTooLarge": {
       "one": "Ergebnis: {size}, {count} Zeile. Zu groß, um es hier anzuzeigen.",

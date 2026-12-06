@@ -123,8 +123,8 @@
     "year": "1 an",
     "budget": "Utiliser au plus",
     "budgetSize": {
-      "gb": "{size} Go",
-      "mb": "{size} Mo"
+      "gb": "{size} Gio",
+      "mb": "{size} Mio"
     },
     "used": "Actuellement : {entries}, {size} ({files}). Au-delà de la limite, les entrées les plus anciennes partent en premier.",
     "usedUnknown": "Actuellement : inconnu.",

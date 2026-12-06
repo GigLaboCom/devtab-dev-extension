@@ -78,8 +78,8 @@
     }
   },
   "messages": {
-    "textTooLong": "The text is longer than 1,000,000 characters. RegExp works with up to 1,000,000.",
-    "resultTooLarge": "The result would be longer than 5,000,000 characters.",
+    "textTooLong": "The text is longer than {max} characters. RegExp works with up to {max}.",
+    "resultTooLarge": "The result would be longer than {max} characters.",
     "stopped": {
       "one": "Stopped after {count} second: the pattern takes too long on this text. Nested quantifiers such as (a+)+ often cause this (catastrophic backtracking).",
       "other": "Stopped after {count} seconds: the pattern takes too long on this text. Nested quantifiers such as (a+)+ often cause this (catastrophic backtracking)."
@@ -87,10 +87,7 @@
     "crashed": "The regular expression could not be run: {message}."
   },
   "errors": {
-    "patternTooLong": "The pattern is longer than 10,000 characters.",
-    "unknownFlag": "unknown flag \"{flag}\"",
-    "flagRepeated": "a flag is repeated",
-    "uAndV": "flags u and v cannot be used together"
+    "patternTooLong": "The pattern is longer than {max} characters."
   },
   "restore": {
     "locked": "This entry is encrypted: unlock the history to open it.",

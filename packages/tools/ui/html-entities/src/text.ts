@@ -21,6 +21,7 @@ export const WORDS = wordsOf(area, {
     unknown: (m: Message, names: string) => m({ names }),
     unknownMore: (m: Message, names: string, count: number) => m({ names, count }),
   },
+  errors: { tooLarge: (m: Message, max: number) => m({ max }) },
   restore: { opened: (m: Message, label: string) => m({ label }) },
 });
 

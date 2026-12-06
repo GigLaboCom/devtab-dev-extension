@@ -24,6 +24,8 @@ export const WORDS = wordsOf(
   {
     messages: {
       sizes,
+      tooLarge: (m: Message, max: number) => m({ max }),
+      fileTooLarge: (m: Message, max: number) => m({ max }),
       sizesShorter: sizes,
       shown: (m: Message, shown: number, length: number) => m({ shown, count: length }),
     },

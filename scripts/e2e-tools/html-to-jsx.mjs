@@ -505,7 +505,9 @@ export default async ({ ctx, page, base, check, time, shoot, sleep, report }) =>
     await setInput('x'.repeat(4 * 1024 * 1024 + 1));
     await page
       .waitForFunction(
-        () => document.querySelector('[data-part="status"]').textContent.trim() === 'Input is larger than 4 MB.',
+        () =>
+          document.querySelector('[data-part="status"]').textContent.trim() ===
+          'Input is longer than 4,194,304 characters.',
         null,
         { timeout: 10_000 },
       )
@@ -527,7 +529,7 @@ export default async ({ ctx, page, base, check, time, shoot, sleep, report }) =>
         deep.out === 0 &&
         deep510.out > 0 &&
         mega.out > 0 &&
-        refusal === 'Input is larger than 4 MB.' &&
+        refusal === 'Input is longer than 4,194,304 characters.' &&
         refusedConvert === 0 &&
         largeLine === 'Large input: press Convert (Ctrl+Enter).',
       `0.05 MiB ${t50k.tool} ms; 256 Ki ${t256.tool} ms (parse ${t256.parse}, field ${t256.field}, longest ${t256.longest}); 1 MiB ${t1m.tool} ms (field ${t1m.field}); 2 MiB ${t2m.tool} ms; 4 MiB ${t4m.tool} ms (parse ${t4m.parse}, field ${t4m.field}, longest task ${t4m.longest}); 1 MiB longest task ${t1m.longest}, 2 MiB ${t2m.longest}; 10,000 levels refused in ${deep.tool} ms (longest task ${deep.longest}; Chrome would nest ${deepTree.depth} of them, the deepest holding ${deepTree.widest} as siblings); 510 levels ${deep510.tool} ms; 1 MB of paragraphs ${mega.tool} ms`,

@@ -1,0 +1,1370 @@
+# The links between the tools' pages, in one place (decision D74; the owner: «и готовь метаданные перелинковки тулов»).
+# Checked by scripts/tool-docs.mjs against scripts/tool-docs/links.schema.json; never in the build.
+#
+# - categories: the fixed set, in the order the site lists them; the site names each in its catalogue
+#   (`tools.categories.<id>`, six languages).
+# - tools.<id>.category: every tool has one.
+# - tools.<id>.related: 3 to 5 other tools, in this order, each with why one would go there — a fact of the two tools
+#   (their summaries, their code, a standard), in every language the tool's pages are written in (English always).
+#   A link back is written on the other tool where it helps the reader there too.
+version: 1
+categories: [formatting, encoding, converters, security, text, web, time-numbers, generators]
+tools:
+  # Formatting & validation
+  json:
+    category: formatting
+    related:
+      json-query:
+        en: Query the JSON with JSONPath and get the matching values with their paths.
+        de: Fragen Sie das JSON mit JSONPath ab und erhalten Sie Treffer samt Pfaden.
+        es: Consulta el JSON con JSONPath y obtén los valores encontrados junto con sus rutas.
+        fr: Interrogez le JSON avec JSONPath et obtenez les valeurs trouvées avec leurs chemins.
+        pt_BR: Consulte o JSON com JSONPath e receba os valores encontrados junto com seus caminhos.
+        ru: Запросите JSON через JSONPath и получите найденные значения вместе с путями.
+      json-schema:
+        en: Validate the JSON against a JSON Schema and see every violation in place.
+        de: Validieren Sie das JSON gegen ein JSON Schema und sehen Sie jeden Verstoß vor Ort.
+        es: Valida el JSON con un JSON Schema y ve cada infracción en su sitio.
+        fr: Validez le JSON avec un JSON Schema et voyez chaque violation sur place.
+        pt_BR: Valide o JSON com um JSON Schema e veja cada violação no próprio lugar.
+        ru: Проверьте JSON по JSON Schema и увидьте каждое нарушение на месте.
+      yaml-json:
+        en: Convert the JSON to YAML, or YAML to JSON.
+        de: Wandeln Sie JSON in YAML um oder YAML in JSON.
+        es: Convierte el JSON a YAML, o el YAML a JSON.
+        fr: Convertissez le JSON en YAML, ou le YAML en JSON.
+        pt_BR: Converta o JSON em YAML, ou o YAML em JSON.
+        ru: Преобразуйте JSON в YAML или YAML в JSON.
+      json-csv:
+        en: Turn a JSON array into CSV for a spreadsheet.
+        de: Machen Sie aus einem JSON-Array eine CSV für eine Tabellenkalkulation.
+        es: Convierte un array JSON en CSV para una hoja de cálculo.
+        fr: Transformez un tableau JSON en CSV pour un tableur.
+        pt_BR: Transforme um array JSON em CSV para uma planilha.
+        ru: Превратите массив JSON в CSV для таблицы.
+      json-to-code:
+        en: Generate TypeScript, Go, Rust or Python types from the JSON.
+        de: Erzeugen Sie TypeScript-, Go-, Rust- oder Python-Typen aus dem JSON.
+        es: Genera tipos de TypeScript, Go, Rust o Python a partir del JSON.
+        fr: Générez des types TypeScript, Go, Rust ou Python à partir du JSON.
+        pt_BR: Gere tipos em TypeScript, Go, Rust ou Python a partir do JSON.
+        ru: Сгенерируйте типы TypeScript, Go, Rust или Python по JSON.
+  code-format:
+    category: formatting
+    related:
+      json:
+        en: 'JSON alone: format, validate and minify it, numbers kept as written.'
+        de: 'Nur JSON: formatieren, validieren und minimieren Sie es, Zahlen bleiben wie geschrieben.'
+        es: 'Solo JSON: dale formato, valídalo y minifícalo, con los números tal como están escritos.'
+        fr: 'Le JSON seul : formatez-le, validez-le et minifiez-le, nombres gardés tels qu’écrits.'
+        pt_BR: 'Só o JSON: formate, valide e minifique, com os números mantidos como foram escritos.'
+        ru: 'Только JSON: форматирование, проверка и минификация, числа остаются как записаны.'
+      sql-format:
+        en: Lay out SQL queries for reading.
+        de: Formatieren Sie SQL-Abfragen für bessere Lesbarkeit.
+        es: Da formato a las consultas SQL para leerlas mejor.
+        fr: Mettez en page des requêtes SQL pour la lecture.
+        pt_BR: Organize consultas SQL para facilitar a leitura.
+        ru: Оформите SQL-запросы так, чтобы их было удобно читать.
+      html-to-jsx:
+        en: Convert HTML or SVG markup to JSX for React.
+        de: Wandeln Sie HTML- oder SVG-Markup in JSX für React um.
+        es: Convierte el marcado HTML o SVG a JSX para React.
+        fr: Convertissez du balisage HTML ou SVG en JSX pour React.
+        pt_BR: Converta marcação HTML ou SVG em JSX para o React.
+        ru: Преобразуйте HTML или SVG в JSX для React.
+      markdown-preview:
+        en: See how the Markdown renders.
+        de: Sehen Sie, wie das Markdown dargestellt wird.
+        es: Mira cómo se renderiza el Markdown.
+        fr: Voyez comment le Markdown s’affiche.
+        pt_BR: Veja como o Markdown é renderizado.
+        ru: Посмотрите, как отображается Markdown.
+      text-diff:
+        en: Compare two versions side by side.
+        de: Vergleichen Sie zwei Versionen nebeneinander.
+        es: Compara dos versiones lado a lado.
+        fr: Comparez deux versions côte à côte.
+        pt_BR: Compare duas versões lado a lado.
+        ru: Сравните две версии рядом.
+  sql-format:
+    category: formatting
+    related:
+      code-format:
+        en: Format JavaScript, CSS, HTML, XML, Markdown and YAML.
+        de: Formatieren Sie JavaScript, CSS, HTML, XML, Markdown und YAML.
+        es: Da formato a JavaScript, CSS, HTML, XML, Markdown y YAML.
+        fr: Formatez du JavaScript, du CSS, du HTML, du XML, du Markdown et du YAML.
+        pt_BR: Formate JavaScript, CSS, HTML, XML, Markdown e YAML.
+        ru: Отформатируйте JavaScript, CSS, HTML, XML, Markdown и YAML.
+      json:
+        en: Format and validate the JSON a query returns.
+        de: Formatieren und validieren Sie das JSON, das eine Abfrage zurückgibt.
+        es: Da formato y valida el JSON que devuelve una consulta.
+        fr: Formatez et validez le JSON qu’une requête renvoie.
+        pt_BR: Formate e valide o JSON que uma consulta retorna.
+        ru: Отформатируйте и проверьте JSON, который вернул запрос.
+      text-diff:
+        en: Compare two queries side by side.
+        de: Vergleichen Sie zwei Abfragen nebeneinander.
+        es: Compara dos consultas lado a lado.
+        fr: Comparez deux requêtes côte à côte.
+        pt_BR: Compare duas consultas lado a lado.
+        ru: Сравните два запроса рядом.
+  json-schema:
+    category: formatting
+    related:
+      json:
+        en: Format and validate the JSON before checking it against the schema.
+        de: Formatieren und validieren Sie das JSON, bevor Sie es gegen das Schema prüfen.
+        es: Da formato y valida el JSON antes de comprobarlo con el esquema.
+        fr: Formatez et validez le JSON avant de le contrôler avec le schéma.
+        pt_BR: Formate e valide o JSON antes de conferi-lo com o schema.
+        ru: Отформатируйте и проверьте JSON, прежде чем сверять его со схемой.
+      json-to-code:
+        en: Generate TypeScript, Go, Rust or Python types from the same sample.
+        de: Erzeugen Sie TypeScript-, Go-, Rust- oder Python-Typen aus demselben Beispiel.
+        es: Genera tipos de TypeScript, Go, Rust o Python a partir de la misma muestra.
+        fr: Générez des types TypeScript, Go, Rust ou Python à partir du même exemple.
+        pt_BR: Gere tipos em TypeScript, Go, Rust ou Python a partir do mesmo exemplo.
+        ru: Сгенерируйте типы TypeScript, Go, Rust или Python по тому же образцу.
+      json-query:
+        en: Query the JSON with JSONPath.
+        de: Fragen Sie das JSON mit JSONPath ab.
+        es: Consulta el JSON con JSONPath.
+        fr: Interrogez le JSON avec JSONPath.
+        pt_BR: Consulte o JSON com JSONPath.
+        ru: Запросите JSON через JSONPath.
+      yaml-json:
+        en: Convert a document between YAML and JSON.
+        de: Wandeln Sie ein Dokument zwischen YAML und JSON um.
+        es: Convierte un documento entre YAML y JSON.
+        fr: Convertissez un document entre YAML et JSON.
+        pt_BR: Converta um documento entre YAML e JSON.
+        ru: Преобразуйте документ из YAML в JSON и обратно.
+  json-query:
+    category: formatting
+    related:
+      json:
+        en: Format and validate the JSON first.
+        de: Formatieren und validieren Sie zuerst das JSON.
+        es: Primero da formato y valida el JSON.
+        fr: Formatez et validez d’abord le JSON.
+        pt_BR: Formate e valide o JSON primeiro.
+        ru: Сначала отформатируйте и проверьте JSON.
+      json-schema:
+        en: Validate the JSON against a JSON Schema.
+        de: Validieren Sie das JSON gegen ein JSON Schema.
+        es: Valida el JSON con un JSON Schema.
+        fr: Validez le JSON avec un JSON Schema.
+        pt_BR: Valide o JSON com um JSON Schema.
+        ru: Проверьте JSON по JSON Schema.
+      json-csv:
+        en: Turn a JSON array of matches into CSV.
+        de: Machen Sie aus einem JSON-Array von Treffern eine CSV.
+        es: Convierte un array JSON de resultados en CSV.
+        fr: Transformez un tableau JSON de résultats en CSV.
+        pt_BR: Transforme um array JSON de resultados em CSV.
+        ru: Превратите массив найденного в JSON в CSV.
+      json-to-code:
+        en: Generate types from the JSON.
+        de: Erzeugen Sie Typen aus dem JSON.
+        es: Genera tipos a partir del JSON.
+        fr: Générez des types à partir du JSON.
+        pt_BR: Gere tipos a partir do JSON.
+        ru: Сгенерируйте типы по JSON.
+
+  # Encoding
+  base64:
+    category: encoding
+    related:
+      base64-file:
+        en: Encode a whole file, or decode Base64 back into a file.
+        de: Kodieren Sie eine ganze Datei oder dekodieren Sie Base64 zurück in eine Datei.
+        es: Codifica un archivo completo, o decodifica Base64 de vuelta a un archivo.
+        fr: Encodez un fichier entier, ou décodez du Base64 en fichier.
+        pt_BR: Codifique um arquivo inteiro, ou decodifique Base64 de volta em arquivo.
+        ru: Кодируйте файл целиком или декодируйте Base64 обратно в файл.
+      base64-image:
+        en: Turn an image into a data URI, or a data URI back into an image.
+        de: Machen Sie aus einem Bild eine Data-URI oder aus einer Data-URI wieder ein Bild.
+        es: Convierte una imagen en un data URI, o un data URI de vuelta en imagen.
+        fr: Transformez une image en URI de données, ou une URI de données en image.
+        pt_BR: Transforme uma imagem em data URI, ou uma data URI de volta em imagem.
+        ru: Превратите изображение в data URI или data URI обратно в изображение.
+      url:
+        en: Percent-encode text for a URL instead.
+        de: Kodieren Sie Text stattdessen prozentweise für eine URL.
+        es: Codifica el texto con porcentaje para una URL, en su lugar.
+        fr: Encodez plutôt du texte en pourcentage pour une URL.
+        pt_BR: Codifique o texto com porcentagem para uma URL.
+        ru: Закодируйте текст процентной записью для URL.
+      hex-ascii:
+        en: See text as hex bytes, or hex as text.
+        de: Sehen Sie Text als Hex-Bytes oder Hex als Text.
+        es: Ve el texto como bytes en hexadecimal, o el hexadecimal como texto.
+        fr: Voyez un texte en octets hex, ou du hex en texte.
+        pt_BR: Veja o texto como bytes em hex, ou o hex como texto.
+        ru: Посмотрите на текст как на байты hex или на hex как на текст.
+      jwt:
+        en: 'Decode a JSON Web Token: its parts are Base64url.'
+        de: 'Dekodieren Sie ein JSON Web Token: Seine Teile sind Base64url.'
+        es: 'Decodifica un JSON Web Token: sus partes están en Base64url.'
+        fr: 'Décodez un JSON Web Token : ses parties sont en Base64url.'
+        pt_BR: 'Decodifique um JSON Web Token: suas partes estão em Base64url.'
+        ru: 'Декодируйте JSON Web Token: его части записаны в Base64url.'
+  base64-file:
+    category: encoding
+    related:
+      base64:
+        en: Encode and decode text rather than a file.
+        de: Kodieren und dekodieren Sie Text statt einer Datei.
+        es: Codifica y decodifica texto en lugar de un archivo.
+        fr: Encodez et décodez du texte plutôt qu’un fichier.
+        pt_BR: Codifique e decodifique texto, e não um arquivo.
+        ru: Кодируйте и декодируйте текст, а не файл.
+      base64-image:
+        en: For an image, see it and get its data URI.
+        de: Sehen Sie sich ein Bild an und erhalten Sie seine Data-URI.
+        es: Para una imagen, míralo y obtén su data URI.
+        fr: Pour une image, voyez-la et obtenez son URI de données.
+        pt_BR: Para uma imagem, veja-a e obtenha sua data URI.
+        ru: 'Для изображения: посмотрите его и получите его data URI.'
+      compress:
+        en: Decompress gzip, zlib, deflate, zstd or brotli given in Base64.
+        de: Dekomprimieren Sie gzip, zlib, deflate, zstd oder brotli, die als Base64 vorliegen.
+        es: Descomprime gzip, zlib, deflate, zstd o brotli dados en Base64.
+        fr: Décompressez du gzip, zlib, deflate, zstd ou brotli donné en Base64.
+        pt_BR: Descompacte gzip, zlib, deflate, zstd ou brotli fornecido em Base64.
+        ru: Распакуйте gzip, zlib, deflate, zstd или brotli, заданные в Base64.
+      hash:
+        en: Hash the same file with MD5, SHA-1 or SHA-2.
+        de: Berechnen Sie den Hash derselben Datei mit MD5, SHA-1 oder SHA-2.
+        es: Calcula el hash del mismo archivo con MD5, SHA-1 o SHA-2.
+        fr: Hachez le même fichier avec MD5, SHA-1 ou SHA-2.
+        pt_BR: Calcule o hash do mesmo arquivo com MD5, SHA-1 ou SHA-2.
+        ru: Посчитайте для того же файла хеш MD5, SHA-1 или SHA-2.
+  base64-image:
+    category: encoding
+    related:
+      base64-file:
+        en: Any other file to Base64 or a data URI.
+        de: Jede andere Datei als Base64 oder Data-URI.
+        es: Cualquier otro archivo a Base64 o a un data URI.
+        fr: Tout autre fichier en Base64 ou en URI de données.
+        pt_BR: Qualquer outro arquivo para Base64 ou data URI.
+        ru: Любой другой файл в Base64 или data URI.
+      image-convert:
+        en: Convert or resize the image before encoding it.
+        de: Konvertieren oder skalieren Sie das Bild, bevor Sie es kodieren.
+        es: Convierte o redimensiona la imagen antes de codificarla.
+        fr: Convertissez ou redimensionnez l’image avant de l’encoder.
+        pt_BR: Converta ou redimensione a imagem antes de codificá-la.
+        ru: Преобразуйте изображение или измените его размер перед кодированием.
+      svg-to-css:
+        en: An SVG as a data URI for CSS background-image or mask-image.
+        de: Ein SVG als Data-URI für CSS background-image oder mask-image.
+        es: Un SVG como data URI para background-image o mask-image de CSS.
+        fr: Un SVG en URI de données pour background-image ou mask-image en CSS.
+        pt_BR: Um SVG como data URI para o background-image ou mask-image do CSS.
+        ru: SVG как data URI для background-image или mask-image в CSS.
+      base64:
+        en: Encode and decode text.
+        de: Kodieren und dekodieren Sie Text.
+        es: Codifica y decodifica texto.
+        fr: Encodez et décodez du texte.
+        pt_BR: Codifique e decodifique texto.
+        ru: Кодируйте и декодируйте текст.
+  url:
+    category: encoding
+    related:
+      base64:
+        en: Base64, standard or URL-safe, rather than percent-encoding.
+        de: Base64, Standard oder URL-sicher, statt Prozentkodierung.
+        es: Base64, estándar o seguro para URL, en lugar de la codificación con porcentaje.
+        fr: Du Base64, standard ou URL-safe, plutôt que de l’encodage en pourcentage.
+        pt_BR: Base64, padrão ou seguro para URL, em vez da codificação com porcentagem.
+        ru: Base64, обычный или для URL, вместо процентной записи.
+      html-entities:
+        en: Escape text for HTML instead of a URL.
+        de: Maskieren Sie Text für HTML statt für eine URL.
+        es: Escapa el texto para HTML en lugar de para una URL.
+        fr: Échappez plutôt du texte pour HTML que pour une URL.
+        pt_BR: Escape o texto para HTML, e não para uma URL.
+        ru: Экранируйте текст для HTML вместо URL.
+      backslash-escape:
+        en: Escape text for a string literal instead.
+        de: Maskieren Sie Text stattdessen für ein String-Literal.
+        es: Escapa el texto para un literal de cadena, en su lugar.
+        fr: Échappez plutôt du texte pour un littéral de chaîne.
+        pt_BR: Escape o texto para um literal de string.
+        ru: Экранируйте текст для строкового литерала.
+      curl-to-code:
+        en: Turn a curl command into fetch, Python, Go and other code.
+        de: Machen Sie aus einem curl-Befehl fetch-, Python-, Go- und anderen Code.
+        es: Convierte un comando curl en código fetch, Python, Go y más.
+        fr: Transformez une commande curl en code fetch, Python, Go et autres.
+        pt_BR: Transforme um comando curl em código fetch, Python, Go e outros.
+        ru: Превратите команду curl в код для fetch, Python, Go и других.
+  html-entities:
+    category: encoding
+    related:
+      url:
+        en: Percent-encode text for a URL instead.
+        de: Kodieren Sie Text stattdessen prozentweise für eine URL.
+        es: Codifica el texto con porcentaje para una URL, en su lugar.
+        fr: Encodez plutôt du texte en pourcentage pour une URL.
+        pt_BR: Codifique o texto com porcentagem para uma URL.
+        ru: Закодируйте текст для URL процентной записью.
+      backslash-escape:
+        en: Escape text for a JSON, JavaScript, Python or C string instead.
+        de: Maskieren Sie Text stattdessen für einen JSON-, JavaScript-, Python- oder C-String.
+        es: Escapa el texto para una cadena de JSON, JavaScript, Python o C, en su lugar.
+        fr: Échappez plutôt du texte pour une chaîne JSON, JavaScript, Python ou C.
+        pt_BR: Escape o texto para uma string JSON, JavaScript, Python ou C.
+        ru: Экранируйте текст для строки JSON, JavaScript, Python или C.
+      html-preview:
+        en: Render the HTML and see the result.
+        de: Stellen Sie das HTML dar und sehen Sie das Ergebnis.
+        es: Renderiza el HTML y mira el resultado.
+        fr: Affichez le HTML et voyez le résultat.
+        pt_BR: Renderize o HTML e veja o resultado.
+        ru: Отрисуйте HTML и посмотрите результат.
+      html-to-jsx:
+        en: Convert the HTML to JSX for React.
+        de: Wandeln Sie das HTML in JSX für React um.
+        es: Convierte el HTML a JSX para React.
+        fr: Convertissez le HTML en JSX pour React.
+        pt_BR: Converta o HTML em JSX para o React.
+        ru: Преобразуйте HTML в JSX для React.
+  backslash-escape:
+    category: encoding
+    related:
+      json:
+        en: Format and validate the JSON the string goes into.
+        de: Formatieren und validieren Sie das JSON, in das der String eingesetzt wird.
+        es: Da formato y valida el JSON en el que va la cadena.
+        fr: Formatez et validez le JSON dans lequel la chaîne va.
+        pt_BR: Formate e valide o JSON em que a string vai entrar.
+        ru: Отформатируйте и проверьте JSON, в который попадёт строка.
+      html-entities:
+        en: Escape text for HTML instead.
+        de: Maskieren Sie Text stattdessen für HTML.
+        es: Escapa el texto para HTML, en su lugar.
+        fr: Échappez plutôt du texte pour HTML.
+        pt_BR: Escape o texto para HTML.
+        ru: Экранируйте текст для HTML.
+      url:
+        en: Percent-encode text for a URL instead.
+        de: Kodieren Sie Text stattdessen prozentweise für eine URL.
+        es: Codifica el texto con porcentaje para una URL, en su lugar.
+        fr: Encodez plutôt du texte en pourcentage pour une URL.
+        pt_BR: Codifique o texto com porcentagem para uma URL.
+        ru: Закодируйте текст процентной записью для URL.
+      string-inspector:
+        en: Find invisible and look-alike characters in the text.
+        de: Finden Sie unsichtbare und täuschend ähnliche Zeichen im Text.
+        es: Encuentra en el texto los caracteres invisibles y los que se parecen a otros.
+        fr: Trouvez les caractères invisibles et les sosies dans le texte.
+        pt_BR: Encontre no texto caracteres invisíveis e parecidos com outros.
+        ru: Найдите в тексте невидимые и похожие друг на друга символы.
+      regexp:
+        en: Test a regular expression before writing it into a string.
+        de: Testen Sie einen regulären Ausdruck, bevor Sie ihn in einen String schreiben.
+        es: Prueba una expresión regular antes de escribirla en una cadena.
+        fr: Testez une expression régulière avant de l’écrire dans une chaîne.
+        pt_BR: Teste uma expressão regular antes de escrevê-la em uma string.
+        ru: Проверьте регулярное выражение, прежде чем записывать его в строку.
+  hex-ascii:
+    category: encoding
+    related:
+      number-base:
+        en: Convert one number between hex, binary and decimal.
+        de: Wandeln Sie eine Zahl zwischen Hex, Binär und Dezimal um.
+        es: Convierte un número entre hexadecimal, binario y decimal.
+        fr: Convertissez un nombre entre hex, binaire et décimal.
+        pt_BR: Converta um número entre hex, binário e decimal.
+        ru: Переведите число между hex, двоичной и десятичной записью.
+      base64:
+        en: Encode the same text as Base64.
+        de: Kodieren Sie denselben Text als Base64.
+        es: Codifica el mismo texto como Base64.
+        fr: Encodez le même texte en Base64.
+        pt_BR: Codifique o mesmo texto em Base64.
+        ru: Закодируйте тот же текст в Base64.
+      string-inspector:
+        en: Count characters and bytes, and reveal invisible characters.
+        de: Zählen Sie Zeichen und Bytes und machen Sie unsichtbare Zeichen sichtbar.
+        es: Cuenta caracteres y bytes, y descubre los caracteres invisibles.
+        fr: Comptez les caractères et les octets, et révélez les caractères invisibles.
+        pt_BR: Conte caracteres e bytes, e revele caracteres invisíveis.
+        ru: Сосчитайте символы и байты и покажите невидимые символы.
+      compress:
+        en: Decompress gzip, zlib, deflate, zstd or brotli given in hex.
+        de: Dekomprimieren Sie gzip, zlib, deflate, zstd oder brotli, die als Hex vorliegen.
+        es: Descomprime gzip, zlib, deflate, zstd o brotli dados en hexadecimal.
+        fr: Décompressez du gzip, zlib, deflate, zstd ou brotli donné en hex.
+        pt_BR: Descompacte gzip, zlib, deflate, zstd ou brotli fornecido em hex.
+        ru: Распакуйте gzip, zlib, deflate, zstd или brotli, заданные в hex.
+  compress:
+    category: encoding
+    related:
+      base64-file:
+        en: Turn a file into Base64, or Base64 back into a file.
+        de: Machen Sie aus einer Datei Base64 oder aus Base64 wieder eine Datei.
+        es: Convierte un archivo en Base64, o Base64 de vuelta en archivo.
+        fr: Transformez un fichier en Base64, ou du Base64 en fichier.
+        pt_BR: Transforme um arquivo em Base64, ou o Base64 de volta em arquivo.
+        ru: Превратите файл в Base64 или Base64 обратно в файл.
+      base64:
+        en: Decode Base64 that holds text rather than compressed data.
+        de: Dekodieren Sie Base64, das Text statt komprimierter Daten enthält.
+        es: Decodifica Base64 que contiene texto y no datos comprimidos.
+        fr: Décodez du Base64 qui contient du texte plutôt que des données compressées.
+        pt_BR: Decodifique Base64 que contém texto, e não dados compactados.
+        ru: Декодируйте Base64, в котором лежит текст, а не сжатые данные.
+      hex-ascii:
+        en: See text as hex bytes, or hex as text.
+        de: Sehen Sie Text als Hex-Bytes oder Hex als Text.
+        es: Ve el texto como bytes en hexadecimal, o el hexadecimal como texto.
+        fr: Voyez un texte en octets hex, ou du hex en texte.
+        pt_BR: Veja o texto como bytes em hex, ou o hex como texto.
+        ru: Посмотрите на текст как на байты hex или на hex как на текст.
+      data-units:
+        en: Work out sizes in KB and KiB, and how long a transfer takes.
+        de: Rechnen Sie Größen in KB und KiB aus und wie lange eine Übertragung dauert.
+        es: Calcula tamaños en KB y KiB, y cuánto tarda una transferencia.
+        fr: Calculez des tailles en Ko et Kio, et la durée d’un transfert.
+        pt_BR: Calcule tamanhos em KB e KiB, e quanto tempo leva uma transferência.
+        ru: Посчитайте размеры в КБ и КиБ и время передачи.
+
+  # Converters
+  yaml-json:
+    category: converters
+    related:
+      json:
+        en: Format, validate and minify the JSON.
+        de: Formatieren, validieren und minimieren Sie das JSON.
+        es: Da formato, valida y minifica el JSON.
+        fr: Formatez, validez et minifiez le JSON.
+        pt_BR: Formate, valide e minifique o JSON.
+        ru: Отформатируйте, проверьте и минифицируйте JSON.
+      json-schema:
+        en: Validate the JSON against a JSON Schema.
+        de: Validieren Sie das JSON gegen ein JSON Schema.
+        es: Valida el JSON con un JSON Schema.
+        fr: Validez le JSON avec un JSON Schema.
+        pt_BR: Valide o JSON com um JSON Schema.
+        ru: Проверьте JSON по JSON Schema.
+      json-query:
+        en: Query the JSON with JSONPath.
+        de: Fragen Sie das JSON mit JSONPath ab.
+        es: Consulta el JSON con JSONPath.
+        fr: Interrogez le JSON avec JSONPath.
+        pt_BR: Consulte o JSON com JSONPath.
+        ru: Запросите JSON через JSONPath.
+      json-csv:
+        en: Turn a JSON array into CSV.
+        de: Machen Sie aus einem JSON-Array eine CSV.
+        es: Convierte un array JSON en CSV.
+        fr: Transformez un tableau JSON en CSV.
+        pt_BR: Transforme um array JSON em CSV.
+        ru: Превратите массив JSON в CSV.
+  json-csv:
+    category: converters
+    related:
+      json:
+        en: Format and validate the JSON.
+        de: Formatieren und validieren Sie das JSON.
+        es: Da formato y valida el JSON.
+        fr: Formatez et validez le JSON.
+        pt_BR: Formate e valide o JSON.
+        ru: Отформатируйте и проверьте JSON.
+      yaml-json:
+        en: Convert the JSON to YAML.
+        de: Wandeln Sie das JSON in YAML um.
+        es: Convierte el JSON a YAML.
+        fr: Convertissez le JSON en YAML.
+        pt_BR: Converta o JSON em YAML.
+        ru: Преобразуйте JSON в YAML.
+      json-query:
+        en: Pick the array out of a larger JSON with JSONPath.
+        de: Holen Sie mit JSONPath das Array aus einem größeren JSON heraus.
+        es: Extrae el array de un JSON más grande con JSONPath.
+        fr: Extrayez le tableau d’un JSON plus grand avec JSONPath.
+        pt_BR: Extraia o array de um JSON maior com JSONPath.
+        ru: Выберите массив из большого JSON через JSONPath.
+      lines:
+        en: Sort, deduplicate and filter lines of text.
+        de: Sortieren, entdoppeln und filtern Sie Textzeilen.
+        es: Ordena, deduplica y filtra líneas de texto.
+        fr: Triez, dédoublonnez et filtrez des lignes de texte.
+        pt_BR: Ordene, remova duplicatas e filtre linhas de texto.
+        ru: Сортируйте, убирайте дубликаты и фильтруйте строки текста.
+  json-to-code:
+    category: converters
+    related:
+      json:
+        en: Format and validate the sample first.
+        de: Formatieren und validieren Sie zuerst das Beispiel.
+        es: Primero da formato y valida la muestra.
+        fr: Formatez et validez d’abord l’exemple.
+        pt_BR: Formate e valide o exemplo primeiro.
+        ru: Сначала отформатируйте и проверьте образец.
+      json-schema:
+        en: Generate a JSON Schema from samples instead of types.
+        de: Erzeugen Sie aus Beispielen ein JSON Schema statt Typen.
+        es: Genera un JSON Schema a partir de muestras en lugar de tipos.
+        fr: Générez plutôt un JSON Schema à partir d’exemples que des types.
+        pt_BR: Gere um JSON Schema a partir de exemplos, em vez de tipos.
+        ru: Сгенерируйте JSON Schema по образцам вместо типов.
+      curl-to-code:
+        en: Turn the request that returns the JSON into code.
+        de: Machen Sie aus der Anfrage, die das JSON liefert, Code.
+        es: Convierte en código la petición que devuelve el JSON.
+        fr: Transformez la requête qui renvoie le JSON en code.
+        pt_BR: Transforme em código a requisição que retorna o JSON.
+        ru: Превратите запрос, который возвращает этот JSON, в код.
+      yaml-json:
+        en: A sample in YAML? Convert it to JSON.
+        de: Ein Beispiel in YAML? Wandeln Sie es in JSON um.
+        es: ¿Una muestra en YAML? Conviértela a JSON.
+        fr: Un exemple en YAML ? Convertissez-le en JSON.
+        pt_BR: Um exemplo em YAML? Converta-o em JSON.
+        ru: Образец в YAML? Преобразуйте его в JSON.
+  curl-to-code:
+    category: converters
+    related:
+      json-to-code:
+        en: Generate types for the JSON the request returns.
+        de: Erzeugen Sie Typen für das JSON, das die Anfrage zurückgibt.
+        es: Genera tipos para el JSON que devuelve la petición.
+        fr: Générez des types pour le JSON que la requête renvoie.
+        pt_BR: Gere tipos para o JSON que a requisição retorna.
+        ru: Сгенерируйте типы для JSON, который возвращает запрос.
+      url:
+        en: Split the request's URL into parts and list its query.
+        de: Zerlegen Sie die URL der Anfrage in ihre Teile und listen Sie ihre Abfrage auf.
+        es: Divide la URL de la petición en partes y lista su query.
+        fr: Découpez l’URL de la requête en parties et listez sa requête.
+        pt_BR: Divida a URL da requisição em partes e liste sua consulta.
+        ru: Разберите URL запроса на части и выведите его query.
+      json:
+        en: Format the JSON body of the request.
+        de: Formatieren Sie den JSON-Body der Anfrage.
+        es: Da formato al cuerpo JSON de la petición.
+        fr: Formatez le corps JSON de la requête.
+        pt_BR: Formate o corpo JSON da requisição.
+        ru: Отформатируйте JSON в теле запроса.
+      jwt:
+        en: Decode the bearer token of its Authorization header.
+        de: Dekodieren Sie das Bearer-Token ihres Authorization-Headers.
+        es: Decodifica el bearer token de su cabecera Authorization.
+        fr: Décodez le jeton porteur de son en-tête Authorization.
+        pt_BR: Decodifique o token bearer do cabeçalho Authorization.
+        ru: Декодируйте токен из заголовка Authorization.
+      base64:
+        en: 'Decode a Basic Authorization header: it is Base64.'
+        de: 'Dekodieren Sie einen Basic-Authorization-Header: Er ist Base64.'
+        es: 'Decodifica una cabecera Basic Authorization: está en Base64.'
+        fr: 'Décodez un en-tête Authorization Basic : c’est du Base64.'
+        pt_BR: 'Decodifique um cabeçalho Authorization Basic: ele é Base64.'
+        ru: 'Декодируйте заголовок Basic Authorization: это Base64.'
+  html-to-jsx:
+    category: converters
+    related:
+      code-format:
+        en: Format the HTML first.
+        de: Formatieren Sie zuerst das HTML.
+        es: Primero da formato al HTML.
+        fr: Formatez d’abord le HTML.
+        pt_BR: Formate o HTML primeiro.
+        ru: Сначала отформатируйте HTML.
+      html-preview:
+        en: Render the HTML and see the result.
+        de: Stellen Sie das HTML dar und sehen Sie das Ergebnis.
+        es: Renderiza el HTML y mira el resultado.
+        fr: Affichez le HTML et voyez le résultat.
+        pt_BR: Renderize o HTML e veja o resultado.
+        ru: Отрисуйте HTML и посмотрите результат.
+      html-entities:
+        en: Decode the character references in the markup.
+        de: Dekodieren Sie die Zeichenreferenzen im Markup.
+        es: Decodifica las referencias de caracteres del marcado.
+        fr: Décodez les références de caractères du balisage.
+        pt_BR: Decodifique as referências de caractere da marcação.
+        ru: Декодируйте символьные ссылки в разметке.
+      svg-to-css:
+        en: Use the SVG in CSS as a data URI instead.
+        de: Verwenden Sie das SVG stattdessen als Data-URI in CSS.
+        es: Usa el SVG en CSS como data URI, en su lugar.
+        fr: Utilisez plutôt le SVG en CSS comme URI de données.
+        pt_BR: Use o SVG no CSS como data URI.
+        ru: Либо используйте SVG в CSS как data URI.
+
+  # Security & crypto
+  jwt:
+    category: security
+    related:
+      base64:
+        en: 'A token''s parts are Base64url: decode one of them by hand.'
+        de: 'Die Teile eines Tokens sind Base64url: Dekodieren Sie einen davon von Hand.'
+        es: 'Las partes de un token están en Base64url: decodifica una a mano.'
+        fr: 'Les parties d’un jeton sont en Base64url : décodez-en une à la main.'
+        pt_BR: 'As partes de um token estão em Base64url: decodifique uma delas manualmente.'
+        ru: 'Части токена записаны в Base64url: расшифруйте любую вручную.'
+      json:
+        en: Format the header or the payload as JSON.
+        de: Formatieren Sie den Header oder den Payload als JSON.
+        es: Da formato a la cabecera o al payload como JSON.
+        fr: Formatez l’en-tête ou la charge utile en JSON.
+        pt_BR: Formate o cabeçalho ou o payload como JSON.
+        ru: Отформатируйте заголовок или полезную нагрузку как JSON.
+      keys:
+        en: Generate the key pair a token is signed with, or convert it between PEM and JWK.
+        de: Erzeugen Sie das Schlüsselpaar eines Tokens oder wandeln Sie es zwischen PEM und JWK um.
+        es: Genera el par de claves con el que se firma un token, o conviértelo entre PEM y JWK.
+        fr: Générez la paire de clés d’un jeton, ou convertissez-la entre PEM et JWK.
+        pt_BR: Gere o par de chaves com que um token é assinado, ou converta-o entre PEM e JWK.
+        ru: Создайте пару ключей для подписи токена или преобразуйте её между PEM и JWK.
+      x509:
+        en: Read the certificate a public key comes from.
+        de: Lesen Sie das Zertifikat, aus dem ein öffentlicher Schlüssel stammt.
+        es: Lee el certificado del que procede una clave pública.
+        fr: Lisez le certificat dont vient une clé publique.
+        pt_BR: Leia o certificado de onde vem uma chave pública.
+        ru: Прочитайте сертификат, из которого взят открытый ключ.
+      unix-time:
+        en: 'exp, nbf and iat are Unix times: turn one into a date.'
+        de: 'exp, nbf und iat sind Unix-Zeiten: Wandeln Sie eine in ein Datum um.'
+        es: 'exp, nbf e iat son tiempos Unix: convierte uno en una fecha.'
+        fr: 'exp, nbf et iat sont des heures Unix : transformez-en une en date.'
+        pt_BR: 'exp, nbf e iat são horários Unix: transforme um deles em data.'
+        ru: 'exp, nbf и iat — это время Unix: превратите его в дату.'
+  keys:
+    category: security
+    related:
+      x509:
+        en: Read a certificate's names, dates, key and fingerprints.
+        de: Lesen Sie Namen, Daten, Schlüssel und Fingerabdrücke eines Zertifikats.
+        es: Lee los nombres, las fechas, la clave y las huellas de un certificado.
+        fr: Lisez les noms, les dates, la clé et les empreintes d’un certificat.
+        pt_BR: Leia os nomes, as datas, a chave e as impressões digitais de um certificado.
+        ru: Прочитайте имена, даты, ключ и отпечатки сертификата.
+      jwt:
+        en: Check a token's signature with the public key.
+        de: Prüfen Sie die Signatur eines Tokens mit dem öffentlichen Schlüssel.
+        es: Comprueba la firma de un token con la clave pública.
+        fr: Vérifiez la signature d’un jeton avec la clé publique.
+        pt_BR: Verifique a assinatura de um token com a chave pública.
+        ru: Проверьте подпись токена открытым ключом.
+      base64:
+        en: 'A PEM key is Base64 between two lines: decode it.'
+        de: 'Ein PEM-Schlüssel ist Base64 zwischen zwei Zeilen: Dekodieren Sie ihn.'
+        es: 'Una clave PEM es Base64 entre dos líneas: decodifícala.'
+        fr: 'Une clé PEM est du Base64 entre deux lignes : décodez-la.'
+        pt_BR: 'Uma chave PEM é Base64 entre duas linhas: decodifique-a.'
+        ru: 'Ключ PEM — это Base64 между двумя строками: декодируйте его.'
+  x509:
+    category: security
+    related:
+      keys:
+        en: Generate a key pair, or convert keys between PEM, JWK and OpenSSH.
+        de: Erzeugen Sie ein Schlüsselpaar oder wandeln Sie Schlüssel zwischen PEM, JWK, OpenSSH um.
+        es: Genera un par de claves, o convierte claves entre PEM, JWK y OpenSSH.
+        fr: Générez une paire de clés, ou convertissez des clés entre PEM, JWK et OpenSSH.
+        pt_BR: Gere um par de chaves, ou converta chaves entre PEM, JWK e OpenSSH.
+        ru: Создайте пару ключей или преобразуйте ключи между PEM, JWK и OpenSSH.
+      jwt:
+        en: Check a token signed with the certificate's key.
+        de: Prüfen Sie ein Token, das mit dem Schlüssel des Zertifikats signiert wurde.
+        es: Comprueba un token firmado con la clave del certificado.
+        fr: Vérifiez un jeton signé avec la clé du certificat.
+        pt_BR: Verifique um token assinado com a chave do certificado.
+        ru: Проверьте токен, подписанный ключом сертификата.
+      base64:
+        en: 'PEM is Base64 between two lines: decode it.'
+        de: 'PEM ist Base64 zwischen zwei Zeilen: Dekodieren Sie es.'
+        es: 'PEM es Base64 entre dos líneas: decodifícalo.'
+        fr: 'Le PEM est du Base64 entre deux lignes : décodez-le.'
+        pt_BR: 'PEM é Base64 entre duas linhas: decodifique-o.'
+        ru: 'PEM — это Base64 между двумя строками: декодируйте его.'
+      hash:
+        en: Compute other hashes of the certificate's file.
+        de: Berechnen Sie weitere Hashes der Zertifikatsdatei.
+        es: Calcula otros hashes del archivo del certificado.
+        fr: Calculez d’autres hashs du fichier du certificat.
+        pt_BR: Calcule outros hashes do arquivo do certificado.
+        ru: Вычислите другие хеши файла сертификата.
+  hash:
+    category: security
+    related:
+      password-hash:
+        en: For passwords, use bcrypt, Argon2, scrypt or PBKDF2 instead.
+        de: Verwenden Sie für Passwörter stattdessen bcrypt, Argon2, scrypt oder PBKDF2.
+        es: Para contraseñas, usa bcrypt, Argon2, scrypt o PBKDF2.
+        fr: Pour des mots de passe, utilisez plutôt bcrypt, Argon2, scrypt ou PBKDF2.
+        pt_BR: Para senhas, use bcrypt, Argon2, scrypt ou PBKDF2.
+        ru: Для паролей используйте bcrypt, Argon2, scrypt или PBKDF2.
+      jwt:
+        en: 'An HS256 token is signed with HMAC-SHA-256: check one with its secret.'
+        de: 'Ein HS256-Token wird mit HMAC-SHA-256 signiert: Prüfen Sie eines mit seinem Geheimnis.'
+        es: 'Un token HS256 se firma con HMAC-SHA-256: compruébalo con su secreto.'
+        fr: 'Un jeton HS256 est signé avec HMAC-SHA-256 : vérifiez-en un avec son secret.'
+        pt_BR: 'Um token HS256 é assinado com HMAC-SHA-256: verifique um com o seu segredo.'
+        ru: 'Токен HS256 подписан HMAC-SHA-256: проверьте его по секрету.'
+      x509:
+        en: A certificate's fingerprints are hashes of it.
+        de: Die Fingerabdrücke eines Zertifikats sind Hashes davon.
+        es: Las huellas de un certificado son hashes de él.
+        fr: Les empreintes d’un certificat sont des hashs de celui-ci.
+        pt_BR: As impressões digitais de um certificado são hashes dele.
+        ru: Отпечатки сертификата — это его хеши.
+      random-string:
+        en: Random bytes for an HMAC key.
+        de: Zufällige Bytes für einen HMAC-Schlüssel.
+        es: Bytes aleatorios para una clave HMAC.
+        fr: Des octets aléatoires pour une clé HMAC.
+        pt_BR: Bytes aleatórios para uma chave HMAC.
+        ru: Случайные байты для ключа HMAC.
+  password-hash:
+    category: security
+    related:
+      hash:
+        en: Plain hashes and HMAC, for data rather than passwords.
+        de: Einfache Hashes und HMAC, für Daten statt für Passwörter.
+        es: Hashes simples y HMAC, para datos y no para contraseñas.
+        fr: Hashs simples et HMAC, pour des données plutôt que des mots de passe.
+        pt_BR: Hashes simples e HMAC, para dados e não para senhas.
+        ru: Обычные хеши и HMAC — для данных, а не для паролей.
+      password:
+        en: Generate the password to hash.
+        de: Erzeugen Sie das Passwort, das gehasht werden soll.
+        es: Genera la contraseña que vas a hashear.
+        fr: Générez le mot de passe à hasher.
+        pt_BR: Gere a senha a ser transformada em hash.
+        ru: Сгенерируйте пароль, который нужно захешировать.
+      random-string:
+        en: Random strings and bytes for tokens and keys.
+        de: Zufällige Strings und Bytes für Tokens und Schlüssel.
+        es: Cadenas y bytes aleatorios para tokens y claves.
+        fr: Chaînes et octets aléatoires pour des jetons et des clés.
+        pt_BR: Strings e bytes aleatórios para tokens e chaves.
+        ru: Случайные строки и байты для токенов и ключей.
+  password:
+    category: security
+    related:
+      password-hash:
+        en: Hash the password with bcrypt, Argon2, scrypt or PBKDF2.
+        de: Hashen Sie das Passwort mit bcrypt, Argon2, scrypt oder PBKDF2.
+        es: Calcula el hash de la contraseña con bcrypt, Argon2, scrypt o PBKDF2.
+        fr: Hashez le mot de passe avec bcrypt, Argon2, scrypt ou PBKDF2.
+        pt_BR: Calcule o hash da senha com bcrypt, Argon2, scrypt ou PBKDF2.
+        ru: Захешируйте пароль через bcrypt, Argon2, scrypt или PBKDF2.
+      random-string:
+        en: Random strings and bytes for tokens and keys.
+        de: Zufällige Strings und Bytes für Tokens und Schlüssel.
+        es: Cadenas y bytes aleatorios para tokens y claves.
+        fr: Chaînes et octets aléatoires pour des jetons et des clés.
+        pt_BR: Strings e bytes aleatórios para tokens e chaves.
+        ru: Случайные строки и байты для токенов и ключей.
+      uuid:
+        en: Unique ids rather than secrets.
+        de: Eindeutige IDs statt Geheimnisse.
+        es: Identificadores únicos en lugar de secretos.
+        fr: Des identifiants uniques plutôt que des secrets.
+        pt_BR: Identificadores únicos, e não segredos.
+        ru: Уникальные идентификаторы, а не секреты.
+      keys:
+        en: Key pairs rather than passwords.
+        de: Schlüsselpaare statt Passwörter.
+        es: Pares de claves en lugar de contraseñas.
+        fr: Des paires de clés plutôt que des mots de passe.
+        pt_BR: Pares de chaves, e não senhas.
+        ru: Пары ключей вместо паролей.
+
+  # Text
+  case:
+    category: text
+    related:
+      lines:
+        en: Sort, deduplicate and join many identifiers, one per line.
+        de: Sortieren, entdoppeln und verbinden Sie viele Kennungen, eine pro Zeile.
+        es: Ordena, deduplica y une muchos identificadores, uno por línea.
+        fr: Triez, dédoublonnez et joignez de nombreux identifiants, un par ligne.
+        pt_BR: Ordene, remova duplicatas e junte muitos identificadores, um por linha.
+        ru: Отсортируйте, уберите повторы и склейте много идентификаторов, по одному в строке.
+      string-inspector:
+        en: Count characters and reveal invisible ones.
+        de: Zählen Sie Zeichen und machen Sie unsichtbare sichtbar.
+        es: Cuenta caracteres y descubre los invisibles.
+        fr: Comptez les caractères et révélez les invisibles.
+        pt_BR: Conte caracteres e revele os invisíveis.
+        ru: Посчитайте символы и покажите невидимые.
+      text-diff:
+        en: Compare the text before and after.
+        de: Vergleichen Sie den Text vorher und nachher.
+        es: Compara el texto antes y después.
+        fr: Comparez le texte avant et après.
+        pt_BR: Compare o texto antes e depois.
+        ru: Сравните текст до и после.
+  lines:
+    category: text
+    related:
+      case:
+        en: Change the case of identifiers.
+        de: Ändern Sie die Schreibweise von Bezeichnern.
+        es: Cambia las mayúsculas y minúsculas de los identificadores.
+        fr: Changez la casse des identifiants.
+        pt_BR: Altere a caixa dos identificadores.
+        ru: Смените регистр идентификаторов.
+      text-diff:
+        en: Compare two lists side by side.
+        de: Vergleichen Sie zwei Listen nebeneinander.
+        es: Compara dos listas lado a lado.
+        fr: Comparez deux listes côte à côte.
+        pt_BR: Compare duas listas lado a lado.
+        ru: Сравните два списка рядом.
+      string-inspector:
+        en: Reveal invisible characters that make two lines differ.
+        de: Machen Sie unsichtbare Zeichen sichtbar, durch die sich zwei Zeilen unterscheiden.
+        es: Descubre los caracteres invisibles que hacen que dos líneas difieran.
+        fr: Révélez les caractères invisibles qui font différer deux lignes.
+        pt_BR: Revele caracteres invisíveis que fazem duas linhas diferirem.
+        ru: Покажите невидимые символы, из-за которых две строки различаются.
+      json-csv:
+        en: Turn CSV into a JSON array, or JSON into CSV.
+        de: Machen Sie aus CSV ein JSON-Array oder aus JSON eine CSV.
+        es: Convierte CSV en un array JSON, o JSON en CSV.
+        fr: Transformez du CSV en tableau JSON, ou du JSON en CSV.
+        pt_BR: Transforme CSV em array JSON, ou JSON em CSV.
+        ru: Превратите CSV в массив JSON или JSON в CSV.
+  string-inspector:
+    category: text
+    related:
+      hex-ascii:
+        en: See the text's bytes as hex.
+        de: Sehen Sie die Bytes des Texts als Hex.
+        es: Ve los bytes del texto en hexadecimal.
+        fr: Voyez les octets du texte en hex.
+        pt_BR: Veja os bytes do texto em hex.
+        ru: Посмотрите байты текста в hex.
+      backslash-escape:
+        en: Escape the text for a string literal.
+        de: Maskieren Sie den Text für ein String-Literal.
+        es: Escapa el texto para un literal de cadena.
+        fr: Échappez le texte pour un littéral de chaîne.
+        pt_BR: Escape o texto para um literal de string.
+        ru: Экранируйте текст для строкового литерала.
+      html-entities:
+        en: Write characters as HTML character references.
+        de: Schreiben Sie Zeichen als HTML-Zeichenreferenzen.
+        es: Escribe los caracteres como referencias de caracteres HTML.
+        fr: Écrivez des caractères comme références de caractères HTML.
+        pt_BR: Escreva caracteres como referências de caractere HTML.
+        ru: Запишите символы как символьные ссылки HTML.
+      lines:
+        en: Sort, deduplicate and trim lines of text.
+        de: Sortieren, entdoppeln und trimmen Sie Textzeilen.
+        es: Ordena, deduplica y recorta líneas de texto.
+        fr: Triez, dédoublonnez et rognez des lignes de texte.
+        pt_BR: Ordene, remova duplicatas e apare linhas de texto.
+        ru: Сортируйте, убирайте дубликаты и обрезайте строки текста.
+  regexp:
+    category: text
+    related:
+      backslash-escape:
+        en: Escape the pattern for a string literal.
+        de: Maskieren Sie das Muster für ein String-Literal.
+        es: Escapa el patrón para un literal de cadena.
+        fr: Échappez le motif pour un littéral de chaîne.
+        pt_BR: Escape o padrão para um literal de string.
+        ru: Экранируйте шаблон для строкового литерала.
+      string-inspector:
+        en: Reveal invisible characters that keep a pattern from matching.
+        de: Machen Sie unsichtbare Zeichen sichtbar, die verhindern, dass ein Muster trifft.
+        es: Descubre los caracteres invisibles que impiden que un patrón coincida.
+        fr: Révélez les caractères invisibles qui empêchent un motif de correspondre.
+        pt_BR: Revele caracteres invisíveis que impedem um padrão de corresponder.
+        ru: Покажите невидимые символы, из-за которых шаблон не совпадает.
+      lines:
+        en: Sort, deduplicate and filter lines of text.
+        de: Sortieren, entdoppeln und filtern Sie Textzeilen.
+        es: Ordena, deduplica y filtra líneas de texto.
+        fr: Triez, dédoublonnez et filtrez des lignes de texte.
+        pt_BR: Ordene, remova duplicatas e filtre linhas de texto.
+        ru: Сортируйте, убирайте дубликаты и фильтруйте строки текста.
+      case:
+        en: Convert identifiers between camelCase, snake_case and kebab-case.
+        de: Wandeln Sie Bezeichner zwischen camelCase, snake_case und kebab-case um.
+        es: Convierte identificadores entre camelCase, snake_case y kebab-case.
+        fr: Convertissez des identifiants entre camelCase, snake_case et kebab-case.
+        pt_BR: Converta identificadores entre camelCase, snake_case e kebab-case.
+        ru: Преобразуйте идентификаторы между camelCase, snake_case и kebab-case.
+  text-diff:
+    category: text
+    related:
+      json:
+        en: Sort the keys of two JSON documents before comparing them.
+        de: Sortieren Sie die Schlüssel zweier JSON-Dokumente, bevor Sie sie vergleichen.
+        es: Ordena las claves de dos documentos JSON antes de compararlos.
+        fr: Triez les clés de deux documents JSON avant de les comparer.
+        pt_BR: Ordene as chaves de dois documentos JSON antes de compará-los.
+        ru: Отсортируйте ключи двух документов JSON перед сравнением.
+      code-format:
+        en: Format both texts the same way first.
+        de: Formatieren Sie zuerst beide Texte gleich.
+        es: Primero da a ambos textos el mismo formato.
+        fr: Formatez d’abord les deux textes de la même façon.
+        pt_BR: Formate os dois textos do mesmo jeito primeiro.
+        ru: Сначала отформатируйте оба текста одинаково.
+      lines:
+        en: Sort both lists before comparing them.
+        de: Sortieren Sie beide Listen, bevor Sie sie vergleichen.
+        es: Ordena ambas listas antes de compararlas.
+        fr: Triez d’abord les deux listes avant de les comparer.
+        pt_BR: Ordene as duas listas antes de compará-las.
+        ru: Отсортируйте оба списка перед сравнением.
+      sql-format:
+        en: Lay out two queries the same way first.
+        de: Formatieren Sie zuerst beide Abfragen gleich.
+        es: Primero da a las dos consultas el mismo formato.
+        fr: Mettez d’abord deux requêtes en page de la même façon.
+        pt_BR: Organize as duas consultas do mesmo jeito primeiro.
+        ru: Сначала разложите два запроса одинаково.
+
+  # Web
+  html-preview:
+    category: web
+    related:
+      markdown-preview:
+        en: See how Markdown renders.
+        de: Sehen Sie, wie Markdown dargestellt wird.
+        es: Mira cómo se renderiza Markdown.
+        fr: Voyez comment le Markdown s’affiche.
+        pt_BR: Veja como o Markdown é renderizado.
+        ru: Посмотрите, как отображается Markdown.
+      html-entities:
+        en: Escape text for HTML, or decode character references.
+        de: Maskieren Sie Text für HTML oder dekodieren Sie Zeichenreferenzen.
+        es: Escapa texto para HTML, o decodifica referencias de caracteres.
+        fr: Échappez du texte pour HTML, ou décodez des références de caractères.
+        pt_BR: Escape o texto para HTML, ou decodifique referências de caractere.
+        ru: Экранируйте текст для HTML или декодируйте символьные ссылки.
+      html-to-jsx:
+        en: Convert the HTML to JSX for React.
+        de: Wandeln Sie das HTML in JSX für React um.
+        es: Convierte el HTML a JSX para React.
+        fr: Convertissez le HTML en JSX pour React.
+        pt_BR: Converta o HTML em JSX para o React.
+        ru: Преобразуйте HTML в JSX для React.
+      code-format:
+        en: Format the HTML.
+        de: Formatieren Sie das HTML.
+        es: Da formato al HTML.
+        fr: Formatez le HTML.
+        pt_BR: Formate o HTML.
+        ru: Отформатируйте HTML.
+  markdown-preview:
+    category: web
+    related:
+      html-preview:
+        en: Render HTML with its styles.
+        de: Stellen Sie HTML mit seinen Styles dar.
+        es: Renderiza HTML con sus estilos.
+        fr: Affichez du HTML avec ses styles.
+        pt_BR: Renderize o HTML com seus estilos.
+        ru: Отрисуйте HTML вместе со стилями.
+      code-format:
+        en: Format the Markdown.
+        de: Formatieren Sie das Markdown.
+        es: Da formato al Markdown.
+        fr: Formatez le Markdown.
+        pt_BR: Formate o Markdown.
+        ru: Отформатируйте Markdown.
+      text-diff:
+        en: Compare two versions side by side.
+        de: Vergleichen Sie zwei Versionen nebeneinander.
+        es: Compara dos versiones lado a lado.
+        fr: Comparez deux versions côte à côte.
+        pt_BR: Compare duas versões lado a lado.
+        ru: Сравните две версии рядом.
+  svg-to-css:
+    category: web
+    related:
+      base64-image:
+        en: Turn any image into a data URI.
+        de: Machen Sie aus jedem Bild eine Data-URI.
+        es: Convierte cualquier imagen en un data URI.
+        fr: Transformez n’importe quelle image en URI de données.
+        pt_BR: Transforme qualquer imagem em data URI.
+        ru: Превратите любое изображение в data URI.
+      image-convert:
+        en: Rasterise the SVG to PNG, JPEG or WebP instead.
+        de: Rastern Sie das SVG stattdessen zu PNG, JPEG oder WebP.
+        es: Rasteriza el SVG a PNG, JPEG o WebP, en su lugar.
+        fr: Convertissez plutôt le SVG en image PNG, JPEG ou WebP.
+        pt_BR: Rasterize o SVG em PNG, JPEG ou WebP.
+        ru: Растеризуйте SVG в PNG, JPEG или WebP.
+      html-to-jsx:
+        en: Use the SVG in React as JSX instead.
+        de: Verwenden Sie das SVG stattdessen als JSX in React.
+        es: Usa el SVG en React como JSX, en su lugar.
+        fr: Utilisez plutôt le SVG en React sous forme de JSX.
+        pt_BR: Use o SVG no React como JSX.
+        ru: Используйте SVG в React как JSX.
+      color:
+        en: Convert a CSS colour between hex, rgb, hsl and oklch.
+        de: Wandeln Sie eine CSS-Farbe zwischen hex, rgb, hsl und oklch um.
+        es: Convierte un color CSS entre hex, rgb, hsl y oklch.
+        fr: Convertissez une couleur CSS entre hex, rgb, hsl et oklch.
+        pt_BR: Converta uma cor CSS entre hex, rgb, hsl e oklch.
+        ru: Переведите цвет CSS между hex, rgb, hsl и oklch.
+  color:
+    category: web
+    related:
+      svg-to-css:
+        en: Turn an SVG into a data URI for CSS.
+        de: Machen Sie aus einem SVG eine Data-URI für CSS.
+        es: Convierte un SVG en un data URI para CSS.
+        fr: Transformez un SVG en URI de données pour CSS.
+        pt_BR: Transforme um SVG em data URI para o CSS.
+        ru: Превратите SVG в data URI для CSS.
+      image-convert:
+        en: Convert images between PNG, JPEG and WebP.
+        de: Konvertieren Sie Bilder zwischen PNG, JPEG und WebP.
+        es: Convierte imágenes entre PNG, JPEG y WebP.
+        fr: Convertissez des images entre PNG, JPEG et WebP.
+        pt_BR: Converta imagens entre PNG, JPEG e WebP.
+        ru: Преобразуйте изображения между PNG, JPEG и WebP.
+      number-base:
+        en: Convert a hex number to decimal and back.
+        de: Wandeln Sie eine Hex-Zahl in Dezimal um und zurück.
+        es: Convierte un número hexadecimal a decimal y viceversa.
+        fr: Convertissez un nombre hex en décimal et inversement.
+        pt_BR: Converta um número hex em decimal e vice-versa.
+        ru: Переведите число из hex в десятичное и обратно.
+  image-convert:
+    category: web
+    related:
+      base64-image:
+        en: Turn the image into a data URI.
+        de: Machen Sie aus dem Bild eine Data-URI.
+        es: Convierte la imagen en un data URI.
+        fr: Transformez l’image en URI de données.
+        pt_BR: Transforme a imagem em data URI.
+        ru: Превратите изображение в data URI.
+      svg-to-css:
+        en: An SVG straight into CSS as a data URI.
+        de: Ein SVG direkt als Data-URI in CSS.
+        es: Un SVG directo a CSS como data URI.
+        fr: Un SVG directement en CSS comme URI de données.
+        pt_BR: Um SVG direto no CSS como data URI.
+        ru: SVG сразу в CSS как data URI.
+      qr:
+        en: Read a QR code from an image, or make one.
+        de: Lesen Sie einen QR-Code aus einem Bild oder erstellen Sie einen.
+        es: Lee un código QR de una imagen, o crea uno.
+        fr: Lisez un code QR depuis une image, ou créez-en un.
+        pt_BR: Leia um QR code de uma imagem, ou crie um.
+        ru: Прочитайте QR-код с изображения или сделайте его.
+      color:
+        en: Convert a CSS colour and check contrast.
+        de: Wandeln Sie eine CSS-Farbe um und prüfen Sie den Kontrast.
+        es: Convierte un color CSS y comprueba el contraste.
+        fr: Convertissez une couleur CSS et vérifiez le contraste.
+        pt_BR: Converta uma cor CSS e verifique o contraste.
+        ru: Преобразуйте цвет CSS и проверьте контрастность.
+
+  # Time & numbers
+  unix-time:
+    category: time-numbers
+    related:
+      date-calc:
+        en: The difference between two moments, or a moment plus a duration.
+        de: Die Differenz zwischen zwei Zeitpunkten oder ein Zeitpunkt plus eine Dauer.
+        es: La diferencia entre dos momentos, o un momento más una duración.
+        fr: La différence entre deux moments, ou un moment plus une durée.
+        pt_BR: A diferença entre dois momentos, ou um momento mais uma duração.
+        ru: Разница между двумя моментами или момент плюс промежуток.
+      cron:
+        en: List the next runs of a cron expression.
+        de: Listen Sie die nächsten Ausführungen eines Cron-Ausdrucks auf.
+        es: Lista las próximas ejecuciones de una expresión cron.
+        fr: Listez les prochaines exécutions d’une expression cron.
+        pt_BR: Liste as próximas execuções de uma expressão cron.
+        ru: Покажите ближайшие запуски выражения cron.
+      jwt:
+        en: 'A token''s exp, nbf and iat are Unix times: read them with their token.'
+        de: 'exp, nbf und iat eines Tokens sind Unix-Zeiten: Lesen Sie sie zusammen mit ihrem Token.'
+        es: 'Los exp, nbf e iat de un token son tiempos Unix: léelos junto con su token.'
+        fr: 'exp, nbf et iat d’un jeton sont des heures Unix : lisez-les avec leur jeton.'
+        pt_BR: 'O exp, o nbf e o iat de um token são horários Unix: leia-os junto com o token.'
+        ru: 'exp, nbf и iat токена — это время Unix: прочитайте их вместе с токеном.'
+      uuid:
+        en: 'A UUID v7 or a ULID carries a time: inspect it.'
+        de: 'Eine UUID v7 oder eine ULID trägt eine Zeit: Untersuchen Sie sie.'
+        es: 'Un UUID v7 o un ULID lleva una hora: inspecciónalo.'
+        fr: 'Un UUID v7 ou un ULID porte une heure : inspectez-le.'
+        pt_BR: 'Um UUID v7 ou um ULID carrega um horário: inspecione-o.'
+        ru: 'UUID v7 или ULID несёт время: разберите его.'
+      number-base:
+        en: Convert the timestamp to hex or binary.
+        de: Wandeln Sie den Zeitstempel in Hex oder Binär um.
+        es: Convierte la marca de tiempo a hexadecimal o binario.
+        fr: Convertissez le timestamp en hex ou en binaire.
+        pt_BR: Converta o timestamp em hex ou binário.
+        ru: Переведите метку времени в hex или двоичную запись.
+  date-calc:
+    category: time-numbers
+    related:
+      unix-time:
+        en: Turn a Unix timestamp into a date, and back.
+        de: Machen Sie aus einem Unix-Zeitstempel ein Datum und umgekehrt.
+        es: Convierte una marca de tiempo Unix en fecha, y viceversa.
+        fr: Transformez un timestamp Unix en date, et inversement.
+        pt_BR: Transforme um timestamp Unix em data, e vice-versa.
+        ru: Превратите метку времени Unix в дату и обратно.
+      cron:
+        en: List the next runs of a cron expression.
+        de: Listen Sie die nächsten Ausführungen eines Cron-Ausdrucks auf.
+        es: Lista las próximas ejecuciones de una expresión cron.
+        fr: Listez les prochaines exécutions d’une expression cron.
+        pt_BR: Liste as próximas execuções de uma expressão cron.
+        ru: Покажите ближайшие запуски выражения cron.
+      data-units:
+        en: How long a transfer of a given size takes.
+        de: Wie lange eine Übertragung einer bestimmten Größe dauert.
+        es: Cuánto tarda una transferencia de un tamaño dado.
+        fr: Combien de temps prend le transfert d’une taille donnée.
+        pt_BR: Quanto tempo leva uma transferência de um dado tamanho.
+        ru: Сколько займёт передача данных заданного размера.
+  cron:
+    category: time-numbers
+    related:
+      unix-time:
+        en: Turn a run's moment into a Unix timestamp, in any time zone.
+        de: Machen Sie aus dem Zeitpunkt einer Ausführung einen Unix-Zeitstempel, in jeder Zeitzone.
+        es: Convierte el momento de una ejecución en una marca de tiempo Unix, en cualquier zona.
+        fr: Transformez le moment d’une exécution en timestamp Unix, dans tout fuseau horaire.
+        pt_BR: Transforme o momento de uma execução em timestamp Unix, em qualquer fuso horário.
+        ru: Превратите момент запуска в метку времени Unix в любом часовом поясе.
+      date-calc:
+        en: Add a duration to a moment, or count the time between two.
+        de: Addieren Sie eine Dauer zu einem Zeitpunkt oder zählen Sie die Zeit zwischen zweien.
+        es: Suma una duración a un momento, o cuenta el tiempo entre dos.
+        fr: Ajoutez une durée à un moment, ou comptez le temps entre deux.
+        pt_BR: Some uma duração a um momento, ou conte o tempo entre dois.
+        ru: Прибавьте промежуток к моменту или посчитайте время между двумя.
+      lines:
+        en: Sort and deduplicate the lines of a crontab.
+        de: Sortieren und entdoppeln Sie die Zeilen einer Crontab.
+        es: Ordena y deduplica las líneas de un crontab.
+        fr: Triez et dédoublonnez les lignes d’un crontab.
+        pt_BR: Ordene e remova duplicatas das linhas de um crontab.
+        ru: Отсортируйте строки crontab и уберите повторы.
+  number-base:
+    category: time-numbers
+    related:
+      hex-ascii:
+        en: Turn text into hex bytes and back.
+        de: Machen Sie aus Text Hex-Bytes und umgekehrt.
+        es: Convierte texto en bytes hexadecimales y viceversa.
+        fr: Transformez du texte en octets hex et inversement.
+        pt_BR: Transforme texto em bytes hex e vice-versa.
+        ru: Превратите текст в байты hex и обратно.
+      data-units:
+        en: Bytes, KB and KiB, bits and bytes — exact.
+        de: Bytes, KB und KiB, Bits und Bytes — exakt.
+        es: 'Bytes, KB y KiB, bits y bytes: con exactitud.'
+        fr: Octets, Ko et Kio, bits et octets — exacts.
+        pt_BR: Bytes, KB e KiB, bits e bytes — com exatidão.
+        ru: Байты, КБ и КиБ, биты и байты — точно.
+      subnet:
+        en: IPv4 and IPv6 masks, ranges and host counts.
+        de: IPv4- und IPv6-Masken, Bereiche und Host-Anzahlen.
+        es: Máscaras, rangos y cantidad de hosts de IPv4 e IPv6.
+        fr: Masques, plages et nombres d’hôtes IPv4 et IPv6.
+        pt_BR: Máscaras, intervalos e contagens de hosts de IPv4 e IPv6.
+        ru: Маски, диапазоны и число хостов IPv4 и IPv6.
+      color:
+        en: A hex colour is three numbers in base 16.
+        de: Eine Hex-Farbe besteht aus drei Zahlen zur Basis 16.
+        es: Un color hex son tres números en base 16.
+        fr: Une couleur hex est trois nombres en base 16.
+        pt_BR: Uma cor hex são três números na base 16.
+        ru: Цвет в hex — это три числа в системе 16.
+      unix-time:
+        en: 'A Unix timestamp is a number: see its date.'
+        de: 'Ein Unix-Zeitstempel ist eine Zahl: Sehen Sie sein Datum.'
+        es: 'Una marca de tiempo Unix es un número: mira su fecha.'
+        fr: 'Un timestamp Unix est un nombre : voyez sa date.'
+        pt_BR: 'Um timestamp Unix é um número: veja a sua data.'
+        ru: 'Метка времени Unix — число: посмотрите её дату.'
+  data-units:
+    category: time-numbers
+    related:
+      number-base:
+        en: Convert a byte count between hex, binary and decimal.
+        de: Wandeln Sie eine Byte-Anzahl zwischen Hex, Binär und Dezimal um.
+        es: Convierte una cantidad de bytes entre hexadecimal, binario y decimal.
+        fr: Convertissez un nombre d’octets entre hex, binaire et décimal.
+        pt_BR: Converta uma contagem de bytes entre hex, binário e decimal.
+        ru: Переведите число байт между hex, двоичной и десятичной записью.
+      compress:
+        en: Compress or decompress data with gzip, zstd or brotli.
+        de: Komprimieren oder dekomprimieren Sie Daten mit gzip, zstd oder brotli.
+        es: Comprime o descomprime datos con gzip, zstd o brotli.
+        fr: Compressez ou décompressez des données avec gzip, zstd ou brotli.
+        pt_BR: Compacte ou descompacte dados com gzip, zstd ou brotli.
+        ru: Сожмите или распакуйте данные с gzip, zstd или brotli.
+      base64-file:
+        en: 'Base64 makes data a third larger: encode a file.'
+        de: 'Base64 macht Daten um ein Drittel größer: Kodieren Sie eine Datei.'
+        es: 'Base64 hace los datos un tercio más grandes: codifica un archivo.'
+        fr: 'Le Base64 agrandit les données d’un tiers : encodez un fichier.'
+        pt_BR: 'O Base64 deixa os dados um terço maiores: codifique um arquivo.'
+        ru: 'Base64 делает данные на треть больше: закодируйте файл.'
+  subnet:
+    category: time-numbers
+    related:
+      number-base:
+        en: Convert an address or a mask between binary, hex and decimal.
+        de: Wandeln Sie eine Adresse oder eine Maske zwischen Binär, Hex und Dezimal um.
+        es: Convierte una dirección o una máscara entre binario, hexadecimal y decimal.
+        fr: Convertissez une adresse ou un masque entre binaire, hex et décimal.
+        pt_BR: Converta um endereço ou uma máscara entre binário, hex e decimal.
+        ru: Переведите адрес или маску между двоичной, hex и десятичной записью.
+      lines:
+        en: Sort and deduplicate a list of addresses.
+        de: Sortieren und entdoppeln Sie eine Adressliste.
+        es: Ordena y deduplica una lista de direcciones.
+        fr: Triez et dédoublonnez une liste d’adresses.
+        pt_BR: Ordene e remova duplicatas de uma lista de endereços.
+        ru: Отсортируйте список адресов и уберите дубликаты.
+      text-diff:
+        en: Compare two lists of addresses side by side.
+        de: Vergleichen Sie zwei Adresslisten nebeneinander.
+        es: Compara dos listas de direcciones lado a lado.
+        fr: Comparez deux listes d’adresses côte à côte.
+        pt_BR: Compare duas listas de endereços lado a lado.
+        ru: Сравните два списка адресов рядом.
+
+  # Generators
+  uuid:
+    category: generators
+    related:
+      random-string:
+        en: Random strings and bytes for tokens, keys and test data.
+        de: Zufällige Strings und Bytes für Tokens, Schlüssel und Testdaten.
+        es: Cadenas y bytes aleatorios para tokens, claves y datos de prueba.
+        fr: Chaînes et octets aléatoires pour des jetons, des clés et des données de test.
+        pt_BR: Strings e bytes aleatórios para tokens, chaves e dados de teste.
+        ru: Случайные строки и байты для токенов, ключей и тестовых данных.
+      unix-time:
+        en: Turn the time part of a v7 UUID into a date.
+        de: Machen Sie aus dem Zeitanteil einer UUID v7 ein Datum.
+        es: Convierte la parte de tiempo de un UUID v7 en una fecha.
+        fr: Transformez la partie heure d’un UUID v7 en date.
+        pt_BR: Transforme a parte de tempo de um UUID v7 em data.
+        ru: Превратите часть времени в UUID v7 в дату.
+      hash:
+        en: 'A v5 UUID is made with SHA-1, a v3 with MD5: compute those hashes.'
+        de: 'Eine UUID v5 entsteht mit SHA-1, eine v3 mit MD5: Berechnen Sie diese Hashes.'
+        es: 'Un UUID v5 se crea con SHA-1 y uno v3 con MD5: calcula esos hashes.'
+        fr: 'Un UUID v5 est fait avec SHA-1, un v3 avec MD5 : calculez ces hashs.'
+        pt_BR: 'Um UUID v5 é feito com SHA-1, e um v3 com MD5: calcule esses hashes.'
+        ru: 'UUID v5 делается через SHA-1, v3 — через MD5: вычислите эти хеши.'
+      password:
+        en: Secret passwords rather than ids.
+        de: Geheime Passwörter statt IDs.
+        es: Contraseñas secretas en lugar de identificadores.
+        fr: Des mots de passe secrets plutôt que des identifiants.
+        pt_BR: Senhas secretas, e não identificadores.
+        ru: Секретные пароли вместо идентификаторов.
+  random-string:
+    category: generators
+    related:
+      password:
+        en: Passwords and passphrases, kept only encrypted.
+        de: Passwörter und Passphrasen, nur verschlüsselt gespeichert.
+        es: Contraseñas y frases de contraseña, guardadas solo cifradas.
+        fr: Mots de passe et phrases secrètes, gardés seulement chiffrés.
+        pt_BR: Senhas e frases secretas, guardadas somente criptografadas.
+        ru: Пароли и парольные фразы, которые хранятся только в зашифрованном виде.
+      uuid:
+        en: UUIDs and ULIDs rather than random strings.
+        de: UUIDs und ULIDs statt zufälliger Strings.
+        es: UUID y ULID en lugar de cadenas aleatorias.
+        fr: Des UUID et des ULID plutôt que des chaînes aléatoires.
+        pt_BR: UUIDs e ULIDs, e não strings aleatórias.
+        ru: UUID и ULID вместо случайных строк.
+      hash:
+        en: Compute an HMAC with the random key.
+        de: Berechnen Sie einen HMAC mit dem zufälligen Schlüssel.
+        es: Calcula un HMAC con la clave aleatoria.
+        fr: Calculez un HMAC avec la clé aléatoire.
+        pt_BR: Calcule um HMAC com a chave aleatória.
+        ru: Вычислите HMAC со случайным ключом.
+      lorem-ipsum:
+        en: Placeholder words and sentences rather than random characters.
+        de: Platzhalterwörter und -sätze statt zufälliger Zeichen.
+        es: Palabras y frases de relleno en lugar de caracteres aleatorios.
+        fr: Des mots et des phrases de remplissage plutôt que des caractères aléatoires.
+        pt_BR: Palavras e frases de preenchimento, e não caracteres aleatórios.
+        ru: Слова и предложения-заполнители вместо случайных символов.
+  lorem-ipsum:
+    category: generators
+    related:
+      random-string:
+        en: Random strings for test data.
+        de: Zufällige Strings für Testdaten.
+        es: Cadenas aleatorias para datos de prueba.
+        fr: Chaînes aléatoires pour des données de test.
+        pt_BR: Strings aleatórios para dados de teste.
+        ru: Случайные строки для тестовых данных.
+      uuid:
+        en: Ids for test records.
+        de: IDs für Testdatensätze.
+        es: Identificadores para registros de prueba.
+        fr: Des identifiants pour des enregistrements de test.
+        pt_BR: Identificadores para registros de teste.
+        ru: Идентификаторы для тестовых записей.
+      string-inspector:
+        en: Count the words and characters of the text.
+        de: Zählen Sie die Wörter und Zeichen des Texts.
+        es: Cuenta las palabras y los caracteres del texto.
+        fr: Comptez les mots et les caractères du texte.
+        pt_BR: Conte as palavras e os caracteres do texto.
+        ru: Сосчитайте слова и знаки текста.
+  qr:
+    category: generators
+    related:
+      image-convert:
+        en: Convert the QR image to another format or size.
+        de: Wandeln Sie das QR-Bild in ein anderes Format oder eine andere Größe um.
+        es: Convierte la imagen QR a otro formato o tamaño.
+        fr: Convertissez l’image du code QR dans un autre format ou une autre taille.
+        pt_BR: Converta a imagem do QR em outro formato ou tamanho.
+        ru: Преобразуйте изображение QR в другой формат или размер.
+      base64-image:
+        en: Turn the QR image into a data URI.
+        de: Machen Sie aus dem QR-Bild eine Data-URI.
+        es: Convierte la imagen QR en un data URI.
+        fr: Transformez l’image du code QR en URI de données.
+        pt_BR: Transforme a imagem do QR em data URI.
+        ru: Превратите изображение QR в data URI.
+      url:
+        en: Percent-encode or split the URL you put in the code.
+        de: Kodieren Sie die URL, die Sie in den Code setzen, prozentweise oder zerlegen Sie sie.
+        es: Codifica con porcentaje o divide la URL que pones en el código.
+        fr: Encodez en pourcentage ou découpez l’URL que vous mettez dans le code.
+        pt_BR: Codifique com porcentagem ou divida a URL que você colocou no código.
+        ru: Закодируйте процентной записью или разберите URL, который кладёте в код.
+      password:
+        en: Generate the Wi-Fi password the code carries.
+        de: Erzeugen Sie das WLAN-Passwort, das der Code enthält.
+        es: Genera la contraseña Wi-Fi que lleva el código.
+        fr: Générez le mot de passe Wi-Fi que le code porte.
+        pt_BR: Gere a senha do Wi-Fi que o código carrega.
+        ru: Сгенерируйте пароль Wi-Fi, который несёт код.

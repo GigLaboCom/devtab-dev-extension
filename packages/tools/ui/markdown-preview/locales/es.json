@@ -8,7 +8,7 @@
       "preview": "Vista previa"
     },
     "records": "El Markdown que escribiste o pegaste, y el momento en que copiaste su HTML.",
-    "never": "El HTML de la vista previa (se vuelve a dibujar a partir del Markdown) ni un texto de más de 1 MB (la herramienta lo rechaza). Lo que se guarda se guarda sin cifrar: una contraseña maestra no lo cifra."
+    "never": "El HTML de la vista previa (se vuelve a dibujar a partir del Markdown) ni un texto de más de 1.048.576 caracteres (la herramienta lo rechaza). Lo que se guarda se guarda sin cifrar: una contraseña maestra no lo cifra."
   },
   "panes": {
     "preview": "Vista previa",
@@ -17,7 +17,7 @@
     "empty": "Aquí aparece la vista previa."
   },
   "errors": {
-    "tooLarge": "El texto es mayor que 1 MB. La vista previa de Markdown admite hasta 1 MB."
+    "tooLarge": "El texto es más largo que {max} caracteres. La vista previa de Markdown admite hasta {max} caracteres."
   },
   "restore": {
     "locked": "Esta entrada está cifrada: desbloquea el historial para abrirla.",

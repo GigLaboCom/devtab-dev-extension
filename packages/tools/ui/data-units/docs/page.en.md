@@ -77,6 +77,76 @@ the JVM and Redis read size suffixes.
 
 {{facts.newTab}}
 
+## Questions and answers {#faq}
+
+### What is the difference between MB and MiB? {#faq.mib}
+
+kB, MB and GB carry the SI prefixes kilo, mega and giga, which are powers of 1,000
+([SI prefixes](https://www.bipm.org/en/measurement-units/si-prefixes)): 1 MB is 1,000,000 bytes. KiB, MiB and GiB are
+the binary prefixes of the IEC, powers of 1,024: 1 MiB is 1,048,576 bytes. KB, MB and GB are also used for powers of
+1,024, Windows among others, so the tool reads them by {{ui:options.reading}}, {{facts.defaults.reading}} by default,
+and the line under the field says what the other reading gives: `250 MB` is 250,000,000 bytes, or 262,144,000 bytes as
+binary. A lower-case `k`, as in `kB`, is always 1,000, and units with `i` are always binary.
+
+### Why does a 1 TB drive show as 931 GB? {#faq.drive}
+
+1 TB read as decimal is 1,000,000,000,000 bytes, which is 931.322574615478515625 GiB. A program that counts in powers
+of 1,024 and writes the result as GB shows that as 931 GB. Type `1 TB` to see it in every unit.
+
+### How do I convert Mbps to MB/s? {#faq.mbps}
+
+Divide by 8: a byte is 8 bits. `100 Mbps` is 12.5 MB/s, or 11.920928955078125 MiB/s. A bit rate does not follow
+{{ui:options.reading}}: link speeds are SI, so `100 Mbps` is always 100,000,000 bits per second, while `MB/s` follows
+the reading as sizes do. In a unit, a lower-case `b` is a bit and an upper-case `B` a byte: `20mb` is read as
+megabits, and a note says so and how to write megabytes. Rates are per second: `Mbps`, `Mbit/s`, `MB/s`, `MiB/s`;
+`5 MB/h` is refused and the tool asks for `MB/s`.
+
+### How long will a transfer take? {#faq.transfer}
+
+{{ui:tasks.transfer}} takes two of a size, a rate and a time and works out the third: `4.7 GB` at `100 Mbps` takes 6
+minutes 16 seconds. A time can be written as {{ui:placeholders.time}}. {{ui:fields.overhead}} takes away a share of the
+rate for protocol overhead: with 12.5 % the effective rate is 87.5 Mbps, and the same transfer takes about 7 minutes
+9.714 seconds.
+
+### How does it read commas and points in a number? {#faq.numbers}
+
+A number such as `1,500` or `1.500`, with one mark and exactly three digits after it, can mean either thing, so the
+tool says how it read it: `1,500 MB` as 1500 (a comma between thousands) and `1.500 MB` as 1.5 (a decimal point), each with a note on how to
+write the other. Otherwise a single mark is the decimal mark: `1,5 GB` is 1.5 GB. With both, the last one is the
+decimal mark: `1,234.5` and `1.234,5` are the same. Spaces and `_` can group digits, and `1e9 B` is an exponent. A
+number alone is bytes: {{ui:notes.noUnit}}
+
+### What do the error messages mean? {#faq.messages}
+
+Most name the column where the problem is.
+
+- `512m`, `4K` or `256Mi`: a prefix without `B` or `bit` is not a unit. The tool offers the three readings, such as
+  `4 kB`, `4 KiB` or `4 kbit`, and points to {{ui:tasks.suffixes}}.
+- An unknown unit, such as `XB`, is refused with a list of the units the tool knows.
+- {{ui:errors.negative}} {{ui:errors.sign}}
+- {{ui:errors.noNumber}} {{ui:errors.leadingMark}}
+- {{ui:errors.zeroRate}}
+- A value longer than {{facts.limits.MAX_TEXT}} characters is refused.
+
+### What do K, M and G mean in dd, Kubernetes or the JVM? {#faq.suffixes}
+
+It depends on the program. {{ui:tasks.suffixes}} lists how nine programs read size suffixes, each from its own
+documentation. The JVM: {{ui:suffixes.rows.jvm.means}}. Redis: {{ui:suffixes.rows.redis.means}}. Kubernetes memory:
+{{ui:suffixes.rows.kubernetes.means}}.
+
+### Are the numbers exact? {#faq.exact}
+
+Yes. The tool works with whole numbers and fractions, not with floating point, so `1.5 GiB` is exactly 1,610,612,736
+bytes, and a small value is written with every digit, never with an exponent. A fraction that never ends is rounded and
+marked with `≈`; a transfer time gives the exact fraction too, such as 3008/7 seconds. {{ui:options.digits}} rounds long
+numbers to fewer significant digits; the whole part is never shortened.
+
+### Is anything I type sent anywhere? {#faq.sent}
+
+No. The tool works out everything in the browser tab, and its code makes no network request, so it works offline too.
+With Pro, the history keeps in this browser the values you converted and the fields of a transfer, with how KB, MB, GB
+were read, in clear: a master password does not encrypt them.
+
 ## Related tools {#related}
 
 {{facts.related}}

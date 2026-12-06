@@ -8,7 +8,7 @@
       "convert": "Convertido"
     },
     "records": "O texto que você digitou ou colou e a forma que você copiou.",
-    "never": "Os resultados convertidos (eles são calculados de novo a partir do texto) e um texto acima de 512 KB (a ferramenta o recusa)."
+    "never": "Os resultados convertidos (eles são calculados de novo a partir do texto) e um texto acima de 524.288 caracteres (a ferramenta o recusa)."
   },
   "panes": {
     "text": "Texto"
@@ -18,7 +18,7 @@
   },
   "messages": {
     "hint": "Cada linha é convertida separadamente. As palavras são separadas em espaços, pontuação, _ - . / e nas mudanças de maiúsculas e minúsculas.",
-    "tooLarge": "O texto é maior que 512 KB. O conversor de caixa trabalha com até 512 KB.",
+    "tooLarge": "O texto tem mais de {max} caracteres. O conversor de caixa trabalha com até {max} caracteres.",
     "cases": "Formas",
     "copy": "Copiar {name}",
     "copied": "{name} copiado"

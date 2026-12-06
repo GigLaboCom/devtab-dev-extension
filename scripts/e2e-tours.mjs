@@ -10,8 +10,8 @@
 // the machine's). The run waits for the page by turns, limited only against a hang (AGENTS.md "Tests: Behaviour, Never
 // the Machine's Speed"); nothing it checks depends on how fast the machine is.
 //
-// What fails: a target not found or found twice, an expectation not reached, an error on the page — the step and what
-// was found are named. What does not fail: a snapshot that differs from the lock while the tour passes — the page
+// What fails: a target or a focus not found or found twice, an expectation not reached, an error on the page — the step
+// and what was found are named. What does not fail: a snapshot that differs from the lock while the tour passes — the page
 // changed, someone looks (the snapshot of this run is written to .state/tours/<id>/<shot>.yml next to the accepted one
 // in docs/snapshots/); --accept takes the run's snapshots and writes the lock.
 //
@@ -334,6 +334,11 @@ export const runTour = async ({ chromium, dist, root = ROOT, id, tours, tour, wo
       for (const expectation of step.expect ?? []) {
         const reached = await until(page, () => holds(page, expectation, words));
         if (!reached.ok) return `expected ${JSON.stringify(expectation)}: ${reached.got}`;
+      }
+      // The focus, as the film asks for it: exactly one part, visible (a name two parts share in a language fails here).
+      if (step.focus) {
+        const found = await until(page, () => single(locate(page, step.focus, words)));
+        if (!found.ok) return `focus ${describe(step.focus)}: ${found.got}`;
       }
       if (step.shot) {
         const snapshot = await stableSnapshot(page, env.volatile ?? [], words);

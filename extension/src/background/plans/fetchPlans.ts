@@ -1,6 +1,6 @@
 /**
  * `GET /v1/plans` as the service worker sends it (pro-plans-and-payment §4.3): no body, no query, no cookie, one
- * `Accept` header — a simple CORS request — on the licence server's origin. The body is read up to 32 KB; a 304 is
+ * `Accept` header — a simple CORS request — on the licence server's origin. The body is read up to 32 KiB; a 304 is
  * an error of the path (the worker never sends If-None-Match). Never rejects; the catalog itself is checked by the
  * worker (`parseCatalog`, ./worker.ts).
  */

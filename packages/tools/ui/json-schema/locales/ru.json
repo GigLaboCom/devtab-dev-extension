@@ -22,7 +22,12 @@
     "enums": "Enum",
     "formats": "Форматы",
     "noAdditional": "Без дополнительных свойств",
-    "allowLong": "Разрешить 10 секунд",
+    "allowLong": {
+      "one": "Разрешить {count} секунду",
+      "few": "Разрешить {count} секунды",
+      "many": "Разрешить {count} секунд",
+      "other": "Разрешить {count} секунды"
+    },
     "validateWithIt": "Проверить по ней",
     "addReferenced": "Добавить схему по ссылке"
   },
@@ -92,9 +97,9 @@
     },
     "crashed": "Не удалось выполнить проверку: {message}.",
     "crashedPlain": "Не удалось выполнить проверку.",
-    "documentTooLong": "Документ длиннее {size} МБ. JSON Schema работает с документами до {size} МБ.",
-    "samplesTooLong": "Образцы длиннее {size} МБ. JSON Schema работает с образцами до {size} МБ.",
-    "schemaTooLong": "Схема длиннее {size} МБ. JSON Schema работает со схемами до {size} МБ.",
+    "documentTooLong": "Документ длиннее {max} знаков. JSON Schema работает с документами до {max} знаков.",
+    "samplesTooLong": "Образцы длиннее {max} знаков. JSON Schema работает с образцами до {max} знаков.",
+    "schemaTooLong": "Схема длиннее {max} знаков. JSON Schema работает со схемами до {max} знаков.",
     "staleSchema": "В схеме есть ошибка. Показан результат для последней корректной схемы.",
     "staleDocument": "В документе есть ошибка. Показан результат для последнего корректного документа.",
     "problems": {

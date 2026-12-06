@@ -11,7 +11,7 @@
       "summarize": "Résumé"
     },
     "records": "Le bloc que vous avez expliqué ou divisé (avec la manière de le diviser), et les listes d’adresses et de blocs que vous avez associées ou résumées, avec le résultat.",
-    "never": "Une liste de plus de 8 Mo ou de 500 000 entrées (l’outil ne l’accepte pas) et le texte copié lui-même. Conservé en clair : un mot de passe principal ne le chiffre pas."
+    "never": "Une liste de plus de 8 388 608 caractères ou de 500 000 entrées (l’outil ne l’accepte pas) et le texte copié lui-même. Conservé en clair : un mot de passe principal ne le chiffre pas."
   },
   "tasks": {
     "label": "Tâche",
@@ -117,8 +117,8 @@
     }
   },
   "lists": {
-    "tooLong": "La liste dépasse 8 Mo.",
-    "tooMany": "La liste compte plus de 500 000 entrées.",
+    "tooLong": "La liste dépasse {max} caractères.",
+    "tooMany": "La liste compte plus de {max} entrées.",
     "error": "Ligne {line} : {message}",
     "errorMore": {
       "one": "Ligne {line} : {message} (et {count} autre ligne qui n’a pas pu être lue)",

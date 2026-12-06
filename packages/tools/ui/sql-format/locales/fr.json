@@ -9,7 +9,7 @@
       "credentials": "Avec identifiants"
     },
     "records": "Le SQL que vous avez saisi, collé ou ouvert, le dialecte et les options, ainsi que le résultat formaté. Une requête contenant un mot de passe ou une clé secrète (IDENTIFIED BY, PASSWORD …) n’est conservée que chiffrée, avec un mot de passe principal.",
-    "never": "Une entrée de plus de 2 Mo (l’outil la refuse). Une requête contenant un mot de passe ou une clé secrète quand aucun mot de passe principal n’est défini ou que l’historique est verrouillé. Les autres données des requêtes sont conservées telles que saisies."
+    "never": "Une entrée de plus de 2 097 152 caractères (l’outil la refuse). Une requête contenant un mot de passe ou une clé secrète quand aucun mot de passe principal n’est défini ou que l’historique est verrouillé. Les autres données des requêtes sont conservées telles que saisies."
   },
   "options": {
     "dialect": "Dialecte",
@@ -57,11 +57,11 @@
       "many": "{count} octets",
       "other": "{count} octets"
     },
-    "kilobytes": "{value} Ko",
-    "megabytes": "{value} Mo"
+    "kilobytes": "{value} Kio",
+    "megabytes": "{value} Mio"
   },
   "messages": {
-    "tooLarge": "L’entrée dépasse 2 Mo. Cet outil formate jusqu’à 2 Mo.",
+    "tooLarge": "L’entrée dépasse {max} caractères. Cet outil formate jusqu’à {max} caractères.",
     "large": "Entrée volumineuse : appuyez sur « Exécuter » (Ctrl+Enter) pour la formater.",
     "timedOut": {
       "one": "Le formatage a pris plus de {count} seconde et a été arrêté.",

@@ -704,7 +704,7 @@ describe('the history of an opened file', () => {
     await act(async () => {
       fireEvent.click(within(rows(panel)[0]!).getByRole('button', { name: 'Open in Compare code' }));
     });
-    await settle(() => within(panel).getByText('The text is larger than the companion takes (5.0 MB).'));
+    await settle(() => within(panel).getByText('The text is larger than the companion takes (5.0 MiB).'));
     // A copy the companion no longer has, of a file it still has.
     made.fake.companion.failNext('openFile.historyContent', 'not-found');
     await act(async () => {

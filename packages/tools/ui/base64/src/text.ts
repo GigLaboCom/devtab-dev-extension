@@ -17,6 +17,7 @@ const area = defineArea('tool-base64', en, code => import(`../locales/${code}.js
 
 export const WORDS = wordsOf(area, {
   messages: {
+    tooLarge: (m: Message, max: number) => m({ max }),
     at: (m: Message, line: number, column: number, message: string) =>
       m({ line: String(line), column: String(column), message }),
   },

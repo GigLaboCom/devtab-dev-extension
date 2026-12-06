@@ -24,5 +24,4 @@ params:
       label: ui:options.allowComments
       shot: comment-allowed
   limits: [MAX_INPUT, LIVE_INPUT, MAX_DEPTH]
-  related: [json-query, json-schema, yaml-json, json-csv, json-to-code]
 ---

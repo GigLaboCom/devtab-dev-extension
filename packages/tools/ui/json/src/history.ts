@@ -16,7 +16,7 @@ export const jsonHistory: HistoryDeclaration = {
   records:
     'The JSON you typed, pasted or opened with its options (mode, indent, key order, comments), and each result you copied, saved or ran, with the result.',
   never:
-    'A text over 32 MiB (the tool does not take it). JSON is kept in clear as written — a master password does not encrypt it.',
+    'A text over 33,554,432 characters (the tool does not take it). JSON is kept in clear as written — a master password does not encrypt it.',
 };
 
 /** The options of an entry, schema 2. */

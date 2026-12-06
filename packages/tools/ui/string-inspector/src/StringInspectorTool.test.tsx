@@ -297,7 +297,9 @@ describe('the String Inspector, rendered with no host', () => {
     expect(value('graphemes')).toBe('65,537');
     type('z'.repeat(MAX_INPUT + 1));
     const message = document.querySelector('[data-part="input-message"]')!;
-    expect(message.textContent).toBe('Text is larger than 1 MB. String Inspector works with up to 1 MB.');
+    expect(message.textContent).toBe(
+      'Text is longer than 1,048,576 characters. String Inspector works with up to 1,048,576 characters.',
+    );
     expect(message.getAttribute('role')).toBe('status');
     expect(document.querySelector('[data-summary]')).toBeNull();
   }, 30_000);

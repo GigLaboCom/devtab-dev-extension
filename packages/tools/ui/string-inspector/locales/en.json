@@ -8,12 +8,12 @@
       "inspect": "Inspected"
     },
     "records": "The text you typed or pasted, and whether you copied the summary or the table.",
-    "never": "The counts, warnings and table (they are worked out again from the text) and a text over 1 MB (the tool refuses it)."
+    "never": "The counts, warnings and table (they are worked out again from the text) and a text over 1,048,576 characters (the tool refuses it)."
   },
   "panes": {
     "text": "Text",
     "placeholder": "Paste a string to inspect",
-    "tooLarge": "Text is larger than 1 MB. String Inspector works with up to 1 MB.",
+    "tooLarge": "Text is longer than {max} characters. String Inspector works with up to {max} characters.",
     "counting": "Counting…",
     "summary": "Summary",
     "copySummary": "Copy summary",

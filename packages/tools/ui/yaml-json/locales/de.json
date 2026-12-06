@@ -9,7 +9,7 @@
       "to-yaml": "JSON → YAML"
     },
     "records": "Das YAML oder JSON, das Sie eingegeben, eingefügt oder geöffnet haben, die Richtung, die YAML-Version und die Einrückung sowie das Ergebnis.",
-    "never": "Eine Eingabe über 8 MB (das Tool lehnt sie ab). YAML und JSON werden unverschlüsselt so gespeichert, wie sie geschrieben sind, samt darin enthaltener Geheimnisse — ein Master-Passwort verschlüsselt sie nicht."
+    "never": "Eine Eingabe über 8.388.608 Zeichen (das Tool lehnt sie ab). YAML und JSON werden unverschlüsselt so gespeichert, wie sie geschrieben sind, samt darin enthaltener Geheimnisse — ein Master-Passwort verschlüsselt sie nicht."
   },
   "options": {
     "direction": "Richtung",
@@ -29,7 +29,9 @@
     "save": "Speichern"
   },
   "messages": {
-    "tooLarge": "Die Eingabe ist größer als 8 MB. Dieses Tool wandelt bis zu 8 MB um.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen. Dieses Tool wandelt bis zu {max} Zeichen um.",
+    "fileTooLarge": "Die Datei ist größer als {max} Byte. Dieses Tool öffnet Dateien bis zu {max} Byte.",
+    "notUtf8": "Die Datei ist kein gültiger UTF-8-Text.",
     "large": "Große Eingabe: Drücken Sie „Ausführen“ (Ctrl+Enter), um sie umzuwandeln.",
     "converting": "Umwandlung läuft …",
     "stopped": "Die Umwandlung wurde angehalten: {reason}",
@@ -46,8 +48,8 @@
       "one": "{count} Byte",
       "other": "{count} Bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "notes": {
     "lostInJson": "JSON kennt keine Kommentare, Anker, Tags oder YAML-Stile: Sie werden nicht übernommen.",
@@ -72,7 +74,7 @@
     "tooDeepParser": "Verschachtelung zu tief für den YAML-Parser: Hier ist ihm der Stack ausgegangen",
     "tooDeepPrinter": "Verschachtelung zu tief für die YAML-Ausgabe: Hier ist der Stack ausgegangen",
     "tooDeepConvert": "Verschachtelung zu tief zum Umwandeln: Der Stack ist ausgegangen",
-    "resultTooLarge": "das JSON wäre länger als 64 Mi Zeichen: abgelehnt",
+    "resultTooLarge": "das JSON wäre länger als {max} Zeichen: abgelehnt",
     "mergeNeedsMaps": "ein Merge-Schlüssel (<<) braucht eine Map oder eine Liste von Maps",
     "complexKey": "ein Schlüssel, der selbst eine Map oder eine Sequenz ist, hat in JSON keine Entsprechung",
     "unknownAlias": "unbekannter Alias *{name}",

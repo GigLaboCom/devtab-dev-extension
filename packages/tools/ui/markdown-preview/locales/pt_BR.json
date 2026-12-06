@@ -8,7 +8,7 @@
       "preview": "Prévia exibida"
     },
     "records": "O Markdown que você digitou ou colou, e o momento em que você copiou o HTML dele.",
-    "never": "O HTML da prévia (ele é desenhado de novo a partir do Markdown) nem um texto acima de 1 MB (a ferramenta o recusa). O que é guardado fica sem criptografia: a senha mestra não o criptografa."
+    "never": "O HTML da prévia (ele é desenhado de novo a partir do Markdown) nem um texto acima de 1.048.576 caracteres (a ferramenta o recusa). O que é guardado fica sem criptografia: a senha mestra não o criptografa."
   },
   "panes": {
     "preview": "Prévia",
@@ -17,7 +17,7 @@
     "empty": "A prévia aparece aqui."
   },
   "errors": {
-    "tooLarge": "O texto é maior que 1 MB. A prévia de Markdown aceita até 1 MB."
+    "tooLarge": "O texto é mais longo que {max} caracteres. A prévia de Markdown aceita até {max} caracteres."
   },
   "restore": {
     "locked": "Esta entrada está criptografada: desbloqueie o histórico para abri-la.",

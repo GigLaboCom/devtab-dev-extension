@@ -1092,7 +1092,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     `${T}: §6 a paste over 14 Mi characters is stopped before the field, with its message`,
     overLimit.prevented &&
       overLimit.unchanged &&
-      (await errorLine()) === 'Input is larger than 14 MB of Base64 (about 10 MiB of image).',
+      (await errorLine()) === 'Input is longer than 14,680,064 characters of Base64 (about 10 MiB of image).',
     JSON.stringify(overLimit),
   );
   await button('Clear').click();

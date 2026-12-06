@@ -8,12 +8,12 @@
       "inspect": "Inspeccionado"
     },
     "records": "El texto que escribiste o pegaste, y si copiaste el resumen o la tabla.",
-    "never": "Los recuentos, las advertencias y la tabla (se calculan de nuevo a partir del texto) y un texto de más de 1 MB (la herramienta lo rechaza)."
+    "never": "Los recuentos, las advertencias y la tabla (se calculan de nuevo a partir del texto) y un texto de más de 1.048.576 caracteres (la herramienta lo rechaza)."
   },
   "panes": {
     "text": "Texto",
     "placeholder": "Pega una cadena para inspeccionarla",
-    "tooLarge": "El texto supera 1 MB. El inspector de cadenas trabaja con hasta 1 MB.",
+    "tooLarge": "El texto supera los {max} caracteres. El inspector de cadenas trabaja con hasta {max} caracteres.",
     "counting": "Contando…",
     "summary": "Resumen",
     "copySummary": "Copiar resumen",

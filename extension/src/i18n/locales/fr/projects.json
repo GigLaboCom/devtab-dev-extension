@@ -513,8 +513,8 @@
   "failed": "Échec : {message}",
   "size": {
     "bytes": "{size} o",
-    "kb": "{size} Ko",
-    "mb": "{size} Mo"
+    "kb": "{size} Kio",
+    "mb": "{size} Mio"
   },
   "durationMinutes": {
     "one": "{count} minute",
@@ -596,7 +596,7 @@
     "paused": "L’app compagnon a mis l’écriture en pause. Pour la reprendre, exécutez :",
     "binary": "Ceci est un fichier binaire : la page ne le modifie pas.",
     "tooLarge": "Le texte dépasse ce que l’app compagnon accepte ({limit}).",
-    "textLimitDefault": "5 Mo",
+    "textLimitDefault": "5 Mio",
     "tooManyFiles": "Le dossier contient {size} fichiers ; l’app compagnon en déplace au plus {limit} à la fois.",
     "exists": "Un élément portant ce nom existe déjà.",
     "staleHead": "Le dépôt a avancé depuis l’affichage des modifications. La liste est mise à jour ; cochez-les de nouveau.",

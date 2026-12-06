@@ -31,6 +31,7 @@ import {
   generateBatch,
   kindLabel,
   MAX,
+  MAX_COUNT,
   MAX_NAME,
   NAMESPACES,
   nameBased,
@@ -413,7 +414,7 @@ const UuidBody = ({ input: initial, host, restore }: ToolProps): ReactElement =>
           </ToolOptions>
           {random && count === null && (
             <ToolMessage id="uuid-count-error" tone="error" role="status">
-              {TEXT.errors.count}
+              {TEXT.errors.count(MAX_COUNT)}
             </ToolMessage>
           )}
 

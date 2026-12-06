@@ -17,7 +17,7 @@ import en from '../locales/en.json';
 import { formatNumber } from '@workspace/i18n/format';
 import { defineArea } from '@workspace/i18n/text';
 import { wordsOf } from '@workspace/i18n/words';
-import { LANGUAGE_LABELS, MAX_INPUT, TIME_LIMIT_MS } from '@workspace/tool-logic-code-format';
+import { LANGUAGE_LABELS, MAX_INPUT, MAX_RESULT, TIME_LIMIT_MS } from '@workspace/tool-logic-code-format';
 import type { LocaleCode } from '@workspace/i18n/languages';
 import type { Message } from '@workspace/i18n/text';
 import type { CodeLanguage, FormatError } from '@workspace/tool-logic-code-format';
@@ -30,7 +30,8 @@ export const WORDS = wordsOf(area, {
     autoOf: (m: Message, language: string) => m({ language }),
   },
   status: {
-    tooLarge: (m: Message, size: string, language: string) => m({ size, language }),
+    tooLarge: (m: Message, max: number, language: string) => m({ max, language }),
+    resultTooLarge: (m: Message, max: number) => m({ max }),
     loading: (m: Message, language: string) => m({ language }),
     timedOut: (m: Message, seconds: number) => m({ seconds: String(seconds) }),
     stopped: (m: Message, reason: string) => m({ reason }),
@@ -63,13 +64,7 @@ export type Say =
 
 const MI = 1024 * 1024;
 
-/** The limit of a language as people read it: «256 KB», «2 MB» (the decimal mark is the language's). */
-const limitWords = (TEXT: CodeFormatText, code: LocaleCode, chars: number): string =>
-  chars >= MI
-    ? TEXT.size.mb(formatNumber(chars / MI, undefined, code))
-    : TEXT.size.kb(formatNumber(chars / 1024, undefined, code));
-
-/** A size in bytes as people read it: «512 bytes», «1.5 KB», «12.3 MB». */
+/** A size in bytes as people read it: «512 bytes», «1.5 KiB», «12.3 MiB». */
 export const sizeWords = (TEXT: CodeFormatText, code: LocaleCode, bytes: number): string => {
   const one = (value: number) => formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, code);
   return bytes < 1024
@@ -79,11 +74,9 @@ export const sizeWords = (TEXT: CodeFormatText, code: LocaleCode, bytes: number)
       : TEXT.size.mb(one(bytes / MI));
 };
 
-/** Input over the language's limit (§6): the limit, then the language. */
-export const tooLargeWords = (TEXT: CodeFormatText, code: LocaleCode, language: CodeLanguage): string => {
-  const size = limitWords(TEXT, code, MAX_INPUT[language]);
-  return TEXT.status.tooLarge(size, LANGUAGE_LABELS[language]);
-};
+/** Input over the language's limit (§6): the limit in characters, as the tool counts it, then the language. */
+export const tooLargeWords = (TEXT: CodeFormatText, language: CodeLanguage): string =>
+  TEXT.status.tooLarge(MAX_INPUT[language], LANGUAGE_LABELS[language]);
 
 /** The time the formatting is given before it is stopped, in seconds. */
 export const timedOutWords = (TEXT: CodeFormatText): string => TEXT.status.timedOut(TIME_LIMIT_MS / 1000);
@@ -91,15 +84,15 @@ export const timedOutWords = (TEXT: CodeFormatText): string => TEXT.status.timed
 /** What the page says of a failure of the logic's own; a parser's error keeps its own words. */
 export const errorWords = (TEXT: CodeFormatText, error: FormatError): string => {
   if ('reason' in error && error.reason === 'too-deep') return TEXT.status.tooDeep;
-  if ('reason' in error && error.reason === 'result-too-large') return TEXT.status.resultTooLarge;
+  if ('reason' in error && error.reason === 'result-too-large') return TEXT.status.resultTooLarge(MAX_RESULT);
   return error.message;
 };
 
 /** What the page says after a step, in the host's language. */
-export const sayWords = (TEXT: CodeFormatText, code: LocaleCode, say: Say): string => {
+export const sayWords = (TEXT: CodeFormatText, say: Say): string => {
   switch (say.kind) {
     case 'too-large':
-      return tooLargeWords(TEXT, code, say.language);
+      return tooLargeWords(TEXT, say.language);
     case 'not-utf8':
       return TEXT.status.notUtf8;
     case 'opened':

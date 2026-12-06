@@ -23,5 +23,4 @@ params:
       label: ui:options.plusAsSpace
       shot: plus-as-space
   limits: [MAX_INPUT, LIVE_INPUT, MAX_PARSE_INPUT, MAX_PARAM_ROWS]
-  related: [base64, html-entities, backslash-escape, curl-to-code, json]
 ---

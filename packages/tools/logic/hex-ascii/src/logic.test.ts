@@ -275,8 +275,12 @@ describe('§2 scenarios and §6 texts, word for word', () => {
     expect(invalidNote('utf-16le', 3)).toBe(
       'Not valid UTF-16 from byte 3 (an unpaired surrogate or an odd last byte): shown as U+FFFD.',
     );
-    expect(TEXT_TOO_LARGE).toBe('Text is larger than 1 MB. Text to hex works with up to 1 MB.');
-    expect(HEX_TOO_LARGE).toBe('Input is larger than 5 MB. Hex to text works with up to 5 MB.');
+    expect(TEXT_TOO_LARGE).toBe(
+      'Text is longer than 1,048,576 characters. Text to hex works with up to 1,048,576 characters.',
+    );
+    expect(HEX_TOO_LARGE).toBe(
+      'Input is longer than 5,242,880 characters. Hex to text works with up to 5,242,880 characters.',
+    );
   });
   it('§6: C1 control characters stay invisible, and the note says so (§15)', () => {
     const r = decode('80 9f', 'iso-8859-1');

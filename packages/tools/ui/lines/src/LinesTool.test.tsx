@@ -652,6 +652,8 @@ describe('the Lines tool in its host’s language (D55: ToolHost.locale)', () =>
     fireEvent.click(screen.getByRole('checkbox', { name: 'Дубликаты' }));
     expect(counter('Дубликаты')).toBe('удалено: 1');
     fireEvent.change(input, { target: { value: 'x'.repeat(8_388_609) } });
-    expect(errorLine()).toBe('Текст длиннее 8 388 608 знаков. Этот инструмент работает с текстом до 8 388 608 знаков.');
+    expect(errorLine()).toBe(
+      'Текст длиннее 8\u00a0388\u00a0608 знаков. Этот инструмент работает с текстом до 8\u00a0388\u00a0608 знаков.',
+    );
   });
 });

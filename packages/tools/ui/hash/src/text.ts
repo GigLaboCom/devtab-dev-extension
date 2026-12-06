@@ -93,7 +93,7 @@ export const sizeWords = (TEXT: HashText, code: LocaleCode, bytes: number): stri
   const { value, unit } = sizeParts(bytes);
   return unit === 'byte'
     ? TEXT.size.bytes(value)
-    : unit === 'KB'
+    : unit === 'KiB'
       ? TEXT.size.kb(number(value, 1, code))
       : TEXT.size.mb(number(value, 1, code));
 };
@@ -118,6 +118,6 @@ export const textLabel = (TEXT: HashText, format: 'text' | 'hex' | 'base64', len
     .filter(Boolean)
     .join(' · ');
 
-/** The label of a history entry for a file: "HMAC · File · name · 1.5 MB". */
+/** The label of a history entry for a file: "HMAC · File · name · 1.5 MiB". */
 export const fileLabel = (TEXT: HashText, name: string, size: string, hmac: boolean): string =>
   [hmac ? 'HMAC' : '', TEXT.options.modeFile, name, size].filter(Boolean).join(' · ');

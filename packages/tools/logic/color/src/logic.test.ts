@@ -164,7 +164,7 @@ describe('§10: conversions', () => {
     });
   });
 
-  it('oklch(70% 0.4 150): outside both, mapped by CSS Color 4 §13.2, clipped as browsers do', () => {
+  it('oklch(70% 0.4 150): outside both, mapped by CSS Color 4 §14.2, clipped as browsers do', () => {
     expect(formats('oklch(70% 0.4 150)')).toMatchObject({
       inSrgb: false,
       inP3: false,

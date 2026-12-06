@@ -327,7 +327,9 @@ describe('the JSON and CSV tool, rendered with no host', () => {
     fireEvent.keyDown(input(), { key: 'Enter', metaKey: true });
     await waitFor(() => expect(status()).toBe('Line 12002, column 1: unclosed quote: the field never ends'), WAIT);
     type(`a${' '.repeat(MAX_INPUT)}`);
-    expect(status()).toBe('Input is larger than 32 MB. This tool converts up to 32 MB.');
+    expect(status()).toBe(
+      'Input is longer than 33,554,432 characters. This tool converts up to 33,554,432 characters.',
+    );
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
   });
 
@@ -338,13 +340,13 @@ describe('the JSON and CSV tool, rendered with no host', () => {
     const lines = `n\n${'1\n'.repeat(200_000)}`;
     open(new File([lines], 'export.csv', { type: 'text/csv' }));
     await waitFor(() => expect(document.querySelector('[data-part="file"]')).not.toBeNull(), WAIT);
-    expect(document.querySelector('[data-part="file"] p')!.textContent).toBe('export.csv — 0.4 MB');
+    expect(document.querySelector('[data-part="file"] p')!.textContent).toBe('export.csv — 0.4 MiB');
     expect(screen.getByRole('radio', { name: 'CSV → JSON' }).getAttribute('aria-checked')).toBe('true');
     expect(document.getElementById('json-csv-input')).toBeNull();
     expect(status()).toBe('Large input: press Run (Ctrl+Enter) to convert it.');
     fireEvent.click(button('Run'));
     await waitFor(() => expect(status()).toBe('Valid CSV: 200,000 rows × 1 column'), WAIT);
-    expect(summary()).toBe('Result: 3.8 MB, 600,002 lines. Too large to show here.');
+    expect(summary()).toBe('Result: 3.8 MiB, 600,002 lines. Too large to show here.');
     expect(output()).toBeNull();
     fireEvent.click(button('Copy'));
     await act(async () => undefined);
@@ -379,7 +381,11 @@ describe('the JSON and CSV tool, rendered with no host', () => {
     const huge = new File(['a'], 'huge.csv');
     Object.defineProperty(huge, 'size', { value: MAX_INPUT + 1 });
     open(huge);
-    await waitFor(() => expect(status()).toBe('Input is larger than 32 MB. This tool converts up to 32 MB.'));
+    await waitFor(() =>
+      expect(status()).toBe(
+        'The file is larger than 33,554,432 bytes. This tool opens files of up to 33,554,432 bytes.',
+      ),
+    );
   });
 });
 

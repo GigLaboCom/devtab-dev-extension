@@ -11,7 +11,7 @@
       "summarize": "Zusammengefasst"
     },
     "records": "Der Block, den Sie erklärt oder aufgeteilt haben (mit der Art der Aufteilung), und die Listen aus Adressen und Blöcken, die Sie zugeordnet oder zusammengefasst haben, mit dem Ergebnis.",
-    "never": "Eine Liste über 8 MB oder 500.000 Einträgen (das Tool nimmt sie nicht an) und der kopierte Text selbst. Wird unverschlüsselt gespeichert — ein Master-Passwort verschlüsselt ihn nicht."
+    "never": "Eine Liste über 8.388.608 Zeichen oder 500.000 Einträgen (das Tool nimmt sie nicht an) und der kopierte Text selbst. Wird unverschlüsselt gespeichert — ein Master-Passwort verschlüsselt ihn nicht."
   },
   "tasks": {
     "label": "Aufgabe",
@@ -108,8 +108,8 @@
     }
   },
   "lists": {
-    "tooLong": "Die Liste ist länger als 8 MB.",
-    "tooMany": "Die Liste hat mehr als 500.000 Einträge.",
+    "tooLong": "Die Liste ist länger als {max} Zeichen.",
+    "tooMany": "Die Liste hat mehr als {max} Einträge.",
     "error": "Zeile {line}: {message}",
     "errorMore": {
       "one": "Zeile {line}: {message} (und {count} weitere Zeile, die nicht gelesen werden konnte)",

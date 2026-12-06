@@ -66,7 +66,7 @@
   },
   "messages": {
     "fileTooLarge": "Das Bild hat {bytes} Bytes ({size}). Dieses Tool verarbeitet Bilder bis zu 10 MiB.",
-    "inputTooLarge": "Die Eingabe ist größer als 14 MB Base64 (etwa 10 MiB Bild).",
+    "inputTooLarge": "Die Eingabe ist länger als {max} Zeichen Base64 (etwa 10 MiB Bild).",
     "shown": "Angezeigt werden die ersten {shown} von {total} Zeichen. „Kopieren“ kopiert alles.",
     "onlyFirst": "Nur die erste Datei wird verwendet.",
     "unreadable": "Diese Datei konnte nicht gelesen werden.",

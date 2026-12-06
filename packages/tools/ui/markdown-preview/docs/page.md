@@ -7,5 +7,4 @@ params:
     poster: rendered
   settings: {}
   limits: [LIVE_INPUT, MAX_INPUT]
-  related: [html-preview, html-entities, text-diff, code-format, html-to-jsx]
 ---

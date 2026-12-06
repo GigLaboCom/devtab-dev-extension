@@ -8,7 +8,7 @@
       "convert": "Umgewandelt"
     },
     "records": "Das HTML, das Sie eingegeben oder eingefügt haben, ob es in eine Komponente gepackt wurde, und das JSX.",
-    "never": "Eine leere Eingabe und eine Eingabe über 4 MB (das Tool lehnt sie ab). Was gespeichert wird, liegt im Klartext — ein Master-Passwort verschlüsselt es nicht."
+    "never": "Eine leere Eingabe und eine Eingabe über 4.194.304 Zeichen (das Tool lehnt sie ab). Was gespeichert wird, liegt im Klartext — ein Master-Passwort verschlüsselt es nicht."
   },
   "options": {
     "component": "In eine Komponente packen",
@@ -17,7 +17,7 @@
   },
   "status": {
     "large": "Große Eingabe: Klicken Sie auf „Umwandeln“ (Ctrl+Enter).",
-    "tooLarge": "Die Eingabe ist größer als 4 MB.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen.",
     "tooDeep": {
       "one": "Die Eingabe verschachtelt Elemente tiefer als {count} Ebene.",
       "other": "Die Eingabe verschachtelt Elemente tiefer als {count} Ebenen."

@@ -9,7 +9,7 @@
       "decode": "Decoded"
     },
     "records": "The text or Base64 you typed or pasted, the direction, alphabet, padding and line length, and the result.",
-    "never": "An input over 5 MB (the tool refuses it). Base64 and what it decodes to are kept in clear — a master password does not encrypt them."
+    "never": "An input over 5,242,880 characters (the tool refuses it). Base64 and what it decodes to are kept in clear — a master password does not encrypt them."
   },
   "options": {
     "direction": "Direction",
@@ -31,7 +31,7 @@
     "toDecode": "Base64 to decode"
   },
   "messages": {
-    "tooLarge": "Input is larger than 5 MB. This tool works with up to 5 MB.",
+    "tooLarge": "Input is longer than {max} characters. This tool works with up to {max} characters.",
     "notUtf8": {
       "one": "Not UTF-8 text: showing {count} byte as hex.",
       "other": "Not UTF-8 text: showing {count} bytes as hex."

@@ -8,7 +8,7 @@
       "preview": "Aperçu affiché"
     },
     "records": "Le Markdown que vous avez saisi ou collé, et le moment où vous avez copié son HTML.",
-    "never": "Le HTML de l’aperçu (il est redessiné à partir du Markdown) ni un texte de plus de 1 Mo (l’outil le refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
+    "never": "Le HTML de l’aperçu (il est redessiné à partir du Markdown) ni un texte de plus de 1 048 576 caractères (l’outil le refuse). Ce qui est conservé l’est en clair : un mot de passe principal ne le chiffre pas."
   },
   "panes": {
     "preview": "Aperçu",
@@ -17,7 +17,7 @@
     "empty": "L’aperçu apparaît ici."
   },
   "errors": {
-    "tooLarge": "Le texte dépasse 1 Mo. L’aperçu Markdown accepte jusqu’à 1 Mo."
+    "tooLarge": "Le texte dépasse {max} caractères. L’aperçu Markdown accepte jusqu’à {max} caractères."
   },
   "restore": {
     "locked": "Cette entrée est chiffrée : déverrouillez l’historique pour l’ouvrir.",

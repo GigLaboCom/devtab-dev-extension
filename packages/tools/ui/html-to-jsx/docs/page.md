@@ -10,5 +10,4 @@ params:
       label: ui:options.component
       shot: component
   limits: [MAX_INPUT, LIVE_INPUT, MAX_NESTING]
-  related: [svg-to-css, html-entities, html-preview, code-format, json-to-code]
 ---

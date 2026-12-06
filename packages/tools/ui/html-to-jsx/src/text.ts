@@ -23,6 +23,7 @@ const names = (m: Message, list: string) => m({ names: list });
 
 export const WORDS = wordsOf(area, {
   notes: { unknownEvents: names, unreadableHandlers: names, unwritable: names },
+  status: { tooLarge: (m: Message, max: number) => m({ max }) },
   restore: { opened: (m: Message, label: string) => m({ label }) },
 });
 

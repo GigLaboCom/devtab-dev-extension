@@ -9,7 +9,7 @@
       "decode": "Decoded"
     },
     "records": "The text you typed or pasted, the direction, what Encode escapes and how it writes numbers, and the result.",
-    "never": "An input over 5 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it."
+    "never": "An input over 5,242,880 characters (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it."
   },
   "options": {
     "direction": "Direction",
@@ -36,7 +36,7 @@
     "decode": "Text with &amp; and other references"
   },
   "errors": {
-    "tooLarge": "Input is larger than 5 MB. This tool works with up to 5 MB."
+    "tooLarge": "Input is longer than {max} characters. This tool works with up to {max} characters."
   },
   "notes": {
     "encodedAgain": "The input already contains HTML references. They are encoded again: &amp; becomes &amp;amp;.",

@@ -159,7 +159,7 @@ const HtmlPreviewBody = ({ input: initial, host, restore }: ToolProps): ReactEle
           />
           {/* Changes while typing: coloured as an error, read out politely (status), as the recipe says. */}
           <ToolMessage tone="error" role="status" data-part="error">
-            {tooLarge ? TEXT.errors.tooLarge : tooDeep ? TEXT.errors.tooDeep : ' '}
+            {tooLarge ? TEXT.errors.tooLarge(MAX_INPUT) : tooDeep ? TEXT.errors.tooDeep(MAX_DEPTH) : ' '}
           </ToolMessage>
         </ToolPane>
         <ToolPane

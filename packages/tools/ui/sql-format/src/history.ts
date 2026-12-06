@@ -20,5 +20,5 @@ export const sqlFormatHistory: HistoryDeclaration = {
   records:
     'The SQL you typed, pasted or opened, the dialect and options, and the formatted result. A query with a password or secret key in it (IDENTIFIED BY, PASSWORD …) is kept only encrypted, with a master password.',
   never:
-    'An input over 2 MB (the tool refuses it). A query with a password or secret key when no master password is set or the history is locked. Other data in queries is kept as typed.',
+    'An input over 2,097,152 characters (the tool refuses it). A query with a password or secret key when no master password is set or the history is locked. Other data in queries is kept as typed.',
 };

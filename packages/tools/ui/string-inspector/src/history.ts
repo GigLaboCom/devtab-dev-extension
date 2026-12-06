@@ -14,5 +14,5 @@ export const stringInspectorHistory: HistoryDeclaration = {
   schema: 1,
   records: 'The text you typed or pasted, and whether you copied the summary or the table.',
   never:
-    'The counts, warnings and table (they are worked out again from the text) and a text over 1 MB (the tool refuses it).',
+    'The counts, warnings and table (they are worked out again from the text) and a text over 1,048,576 characters (the tool refuses it).',
 };

@@ -66,7 +66,7 @@
   },
   "messages": {
     "fileTooLarge": "The image is {bytes} bytes ({size}). This tool works with images up to 10 MiB.",
-    "inputTooLarge": "Input is larger than 14 MB of Base64 (about 10 MiB of image).",
+    "inputTooLarge": "Input is longer than {max} characters of Base64 (about 10 MiB of image).",
     "shown": "Showing the first {shown} of {total} characters. Copy copies all.",
     "onlyFirst": "Only the first file is used.",
     "unreadable": "This file could not be read.",

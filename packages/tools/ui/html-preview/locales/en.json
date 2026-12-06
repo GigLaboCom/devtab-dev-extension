@@ -8,7 +8,7 @@
       "preview": "Previewed"
     },
     "records": "The HTML you typed or pasted, the width you chose, and when you copied the checked HTML.",
-    "never": "What the preview showed (it is drawn again from the HTML), or a text over 1 MB (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it."
+    "never": "What the preview showed (it is drawn again from the HTML), or a text over 1,048,576 characters (the tool refuses it). What is kept is kept in clear — a master password does not encrypt it."
   },
   "options": {
     "width": "Width",
@@ -24,8 +24,8 @@
   },
   "hint": "Scripts are not run. Images, fonts and external styles are not loaded. Links open in a new tab.",
   "errors": {
-    "tooLarge": "HTML is larger than 1 MB. HTML Preview works with up to 1 MB.",
-    "tooDeep": "HTML nests elements more than 512 levels deep. HTML Preview works with up to 512 levels."
+    "tooLarge": "HTML is longer than {max} characters. HTML Preview works with up to {max} characters.",
+    "tooDeep": "HTML nests elements more than {max} levels deep. HTML Preview works with up to {max} levels."
   },
   "removed": {
     "line": "Not shown: {list}.",

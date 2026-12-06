@@ -19,8 +19,8 @@
     "hint": "Cet outil lit des certificats. Il ne vérifie ni les signatures, ni la confiance, ni la révocation."
   },
   "messages": {
-    "textTooLarge": "Le texte dépasse 1 Mo ; les certificats sont bien plus petits.",
-    "fileTooLarge": "Ce fichier dépasse 1 Mo ; les certificats sont bien plus petits.",
+    "textTooLarge": "Le texte dépasse {max} caractères ; les certificats sont bien plus petits.",
+    "fileTooLarge": "Ce fichier dépasse {max} octets ; les certificats sont bien plus petits.",
     "atLine": "Ligne {line} : {message}"
   },
   "reasons": {
@@ -145,8 +145,8 @@
       "many": "{n} octets",
       "other": "{n} octets"
     },
-    "kilobytes": "{size} Ko",
-    "megabytes": "{size} Mo"
+    "kilobytes": "{size} Kio",
+    "megabytes": "{size} Mio"
   },
   "restore": {
     "newerSchema": "Cette entrée a été enregistrée par une version plus récente de l’outil.",

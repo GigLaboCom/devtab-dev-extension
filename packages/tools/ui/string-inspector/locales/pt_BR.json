@@ -8,12 +8,12 @@
       "inspect": "Inspecionado"
     },
     "records": "O texto que você digitou ou colou, e se você copiou o resumo ou a tabela.",
-    "never": "As contagens, os avisos e a tabela (eles são calculados de novo a partir do texto) e um texto com mais de 1 MB (a ferramenta o recusa)."
+    "never": "As contagens, os avisos e a tabela (eles são calculados de novo a partir do texto) e um texto com mais de 1.048.576 caracteres (a ferramenta o recusa)."
   },
   "panes": {
     "text": "Texto",
     "placeholder": "Cole uma string para inspecionar",
-    "tooLarge": "O texto tem mais de 1 MB. O Inspetor de strings trabalha com até 1 MB.",
+    "tooLarge": "O texto tem mais de {max} caracteres. O Inspetor de strings trabalha com até {max} caracteres.",
     "counting": "Contando…",
     "summary": "Resumo",
     "copySummary": "Copiar resumo",

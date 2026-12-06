@@ -9,7 +9,7 @@
       "unescape": "Échappement annulé"
     },
     "records": "Le texte que vous avez saisi ou collé, le sens, le dialecte, les guillemets et les options, ainsi que le résultat.",
-    "never": "Une entrée de plus de 5 Mo (l’outil la refuse). Le texte et le résultat sont conservés en clair : un mot de passe principal ne les chiffre pas."
+    "never": "Une entrée de plus de 5 242 880 caractères (l’outil la refuse). Le texte et le résultat sont conservés en clair : un mot de passe principal ne les chiffre pas."
   },
   "options": {
     "mode": "Mode",
@@ -35,7 +35,7 @@
     "unescape": "Texte avec \\n, \\\" et d’autres séquences d’échappement"
   },
   "messages": {
-    "tooLarge": "L’entrée dépasse 5 Mo. Cet outil traite jusqu’à 5 Mo.",
+    "tooLarge": "L’entrée dépasse {max} caractères. Cet outil traite jusqu’à {max} caractères.",
     "invalidUtf8": "Les octets issus des séquences \\x et octales ne sont pas de l’UTF-8 valide : affichés comme U+FFFD.",
     "unfinished": "Impossible de terminer : {message}",
     "errorAt": "Ligne {line}, colonne {column} : {message}",

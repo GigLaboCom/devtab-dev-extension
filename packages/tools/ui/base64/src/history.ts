@@ -20,7 +20,7 @@ export const base64History: HistoryDeclaration = {
   schema: 1,
   records: 'The text or Base64 you typed or pasted, the direction, alphabet, padding and line length, and the result.',
   never:
-    'An input over 5 MB (the tool refuses it). Base64 and what it decodes to are kept in clear — a master password does not encrypt them.',
+    'An input over 5,242,880 characters (the tool refuses it). Base64 and what it decodes to are kept in clear — a master password does not encrypt them.',
 };
 
 /** Payload of schema 1. `action` is set when the person took the result (committed), absent for an edit snapshot. */

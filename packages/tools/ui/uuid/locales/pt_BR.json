@@ -46,7 +46,7 @@
     "custom": "Próprio…"
   },
   "errors": {
-    "count": "Quantos deve ser um número inteiro de 1 a 1000.",
+    "count": "Quantos deve ser um número inteiro de 1 a {max}.",
     "namespace": "O namespace deve ser um UUID.",
     "ulidOverflow": "A parte aleatória do ULID estourou dentro de um mesmo milissegundo. Tente de novo.",
     "clockRange": "O relógio está fora do que o UUID v7 e o ULID conseguem guardar."

@@ -250,7 +250,9 @@ describe('the JSON tool, rendered with no host', () => {
     type(' '.repeat(MAX_INPUT + 1));
     expect(status()).toBe('');
     type(`[${' '.repeat(MAX_INPUT)}]`);
-    expect(status()).toBe('Input is larger than 32 MB. This tool works with up to 32 MB.');
+    expect(status()).toBe(
+      'Input is longer than 33,554,432 characters. This tool works with up to 33,554,432 characters.',
+    );
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
   });
 
@@ -261,12 +263,12 @@ describe('the JSON tool, rendered with no host', () => {
     const lines = `[\n${'1,\n'.repeat(200_000)}1\n]`;
     open(new File([lines], 'export.json', { type: 'application/json' }));
     await waitFor(() => expect(document.querySelector('[data-part="file"]')).not.toBeNull(), WAIT);
-    expect(document.querySelector('[data-part="file"] p')!.textContent).toBe('export.json — 0.6 MB');
+    expect(document.querySelector('[data-part="file"] p')!.textContent).toBe('export.json — 0.6 MiB');
     expect(document.getElementById('json-input')).toBeNull();
     expect(status()).toBe('Large input: press Run (Ctrl+Enter) to check it.');
     fireEvent.click(button('Run'));
     await waitFor(() => expect(status()).toBe('Valid JSON'), WAIT);
-    expect(summary()).toBe('Result: 1.0 MB, 200,003 lines. Too large to show here.');
+    expect(summary()).toBe('Result: 1.0 MiB, 200,003 lines. Too large to show here.');
     expect(output()).toBeNull();
     fireEvent.click(button('Copy'));
     await act(async () => undefined);
@@ -293,7 +295,11 @@ describe('the JSON tool, rendered with no host', () => {
     const huge = new File(['{}'], 'huge.json');
     Object.defineProperty(huge, 'size', { value: MAX_INPUT + 1 });
     open(huge);
-    await waitFor(() => expect(status()).toBe('Input is larger than 32 MB. This tool works with up to 32 MB.'));
+    await waitFor(() =>
+      expect(status()).toBe(
+        'The file is larger than 33,554,432 bytes. This tool opens files of up to 33,554,432 bytes.',
+      ),
+    );
     type('[1]');
     expect(status()).toBe('Valid JSON');
   });

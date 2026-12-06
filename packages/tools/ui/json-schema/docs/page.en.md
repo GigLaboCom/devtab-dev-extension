@@ -43,7 +43,7 @@ The schema gets the types it saw; a property is required when every sample has i
 the schema to {{ui:options.validate}}.
 
 The work runs in a background worker, so the page keeps answering. A check that takes longer than
-{{facts.limits.TIMEOUT_MS}} ms is stopped; {{ui:options.allowLong}} runs it once more with a longer limit.
+{{facts.limits.TIMEOUT_MS}} ms is stopped; a button next to the message runs it once more with a longer limit.
 
 ## Step by step {#steps}
 
@@ -88,6 +88,96 @@ The work runs in a background worker, so the page keeps answering. A check that 
 ## From the new tab {#new-tab}
 
 {{facts.newTab}}
+
+## Questions and answers {#faq}
+
+### Why is my document valid when a value breaks its `format`? {#faq.format}
+
+Because `format` is a note until you ask for the check: the standard says that format validation must be off by default
+([JSON Schema 2020-12 Validation, section 7.2.1](https://datatracker.ietf.org/doc/html/draft-bhutton-json-schema-validation-01#section-7.2.1)).
+Turn on {{ui:options.checkFormats}}, and `date-time`, `date`, `time`, `duration`, `email`, `hostname`, `ipv4`, `ipv6`,
+`uri`, `uuid`, `regex` and the other formats of the standard are checked, in every draft. A schema whose meta-schema
+names the format-assertion vocabulary has its formats checked with the switch off too. A format the standard does not
+define is never checked. Internationalized host names are checked without the Bidi rule of
+[RFC 5893](https://www.rfc-editor.org/rfc/rfc5893.html).
+
+### Why does it say a property is not allowed? {#faq.additional}
+
+Two keywords forbid properties, and the violation names the one that did. `additionalProperties` sees only `properties`
+and `patternProperties` of the same schema object
+([JSON Schema 2020-12, section 10.3.2.3](https://datatracker.ietf.org/doc/html/draft-bhutton-json-schema-01#section-10.3.2.3)):
+a property declared in an `allOf` branch or in a schema that `$ref` points to is additional to it. From 2019-09 on,
+`unevaluatedProperties` sees every property that the subschemas applied in place have evaluated, those of `allOf` and
+`$ref` included ([section 11.3](https://datatracker.ietf.org/doc/html/draft-bhutton-json-schema-01#section-11.3)). To
+extend a closed schema with `allOf`, write `"unevaluatedProperties": false` once at the top instead of
+`"additionalProperties": false` in each part.
+
+### What does a violation of `oneOf` or `anyOf` mean? {#faq.oneof}
+
+`anyOf` needs at least one of its schemas to match, `oneOf` exactly one
+([JSON Schema 2020-12, section 10.2.1](https://datatracker.ietf.org/doc/html/draft-bhutton-json-schema-01#section-10.2.1)).
+When a value matches more than one schema of a `oneOf`, the violation says how many and which, counted from 0 as in the
+keyword's place: the schemas overlap, and `anyOf` may be what you meant. When it matches none, the causes in each
+branch are listed under the violation. If only one branch has the value's type, its own violations are shown instead,
+since that is the branch you meant.
+
+### Why is a `$ref` not resolved? {#faq.ref}
+
+The tool never fetches a schema: a `$ref` to another file is an identifier, and the standard says a validator should
+not assume a network request
+([JSON Schema 2020-12, section 8.2.3](https://datatracker.ietf.org/doc/html/draft-bhutton-json-schema-01#section-8.2.3)).
+Such a reference is listed under {{ui:panes.problems}} with the `$id` the missing schema must have. Press
+{{ui:options.addReferenced}}:
+{{ui:messages.referencedHint}} You can add up to {{facts.limits.MAX_REFERENCED}}. A referenced schema without `$id`
+says {{ui:notes.noId}} A `$ref` inside the schema that points to nothing in it is a problem of the schema too.
+
+### Which drafts does it support, and how does it choose one? {#faq.drafts}
+
+[2020-12](https://datatracker.ietf.org/doc/html/draft-bhutton-json-schema-01),
+[2019-09](https://datatracker.ietf.org/doc/html/draft-handrews-json-schema-02),
+[draft 7](https://datatracker.ietf.org/doc/html/draft-handrews-json-schema-01),
+[draft 6](https://datatracker.ietf.org/doc/html/draft-wright-json-schema-01) and
+[draft 4](https://datatracker.ietf.org/doc/html/draft-zyp-json-schema-04). The draft is read from the schema's
+`$schema`, with http or https, with or without the closing `#`; a schema without `$schema` is read by
+{{ui:options.draftWithoutSchema}}, {{facts.defaults.draft}} by default. The line under the schema says which draft it
+is and where it came from. The schema is first checked against that draft's meta-schema, and its mistakes are listed
+under {{ui:panes.problems}}. Every required test of the official JSON-Schema-Test-Suite passes in all five drafts.
+
+### Why does `pattern` match a value it should not? {#faq.pattern}
+
+A pattern is not anchored: `[a-z]+` matches `"abc1"`, because part of it matches. Write `^[a-z]+$` to match the whole
+value. Patterns are JavaScript regular expressions with the `u` flag
+([JSON Schema 2020-12, section 6.4](https://datatracker.ietf.org/doc/html/draft-bhutton-json-schema-01#section-6.4)).
+A pattern that is not a valid regular expression is a problem of the schema, with the browser's reason.
+
+### Why does it say validation takes too long? {#faq.slow}
+
+A check that runs longer than {{facts.limits.TIMEOUT_MS}} ms is stopped, so the page keeps answering. The usual cause is
+a `pattern` such as `(a+)+`, which some strings make a regular expression try for a very long time.
+The button next to the message runs the check once more with a limit of {{facts.limits.LONG_TIMEOUT_MS}} ms. The checks of
+formats take time in proportion to the string.
+
+### How large a schema and document can it take? {#faq.limits}
+
+A schema, and each referenced schema, of up to {{facts.limits.MAX_SCHEMA}} characters; a document, or samples, of up to
+{{facts.limits.MAX_DOCUMENT}}. The page shows the first {{facts.limits.MAX_ROWS}} violations, and
+{{ui:panes.copyViolations}} copies up to {{facts.limits.MAX_VIOLATIONS}}; past that the list stops and says so, and
+whether the document is valid is still decided.
+
+### Are my schema and document sent anywhere? {#faq.sent}
+
+No. The check runs in a background worker of the browser tab, its code makes no network request, and a `$ref` is never
+fetched, so it works offline too. With Pro, the history keeps the schema, the document, the referenced schemas and the
+samples in this browser, in clear: a master password does not encrypt them.
+
+### How does it generate a schema from JSON? {#faq.generate}
+
+{{ui:options.generateSchema}} reads one or more JSON values in {{ui:panes.samples}}. Each position gets the types its
+values have: `integer` when every number is whole. Objects are merged, and a property is required when every object at
+that place has it. `enum`, `format` and `"additionalProperties": false` are added only when you turn on
+{{ui:options.enums}}, {{ui:options.formats}} or {{ui:options.noAdditional}}; a position with more than
+{{facts.limits.MAX_ENUM}} different strings gets no `enum`. Every sample is valid against the schema made from it, and
+{{ui:options.validateWithIt}} lets you check more documents with it.
 
 ## Related tools {#related}
 

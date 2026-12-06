@@ -2,11 +2,11 @@
 
 const GROUPED = new Intl.NumberFormat('en');
 const ONE_DECIMAL = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
-const UNITS = ['KB', 'MB', 'GB', 'TB'] as const;
+const UNITS = ['KiB', 'MiB', 'GiB', 'TiB'] as const;
 
 export const formatCount = (n: number): string => GROUPED.format(n);
 
-/** `5 bytes`, `1 byte`, `1.2 KB`, `812.6 MB` — base 1 024, as the hash tool writes a file's size. */
+/** `5 bytes`, `1 byte`, `1.2 KiB`, `812.6 MiB` — base 1 024, as the hash tool writes a file's size. */
 export const formatShortSize = (bytes: number): string => {
   if (bytes < 1024) return bytes === 1 ? '1 byte' : `${formatCount(bytes)} bytes`;
   let value = bytes / 1024;
@@ -18,7 +18,7 @@ export const formatShortSize = (bytes: number): string => {
   return `${ONE_DECIMAL.format(value)} ${UNITS[unit]}`;
 };
 
-/** A size with the exact count when it is rounded: `812.6 MB (852,040,121 bytes)`. */
+/** A size with the exact count when it is rounded: `812.6 MiB (852,040,121 bytes)`. */
 export const formatSize = (bytes: number): string =>
   bytes < 1024 ? formatShortSize(bytes) : `${formatShortSize(bytes)} (${formatCount(bytes)} bytes)`;
 

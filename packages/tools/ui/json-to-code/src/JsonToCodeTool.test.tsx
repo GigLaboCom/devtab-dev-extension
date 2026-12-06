@@ -210,7 +210,7 @@ describe('the JSON to Code tool, rendered with no host', () => {
   it('above MAX_INPUT: refused in words, no Generate', () => {
     render(<JsonToCodeTool />);
     type(' '.repeat(MAX_INPUT) + '{}');
-    expect(status()).toBe('Input is larger than 16 MB; paste a smaller sample.');
+    expect(status()).toBe('Input is longer than 16,777,216 characters; paste a smaller sample.');
     expect(screen.queryByRole('button', { name: 'Generate' })).toBeNull();
     expect(output()).toBe('');
   });

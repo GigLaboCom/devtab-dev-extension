@@ -309,7 +309,7 @@ export default async ({ ctx, page, base, check, time, shoot, sleep, report }) =>
   const refused = await setValue(`${' '.repeat(16 * MiB)}{}`);
   check(
     'JSON to Code: §6 more than 16 MiB is refused in words',
-    refused === 'Input is larger than 16 MB; paste a smaller sample.',
+    refused === 'Input is longer than 16,777,216 characters; paste a smaller sample.',
     refused,
   );
   await setValue('');

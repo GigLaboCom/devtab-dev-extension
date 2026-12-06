@@ -55,8 +55,8 @@
       "many": "{count} байт",
       "other": "{count} байта"
     },
-    "kilobytes": "{size} КБ",
-    "megabytes": "{size} МБ",
+    "kilobytes": "{size} КиБ",
+    "megabytes": "{size} МиБ",
     "utf16": "текст в UTF-16; читается только UTF-8",
     "binary": "похоже на двоичный файл",
     "notUtf8": "не текст в UTF-8; читается только UTF-8",

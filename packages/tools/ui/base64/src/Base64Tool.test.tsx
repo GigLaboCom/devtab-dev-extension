@@ -255,7 +255,9 @@ describe('the Base64 tool’s limits (§12)', () => {
       'Showing the first 262,144 of 3,932,160 characters. Copy copies all.',
     );
     type(`${'QUFB'.repeat(MAX_INPUT / 4)}Q`);
-    expect(errorLine()).toBe('Input is larger than 5 MB. This tool works with up to 5 MB.');
+    expect(errorLine()).toBe(
+      'Input is longer than 5,242,880 characters. This tool works with up to 5,242,880 characters.',
+    );
     expect(output()).toBe('');
   });
 });

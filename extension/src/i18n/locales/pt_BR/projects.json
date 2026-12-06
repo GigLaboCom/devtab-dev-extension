@@ -513,8 +513,8 @@
   "failed": "Falhou: {message}",
   "size": {
     "bytes": "{size} B",
-    "kb": "{size} KB",
-    "mb": "{size} MB"
+    "kb": "{size} KiB",
+    "mb": "{size} MiB"
   },
   "durationMinutes": {
     "one": "{count} minuto",
@@ -596,7 +596,7 @@
     "paused": "O app complementar pausou a gravação. Para retomá-la, execute:",
     "binary": "Este é um arquivo binário: a página não o edita.",
     "tooLarge": "O texto é maior do que o app complementar aceita ({limit}).",
-    "textLimitDefault": "5 MB",
+    "textLimitDefault": "5 MiB",
     "tooManyFiles": "A pasta contém {size} arquivos; o app complementar move no máximo {limit} de uma vez.",
     "exists": "Já existe algo com esse nome.",
     "staleHead": "O repositório avançou desde que as alterações foram exibidas. A lista foi atualizada; marque-as de novo.",

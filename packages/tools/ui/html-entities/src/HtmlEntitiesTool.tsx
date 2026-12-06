@@ -67,7 +67,7 @@ const work = (
   table: ReferenceTable | null,
   TEXT: HtmlEntitiesText,
 ): Outcome => {
-  if (input.length > MAX_INPUT) return { ...EMPTY, error: TEXT.errors.tooLarge };
+  if (input.length > MAX_INPUT) return { ...EMPTY, error: TEXT.errors.tooLarge(MAX_INPUT) };
   if (input === '') return EMPTY;
   const payload = { mode, scope, format };
   if (mode === 'encode') {

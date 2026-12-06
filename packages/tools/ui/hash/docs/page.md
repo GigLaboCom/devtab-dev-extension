@@ -29,5 +29,4 @@ params:
         hex: Hex
         base64: Base64
   limits: [LIVE_BYTES, MAX_INPUT_BYTES]
-  related: [password-hash, hex-ascii, base64, jwt]
 ---

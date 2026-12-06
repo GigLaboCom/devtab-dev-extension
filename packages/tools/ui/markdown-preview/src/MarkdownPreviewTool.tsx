@@ -182,7 +182,7 @@ const MarkdownPreviewBody = ({ input: initial, host, restore }: ToolProps): Reac
           />
           {/* Changes while typing: coloured as an error, read out politely (status), as the recipe says. */}
           <ToolMessage tone="error" role="status" data-part="error">
-            {refused ? TEXT.errors.tooLarge : ' '}
+            {refused ? TEXT.errors.tooLarge(MAX_INPUT) : ' '}
           </ToolMessage>
         </ToolPane>
         <ToolPane

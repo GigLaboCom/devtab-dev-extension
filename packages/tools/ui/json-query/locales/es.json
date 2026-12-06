@@ -9,7 +9,7 @@
       "result": "Resultado"
     },
     "records": "El documento JSON y la consulta que escribiste o pegaste, y cada resultado que copiaste, con la consulta y el número de resultados.",
-    "never": "Un documento de más de 16 MB (la herramienta no lo acepta) y el propio texto copiado. Lo que se guarda queda en claro tal como está: una contraseña maestra no lo cifra."
+    "never": "Un documento de más de 16.777.216 caracteres (la herramienta no lo acepta) y el propio texto copiado. Lo que se guarda queda en claro tal como está: una contraseña maestra no lo cifra."
   },
   "fields": {
     "query": "Consulta",
@@ -23,7 +23,11 @@
   },
   "hint": "JSONPath tal como lo define el RFC 9535: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
   "running": "Ejecutando…",
-  "allow": "Permitir 10 segundos",
+  "allow": {
+    "one": "Permitir {count} segundo",
+    "many": "Permitir {count} de segundos",
+    "other": "Permitir {count} segundos"
+  },
   "count": {
     "none": "Sin resultados",
     "noneLower": "sin resultados",
@@ -34,7 +38,7 @@
     }
   },
   "status": {
-    "documentTooLong": "El documento pesa más de 16 MB. Consulta JSON funciona con hasta 16 MB.",
+    "documentTooLong": "El documento supera los {max} caracteres. Consulta JSON funciona con hasta {max} caracteres.",
     "staleQueryNone": "La consulta tiene un error. La última consulta válida, {query}, no dio resultados.",
     "staleQuery": "La consulta tiene un error. Se muestran {results} de la última consulta válida: {query}",
     "staleDocumentNone": "El documento tiene un error. El último documento válido no dio resultados.",
@@ -52,8 +56,8 @@
       "many": "Se muestran {shown} de {count} de resultados.",
       "other": "Se muestran {shown} de {count} resultados."
     },
-    "valuesTooLarge": "Los valores juntos pesan más de 16 MB: acota la consulta para copiarlos.",
-    "pathsTooLarge": "Las rutas juntas pesan más de 16 MB: acota la consulta para copiarlas.",
+    "valuesTooLarge": "Los valores juntos superan los {max} caracteres: acota la consulta para copiarlos.",
+    "pathsTooLarge": "Las rutas juntas superan los {max} caracteres: acota la consulta para copiarlas.",
     "lonePath": "Una ruta contiene un sustituto suelto (\\ud800): el RFC 9535 no puede escribirlo, así que esta ruta no es una consulta válida.",
     "documentError": "Línea {line}, columna {column}: {message}"
   },
@@ -109,7 +113,7 @@
     "notComparison": "! se aplica a una consulta, una función o un paréntesis, no a una comparación: escribe !(…)",
     "atOutsideFilter": "@ es el nodo actual y se usa dentro de un filtro: una consulta empieza por $",
     "dollarStart": "una consulta empieza por $ (el nodo raíz)",
-    "tooManyNodes": "La consulta selecciona más de 1.000.000 de nodos. Acótala."
+    "tooManyNodes": "La consulta selecciona más de {max} nodos. Acótala."
   },
   "expected": {
     "index": "un índice",

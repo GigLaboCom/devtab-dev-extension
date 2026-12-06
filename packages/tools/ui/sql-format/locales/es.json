@@ -9,7 +9,7 @@
       "credentials": "Con credenciales"
     },
     "records": "El SQL que escribiste, pegaste o abriste, el dialecto y las opciones, y el resultado formateado. Una consulta con una contraseña o una clave secreta (IDENTIFIED BY, PASSWORD …) se guarda solo cifrada, con una contraseña maestra.",
-    "never": "Una entrada de más de 2 MB (la herramienta la rechaza). Una consulta con una contraseña o una clave secreta cuando no hay contraseña maestra o el historial está bloqueado. Los demás datos de las consultas se guardan tal como se escribieron."
+    "never": "Una entrada de más de 2.097.152 caracteres (la herramienta la rechaza). Una consulta con una contraseña o una clave secreta cuando no hay contraseña maestra o el historial está bloqueado. Los demás datos de las consultas se guardan tal como se escribieron."
   },
   "options": {
     "dialect": "Dialecto",
@@ -57,11 +57,11 @@
       "many": "{count} bytes",
       "other": "{count} bytes"
     },
-    "kilobytes": "{value} KB",
-    "megabytes": "{value} MB"
+    "kilobytes": "{value} KiB",
+    "megabytes": "{value} MiB"
   },
   "messages": {
-    "tooLarge": "La entrada supera 2 MB. Esta herramienta formatea hasta 2 MB.",
+    "tooLarge": "La entrada supera los {max} caracteres. Esta herramienta formatea hasta {max} caracteres.",
     "large": "Entrada grande: pulsa «Ejecutar» (Ctrl+Enter) para formatearla.",
     "timedOut": {
       "one": "El formateo tardó más de {count} segundo y se detuvo.",

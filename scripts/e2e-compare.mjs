@@ -430,7 +430,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
       ],
       'a file over the limit': [
         [files.file('drops/huge.log', Buffer.alloc(6 * 1024 * 1024, 0x61))],
-        /huge\.log is too large \(6\.0 MB; the limit is 5\.0 MB\)/,
+        /huge\.log is too large \(6\.0 MiB; the limit is 5\.0 MiB\)/,
       ],
     };
     const refused = {};
@@ -441,7 +441,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
     }
     report.compare.refused = refused;
     check(
-      'compare: three items, a folder, a binary file, non-UTF-8 text and a file over 5 MB change nothing and are named',
+      'compare: three items, a folder, a binary file, non-UTF-8 text and a file over 5 MiB change nothing and are named',
       Object.entries(refusals).every(
         ([what, [, expected]]) => !refused[what].shown && expected.test(refused[what].notice),
       ) && (await names(page)).join(' | ') === 'a.py | b.py',

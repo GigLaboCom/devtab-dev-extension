@@ -273,7 +273,7 @@ describe('the Base64 Image tool, Decode', () => {
     act(() => void field('Base64 or data URI').dispatchEvent(event));
     expect(event.defaultPrevented).toBe(true);
     expect(field('Base64 or data URI').value).toBe('');
-    expect(errorLine()).toBe('Input is larger than 14 MB of Base64 (about 10 MiB of image).');
+    expect(errorLine()).toBe('Input is longer than 14,680,064 characters of Base64 (about 10 MiB of image).');
   });
 
   it('a truncated PNG keeps its facts and Save; the preview says it could not be shown', async () => {

@@ -127,8 +127,25 @@ and the settings by reference, `{{ui:<key>}}`, `{{facts.settings}}`), their fixt
 - **A tour points at words, not at the DOM.** A target is a catalogue key (`ui:`, `kit:`) or a `data-doc` marker
   (`doc:`), added only where a part has no accessible name (`scripts/doc-markers.mjs` lists and checks them). A tool
   whose tours point at a marker keeps it.
+- **Links between the tools in one place.** `packages/tools/docs/links.yaml` gives every tool its category (a fixed set,
+  in the site's order) and 3 to 5 related tools, each with the reason to go there — a fact of the two tools — in every
+  language the tool's pages are written in (`links.schema.json`). The site builds its related tools, its list of tools
+  by category and its breadcrumbs from it; a page's front matter names no related tools. A new tool needs its entry.
+- **Questions only from what is true.** A page's `## … {#faq}` holds questions (`### …? {#faq.<id>}`) and their
+  answers, which the site turns into its FAQPage. Each answer rests on the tool's code (a limit `{{facts.limits.…}}`, a
+  string of its logic `{{logic:…}}`, such as the scanner's detail of a syntax error), its catalogue (`{{ui:…}}`), a
+  tour or test that proves it, or a standard linked over https (`LINK_HOSTS` of `lib.mjs`: the RFCs — as
+  `https://www.rfc-editor.org/rfc/rfc<number>.html#…`, the address without `.html` loses its anchor — the
+  specifications such as ECMAScript, W3C, WHATWG URL and HTML, YAML, Unicode and POSIX, MDN, json.org; no other link
+  out). No number or control name by hand: the check fails on a limit's number written out on a page, and on one
+  written out in a catalogue, where a message takes it as a parameter filled from the constant (`{max}`) — only the
+  history's `records` and `never`, which take no parameters, write it out, and there it must be a limit's value. A
+  size in bytes says the unit the code counts in: a limit written in powers of 1,024 (`16 * 1024 * 1024`) is MiB, KiB,
+  GiB (МиБ, Mio …), never MB — the check fails on `16 MB` in a catalogue or on a page for such a limit of the logic or
+  of the page side (`packages/tools/ui/<id>/src`); the shell counts every size in powers of 1,024, and its catalogues'
+  test (`extension/src/i18n/locales.test.ts`) fails on KB, MB, GB after a number or a parameter. A question the sources cannot answer stays off the page.
 - **Checks.** `pnpm tool-docs --check` (schemas, references, captions and the time to read them, a line for every
-  setting, what changed against the lock) and `pnpm doc-markers` without a browser; the tours in the built extension —
+  setting, the questions and the links, what changed against the lock) and `pnpm doc-markers` without a browser; the tours in the built extension —
   `pnpm test:e2e -- --only=tours`, or `pnpm tours [-- --repeat=2] [--accept]`. A tour that breaks fails; a page that
   changed while its tours pass is printed against the lock, and `--accept` takes it after a look.
 - **Films.** `pnpm tool-films [<dist>] [--only=<id>] [--langs=en,ru] [--out=<dir>] [--repeat=2]`
@@ -137,9 +154,13 @@ and the settings by reference, `{{ui:<key>}}`, `{{facts.settings}}`), their fixt
   history line is not the free one is refused), captured on the page's fake clock frame by frame (`capture.mjs`),
   edited as data (`timeline.mjs`: the camera, the pointer, the outline of each step's target, the step's caption from
   `page.<code>.md`), drawn by `composition.html` under a made-up origin without the network, encoded by ffmpeg — an mp4,
-  its `.vtt` and a WebP poster, named by their hashes, and `media.json`. The captions are checked in code (the product's
-  face, two lines at most, inside the frame); a step's `hold` must give its caption the time to read it in every
-  language of the pages. `--repeat=2` films everything twice and fails unless the bytes are the same. The films are
+  its `.vtt` and a WebP poster, named by their hashes, and `media.json`. The capture takes the boxes of each step's
+  target and focus with every frame, and the outline and the pointer follow them when the action moves the part; before
+  encoding, an outline more than 3 px off its part's box in any frame, or leaving the window's view or going under the
+  caption, fails the film (`checkOutlines`), and so does a step whose expectations no longer hold on its last frame
+  (`checkResults`); a result out of view is scrolled to. `index.html` numbers the films 1…N with contents on top. The
+  captions are checked in code (the product's face, two lines at most, inside the frame); a step's `hold` must give its
+  caption the time to read it in every language of the pages. `--repeat=2` films everything twice and fails unless the bytes are the same. The films are
   never committed here.
 
 ## Defaults
@@ -191,6 +212,10 @@ runs: the tests of a hundred packages and every end-to-end step prove nothing ab
   touched. Documents need nothing. Dependencies, the lockfile, build configuration, the manifest, the editor's Rust
   code and any path the script has no rule for run everything: unknown means everything
   (`scripts/check-changed.mjs`; a new section or script gets a rule there, with a line in its test).
+- **Lint and format are always fixed, whoever wrote them.** When ESLint or Prettier reports a problem in any file — the
+  change's own or one an earlier commit left — fix it in the same work with the tool (`prettier --write <file>`,
+  `eslint --fix <file>`, by hand only what the tool cannot), in a commit of its own that names the file. A lint or
+  format failure is never left standing or reported as someone else's.
 - While iterating, run single test files; run the plan once, when the change is done.
 - An end-to-end check that failed once is run alone and repeated, not its whole step again and again:
   `pnpm test:e2e -- --only=projects --check=<part of its name> --repeat=<n>` reaches the state it needs the short way

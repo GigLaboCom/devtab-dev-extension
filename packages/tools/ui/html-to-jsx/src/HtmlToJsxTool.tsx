@@ -228,7 +228,7 @@ const HtmlToJsxBody = ({ input: initial, host, restore }: ToolProps): ReactEleme
           {/* Changes while typing: read out politely (status), never as an alert on every keystroke. */}
           <ToolMessage tone={refused ? 'error' : 'note'} role="status" data-part="status">
             {tooLarge
-              ? TEXT.status.tooLarge
+              ? TEXT.status.tooLarge(MAX_INPUT)
               : tooDeep
                 ? TEXT.status.tooDeep(MAX_NESTING)
                 : large

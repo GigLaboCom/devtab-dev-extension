@@ -98,5 +98,4 @@ params:
         hex: Hex
       shot: compressed
   limits: [MAX_TEXT_INPUT, LIVE_INPUT, MAX_OUTPUT, MAX_KEPT_INPUT]
-  related: [base64, base64-file, hex-ascii, hash, string-inspector]
 ---

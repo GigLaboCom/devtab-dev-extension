@@ -56,7 +56,8 @@
     "omit": "Leave out"
   },
   "status": {
-    "tooLarge": "Input is larger than 32 MB. This tool converts up to 32 MB.",
+    "tooLarge": "Input is longer than {max} characters. This tool converts up to {max} characters.",
+    "fileTooLarge": "The file is larger than {max} bytes. This tool opens files of up to {max} bytes.",
     "large": "Large input: press Run (Ctrl+Enter) to convert it.",
     "notUtf8": "The file is not valid UTF-8 text. Save it from the spreadsheet as \"CSV UTF-8\".",
     "validJson": "Valid JSON",
@@ -65,7 +66,7 @@
     "stopped": "The conversion stopped: {detail}"
   },
   "units": {
-    "megabytes": "{value} MB"
+    "megabytes": "{value} MiB"
   },
   "summary": {
     "result": {

@@ -40,5 +40,4 @@ params:
     customNamespace:
       label: ui:generate.customNamespace
   limits: [MAX_COUNT, MAX_NAME]
-  related: [random-string, password, hash, unix-time, jwt]
 ---

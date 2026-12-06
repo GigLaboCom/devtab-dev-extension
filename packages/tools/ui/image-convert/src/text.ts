@@ -32,6 +32,7 @@ const named = (m: Message, name: string) => m({ name });
 
 export const WORDS = wordsOf(area, {
   progress: { converting: (m: Message, done: number, total: number) => m({ done, total }) },
+  drop: { imagesHint: (m: Message, files: number, megapixels: number) => m({ files, megapixels }) },
   announce: {
     convertedSome: (m: Message, done: number, count: number, failed: number) => m({ done, count, failed }),
   },

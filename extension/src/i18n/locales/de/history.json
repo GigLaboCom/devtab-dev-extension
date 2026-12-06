@@ -3,9 +3,9 @@
   "hint": "Was Ihre Tools in diesem Browser gespeichert haben. Es verlässt ihn nie, außer in einer Datei, die Sie exportieren.",
   "size": {
     "B": "{size} B",
-    "KB": "{size} KB",
-    "MB": "{size} MB",
-    "GB": "{size} GB"
+    "KiB": "{size} KiB",
+    "MiB": "{size} MiB",
+    "GiB": "{size} GiB"
   },
   "entries": {
     "one": "{count} Eintrag",
@@ -77,9 +77,9 @@
     },
     "sizes": {
       "all": "Jede Größe",
-      "10k": "Über 10 KB",
-      "100k": "Über 100 KB",
-      "1m": "Über 1 MB"
+      "10k": "Über 10 KiB",
+      "100k": "Über 100 KiB",
+      "1m": "Über 1 MiB"
     }
   },
   "list": {

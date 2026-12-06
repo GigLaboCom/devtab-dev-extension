@@ -8,7 +8,7 @@
       "convert": "Umgewandelt"
     },
     "records": "Der eingegebene oder eingefügte Text und die Schreibweise, die Sie kopiert haben.",
-    "never": "Die umgewandelten Ergebnisse (sie werden aus dem Text neu berechnet) und ein Text über 512 KB (das Tool lehnt ihn ab)."
+    "never": "Die umgewandelten Ergebnisse (sie werden aus dem Text neu berechnet) und ein Text über 524.288 Zeichen (das Tool lehnt ihn ab)."
   },
   "panes": {
     "text": "Text"
@@ -18,7 +18,7 @@
   },
   "messages": {
     "hint": "Jede Zeile wird für sich umgewandelt. Wörter werden an Leerzeichen, Satzzeichen, _ - . / und bei Wechseln der Groß-/Kleinschreibung getrennt.",
-    "tooLarge": "Der Text ist größer als 512 KB. Der Schreibweisen-Umwandler verarbeitet bis zu 512 KB.",
+    "tooLarge": "Der Text ist länger als {max} Zeichen. Der Schreibweisen-Umwandler verarbeitet bis zu {max} Zeichen.",
     "cases": "Schreibweisen",
     "copy": "{name} kopieren",
     "copied": "{name} kopiert"

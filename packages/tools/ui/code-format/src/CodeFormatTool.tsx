@@ -358,10 +358,10 @@ const CodeFormatBody = ({ input: initial, host, restore }: ToolProps): ReactElem
   const failure = shownOutcome && !('result' in shownOutcome) ? shownOutcome : null;
   let status: ReactNode = ' ';
   let tone: 'error' | 'note' | 'success' = 'note';
-  if (message) [status, tone] = [sayWords(TEXT, locale, message), 'error'];
+  if (message) [status, tone] = [sayWords(TEXT, message), 'error'];
   else if (blank) status = ' ';
   else if (language === null) status = TEXT.status.undetected;
-  else if (tooLarge) [status, tone] = [tooLargeWords(TEXT, locale, language), 'error'];
+  else if (tooLarge) [status, tone] = [tooLargeWords(TEXT, language), 'error'];
   else if (loading) status = TEXT.status.loading(LANGUAGE_LABELS[loading]);
   else if (working) status = TEXT.status.formatting;
   else if (large && !current) status = TEXT.status.large;
@@ -618,7 +618,7 @@ const CodeFormatBody = ({ input: initial, host, restore }: ToolProps): ReactElem
         </ToolOptions>
       )}
 
-      {restored && <ToolMessage data-restored>{sayWords(TEXT, locale, restored)}</ToolMessage>}
+      {restored && <ToolMessage data-restored>{sayWords(TEXT, restored)}</ToolMessage>}
       <ToolPanes>
         <ToolPane label={TEXT.panes.code} htmlFor="code-format-input">
           <Textarea

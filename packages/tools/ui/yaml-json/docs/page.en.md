@@ -78,6 +78,97 @@ quotes, so older parsers read it back as the same string.
 
 {{facts.newTab}}
 
+## Questions and answers {#faq}
+
+### Why is my YAML invalid? {#faq.invalid}
+
+The tool names the line and the column of the first error, and how many more there are; press the error to put the
+caret there. The message is the YAML parser's own, in English. The usual causes:
+
+- A tab used for indentation: YAML indents with spaces only
+  ([YAML 1.2.2, section 6.1](https://yaml.org/spec/1.2.2/#61-indentation-spaces)).
+- Keys of one mapping that do not start at the same column.
+- A value with `: ` in it, as in `a: b: c`: put such a value in quotes.
+- A quote or a `[` that is never closed.
+- The same key twice in one mapping: keys must be unique
+  ([YAML 1.2.2, section 3.2.1.3](https://yaml.org/spec/1.2.2/#3213-node-comparison)).
+
+### What do the tool's own errors mean? {#faq.errors}
+
+Some valid YAML has no JSON form, and the tool stops rather than change the data:
+
+- `.inf` and `.nan`: JSON numbers are finite ([RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259.html#section-6)).
+- {{ui:errors.complexKey}}
+- Two keys that differ in YAML but are the same text in JSON, such as `1` and `"1"`.
+- An alias without an anchor before it, or one that points into the node that holds it: JSON has no cycles.
+- {{ui:errors.mergeNeedsMaps}}
+- A value that does not fit its tag, such as `!!int "abc"`.
+- Aliases that expand to too many nodes: the tool takes it for an alias bomb and stops.
+
+From JSON to YAML, the JSON is read strictly: {{logic:trailing comma}} or {{logic:comments are not allowed in JSON}}
+stop it, and a key that repeats is refused, because YAML requires unique keys.
+
+### Why does yes become true, or 010 become 8? {#faq.booleans}
+
+It depends on {{ui:options.version}}. YAML 1.2, the default, reads only `true` and `false` as booleans ([YAML 1.2.2,
+section 10.3.2](https://yaml.org/spec/1.2.2/#1032-tag-resolution)): `yes`, `no`, `on`, `off` and `y` stay strings, `010`
+is the number 10 and `0o10` is 8. YAML 1.1, which many older parsers follow, reads `yes`, `no`, `on`, `off` and `y` as
+booleans ([YAML 1.1 booleans](https://yaml.org/type/bool.html)), so the country code `NO` becomes `false`; there `010`
+is the octal number 8, `0b101` is 5 and `1:20` is 80. A `%YAML` directive in the document wins over the setting. Keys
+stay as written in both versions, and a value in quotes is always a string. From JSON to YAML, a string such as `"yes"`,
+`"on"`, `"010"` or `"2024-01-15"` is written in quotes, so YAML 1.1 and 1.2 parsers both read it back as the same
+string.
+
+### Will it change my numbers, dates or the order of keys? {#faq.numbers}
+
+No. Numbers are copied as written: `12345678901234567890` is not rounded, `1.50` stays `1.50` and `1e400` stays as it
+is. When a number cannot be held exactly by a double, a note says that `JSON.parse` in JavaScript would change it. A
+number written in a form JSON lacks is rewritten digit for digit: `0x1F` becomes `31` and `.5` becomes `0.5`. Keys keep
+their order, keys that look like numbers too. Dates such as `2024-01-15` stay strings in both YAML versions.
+
+### How are multi-line strings converted? {#faq.multiline}
+
+As the YAML block styles say ([YAML 1.2.2, section 8.1](https://yaml.org/spec/1.2.2/#81-block-scalar-styles)): `|`
+keeps each line break, so the JSON string has `\n` between the lines; `>` folds the lines into one, joined by spaces;
+`|-` drops the line break at the end. From JSON to YAML, a string of several lines is written as a `|` block, and a long
+line is never wrapped.
+
+### How are anchors, aliases and merge keys converted? {#faq.anchors}
+
+JSON has no references, so each alias `*name` becomes a copy of the node its anchor `&name` marks
+([YAML 1.2.2, section 3.2.2.2](https://yaml.org/spec/1.2.2/#3222-anchors-and-aliases)), and each merge key `<<`
+([merge key](https://yaml.org/type/merge.html)) is applied in both YAML versions: the mapping's own keys win over the
+merged ones, and in `<<: [*a, *b]` the earlier mapping wins. A note says {{ui:notes.aliasesExpanded}}
+
+### What is lost when YAML becomes JSON? {#faq.lost}
+
+{{ui:notes.lostInJson}} A tag of YAML itself, such as `!!str` or `!!int`, is applied. A custom tag, such as `!Ref` or
+`!Sub` in a CloudFormation template, is dropped and its value kept as plain YAML; a note names the first one with its
+line and column. `!!binary` stays its Base64 text. Several documents separated by `---` become a JSON array with one
+item per document, and an empty document is `null`. A text with only comments gives {{ui:messages.noDocument}}
+
+### Is JSON valid YAML? {#faq.json}
+
+Yes for YAML 1.2, which was made a strict superset of JSON
+([YAML 1.2.2, section 1.2](https://yaml.org/spec/1.2.2/#12-yaml-history)): JSON pasted into YAML → JSON converts as it
+is. The other way, YAML written from JSON is read back as the same data by YAML 1.2 and YAML 1.1 parsers.
+
+### How large a file can it convert? {#faq.limits}
+
+Up to {{facts.limits.MAX_INPUT}} characters, or a file of as many bytes; above that the tool says
+{{ui:messages.tooLarge max=MAX_INPUT}} A larger file: {{ui:messages.fileTooLarge max=MAX_INPUT}} Up to
+{{facts.limits.LIVE_INPUT}} characters are converted as you type. A larger input says
+{{ui:messages.large}} and {{ui:options.cancel}} stops a conversion under way. Nesting deeper than
+{{facts.limits.MAX_DEPTH}} levels stops it. A result too large to show is summed up by its size and its lines;
+{{kit:copy.copy}} and {{ui:options.save}} still take all of it.
+
+### Is the YAML I paste sent anywhere? {#faq.sent}
+
+No. The conversion runs in a background worker in the browser tab, its code makes no network request, and it works
+offline. A file you open is read in the tab and must be UTF-8: {{ui:messages.notUtf8}} With Pro, the
+history keeps what you convert in this browser, in clear: a master password does not encrypt it, so secrets in a
+configuration file are kept as written.
+
 ## Related tools {#related}
 
 {{facts.related}}

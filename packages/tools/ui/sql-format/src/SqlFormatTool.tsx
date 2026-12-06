@@ -259,7 +259,7 @@ const SqlFormatBody = ({
   const openFile = async (file: File): Promise<void> => {
     // UTF-8 takes up to 3 bytes for a character of the BMP: a larger file cannot fit the limit in characters.
     if (file.size > MAX_INPUT * 3) {
-      edit(() => setMessage(TEXT.messages.tooLarge));
+      edit(() => setMessage(TEXT.messages.tooLarge(MAX_INPUT)));
       return;
     }
     const decoded = decodeTextFile(new Uint8Array(await file.arrayBuffer()));
@@ -268,7 +268,7 @@ const SqlFormatBody = ({
       return;
     }
     if (decoded.text.length > MAX_INPUT) {
-      edit(() => setMessage(TEXT.messages.tooLarge));
+      edit(() => setMessage(TEXT.messages.tooLarge(MAX_INPUT)));
       return;
     }
     edit(() => {
@@ -321,7 +321,7 @@ const SqlFormatBody = ({
   const pending = latest.current !== null && runner.busy;
   if (message) [status, tone] = [message, 'error'];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge, 'error'];
+  else if (tooLarge) [status, tone] = [TEXT.messages.tooLarge(MAX_INPUT), 'error'];
   else if (loading && (pending || working)) status = TEXT.messages.loading(dialectName(TEXT, loading));
   else if (working) status = TEXT.messages.formatting;
   else if (large && !current) status = TEXT.messages.large;

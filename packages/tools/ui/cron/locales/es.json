@@ -72,7 +72,7 @@
       "many": "{count} años, de {from} a {to}",
       "other": "{count} años, de {from} a {to}"
     },
-    "never": "Esto nunca se ejecuta: no hay ningún día que coincida en un ciclo completo de calendario de 400 años."
+    "never": "Esto nunca se ejecuta: no hay ningún día que coincida en un ciclo completo de calendario de {years} años."
   },
   "fields": {
     "second": "segundo",

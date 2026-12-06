@@ -9,7 +9,7 @@
       "result": "Result"
     },
     "records": "The JSON you typed, pasted or opened with its options (mode, indent, key order, comments), and each result you copied, saved or ran, with the result.",
-    "never": "A text over 32 MiB (the tool does not take it). JSON is kept in clear as written — a master password does not encrypt it."
+    "never": "A text over 33,554,432 characters (the tool does not take it). JSON is kept in clear as written — a master password does not encrypt it."
   },
   "options": {
     "mode": "Mode",
@@ -35,13 +35,14 @@
     "placeholder": "{\"paste\": \"JSON here\"}"
   },
   "messages": {
-    "tooLarge": "Input is larger than 32 MB. This tool works with up to 32 MB.",
+    "tooLarge": "Input is longer than {max} characters. This tool works with up to {max} characters.",
+    "fileTooLarge": "The file is larger than {max} bytes. This tool opens files of up to {max} bytes.",
     "large": "Large input: press Run (Ctrl+Enter) to check it.",
     "valid": "Valid JSON",
     "validWithComments": "Valid JSON with comments",
     "lineColumn": "Line {line}, column {column}: {message}",
     "commentsNotAllowed": "comments are not allowed in JSON (turn on \"Allow comments\")",
-    "megabytes": "{size} MB",
+    "megabytes": "{size} MiB",
     "fileSize": "{name} — {size}",
     "resultTooLarge": {
       "one": "Result: {size}, {count} lines. Too large to show here.",

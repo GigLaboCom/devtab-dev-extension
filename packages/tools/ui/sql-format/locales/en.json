@@ -9,7 +9,7 @@
       "credentials": "With credentials"
     },
     "records": "The SQL you typed, pasted or opened, the dialect and options, and the formatted result. A query with a password or secret key in it (IDENTIFIED BY, PASSWORD …) is kept only encrypted, with a master password.",
-    "never": "An input over 2 MB (the tool refuses it). A query with a password or secret key when no master password is set or the history is locked. Other data in queries is kept as typed."
+    "never": "An input over 2,097,152 characters (the tool refuses it). A query with a password or secret key when no master password is set or the history is locked. Other data in queries is kept as typed."
   },
   "options": {
     "dialect": "Dialect",
@@ -54,11 +54,11 @@
       "one": "{count} byte",
       "other": "{count} bytes"
     },
-    "kilobytes": "{value} KB",
-    "megabytes": "{value} MB"
+    "kilobytes": "{value} KiB",
+    "megabytes": "{value} MiB"
   },
   "messages": {
-    "tooLarge": "Input is larger than 2 MB. This tool formats up to 2 MB.",
+    "tooLarge": "Input is longer than {max} characters. This tool formats up to {max} characters.",
     "large": "Large input: press Run (Ctrl+Enter) to format it.",
     "timedOut": {
       "one": "Formatting took longer than {count} second and was stopped.",

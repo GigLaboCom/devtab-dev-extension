@@ -36,8 +36,8 @@
     "parse": "https://example.com/path?query=value#fragment"
   },
   "messages": {
-    "tooLarge": "Input is larger than 5 MB. This tool works with up to 5 MB.",
-    "tooLong": "URL is longer than 1 MB. Parse works with up to 1 MB.",
+    "tooLarge": "Input is longer than {max} characters. This tool works with up to {max} characters.",
+    "tooLong": "URL is longer than {max} characters. Parse works with up to {max} characters.",
     "malformed": {
       "one": "{count} malformed % sequence left as is.",
       "other": "{count} malformed % sequences left as is."

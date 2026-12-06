@@ -40,5 +40,4 @@ params:
         '16': '16'
         '32': '32'
   limits: [MAX_TEXT_INPUT, MAX_HEX_INPUT, LIVE_INPUT]
-  related: [number-base, base64, string-inspector, hash, backslash-escape]
 ---

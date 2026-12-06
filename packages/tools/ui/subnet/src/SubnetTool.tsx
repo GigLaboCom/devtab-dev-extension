@@ -29,6 +29,8 @@ import {
   formatBlock,
   matchCopyText,
   MAX_COPY_ROWS,
+  MAX_ENTRIES,
+  MAX_LIST_CHARS,
   PAGE_ROWS,
   parseEntry,
   planSplit,
@@ -716,7 +718,7 @@ const ListMessages = ({ report, field }: { report: ListReport | undefined; field
     <div role="status" data-field={field} className="flex flex-col gap-1">
       {report?.tooLong && (
         <ToolMessage tone="error" role={undefined}>
-          {report.tooLongKind === 'entries' ? TEXT.lists.tooMany : TEXT.lists.tooLong}
+          {report.tooLongKind === 'entries' ? TEXT.lists.tooMany(MAX_ENTRIES) : TEXT.lists.tooLong(MAX_LIST_CHARS)}
         </ToolMessage>
       )}
       {error && (

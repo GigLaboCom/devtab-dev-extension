@@ -27,7 +27,7 @@
   },
   "status": {
     "large": "Большая команда: нажмите «Преобразовать» (Ctrl+Enter).",
-    "tooLarge": "Команда больше 16 МБ.",
+    "tooLarge": "Команда длиннее {max} знаков.",
     "error": "Строка {line}, столбец {column}: {message}",
     "writerNotLoaded": "Генератор для {target} не загрузился: {detail}",
     "convertStopped": "Преобразование остановлено: {detail}",

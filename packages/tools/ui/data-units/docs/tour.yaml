@@ -1,7 +1,8 @@
 # The Data Units tool's tours (decision D74; schema: scripts/tool-docs/tour.schema.json). Captions: page.<code>.md,
 # {#step.<tour>.<step>}. The stories are scenarios 1 (main), 2 (reading) and 5 (transfer) of the tool's specification
 # §2. The tool writes numbers as the page's language does («1,536», «1 536»): the film expects only numbers every
-# language writes alike and what Copy puts on the clipboard (digits without groups). Nothing depends on the time.
+# language writes alike and what Copy puts on the clipboard (digits without groups). A section is pointed at as a
+# region: German names the section and its base unit's row alike («Bytes», «Bits»). Nothing depends on the time.
 version: 1
 tool: data-units
 env:
@@ -21,12 +22,12 @@ tours:
         expect:
           - at: ui:sections.binaryBits
             says: '12'
-        focus: ui:sections.bytes
+        focus: { at: 'ui:sections.bytes', role: region }
         shot: converted
         hold: 7000
       - id: bits
         do: show
-        at: ui:sections.bits
+        at: { at: 'ui:sections.bits', role: region }
         shot: bits
         hold: 3500
       - id: copy

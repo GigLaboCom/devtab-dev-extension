@@ -264,7 +264,7 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
     const workerUnescape = await timed('\\n'.repeat((5 * MI) / 2), { length: (5 * MI) / 2 });
     await clear();
     const refused = await timed('x'.repeat(5 * MI + 1), {
-      error: 'Input is larger than 5 MB. This tool works with up to 5 MB.',
+      error: 'Input is longer than 5,242,880 characters. This tool works with up to 5,242,880 characters.',
     });
     await clear();
     check(
@@ -272,7 +272,8 @@ export default async ({ ctx, page, base, check, time, shoot, sleep }) => {
       live.length === (MI / 32) * 37 &&
         workerEscape.length === 10 * MI &&
         workerUnescape.length === (5 * MI) / 2 &&
-        refused.error === 'Input is larger than 5 MB. This tool works with up to 5 MB.' &&
+        refused.error ===
+          'Input is longer than 5,242,880 characters. This tool works with up to 5,242,880 characters.' &&
         refused.length === 0,
       `1 Mi on the page ${live.elapsed} ms (longest task ${live.longest} ms); 5 Mi of backslashes escaped in ${workerEscape.elapsed} ms (longest task ${workerEscape.longest} ms); 5 Mi of \\n unescaped in ${workerUnescape.elapsed} ms (longest task ${workerUnescape.longest} ms); 5 Mi + 1 refused in ${refused.elapsed} ms; 4 keys typed into the 5 Mi input in ${typing} ms`,
     );

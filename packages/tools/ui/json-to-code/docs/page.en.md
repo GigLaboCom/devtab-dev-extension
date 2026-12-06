@@ -70,6 +70,80 @@ to {{facts.limits.MAX_INPUT}} characters.
 
 {{facts.history}}
 
+## Questions and answers {#faq}
+
+### How does it choose the type of a number? {#faq.numbers}
+
+From the number as it is written, not from its value in JavaScript. A whole number is a 64-bit integer: `int64` in Go,
+`i64` in Rust, `int` in Python. A whole number above the signed 64-bit range that fits an unsigned one, such as
+`12345678901234567890`, is `uint64` in Go and `u64` in Rust. A number with a fraction or an exponent, `1.0` and `2e3`
+among them, is a float: `float64`, `f64`, `float`; so is a whole number too large for both. When one key holds several
+kinds across the samples, the widest wins. TypeScript has one type for all of them, `number`.
+
+### Why is a field optional, or why does it allow null? {#faq.optional}
+
+Several samples, such as JSON values one after another or the objects of one array, are merged into one type. A key that
+some of them lack becomes optional: `?` in TypeScript, `omitempty` in the Go tag, `Option` with `skip_serializing_if` in
+Rust, `NotRequired` in Python. A value that is `null` in some of them makes the type allow `null`: `| null` in
+TypeScript, a pointer in Go, `Option` in Rust, `| None` in Python. The two are kept apart, because a missing key and a
+key set to `null` are different JSON. A note under the result says how many samples were merged.
+
+### What type does an empty array, an empty object or a mixed array get? {#faq.empty}
+
+An empty array says nothing about its items: it is `unknown[]` in TypeScript, `[]any` in Go, `Vec<serde_json::Value>` in
+Rust and `list[Any]` in Python. An empty object is a map: `Record<string, unknown>`, `map[string]any`,
+`serde_json::Map<String, serde_json::Value>`, `dict[str, Any]`. Values of several kinds in one place are a union in
+TypeScript and Python, such as `(string | number | boolean | null)[]`, and any value in Go and Rust (`any`,
+`serde_json::Value`). When another sample has items or keys in the same place, the empty one decides nothing, so adding
+a fuller sample gives a real type.
+
+### Why is a date a string? {#faq.dates}
+
+JSON has no date type: its values are objects, arrays, numbers, strings, `true`, `false` and `null`
+([RFC 8259, section 3](https://www.rfc-editor.org/rfc/rfc8259.html#section-3)). A date is a string, and the tool keeps it a
+string, even when it looks like `2026-11-19T10:00:00Z`. It does not guess from what a string looks like, so ids, UUIDs
+and enum values are strings too.
+
+### What is the difference between interface and type? {#faq.declaration}
+
+In TypeScript, {{ui:options.declaration}} writes every object either as `interface Root { … }` or as the alias
+`type Root = { … };`. The fields are the same in both. A root that is not an object with keys, such as an array, is
+always a `type` alias. {{ui:options.export}} puts `export` before every declaration.
+
+### How are the types named? {#faq.names}
+
+The top type is named by {{ui:options.rootType}}, in PascalCase, and is `Root` when the field is empty. Every nested
+object is a type named after its key: `owner` gives `Owner`. The item of an array takes the singular of the array's key,
+so `categories` gives `Category` and `addresses` gives `Address`, or `Item` added where there is no plain singular:
+`data` gives `DataItem`. Two objects with the same name and the same structure share one type; two different ones are
+numbered, `User` and `User2`. Go writes its initialisms in capitals, such as `ID` and `URL`.
+
+### What happens to keys that are not valid names in the language? {#faq.keys}
+
+The JSON key is always kept exactly. TypeScript puts such a key in quotes: `"first-name": string`. Go makes a field name
+of its words, `FirstName`, and keeps the key in the `json` tag. Rust makes a snake case field, `first_name`, with
+`#[serde(rename = "first-name")]`, and writes a keyword as a raw identifier, such as `r#type`. Python switches to the
+functional form of `TypedDict`, which takes any string as a key.
+
+### What do the messages under the sample mean? {#faq.messages}
+
+- A line and a column with a message: the sample is not valid JSON there; press it to put the caret on the place. The
+  messages are those of {{tool:json}}, for example {{logic:unexpected end of input}} when an object or an array is not
+  closed. Comments and trailing commas are not errors here.
+- A duplicate key: a key repeats in one object. The type follows its last value, as `JSON.parse` does.
+- {{ui:messages.large}} The sample is longer than {{facts.limits.LIVE_INPUT}} characters, so it is read when you ask.
+- {{ui:messages.tooLarge max=MAX_INPUT}}
+
+### How large a sample can it take? {#faq.limits}
+
+Up to {{facts.limits.MAX_INPUT}} characters. Up to {{facts.limits.LIVE_INPUT}} characters are read on every change; a
+larger sample waits for {{ui:options.generate}} and is read in a background worker, so the page keeps answering.
+
+### Is my JSON sent anywhere? {#faq.sent}
+
+No. The types are written in the browser tab, the tool's code makes no network request, and it works offline. With Pro,
+the history keeps the samples in this browser, in clear: a master password does not encrypt them.
+
 ## Related tools {#related}
 
 {{facts.related}}

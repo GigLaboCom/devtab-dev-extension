@@ -491,15 +491,19 @@ describe('§5 п. 1 and §4: languages, modules and options', () => {
 describe('§6 the texts', () => {
   it('limits per language, words of §6 and §12', () => {
     expect(tooLargeMessage('javascript')).toBe(
-      'Input is larger than 2 MB. Formatting works with up to 2 MB of JavaScript.',
+      'Input is longer than 2,097,152 characters. Formatting works with up to 2,097,152 characters of JavaScript.',
     );
     expect(tooLargeMessage('markdown')).toBe(
-      'Input is larger than 256 KB. Formatting works with up to 256 KB of Markdown.',
+      'Input is longer than 262,144 characters. Formatting works with up to 262,144 characters of Markdown.',
     );
-    expect(tooLargeMessage('xml')).toBe('Input is larger than 8 MB. Formatting works with up to 8 MB of XML.');
+    expect(tooLargeMessage('xml')).toBe(
+      'Input is longer than 8,388,608 characters. Formatting works with up to 8,388,608 characters of XML.',
+    );
     expect(MAX_INPUT.yaml).toBe(2 * 1024 * 1024);
-    expect(tooLargeMessage('less')).toBe('Input is larger than 256 KB. Formatting works with up to 256 KB of LESS.');
-    expect(RESULT_TOO_LARGE_MESSAGE).toBe('The result would be larger than 64 MB.');
+    expect(tooLargeMessage('less')).toBe(
+      'Input is longer than 262,144 characters. Formatting works with up to 262,144 characters of LESS.',
+    );
+    expect(RESULT_TOO_LARGE_MESSAGE).toBe('The result would be longer than 67,108,864 characters.');
     expect(LARGE_MESSAGE).toBe('Large input: press Run (Ctrl+Enter) to format it.');
     expect(UNDETECTED_MESSAGE).toBe("Choose a language: this text doesn't look like any of them.");
     expect(HTML_NOTE).toBe("Code inside <script> and <style> that doesn't parse is left as it is.");

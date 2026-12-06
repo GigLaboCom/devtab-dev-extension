@@ -45,5 +45,4 @@ params:
         tabularRight: ui:layouts.tabularRight
       shot: tabular
   limits: [LIVE_INPUT, MAX_INPUT, MAX_NESTING]
-  related: [code-format, json, yaml-json, text-diff, regexp]
 ---

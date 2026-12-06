@@ -68,7 +68,7 @@ const LAYOUTS: Array<{ value: Layout; key: 'two' | 'four' | 'tab' | 'minify' }> 
 const EMPTY_ITEMS: ReadonlyArray<ToJsonOptions['empty']> = ['null', 'string', 'omit'];
 
 /** What went wrong opening a file or running, as data: the words come with the language. */
-type Problem = { kind: 'tooLarge' } | { kind: 'notUtf8' } | { kind: 'stopped'; detail: string };
+type Problem = { kind: 'fileTooLarge' } | { kind: 'notUtf8' } | { kind: 'stopped'; detail: string };
 type Restored =
   { kind: 'refused'; reason: 'locked' | 'newer-schema' | 'failed' } | { kind: 'opened'; label: string | null } | null;
 const ACCEPT = '.json,.csv,.tsv,.txt,application/json,text/csv';
@@ -235,7 +235,7 @@ const JsonCsvBody = ({ input: initial, host, restore }: ToolProps): ReactElement
 
   const openFile = async (picked: File): Promise<void> => {
     if (picked.size > MAX_INPUT) {
-      edit(() => setMessage({ kind: 'tooLarge' }));
+      edit(() => setMessage({ kind: 'fileTooLarge' }));
       return;
     }
     const decoded = decodeTextFile(new Uint8Array(await picked.arrayBuffer()));
@@ -311,15 +311,15 @@ const JsonCsvBody = ({ input: initial, host, restore }: ToolProps): ReactElement
   let tone: 'error' | 'note' | 'success' = 'note';
   if (message)
     [status, tone] = [
-      message.kind === 'tooLarge'
-        ? TEXT.status.tooLarge
+      message.kind === 'fileTooLarge'
+        ? TEXT.status.fileTooLarge(MAX_INPUT)
         : message.kind === 'notUtf8'
           ? TEXT.status.notUtf8
           : TEXT.status.stopped(message.detail),
       'error',
     ];
   else if (blank) status = ' ';
-  else if (tooLarge) [status, tone] = [TEXT.status.tooLarge, 'error'];
+  else if (tooLarge) [status, tone] = [TEXT.status.tooLarge(MAX_INPUT), 'error'];
   else if (!result) status = TEXT.status.large;
   else if (!result.ok) {
     const { line, column, offset } = result.error;

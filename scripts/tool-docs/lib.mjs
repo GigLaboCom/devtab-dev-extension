@@ -8,21 +8,38 @@
 //   packages/tools/ui/<id>/docs/fixtures/          files the tours paste or open
 //   packages/tools/ui/<id>/docs/snapshots/         the tours' text snapshots, one per shot (scripts/e2e-tours.mjs)
 //   packages/tools/ui/<id>/docs/docs.lock.json     what the documentation last agreed with: hashes
+//   packages/tools/docs/links.yaml                 every tool's category and related tools with the reason to go
+//                                                  there, in one place (links.schema.json)
 //
 // What a page's Markdown may hold besides text — the references are resolved on the page's language, so a renamed
 // button or a changed limit changes every page without a person:
 //   {{ui:<key>}}  {{kit:<key>}}       a word of the tool's (or the kit's) catalogue: the name of a control
+//   {{ui:<key> max=<NAME>}}           a message of the catalogue that takes a limit: {max} filled with the limit
+//                                     {{facts.limits.<NAME>}} is (any parameter, any number of them)
 //   {{tool:<id>}}                     another tool's title, a link to its page
-//   {{facts.limits.<NAME>}}           a limit of the tool's logic, as a number of the page's language (a field
+//   {{facts.limits.<NAME>}}           a limit of the tool's logic, as a number of the page's language (a year,
+//                                     MIN_YEAR, without a group separator; a field
 //                                     of its LIMITS object: {{facts.limits.LIMITS.maxLines}})
 //   {{facts.defaults.<field>}}        a setting's default, in the words of the page's front matter
 //   {{facts.summary}}  {{facts.title}}
+//   {{logic:<text>}}                  a string of the tool's logic as it is, in English on every page: the detail the
+//                                     shared JSON scanner gives of a syntax error (`trailing comma`), an algorithm's
+//                                     name; it must be a whole string literal (or a whole fixed part of a template
+//                                     literal) of packages/tools/logic/<id>/src or packages/tools/logic/shared
 //   blocks, alone on their line: {{facts.settings}} {{facts.limits}} {{facts.history}} {{facts.newTab}}
 //                                {{facts.shortcut}} {{facts.related}} {{facts.checked}} {{media.demo}} {{media.shot.<name>}}
+//   [words](https://…)                a link out, only to a first source (LINK_HOSTS: the RFCs, the specifications,
+//                                     MDN, json.org); the site marks it nofollow noopener; a link to another tool is
+//                                     {{tool:<id>}}; an RFC is https://www.rfc-editor.org/rfc/rfc<number>.html#…
 // and markers at the end of a heading or a list item, in Pandoc's attribute manner:
 //   ### <title> {#tour.<tour>}                     a tour's title
 //   1. <caption> {#step.<tour>.<step>}             a step's caption (every step that is not `silent` has one)
 //   - <what it does> {#setting.<field>}            a setting's line in the table {{facts.settings}} builds
+//   ## <heading> {#faq}                            the frequently asked questions, nothing in it but questions:
+//   ### <question>? {#faq.<id>}                    a question, its answer the text under it (the site's FAQPage);
+//                                                  every language asks the source's questions, in its order
+// A number a limit of the tool's logic is, written by hand (`262,144`), fails the check: write {{facts.limits.<NAME>}}.
+// A size in a decimal unit (`16 MB`, `16 МБ`, `16 Mo`) for a limit written in powers of 1,024 fails too: it is MiB.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -30,7 +47,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseDocument } from 'yaml';
-import { toolLimits } from './limits.mjs';
+import { isYear, toolLimits, uiLimits } from './limits.mjs';
 import { schemaChecker } from './schema.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -53,6 +70,40 @@ export const READING = { charsPerSecond: 15, leadMs: 600 };
  * `titleSuffix`, at most `title` characters together (and about 580 pixels, which only the site measures).
  */
 export const SEO = { title: 60, titleSuffix: ' · DevTab.Dev', description: [120, 160] };
+
+/**
+ * Where a page may link out: first sources only (the owner's rule for the tool pages' questions) — the RFCs, the
+ * specifications (W3C, ECMA, POSIX at the Open Group, YAML, the WHATWG URL and HTML Standards, Unicode, CommonMark, GitHub
+ * Flavored Markdown), MDN, json.org, the SI prefixes at the BIPM, curl's own manual. Over https, nothing else; a link to another tool is `{{tool:<id>}}`.
+ */
+export const LINK_HOSTS = new Set([
+  'www.rfc-editor.org',
+  'datatracker.ietf.org',
+  'www.iana.org',
+  'developer.mozilla.org',
+  'www.json.org',
+  'ecma-international.org',
+  'tc39.es',
+  'www.w3.org',
+  'pubs.opengroup.org',
+  'curl.se',
+  'yaml.org',
+  'www.bipm.org',
+  'url.spec.whatwg.org',
+  'html.spec.whatwg.org',
+  'www.unicode.org',
+  'spec.commonmark.org',
+  'github.github.com',
+]);
+/**
+ * The path of an RFC at the RFC Editor: the document itself. `/rfc/rfc8259` answers 301 with its description page
+ * (`/info/rfc8259/`), which has no `#section-…` anchors; `/rfc/rfc8259.html` is the document with them.
+ */
+const RFC_PATH = /^\/rfc\/rfc\d+\.html$/;
+/** A Markdown link: `[words](address)` (the site reads the same). */
+export const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+/** A limit smaller than this is a word of everyday text ("2 spaces"), not looked for as a number written by hand. */
+const HAND_LIMIT_FROM = 1000;
 
 const PLURAL = new Set(['zero', 'one', 'two', 'few', 'many', 'other']);
 const isPlural = value =>
@@ -186,6 +237,135 @@ ${ids.map((id, i) => `  ${JSON.stringify(id)}: { definition: { ...d${i}, load: u
   }
 };
 
+/** Words after which a `/` opens a regular expression literal, not a division (`return /a/.test(s)`). */
+const REGEX_AFTER_WORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'yield', 'await', 'else', 'do']);
+
+/**
+ * The string literals of a TypeScript source, as they read (escapes of quotes and backslashes taken away): whole
+ * literals, and the fixed parts of a template literal between its `${…}`, trimmed. Comments are skipped, and so are
+ * regular expression literals (a quote inside `/…/` opens no string); a quoted string ends at its line's end.
+ */
+export const literalsIn = source => {
+  const out = [];
+  const unescape = s => s.replace(/\\(['"`\\])/g, '$1');
+  let i = 0;
+  const n = source.length;
+  // What came last in the code, to tell a regular expression literal from a division: the last character that is not
+  // a space (`)` after a string, a template or a regular expression — they end a value as `)` does), and the word it
+  // ends when it ends one.
+  let prev = '';
+  let word = '';
+  let gap = false;
+  const identifier = c => /[A-Za-z0-9_$]/.test(c);
+  const regexMayStart = () =>
+    prev === '' || '(,=:[!&|?{};+-*%<>~^'.includes(prev) || (identifier(prev) && REGEX_AFTER_WORDS.has(word));
+  /** Skips a regular expression literal from its `/` to its flags (a `/` in a class `[…]` or escaped ends nothing). */
+  const regex = () => {
+    let j = i + 1;
+    let inClass = false;
+    while (j < n && source[j] !== '\n') {
+      const c = source[j];
+      if (c === '\\') {
+        j += 2;
+        continue;
+      }
+      if (inClass) inClass = c !== ']';
+      else if (c === '[') inClass = true;
+      else if (c === '/') break;
+      j++;
+    }
+    i = j + 1;
+    while (i < n && /[a-z]/.test(source[i])) i++;
+  };
+  /** Code until `}` at depth 0 (a template's `${…}`) or the end. */
+  const code = closeAtBrace => {
+    let depth = 0;
+    while (i < n) {
+      const c = source[i];
+      if (c === '/' && source[i + 1] === '/') {
+        const end = source.indexOf('\n', i);
+        i = end < 0 ? n : end;
+      } else if (c === '/' && source[i + 1] === '*') {
+        const end = source.indexOf('*/', i + 2);
+        i = end < 0 ? n : end + 2;
+      } else if (c === '/' && regexMayStart()) {
+        regex();
+        [prev, word] = [')', ''];
+      } else if (c === "'" || c === '"') {
+        let j = i + 1;
+        while (j < n && source[j] !== c && source[j] !== '\n') j += source[j] === '\\' ? 2 : 1;
+        if (source[j] === c) out.push(unescape(source.slice(i + 1, j)));
+        i = j + 1;
+        [prev, word] = [')', ''];
+      } else if (c === '`') {
+        i++;
+        template();
+        [prev, word] = [')', ''];
+      } else if (c === '{') {
+        depth++;
+        i++;
+        [prev, word] = ['{', ''];
+      } else if (c === '}') {
+        i++;
+        [prev, word] = ['}', ''];
+        if (depth === 0 && closeAtBrace) return;
+        depth = Math.max(0, depth - 1);
+      } else {
+        if (/\s/.test(c)) gap = true;
+        else {
+          word = identifier(c) ? (identifier(prev) && !gap ? word + c : c) : '';
+          prev = c;
+          gap = false;
+        }
+        i++;
+      }
+    }
+  };
+  const template = () => {
+    let part = '';
+    while (i < n) {
+      const c = source[i];
+      if (c === '\\') {
+        part += source.slice(i, i + 2);
+        i += 2;
+      } else if (c === '`') {
+        i++;
+        break;
+      } else if (c === '$' && source[i + 1] === '{') {
+        if (part.trim()) out.push(unescape(part).trim());
+        part = '';
+        i += 2;
+        [prev, word] = ['(', ''];
+        code(true);
+      } else {
+        part += c;
+        i++;
+      }
+    }
+    if (part.trim()) out.push(unescape(part).trim());
+  };
+  code(false);
+  return out;
+};
+
+/** Every string of a tool's logic (`{{logic:…}}`): its own package's sources and the shared ones, tests left out. */
+export const logicStrings = (root, id) => {
+  const under = dir =>
+    existsSync(dir)
+      ? readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+          e.isDirectory()
+            ? e.name === 'node_modules'
+              ? []
+              : under(join(dir, e.name))
+            : /\.ts$/.test(e.name) && !/\.(test|d)\.ts$/.test(e.name)
+              ? [join(dir, e.name)]
+              : [],
+        )
+      : [];
+  const files = [...under(join(root, 'packages/tools/logic', id, 'src')), ...under(join(root, 'packages/tools/logic/shared'))];
+  return new Set(files.flatMap(file => literalsIn(readFileSync(file, 'utf8'))));
+};
+
 /** The kit's catalogues (packages/ui/locales), flattened. */
 export const kitCatalogues = root => readCatalogues(join(root, 'packages/ui/locales'));
 
@@ -254,6 +434,60 @@ export const mergeFront = (shared, own) => {
   return out;
 };
 
+/** Where the links between the tools live. */
+export const LINKS_FILE = 'packages/tools/docs/links.yaml';
+
+/** The links between the tools (packages/tools/docs/links.yaml), or null when the file is not there. */
+export const readLinks = root => {
+  const file = join(root, LINKS_FILE);
+  return existsSync(file) ? parseYaml(readFileSync(file, 'utf8'), LINKS_FILE) : null;
+};
+
+/** One tool's links as the export gives them: its category, the categories' order, its related tools with reasons. */
+export const linksOf = (links, id) => {
+  const entry = links?.tools?.[id];
+  if (!entry) return null;
+  return {
+    categories: links.categories,
+    category: entry.category,
+    related: Object.entries(entry.related ?? {}).map(([tool, reason]) => ({ tool, reason })),
+  };
+};
+
+/**
+ * What is wrong with the links as a whole: the schema, a tool of the repository without an entry (so without a
+ * category), an entry for no tool, a category no tool is in. `ids`: every tool of the repository.
+ */
+export const linksProblems = async (links, ids) => {
+  if (!links) return [`no ${LINKS_FILE}: every tool needs its category and related tools there`];
+  const problems = [];
+  const { links: schema } = await schemas();
+  for (const v of schema(links)) problems.push(`${v.at || '/'}: ${v.message}`);
+  const tools = links.tools ?? {};
+  for (const id of ids) if (!tools[id]) problems.push(`tool ${id} has no entry: no category, no related tools`);
+  for (const id of Object.keys(tools)) if (!ids.includes(id)) problems.push(`tools.${id}: no tool ${id}`);
+  const used = new Set(Object.values(tools).map(t => t?.category));
+  for (const category of links.categories ?? [])
+    if (!used.has(category)) problems.push(`category ${category} has no tool`);
+  return problems;
+};
+
+/** What is wrong with one tool's links: an unknown category or tool, itself, a reason missing in a page's language. */
+export const toolLinksProblems = (links, id, { tools, languages }) => {
+  const entry = links?.tools?.[id];
+  if (!entry) return [`tool ${id} has no entry in ${LINKS_FILE}: no category, no related tools`];
+  const problems = [];
+  if (!(links.categories ?? []).includes(entry.category))
+    problems.push(`tools.${id}.category: ${entry.category} is not one of the categories`);
+  for (const [other, reason] of Object.entries(entry.related ?? {})) {
+    if (other === id) problems.push(`tools.${id}.related names the tool itself`);
+    else if (!tools.includes(other)) problems.push(`tools.${id}.related: no tool ${other}`);
+    for (const code of languages)
+      if (!reason?.[code]) problems.push(`tools.${id}.related.${other}: no reason in ${code}, a language of its pages`);
+  }
+  return problems;
+};
+
 /** The tool's tours, or null: `{ file, data, fixtures: { <name>: text } }`. */
 export const readTour = (root, id) => {
   const file = join(docsDir(root, id), 'tour.yaml');
@@ -311,6 +545,11 @@ export const writeLock = (root, id, lock) =>
 const HEADING = /^(#{1,6})\s+(.*?)(?:\s+\{#([A-Za-z0-9_.-]+)\})?\s*$/;
 const ITEM = /^(\s*)(?:\d+[.)]|[-*+])\s+(.*)$/;
 const ATTRIBUTE = /\s*\{#([A-Za-z0-9_.-]+)\}\s*$/;
+/**
+ * `ui:<key>` with limits for its parameters: `ui:messages.tooLarge max=MAX_INPUT` — the message with {max} filled by
+ * the limit's number in the page's language (the site does the same).
+ */
+const UI_WITH_LIMITS = /^ui:([A-Za-z0-9_.-]+)((?:\s+[a-z][A-Za-z0-9]*=[A-Z][A-Z0-9_]*(?:\.[a-z][A-Za-z0-9]*)?)+)$/;
 export const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g;
 const BLOCKS = new Set([
   'facts.settings',
@@ -336,10 +575,29 @@ const slug = text =>
  */
 export const pageStructure = (body, bodyLine = 1) => {
   const lines = body.split(/\r?\n/);
-  const out = { sections: [], tours: {}, steps: {}, settings: {}, refs: [], unknown: [], repeated: [] };
+  const out = {
+    sections: [],
+    tours: {},
+    steps: {},
+    settings: {},
+    refs: [],
+    unknown: [],
+    repeated: [],
+    faq: null,
+    links: [],
+    texts: [],
+  };
   let section = { key: '_top', line: bodyLine, lines: [] };
-  const close = () =>
+  /** The question being read, its answer's lines. */
+  let question = null;
+  const endQuestion = () => {
+    if (question) out.faq.questions.push({ ...question, answer: question.answer.join('\n').trim() });
+    question = null;
+  };
+  const close = () => {
+    endQuestion();
     out.sections.push({ key: section.key, line: section.line, text: section.lines.join('\n').trim() });
+  };
   let fenced = false;
   let item = null;
   const endItem = () => {
@@ -360,8 +618,11 @@ export const pageStructure = (body, bodyLine = 1) => {
   lines.forEach((raw, i) => {
     const line = bodyLine + i;
     if (/^\s*```/.test(raw)) fenced = !fenced;
-    if (!fenced)
+    if (!fenced) {
       for (const m of raw.matchAll(PLACEHOLDER)) out.refs.push({ ref: m[1], line, alone: raw.trim() === m[0] });
+      for (const m of raw.matchAll(LINK)) out.links.push({ text: m[1], href: m[2], line });
+      out.texts.push({ text: raw, line });
+    }
     const heading = fenced ? null : HEADING.exec(raw);
     if (heading) {
       endItem();
@@ -369,10 +630,26 @@ export const pageStructure = (body, bodyLine = 1) => {
       if (hashes === '##') {
         close();
         section = { key: id ?? slug(text), line, lines: [] };
+        if (id === 'faq') {
+          if (out.faq) out.repeated.push({ marker: id, line });
+          else out.faq = { line, questions: [], stray: [] };
+        }
       }
       const tour = id && /^tour\.([a-z][a-zA-Z0-9]*)$/.exec(id);
+      const asked = id && /^faq\.([a-z][a-z0-9-]*)$/.exec(id);
       if (tour) out.tours[tour[1]] = { title: text, line };
-      else if (id && /^(step|setting)\./.test(id)) out.unknown.push({ marker: id, line });
+      else if (asked && hashes === '###' && section.key === 'faq' && out.faq?.line === section.line) {
+        endQuestion();
+        if (out.faq.questions.some(q => q.id === asked[1])) out.repeated.push({ marker: id, line });
+        question = { id: asked[1], question: text, line, answer: [] };
+      } else if (id && /^(step|setting|faq)\./.test(id)) out.unknown.push({ marker: id, line });
+      else if (section.key === 'faq' && hashes !== '##') {
+        endQuestion();
+        out.faq?.stray.push({ text: raw.trim(), line });
+      }
+    } else if (!fenced && section.key === 'faq' && out.faq) {
+      if (question) question.answer.push(raw);
+      else if (raw.trim() !== '') out.faq.stray.push({ text: raw.trim(), line });
     }
     section.lines.push(raw);
     if (fenced || heading) return;
@@ -407,16 +684,33 @@ export const resolveRef = (ref, code, ctx) => {
   };
   let m;
   if ((m = /^ui:([A-Za-z0-9_.-]+)$/.exec(ref))) return word(ctx.ui, m[1], `tool’s`);
+  if ((m = UI_WITH_LIMITS.exec(ref))) {
+    // A message that takes a limit: `{{ui:messages.tooLarge max=MAX_INPUT}}` fills {max} with the limit's number.
+    const found = word(ctx.ui, m[1], `tool’s`);
+    if (found.problem) return found;
+    const given = {};
+    for (const [, name, limit] of m[2].matchAll(/([a-z][A-Za-z0-9]*)=(\S+)/g)) {
+      if (!(limit in ctx.facts.limits)) return { problem: `the tool's logic has no limit ${limit}` };
+      if (!found.params.includes(name)) return { problem: `{{ui:${m[1]}}} takes no {${name}}` };
+      given[name] = isYear(limit) ? String(ctx.facts.limits[limit]) : ctx.facts.limits[limit];
+    }
+    return { value: fill(found.message, given, code), params: found.params.filter(p => !(p in given)) };
+  }
   if ((m = /^kit:([A-Za-z0-9_.-]+)$/.exec(ref))) return word(ctx.kit, m[1], `kit’s`);
   if ((m = /^tool:([a-z][a-z0-9-]*)$/.exec(ref)))
     return ctx.titles[m[1]]
       ? { value: ctx.titles[m[1]][code] ?? ctx.titles[m[1]][SOURCE] }
       : { problem: `no tool ${m[1]}` };
+  if ((m = /^logic:(.+)$/s.exec(ref))) {
+    // Checked where the strings are read (checkDocs gives them); elsewhere (a caption, a hash) the words are the text.
+    if (!ctx.strings || ctx.strings.has(m[1])) return { value: m[1] };
+    return { problem: `the tool's logic has no string "${m[1]}" (packages/tools/logic/${ctx.id ?? '<id>'}/src, shared)` };
+  }
   if (ref === 'facts.summary') return { value: ctx.facts.summary[code] ?? ctx.facts.summary[SOURCE] };
   if (ref === 'facts.title') return { value: ctx.facts.title[code] ?? ctx.facts.title[SOURCE] };
   if ((m = /^facts\.limits\.([A-Z][A-Z0-9_]*(?:\.[a-z][A-Za-z0-9]*)?)$/.exec(ref)))
     return m[1] in ctx.facts.limits
-      ? { value: formatNumber(ctx.facts.limits[m[1]], code) }
+      ? { value: isYear(m[1]) ? String(ctx.facts.limits[m[1]]) : formatNumber(ctx.facts.limits[m[1]], code) }
       : { problem: `the tool's logic has no limit ${m[1]}` };
   if ((m = /^facts\.defaults\.([A-Za-z][A-Za-z0-9]*)$/.exec(ref))) {
     const setting = ctx.facts.settings.find(s => s.field === m[1]);
@@ -542,12 +836,104 @@ const schemas = async () => {
       params: { ...page.properties.params, required: complete.properties.params.required },
     },
   };
-  checkers = { tour: await schemaChecker(tour), page: await schemaChecker(page), complete: await schemaChecker(whole) };
+  const links = JSON.parse(readFileSync(join(HERE, 'links.schema.json'), 'utf8'));
+  checkers = {
+    tour: await schemaChecker(tour),
+    page: await schemaChecker(page),
+    complete: await schemaChecker(whole),
+    links: await schemaChecker(links),
+  };
   return checkers;
 };
 
 /** The time a caption needs on screen, in milliseconds. */
 export const readingMs = text => Math.ceil((text.length / READING.charsPerSecond) * 1000 + READING.leadMs);
+
+/** A number as a catalogue writes it: digits, with group separators (`1,048,576`, `8.388.608`, `5 242 880`) or not. */
+const WRITTEN_NUMBER = /\d{1,3}(?:[,.\u00a0\u202f ]\d{3})+(?!\d)|\d+/g;
+
+/**
+ * A limit's number written out in a tool's catalogues (`ui`: `{ <code>: { <key>: message } }`, flattened): a message
+ * takes it as a parameter filled from the constant (`{max}`), so the words follow the code. The history's `records`
+ * and `never` take no parameters (the host shows them before the tool's code loads, extension/src/tools/words.ts), so
+ * there a number is written out, and one written with a group separator must be the value of a limit. Returns
+ * `[{ code, key, message }]`.
+ */
+export const catalogueNumberProblems = (ui, limits) => {
+  const problems = [];
+  const values = new Set(Object.values(limits));
+  // By value: a translator may group the digits with a plain space where the language's form has a narrow one.
+  const big = new Map();
+  for (const [name, value] of Object.entries(limits)) if (value >= HAND_LIMIT_FROM && !big.has(value)) big.set(value, name);
+  for (const [code, messages] of Object.entries(ui)) {
+    for (const [key, message] of Object.entries(messages)) {
+      const history = /^history\.(records|never)$/.test(key);
+      const texts = typeof message === 'string' ? [message] : Object.values(message);
+      const said = new Set();
+      for (const text of texts)
+        for (const [written] of text.matchAll(WRITTEN_NUMBER)) {
+          const value = Number(written.replace(/\D/g, ''));
+          const why = history
+            ? /\D/.test(written) && !values.has(value)
+              ? `${written} is no limit of the tool's logic: the history's words give a limit's number as the code has it`
+              : null
+            : big.has(value)
+              ? `${written} is the limit ${big.get(value)} written by hand: a parameter ({max}) filled from it`
+              : null;
+          if (why && !said.has(why)) {
+            said.add(why);
+            problems.push({ code, key, message: why });
+          }
+        }
+    }
+  }
+  return problems;
+};
+
+/**
+ * A size written with a unit of bytes, as the catalogues and pages write it: a number, a space (or none, or a no-break
+ * one) and a decimal unit in the words of the six languages — kB, MB, GB, TB, КБ, МБ, Mo …; KiB, МиБ, Mio do not match.
+ * The shell's catalogues are held to the same words, after a parameter too (extension/src/i18n/locales.test.ts).
+ */
+const DECIMAL_SIZE = /(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)[ \u00a0\u202f]?([KkКMМGГTТ])(?:B|Б|o)(?![\p{L}\p{N}])/gu;
+const POWER = { K: 1, k: 1, К: 1, M: 2, М: 2, G: 3, Г: 3, T: 4, Т: 4 };
+const BINARY_UNIT = { 1: 'KiB', 2: 'MiB', 3: 'GiB', 4: 'TiB' };
+
+/**
+ * A size in `text` written in a decimal unit for a limit counted in powers of 1,024 (`limits`: `[{ name, value,
+ * binary }]`, as limits.mjs reads them): `16 MB` where the limit is `16 * 1024 * 1024`. MB is 1,000², so the words say
+ * less than the code takes: they must say MiB. A size that is also a limit as written (16,000,000), or no limit at all,
+ * is left alone: the Data Units tool writes both kinds. Returns the problems' messages.
+ */
+export const byteUnitProblems = (text, limits) => {
+  const problems = [];
+  for (const m of text.matchAll(DECIMAL_SIZE)) {
+    const n = Number(m[1].replace(',', '.'));
+    const power = POWER[m[2]];
+    const said = n * 1000 ** power;
+    if (limits.some(l => l.value === said)) continue;
+    const limit = limits.find(l => l.binary && l.value === n * 1024 ** power);
+    if (limit)
+      problems.push(
+        `${m[0]} is ${said.toLocaleString('en-US')} bytes, but the limit ${limit.name} is counted in powers of 1,024 ` +
+          `(${limit.value.toLocaleString('en-US')}): ${n} ${BINARY_UNIT[power]}, in this language's words`,
+      );
+  }
+  return problems;
+};
+
+/** The byte-unit problems of a tool's catalogues (`ui`, flattened by language): `[{ code, key, message }]`. */
+export const catalogueUnitProblems = (ui, limits) =>
+  Object.entries(ui).flatMap(([code, messages]) =>
+    Object.entries(messages).flatMap(([key, message]) => {
+      const texts = typeof message === 'string' ? [message] : Object.values(message);
+      return [...new Set(texts.flatMap(text => byteUnitProblems(text, limits)))].map(problem => ({
+        code,
+        key,
+        message: problem,
+      }));
+    }),
+  );
 
 /**
  * Everything about one tool's documentation that can be checked without a browser. `ctx`: `{ facts, ui, kit, titles,
@@ -573,6 +959,10 @@ export const checkDocs = async (root, id, ctx) => {
   }
   const refsUsed = new Set();
   const markers = markersOf(root, id);
+  // Every limit of the tool's code, the page side's too, with whether it is counted in powers of 1,024 (MiB, not MB).
+  const sized = [...toolLimits(root, id), ...uiLimits(root, id)];
+  // The logic's strings, for {{logic:…}}: read here when the caller did not.
+  ctx = { ...ctx, id, strings: ctx.strings ?? logicStrings(root, id) };
 
   // The tours.
   if (tours) {
@@ -670,10 +1060,6 @@ export const checkDocs = async (root, id, ctx) => {
     }
     for (const name of params.limits ?? [])
       if (!(name in ctx.facts.limits)) say(file, `params.limits: the tool's logic has no limit ${name}`);
-    for (const other of params.related ?? []) {
-      if (!ctx.tools.includes(other)) say(file, `params.related: no tool ${other}`);
-      if (other === id) say(file, 'params.related names the tool itself');
-    }
 
     // The text: references, captions, settings' lines.
     const structure = pageStructure(page.body, page.bodyLine);
@@ -720,13 +1106,86 @@ export const checkDocs = async (root, id, ctx) => {
     for (const [field, { line }] of Object.entries(structure.settings))
       if (!declared.has(field) || described[field]?.hide)
         say(file, `line ${line}: {#setting.${field}}: no such setting on the page`);
+
+    // The questions: each one a question, with an answer; nothing else in their section; the source's, in its order.
+    const faq = structure.faq;
+    if (faq) {
+      if (faq.questions.length === 0) say(file, `line ${faq.line}: {#faq} holds no question: ### <question>? {#faq.<id>}`);
+      for (const { text, line } of faq.stray)
+        say(file, `line ${line}: the FAQ holds questions only (### <question>? {#faq.<id>} and its answer): "${text}"`);
+      for (const q of faq.questions) {
+        if (!/[?？]$/.test(plainText(q.question, code, refCtx).trim()))
+          say(file, `line ${q.line}: {#faq.${q.id}}: a question ends with "?"`);
+        if (q.answer === '') say(file, `line ${q.line}: {#faq.${q.id}}: no answer under the question`);
+      }
+    }
+    if (code !== SOURCE && pages.pages[SOURCE]) {
+      const ids = s => (s.faq?.questions ?? []).map(q => q.id).join(', ');
+      const source = pageStructure(pages.pages[SOURCE].body, pages.pages[SOURCE].bodyLine);
+      if (ids(structure) !== ids(source))
+        say(file, `the questions are {#faq.…} ${ids(structure) || 'none'}; the ${SOURCE} page asks ${ids(source) || 'none'}`);
+    }
+
+    // Links out: first sources over https only.
+    for (const { href, line } of structure.links) {
+      let url = null;
+      try {
+        url = new URL(href);
+      } catch {
+        // a relative address: not a link out
+      }
+      if (!url || url.protocol !== 'https:' || !LINK_HOSTS.has(url.host))
+        say(
+          file,
+          `line ${line}: link to ${href}: a page links out only to a first source over https (${[...LINK_HOSTS].join(', ')}); ` +
+            'another tool is {{tool:<id>}}',
+        );
+      else if (url.host === 'www.rfc-editor.org' && !RFC_PATH.test(url.pathname))
+        say(
+          file,
+          `line ${line}: link to ${href}: an RFC is linked as /rfc/rfc<number>.html (the address without .html ` +
+            'answers with its description page, where a #section-… anchor leads nowhere)',
+        );
+    }
+
+    // A limit's number written by hand: it would not follow the code.
+    const handLimits = Object.entries(ctx.facts.limits)
+      .filter(([, value]) => value >= HAND_LIMIT_FROM)
+      .map(([name, value]) => ({ name, forms: [...new Set([String(value), formatNumber(value, SOURCE), formatNumber(value, code)])] }));
+    for (const { text, line } of structure.texts) {
+      const words = text.replace(PLACEHOLDER, ' ').replace(LINK, ' $1 ').replace(/`[^`]*`/g, ' ');
+      for (const { name, forms } of handLimits)
+        for (const form of forms) {
+          const at = words.indexOf(form);
+          if (at >= 0 && !/\d/.test(words[at - 1] ?? '') && !/\d/.test(words[at + form.length] ?? ''))
+            say(file, `line ${line}: ${form} is the limit ${name} written by hand: {{facts.limits.${name}}}`);
+        }
+      for (const problem of byteUnitProblems(words, sized)) say(file, `line ${line}: ${problem}`);
+    }
     if (typeof front.title === 'string' && `${front.title}${SEO.titleSuffix}`.length > SEO.title)
       say(
         file,
         `title: ${`${front.title}${SEO.titleSuffix}`.length} characters with "${SEO.titleSuffix}", the site takes ${SEO.title}`,
       );
   }
-  return { problems, tours, pages, refsUsed: [...refsUsed].sort() };
+  // The catalogues: a limit's number in a message is a parameter, not written by hand.
+  for (const { code, key, message } of catalogueNumberProblems(ctx.ui ?? {}, ctx.facts.limits))
+    say(`packages/tools/ui/${id}/locales/${code}.json`, `${key}: ${message}`);
+  // The catalogues: a limit counted in powers of 1,024 is said in MiB, not MB.
+  for (const { code, key, message } of catalogueUnitProblems(ctx.ui ?? {}, sized))
+    say(`packages/tools/ui/${id}/locales/${code}.json`, `${key}: ${message}`);
+  // The tool's links (packages/tools/docs/links.yaml): read here when the caller did not.
+  let links = ctx.links;
+  if (links === undefined) {
+    try {
+      links = readLinks(root);
+    } catch (e) {
+      say(LINKS_FILE, e.message);
+      links = null;
+    }
+  }
+  if (links) for (const message of toolLinksProblems(links, id, { tools: ctx.tools, languages })) say(LINKS_FILE, message);
+  return { problems, tours, pages, refsUsed: [...refsUsed].sort(), links: linksOf(links, id) };
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -738,7 +1197,7 @@ export const factsHash = (facts, refsUsed, ctx) =>
     facts: { ...facts, keywords: undefined },
     words: Object.fromEntries(
       refsUsed.map(ref => {
-        const [kind, key] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
+        const [kind, key] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1).split(/\s/)[0]];
         return [ref, (kind === 'ui' ? ctx.ui : ctx.kit)[SOURCE]?.[key] ?? null];
       }),
     ),
@@ -775,7 +1234,7 @@ export const pageHashes = (page, code, ctx) => {
  * The lock as the documentation stands now: facts, tour sources, pages. `checkpoints` (a tour's shots' text snapshot
  * hashes) come from a run of the tours; kept from `previous` while the tour's source is unchanged.
  */
-export const lockNow = (id, { facts, refsUsed, ctx, tours, pages }, previous = null, checkpoints = null) => {
+export const lockNow = (id, { facts, refsUsed, ctx, tours, pages, links = null }, previous = null, checkpoints = null) => {
   const lockTours = {};
   for (const tour of tours?.data?.tours ?? []) {
     const source = tourHash(tours, tour);
@@ -786,6 +1245,7 @@ export const lockNow = (id, { facts, refsUsed, ctx, tours, pages }, previous = n
     version: 1,
     tool: id,
     facts: factsHash(facts, refsUsed, ctx),
+    ...(links ? { links: hash(links) } : {}),
     tours: lockTours,
     pages: Object.fromEntries(
       Object.entries(pages.pages).map(([code, page]) => [
@@ -804,6 +1264,8 @@ export const lockDifferences = (now, locked) => {
   if (!locked) return ['no docs.lock.json: run the tours and accept (pnpm tours -- --accept)'];
   const out = [];
   if (now.facts !== locked.facts) out.push('facts changed: rebuild the pages and the pictures; look at the pages');
+  if (now.links !== locked.links)
+    out.push(`links changed (${LINKS_FILE}): look at the related tools; the reasons' translations may be behind`);
   for (const [id, tour] of Object.entries(now.tours)) {
     const was = locked.tours?.[id];
     if (!was) out.push(`tour ${id} is new: run the tours and accept`);

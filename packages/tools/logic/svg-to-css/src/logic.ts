@@ -53,7 +53,7 @@ export const SHOW_RESULT_CHARS = 1024 * 1024;
 export const SHOWN_RESULT_CHARS = 65_536;
 export const shownNote = (length: number): string =>
   `Showing the first ${SHOWN_RESULT_CHARS.toLocaleString('en-US')} of ${length.toLocaleString('en-US')} characters. Copy takes all of them.`;
-export const TOO_LARGE = 'SVG is larger than 4 MB.';
+export const TOO_LARGE = 'SVG is longer than 4,194,304 characters.';
 export const DEFAULT_OPTIONS: SvgOptions = { output: 'background-image', encoding: 'url', minify: true };
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';

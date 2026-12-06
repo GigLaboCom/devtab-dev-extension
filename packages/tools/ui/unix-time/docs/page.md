@@ -19,5 +19,4 @@ params:
       label: ui:options.timeZone
       shot: berlin
   limits: [MAX_INPUT]
-  related: [date-calc, cron, jwt, uuid, number-base]
 ---

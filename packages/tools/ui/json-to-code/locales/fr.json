@@ -9,7 +9,7 @@
       "result": "Résultat"
     },
     "records": "L’exemple JSON que vous avez saisi ou collé, avec le langage et les options, ainsi que chaque résultat copié ou généré, avec le résultat.",
-    "never": "Un exemple de plus de 16 Mio (l’outil ne l’accepte pas). Les exemples sont conservés en clair tels qu’écrits : un mot de passe principal ne les chiffre pas."
+    "never": "Un exemple de plus de 16 777 216 caractères (l’outil ne l’accepte pas). Les exemples sont conservés en clair tels qu’écrits : un mot de passe principal ne les chiffre pas."
   },
   "options": {
     "language": "Langage",
@@ -24,7 +24,7 @@
     "result": "Résultat"
   },
   "messages": {
-    "tooLarge": "L’entrée dépasse 16 Mo ; collez un exemple plus petit.",
+    "tooLarge": "L’entrée dépasse {max} caractères ; collez un exemple plus petit.",
     "large": "Entrée volumineuse : appuyez sur « Générer » (Ctrl+Enter).",
     "stopped": "La génération s’est arrêtée : {reason}",
     "stoppedPlain": "La génération s’est arrêtée.",

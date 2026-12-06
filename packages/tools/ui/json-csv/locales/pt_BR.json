@@ -56,7 +56,8 @@
     "omit": "Omitir"
   },
   "status": {
-    "tooLarge": "A entrada tem mais de 32 MB. Esta ferramenta converte até 32 MB.",
+    "tooLarge": "A entrada tem mais de {max} caracteres. Esta ferramenta converte até {max} caracteres.",
+    "fileTooLarge": "O arquivo tem mais de {max} bytes. Esta ferramenta abre arquivos de até {max} bytes.",
     "large": "Entrada grande: clique em “Executar” (Ctrl+Enter) para convertê-la.",
     "notUtf8": "O arquivo não é um texto UTF-8 válido. Salve-o na planilha como “CSV UTF-8”.",
     "validJson": "JSON válido",
@@ -65,7 +66,7 @@
     "stopped": "A conversão parou: {detail}"
   },
   "units": {
-    "megabytes": "{value} MB"
+    "megabytes": "{value} MiB"
   },
   "summary": {
     "result": {

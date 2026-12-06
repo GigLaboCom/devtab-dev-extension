@@ -444,7 +444,7 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
     check(`${T}: §12 Convert works in the worker of another family (C#)`, true);
     await chooseTarget(page, 'JavaScript (fetch)');
     await replace(`curl -d '${'x'.repeat(16 * 1024 * 1024 + 1)}' https://a.example/`);
-    await page.getByText('Command is larger than 16 MB.', { exact: true }).waitFor();
+    await page.getByText('Command is longer than 16,777,216 characters.', { exact: true }).waitFor();
     check(`${T}: §12 above 16 MiB — refused`, true);
     await replace('');
 

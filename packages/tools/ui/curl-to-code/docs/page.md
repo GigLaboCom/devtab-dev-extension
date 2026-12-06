@@ -28,5 +28,4 @@ params:
         swift: Swift (URLSession)
       shot: python
   limits: [MAX_INPUT, LIVE_INPUT]
-  related: [json-to-code, url, json, base64, jwt]
 ---

@@ -19,6 +19,10 @@ const area = defineArea('tool-html-preview', en, code => import(`../locales/${co
 
 export const WORDS = wordsOf(area, {
   removed: { line: (m: Message, list: string) => m({ list }) },
+  errors: {
+    tooLarge: (m: Message, max: number) => m({ max }),
+    tooDeep: (m: Message, max: number) => m({ max }),
+  },
   restore: { opened: (m: Message, label: string) => m({ label }) },
 });
 

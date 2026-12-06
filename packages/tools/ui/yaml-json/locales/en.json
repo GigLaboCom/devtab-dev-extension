@@ -9,7 +9,7 @@
       "to-yaml": "JSON → YAML"
     },
     "records": "The YAML or JSON you typed, pasted or opened, the direction, YAML version and indent, and the result.",
-    "never": "An input over 8 MB (the tool refuses it). YAML and JSON are kept in clear as written, secrets in them included — a master password does not encrypt them."
+    "never": "An input over 8,388,608 characters (the tool refuses it). YAML and JSON are kept in clear as written, secrets in them included — a master password does not encrypt them."
   },
   "options": {
     "direction": "Direction",
@@ -29,7 +29,9 @@
     "save": "Save"
   },
   "messages": {
-    "tooLarge": "Input is larger than 8 MB. This tool converts up to 8 MB.",
+    "tooLarge": "Input is longer than {max} characters. This tool converts up to {max} characters.",
+    "fileTooLarge": "The file is larger than {max} bytes. This tool opens files of up to {max} bytes.",
+    "notUtf8": "The file is not valid UTF-8 text.",
     "large": "Large input: press Run (Ctrl+Enter) to convert it.",
     "converting": "Converting…",
     "stopped": "The conversion stopped: {reason}",
@@ -46,8 +48,8 @@
       "one": "{count} byte",
       "other": "{count} bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "notes": {
     "lostInJson": "JSON has no comments, anchors, tags or YAML styles: they are not carried over.",
@@ -72,7 +74,7 @@
     "tooDeepParser": "nesting too deep for the YAML parser: it ran out of stack here",
     "tooDeepPrinter": "nesting too deep for the YAML printer: it ran out of stack here",
     "tooDeepConvert": "nesting too deep to convert: it ran out of stack",
-    "resultTooLarge": "the JSON would be longer than 64 Mi characters: refusing",
+    "resultTooLarge": "the JSON would be longer than {max} characters: refusing",
     "mergeNeedsMaps": "a merge key (<<) needs a mapping or a list of mappings",
     "complexKey": "a key that is a mapping or a sequence has no JSON equivalent",
     "unknownAlias": "unknown alias *{name}",

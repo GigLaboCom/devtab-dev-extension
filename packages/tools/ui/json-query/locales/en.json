@@ -9,7 +9,7 @@
       "result": "Result"
     },
     "records": "The JSON document and the query you typed or pasted, and each result you copied, with the query and the number of results.",
-    "never": "A document over 16 MB (the tool does not take it), and the copied text itself. Kept in clear as written — a master password does not encrypt it."
+    "never": "A document over 16,777,216 characters (the tool does not take it), and the copied text itself. Kept in clear as written — a master password does not encrypt it."
   },
   "fields": {
     "query": "Query",
@@ -23,7 +23,10 @@
   },
   "hint": "JSONPath as RFC 9535 defines it: $.name, ['name'], [0], [-1], [0:2], *, .., [?@.price < 10], length(), count(), match(), search(), value().",
   "running": "Running…",
-  "allow": "Allow 10 seconds",
+  "allow": {
+    "one": "Allow {count} second",
+    "other": "Allow {count} seconds"
+  },
   "count": {
     "none": "No results",
     "noneLower": "no results",
@@ -33,7 +36,7 @@
     }
   },
   "status": {
-    "documentTooLong": "The document is longer than 16 MB. JSON Query works with up to 16 MB.",
+    "documentTooLong": "The document is longer than {max} characters. JSON Query works with up to {max} characters.",
     "staleQueryNone": "The query has an error. The last valid query, {query}, gave no results.",
     "staleQuery": "The query has an error. Showing {results} of the last valid query: {query}",
     "staleDocumentNone": "The document has an error. The last valid document gave no results.",
@@ -49,8 +52,8 @@
       "one": "Showing {shown} of {count} result.",
       "other": "Showing {shown} of {count} results."
     },
-    "valuesTooLarge": "The values are longer than 16 MB together: narrow the query to copy them.",
-    "pathsTooLarge": "The paths are longer than 16 MB together: narrow the query to copy them.",
+    "valuesTooLarge": "The values are longer than {max} characters together: narrow the query to copy them.",
+    "pathsTooLarge": "The paths are longer than {max} characters together: narrow the query to copy them.",
     "lonePath": "A path holds a lone surrogate (\\ud800): RFC 9535 cannot write it, so this path is not a valid query.",
     "documentError": "Line {line}, column {column}: {message}"
   },
@@ -104,7 +107,7 @@
     "notComparison": "! applies to a query, a function or a parenthesis, not to a comparison: write !(…)",
     "atOutsideFilter": "@ is the current node, used inside a filter: a query starts with $",
     "dollarStart": "a query starts with $ (the root node)",
-    "tooManyNodes": "The query selects more than 1,000,000 nodes. Narrow it."
+    "tooManyNodes": "The query selects more than {max} nodes. Narrow it."
   },
   "expected": {
     "index": "an index",

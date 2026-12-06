@@ -57,7 +57,7 @@
     "signedKeptUnlocked": "Signierte Tokens werden verschlüsselt in diesem Browser gespeichert.",
     "signedKeptLocked": "Signierte Tokens werden nicht gespeichert, solange der Verlauf gesperrt ist.",
     "signedKeptNoPassword": "Signierte Tokens werden nicht gespeichert (kein Master-Passwort).",
-    "tooLarge": "Das Token ist größer als 1 MB. Dieses Tool dekodiert Tokens bis 1 MB.",
+    "tooLarge": "Das Token ist länger als {max} Zeichen. Dieses Tool dekodiert Tokens bis {max} Zeichen.",
     "emptySignature": "leer",
     "signatureBytes": {
       "one": "{count} Byte",

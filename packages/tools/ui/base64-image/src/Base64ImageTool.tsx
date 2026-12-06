@@ -228,7 +228,7 @@ const Base64ImageBody = ({ input: initial, host, restore }: ToolProps): ReactEle
   const shape = outcome.state === 'done' && outcome.result.ok ? (outcome.result.shape ?? 'base64') : 'base64';
   const decodeError =
     pasteRefused || outcome.state === 'too-large'
-      ? TEXT.messages.inputTooLarge
+      ? TEXT.messages.inputTooLarge(MAX_INPUT_CHARS)
       : outcome.state === 'done' && !outcome.result.ok
         ? inputErrorWords(TEXT, outcome.result.error)
         : null;

@@ -105,5 +105,5 @@ export const measureText = (text: string): { lines: number; bytes: number } => {
   return { lines, bytes };
 };
 
-/** `20.0 MB`: 1 MB = 1,048,576 bytes, one digit after the point. */
-export const formatMegabytes = (n: number): string => `${(n / 1024 / 1024).toFixed(1)} MB`;
+/** `20.0 MiB`: 1 MiB = 1,048,576 bytes, one digit after the point. */
+export const formatMegabytes = (n: number): string => `${(n / 1024 / 1024).toFixed(1)} MiB`;

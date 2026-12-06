@@ -1,6 +1,6 @@
 /**
  * Reading an image the person gave (docs/tools/specs/qr.md §5.6), the page's side: checks the file (an image, at most
- * 50 MB), draws an SVG through `<img src="blob:…">` (the only way Chrome decodes one; an image of the page's own origin
+ * 50 MiB), draws an SVG through `<img src="blob:…">` (the only way Chrome decodes one; an image of the page's own origin
  * leaves the canvas readable) and hands everything to the reading worker (read.worker.ts), one worker per image —
  * created on first use, so the reading half of the library loads only then, and terminated when the read ends or a
  * newer image replaces it.
@@ -18,7 +18,7 @@ export const PREVIEW_SIDE = 240;
 
 export const READ_MESSAGES = {
   notImage: 'This file is not an image.',
-  tooLarge: 'The image is larger than 50 MB.',
+  tooLarge: 'The image is larger than 50 MiB.',
   open: 'This image could not be opened.',
   svg: "SVG images can't be read here; use a PNG or a screenshot.",
   notFound: 'No QR code found. Try a sharper or larger image, or crop it to the code.',

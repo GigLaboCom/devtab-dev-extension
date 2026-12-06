@@ -29,6 +29,7 @@ import {
   RSA,
   RSA_PSS,
   SIGNATURE_ALGORITHMS,
+  WEAK_PSS_HASHES,
   WEAK_SIGNATURES,
 } from './oids';
 import { Failure, fail, hexColons, inner, integerHex, isType, must, sequence } from './read';
@@ -147,15 +148,16 @@ const algorithmIdentifier = (der: Uint8Array, tlv: Tlv | undefined, what: string
 };
 
 /** RSASSA-PSS with the hash of its parameters (RFC 4055 §3.1; absent `[0]`: SHA-1). */
-const pssName = (der: Uint8Array, params: Tlv | undefined): string => {
+/** The hash of RSASSA-PSS parameters (SHA-1 when they name none, RFC 4055 §3.1); null when they cannot be read. */
+const pssHash = (der: Uint8Array, params: Tlv | undefined): string | null => {
   try {
-    if (!params || !isType(params, UNIVERSAL.SEQUENCE)) return 'RSASSA-PSS';
+    if (!params || !isType(params, UNIVERSAL.SEQUENCE)) return null;
     const hash = sequence(der, params, 'RSASSA-PSS parameters').find(p => isContext(p, 0));
-    if (!hash) return 'RSASSA-PSS with SHA-1';
+    if (!hash) return 'SHA-1';
     const oid = must(readOid(der, sequence(der, must(explicit(der, hash)), 'a hash algorithm')[0]!));
-    return `RSASSA-PSS with ${HASHES[oid] ?? oid}`;
+    return HASHES[oid] ?? oid;
   } catch (error) {
-    if (error instanceof Failure) return 'RSASSA-PSS';
+    if (error instanceof Failure) return null;
     throw error;
   }
 };
@@ -339,10 +341,11 @@ const readCertificate = (der: Uint8Array, root: Tlv): Certificate => {
     }
   }
   const alg = algorithmIdentifier(der, outerAlgorithm, 'the signature algorithm');
-  const signatureAlgorithm = alg.oid === RSA_PSS ? pssName(der, alg.params) : alg.name;
+  const pss = alg.oid === RSA_PSS ? pssHash(der, alg.params) : null;
+  const signatureAlgorithm = alg.oid !== RSA_PSS ? alg.name : pss ? `RSASSA-PSS with ${pss}` : 'RSASSA-PSS';
   if (alg.der.length !== innerAlgorithm.der.length || alg.der.some((b, k) => b !== innerAlgorithm.der[k]))
     warnings.push(WARN_ALGORITHMS_DIFFER);
-  if (WEAK_SIGNATURES.has(alg.oid)) warnings.push(WARN_WEAK_SIGNATURE);
+  if (WEAK_SIGNATURES.has(alg.oid) || (pss !== null && WEAK_PSS_HASHES.has(pss))) warnings.push(WARN_WEAK_SIGNATURE);
   const sig = must(readBitString(der, signature));
   const selfIssued = issuer.der.length === subject.der.length && issuer.der.every((b, k) => b === subject.der[k]);
   return {

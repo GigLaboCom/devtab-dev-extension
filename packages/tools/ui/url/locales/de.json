@@ -36,8 +36,8 @@
     "parse": "https://example.com/path?query=value#fragment"
   },
   "messages": {
-    "tooLarge": "Die Eingabe ist größer als 5 MB. Dieses Tool verarbeitet bis zu 5 MB.",
-    "tooLong": "Die URL ist länger als 1 MB. Das Zerlegen funktioniert bis zu 1 MB.",
+    "tooLarge": "Die Eingabe ist länger als {max} Zeichen. Dieses Tool verarbeitet bis zu {max} Zeichen.",
+    "tooLong": "Die URL ist länger als {max} Zeichen. Das Zerlegen funktioniert bis zu {max} Zeichen.",
     "malformed": {
       "one": "{count} fehlerhafte %-Sequenz unverändert belassen.",
       "other": "{count} fehlerhafte %-Sequenzen unverändert belassen."

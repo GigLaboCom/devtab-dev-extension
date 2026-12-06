@@ -4,7 +4,7 @@
 //   - no file of the documentation by its place or name: nothing under a `docs/` or `tool-docs/` folder, no `tour.yaml`,
 //     `page[.<code>].md`, `docs.lock.json`, and no file named as one of the documentation's files (a fixture, a snapshot);
 //   - none of its content: every run of plain text of 28 characters or more in the documentation's files
-//     (packages/tools/ui/<id>/docs/**) that is not also a word of a catalogue that ships or a piece of the tools' own
+//     (packages/tools/ui/<id>/docs/**, packages/tools/docs/**: the links between the tools) that is not also a word of a catalogue that ships or a piece of the tools' own
 //     code (the interface's words and what the code writes — «export default function Component()», a draft's
 //     `$schema` address — are in the build for their own reason), every hash of the locks, and the mark of the facts'
 //     export (tool-docs/v1) — none found in any text file of the build. Plain text survives every way a bundler could carry a file in (a string, a
@@ -30,7 +30,7 @@ const TEXT = /\.(js|mjs|css|html|json|txt|md|yml|yaml|svg|map|webmanifest)$/i;
 const RUN = /[A-Za-z0-9 ,.;:()/+-]{28,}/g;
 const CODE = /\.(ts|tsx|json)$/;
 const TEST = /\.test\.tsx?$|(^|\/)__snapshots__\//;
-const DOC_NAME = /^(tour\.ya?ml|page(\.[A-Za-z_]+)?\.md|docs\.lock\.json)$/;
+const DOC_NAME = /^(tour\.ya?ml|page(\.[A-Za-z_]+)?\.md|docs\.lock\.json|links\.ya?ml)$/;
 
 /** The documentation's files under `root`: `[{ path, text }]` (packages/tools/ui/<id>/docs/** and tool-docs/**). */
 export const documentationFiles = root => {
@@ -38,8 +38,9 @@ export const documentationFiles = root => {
   const docs = readdirSync(tools, { withFileTypes: true })
     .filter(e => e.isDirectory() && existsSync(join(tools, e.name, 'docs')))
     .flatMap(e => walk(join(tools, e.name, 'docs')).map(p => join('packages/tools/ui', e.name, 'docs', p)));
+  const shared = walk(join(root, 'packages/tools/docs')).map(p => join('packages/tools/docs', p));
   const exported = walk(join(root, 'tool-docs')).map(p => join('tool-docs', p));
-  return [...docs, ...exported].map(path => ({ path, text: readFileSync(join(root, path), 'utf8') }));
+  return [...docs, ...shared, ...exported].map(path => ({ path, text: readFileSync(join(root, path), 'utf8') }));
 };
 
 /** The text that ships anyway: every message of every catalogue (tools, kit, pages, store listing) and the tools' code. */

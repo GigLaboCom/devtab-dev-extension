@@ -265,10 +265,14 @@ describe('the JWT tool, rendered with no host (§2, §8)', () => {
     verify.mockRestore();
   });
 
-  it('§6: a token larger than 1 MB is refused before decoding', () => {
+  it('§6: a token longer than 1,048,576 characters is refused before decoding', () => {
     render(<JwtTool />);
     type('Token', `${T1}${'A'.repeat(1024 * 1024)}`);
-    expect(screen.getByText('The token is larger than 1 MB. This tool decodes tokens up to 1 MB.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'The token is longer than 1,048,576 characters. This tool decodes tokens of up to 1,048,576 characters.',
+      ),
+    ).toBeTruthy();
     expect(signature()).toBeNull();
   });
 

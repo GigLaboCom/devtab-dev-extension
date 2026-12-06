@@ -300,7 +300,9 @@ describe('the HTML Entities tool’s limits (§12)', () => {
     expect(output()).toHaveLength(MAX_SHOWN_CHARS);
     expect(limitLine()).toBe('Showing the first 262,144 of 1,310,720 characters. Copy copies all.');
     type(`${'&lt;'.repeat(MAX_INPUT / 4)}x`);
-    expect(errorLine()).toBe('Input is larger than 5 MB. This tool works with up to 5 MB.');
+    expect(errorLine()).toBe(
+      'Input is longer than 5,242,880 characters. This tool works with up to 5,242,880 characters.',
+    );
     expect(output()).toBe('');
     expect(button('Copy').disabled).toBe(true);
   });

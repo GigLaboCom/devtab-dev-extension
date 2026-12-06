@@ -124,6 +124,7 @@
               "description": "Instead of `at`: an accessible name put together from parts, each a parameter — a control named by several elements (`aria-labelledby`), as Color's copy button of a row: `[kit:copy.copy, ' ', OKLCH]` — «Copy OKLCH», «Копировать OKLCH»."
             },
             "role": {
+              "description": "The part's role, when its name alone may match more than one part in some language: `region` — a titled section (`<section aria-label>`), not a row or a control of the same name (Data Units' section «Bytes» and its row «Bytes» in German).",
               "enum": [
                 "button",
                 "checkbox",
@@ -135,7 +136,8 @@
                 "switch",
                 "link",
                 "slider",
-                "spinbutton"
+                "spinbutton",
+                "region"
               ]
             },
             "with": {

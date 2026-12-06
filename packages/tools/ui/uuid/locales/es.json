@@ -46,7 +46,7 @@
     "custom": "Propio…"
   },
   "errors": {
-    "count": "Cuántos debe ser un número entero de 1 a 1000.",
+    "count": "Cuántos debe ser un número entero de 1 a {max}.",
     "namespace": "El espacio de nombres debe ser un UUID.",
     "ulidOverflow": "La parte aleatoria del ULID se desbordó dentro de un mismo milisegundo. Inténtalo de nuevo.",
     "clockRange": "El reloj está fuera de lo que UUID v7 y ULID pueden guardar."

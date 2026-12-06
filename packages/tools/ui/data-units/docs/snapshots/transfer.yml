@@ -23,8 +23,7 @@
 - textbox "Rate":
   - /placeholder: 100 Mbps
   - text: 100 Mbps
-- status:
-  - paragraph: "Mbps is read as decimal: 1 Mbps = 1,000,000 bits per second (SI). As binary (JEDEC, Windows), 100 Mbps is 104,857,600 bits per second."
+- status
 - text: Overhead
 - textbox "Overhead":
   - /placeholder: "0"

@@ -57,7 +57,7 @@
     "signedKeptUnlocked": "Les jetons signés sont conservés chiffrés dans ce navigateur.",
     "signedKeptLocked": "Les jetons signés ne sont pas conservés tant que l’historique est verrouillé.",
     "signedKeptNoPassword": "Les jetons signés ne sont pas conservés (pas de mot de passe principal).",
-    "tooLarge": "Le jeton dépasse 1 Mo. Cet outil décode les jetons jusqu’à 1 Mo.",
+    "tooLarge": "Le jeton dépasse {max} caractères. Cet outil décode les jetons jusqu’à {max} caractères.",
     "emptySignature": "vide",
     "signatureBytes": {
       "one": "{count} octet",

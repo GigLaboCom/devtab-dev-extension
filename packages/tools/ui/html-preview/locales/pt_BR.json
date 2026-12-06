@@ -8,7 +8,7 @@
       "preview": "Visualizado"
     },
     "records": "O HTML que você digitou ou colou, a largura escolhida e quando você copiou o HTML verificado.",
-    "never": "O que a prévia mostrou (ela é desenhada de novo a partir do HTML) ou um texto acima de 1 MB (a ferramenta o recusa). O que é guardado fica em claro: uma senha mestra não o criptografa."
+    "never": "O que a prévia mostrou (ela é desenhada de novo a partir do HTML) ou um texto acima de 1.048.576 caracteres (a ferramenta o recusa). O que é guardado fica em claro: uma senha mestra não o criptografa."
   },
   "options": {
     "width": "Largura",
@@ -24,8 +24,8 @@
   },
   "hint": "Scripts não são executados. Imagens, fontes e estilos externos não são carregados. Os links abrem em uma nova guia.",
   "errors": {
-    "tooLarge": "O HTML tem mais de 1 MB. A prévia de HTML funciona com até 1 MB.",
-    "tooDeep": "O HTML aninha elementos em mais de 512 níveis. A prévia de HTML funciona com até 512 níveis."
+    "tooLarge": "O HTML tem mais de {max} caracteres. A prévia de HTML funciona com até {max} caracteres.",
+    "tooDeep": "O HTML aninha elementos em mais de {max} níveis. A prévia de HTML funciona com até {max} níveis."
   },
   "removed": {
     "line": "Não mostrado: {list}.",

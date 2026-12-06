@@ -303,14 +303,14 @@ describe('§6: the checks of §5.6', () => {
 });
 
 describe('§6: limits and bare DER', () => {
-  it('more than 20 keys, more than 1 MB', () => {
+  it('more than 20 keys, more than 1,048,576 characters', () => {
     const line = `ssh-ed25519 ${b64(ED_BLOB)}`;
     const r = readKeys(Array.from({ length: 21 }, () => line).join('\n'));
     expect(r.items).toHaveLength(20);
     expect(r.notes).toEqual([TOO_MANY]);
     expect(TOO_MANY).toBe('Only the first 20 keys are shown.');
     expect(readKeys('x'.repeat(MAX_INPUT + 1)).message).toBe(TOO_LARGE);
-    expect(TOO_LARGE).toBe('The text is larger than 1 MB; keys are much smaller.');
+    expect(TOO_LARGE).toBe('The text is longer than 1,048,576 characters; keys are much smaller.');
   });
 
   it('bare Base64 DER of a public or private key', async () => {

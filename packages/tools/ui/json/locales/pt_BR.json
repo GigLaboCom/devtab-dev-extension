@@ -9,7 +9,7 @@
       "result": "Resultado"
     },
     "records": "O JSON que você digitou, colou ou abriu, com as opções dele (modo, recuo, ordem das chaves, comentários), e cada resultado que você copiou, salvou ou executou, com o resultado.",
-    "never": "Um texto acima de 32 MiB (a ferramenta não o aceita). O JSON é guardado sem criptografia, como foi escrito: a senha mestra não o criptografa."
+    "never": "Um texto acima de 33.554.432 caracteres (a ferramenta não o aceita). O JSON é guardado sem criptografia, como foi escrito: a senha mestra não o criptografa."
   },
   "options": {
     "mode": "Modo",
@@ -35,13 +35,14 @@
     "placeholder": "{\"cole\": \"JSON aqui\"}"
   },
   "messages": {
-    "tooLarge": "A entrada é maior que 32 MB. Esta ferramenta aceita até 32 MB.",
+    "tooLarge": "A entrada é mais longa que {max} caracteres. Esta ferramenta aceita até {max} caracteres.",
+    "fileTooLarge": "O arquivo tem mais de {max} bytes. Esta ferramenta abre arquivos de até {max} bytes.",
     "large": "Entrada grande: pressione “Executar” (Ctrl+Enter) para verificá-la.",
     "valid": "JSON válido",
     "validWithComments": "JSON válido com comentários",
     "lineColumn": "Linha {line}, coluna {column}: {message}",
     "commentsNotAllowed": "comentários não são permitidos em JSON (ative “Permitir comentários”)",
-    "megabytes": "{size} MB",
+    "megabytes": "{size} MiB",
     "fileSize": "{name} — {size}",
     "resultTooLarge": {
       "one": "Resultado: {size}, {count} linha. Grande demais para mostrar aqui.",

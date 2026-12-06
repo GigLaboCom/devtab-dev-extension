@@ -9,7 +9,8 @@ import type { JwtReason } from './reasons';
 
 /** The largest token the tool decodes (§6, §12): 1 MiB of text. The component checks it before decoding. */
 export const MAX_TOKEN = 1024 * 1024;
-export const TOO_LARGE = 'The token is larger than 1 MB. This tool decodes tokens up to 1 MB.';
+export const TOO_LARGE =
+  'The token is longer than 1,048,576 characters. This tool decodes tokens of up to 1,048,576 characters.';
 
 /** A decoded header or payload. */
 export type Part =

@@ -314,7 +314,11 @@ describe('the HTML Preview tool’s limits (§6, §12)', () => {
       render(<HtmlPreviewTool />);
       await loaded();
       type('x'.repeat(MAX_INPUT + 1));
-      await waitFor(() => expect(line('error')).toBe('HTML is larger than 1 MB. HTML Preview works with up to 1 MB.'));
+      await waitFor(() =>
+        expect(line('error')).toBe(
+          'HTML is longer than 1,048,576 characters. HTML Preview works with up to 1,048,576 characters.',
+        ),
+      );
       expect(body().textContent).toBe('');
       expect(button('Copy HTML').disabled).toBe(true);
       const before = drawn();

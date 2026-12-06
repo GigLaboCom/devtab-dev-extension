@@ -51,7 +51,7 @@
   },
   "status": {
     "undetected": "Choose a language: this text doesn't look like any of them.",
-    "tooLarge": "Input is larger than {size}. Formatting works with up to {size} of {language}.",
+    "tooLarge": "Input is longer than {max} characters. Formatting works with up to {max} characters of {language}.",
     "large": "Large input: press Run (Ctrl+Enter) to format it.",
     "loading": "Loading the {language} formatter…",
     "formatting": "Formatting…",
@@ -59,7 +59,7 @@
     "stopped": "The formatter stopped: {reason}",
     "noWorkers": "This page cannot start the formatter: workers are not available here.",
     "tooDeep": "The code is nested too deeply to format.",
-    "resultTooLarge": "The result would be larger than 64 MB.",
+    "resultTooLarge": "The result would be longer than {max} characters.",
     "notUtf8": "The file is not valid UTF-8 text.",
     "errorAt": "Line {line}, column {column}: {message}",
     "summary": {
@@ -73,8 +73,8 @@
       "one": "{count} byte",
       "other": "{count} bytes"
     },
-    "kb": "{value} KB",
-    "mb": "{value} MB"
+    "kb": "{value} KiB",
+    "mb": "{value} MiB"
   },
   "restore": {
     "locked": "This entry is encrypted: unlock the history to open it.",

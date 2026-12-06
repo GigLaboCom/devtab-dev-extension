@@ -19,8 +19,8 @@
     "hint": "Dieses Tool liest Zertifikate. Es prüft weder Signaturen noch Vertrauen oder Sperrung."
   },
   "messages": {
-    "textTooLarge": "Der Text ist größer als 1 MB; Zertifikate sind viel kleiner.",
-    "fileTooLarge": "Diese Datei ist größer als 1 MB; Zertifikate sind viel kleiner.",
+    "textTooLarge": "Der Text ist länger als {max} Zeichen; Zertifikate sind viel kleiner.",
+    "fileTooLarge": "Diese Datei ist größer als {max} Byte; Zertifikate sind viel kleiner.",
     "atLine": "Zeile {line}: {message}"
   },
   "reasons": {
@@ -140,8 +140,8 @@
       "one": "{n} Byte",
       "other": "{n} Bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "restore": {
     "newerSchema": "Dieser Eintrag stammt aus einer neueren Version des Tools.",

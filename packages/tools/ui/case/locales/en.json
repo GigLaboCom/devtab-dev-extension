@@ -8,7 +8,7 @@
       "convert": "Converted"
     },
     "records": "The text you typed or pasted, and which case you copied.",
-    "never": "The converted results (they are worked out again from the text) and a text over 512 KB (the tool refuses it)."
+    "never": "The converted results (they are worked out again from the text) and a text over 524,288 characters (the tool refuses it)."
   },
   "panes": {
     "text": "Text"
@@ -18,7 +18,7 @@
   },
   "messages": {
     "hint": "Each line is converted on its own. Words split at spaces, punctuation, _ - . / and at case changes.",
-    "tooLarge": "Text is larger than 512 KB. Case Converter works with up to 512 KB.",
+    "tooLarge": "Text is longer than {max} characters. Case Converter works with up to {max} characters.",
     "cases": "Cases",
     "copy": "Copy {name}",
     "copied": "Copied {name}"

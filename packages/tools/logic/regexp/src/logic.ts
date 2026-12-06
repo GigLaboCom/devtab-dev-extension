@@ -32,10 +32,11 @@ export type Note = 'property-escape-without-u';
 
 /**
  * Why a message of the tool says what it says (D55): a code and what fills it, so a page can word it in its host's
- * language. The engine's own message for a pattern it refuses has no reason: it is shown as the engine wrote it.
+ * language. The engine's own message for a pattern it refuses has no reason: it is shown as the engine wrote it. So are
+ * flags the tool's page never sends (an unknown letter, a repeat, u with v — its toggles and its saved settings cannot
+ * make them): `normalizeFlags` refuses them in words of its own, for another host of the logic.
  */
-export type RegexpReason =
-  { code: 'pattern-too-long' | 'flag-repeated' | 'u-and-v' } | { code: 'unknown-flag'; flag: string };
+export type RegexpReason = { code: 'pattern-too-long' };
 
 export type CompileResult =
   | { ok: true; flags: string; literal: string; groups: GroupInfo[]; notes: Note[] }
@@ -47,18 +48,14 @@ const CANONICAL = 'dgimsuvy';
 export const PATTERN_TOO_LONG = 'The pattern is longer than 10,000 characters.';
 
 /** Canonical order (dgimsuvy), no repeats, refuses u+v and unknown letters. */
-export const normalizeFlags = (
-  flags: string,
-): { ok: true; flags: string } | { ok: false; message: string; reason: RegexpReason } => {
+export const normalizeFlags = (flags: string): { ok: true; flags: string } | { ok: false; message: string } => {
   const seen = new Set<string>();
   for (const flag of flags) {
-    if (!CANONICAL.includes(flag))
-      return { ok: false, message: `unknown flag "${flag}"`, reason: { code: 'unknown-flag', flag } };
-    if (seen.has(flag)) return { ok: false, message: 'a flag is repeated', reason: { code: 'flag-repeated' } };
+    if (!CANONICAL.includes(flag)) return { ok: false, message: `unknown flag "${flag}"` };
+    if (seen.has(flag)) return { ok: false, message: 'a flag is repeated' };
     seen.add(flag);
   }
-  if (seen.has('u') && seen.has('v'))
-    return { ok: false, message: 'flags u and v cannot be used together', reason: { code: 'u-and-v' } };
+  if (seen.has('u') && seen.has('v')) return { ok: false, message: 'flags u and v cannot be used together' };
   return { ok: true, flags: [...CANONICAL].filter(f => seen.has(f)).join('') };
 };
 
@@ -158,7 +155,7 @@ interface Compiled {
 const compile = (pattern: string, flags: string): Compiled | { message: string; reason?: RegexpReason } => {
   if (pattern.length > MAX_PATTERN) return { message: PATTERN_TOO_LONG, reason: { code: 'pattern-too-long' } };
   const normal = normalizeFlags(flags);
-  if (!normal.ok) return { message: normal.message, reason: normal.reason };
+  if (!normal.ok) return { message: normal.message };
   const own = normal.flags.replace('d', '');
   const engineFlags = withIndices(own);
   let re: RegExp;

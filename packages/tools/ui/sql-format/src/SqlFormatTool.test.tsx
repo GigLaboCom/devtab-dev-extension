@@ -289,11 +289,11 @@ describe('the SQL Formatter, rendered', () => {
     expect(status()).toBe('');
   });
 
-  it('refuses more than 2 MB (§6)', () => {
+  it('refuses more than 2,097,152 characters (§6)', () => {
     const { start, started } = pageWorkers();
     render(<SqlFormatTool startWorker={start} />);
     type('x'.repeat(MAX_INPUT + 1));
-    expect(status()).toBe('Input is larger than 2 MB. This tool formats up to 2 MB.');
+    expect(status()).toBe('Input is longer than 2,097,152 characters. This tool formats up to 2,097,152 characters.');
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
     expect(started).toEqual([]);
   });
@@ -303,7 +303,7 @@ describe('the SQL Formatter, rendered', () => {
     render(<SqlFormatTool startWorker={start} />);
     type(`select ${Array.from({ length: 200_001 }, (_, i) => `c${i}`).join(',')} from t`);
     fireEvent.click(button('Run'));
-    await waitFor(() => expect(summary()).toMatch(/^Result: .* MB, 200,004 lines\. Too large to show here\.$/), WAIT);
+    await waitFor(() => expect(summary()).toMatch(/^Result: .* MiB, 200,004 lines\. Too large to show here\.$/), WAIT);
     expect(button('Copy').disabled).toBe(false);
     expect(button('Save').disabled).toBe(false);
   });

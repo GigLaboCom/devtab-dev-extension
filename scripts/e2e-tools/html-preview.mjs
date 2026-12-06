@@ -758,7 +758,9 @@ export default async ({ ctx, page, base, check, time, shoot, sleep, report }) =>
       },
       'x'.repeat(MI + 1),
     );
-    await page.getByText('HTML is larger than 1 MB. HTML Preview works with up to 1 MB.').waitFor({ timeout: 5000 });
+    await page
+      .getByText('HTML is longer than 1,048,576 characters. HTML Preview works with up to 1,048,576 characters.')
+      .waitFor({ timeout: 5000 });
     large.refused = {
       empty: await (await preview()).evaluate(() => document.body.childElementCount === 0),
       copyOff: await button('Copy HTML').isDisabled(),

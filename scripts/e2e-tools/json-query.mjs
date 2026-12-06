@@ -337,7 +337,7 @@ const run = async ({ ctx, page, base, check, time, shoot, report }) => {
     'JSON Query: §12 a 16 Mi document is read in the worker and queried; one character more is refused at once',
     huge.value === String(huge.last) &&
       huge.chars <= 16 * 1024 * 1024 &&
-      over === 'The document is longer than 16 MB. JSON Query works with up to 16 MB.',
+      over === 'The document is longer than 16,777,216 characters. JSON Query works with up to 16,777,216 characters.',
     `${huge.chars} characters: text box ${huge.field} ms, $[-1].id answered ${huge.result} ms after the edit (150 ms of it the wait after the edit)`,
   );
 

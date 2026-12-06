@@ -9,7 +9,7 @@
       "to-yaml": "JSON → YAML"
     },
     "records": "El YAML o JSON que escribiste, pegaste o abriste, la dirección, la versión de YAML y la sangría, y el resultado.",
-    "never": "Una entrada de más de 8 MB (la herramienta la rechaza). YAML y JSON se guardan en claro tal como están escritos, con los secretos que contengan: una contraseña maestra no los cifra."
+    "never": "Una entrada de más de 8.388.608 caracteres (la herramienta la rechaza). YAML y JSON se guardan en claro tal como están escritos, con los secretos que contengan: una contraseña maestra no los cifra."
   },
   "options": {
     "direction": "Dirección",
@@ -30,7 +30,9 @@
     "save": "Guardar"
   },
   "messages": {
-    "tooLarge": "La entrada supera los 8 MB. Esta herramienta convierte hasta 8 MB.",
+    "tooLarge": "La entrada supera los {max} caracteres. Esta herramienta convierte hasta {max} caracteres.",
+    "fileTooLarge": "El archivo supera los {max} bytes. Esta herramienta abre archivos de hasta {max} bytes.",
+    "notUtf8": "El archivo no es texto UTF-8 válido.",
     "large": "Entrada grande: pulsa «Ejecutar» (Ctrl+Enter) para convertirla.",
     "converting": "Convirtiendo…",
     "stopped": "La conversión se detuvo: {reason}",
@@ -49,8 +51,8 @@
       "many": "{count} bytes",
       "other": "{count} bytes"
     },
-    "kilobytes": "{size} KB",
-    "megabytes": "{size} MB"
+    "kilobytes": "{size} KiB",
+    "megabytes": "{size} MiB"
   },
   "notes": {
     "lostInJson": "JSON no tiene comentarios, anclas, etiquetas ni estilos de YAML: no se conservan.",
@@ -78,7 +80,7 @@
     "tooDeepParser": "anidamiento demasiado profundo para el analizador de YAML: aquí se quedó sin pila",
     "tooDeepPrinter": "anidamiento demasiado profundo para el generador de YAML: aquí se quedó sin pila",
     "tooDeepConvert": "anidamiento demasiado profundo para convertir: se quedó sin pila",
-    "resultTooLarge": "el JSON tendría más de 64 Mi caracteres: se rechaza",
+    "resultTooLarge": "el JSON tendría más de {max} caracteres: se rechaza",
     "mergeNeedsMaps": "una clave de combinación (<<) necesita un mapa o una lista de mapas",
     "complexKey": "una clave que es un mapa o una secuencia no tiene equivalente en JSON",
     "unknownAlias": "alias desconocido *{name}",

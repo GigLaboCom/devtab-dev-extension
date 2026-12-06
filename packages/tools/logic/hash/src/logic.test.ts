@@ -513,8 +513,8 @@ describe('§5.5 comparison', () => {
 });
 
 describe('§8 progress of a file', () => {
-  it('throughput in MB/s and the time left', () => {
-    expect(formatRate(312.4 * 1024 * 1024)).toBe('312 MB/s');
+  it('throughput in MiB/s and the time left', () => {
+    expect(formatRate(312.4 * 1024 * 1024)).toBe('312 MiB/s');
     expect(formatRemaining(0.2)).toBe('about 1 s left');
     expect(formatRemaining(12.4)).toBe('about 12 s left');
     expect(formatRemaining(59)).toBe('about 59 s left');
@@ -523,15 +523,15 @@ describe('§8 progress of a file', () => {
 });
 
 describe('§8 sizes and §12 limits', () => {
-  it('base 1 024, bytes / KB / MB, one decimal at most', () => {
+  it('base 1 024, bytes / KiB / MiB, one decimal at most', () => {
     expect(formatSize(0)).toBe('0 bytes');
     expect(formatSize(1)).toBe('1 byte');
     expect(formatSize(1023)).toBe('1,023 bytes');
-    expect(formatSize(1536)).toBe('1.5 KB');
-    expect(formatSize(Math.round(4.2 * 1024 * 1024))).toBe('4.2 MB');
-    expect(formatSize(256 * 1024 * 1024)).toBe('256 MB');
-    expect(formatSize(5 * 1024 * 1024 * 1024)).toBe('5,120 MB');
-    expect(formatSize(MAX_INPUT_BYTES)).toBe('16 MB');
+    expect(formatSize(1536)).toBe('1.5 KiB');
+    expect(formatSize(Math.round(4.2 * 1024 * 1024))).toBe('4.2 MiB');
+    expect(formatSize(256 * 1024 * 1024)).toBe('256 MiB');
+    expect(formatSize(5 * 1024 * 1024 * 1024)).toBe('5,120 MiB');
+    expect(formatSize(MAX_INPUT_BYTES)).toBe('16 MiB');
   });
 });
 

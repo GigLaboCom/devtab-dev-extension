@@ -64,6 +64,8 @@ export const WORDS = wordsOf(
     },
     lists: {
       error: (m: Message, line: number, message: string) => m({ line: String(line), message }),
+      tooLong: (m: Message, max: number) => m({ max }),
+      tooMany: (m: Message, max: number) => m({ max }),
       errorMore: (m: Message, line: number, message: string, count: number) =>
         m({ line: String(line), message, count }),
       note: (m: Message, line: number, text: string) => m({ line: String(line), text }),

@@ -8,7 +8,7 @@
       "preview": "Angesehen"
     },
     "records": "Das HTML, das Sie eingegeben oder eingefügt haben, die gewählte Breite und wann Sie das geprüfte HTML kopiert haben.",
-    "never": "Was die Vorschau zeigte (sie wird aus dem HTML neu gezeichnet), und Text über 1 MB (das Tool lehnt ihn ab). Was gespeichert wird, liegt im Klartext — ein Master-Passwort verschlüsselt es nicht."
+    "never": "Was die Vorschau zeigte (sie wird aus dem HTML neu gezeichnet), und Text über 1.048.576 Zeichen (das Tool lehnt ihn ab). Was gespeichert wird, liegt im Klartext — ein Master-Passwort verschlüsselt es nicht."
   },
   "options": {
     "width": "Breite",
@@ -24,8 +24,8 @@
   },
   "hint": "Skripte werden nicht ausgeführt. Bilder, Schriften und externe Stile werden nicht geladen. Links öffnen sich in einem neuen Tab.",
   "errors": {
-    "tooLarge": "Das HTML ist größer als 1 MB. Die HTML-Vorschau arbeitet mit bis zu 1 MB.",
-    "tooDeep": "Die HTML-Elemente sind tiefer als 512 Ebenen verschachtelt. Die HTML-Vorschau arbeitet mit bis zu 512 Ebenen."
+    "tooLarge": "Das HTML ist länger als {max} Zeichen. Die HTML-Vorschau arbeitet mit bis zu {max} Zeichen.",
+    "tooDeep": "Die HTML-Elemente sind tiefer als {max} Ebenen verschachtelt. Die HTML-Vorschau arbeitet mit bis zu {max} Ebenen."
   },
   "removed": {
     "line": "Nicht angezeigt: {list}.",
