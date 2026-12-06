@@ -29,6 +29,7 @@
     "startOptions": "The field and the tiles",
     "theme": "Theme",
     "toolbar": "Toolbar",
+    "layout": "Layout",
     "editorProjects": "In a project",
     "yourData": "Your data",
     "language": "Language"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Breadcrumb",
     "breadcrumbHint": "Where you are, in the toolbar: “Tools / Base64”. While it shows, it is the page’s title."
+  },
+  "sidebar": {
+    "label": "Sidebar",
+    "hint": "Collapsed: a narrow strip of the sections’ icons.",
+    "expanded": "Expanded",
+    "collapsed": "Collapsed"
   },
   "tools": {
     "autoCopy": "Copy automatically after generating",
@@ -469,6 +476,9 @@
     },
     "breadcrumb": {
       "description": "Where you are, in the toolbar: “Tools / Base64”."
+    },
+    "sidebar": {
+      "description": "The sections with their names, or a narrow strip of their icons."
     },
     "editor-profiles": {
       "title": "Profiles",

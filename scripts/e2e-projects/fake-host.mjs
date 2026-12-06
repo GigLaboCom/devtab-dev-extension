@@ -192,6 +192,7 @@ process.stdin.on('data', data => {
       'git.renameBranch',
       'git.deleteBranch',
       'terminal.attach',
+      'terminal.resize',
       'terminal.end',
       'terminal.lease',
       'terminal.setLostAfter',

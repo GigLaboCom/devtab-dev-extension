@@ -4,12 +4,14 @@
   "groups": {
     "search": "Recherche",
     "goTo": "Aller à",
+    "view": "Affichage",
     "scratch": "Brouillons",
     "projects": "Projets",
     "editor": "Éditeur",
     "terminal": "Terminal"
   },
   "commands": {
+    "sidebarToggle": "Basculer la barre latérale",
     "scratchNew": "Nouveau brouillon",
     "scratchDownload": "Télécharger le brouillon",
     "scratchRename": "Renommer le brouillon",

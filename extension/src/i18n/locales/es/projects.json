@@ -327,7 +327,6 @@
     "noUpstream": "En {branch} no hay un upstream con fetch hecho. Haz pull en la terminal:",
     "operation": "Hay un merge, rebase, cherry-pick o revert en curso. Termínalo primero en la terminal:",
     "filter": "Un archivo de este pull pasa por un filtro del repositorio (Git LFS, por ejemplo), que la página no ejecuta. Haz pull en la terminal:",
-    "secret": "Un archivo de este pull contiene secretos, y la página nunca los escribe. Haz pull en la terminal:",
     "tooManyFiles": "Este pull trae demasiados archivos para la página. Haz pull en la terminal:",
     "other": "Este pull no se puede hacer desde la página. Haz pull en la terminal:",
     "interrupted": "La conexión con la app complementaria terminó durante el pull. No se sabe si llegó a completarse: mira los cambios cuando la app complementaria vuelva.",
@@ -1105,7 +1104,6 @@
       "not-merged": "Esa rama tiene commits que la actual no tiene. Vuelve a eliminarla desde el menú para confirmar o, en la terminal:",
       "operation": "Hay un merge, rebase, cherry-pick o revert en curso. Termínalo antes en la terminal:",
       "local-changes": "Tus cambios locales en {paths} se sobrescribirían con el checkout. Haz commit de ellos o descártalos antes, o cambia de rama en la terminal:",
-      "secret": "Un archivo que escribiría este cambio contiene secretos, y la página nunca los escribe. Cambia de rama en la terminal:",
       "filter": "Un archivo que escribiría este cambio pasa por un filtro del repositorio (Git LFS, por ejemplo), que la página no ejecuta. Cambia de rama en la terminal:",
       "too-many-files": "Con este cambio se modifican demasiados archivos para la página. Cambia de rama en la terminal:",
       "other": "Esto no se puede hacer desde la página. En la terminal:"

@@ -115,6 +115,7 @@ describe('what this page has', () => {
     expect(areasShown(bare)).not.toContain('editor');
     expect(areasShown(bare)).not.toContain('shortcuts');
     expect(entriesHere(bare).map(e => e.id)).not.toContain('breadcrumb');
+    expect(entriesHere(bare).map(e => e.id)).not.toContain('sidebar');
   });
 });
 

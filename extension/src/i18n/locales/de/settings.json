@@ -29,6 +29,7 @@
     "startOptions": "Das Feld und die Kacheln",
     "theme": "Design",
     "toolbar": "Symbolleiste",
+    "layout": "Layout",
     "editorProjects": "In einem Projekt",
     "yourData": "Ihre Daten",
     "language": "Sprache"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Pfadnavigation",
     "breadcrumbHint": "Wo Sie sind, in der Symbolleiste: „Tools / Base64“. Solange sie angezeigt wird, ist sie der Titel der Seite."
+  },
+  "sidebar": {
+    "label": "Seitenleiste",
+    "hint": "Eingeklappt: ein schmaler Streifen mit den Symbolen der Bereiche.",
+    "expanded": "Ausgeklappt",
+    "collapsed": "Eingeklappt"
   },
   "tools": {
     "autoCopy": "Nach dem Generieren automatisch kopieren",
@@ -469,6 +476,9 @@
     },
     "breadcrumb": {
       "description": "Wo Sie sind, in der Symbolleiste: „Tools / Base64“."
+    },
+    "sidebar": {
+      "description": "Die Bereiche mit ihren Namen oder ein schmaler Streifen mit ihren Symbolen."
     },
     "editor-profiles": {
       "title": "Profile",

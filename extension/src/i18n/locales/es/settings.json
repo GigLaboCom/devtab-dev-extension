@@ -29,6 +29,7 @@
     "startOptions": "El campo y los mosaicos",
     "theme": "Tema",
     "toolbar": "Barra de herramientas",
+    "layout": "Diseño",
     "editorProjects": "En un proyecto",
     "yourData": "Tus datos",
     "language": "Idioma"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Ruta de navegación",
     "breadcrumbHint": "Dónde estás, en la barra de herramientas: «Herramientas / Base64». Mientras se muestra, es el título de la página."
+  },
+  "sidebar": {
+    "label": "Barra lateral",
+    "hint": "Contraída: una franja estrecha con los iconos de las secciones.",
+    "expanded": "Expandida",
+    "collapsed": "Contraída"
   },
   "tools": {
     "autoCopy": "Copiar automáticamente después de generar",
@@ -477,6 +484,9 @@
     },
     "breadcrumb": {
       "description": "Dónde estás, en la barra de herramientas: «Herramientas / Base64»."
+    },
+    "sidebar": {
+      "description": "Las secciones con sus nombres, o una franja estrecha con sus iconos."
     },
     "editor-profiles": {
       "title": "Perfiles",

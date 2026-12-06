@@ -66,6 +66,7 @@ export const SETTINGS_BLOCKS = [
   { id: 'start-rows', area: 'start' },
   { id: 'start-options', area: 'start' },
   { id: 'theme', area: 'appearance' },
+  { id: 'layout', area: 'appearance', needs: 'shell' },
   { id: 'toolbar', area: 'appearance', needs: 'shell' },
   { id: 'editor', area: 'editor', needs: 'editor' },
   { id: 'editor-projects', area: 'editor', needs: 'editor' },
@@ -136,6 +137,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'new-tab': () => SETTINGS_TEXT.newTab.label,
   'auto-copy': () => SETTINGS_TEXT.tools.autoCopy,
   'start-order': () => SETTINGS_TEXT.startPage.resetOrder,
+  sidebar: () => SETTINGS_TEXT.sidebar.label,
   breadcrumb: () => SETTINGS_TEXT.toolbar.breadcrumb,
   'project-profile': () => SETTINGS_TEXT.editorProjects.profile,
   editorconfig: () => SETTINGS_TEXT.editorProjects.editorconfig,
@@ -242,6 +244,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'theme',
       words: ['theme', 'dark', 'colours', 'colors', 'night'],
       anchor: ['#theme-dark'],
+    },
+    {
+      id: 'sidebar',
+      block: 'layout',
+      words: ['sidebar', 'side bar', 'collapse', 'expand', 'navigation', 'sections', 'panel', 'icons'],
+      anchor: ['[data-setting="sidebar"]'],
     },
     {
       id: 'breadcrumb',

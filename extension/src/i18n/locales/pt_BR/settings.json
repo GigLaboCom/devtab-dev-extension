@@ -29,6 +29,7 @@
     "startOptions": "O campo e os blocos",
     "theme": "Tema",
     "toolbar": "Barra de ferramentas",
+    "layout": "Layout",
     "editorProjects": "Em um projeto",
     "yourData": "Seus dados",
     "language": "Idioma"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Trilha de navegação",
     "breadcrumbHint": "Onde você está, na barra de ferramentas: “Ferramentas / Base64”. Enquanto aparece, é o título da página."
+  },
+  "sidebar": {
+    "label": "Barra lateral",
+    "hint": "Recolhida: uma faixa estreita com os ícones das seções.",
+    "expanded": "Expandida",
+    "collapsed": "Recolhida"
   },
   "tools": {
     "autoCopy": "Copiar automaticamente após gerar",
@@ -477,6 +484,9 @@
     },
     "breadcrumb": {
       "description": "Onde você está, na barra de ferramentas: “Ferramentas / Base64”."
+    },
+    "sidebar": {
+      "description": "As seções com seus nomes, ou uma faixa estreita com seus ícones."
     },
     "editor-profiles": {
       "title": "Perfis",

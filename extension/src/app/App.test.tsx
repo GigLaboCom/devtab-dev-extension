@@ -624,6 +624,150 @@ describe('the shell’s sidebar: every tool nested under Tools', () => {
   });
 });
 
+const sidebarButton = () => screen.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ });
+const shellFrame = () => document.querySelector('.kit-shell')!;
+// jsdom is not a Mac: «Toggle sidebar» is Ctrl+\.
+const sidebarKey = (target: Element | Window = window) =>
+  fireEvent.keyDown(target, { key: '\\', code: 'Backslash', ctrlKey: true });
+
+describe('the shell’s sidebar collapsed to a strip of icons', () => {
+  it('its button at the top collapses and expands it, says which and what it controls, and keeps the choice', async () => {
+    const { storage } = setup('#/compare');
+    await settle(() => screen.getByRole('heading', { name: 'Compare code' }));
+    const button = sidebarButton();
+    expect(button.getAttribute('aria-label')).toBe('Collapse sidebar');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    const sidebar = document.getElementById(button.getAttribute('aria-controls')!)!;
+    expect([sidebar.tagName, sidebar.contains(button), sidebar.contains(sections())]).toEqual(['ASIDE', true, true]);
+    expect(button.getAttribute('title')).toBe('Collapse sidebar (Ctrl+\\)');
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('Control+\\');
+    expect(shellFrame().hasAttribute('data-sidebar')).toBe(false);
+
+    await act(async () => fireEvent.click(button));
+    expect(shellFrame().getAttribute('data-sidebar')).toBe('collapsed');
+    // The same button (the keyboard stays on it), now the other way.
+    expect(sidebarButton()).toBe(button);
+    expect([button.getAttribute('aria-label'), button.getAttribute('aria-expanded')]).toEqual([
+      'Expand sidebar',
+      'false',
+    ]);
+    expect(button.getAttribute('title')).toBe('Expand sidebar (Ctrl+\\)');
+    expect(storage.rows.get(SHELL_KEY)).toEqual({ version: 1, open: {}, breadcrumb: true, sidebar: 'collapsed' });
+    expect(JSON.parse(window.localStorage.getItem(SHELL_CACHE_KEY)!)).toMatchObject({ sidebar: 'collapsed' });
+    // In the strip the sections keep their names (for screen readers) and their tooltips with the key; Settings too.
+    const compare = within(sections()).getByRole('link', { name: 'Compare code' });
+    expect(compare.getAttribute('title')).toBe('Compare code (Ctrl+Shift+E)');
+    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('title')).toBe('Settings (Ctrl+Shift+,)');
+
+    await act(async () => fireEvent.click(button));
+    expect(shellFrame().hasAttribute('data-sidebar')).toBe(false);
+    // Expanded is the default: nothing of it is written.
+    expect(storage.rows.get(SHELL_KEY)).toEqual({ version: 1, open: {}, breadcrumb: true });
+  });
+
+  it('collapsed in the shell’s first render from the localStorage copy — then as chrome.storage says', async () => {
+    window.localStorage.setItem(
+      SHELL_CACHE_KEY,
+      JSON.stringify({ version: 1, open: {}, breadcrumb: true, sidebar: 'collapsed' }),
+    );
+    // What the frame was when it was put on the page, and every change of it after.
+    let atInsert: string | null | undefined;
+    const changes: Array<string | null> = [];
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'childList' && atInsert === undefined)
+          for (const node of record.addedNodes) {
+            const frame =
+              node instanceof Element ? (node.closest('.kit-shell') ?? node.querySelector('.kit-shell')) : null;
+            if (frame) atInsert = frame.getAttribute('data-sidebar');
+          }
+        if (record.type === 'attributes' && (record.target as Element).matches('.kit-shell')) {
+          // The first change says what it was before: the value the frame was inserted with.
+          if (changes.length === 0) atInsert = record.oldValue;
+          changes.push((record.target as Element).getAttribute('data-sidebar'));
+        }
+      }
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-sidebar'],
+      attributeOldValue: true,
+    });
+    // chrome.storage holds nothing (another page expanded it since): the copy draws the first frame, storage wins.
+    setup('#/history');
+    await settle(() => screen.getByRole('heading', { name: 'History', level: 1 }));
+    await settle(() => expect(shellFrame().hasAttribute('data-sidebar')).toBe(false));
+    observer.disconnect();
+    expect(atInsert).toBe('collapsed');
+    expect(changes).toEqual([null]);
+  });
+
+  it('Ctrl+\\ toggles it from the page and from a text field; a change on another page shows here at once', async () => {
+    const { storage } = setup('#/tools/json');
+    const input = await settle(() => screen.getByLabelText('Input'));
+    await act(async () => sidebarKey(input));
+    expect(shellFrame().getAttribute('data-sidebar')).toBe('collapsed');
+    await act(async () => sidebarKey());
+    expect(shellFrame().hasAttribute('data-sidebar')).toBe(false);
+    await act(async () =>
+      storage.area.set({ [SHELL_KEY]: { version: 1, open: {}, breadcrumb: true, sidebar: 'collapsed' } }),
+    );
+    expect(shellFrame().getAttribute('data-sidebar')).toBe('collapsed');
+    expect(sidebarButton().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('collapsed while the keyboard is on a tool under Tools: the keyboard goes to the sidebar’s button', async () => {
+    setup('#/tools/base64');
+    await settle(() => screen.getByRole('heading', { name: 'Base64', level: 2 }));
+    const tool = within(toolsList()).getByRole('link', { name: 'Base64' });
+    act(() => tool.focus());
+    expect(document.activeElement).toBe(tool);
+    await act(async () => sidebarKey(tool));
+    expect(shellFrame().getAttribute('data-sidebar')).toBe('collapsed');
+    expect(document.activeElement).toBe(sidebarButton());
+  });
+
+  it('the palette offers «Toggle sidebar» with its key, and runs it', async () => {
+    setup('#/history');
+    await settle(() => screen.getByRole('heading', { name: 'History', level: 1 }));
+    await act(async () => findKey());
+    // «sidebar» finds the command and the setting of Settings → Appearance (its exact title first).
+    fireEvent.change(paletteField(), { target: { value: 'sidebar' } });
+    const rows = await settle(() =>
+      within(palette()!)
+        .getAllByRole('option')
+        .map(o => o.textContent),
+    );
+    expect(rows.some(r => r?.startsWith('Toggle sidebar'))).toBe(true);
+    expect(rows.some(r => r?.includes('Setting · Appearance'))).toBe(true);
+    fireEvent.change(paletteField(), { target: { value: 'toggle sidebar' } });
+    const option = await settle(() => within(palette()!).getAllByRole('option')[0]!);
+    expect(option.textContent).toContain('Toggle sidebar');
+    expect(option.textContent).toContain('Ctrl+\\');
+    await act(async () => fireEvent.keyDown(paletteField(), { key: 'Enter' }));
+    await settle(() => expect(palette()).toBeNull());
+    // It runs once the palette has closed and the focus is back (Palette.tsx), a task later.
+    await settle(() => expect(shellFrame().getAttribute('data-sidebar')).toBe('collapsed'));
+  });
+
+  it('Settings → Appearance → Layout: the same choice, live on the page, and the button moves it too', async () => {
+    const { storage } = setup('#/settings/appearance');
+    await settle(() => screen.getByRole('tab', { name: 'Appearance', selected: true }));
+    const row = await settle(() => document.querySelector<HTMLElement>('[data-setting="sidebar"]')!);
+    expect(within(row).getByText('Sidebar')).toBeTruthy();
+    expect(within(row).getByRole('radio', { checked: true }).textContent).toBe('Expanded');
+    await act(async () => fireEvent.click(within(row).getByRole('radio', { name: 'Collapsed' })));
+    expect(shellFrame().getAttribute('data-sidebar')).toBe('collapsed');
+    expect(sidebarButton().getAttribute('aria-expanded')).toBe('false');
+    expect(storage.rows.get(SHELL_KEY)).toMatchObject({ sidebar: 'collapsed' });
+    await act(async () => fireEvent.click(sidebarButton()));
+    expect(within(row).getByRole('radio', { checked: true }).textContent).toBe('Expanded');
+    expect(storage.rows.get(SHELL_KEY)).not.toHaveProperty('sidebar');
+  });
+});
+
 describe('the Tools section’s own page: an overview', () => {
   it('lists every tool with what it does, and opens it', async () => {
     setup('#/tools');

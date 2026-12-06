@@ -1,4 +1,13 @@
-import { DEFAULT_SHELL, SHELL_CACHE_KEY, SHELL_KEY, normalizeShell, withGroup, withSettingsArea } from './settings';
+import {
+  DEFAULT_SHELL,
+  SHELL_CACHE_KEY,
+  SHELL_KEY,
+  normalizeShell,
+  sidebarOf,
+  withGroup,
+  withSettingsArea,
+  withSidebar,
+} from './settings';
 import { initialShell, readShellCache, saveShell, watchShell } from './store';
 import { RECENT_KEY, SETTINGS_KEY, SHORTCUTS_KEY, START_CACHE_KEY } from '@src/start/settings';
 import { fakeStorage } from '@src/test/fakes';
@@ -26,6 +35,26 @@ describe('shell settings', () => {
     expect(normalizeShell({ version: 1, open: {}, settingsArea: 'Not an id' }).settingsArea).toBeUndefined();
     expect(normalizeShell({ version: 1, open: {}, settingsArea: 3 })).not.toHaveProperty('settingsArea');
     expect(withSettingsArea(DEFAULT_SHELL, 'projects')).toEqual({ ...DEFAULT_SHELL, settingsArea: 'projects' });
+  });
+
+  it('keep the sidebar collapsed or expanded; expanded is the default and is never written', () => {
+    expect(sidebarOf(DEFAULT_SHELL)).toBe('expanded');
+    // Settings stored before the field existed (version 1, no `sidebar`) read expanded: nothing to migrate.
+    expect(sidebarOf(normalizeShell({ version: 1, open: { tools: true }, breadcrumb: false }))).toBe('expanded');
+    expect(normalizeShell({ version: 1, open: {}, sidebar: 'collapsed' })).toEqual({
+      version: 1,
+      open: {},
+      breadcrumb: true,
+      sidebar: 'collapsed',
+    });
+    // Anything else is the default, and leaves no field behind.
+    for (const sidebar of ['expanded', 'hidden', true, 1, null])
+      expect(normalizeShell({ version: 1, open: {}, sidebar })).not.toHaveProperty('sidebar');
+    const collapsed = withSidebar(withGroup(DEFAULT_SHELL, 'tools', true), 'collapsed');
+    expect(collapsed).toEqual({ version: 1, open: { tools: true }, breadcrumb: true, sidebar: 'collapsed' });
+    expect(sidebarOf(collapsed)).toBe('collapsed');
+    expect(withSidebar(collapsed, 'expanded')).toEqual({ version: 1, open: { tools: true }, breadcrumb: true });
+    expect(withSidebar(DEFAULT_SHELL, 'expanded')).toEqual(DEFAULT_SHELL);
   });
 
   it('live under keys of their own, beside the start page’s', () => {
@@ -63,6 +92,29 @@ describe('shell store', () => {
     await saveShell(storage.area, withGroup(DEFAULT_SHELL, 'tools', false));
     await watching;
     expect(seen.at(-1)!.open).toEqual({ tools: false });
+  });
+
+  it('writes a collapsed sidebar, copies it for the first render of the next page, and forgets it when expanded', async () => {
+    const storage = fakeStorage();
+    const seen: Array<{ sidebar?: string }> = [];
+    const stop = await watchShell({ area: storage.area, onChanged: storage.onChanged, win: window }, s => seen.push(s));
+    await saveShell(storage.area, withSidebar(DEFAULT_SHELL, 'collapsed'));
+    expect(storage.rows.get(SHELL_KEY)).toEqual({ version: 1, open: {}, breadcrumb: true, sidebar: 'collapsed' });
+    expect(seen.at(-1)!.sidebar).toBe('collapsed');
+    // The next page's first render, before chrome.storage answers: collapsed already.
+    expect(sidebarOf(initialShell(window))).toBe('collapsed');
+    expect(JSON.parse(window.localStorage.getItem(SHELL_CACHE_KEY)!)).toMatchObject({ sidebar: 'collapsed' });
+    await saveShell(storage.area, withSidebar(readShellCache(window)!, 'expanded'));
+    expect(storage.rows.get(SHELL_KEY)).toEqual(DEFAULT_SHELL);
+    expect(sidebarOf(initialShell(window))).toBe('expanded');
+    stop();
+  });
+
+  it('a collapsed sidebar in a copy written by hand is read in the first render; a broken field is the default', () => {
+    window.localStorage.setItem(SHELL_CACHE_KEY, JSON.stringify({ version: 1, open: {}, sidebar: 'collapsed' }));
+    expect(sidebarOf(initialShell(window))).toBe('collapsed');
+    window.localStorage.setItem(SHELL_CACHE_KEY, JSON.stringify({ version: 1, open: {}, sidebar: 'narrow' }));
+    expect(sidebarOf(initialShell(window))).toBe('expanded');
   });
 
   it('starts from the defaults without a copy, or with a broken one', () => {

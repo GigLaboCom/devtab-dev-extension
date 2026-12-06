@@ -314,7 +314,6 @@
     "noUpstream": "Für {branch} wurde kein Upstream gefetcht. Führen Sie den Pull im Terminal aus:",
     "operation": "Ein Merge, Rebase, Cherry-Pick oder Revert läuft gerade. Schließen Sie ihn zuerst im Terminal ab:",
     "filter": "Eine Datei dieses Pulls läuft durch einen Filter des Repositorys (zum Beispiel Git LFS), den die Seite nicht ausführt. Führen Sie den Pull im Terminal aus:",
-    "secret": "Eine Datei dieses Pulls enthält Geheimnisse, und die Seite schreibt solche nie. Führen Sie den Pull im Terminal aus:",
     "tooManyFiles": "Dieser Pull bringt zu viele Dateien für die Seite mit. Führen Sie den Pull im Terminal aus:",
     "other": "Dieser Pull lässt sich nicht von der Seite aus ausführen. Führen Sie den Pull im Terminal aus:",
     "interrupted": "Die Verbindung zur Begleit-App endete während des Pulls. Ob er abgeschlossen wurde, ist nicht bekannt: Sehen Sie sich die Änderungen an, sobald die Begleit-App wieder da ist.",
@@ -1070,7 +1069,6 @@
       "not-merged": "Dieser Branch hat Commits, die der aktuelle nicht hat. Löschen Sie ihn zur Bestätigung noch einmal im Menü oder im Terminal:",
       "operation": "Ein Merge, Rebase, Cherry-Pick oder Revert läuft gerade. Schließen Sie ihn zuerst im Terminal ab:",
       "local-changes": "Ihre lokalen Änderungen an {paths} würden durch den Checkout überschrieben. Committen oder verwerfen Sie sie zuerst, oder wechseln Sie im Terminal:",
-      "secret": "Eine Datei, die dieser Wechsel schreiben würde, enthält Geheimnisse, und die Seite schreibt solche nie. Wechseln Sie im Terminal:",
       "filter": "Eine Datei, die dieser Wechsel schreiben würde, läuft durch einen Filter des Repositorys (zum Beispiel Git LFS), den die Seite nicht ausführt. Wechseln Sie im Terminal:",
       "too-many-files": "Bei diesem Wechsel ändern sich zu viele Dateien für die Seite. Wechseln Sie im Terminal:",
       "other": "Das lässt sich nicht von der Seite aus tun. Im Terminal:"

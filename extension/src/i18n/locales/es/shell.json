@@ -6,6 +6,10 @@
     "hide": "Ocultar la lista de {section}",
     "show": "Mostrar la lista de {section}"
   },
+  "sidebar": {
+    "collapse": "Contraer la barra lateral",
+    "expand": "Expandir la barra lateral"
+  },
   "toolbar": {
     "breadcrumb": "Ruta de navegación",
     "find": "Buscar herramienta o sección…"
