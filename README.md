@@ -18,7 +18,7 @@ opens pasted text in the tool that recognises it and otherwise searches the web 
 tiles for the user's shortcuts, the tools and (optional) most visited sites. Every part of it can be switched off in
 Settings, which is also the extension's options page.
 
-The extension's button on Chrome's toolbar opens a small menu: a new tab, Tools, Compare code, History and Settings. What the button does is
+The extension's button on Chrome's toolbar opens a small menu: a new tab, Projects, Terminal, Tools, Compare code, History and Settings. What the button does is
 chosen in one line (`extension/src/toolbar/index.ts`); the other choice — a click opens a new tab, no menu — builds an
 extension without the menu's page.
 
