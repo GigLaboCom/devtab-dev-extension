@@ -192,6 +192,7 @@ void language
         gesture: terminalBehaviors.linkGesture(mac),
         addressOpener: terminalBehaviors.addressOpener,
         placement: terminalBehaviors.pathOpenPlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
+        imagePlacement: terminalBehaviors.imagePlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
         openTab,
         fileManager: () => fileManagerName(),
       },

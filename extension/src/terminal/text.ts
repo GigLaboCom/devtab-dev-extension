@@ -5,7 +5,8 @@
  * sessions end, the sessions without a view), the layouts (group `layout`: a ready-made layout without room, the lines
  * of the layout between visits), the clipboard (group `clipboard`: the lines when a paste is blocked, a copy fails,
  * nothing is selected over a program with the mouse), the links of the output (group `links`: what is not opened and
- * why, the names of the system's file manager) — and the words the module draws (the group `module`, handed to it as
+ * why, the names of the system's file manager), the images opened from a path (group `images`: the lines when one is
+ * too large or Chrome cannot show it) — and the words the module draws (the group `module`, handed to it as
  * `ModuleTexts`; `menuShowInFileManager` with this system's file manager in it).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
@@ -13,6 +14,7 @@
  * commands themselves are never translated. Working texts; the owner approves them.
  */
 import { desktopSystemOf } from './system';
+import { formatNumber } from '../i18n/format';
 import en from '../i18n/locales/en/terminal.json';
 import { defineArea, textOf } from '../i18n/text';
 import type { Message } from '../i18n/text';
@@ -32,6 +34,19 @@ export const TERMINAL_TEXT = textOf(
       // `{drag}`: how to select over a program with the mouse on this system.
       nothingSelected: (m: Message, mac: boolean) =>
         m({ drag: m.at(mac ? 'clipboard.dragMac' : 'clipboard.dragOther') }),
+    },
+    // Step 22: `{size}` and `{limit}` are `megabytes` (the shell counts in powers of 1,024), `{format}` HEIC or TIFF.
+    images: {
+      tooLarge: (m: Message, size: string, limit: string, fileManager: string) => m({ size, limit, fileManager }),
+      unsupported: (m: Message, format: string) => m({ format }),
+      megabytes: (m: Message, bytes: number) =>
+        m({
+          size: formatNumber(bytes / 1024 / 1024, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+            useGrouping: false,
+          }),
+        }),
     },
     layout: {
       endedFree: (m: Message, count: number) => m({ count }),
@@ -74,8 +89,13 @@ export const TERMINAL_TEXT = textOf(
     },
     // The keys that paste without any permission (the browser's paste event), named in `clipboard.pasteBlocked`.
     pasteKeys: { mac: '⌘V', other: 'Ctrl+Shift+V' },
+    // Step 22: the formats Chrome does not show, as people name them (`images.unsupported`): never translated.
+    imageFormats: { heic: 'HEIC', tiff: 'TIFF' } as Record<string, string>,
   },
 );
+
+/** Step 22: an image format the companion names (`heic`, `tiff`) as people write it; another one in capitals. */
+export const imageFormatName = (format: string): string => TERMINAL_TEXT.imageFormats[format] ?? format.toUpperCase();
 
 /** The name of the file manager on this system (step 21): Finder, File Explorer, the file manager. */
 export const fileManagerName = (system: DesktopSystem = desktopSystemOf()): string =>

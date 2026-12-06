@@ -591,6 +591,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
           now: deps.now ?? (() => deps.win.performance.now()),
         }),
         placement: seams.placement,
+        imagePlacement: seams.imagePlacement,
         notice,
         fileManager: seams.fileManager,
         warn,

@@ -3,6 +3,7 @@ import { fakeModule } from './fakeModule';
 import {
   FALLBACK_NOTICE_GAP_MS,
   modifierGesture,
+  newTabImagePlacement,
   newTabPlacement,
   settingAddressOpener,
   startLinkGesture,
@@ -80,6 +81,7 @@ const stand = async (
       now: () => clock.now,
     }),
     placement: newTabPlacement({ openTab, appUrl: APP }),
+    imagePlacement: newTabImagePlacement({ openTab, appUrl: APP }),
     notice,
     fileManager: () => fileManagerName('mac'),
   });
@@ -262,12 +264,15 @@ describe('paths', () => {
       s.send(path('src/main.rs', 'reveal'));
       await settle(() => expect(s.notices, code).toEqual([words]));
     }
-    const image = await stand({
-      backend: () => ({ openPath: () => Promise.resolve({ opened: 'image' as const, image: 'i_abcdefghij' }) }),
+    const unknown = await stand({
+      backend: () => ({
+        openPath: () =>
+          Promise.resolve({ opened: 'later' } as unknown as Awaited<ReturnType<TerminalBackend['openPath']>>),
+      }),
     });
-    image.send(path('shot.png'));
-    await settle(() => expect(image.notices).toEqual([TERMINAL_TEXT.links.missing]));
-    expect(image.tabs).toEqual([]);
+    unknown.send(path('shot.png'));
+    await settle(() => expect(unknown.notices).toEqual([TERMINAL_TEXT.links.missing]));
+    expect(unknown.tabs).toEqual([]);
     const gone = await stand();
     gone.send(path('gone.txt'));
     gone.send(path('src/main.rs', 'editor', 2));
@@ -287,6 +292,69 @@ describe('paths', () => {
       { pane: 1, request: 3, answer: { found: false } },
       { pane: 1, request: 4, answer: null },
     ]);
+  });
+});
+
+describe('images from a path (step 22, seam ImagePlacement)', () => {
+  /** A PNG's signature: all the scripted companion reads to call the file an image. */
+  const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const IMAGES: FakeTerminalOptions['images'] = {
+    'docs/logo.png': { bytes: PNG, place: { project: 'p_abcdefgh23', path: 'docs/logo.png' } },
+  };
+
+  it('opens_viewer_tab: the companion’s image opens a new tab of the app on #/projects/images/<id>', async () => {
+    const s = await stand({ fake: { images: IMAGES } });
+    s.send(path('docs/logo.png'));
+    await settle(() => expect(s.tabs).toEqual([`${APP}#/projects/images/i_aaaaaaaaab`]));
+    expect(s.backend.calls).toEqual([
+      { method: 'terminal.openPath', params: { session: s.session, text: 'docs/logo.png', action: 'editor' } },
+    ]);
+    expect(s.notices).toEqual([]);
+  });
+
+  it('terminal_notices: too large — the line with both sizes in MiB; HEIC — the line with its name; no tab', async () => {
+    const refusals: Array<[CompanionError, string]> = [
+      [
+        new CompanionError('too-large', 'too large', { size: 7_340_032, limit: 5_242_880 }),
+        'This image is 7.0 MiB; images up to 5.0 MiB open in the browser. Show it in Finder from the menu.',
+      ],
+      [new CompanionError('unsupported-image', 'heic', { format: 'heic' }), 'Chrome can’t show HEIC images.'],
+      [new CompanionError('unsupported-image', 'tiff', { format: 'tiff' }), 'Chrome can’t show TIFF images.'],
+    ];
+    for (const [refusal, words] of refusals) {
+      const s = await stand({ backend: () => ({ openPath: () => Promise.reject(refusal) }) });
+      s.send(path('docs/logo.png'));
+      await settle(() => expect(s.notices, refusal.code).toEqual([words]));
+      expect(s.tabs).toEqual([]);
+    }
+    expect(TERMINAL_TEXT.images.tooLarge('7.0 MiB', '5.0 MiB', 'Finder')).toBe(refusals[0]![1]);
+  });
+
+  it('the companion’s own refusals of an image: a HEIC by its bytes, and a PNG over the limit', async () => {
+    const heic = new TextEncoder().encode('\0\0\0\u0018ftypheic\0\0\0\0mif1heic');
+    const big = new Uint8Array(5_242_881);
+    big.set(PNG);
+    const s = await stand({
+      fake: { images: { 'shot.heic': { bytes: heic, place: null }, 'big.png': { bytes: big, place: null } } },
+    });
+    s.send(path('shot.heic'));
+    s.send(path('big.png'));
+    await settle(() => expect(s.notices).toHaveLength(2));
+    expect([...s.notices].sort()).toEqual([
+      'Chrome can’t show HEIC images.',
+      'This image is 5.0 MiB; images up to 5.0 MiB open in the browser. Show it in Finder from the menu.',
+    ]);
+    expect(s.tabs).toEqual([]);
+  });
+
+  it('a probe of an image tells the module `image: true` (its menu says «Open image»)', async () => {
+    const s = await stand({ fake: { images: IMAGES } });
+    s.send(probe('docs/logo.png'));
+    await settle(() =>
+      expect(s.module.linkAnswers).toEqual([
+        { pane: 1, request: 1, answer: { found: true, kind: 'file', line: null, column: null, image: true } },
+      ]),
+    );
   });
 });
 
