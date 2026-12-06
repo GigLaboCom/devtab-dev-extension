@@ -12,10 +12,13 @@
 // row over the workspace: it is closed before the checks that measure the workspace, and ./layout.mjs shows it.
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
-// the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png.
+// the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png. A program that wants
+// attention (step 25, ./attention.mjs) runs after the layout, in the Pro build and in the free one; Web Notifications
+// and Web Audio are recording stand-ins in every frame from the start (nothing is shown, nothing sounds).
 
 /* global document, window, location, chrome, addEventListener -- page.evaluate callbacks run in the pages */
 
+import { installAttentionStubs, runAttentionChecks, runFreeAttentionChecks } from './attention.mjs';
 import { runClipboardChecks } from './clipboard.mjs';
 import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
 import { runSessionChecks } from './sessions.mjs';
@@ -154,6 +157,8 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     for (const type of ['copy', 'cut', 'paste'])
       addEventListener(type, event => event.isTrusted && record(`trusted ${type}`), true);
   });
+  // Step 25: no real system notification and no sound, in any frame of any page of this browser.
+  await installAttentionStubs(ctx);
   const errors = [];
   const registerHost = ids => {
     mkdirSync(join(profile, 'NativeMessagingHosts'), { recursive: true });
@@ -417,6 +422,10 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     };
     await runLayoutChecks(layoutDeps);
 
+    // ---- a program that wants attention (step 25) ---------------------------------------------------------------------
+    const attentionDeps = { ...layoutDeps, ctx, cdp };
+    await runAttentionChecks(attentionDeps);
+
     // ---- the free build: off — the sentence, two commands with «Copy», the quiet Pro line; «Copy» recorded -----------
     const freeDist = join(state, 'dist-free-terminal');
     const started = Date.now();
@@ -472,6 +481,9 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
 
       // The layout between visits in the free build (step 16).
       await runFreeLayoutChecks(layoutDeps, freeId);
+
+      // A program that wants attention in the free build (step 25).
+      await runFreeAttentionChecks(attentionDeps, freeId);
     }
   } finally {
     result.hostLog = logOf().length;
