@@ -14,7 +14,8 @@
 //                  "terminalLost": { "afterMs": n | null } (the time limit of sessions without a view at the start),
 //                  "terminalNotify": { "menuBar": true | false } }
 //                  (./companion.mjs)
-//   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
+//   cmd-<n>.json   commands, taken once by the running host (one with "for": "<origin>" only by the host of that
+//                  extension, when two run): { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
 //                  { "failNext": { method, code, data, stream, hang } }, { "confirm": answer }, { "identity": … },
 //                  { "gap": { project, from, to, paths } } (the companion was not running: `history.gap`),
@@ -105,7 +106,9 @@ const companion = createCompanion({
     if (record.event === 'terminal-position') writeFileSync(POSITION_FILE, String(record.after));
   },
 });
-log({ event: 'start', origin: process.argv.slice(2).find(a => a.startsWith('chrome-extension://')) ?? null, options });
+/** The extension that started this host (Chrome passes its origin), or null. */
+const ORIGIN = process.argv.slice(2).find(a => a.startsWith('chrome-extension://')) ?? null;
+log({ event: 'start', origin: ORIGIN, options });
 
 const send = frame => {
   const body = Buffer.from(JSON.stringify(frame), 'utf8');
@@ -232,6 +235,14 @@ setInterval(() => {
     .filter(f => /^cmd-\d+\.json$/.test(f))
     .sort()) {
     const file = join(DIR, name);
+    // A command `for` one extension's origin is left to that extension's host: two extensions' hosts may run at once.
+    let addressed;
+    try {
+      addressed = JSON.parse(readFileSync(file, 'utf8')).for;
+    } catch {
+      continue;
+    }
+    if (addressed !== undefined && addressed !== ORIGIN) continue;
     try {
       renameSync(file, `${file}.taken-${process.pid}`);
     } catch {
