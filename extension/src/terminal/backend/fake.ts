@@ -10,7 +10,7 @@ import { toBase64 } from './base64';
 import { DEFAULT_TERMINAL_LIMITS } from './types';
 import { terminalMethods } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
 import { CompanionError } from '../../projects/types';
-import type { HandlerContext } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
+import type { HandlerContext, TerminalImageSample } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
 import type { ErrorCode } from '../../projects/api/types.gen';
 import type { ConnectionStatus } from '../../projects/backend';
 import type {
@@ -18,13 +18,16 @@ import type {
   AttachPart,
   TerminalBackend,
   TerminalChange,
+  TerminalImage,
   TerminalLimits,
   TerminalOffer,
   TerminalLostAfterSet,
   TerminalPathAnswer,
   TerminalPathOpened,
   TerminalPosition,
+  TerminalNotified,
   TerminalPositionSet,
+  TerminalReveal,
   TerminalState,
 } from './types';
 
@@ -37,6 +40,8 @@ export interface FakeTerminalOptions {
   limits?: Partial<TerminalLimits>;
   /** What the terminal can do; `full` by default. `none` refuses every call `not-running`, `old-companion` `unknown-method`. */
   offer?: TerminalOffer;
+  /** Step 25: what `terminal.notify` says of the menu bar program (running by default); false: no such method. */
+  notify?: { menuBar: boolean } | false;
   now?: () => number;
   /** Step 21: the paths of the output that are there (the scripted companion's `paths`); none by default. */
   paths?: Record<
@@ -47,6 +52,8 @@ export interface FakeTerminalOptions {
   systemOpen?: 'opens' | 'no-association';
   /** `no-opener`: no browser of the system to hand an address to (`browser-unavailable`). */
   systemBrowser?: 'opens' | 'no-opener';
+  /** Step 22: the images among the paths, by their bytes (the scripted companion's `images`); none by default. */
+  images?: Record<string, TerminalImageSample>;
   /** The time limit of sessions without a view at the start (null: never); 24 hours by default. */
   lostAfterMs?: number | null;
   /** False: a companion before sessions without a view (no `terminal.setLostAfter`). */
@@ -85,6 +92,8 @@ export interface FakeTerminal extends TerminalBackend {
    * and every call fails `not-running` until `setStatus` says the connection is back. The sessions go on running.
    */
   cut(): void;
+  /** Step 25: the person clicks the notification `notice` (`terminal.reveal`); false when there is none such. */
+  reveal(notice: string): boolean;
 }
 
 /** The contract's name of each limit (`welcome.limits`). */
@@ -105,6 +114,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
   const calls: { method: string; params: unknown }[] = [];
   const changeListeners = new Set<(change: TerminalChange) => void>();
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
+  const revealListeners = new Set<(reveal: TerminalReveal) => void>();
   let offer: TerminalOffer = options.offer ?? 'full';
   let lastTold: string | null = null;
   let attachments = 0;
@@ -126,9 +136,15 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     paths: options.paths ?? {},
     systemOpen: options.systemOpen !== 'no-association',
     systemBrowser: options.systemBrowser !== 'no-opener',
+    images: options.images ?? {},
     // A file to open in the editor: a token, as the companion's open files give one.
     offerFile: () => ({ token: (++tokens).toString(16).padStart(32, '0') }),
     ...(options.lostAfterMs !== undefined && { lostAfterMs: options.lostAfterMs }),
+    ...(options.notify && { notify: options.notify }),
+    revealed: (reveal: TerminalReveal) =>
+      queueMicrotask(() => {
+        for (const listener of [...revealListeners]) listener(reveal);
+      }),
     // `terminal.changed` as one connection hears it: never the same state twice in a row, unless a session's views
     // went to none or from none, or the time limit changed (`again`).
     changed: again => {
@@ -164,8 +180,14 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     offer: () => offer,
     limits: () => ({ ...limits }),
     state: () => call<TerminalState>('terminal.state', {}),
-    open: (columns, rows, start, background) =>
-      call('terminal.open', { columns, rows, start, ...(background && { background }) }),
+    open: (columns, rows, start, background, open) =>
+      call('terminal.open', {
+        columns,
+        rows,
+        start,
+        ...(background && { background }),
+        ...(open?.shellMarks && { shellMarks: true }),
+      }),
     attach(session, from, onPart) {
       let detached = false;
       let cancel: (() => void) | null = null;
@@ -222,6 +244,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     resolvePath: (session, text) => call<TerminalPathAnswer>('terminal.resolvePath', { session, text }),
     openPath: (session, text, action) => call<TerminalPathOpened>('terminal.openPath', { session, text, action }),
     openAddress: url => call<{ opened: true }>('terminal.openAddress', { url }),
+    readImage: image => call<TerminalImage>('terminal.readImage', { image }),
     canSetLostAfter: () => offer === 'full' && options.lostAfter !== false,
     setLostAfter: after => {
       if (options.lostAfter === false)
@@ -261,5 +284,21 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
       cut = true;
       for (const sever of [...live]) sever();
     },
+    // Step 25.
+    notifyOffered: () => offer === 'full' && options.notify !== false && !cut,
+    notify: params => {
+      if (options.notify === false)
+        return Promise.reject(
+          new CompanionError('unknown-method', 'this companion does not offer terminal.notify', {
+            method: 'terminal.notify',
+          }),
+        );
+      return call<TerminalNotified>('terminal.notify', params);
+    },
+    onReveal(listener) {
+      revealListeners.add(listener);
+      return () => revealListeners.delete(listener);
+    },
+    reveal: notice => terminal.reveal(notice),
   };
 };

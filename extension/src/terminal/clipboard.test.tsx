@@ -27,7 +27,12 @@ import type { TerminalSettings } from './settings';
 import type { ModuleAction } from '@extension/terminal-wasm';
 
 const READY: ConnectionStatus = { state: 'ready', connecting: false, companion: '0.9.0' };
-const PRO = { terminalLayoutPresets: true, terminalKeepOnClose: true, terminalRestoreAfterClose: true };
+const PRO = {
+  terminalLayoutPresets: true,
+  terminalKeepOnClose: true,
+  terminalRestoreAfterClose: true,
+  terminalAttention: true,
+};
 const STUB_TEXT = 'stub clipboard text';
 const ESC = '\x1b';
 

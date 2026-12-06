@@ -62,6 +62,20 @@ describe('the terminal settings', () => {
       pathClick: 'editor',
       linksInText: true,
       afterCopy: 'clear',
+      attention: {
+        whenAsks: true,
+        whenFinishes: true,
+        longCommandSeconds: 5,
+        marks: true,
+        title: true,
+        badge: true,
+        toast: true,
+        chrome: false,
+        companion: false,
+        text: 'generic',
+        sound: 'off',
+        shellMarks: 'off',
+      },
       showToolbar: true,
     });
     expect(terminalSettingsOf({ version: 1, fontSize: 99, confirmClose: false })).toEqual({

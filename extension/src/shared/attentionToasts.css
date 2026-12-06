@@ -1,0 +1,96 @@
+/* The notifications over the extension's pages about terminals (step 25, ./attentionToasts.ts): the bottom right
+   corner, over the content, on dna's tokens only. A file of its own, imported by the drawer: the pages that never draw
+   one never load it. */
+.attention-toasts {
+  position: fixed;
+  right: calc(var(--spacing) * 4);
+  bottom: calc(var(--spacing) * 4);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--spacing) * 2);
+  width: min(calc(var(--spacing) * 90), calc(100vw - var(--spacing) * 8));
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+.attention-toast {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--spacing) * 1);
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 9) calc(var(--spacing) * 3) calc(var(--spacing) * 3);
+  border: 1px solid var(--border);
+  border-left: calc(var(--spacing) * 1) solid var(--primary);
+  border-radius: var(--radius-lg);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: var(--shadow-lg);
+}
+
+.attention-toast[data-kind='failed'] {
+  border-left-color: var(--destructive);
+}
+
+.attention-toast[hidden],
+.attention-toast-more[hidden] {
+  display: none;
+}
+
+.attention-toast-title {
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attention-toast-body {
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+}
+
+.attention-toast-go,
+.attention-toast-more {
+  justify-self: start;
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.attention-toast-more {
+  justify-self: end;
+  color: var(--popover-foreground);
+  background: var(--popover);
+}
+
+.attention-toast-close {
+  position: absolute;
+  top: calc(var(--spacing) * 2);
+  right: calc(var(--spacing) * 2);
+  width: calc(var(--spacing) * 6);
+  height: calc(var(--spacing) * 6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.attention-toast-close:hover {
+  color: var(--popover-foreground);
+  background: var(--muted);
+}
+
+.attention-toast button:focus-visible,
+.attention-toast-more:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}

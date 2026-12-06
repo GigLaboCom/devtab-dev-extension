@@ -140,6 +140,19 @@ test('the Terminal section runs the terminal’s step and the shell’s; the ter
     assert.deepEqual(plan(file).e2e, ['terminal'], file);
 });
 
+test('a terminal’s notification over the pages and the wire to the toolbar button run the steps of those pages', () => {
+  for (const file of [
+    'extension/src/shared/attentionToasts.ts',
+    'extension/src/shared/attentionToasts.css',
+    'extension/src/shared/attentionToastsListen.ts',
+    'extension/src/shared/attentionToastsPage.ts',
+    'extension/src/shared/attentionWire.ts',
+  ]) {
+    assert.deepEqual(plan(file).full, [], file);
+    assert.deepEqual(plan(file).e2e, ['shell', 'start', 'terminal', 'toolbar'], file);
+  }
+});
+
 test('the terminal’s palettes run the terminal’s step, the rest of the style package the themes’', () => {
   for (const file of [
     'packages/dna/terminal-palettes.json',

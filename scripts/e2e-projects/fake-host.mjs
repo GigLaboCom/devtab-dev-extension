@@ -10,10 +10,13 @@
 //                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches", "completions",
 //                  "symbols", "symbolIndex", "indexing", "terminal": "off" | "watch" | "allow" | false,
 //                  "terminalLimits", "terminalPeerKnown", "terminalShell": "echo" | "quiet", "terminalPaths",
-//                  "terminalSystemOpen", "terminalSystemBrowser",
-//                  "terminalLost": { "afterMs": n | null } (the time limit of sessions without a view at the start) }
+//                  "terminalSystemOpen", "terminalSystemBrowser", "terminalImages": { "<text>": { "file": "<path of
+//                  a sample>", "place" } } — read again from the disk by every call,
+//                  "terminalLost": { "afterMs": n | null } (the time limit of sessions without a view at the start),
+//                  "terminalNotify": { "menuBar": true | false } }
 //                  (./companion.mjs)
-//   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
+//   cmd-<n>.json   commands, taken once by the running host (one with "for": "<origin>" only by the host of that
+//                  extension, when two run): { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
 //                  { "failNext": { method, code, data, stream, hang } }, { "confirm": answer }, { "identity": … },
 //                  { "gap": { project, from, to, paths } } (the companion was not running: `history.gap`),
@@ -31,6 +34,7 @@
 //                  { "terminalClock": ms } (the terminal's clock moves on: the companion looks at its sessions without
 //                  a view and ends those whose time ran out), { "terminalLostAfter": word } (the person runs
 //                  `devtab terminal lost-after <word>`),
+//                  { "terminalReveal": notice } (the person clicked a notification `terminal.notify` asked for),
 //                  { "exit": true } (the port is lost without a word),
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
@@ -55,7 +59,8 @@
 //                  `terminal.setLostAfter`, each session the time limit ended, the terminal's
 //                  acknowledgements and inputs (by their length, never the text), each move of its position (before
 //                  and after), each link of the output asked about or opened (`terminal-link`: the method, the action,
-//                  an address's scheme, the text's length — never the text), stdin's end, exit
+//                  an address's scheme, the text's length — never the text), each image read (`terminal-image`: its
+//                  id and the answer's length — never the bytes), stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
 import {
   appendFileSync,
@@ -98,12 +103,16 @@ const companion = createCompanion({
   ...options,
   ...(keptPosition && options.terminal !== false && { terminal: keptPosition }),
   ...(keptSessions && options.terminal !== false && { terminalKept: keptSessions }),
+  // Step 22: an image's sample, read from the disk as it is now.
+  terminalReadFile: file => new Uint8Array(readFileSync(file)),
   note: record => {
     log(record);
     if (record.event === 'terminal-position') writeFileSync(POSITION_FILE, String(record.after));
   },
 });
-log({ event: 'start', origin: process.argv.slice(2).find(a => a.startsWith('chrome-extension://')) ?? null, options });
+/** The extension that started this host (Chrome passes its origin), or null. */
+const ORIGIN = process.argv.slice(2).find(a => a.startsWith('chrome-extension://')) ?? null;
+log({ event: 'start', origin: ORIGIN, options });
 
 const send = frame => {
   const body = Buffer.from(JSON.stringify(frame), 'utf8');
@@ -230,6 +239,14 @@ setInterval(() => {
     .filter(f => /^cmd-\d+\.json$/.test(f))
     .sort()) {
     const file = join(DIR, name);
+    // A command `for` one extension's origin is left to that extension's host: two extensions' hosts may run at once.
+    let addressed;
+    try {
+      addressed = JSON.parse(readFileSync(file, 'utf8')).for;
+    } catch {
+      continue;
+    }
+    if (addressed !== undefined && addressed !== ORIGIN) continue;
     try {
       renameSync(file, `${file}.taken-${process.pid}`);
     } catch {
@@ -294,6 +311,12 @@ setInterval(() => {
     if (command.terminalExit) companion.terminalExit(command.terminalExit.session, command.terminalExit.code);
     if (typeof command.terminalClock === 'number') companion.terminalClock(command.terminalClock);
     if (command.terminalLostAfter) companion.terminalLostAfter(command.terminalLostAfter);
+    if (command.terminalReveal)
+      log({
+        event: 'terminal-reveal',
+        notice: command.terminalReveal,
+        sent: companion.terminalReveal(command.terminalReveal),
+      });
     if (command.terminalRestart) {
       companion.terminalRestart();
       quit(1);

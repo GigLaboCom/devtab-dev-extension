@@ -8,9 +8,12 @@
  * words the module draws come in the page's language (`moduleTexts`). The terminal settings (./settings.ts) and the
  * shortcuts' registry are followed here and handed to the section, with the layout between visits (the composition
  * root's store, holders and restore policy), whether the line about the sessions' lifetime was closed, and the
- * clipboard's seams from the composition root (./behaviors.ts: `ClipboardReader`, `ClipboardPermission`).
+ * clipboard's seams from the composition root (./behaviors.ts: `ClipboardReader`, `ClipboardPermission`), and what the
+ * terminal's attention takes of the browser (step 25: Web Notifications, Web Audio, the BroadcastChannel, the port to
+ * the service worker, the page's Chrome tab; the seams `AttentionView` and `AttentionPolicy`).
  */
 import './terminal.css';
+import { noticesSeenKeeper } from './attention/seen';
 import { terminalBehaviors } from './behaviors';
 import { terminalConnection } from './connection';
 import { toldHelp } from './help/told';
@@ -27,6 +30,8 @@ import { editionSource } from '@src/edition';
 import { editionFor } from '@src/edition/inForce';
 import { startLanguage } from '@src/i18n/boot';
 import { whenTextReady } from '@src/i18n/text';
+import { createToasts } from '@src/shared/attentionToasts';
+import { ATTENTION_CHANNEL } from '@src/shared/attentionWire';
 import { DESTINATIONS } from '@src/shared/destinations';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { isMac } from '@src/shared/keys';
@@ -207,11 +212,40 @@ void language
         gesture: terminalBehaviors.linkGesture(mac),
         addressOpener: terminalBehaviors.addressOpener,
         placement: terminalBehaviors.pathOpenPlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
+        imagePlacement: terminalBehaviors.imagePlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
         openTab,
         fileManager: () => fileManagerName(),
       },
       // Opened on the sessions' place (the section's address `#/terminal/sessions`, step 23).
       ...(location.hash === '#sessions' && { initialPlace: 'sessions' as const }),
+      // Step 25: a program's call for attention.
+      attention: {
+        view: terminalBehaviors.attentionView,
+        policy: terminalBehaviors.attentionPolicy,
+        ...(typeof Notification !== 'undefined' && { notifications: Notification }),
+        ...(typeof AudioContext !== 'undefined' && { audio: AudioContext }),
+        broadcast: () => new BroadcastChannel(ATTENTION_CHANNEL),
+        runtime: chrome.runtime,
+        currentTab: async () => {
+          const tab = await chrome.tabs.getCurrent();
+          return tab?.id === undefined ? null : { tabId: tab.id, windowId: tab.windowId };
+        },
+        front: async (tabId, windowId) => {
+          await chrome.tabs.update(tabId, { active: true });
+          await chrome.windows.update(windowId, { focused: true });
+        },
+        keepSeen: noticesSeenKeeper(chrome.storage.local, (what, error) => debug.warn(what, error)),
+        toasts: go =>
+          createToasts({
+            doc: document,
+            go,
+            words: () => ({
+              go: TERMINAL_TEXT.attention.go,
+              close: TERMINAL_TEXT.attention.close,
+              more: TERMINAL_TEXT.attention.more,
+            }),
+          }),
+      },
     });
   })
   .catch(error => debug.error('start the terminal section', error));

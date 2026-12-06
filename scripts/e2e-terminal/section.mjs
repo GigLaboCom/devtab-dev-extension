@@ -7,20 +7,25 @@
 // free build's commands. Then the terminal page's own checks (../e2e-terminal.mjs) run in this browser with the terminal
 // allowed — the module starts there only then — on a companion whose shell says nothing (`terminalShell: 'quiet'`: the
 // panes get their sessions and stay as the checks drew them); then the panes and the sessions (./sessions.mjs), the
-// clipboard (./clipboard.mjs), the links in the output (./links.mjs), Settings → Terminal (./settings.mjs, and in the free build its free tab), and the layout
+// clipboard (./clipboard.mjs), the links in the output (./links.mjs), images from a path and their viewer
+// (./images.mjs), Settings → Terminal (./settings.mjs, and in the free build its free tab), and the layout
 // between visits (./layout.mjs, in the Pro build and in the free one). The line about the sessions' lifetime takes a
 // row over the workspace: it is closed before the checks that measure the workspace, and ./layout.mjs shows it.
 // Sessions without a view (step 23: the sessions' place, the time limit, a frozen page) follow, in both builds
-// (./lost.mjs), then the terminal's help — its toolbar, cheat sheet, menus and first line (./help.mjs), in both.
+// (./lost.mjs); the terminal's help — its toolbar, cheat sheet, menus and first line (./help.mjs) — comes last, in both.
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
-// the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png.
+// the person's clipboard is never written, nor read. Screenshots: terminal-section-*.png. A program that wants
+// attention (step 25, ./attention.mjs) runs after the layout, in the Pro build and in the free one; Web Notifications
+// and Web Audio are recording stand-ins in every frame from the start (nothing is shown, nothing sounds).
 
 /* global document, window, location, chrome, addEventListener -- page.evaluate callbacks run in the pages */
 
+import { installAttentionStubs, runAttentionChecks, runFreeAttentionChecks } from './attention.mjs';
 import { runClipboardChecks } from './clipboard.mjs';
 import { runFreeHelpChecks, runHelpChecks } from './help.mjs';
 import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
+import { runImageChecks } from './images.mjs';
 import { runLinkChecks } from './links.mjs';
 import { runFreeLostChecks, runLostChecks } from './lost.mjs';
 import { runSessionChecks } from './sessions.mjs';
@@ -159,6 +164,8 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
     for (const type of ['copy', 'cut', 'paste'])
       addEventListener(type, event => event.isTrusted && record(`trusted ${type}`), true);
   });
+  // Step 25: no real system notification and no sound, in any frame of any page of this browser.
+  await installAttentionStubs(ctx);
   const errors = [];
   const registerHost = ids => {
     mkdirSync(join(profile, 'NativeMessagingHosts'), { recursive: true });
@@ -405,6 +412,23 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       id,
     });
 
+    // ---- images from a path: the viewer's tab, the lines of the refusals (step 22) ------------------------------------
+    await runImageChecks({
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      command,
+      logOf,
+      open,
+      frameOf,
+      pageFrame,
+      reach,
+      moduleReady,
+      ctx,
+    });
+
     // ---- Settings → Terminal (step 17): the tab, the position, the clipboard's question, the font on an open page -----
     await runSettingsChecks({
       ctx,
@@ -458,6 +482,10 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
       moduleReady,
     };
     await runLostChecks(lostDeps);
+
+    // ---- a program that wants attention (step 25) ---------------------------------------------------------------------
+    const attentionDeps = { ...layoutDeps, ctx, cdp };
+    await runAttentionChecks(attentionDeps);
 
     // ---- the terminal's help: the toolbar, the cheat sheet, the menus, the first line, the setting --------------------
     const helpDeps = {
@@ -537,6 +565,9 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
 
       // Sessions without a view in the free build (step 23).
       await runFreeLostChecks(lostDeps, freeId);
+
+      // A program that wants attention in the free build (step 25).
+      await runFreeAttentionChecks(attentionDeps, freeId);
 
       // The terminal's help in the free build: the dimmed Pro items, their marks, the quiet line.
       await runFreeHelpChecks(helpDeps, freeId);

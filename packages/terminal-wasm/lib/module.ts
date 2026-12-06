@@ -14,6 +14,7 @@ import type {
   PathAnswer,
   PaneBinding,
   PaneEnded,
+  PaneMarks,
   WorkspaceState,
 } from './types';
 
@@ -41,6 +42,9 @@ export interface TerminalGlue {
   set_links: (options: string) => void;
   link_modifier: (held: boolean, alternate: boolean) => void;
   pane_link_resolved: (pane: number, request: number, answer?: string | null) => void;
+  // Step 25: a program's call for attention.
+  pane_replay: (pane: number, replay: boolean) => void;
+  pane_marks: (pane: number, marks?: string | null) => void;
 }
 
 export interface TerminalModule {
@@ -73,6 +77,10 @@ export interface TerminalModule {
   linkModifier(held: boolean, alternate: boolean): void;
   /** The answer to a `link-probe` (null: it could not be told). */
   paneLinkResolved(pane: number, request: number, answer: PathAnswer | null): void;
+  /** The pane's output is a replay of what the companion kept: its signals are read, no `pane-signal` is sent. */
+  paneReplay(pane: number, replay: boolean): void;
+  /** What the pane and its tab show of the attention it needs (null: nothing). */
+  paneMarks(pane: number, marks: PaneMarks | null): void;
 }
 
 /** An event as the module sends it: its name and its detail as JSON. */
@@ -102,4 +110,6 @@ export const createTerminalModule = (glue: TerminalGlue): TerminalModule => ({
   linkModifier: (held, alternate) => glue.link_modifier(held, alternate),
   paneLinkResolved: (pane, request, answer) =>
     glue.pane_link_resolved(pane, request, answer === null ? null : JSON.stringify(answer)),
+  paneReplay: (pane, replay) => glue.pane_replay(pane, replay),
+  paneMarks: (pane, marks) => glue.pane_marks(pane, marks === null ? null : JSON.stringify(marks)),
 });

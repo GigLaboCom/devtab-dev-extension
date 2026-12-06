@@ -22,7 +22,10 @@
  *     says — a stored `keep` is left as it is —, and «Detach pane» and «Reopen closed terminal» say in one quiet line
  *     that keeping sessions is part of Pro; a Chrome tab closed still ends nothing;
  *   - «Open» on a page's session that no tab shows says in one quiet line that bringing it back is part of Pro (D81); a
- *     session of `devtab run`, or one open in another tab, opens as in Pro.
+ *     session of `devtab run`, or one open in another tab, opens as in Pro;
+ *   - a terminal's program that wants attention or has finished gets step 11's dot and bell and the `• ` in the
+ *     title, as before: no count, no notification over the pages, no system notification, no sound, no muting, and no
+ *     permission is ever asked for.
  */
 import { noEditorProfiles } from '../editorSettings/profilesStore';
 import { noProjectEditorSettings } from '../editorSettings/project';
@@ -49,4 +52,6 @@ export const free: Edition = {
   terminalKeepOnClose: false,
   // D81 (owner's decision): without Pro what a closed tab left is not brought back.
   terminalRestoreAfterClose: false,
+  // Owner's decision (step 25): every notification about terminals is Pro; step 11's dot and bell stay free.
+  terminalAttention: false,
 };

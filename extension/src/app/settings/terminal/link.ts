@@ -1,6 +1,6 @@
 /**
- * What Settings → Terminal is given (./TerminalSettings.tsx): the edition's three conditions for the tab, the link to
- * the companion's terminal for «Access», and the clipboard's permission for «Mouse».
+ * What Settings → Terminal is given (./TerminalSettings.tsx): the edition's conditions for the tab, the link to the
+ * companion's terminal for «Access», the clipboard's permission for «Mouse» and Web Notifications' for «Notifications».
  *
  * The link is the extension's one connection to the companion, seen as Settings → Projects & Companion sees it
  * (src/projects/companionLink.ts: no `nativeMessaging` is asked for here), with the terminal's seam `TerminalBackend`
@@ -9,6 +9,7 @@
 import { companionConnection } from '@src/projects/companionLink';
 import { terminalBehaviors } from '@src/terminal/behaviors';
 import type { ConnectionStatus } from '@src/projects/backend';
+import type { NotificationPermission } from '@src/terminal/attention/notificationPermission';
 import type { TerminalBackend } from '@src/terminal/backend/types';
 import type { ClipboardPermission } from '@src/terminal/clipboardPermission';
 
@@ -20,6 +21,8 @@ export interface TerminalEdition {
   keepOnClose: boolean;
   /** A closed tab's sessions come back (D81). */
   restoreAfterClose: boolean;
+  /** Notifications about terminals (step 25); absent: the edition leaves them out. */
+  attention?: boolean;
 }
 
 /** The companion's terminal for the tab's life. */
@@ -36,6 +39,8 @@ export interface TerminalLink {
 export interface TerminalSettingsSeams {
   link?: () => TerminalLink;
   permission?: ClipboardPermission;
+  /** The permission for Web Notifications (step 25). */
+  notificationPermission?: NotificationPermission;
 }
 
 export const companionTerminalLink = (): TerminalLink => {

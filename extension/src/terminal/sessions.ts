@@ -87,6 +87,12 @@ export interface SessionsDeps {
   tooManyWithoutView?(limit: number, withoutView: number): void;
   /** In `watch`, a new pane waits for the person to choose its session. */
   choose(pane: number): void;
+  /** Step 25: the page is hidden — the pump's credit goes back without a timer. */
+  hidden?(): boolean;
+  /** Step 25: whether a new shell asks the companion for its marks (Pro and the setting); none: never. */
+  shellMarks?(): boolean;
+  /** Step 25: what the companion said of a shell opened with its marks (whether it takes them). */
+  marked?(shell: { title: string; marks: 'on' | 'off' | 'unsupported' }): void;
   /** What the sessions or the panes' bindings changed (the strip of sessions without a view follows). */
   changed(): void;
   now(): number;
@@ -227,6 +233,7 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     schedule: deps.schedule,
     timers: deps.timers,
     warn,
+    ...(deps.hidden && { hidden: deps.hidden }),
   });
 
   const byAttachment = (attachment: string): Binding | undefined =>
@@ -305,8 +312,11 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
   const onPart = (binding: Binding, attempt: number, part: AttachPart): void => {
     if (binding.attempt !== attempt || bindings.get(binding.pane) !== binding || disposed) return;
     switch (part.kind) {
-      case 'start':
+      case 'start': {
         if (binding.attachment !== null) pump.unbind(binding.attachment);
+        // Step 25: attached from the oldest byte kept (a session shown anew, not one the pane was following), what
+        // the session wrote before — from `from` to `end` — is a replay: its signals are not told.
+        const replayTo = binding.from === null ? part.end : undefined;
         binding.attachment = part.attachment;
         binding.input = part.input;
         binding.lead = part.lead;
@@ -314,11 +324,12 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
         binding.lost = false;
         // Bytes between where the pane was fed and the oldest the companion keeps are lost: the pane starts afresh.
         if (part.truncated) module.paneReset(binding.pane);
-        pump.bind(binding.pane, part.attachment, part.from);
+        pump.bind(binding.pane, part.attachment, part.from, replayTo);
         bind(binding);
         leadSize(binding, part);
         deps.changed();
         return;
+      }
       case 'output':
         if (binding.attachment !== null) pump.output(binding.attachment, fromBase64(part.data));
         return;
@@ -471,9 +482,11 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     const grid = grids.get(pane);
     if (!grid || opening.has(pane)) return;
     opening.add(pane);
-    backend.open(grid.columns, grid.lines, start, deps.background()).then(
-      ({ session, title }) => {
+    const shellMarks = deps.shellMarks?.() === true;
+    backend.open(grid.columns, grid.lines, start, deps.background(), shellMarks ? { shellMarks } : undefined).then(
+      ({ session, title, marks }) => {
         opening.delete(pane);
+        if (shellMarks && marks) deps.marked?.({ title, marks });
         if (disposed || !panes.has(pane) || (bindings.has(pane) && !bindings.get(pane)!.ended)) {
           // The pane went (or found a session) while the shell started: nobody saw it, it ends.
           backend.end(session).catch(error => warn('end a shell nobody sees', error));

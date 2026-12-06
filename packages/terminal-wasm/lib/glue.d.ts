@@ -24,4 +24,6 @@ declare module '*/pkg/terminal_wasm.js' {
   export const set_links: (options: string) => void;
   export const link_modifier: (held: boolean, alternate: boolean) => void;
   export const pane_link_resolved: (pane: number, request: number, answer?: string | null) => void;
+  export const pane_replay: (pane: number, replay: boolean) => void;
+  export const pane_marks: (pane: number, marks?: string | null) => void;
 }

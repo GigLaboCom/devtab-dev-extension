@@ -4,5 +4,6 @@
   "tools": "Инструменты",
   "compare": "Сравнение кода",
   "history": "История",
-  "settings": "Настройки"
+  "settings": "Настройки",
+  "terminalsWaiting": "Terminals waiting: {count}"
 }

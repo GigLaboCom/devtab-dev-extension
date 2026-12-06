@@ -139,6 +139,8 @@ export interface HistoryHost {
   readonly terminalKeepOnClose: boolean;
   /** Settings → Terminal: a closed tab's sessions come back (the edition's `terminalRestoreAfterClose`, D81). */
   readonly terminalRestoreAfterClose: boolean;
+  /** Settings → Terminal → Notifications: the terminal tells about programs (the edition's `terminalAttention`). */
+  readonly terminalAttention: boolean;
   /** Called after `included`, `automaticCopying`, `scratches`, the editor's members (or the licence state) changed; returns the undo. */
   onEdition(listener: () => void): () => void;
   /** Settings → Pro: the licence's state and controls — only where the build follows a licence (source `licensed`). */
@@ -420,6 +422,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get terminalRestoreAfterClose() {
       return editionFor(source.current()).terminalRestoreAfterClose;
+    },
+    get terminalAttention() {
+      return editionFor(source.current()).terminalAttention;
     },
     onEdition: listener => {
       editionListeners.add(listener);

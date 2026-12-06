@@ -1656,6 +1656,58 @@ out.push(
     ],
   ),
 );
+// Images from a path (step 22): the page's seam, the viewer's seam and its checks, the companion's limit.
+const IMAGE_CHECK = 'extension/src/projects/imageView/check.ts';
+const imageRenderer = /images:\s*\{\s*renderer:\s*([a-z]\w*)\s*\}/.exec(
+  src('extension/src/projects/behaviors.ts'),
+)?.[1];
+const shownKinds = /SHOWN_KINDS[^=]*=\s*new Set\(\[([^\]]+)\]/
+  .exec(src(IMAGE_CHECK))?.[1]
+  .split(',')
+  .map(k => k.trim().replaceAll("'", ''))
+  .map(k => (k === 'webp' ? 'WebP' : k.toUpperCase()))
+  .join(', ');
+const imageBytes = Number(
+  /"maxTerminalImageBytes":\s*(\d+)/.exec(src('extension/src/projects/api/companion-api-v1/vectors/hello.json'))?.[1],
+);
+h('Терминал: картинки по ссылке (шаг 22)');
+out.push(
+  table(
+    ['Что', 'Значение', 'Где'],
+    [
+      [
+        'Куда открывается картинка (шов `ImagePlacement`)',
+        `\`${linkSeam('imagePlacement')}\`: новая вкладка Chrome на \`#/projects/images/<id>\` — просмотр в разделе Projects на месте редактора, только чтение; id остаётся в адресе`,
+        `\`${LINKS_PAGE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        'Какие картинки показываются (шов `ImageKinds`, половина страницы)',
+        `${shownKinds}; тип — по байтам и тот же, что назвал компаньон; анимация — первый кадр; SVG — текстом в редакторе; HEIC, TIFF — строка в терминале`,
+        `\`${IMAGE_CHECK}\``,
+      ],
+      [
+        'Пределы',
+        `${imageBytes} байт (${imageBytes / 1024 / 1024} МиБ, \`limits.maxTerminalImageBytes\` компаньона; больше — строка в терминале с размером и пределом); ${pageConst(IMAGE_CHECK, 'MAX_IMAGE_PIXELS') / 1e6} Мп по заголовку — больше не декодируется`,
+        `\`${IMAGE_CHECK}\`, компаньон`,
+      ],
+      [
+        'Чем рисуется (шов `ImageRenderer`)',
+        `\`${imageRenderer}\`: \`createImageBitmap\` с поворотом EXIF в модульном worker'е своего файла → \`<canvas>\` один раз, bitmap закрывается сразу; ни \`<img>\`, ни \`blob:\`, ни \`data:\``,
+        '`extension/src/projects/imageView/renderer.ts`, выбор — `extension/src/projects/behaviors.ts`',
+      ],
+      [
+        'Масштаб',
+        `«Fit» (по умолчанию): не больше места и не больше самой картинки; «1:1» — пиксель в пиксель с прокруткой; под прозрачностью — шахматка темы на холсте (\`--background\` и \`--muted\`, клетка ${pageConst('extension/src/projects/imageView/paint.ts', 'CHECKER_CELL')} пикселей картинки), новая тема — картинка рисуется заново`,
+        '`extension/src/app/projects/ImageView.tsx`, `extension/src/projects/imageView/paint.ts`, `packages/dna/sections.css`',
+      ],
+      [
+        'Перечитывание',
+        'каждый `terminal.readImage` читает файл заново: перезагрузка вкладки и «Reload» показывают его как есть сейчас, пока компаньон помнит картинку',
+        '`extension/src/app/projects/ImageView.tsx`',
+      ],
+    ],
+  ),
+);
 // Sessions without a view (step 23): the worker's lease, the sessions' place, the time limit's row in Settings.
 const LEASE = 'extension/src/background/companion/lease.ts';
 const SECTION = 'extension/src/terminal/section.tsx';
@@ -1817,5 +1869,65 @@ out.push(
 );
 out.push(
   `\nХранится — \`terminalSettings\` в chrome.storage.local; задано — \`${TERMINAL_SETTINGS}\`; вкладка — \`extension/src/app/settings/terminal/TerminalSettings.tsx\`.`,
+);
+// Settings → Terminal → Notifications (step 25): each entry as the tab names it, its default and whose it is.
+const ATTENTION_SETTINGS = 'extension/src/terminal/attention/settings.ts';
+const NOTIFICATION_PERMISSION = 'extension/src/terminal/attention/notificationPermission.ts';
+const notificationPermission = /notificationPermission:\s*([a-z]\w*),/.exec(
+  src('extension/src/terminal/behaviors.ts'),
+)?.[1];
+const thresholds = await load(
+  `import { LONG_COMMAND_CHOICES_S } from ${at(ATTENTION_SETTINGS)}; export default LONG_COMMAND_CHOICES_S;`,
+);
+const ta = tt.attention;
+const sm = tt.shellMarks;
+const at_ = ts.attention;
+const attentionOnOff = value => (value ? 'вкл.' : 'выкл.');
+h('Терминал: уведомления (Settings → Terminal → Notifications; Pro — `terminalAttention`)');
+out.push(
+  table(
+    ['Настройка', 'По умолчанию', 'Чьё решение'],
+    [
+      [
+        `«${ta.when}» — «${ta.whenAsks}»`,
+        `${attentionOnOff(at_.whenAsks)} (\`whenAsks\`)`,
+        'спецификация (как kitty и Ghostty)',
+      ],
+      [
+        `«${ta.when}» — «${ta.whenFinishes.replace('{seconds}', '…')}»`,
+        `${attentionOnOff(at_.whenFinishes)} (\`whenFinishes\`), порог ${at_.longCommandSeconds} с (\`longCommandSeconds\`; выбор: ${thresholds.join(', ')} с)`,
+        'спецификация (порог — как Ghostty)',
+      ],
+      [`«${ta.marks}»`, `${attentionOnOff(at_.marks)} (\`marks\`)`, 'владелец (шаг 25)'],
+      [`«${ta.tabTitle}»`, `${attentionOnOff(at_.title)} (\`title\`)`, 'владелец (шаг 25)'],
+      [`«${ta.badge}»`, `${attentionOnOff(at_.badge)} (\`badge\`)`, 'владелец (шаг 25)'],
+      [`«${ta.toast}»`, `${attentionOnOff(at_.toast)} (\`toast\`)`, 'владелец (шаг 25)'],
+      [
+        `«${ta.chrome}»`,
+        `${attentionOnOff(at_.chrome)} (\`chrome\`); Chrome спрашивает в щелчке, включающем её (шов \`NotificationPermission\`: \`${notificationPermission}\`)`,
+        'владелец (шаг 25)',
+      ],
+      [`«${ta.companion}»`, `${attentionOnOff(at_.companion)} (\`companion\`)`, 'владелец (шаг 25)'],
+      [
+        `«${ta.text}»`,
+        `«${ta.textChoice[at_.text]}» (\`${at_.text}\`); слова программы через компаньон — только в \`allow\``,
+        'владелец (шаг 25)',
+      ],
+      [`«${ta.sound}»`, `«${ta.soundChoice[at_.sound]}» (\`${at_.sound}\`)`, 'владелец (шаг 25)'],
+      [
+        `«${sm.title}»`,
+        `«${sm.choice[at_.shellMarks]}» (\`${at_.shellMarks}\`); файлы человека не трогаются, строки для своих файлов — с копированием`,
+        'спецификация',
+      ],
+      [
+        'Без подписки (`terminalAttention`)',
+        'все записи неактивны, одна тихая строка Pro; разрешение не спрашивается и не читается',
+        'владелец (шаг 25)',
+      ],
+    ],
+  ),
+);
+out.push(
+  `\nХранится — \`terminalSettings.attention\` (поле необязательное, хранится только отличное от умолчаний); задано — \`${ATTENTION_SETTINGS}\`; разрешение — \`${NOTIFICATION_PERMISSION}\`; блок — \`extension/src/app/settings/terminal/AttentionSettings.tsx\`.`,
 );
 process.stdout.write(`${out.join('\n')}\n`);

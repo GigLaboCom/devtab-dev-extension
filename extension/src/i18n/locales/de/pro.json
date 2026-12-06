@@ -13,5 +13,6 @@
   "terminalKeep": "Keeping sessions after closing is part of Pro.",
   "terminalRestore": "Bringing terminals back after closing the tab is part of Pro.",
   "terminalSwitchSettings": "Changing terminal permissions from here is part of Pro.",
+  "terminalAttention": "Notifications about terminals are part of Pro.",
   "terminalHelp": "Ready-made layouts, keeping sessions after closing and bringing back a closed tab’s sessions are part of Pro."
 }

@@ -391,8 +391,13 @@ export const createCompanion = ({
   terminalPaths = {},
   terminalSystemOpen = true,
   terminalSystemBrowser = true,
+  // Step 22: the images among the paths, and how a sample's file is read (the fake host's disk).
+  terminalImages = {},
+  terminalReadFile = undefined,
   // Sessions without a view (step 23): the time limit at the start (`{ afterMs }`, null: never; 24 hours by default).
   terminalLost = null,
+  // Step 25: what `terminal.notify` says of the menu bar program (`{ menuBar: false }`: it is not running).
+  terminalNotify = { menuBar: true },
   note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -2058,7 +2063,14 @@ export const createCompanion = ({
     systemOpen: terminalSystemOpen,
     systemBrowser: terminalSystemBrowser,
     offerFile: spec => opened.offer(spec),
+    images: terminalImages,
+    ...(terminalReadFile && { readFile: terminalReadFile }),
     ...(terminalLost && 'afterMs' in terminalLost && { lostAfterMs: terminalLost.afterMs }),
+    notify: terminalNotify,
+    // Step 25: a click on a notification — `terminal.reveal` to the connections (the fake host has one).
+    revealed: data => {
+      for (const send of welcomed.keys()) out(send, { type: 'event', name: 'terminal.reveal', project: null, data });
+    },
   });
   Object.assign(methods, terminalModel.methods);
 
@@ -2330,6 +2342,8 @@ export const createCompanion = ({
     terminalClock: ms => terminalModel.advance(ms),
     /** The person sets the time limit of sessions without a view (`devtab terminal lost-after <word>`). */
     terminalLostAfter: word => terminalModel.setLostAfter(word),
+    /** Step 25: the person clicked the notification `notice` (the menu bar program): `terminal.reveal`. */
+    terminalReveal: notice => terminalModel.reveal(notice),
     terminal: terminalModel,
   };
 };

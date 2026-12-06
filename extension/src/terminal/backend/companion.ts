@@ -13,7 +13,14 @@ import { CompanionError } from '../../projects/types';
 import type { AnnouncedLimits, ContractMethods } from '../../projects/api/types.gen';
 import type { CallOptions } from '../../projects/companion/client';
 import type { CompanionConnection } from '../../projects/connection';
-import type { AttachPart, TerminalBackend, TerminalChange, TerminalLimits, TerminalOffer } from './types';
+import type {
+  AttachPart,
+  TerminalBackend,
+  TerminalChange,
+  TerminalLimits,
+  TerminalOffer,
+  TerminalReveal,
+} from './types';
 
 type TerminalMethod = Extract<keyof ContractMethods, `terminal.${string}`>;
 type ParamsOf<M extends TerminalMethod> = ContractMethods[M]['params'];
@@ -67,8 +74,14 @@ export const companionTerminal = (connection: CompanionConnection): TerminalBack
     },
     limits,
     state: () => ask('terminal.state', {}),
-    open: (columns, rows, start, background) =>
-      ask('terminal.open', { columns, rows, start, ...(background && { background }) }),
+    open: (columns, rows, start, background, options) =>
+      ask('terminal.open', {
+        columns,
+        rows,
+        start,
+        ...(background && { background }),
+        ...(options?.shellMarks && { shellMarks: true }),
+      }),
     attach(session, from, onPart) {
       const controller = new AbortController();
       const done = ask('terminal.attach', from === null ? { session } : { session, from }, {
@@ -99,5 +112,17 @@ export const companionTerminal = (connection: CompanionConnection): TerminalBack
     resolvePath: (session, text) => ask('terminal.resolvePath', { session, text }),
     openPath: (session, text, action) => ask('terminal.openPath', { session, text, action }),
     openAddress: url => ask('terminal.openAddress', { url }),
+    // Step 22: images from a path.
+    readImage: image => ask('terminal.readImage', { image }),
+    // Step 25.
+    notifyOffered: () => {
+      const welcome = connection.welcome();
+      return CONNECTED.has(connection.status().state) && !!welcome?.methods.includes('terminal.notify');
+    },
+    notify: params => ask('terminal.notify', params),
+    onReveal: listener =>
+      connection.onEvent(event => {
+        if (event.name === 'terminal.reveal') listener(event.data as TerminalReveal);
+      }),
   };
 };
