@@ -4,6 +4,9 @@
 //! sees these two queries: the wrapper finds them in the output, feeds the core what came before, queues its own answer
 //! and feeds on — the answers stay in the order the program asked. A query cut between two pieces of output is held
 //! (at most `HELD_MAX` bytes) until the next piece shows what it is.
+//!
+//! The query of OSC 7501 (`OSC 7501 ; ? ST`, the Program Status Protocol: docs/research/terminal-attention.md) is the
+//! product's too: neither core knows the protocol, and the answer names the states and needs `SignalReader` reads.
 
 use crate::{CoreEvent, CorePalette, GridSnapshot, Hyperlink, MouseMode, RowText, SelectionKind, Side, TerminalCore};
 
@@ -17,12 +20,17 @@ const HELD_MAX: usize = 64;
 const TERMINAL_NAME: &str = "xterm-256color";
 /// xterm's own `Ms` (set the clipboard through OSC 52), answered only while OSC 52 is allowed.
 const MS: &str = "\x1b]52;%p1%s;%p2%s\x07";
+/// What the query of OSC 7501 is answered: the states and the needs the terminal reads (probe 10's form).
+pub const OSC7501_ANSWER: &[u8] =
+    b"\x1b]7501;?:states=idle,working,done,blocked,error:kinds=permission,question,auth\x1b\\";
 
 const ESC: u8 = 0x1b;
 
 enum Query {
     Version,
     Capabilities(Vec<u8>),
+    /// OSC 7501 ; ?
+    Status,
 }
 
 enum Scan {
@@ -76,6 +84,22 @@ fn scan(data: &[u8]) -> Scan {
                     }
                     Some(_) => return Scan::No,
                 }
+            }
+        }
+        // OSC 7501 ; ? ending with BEL or ST.
+        Some(b']') => {
+            for (index, &expected) in b"7501;?".iter().enumerate() {
+                match at(index + 2) {
+                    None => return Scan::Unfinished,
+                    Some(byte) if byte == expected => {}
+                    Some(_) => return Scan::No,
+                }
+            }
+            match (at(8), at(9)) {
+                (None, _) | (Some(ESC), None) => Scan::Unfinished,
+                (Some(0x07), _) => Scan::Found(9, Query::Status),
+                (Some(ESC), Some(b'\\')) => Scan::Found(10, Query::Status),
+                _ => Scan::No,
             }
         }
         Some(_) => Scan::No,
@@ -161,6 +185,7 @@ impl<C: TerminalCore> HostReplies<C> {
                     self.replies.extend_from_slice(reply.as_bytes());
                 }
             }
+            Query::Status => self.replies.extend_from_slice(OSC7501_ANSWER),
         }
     }
 
@@ -512,6 +537,28 @@ mod tests {
             String::from_utf8(host.take_replies()).unwrap(),
             format!("\x1bP1+r4d73={}\x1b\\", hex(MS))
         );
+    }
+
+    #[test]
+    fn osc7501_query_is_answered_and_kept_from_the_core() {
+        let mut host = wrapped();
+        host.feed(b"a\x1b]7501;?\x07b\x1b]7501;?\x1b\\c\x1b]7501;state=done\x07", 0.0);
+        assert_eq!(host.core().fed, b"abc\x1b]7501;state=done\x07");
+        assert_eq!(host.take_replies(), [OSC7501_ANSWER, OSC7501_ANSWER].concat());
+        // Cut anywhere: answered once.
+        let query = b"\x1b]7501;?\x1b\\";
+        for cut in 1..query.len() {
+            let mut host = wrapped();
+            host.feed(&[b"x".as_slice(), &query[..cut]].concat(), 0.0);
+            host.feed(&[&query[cut..], b"y".as_slice()].concat(), 1.0);
+            assert_eq!(host.core().fed, b"xy", "cut at {cut}");
+            assert_eq!(host.take_replies(), OSC7501_ANSWER, "cut at {cut}");
+        }
+        // Other OSCs, and 7501 with more after `?`, are the core's.
+        let mut host = wrapped();
+        host.feed(b"\x1b]7501;?x\x07\x1b]75;?\x07\x1b]0;t\x07", 0.0);
+        assert_eq!(host.core().fed, b"\x1b]7501;?x\x07\x1b]75;?\x07\x1b]0;t\x07");
+        assert!(host.take_replies().is_empty());
     }
 
     #[test]
