@@ -223,9 +223,12 @@ export const runLinkChecks = async ({
     };
     /**
      * The gesture onto a path the companion is asked about: done once the module underlined it — its answer came back
-     * (the row's pixels change); whether it did.
+     * (the row's pixels change); whether it did. The pointer goes onto the path before the modifier (a move without it
+     * lets go: nothing underlined), and the row is taken there: the modifier pressed where the pointer was would
+     * underline the link there first, and the row would change before the answer.
      */
     const hoverPath = async (column, o = GESTURE, row = 0) => {
+      await pointer([['move', await cell(column, row), {}]]);
       const plain = await rowShot(row);
       await hover(column, o, row);
       return until(async () => (await rowShot(row)) !== plain);
