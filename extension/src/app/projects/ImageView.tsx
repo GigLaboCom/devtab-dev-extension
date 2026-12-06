@@ -9,11 +9,12 @@
  * the same the companion named, and one the viewer shows (seam `ImageKinds`) — and the size the header claims, at most
  * 100 megapixels. Decoding is the seam `ImageRenderer` (src/projects/imageView/renderer.ts, the root's): a module
  * worker's `createImageBitmap` with the EXIF orientation applied; the bitmap is drawn once on a `<canvas>` as large as
- * the picture and closed at once — no `<img>`, no `blob:`, no `data:`. A bitmap that arrives after the person left or
- * asked again is closed unseen.
+ * the picture, over the theme's checkerboard (src/projects/imageView/paint.ts), and closed at once — no `<img>`, no
+ * `blob:`, no `data:`. A new theme paints it again from the bytes kept while the view is open; a bitmap that arrives
+ * after the person left or asked again is closed unseen.
  *
  * The scale is CSS (no `style` attribute): «Fit» — the default — draws it at most as large as the place, «1:1» a pixel
- * of the picture for a pixel of CSS, with scroll. Transparency shows the theme's checkerboard. The tab is titled with the
+ * of the picture for a pixel of CSS, with scroll. The tab is titled with the
  * file's name. What cannot be shown says so in one line: the terminal not allowed, the image gone, too large, a format
  * Chrome does not show, too many pixels, not decodable. While no companion is connected the section's connection bar
  * says why and nothing is drawn.
@@ -21,6 +22,7 @@
 import { TEXT, formatSize, printable } from './text';
 import { routeHash } from '../route';
 import { checkImage } from '@src/projects/imageView/check';
+import { backdropOf, paintImage } from '@src/projects/imageView/paint';
 import { isCompanionError } from '@src/projects/types';
 import { parseBase64 } from '@workspace/tools-shared/base64';
 import { Button } from '@workspace/ui/button';
@@ -50,6 +52,16 @@ interface Shown {
   size: number;
 }
 
+/** Bytes checked and ready to paint, with what the bar says of them. */
+interface Source {
+  bytes: Uint8Array;
+  mime: string;
+  named: { name: string; path: string | null };
+  /** The type's name (`PNG`). */
+  type: string;
+  size: number;
+}
+
 type ViewState =
   /** No companion to ask (yet): the connection bar says why. */
   | { kind: 'waiting' }
@@ -62,6 +74,26 @@ type ViewState =
 const CONNECTED: ReadonlySet<string> = new Set(['ready', 'ready-empty', 'not-initialised']);
 
 const isAborted = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
+
+const coloursOf = (element: Element): string => {
+  const { light, dark } = backdropOf(element);
+  return `${light} ${dark}`;
+};
+
+/**
+ * The theme's colours of the checkerboard as a key that changes when they do (the theme is the root element's
+ * `data-theme` / `data-mode`): the picture is painted again then.
+ */
+const useThemeColours = (): string => {
+  const [colours, setColours] = useState(() => coloursOf(document.documentElement));
+  useEffect(() => {
+    const root = document.documentElement;
+    const watch = new MutationObserver(() => setColours(coloursOf(root)));
+    watch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-mode'] });
+    return () => watch.disconnect();
+  }, []);
+  return colours;
+};
 
 /** A refusal of `terminal.readImage` in the viewer's words. */
 const refusal = (error: CompanionError): { state: string; text: string } => {
@@ -89,35 +121,39 @@ const refusal = (error: CompanionError): { state: string; text: string } => {
 export const ImageView = ({ backend, status, id, renderer }: ImageViewProps): ReactElement => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<ViewState>({ kind: 'waiting' });
+  // The bytes read and checked last, to paint (again with each theme); none while nothing is to be shown.
+  const [source, setSource] = useState<Source | null>(null);
   const [scale, setScale] = useState<'fit' | 'actual'>('fit');
   // Each «Reload» asks again.
   const [asked, setAsked] = useState(0);
+  const theme = useThemeColours();
   const demo = backend.capabilities().demo;
   const reachable = !demo && !status.connecting && CONNECTED.has(status.state);
 
+  // Read and check: the bytes as the file is now.
   useEffect(() => {
     if (!reachable) {
       // What is shown stays while the companion is away; with nothing shown yet, the connection bar speaks.
       setView(was => (was.kind === 'loading' ? { kind: 'waiting' } : was));
       return;
     }
-    const stop = new AbortController();
+    let live = true;
     setView(was => (was.kind === 'shown' ? was : { kind: 'loading' }));
     const refuse = (state: string, text: string, named?: { name: string; path: string | null }): void => {
-      if (!stop.signal.aborted) setView({ kind: 'refused', state, text, ...named });
+      if (!live) return;
+      setSource(null);
+      setView({ kind: 'refused', state, text, ...named });
     };
     void (async () => {
       let image;
       try {
         image = await backend.call('terminal.readImage', { image: id });
       } catch (error) {
-        if (stop.signal.aborted) return;
         const said = isCompanionError(error)
           ? refusal(error)
           : { state: 'failed', text: TEXT.failed(error instanceof Error ? error.message : String(error)) };
         return refuse(said.state, said.text);
       }
-      if (stop.signal.aborted) return;
       const named = { name: image.name, path: image.place?.path ?? null };
       const parsed = parseBase64(image.data);
       if (!parsed.ok) return refuse('decode-failed', TEXT.imageView.decodeFailed, named);
@@ -132,28 +168,35 @@ export const ImageView = ({ backend, status, id, renderer }: ImageViewProps): Re
           named,
         );
       }
+      if (live) setSource({ bytes: parsed.bytes, mime: checked.mime, named, type: checked.name, size: image.size });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [backend, id, reachable, asked]);
+
+  // Decode and paint: once for the bytes, again for a new theme; the bitmap is let go as soon as it is drawn.
+  useEffect(() => {
+    if (!source) return;
+    const stop = new AbortController();
+    void (async () => {
       let bitmap: ImageBitmap;
       try {
-        bitmap = await renderer.decode(parsed.bytes, checked.mime, stop.signal);
+        bitmap = await renderer.decode(source.bytes, source.mime, stop.signal);
       } catch (error) {
         if (isAborted(error) || stop.signal.aborted) return;
-        return refuse('decode-failed', TEXT.imageView.decodeFailed, named);
+        return setView({ kind: 'refused', state: 'decode-failed', text: TEXT.imageView.decodeFailed, ...source.named });
       }
       const target = canvas.current;
       // Left meanwhile: the bitmap is let go unseen.
       if (stop.signal.aborted || !target) return bitmap.close();
-      target.width = bitmap.width;
-      target.height = bitmap.height;
-      target.getContext('2d')?.drawImage(bitmap, 0, 0);
-      // Drawn once: the canvas keeps the pixels, the bitmap is let go at once.
+      paintImage(target, bitmap, backdropOf(target));
+      const { width, height } = bitmap;
       bitmap.close();
-      setView({
-        kind: 'shown',
-        image: { ...named, type: checked.name, width: bitmap.width, height: bitmap.height, size: image.size },
-      });
+      setView({ kind: 'shown', image: { ...source.named, type: source.type, width, height, size: source.size } });
     })();
     return () => stop.abort();
-  }, [backend, id, renderer, reachable, asked]);
+  }, [source, renderer, theme]);
 
   const shown = view.kind === 'shown' ? view.image : null;
   const name = shown?.name ?? (view.kind === 'refused' ? view.name : undefined);

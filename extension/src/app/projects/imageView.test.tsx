@@ -147,8 +147,14 @@ const getContext = HTMLCanvasElement.prototype.getContext;
 
 beforeEach(() => {
   draws = [];
+  // jsdom draws nothing: a 2D context that records what is drawn (the checkerboard's fills are not counted).
   HTMLCanvasElement.prototype.getContext = function () {
-    return { drawImage: (bitmap: unknown) => draws.push({ bitmap }) };
+    return {
+      fillStyle: '',
+      fillRect: () => undefined,
+      createPattern: () => ({}),
+      drawImage: (bitmap: unknown) => draws.push({ bitmap }),
+    };
   } as unknown as typeof getContext;
 });
 
@@ -188,6 +194,24 @@ describe('the image viewer (step 22)', () => {
     expect(document.body.innerHTML).not.toMatch(/blob:|data:image/);
     expect(createObjectURL).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it('themes: a new theme paints the picture again over its checkerboard — decoded once more, the bitmap let go', async () => {
+    const s = open();
+    await settle(() => expect(viewState()).toBe('shown'));
+    const root = document.documentElement;
+    act(() => {
+      root.style.setProperty('--background', '#000000');
+      root.style.setProperty('--muted', '#262626');
+      root.setAttribute('data-theme', 'default-dark');
+    });
+    await settle(() => expect(draws).toHaveLength(2));
+    expect(s.decodings).toHaveLength(2);
+    expect(s.decodings.every(d => d.bitmap.close.mock.calls.length === 1)).toBe(true);
+    expect(s.reads()).toHaveLength(1);
+    expect(viewState()).toBe('shown');
+    root.removeAttribute('style');
+    root.removeAttribute('data-theme');
   });
 
   it('fit_and_actual: Fit by default; 1:1 shows its pixels — the canvas says which, each button whether pressed', async () => {

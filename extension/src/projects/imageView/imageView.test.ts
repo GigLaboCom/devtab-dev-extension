@@ -6,6 +6,7 @@
  */
 import { MAX_IMAGE_PIXELS, SHOWN_KINDS, checkImage } from './check';
 import { decodeImage } from './decode.worker';
+import { CHECKER_CELL, paintImage } from './paint';
 import { DecodeFailed, workerImageRenderer } from './renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -211,5 +212,53 @@ describe('seam ImageRenderer: the worker renderer', () => {
     await expect(stopped).rejects.toBeInstanceOf(DecodeFailed);
     expect(preventDefault).toHaveBeenCalled();
     expect(FakeWorker.made.every(w => w.terminated)).toBe(true);
+  });
+});
+
+describe('painting: the checkerboard of the theme under the picture', () => {
+  /** A canvas played: every call on its 2D context, and on the tile's, in order. */
+  const fakeCanvas = () => {
+    const calls: string[] = [];
+    const context = (who: string) => ({
+      set fillStyle(value: unknown) {
+        calls.push(`${who}.fillStyle=${typeof value === 'string' ? value : 'pattern'}`);
+      },
+      fillRect: (...args: number[]) => calls.push(`${who}.fillRect(${args.join(',')})`),
+      createPattern: (_tile: unknown, repeat: string) => (calls.push(`${who}.createPattern(${repeat})`), {}),
+      drawImage: (_bitmap: unknown, x: number, y: number) => calls.push(`${who}.drawImage(${x},${y})`),
+    });
+    const tile = { width: 0, height: 0, getContext: () => context('tile') };
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => context('canvas'),
+      ownerDocument: { createElement: () => tile },
+    };
+    return { canvas: canvas as unknown as HTMLCanvasElement, tile, calls };
+  };
+  const bitmap = { width: 64, height: 48 } as ImageBitmap;
+
+  it('the canvas takes the picture’s size; the tile is drawn, then repeated over it, then the picture once', () => {
+    const { canvas, tile, calls } = fakeCanvas();
+    paintImage(canvas, bitmap, { light: '#ffffff', dark: '#f5f5f5' });
+    expect([canvas.width, canvas.height]).toEqual([64, 48]);
+    expect([tile.width, tile.height]).toEqual([2 * CHECKER_CELL, 2 * CHECKER_CELL]);
+    expect(calls).toEqual([
+      'tile.fillStyle=#ffffff',
+      'tile.fillRect(0,0,16,16)',
+      'tile.fillStyle=#f5f5f5',
+      'tile.fillRect(0,0,8,8)',
+      'tile.fillRect(8,8,8,8)',
+      'canvas.createPattern(repeat)',
+      'canvas.fillStyle=pattern',
+      'canvas.fillRect(0,0,64,48)',
+      'canvas.drawImage(0,0)',
+    ]);
+  });
+
+  it('without the theme’s colours: the picture alone', () => {
+    const { canvas, calls } = fakeCanvas();
+    paintImage(canvas, bitmap, { light: '', dark: '' });
+    expect(calls).toEqual(['canvas.drawImage(0,0)']);
   });
 });
