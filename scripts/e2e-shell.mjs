@@ -896,6 +896,7 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
   await otherTab.close();
 
   // A narrow page (< 48rem), where the sidebar stands on top: collapsed, it is one row — the brand and its button.
+  const roomy = strip.viewportSize() ?? { width: 1280, height: 800 };
   await strip.setViewportSize({ width: 600, height: 700 });
   await strip.waitForFunction(() => window.innerWidth === 600);
   const narrowCollapsed = await sidebarLayout(strip);
@@ -909,7 +910,7 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
   await shoot(strip, 'sidebar-06-narrow-expanded-light.png');
   await sidebarButton(strip).click();
   await becomes(strip, 'collapsed');
-  await strip.setViewportSize({ width: 1280, height: 800 });
+  await strip.setViewportSize(roomy);
   sidebar.narrow = { narrowCollapsed, headHeight, narrowExpands, narrowExpanded };
   check(
     'sidebar: on a narrow page collapsed is one row — the brand and the button, the list hidden; expanded shows it',
