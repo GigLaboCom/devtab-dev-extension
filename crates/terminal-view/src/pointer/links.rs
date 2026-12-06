@@ -1,0 +1,1508 @@
+//! The links of the panes under the pointer (step 21): what the link gesture's modifier shows, what it asks the page,
+//! what a click and the menu open. The page says when the modifier is held (`link_modifier(held, alternate)`: ⌘ on a
+//! Mac, Ctrl elsewhere — with Shift where a program took the mouse —, and ⌥ / Alt for the second gesture), so it does
+//! not matter whether gpui hears a modifier change without a movement; the module never reads the keyboard.
+//!
+//! - While it is held, the link under the pointer (`crate::links`) is underlined: an address at once, a path once the
+//!   page's probe (`link-probe`, the companion's `terminal.resolvePath`) said it is there. A path is asked about only
+//!   after the pointer stood still on it `LINK_PROBE_DELAY_MS` (moving over the output asks nothing), one probe in
+//!   flight per pane; the answers are kept,
+//!   `LINK_CACHE_ENTRIES` per pane, by the line of the history, the text and the rows it lies on (output that changes
+//!   those rows makes the entry miss: it is dropped).
+//! - Links give way to a selection: over a pane with a selection, or while a drag is under way, the modifier does
+//!   nothing; the gesture there only drops the selection (`Pointer::down`).
+//! - The gesture over a link sends `link-open` (an address `open`; a path the setting's action, the other one with
+//!   ⌥ / Alt, a folder always `reveal`); nothing reaches the program, no selection starts. A path the page only watches
+//!   (`paths: copy-only`) is never asked about and never underlined; its gesture still sends `link-open` (`editor`), so
+//!   the page says why it does not open.
+//! - The right button on a link always opens the menu, its items above the others (`mouse::LinkMenu`); a path not
+//!   asked about yet is asked at once, and the answer disables what does not apply while the menu is open.
+
+use std::collections::hash_map::DefaultHasher;
+use std::collections::{HashMap, VecDeque};
+use std::hash::{Hash, Hasher};
+
+use serde::Deserialize;
+use serde_json::json;
+use terminal_core::{MouseMode, Rgb, TerminalCore};
+
+use super::{Modifiers, Pointer, link_gesture};
+use crate::contrast::contrast;
+use crate::links::{Found, LinkDetector, Target, TextLinks, link_at_with, without_position};
+use crate::mouse::{LinkMenu, MenuAction};
+use crate::options::ModuleOptions;
+use crate::runs::Frame;
+use crate::workspace::Workspace;
+
+/// A path is asked about only once the pointer stayed on it this long with the modifier held.
+pub const LINK_PROBE_DELAY_MS: f64 = 80.0;
+/// Probes' answers kept per pane.
+pub const LINK_CACHE_ENTRIES: usize = 256;
+/// The accent below this ratio to a cell's background: the underline takes the cell's text colour (step 9, §6.5).
+const UNDERLINE_CONTRAST: f64 = 3.0;
+
+/// Whether paths are asked about (`allow`) or only copied (`watch`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PathsRule {
+    Confirm,
+    CopyOnly,
+}
+
+/// What the gesture does with a file: the setting «Clicking a file path».
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PathAction {
+    Editor,
+    Reveal,
+    System,
+}
+
+impl PathAction {
+    /// The second gesture's: the action the setting did not choose (the file manager for the system's program).
+    pub fn other(self) -> PathAction {
+        match self {
+            PathAction::Editor => PathAction::Reveal,
+            PathAction::Reveal => PathAction::Editor,
+            PathAction::System => PathAction::Reveal,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            PathAction::Editor => "editor",
+            PathAction::Reveal => "reveal",
+            PathAction::System => "system",
+        }
+    }
+}
+
+/// `LinkOptions` (`set_links`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LinkOptions {
+    /// «Find links in text»; false — only the programs' hyperlinks.
+    pub plain_text: bool,
+    pub paths: PathsRule,
+    pub path_click: PathAction,
+}
+
+impl Default for LinkOptions {
+    /// Until the page says: links in the text, paths only copied (no probe the page would not answer).
+    fn default() -> Self {
+        LinkOptions {
+            plain_text: true,
+            paths: PathsRule::CopyOnly,
+            path_click: PathAction::Editor,
+        }
+    }
+}
+
+impl LinkOptions {
+    pub fn parse(json: &str) -> Result<LinkOptions, String> {
+        serde_json::from_str(json).map_err(|error| error.to_string())
+    }
+}
+
+/// `PathAnswer` (`pane_link_resolved`): whether the path is there, a folder, an image (step 22).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct PathAnswer {
+    pub found: bool,
+    pub folder: bool,
+    pub image: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PathAnswerJson {
+    found: bool,
+    #[serde(default)]
+    kind: Option<String>,
+    #[serde(default)]
+    image: Option<bool>,
+}
+
+impl PathAnswer {
+    /// The page's answer; fields of later steps (`line`, `column`, `inProject`) are read by the page, not here.
+    pub fn parse(json: &str) -> Result<PathAnswer, String> {
+        let answer: PathAnswerJson = serde_json::from_str(json).map_err(|error| error.to_string())?;
+        let folder = match answer.kind.as_deref() {
+            None | Some("file") => false,
+            Some("folder") => true,
+            Some(other) => return Err(format!("kind: {other} is neither file nor folder")),
+        };
+        Ok(PathAnswer {
+            found: answer.found,
+            folder,
+            image: answer.image.unwrap_or(false),
+        })
+    }
+}
+
+/// Where a probe's answer is kept: the link's first line counted from the top of the history (it stays as lines go
+/// up into the history), its text and the rows it lies on.
+#[derive(Clone, PartialEq, Eq, Debug)]
+struct Key {
+    line: i64,
+    text: String,
+    rows: u64,
+}
+
+fn key_of(core: &mut dyn TerminalCore, found: &Found, text: &str) -> Key {
+    let mut hasher = DefaultHasher::new();
+    for line in found.start.0..=found.end.0 {
+        core.row_text(line).text.hash(&mut hasher);
+    }
+    Key {
+        line: core.history_lines() as i64 + i64::from(found.start.0),
+        text: text.to_owned(),
+        rows: hasher.finish(),
+    }
+}
+
+/// The link under the pointer while the modifier is held.
+#[derive(Clone, Debug)]
+struct Hovered {
+    pane: u32,
+    /// The cell under the pointer.
+    cell: (i32, u16),
+    found: Found,
+    target: Target,
+    key: Key,
+    /// Since when the pointer stands on this cell of it (the links' clock).
+    since: f64,
+}
+
+impl Hovered {
+    fn same(&self, pane: u32, found: &Found, key: &Key) -> bool {
+        self.pane == pane && &self.found == found && &self.key == key
+    }
+}
+
+/// The link the open menu was opened on, and what its items are.
+#[derive(Clone, Debug)]
+struct MenuLink {
+    pane: u32,
+    target: Target,
+    items: LinkMenu,
+    /// The probe the menu waits for (a path not asked about before).
+    request: Option<u32>,
+}
+
+/// The underline of the link under the pointer: its pane, its first and last cells, dashed for the second gesture.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Shown {
+    pub pane: u32,
+    pub start: (i32, u16),
+    pub end: (i32, u16),
+    pub dashed: bool,
+}
+
+/// A piece of an underline on one row of the screen: columns `start..end`, its colour.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Underline {
+    pub row: u16,
+    pub start: u16,
+    pub end: u16,
+    pub colour: Rgb,
+    pub dashed: bool,
+}
+
+/// The links' state of the pointer (`Pointer::links`).
+#[derive(Debug)]
+pub struct LinkHover {
+    pub options: LinkOptions,
+    held: bool,
+    alternate: bool,
+    /// The clock the delay of a probe is counted by (ms): the view sets it before each event.
+    pub clock: f64,
+    /// Where the pointer was last without a button.
+    pub(super) at: Option<(f32, f32)>,
+    hovered: Option<Hovered>,
+    /// The page answered the hovered path's probe with null (an error, a limit): no new probe until another link.
+    failed: bool,
+    answers: HashMap<u32, VecDeque<(Key, PathAnswer)>>,
+    /// The probe in flight in each pane: its request and the key its answer goes to.
+    flying: HashMap<u32, (u32, Key)>,
+    requests: u32,
+    /// The view is asked to call `link_wake` after this many ms.
+    wake: Option<f64>,
+    menu: Option<MenuLink>,
+    /// Seam `LinkDetector`.
+    detector: Box<dyn LinkDetector>,
+}
+
+impl Default for LinkHover {
+    fn default() -> Self {
+        LinkHover {
+            options: LinkOptions::default(),
+            held: false,
+            alternate: false,
+            clock: 0.0,
+            at: None,
+            hovered: None,
+            failed: false,
+            answers: HashMap::new(),
+            flying: HashMap::new(),
+            requests: 0,
+            wake: None,
+            menu: None,
+            detector: Box::new(TextLinks),
+        }
+    }
+}
+
+impl LinkHover {
+    /// Another `LinkDetector` (seam): the default is `TextLinks`.
+    pub fn with_detector(mut self, detector: impl LinkDetector + 'static) -> LinkHover {
+        self.detector = Box::new(detector);
+        self
+    }
+
+    pub fn held(&self) -> bool {
+        self.held
+    }
+
+    fn answer(&self, pane: u32, key: &Key) -> Option<PathAnswer> {
+        self.answers
+            .get(&pane)?
+            .iter()
+            .find(|(kept, _)| kept == key)
+            .map(|&(_, answer)| answer)
+    }
+
+    /// The answer for `key`, made the newest; an entry whose rows changed under the same line and text is gone with
+    /// them (a new key misses).
+    fn take_answer(&mut self, pane: u32, key: &Key) -> Option<PathAnswer> {
+        let kept = self.answers.get_mut(&pane)?;
+        let index = kept.iter().position(|(kept, _)| kept == key)?;
+        let entry = kept.remove(index)?;
+        let answer = entry.1;
+        kept.push_back(entry);
+        Some(answer)
+    }
+
+    fn keep(&mut self, pane: u32, key: Key, answer: PathAnswer) {
+        let kept = self.answers.entry(pane).or_default();
+        kept.retain(|(other, _)| !(other.line == key.line && other.text == key.text));
+        kept.push_back((key, answer));
+        while kept.len() > LINK_CACHE_ENTRIES {
+            kept.pop_front();
+        }
+    }
+}
+
+/// What a path's answer makes of the menu's link items.
+fn menu_of(answer: PathAnswer) -> Option<LinkMenu> {
+    match answer {
+        PathAnswer { found: false, .. } => None,
+        PathAnswer { folder: true, .. } => Some(LinkMenu::Folder),
+        PathAnswer { image, .. } => Some(LinkMenu::File { image }),
+    }
+}
+
+impl Pointer {
+    fn emit_open(&mut self, pane: u32, target: &Target, action: &str) {
+        let (kind, text) = match target {
+            Target::Address(text) => ("address", text),
+            Target::Path(text) => ("path", text),
+        };
+        self.emit(
+            "link-open",
+            json!({ "pane": pane, "kind": kind, "target": text, "action": action }),
+        );
+    }
+
+    fn emit_probe(&mut self, pane: u32, key: Key) -> u32 {
+        self.links.requests = self.links.requests.wrapping_add(1);
+        let request = self.links.requests;
+        let text = key.text.clone();
+        self.links.flying.insert(pane, (request, key));
+        self.emit("link-probe", json!({ "pane": pane, "request": request, "text": text }));
+        request
+    }
+
+    /// The link at a cell of a pane, its target and its key.
+    fn link_in(&self, workspace: &mut Workspace, pane: u32, line: i32, column: u16) -> Option<(Found, Target, Key)> {
+        let state = workspace.pane(pane).ok()?;
+        let (columns, _) = state.size();
+        let core: &mut dyn TerminalCore = &mut state.core;
+        let found = link_at_with(
+            &*self.links.detector,
+            core,
+            columns,
+            line,
+            column,
+            self.links.options.plain_text,
+        )?;
+        let target = found.target();
+        let text = match &target {
+            Target::Address(text) | Target::Path(text) => text.clone(),
+        };
+        let key = key_of(core, &found, &text);
+        Some((found, target, key))
+    }
+
+    /// The link the held modifier would show at the pointer: none over a pane with a selection, during a press or a
+    /// drag, with the menu open.
+    fn link_under(&self, workspace: &mut Workspace) -> Option<(u32, (i32, u16), Found, Target, Key)> {
+        if !self.links.held || self.press.is_some() || self.menu.is_some() {
+            return None;
+        }
+        let (x, y) = self.links.at?;
+        if workspace.owns(x, y) {
+            return None;
+        }
+        let (pane, rect) = self.layout.as_ref()?.pane_at(x, y)?;
+        let geometry = self.geometry(workspace, pane, rect)?;
+        let point = geometry.at(x, y);
+        if !point.inside {
+            return None;
+        }
+        let state = workspace.pane(pane).ok()?;
+        if state.core.has_selection() {
+            return None;
+        }
+        let line = i32::from(point.row) - state.core.display_offset() as i32;
+        let (found, target, key) = self.link_in(workspace, pane, line, point.column)?;
+        Some((pane, (line, point.column), found, target, key))
+    }
+
+    /// The underline the view paints now, if any.
+    pub fn link_shown(&self) -> Option<Shown> {
+        if self.menu.is_some() {
+            return None;
+        }
+        let hovered = self.links.hovered.as_ref()?;
+        let dashed = match &hovered.target {
+            Target::Address(_) => false,
+            Target::Path(_) => {
+                if self.links.options.paths == PathsRule::CopyOnly {
+                    return None;
+                }
+                let answer = self.links.answer(hovered.pane, &hovered.key)?;
+                if !answer.found {
+                    return None;
+                }
+                // The second gesture does another thing with a file; a folder is shown in the file manager either way.
+                self.links.alternate && !answer.folder
+            }
+        };
+        Some(Shown {
+            pane: hovered.pane,
+            start: hovered.found.start,
+            end: hovered.found.end,
+            dashed,
+        })
+    }
+
+    /// Asks the page about the hovered path once the pointer stayed on it long enough, if nobody asked yet.
+    fn link_probe(&mut self) {
+        let Some(hovered) = self.links.hovered.as_ref() else {
+            return;
+        };
+        if !matches!(hovered.target, Target::Path(_))
+            || self.links.options.paths != PathsRule::Confirm
+            || self.links.failed
+            || self.links.clock - hovered.since < LINK_PROBE_DELAY_MS
+            || self.links.flying.contains_key(&hovered.pane)
+            || self.links.answer(hovered.pane, &hovered.key).is_some()
+        {
+            return;
+        }
+        let (pane, key) = (hovered.pane, hovered.key.clone());
+        self.emit_probe(pane, key);
+    }
+
+    /// The link under the pointer again (it moved, the modifier changed, the output or the history moved); whether the
+    /// underline changed.
+    pub(super) fn link_hover(&mut self, workspace: &mut Workspace) -> bool {
+        let before = self.link_shown();
+        match self.link_under(workspace) {
+            None => {
+                self.links.hovered = None;
+                self.links.failed = false;
+            }
+            Some((pane, cell, found, target, key)) => {
+                let same = self
+                    .links
+                    .hovered
+                    .as_ref()
+                    .is_some_and(|hovered| hovered.same(pane, &found, &key));
+                let moved = self.links.hovered.as_ref().is_none_or(|hovered| hovered.cell != cell);
+                let path = matches!(target, Target::Path(_));
+                if !same {
+                    if path {
+                        self.links.take_answer(pane, &key);
+                    }
+                    self.links.failed = false;
+                    self.links.hovered = Some(Hovered {
+                        pane,
+                        cell,
+                        found,
+                        target,
+                        key,
+                        since: self.links.clock,
+                    });
+                } else if moved && let Some(hovered) = self.links.hovered.as_mut() {
+                    hovered.cell = cell;
+                    hovered.since = self.links.clock;
+                }
+                let unknown = self
+                    .links
+                    .hovered
+                    .as_ref()
+                    .is_some_and(|hovered| self.links.answer(hovered.pane, &hovered.key).is_none());
+                if (!same || moved) && path && unknown && self.links.options.paths == PathsRule::Confirm {
+                    self.links.wake = Some(LINK_PROBE_DELAY_MS);
+                }
+            }
+        }
+        self.link_probe();
+        before != self.link_shown()
+    }
+
+    /// `set_links`: the page's link options; whether the underline changed.
+    pub fn set_links(&mut self, workspace: &mut Workspace, options: LinkOptions) -> bool {
+        let before = self.link_shown();
+        self.links.options = options;
+        self.links.hovered = None;
+        self.link_hover(workspace);
+        before != self.link_shown()
+    }
+
+    /// `link_modifier`: the gesture's modifier held or let go, with ⌥ / Alt or not; whether the underline changed.
+    pub fn link_modifier(&mut self, workspace: &mut Workspace, held: bool, alternate: bool) -> bool {
+        let before = self.link_shown();
+        self.links.held = held;
+        self.links.alternate = held && alternate;
+        self.link_hover(workspace);
+        before != self.link_shown()
+    }
+
+    /// `pane_link_resolved`: the page's answer to a probe (None: it could not tell); an answer to another request
+    /// than the pane's probe in flight is dropped. Whether what is shown changed (the underline, the menu).
+    pub fn link_resolved(
+        &mut self,
+        options: &ModuleOptions,
+        pane: u32,
+        request: u32,
+        answer: Option<PathAnswer>,
+    ) -> bool {
+        let Some((flying, _)) = self.links.flying.get(&pane) else {
+            return false;
+        };
+        if *flying != request {
+            return false;
+        }
+        let (_, key) = self.links.flying.remove(&pane).expect("the probe in flight");
+        let before = self.link_shown();
+        match answer {
+            Some(answer) => self.links.keep(pane, key, answer),
+            None => {
+                if self.links.hovered.as_ref().is_some_and(|hovered| hovered.key == key) {
+                    self.links.failed = true;
+                }
+            }
+        }
+        let menu = self.link_menu_answered(options, request, answer);
+        // The pointer may have moved on to another path meanwhile: its probe goes now.
+        self.link_probe();
+        menu || before != self.link_shown()
+    }
+
+    /// The view's timer (`take_wake`) ran out; whether the underline changed.
+    pub fn link_wake(&mut self) -> bool {
+        let before = self.link_shown();
+        self.link_probe();
+        before != self.link_shown()
+    }
+
+    /// When the view should call `link_wake` (ms from now), once.
+    pub fn take_wake(&mut self) -> Option<f64> {
+        self.links.wake.take()
+    }
+
+    /// Output reached a pane: what is under the pointer may have changed; whether the underline changed.
+    pub fn link_output(&mut self, workspace: &mut Workspace, pane: u32) -> bool {
+        let over = self.links.hovered.as_ref().is_none_or(|hovered| hovered.pane == pane);
+        if !self.links.held || !over {
+            return false;
+        }
+        self.link_hover(workspace)
+    }
+
+    /// The gesture's click at a cell: `link-open` when it is on a link (nothing else happens then). Only with the
+    /// modifier the page said is held and the click's own (⌘ / Ctrl, Shift where a program took the mouse): AltGr,
+    /// which the page does not count, never opens.
+    pub(super) fn link_click(
+        &mut self,
+        workspace: &mut Workspace,
+        mac: bool,
+        pane: u32,
+        (line, column): (i32, u16),
+        modifiers: Modifiers,
+    ) -> bool {
+        if !self.links.held || !link_gesture(modifiers, mac) {
+            return false;
+        }
+        let captured = workspace
+            .pane(pane)
+            .is_ok_and(|state| state.core.mouse_mode() != MouseMode::Off);
+        if captured && !mac && !modifiers.shift {
+            return false;
+        }
+        let Some((_, target, key)) = self.link_in(workspace, pane, line, column) else {
+            return false;
+        };
+        let alternate = self.links.alternate && modifiers.alt;
+        let action = match &target {
+            Target::Address(_) => "open",
+            Target::Path(_) if self.links.options.paths == PathsRule::CopyOnly => PathAction::Editor.name(),
+            Target::Path(_) => match self.links.answer(pane, &key) {
+                Some(PathAnswer {
+                    found: true, folder, ..
+                }) => {
+                    let setting = self.links.options.path_click;
+                    if folder {
+                        PathAction::Reveal.name()
+                    } else if alternate {
+                        setting.other().name()
+                    } else {
+                        setting.name()
+                    }
+                }
+                // Not there, or not asked about yet: no link (the click is an ordinary one).
+                _ => return false,
+            },
+        };
+        self.emit_open(pane, &target, action);
+        true
+    }
+
+    /// The link under the right button's press, for the menu (`link_menu_items`); a path not asked about is asked at
+    /// once. Whether there is one: the menu opens then, whatever the right button's setting.
+    pub(super) fn link_menu_at(&mut self, workspace: &mut Workspace, pane: u32, (line, column): (i32, u16)) -> bool {
+        self.links.menu = None;
+        let Some((_, target, key)) = self.link_in(workspace, pane, line, column) else {
+            return false;
+        };
+        let mut request = None;
+        let items = match &target {
+            Target::Address(_) => LinkMenu::Address,
+            Target::Path(_) if self.links.options.paths == PathsRule::CopyOnly => LinkMenu::CopyOnly,
+            Target::Path(_) => match self.links.answer(pane, &key) {
+                Some(answer) => match menu_of(answer) {
+                    Some(items) => items,
+                    None => return false,
+                },
+                None => {
+                    if !self.links.flying.contains_key(&pane) {
+                        request = Some(self.emit_probe(pane, key));
+                    }
+                    LinkMenu::Unknown
+                }
+            },
+        };
+        self.links.menu = Some(MenuLink {
+            pane,
+            target,
+            items,
+            request,
+        });
+        true
+    }
+
+    /// The link items of the menu `link_menu_at` found the link for.
+    pub(super) fn link_menu_items(&self) -> Option<LinkMenu> {
+        self.links.menu.as_ref().map(|link| link.items)
+    }
+
+    /// The probe the open menu waited for came back: what does not apply is disabled, «Open image» named.
+    fn link_menu_answered(&mut self, options: &ModuleOptions, request: u32, answer: Option<PathAnswer>) -> bool {
+        let waits = self
+            .links
+            .menu
+            .as_ref()
+            .is_some_and(|link| link.request == Some(request));
+        if !waits {
+            return false;
+        }
+        if let Some(link) = self.links.menu.as_mut() {
+            link.request = None;
+        }
+        let Some(menu) = self.menu.as_mut() else {
+            return false;
+        };
+        let kind = answer.and_then(menu_of);
+        let mut changed = false;
+        for (item, label) in menu.items.iter_mut().zip(menu.labels.iter_mut()) {
+            let off = match (item.action, kind) {
+                (MenuAction::OpenInEditor | MenuAction::OpenWithDefaultApp, Some(LinkMenu::Folder)) => true,
+                (MenuAction::OpenInEditor | MenuAction::OpenWithDefaultApp | MenuAction::ShowInFileManager, None) => {
+                    true
+                }
+                _ => false,
+            };
+            if off && item.enabled {
+                item.enabled = false;
+                changed = true;
+            }
+            if item.action == MenuAction::OpenInEditor && kind == Some(LinkMenu::File { image: true }) {
+                item.action = MenuAction::OpenImage;
+                *label = super::label(options, MenuAction::OpenImage);
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// A link item of the menu chosen: `link-open`, or `clipboard-write {reason: "link"}`.
+    pub(super) fn run_link_menu(&mut self, action: MenuAction) {
+        let Some(MenuLink { pane, target, .. }) = self.links.menu.clone() else {
+            return;
+        };
+        let copy = |text: String| json!({ "pane": pane, "text": text, "reason": "link" });
+        match (action, &target) {
+            (MenuAction::OpenLink, Target::Address(_)) => self.emit_open(pane, &target, "open"),
+            (MenuAction::CopyLink, Target::Address(text)) => self.emit("clipboard-write", copy(text.clone())),
+            (MenuAction::OpenInEditor | MenuAction::OpenImage, Target::Path(_)) => {
+                self.emit_open(pane, &target, PathAction::Editor.name())
+            }
+            (MenuAction::OpenWithDefaultApp, Target::Path(_)) => {
+                self.emit_open(pane, &target, PathAction::System.name())
+            }
+            (MenuAction::ShowInFileManager, Target::Path(_)) => {
+                self.emit_open(pane, &target, PathAction::Reveal.name())
+            }
+            (MenuAction::CopyPath, Target::Path(text)) => self.emit("clipboard-write", copy(without_position(text))),
+            _ => {}
+        }
+    }
+}
+
+/// The pieces of the underline of `shown` on the screen of its pane (scrolled back by `display_offset`), each cell in
+/// the accent, or in its text colour where the accent is below 3:1 to its background.
+pub fn underlines(shown: &Shown, display_offset: usize, frame: &Frame, accent: Rgb) -> Vec<Underline> {
+    let mut pieces: Vec<Underline> = Vec::new();
+    if frame.columns == 0 {
+        return pieces;
+    }
+    let last_column = frame.columns - 1;
+    for line in shown.start.0..=shown.end.0 {
+        let row = line + display_offset as i32;
+        if row < 0 || row >= i32::from(frame.lines) {
+            continue;
+        }
+        let row = row as u16;
+        let first = if line == shown.start.0 { shown.start.1 } else { 0 };
+        let last = if line == shown.end.0 { shown.end.1 } else { last_column };
+        for column in first..=last.min(last_column) {
+            let (fg, bg) = frame.colours_at(row, column);
+            let colour = if contrast(accent, bg) >= UNDERLINE_CONTRAST {
+                accent
+            } else {
+                fg
+            };
+            match pieces.last_mut() {
+                Some(piece) if piece.row == row && piece.end == column && piece.colour == colour => piece.end += 1,
+                _ => pieces.push(Underline {
+                    row,
+                    start: column,
+                    end: column + 1,
+                    colour,
+                    dashed: shown.dashed,
+                }),
+            }
+        }
+    }
+    pieces
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Button, Layout};
+    use super::*;
+    use crate::mouse::Rect;
+    use crate::options::tests::options_json;
+    use crate::workspace::FIRST_PANE;
+    use serde_json::Value;
+    use terminal_core::CorePalette;
+
+    const CELL: f32 = 8.0;
+    const LINE: f32 = 16.0;
+    const COLUMNS: u16 = 240;
+
+    struct Stand {
+        workspace: Workspace,
+        options: ModuleOptions,
+        pointer: Pointer,
+    }
+
+    /// One pane of 240 columns and 24 lines filling the canvas; paths are asked about (`allow`).
+    fn stand(mac: bool) -> Stand {
+        let mut options = ModuleOptions::parse(&options_json("#16181c")).unwrap();
+        options.update(&format!(r#"{{"mac":{mac}}}"#)).unwrap();
+        let mut workspace = Workspace::new(CorePalette::default(), 268_435_456);
+        workspace.fit(FIRST_PANE, COLUMNS, 24, (8, 16)).unwrap();
+        let canvas = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 8.0 + f32::from(COLUMNS) * CELL,
+            h: 8.0 + 24.0 * LINE,
+        };
+        let mut pointer = Pointer {
+            layout: Some(Layout {
+                canvas,
+                panes: vec![(FIRST_PANE, canvas, canvas)],
+                cell: CELL,
+                line: LINE,
+                scale: 1.0,
+            }),
+            ..Pointer::default()
+        };
+        pointer.links.options = LinkOptions {
+            plain_text: true,
+            paths: PathsRule::Confirm,
+            path_click: PathAction::Editor,
+        };
+        Stand {
+            workspace,
+            options,
+            pointer,
+        }
+    }
+
+    fn at(column: u16, row: u16) -> (f32, f32) {
+        (
+            4.0 + (f32::from(column) + 0.25) * CELL,
+            4.0 + (f32::from(row) + 0.5) * LINE,
+        )
+    }
+
+    const NONE: Modifiers = Modifiers {
+        shift: false,
+        alt: false,
+        control: false,
+        platform: false,
+    };
+    const COMMAND: Modifiers = Modifiers { platform: true, ..NONE };
+    const COMMAND_OPTION: Modifiers = Modifiers {
+        platform: true,
+        alt: true,
+        ..NONE
+    };
+    const CONTROL: Modifiers = Modifiers { control: true, ..NONE };
+    const CONTROL_SHIFT: Modifiers = Modifiers {
+        control: true,
+        shift: true,
+        ..NONE
+    };
+    const CONTROL_ALT: Modifiers = Modifiers {
+        control: true,
+        alt: true,
+        ..NONE
+    };
+    const CONTROL_SHIFT_ALT: Modifiers = Modifiers {
+        control: true,
+        shift: true,
+        alt: true,
+        ..NONE
+    };
+
+    const FILE: &str = r#"{"found":true,"kind":"file","line":12,"column":null,"inProject":true}"#;
+    const FOLDER: &str = r#"{"found":true,"kind":"folder"}"#;
+    const IMAGE: &str = r#"{"found":true,"kind":"file","image":true}"#;
+    const MISSING: &str = r#"{"found":false}"#;
+
+    impl Stand {
+        fn feed(&mut self, text: &str) {
+            self.workspace.feed(FIRST_PANE, text.as_bytes(), 0.0).unwrap();
+        }
+        fn set(&mut self, paths: PathsRule, path_click: PathAction, plain_text: bool) {
+            let options = LinkOptions {
+                plain_text,
+                paths,
+                path_click,
+            };
+            self.pointer.set_links(&mut self.workspace, options);
+        }
+        fn held(&mut self, held: bool, alternate: bool) -> bool {
+            self.pointer.link_modifier(&mut self.workspace, held, alternate)
+        }
+        fn hover(&mut self, column: u16, row: u16, now: f64) -> bool {
+            self.pointer.links.clock = now;
+            self.pointer
+                .moved(&mut self.workspace, &self.options, at(column, row), None, NONE)
+        }
+        /// The view's timer ran out at `now`.
+        fn wake(&mut self, now: f64) {
+            self.pointer.links.clock = now;
+            self.pointer.link_wake();
+        }
+        fn down(&mut self, column: u16, row: u16, button: Button, modifiers: Modifiers) -> bool {
+            self.pointer.down(
+                &mut self.workspace,
+                &self.options,
+                at(column, row),
+                button,
+                modifiers,
+                1,
+            )
+        }
+        fn click(&mut self, column: u16, row: u16, modifiers: Modifiers) {
+            self.down(column, row, Button::Left, modifiers);
+            self.pointer
+                .up(&mut self.workspace, &self.options, Button::Left, modifiers);
+        }
+        fn answer(&mut self, request: u64, answer: Option<&str>) -> bool {
+            let answer = answer.map(|json| PathAnswer::parse(json).unwrap());
+            self.pointer
+                .link_resolved(&self.options, FIRST_PANE, request as u32, answer)
+        }
+        fn events(&mut self) -> Vec<(&'static str, Value)> {
+            self.pointer
+                .take_events()
+                .into_iter()
+                .map(|(name, detail)| (name, serde_json::from_str(&detail).unwrap()))
+                .collect()
+        }
+        fn named(&mut self, name: &str) -> Vec<Value> {
+            self.events()
+                .into_iter()
+                .filter(|(event, _)| *event == name)
+                .map(|(_, detail)| detail)
+                .collect()
+        }
+        /// Hovers a path with the modifier, stands still, answers its probe: a path the companion confirmed.
+        fn confirm(&mut self, column: u16, row: u16, answer: &str) {
+            self.held(true, false);
+            self.hover(column, row, 1_000.0);
+            self.wake(1_000.0 + LINK_PROBE_DELAY_MS);
+            let probes = self.named("link-probe");
+            assert_eq!(probes.len(), 1, "{probes:?}");
+            self.answer(probes[0]["request"].as_u64().unwrap(), Some(answer));
+        }
+        fn menu_labels(&self) -> Vec<String> {
+            self.pointer.menu.as_ref().unwrap().labels.clone()
+        }
+        fn selection(&mut self) -> Option<String> {
+            self.workspace.pane(FIRST_PANE).unwrap().core.selection_text()
+        }
+    }
+
+    fn open(kind: &str, target: &str, action: &str) -> Value {
+        json!({ "pane": FIRST_PANE, "kind": kind, "target": target, "action": action })
+    }
+
+    #[test]
+    fn probe_is_debounced() {
+        let mut stand = stand(true);
+        let row: String = (0..30).map(|index| format!("d/{index:02}.c ")).collect();
+        stand.feed(&format!("{row}\r\n"));
+        stand.held(true, false);
+        let mut now = 0.0;
+        for column in 0..200 {
+            stand.hover(column, 0, now);
+            // A timer of the view that runs out while the pointer moves on asks nothing.
+            stand.wake(now);
+            now += 16.0;
+        }
+        assert!(stand.named("link-probe").is_empty());
+        now -= 16.0;
+        stand.wake(now + LINK_PROBE_DELAY_MS - 1.0);
+        assert!(stand.named("link-probe").is_empty(), "not before the delay");
+        stand.wake(now + LINK_PROBE_DELAY_MS);
+        let probes = stand.named("link-probe");
+        assert_eq!(probes, [json!({ "pane": FIRST_PANE, "request": 1, "text": "d/28.c" })]);
+        // Standing on it, no second probe while the first is in flight.
+        stand.wake(now + 500.0);
+        assert!(stand.named("link-probe").is_empty());
+
+        // The same pass again (`probe_cached`): nothing more is asked, and the path is underlined at once.
+        stand.answer(1, Some(FILE));
+        stand.hover(0, 1, now + 100.0);
+        now += 1_000.0;
+        for column in 0..200 {
+            stand.hover(column, 0, now);
+            stand.wake(now);
+            now += 16.0;
+        }
+        assert!(stand.pointer.link_shown().is_some());
+        stand.wake(now + 1_000.0);
+        assert!(stand.named("link-probe").is_empty());
+    }
+
+    #[test]
+    fn probe_cached() {
+        let mut stand = stand(true);
+        stand.feed("see src/main.rs:12 here\r\n");
+        stand.confirm(6, 0, FILE);
+        assert!(stand.pointer.link_shown().is_some());
+        stand.hover(0, 0, 2_000.0);
+        assert!(stand.pointer.link_shown().is_none());
+        stand.hover(7, 0, 3_000.0);
+        stand.wake(4_000.0);
+        assert!(stand.named("link-probe").is_empty());
+        assert!(stand.pointer.link_shown().is_some());
+        // Another pane's answers are its own; output that changes the row makes the answer miss.
+        stand.feed("\x1b[1;1Hsee src/main.rs:12 THERE");
+        stand.pointer.link_output(&mut stand.workspace, FIRST_PANE);
+        stand.wake(5_000.0);
+        assert_eq!(stand.named("link-probe").len(), 1);
+    }
+
+    #[test]
+    fn no_modifier_no_probe() {
+        let mut stand = stand(true);
+        stand.feed("see src/main.rs:12 and https://example.com\r\n");
+        for column in 0..40 {
+            stand.hover(column, 0, f64::from(column) * 100.0);
+            stand.wake(f64::from(column) * 100.0 + 90.0);
+        }
+        assert!(stand.named("link-probe").is_empty());
+        assert!(stand.pointer.link_shown().is_none());
+        assert_eq!(stand.pointer.take_wake(), None);
+        // The click without the modifier opens nothing.
+        stand.click(30, 0, NONE);
+        assert!(stand.named("link-open").is_empty());
+    }
+
+    #[test]
+    fn shift_with_captured_mouse() {
+        let mut stand = stand(false);
+        stand.feed("go https://example.com/a now\r\n\x1b[?1002h\x1b[?1006h");
+        stand.held(true, false);
+        stand.click(8, 0, CONTROL);
+        assert!(stand.named("link-open").is_empty());
+        stand.click(8, 0, CONTROL);
+        let events = stand.events();
+        assert!(
+            events.iter().any(|(name, _)| *name == "pane-input"),
+            "Ctrl goes to the program: {events:?}"
+        );
+        stand.click(8, 0, CONTROL_SHIFT);
+        assert_eq!(
+            stand.named("link-open"),
+            [open("address", "https://example.com/a", "open")]
+        );
+        assert_eq!(stand.selection(), None);
+    }
+
+    #[test]
+    fn cmd_click_on_mac() {
+        let mut stand = stand(true);
+        stand.feed("go https://example.com/a now\r\n\x1b[?1002h\x1b[?1006h");
+        stand.held(true, false);
+        stand.click(8, 0, COMMAND);
+        let events = stand.events();
+        assert_eq!(
+            events,
+            [("link-open", open("address", "https://example.com/a", "open"))],
+            "no report to the program"
+        );
+    }
+
+    #[test]
+    fn altgr_is_not_a_gesture() {
+        let mut stand = stand(false);
+        stand.feed("go https://example.com/a now\r\n");
+        // AltGr: the page says the modifier is not held although the click has Ctrl and Alt.
+        stand.held(false, false);
+        stand.hover(8, 0, 0.0);
+        assert!(stand.pointer.link_shown().is_none());
+        stand.click(8, 0, CONTROL_ALT);
+        assert!(stand.named("link-open").is_empty());
+    }
+
+    #[test]
+    fn menu_items() {
+        let mut stand = stand(true);
+        stand.feed("https://e.com/x src/a.rs:3 src/\r\n");
+        stand.down(3, 0, Button::Right, NONE);
+        assert_eq!(
+            stand.menu_labels(),
+            ["Open link", "Copy link address", "", "Copy", "Paste"]
+        );
+        stand.pointer.close_menu();
+        stand.confirm(18, 0, FILE);
+        stand.held(false, false);
+        stand.down(18, 0, Button::Right, NONE);
+        assert_eq!(
+            stand.menu_labels(),
+            [
+                "Open in editor",
+                "Open with the default app",
+                "Show in file manager",
+                "Copy path",
+                "",
+                "Copy",
+                "Paste"
+            ]
+        );
+        stand.pointer.close_menu();
+        // A folder (a path of a single piece with a slash: confirmed by its probe made from the menu).
+        stand.feed("\r\n./build\r\n");
+        stand.down(3, 2, Button::Right, NONE);
+        let probes = stand.named("link-probe");
+        assert_eq!(probes.len(), 1);
+        stand.pointer.close_menu();
+        stand.answer(probes[0]["request"].as_u64().unwrap(), Some(FOLDER));
+        stand.down(3, 2, Button::Right, NONE);
+        assert_eq!(
+            stand.menu_labels(),
+            ["Show in file manager", "Copy path", "", "Copy", "Paste"]
+        );
+        // The items act: «Copy path» copies the path without its line.
+        stand.pointer.close_menu();
+        stand.down(18, 0, Button::Right, NONE);
+        stand.events();
+        for _ in 0..4 {
+            stand
+                .pointer
+                .act(&mut stand.workspace, &json!({ "action": "menuMove", "delta": 1 }));
+        }
+        stand
+            .pointer
+            .act(&mut stand.workspace, &json!({ "action": "menuChoose" }));
+        assert_eq!(
+            stand.named("clipboard-write"),
+            [json!({ "pane": FIRST_PANE, "text": "src/a.rs", "reason": "link" })]
+        );
+        // «Copy link address» and «Open link».
+        stand.down(3, 0, Button::Right, NONE);
+        stand
+            .pointer
+            .act(&mut stand.workspace, &json!({ "action": "menuMove", "delta": 1 }));
+        stand
+            .pointer
+            .act(&mut stand.workspace, &json!({ "action": "menuMove", "delta": 1 }));
+        stand
+            .pointer
+            .act(&mut stand.workspace, &json!({ "action": "menuChoose" }));
+        assert_eq!(
+            stand.named("clipboard-write"),
+            [json!({ "pane": FIRST_PANE, "text": "https://e.com/x", "reason": "link" })]
+        );
+        stand.down(3, 0, Button::Right, NONE);
+        stand
+            .pointer
+            .act(&mut stand.workspace, &json!({ "action": "menuMove", "delta": 1 }));
+        stand
+            .pointer
+            .act(&mut stand.workspace, &json!({ "action": "menuChoose" }));
+        assert_eq!(stand.named("link-open"), [open("address", "https://e.com/x", "open")]);
+    }
+
+    #[test]
+    fn the_menu_on_a_path_not_asked_about_yet() {
+        let mut stand = stand(true);
+        stand.feed("see ./build here\r\n");
+        stand.down(5, 0, Button::Right, NONE);
+        assert_eq!(
+            stand.menu_labels()[..4],
+            [
+                "Open in editor",
+                "Open with the default app",
+                "Show in file manager",
+                "Copy path"
+            ]
+        );
+        let probes = stand.named("link-probe");
+        assert_eq!(probes.len(), 1);
+        // A folder: what does not apply is disabled, in place.
+        assert!(stand.answer(probes[0]["request"].as_u64().unwrap(), Some(FOLDER)));
+        let menu = stand.pointer.menu.clone().unwrap();
+        let enabled: Vec<bool> = menu.items.iter().map(|item| item.enabled).collect();
+        assert_eq!(enabled[..4], [false, false, true, true]);
+        // Not there: only «Copy path» is left of the path's items.
+        stand.pointer.close_menu();
+        stand.feed("see ./gone here\r\n");
+        stand.down(5, 1, Button::Right, NONE);
+        let probes = stand.named("link-probe");
+        stand.answer(probes[0]["request"].as_u64().unwrap(), Some(MISSING));
+        let menu = stand.pointer.menu.clone().unwrap();
+        let enabled: Vec<bool> = menu.items.iter().map(|item| item.enabled).collect();
+        assert_eq!(enabled[..4], [false, false, false, true]);
+        // Known to be missing: no link items at all.
+        stand.pointer.close_menu();
+        stand.down(5, 1, Button::Right, NONE);
+        assert_eq!(stand.menu_labels(), ["Copy", "Paste"]);
+    }
+
+    #[test]
+    fn menu_image_label() {
+        let mut stand = stand(true);
+        stand.feed("see ./shot.png here\r\n");
+        stand.confirm(6, 0, IMAGE);
+        stand.held(false, false);
+        stand.down(6, 0, Button::Right, NONE);
+        assert_eq!(stand.menu_labels()[0], "Open image");
+        // The page's words.
+        stand.pointer.close_menu();
+        stand
+            .options
+            .update(r#"{"texts":{"menuOpenImage":"Bild öffnen"}}"#)
+            .unwrap();
+        stand.down(6, 0, Button::Right, NONE);
+        assert_eq!(stand.menu_labels()[0], "Bild öffnen");
+        stand
+            .pointer
+            .act(&mut stand.workspace, &json!({ "action": "menuMove", "delta": 1 }));
+        stand
+            .pointer
+            .act(&mut stand.workspace, &json!({ "action": "menuChoose" }));
+        assert_eq!(stand.named("link-open"), [open("path", "./shot.png", "editor")]);
+    }
+
+    #[test]
+    fn menu_has_both() {
+        for setting in [PathAction::Reveal, PathAction::System] {
+            let mut stand = stand(true);
+            stand.set(PathsRule::Confirm, setting, true);
+            stand.feed("see ./a.txt here\r\n");
+            stand.confirm(6, 0, FILE);
+            stand.held(false, false);
+            stand.down(6, 0, Button::Right, NONE);
+            assert_eq!(
+                stand.menu_labels()[..5],
+                [
+                    "Open in editor",
+                    "Open with the default app",
+                    "Show in file manager",
+                    "Copy path",
+                    ""
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn system_value() {
+        let mut stand = stand(true);
+        stand.set(PathsRule::Confirm, PathAction::System, true);
+        stand.feed("see ./a.txt and ./dir here\r\n");
+        stand.confirm(6, 0, FILE);
+        stand.click(6, 0, COMMAND);
+        stand.held(true, true);
+        stand.click(6, 0, COMMAND_OPTION);
+        assert_eq!(
+            stand.named("link-open"),
+            [open("path", "./a.txt", "system"), open("path", "./a.txt", "reveal")]
+        );
+        stand.held(false, false);
+        stand.confirm(17, 0, FOLDER);
+        stand.click(17, 0, COMMAND);
+        assert_eq!(stand.named("link-open"), [open("path", "./dir", "reveal")]);
+    }
+
+    #[test]
+    fn alternate_gesture() {
+        let mut stand = stand(true);
+        stand.feed("see ./a.txt and ./dir at https://e.com here\r\n");
+        stand.confirm(6, 0, FILE);
+        stand.held(false, false);
+        stand.confirm(17, 0, FOLDER);
+        stand.held(true, true);
+        stand.click(6, 0, COMMAND_OPTION);
+        stand.click(17, 0, COMMAND_OPTION);
+        stand.click(26, 0, COMMAND_OPTION);
+        stand.set(PathsRule::Confirm, PathAction::Reveal, true);
+        stand.click(6, 0, COMMAND_OPTION);
+        assert_eq!(
+            stand.named("link-open"),
+            [
+                open("path", "./a.txt", "reveal"),
+                open("path", "./dir", "reveal"),
+                open("address", "https://e.com", "open"),
+                open("path", "./a.txt", "editor"),
+            ]
+        );
+        // `alternate` from the page without ⌥ on the click: the main gesture.
+        stand.click(6, 0, COMMAND);
+        assert_eq!(stand.named("link-open"), [open("path", "./a.txt", "reveal")]);
+    }
+
+    #[test]
+    fn alternate_with_captured_mouse() {
+        let mut stand = stand(false);
+        stand.feed("see ./a.txt here\r\n\x1b[?1002h\x1b[?1006h");
+        stand.held(true, false);
+        stand.hover(6, 0, 0.0);
+        stand.wake(LINK_PROBE_DELAY_MS);
+        let request = stand.named("link-probe")[0]["request"].as_u64().unwrap();
+        stand.answer(request, Some(FILE));
+        stand.held(true, true);
+        stand.click(6, 0, CONTROL_ALT);
+        let events = stand.events();
+        assert!(events.iter().all(|(name, _)| *name != "link-open"));
+        let reports: Vec<_> = events.iter().filter(|(name, _)| *name == "pane-input").collect();
+        assert_eq!(reports.len(), 2, "press and release with Ctrl and Alt: {events:?}");
+        stand.click(6, 0, CONTROL_SHIFT_ALT);
+        assert_eq!(stand.named("link-open"), [open("path", "./a.txt", "reveal")]);
+    }
+
+    #[test]
+    fn alternate_on_mac_captured() {
+        let mut stand = stand(true);
+        stand.feed("see ./a.txt here\r\n\x1b[?1002h\x1b[?1006h");
+        stand.confirm(6, 0, FILE);
+        stand.held(true, true);
+        stand.click(6, 0, COMMAND_OPTION);
+        let events = stand.events();
+        assert_eq!(events, [("link-open", open("path", "./a.txt", "reveal"))]);
+    }
+
+    #[test]
+    fn alternate_underline() {
+        let mut stand = stand(true);
+        stand.feed("see ./a.txt at https://e.com here\r\n");
+        stand.confirm(6, 0, FILE);
+        let solid = stand.pointer.link_shown().unwrap();
+        assert_eq!((solid.start, solid.end, solid.dashed), ((0, 4), (0, 10), false));
+        assert!(stand.held(true, true));
+        assert!(stand.pointer.link_shown().unwrap().dashed);
+        stand.hover(18, 0, 5_000.0);
+        let address = stand.pointer.link_shown().unwrap();
+        assert_eq!((address.start, address.end, address.dashed), ((0, 15), (0, 27), false));
+        // A path not confirmed is not underlined.
+        stand.feed("and ./other.txt\r\n");
+        stand.hover(7, 1, 6_000.0);
+        assert_eq!(stand.pointer.link_shown(), None);
+        // A path the companion does not know: never.
+        stand.wake(6_000.0 + LINK_PROBE_DELAY_MS);
+        let request = stand.named("link-probe")[0]["request"].as_u64().unwrap();
+        stand.answer(request, Some(MISSING));
+        assert_eq!(stand.pointer.link_shown(), None);
+    }
+
+    #[test]
+    fn link_yields_to_selection() {
+        let mut stand = stand(true);
+        stand.feed("see https://example.com now\r\n");
+        stand.down(0, 0, Button::Left, NONE);
+        stand.pointer.moved(
+            &mut stand.workspace,
+            &stand.options,
+            at(30, 0),
+            Some(Button::Left),
+            NONE,
+        );
+        stand
+            .pointer
+            .up(&mut stand.workspace, &stand.options, Button::Left, NONE);
+        assert!(stand.selection().is_some());
+        stand.events();
+        stand.held(true, false);
+        stand.hover(8, 0, 0.0);
+        stand.wake(200.0);
+        assert_eq!(stand.pointer.link_shown(), None, "no underline, no hand");
+        assert!(stand.named("link-probe").is_empty());
+        stand.click(8, 0, COMMAND);
+        let events = stand.events();
+        assert!(
+            events
+                .iter()
+                .all(|(name, _)| *name != "link-open" && *name != "pane-input"),
+            "{events:?}"
+        );
+        assert_eq!(stand.selection(), None, "dropped, and no new one started");
+        assert!(stand.pointer.link_shown().is_some(), "underlined again");
+        stand.click(8, 0, COMMAND);
+        assert_eq!(stand.named("link-open").len(), 1);
+    }
+
+    #[test]
+    fn link_yields_during_drag() {
+        let mut stand = stand(true);
+        stand.feed("see https://example.com now\r\n");
+        stand.down(0, 0, Button::Left, NONE);
+        stand
+            .pointer
+            .moved(&mut stand.workspace, &stand.options, at(8, 0), Some(Button::Left), NONE);
+        assert!(!stand.held(true, false));
+        assert_eq!(stand.pointer.link_shown(), None);
+        assert!(stand.named("link-probe").is_empty());
+    }
+
+    #[test]
+    fn link_yields_anywhere_in_pane() {
+        use crate::workspace::{WorkspaceAction, tree};
+        let mut stand = stand(true);
+        let metrics = crate::metrics::Metrics {
+            font_size: 13.0,
+            scale: 1.0,
+            cell: CELL,
+            line: LINE,
+        };
+        let canvas = tree::Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1200.0,
+            h: 600.0,
+        };
+        stand.workspace.arrange(canvas, metrics);
+        let split = WorkspaceAction::parse(&json!({ "action": "split", "direction": "right" }))
+            .unwrap()
+            .unwrap();
+        stand.workspace.act(split).unwrap();
+        stand.workspace.take_events();
+        let whole = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1200.0,
+            h: 600.0,
+        };
+        stand.pointer.layout = Some(Layout::of(&stand.workspace, whole, &metrics));
+        let grids: Vec<Rect> = stand
+            .pointer
+            .layout
+            .as_ref()
+            .unwrap()
+            .panes
+            .iter()
+            .map(|p| p.2)
+            .collect();
+        let in_grid = |grid: Rect, column: u16, row: u16| {
+            (
+                grid.x + 4.0 + (f32::from(column) + 0.25) * CELL,
+                grid.y + 4.0 + (f32::from(row) + 0.5) * LINE,
+            )
+        };
+        let text = "first line\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\nat https://example.com\r\n";
+        stand.workspace.feed(1, text.as_bytes(), 0.0).unwrap();
+        stand.workspace.feed(2, text.as_bytes(), 0.0).unwrap();
+        stand.workspace.pane(1).unwrap().core.select_all();
+        stand.held(true, false);
+        stand.pointer.links.at = Some(in_grid(grids[0], 6, 10));
+        stand.pointer.link_hover(&mut stand.workspace);
+        assert_eq!(stand.pointer.link_shown(), None);
+        stand.pointer.links.at = Some(in_grid(grids[1], 6, 10));
+        stand.pointer.link_hover(&mut stand.workspace);
+        assert_eq!(stand.pointer.link_shown().map(|shown| shown.pane), Some(2));
+    }
+
+    #[test]
+    fn path_in_watch() {
+        let mut stand = stand(true);
+        stand.set(PathsRule::CopyOnly, PathAction::Editor, true);
+        stand.feed("see ./a.txt here\r\n");
+        stand.held(true, false);
+        stand.hover(6, 0, 0.0);
+        stand.wake(1_000.0);
+        assert!(stand.named("link-probe").is_empty());
+        assert_eq!(stand.pointer.link_shown(), None);
+        stand.click(6, 0, COMMAND);
+        assert_eq!(stand.named("link-open"), [open("path", "./a.txt", "editor")]);
+        stand.held(false, false);
+        stand.down(6, 0, Button::Right, NONE);
+        assert_eq!(stand.menu_labels(), ["Copy path", "", "Copy", "Paste"]);
+        assert!(stand.named("link-probe").is_empty());
+    }
+
+    #[test]
+    fn settings() {
+        let mut stand = stand(true);
+        stand.set(PathsRule::Confirm, PathAction::Reveal, true);
+        stand.feed("see ./a.txt here\r\n");
+        stand.confirm(6, 0, FILE);
+        stand.click(6, 0, COMMAND);
+        assert_eq!(stand.named("link-open"), [open("path", "./a.txt", "reveal")]);
+        // Without the text's links: an address in the text is none, a program's hyperlink is one.
+        stand.set(PathsRule::Confirm, PathAction::Editor, false);
+        stand.feed("https://plain.example \x1b]8;;https://declared.example\x07declared\x1b]8;;\x07\r\n");
+        stand.hover(4, 1, 0.0);
+        assert_eq!(stand.pointer.link_shown(), None);
+        stand.hover(24, 1, 0.0);
+        assert!(stand.pointer.link_shown().is_some());
+    }
+
+    #[test]
+    fn answers_to_other_requests_and_failures() {
+        let mut stand = stand(true);
+        stand.feed("see ./a.txt here\r\n");
+        stand.held(true, false);
+        stand.hover(6, 0, 0.0);
+        stand.wake(LINK_PROBE_DELAY_MS);
+        let request = stand.named("link-probe")[0]["request"].as_u64().unwrap();
+        assert!(!stand.answer(request + 7, Some(FILE)), "another request: dropped");
+        assert_eq!(stand.pointer.link_shown(), None);
+        // The page could not tell: no underline, and no new probe while the pointer stays.
+        stand.answer(request, None);
+        stand.wake(1_000.0);
+        assert!(stand.named("link-probe").is_empty());
+        assert_eq!(stand.pointer.link_shown(), None);
+        // The next time the pointer comes onto it, it is asked again.
+        stand.hover(0, 0, 2_000.0);
+        stand.hover(6, 0, 3_000.0);
+        stand.wake(3_000.0 + LINK_PROBE_DELAY_MS);
+        assert_eq!(stand.named("link-probe").len(), 1);
+    }
+
+    #[test]
+    fn answers_kept_per_pane_up_to_the_limit() {
+        let mut stand = stand(true);
+        let lines: String = (0..LINK_CACHE_ENTRIES + 1)
+            .map(|index| format!("./f{index}.txt\r\n"))
+            .collect();
+        stand.feed(&lines);
+        for index in 0..=LINK_CACHE_ENTRIES {
+            let found = Found {
+                kind: crate::links::LinkKind::Path,
+                text: format!("./f{index}.txt"),
+                start: (index as i32, 0),
+                end: (index as i32, 0),
+            };
+            let key = key_of(&mut stand.workspace.pane(FIRST_PANE).unwrap().core, &found, &found.text);
+            stand
+                .pointer
+                .links
+                .keep(FIRST_PANE, key, PathAnswer::parse(FILE).unwrap());
+        }
+        assert_eq!(stand.pointer.links.answers[&FIRST_PANE].len(), LINK_CACHE_ENTRIES);
+        assert_eq!(
+            stand.pointer.links.answers[&FIRST_PANE][0].0.text, "./f1.txt",
+            "the oldest went"
+        );
+    }
+
+    #[test]
+    fn underline_accent_fallback() {
+        use crate::colour::{ColourRules, ResolvedPalette};
+        use crate::runs::{CursorStyle, build_frame};
+        let mut stand = stand(true);
+        // The accent (#61afef) on a background of its own colour, then on the theme's dark one.
+        stand.feed("\x1b[48;2;97;175;239m\x1b[38;2;0;0;0mhttps://a.b\x1b[0m https://c.d\r\n");
+        let options = &stand.options;
+        let mut rules = ColourRules::new(ResolvedPalette::new(&options.palette, 1.0, false));
+        let mut snapshot = terminal_core::GridSnapshot::default();
+        stand.workspace.pane(FIRST_PANE).unwrap().core.snapshot(&mut snapshot);
+        let mut frame = Frame::default();
+        build_frame(&snapshot, &mut rules, CursorStyle { focused: false }, &mut frame);
+        let accent = options.palette.accent.0;
+        let first = Shown {
+            pane: FIRST_PANE,
+            start: (0, 0),
+            end: (0, 10),
+            dashed: false,
+        };
+        assert_eq!(
+            underlines(&first, 0, &frame, accent),
+            [Underline {
+                row: 0,
+                start: 0,
+                end: 11,
+                colour: (0, 0, 0),
+                dashed: false,
+            }]
+        );
+        let second = Shown {
+            start: (0, 12),
+            end: (0, 22),
+            ..first
+        };
+        assert_eq!(underlines(&second, 0, &frame, accent)[0].colour, accent);
+        // Scrolled back by more than the screen: nothing to paint.
+        assert!(underlines(&second, 30, &frame, accent).is_empty());
+    }
+}
