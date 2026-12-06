@@ -28,29 +28,29 @@
       "sentence": "A edição de arquivos abertos faz parte do Pro."
     },
     "terminalLayoutPresets": {
-      "title": "Terminal layouts",
-      "about": "The panes of a terminal tab arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
-      "sentence": "Ready-made layouts of the terminal are part of Pro."
+      "title": "Layouts do terminal",
+      "about": "Os painéis de uma guia de terminal organizados de uma vez: colunas iguais, linhas iguais, um painel principal com os outros ao lado ou uma grade.",
+      "sentence": "Os layouts prontos do terminal fazem parte do Pro."
     },
     "terminalSwitchInPage": {
-      "title": "Switching the terminal on",
-      "about": "The terminal is allowed, or set to watch your sessions, from its section, without a command.",
-      "sentence": "Switching the terminal on from the page is part of Pro."
+      "title": "Ativar o terminal",
+      "about": "O terminal é permitido, ou configurado para observar suas sessões, na própria seção dele, sem um comando.",
+      "sentence": "Ativar o terminal pela página faz parte do Pro."
     },
     "terminalKeepOnClose": {
-      "title": "Keeping terminal sessions",
-      "about": "A closed pane or tab of the terminal leaves its session running, to reopen it later.",
-      "sentence": "Keeping terminal sessions when a pane closes is part of Pro."
+      "title": "Manter as sessões do terminal",
+      "about": "Um painel ou uma guia do terminal fechados deixam a sessão rodando, para reabri-la depois.",
+      "sentence": "Manter as sessões do terminal quando um painel é fechado faz parte do Pro."
     },
     "terminalRestoreAfterClose": {
-      "title": "Restoring terminal sessions",
-      "about": "Sessions a closed Chrome tab left without a view open again in the terminal.",
-      "sentence": "Bringing back the sessions of a closed tab is part of Pro."
+      "title": "Restaurar as sessões do terminal",
+      "about": "As sessões que uma guia do Chrome fechada deixou sem visualização abrem de novo no terminal.",
+      "sentence": "Trazer de volta as sessões de uma guia fechada faz parte do Pro."
     },
     "terminalAttention": {
-      "title": "Notifications about terminals",
-      "about": "The terminal tells you when a program wants your attention or a long command has finished: marks, a count, notifications and a sound.",
-      "sentence": "Notifications from the terminal are part of Pro."
+      "title": "Notificações sobre terminais",
+      "about": "O terminal avisa quando um programa quer sua atenção ou um comando demorado terminou: marcas, uma contagem, notificações e um som.",
+      "sentence": "As notificações do terminal fazem parte do Pro."
     }
   }
 }

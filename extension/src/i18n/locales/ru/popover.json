@@ -28,29 +28,29 @@
       "sentence": "Редактирование открытых файлов входит в Pro."
     },
     "terminalLayoutPresets": {
-      "title": "Terminal layouts",
-      "about": "The panes of a terminal tab arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
-      "sentence": "Ready-made layouts of the terminal are part of Pro."
+      "title": "Раскладки терминала",
+      "about": "Панели вкладки терминала выстраиваются одним действием: равные столбцы, равные строки, главная панель с остальными рядом или сетка.",
+      "sentence": "Готовые раскладки терминала входят в Pro."
     },
     "terminalSwitchInPage": {
-      "title": "Switching the terminal on",
-      "about": "The terminal is allowed, or set to watch your sessions, from its section, without a command.",
-      "sentence": "Switching the terminal on from the page is part of Pro."
+      "title": "Включение терминала",
+      "about": "Терминал можно разрешить или перевести в режим «смотреть» за вашими сеансами из его раздела, без команды.",
+      "sentence": "Включение терминала со страницы входит в Pro."
     },
     "terminalKeepOnClose": {
-      "title": "Keeping terminal sessions",
-      "about": "A closed pane or tab of the terminal leaves its session running, to reopen it later.",
-      "sentence": "Keeping terminal sessions when a pane closes is part of Pro."
+      "title": "Сохранение сеансов терминала",
+      "about": "Закрытая панель или вкладка терминала оставляет свой сеанс работать, чтобы открыть его позже.",
+      "sentence": "Сохранение сеансов терминала при закрытии панели входит в Pro."
     },
     "terminalRestoreAfterClose": {
-      "title": "Restoring terminal sessions",
-      "about": "Sessions a closed Chrome tab left without a view open again in the terminal.",
-      "sentence": "Bringing back the sessions of a closed tab is part of Pro."
+      "title": "Возвращение сеансов терминала",
+      "about": "Сеансы без вида, оставшиеся от закрытой вкладки Chrome, снова открываются в терминале.",
+      "sentence": "Возвращение сеансов закрытой вкладки входит в Pro."
     },
     "terminalAttention": {
-      "title": "Notifications about terminals",
-      "about": "The terminal tells you when a program wants your attention or a long command has finished: marks, a count, notifications and a sound.",
-      "sentence": "Notifications from the terminal are part of Pro."
+      "title": "Уведомления о терминалах",
+      "about": "Терминал сообщает, когда программа ждёт вашего внимания или долгая команда завершилась: метки, счётчик, уведомления и звук.",
+      "sentence": "Уведомления из терминала входят в Pro."
     }
   }
 }

@@ -7,5 +7,5 @@
   "compare": "Comparar código",
   "history": "Historial",
   "settings": "Configuración",
-  "terminalsWaiting": "Terminals waiting: {count}"
+  "terminalsWaiting": "Terminales en espera: {count}"
 }
