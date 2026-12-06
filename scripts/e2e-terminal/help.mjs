@@ -62,7 +62,8 @@ const helpers = ({ sleep, open, frameOf, pageFrame, reach, moduleReady }) => {
   };
   const events = (page, name) =>
     pageFrame(page).evaluate(n => globalThis.__helpEvents.filter(e => e === n).length, name);
-  const sheet = page => frameOf(page).getByRole('dialog', { name: 'Terminal help' });
+  // By its mark, not its name: the name is the page's language (the sheet is measured in all six below).
+  const sheet = page => frameOf(page).locator('[role="dialog"][data-terminal-help]');
   const sheetShown = async page => (await sheet(page).count()) === 1 && (await sheet(page).isVisible());
   const sheetGone = async page => (await sheet(page).count()) === 0;
   /** Whether the keyboard is the canvas's (the terminal's pane). */
