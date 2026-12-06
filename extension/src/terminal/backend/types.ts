@@ -26,6 +26,9 @@ export type AttachEnd = Contract.TerminalAttachEnd;
 /** The event `terminal.changed`: the position now and how many sessions run that this connection may see. */
 export type TerminalChange = Contract.TerminalChanged;
 export type TerminalPositionSet = Contract.TerminalPositionSet;
+/** The time limit of sessions without a view, in the contract's words (`15m` … `1w`, `never`). */
+export type LostAfter = Contract.LostAfter;
+export type TerminalLostAfterSet = Contract.TerminalLostAfterSet;
 
 /** What the terminal can do here: no companion; a companion without `terminal.*`; all of it. */
 export type TerminalOffer = 'none' | 'old-companion' | 'full';
@@ -85,6 +88,10 @@ export interface TerminalBackend {
   resize(attachment: string, columns: number, rows: number): Promise<{ applied: boolean }>;
   end(session: string): Promise<{ ended: boolean }>;
   setPosition(position: TerminalPosition): Promise<TerminalPositionSet>;
+  /** Whether the companion offers `terminal.setLostAfter` (one before sessions without a view does not). */
+  canSetLostAfter(): boolean;
+  /** Sets the time limit of sessions without a view (`terminal.setLostAfter`, any position). */
+  setLostAfter(after: LostAfter): Promise<TerminalLostAfterSet>;
   /** Each `terminal.changed`; returns the undo. */
   onChanged(listener: (change: TerminalChange) => void): () => void;
   /** Each change of the connection to the companion; returns the undo. */

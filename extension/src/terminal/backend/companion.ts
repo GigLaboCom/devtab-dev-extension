@@ -88,6 +88,8 @@ export const companionTerminal = (connection: CompanionConnection): TerminalBack
     resize: (attachment, columns, rows) => ask('terminal.resize', { attachment, columns, rows }),
     end: session => ask('terminal.end', { session }),
     setPosition: position => ask('terminal.setPosition', { position }),
+    canSetLostAfter: () => connection.welcome()?.methods.includes('terminal.setLostAfter') === true,
+    setLostAfter: after => ask('terminal.setLostAfter', { after }),
     onChanged: listener =>
       connection.onEvent(event => {
         if (event.name === 'terminal.changed') listener(event.data as TerminalChange);

@@ -20,6 +20,7 @@ import type {
   TerminalChange,
   TerminalLimits,
   TerminalOffer,
+  TerminalLostAfterSet,
   TerminalPosition,
   TerminalPositionSet,
   TerminalState,
@@ -35,6 +36,10 @@ export interface FakeTerminalOptions {
   /** What the terminal can do; `full` by default. `none` refuses every call `not-running`, `old-companion` `unknown-method`. */
   offer?: TerminalOffer;
   now?: () => number;
+  /** The time limit of sessions without a view at the start (null: never); 24 hours by default. */
+  lostAfterMs?: number | null;
+  /** False: a companion before sessions without a view (no `terminal.setLostAfter`). */
+  lostAfter?: boolean;
 }
 
 export interface FakeTerminal extends TerminalBackend {
@@ -50,6 +55,15 @@ export interface FakeTerminal extends TerminalBackend {
   exit(session: string, code?: number): void;
   /** The companion started again: every session is gone. */
   restart(): void;
+  /** The terminal's clock moves on: sessions without a view whose time ran out end (`ended`). */
+  advance(ms: number): void;
+  /** The person sets the time limit of sessions without a view (`devtab terminal lost-after <word>`). */
+  personLostAfter(word: string): void;
+  /**
+   * The companion let an attachment go as the worker's lease dropped it (step 23): its stream ends with `cancelled`,
+   * though the page did not cancel it.
+   */
+  dropView(attachment: string): void;
   setOffer(offer: TerminalOffer): void;
   /**
    * The connection to the companion changes; a connected state ends a cut. Each listener hears it a microtask later.
@@ -86,6 +100,8 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
   let cut = false;
   /** The streams attached now: how each is cut off. */
   const live = new Set<() => void>();
+  /** Each attachment's cancel at the companion, by its id (`dropView`). */
+  const cancels = new Map<string, () => void>();
 
   const terminal = terminalMethods({
     error: (code, message, data) => new CompanionError(code as ErrorCode, message, data),
@@ -95,11 +111,13 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     limits: Object.fromEntries(
       (Object.keys(CONTRACT_NAMES) as (keyof TerminalLimits)[]).map(name => [CONTRACT_NAMES[name], limits[name]]),
     ),
-    // `terminal.changed` as one connection hears it: never the same state twice in a row.
-    changed: () => {
+    ...(options.lostAfterMs !== undefined && { lostAfterMs: options.lostAfterMs }),
+    // `terminal.changed` as one connection hears it: never the same state twice in a row, unless a session's views
+    // went to none or from none, or the time limit changed (`again`).
+    changed: again => {
       const change = terminal.told();
       const said = JSON.stringify(change);
-      if (said === lastTold) return;
+      if (said === lastTold && again !== true) return;
       lastTold = said;
       queueMicrotask(() => {
         for (const listener of [...changeListeners]) listener(change);
@@ -134,12 +152,17 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     attach(session, from, onPart) {
       let detached = false;
       let cancel: (() => void) | null = null;
+      let attachment: string | null = null;
       let cutOff: (error: Error) => void = () => undefined;
       const severed = new Promise<never>((_, reject) => (cutOff = reject));
       const answered = call<AttachEnd>('terminal.attach', from === null ? { session } : { session, from }, {
         id: ++attachments,
         send: frame => {
           const part = frame['data'] as AttachPart;
+          if (part.kind === 'start' && cancel) {
+            attachment = part.attachment;
+            cancels.set(attachment, cancel);
+          }
           queueMicrotask(() => {
             if (!detached) onPart(part);
           });
@@ -155,7 +178,10 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
         cutOff(new CompanionError('not-running', 'the connection to the companion closed', { interrupted: true }));
       };
       live.add(sever);
-      const done = Promise.race([answered, severed]).finally(() => live.delete(sever));
+      const done = Promise.race([answered, severed]).finally(() => {
+        live.delete(sever);
+        if (attachment !== null) cancels.delete(attachment);
+      });
       return {
         done,
         detach() {
@@ -176,6 +202,16 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     resize: (attachment, columns, rows) => call('terminal.resize', { attachment, columns, rows }),
     end: session => call('terminal.end', { session }),
     setPosition: position => call<TerminalPositionSet>('terminal.setPosition', { position }),
+    canSetLostAfter: () => offer === 'full' && options.lostAfter !== false,
+    setLostAfter: after => {
+      if (options.lostAfter === false)
+        return Promise.reject(
+          new CompanionError('unknown-method', 'this companion does not offer terminal.setLostAfter', {
+            method: 'terminal.setLostAfter',
+          }),
+        );
+      return call<TerminalLostAfterSet>('terminal.setLostAfter', { after });
+    },
     onChanged(listener) {
       changeListeners.add(listener);
       return () => changeListeners.delete(listener);
@@ -189,6 +225,9 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     output: (session, text) => terminal.output(session, text),
     exit: (session, code) => terminal.exit(session, code),
     restart: () => terminal.restart(),
+    advance: ms => terminal.advance(ms),
+    dropView: attachment => cancels.get(attachment)?.(),
+    personLostAfter: word => terminal.setLostAfter(word),
     setOffer(next) {
       offer = next;
     },

@@ -241,5 +241,34 @@ export const terminalBackendContract = (name: string, make: (setup: TerminalSetu
       expect(await failure(backend.end(session))).toEqual({ code: 'session-gone', data: { session } });
       harness.dispose();
     });
+
+    it('lost_after: the time limit of sessions without a view is set in any position and told in the state', async () => {
+      const harness = await opened({ position: 'off' });
+      const { backend } = harness;
+      expect((await backend.state()).lostAfterMs).toBe(86_400_000);
+      expect(backend.canSetLostAfter()).toBe(true);
+      expect(await backend.setLostAfter('1h')).toEqual({ changed: true, lostAfterMs: 3_600_000 });
+      expect(await backend.setLostAfter('1h')).toEqual({ changed: false, lostAfterMs: 3_600_000 });
+      expect(await backend.setLostAfter('never')).toEqual({ changed: true, lostAfterMs: null });
+      expect((await backend.state()).lostAfterMs).toBeNull();
+      harness.dispose();
+    });
+
+    it('without_view_fields: a session of the page with no view has its clock and its end; a view stops them', async () => {
+      const { harness, backend, session, handle } = await shell();
+      const viewed = (await backend.state()).sessions.find(s => s.session === session)!;
+      expect(viewed).toMatchObject({ viewers: 1, withoutViewSinceMs: null, endsAtMs: null });
+      handle.detach();
+      await settle(async () =>
+        expect((await backend.state()).sessions.find(s => s.session === session)?.viewers).toBe(0),
+      );
+      const lost = (await backend.state()).sessions.find(s => s.session === session)!;
+      expect(typeof lost.withoutViewSinceMs).toBe('number');
+      expect(lost.endsAtMs).toBe(lost.withoutViewSinceMs! + 86_400_000);
+      harness.personSession('vim', 'hello');
+      const person = (await backend.state()).sessions.find(s => s.origin === 'person')!;
+      expect(person).toMatchObject({ withoutViewSinceMs: null, endsAtMs: null });
+      harness.dispose();
+    });
   });
 };
