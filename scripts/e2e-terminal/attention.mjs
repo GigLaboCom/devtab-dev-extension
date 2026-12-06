@@ -349,8 +349,9 @@ export const runAttentionChecks = async deps => {
   await page.evaluate(() => (location.hash = '#/projects'));
   const kept = await h.until(
     async () =>
-      (await page.locator('[data-terminal-section][data-terminal-shown="false"] iframe[title="Terminal"]').count()) ===
-      1,
+      (await page
+        .locator('[data-terminal-section][data-terminal-shown="false"] iframe[src*="/src/terminal/index.html"]')
+        .count()) === 1,
   );
   h.signal(session1, 'osc777');
   const overProjects = page.locator('[data-attention-toast]');
@@ -531,7 +532,9 @@ export const runFreeAttentionChecks = async (deps, freeId) => {
 
   // Not kept under another section: the section goes with its address.
   await page.evaluate(() => (location.hash = '#/projects'));
-  const unmounted = await h.until(async () => (await page.locator('iframe[title="Terminal"]').count()) === 0);
+  const unmounted = await h.until(
+    async () => (await page.locator('iframe[src*="/src/terminal/index.html"]').count()) === 0,
+  );
   check('terminal attention (free): Projects shown — the section is not kept mounted', unmounted);
   await page.close();
 

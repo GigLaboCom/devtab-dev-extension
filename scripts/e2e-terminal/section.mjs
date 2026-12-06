@@ -229,10 +229,10 @@ export const runTerminalSection = async ({
       page.on('console', m => m.type() === 'error' && errors.push(m.text()));
       page.on('pageerror', e => errors.push(String(e)));
       await page.goto(`chrome-extension://${extension}/src/app/index.html${hash}`);
-      await page.locator('iframe[title="Terminal"]').waitFor({ timeout: STATE_TIMEOUT_MS });
+      await page.locator('iframe[src*="/src/terminal/index.html"]').waitFor({ timeout: STATE_TIMEOUT_MS });
       return page;
     };
-    const frameOf = page => page.frameLocator('iframe[title="Terminal"]');
+    const frameOf = page => page.frameLocator('iframe[src*="/src/terminal/index.html"]');
     const pageFrame = page => page.frames().find(f => f.url().endsWith('/src/terminal/index.html'));
     /** Waits until the section's frame shows `kind` (its <body data-section>); the frame's text then. */
     const reach = async (page, kind) => {
