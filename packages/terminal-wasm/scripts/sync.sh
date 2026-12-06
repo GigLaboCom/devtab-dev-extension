@@ -35,7 +35,7 @@ repo="$(cd "$here/../.." && pwd -P)"
 out="$here/pkg"
 manifest="$here/manifest.json"
 manifest_name="packages/terminal-wasm/manifest.json"
-exports="start set_options layout_load layout_dump act state pane_bind pane_feed pane_reset pane_take_replies pane_modes pane_selection pane_ended pane_text tick notice stats glyph_report pane_replay pane_marks"
+exports="start set_options layout_load layout_dump act state pane_bind pane_feed pane_reset pane_take_replies pane_modes pane_selection pane_ended pane_text tick notice stats glyph_report set_links link_modifier pane_link_resolved pane_replay pane_marks"
 files="terminal_wasm_bg.wasm terminal_wasm.js"
 
 say() { echo "[terminal-wasm] $*"; }
