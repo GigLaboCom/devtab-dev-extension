@@ -12,6 +12,7 @@ import type {
   OptionsUpdate,
   PaneBinding,
   PaneEnded,
+  PaneMarks,
   WorkspaceState,
 } from './types';
 
@@ -35,6 +36,8 @@ export interface TerminalGlue {
   notice: (text?: string | null) => void;
   stats: () => string;
   glyph_report: (text: string) => string;
+  pane_replay: (pane: number, replay: boolean) => void;
+  pane_marks: (pane: number, marks?: string | null) => void;
 }
 
 export interface TerminalModule {
@@ -61,6 +64,10 @@ export interface TerminalModule {
   stats(): ModuleStats;
   /** How each character of `text` (blanks left out) is drawn. */
   glyphReport(text: string): GlyphReportItem[];
+  /** The pane's output is a replay of what the companion kept: its signals are read, no `pane-signal` is sent. */
+  paneReplay(pane: number, replay: boolean): void;
+  /** What the pane and its tab show of the attention it needs (null: nothing). */
+  paneMarks(pane: number, marks: PaneMarks | null): void;
 }
 
 /** An event as the module sends it: its name and its detail as JSON. */
@@ -86,4 +93,6 @@ export const createTerminalModule = (glue: TerminalGlue): TerminalModule => ({
   notice: text => glue.notice(text),
   stats: () => JSON.parse(glue.stats()),
   glyphReport: text => JSON.parse(glue.glyph_report(text)),
+  paneReplay: (pane, replay) => glue.pane_replay(pane, replay),
+  paneMarks: (pane, marks) => glue.pane_marks(pane, marks === null ? null : JSON.stringify(marks)),
 });

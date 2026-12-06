@@ -21,4 +21,6 @@ declare module '*/pkg/terminal_wasm.js' {
   export const notice: (text?: string | null) => void;
   export const stats: () => string;
   export const glyph_report: (text: string) => string;
+  export const pane_replay: (pane: number, replay: boolean) => void;
+  export const pane_marks: (pane: number, marks?: string | null) => void;
 }

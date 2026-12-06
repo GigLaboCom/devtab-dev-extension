@@ -42,6 +42,8 @@ const fakeGlue = () => {
       '{"frames":3,"paintMsMean":0.2,"paintMsWorst":0.5,"wasmMemoryBytes":1048576,"core":"ghostty"}',
     ),
     glyph_report: record('glyph_report', '[]'),
+    pane_replay: record('pane_replay', undefined),
+    pane_marks: record('pane_marks', undefined),
   };
   return { glue, calls, emit: (name: string, detail: string) => onEvent?.(name, detail) };
 };
@@ -100,6 +102,31 @@ describe('the terminal module behind its typed face', () => {
       ['pane_selection', 1],
       ['layout_load', '{"activeTab":0,"tabs":[]}'],
       ['act', '{"action":"layout","preset":"tiled"}'],
+    ]);
+  });
+
+  it('marks a replay and gives the marks as JSON, null as none', () => {
+    const { glue, calls } = fakeGlue();
+    const module = createTerminalModule(glue);
+    module.paneReplay(1, true);
+    module.paneMarks(1, { attention: 'failed', status: null, progress: null, line: 'Command failed', muted: false });
+    module.paneMarks(1, null);
+    module.paneReplay(1, false);
+    expect(calls).toEqual([
+      ['pane_replay', 1, true],
+      ['pane_marks', 1, '{"attention":"failed","status":null,"progress":null,"line":"Command failed","muted":false}'],
+      ['pane_marks', 1, null],
+      ['pane_replay', 1, false],
+    ]);
+  });
+
+  it('hands a signal over parsed', () => {
+    const { glue, emit } = fakeGlue();
+    const events: ModuleEvent[] = [];
+    createTerminalModule(glue).start(OPTIONS, event => events.push(event));
+    emit('pane-signal', '{"pane":2,"tab":1,"signal":{"kind":"finished","seconds":null,"code":0}}');
+    expect(events).toEqual([
+      { name: 'pane-signal', detail: { pane: 2, tab: 1, signal: { kind: 'finished', seconds: null, code: 0 } } },
     ]);
   });
 

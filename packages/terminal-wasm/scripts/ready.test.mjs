@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 const PACKAGE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SYNC = join(PACKAGE, 'scripts/sync.sh');
 const EXPORTS =
-  'start set_options layout_load layout_dump act state pane_bind pane_feed pane_reset pane_take_replies pane_modes pane_selection pane_ended pane_text tick notice stats glyph_report'.split(
+  'start set_options layout_load layout_dump act state pane_bind pane_feed pane_reset pane_take_replies pane_modes pane_selection pane_ended pane_text tick notice stats glyph_report pane_replay pane_marks'.split(
     ' ',
   );
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
