@@ -21,6 +21,8 @@ export interface TerminalSetup {
   paths?: Record<string, { kind: 'file' | 'folder'; place?: { project: string; path: string } | null }>;
   systemOpen?: boolean;
   systemBrowser?: boolean;
+  /** Step 22: the images among the paths, by their bytes. */
+  images?: Record<string, { bytes: Uint8Array; place?: { project: string; path: string } | null }>;
 }
 
 export interface TerminalHarness {
@@ -307,6 +309,52 @@ export const terminalBackendContract = (name: string, make: (setup: TerminalSetu
         data: { reason: 'no-opener' },
       });
       without.dispose();
+    });
+
+    // Step 22: images from a path. A PNG's signature is all the companion reads to call it one; HEIC is named.
+    const LOGO = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82]);
+    const PLACE = { project: 'p_abcdefgh23', path: 'docs/logo.png' };
+    const IMAGES = {
+      'docs/logo.png': { bytes: LOGO, place: PLACE },
+      'shot.heic': { bytes: encode('\0\0\0\u0018ftypheic\0\0\0\0mif1heic'), place: null },
+      'docs/logo.svg': { bytes: encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), place: null },
+    };
+
+    it('read_image: an image opened from a path is read again; HEIC refused; an SVG opens as text', async () => {
+      const { harness, backend, session } = await shell({ position: 'allow', images: IMAGES });
+      expect(await backend.resolvePath(session, 'docs/logo.png')).toEqual({
+        found: true,
+        kind: 'file',
+        image: true,
+        line: null,
+        column: null,
+        place: PLACE,
+      });
+      expect(await backend.resolvePath(session, 'docs/logo.svg')).not.toHaveProperty('image');
+      const opened = await backend.openPath(session, 'docs/logo.png', 'editor');
+      expect(opened).toEqual({ opened: 'image', image: expect.stringMatching(/^i_[a-z2-7]{10}$/) });
+      if (opened.opened !== 'image') return;
+      // The same image again (at a line, too): the same id.
+      expect(await backend.openPath(session, 'docs/logo.png:3', 'editor')).toEqual(opened);
+      const read = await backend.readImage(opened.image);
+      expect(read).toMatchObject({ name: 'logo.png', type: 'image/png', size: LOGO.length, place: PLACE });
+      expect(fromBase64(read.data)).toEqual(LOGO);
+      expect(await failure(backend.openPath(session, 'shot.heic', 'editor'))).toEqual({
+        code: 'unsupported-image',
+        data: { format: 'heic' },
+      });
+      expect(await backend.openPath(session, 'docs/logo.svg', 'editor')).toMatchObject({ opened: 'editor' });
+      expect(await failure(backend.readImage('i_aaaaaaaaaa'))).toMatchObject({ code: 'not-found' });
+      expect(await failure(backend.readImage('logo.png'))).toMatchObject({
+        code: 'invalid-params',
+        data: { field: 'image' },
+      });
+      harness.movePosition('watch');
+      expect(await failure(backend.readImage(opened.image))).toMatchObject({
+        code: 'terminal-not-allowed',
+        data: { needs: 'allow' },
+      });
+      harness.dispose();
     });
 
     it('end: the stream ends `ended`; a second end removes the record', async () => {

@@ -97,5 +97,7 @@ export const companionTerminal = (connection: CompanionConnection): TerminalBack
     resolvePath: (session, text) => ask('terminal.resolvePath', { session, text }),
     openPath: (session, text, action) => ask('terminal.openPath', { session, text, action }),
     openAddress: url => ask('terminal.openAddress', { url }),
+    // Step 22: images from a path.
+    readImage: image => ask('terminal.readImage', { image }),
   };
 };

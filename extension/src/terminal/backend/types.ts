@@ -30,6 +30,8 @@ export type TerminalPositionSet = Contract.TerminalPositionSet;
 export type TerminalPathAnswer = Contract.TerminalPathFound | Contract.TerminalPathMissing;
 export type TerminalOpenAction = Contract.TerminalOpenAction;
 export type TerminalPathOpened = Contract.ContractMethods['terminal.openPath']['result'];
+/** Step 22: an image `terminal.openPath` opened (`{opened: 'image', image}`), as `terminal.readImage` reads it. */
+export type TerminalImage = Contract.TerminalImage;
 
 /** What the terminal can do here: no companion; a companion without `terminal.*`; all of it. */
 export type TerminalOffer = 'none' | 'old-companion' | 'full';
@@ -100,4 +102,7 @@ export interface TerminalBackend {
   openPath(session: string, text: string, action: TerminalOpenAction): Promise<TerminalPathOpened>;
   /** Hands an `http` / `https` address to the system's default browser. */
   openAddress(url: string): Promise<{ opened: true }>;
+  // Step 22: images from a path.
+  /** The bytes of an image `openPath` opened (`i_…`), read again from the disk; the viewer reads it over Projects. */
+  readImage(image: string): Promise<TerminalImage>;
 }
