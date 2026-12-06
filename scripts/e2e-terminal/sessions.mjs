@@ -13,8 +13,10 @@
 const STEP_TIMEOUT_MS = 10_000;
 /** How long nothing must happen before a check that something did not (no input, no dialog). */
 const QUIET_MS = 1_000;
-/** The prefix on Windows and Linux (extension/src/terminal/keys/actions.ts). */
+/** The prefix ⌃⇧Space on a Mac, Ctrl+Shift+Space on Windows and Linux (extension/src/terminal/keys/actions.ts). */
 const PREFIX = 'Control+Shift+Space';
+/** What Option+1 … Option+5 make on a Mac's US layout: Chrome's `key` there (with `altKey`, never `AltGraph`). */
+const MAC_OPTION_DIGITS = ['¡', '™', '£', '¢', '∞'];
 /** «Split right»'s direct key: ⌘D on a Mac (the page sees the system's keys), Alt+Shift+= elsewhere. */
 const SPLIT_RIGHT = process.platform !== 'darwin' ? 'Alt+Shift+Equal' : 'Meta+KeyD';
 
@@ -137,6 +139,26 @@ export const runSessionChecks = async ({
     await page.keyboard.press(PREFIX);
     await page.keyboard.press(key);
   };
+  /**
+   * The prefix, then Alt+`digit` as the system's Chrome sends it: on a Mac the character Option makes (`¡` for 1), its
+   * physical key and `altKey` — Playwright's keyboard would send `1` there —, elsewhere the digit with Alt.
+   */
+  const prefixedAlt = async (page, digit) => {
+    await page.keyboard.press(PREFIX);
+    if (process.platform !== 'darwin') {
+      await page.keyboard.press(`Alt+Digit${digit}`);
+      return;
+    }
+    const cdp = await page.context().newCDPSession(page);
+    const key = (type, modifiers, fields) => cdp.send('Input.dispatchKeyEvent', { type, modifiers, ...fields });
+    const alt = { key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18, location: 1 };
+    const option = { key: MAC_OPTION_DIGITS[digit - 1], code: `Digit${digit}`, windowsVirtualKeyCode: 48 + digit };
+    await key('rawKeyDown', 1, alt);
+    await key('rawKeyDown', 1, option);
+    await key('keyUp', 1, option);
+    await key('keyUp', 0, alt);
+    await cdp.detach();
+  };
   const methods = (from, method) =>
     logOf()
       .slice(from)
@@ -217,6 +239,60 @@ export const runSessionChecks = async ({
     `terminal sessions: split right (${SPLIT_RIGHT}) — two sessions, the second \`terminal.open\` like the first`,
     split && methods(mark, 'terminal.open').length === 1,
     `${methods(mark, 'terminal.open').length} terminal.open`,
+  );
+
+  // ---- the ready-made layouts by keys: prefix Alt+2, Alt+1, Space over the two panes -------------------------------
+  // A layout puts the focused pane first (left or top); the panes end as they were, `one` left of `two`.
+  /** The active tab's tree (`layout_dump`) and its panes' grids, once the grids stop changing in a frame. */
+  const layoutNow = async () => {
+    let last = null;
+    for (let turn = 0; turn < 20; turn++) {
+      await frames(page);
+      const dump = JSON.parse(await pageFrame(page).evaluate(() => globalThis.__term.layout_dump()));
+      const root = dump.tabs[dump.activeTab].root;
+      const panes = root.split ? [root.first.pane, root.second.pane] : [root.pane];
+      const grids = await Promise.all(panes.map(pane => gridOf(page, pane)));
+      const seen = { split: root.split, ratio: root.ratio, panes, grids };
+      if (last && JSON.stringify(seen) === JSON.stringify(last)) return seen;
+      last = seen;
+    }
+    return last;
+  };
+  /** Two even panes, `first` then `second`: side by side (`right`) or one above the other (`down`), in the tab. */
+  const even = (seen, split, first, second, full) => {
+    const [a, b] = seen.grids;
+    const across = split === 'right' ? 'columns' : 'lines';
+    const along = split === 'right' ? 'lines' : 'columns';
+    return (
+      seen.split === split &&
+      Math.abs(seen.ratio - 0.5) < 0.01 &&
+      JSON.stringify(seen.panes) === JSON.stringify([first, second]) &&
+      a[along] === full[along] &&
+      b[along] === full[along] &&
+      Math.abs(a[across] - b[across]) <= 1 &&
+      a[across] + b[across] < full[across]
+    );
+  };
+  const full = grid;
+  await prefixedAlt(page, 2);
+  const evenVertical = await layoutNow();
+  await prefixedAlt(page, 1);
+  const evenHorizontal = await layoutNow();
+  // tmux's order: the layout after even-horizontal is even-vertical.
+  await prefixed(page, 'Space');
+  const next = await layoutNow();
+  await clickCanvas(page, 0.5, 0.75);
+  await prefixedAlt(page, 1);
+  const columnsAgain = await layoutNow();
+  result.layoutKeys = { full, evenVertical, evenHorizontal, next, columnsAgain };
+  check(
+    `terminal sessions: two panes, the layouts by keys, the focused pane first — prefix Alt+2: two even rows; prefix Alt+1: two even columns; prefix Space: rows again; the lower pane clicked, prefix Alt+1: it on the left${process.platform === 'darwin' ? ' (Option as on a Mac: `¡`, `™`)' : ''}`,
+    split &&
+      even(evenVertical, 'down', two, one, full) &&
+      even(evenHorizontal, 'right', two, one, full) &&
+      even(next, 'down', two, one, full) &&
+      even(columnsAgain, 'right', one, two, full),
+    JSON.stringify(result.layoutKeys),
   );
 
   // ---- `flood 3000` within a credit of 4 096 bytes ---------------------------------------------------------------------
