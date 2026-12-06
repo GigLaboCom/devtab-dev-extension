@@ -275,6 +275,8 @@ impl Pointer {
                     state.core.clear_history();
                 }
             }
+            // Step 25: the page mutes or unmutes and sends the pane's marks back.
+            MenuAction::Mute | MenuAction::Unmute => self.emit("pane-mute-request", json!({ "pane": pane })),
         }
     }
 
@@ -287,11 +289,16 @@ impl Pointer {
         cell: (i32, u16),
     ) {
         let selection = workspace.pane(pane).is_ok_and(|state| state.core.has_selection());
+        let muted = workspace
+            .pane_ref(pane)
+            .and_then(|state| state.marks.as_ref())
+            .map(|marks| marks.muted);
         let items = menu_items(&MenuContext {
             right_button: options.right_button,
             selection,
             pane,
             cell,
+            muted,
         });
         let labels = items.iter().map(|item| label(options, item.action)).collect();
         self.menu = Some(Menu {
@@ -962,6 +969,45 @@ mod tests {
         stand.down(at(2, 2), Button::Right, NONE, 1);
         stand.act(json!({ "action": "menuClose" }));
         assert!(!stand.pointer.menu_open());
+    }
+
+    #[test]
+    fn the_menu_mutes_when_the_page_offers_it() {
+        let mut stand = stand("menu");
+        stand.down(at(2, 2), Button::Right, NONE, 1);
+        assert_eq!(stand.pointer.menu.clone().unwrap().labels.len(), 4, "no marks: no Mute");
+        stand.act(json!({ "action": "menuClose" }));
+        let marks = |muted: bool| {
+            crate::workspace::attention::PaneMarks::from_json(&json!({
+                "attention": null, "status": null, "progress": null, "line": null, "muted": muted
+            }))
+            .unwrap()
+        };
+        stand.workspace.set_marks(FIRST_PANE, Some(marks(false))).unwrap();
+        stand
+            .options
+            .update(r#"{"texts":{"menuMute":"Stumm","menuUnmute":"Laut"}}"#)
+            .unwrap();
+        stand.down(at(2, 2), Button::Right, NONE, 1);
+        let menu = stand.pointer.menu.clone().unwrap();
+        assert_eq!(
+            menu.labels,
+            ["Copy", "Paste", "Select all", "Clear scrollback", "Stumm"]
+        );
+        stand.events();
+        // From none, up: the last item.
+        stand.act(json!({ "action": "menuMove", "delta": -1 }));
+        stand.act(json!({ "action": "menuChoose" }));
+        assert_eq!(
+            stand.events(),
+            [
+                ("menu", json!({ "open": false })),
+                ("pane-mute-request", json!({ "pane": 1 })),
+            ]
+        );
+        stand.workspace.set_marks(FIRST_PANE, Some(marks(true))).unwrap();
+        stand.down(at(2, 2), Button::Right, NONE, 1);
+        assert_eq!(stand.pointer.menu.clone().unwrap().labels[4], "Laut");
     }
 
     #[test]

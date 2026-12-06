@@ -4,13 +4,19 @@
 //! `TabStrip`, default `OwnStrip`: our own, no gpui-kit). Background tabs are not painted; their cores are fed. An empty
 //! workspace is the background alone. The mouse of the strip and the dividers goes to the workspace (`crate::listen`);
 //! the cursor shows a divider can be moved.
+//!
+//! Step 25: the page's marks (`attention::PaneMarks`) — on a tab, the sign of an unseen event (a dot in a ring,
+//! `accent`; a failure in `ansi[1]`), the program's state, a thin ring of progress around the sign (still: the module
+//! spends no frames on movement) and a crossed bell when muted; on a pane, a 2 px `accent` edge on top while an event
+//! is unseen and the page's line over the grid (in the typing-off line's place). All of it paths and quads, no emoji.
 
 use gpui::{
     App, BorderStyle, Bounds, CursorStyle as Pointer, PathBuilder, Pixels, SharedString, TextAlign, TextRun, Window,
     fill, outline, point, px, size,
 };
-use terminal_core::{Rgb, TerminalCore as _};
+use terminal_core::{ProgressState, Rgb, TerminalCore as _};
 
+use super::attention::{Attention, MarkProgress, MarkStatus};
 use super::strip::{Strip, ellipsize};
 use super::tree::Rect;
 use super::{EndedKind, Origin, TabLook, ended_rect};
@@ -28,6 +34,11 @@ const STRIP_TEXT_PX: f32 = 12.0;
 /// The marks before a tab's title: the dot's diameter and the bell's size, CSS pixels.
 const DOT_PX: f32 = 6.0;
 const BELL_PX: f32 = 10.0;
+/// Step 25: the ring of progress around a tab's sign, its diameter; the pane's edge while an event is unseen.
+const PROGRESS_PX: f32 = 15.0;
+const EDGE_PX: f32 = 2.0;
+/// The still arc that says progress of no known size: a quarter of the ring.
+const INDETERMINATE_SWEEP: f32 = 0.25;
 
 fn bounds(rect: Rect) -> Bounds<Pixels> {
     Bounds::new(
@@ -139,8 +150,26 @@ impl TabStrip for OwnStrip {
             ));
             let mut x = rect.x + 10.0;
             let middle = rect.y + rect.h / 2.0;
-            if look.bell {
+            // Step 25: the page's marks take the sign's place first; progress rings whatever sign is there.
+            let marks = look.marks;
+            let centre = (x + BELL_PX / 2.0, middle);
+            if let Some(progress) = marks.progress {
+                paint_progress(centre, progress, palette, metrics, window);
+            }
+            if let Some(attention) = marks.attention {
+                let colour = match attention {
+                    Attention::Failed => palette.ansi[1].0,
+                    _ => palette.accent.0,
+                };
+                paint_ring_dot(centre, colour, metrics, window);
+                x += BELL_PX + 6.0;
+            } else if look.bell {
                 paint_bell(x, middle - BELL_PX / 2.0, BELL_PX, palette.accent.0, window);
+                x += BELL_PX + 6.0;
+            } else if let Some(status) = marks.status {
+                paint_status(centre, status, foreground, palette.accent.0, window);
+                x += BELL_PX + 6.0;
+            } else if marks.progress.is_some() {
                 x += BELL_PX + 6.0;
             } else if look.activity {
                 let mut dot = fill(
@@ -155,6 +184,15 @@ impl TabStrip for OwnStrip {
                 dot.corner_radii = px(DOT_PX / 2.0).into();
                 window.paint_quad(dot);
                 x += DOT_PX + 6.0;
+            }
+            if marks.muted {
+                let behind = if look.active {
+                    palette.tab_active.0
+                } else {
+                    palette.tab_bar.0
+                };
+                paint_crossed_bell(x, middle - BELL_PX / 2.0, foreground, behind, metrics, window);
+                x += BELL_PX + 6.0;
             }
             let room = slot.close.x - x - 2.0;
             let title = ellipsize(&look.title, columns_in(room, STRIP_TEXT_PX, metrics));
@@ -241,6 +279,141 @@ fn paint_bell(x: f32, y: f32, side: f32, colour: Rgb, window: &mut Window) {
     window.paint_quad(dot);
 }
 
+// ---- step 25: the marks of a program that wants the person ------------------------------------------------------------
+
+/// A stroke `device` device pixels wide, in CSS pixels.
+fn stroke_px(device: f32, metrics: &Metrics) -> f32 {
+    (device * metrics.scale).round().max(1.0) / metrics.scale
+}
+
+/// The point at `turn` (0 — the top, clockwise; 1 — the top again) of a circle.
+fn on_circle((x, y): (f32, f32), radius: f32, turn: f32) -> gpui::Point<Pixels> {
+    let angle = std::f32::consts::TAU * turn - std::f32::consts::FRAC_PI_2;
+    point(px(x + radius * angle.cos()), px(y + radius * angle.sin()))
+}
+
+/// An arc of a circle from the top, clockwise, `sweep` of the whole (1: the whole ring), stroked.
+fn paint_arc(centre: (f32, f32), radius: f32, sweep: f32, width: f32, colour: Rgb, window: &mut Window) {
+    let sweep = sweep.clamp(0.0, 1.0);
+    if sweep <= 0.0 {
+        return;
+    }
+    let radii = point(px(radius), px(radius));
+    let mut path = PathBuilder::stroke(px(width));
+    path.move_to(on_circle(centre, radius, 0.0));
+    if sweep >= 0.999 {
+        // A whole ring is two halves: one arc cannot end where it starts.
+        path.arc_to(radii, px(0.0), false, true, on_circle(centre, radius, 0.5));
+        path.arc_to(radii, px(0.0), false, true, on_circle(centre, radius, 1.0));
+    } else {
+        path.arc_to(radii, px(0.0), sweep > 0.5, true, on_circle(centre, radius, sweep));
+    }
+    if let Ok(path) = path.build() {
+        window.paint_path(path, hsla(colour));
+    }
+}
+
+/// A filled round dot.
+fn paint_dot((x, y): (f32, f32), diameter: f32, colour: Rgb, window: &mut Window) {
+    let mut dot = fill(
+        bounds(Rect {
+            x: x - diameter / 2.0,
+            y: y - diameter / 2.0,
+            w: diameter,
+            h: diameter,
+        }),
+        hsla(colour),
+    );
+    dot.corner_radii = px(diameter / 2.0).into();
+    window.paint_quad(dot);
+}
+
+/// The sign of an event the person has not seen: a dot in a ring (the activity dot alone has no ring).
+fn paint_ring_dot(centre: (f32, f32), colour: Rgb, metrics: &Metrics, window: &mut Window) {
+    paint_arc(
+        centre,
+        BELL_PX / 2.0 - 0.75,
+        1.0,
+        stroke_px(1.5, metrics),
+        colour,
+        window,
+    );
+    paint_dot(centre, DOT_PX - 1.0, colour, window);
+}
+
+/// The program's state now: three dots while it works, an hourglass in `accent` while it waits.
+fn paint_status(centre: (f32, f32), status: MarkStatus, foreground: Rgb, accent: Rgb, window: &mut Window) {
+    let (x, y) = centre;
+    match status {
+        MarkStatus::Working => {
+            for offset in [-3.5, 0.0, 3.5] {
+                paint_dot((x + offset, y), 2.5, foreground, window);
+            }
+        }
+        MarkStatus::Waiting => {
+            let half = BELL_PX / 2.0;
+            let mut path = PathBuilder::fill();
+            path.add_polygon(
+                &[
+                    point(px(x - half * 0.8), px(y - half)),
+                    point(px(x + half * 0.8), px(y - half)),
+                    point(px(x), px(y)),
+                ],
+                true,
+            );
+            path.add_polygon(
+                &[
+                    point(px(x), px(y)),
+                    point(px(x + half * 0.8), px(y + half)),
+                    point(px(x - half * 0.8), px(y + half)),
+                ],
+                true,
+            );
+            if let Ok(path) = path.build() {
+                window.paint_path(path, hsla(accent));
+            }
+        }
+    }
+}
+
+/// A thin ring around the tab's sign: the track in `border`, the part done in `accent` (an error in `ansi[1]`, a
+/// pause in `muted`); progress of no known size is a still quarter.
+fn paint_progress(
+    centre: (f32, f32),
+    progress: MarkProgress,
+    palette: &TerminalPalette,
+    metrics: &Metrics,
+    window: &mut Window,
+) {
+    let radius = PROGRESS_PX / 2.0;
+    let width = stroke_px(1.5, metrics);
+    let part = |percent: Option<u8>| f32::from(percent.unwrap_or(100)) / 100.0;
+    let (sweep, colour) = match progress.state {
+        ProgressState::Indeterminate => (INDETERMINATE_SWEEP, palette.accent.0),
+        ProgressState::Error => (part(progress.percent), palette.ansi[1].0),
+        ProgressState::Paused => (part(progress.percent), palette.muted.0),
+        ProgressState::Set | ProgressState::Remove => (part(progress.percent.or(Some(0))), palette.accent.0),
+    };
+    paint_arc(centre, radius, 1.0, width, palette.border.0, window);
+    paint_arc(centre, radius, sweep, width, colour, window);
+}
+
+/// The bell crossed out: notifications of the session are off.
+fn paint_crossed_bell(x: f32, y: f32, colour: Rgb, behind: Rgb, metrics: &Metrics, window: &mut Window) {
+    paint_bell(x, y, BELL_PX, colour, window);
+    let slash = |width: f32, colour: Rgb, window: &mut Window| {
+        let mut path = PathBuilder::stroke(px(width));
+        path.move_to(point(px(x), px(y)));
+        path.line_to(point(px(x + BELL_PX), px(y + BELL_PX)));
+        if let Ok(path) = path.build() {
+            window.paint_path(path, hsla(colour));
+        }
+    };
+    // A gap in the tab's colour, then the stroke.
+    slash(stroke_px(3.5, metrics), behind, window);
+    slash(stroke_px(1.5, metrics), colour, window);
+}
+
 /// Lays the workspace out on `canvas` and paints it; the frame's work, counted.
 pub fn paint_workspace(
     shared: &mut Shared,
@@ -293,20 +466,39 @@ pub fn paint_workspace(
             .filter(|binding| !binding.input)
             .map(|binding| binding.origin);
         let ended = pane.ended;
+        // Step 25: the page's line takes the typing-off line's place; an unseen event edges the pane.
+        let mark_line = pane.mark_line().map(str::to_owned);
+        let edged = pane.marks.as_ref().is_some_and(|marks| marks.attention.is_some());
         let texts = &shared.options.texts;
-        if let Some(origin) = watching {
-            let words = text(
-                texts,
-                match origin {
-                    Origin::Person => "watchPerson",
-                    Origin::Page => "typingOff",
-                },
-            );
+        if edged {
+            window.paint_quad(fill(
+                bounds(Rect {
+                    h: EDGE_PX.min(rect.h),
+                    ..rect
+                }),
+                hsla(palette.accent.0),
+            ));
+        }
+        let over_grid = match (&mark_line, watching) {
+            (Some(line), _) => Some((line.as_str(), palette.foreground.0)),
+            (None, Some(origin)) => Some((
+                text(
+                    texts,
+                    match origin {
+                        Origin::Person => "watchPerson",
+                        Origin::Page => "typingOff",
+                    },
+                ),
+                palette.muted.0,
+            )),
+            (None, None) => None,
+        };
+        if let Some((words, colour)) = over_grid {
             let room = rect.w - 2.0 * PANE_PADDING_PX;
             let line = ellipsize(words, columns_in(room, metrics.font_size, metrics));
             paint_text(
                 &line,
-                palette.muted.0,
+                colour,
                 metrics.font_size,
                 (rect.x + PANE_PADDING_PX, rect.y + PANE_PADDING_PX),
                 metrics.line,
