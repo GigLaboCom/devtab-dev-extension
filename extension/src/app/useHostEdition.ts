@@ -4,7 +4,7 @@
  * profiles and a project's editor settings, and what the section does with a file opened from the system (HistoryHost
  * `included`, `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`, `openFiles`,
  * `terminalLayoutPresets`; Settings → Terminal's `terminalSwitchInPage`, `terminalKeepOnClose`,
- * `terminalRestoreAfterClose`), and — where
+ * `terminalRestoreAfterClose`, `terminalAttention`), and — where
  * the build follows a licence — the licence's state. A page reads them here, never once at mount: when the edition or the licence state
  * changes (`onEdition`), every place re-renders with the new values.
  */
@@ -29,6 +29,7 @@ export const useHostEdition = (
   readonly terminalSwitchInPage: boolean;
   readonly terminalKeepOnClose: boolean;
   readonly terminalRestoreAfterClose: boolean;
+  readonly terminalAttention: boolean;
 } => {
   const subscribe = useCallback((listener: () => void) => host.onEdition(listener), [host]);
   const included = useSyncExternalStore(
@@ -71,6 +72,10 @@ export const useHostEdition = (
     subscribe,
     useCallback(() => host.terminalRestoreAfterClose, [host]),
   );
+  const terminalAttention = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.terminalAttention, [host]),
+  );
   return {
     included,
     automaticCopying,
@@ -82,6 +87,7 @@ export const useHostEdition = (
     terminalSwitchInPage,
     terminalKeepOnClose,
     terminalRestoreAfterClose,
+    terminalAttention,
   };
 };
 

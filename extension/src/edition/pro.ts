@@ -38,4 +38,6 @@ export const pro: Edition = {
   terminalKeepOnClose: true,
   // D81 (owner's decision): bringing back what a closed tab left is Pro.
   terminalRestoreAfterClose: true,
+  // Owner's decision (step 25): every notification about terminals is Pro.
+  terminalAttention: true,
 };
