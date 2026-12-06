@@ -8,11 +8,11 @@
   "openFiles": "La modification des fichiers ouverts depuis votre ordinateur fait partie de Pro.",
   "search": "{title} fait partie de Pro.",
   "mark": "Fait partie de Pro",
-  "terminalLayouts": "Ready-made terminal layouts are part of Pro.",
-  "terminalSwitch": "Allowing the terminal from here is part of Pro.",
-  "terminalKeep": "Keeping sessions after closing is part of Pro.",
-  "terminalRestore": "Bringing terminals back after closing the tab is part of Pro.",
-  "terminalSwitchSettings": "Changing terminal permissions from here is part of Pro.",
-  "terminalAttention": "Notifications about terminals are part of Pro.",
-  "terminalHelp": "Ready-made layouts, keeping sessions after closing, bringing back a closed tab’s sessions and notifications are part of Pro."
+  "terminalLayouts": "Les dispositions prêtes à l’emploi du terminal font partie de Pro.",
+  "terminalSwitch": "Autoriser le terminal depuis ici fait partie de Pro.",
+  "terminalKeep": "Conserver les sessions après la fermeture fait partie de Pro.",
+  "terminalRestore": "Retrouver les terminaux après la fermeture de l’onglet fait partie de Pro.",
+  "terminalSwitchSettings": "Modifier les autorisations du terminal depuis ici fait partie de Pro.",
+  "terminalAttention": "Les notifications des terminaux font partie de Pro.",
+  "terminalHelp": "Les dispositions prêtes à l’emploi, la conservation des sessions après la fermeture, la récupération des sessions d’un onglet fermé et les notifications font partie de Pro."
 }
