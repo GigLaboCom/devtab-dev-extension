@@ -387,6 +387,8 @@ export const createCompanion = ({
   terminalShell = 'echo',
   // The sessions a scripted companion before this one left (its terminal's `keep()`).
   terminalKept = null,
+  // Sessions without a view (step 23): the time limit at the start (`{ afterMs }`, null: never; 24 hours by default).
+  terminalLost = null,
   note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -2024,12 +2026,13 @@ export const createCompanion = ({
   // The terminal (./terminalMethods.mjs): answered only where `terminal` names its position. `terminal.changed` goes
   // to every connection that was welcomed — never the same state twice in a row to one of them.
   const welcomed = new Map();
-  const terminalChanged = () => {
+  // `again`: a session's views went to none or from none, or the time limit changed — told even with the same state.
+  const terminalChanged = again => {
     if (!terminal) return;
     const data = terminalModel.told();
     const said = JSON.stringify(data);
     for (const [send, last] of welcomed) {
-      if (last === said) continue;
+      if (last === said && again !== true) continue;
       welcomed.set(send, said);
       out(send, { type: 'event', name: 'terminal.changed', project: null, data });
     }
@@ -2047,6 +2050,7 @@ export const createCompanion = ({
     changed: terminalChanged,
     note,
     kept: terminalKept,
+    ...(terminalLost && 'afterMs' in terminalLost && { lostAfterMs: terminalLost.afterMs }),
   });
   Object.assign(methods, terminalModel.methods);
 
@@ -2139,6 +2143,8 @@ export const createCompanion = ({
           ).catch(() => undefined);
         return new Promise(() => undefined);
       }
+      // An answer scripted for this method, as it is (`answerNext`).
+      if (scripted && 'result' in scripted) return out(send, { type: 'result', id, result: copy(scripted.result) });
       if (scripted)
         return out(send, {
           type: 'error',
@@ -2166,6 +2172,8 @@ export const createCompanion = ({
           cancelled: () => stop,
           onCancel: run => cancels.push(run),
           after: run => afters.push(run),
+          // The connection the call came on: one `send` per connection (`terminal.lease` names its attachments).
+          conn: send,
         });
         out(send, { type: 'result', id, result: asSent(method, result) });
         for (const run of afters) run();
@@ -2222,6 +2230,10 @@ export const createCompanion = ({
     /** The next call of `method` fails with `code` and `data`, after the streamed parts `stream` (texts). */
     failNext(method, code, data, options = {}) {
       failures.push({ method, code, data, ...options });
+    },
+    /** The next call of `method` is answered with `result` as it is, whatever the companion would do. */
+    answerNext(method, result) {
+      failures.push({ method, result });
     },
     /** What the companion's window answers from now on. */
     setConfirm(answer) {
@@ -2306,6 +2318,10 @@ export const createCompanion = ({
     terminalOutput: (session, text) => terminalModel.output(session, text),
     /** A session's program exits with this code. */
     terminalExit: (session, code) => terminalModel.exit(session, code),
+    /** The terminal's clock moves on by `ms` (`terminalClock`): the companion looks at its sessions without a view. */
+    terminalClock: ms => terminalModel.advance(ms),
+    /** The person sets the time limit of sessions without a view (`devtab terminal lost-after <word>`). */
+    terminalLostAfter: word => terminalModel.setLostAfter(word),
     terminal: terminalModel,
   };
 };
