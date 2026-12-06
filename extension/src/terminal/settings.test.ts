@@ -37,6 +37,16 @@ const memoryArea = (initial: Record<string, unknown> = {}) => {
 };
 
 describe('the terminal settings', () => {
+  it('show_toolbar: shown by default; `false` is kept, anything else is the default', async () => {
+    expect(terminalSettingsOf({ showToolbar: false }).showToolbar).toBe(false);
+    expect(terminalSettingsOf({ showToolbar: 'no' }).showToolbar).toBe(true);
+    const { area, data } = memoryArea();
+    await saveTerminalSettings(area, { showToolbar: false });
+    expect(data[TERMINAL_SETTINGS_KEY]).toEqual({ version: 1, showToolbar: false });
+    await saveTerminalSettings(area, { showToolbar: true });
+    expect(data[TERMINAL_SETTINGS_KEY]).toEqual({ version: 1 });
+  });
+
   it('settings_defaults: no record — the defaults; `fontSize: 99` — 13 (out of bounds), the other fields as stored', () => {
     expect(terminalSettingsOf(undefined)).toEqual(DEFAULT_TERMINAL_SETTINGS);
     expect(DEFAULT_TERMINAL_SETTINGS).toEqual({
@@ -52,6 +62,7 @@ describe('the terminal settings', () => {
       pathClick: 'editor',
       linksInText: true,
       afterCopy: 'clear',
+      showToolbar: true,
     });
     expect(terminalSettingsOf({ version: 1, fontSize: 99, confirmClose: false })).toEqual({
       ...DEFAULT_TERMINAL_SETTINGS,

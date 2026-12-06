@@ -17,8 +17,8 @@
  *             gesture does with a file's path (the editor, the system's file manager by its name, the default app),
  *             whether links are found in the text; the gestures said as this system's keys
  *   Keys      on a Mac, which Option key is Meta; where the terminal's shortcuts are, and its prefix now
- *   Display   the font size (8 to 32; anything else is not taken), the minimum contrast, bold in bright colours; the
- *             colours follow the theme
+ *   Display   the font size (8 to 32; anything else is not taken), the minimum contrast, bold in bright colours, the
+ *             terminal's toolbar (its help and actions buttons, shown by default); the colours follow the theme
  *   Tabs      what closing a terminal does to its sessions — «Keep» is the edition's (`terminalKeepOnClose`): without
  *             it «End» holds and «Keep» is inactive with its quiet line —, what closing the Chrome tab does in this
  *             edition, the companion's time limit for sessions without a view (step 23: changed here with
@@ -727,6 +727,26 @@ const DisplayBlock = ({ settings, save, mac }: BlockProps): ReactElement => (
           checked={settings?.boldIsBright ?? DEFAULT_TERMINAL_SETTINGS.boldIsBright}
           disabled={!settings}
           onCheckedChange={on => save({ boldIsBright: on })}
+        />
+      </div>
+    </div>
+    {/* The terminal's help: its toolbar at the right of the tab strip (shown by default). */}
+    <div className="kit-settings-row" data-setting="terminal-toolbar">
+      <div className="kit-settings-text">
+        <Label htmlFor="settings-terminal-toolbar" className="kit-settings-label">
+          {T.display.showToolbar}
+        </Label>
+        <span id="settings-terminal-toolbar-hint" className="kit-settings-hint">
+          {T.display.toolbarHint}
+        </span>
+      </div>
+      <div className="kit-settings-controls">
+        <Switch
+          id="settings-terminal-toolbar"
+          aria-describedby="settings-terminal-toolbar-hint"
+          checked={settings?.showToolbar ?? DEFAULT_TERMINAL_SETTINGS.showToolbar}
+          disabled={!settings}
+          onCheckedChange={on => save({ showToolbar: on })}
         />
       </div>
     </div>

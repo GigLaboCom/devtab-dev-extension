@@ -41,6 +41,9 @@ export interface TerminalSettings {
   linksInText: boolean;
   /** What a copy does to the selection (step 15). */
   afterCopy: 'clear' | 'keep';
+  // The terminal's help (its toolbar).
+  /** The help and actions buttons at the right of the tab strip (the owner's word: shown by default). */
+  showToolbar: boolean;
 }
 
 type Field = Exclude<keyof TerminalSettings, 'version'>;
@@ -62,6 +65,7 @@ export const DEFAULT_TERMINAL_SETTINGS: Readonly<TerminalSettings> = {
   pathClick: 'editor',
   linksInText: true,
   afterCopy: 'clear',
+  showToolbar: true,
 };
 
 const oneOf =
@@ -83,6 +87,7 @@ const VALID: Readonly<Record<Field, (value: unknown) => boolean>> = {
   pathClick: oneOf(['editor', 'reveal', 'system']),
   linksInText: isBoolean,
   afterCopy: oneOf(['clear', 'keep']),
+  showToolbar: isBoolean,
 };
 
 const FIELDS = Object.keys(VALID) as Field[];
