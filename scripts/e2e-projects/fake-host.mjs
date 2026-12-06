@@ -176,6 +176,7 @@ process.stdin.on('data', data => {
       'git.renameBranch',
       'git.deleteBranch',
       'terminal.attach',
+      'terminal.resize',
       'terminal.end',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }

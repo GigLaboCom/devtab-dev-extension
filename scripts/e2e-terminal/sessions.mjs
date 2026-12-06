@@ -233,10 +233,19 @@ export const runSessionChecks = async ({
   // sidebar» has it elsewhere on Windows and Linux; on a Mac ⌘\ is «Toggle sidebar» and goes up from the terminal.
   const sidebarState = () =>
     page.evaluate(() => document.querySelector('.kit-shell')?.getAttribute('data-sidebar') ?? 'expanded');
+  mark = logOf().length;
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   const collapsed = await until(async () => (await sidebarState()) === 'collapsed');
   const wider = await until(async () => (await gridOf(page, one)).columns > grid.columns);
-  const collapsedGrid = await gridOf(page, one);
+  // The page sends the new size `RESIZE_SETTLE_MS` after the grid's last change (extension/src/terminal/resize.ts): a
+  // `size` typed before it reaches the companion is answered with the old one. So `size` goes once the companion has
+  // the grid the pane has now (log.jsonl: the last `terminal.resize`'s columns and rows).
+  let collapsedGrid = await gridOf(page, one);
+  const resized = await until(async () => {
+    collapsedGrid = await gridOf(page, one);
+    const last = methods(mark, 'terminal.resize').at(-1)?.params;
+    return last?.columns === collapsedGrid.columns && last?.rows === collapsedGrid.lines;
+  });
   await clickCanvas(page);
   await typeLine(page, 'size');
   const ptyWider = await until(async () =>
@@ -253,14 +262,14 @@ export const runSessionChecks = async ({
   const narrowedBack = await until(async () => (await gridOf(page, one)).columns === grid.columns);
   // The keys back to the first pane (the button took them on Windows and Linux).
   await clickCanvas(page);
-  result.sidebar = { grid, collapsedGrid, collapsed, wider, ptyWider, keyed, narrowedBack };
+  result.sidebar = { grid, collapsedGrid, collapsed, wider, resized, ptyWider, keyed, narrowedBack };
   check(
     'terminal sessions: the sidebar collapsed by its button — the pane’s grid gets wider and `size` says so; ' +
       (process.platform === 'darwin'
         ? '⌘\\ in the terminal expands it'
         : 'Ctrl+\\ in the terminal goes to the program, the sidebar stays') +
       '; expanded — the grid as it was',
-    collapsed && wider && ptyWider && keyed && narrowedBack,
+    collapsed && wider && resized && ptyWider && keyed && narrowedBack,
     JSON.stringify(result.sidebar),
   );
   mark = logOf().length;
