@@ -29,8 +29,18 @@ import type { TerminalLayout } from './store';
 
 const READY: ConnectionStatus = { state: 'ready', connecting: false, companion: '0.9.0' };
 const EDITIONS: Record<'pro' | 'free', TerminalEdition> = {
-  pro: { terminalLayoutPresets: true, terminalKeepOnClose: true, terminalRestoreAfterClose: true },
-  free: { terminalLayoutPresets: false, terminalKeepOnClose: false, terminalRestoreAfterClose: false },
+  pro: {
+    terminalLayoutPresets: true,
+    terminalKeepOnClose: true,
+    terminalRestoreAfterClose: true,
+    terminalAttention: true,
+  },
+  free: {
+    terminalLayoutPresets: false,
+    terminalKeepOnClose: false,
+    terminalRestoreAfterClose: false,
+    terminalAttention: false,
+  },
 };
 const KEYS = { direct: new Map(), after: new Map() };
 

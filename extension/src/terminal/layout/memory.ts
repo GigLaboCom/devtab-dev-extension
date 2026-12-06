@@ -12,7 +12,7 @@
  *
  * Keeping: a change of the layout (`layout-changed`), of a pane's title (`pane-title`), of a pane's session or its end
  * is written LAYOUT_SAVE_DELAY_MS after the last one — the module's `layout_dump()` with each pane's session and title;
- * the same layout again is not written, an empty workspace removes the record. When the page goes (`pagehide`) what
+ * the same layout again is not written, an empty workspace removes the record. A pane muted (step 25) is kept muted. When the page goes (`pagehide`) what
  * waits is written at once.
  */
 import { panesOf, worthBack } from './restore';
@@ -51,6 +51,8 @@ export interface LayoutMemoryDeps {
   clock(): number;
   timers: Timers;
   warn?: (what: string, error: unknown) => void;
+  /** Step 25: which panes are muted (kept as `LayoutNode.muted`), and the muted panes of a layout brought back. */
+  muted?: { of(pane: number): boolean; restore(panes: readonly number[]): void };
 }
 
 /** What the opening brought. */
@@ -88,7 +90,13 @@ export const startLayoutMemory = (deps: LayoutMemoryDeps): LayoutMemory => {
 
   const paneNode = (pane: number): LayoutNode => {
     const binding = sessions.binding(pane);
-    return { pane, session: binding?.session ?? null, title: titles.get(pane) ?? binding?.title ?? null };
+    return {
+      pane,
+      session: binding?.session ?? null,
+      title: titles.get(pane) ?? binding?.title ?? null,
+      // Step 25: an optional field, the layout's version stays.
+      ...(deps.muted?.of(pane) && { muted: true }),
+    };
   };
   const node = (from: ModuleNode): LayoutNode =>
     'pane' in from
@@ -208,6 +216,8 @@ export const startLayoutMemory = (deps: LayoutMemoryDeps): LayoutMemory => {
       const loaded = new Set(panes);
       for (const pane of plan.panes) if (pane.title) titles.set(pane.pane, pane.title);
       sessions.restore(plan.panes.filter(pane => loaded.has(pane.pane)));
+      // Step 25: the panes that were muted stay muted.
+      deps.muted?.restore(panesOf(layout).flatMap(node => (node.muted && loaded.has(node.pane) ? [node.pane] : [])));
       lastKey = JSON.stringify({ ...layout, savedMs: undefined });
       return { from, closedTab, panes };
     } catch (error) {

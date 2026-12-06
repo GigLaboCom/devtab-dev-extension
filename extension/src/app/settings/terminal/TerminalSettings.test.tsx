@@ -505,7 +505,12 @@ describe('a terminal page open on the same storage', () => {
       start: () => Promise.resolve(READY),
       switchInPage: { current: () => true, subscribe: () => () => undefined },
       edition: {
-        current: () => ({ terminalLayoutPresets: true, terminalKeepOnClose: true, terminalRestoreAfterClose: true }),
+        current: () => ({
+          terminalLayoutPresets: true,
+          terminalKeepOnClose: true,
+          terminalRestoreAfterClose: true,
+          terminalAttention: true,
+        }),
       },
       startModule: () => Promise.resolve(module),
       post: () => undefined,
