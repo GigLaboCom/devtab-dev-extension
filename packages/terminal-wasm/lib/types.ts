@@ -63,6 +63,24 @@ export interface ModuleOptions {
   /** Bold 0–7 drawn as the bright 8–15. */
   boldIsBright: boolean;
   backend?: 'auto' | 'webgpu' | 'webgl';
+  /** The page's items of a pane's menu, after the module's own (choosing one is `menu-command`). */
+  menu?: PageMenuItem[];
+  /** The strip's right end the page keeps for its toolbar, CSS pixels: no tab and no `+` there. */
+  stripEnd?: number;
+}
+
+/**
+ * An item the page adds to a pane's menu: its words, the key drawn at its right, a mark before the key (`Pro`), drawn
+ * muted, a line above it, `▸` for one that opens more. The module does not know what it does.
+ */
+export interface PageMenuItem {
+  id: string;
+  label: string;
+  key?: string;
+  mark?: string;
+  muted?: boolean;
+  line?: boolean;
+  more?: boolean;
 }
 
 /** What `set_options` takes: a part of the options (the graphics stay as the window started). */
@@ -181,6 +199,8 @@ export type ModuleEvent =
   | { name: 'focus-changed'; detail: { pane: number } }
   | { name: 'bell'; detail: { pane: number; tab: number } }
   | { name: 'menu'; detail: { open: boolean } }
+  /** The page's item of a pane's menu chosen: its id, and its right edge and top on the canvas (CSS pixels). */
+  | { name: 'menu-command'; detail: { pane: number; id: string; x: number; y: number } }
   // Step 21: a path under the pointer to ask the companion about; a link opened by the gesture or the menu.
   | { name: 'link-probe'; detail: { pane: number; request: number; text: string } }
   | {
