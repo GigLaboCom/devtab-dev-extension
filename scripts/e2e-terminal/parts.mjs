@@ -24,6 +24,7 @@ const ALONE = {
     'terminal sessions: `size` — the pseudo-terminal’s `<rows> <columns>` is the pane’s grid',
     'terminal sessions: `terminalRestart` — the page attaches again and hears `session-gone`; Enter — a new shell (`terminal.open`), `$ `',
   ],
+  'program keys': ['terminal keys: XTGETTCAP `TN` (`DCS + q 544e ST`) — `xterm-256color`'],
   links: [
     'terminal links: «Clicking a file path» = the default app — the click on docs/report.pdf asks openPath system, the second gesture reveal; no new tab, no text in the log',
     'terminal links (watch): the gesture over the path asks nothing and the click opens nothing — the line (watchPaths)',
