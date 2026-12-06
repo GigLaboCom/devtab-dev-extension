@@ -15,6 +15,8 @@ const STEP_TIMEOUT_MS = 10_000;
 const QUIET_MS = 1_000;
 /** The prefix on Windows and Linux (extension/src/terminal/keys/actions.ts). */
 const PREFIX = 'Control+Shift+Space';
+/** «Split right»'s direct key: ⌘D on a Mac (the page sees the system's keys), Alt+Shift+= elsewhere. */
+const SPLIT_RIGHT = process.platform !== 'darwin' ? 'Alt+Shift+Equal' : 'Meta+KeyD';
 
 /** The bytes `flood N` writes after Enter (terminalMethods.mjs): `\r\n`, N lines `line <i>\r\n`, then `$ `. */
 const floodBytes = lines => {
@@ -204,7 +206,7 @@ export const runSessionChecks = async ({
     `${grid.lines} ${grid.columns}`,
   );
   mark = logOf().length;
-  await page.keyboard.press('Alt+Shift+Equal');
+  await page.keyboard.press(SPLIT_RIGHT);
   let two = null;
   const split = await until(async () => {
     const now = await stateOf(page);
@@ -212,7 +214,7 @@ export const runSessionChecks = async ({
     return now.tabs[now.activeTab].panes.length === 2 && two !== one && (await lastLine(page, two)) === '$';
   });
   check(
-    'terminal sessions: split right (Alt+Shift+=) — two sessions, the second `terminal.open` like the first',
+    `terminal sessions: split right (${SPLIT_RIGHT}) — two sessions, the second \`terminal.open\` like the first`,
     split && methods(mark, 'terminal.open').length === 1,
     `${methods(mark, 'terminal.open').length} terminal.open`,
   );

@@ -109,10 +109,12 @@ export const runSettingsChecks = async ({
     `${tab}; ${JSON.stringify(groups)}; ${said}`,
   );
   const prefix = await textOf(settings.locator('[data-setting="terminal-shortcuts"]'));
+  // The page shows the system's keys: «Option key» and ⌃⇧Space on a Mac, neither on Linux.
+  const mac = process.platform === 'darwin';
   check(
-    'terminal settings: Keys — no «Option key» on Linux; the shortcuts’ link and the prefix now',
-    (await settings.locator('[data-setting="terminal-option-meta"]').count()) === 0 &&
-      prefix.includes('The prefix is Ctrl+Shift+Space: press it, then one key.') &&
+    `terminal settings: Keys — ${mac ? '«Option key» on a Mac' : 'no «Option key» on Linux'}; the shortcuts’ link and the prefix now`,
+    (await settings.locator('[data-setting="terminal-option-meta"]').count()) === (mac ? 1 : 0) &&
+      prefix.includes(`The prefix is ${mac ? '⌃⇧Space' : 'Ctrl+Shift+Space'}: press it, then one key.`) &&
       (await settings.getByRole('link', { name: 'Terminal shortcuts' }).getAttribute('href')) ===
         '#/settings/shortcuts',
     prefix,
