@@ -61,7 +61,7 @@
     "terminalLayoutMainVertical": "Terminal layout: main pane on the left",
     "terminalLayoutTiled": "Terminal layout: grid",
     "terminalRenameTab": "Rename terminal tab",
-    "terminalMute": "Mute pane notifications",
+    "terminalMute": "Mute or unmute notifications for this terminal",
     "terminalDetachPane": "Detach pane",
     "terminalClear": "Clear terminal",
     "terminalCopy": "Copy from terminal",

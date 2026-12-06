@@ -1,4 +1,35 @@
 {
+  "attention": {
+    "waiting": "{program} is waiting for you",
+    "waitingPermission": "{program} is waiting for a permission",
+    "waitingQuestion": "{program} is waiting for an answer",
+    "waitingAuth": "{program} is waiting for you to sign in",
+    "finished": "Command finished after {seconds} s",
+    "finishedUnknown": "Command finished",
+    "failed": "Command failed with exit code {code} after {seconds} s",
+    "failedUnknown": "Command failed with exit code {code}",
+    "message": "Message from {program}",
+    "systemTitle": "Terminal",
+    "systemWaiting": "A program in {tab} is waiting for you.",
+    "systemWaitingPermission": "A program in {tab} is waiting for a permission.",
+    "systemWaitingQuestion": "A program in {tab} is waiting for an answer.",
+    "systemWaitingAuth": "A program in {tab} is waiting for you to sign in.",
+    "systemFinished": "A command finished in {tab} after {seconds} s.",
+    "systemFinishedUnknown": "A command finished in {tab}.",
+    "systemFailed": "A command failed in {tab} with exit code {code}.",
+    "systemMessage": "A program in {tab} sent a message.",
+    "go": "Go to terminal",
+    "close": "Close notification",
+    "more": "+{n} more",
+    "muted": "Notifications for this terminal are muted.",
+    "unmuted": "Notifications for this terminal are on again.",
+    "buttonTitle": {
+      "few": "DevTab.Dev — {count} terminals need attention",
+      "many": "DevTab.Dev — {count} terminals need attention",
+      "one": "DevTab.Dev — {count} terminal needs attention",
+      "other": "DevTab.Dev — {count} terminals need attention"
+    }
+  },
   "clipboard": {
     "pasteBlocked": "Paste from the menu needs permission to read the clipboard, and Chrome blocks it for DevTab.Dev. To allow it: Chrome’s settings for this extension → Clipboard → Allow (no reload needed). {keys} pastes without any permission.",
     "copyFailed": "Couldn’t copy to the clipboard.",
@@ -30,8 +61,10 @@
     "endedRestart": "This session is no longer running: the companion restarted or it ended while the page was closed. Press Enter to start a new shell here.",
     "menuClearScrollback": "Clear scrollback",
     "menuCopy": "Copy",
+    "menuMute": "Mute notifications",
     "menuPaste": "Paste",
     "menuSelectAll": "Select all",
+    "menuUnmute": "Unmute notifications",
     "newTab": "New tab",
     "typingOff": "Typing is off: the terminal is set to watch only.",
     "watchPerson": "Watching a session started in a terminal. Type there."
