@@ -9,7 +9,8 @@
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
 //                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches", "completions",
 //                  "symbols", "symbolIndex", "indexing", "terminal": "off" | "watch" | "allow" | false,
-//                  "terminalLimits", "terminalPeerKnown", "terminalShell": "echo" | "quiet" }
+//                  "terminalLimits", "terminalPeerKnown", "terminalShell": "echo" | "quiet", "terminalPaths",
+//                  "terminalSystemOpen", "terminalSystemBrowser" }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -47,8 +48,9 @@
 //                  `scratch.rename`, `completion.names`, `completion.paths`, `symbols.find` and `symbols.outline`;
 //                  `install` of a `hello`), each call held
 //                  and released, the parameters of `terminal.attach` and `terminal.end`, the terminal's
-//                  acknowledgements and inputs (by their length, never the text) and each move of its position (before
-//                  and after), stdin's end, exit
+//                  acknowledgements and inputs (by their length, never the text), each move of its position (before
+//                  and after), each link of the output asked about or opened (`terminal-link`: the method, the action,
+//                  an address's scheme, the text's length — never the text), stdin's end, exit
 // Nothing else is read or written; the host never touches the network.
 import {
   appendFileSync,
