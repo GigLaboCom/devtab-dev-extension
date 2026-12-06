@@ -362,6 +362,18 @@ export const runSessionChecks = async ({
     return pane !== null && (await lastLine(page, pane)) === '$';
   });
   const three = await focused(page);
+  // The bottom of the canvas, where the pane's line of an ended session is drawn (crates/terminal-view: `ended_rect`),
+  // as PNG bytes: the page's own word that it heard `session-gone` (it draws «This session is no longer running…»).
+  const bottom = async () => {
+    const box = await frameOf(page).locator('canvas').boundingBox();
+    return (
+      await page.screenshot({
+        clip: { x: Math.round(box.x), y: Math.round(box.y + box.height - 28), width: 240, height: 24 },
+      })
+    ).toString('base64');
+  };
+  await frames(page, 3);
+  const running = await bottom();
   mark = logOf().length;
   command({ terminalRestart: true });
   const lost = await until(
@@ -371,7 +383,8 @@ export const runSessionChecks = async ({
         .some(r => r.event === 'in' && r.method === 'terminal.attach'),
     20_000,
   );
-  await sleep(QUIET_MS);
+  // Enter goes once the page has drawn the line: before it heard `session-gone` the pane is not over yet.
+  const goneLine = await until(async () => (await bottom()) !== running, 20_000);
   await frames(page, 3);
   await shoot(page, 'terminal-sessions-06-restart.png');
   await clickCanvas(page);
@@ -382,7 +395,7 @@ export const runSessionChecks = async ({
   );
   check(
     'terminal sessions: `terminalRestart` — the page attaches again and hears `session-gone`; Enter — a new shell (`terminal.open`), `$ `',
-    newTerminalAgain && lost && reborn && records(afterLoss, 'terminal-input').length === 0,
+    newTerminalAgain && lost && goneLine && reborn && records(afterLoss, 'terminal-input').length === 0,
     `${methods(afterLoss, 'terminal.open').length} terminal.open, ${records(afterLoss, 'terminal-input').length} input`,
   );
 
