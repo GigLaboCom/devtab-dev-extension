@@ -758,6 +758,21 @@
     "notInProject": "Aller à la déclaration fonctionne dans les fichiers d’un projet",
     "line": "ligne {line}"
   },
+  "imageView": {
+    "label": "Image",
+    "facts": "{type} · {width} × {height} · {size}",
+    "readOnly": "Read-only",
+    "fit": "Fit",
+    "actual": "1:1",
+    "reload": "Reload",
+    "notAllowed": "Images from the terminal open while the terminal is allowed on this computer ({command}).",
+    "gone": "This image isn’t available any more. Open it again from the terminal.",
+    "tooLarge": "This image is {size}; images up to {limit} open here.",
+    "tooManyPixels": "This image is {width} × {height}: too large to show.",
+    "decodeFailed": "Chrome couldn’t decode this image.",
+    "unsupported": "Chrome can’t show {format} images.",
+    "notAnImage": "This file isn’t an image Chrome shows."
+  },
 
   "log": {
     "title": "Git log",
