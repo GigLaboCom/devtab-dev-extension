@@ -5,10 +5,15 @@
 // (arrows, Enter; Escape closes it), none is a quiet line, and a server still building its index says so — and once it
 // says it is built (`symbols.changed`) the name is asked again and followed; «Back» returns where the name stood; «File
 // structure» lists the open file (`symbols.outline`) and puts the caret where it is chosen; a companion without the
-// methods asks nothing and says so in one line. The keys are the defaults on a Mac (Chrome for Testing runs here):
-// ⌘B, ⌥⌘[, ⌘F12.
+// methods asks nothing and says so in one line. The keys are the defaults of the system the check runs on, as the
+// product's: ⌘-click, ⌘B, ⌥⌘[, ⌘F12 and the text's end ⌘↓ on a Mac; Ctrl-click, Ctrl+B, Ctrl+F12 and Ctrl+End on
+// Windows and Linux.
 
 /* global document, location -- page.evaluate callbacks run in the page */
+
+const MAC = process.platform === 'darwin';
+/** The text's end in the editor: ⌘↓ on a Mac, Ctrl+End elsewhere (gpui-kit's bindings, crates/review-wasm). */
+const TEXT_END = MAC ? 'Meta+ArrowDown' : 'Control+End';
 
 const PROJECT = 'p_abcdefgh23';
 const FILE = 'src/nav.txt';
@@ -67,13 +72,13 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
     await sleep(300);
   };
   /**
-   * The caret at the start of a line of the file (0-based), the keyboard in the editor: from the text's end (⌘↓), up —
+   * The caret at the start of a line of the file (0-based), the keyboard in the editor: from the text's end, up —
    * the long first line may wrap, so the caret never walks down through it.
    */
   const caretAt = async line => {
     const box = await frame.boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + 20);
-    await page.keyboard.press('Meta+ArrowDown');
+    await page.keyboard.press(TEXT_END);
     const last = TEXT.split('\n').length - 1;
     for (let i = last; i > line; i--) await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Home');
@@ -99,13 +104,13 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   const box = await frame.boundingBox();
   const onName = { x: box.x + box.width / 2, y: box.y + 20 };
   await page.mouse.click(onName.x, onName.y + 40);
-  await page.keyboard.down('Meta');
+  await page.keyboard.down('ControlOrMeta');
   await page.mouse.move(onName.x - 10, onName.y);
   await page.mouse.move(onName.x, onName.y);
   await sleep(300);
   await shoot(page, 'projects-navigation-underline-light.png');
   await page.mouse.click(onName.x, onName.y);
-  await page.keyboard.up('Meta');
+  await page.keyboard.up('ControlOrMeta');
   await jumped(before);
   const one = { asked: finds(mark).map(r => r.params), navigated: await navigated(), path: await pathShown() };
   check(
@@ -140,7 +145,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   await openFile();
   await caretAt(1);
   mark = logOf().length;
-  await page.keyboard.press('Meta+KeyB');
+  await page.keyboard.press('ControlOrMeta+KeyB');
   const list = page.locator('[data-navigation="declarations"] [role="option"]');
   await list.first().waitFor({ timeout: 15_000 });
   const rows = await list.allInnerTexts();
@@ -167,7 +172,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   // ---- Escape closes the list, nothing opens --------------------------------------------------------------------------
   await openFile();
   await caretAt(1);
-  await page.keyboard.press('Meta+KeyB');
+  await page.keyboard.press('ControlOrMeta+KeyB');
   await list.first().waitFor({ timeout: 15_000 });
   before = await navigated();
   await page.keyboard.press('Escape');
@@ -183,7 +188,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   // ---- none: a quiet line, no window -------------------------------------------------------------------------------
   await caretAt(2);
   mark = logOf().length;
-  await page.keyboard.press('Meta+KeyB');
+  await page.keyboard.press('ControlOrMeta+KeyB');
   const notFound = await waitNote('No declaration of nowhere in the project');
   const none = {
     notFound,
@@ -203,7 +208,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   await caretAt(3);
   mark = logOf().length;
   before = await navigated();
-  await page.keyboard.press('Meta+KeyB');
+  await page.keyboard.press('ControlOrMeta+KeyB');
   const building = await waitNote('still being built');
   const whileBuilding = finds(mark).map(r => r.params?.name);
   command({ indexing: false });
@@ -227,7 +232,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   await openFile();
   await caretAt(0);
   mark = logOf().length;
-  await page.keyboard.press('Meta+F12');
+  await page.keyboard.press('ControlOrMeta+F12');
   const structure = page.locator('[data-navigation="structure"] [role="option"]');
   await structure.first().waitFor({ timeout: 15_000 });
   const outlineRows = await structure.evaluateAll(els => els.map(e => e.dataset.symbol));
@@ -265,7 +270,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   await openFile();
   await caretAt(1);
   mark = logOf().length;
-  await page.keyboard.press('Meta+KeyB');
+  await page.keyboard.press('ControlOrMeta+KeyB');
   const said = await waitNote('needs a companion with the project’s index');
   const old = { said, asked: finds(mark).length };
   check(
