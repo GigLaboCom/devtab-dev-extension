@@ -11,9 +11,7 @@
 
 /* global document, location -- page.evaluate callbacks run in the page */
 
-const MAC = process.platform === 'darwin';
-/** The text's end in the editor: ⌘↓ on a Mac, Ctrl+End elsewhere (gpui-kit's bindings, crates/review-wasm). */
-const TEXT_END = MAC ? 'Meta+ArrowDown' : 'Control+End';
+import { EDITOR_KEYS, MAC } from '../e2e-platform.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const FILE = 'src/nav.txt';
@@ -78,7 +76,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   const caretAt = async line => {
     const box = await frame.boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + 20);
-    await page.keyboard.press(TEXT_END);
+    await page.keyboard.press(EDITOR_KEYS.toEnd);
     const last = TEXT.split('\n').length - 1;
     for (let i = last; i > line; i--) await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Home');
