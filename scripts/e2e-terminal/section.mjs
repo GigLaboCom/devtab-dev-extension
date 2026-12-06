@@ -12,10 +12,11 @@
 //   the terminal page — its own checks (../e2e-terminal.mjs), opened by its address once the terminal is allowed (the
 //     module starts only then), on a companion whose shell says nothing (`terminalShell: 'quiet'`: the panes get their
 //     sessions and stay as the checks drew them);
-//   shell — the panes and the sessions (./sessions.mjs); clipboard (./clipboard.mjs); links in the output
-//     (./links.mjs); images from a path and their viewer (./images.mjs); settings — Settings → Terminal
-//     (./settings.mjs); layout — between visits (./layout.mjs); sessions without a view — step 23 (./lost.mjs);
-//     attention — a program that wants it, step 25 (./attention.mjs);
+//   shell — the panes and the sessions (./sessions.mjs); program keys — what a key makes, the terminal's name, a
+//     program's title (./keys.mjs); clipboard (./clipboard.mjs); links in the output (./links.mjs); images from a path
+//     and their viewer (./images.mjs); settings — Settings → Terminal (./settings.mjs); layout — between visits
+//     (./layout.mjs); sessions without a view — step 23 (./lost.mjs); attention — a program that wants it, step 25
+//     (./attention.mjs);
 //   free: … — the free build (`edition:fixedFree`, built here): its off state, its Settings tab, layout, sessions
 //     without a view and attention.
 // With `alone` (--check, --repeat) the step takes the short way: the permission granted, then only the parts that hold
@@ -35,6 +36,7 @@ import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
 import { runImageChecks } from './images.mjs';
 import { runLinkChecks } from './links.mjs';
 import { runFreeLostChecks, runLostChecks } from './lost.mjs';
+import { runKeyChecks } from './keys.mjs';
 import { TERMINAL_ALONE, alonePart, startParts } from './parts.mjs';
 import { runSessionChecks } from './sessions.mjs';
 import { runFreeSettingsChecks, runSettingsChecks } from './settings.mjs';
@@ -474,6 +476,9 @@ export const runTerminalSection = async ({
       // The panes and the companion's sessions (step 14): the shell, the credit, the question before closing, a
       // restarted companion, watch, the Chrome tab closed.
       shell: () => runSessionChecks(sessionDeps),
+
+      // A program's keys (step 12) and the terminal's name (step 9) as the scripted companion reads them.
+      'program keys': () => runKeyChecks(sessionDeps),
 
       // The clipboard: copy, paste, the permission (step 15).
       clipboard: () => runClipboardChecks({ ...sessionDeps, cdp, id, ctx }),
