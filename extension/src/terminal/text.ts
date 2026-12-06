@@ -4,8 +4,9 @@
  * off, the strip of `watch`), the panes' sessions (group `sessions`: the lines over the workspace, the question before
  * sessions end, the sessions without a view), the layouts (group `layout`: a ready-made layout without room, the lines
  * of the layout between visits), the clipboard (group `clipboard`: the lines when a paste is blocked, a copy fails,
- * nothing is selected over a program with the mouse) — and the words the module draws (the group `module`, handed to
- * it as `ModuleTexts`).
+ * nothing is selected over a program with the mouse), the sessions' place (group `sessionsPlace`, step 23: every
+ * session the companion has, how long one without a view lives) — and the words the module draws (the group `module`,
+ * handed to it as `ModuleTexts`).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
  * message whose `{command}` is drawn as code is read whole (its place kept; the page puts the command in it); the
@@ -51,6 +52,23 @@ export const TERMINAL_TEXT = textOf(
       withoutView: (m: Message, count: number) => m({ count }),
       exited: (m: Message, code: number) => m({ code }),
       started: (m: Message, time: string) => m({ time }),
+      // Step 23: the strip when programs still run in sessions without a view; the limit with some of them.
+      withoutViewRunning: (m: Message, count: number, running: number) => m({ count, running }),
+      // `{sessions}` is the link to the sessions' place, put in by the page.
+      tooManyWithoutView: (m: Message, limit: number, count: number) => m({ limit, count }),
+    },
+    // The sessions' place (step 23, ./sessionsPlace.tsx).
+    sessionsPlace: {
+      lostAfter: (m: Message, duration: string) => m({ duration }),
+      withoutView: (m: Message, time: string) => m({ time }),
+      exited: (m: Message, code: number) => m({ code }),
+      endsAt: (m: Message, time: string) => m({ time }),
+      started: (m: Message, time: string) => m({ time }),
+      runningEnds: (m: Message, title: string, time: string) => m({ title, time }),
+      exitedCode: (m: Message, code: number) => m({ code }),
+      endAllQuestion: (m: Message, count: number, busy: number) => m({ count, busy }),
+      // `{command}` is drawn as code by the page.
+      watchOnly: whole,
     },
   },
   {

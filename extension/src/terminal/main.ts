@@ -183,6 +183,8 @@ void language
       clipboardReader: terminalBehaviors.clipboardReader,
       clipboardPermission: terminalBehaviors.clipboardPermission,
       logCopy: record => debug.log('copy with the keys', record),
+      // Opened on the sessions' place (the section's address `#/terminal/sessions`, step 23).
+      ...(location.hash === '#sessions' && { initialPlace: 'sessions' as const }),
     });
   })
   .catch(error => debug.error('start the terminal section', error));

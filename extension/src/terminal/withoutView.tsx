@@ -8,6 +8,9 @@
  *
  * What «Open» may bring back is the edition's (./sessions.ts, `terminalRestoreAfterClose`): the page shows a session
  * its place's quiet line instead of attaching it where restoring is Pro's.
+ *
+ * Step 23: when programs still run in sessions nobody shows, the strip says how many (the time limit will end them
+ * all the same); under the list, «All sessions» opens the sessions' place (./sessionsPlace.tsx).
  */
 import { TERMINAL_TEXT } from './text';
 import { formatDateTime } from '../i18n/format';
@@ -28,6 +31,8 @@ export interface WithoutViewProps {
   onOpen(session: TerminalSession, pane?: number): void;
   onEnd(session: string): void;
   onRefuse(pane: number): void;
+  /** «All sessions»: the sessions' place (step 23); absent, no such link. */
+  onAll?(): void;
 }
 
 const SessionList = ({
@@ -126,9 +131,14 @@ export const WithoutView = ({
   onOpen,
   onEnd,
   onRefuse,
+  onAll,
 }: WithoutViewProps): ReactElement | null => {
   if (choosing !== null) return <Chooser pane={choosing} sessions={sessions} onOpen={onOpen} onRefuse={onRefuse} />;
   if (sessions.length === 0) return null;
+  // Sessions of the page nobody shows with a program still running in them (step 23).
+  const running = sessions.filter(
+    s => s.origin === 'page' && s.state === 'running' && s.viewers === 0 && s.busy,
+  ).length;
   return (
     <div className="terminal-sessions" data-terminal-without-view={sessions.length}>
       <button
@@ -139,7 +149,7 @@ export const WithoutView = ({
         onKeyDown={event => {
           if (event.key === 'Escape' && open) onToggle(false);
         }}>
-        {T.withoutView(sessions.length)}
+        {running > 0 ? T.withoutViewRunning(sessions.length, running) : T.withoutView(sessions.length)}
       </button>
       {open && (
         <div className="terminal-sessions-panel">
@@ -152,6 +162,20 @@ export const WithoutView = ({
             }}
             onEnd={onEnd}
           />
+          {onAll && (
+            <p className="terminal-sessions-all">
+              <button
+                type="button"
+                className="terminal-link"
+                data-all-sessions=""
+                onClick={() => {
+                  onToggle(false);
+                  onAll();
+                }}>
+                {T.allSessions}
+              </button>
+            </p>
+          )}
         </div>
       )}
     </div>
