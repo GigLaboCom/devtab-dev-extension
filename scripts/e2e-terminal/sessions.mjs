@@ -178,7 +178,11 @@ export const runSessionChecks = async ({
     return pane !== null && (await lastLine(page, pane)) === '$';
   });
   result.newTerminalToPromptMs = Date.now() - clicked;
-  time('terminal sessions: from «New terminal» to the first `$ ` (a measurement)', result.newTerminalToPromptMs, 5_000);
+  time(
+    'terminal: first $ — from «New terminal» to the first `$ ` (a measurement)',
+    result.newTerminalToPromptMs,
+    5_000,
+  );
   check(
     'terminal sessions: the empty workspace offers «New terminal»; it opens a tab whose pane shows `$ `',
     offered && prompt && methods(mark, 'terminal.open').length === 1,
@@ -254,6 +258,12 @@ export const runSessionChecks = async ({
     bytesPerSecond: Math.round(floodBytes(3000) / (floodMs / 1000)),
   };
   console.log(`  flood 3000: ${result.flood.bytes} bytes in ${floodMs} ms — ${result.flood.bytesPerSecond} bytes/s`);
+  time(
+    'terminal: flood MB/s — `flood 3000` at a credit of 4 096 bytes, from Enter to the last `$ ` (a measurement)',
+    floodMs,
+    5_000,
+    `${(result.flood.bytesPerSecond / 1_000_000).toFixed(3)} MB/s (${result.flood.bytes} bytes)`,
+  );
   check(
     'terminal sessions: `flood 3000` at a credit of 4 096 bytes — `line 3000` on the screen, then `$ `; the acknowledgements add up to what the session wrote',
     typedFlood && flooded && allAcked,

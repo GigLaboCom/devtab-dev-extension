@@ -16,7 +16,7 @@
 //     program's title (./keys.mjs); clipboard (./clipboard.mjs); links in the output (./links.mjs); images from a path
 //     and their viewer (./images.mjs); settings — Settings → Terminal (./settings.mjs); layout — between visits
 //     (./layout.mjs); sessions without a view — step 23 (./lost.mjs); attention — a program that wants it, step 25
-//     (./attention.mjs);
+//     (./attention.mjs); measurements — frames and memory, not checks (./measure.mjs);
 //   free: … — the free build (`edition:fixedFree`, built here): its off state, its Settings tab, layout, sessions
 //     without a view and attention.
 // With `alone` (--check, --repeat) the step takes the short way: the permission granted, then only the parts that hold
@@ -37,6 +37,7 @@ import { runImageChecks } from './images.mjs';
 import { runLinkChecks } from './links.mjs';
 import { runFreeLostChecks, runLostChecks } from './lost.mjs';
 import { runKeyChecks } from './keys.mjs';
+import { runMeasurements } from './measure.mjs';
 import { TERMINAL_ALONE, alonePart, startParts } from './parts.mjs';
 import { runSessionChecks } from './sessions.mjs';
 import { runFreeSettingsChecks, runSettingsChecks } from './settings.mjs';
@@ -500,6 +501,9 @@ export const runTerminalSection = async ({
 
       // A program that wants attention (step 25).
       attention: () => runAttentionChecks(withId(attentionDeps)),
+
+      // Measurements, not checks: the frame with a full-screen program in 1 and 4 panes at 1600×960, the module's memory.
+      measurements: () => runMeasurements(withId({ ...sessionDeps, ctx })),
 
       // The free build: off — the sentence, two commands with «Copy», the quiet Pro line; «Copy» recorded.
       'free: states': async () => {
