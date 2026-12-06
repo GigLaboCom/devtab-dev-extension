@@ -19,7 +19,7 @@
 // (packages/terminal-wasm/lib/host.ts imports it lazily), found as scripts/validate-build.sh finds it — from the page's
 // script through the chunks it imports, by its marks (`__wbindgen` with `pane_feed`) — and imported again in the page:
 // the same module, already started. (Chrome records no resource timing for an extension's own files.) Screenshots
-// are decoded here (zlib) to read pixels. Screenshots: terminal-01-ready.png … terminal-18-notice.png.
+// are decoded to read pixels (./e2e-terminal/png.mjs). Screenshots: terminal-01-ready.png … terminal-18-notice.png.
 
 /* global document, addEventListener, chrome, requestAnimationFrame, PointerEvent, devicePixelRatio -- page.evaluate callbacks run in the pages */
 
@@ -27,7 +27,8 @@ import { installClipboardStub, runTerminalMouseChecks } from './e2e-terminal-mou
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inflateSync } from 'node:zlib';
+import { decodePng } from './e2e-terminal/png.mjs';
+import { runRealCompanion } from './e2e-terminal/real.mjs';
 import { runTerminalSection } from './e2e-terminal/section.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,52 +68,6 @@ const contrast = (a, b) => {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 };
 const near = (a, b, by = 2) => a.every((v, i) => Math.abs(v - b[i]) <= by);
-
-/** A PNG as Playwright writes one (8 bits, RGB or RGBA, not interlaced) → { width, height, at(x, y) → [r, g, b] }. */
-const decodePng = png => {
-  let offset = 8;
-  let width = 0;
-  let height = 0;
-  let channels = 0;
-  const data = [];
-  while (offset < png.length) {
-    const length = png.readUInt32BE(offset);
-    const type = png.toString('latin1', offset + 4, offset + 8);
-    const body = png.subarray(offset + 8, offset + 8 + length);
-    if (type === 'IHDR') {
-      width = body.readUInt32BE(0);
-      height = body.readUInt32BE(4);
-      if (body[8] !== 8 || body[12] !== 0) throw new Error('only 8-bit, not interlaced PNGs');
-      channels = { 2: 3, 6: 4 }[body[9]];
-      if (!channels) throw new Error(`PNG colour type ${body[9]}`);
-    } else if (type === 'IDAT') data.push(body);
-    offset += 12 + length;
-  }
-  const raw = inflateSync(Buffer.concat(data));
-  const stride = width * channels;
-  const pixels = Buffer.alloc(height * stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)];
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    for (let x = 0; x < stride; x++) {
-      const left = x >= channels ? pixels[y * stride + x - channels] : 0;
-      const up = y > 0 ? pixels[(y - 1) * stride + x] : 0;
-      const corner = y > 0 && x >= channels ? pixels[(y - 1) * stride + x - channels] : 0;
-      let value = line[x];
-      if (filter === 1) value += left;
-      else if (filter === 2) value += up;
-      else if (filter === 3) value += (left + up) >> 1;
-      else if (filter === 4) {
-        const p = left + up - corner;
-        const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - corner)];
-        value += pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
-      }
-      pixels[y * stride + x] = value & 255;
-    }
-  }
-  const at = (x, y) => [...pixels.subarray(y * stride + x * channels, y * stride + x * channels + 3)];
-  return { width, height, at };
-};
 
 /** The synthetic full-screen frame of probe 2 (spikes/terminal-core/web/tui.js), run in the page. */
 const measureInPage = async ({ selectAll, count }) => {
@@ -832,12 +787,25 @@ const runWorkspaceChecks = async ({ page, check, shoot, terminal, frames, shot, 
   );
 };
 
-// ---- The step (step 13) ---------------------------------------------------------------------------------------------
+// ---- The step (steps 13, 19) -----------------------------------------------------------------------------------------
 // The Terminal section first, in a browser of its own with the scripted companion (./e2e-terminal/section.mjs): the
 // terminal page loads its module only while the terminal is allowed or watching, so the page's own checks above run
-// there, opened by its address, once the section has allowed it.
-export const runTerminalStep = ({ chromium, dist, check, time, shoot, report, sleep }) =>
-  runTerminalSection({
+// there, opened by its address, once the section has allowed it — one of the step's parts (./e2e-terminal/parts.mjs),
+// with the part's own `check`. `alone` ({ check, repeat }): only the checks of TERMINAL_ALONE that name has, the short
+// way. Then, with the companion's tree (`--real-companion=<dir>` or DEVTAB_COMPANION_DIR), the same against the real
+// companion (./e2e-terminal/real.mjs); without it, the line that it was skipped.
+export const runTerminalStep = async ({
+  chromium,
+  dist,
+  check,
+  time,
+  shoot,
+  report,
+  sleep,
+  alone = null,
+  companion,
+}) => {
+  await runTerminalSection({
     chromium,
     dist,
     check,
@@ -845,5 +813,9 @@ export const runTerminalStep = ({ chromium, dist, check, time, shoot, report, sl
     shoot,
     report,
     sleep,
-    moduleChecks: ({ ctx, id }) => runTerminalChecks({ ctx, id, check, time, shoot, report }),
+    alone,
+    moduleChecks: ({ ctx, id, check: partCheck }) =>
+      runTerminalChecks({ ctx, id, check: partCheck, time, shoot, report }),
   });
+  if (!alone) await runRealCompanion({ chromium, dist, check, time, shoot, report, sleep, companion });
+};

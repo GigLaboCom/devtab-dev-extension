@@ -16,8 +16,10 @@ import { themeMode } from '../e2e-theme.mjs';
 const STEP_TIMEOUT_MS = 10_000;
 /** Only against a hang: the worker leases once a minute (LEASE_INTERVAL_MS), its first one a minute after the stream. */
 const LEASE_TIMEOUT_MS = 150_000;
-/** The prefix on Windows and Linux (extension/src/terminal/keys/actions.ts). */
+/** The prefix: ⌃⇧Space on a Mac, Ctrl+Shift+Space on Windows and Linux (extension/src/terminal/keys/actions.ts). */
 const PREFIX = 'Control+Shift+Space';
+/** «Split right»'s direct key: ⌘D on a Mac (the page sees the system's keys), Alt+Shift+= elsewhere. */
+const SPLIT_RIGHT = process.platform !== 'darwin' ? 'Alt+Shift+Equal' : 'Meta+KeyD';
 /** The time limit of the mode these checks run in: 15 minutes. */
 const LOST_AFTER_MS = 900_000;
 
@@ -189,7 +191,7 @@ export const runLostChecks = async ({
   const one = await h.prompted(page);
   await clickCanvas(page);
   await typeLine(page, 'echo first');
-  await page.keyboard.press('Alt+Shift+Equal');
+  await page.keyboard.press(SPLIT_RIGHT);
   let two = null;
   const split = await until(async () => {
     const now = await h.stateOf(page);
@@ -220,6 +222,11 @@ export const runLostChecks = async ({
   await prefixed(page, 's');
   const opened = await until(() => h.place(page).isVisible());
   let shown = opened ? await h.rows(page) : [];
+  // The address follows the place once the terminal page told the section (`terminal/route`), a message later.
+  let address = '';
+  const placeAddress = await until(
+    async () => (address = await page.evaluate(() => location.hash)) === '#/terminal/sessions',
+  );
   check(
     'terminal lost (Pro): prefix s — the sessions’ place: the shown pane «Shown here», the closed one «No view since …», «ends in 15 minutes»; the address `#/terminal/sessions`',
     opened &&
@@ -229,8 +236,8 @@ export const runLostChecks = async ({
       shown[1].row === 'without-view' &&
       /No view since \d/.test(shown[1].text) &&
       shown[1].text.includes('ends in 15 minutes') &&
-      (await page.evaluate(() => location.hash)) === '#/terminal/sessions',
-    JSON.stringify(shown),
+      placeAddress,
+    `${JSON.stringify(shown)}; ${address}`,
   );
   result.placeRows = shown.map(r => r.row);
   await frames(page);
@@ -263,13 +270,16 @@ export const runLostChecks = async ({
     back = now.focusedPane;
     return now.tabs.length === 2 && back !== null && (await textOf(page, back)).includes('$ echo second');
   });
+  const workspaceAddress = await until(
+    async () => (await page.evaluate(() => location.hash)) !== '#/terminal/sessions',
+  );
   check(
     'terminal lost (Pro): «Attach» — a new tab on the session (`terminal.attach`, no `terminal.open`), its screen replayed; the place closed, the address the workspace’s',
     attached &&
       methods(mark, 'terminal.attach').length === 1 &&
       methods(mark, 'terminal.open').length === 0 &&
       !(await h.place(page).isVisible()) &&
-      (await page.evaluate(() => location.hash)) !== '#/terminal/sessions',
+      workspaceAddress,
     `${methods(mark, 'terminal.attach').length} attach, ${methods(mark, 'terminal.open').length} open`,
   );
 
@@ -466,7 +476,7 @@ export const runFreeLostChecks = async (
   }
   await h.prompted(page);
   await clickCanvas(page);
-  await page.keyboard.press('Alt+Shift+Equal');
+  await page.keyboard.press(SPLIT_RIGHT);
   let two = null;
   await until(async () => {
     const now = await h.stateOf(page);

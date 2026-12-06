@@ -277,8 +277,14 @@ export const runImageChecks = async ({
       await key('keydown', o);
       await pointer([['move', await cell(column), o]]);
     };
-    /** The gesture onto a path: done once the module underlined it — the companion's answer came back. */
+    /**
+     * The gesture onto a path: done once the module underlined it — the companion's answer came back. The pointer goes
+     * onto the path before the modifier (a move without it lets go: nothing underlined), and the row is taken there:
+     * the modifier pressed where the pointer was would underline the path before first, and the row would change
+     * before the answer — a click then, with no answer yet, is an ordinary one.
+     */
     const hoverPath = async (column, o = GESTURE) => {
+      await pointer([['move', await cell(column), {}]]);
       const plain = await rowShot();
       await hover(column, o);
       return until(async () => (await rowShot()) !== plain);
@@ -706,8 +712,14 @@ export const runImageChecks = async ({
     // ---- the terminal moved to watch after the image opened: Reload says so ------------------------------------------
     if (viewer && first) {
       await viewer.bringToFront();
+      // This move's record, not one of an earlier step's (the links' watch): «Reload» once the companion is in watch.
+      const moved = logOf().length;
       command({ terminalPosition: 'watch' });
-      await until(() => logOf().some(r => r.event === 'terminal-position' && r.after === 'watch'));
+      await until(() =>
+        logOf()
+          .slice(moved)
+          .some(r => r.event === 'terminal-position' && r.after === 'watch'),
+      );
       await viewer.getByRole('button', { name: 'Reload' }).click();
       const refused = await viewerState(viewer, 'not-allowed');
       const said = refused ? await keep(viewer) : null;

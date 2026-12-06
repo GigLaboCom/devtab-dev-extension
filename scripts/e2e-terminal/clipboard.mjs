@@ -13,8 +13,6 @@
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
-/** How long nothing must happen before a check that something did not (no read, no input). */
-const QUIET_MS = 1_000;
 /** The tab strip over the panes, CSS pixels (crates/terminal-view/src/workspace/strip.rs). */
 const TAB_BAR_PX = 30;
 const STUB_TEXT = 'stub clipboard text';
@@ -354,14 +352,19 @@ export const runClipboardChecks = async ({
     let mark = logOf().length;
     const { taken, target } = await frame().evaluate(text => globalThis.__clip.paste(text), PASTED);
     const pasteArrived = await until(() => inputs(mark).length > 0);
-    await sleep(QUIET_MS);
+    // Whatever else the paste made would come before a second one: the page sends a pane's input in order, one call in
+    // flight, the rest after it. So a one-letter paste follows, and what came before it is the paste's.
+    await frame().evaluate(() => globalThis.__clip.paste('x'));
+    const followed = await until(() => inputs(mark).at(-1) === 1 + BRACKETS);
+    const pasted = inputs(mark).slice(0, -1);
     result.pasteEvent = { bracketed, taken, target, inputs: inputs(mark) };
     check(
       'terminal clipboard: the paste event in a pane with bracketed paste (2004) — taken; log.jsonl: one input of the text’s length + 12 bytes of brackets',
       bracketed === 2 &&
         taken &&
         pasteArrived &&
-        JSON.stringify(inputs(mark)) === JSON.stringify([PASTED.length + BRACKETS]),
+        followed &&
+        JSON.stringify(pasted) === JSON.stringify([PASTED.length + BRACKETS]),
       JSON.stringify(result.pasteEvent),
     );
     await frame().evaluate(() => globalThis.__clip.feed('\x1b[?2004l'));
@@ -418,7 +421,8 @@ export const runClipboardChecks = async ({
     const deniedMenu = await menuPaste();
     const blockedShown = await until(async () => (await noticeArea()) !== blank);
     await shoot(page, 'terminal-clipboard-03-paste-blocked.png');
-    await sleep(QUIET_MS);
+    // The line ends the menu’s Paste while reading is blocked (extension/src/terminal/clipboard.ts `pasteFromMenu`: the
+    // permission’s state, then the line in place of a read): nothing is read or typed after it.
     result.menuDenied = {
       denied,
       deniedMenu,
