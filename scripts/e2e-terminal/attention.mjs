@@ -1,14 +1,14 @@
-// A program that wants attention (step 25), in the Terminal section of the built extension with the scripted companion:
-// run by ./section.mjs in its browser after the layout's checks (Pro) and after the free build's (free). The companion's
-// shell stand-in prints a signal with `signal <name>` (scripts/e2e-projects/terminalMethods.mjs SIGNALS); here the
-// signal goes into a session through the fake host's `terminalOutput` command, so it reaches a pane that is out of view
-// (its workspace tab not selected, or the section hidden under Projects). What the page tells is read where it shows:
-// the module's state (the tab's mark), the main page's title, the toolbar button's text (`chrome.action`, read in the
-// service worker), the notification over the section (the terminal page's DOM) and over Projects (the main page's),
-// what reached the companion (log.jsonl: `terminal-notify` without the program's words, `terminal-open` with
-// `shellMarks`). Web Notifications and Web Audio are recording stand-ins in every frame (an init script, as probe 10's
-// node/notification-stub.js): nothing is shown, nothing sounds, the permission is only read — DevTools'
-// `Browser.setPermission` grants it for the extension's origin, as the person would. Screenshots:
+// A program that wants attention (step 25), in the Terminal section of the built extension with the scripted
+// companion: run by ./section.mjs in its browser after the layout's checks (Pro) and after the free build's (free). The
+// companion's shell stand-in prints a signal with `signal <name>` (scripts/e2e-projects/terminalMethods.mjs SIGNALS);
+// here the signal goes into a session through the fake host's `terminalOutput` command, so it reaches a pane that is
+// out of view (its workspace tab not selected, or the section hidden under Projects). What the page tells is read where
+// it shows: the module's state (the tab's mark), the main page's title, the toolbar button's text (`chrome.action`,
+// read from a page of the extension), the notification over the section (the terminal page's DOM) and over Projects
+// (the main page's), what reached the companion (log.jsonl: `terminal-notify` without the program's words,
+// `terminal-open` with `shellMarks`). Web Notifications and Web Audio are recording stand-ins in every frame (an init
+// script, as probe 10's node/notification-stub.js): nothing is shown, nothing sounds, the permission is only read —
+// DevTools' `Browser.setPermission` grants it for the extension's origin, as the person would. Screenshots:
 // terminal-attention-*.png, light and dark.
 //
 // Headless Chrome keeps every page focused and seen (Playwright's focus emulation): a pane is out of view here by its
@@ -91,7 +91,7 @@ export const installAttentionStubs = ctx =>
   });
 
 /** The helpers over one browser of ./section.mjs. */
-const helpers = ({ ctx, sleep, logOf, command, open, frameOf, pageFrame, reach, moduleReady, local }) => {
+const helpers = ({ sleep, logOf, command, open, frameOf, pageFrame, reach, moduleReady, local }) => {
   const until = async (test, ms = STEP_TIMEOUT_MS) => {
     const end = Date.now() + ms;
     for (;;) {
@@ -152,11 +152,11 @@ const helpers = ({ ctx, sleep, logOf, command, open, frameOf, pageFrame, reach, 
   /** Signals written by the session's program in one piece of output (the fake host's `terminalOutput`). */
   const signal = (session, ...names) =>
     command({ terminalOutput: { session, text: names.map(name => SIGNALS[name]).join('') } });
-  const worker = extension => ctx.serviceWorkers().find(w => w.url().startsWith(`chrome-extension://${extension}/`));
-  const badge = async extension => {
-    const sw = worker(extension);
-    return sw ? sw.evaluate(() => chrome.action.getBadgeText({})) : null;
-  };
+  /**
+   * The toolbar button's text as Chrome holds it (`chrome.action`), read from a page of that extension: its service
+   * worker sets it and may be asleep by the time it is read.
+   */
+  const badge = page => page.evaluate(() => chrome.action.getBadgeText({}));
   const stubs = (page, frame = false) =>
     (frame ? pageFrame(page) : page).evaluate(() => ({
       notifications: window.__attentionStubs?.notifications ?? null,
@@ -305,7 +305,7 @@ export const runAttentionChecks = async deps => {
   const toast = h.frameToasts(page);
   const toastShown = await h.until(async () => (await toast.count()) === 1);
   const toastText = toastShown ? (await toast.innerText()).replace(/\s+/g, ' ').trim() : '';
-  const badgeOne = await h.until(async () => (await h.badge(id)) === '1');
+  const badgeOne = await h.until(async () => (await h.badge(page)) === '1');
   check(
     'terminal attention (Pro): `signal osc777` in the background tab — its mark, `(1) …` in the title, `1` on the button, the notification over the section with the program’s words',
     told &&
@@ -315,7 +315,7 @@ export const runAttentionChecks = async deps => {
       toastText.includes('Build') &&
       toastText.includes('All tests passed') &&
       toastText.includes('Go to terminal'),
-    `${await page.title()}; tab 1 ${state.tabs[0].attention}; badge ${await h.badge(id)}; ${toastText}`,
+    `${await page.title()}; tab 1 ${state.tabs[0].attention}; badge ${await h.badge(page)}; ${toastText}`,
   );
   await shoot(page, 'terminal-attention-01-marks-toast-light.png');
   await h.setTheme(page, DARK);
@@ -332,13 +332,13 @@ export const runAttentionChecks = async deps => {
   const cleared = await h.until(
     async () =>
       !(await page.title()).startsWith('(') &&
-      (await h.badge(id)) === '' &&
+      (await h.badge(page)) === '' &&
       (await h.stateOf(page)).tabs[0].attention === null,
   );
   check(
     'terminal attention (Pro): the tab selected — its mark, the title’s count and the button’s go',
     cleared,
-    `${await page.title()}; badge ${JSON.stringify(await h.badge(id))}`,
+    `${await page.title()}; badge ${JSON.stringify(await h.badge(page))}`,
   );
 
   // ---- the section hidden under Projects (kept mounted): the notification over Projects, «Go to terminal» ----------
@@ -442,8 +442,8 @@ export const runAttentionChecks = async deps => {
   );
 
   // ---- the toolbar menu: «Terminals waiting» first while something waits -------------------------------------------
-  await h.until(async () => ((await h.badge(id)) ?? '') !== '');
-  const waiting = await h.badge(id);
+  await h.until(async () => ((await h.badge(page)) ?? '') !== '');
+  const waiting = await h.badge(page);
   const popup = await deps.ctx.newPage();
   await popup.goto(`chrome-extension://${id}/src/popup/index.html`);
   const firstItem = popup.locator('[data-item]').first();
@@ -514,7 +514,7 @@ export const runFreeAttentionChecks = async (deps, freeId) => {
     reached &&
       !state.tabs[0].attention &&
       !(await page.title()).startsWith('(') &&
-      ((await h.badge(freeId)) ?? '') === '' &&
+      ((await h.badge(page)) ?? '') === '' &&
       stubs.notifications.length === 0 &&
       stubs.audio.length === 0 &&
       (await h.frameToasts(page).count()) === 0 &&
