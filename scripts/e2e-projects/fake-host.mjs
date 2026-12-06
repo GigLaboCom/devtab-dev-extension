@@ -9,7 +9,8 @@
 //                  "methods": "all" | "stage3" | "stage6", "confirm", "identity", "contentFlag", "limits",
 //                  "openFiles", "disk", "opened", "log", "scratches", "scratchesAtStart", "fetches", "completions",
 //                  "symbols", "symbolIndex", "indexing", "terminal": "off" | "watch" | "allow" | false,
-//                  "terminalLimits", "terminalPeerKnown", "terminalShell": "echo" | "quiet" }
+//                  "terminalLimits", "terminalPeerKnown", "terminalShell": "echo" | "quiet",
+//                  "terminalNotify": { "menuBar": true | false } }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host: { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
@@ -26,6 +27,7 @@
 //                  started again: its sessions are gone and the port is lost; the next host answers `session-gone`),
 //                  { "personSession": { title, text } } (a session of `devtab run` with that output),
 //                  { "terminalOutput": { session, text } }, { "terminalExit": { session, code } },
+//                  { "terminalReveal": notice } (the person clicked a notification `terminal.notify` asked for),
 //                  { "exit": true } (the port is lost without a word),
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
@@ -283,6 +285,12 @@ setInterval(() => {
     }
     if (command.terminalOutput) companion.terminalOutput(command.terminalOutput.session, command.terminalOutput.text);
     if (command.terminalExit) companion.terminalExit(command.terminalExit.session, command.terminalExit.code);
+    if (command.terminalReveal)
+      log({
+        event: 'terminal-reveal',
+        notice: command.terminalReveal,
+        sent: companion.terminalReveal(command.terminalReveal),
+      });
     if (command.terminalRestart) {
       companion.terminalRestart();
       quit(1);

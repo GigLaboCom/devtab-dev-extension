@@ -21,7 +21,9 @@ import type {
   TerminalLimits,
   TerminalOffer,
   TerminalPosition,
+  TerminalNotified,
   TerminalPositionSet,
+  TerminalReveal,
   TerminalState,
 } from './types';
 
@@ -34,6 +36,8 @@ export interface FakeTerminalOptions {
   limits?: Partial<TerminalLimits>;
   /** What the terminal can do; `full` by default. `none` refuses every call `not-running`, `old-companion` `unknown-method`. */
   offer?: TerminalOffer;
+  /** Step 25: what `terminal.notify` says of the menu bar program (running by default); false: no such method. */
+  notify?: { menuBar: boolean } | false;
   now?: () => number;
 }
 
@@ -60,6 +64,8 @@ export interface FakeTerminal extends TerminalBackend {
    * and every call fails `not-running` until `setStatus` says the connection is back. The sessions go on running.
    */
   cut(): void;
+  /** Step 25: the person clicks the notification `notice` (`terminal.reveal`); false when there is none such. */
+  reveal(notice: string): boolean;
 }
 
 /** The contract's name of each limit (`welcome.limits`). */
@@ -80,6 +86,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
   const calls: { method: string; params: unknown }[] = [];
   const changeListeners = new Set<(change: TerminalChange) => void>();
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
+  const revealListeners = new Set<(reveal: TerminalReveal) => void>();
   let offer: TerminalOffer = options.offer ?? 'full';
   let lastTold: string | null = null;
   let attachments = 0;
@@ -95,6 +102,11 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     limits: Object.fromEntries(
       (Object.keys(CONTRACT_NAMES) as (keyof TerminalLimits)[]).map(name => [CONTRACT_NAMES[name], limits[name]]),
     ),
+    ...(options.notify && { notify: options.notify }),
+    revealed: (reveal: TerminalReveal) =>
+      queueMicrotask(() => {
+        for (const listener of [...revealListeners]) listener(reveal);
+      }),
     // `terminal.changed` as one connection hears it: never the same state twice in a row.
     changed: () => {
       const change = terminal.told();
@@ -129,8 +141,14 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     offer: () => offer,
     limits: () => ({ ...limits }),
     state: () => call<TerminalState>('terminal.state', {}),
-    open: (columns, rows, start, background) =>
-      call('terminal.open', { columns, rows, start, ...(background && { background }) }),
+    open: (columns, rows, start, background, open) =>
+      call('terminal.open', {
+        columns,
+        rows,
+        start,
+        ...(background && { background }),
+        ...(open?.shellMarks && { shellMarks: true }),
+      }),
     attach(session, from, onPart) {
       let detached = false;
       let cancel: (() => void) | null = null;
@@ -202,5 +220,21 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
       cut = true;
       for (const sever of [...live]) sever();
     },
+    // Step 25.
+    notifyOffered: () => offer === 'full' && options.notify !== false && !cut,
+    notify: params => {
+      if (options.notify === false)
+        return Promise.reject(
+          new CompanionError('unknown-method', 'this companion does not offer terminal.notify', {
+            method: 'terminal.notify',
+          }),
+        );
+      return call<TerminalNotified>('terminal.notify', params);
+    },
+    onReveal(listener) {
+      revealListeners.add(listener);
+      return () => revealListeners.delete(listener);
+    },
+    reveal: notice => terminal.reveal(notice),
   };
 };

@@ -387,6 +387,8 @@ export const createCompanion = ({
   terminalShell = 'echo',
   // The sessions a scripted companion before this one left (its terminal's `keep()`).
   terminalKept = null,
+  // Step 25: what `terminal.notify` says of the menu bar program (`{ menuBar: false }`: it is not running).
+  terminalNotify = { menuBar: true },
   note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -2047,6 +2049,11 @@ export const createCompanion = ({
     changed: terminalChanged,
     note,
     kept: terminalKept,
+    notify: terminalNotify,
+    // Step 25: a click on a notification — `terminal.reveal` to the connections (the fake host has one).
+    revealed: data => {
+      for (const send of welcomed.keys()) out(send, { type: 'event', name: 'terminal.reveal', project: null, data });
+    },
   });
   Object.assign(methods, terminalModel.methods);
 
@@ -2306,6 +2313,8 @@ export const createCompanion = ({
     terminalOutput: (session, text) => terminalModel.output(session, text),
     /** A session's program exits with this code. */
     terminalExit: (session, code) => terminalModel.exit(session, code),
+    /** Step 25: the person clicked the notification `notice` (the menu bar program): `terminal.reveal`. */
+    terminalReveal: notice => terminalModel.reveal(notice),
     terminal: terminalModel,
   };
 };

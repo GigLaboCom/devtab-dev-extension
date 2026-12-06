@@ -4,6 +4,8 @@ export type TerminalPosition = 'off' | 'watch' | 'allow';
 export declare const TERMINAL_METHODS: string[];
 export declare const TERMINAL_EVENTS: string[];
 export declare const TERMINAL_LIMITS: Record<string, number>;
+/** Step 25: what `signal <name>` writes. */
+export declare const SIGNALS: Record<string, string>;
 
 /** What a method's handler is given: how it sends a stream's frames, and what it does on a cancel and after its answer. */
 export interface HandlerContext {
@@ -28,6 +30,8 @@ export interface ScriptedTerminal {
   personSession(spec?: { title?: string; text?: string; columns?: number; rows?: number }): string;
   output(session: string, text: string): void;
   exit(session: string, code?: number): void;
+  /** Step 25: the person clicked the notification `notice`; false when there is none such. */
+  reveal(notice: string): boolean;
 }
 
 export declare const terminalMethods: (options: {
@@ -42,4 +46,8 @@ export declare const terminalMethods: (options: {
   changed?: () => void;
   kept?: { made: number; sessions: unknown[] } | null;
   note?: (record: Record<string, unknown>) => void;
+  /** Step 25: what `terminal.notify` says of the menu bar program. */
+  notify?: { menuBar: boolean };
+  /** Step 25: the event `terminal.reveal` to send. */
+  revealed?: (reveal: { session: string; notice: string }) => void;
 }) => ScriptedTerminal;
