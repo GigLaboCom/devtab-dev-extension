@@ -79,10 +79,13 @@ export const runTerminalSection = async ({ chromium, dist, check, time, shoot, r
   };
   let commands = 0;
   const command = c => writeFileSync(join(host, `cmd-${String(++commands).padStart(4, '0')}.json`), JSON.stringify(c));
+  // The host appends while the checks read: a line without its newline yet is still being written and is left for the
+  // next read.
   const logOf = () =>
     existsSync(join(host, 'log.jsonl'))
       ? readFileSync(join(host, 'log.jsonl'), 'utf8')
           .split('\n')
+          .slice(0, -1)
           .filter(Boolean)
           .map(line => JSON.parse(line))
       : [];
