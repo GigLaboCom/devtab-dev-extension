@@ -25,8 +25,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manifestText } from './e2e-helpers.mjs';
 
-/** Chrome's own install warning for the New Tab override (docs/research/new-tab-probe.md §6). */
-const OVERRIDE_WARNING = 'Replace the page you see when opening a new tab';
+/**
+ * Chrome's own install warning for the New Tab override (docs/research/new-tab-probe.md §6), in each wording a Chrome
+ * the e2e runs on uses: newer ones say "Replace the page that you see…", earlier ones "Replace the page you see…".
+ */
+const OVERRIDE_WARNINGS = [
+  'Replace the page you see when opening a new tab',
+  'Replace the page that you see when opening a new tab',
+];
 /** The JSON tool's input: the mark that a tool page is ready. */
 const INPUT = 'Input';
 
@@ -70,7 +76,7 @@ export const runOwnPageChecks = async ({ ctx, sw, id, dist, check, shoot, report
   report.ownPage.installWarnings = warnings;
   check(
     `install warnings: ${ours ? 'only the New Tab override’s' : 'none (no override, and the required permissions warn of nothing)'}`,
-    JSON.stringify(warnings) === JSON.stringify(ours ? [OVERRIDE_WARNING] : []),
+    ours ? warnings.length === 1 && OVERRIDE_WARNINGS.includes(warnings[0]) : warnings.length === 0,
     JSON.stringify(warnings),
   );
 
