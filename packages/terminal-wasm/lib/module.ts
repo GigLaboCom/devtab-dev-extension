@@ -9,7 +9,9 @@ import type {
   ModuleLayout,
   ModuleOptions,
   ModuleStats,
+  LinkOptions,
   OptionsUpdate,
+  PathAnswer,
   PaneBinding,
   PaneEnded,
   WorkspaceState,
@@ -35,6 +37,10 @@ export interface TerminalGlue {
   notice: (text?: string | null) => void;
   stats: () => string;
   glyph_report: (text: string) => string;
+  // Step 21: links.
+  set_links: (options: string) => void;
+  link_modifier: (held: boolean, alternate: boolean) => void;
+  pane_link_resolved: (pane: number, request: number, answer?: string | null) => void;
 }
 
 export interface TerminalModule {
@@ -61,6 +67,12 @@ export interface TerminalModule {
   stats(): ModuleStats;
   /** How each character of `text` (blanks left out) is drawn. */
   glyphReport(text: string): GlyphReportItem[];
+  /** Which links the module finds and what the gesture does with a path (step 21). */
+  setLinks(options: LinkOptions): void;
+  /** The link gesture's modifier held or let go, with ⌥ / Alt (the second gesture) or not. */
+  linkModifier(held: boolean, alternate: boolean): void;
+  /** The answer to a `link-probe` (null: it could not be told). */
+  paneLinkResolved(pane: number, request: number, answer: PathAnswer | null): void;
 }
 
 /** An event as the module sends it: its name and its detail as JSON. */
@@ -86,4 +98,8 @@ export const createTerminalModule = (glue: TerminalGlue): TerminalModule => ({
   notice: text => glue.notice(text),
   stats: () => JSON.parse(glue.stats()),
   glyphReport: text => JSON.parse(glue.glyph_report(text)),
+  setLinks: options => glue.set_links(JSON.stringify(options)),
+  linkModifier: (held, alternate) => glue.link_modifier(held, alternate),
+  paneLinkResolved: (pane, request, answer) =>
+    glue.pane_link_resolved(pane, request, answer === null ? null : JSON.stringify(answer)),
 });

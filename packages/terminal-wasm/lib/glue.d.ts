@@ -21,4 +21,7 @@ declare module '*/pkg/terminal_wasm.js' {
   export const notice: (text?: string | null) => void;
   export const stats: () => string;
   export const glyph_report: (text: string) => string;
+  export const set_links: (options: string) => void;
+  export const link_modifier: (held: boolean, alternate: boolean) => void;
+  export const pane_link_resolved: (pane: number, request: number, answer?: string | null) => void;
 }
