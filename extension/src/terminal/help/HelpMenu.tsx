@@ -204,10 +204,15 @@ export const HelpMenu = ({ label, items: list, subItems, place, onChoose, onClos
     }
   };
 
-  const style =
+  // Under «⌄», its right edge on the button's; at the pointer, moved to stay in the window.
+  const box =
     'below' in place
-      ? { top: place.below.bottom + 2, right: Math.max(4, document.documentElement.clientWidth - place.below.right) }
-      : { left: place.at.x + shift.x, top: place.at.y + shift.y };
+      ? {
+          top: place.below.bottom + 2,
+          right: Math.max(4, document.documentElement.clientWidth - place.below.right),
+          left: undefined,
+        }
+      : { top: place.at.y + shift.y, right: undefined, left: place.at.x + shift.x };
 
   return (
     <>
@@ -228,7 +233,7 @@ export const HelpMenu = ({ label, items: list, subItems, place, onChoose, onClos
         tabIndex={-1}
         className="terminal-help-menu"
         data-help-menu=""
-        style={style}
+        style={{ top: box.top, right: box.right, left: box.left }}
         onKeyDown={onKeyDown}>
         <List
           list={list}

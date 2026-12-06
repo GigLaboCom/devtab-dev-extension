@@ -14,7 +14,7 @@ import { HelpMenu } from './HelpMenu';
 import { HelpSheet } from './HelpSheet';
 import { actionsMenu, helpSheet, layoutItems, menuKey, paneMenu } from './model';
 import { RenameTab } from './RenameTab';
-import { Toolbar, TOOLBAR_PX } from './Toolbar';
+import { STRIP_PX, Toolbar, TOOLBAR_PX } from './Toolbar';
 import { richText } from '../../app/start/richText';
 import { SHORTCUTS_TEXT } from '../../shortcuts/text';
 import { TERMINAL_TEXT } from '../text';
@@ -29,8 +29,6 @@ import type { ReactElement } from 'react';
 /** Where «Terminal settings» and «All shortcuts» go (both are in `TERMINAL_NAVIGABLE`). */
 export const TERMINAL_SETTINGS_HASH = '#/settings/terminal';
 export const SHORTCUTS_HASH = '#/settings/shortcuts';
-/** The module's tab strip, CSS pixels (its `TAB_BAR_PX`): «Rename tab» from a menu puts its field under it. */
-const STRIP_PX = 30;
 const RENAME_WIDTH_PX = 240;
 
 /** What the help needs of the module. */
