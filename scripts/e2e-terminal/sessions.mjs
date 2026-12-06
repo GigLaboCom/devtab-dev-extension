@@ -195,12 +195,26 @@ export const runSessionChecks = async ({
   const echoed = await until(async () => (await lastLine(page, one)) === '$ hello');
   check('terminal sessions: `hello` typed — the pane shows `$ hello`', echoed, await lastLine(page, one));
   await page.keyboard.press('Control+C');
+  // The page sends a pane's new size `RESIZE_SETTLE_MS` after its grid's last change (extension/src/terminal/resize.ts):
+  // a `size` typed before it reaches the companion is answered with the old one. So `size` goes once the companion has
+  // the grid the pane has now (log.jsonl: the last `terminal.resize`'s columns and rows since the pane's session
+  // opened, else the size it opened with).
+  const sizeHeld = () =>
+    logOf()
+      .slice(mark)
+      .filter(r => r.event === 'terminal-open' || (r.event === 'in' && r.method === 'terminal.resize'))
+      .map(r => r.params ?? r)
+      .at(-1);
+  const resized = await until(async () => {
+    const now = await gridOf(page, one);
+    return sizeHeld()?.columns === now.columns && sizeHeld()?.rows === now.lines;
+  });
   await typeLine(page, 'size');
   const grid = await gridOf(page, one);
   const sized = await until(async () => (await textOf(page, one)).includes(`${grid.lines} ${grid.columns}`));
   check(
     'terminal sessions: `size` — the pseudo-terminal’s `<rows> <columns>` is the pane’s grid',
-    sized,
+    resized && sized,
     `${grid.lines} ${grid.columns}`,
   );
   mark = logOf().length;
