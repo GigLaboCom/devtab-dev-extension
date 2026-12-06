@@ -227,6 +227,42 @@ export const runSessionChecks = async ({
     sized,
     `${grid.lines} ${grid.columns}`,
   );
+
+  // ---- the shell's sidebar collapsed and expanded around the terminal: the grid follows the room --------------------
+  // By the sidebar's button, outside the terminal. In the terminal Ctrl+\ is the program's (SIGQUIT), though «Toggle
+  // sidebar» has it elsewhere on Windows and Linux; on a Mac ⌘\ is «Toggle sidebar» and goes up from the terminal.
+  const sidebarState = () =>
+    page.evaluate(() => document.querySelector('.kit-shell')?.getAttribute('data-sidebar') ?? 'expanded');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  const collapsed = await until(async () => (await sidebarState()) === 'collapsed');
+  const wider = await until(async () => (await gridOf(page, one)).columns > grid.columns);
+  const collapsedGrid = await gridOf(page, one);
+  await clickCanvas(page);
+  await typeLine(page, 'size');
+  const ptyWider = await until(async () =>
+    (await textOf(page, one)).includes(`${collapsedGrid.lines} ${collapsedGrid.columns}`),
+  );
+  mark = logOf().length;
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Backslash' : 'Control+Backslash');
+  const keyed =
+    process.platform === 'darwin'
+      ? await until(async () => (await sidebarState()) === 'expanded')
+      : (await until(() => records(mark, 'terminal-input').some(r => r.bytes === 1))) &&
+        (await sidebarState()) === 'collapsed';
+  if ((await sidebarState()) === 'collapsed') await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  const narrowedBack = await until(async () => (await gridOf(page, one)).columns === grid.columns);
+  // The keys back to the first pane (the button took them on Windows and Linux).
+  await clickCanvas(page);
+  result.sidebar = { grid, collapsedGrid, collapsed, wider, ptyWider, keyed, narrowedBack };
+  check(
+    'terminal sessions: the sidebar collapsed by its button — the pane’s grid gets wider and `size` says so; ' +
+      (process.platform === 'darwin'
+        ? '⌘\\ in the terminal expands it'
+        : 'Ctrl+\\ in the terminal goes to the program, the sidebar stays') +
+      '; expanded — the grid as it was',
+    collapsed && wider && ptyWider && keyed && narrowedBack,
+    JSON.stringify(result.sidebar),
+  );
   mark = logOf().length;
   await page.keyboard.press(SPLIT_RIGHT);
   let two = null;

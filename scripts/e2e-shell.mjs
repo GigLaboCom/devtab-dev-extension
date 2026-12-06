@@ -142,6 +142,7 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
   const field = p => dialog(p).getByRole('combobox', { name: 'Find a tool or section' });
   const toggle = p => p.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Tools list' });
   const expanded = async p => (await toggle(p).getAttribute('aria-expanded')) === 'true';
+  const sidebarButton = p => p.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ });
   const focusTag = p => p.evaluate(() => document.activeElement?.tagName ?? null);
   const mod = 'ControlOrMeta';
 
@@ -712,6 +713,262 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
     JSON.stringify(shell.breadcrumb),
   );
   await viaDefault.close();
+
+  // ---- the sidebar collapsed to a strip of icons: its button, ⌘\ / Ctrl+\, kept, first paint, other tabs, narrow ----
+  const sidebar = (shell.sidebar = {});
+  const stateOf = p =>
+    p.evaluate(() => document.querySelector('.kit-shell')?.getAttribute('data-sidebar') ?? 'expanded');
+  const becomes = (p, want) =>
+    p
+      .waitForFunction(
+        w => (document.querySelector('.kit-shell')?.getAttribute('data-sidebar') ?? 'expanded') === w,
+        want,
+        { timeout: 5_000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+  /** The sidebar and what is drawn of it: its width, the sections' icons and names, the brand, the button. */
+  const sidebarLayout = p =>
+    p.evaluate(() => {
+      const box = el => {
+        const r = el?.getBoundingClientRect();
+        return r && r.width > 0 && r.height > 0 ? r : null;
+      };
+      const aside = box(document.querySelector('.kit-sidebar'));
+      const items = [...document.querySelectorAll('.kit-sidebar .kit-nav-item')].map(a => {
+        const icon = box(a.querySelector('svg'));
+        return {
+          name: a.textContent,
+          title: a.getAttribute('title'),
+          iconInside: !!icon && icon.left >= aside.left && icon.right <= aside.right,
+          labelWidth: Math.round(a.querySelector('.kit-nav-label').getBoundingClientRect().width),
+        };
+      });
+      const button = box(document.querySelector('.kit-sidebar-toggle'));
+      return {
+        width: Math.round(aside.width),
+        height: Math.round(aside.height),
+        items,
+        brand: !!box(document.querySelector('.kit-sidebar-brand')),
+        nav: !!box(document.querySelector('.kit-sidebar-nav')),
+        button: !!button && button.left >= aside.left && button.right <= aside.right,
+        nested: [...document.querySelectorAll('.kit-nav-sub-item')].filter(box).length,
+        groupButtons: [...document.querySelectorAll('.kit-nav-toggle')].filter(box).length,
+        content: Math.round(document.querySelector('.kit-shell-content').getBoundingClientRect().width),
+      };
+    });
+  const strip = await open('#/compare');
+  await editorLoaded(strip);
+  // The editor's canvas in its frame: its size on the page and in device pixels (the module lays it out again).
+  const canvasIn = p =>
+    p
+      .frames()
+      .find(f => f.url().includes('/src/viewer/'))
+      .evaluate(() => {
+        const c = document.querySelector('canvas');
+        return { css: Math.round(c.getBoundingClientRect().width), px: c.width, window: window.innerWidth };
+      });
+  const canvasFits = p =>
+    p
+      .frames()
+      .find(f => f.url().includes('/src/viewer/'))
+      .waitForFunction(
+        () => {
+          const c = document.querySelector('canvas');
+          const css = c?.getBoundingClientRect().width ?? 0;
+          return (
+            Math.abs(css - window.innerWidth) <= 2 && Math.abs(c.width - Math.round(css * window.devicePixelRatio)) <= 2
+          );
+        },
+        null,
+        { timeout: 10_000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+  const wide = await sidebarLayout(strip);
+  const canvasWide = await canvasIn(strip);
+  const button = sidebarButton(strip);
+  const buttonBefore = {
+    expanded: await button.getAttribute('aria-expanded'),
+    title: await button.getAttribute('title'),
+    controls: await button.getAttribute('aria-controls'),
+  };
+  await shoot(strip, 'sidebar-01-expanded-light.png');
+  await button.click();
+  const byButton = await becomes(strip, 'collapsed');
+  const fitted = (await canvasFits(strip)) && (await canvasIn(strip)).window > canvasWide.window;
+  const narrowStrip = await sidebarLayout(strip);
+  const canvasNarrowStrip = await canvasIn(strip);
+  const buttonAfter = {
+    label: await button.getAttribute('aria-label'),
+    expanded: await button.getAttribute('aria-expanded'),
+    focused: await button.evaluate(el => el === document.activeElement),
+  };
+  const storedCollapsed = await strip
+    .waitForFunction(async () => (await chrome.storage.local.get('shellSettings')).shellSettings?.sidebar, null, {
+      timeout: 5_000,
+    })
+    .then(
+      handle => handle.jsonValue(),
+      () => undefined,
+    );
+  await shoot(strip, 'sidebar-02-collapsed-light.png');
+  sidebar.button = { wide, narrowStrip, canvasWide, canvasNarrowStrip, buttonBefore, buttonAfter, storedCollapsed };
+  check(
+    'sidebar: its button collapses it to a strip about 48 wide — the sections’ icons with their names in tooltips, ' +
+      'Settings, no brand, no places under Tools; the content wider, the editor’s canvas laid out again; kept',
+    byButton &&
+      buttonBefore.expanded === 'true' &&
+      /^Collapse sidebar \((⌘\\|Ctrl\+\\)\)$/.test(buttonBefore.title ?? '') &&
+      buttonBefore.controls === (await strip.evaluate(() => document.querySelector('aside.kit-sidebar')?.id)) &&
+      buttonAfter.label === 'Expand sidebar' &&
+      buttonAfter.expanded === 'false' &&
+      buttonAfter.focused &&
+      narrowStrip.width >= 44 &&
+      narrowStrip.width <= 52 &&
+      narrowStrip.items.length === wide.items.length &&
+      narrowStrip.items.every(i => i.iconInside && i.labelWidth <= 1 && i.title?.startsWith(i.name)) &&
+      narrowStrip.items.some(i => i.name === 'Settings') &&
+      !narrowStrip.brand &&
+      narrowStrip.button &&
+      narrowStrip.nested === 0 &&
+      narrowStrip.groupButtons === 0 &&
+      Math.abs(narrowStrip.content - wide.content - (wide.width - narrowStrip.width)) <= 1 &&
+      fitted &&
+      storedCollapsed === 'collapsed',
+    JSON.stringify(sidebar.button),
+  );
+
+  // A reload: collapsed from its first paint — every size the sidebar was laid out with before the page settled is the
+  // strip's (a ResizeObserver from the document's start, before any paint).
+  await strip.addInitScript(() => {
+    if (!location.pathname.includes('/src/app/')) return;
+    const seen = (window.__sidebarSizes = []);
+    new window.MutationObserver((_, observer) => {
+      const aside = document.querySelector('.kit-sidebar');
+      if (!aside) return;
+      observer.disconnect();
+      new window.ResizeObserver(entries => {
+        for (const entry of entries) seen.push(Math.round(entry.borderBoxSize[0].inlineSize));
+      }).observe(aside);
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await strip.reload();
+  await editorLoaded(strip);
+  const sizes = await strip.evaluate(() => window.__sidebarSizes);
+  const reloadedState = await stateOf(strip);
+  sidebar.reload = { sizes, reloadedState };
+  check(
+    'sidebar: collapsed after a reload, and from the first paint — never drawn expanded first',
+    reloadedState === 'collapsed' && sizes.length > 0 && sizes.every(w => w <= 52),
+    JSON.stringify(sidebar.reload),
+  );
+
+  // The key: from the page, from the focused editor (it hands the key up); another tab follows at once.
+  const otherTab = await open('#/history');
+  await otherTab.getByRole('heading', { name: 'History', level: 1 }).waitFor();
+  const otherTabAtOpen = await stateOf(otherTab);
+  await strip.locator('main.kit-main').focus();
+  await strip.keyboard.press(`${mod}+Backslash`);
+  const byKey = await becomes(strip, 'expanded');
+  const otherTabFollows = await becomes(otherTab, 'expanded');
+  const box = await strip.locator('iframe.kit-compare-frame').boundingBox();
+  await strip.mouse.click(box.x + box.width * 0.25, box.y + 60);
+  const keyInEditor = await focusTag(strip);
+  await strip.keyboard.press(`${mod}+Backslash`);
+  const keyFromEditor = await becomes(strip, 'collapsed');
+  const otherTabFollowsAgain = await becomes(otherTab, 'collapsed');
+  sidebar.keys = { otherTabAtOpen, byKey, otherTabFollows, keyInEditor, keyFromEditor, otherTabFollowsAgain };
+  check(
+    'sidebar: ⌘\\ / Ctrl+\\ expands and collapses it, also from the focused editor; another open tab follows live',
+    otherTabAtOpen === 'collapsed' &&
+      byKey &&
+      otherTabFollows &&
+      keyInEditor === 'IFRAME' &&
+      keyFromEditor &&
+      otherTabFollowsAgain,
+    JSON.stringify(sidebar.keys),
+  );
+  await otherTab.close();
+
+  // A narrow page (< 48rem), where the sidebar stands on top: collapsed, it is one row — the brand and its button.
+  await strip.setViewportSize({ width: 600, height: 700 });
+  await strip.waitForFunction(() => window.innerWidth === 600);
+  const narrowCollapsed = await sidebarLayout(strip);
+  const headHeight = await strip.evaluate(() =>
+    Math.round(document.querySelector('.kit-sidebar-head').getBoundingClientRect().height),
+  );
+  await shoot(strip, 'sidebar-05-narrow-collapsed-light.png');
+  await sidebarButton(strip).click();
+  const narrowExpands = await becomes(strip, 'expanded');
+  const narrowExpanded = await sidebarLayout(strip);
+  await shoot(strip, 'sidebar-06-narrow-expanded-light.png');
+  await sidebarButton(strip).click();
+  await becomes(strip, 'collapsed');
+  await strip.setViewportSize({ width: 1280, height: 800 });
+  sidebar.narrow = { narrowCollapsed, headHeight, narrowExpands, narrowExpanded };
+  check(
+    'sidebar: on a narrow page collapsed is one row — the brand and the button, the list hidden; expanded shows it',
+    narrowCollapsed.brand &&
+      narrowCollapsed.button &&
+      !narrowCollapsed.nav &&
+      narrowCollapsed.height <= headHeight + 20 &&
+      narrowExpands &&
+      narrowExpanded.nav &&
+      narrowExpanded.height > narrowCollapsed.height,
+    JSON.stringify(sidebar.narrow),
+  );
+
+  // Settings → Appearance → Layout: the same choice; the open page follows. Expanded again for the steps after this.
+  const fromSettings = await withSettings(ctx, base, async settings => {
+    const row = settings.locator('[data-setting="sidebar"]');
+    const checked = await row.getByRole('radio', { checked: true }).innerText();
+    await row.scrollIntoViewIfNeeded();
+    await shoot(settings, 'sidebar-07-settings-light.png');
+    await row.getByRole('radio', { name: 'Expanded', exact: true }).click();
+    return { checked, label: await row.locator('.kit-settings-label').innerText() };
+  });
+  const settingsExpands = await becomes(strip, 'expanded');
+  sidebar.settings = { ...fromSettings, settingsExpands };
+  check(
+    'sidebar: Settings → Appearance → Layout shows the choice (Collapsed) and Expanded there expands the open page',
+    fromSettings.label === 'Sidebar' && fromSettings.checked === 'Collapsed' && settingsExpands,
+    JSON.stringify(sidebar.settings),
+  );
+
+  // Dark: the strip and the expanded sidebar; each shot once the editor has drawn two frames since.
+  const drawn = async () => {
+    await canvasFits(strip);
+    await strip
+      .frames()
+      .find(f => f.url().includes('/src/viewer/'))
+      .evaluate(async () => {
+        for (let i = 0; i < 2; i++) await new Promise(r => window.requestAnimationFrame(r));
+      });
+  };
+  await themeMode(ctx, base, 'Dark');
+  await strip.waitForFunction(() => document.documentElement.dataset.mode === 'dark');
+  await strip.frameLocator('iframe.kit-compare-frame').locator('html[data-mode="dark"]').waitFor({ timeout: 5_000 });
+  await drawn();
+  await shoot(strip, 'sidebar-03-expanded-dark.png');
+  await sidebarButton(strip).click();
+  await becomes(strip, 'collapsed');
+  await drawn();
+  await shoot(strip, 'sidebar-04-collapsed-dark.png');
+  await sidebarButton(strip).click();
+  await becomes(strip, 'expanded');
+  await themeMode(ctx, base, 'System');
+  const storedAtEnd = await strip.evaluate(async () => (await chrome.storage.local.get('shellSettings')).shellSettings);
+  check(
+    'sidebar: expanded again at the end, nothing of it stored (the default)',
+    (await stateOf(strip)) === 'expanded' && !('sidebar' in (storedAtEnd ?? {})),
+    JSON.stringify(storedAtEnd),
+  );
+  await strip.close();
 
   // ---- screenshots in the default dark theme ---------------------------------------------------------------------
   await themeMode(ctx, base, 'Dark');
