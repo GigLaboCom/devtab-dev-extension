@@ -523,6 +523,11 @@ impl Pointer {
         self.links.wake.take()
     }
 
+    /// Whether the view has a `take_wake` to take.
+    pub fn wake_pending(&self) -> bool {
+        self.links.wake.is_some()
+    }
+
     /// Output reached a pane: what is under the pointer may have changed; whether the underline changed.
     pub fn link_output(&mut self, workspace: &mut Workspace, pane: u32) -> bool {
         let over = self.links.hovered.as_ref().is_none_or(|hovered| hovered.pane == pane);

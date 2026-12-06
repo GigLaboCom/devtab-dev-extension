@@ -2,7 +2,9 @@
 //! rectangles, the text, the characters drawn by code on top, the cursor last (probe 2). The text of neighbouring runs
 //! of one weight is one `shape_line` with the cell width forced and a `TextRun` per change of colour; bold is the same
 //! glyphs once more, a device pixel to the right (one face is carried); underlines and strikes are drawn here, on
-//! device pixels. gpui's line layout cache keeps a row's shaping while its text and colours stay the same.
+//! device pixels. gpui's line layout cache keeps a row's shaping while its text and colours stay the same. The link
+//! under the pointer (step 21) is underlined over the frame where a program's underline goes: solid, or dashed while
+//! the click would do the other thing.
 
 use gpui::{
     App, BorderStyle, Bounds, Hsla, Pixels, SharedString, TextAlign, TextRun, UnderlineStyle, Window, fill, outline,
@@ -13,6 +15,7 @@ use terminal_core::{CursorShape, Rgb};
 use crate::fonts;
 use crate::glyphs::{CellBounds, GlyphPainter};
 use crate::metrics::{Metrics, PANE_PADDING_PX};
+use crate::pointer::Underline;
 use crate::runs::{Frame, Run, UnderlineKind};
 
 pub fn hsla((r, g, b): Rgb) -> Hsla {
@@ -161,6 +164,42 @@ pub fn paint_grid(
         }
     }
     painted
+}
+
+/// The link under the pointer (`pointer::underlines`) in `rect` (the pane, padding included): one device pixel where a
+/// program's underline goes, dashes of half a cell when dashed.
+pub fn paint_link_underlines(pieces: &[Underline], metrics: &Metrics, rect: Bounds<Pixels>, window: &mut Window) {
+    if pieces.is_empty() {
+        return;
+    }
+    let scale = metrics.scale;
+    let snap = |value: f32| (value * scale).round() / scale;
+    let pixel = 1.0 / scale;
+    let origin_x = snap(f32::from(rect.origin.x) + PANE_PADDING_PX);
+    let origin_y = snap(f32::from(rect.origin.y) + PANE_PADDING_PX);
+    let text = window.text_system();
+    let font = text.resolve_font(&fonts::font());
+    let font_size = px(metrics.font_size);
+    let ascent = f32::from(text.ascent(font, font_size)).abs();
+    let descent = f32::from(text.descent(font, font_size)).abs();
+    let dash = snap((metrics.cell / 2.0).max(2.0 * pixel));
+    for piece in pieces {
+        let top = origin_y + f32::from(piece.row) * metrics.line;
+        let baseline = top + (metrics.line - ascent - descent) / 2.0 + ascent;
+        let y = snap(baseline + (descent / 3.0).max(pixel));
+        let left = origin_x + f32::from(piece.start) * metrics.cell;
+        let right = origin_x + f32::from(piece.end) * metrics.cell;
+        let colour = hsla(piece.colour);
+        let mut x = left;
+        while x < right {
+            let width = if piece.dashed { dash.min(right - x) } else { right - x };
+            window.paint_quad(fill(
+                Bounds::new(point(px(x), px(y)), size(px(width), px(pixel))),
+                colour,
+            ));
+            x += if piece.dashed { 2.0 * dash } else { width };
+        }
+    }
 }
 
 /// A run's underline and strike, on device pixels.

@@ -11,6 +11,11 @@
 //! (`queueMicrotask`): `ready` — the first frame is painted; the workspace's — `pane-opened`, `pane-resize`,
 //! `tab-close-request`, `pane-closed`, `pane-title`, `pane-restart`, `tab-rename-request`, `layout-changed`,
 //! `focus-changed`, `bell`; the mouse's — `clipboard-write`, `paste-request`, `pane-input`, `menu`.
+//!
+//! Step 21, links in the output: `set_links` (what is found, whether paths are asked about, what the gesture does with
+//! one), `link_modifier` (the gesture's modifier held, with ⌥ / Alt or not: the page's keys) and `pane_link_resolved`
+//! (the companion's answer to a probe); their events are `link-probe`, `link-open` and `clipboard-write` with
+//! `reason: "link"`.
 #![cfg(target_family = "wasm")]
 
 use std::cell::RefCell;
@@ -22,8 +27,9 @@ use gpui::{AnyWindowHandle, AppContext as _, Application, ApplicationHandle, Wea
 use terminal_view::fonts;
 use terminal_view::glyphs;
 use terminal_view::options::{Backend, ModuleOptions};
+use terminal_view::pointer::{LinkOptions, PathAnswer};
 use terminal_view::terminal_core::TerminalCore as _;
-use terminal_view::view::{Shared, TerminalView};
+use terminal_view::view::{EventSink, Shared, TerminalView, clock_ms, wake_later};
 use terminal_view::workspace::tree::ModuleLayout;
 use terminal_view::workspace::{PaneBinding, PaneEnded, WorkspaceAction};
 use wasm_bindgen::prelude::*;
@@ -234,9 +240,17 @@ pub fn pane_feed(pane: u32, bytes: &[u8], now: f64) -> Result<bool, JsValue> {
         let mut shared = shared.borrow_mut();
         shared.pointer.clock = Some(now);
         shared.pointer.notice.tick(now);
-        shared.workspace.feed(pane, bytes, now).map_err(refuse)?
+        let open = shared.workspace.feed(pane, bytes, now).map_err(refuse)?;
+        // What the output changed under the link the pointer is on (step 21).
+        let shared = &mut *shared;
+        shared.pointer.links.clock = clock_ms();
+        shared.pointer.link_output(&mut shared.workspace, pane);
+        open
     };
     flush_events(&shared);
+    if shared.borrow().pointer.wake_pending() {
+        wake_links(&shared);
+    }
     redraw();
     Ok(open)
 }
@@ -342,6 +356,78 @@ pub fn stats() -> Result<String, JsValue> {
     stats["wasmMemoryBytes"] = wasm_memory_bytes().into();
     stats["core"] = shared.workspace.core_name().into();
     Ok(stats.to_string())
+}
+
+// ---- step 21: links in the output ------------------------------------------------------------------------------------
+
+/// After a call that may leave the pointer waiting for its probe's pause: the timer, on gpui's executor.
+fn wake_links(shared: &Rc<RefCell<Shared>>) {
+    APPLICATION.with(|application| {
+        if let Some(handle) = application.borrow().as_ref() {
+            let events: EventSink = Rc::new(notify_later);
+            handle.update(|cx| wake_later(shared, &events, cx));
+        }
+    });
+}
+
+/// `LinkOptions` JSON: `{"plainText", "paths": "confirm" | "copy-only", "pathClick": "editor" | "reveal" | "system"}`.
+#[wasm_bindgen]
+pub fn set_links(options: &str) -> Result<(), JsValue> {
+    let options = LinkOptions::parse(options).map_err(|error| refuse(format!("set_links: {error}")))?;
+    let shared = shared()?;
+    let changed = {
+        let mut guard = shared.borrow_mut();
+        let shared = &mut *guard;
+        shared.pointer.links.clock = clock_ms();
+        shared.pointer.set_links(&mut shared.workspace, options)
+    };
+    flush_events(&shared);
+    wake_links(&shared);
+    if changed {
+        redraw();
+    }
+    Ok(())
+}
+
+/// The gesture's modifier held or let go (⌘ on a Mac, Ctrl elsewhere — with Shift where the program took the mouse),
+/// with ⌥ / Alt (the second gesture) or not; AltGr is never held.
+#[wasm_bindgen]
+pub fn link_modifier(held: bool, alternate: bool) -> Result<(), JsValue> {
+    let shared = shared()?;
+    let changed = {
+        let mut guard = shared.borrow_mut();
+        let shared = &mut *guard;
+        shared.pointer.links.clock = clock_ms();
+        shared.pointer.link_modifier(&mut shared.workspace, held, alternate)
+    };
+    flush_events(&shared);
+    wake_links(&shared);
+    if changed {
+        redraw();
+    }
+    Ok(())
+}
+
+/// The answer to the pane's `link-probe` `request`: `PathAnswer` JSON (`{"found", "kind", "image", …}`), or null — it
+/// could not be told. An answer to another request than the one in flight is dropped.
+#[wasm_bindgen]
+pub fn pane_link_resolved(pane: u32, request: u32, answer: Option<String>) -> Result<(), JsValue> {
+    let answer = answer
+        .map(|answer| PathAnswer::parse(&answer))
+        .transpose()
+        .map_err(|error| refuse(format!("pane_link_resolved: {error}")))?;
+    let shared = shared()?;
+    let changed = {
+        let mut guard = shared.borrow_mut();
+        let shared = &mut *guard;
+        shared.pointer.links.clock = clock_ms();
+        shared.pointer.link_resolved(&shared.options, pane, request, answer)
+    };
+    flush_events(&shared);
+    if changed {
+        redraw();
+    }
+    Ok(())
 }
 
 /// Runs `f` with the open window; refused before the window is open.
