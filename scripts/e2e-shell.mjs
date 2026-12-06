@@ -529,9 +529,11 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
   await system.close();
 
   // ---- the user's shortcuts --------------------------------------------------------------------------------------
-  // Free on every system: ⇧⌘U is free on a Mac, but Ctrl+Shift+U is IBus's Unicode entry on Linux, which the page
-  // refuses there (extension/src/shortcuts/bindings.ts, NEEDED_OTHER).
-  const chosen = 'ControlOrMeta+Shift+8';
+  // Free on every system, of the terminal too: ⇧⌘U is free on a Mac, but Ctrl+Shift+U is IBus's Unicode entry on
+  // Linux, which the page refuses there (extension/src/shortcuts/bindings.ts, NEEDED_OTHER); Ctrl+Shift+1…9 are the
+  // terminal's tabs on Windows and Linux (extension/src/terminal/keys/actions.ts), a conflict the page refuses, and
+  // ⇧⌘3…6 the Mac's screenshots. F8 with them is nobody's: not Chrome's, the system's, the editor's or the terminal's.
+  const chosen = 'ControlOrMeta+Shift+F8';
   const label = await withSettings(
     ctx,
     base,
@@ -598,7 +600,7 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
   shell.shortcuts = { label, fromOther, focusedEditor, fromEditor, afterClear };
   check(
     'shortcuts: one set in Settings opens its tool from another page and from the focused editor, and stops when cleared',
-    /8$/.test(label.value) &&
+    /F8$/.test(label.value) &&
       /already “Find a tool or section”/.test(label.conflict) &&
       fromOther &&
       focusedEditor === 'IFRAME' &&
