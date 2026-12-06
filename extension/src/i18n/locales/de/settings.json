@@ -29,6 +29,7 @@
     "startOptions": "Das Feld und die Kacheln",
     "theme": "Design",
     "toolbar": "Symbolleiste",
+    "layout": "Layout",
     "editorProjects": "In einem Projekt",
     "yourData": "Ihre Daten",
     "language": "Sprache"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Pfadnavigation",
     "breadcrumbHint": "Wo Sie sind, in der Symbolleiste: „Tools / Base64“. Solange sie angezeigt wird, ist sie der Titel der Seite."
+  },
+  "sidebar": {
+    "label": "Seitenleiste",
+    "hint": "Eingeklappt: ein schmaler Streifen mit den Symbolen der Bereiche.",
+    "expanded": "Ausgeklappt",
+    "collapsed": "Eingeklappt"
   },
   "tools": {
     "autoCopy": "Nach dem Generieren automatisch kopieren",
@@ -414,6 +421,8 @@
       },
       "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
       "boldBright": "Bold text in bright colours",
+      "showToolbar": "Show the terminal toolbar",
+      "toolbarHint": "The help and actions buttons at the right of the tab strip. Hidden, the actions stay on their keys and in a pane’s menu.",
       "followTheme": "Terminal colours follow the theme."
     },
     "tabs": {
@@ -469,6 +478,9 @@
     },
     "breadcrumb": {
       "description": "Wo Sie sind, in der Symbolleiste: „Tools / Base64“."
+    },
+    "sidebar": {
+      "description": "Die Bereiche mit ihren Namen oder ein schmaler Streifen mit ihren Symbolen."
     },
     "editor-profiles": {
       "title": "Profile",
@@ -612,6 +624,9 @@
     },
     "terminal-bold-bright": {
       "description": "Whether bold text in the first eight colours is drawn in their bright versions."
+    },
+    "terminal-toolbar": {
+      "description": "Whether the terminal shows its help and actions buttons at the right of the tab strip."
     },
     "terminal-when-closed": {
       "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."

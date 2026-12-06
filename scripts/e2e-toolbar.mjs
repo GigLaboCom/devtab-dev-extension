@@ -9,7 +9,8 @@
 //     items are the list's (extension/src/popup/items.ts), in order; the first has the focus; the arrow keys, Home and
 //     End move it; Enter on the first item opens the start page as the build reaches it (a new tab next to the current
 //     one, or the page by its address) and closes the popup; Enter on "Settings" opens the options page and closes the
-//     popup; "Tools" and "Compare code" open the main page at their route next to the current tab, a second time bring
+//     popup; Projects, Terminal, Tools, Compare code and History open the main page at their route (Terminal: the
+//     section, #/terminal, with its terminal page framed in it) next to the current tab, a second time bring
 //     that tab forward instead of opening another, and use our blank new tab when it is the current one; Escape closes
 //     it; it opens in the chosen theme (dark) and follows a change while open; it loads none of the main page's or the
 //     editor's scripts and no wasm, and its diagnostics only after its first paint; no console errors; its first
@@ -194,8 +195,10 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
     return { evaluate, key, gone, shot, state, close: () => evaluate(() => window.close()) };
   };
 
-  // The tab the button is pressed in: an extension page of ours, so its index is readable without `tabs`.
-  const anchorUrl = `${base}#/projects`;
+  // The tab the button is pressed in: an extension page of ours, so its index is readable without `tabs`. At a route no
+  // item opens (the main page's Settings, not the options page: Chrome finds that one by `?options`), so every item's
+  // route opens a tab of its own here rather than bringing this one forward.
+  const anchorUrl = `${base}#/settings/general`;
   const anchor = await ctx.newPage();
   await anchor.goto(anchorUrl);
   await anchor.bringToFront();
@@ -254,7 +257,6 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
     await menu.key('Enter', 13);
     await menu.gone();
   };
-  const tabsAt = url => ctx.pages().filter(p => !p.isClosed() && p.url() === url);
   const waitForPage = async (predicate, ms = 5_000) => {
     for (let waited = 0; waited < ms; waited += 50) {
       const found = predicate();
@@ -264,23 +266,42 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
     return null;
   };
 
-  // "Tools" and "Compare code": the page at the route, next to the current tab; a second time, that tab again.
+  // Projects, Terminal, Tools, Compare code, History: the page at the route, next to the current tab; a second time,
+  // that tab again. A section may write a place inside its route into the address (a workspace's tab of the terminal):
+  // that tab is still at the route. Where an item's section has a mark of its own, it is waited for: the right place
+  // opened, not only its address — Terminal the main page's section with the terminal page framed in it.
+  const SECTION_MARK = {
+    '#/projects': '.kit-projects',
+    '#/terminal': '[data-terminal-section] iframe[src$="/src/terminal/index.html"]',
+  };
+  const tabsInside = url =>
+    ctx.pages().filter(p => !p.isClosed() && (p.url() === url || p.url().startsWith(`${url}/`)));
   for (const item of items.filter(it => it.opens.route)) {
     if (item === items[0]) continue;
     const url = `${base}${item.opens.route}`;
     await anchor.bringToFront();
     await choose(anchorUrl, item.id);
-    const page = await waitForPage(() => tabsAt(url)[0]);
+    const page = await waitForPage(() => tabsInside(url)[0]);
     const at = page && (await page.evaluate(() => chrome.tabs.getCurrent()));
+    const mark = SECTION_MARK[item.opens.route];
+    const shown =
+      !mark ||
+      (!!page &&
+        (await page
+          .locator(mark)
+          .first()
+          .waitFor({ state: 'attached', timeout: 30_000 })
+          .then(() => true)
+          .catch(() => false)));
     await anchor.bringToFront();
     await choose(anchorUrl, item.id);
     await sleep(300);
     const active = page && (await page.evaluate(() => chrome.tabs.getCurrent()));
     check(
-      `"${item.title}" opens the main page at ${item.opens.route} next to the current tab; a second time brings that tab forward instead of opening another`,
-      !!page && at.index === anchorTab.index + 1 && tabsAt(url).length === 1 && active.active === true,
+      `"${item.title}" opens the main page at ${item.opens.route}${mark ? ' (its section shown)' : ''} next to the current tab; a second time brings that tab forward instead of opening another`,
+      !!page && shown && at.index === anchorTab.index + 1 && tabsInside(url).length === 1 && active.active === true,
       page
-        ? `tab at ${at.index}; ${tabsAt(url).length} tab(s) at ${item.opens.route}; active again: ${active.active}`
+        ? `tab at ${at.index}, ${page.url().slice(base.length)}${mark ? `; section ${shown ? 'shown' : 'not shown'}` : ''}; ${tabsInside(url).length} tab(s) at ${item.opens.route}; active again: ${active.active}`
         : 'no tab',
     );
     await page?.close();

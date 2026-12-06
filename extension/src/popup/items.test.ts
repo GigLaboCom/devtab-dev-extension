@@ -20,9 +20,19 @@ describe('the menu’s items', () => {
     for (const i of menuItems) expect(i.title).toMatch(/^\S.{0,30}$/);
   });
 
-  it('the start page as the build reaches it, then Tools, Compare code and History by address, then Settings', () => {
-    expect(menuItems.map(i => i.title)).toEqual([newTab.start.title, 'Tools', 'Compare code', 'History', 'Settings']);
+  it('the start page as the build reaches it, then Projects, Terminal, Tools, Compare code and History by address, then Settings', () => {
+    expect(menuItems.map(i => i.title)).toEqual([
+      newTab.start.title,
+      'Projects',
+      'Terminal',
+      'Tools',
+      'Compare code',
+      'History',
+      'Settings',
+    ]);
     expect(menuItems[0]!.opens).toEqual(newTab.start.opens);
+    expect(item('projects').opens).toEqual({ route: '#/projects' });
+    expect(item('terminal').opens).toEqual({ route: '#/terminal' });
     expect(item('tools').opens).toEqual({ route: '#/tools' });
     expect(item('compare').opens).toEqual({ route: '#/compare' });
     expect(item('history').opens).toEqual({ route: '#/history' });
@@ -30,7 +40,7 @@ describe('the menu’s items', () => {
   });
 
   it('call the sections by their own titles', () => {
-    for (const id of ['tools', 'compare', 'history'])
+    for (const id of ['projects', 'terminal', 'tools', 'compare', 'history'])
       expect(item(id).title).toBe(SECTION_DESTINATIONS.find(d => d.id === id)!.title);
     expect(item('settings').title).toBe(SETTINGS_DESTINATION.title);
   });
@@ -55,6 +65,38 @@ describe('Tools and Compare code', () => {
     const api = deps([], { id: 20, windowId: 9, index: 0, incognito: true }, 2);
     await item('tools').open(api);
     expect(api.tabs.create).toHaveBeenCalledWith({ url: `${PAGE}#/tools` });
+    expect(api.windows.update).toHaveBeenCalledWith(2, { focused: true });
+  });
+});
+
+describe('Projects and Terminal', () => {
+  it('open the main page at their section next to the current tab — Terminal the section, not its frame’s page', async () => {
+    for (const [id, route] of [
+      ['projects', '#/projects'],
+      ['terminal', '#/terminal'],
+    ] as const) {
+      const api = deps();
+      await item(id).open(api);
+      expect(api.tabs.create).toHaveBeenCalledWith({ windowId: 1, index: 3, url: `${PAGE}${route}` });
+    }
+  });
+
+  it('bring an open tab of ours inside the section to the front: a project, a workspace’s tab', async () => {
+    for (const [id, at] of [
+      ['projects', '#/projects/p_0123456789'],
+      ['terminal', '#/terminal/2'],
+    ] as const) {
+      const api = deps([{ tabId: 6, windowId: 1, documentUrl: `${PAGE}${at}` }]);
+      await item(id).open(api);
+      expect(api.tabs.update).toHaveBeenCalledWith(6, { active: true });
+      expect(api.tabs.create).not.toHaveBeenCalled();
+    }
+  });
+
+  it('from an incognito window: in a regular window, brought forward', async () => {
+    const api = deps([], { id: 20, windowId: 9, index: 0, incognito: true }, 2);
+    await item('terminal').open(api);
+    expect(api.tabs.create).toHaveBeenCalledWith({ url: `${PAGE}#/terminal` });
     expect(api.windows.update).toHaveBeenCalledWith(2, { focused: true });
   });
 });

@@ -4,12 +4,14 @@
   "groups": {
     "search": "Recherche",
     "goTo": "Aller à",
+    "view": "Affichage",
     "scratch": "Brouillons",
     "projects": "Projets",
     "editor": "Éditeur",
     "terminal": "Terminal"
   },
   "commands": {
+    "sidebarToggle": "Basculer la barre latérale",
     "scratchNew": "Nouveau brouillon",
     "scratchDownload": "Télécharger le brouillon",
     "scratchRename": "Renommer le brouillon",
@@ -68,7 +70,8 @@
     "terminalFontBigger": "Bigger terminal font",
     "terminalFontSmaller": "Smaller terminal font",
     "terminalFontReset": "Reset terminal font",
-    "terminalPalette": "Command palette from the terminal"
+    "terminalPalette": "Command palette from the terminal",
+    "terminalHelp": "Terminal help"
   },
   "terminalPrefixHint": "Press it, then one key: the terminal’s actions that the browser keeps in a tab work this way everywhere.",
   "afterPrefix": "After the prefix",

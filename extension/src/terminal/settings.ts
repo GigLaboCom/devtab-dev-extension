@@ -53,6 +53,9 @@ export interface TerminalSettings {
   afterCopy: 'clear' | 'keep';
   /** The notifications about programs that want attention or have finished (step 25; Pro). */
   attention: TerminalAttentionSettings;
+  // The terminal's help (its toolbar).
+  /** The help and actions buttons at the right of the tab strip (the owner's word: shown by default). */
+  showToolbar: boolean;
 }
 
 type Field = Exclude<keyof TerminalSettings, 'version'>;
@@ -75,6 +78,7 @@ export const DEFAULT_TERMINAL_SETTINGS: Readonly<TerminalSettings> = {
   linksInText: true,
   afterCopy: 'clear',
   attention: DEFAULT_ATTENTION_SETTINGS,
+  showToolbar: true,
 };
 
 const oneOf =
@@ -97,6 +101,7 @@ const VALID: Readonly<Record<Field, (value: unknown) => boolean>> = {
   linksInText: isBoolean,
   afterCopy: oneOf(['clear', 'keep']),
   attention: isAttentionRecord,
+  showToolbar: isBoolean,
 };
 
 const FIELDS = Object.keys(VALID) as Field[];

@@ -93,7 +93,7 @@ const code = await load(
   import { IMPLEMENTED_LOCALE_CODES, SOURCE_LOCALE } from ${at('extension/src/i18n/languages.ts')};
   import { SUPPORTED_LANGUAGES } from ${at('extension/src/i18n/names.ts')};
   import { languageSource } from ${at('extension/src/i18n/index.ts')};
-  import { DEFAULT_SHELL, SHELL_KEY, SHELL_CACHE_KEY } from ${at('extension/src/shell/settings.ts')};
+  import { DEFAULT_SHELL, SHELL_KEY, SHELL_CACHE_KEY, sidebarOf } from ${at('extension/src/shell/settings.ts')};
   import { shortcutActions, suggestedKeys } from ${at('extension/src/shortcuts/actions.ts')};
   import { resolveBindings, DEFAULT_SHORTCUTS } from ${at('extension/src/shortcuts/bindings.ts')};
   import { SHORTCUT_KEYS_KEY } from ${at('extension/src/shortcuts/store.ts')};
@@ -158,7 +158,7 @@ const code = await load(
     theme: { pref: DEFAULT_PREF, key: THEME_STORAGE_KEY },
     language: { choice: DEFAULT_LANGUAGE_CHOICE, key: LANGUAGE_KEY, cache: LANGUAGE_CACHE_KEY, source: languageSource.id,
       implemented: [...IMPLEMENTED_LOCALE_CODES], sourceLocale: SOURCE_LOCALE, supported: Object.keys(SUPPORTED_LANGUAGES).length },
-    shell: { settings: DEFAULT_SHELL, key: SHELL_KEY, cache: SHELL_CACHE_KEY },
+    shell: { settings: DEFAULT_SHELL, sidebar: sidebarOf(DEFAULT_SHELL), key: SHELL_KEY, cache: SHELL_CACHE_KEY },
     shortcuts: { key: SHORTCUT_KEYS_KEY, actions: actions.map(a => ({ id: a.id, title: a.title, group: a.group })), mac: resolved(true), other: resolved(false), after },
     history: { settings: DEFAULT_HISTORY_SETTINGS, key: HISTORY_SETTINGS_KEY, choices: { RETENTION_DAYS, BUDGET_MIB, IDLE_LOCK_MINUTES },
       factory: { DEFAULT_MAX_BLOB_BYTES, IDLE_MS, MIN_GAP_MS, SESSION_IDLE_MS, LABEL_MAX, TEXT_MAX } },
@@ -351,6 +351,7 @@ const keyName = chord => {
     Minus: '-',
     BracketLeft: '[',
     BracketRight: ']',
+    Backslash: '\\',
     Backquote: '`',
     Quote: "'",
     ArrowUp: '↑',
@@ -458,6 +459,11 @@ out.push(
           ? JSON.stringify(code.shell.settings.open)
           : 'закрыта; открывается сама на странице инструмента',
         `\`${code.shell.key}.open\``,
+      ],
+      [
+        'Боковая панель (Settings → Appearance → Layout, «Toggle sidebar»)',
+        code.shell.sidebar === 'expanded' ? 'развёрнута' : 'свёрнута в полосу значков',
+        `\`${code.shell.key}.sidebar\` (нет поля — развёрнута), копия — localStorage \`${code.shell.cache}\``,
       ],
       ['Хлебные крошки', yes(code.shell.settings.breadcrumb), `\`${code.shell.key}.breadcrumb\``],
       [
@@ -1570,6 +1576,49 @@ out.push(
     ],
   ),
 );
+// The terminal's help (its task): the toolbar, the cheat sheet, the menus, the first line.
+const HELP_DIR = 'extension/src/terminal/help';
+const toolbarPx = /TOOLBAR_PX = (\d+)/.exec(src(`${HELP_DIR}/Toolbar.tsx`))?.[1];
+const helpText = JSON.parse(src('extension/src/i18n/locales/en/terminal.json')).help;
+const toolbarSetting = JSON.parse(src('extension/src/i18n/locales/en/settings.json')).terminal.display.showToolbar;
+h('Терминал: помощь (кнопка «?», меню действий «⌄»)');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где'],
+    [
+      [
+        'Полоса инструментов',
+        `справа в полосе вкладок: «?» и «⌄»; модуль держит конец полосы свободным (\`stripEnd\` ${toolbarPx} px); скрывается настройкой «${toolbarSetting}»`,
+        `\`${HELP_DIR}/Toolbar.tsx\`, \`crates/terminal-view/src/workspace/strip.rs\``,
+      ],
+      [
+        'Шпаргалка',
+        `группы: ${Object.values(helpText.groups).join(', ')}; клавиши из реестра (прямая, затем «${helpText.afterPrefix.replace('{key}', '…')}»); метка Pro у пунктов за условием издания, во Free приглушены и тихая строка (место \`terminal-help\`)`,
+        `\`${HELP_DIR}/model.ts\`, \`${HELP_DIR}/HelpSheet.tsx\``,
+      ],
+      [
+        'Меню действий «⌄»',
+        'New tab · Split right · Split down · Close pane · End session and close pane · Close tab · Zoom pane · Layout ▸ · Reopen closed terminal · Detach pane · Mute notifications (Unmute, когда панель в фокусе заглушена) · Sessions · Rename tab · Clear terminal · шрифт · Terminal help · Terminal settings · All shortcuts',
+        `\`${HELP_DIR}/model.ts\` (\`actionsMenu\`)`,
+      ],
+      [
+        'Меню правой кнопки панели (после своих пунктов модуля)',
+        'Split right, Split down, Layout ▸, Close pane, —, Terminal help (`ModuleOptions.menu`, выбор — `menu-command`)',
+        `\`${HELP_DIR}/model.ts\` (\`paneMenu\`), \`crates/terminal-view/src/mouse.rs\``,
+      ],
+      [
+        'Строка о помощи',
+        `«${helpText.firstTime.replace('{help}', '?').replace('{keys}', '⌘/')}» над рабочим местом, пока её не закроют ×; один раз на профиль (\`terminalToldHelp\`, chrome.storage.local)`,
+        `\`${HELP_DIR}/told.ts\``,
+      ],
+      [
+        'Палитра',
+        'страница предлагает только «Terminal help» (`terminal/offers`), пока рабочее место показано',
+        `\`${HELP_DIR}/index.tsx\``,
+      ],
+    ],
+  ),
+);
 // Links in the terminal's output (step 21): the module's rules and constants, the page's three seams, the settings.
 const LINKS_RS = 'crates/terminal-view/src/links.rs';
 const LINKS_POINTER = 'crates/terminal-view/src/pointer/links.rs';
@@ -1792,6 +1841,7 @@ out.push(
         'исполнитель по исследованию цветов; временно, вопрос владельцу',
       ],
       [`«${tt.display.boldBright}»`, ts.boldIsBright ? 'вкл.' : 'выкл.', 'исполнитель; временно, вопрос владельцу'],
+      [`«${tt.display.showToolbar}»`, ts.showToolbar ? 'показывать' : 'скрыть', 'владелец (задача помощи терминала)'],
       [
         `«${tt.tabs.whenClosed}»`,
         `с подпиской «${tt.tabs[ts.whenClosed]}» (\`${ts.whenClosed}\`); без подписки — «${tt.tabs.end}» (\`end\`), «${tt.tabs.keep}» неактивна`,

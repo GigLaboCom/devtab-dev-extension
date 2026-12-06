@@ -29,6 +29,7 @@
     "startOptions": "The field and the tiles",
     "theme": "Theme",
     "toolbar": "Toolbar",
+    "layout": "Layout",
     "editorProjects": "In a project",
     "yourData": "Your data",
     "language": "Language"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Breadcrumb",
     "breadcrumbHint": "Where you are, in the toolbar: “Tools / Base64”. While it shows, it is the page’s title."
+  },
+  "sidebar": {
+    "label": "Sidebar",
+    "hint": "Collapsed: a narrow strip of the sections’ icons.",
+    "expanded": "Expanded",
+    "collapsed": "Collapsed"
   },
   "tools": {
     "autoCopy": "Copy automatically after generating",
@@ -414,6 +421,8 @@
       },
       "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
       "boldBright": "Bold text in bright colours",
+      "showToolbar": "Show the terminal toolbar",
+      "toolbarHint": "The help and actions buttons at the right of the tab strip. Hidden, the actions stay on their keys and in a pane’s menu.",
       "followTheme": "Terminal colours follow the theme."
     },
     "tabs": {
@@ -469,6 +478,9 @@
     },
     "breadcrumb": {
       "description": "Where you are, in the toolbar: “Tools / Base64”."
+    },
+    "sidebar": {
+      "description": "The sections with their names, or a narrow strip of their icons."
     },
     "editor-profiles": {
       "title": "Profiles",
@@ -612,6 +624,9 @@
     },
     "terminal-bold-bright": {
       "description": "Whether bold text in the first eight colours is drawn in their bright versions."
+    },
+    "terminal-toolbar": {
+      "description": "Whether the terminal shows its help and actions buttons at the right of the tab strip."
     },
     "terminal-when-closed": {
       "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."

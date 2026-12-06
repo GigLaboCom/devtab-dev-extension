@@ -80,6 +80,7 @@ const TERMINAL_KEEP = (): string => PRO_TEXT.terminalKeep;
 const TERMINAL_RESTORE = (): string => PRO_TEXT.terminalRestore;
 const TERMINAL_SWITCH_SETTINGS = (): string => PRO_TEXT.terminalSwitchSettings;
 const TERMINAL_ATTENTION = (): string => PRO_TEXT.terminalAttention;
+const TERMINAL_HELP = (): string => PRO_TEXT.terminalHelp;
 const SEARCH = (title: string): string => PRO_TEXT.search(title);
 /** The quiet mark of a setting the edition leaves out, in the settings search and in the finder. */
 export const proMark = (): string => PRO_TEXT.mark;
@@ -155,6 +156,11 @@ export const PRO_FEATURES = {
       terminal: { line: TERMINAL_LAYOUTS, whenExcluded: NOTICE },
       /** Settings → Shortcuts, under the rows of the layout actions (app/sections/ShortcutSettings.tsx). */
       'settings-shortcuts': { line: TERMINAL_LAYOUTS, whenExcluded: NOTICE },
+      /**
+       * The terminal's help, under its cheat sheet and its menus (terminal/help/): one sentence for all the terminal's
+       * Pro items — the layouts first, as the feature whose edition gates the line.
+       */
+      'terminal-help': { line: TERMINAL_HELP, whenExcluded: NOTICE },
     },
   },
   /** Raising the terminal's position from the page (D81): the section shows the command instead. */

@@ -14,9 +14,10 @@
  * A definition says what runs; the page that caught the key says how (`ShortcutContext`): the shell opens its palette,
  * the start page focuses its field, both go to a route.
  *
- * Besides the places there are the commands of a section (`command`: a new scratch file, the open scratch's download,
- * rename, language and delete, the Projects section's panels, quick open and changes — D38): such an action has a
- * target only while a part of the page offers it (the shell's `ShortcutTargets`, shortcuts/targets.ts) — a project
+ * Besides the places there are the commands (`command`): the shell's «Toggle sidebar» (offered while the shell is
+ * drawn, not on the start page), and those of a section (a new scratch file, the open scratch's download, rename,
+ * language and delete, the Projects section's panels, quick open and changes — D38): such an action has a target only
+ * while a part of the page offers it (the shell's `ShortcutTargets`, shortcuts/targets.ts) — a project
  * open, a scratch open, an edition with scratch files; the indent indicator of an open editor (D39); Commit while the
  * keyboard is in an open project's Commit view, Undo last commit while it is offered, Add project on the list of projects. Without one the action does not take its key: the key goes on to
  * the page, and the editor is not asked to hand it up. Why each default: docs/research/hotkeys.md §9.
@@ -142,6 +143,8 @@ const command = (
 });
 
 export const COMMANDS: readonly CommandDefinition[] = [
+  // The shell's own: the sidebar collapsed to its strip of icons and back (Settings → Appearance holds the same).
+  command('sidebar:toggle', 'sidebarToggle', 'view', ['sidebar', 'collapse', 'expand', 'hide', 'show', 'navigation']),
   command('scratch:new', 'scratchNew', 'scratch', ['scratch', 'new file', 'note']),
   command('scratch:download', 'scratchDownload', 'scratch', ['save as', 'export']),
   command('scratch:rename', 'scratchRename', 'scratch', ['name', 'file name']),
@@ -178,6 +181,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
  * free: the action is listed in the options and the palette, and the person records one.
  */
 export const COMMAND_DEFAULTS: Readonly<Record<string, DefaultKey>> = {
+  // Notion's ⌘\ / Ctrl+\: ⌘B (VS Code's) is «Go to declaration» here, as IntelliJ has it, and ⇧⌘B is Chrome's
+  // bookmarks bar. Free in Chrome, the system and the editor on both; the terminal keeps Ctrl+\ (SIGQUIT).
+  'sidebar:toggle': plain('Backslash', '\\'),
   // ⇧⌘N (IntelliJ) is Chrome's incognito window; IntelliJ's Ctrl+Alt+Shift+Insert without Alt elsewhere.
   'scratch:new': { mac: shifted('KeyN', 'n', true), other: shifted('Insert', 'insert') },
   // "Save as": ⇧⌘S and Ctrl+Shift+S are «Compare code»'s own.

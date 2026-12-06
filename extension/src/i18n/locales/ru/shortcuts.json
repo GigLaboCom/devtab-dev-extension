@@ -4,12 +4,14 @@
   "groups": {
     "search": "Поиск",
     "goTo": "Перейти",
+    "view": "Вид",
     "scratch": "Черновики",
     "projects": "Проекты",
     "editor": "Редактор",
     "terminal": "Terminal"
   },
   "commands": {
+    "sidebarToggle": "Переключить боковую панель",
     "scratchNew": "Новый черновик",
     "scratchDownload": "Скачать черновик",
     "scratchRename": "Переименовать черновик",
@@ -68,7 +70,8 @@
     "terminalFontBigger": "Bigger terminal font",
     "terminalFontSmaller": "Smaller terminal font",
     "terminalFontReset": "Reset terminal font",
-    "terminalPalette": "Command palette from the terminal"
+    "terminalPalette": "Command palette from the terminal",
+    "terminalHelp": "Terminal help"
   },
   "terminalPrefixHint": "Press it, then one key: the terminal’s actions that the browser keeps in a tab work this way everywhere.",
   "afterPrefix": "After the prefix",

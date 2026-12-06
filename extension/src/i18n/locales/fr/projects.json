@@ -327,7 +327,6 @@
     "noUpstream": "Sur {branch}, aucun amont n’a été récupéré. Faites le pull dans le terminal :",
     "operation": "Une fusion, un rebase, un cherry-pick ou un revert est en cours. Terminez-le d’abord dans le terminal :",
     "filter": "Un fichier de ce pull passe par un filtre du dépôt (Git LFS, par exemple), que la page n’exécute pas. Faites le pull dans le terminal :",
-    "secret": "Un fichier de ce pull contient des secrets, et la page n’en écrit jamais. Faites le pull dans le terminal :",
     "tooManyFiles": "Ce pull amène trop de fichiers pour la page. Faites le pull dans le terminal :",
     "other": "Ce pull ne peut pas être fait depuis la page. Faites le pull dans le terminal :",
     "interrupted": "La connexion avec l’app compagnon s’est interrompue pendant le pull. On ne sait pas s’il s’est terminé : regardez les modifications quand l’app compagnon sera de retour.",
@@ -1105,7 +1104,6 @@
       "not-merged": "Cette branche a des commits que l’actuelle n’a pas. Supprimez-la de nouveau depuis le menu pour confirmer ou, dans le terminal :",
       "operation": "Un merge, un rebase, un cherry-pick ou un revert est en cours. Terminez-le d’abord dans le terminal :",
       "local-changes": "Vos modifications locales de {paths} seraient écrasées par le checkout. Validez-les ou abandonnez-les d’abord, ou changez de branche dans le terminal :",
-      "secret": "Un fichier que ce changement écrirait contient des secrets, et la page n’en écrit jamais. Changez de branche dans le terminal :",
       "filter": "Un fichier que ce changement écrirait passe par un filtre du dépôt (Git LFS, par exemple), que la page n’exécute pas. Changez de branche dans le terminal :",
       "too-many-files": "Ce changement modifie trop de fichiers pour la page. Changez de branche dans le terminal :",
       "other": "Cela ne peut pas se faire depuis la page. Dans le terminal :"

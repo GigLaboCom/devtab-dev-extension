@@ -29,6 +29,7 @@
     "startOptions": "El campo y los mosaicos",
     "theme": "Tema",
     "toolbar": "Barra de herramientas",
+    "layout": "Diseño",
     "editorProjects": "En un proyecto",
     "yourData": "Tus datos",
     "language": "Idioma"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Ruta de navegación",
     "breadcrumbHint": "Dónde estás, en la barra de herramientas: «Herramientas / Base64». Mientras se muestra, es el título de la página."
+  },
+  "sidebar": {
+    "label": "Barra lateral",
+    "hint": "Contraída: una franja estrecha con los iconos de las secciones.",
+    "expanded": "Expandida",
+    "collapsed": "Contraída"
   },
   "tools": {
     "autoCopy": "Copiar automáticamente después de generar",
@@ -422,6 +429,8 @@
       },
       "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
       "boldBright": "Bold text in bright colours",
+      "showToolbar": "Show the terminal toolbar",
+      "toolbarHint": "The help and actions buttons at the right of the tab strip. Hidden, the actions stay on their keys and in a pane’s menu.",
       "followTheme": "Terminal colours follow the theme."
     },
     "tabs": {
@@ -477,6 +486,9 @@
     },
     "breadcrumb": {
       "description": "Dónde estás, en la barra de herramientas: «Herramientas / Base64»."
+    },
+    "sidebar": {
+      "description": "Las secciones con sus nombres, o una franja estrecha con sus iconos."
     },
     "editor-profiles": {
       "title": "Perfiles",
@@ -620,6 +632,9 @@
     },
     "terminal-bold-bright": {
       "description": "Whether bold text in the first eight colours is drawn in their bright versions."
+    },
+    "terminal-toolbar": {
+      "description": "Whether the terminal shows its help and actions buttons at the right of the tab strip."
     },
     "terminal-when-closed": {
       "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."

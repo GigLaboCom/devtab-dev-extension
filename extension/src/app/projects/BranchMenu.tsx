@@ -11,7 +11,7 @@
  * it. Changes on disk a switch would overwrite ask what to do, as an IDE does (D78): Smart Checkout (hidden, switched,
  * brought back — files that come back with conflicts are said with the command for afterwards), Force Checkout (the
  * changes discarded; they stay in the local history) or Don't Checkout. A switch the companion refuses otherwise — a
- * merge in progress, a secret in the way — says why with the files and the command, under the bar. A branch with commits of its own is deleted only after a question, and
+ * merge in progress, a file a filter would change — says why with the files and the command, under the bar. A branch with commits of its own is deleted only after a question, and
  * «Restore» makes it again.
  *
  * Keys (D65): the search has the keyboard — ↑ / ↓ move, Enter or → open a branch's actions (or run an action), Escape

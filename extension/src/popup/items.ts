@@ -5,13 +5,16 @@
  *
  *   start     the start page as the build reaches it (src/newTab): "New tab" when the build is the New Tab page,
  *             "Start page" by its address when it is not
- *   Tools, Compare code, History
+ *   Projects, Terminal, Tools, Compare code, History
  *             the main page at that route by its address — always ours, also where our page is not the New Tab page
  *             (incognito, another extension's New Tab, a build without the override); an open tab of ours at that
- *             route comes to the front (seam PageOpener, src/toolbar/index.ts)
+ *             route, or inside it (a project or a file for Projects, a workspace's tab for Terminal, a tool for Tools),
+ *             comes to the front (seam PageOpener, src/toolbar/index.ts). Terminal is the main page's section
+ *             (#/terminal, its terminal page an iframe there), not the terminal page itself; it is listed even while
+ *             the sidebar hides it (app/terminal/shown.ts), as its address opens it either way
  *   Settings  the extension's options page (runtime.openOptionsPage)
  *
- * Projects is not here (the sidebar leads to it). The titles are the sections' own
+ * The order is the start page, then Projects and Terminal, then the rest. The titles are the sections' own
  * (src/shared/destinations.ts; items.test.ts holds them together) — that module is not imported: it brings the tools'
  * registry with React, and the menu stays light.
  *
@@ -55,6 +58,8 @@ const item = (id: string, title: () => string, opens: Target): MenuItem => ({
 
 export const menuItems: readonly MenuItem[] = [
   item(newTab.start.id, () => newTab.start.title, newTab.start.opens),
+  item('projects', () => POPUP_TEXT.projects, { route: '#/projects' }),
+  item('terminal', () => POPUP_TEXT.terminal, { route: '#/terminal' }),
   item('tools', () => POPUP_TEXT.tools, { route: '#/tools' }),
   item('compare', () => POPUP_TEXT.compare, { route: '#/compare' }),
   item('history', () => POPUP_TEXT.history, { route: '#/history' }),

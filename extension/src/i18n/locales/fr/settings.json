@@ -29,6 +29,7 @@
     "startOptions": "Le champ et les vignettes",
     "theme": "Thème",
     "toolbar": "Barre d’outils",
+    "layout": "Disposition",
     "editorProjects": "Dans un projet",
     "yourData": "Vos données",
     "language": "Langue"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Fil d’Ariane",
     "breadcrumbHint": "Où vous êtes, dans la barre d’outils : « Outils / Base64 ». Tant qu’il est affiché, il sert de titre à la page."
+  },
+  "sidebar": {
+    "label": "Barre latérale",
+    "hint": "Réduite : une bande étroite avec les icônes des sections.",
+    "expanded": "Développée",
+    "collapsed": "Réduite"
   },
   "tools": {
     "autoCopy": "Copier automatiquement après la génération",
@@ -422,6 +429,8 @@
       },
       "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
       "boldBright": "Bold text in bright colours",
+      "showToolbar": "Show the terminal toolbar",
+      "toolbarHint": "The help and actions buttons at the right of the tab strip. Hidden, the actions stay on their keys and in a pane’s menu.",
       "followTheme": "Terminal colours follow the theme."
     },
     "tabs": {
@@ -477,6 +486,9 @@
     },
     "breadcrumb": {
       "description": "Où vous êtes, dans la barre d’outils : « Outils / Base64 »."
+    },
+    "sidebar": {
+      "description": "Les sections avec leur nom, ou une bande étroite avec leurs icônes."
     },
     "editor-profiles": {
       "title": "Profils",
@@ -620,6 +632,9 @@
     },
     "terminal-bold-bright": {
       "description": "Whether bold text in the first eight colours is drawn in their bright versions."
+    },
+    "terminal-toolbar": {
+      "description": "Whether the terminal shows its help and actions buttons at the right of the tab strip."
     },
     "terminal-when-closed": {
       "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."

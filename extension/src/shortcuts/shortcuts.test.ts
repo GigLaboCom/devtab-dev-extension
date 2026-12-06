@@ -378,7 +378,8 @@ describe('the commands of a section (D38)', () => {
 
   it('every command is an entry of the registry, after the places, in groups of their own', () => {
     expect(commands.map(c => c.id)).toEqual(COMMANDS.map(c => c.id));
-    expect([...new Set(commands.map(c => c.group))]).toEqual(['Scratch files', 'Projects', 'Editor']);
+    // The shell's «Toggle sidebar» first, under View; then the sections' commands.
+    expect([...new Set(commands.map(c => c.group))]).toEqual(['View', 'Scratch files', 'Projects', 'Editor']);
     const groups = [...new Set(ACTIONS.map(a => a.group))];
     expect(groups.slice(-3)).toEqual(['Scratch files', 'Projects', 'Editor']);
     for (const c of commands) expect(c.keywords?.length).toBeGreaterThan(0);
@@ -395,6 +396,7 @@ describe('the commands of a section (D38)', () => {
         }),
       );
     expect(shown(true)).toEqual({
+      'sidebar:toggle': '⌘\\',
       'scratch:new': '⌥⇧⌘N',
       'scratch:download': '⌥⇧⌘S',
       'scratch:rename': '⌥⇧⌘R',
@@ -419,6 +421,7 @@ describe('the commands of a section (D38)', () => {
       'open:projects': '⌥⇧⌘L',
     });
     expect(shown(false)).toEqual({
+      'sidebar:toggle': 'Ctrl+\\',
       'scratch:new': 'Ctrl+Shift+Insert',
       'scratch:download': null,
       'scratch:rename': 'Ctrl+Shift+F6',

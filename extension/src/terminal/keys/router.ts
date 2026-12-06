@@ -6,7 +6,8 @@
  * The order: a modifier alone is nobody's; an open menu takes every key; while the prefix waits the key names an
  * action (Escape cancels, the prefix again sends it to the program, anything else cancels and sends nothing, as tmux
  * does); a direct key of a terminal action; a key of the page around, except the program's keys (Ctrl or Alt with a
- * letter); the browser's paste and tab numbers; then the encoder.
+ * letter, and Ctrl+\ — SIGQUIT, though «Toggle sidebar» has it outside the terminal on Windows and Linux); the
+ * browser's paste and tab numbers; then the encoder.
  */
 import { afterAction } from './after';
 import { xtermKeys } from './encode';
@@ -57,9 +58,13 @@ export const isModifierKey = (key: string): boolean => MODIFIER_KEYS.has(key);
 
 const isLetter = (code: string): boolean => /^Key[A-Z]$/.test(code);
 
-/** Ctrl + a letter, or Alt / Option + a letter, without Shift and without ⌘: always the program's. */
+/** Ctrl + \ alone: SIGQUIT, a signal as ⌃C and ⌃Z are, which terminals give to the program. */
+const isQuitKey = (event: KeyLike): boolean =>
+  event.code === 'Backslash' && event.ctrlKey && !event.shiftKey && !event.metaKey && !event.altKey;
+
+/** Ctrl + a letter, or Alt / Option + a letter, without Shift and without ⌘, and Ctrl + \: always the program's. */
 export const isProgramKey = (event: KeyLike): boolean =>
-  isLetter(event.code) && !event.shiftKey && !event.metaKey && (event.ctrlKey || event.altKey);
+  (isLetter(event.code) && !event.shiftKey && !event.metaKey && (event.ctrlKey || event.altKey)) || isQuitKey(event);
 
 const isBrowserKey = (event: KeyLike, mac: boolean): boolean => {
   const { code } = event;

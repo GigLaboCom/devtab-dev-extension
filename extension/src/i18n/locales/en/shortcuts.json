@@ -4,12 +4,14 @@
   "groups": {
     "search": "Search",
     "goTo": "Go to",
+    "view": "View",
     "scratch": "Scratch files",
     "projects": "Projects",
     "editor": "Editor",
     "terminal": "Terminal"
   },
   "commands": {
+    "sidebarToggle": "Toggle sidebar",
     "scratchNew": "New scratch file",
     "scratchDownload": "Download scratch",
     "scratchRename": "Rename scratch",
@@ -68,7 +70,8 @@
     "terminalFontBigger": "Bigger terminal font",
     "terminalFontSmaller": "Smaller terminal font",
     "terminalFontReset": "Reset terminal font",
-    "terminalPalette": "Command palette from the terminal"
+    "terminalPalette": "Command palette from the terminal",
+    "terminalHelp": "Terminal help"
   },
   "terminalPrefixHint": "Press it, then one key: the terminal’s actions that the browser keeps in a tab work this way everywhere.",
   "afterPrefix": "After the prefix",

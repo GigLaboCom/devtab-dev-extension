@@ -12,7 +12,8 @@
 // would be cut there — it fails here instead. Sizes, not time: nothing here depends on how fast the machine is.
 // Run by scripts/e2e-check.mjs (step `languages`); screenshots of each language go where --shots says (with the spare).
 // LANGUAGES_PAGES=start,tool/compress measures only those pages (while working on a layout); LANGUAGES_SPARE=0 measures
-// the words as they are.
+// the words as they are. The terminal's cheat sheet needs a companion, so the step `terminal` measures it with the same
+// spare and the same measure (./e2e-terminal/help.mjs imports them).
 
 /* global document, getComputedStyle, chrome, window, CSSStyleSheet -- page.evaluate callbacks run in the pages */
 
@@ -20,7 +21,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const LOCALES_DIR = new URL('../extension/src/i18n/locales/', import.meta.url).pathname;
-const LANGUAGES = readdirSync(LOCALES_DIR).filter(code => !code.startsWith('.'));
+export const LANGUAGES = readdirSync(LOCALES_DIR).filter(code => !code.startsWith('.'));
 const TAG = { pt_BR: 'pt-BR' };
 const tagOf = code => TAG[code] ?? code;
 
@@ -100,11 +101,11 @@ const MEASURED = PAGES ? ROUTES.filter(r => PAGES.includes(r.name)) : ROUTES;
  * a line of IBM Plex Sans gains on Linux, where the same font draws about 5 % wider (docs/tasks/linux-first-run.done.md).
  * The check below measures what it really adds and fails when that is under MIN_SPARE.
  */
-const SPARE_EM = Number(process.env.LANGUAGES_SPARE ?? 0.028);
+export const SPARE_EM = Number(process.env.LANGUAGES_SPARE ?? 0.028);
 const MIN_SPARE = SPARE_EM > 0 ? 0.05 : 0;
 
 /** Runs in the page: puts the spare on (an adopted sheet — the page's CSP lets no <style> in), unlayered, so it wins. */
-const widenWords = em => {
+export const widenWords = em => {
   if (!em || document.widenedBy === em) return;
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(`*, *::before, *::after { letter-spacing: ${em}em; }`);
@@ -126,13 +127,13 @@ const spareOf = em => {
   return wide / plain - 1;
 };
 
-const WIDTHS = [
+export const WIDTHS = [
   { width: 1280, height: 800 },
   { width: 800, height: 800 },
 ];
 
 /** Runs in the page: what does not fit, as the metronome's layout check measures it. */
-const measurePage = () => {
+export const measurePage = () => {
   const se = document.scrollingElement;
   const vw = se.clientWidth;
   const clip = s => s.replace(/\s+/g, ' ').trim().slice(0, 80);

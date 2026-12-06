@@ -1,7 +1,8 @@
 /**
  * Seam `PageOpener` — how the toolbar opens a page of ours at a route (docs/replaceable-behaviors.md): the menu's
- * "Tools", "Compare code", "Start page", and the button without a menu when the build is not the New Tab page. The
- * composition root (index.ts) picks the implementation; the popup page and the service worker receive it as an argument.
+ * sections ("Projects", "Terminal", "Tools", "Compare code", "History"), "Start page", and the button without a menu when
+ * the build is not the New Tab page. The composition root (index.ts) picks the implementation; the popup page and the
+ * service worker receive it as an argument.
  *
  * What an implementation may use needs no permission: runtime.getContexts lists the tabs that show a page of ours, with
  * their address — the hash included, kept current through same-document navigation — their tab and window; tabs.update

@@ -44,8 +44,8 @@
 // pushes are allowed (`fetch-unavailable` with `devtab push-allow` otherwise; no window), one a project in
 // `limits.minFetchIntervalMs`; and `git.pull` moves the branch over what the fetch brought, a fast-forward only, no
 // network: refused (`pull-unavailable`, with the command for the terminal) without an upstream (`no-upstream`), with
-// commits of its own (`diverged`), with changed files a fetched commit changes (`local-changes`), with a secret coming
-// (`secret`); what it writes is HEAD's, kept by git: no copy (D77). `failNext('git.fetch', 'fetch-failed', { reason })` and `failNext('git.pull', …)` fail the
+// commits of its own (`diverged`), with changed files a fetched commit changes (`local-changes`); a secret comes in as
+// any file; what it writes is HEAD's, kept by git: no copy (D77). `failNext('git.fetch', 'fetch-failed', { reason })` and `failNext('git.pull', …)` fail the
 // next one.
 //
 // The git history (D71): `git.refs`, `git.log`, `git.show`, `git.changes`, `git.diff`, `git.fileAt`, `git.blame` and
@@ -1815,8 +1815,7 @@ export const createCompanion = ({
       if (!p.upstream) throw refuse('no-upstream');
       if (outgoingOf(p).length && p.fetched.length) throw refuse('diverged');
       const touched = [...new Set(p.fetched.flatMap(c => Object.keys(c.files)))];
-      // The companion never writes a secret from the page, a pull's neither.
-      if (touched.some(path => SECRET.test(path))) throw refuse('secret');
+      // A secret comes in as any file: git writes what was committed (the page never edits one itself).
       const dirty = new Set(statusOf(p).map(f => f.path));
       const overwritten = touched.filter(path => dirty.has(path));
       if (overwritten.length) throw refuse('local-changes', { paths: overwritten.slice(0, 100) });

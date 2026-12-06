@@ -19,6 +19,8 @@
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
+/** «Split right»'s direct key: ⌘D on a Mac (the page sees the system's keys), Alt+Shift+= elsewhere. */
+const SPLIT_RIGHT = process.platform !== 'darwin' ? 'Alt+Shift+Equal' : 'Meta+KeyD';
 /** Only against a hang: the page's port comes back to a new host (the worker's own pauses, ATTACH_AGAIN_MS). */
 const RECONNECT_TIMEOUT_MS = 30_000;
 
@@ -122,9 +124,12 @@ const helpers = ({ sleep, logOf, open, frameOf, pageFrame, reach, moduleReady, l
     local(
       extension,
       v =>
+        // The help's first line stays closed here (./help.mjs shows it).
         v
-          ? chrome.storage.local.set({ terminalToldLifetime: true })
-          : chrome.storage.local.remove('terminalToldLifetime'),
+          ? chrome.storage.local.set({ terminalToldLifetime: true, terminalToldHelp: true })
+          : chrome.storage.local
+              .remove('terminalToldLifetime')
+              .then(() => chrome.storage.local.set({ terminalToldHelp: true })),
       value,
     );
   /**
@@ -230,7 +235,7 @@ export const runLayoutChecks = async deps => {
 
   // ---- `hello` in two panes, a reload: the same panes, `hello` in both, no shell opened -----------------------------
   await h.clickCanvas(page, 0.5);
-  await page.keyboard.press('Alt+Shift+Equal');
+  await page.keyboard.press(SPLIT_RIGHT);
   await h.until(async () => (await h.shownPanes(page)).length === 2);
   const two = await h.shownPanes(page);
   await h.until(async () => (await Promise.all(two.map(p => h.lastLine(page, p)))).every(l => l === '$'));

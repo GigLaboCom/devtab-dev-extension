@@ -11,8 +11,12 @@
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
-/** The prefix on Windows and Linux (extension/src/terminal/keys/actions.ts). */
+/** The prefix ⌃⇧Space on a Mac, Ctrl+Shift+Space on Windows and Linux (extension/src/terminal/keys/actions.ts). */
 const PREFIX = 'Control+Shift+Space';
+/** What Option+1 … Option+5 make on a Mac's US layout: Chrome's `key` there (with `altKey`, never `AltGraph`). */
+const MAC_OPTION_DIGITS = ['¡', '™', '£', '¢', '∞'];
+/** «Split right»'s direct key: ⌘D on a Mac (the page sees the system's keys), Alt+Shift+= elsewhere. */
+const SPLIT_RIGHT = process.platform !== 'darwin' ? 'Alt+Shift+Equal' : 'Meta+KeyD';
 
 /** The bytes `flood N` writes after Enter (terminalMethods.mjs): `\r\n`, N lines `line <i>\r\n`, then `$ `. */
 const floodBytes = lines => {
@@ -133,10 +137,40 @@ export const runSessionChecks = async ({
     await page.keyboard.press(PREFIX);
     await page.keyboard.press(key);
   };
+  /**
+   * The prefix, then Alt+`digit` as the system's Chrome sends it: on a Mac the character Option makes (`¡` for 1), its
+   * physical key and `altKey` — Playwright's keyboard would send `1` there —, elsewhere the digit with Alt.
+   */
+  const prefixedAlt = async (page, digit) => {
+    await page.keyboard.press(PREFIX);
+    if (process.platform !== 'darwin') {
+      await page.keyboard.press(`Alt+Digit${digit}`);
+      return;
+    }
+    const cdp = await page.context().newCDPSession(page);
+    const key = (type, modifiers, fields) => cdp.send('Input.dispatchKeyEvent', { type, modifiers, ...fields });
+    const alt = { key: 'Alt', code: 'AltLeft', windowsVirtualKeyCode: 18, location: 1 };
+    const option = { key: MAC_OPTION_DIGITS[digit - 1], code: `Digit${digit}`, windowsVirtualKeyCode: 48 + digit };
+    await key('rawKeyDown', 1, alt);
+    await key('rawKeyDown', 1, option);
+    await key('keyUp', 1, option);
+    await key('keyUp', 0, alt);
+    await cdp.detach();
+  };
   const methods = (from, method) =>
     logOf()
       .slice(from)
       .filter(r => r.event === 'in' && r.method === method);
+  /**
+   * The size the companion has for a pane since `from` in log.jsonl: the last `terminal.resize`'s columns and rows, or
+   * those of the `terminal.open` its session opened with (fake-host.mjs logs both).
+   */
+  const held = from =>
+    logOf()
+      .slice(from)
+      .filter(r => r.event === 'terminal-open' || (r.event === 'in' && r.method === 'terminal.resize'))
+      .map(r => r.params ?? r)
+      .at(-1);
   const records = (from, event) =>
     logOf()
       .slice(from)
@@ -199,28 +233,66 @@ export const runSessionChecks = async ({
   await page.keyboard.press('Control+C');
   // The page sends a pane's new size `RESIZE_SETTLE_MS` after its grid's last change (extension/src/terminal/resize.ts):
   // a `size` typed before it reaches the companion is answered with the old one. So `size` goes once the companion has
-  // the grid the pane has now (log.jsonl: the last `terminal.resize`'s columns and rows since the pane's session
-  // opened, else the size it opened with).
-  const sizeHeld = () =>
-    logOf()
-      .slice(mark)
-      .filter(r => r.event === 'terminal-open' || (r.event === 'in' && r.method === 'terminal.resize'))
-      .map(r => r.params ?? r)
-      .at(-1);
-  const resized = await until(async () => {
+  // the grid the pane has now: `held(mark)`, the last size log.jsonl has since the pane's session opened.
+  const sizeSent = await until(async () => {
     const now = await gridOf(page, one);
-    return sizeHeld()?.columns === now.columns && sizeHeld()?.rows === now.lines;
+    return held(mark)?.columns === now.columns && held(mark)?.rows === now.lines;
   });
   await typeLine(page, 'size');
   const grid = await gridOf(page, one);
   const sized = await until(async () => (await textOf(page, one)).includes(`${grid.lines} ${grid.columns}`));
   check(
     'terminal sessions: `size` — the pseudo-terminal’s `<rows> <columns>` is the pane’s grid',
-    resized && sized,
+    sizeSent && sized,
     `${grid.lines} ${grid.columns}`,
   );
+
+  // ---- the shell's sidebar collapsed and expanded around the terminal: the grid follows the room --------------------
+  // By the sidebar's button, outside the terminal. In the terminal Ctrl+\ is the program's (SIGQUIT), though «Toggle
+  // sidebar» has it elsewhere on Windows and Linux; on a Mac ⌘\ is «Toggle sidebar» and goes up from the terminal.
+  const sidebarState = () =>
+    page.evaluate(() => document.querySelector('.kit-shell')?.getAttribute('data-sidebar') ?? 'expanded');
   mark = logOf().length;
-  await page.keyboard.press('Alt+Shift+Equal');
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  const collapsed = await until(async () => (await sidebarState()) === 'collapsed');
+  const wider = await until(async () => (await gridOf(page, one)).columns > grid.columns);
+  // The page sends the new size `RESIZE_SETTLE_MS` after the grid's last change (extension/src/terminal/resize.ts): a
+  // `size` typed before it reaches the companion is answered with the old one. So `size` goes once the companion has
+  // the grid the pane has now (`held`: the last `terminal.resize` since the click).
+  let collapsedGrid = await gridOf(page, one);
+  const resized = await until(async () => {
+    collapsedGrid = await gridOf(page, one);
+    const last = held(mark);
+    return last?.columns === collapsedGrid.columns && last?.rows === collapsedGrid.lines;
+  });
+  await clickCanvas(page);
+  await typeLine(page, 'size');
+  const ptyWider = await until(async () =>
+    (await textOf(page, one)).includes(`${collapsedGrid.lines} ${collapsedGrid.columns}`),
+  );
+  mark = logOf().length;
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Backslash' : 'Control+Backslash');
+  const keyed =
+    process.platform === 'darwin'
+      ? await until(async () => (await sidebarState()) === 'expanded')
+      : (await until(() => records(mark, 'terminal-input').some(r => r.bytes === 1))) &&
+        (await sidebarState()) === 'collapsed';
+  if ((await sidebarState()) === 'collapsed') await page.getByRole('button', { name: 'Expand sidebar' }).click();
+  const narrowedBack = await until(async () => (await gridOf(page, one)).columns === grid.columns);
+  // The keys back to the first pane (the button took them on Windows and Linux).
+  await clickCanvas(page);
+  result.sidebar = { grid, collapsedGrid, collapsed, wider, resized, ptyWider, keyed, narrowedBack };
+  check(
+    'terminal sessions: the sidebar collapsed by its button — the pane’s grid gets wider and `size` says so; ' +
+      (process.platform === 'darwin'
+        ? '⌘\\ in the terminal expands it'
+        : 'Ctrl+\\ in the terminal goes to the program, the sidebar stays') +
+      '; expanded — the grid as it was',
+    collapsed && wider && resized && ptyWider && keyed && narrowedBack,
+    JSON.stringify(result.sidebar),
+  );
+  mark = logOf().length;
+  await page.keyboard.press(SPLIT_RIGHT);
   let two = null;
   const split = await until(async () => {
     const now = await stateOf(page);
@@ -228,9 +300,63 @@ export const runSessionChecks = async ({
     return now.tabs[now.activeTab].panes.length === 2 && two !== one && (await lastLine(page, two)) === '$';
   });
   check(
-    'terminal sessions: split right (Alt+Shift+=) — two sessions, the second `terminal.open` like the first',
+    `terminal sessions: split right (${SPLIT_RIGHT}) — two sessions, the second \`terminal.open\` like the first`,
     split && methods(mark, 'terminal.open').length === 1,
     `${methods(mark, 'terminal.open').length} terminal.open`,
+  );
+
+  // ---- the ready-made layouts by keys: prefix Alt+2, Alt+1, Space over the two panes -------------------------------
+  // A layout puts the focused pane first (left or top); the panes end as they were, `one` left of `two`.
+  /** The active tab's tree (`layout_dump`) and its panes' grids, once the grids stop changing in a frame. */
+  const layoutNow = async () => {
+    let last = null;
+    for (let turn = 0; turn < 20; turn++) {
+      await frames(page);
+      const dump = JSON.parse(await pageFrame(page).evaluate(() => globalThis.__term.layout_dump()));
+      const root = dump.tabs[dump.activeTab].root;
+      const panes = root.split ? [root.first.pane, root.second.pane] : [root.pane];
+      const grids = await Promise.all(panes.map(pane => gridOf(page, pane)));
+      const seen = { split: root.split, ratio: root.ratio, panes, grids };
+      if (last && JSON.stringify(seen) === JSON.stringify(last)) return seen;
+      last = seen;
+    }
+    return last;
+  };
+  /** Two even panes, `first` then `second`: side by side (`right`) or one above the other (`down`), in the tab. */
+  const even = (seen, split, first, second, full) => {
+    const [a, b] = seen.grids;
+    const across = split === 'right' ? 'columns' : 'lines';
+    const along = split === 'right' ? 'lines' : 'columns';
+    return (
+      seen.split === split &&
+      Math.abs(seen.ratio - 0.5) < 0.01 &&
+      JSON.stringify(seen.panes) === JSON.stringify([first, second]) &&
+      a[along] === full[along] &&
+      b[along] === full[along] &&
+      Math.abs(a[across] - b[across]) <= 1 &&
+      a[across] + b[across] < full[across]
+    );
+  };
+  const full = grid;
+  await prefixedAlt(page, 2);
+  const evenVertical = await layoutNow();
+  await prefixedAlt(page, 1);
+  const evenHorizontal = await layoutNow();
+  // tmux's order: the layout after even-horizontal is even-vertical.
+  await prefixed(page, 'Space');
+  const next = await layoutNow();
+  await clickCanvas(page, 0.5, 0.75);
+  await prefixedAlt(page, 1);
+  const columnsAgain = await layoutNow();
+  result.layoutKeys = { full, evenVertical, evenHorizontal, next, columnsAgain };
+  check(
+    `terminal sessions: two panes, the layouts by keys, the focused pane first — prefix Alt+2: two even rows; prefix Alt+1: two even columns; prefix Space: rows again; the lower pane clicked, prefix Alt+1: it on the left${process.platform === 'darwin' ? ' (Option as on a Mac: `¡`, `™`)' : ''}`,
+    split &&
+      even(evenVertical, 'down', two, one, full) &&
+      even(evenHorizontal, 'right', two, one, full) &&
+      even(next, 'down', two, one, full) &&
+      even(columnsAgain, 'right', one, two, full),
+    JSON.stringify(result.layoutKeys),
   );
 
   // ---- `flood 3000` within a credit of 4 096 bytes ---------------------------------------------------------------------

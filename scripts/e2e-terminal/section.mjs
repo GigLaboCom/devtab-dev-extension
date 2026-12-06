@@ -16,13 +16,14 @@
 //     program's title (./keys.mjs); clipboard (./clipboard.mjs); links in the output (./links.mjs); images from a path
 //     and their viewer (./images.mjs); settings — Settings → Terminal (./settings.mjs); layout — between visits
 //     (./layout.mjs); sessions without a view — step 23 (./lost.mjs); attention — a program that wants it, step 25
-//     (./attention.mjs); measurements — frames and memory, not checks (./measure.mjs);
+//     (./attention.mjs); help — the terminal's toolbar, cheat sheet, menus and first line (./help.mjs); measurements
+//     — frames and memory, not checks (./measure.mjs);
 //   free: … — the free build (`edition:fixedFree`, built here): its off state, its Settings tab, layout, sessions
-//     without a view and attention.
+//     without a view, attention and help.
 // With `alone` (--check, --repeat) the step takes the short way: the permission granted, then only the parts that hold
-// the checks of TERMINAL_ALONE the name matches, each cut right after its check, as many times as asked. The line about
-// the sessions' lifetime takes a row over the workspace: it is closed before the checks that measure the workspace, and
-// ./layout.mjs shows it.
+// the checks of TERMINAL_ALONE the name matches, each cut right after its check, as many times as asked. The lines about
+// the sessions' lifetime and about the help take a row each over the workspace: they are closed before the checks that
+// measure the workspace; ./layout.mjs and ./help.mjs show them.
 //
 // The clipboard is a recording stand-in in the terminal page (an init script of the page's frames): «Copy» is pressed,
 // the person's clipboard is never written, nor read. Web Notifications and Web Audio are recording stand-ins in every
@@ -32,6 +33,7 @@
 
 import { installAttentionStubs, runAttentionChecks, runFreeAttentionChecks } from './attention.mjs';
 import { runClipboardChecks } from './clipboard.mjs';
+import { runFreeHelpChecks, runHelpChecks } from './help.mjs';
 import { runFreeLayoutChecks, runLayoutChecks } from './layout.mjs';
 import { runImageChecks } from './images.mjs';
 import { runLinkChecks } from './links.mjs';
@@ -287,6 +289,8 @@ export const runTerminalSection = async ({
       cpSync(freeDist, freeExt, { recursive: true });
       freeId = await loadGranted(cdp, freeExt);
       registerHost([id, freeId]);
+      // The help's first line takes a row too (./help.mjs shows it in the Pro build).
+      await local(freeId, () => chrome.storage.local.set({ terminalToldHelp: true }));
     };
 
     const sessionDeps = {
@@ -307,6 +311,21 @@ export const runTerminalSection = async ({
     const layoutDeps = { ...sessionDeps, local, id: null };
     const lostDeps = { ...sessionDeps, ctx, id: null };
     const attentionDeps = { ...layoutDeps, ctx, cdp };
+    const helpDeps = {
+      ctx,
+      id: null,
+      check,
+      shoot,
+      report,
+      sleep,
+      freshMode,
+      open,
+      frameOf,
+      pageFrame,
+      reach,
+      moduleReady,
+      local,
+    };
     /** The deps with the full build's id as it is now (it changes once the permission is granted). */
     const withId = deps => ({ ...deps, id });
 
@@ -470,7 +489,8 @@ export const runTerminalSection = async ({
       'the terminal page': async () => {
         // The shell says nothing there, and the workspace's checks open more panes than the companion's 20 sessions.
         await freshMode({ terminal: 'allow', terminalShell: 'quiet', terminalLimits: { maxTerminalSessions: 40 } });
-        await local(id, () => chrome.storage.local.set({ terminalToldLifetime: true }));
+        // The help's first line takes a row too (./help.mjs shows it).
+        await local(id, () => chrome.storage.local.set({ terminalToldLifetime: true, terminalToldHelp: true }));
         if (moduleChecks) await moduleChecks({ ctx, id, check });
       },
 
@@ -501,6 +521,9 @@ export const runTerminalSection = async ({
 
       // A program that wants attention (step 25).
       attention: () => runAttentionChecks(withId(attentionDeps)),
+
+      // The terminal's help: the toolbar, the cheat sheet, the menus, the first line, the setting.
+      help: () => runHelpChecks(withId(helpDeps)),
 
       // Measurements, not checks: the frame with a full-screen program in 1 and 4 panes at 1600×960, the module's memory.
       measurements: () => runMeasurements(withId({ ...sessionDeps, ctx })),
@@ -554,6 +577,9 @@ export const runTerminalSection = async ({
 
       // A program that wants attention in the free build (step 25).
       'free: attention': () => runFreeAttentionChecks(withId(attentionDeps), freeId),
+
+      // The terminal's help in the free build: the dimmed Pro items, their marks, the quiet line.
+      'free: help': () => runFreeHelpChecks(withId(helpDeps), freeId),
     };
 
     if (alone) {
@@ -565,8 +591,8 @@ export const runTerminalSection = async ({
           const part = alonePart(name);
           if (part.startsWith('free:') && freeId === null) await buildFree();
           if (part.startsWith('free:') && freeId === null) break;
-          // The line about the sessions' lifetime takes a row over the workspace: closed, as the parts before leave it.
-          await local(id, () => chrome.storage.local.set({ terminalToldLifetime: true }));
+          // The lines about the sessions' lifetime and the help take a row each: closed, as the parts before leave them.
+          await local(id, () => chrome.storage.local.set({ terminalToldLifetime: true, terminalToldHelp: true }));
           await run(part, parts[part], { cut: name });
         }
     } else

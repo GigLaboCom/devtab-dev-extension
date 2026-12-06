@@ -1,8 +1,8 @@
 /**
  * The shell's settings in the extension, kept the way the start page's are (src/start/store.ts): chrome.storage.local
  * is the source of truth and the broadcast (`storage.onChanged` reaches every open page), and localStorage keeps a copy
- * the shell reads in its first render. Stored: which sidebar groups are open. Never stored: what is typed into the
- * palette.
+ * the shell reads in its first render. Stored: which sidebar groups are open, whether the sidebar is collapsed. Never
+ * stored: what is typed into the palette.
  */
 import { DEFAULT_SHELL, SHELL_CACHE_KEY, SHELL_KEY, normalizeShell } from './settings';
 import type { ShellSettings } from './settings';

@@ -66,6 +66,7 @@ export const SETTINGS_BLOCKS = [
   { id: 'start-rows', area: 'start' },
   { id: 'start-options', area: 'start' },
   { id: 'theme', area: 'appearance' },
+  { id: 'layout', area: 'appearance', needs: 'shell' },
   { id: 'toolbar', area: 'appearance', needs: 'shell' },
   { id: 'editor', area: 'editor', needs: 'editor' },
   { id: 'editor-projects', area: 'editor', needs: 'editor' },
@@ -136,6 +137,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'new-tab': () => SETTINGS_TEXT.newTab.label,
   'auto-copy': () => SETTINGS_TEXT.tools.autoCopy,
   'start-order': () => SETTINGS_TEXT.startPage.resetOrder,
+  sidebar: () => SETTINGS_TEXT.sidebar.label,
   breadcrumb: () => SETTINGS_TEXT.toolbar.breadcrumb,
   'project-profile': () => SETTINGS_TEXT.editorProjects.profile,
   editorconfig: () => SETTINGS_TEXT.editorProjects.editorconfig,
@@ -166,6 +168,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'terminal-font-size': () => SETTINGS_TEXT.terminal.display.fontSize,
   'terminal-min-contrast': () => SETTINGS_TEXT.terminal.display.minimumContrast,
   'terminal-bold-bright': () => SETTINGS_TEXT.terminal.display.boldBright,
+  'terminal-toolbar': () => SETTINGS_TEXT.terminal.display.showToolbar,
   'terminal-when-closed': () => SETTINGS_TEXT.terminal.tabs.whenClosed,
   'terminal-lost-after': () => SETTINGS_TEXT.terminal.tabs.lostAfter,
   'terminal-confirm-close': () => SETTINGS_TEXT.terminal.tabs.confirmClose,
@@ -242,6 +245,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'theme',
       words: ['theme', 'dark', 'colours', 'colors', 'night'],
       anchor: ['#theme-dark'],
+    },
+    {
+      id: 'sidebar',
+      block: 'layout',
+      words: ['sidebar', 'side bar', 'collapse', 'expand', 'navigation', 'sections', 'panel', 'icons'],
+      anchor: ['[data-setting="sidebar"]'],
     },
     {
       id: 'breadcrumb',
@@ -535,6 +544,13 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'terminal-display',
       words: ['bold', 'bright', 'colors', 'colours'],
       anchor: ['[data-setting="terminal-bold-bright"]'],
+    },
+    // The terminal's help: its toolbar at the right of the tab strip.
+    {
+      id: 'terminal-toolbar',
+      block: 'terminal-display',
+      words: ['toolbar', 'buttons', 'help', 'menu', 'actions', 'hide', 'show', 'strip'],
+      anchor: ['[data-setting="terminal-toolbar"]'],
     },
     {
       id: 'terminal-when-closed',
