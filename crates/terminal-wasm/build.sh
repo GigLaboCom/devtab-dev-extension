@@ -65,6 +65,16 @@ for flag in "${remap[@]}"; do
 done
 export CARGO_ENCODED_RUSTFLAGS="$flags"
 unset RUSTFLAGS
+# One host for every machine (rustc-host.sh): cargo mixes `rustc -vV`, its `host:` line too, into each crate's metadata
+# hash, and so into the symbols and the order the linker lays the module's functions and data out in. The same sources
+# gave other bytes on macOS (aarch64-apple-darwin) than on Linux and in CI; told the same host, they give the same bytes
+# (checked: Linux told aarch64-apple-darwin made the Mac's module byte for byte). The module is wasm32 on every host;
+# build scripts and procedural macros still build and run for the real one. The host told is CI's, so the ready modules
+# stay as they are.
+if [[ -n "${RUSTC_WRAPPER:-}" && "$RUSTC_WRAPPER" != "$here/rustc-host.sh" ]]; then
+    export TERMINAL_WASM_INNER_WRAPPER="$RUSTC_WRAPPER"
+fi
+export RUSTC_WRAPPER="$here/rustc-host.sh"
 
 started=$(date +%s)
 cargo rustc -p terminal-wasm --lib --locked --target wasm32-unknown-unknown --profile terminal \
