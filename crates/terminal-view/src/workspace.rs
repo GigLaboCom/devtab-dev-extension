@@ -437,6 +437,8 @@ pub struct Workspace {
     placement: Placement,
     strip: Strip,
     strip_offset: f32,
+    /// The strip's right end the page keeps for its toolbar, CSS pixels (`ModuleOptions.stripEnd`).
+    strip_end: f32,
     /// The shown tab changed: the strip scrolls it into view.
     follow_tab: bool,
     press: Option<Press>,
@@ -459,6 +461,7 @@ impl Workspace {
             placement: Placement::default(),
             strip: Strip::default(),
             strip_offset: 0.0,
+            strip_end: 0.0,
             follow_tab: true,
             press: None,
             events: Vec::new(),
@@ -572,6 +575,15 @@ impl Workspace {
         &self.strip
     }
 
+    /// The page keeps the strip's last `px` for its toolbar (`ModuleOptions.stripEnd`); the strip is laid out again.
+    pub fn set_strip_end(&mut self, px: f32) {
+        let px = if px.is_finite() { px.max(0.0) } else { 0.0 };
+        if px != self.strip_end {
+            self.strip_end = px;
+            self.rearrange();
+        }
+    }
+
     /// The pane's grid as the view measured it, and its cell in device pixels; whether the grid changed.
     pub fn fit(&mut self, id: u32, columns: u16, lines: u16, cell_pixels: (u16, u16)) -> Result<bool, String> {
         let (changed, wider) = self.pane(id)?.fit(columns, lines, cell_pixels);
@@ -610,7 +622,14 @@ impl Workspace {
             self.strip = Strip::default();
             return;
         };
-        self.strip = strip::strip(canvas, self.tree.tabs.len(), self.strip_offset, follow, metrics.scale);
+        self.strip = strip::strip_before(
+            canvas,
+            self.tree.tabs.len(),
+            self.strip_offset,
+            follow,
+            metrics.scale,
+            self.strip_end,
+        );
         self.strip_offset = self.strip.offset;
         self.placement = self.tree.layout(strip::content(canvas), &metrics);
         let mut wider = false;

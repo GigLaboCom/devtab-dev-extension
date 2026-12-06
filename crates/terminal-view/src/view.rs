@@ -48,8 +48,10 @@ pub struct Shared {
 
 impl Shared {
     pub fn new(options: ModuleOptions) -> Shared {
+        let mut workspace = Workspace::new(options.palette.core(), options.history_budget_bytes);
+        workspace.set_strip_end(options.strip_end);
         Shared {
-            workspace: Workspace::new(options.palette.core(), options.history_budget_bytes),
+            workspace,
             rules: ColourRules::new(Self::resolved(&options)),
             options,
             stats: FrameStats::default(),
@@ -76,6 +78,7 @@ impl Shared {
     pub fn apply_options(&mut self) {
         self.workspace.set_palette(self.options.palette.core());
         self.workspace.set_history_budget(self.options.history_budget_bytes);
+        self.workspace.set_strip_end(self.options.strip_end);
         self.rules.set_palette(Self::resolved(&self.options));
     }
 }

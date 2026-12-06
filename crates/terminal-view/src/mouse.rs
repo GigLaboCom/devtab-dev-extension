@@ -6,6 +6,8 @@
 use serde::Deserialize;
 use terminal_core::Side;
 
+use crate::options::PageMenuItem;
+
 /// A rectangle of the canvas, CSS pixels.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct Rect {
@@ -148,6 +150,8 @@ pub enum MenuAction {
     ShowInFileManager,
     CopyPath,
     Separator,
+    /// The page's item (`ModuleOptions.menu`), by its place among them: its words and its key are the page's.
+    Page(u8),
 }
 
 impl MenuAction {
@@ -165,7 +169,7 @@ impl MenuAction {
             MenuAction::OpenWithDefaultApp => "menuOpenWithDefaultApp",
             MenuAction::ShowInFileManager => "menuShowInFileManager",
             MenuAction::CopyPath => "menuCopyPath",
-            MenuAction::Separator => "",
+            MenuAction::Separator | MenuAction::Page(_) => "",
         }
     }
 
@@ -183,7 +187,7 @@ impl MenuAction {
             MenuAction::OpenWithDefaultApp => "Open with the default app",
             MenuAction::ShowInFileManager => "Show in file manager",
             MenuAction::CopyPath => "Copy path",
-            MenuAction::Separator => "",
+            MenuAction::Separator | MenuAction::Page(_) => "",
         }
     }
 }
@@ -257,6 +261,24 @@ pub fn menu_items(context: &MenuContext) -> Vec<MenuItem> {
     items
 }
 
+/// The module's items followed by the page's (`ModuleOptions.menu`): a line between the two, and above each of the
+/// page's that asks for one. At most 255 of the page's.
+pub fn with_page_items(mut items: Vec<MenuItem>, page: &[PageMenuItem]) -> Vec<MenuItem> {
+    for (index, page_item) in page.iter().take(usize::from(u8::MAX)).enumerate() {
+        if (index == 0 && !items.is_empty()) || (index > 0 && page_item.line) {
+            items.push(MenuItem {
+                action: MenuAction::Separator,
+                enabled: false,
+            });
+        }
+        items.push(MenuItem {
+            action: MenuAction::Page(index as u8),
+            enabled: true,
+        });
+    }
+    items
+}
+
 /// The height of the line between a link's items and the others.
 pub const SEPARATOR_PX: f32 = 9.0;
 
@@ -270,6 +292,8 @@ pub struct Menu {
     pub items: Vec<MenuItem>,
     pub labels: Vec<String>,
     pub active: Option<usize>,
+    /// The page's items as they were when the menu opened (`MenuAction::Page` indexes them).
+    pub page: Vec<PageMenuItem>,
 }
 
 impl Menu {
@@ -295,6 +319,27 @@ impl Menu {
         }
     }
 
+    /// The page's item of `action`, if it is one.
+    pub fn page_item(&self, action: MenuAction) -> Option<&PageMenuItem> {
+        match action {
+            MenuAction::Page(index) => self.page.get(usize::from(index)),
+            _ => None,
+        }
+    }
+
+    /// What is drawn at an item's right, in characters: the page's mark and key, `▸` for one that opens more.
+    pub fn side(&self, action: MenuAction) -> String {
+        let Some(item) = self.page_item(action) else {
+            return String::new();
+        };
+        let more = if item.more { "▸" } else { "" };
+        [item.mark.as_str(), item.key.as_str(), more]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join("  ")
+    }
+
     /// The action chosen (by the pointer or the keys), if it is enabled.
     pub fn chosen(&self) -> Option<MenuAction> {
         self.active
@@ -313,7 +358,17 @@ impl Menu {
                 row
             }
         };
-        let longest = self.labels.iter().map(|label| label.chars().count()).max().unwrap_or(4) as f32;
+        // An item's words, and its key at the right two characters apart.
+        let longest = self
+            .items
+            .iter()
+            .zip(&self.labels)
+            .map(|(item, label)| {
+                let side = self.side(item.action).chars().count();
+                label.chars().count() + if side > 0 { side + 2 } else { 0 }
+            })
+            .max()
+            .unwrap_or(4) as f32;
         let w = (longest + 4.0) * cell;
         let h = self.items.iter().map(height).sum::<f32>() + 8.0;
         let x = self.x.min(canvas.x + canvas.w - w - 2.0).max(canvas.x);
@@ -531,6 +586,7 @@ mod tests {
             labels: items.iter().map(|item| item.action.working_text().to_owned()).collect(),
             items,
             active: None,
+            page: Vec::new(),
         };
         let canvas = Rect {
             x: 0.0,
@@ -557,7 +613,85 @@ mod tests {
             labels: items.iter().map(|item| item.action.working_text().to_owned()).collect(),
             items,
             active: None,
+            page: Vec::new(),
         }
+    }
+
+    #[test]
+    fn the_pages_items_follow_with_their_keys_at_the_right() {
+        use MenuAction::*;
+        let page = vec![
+            PageMenuItem {
+                id: "split".into(),
+                label: "Split right".into(),
+                key: "⌘D".into(),
+                ..PageMenuItem::default()
+            },
+            PageMenuItem {
+                id: "layouts".into(),
+                label: "Layout".into(),
+                mark: "Pro".into(),
+                muted: true,
+                more: true,
+                ..PageMenuItem::default()
+            },
+            PageMenuItem {
+                id: "help".into(),
+                label: "Terminal help".into(),
+                line: true,
+                ..PageMenuItem::default()
+            },
+        ];
+        let items = with_page_items(menu_items(&context(RightButton::CopyOrMenu, false)), &page);
+        assert_eq!(
+            summary(&items),
+            [
+                (Copy, false),
+                (Paste, true),
+                (Separator, false),
+                (Page(0), true),
+                (Page(1), true),
+                (Separator, false),
+                (Page(2), true)
+            ]
+        );
+        let mut menu = Menu {
+            pane: 1,
+            x: 0.0,
+            y: 0.0,
+            labels: items
+                .iter()
+                .map(|item| match item.action {
+                    Page(index) => page[usize::from(index)].label.clone(),
+                    action => action.working_text().to_owned(),
+                })
+                .collect(),
+            items,
+            active: None,
+            page,
+        };
+        assert_eq!(menu.side(Page(0)), "⌘D");
+        assert_eq!(menu.side(Page(1)), "Pro  ▸");
+        assert_eq!((menu.side(Page(2)), menu.side(Paste)), (String::new(), String::new()));
+        // The widest is «Split right  ⌘D» (15) against «Terminal help» (13): four cells more for the padding.
+        let canvas = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 800.0,
+            h: 600.0,
+        };
+        let (outer, _) = menu.rects(8.0, 16.0, canvas);
+        assert_eq!(outer.w, (15.0 + 4.0) * 8.0);
+        // A muted item of the page is still chosen: the page says why (a Pro line).
+        menu.step(-1);
+        menu.step(-1);
+        assert_eq!(menu.chosen(), Some(Page(1)));
+        assert_eq!(menu.page_item(Page(1)).map(|item| item.id.as_str()), Some("layouts"));
+        // None of the page's: the module's menu as it was.
+        assert_eq!(
+            with_page_items(menu_items(&context(RightButton::Menu, true)), &[]),
+            menu_items(&context(RightButton::Menu, true))
+        );
     }
 
     #[test]

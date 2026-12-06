@@ -25,7 +25,7 @@ use terminal_core::{MouseMode, SelectionKind, TerminalCore, modes};
 use crate::metrics::{Metrics, PANE_PADDING_PX};
 use crate::mouse::{
     GridGeometry, Menu, MenuAction, MenuContext, MouseButton, MouseKind, Rect, RightPress, base64, encode_mouse,
-    menu_items,
+    menu_items, with_page_items,
 };
 use crate::notice::Notice;
 use crate::options::ModuleOptions;
@@ -269,6 +269,26 @@ impl Pointer {
         }
     }
 
+    /// The page's item chosen: `menu-command` with its id and where it stood (its right edge and top, for a menu the
+    /// page opens beside it).
+    fn page_command(&mut self, menu: &Menu, action: MenuAction, at: Option<Rect>) {
+        let Some(item) = menu.page_item(action) else {
+            return;
+        };
+        let (x, y) = at.map_or((menu.x, menu.y), |rect| (rect.x + rect.w, rect.y));
+        let detail = json!({ "pane": menu.pane, "id": item.id, "x": x, "y": y });
+        self.emit("menu-command", detail);
+    }
+
+    /// The rectangle of the menu's item `index` on the last layout.
+    fn item_rect(&self, menu: &Menu, index: usize) -> Option<Rect> {
+        let layout = self.layout.as_ref()?;
+        menu.rects(layout.cell, layout.line, layout.canvas)
+            .1
+            .get(index)
+            .copied()
+    }
+
     fn run_menu(&mut self, workspace: &mut Workspace, pane: u32, action: MenuAction) {
         match action {
             MenuAction::Copy => {
@@ -299,14 +319,22 @@ impl Pointer {
         cell: (i32, u16),
     ) {
         let selection = workspace.pane(pane).is_ok_and(|state| state.core.has_selection());
-        let items = menu_items(&MenuContext {
+        let own = menu_items(&MenuContext {
             right_button: options.right_button,
             selection,
             pane,
             cell,
             link: self.link_menu_items(),
         });
-        let labels = items.iter().map(|item| label(options, item.action)).collect();
+        // The page's items after the module's own (split, the layouts, close, help: the page's actions).
+        let items = with_page_items(own, &options.menu);
+        let labels = items
+            .iter()
+            .map(|item| match item.action {
+                MenuAction::Page(index) => options.menu[usize::from(index)].label.clone(),
+                action => label(options, action),
+            })
+            .collect();
         self.menu = Some(Menu {
             pane,
             x: at.0,
@@ -314,6 +342,7 @@ impl Pointer {
             items,
             labels,
             active: None,
+            page: options.menu.clone(),
         });
         self.emit("menu", json!({ "open": true }));
     }
@@ -337,10 +366,15 @@ impl Pointer {
             let hit = items.iter().position(|rect| rect.contains(x, y));
             self.close_menu();
             if button == Button::Left
-                && let Some(item) = hit.and_then(|index| menu.items.get(index))
+                && let Some(index) = hit
+                && let Some(item) = menu.items.get(index)
                 && item.enabled
             {
-                self.run_menu(workspace, menu.pane, item.action);
+                if matches!(item.action, MenuAction::Page(_)) {
+                    self.page_command(&menu, item.action, items.get(index).copied());
+                } else {
+                    self.run_menu(workspace, menu.pane, item.action);
+                }
             }
             return true;
         }
@@ -732,11 +766,16 @@ impl Pointer {
             "menuChoose" => {
                 let chosen = self
                     .menu
-                    .as_ref()
-                    .and_then(|menu| menu.chosen().map(|action| (menu.pane, action)));
-                if let Some((pane, action)) = chosen {
+                    .clone()
+                    .and_then(|menu| menu.chosen().map(|action| (menu, action)));
+                if let Some((menu, action)) = chosen {
+                    let at = menu.active.and_then(|index| self.item_rect(&menu, index));
                     self.close_menu();
-                    self.run_menu(workspace, pane, action);
+                    if matches!(action, MenuAction::Page(_)) {
+                        self.page_command(&menu, action, at);
+                    } else {
+                        self.run_menu(workspace, menu.pane, action);
+                    }
                 }
                 done()
             }
@@ -997,6 +1036,57 @@ mod tests {
         stand.down(at(2, 2), Button::Right, NONE, 1);
         stand.act(json!({ "action": "menuClose" }));
         assert!(!stand.pointer.menu_open());
+    }
+
+    #[test]
+    fn the_pages_items_say_their_id_where_they_stood() {
+        let mut stand = stand("menu");
+        stand
+            .options
+            .update(
+                r#"{"menu":[{"id":"terminal:split-right","label":"Split right","key":"⌘D"},
+                {"id":"layouts","label":"Layout","mark":"Pro","muted":true,"more":true}]}"#,
+            )
+            .unwrap();
+        // The keys: up from none is the last item, the page's «Layout»; the event names it, its right edge and top.
+        stand.down(at(2, 2), Button::Right, NONE, 1);
+        let menu = stand.pointer.menu.clone().unwrap();
+        assert_eq!(
+            menu.labels,
+            [
+                "Copy",
+                "Paste",
+                "Select all",
+                "Clear scrollback",
+                "",
+                "Split right",
+                "Layout"
+            ]
+        );
+        let layout = stand.pointer.layout.clone().unwrap();
+        let (_, rects) = menu.rects(layout.cell, layout.line, layout.canvas);
+        stand.act(json!({ "action": "menuMove", "delta": -1 }));
+        stand.act(json!({ "action": "menuChoose" }));
+        let last = rects[6];
+        assert_eq!(
+            stand.events(),
+            [
+                ("menu", json!({ "open": true })),
+                ("menu", json!({ "open": false })),
+                (
+                    "menu-command",
+                    json!({ "pane": 1, "id": "layouts", "x": last.x + last.w, "y": last.y })
+                ),
+            ]
+        );
+        // The pointer: a press on «Split right» runs nothing in the module, it tells the page.
+        stand.down(at(2, 2), Button::Right, NONE, 1);
+        let split = rects[5];
+        stand.down((split.x + 4.0, split.y + 4.0), Button::Left, NONE, 1);
+        let events = stand.events();
+        assert_eq!(events.last().unwrap().0, "menu-command");
+        assert_eq!(events.last().unwrap().1["id"], "terminal:split-right");
+        assert_eq!(stand.workspace.tree().tabs[0].root.leaves(), [FIRST_PANE]);
     }
 
     #[test]
