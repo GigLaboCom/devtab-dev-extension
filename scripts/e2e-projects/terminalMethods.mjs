@@ -876,7 +876,13 @@ export const terminalMethods = ({
       const session = newSession('page', 'sh', params.columns, params.rows);
       if (shell !== 'quiet') write(session, '$ ');
       after(changed);
-      note({ event: 'terminal-open', session: session.id, shellMarks: params.shellMarks === true });
+      note({
+        event: 'terminal-open',
+        session: session.id,
+        shellMarks: params.shellMarks === true,
+        columns: params.columns,
+        rows: params.rows,
+      });
       return { session: session.id, title: session.title, marks: params.shellMarks === true ? 'on' : 'off' };
     },
     'terminal.attach': (params, { id, send, onCancel, conn = null }) => {

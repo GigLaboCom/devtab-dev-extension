@@ -55,8 +55,8 @@
 //                  `log.write` — the records the page sent —, of `scratch.write` (a text by its length), `scratch.read`,
 //                  `scratch.rename`, `completion.names`, `completion.paths`, `symbols.find` and `symbols.outline`;
 //                  `install` of a `hello`), each call held
-//                  and released, the parameters of `terminal.attach`, `terminal.end`, `terminal.lease` and
-//                  `terminal.setLostAfter`, each session the time limit ended, the terminal's
+//                  and released, the parameters of `terminal.attach`, `terminal.resize`, `terminal.end`,
+//                  `terminal.lease` and `terminal.setLostAfter`, each session the time limit ended, the terminal's
 //                  acknowledgements and inputs (by their length, never the text), each move of its position (before
 //                  and after), each link of the output asked about or opened (`terminal-link`: the method, the action,
 //                  an address's scheme, the text's length — never the text), each image read (`terminal-image`: its
@@ -192,6 +192,7 @@ process.stdin.on('data', data => {
       'git.renameBranch',
       'git.deleteBranch',
       'terminal.attach',
+      'terminal.resize',
       'terminal.end',
       'terminal.lease',
       'terminal.setLostAfter',
