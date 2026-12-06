@@ -1,6 +1,6 @@
 /**
  * The one list of what the edition in force can leave out of a page, and of every place that speaks about it (D24,
- * D25, D39, D40, D42, D79, D81, and keeping the terminal's sessions after closing). A place never writes its own words about Pro: it names its feature and its place here and draws
+ * D25, D39, D40, D42, D79, D81, keeping the terminal's sessions after closing, and notifications about terminals). A place never writes its own words about Pro: it names its feature and its place here and draws
  * what seam `ProNotice` (./notice.ts) makes of them, through the one component (./ProNotice.tsx). A test fails when a
  * page says "part of Pro" anywhere else (./features.test.ts).
  *
@@ -31,7 +31,8 @@ export type ProFeatureId =
   | 'terminalLayoutPresets'
   | 'terminalSwitchInPage'
   | 'terminalKeepOnClose'
-  | 'terminalRestoreAfterClose';
+  | 'terminalRestoreAfterClose'
+  | 'terminalAttention';
 
 /** What a place shows where the edition leaves its feature out, in each variant of seam `ProNotice`. */
 export interface WhenExcluded {
@@ -77,6 +78,7 @@ const TERMINAL_SWITCH = (): string => PRO_TEXT.terminalSwitch;
 const TERMINAL_KEEP = (): string => PRO_TEXT.terminalKeep;
 const TERMINAL_RESTORE = (): string => PRO_TEXT.terminalRestore;
 const TERMINAL_SWITCH_SETTINGS = (): string => PRO_TEXT.terminalSwitchSettings;
+const TERMINAL_ATTENTION = (): string => PRO_TEXT.terminalAttention;
 const SEARCH = (title: string): string => PRO_TEXT.search(title);
 /** The quiet mark of a setting the edition leaves out, in the settings search and in the finder. */
 export const proMark = (): string => PRO_TEXT.mark;
@@ -183,6 +185,15 @@ export const PRO_FEATURES = {
       terminal: { line: TERMINAL_RESTORE, whenExcluded: NOTICE },
       /** Settings → Terminal → Tabs, after what a closed tab's sessions do in this edition (app/settings/terminal/). */
       'settings-terminal': { line: TERMINAL_RESTORE, whenExcluded: NOTICE },
+    },
+  },
+  /** Notifications about terminals (step 25): step 11's dot and bell and the `• ` in the title stay. */
+  terminalAttention: {
+    places: {
+      /** The line over the terminal's workspace after «Mute notifications» (terminal/section.tsx). */
+      terminal: { line: TERMINAL_ATTENTION, whenExcluded: NOTICE },
+      /** Settings → Terminal → Notifications, under its inactive entries (app/settings/terminal/). */
+      'settings-terminal': { line: TERMINAL_ATTENTION, whenExcluded: NOTICE },
     },
   },
 } as const satisfies Readonly<Record<ProFeatureId, ProFeature>>;

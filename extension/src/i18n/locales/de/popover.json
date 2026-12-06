@@ -46,6 +46,11 @@
       "title": "Restoring terminal sessions",
       "about": "Sessions a closed Chrome tab left without a view open again in the terminal.",
       "sentence": "Bringing back the sessions of a closed tab is part of Pro."
+    },
+    "terminalAttention": {
+      "title": "Notifications about terminals",
+      "about": "The terminal tells you when a program wants your attention or a long command has finished: marks, a count, notifications and a sound.",
+      "sentence": "Notifications about terminals are part of Pro."
     }
   }
 }
