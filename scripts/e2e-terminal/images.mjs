@@ -415,7 +415,11 @@ export const runImageChecks = async ({
     const menuOpen = JSON.parse(await s.frame.evaluate(() => globalThis.__term.state())).menuOpen;
     await shoot(s.page, 'terminal-images-01-menu-open-image.png');
     mark = logOf().length;
-    await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'menuChoose' })));
+    // The menu opens with nothing chosen: one step down is its first item («Open image» once the probe said image).
+    await s.frame.evaluate(() => {
+      globalThis.__term.act(JSON.stringify({ action: 'menuMove', delta: 1 }));
+      globalThis.__term.act(JSON.stringify({ action: 'menuChoose' }));
+    });
     const byMenu = await until(async () => (await s.tabs()).some(url => VIEWER.test(url)));
     const menuTab = (await s.tabs()).find(url => VIEWER.test(url));
     check(
