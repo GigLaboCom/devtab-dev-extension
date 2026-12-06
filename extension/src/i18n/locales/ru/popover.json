@@ -50,7 +50,7 @@
     "terminalAttention": {
       "title": "Notifications about terminals",
       "about": "The terminal tells you when a program wants your attention or a long command has finished: marks, a count, notifications and a sound.",
-      "sentence": "Notifications about terminals are part of Pro."
+      "sentence": "Notifications from the terminal are part of Pro."
     }
   }
 }
