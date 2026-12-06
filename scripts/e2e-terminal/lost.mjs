@@ -222,6 +222,11 @@ export const runLostChecks = async ({
   await prefixed(page, 's');
   const opened = await until(() => h.place(page).isVisible());
   let shown = opened ? await h.rows(page) : [];
+  // The address follows the place once the terminal page told the section (`terminal/route`), a message later.
+  let address = '';
+  const placeAddress = await until(
+    async () => (address = await page.evaluate(() => location.hash)) === '#/terminal/sessions',
+  );
   check(
     'terminal lost (Pro): prefix s — the sessions’ place: the shown pane «Shown here», the closed one «No view since …», «ends in 15 minutes»; the address `#/terminal/sessions`',
     opened &&
@@ -231,8 +236,8 @@ export const runLostChecks = async ({
       shown[1].row === 'without-view' &&
       /No view since \d/.test(shown[1].text) &&
       shown[1].text.includes('ends in 15 minutes') &&
-      (await page.evaluate(() => location.hash)) === '#/terminal/sessions',
-    JSON.stringify(shown),
+      placeAddress,
+    `${JSON.stringify(shown)}; ${address}`,
   );
   result.placeRows = shown.map(r => r.row);
   await frames(page);
@@ -265,13 +270,16 @@ export const runLostChecks = async ({
     back = now.focusedPane;
     return now.tabs.length === 2 && back !== null && (await textOf(page, back)).includes('$ echo second');
   });
+  const workspaceAddress = await until(
+    async () => (await page.evaluate(() => location.hash)) !== '#/terminal/sessions',
+  );
   check(
     'terminal lost (Pro): «Attach» — a new tab on the session (`terminal.attach`, no `terminal.open`), its screen replayed; the place closed, the address the workspace’s',
     attached &&
       methods(mark, 'terminal.attach').length === 1 &&
       methods(mark, 'terminal.open').length === 0 &&
       !(await h.place(page).isVisible()) &&
-      (await page.evaluate(() => location.hash)) !== '#/terminal/sessions',
+      workspaceAddress,
     `${methods(mark, 'terminal.attach').length} attach, ${methods(mark, 'terminal.open').length} open`,
   );
 
