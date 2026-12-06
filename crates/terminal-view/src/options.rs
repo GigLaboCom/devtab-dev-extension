@@ -75,6 +75,26 @@ pub enum Backend {
     Webgl,
 }
 
+/// An item the page adds to a pane's menu after the module's own (`ModuleOptions.menu`): its words, the key drawn at its
+/// right, a mark before the key (`Pro`), drawn muted, a line above it, `▸` for one that opens more. Choosing it is the
+/// event `menu-command {pane, id, x, y}` (the item's right edge and top): the module does not know what it does.
+#[derive(Clone, PartialEq, Eq, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PageMenuItem {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub mark: String,
+    #[serde(default)]
+    pub muted: bool,
+    #[serde(default)]
+    pub line: bool,
+    #[serde(default)]
+    pub more: bool,
+}
+
 #[derive(Clone, PartialEq, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ModuleOptions {
@@ -90,6 +110,12 @@ pub struct ModuleOptions {
     pub bold_is_bright: bool,
     #[serde(default)]
     pub backend: Backend,
+    /// The page's items of a pane's menu, after the module's own.
+    #[serde(default)]
+    pub menu: Vec<PageMenuItem>,
+    /// The strip's right end the page keeps for its toolbar, CSS pixels.
+    #[serde(default)]
+    pub strip_end: f32,
 }
 
 /// A part of the options (`set_options`): what is given replaces what was; the graphics stay as the window started.
@@ -104,6 +130,8 @@ pub struct OptionsUpdate {
     pub history_budget_bytes: Option<u64>,
     pub minimum_contrast: Option<f32>,
     pub bold_is_bright: Option<bool>,
+    pub menu: Option<Vec<PageMenuItem>>,
+    pub strip_end: Option<f32>,
 }
 
 fn check_font_size(size: f32) -> Result<(), String> {
@@ -148,6 +176,12 @@ impl ModuleOptions {
         }
         if let Some(bright) = update.bold_is_bright {
             self.bold_is_bright = bright;
+        }
+        if let Some(menu) = update.menu {
+            self.menu = menu;
+        }
+        if let Some(end) = update.strip_end {
+            self.strip_end = end;
         }
         Ok(())
     }
@@ -236,6 +270,48 @@ pub(crate) mod tests {
         let before = options.clone();
         assert!(options.update(r#"{"fontSize":0}"#).is_err());
         assert!(options.update(r#"{"backend":"webgl"}"#).is_err());
+        assert_eq!(options, before);
+    }
+
+    #[test]
+    fn the_pages_menu_items_and_the_strips_end_are_taken() {
+        let mut options = ModuleOptions::parse(&options_json("#16181c")).unwrap();
+        assert_eq!((options.menu.len(), options.strip_end), (0, 0.0));
+        options
+            .update(
+                r#"{"stripEnd":64,"menu":[{"id":"terminal:split-right","label":"Split right","key":"⌘D","line":true},
+                {"id":"layouts","label":"Layout","mark":"Pro","muted":true,"more":true}]}"#,
+            )
+            .unwrap();
+        assert_eq!(options.strip_end, 64.0);
+        assert_eq!(
+            options.menu,
+            [
+                PageMenuItem {
+                    id: "terminal:split-right".into(),
+                    label: "Split right".into(),
+                    key: "⌘D".into(),
+                    line: true,
+                    ..PageMenuItem::default()
+                },
+                PageMenuItem {
+                    id: "layouts".into(),
+                    label: "Layout".into(),
+                    mark: "Pro".into(),
+                    muted: true,
+                    more: true,
+                    ..PageMenuItem::default()
+                },
+            ]
+        );
+        // An item without its id, or with a field the module does not know, is refused, and nothing changes.
+        let before = options.clone();
+        assert!(options.update(r#"{"menu":[{"label":"Split right"}]}"#).is_err());
+        assert!(
+            options
+                .update(r#"{"menu":[{"id":"a","label":"A","icon":"x"}]}"#)
+                .is_err()
+        );
         assert_eq!(options, before);
     }
 }

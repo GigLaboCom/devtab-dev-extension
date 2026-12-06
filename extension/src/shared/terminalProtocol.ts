@@ -73,6 +73,8 @@ export const TERMINAL_NAVIGABLE: readonly string[] = [
   '#/settings/terminal/terminal-lost-after',
   // Step 25: a notification's «Go to terminal» brings the section back from another one (`TerminalKeepAlive`).
   '#/terminal',
+  // The terminal's help: «All shortcuts».
+  '#/settings/shortcuts',
 ];
 
 /** The key of chrome.storage.local the terminal page keeps what it last learned in. */

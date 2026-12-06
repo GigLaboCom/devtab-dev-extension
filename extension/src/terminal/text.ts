@@ -8,8 +8,9 @@
  * why, the names of the system's file manager), the images opened from a path (group `images`, step 22: the lines when
  * one is too large or Chrome cannot show it), the sessions' place (group `sessionsPlace`, step 23: every session the
  * companion has, how long one without a view lives), a program that wants attention or has finished (group
- * `attention`: the pane's line, the notifications, the system's words, step 25) — and the words the module draws (the
- * group `module`, handed to it as `ModuleTexts`; `menuShowInFileManager` with this system's file manager in it).
+ * `attention`: the pane's line, the notifications, the system's words, step 25), the terminal's help (group `help`: its
+ * cheat sheet, its menus, its first line) — and the words the module draws (the group `module`, handed to it as
+ * `ModuleTexts`; `menuShowInFileManager` with this system's file manager in it).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
  * message whose `{command}` is drawn as code is read whole (its place kept; the page puts the command in it); the
@@ -118,6 +119,17 @@ export const TERMINAL_TEXT = textOf(
       // `{command}` is drawn as code by the page.
       watchOnly: whole,
     },
+    // The terminal's help (./help/): `{key}` is a key from the registry; `{help}`, `{keys}`, `{command}` are put in
+    // by the page; `{drag}` is how to select over a program with the mouse on this system, `{gesture}` how to open a
+    // link.
+    help: {
+      afterPrefix: (m: Message, key: string) => m({ key }),
+      firstTime: whole,
+      exit: whole,
+      drag: (m: Message, mac: boolean) => m({ drag: m.at(mac ? 'clipboard.dragMac' : 'clipboard.dragOther') }),
+      // The links' gesture, as Settings → Terminal → Links names it (keys, never translated).
+      links: (m: Message, mac: boolean) => m({ gesture: mac ? '⌘-click' : 'Ctrl-click' }),
+    },
   },
   {
     // The companion's commands the section shows, verbatim and copyable: never translated.
@@ -131,6 +143,8 @@ export const TERMINAL_TEXT = textOf(
     pasteKeys: { mac: '⌘V', other: 'Ctrl+Shift+V' },
     // Step 22: the formats Chrome does not show, as people name them (`images.unsupported`): never translated.
     imageFormats: { heic: 'HEIC', tiff: 'TIFF' } as Record<string, string>,
+    // The help's mark of an item behind the edition: the plan's name, never translated.
+    proMark: 'Pro',
   },
 );
 

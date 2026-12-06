@@ -32,6 +32,10 @@
  * the main page says whether the section is shown (`terminal/shown`), the page sees whether it is seen and focused,
  * «Mute notifications» is the action `terminal:mute` and the pane's menu, and a notification's «Go to terminal» or a
  * click on a system notification selects the pane. Everything it touches comes in `SectionDeps`, so a test gives fakes.
+ *
+ * The terminal's help (./help/): the cheat sheet, the toolbar at the right of the tab strip with its actions menu, the
+ * page's items of a pane's menu, the first line about the help's keys and a tab's new name. Its items run the
+ * registry's actions here, as their keys do; the section runs `help` and `rename-tab` through it.
  */
 import { startAttention } from './attention/attention';
 import { badgeChannel } from './attention/channels/badge';
@@ -42,6 +46,7 @@ import { titleChannel } from './attention/channels/title';
 import { toastChannel } from './attention/channels/toast';
 import { cancelContextMenus, startTerminalClipboard } from './clipboard';
 import { dialogQuestion, guardUnload } from './closing';
+import { startHelp } from './help';
 import { startKeyboard } from './keyboard';
 import { runTerminalAction } from './keys/run';
 import { renewWorkspace, tabWorkspace } from './layout/holders';
@@ -83,6 +88,7 @@ import type { CopyRecord, TerminalClipboard } from './clipboard';
 import type { ClipboardPermission } from './clipboardPermission';
 import type { ClipboardReader } from './clipboardReader';
 import type { CloseQuestion } from './closing';
+import type { ToldHelp } from './help/told';
 import type { TerminalKeyboard } from './keyboard';
 import type { WorkspaceHolders } from './layout/holders';
 import type { LayoutLine } from './layout/lines';
@@ -176,6 +182,8 @@ export interface SettingsSource {
 /** The terminal actions' keys in force (the shortcuts' registry): direct, and after the prefix. */
 export interface KeysSource {
   current(): { direct: ReadonlyMap<string, KeyChord>; after: ReadonlyMap<string, KeyChord> };
+  /** A change of the keys (the help's items of a pane's menu follow it); none followed when absent. */
+  subscribe?(listener: () => void): () => void;
 }
 
 export interface SectionDeps {
@@ -219,6 +227,8 @@ export interface SectionDeps {
   tabStorage?: Pick<Storage, 'getItem' | 'setItem'>;
   /** Whether the line about the sessions' lifetime was closed; the line is not shown when absent. */
   toldLifetime?: ToldLifetime;
+  /** The terminal's help: whether its first line was closed; the line is not shown when absent. */
+  toldHelp?: ToldHelp;
   /** The wall clock (a layout's `savedMs`). */
   clock?: () => number;
   /** The page's clock, its timers and its tasks (a test's fakes). */
@@ -330,6 +340,7 @@ const Root = ({
   actions,
   pageActions,
   placeActions,
+  help,
 }: {
   follower: SectionFollower;
   switchInPage: SwitchInPage;
@@ -346,6 +357,8 @@ const Root = ({
     refuse(pane: number): void;
     dismiss(kind: LayoutLine['kind']): void;
   };
+  /** The terminal's help (./help/): its line, its toolbar at the canvas's top, its sheet and menus — last. */
+  help: ReactNode;
 }): ReactElement | null => {
   const state = useSyncExternalStore(follower.subscribe, follower.current);
   const pro = useSyncExternalStore(switchInPage.subscribe, switchInPage.current);
@@ -403,6 +416,7 @@ const Root = ({
           {page.line.content}
         </div>
       )}
+      {workspace && !placed && help}
     </>
   );
 };
@@ -427,6 +441,29 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     placeState: null,
     placeNow: 0,
     shownHere: new Map(),
+  });
+  // The terminal's help (./help/): the sheet, the toolbar, the page's items of a pane's menu, a tab's new name.
+  const help = startHelp({
+    win: deps.win,
+    mac: deps.mac,
+    keys: terminalKeys,
+    edition: deps.edition,
+    settings,
+    ...(deps.toldHelp && { told: deps.toldHelp }),
+    // Step 25: «Mute notifications» or «Unmute notifications» in the actions menu, for the focused pane.
+    muted: () => {
+      try {
+        const pane = module?.state().focusedPane ?? null;
+        return pane !== null && (attention?.muted(pane) ?? false);
+      } catch {
+        return false;
+      }
+    },
+    run: id => runAction(id),
+    focus: () => focus(),
+    navigate: hash => deps.post({ type: 'terminal/navigate', hash }),
+    offer: ids => deps.post({ type: 'terminal/offers', ids }),
+    warn,
   });
   let keys: readonly KeyChord[] = [];
   let module: SectionModule | null = null;
@@ -634,7 +671,13 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
               if (!deps.edition.current().terminalAttention) notice(PRO_LINES.terminalAttention);
               else attention?.toggleMute();
               return;
-            // Renaming a tab and the palette come with their steps.
+            case 'help':
+              help.open();
+              return;
+            case 'rename-tab':
+              help.rename();
+              return;
+            // The palette comes with its step.
             default:
               warn(`the terminal action ${id}`, new Error(`${operation.kind}: not built yet`));
           }
@@ -921,6 +964,8 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     const onVisibility = (): void => void sessions?.refresh();
     deps.win.document.addEventListener('visibilitychange', onVisibility);
     undo.push(() => deps.win.document.removeEventListener('visibilitychange', onVisibility));
+    // The help's items and its end of the strip, before the settings (the module's last options are the settings').
+    help.started(loaded);
     applySettings();
     follow();
   };
@@ -1024,6 +1069,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     if (view.current().place !== null) readPlace();
     sessions?.positionChanged();
     links?.apply();
+    help.shown(WORKSPACE_KINDS.has(state.kind));
     if (state.kind !== 'watch' && view.current().choosing.length > 0) {
       // Allowed now: the panes that waited for a session to watch get shells; elsewhere they wait no more.
       const waiting = view.current().choosing;
@@ -1232,6 +1278,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       actions={actions}
       pageActions={pageActions}
       placeActions={placeActions}
+      help={help.element}
     />,
   );
 
@@ -1248,6 +1295,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     clipboard?.onModuleEvent(event);
     links?.onModuleEvent(event);
     attention?.onModuleEvent(event);
+    help.onModuleEvent(event);
     if (event.name === 'pane-closed') {
       const { pane } = event.detail;
       if (view.current().choosing.includes(pane))
@@ -1271,6 +1319,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       releaseWorkspace?.();
       clipboard?.dispose();
       attention?.dispose();
+      help.dispose();
       sessions?.dispose();
       if (lineTimer !== null) timers.clearTimeout(lineTimer);
       if (noticeTimer !== null) timers.clearTimeout(noticeTimer);

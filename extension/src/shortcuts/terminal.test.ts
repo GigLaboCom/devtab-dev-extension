@@ -211,10 +211,11 @@ describe('defaults_have_no_collisions', () => {
 });
 
 describe('the terminal’s table in the registry', () => {
-  it('46 actions under «Terminal», the prefix first, commands of the Terminal section, before the other sections', () => {
+  it('47 actions under «Terminal», the prefix first, commands of the Terminal section, before the other sections', () => {
     expect(TERMINAL.map(a => a.id)).toEqual(TERMINAL_ACTIONS.map(a => a.id));
-    // The overview's table: the prefix, 9 tabs and 36 more, 6 of them the layouts.
-    expect(TERMINAL).toHaveLength(46);
+    // The overview's table: the prefix, 9 tabs and 36 more, 6 of them the layouts; then the help (its task).
+    expect(TERMINAL).toHaveLength(47);
+    expect(TERMINAL.at(-1)!.id).toBe('terminal:help');
     expect(TERMINAL.filter(a => /^terminal:tab-\d$/.test(a.id))).toHaveLength(9);
     expect(TERMINAL.filter(a => a.id.startsWith('terminal:layout-'))).toHaveLength(6);
     expect(TERMINAL[0]!.id).toBe('terminal:prefix');
@@ -261,6 +262,7 @@ describe('the terminal’s table in the registry', () => {
       'font-smaller': '⌘-',
       'font-reset': '⌘0',
       palette: '⇧⌘P',
+      help: '⌘/',
     });
     expect(shown(false)).toMatchObject({
       prefix: 'Ctrl+Shift+Space',
@@ -279,6 +281,7 @@ describe('the terminal’s table in the registry', () => {
       copy: 'Ctrl+Shift+C',
       'font-reset': 'Ctrl+0',
       palette: 'Ctrl+Shift+P',
+      help: 'Ctrl+/',
     });
     const after = Object.fromEntries(
       TERMINAL.map(a => [a.id.slice('terminal:'.length), a.afterPrefixDefault?.key ?? null]),
@@ -308,6 +311,7 @@ describe('the terminal’s table in the registry', () => {
       clear: 'k',
       copy: null,
       palette: null,
+      help: '?',
     });
     expect(TERMINAL.find(a => a.id === 'terminal:end-pane')!.afterPrefixDefault).toMatchObject({
       key: 'x',

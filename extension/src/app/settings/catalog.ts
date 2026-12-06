@@ -168,6 +168,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'terminal-font-size': () => SETTINGS_TEXT.terminal.display.fontSize,
   'terminal-min-contrast': () => SETTINGS_TEXT.terminal.display.minimumContrast,
   'terminal-bold-bright': () => SETTINGS_TEXT.terminal.display.boldBright,
+  'terminal-toolbar': () => SETTINGS_TEXT.terminal.display.showToolbar,
   'terminal-when-closed': () => SETTINGS_TEXT.terminal.tabs.whenClosed,
   'terminal-lost-after': () => SETTINGS_TEXT.terminal.tabs.lostAfter,
   'terminal-confirm-close': () => SETTINGS_TEXT.terminal.tabs.confirmClose,
@@ -543,6 +544,13 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'terminal-display',
       words: ['bold', 'bright', 'colors', 'colours'],
       anchor: ['[data-setting="terminal-bold-bright"]'],
+    },
+    // The terminal's help: its toolbar at the right of the tab strip.
+    {
+      id: 'terminal-toolbar',
+      block: 'terminal-display',
+      words: ['toolbar', 'buttons', 'help', 'menu', 'actions', 'hide', 'show', 'strip'],
+      anchor: ['[data-setting="terminal-toolbar"]'],
     },
     {
       id: 'terminal-when-closed',

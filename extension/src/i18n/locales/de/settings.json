@@ -421,6 +421,8 @@
       },
       "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
       "boldBright": "Bold text in bright colours",
+      "showToolbar": "Show the terminal toolbar",
+      "toolbarHint": "The help and actions buttons at the right of the tab strip. Hidden, the actions stay on their keys and in a pane’s menu.",
       "followTheme": "Terminal colours follow the theme."
     },
     "tabs": {
@@ -622,6 +624,9 @@
     },
     "terminal-bold-bright": {
       "description": "Whether bold text in the first eight colours is drawn in their bright versions."
+    },
+    "terminal-toolbar": {
+      "description": "Whether the terminal shows its help and actions buttons at the right of the tab strip."
     },
     "terminal-when-closed": {
       "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."

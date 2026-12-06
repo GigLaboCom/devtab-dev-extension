@@ -289,7 +289,8 @@ export const browserNeeds = (mac: boolean): readonly KeyChord[] => [...NEEDED, .
 /**
  * What a terminal action may take while the keyboard is in the terminal, though the browser or the editor needs it
  * elsewhere: splitting (⌘D, ⇧⌘D), clearing (⌘K), copying, the terminal's font size, the panes in turn (⌘[ ⌘]), its
- * palette, zoom and the tabs in turn elsewhere — what terminals bind there.
+ * palette, zoom and the tabs in turn elsewhere — what terminals bind there; and the terminal's help (⌘/ / Ctrl+/, the
+ * editor's comment elsewhere).
  */
 export const TERMINAL_MAY_TAKE: { mac: readonly KeyChord[]; other: readonly KeyChord[] } = {
   mac: [
@@ -301,8 +302,15 @@ export const TERMINAL_MAY_TAKE: { mac: readonly KeyChord[]; other: readonly KeyC
     chord('BracketLeft'),
     chord('BracketRight'),
     chord('KeyP', { shift: true }),
+    chord('Slash'),
   ],
-  other: [...letters('C P Z ArrowLeft ArrowRight', { shift: true }), chord('Equal'), chord('Minus'), chord('Digit0')],
+  other: [
+    ...letters('C P Z ArrowLeft ArrowRight', { shift: true }),
+    chord('Equal'),
+    chord('Minus'),
+    chord('Digit0'),
+    chord('Slash'),
+  ],
 };
 
 export type Refusal =

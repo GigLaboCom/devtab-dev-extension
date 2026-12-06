@@ -59,7 +59,9 @@ export type TerminalOperation =
   | { kind: 'font'; step: 1 | -1 | 0 }
   | { kind: 'palette' }
   /** The prefix itself to the program (0x00, as Ctrl+Space): the prefix pressed twice, or run as a command. */
-  | { kind: 'send-prefix' };
+  | { kind: 'send-prefix' }
+  /** The terminal's help: its keys, from this registry, over the workspace (../help/). */
+  | { kind: 'help' };
 
 type CommandWords = {
   [K in keyof typeof SHORTCUTS_TEXT.commands]: (typeof SHORTCUTS_TEXT.commands)[K] extends string ? K : never;
@@ -87,6 +89,7 @@ const NAMES: Readonly<Record<string, string>> = {
   Comma: ',',
   Quote: "'",
   Backquote: '`',
+  Slash: '/',
 };
 const keyOf = (code: string): string =>
   NAMES[code] ?? (/^(?:Key|Digit)/.test(code) ? code.replace(/^(?:Key|Digit)/, '').toLowerCase() : code.toLowerCase());
@@ -296,6 +299,12 @@ export const TERMINAL_ACTIONS: readonly TerminalActionDefinition[] = [
       kind: 'palette',
     },
   ),
+  // The terminal's help (its cheat sheet): ⌘/ / Ctrl+/ — the editor's comment elsewhere, the terminal's while the
+  // keyboard is in it (bindings.ts `TERMINAL_MAY_TAKE`), as Slack's and Warp's list of keys — and `?` after the prefix,
+  // as tmux's `list-keys`.
+  action('help', 'terminalHelp', { mac: cmd('Slash'), other: cmd('Slash') }, typed('?', 'Slash', true), {
+    kind: 'help',
+  }),
 ];
 
 /** The name of a terminal action in the page's language (read at each use). */
