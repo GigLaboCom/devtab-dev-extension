@@ -248,6 +248,8 @@ const RULES = [
     ['compare', 'editor-settings', 'editor-strip', 'scratches', 'project-keys', 'projects'],
   ],
   [/^scripts\/e2e-projects-demo\.mjs$/, ['projects-demo']],
+  // The scripted companion, its terminal and how it is steered: the terminal's step drives them too.
+  [/^scripts\/e2e-projects\/(fake-host|companion|terminalMethods)\.mjs$/, ['projects', 'terminal']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],
   [/^scripts\/e2e-terminal(-mouse)?(\.mjs|\/)/, ['terminal']],

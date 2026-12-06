@@ -374,6 +374,8 @@ test('the Settings page: its tabs and search are the shell’s step; its compani
   assert.deepEqual(plan('extension/src/app/settings/companion/CompanionSettings.tsx').e2e, ['projects', 'shell']);
   assert.deepEqual(plan('extension/src/app/settings/terminal/TerminalSettings.tsx').e2e, ['shell', 'terminal']);
   assert.deepEqual(plan('scripts/e2e-projects/settings.mjs').e2e, ['projects']);
+  for (const file of ['fake-host', 'companion', 'terminalMethods'])
+    assert.deepEqual(plan(`scripts/e2e-projects/${file}.mjs`).e2e, ['projects', 'terminal']);
   assert.deepEqual(plan('extension/src/app/settings/catalog.ts', 'scripts/e2e-settings.mjs').full, []);
 });
 
