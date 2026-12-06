@@ -1670,13 +1670,13 @@ out.push(
       // Step 21: links in the output.
       [
         `«${tt.links.addressOpensIn}»`,
-        `«${tt.links.addressOpensInChoice[ts.addressOpensIn]}» (\`${ts.addressOpensIn}\`)`,
-        'исполнитель (шаг 21)',
+        `«${tt.links.addressOpensInChoice[ts.addressOpensIn]}» (\`${ts.addressOpensIn}\`); второе значение — браузер системы через компаньона`,
+        'настройка и умолчание — владелец (шаг 21)',
       ],
       [
         `«${tt.links.pathClick}»`,
-        `«${tt.links.pathClickChoice[ts.pathClick]}» (\`${ts.pathClick}\`)`,
-        'исполнитель (шаг 21)',
+        `«${tt.links.pathClickChoice[ts.pathClick]}» (\`${ts.pathClick}\`); ещё файловый менеджер и программа системы`,
+        'умолчание — спецификация (дополнение D79); программа системы как значение — владелец (шаг 21)',
       ],
       [`«${tt.links.linksInText}»`, ts.linksInText ? 'вкл.' : 'выкл.', 'исполнитель (шаг 21)'],
       [
