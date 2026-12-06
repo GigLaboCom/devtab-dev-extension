@@ -7,7 +7,7 @@
 // structure» lists the open file (`symbols.outline`) and puts the caret where it is chosen; a companion without the
 // methods asks nothing and says so in one line. The keys are the defaults of the system the check runs on, as the
 // product's: ⌘-click, ⌘B, ⌥⌘[, ⌘F12 and the text's end ⌘↓ on a Mac; Ctrl-click, Ctrl+B, Ctrl+F12 and Ctrl+End on
-// Windows and Linux.
+// Windows and Linux, where «Back» has no default key (src/shortcuts/actions.ts) and is run from the palette.
 
 /* global document, location -- page.evaluate callbacks run in the page */
 
@@ -132,11 +132,24 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
   await sleep(300);
   const editorBox = await frame.boundingBox();
   await page.mouse.click(editorBox.x + editorBox.width / 2, editorBox.y + 20);
-  await page.keyboard.press('Alt+Meta+BracketLeft');
+  if (MAC) await page.keyboard.press('Alt+Meta+BracketLeft');
+  else {
+    // No default key for «Back to where I was» on Windows and Linux: the palette runs it there.
+    await page.keyboard.press('Control+K');
+    const palette = page
+      .getByRole('dialog')
+      .filter({ has: page.getByRole('combobox', { name: 'Find a tool or section' }) });
+    await palette.getByRole('combobox').fill('Back to where I was');
+    await palette
+      .getByRole('option', { name: /Back to where I was/ })
+      .first()
+      .waitFor({ timeout: 10_000 });
+    await page.keyboard.press('Enter');
+  }
   await jumped(before);
   const back = { navigated: await navigated(), path: await pathShown() };
   check(
-    'projects: navigation — «Back» (⌥⌘[) returns to the file and the place the name stood',
+    `projects: navigation — «Back» (${MAC ? '⌥⌘[' : 'from the palette'}) returns to the file and the place the name stood`,
     back.navigated === `${FILE}:0:0` && back.path === FILE,
     JSON.stringify(back),
   );
