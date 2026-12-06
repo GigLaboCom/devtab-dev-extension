@@ -16,6 +16,9 @@
 //   Enter after `title T`  `\r\n`, `ESC ] 0 ; T BEL` (the session's title becomes T), then `$ `
 //   Enter after `signal S` `\r\n`, the signal S of SIGNALS (a program's notification, the shell's marks, a status, a
 //                          progress — step 25), then `$ `
+//   Enter after `keys`     `\r\nkeys: on\r\n`, then each input as it came, in hex — `keys <n>: <hex>\r\n`, n from 1 —
+//                          until an input of `q` alone (`$ `): the bytes a key makes and the replies the terminal gives,
+//                          read off the screen (step 19; the log keeps inputs by their length only)
 //   Enter after anything   `\r\n$ `
 //
 // With `shell: 'quiet'` the stand-in says nothing at all — no prompt, no echo, no command — for the e2e of the
@@ -490,6 +493,10 @@ export const terminalMethods = ({
       return { out: out.join('') };
     }
     if (line === 'size') return { out: `\r\n${session.rows} ${session.columns}\r\n$ ` };
+    if (line === 'keys') {
+      session.keys = 0;
+      return { out: '\r\nkeys: on\r\n' };
+    }
     const signal = /^signal (\w+)$/.exec(line);
     if (signal && Object.hasOwn(SIGNALS, signal[1])) return { out: `\r\n${SIGNALS[signal[1]]}$ ` };
     const title = /^title (.+)$/.exec(line);
@@ -503,6 +510,14 @@ export const terminalMethods = ({
   /** The bytes typed into a session: one write of everything they make, then the exit if one came. */
   const type = (session, bytes) => {
     if (shell === 'quiet') return;
+    if (Number.isInteger(session.keys)) {
+      const quit = bytes.length === 1 && bytes[0] === 0x71;
+      if (quit) session.keys = null;
+      else session.keys += 1;
+      const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      write(session, encoder.encode(quit ? '$ ' : `keys ${session.keys}: ${hex}\r\n`));
+      return;
+    }
     const out = [];
     let exit = null;
     for (const b of bytes) {
@@ -581,6 +596,8 @@ export const terminalMethods = ({
       start: 0,
       end: 0,
       line: [],
+      // `keys`: the inputs shown so far while the shell shows them (null: it does not).
+      keys: null,
       // A session of the page opens without a view: its clock runs until one attaches.
       withoutViewSince: origin === 'page' ? clock() : null,
       attachments: new Set(),
@@ -876,7 +893,13 @@ export const terminalMethods = ({
       const session = newSession('page', 'sh', params.columns, params.rows);
       if (shell !== 'quiet') write(session, '$ ');
       after(changed);
-      note({ event: 'terminal-open', session: session.id, shellMarks: params.shellMarks === true });
+      note({
+        event: 'terminal-open',
+        session: session.id,
+        shellMarks: params.shellMarks === true,
+        columns: params.columns,
+        rows: params.rows,
+      });
       return { session: session.id, title: session.title, marks: params.shellMarks === true ? 'on' : 'off' };
     },
     'terminal.attach': (params, { id, send, onCancel, conn = null }) => {

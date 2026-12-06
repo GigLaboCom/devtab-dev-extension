@@ -81,11 +81,16 @@
 //           controls), terminal, shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, tool-languages, tours, history. The console-error check runs over what
 //           ran.
 //   --skip  leave these steps out (e.g. `--skip=tools`: every step but the tools' own checks).
-//   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects step, n times in a row (1 by
-//           default), after the shortest way to the state it needs instead of the whole step — for a check that failed
-//           once: `pnpm test:e2e -- --only=projects --check=server.restarted --repeat=50`. Only the checks the step
-//           offers alone take it (PROJECTS_ALONE in scripts/e2e-projects.mjs); other steps run as --only says. Without
+//   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects or the terminal step, n times
+//           in a row (1 by default), after the shortest way to the state it needs instead of the whole step — for a
+//           check that failed once: `pnpm test:e2e -- --only=projects --check=server.restarted --repeat=50`,
+//           `pnpm test:e2e -- --only=terminal --check=terminalRestart --repeat=10`. Only the checks a step offers alone
+//           take it (PROJECTS_ALONE in scripts/e2e-projects.mjs, TERMINAL_ALONE in scripts/e2e-terminal/parts.mjs); of
+//           those two steps only the one whose list has the name runs, the other steps run as --only says. Without
 //           --check nothing changes.
+//   --real-companion=<the companion's tree>  the terminal step runs its part B against the real companion built there
+//           (target/debug: devtab-host, devtabd, devtab), in a temporary home (scripts/e2e-terminal/real.mjs); also
+//           DEVTAB_COMPANION_DIR. Without either the part says it was skipped.
 // Needs a build (pnpm build) and Playwright with Chrome for Testing: `pnpm e2e:setup` puts both under .state/
 // (Playwright is NOT a workspace dependency, as in the second sibling extension). Elsewhere: PLAYWRIGHT_DIR=<a
 // directory with node_modules/playwright>, PLAYWRIGHT_BROWSERS_PATH=<its browsers>.
@@ -106,7 +111,8 @@ import { runToolbarChecks } from './e2e-toolbar.mjs';
 import { themeFromList, themeMode, withSettings } from './e2e-theme.mjs';
 import { runShellChecks } from './e2e-shell.mjs';
 import { runProjectsDemoChecks } from './e2e-projects-demo.mjs';
-import { runProjectsChecks } from './e2e-projects.mjs';
+import { PROJECTS_ALONE, runProjectsChecks } from './e2e-projects.mjs';
+import { TERMINAL_ALONE } from './e2e-terminal/parts.mjs';
 import { runScratchesChecks } from './e2e-scratches.mjs';
 import { runKeysChecks } from './e2e-keys.mjs';
 import { runEditorSettingsChecks } from './e2e-editor-settings.mjs';
@@ -134,7 +140,7 @@ const SKIP =
 /** Does this run include the step (all of them without --only, none of --skip)? */
 const want = step => !SKIP.includes(step) && (!ONLY || ONLY.includes(step));
 const JSON_OUT = resolve(flag('json') ?? join(ROOT, '.state/e2e/report.json'));
-/** A check of the projects step alone, repeated (--check, --repeat); null: the whole step. */
+/** A check of the projects or the terminal step alone, repeated (--check, --repeat); null: the whole step. */
 const ALONE = flag('check') ? { check: flag('check'), repeat: Number(flag('repeat') ?? 1) } : null;
 if (ALONE && !(Number.isInteger(ALONE.repeat) && ALONE.repeat >= 1)) {
   console.error(`--repeat takes a whole number from 1 (got ${flag('repeat')}).`);
@@ -144,6 +150,18 @@ if (!ALONE && flag('repeat')) {
   console.error('--repeat goes with --check=<part of a check’s name>.');
   process.exit(2);
 }
+/** The --check of a step that offers checks alone, when its list has the name; null otherwise. */
+const aloneIn = list => (ALONE && list.some(name => name.includes(ALONE.check)) ? ALONE : null);
+if (ALONE && !aloneIn(PROJECTS_ALONE) && !aloneIn(TERMINAL_ALONE)) {
+  console.error(
+    `--check=${ALONE.check} names none of the checks that run alone:\n  ${[...PROJECTS_ALONE, ...TERMINAL_ALONE].join('\n  ')}`,
+  );
+  process.exit(2);
+}
+/** The step that offers checks alone runs with --check only when its list has the name. */
+const wantAlone = (step, list) => want(step) && (!ALONE || aloneIn(list) !== null);
+/** The companion's tree for the terminal's part B (scripts/e2e-terminal/real.mjs). */
+const COMPANION = flag('real-companion') ?? process.env.DEVTAB_COMPANION_DIR ?? null;
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(ROOT, '.state/extension-e2e/browsers');
 
 if (!existsSync(join(DIST, 'manifest.json'))) {
@@ -484,7 +502,18 @@ try {
   // 1c. The toolbar button.
   if (want('toolbar')) await runToolbarChecks({ ctx, sw, id, dist: DIST, check, time, shoot, report, sleep });
   // 1d. The Terminal section with the scripted companion, then the terminal page by its address — in a browser of their own.
-  if (want('terminal')) await runTerminalStep({ chromium, dist: DIST, check, time, shoot, report, sleep });
+  if (wantAlone('terminal', TERMINAL_ALONE))
+    await runTerminalStep({
+      chromium,
+      dist: DIST,
+      check,
+      time,
+      shoot,
+      report,
+      sleep,
+      alone: aloneIn(TERMINAL_ALONE),
+      companion: COMPANION,
+    });
 
   const page = await ctx.newPage();
   page.on('console', m => {
@@ -1240,8 +1269,17 @@ try {
   await noteErrors('editor-strip');
 
   // «Projects» with a companion (scripts/e2e-projects.mjs): in a browser of its own, so this one's profile stays as it is.
-  if (want('projects'))
-    await runProjectsChecks({ chromium, dist: DIST, check, shoot, report, sleep, time, alone: ALONE });
+  if (wantAlone('projects', PROJECTS_ALONE))
+    await runProjectsChecks({
+      chromium,
+      dist: DIST,
+      check,
+      shoot,
+      report,
+      sleep,
+      time,
+      alone: aloneIn(PROJECTS_ALONE),
+    });
 
   // The pages in every implemented language: the choice, the switch without a reload, the layout against English
   // (scripts/e2e-languages.mjs).

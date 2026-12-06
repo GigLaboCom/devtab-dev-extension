@@ -35,6 +35,8 @@
 //                  a view and ends those whose time ran out), { "terminalLostAfter": word } (the person runs
 //                  `devtab terminal lost-after <word>`),
 //                  { "terminalReveal": notice } (the person clicked a notification `terminal.notify` asked for),
+//                  { "terminalTell": true } (`terminal.changed` again with the same state: the page answers with
+//                  `terminal.state`, behind everything the companion sent it before — the e2e's barrier),
 //                  { "exit": true } (the port is lost without a word),
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
@@ -55,8 +57,8 @@
 //                  `log.write` — the records the page sent —, of `scratch.write` (a text by its length), `scratch.read`,
 //                  `scratch.rename`, `completion.names`, `completion.paths`, `symbols.find` and `symbols.outline`;
 //                  `install` of a `hello`), each call held
-//                  and released, the parameters of `terminal.attach`, `terminal.end`, `terminal.lease` and
-//                  `terminal.setLostAfter`, each session the time limit ended, the terminal's
+//                  and released, the parameters of `terminal.attach`, `terminal.resize`, `terminal.end`,
+//                  `terminal.lease` and `terminal.setLostAfter`, each session the time limit ended, the terminal's
 //                  acknowledgements and inputs (by their length, never the text), each move of its position (before
 //                  and after), each link of the output asked about or opened (`terminal-link`: the method, the action,
 //                  an address's scheme, the text's length — never the text), each image read (`terminal-image`: its
@@ -318,6 +320,7 @@ setInterval(() => {
         notice: command.terminalReveal,
         sent: companion.terminalReveal(command.terminalReveal),
       });
+    if (command.terminalTell) companion.terminalTell();
     if (command.terminalRestart) {
       companion.terminalRestart();
       quit(1);

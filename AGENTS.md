@@ -219,8 +219,9 @@ runs: the tests of a hundred packages and every end-to-end step prove nothing ab
 - While iterating, run single test files; run the plan once, when the change is done.
 - An end-to-end check that failed once is run alone and repeated, not its whole step again and again:
   `pnpm test:e2e -- --only=projects --check=<part of its name> --repeat=<n>` reaches the state it needs the short way
-  and runs only it. Only the checks a step offers alone take it (`PROJECTS_ALONE` in `scripts/e2e-projects.mjs`); a
-  check that fails once gets a place there.
+  and runs only it. Only the checks a step offers alone take it (`PROJECTS_ALONE` in `scripts/e2e-projects.mjs`,
+  `TERMINAL_ALONE` in `scripts/e2e-terminal/parts.mjs` for `--only=terminal`); a check that fails once gets a place
+  there.
 - A change verified in a working copy and merged into a tree that has not moved since is not verified again: the files
   are the same. When the tree did move, run the plan for both sets of files together.
 - Say in the report which checks ran and which were left out by this rule, so that "passed" never means more than

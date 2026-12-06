@@ -13,8 +13,6 @@
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
-/** How long nothing must happen before a check that something did not (no call, no tab). */
-const QUIET_MS = 1_000;
 /** The tab strip over the panes, CSS pixels (crates/terminal-view/src/workspace/strip.rs). */
 const TAB_BAR_PX = 30;
 const MAC = process.platform === 'darwin';
@@ -87,6 +85,21 @@ export const runLinkChecks = async ({
     logOf()
       .slice(from)
       .filter(r => r.event === 'in' && r.method === method);
+  /**
+   * The page has handled all the companion sent it and sent all it was going to: the companion tells `terminal.changed`
+   * again (`terminalTell`) and the page answers with `terminal.state` — the ports keep the order both ways, so an answer
+   * the companion gave before (and the tab the page opens on it) and a call the page made before come first. The
+   * barrier before a check that something did not happen (no call, no tab); whether it came.
+   */
+  const heard = async () => {
+    const from = logOf().length;
+    command({ terminalTell: true });
+    return until(() => {
+      const after = logOf().slice(from);
+      const told = after.findIndex(r => r.event === 'command' && r.command?.includes('terminalTell'));
+      return told >= 0 && after.slice(told).some(r => r.event === 'in' && r.method === 'terminal.state');
+    });
+  };
 
   /** A page of the section in `kind`, the module reached from the test, the helpers in its frame. */
   const start = async kind => {
@@ -338,7 +351,9 @@ export const runLinkChecks = async ({
     await s.hover(AT_ADDRESS);
     await shoot(s.page, 'terminal-links-02-selection-no-underline.png');
     await s.click(AT_ADDRESS);
-    await sleep(QUIET_MS);
+    // The click is handled once the selection is gone (the module's state): a link it opened would be open by then —
+    // the module hands on its events right after the pointer's, and an address opens its Chrome tab at once.
+    const dropped = await until(async () => (await s.frame.evaluate(() => globalThis.__links.selection())) === null);
     const afterFirst = {
       tabs: (await s.tabs()).length,
       selection: await s.frame.evaluate(() => globalThis.__links.selection()),
@@ -348,7 +363,7 @@ export const runLinkChecks = async ({
     result.selection = { selected, afterFirst, secondOpened };
     check(
       'terminal links: a selected line, the gesture over its address — the first click opens nothing and drops the selection; the second opens the tab',
-      !!selected && afterFirst.tabs === tabsBefore && afterFirst.selection === null && secondOpened,
+      !!selected && dropped && afterFirst.tabs === tabsBefore && afterFirst.selection === null && secondOpened,
       JSON.stringify(result.selection),
     );
     await s.key('keyup');
@@ -422,10 +437,10 @@ export const runLinkChecks = async ({
     await shoot(s.page, 'terminal-links-05-dashed-light.png');
     await s.click(AT_PATH, SECOND);
     const second = await until(() => links(mark, 'terminal.openPath').some(r => r.action === 'reveal'));
-    await sleep(QUIET_MS);
+    const secondHeard = await heard();
     check(
       `terminal links: ${MAC ? '⌘⌥' : 'Ctrl+Alt'}-click on the path («Clicking a file path» = the editor) — terminal.openPath reveal, no new tab`,
-      second && (await s.tabs()).length === tabsBeforeSecond,
+      second && secondHeard && (await s.tabs()).length === tabsBeforeSecond,
       JSON.stringify(links(mark)),
     );
     await s.key('keyup');
@@ -456,11 +471,12 @@ export const runLinkChecks = async ({
     await s.hover(AT_PDF, SECOND);
     await s.click(AT_PDF, SECOND);
     const both = await until(() => links(mark, 'terminal.openPath').length >= 2);
-    await sleep(QUIET_MS);
+    const bothHeard = await heard();
     const actions = links(mark, 'terminal.openPath').map(r => r.action);
     check(
       'terminal links: «Clicking a file path» = the default app — the click on docs/report.pdf asks openPath system, the second gesture reveal; no new tab, no text in the log',
       both &&
+        bothHeard &&
         JSON.stringify(actions) === JSON.stringify(['system', 'reveal']) &&
         links(mark, 'terminal.openPath').every(r => !('text' in r)) &&
         (await s.tabs()).length === tabsBeforeSystem,
@@ -476,11 +492,13 @@ export const runLinkChecks = async ({
     await s.hover(AT_ADDRESS);
     await s.click(AT_ADDRESS);
     const handed = await until(() => links(mark, 'terminal.openAddress').length === 1);
-    await sleep(QUIET_MS);
+    const handedHeard = await heard();
     const record = links(mark, 'terminal.openAddress')[0];
     check(
       'terminal links: «Open web addresses in» = the system’s browser — one terminal.openAddress (scheme https, no address), no new tab',
       handed &&
+        handedHeard &&
+        links(mark, 'terminal.openAddress').length === 1 &&
         record.scheme === 'https' &&
         !JSON.stringify(record).includes('example') &&
         (await s.tabs()).length === tabsBeforeBrowser,
@@ -531,14 +549,20 @@ export const runLinkChecks = async ({
     if (watching) {
       await s.show(ROW);
       mark = logOf().length;
+      // A path the page only watches is never asked about: the module decides it on the move, without the wait it gives a
+      // path before it asks (crates/terminal-view/src/pointer/links.rs `link_hover`: the probe's wake only under
+      // `paths: confirm`), and the page asks only while allowed. What the hover and the click sent is behind the barrier.
       await s.hover(AT_PATH, GESTURE, WATCHED);
-      await sleep(QUIET_MS);
       await s.click(AT_PATH, GESTURE, WATCHED);
       const watchLine = await until(async () => (await s.noticeArea()) !== s.blank);
+      const watchHeard = await heard();
       await shoot(s.page, 'terminal-links-09-watch.png');
       check(
         'terminal links (watch): the gesture over the path asks nothing and the click opens nothing — the line (watchPaths)',
-        watchLine && links(mark, 'terminal.resolvePath').length === 0 && links(mark, 'terminal.openPath').length === 0,
+        watchLine &&
+          watchHeard &&
+          links(mark, 'terminal.resolvePath').length === 0 &&
+          links(mark, 'terminal.openPath').length === 0,
         JSON.stringify(links(mark)),
       );
       await s.key('keyup');
@@ -547,10 +571,13 @@ export const runLinkChecks = async ({
       await s.hover(AT_ADDRESS, GESTURE, WATCHED);
       await s.click(AT_ADDRESS, GESTURE, WATCHED);
       const watchAddress = await until(() => links(mark, 'terminal.openAddress').length === 1);
-      await sleep(QUIET_MS);
+      const addressHeard = await heard();
       check(
         'terminal links (watch): the system’s browser — the companion opens an address in watch too (21A, decision 2): one openAddress, no tab',
-        watchAddress && (await s.tabs()).length === tabsBeforeWatch,
+        watchAddress &&
+          addressHeard &&
+          links(mark, 'terminal.openAddress').length === 1 &&
+          (await s.tabs()).length === tabsBeforeWatch,
         JSON.stringify(links(mark)),
       );
       await s.key('keyup');

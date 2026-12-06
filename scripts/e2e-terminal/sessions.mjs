@@ -11,8 +11,6 @@
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
-/** How long nothing must happen before a check that something did not (no input, no dialog). */
-const QUIET_MS = 1_000;
 /** The prefix ⌃⇧Space on a Mac, Ctrl+Shift+Space on Windows and Linux (extension/src/terminal/keys/actions.ts). */
 const PREFIX = 'Control+Shift+Space';
 /** What Option+1 … Option+5 make on a Mac's US layout: Chrome's `key` there (with `altKey`, never `AltGraph`). */
@@ -163,6 +161,16 @@ export const runSessionChecks = async ({
     logOf()
       .slice(from)
       .filter(r => r.event === 'in' && r.method === method);
+  /**
+   * The size the companion has for a pane since `from` in log.jsonl: the last `terminal.resize`'s columns and rows, or
+   * those of the `terminal.open` its session opened with (fake-host.mjs logs both).
+   */
+  const held = from =>
+    logOf()
+      .slice(from)
+      .filter(r => r.event === 'terminal-open' || (r.event === 'in' && r.method === 'terminal.resize'))
+      .map(r => r.params ?? r)
+      .at(-1);
   const records = (from, event) =>
     logOf()
       .slice(from)
@@ -204,7 +212,11 @@ export const runSessionChecks = async ({
     return pane !== null && (await lastLine(page, pane)) === '$';
   });
   result.newTerminalToPromptMs = Date.now() - clicked;
-  time('terminal sessions: from «New terminal» to the first `$ ` (a measurement)', result.newTerminalToPromptMs, 5_000);
+  time(
+    'terminal: first $ — from «New terminal» to the first `$ ` (a measurement)',
+    result.newTerminalToPromptMs,
+    5_000,
+  );
   check(
     'terminal sessions: the empty workspace offers «New terminal»; it opens a tab whose pane shows `$ `',
     offered && prompt && methods(mark, 'terminal.open').length === 1,
@@ -219,12 +231,19 @@ export const runSessionChecks = async ({
   const echoed = await until(async () => (await lastLine(page, one)) === '$ hello');
   check('terminal sessions: `hello` typed — the pane shows `$ hello`', echoed, await lastLine(page, one));
   await page.keyboard.press('Control+C');
+  // The page sends a pane's new size `RESIZE_SETTLE_MS` after its grid's last change (extension/src/terminal/resize.ts):
+  // a `size` typed before it reaches the companion is answered with the old one. So `size` goes once the companion has
+  // the grid the pane has now: `held(mark)`, the last size log.jsonl has since the pane's session opened.
+  const sizeSent = await until(async () => {
+    const now = await gridOf(page, one);
+    return held(mark)?.columns === now.columns && held(mark)?.rows === now.lines;
+  });
   await typeLine(page, 'size');
   const grid = await gridOf(page, one);
   const sized = await until(async () => (await textOf(page, one)).includes(`${grid.lines} ${grid.columns}`));
   check(
     'terminal sessions: `size` — the pseudo-terminal’s `<rows> <columns>` is the pane’s grid',
-    sized,
+    sizeSent && sized,
     `${grid.lines} ${grid.columns}`,
   );
 
@@ -239,11 +258,11 @@ export const runSessionChecks = async ({
   const wider = await until(async () => (await gridOf(page, one)).columns > grid.columns);
   // The page sends the new size `RESIZE_SETTLE_MS` after the grid's last change (extension/src/terminal/resize.ts): a
   // `size` typed before it reaches the companion is answered with the old one. So `size` goes once the companion has
-  // the grid the pane has now (log.jsonl: the last `terminal.resize`'s columns and rows).
+  // the grid the pane has now (`held`: the last `terminal.resize` since the click).
   let collapsedGrid = await gridOf(page, one);
   const resized = await until(async () => {
     collapsedGrid = await gridOf(page, one);
-    const last = methods(mark, 'terminal.resize').at(-1)?.params;
+    const last = held(mark);
     return last?.columns === collapsedGrid.columns && last?.rows === collapsedGrid.lines;
   });
   await clickCanvas(page);
@@ -365,6 +384,12 @@ export const runSessionChecks = async ({
     bytesPerSecond: Math.round(floodBytes(3000) / (floodMs / 1000)),
   };
   console.log(`  flood 3000: ${result.flood.bytes} bytes in ${floodMs} ms — ${result.flood.bytesPerSecond} bytes/s`);
+  time(
+    'terminal: flood MB/s — `flood 3000` at a credit of 4 096 bytes, from Enter to the last `$ ` (a measurement)',
+    floodMs,
+    5_000,
+    `${(result.flood.bytesPerSecond / 1_000_000).toFixed(3)} MB/s (${result.flood.bytes} bytes)`,
+  );
   check(
     'terminal sessions: `flood 3000` at a credit of 4 096 bytes — `line 3000` on the screen, then `$ `; the acknowledgements add up to what the session wrote',
     typedFlood && flooded && allAcked,
@@ -409,12 +434,20 @@ export const runSessionChecks = async ({
   mark = logOf().length;
   await prefixed(page, 'x');
   const detached = await until(async () => (await stateOf(page)).tabs.length === 0);
-  await sleep(QUIET_MS);
+  // The page closes a pane after its question (none here) and sends the stream's cancel — and a `terminal.end`, had it
+  // ended the session — in one turn; the companion tells `terminal.changed` (a session without a view), and the page's
+  // `terminal.state` after it comes behind both on the port.
+  const settled = await until(() => {
+    const after = logOf().slice(mark);
+    const cancel = after.findIndex(r => r.event === 'in' && r.type === 'cancel');
+    return cancel >= 0 && after.slice(cancel).some(r => r.event === 'in' && r.method === 'terminal.state');
+  });
   const asked = await question(page).count();
   check(
     'terminal sessions: a program running, prefix x (keep) — no question; the pane goes, its stream cancelled, no `terminal.end`',
     busyKnown &&
       detached &&
+      settled &&
       asked === 0 &&
       logOf()
         .slice(mark)
@@ -451,8 +484,9 @@ export const runSessionChecks = async ({
   const sentence = askedEnd ? await question(page).innerText() : '';
   await shoot(page, 'terminal-sessions-05-question.png');
   if (askedEnd) await question(page).getByRole('button', { name: 'Cancel' }).click();
-  await sleep(QUIET_MS / 2);
-  const kept = (await stateOf(page)).tabs.length === 1 && methods(mark, 'terminal.end').length === 0;
+  // Cancel is the question's answer: once the dialog is closed the page has decided, and kept the pane.
+  const answered = await until(async () => !(await question(page).isVisible()));
+  const kept = answered && (await stateOf(page)).tabs.length === 1 && methods(mark, 'terminal.end').length === 0;
   await prefixed(page, 'Shift+X');
   const askedAgain = await until(() => question(page).isVisible());
   if (askedAgain) await question(page).getByRole('button', { name: 'End' }).click();
@@ -471,6 +505,18 @@ export const runSessionChecks = async ({
     return pane !== null && (await lastLine(page, pane)) === '$';
   });
   const three = await focused(page);
+  // The bottom of the canvas, where the pane's line of an ended session is drawn (crates/terminal-view: `ended_rect`),
+  // as PNG bytes: the page's own word that it heard `session-gone` (it draws «This session is no longer running…»).
+  const bottom = async () => {
+    const box = await frameOf(page).locator('canvas').boundingBox();
+    return (
+      await page.screenshot({
+        clip: { x: Math.round(box.x), y: Math.round(box.y + box.height - 28), width: 240, height: 24 },
+      })
+    ).toString('base64');
+  };
+  await frames(page, 3);
+  const running = await bottom();
   mark = logOf().length;
   command({ terminalRestart: true });
   const lost = await until(
@@ -480,7 +526,8 @@ export const runSessionChecks = async ({
         .some(r => r.event === 'in' && r.method === 'terminal.attach'),
     20_000,
   );
-  await sleep(QUIET_MS);
+  // Enter goes once the page has drawn the line: before it heard `session-gone` the pane is not over yet.
+  const goneLine = await until(async () => (await bottom()) !== running, 20_000);
   await frames(page, 3);
   await shoot(page, 'terminal-sessions-06-restart.png');
   await clickCanvas(page);
@@ -491,7 +538,7 @@ export const runSessionChecks = async ({
   );
   check(
     'terminal sessions: `terminalRestart` — the page attaches again and hears `session-gone`; Enter — a new shell (`terminal.open`), `$ `',
-    newTerminalAgain && lost && reborn && records(afterLoss, 'terminal-input').length === 0,
+    newTerminalAgain && lost && goneLine && reborn && records(afterLoss, 'terminal-input').length === 0,
     `${methods(afterLoss, 'terminal.open').length} terminal.open, ${records(afterLoss, 'terminal-input').length} input`,
   );
 
@@ -515,19 +562,25 @@ export const runSessionChecks = async ({
   await clickCanvas(page, 0.5);
   await page.keyboard.type('typed in watch');
   await page.keyboard.press('Enter');
-  await sleep(QUIET_MS);
+  // What the keys sent would be on the port before what the page sends next: the move back to allow (the person's),
+  // whose `terminal.changed` the page answers with `terminal.state`.
+  const typedUntil = logOf().length;
+  command({ terminalPosition: 'allow' });
+  const watchSettled = await until(() => methods(typedUntil, 'terminal.state').length > 0);
+  const inWatch = logOf().slice(mark, logOf().length);
+  const sentInWatch = method => inWatch.filter(r => r.event === 'in' && r.method === method).length;
   check(
     'terminal sessions: watch — a new pane offers the person’s session; chosen, it shows its output; keys send no `terminal.input`',
     seen.reached &&
       choosing &&
       watching &&
-      methods(mark, 'terminal.input').length === 0 &&
-      methods(mark, 'terminal.open').length === 0,
-    `${methods(mark, 'terminal.input').length} terminal.input`,
+      watchSettled &&
+      sentInWatch('terminal.input') === 0 &&
+      sentInWatch('terminal.open') === 0,
+    `${sentInWatch('terminal.input')} terminal.input`,
   );
 
   // ---- the Chrome tab closed with a program running: no question with keep, Chrome's own with end ---------------
-  command({ terminalPosition: 'allow' });
   await reach(page, 'allow');
   const leave = async () => {
     const dialogs = [];
