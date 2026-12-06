@@ -941,24 +941,43 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
     JSON.stringify(sidebar.settings),
   );
 
-  // Dark: the strip and the expanded sidebar; each shot once the editor has drawn two frames since.
-  const drawn = async () => {
-    await canvasFits(strip);
+  // Dark: the strip and the expanded sidebar; each shot once the editor is laid out and drawn dark (the mean luminance
+  // of its frame, decoded in the page as the theme's check above does; the module repaints a while after the switch).
+  const editorLuminance = async () => {
+    const png = await strip.locator('iframe.kit-compare-frame').screenshot();
+    return strip.evaluate(async b64 => {
+      const bytes = Uint8Array.from(window.atob(b64), c => c.charCodeAt(0));
+      const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+      const g = canvas.getContext('2d');
+      g.drawImage(bmp, 0, 0);
+      const { data } = g.getImageData(0, 0, bmp.width, bmp.height);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+      return Math.round(sum / (data.length / 4));
+    }, png.toString('base64'));
+  };
+  const drawnDark = async () => {
+    if (!(await canvasFits(strip))) return false;
+    // Two of the editor's frames after its new size: it has drawn at that size.
     await strip
       .frames()
       .find(f => f.url().includes('/src/viewer/'))
       .evaluate(async () => {
         for (let i = 0; i < 2; i++) await new Promise(r => window.requestAnimationFrame(r));
       });
+    const end = Date.now() + 10_000;
+    while (Date.now() < end) if ((await editorLuminance()) < 100) return true;
+    return false;
   };
   await themeMode(ctx, base, 'Dark');
   await strip.waitForFunction(() => document.documentElement.dataset.mode === 'dark');
-  await strip.frameLocator('iframe.kit-compare-frame').locator('html[data-mode="dark"]').waitFor({ timeout: 5_000 });
-  await drawn();
+  const darkExpanded = await drawnDark();
   await shoot(strip, 'sidebar-03-expanded-dark.png');
   await sidebarButton(strip).click();
   await becomes(strip, 'collapsed');
-  await drawn();
+  const darkCollapsed = await drawnDark();
+  sidebar.darkShots = { darkExpanded, darkCollapsed };
   await shoot(strip, 'sidebar-04-collapsed-dark.png');
   await sidebarButton(strip).click();
   await becomes(strip, 'expanded');
