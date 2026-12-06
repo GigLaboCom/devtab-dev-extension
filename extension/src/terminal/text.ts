@@ -120,12 +120,15 @@ export const TERMINAL_TEXT = textOf(
       watchOnly: whole,
     },
     // The terminal's help (./help/): `{key}` is a key from the registry; `{help}`, `{keys}`, `{command}` are put in
-    // by the page; `{drag}` is how to select over a program with the mouse on this system.
+    // by the page; `{drag}` is how to select over a program with the mouse on this system, `{gesture}` how to open a
+    // link.
     help: {
       afterPrefix: (m: Message, key: string) => m({ key }),
       firstTime: whole,
       exit: whole,
       drag: (m: Message, mac: boolean) => m({ drag: m.at(mac ? 'clipboard.dragMac' : 'clipboard.dragOther') }),
+      // The links' gesture, as Settings → Terminal → Links names it (keys, never translated).
+      links: (m: Message, mac: boolean) => m({ gesture: mac ? '⌘-click' : 'Ctrl-click' }),
     },
   },
   {

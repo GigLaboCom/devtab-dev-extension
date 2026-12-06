@@ -24,8 +24,18 @@ import type { ToldHelp } from './told';
 
 const READY: ConnectionStatus = { state: 'ready', connecting: false, companion: '0.9.0' };
 const EDITIONS: Record<'pro' | 'free', TerminalEdition> = {
-  pro: { terminalLayoutPresets: true, terminalKeepOnClose: true, terminalRestoreAfterClose: true },
-  free: { terminalLayoutPresets: false, terminalKeepOnClose: false, terminalRestoreAfterClose: false },
+  pro: {
+    terminalLayoutPresets: true,
+    terminalKeepOnClose: true,
+    terminalRestoreAfterClose: true,
+    terminalAttention: true,
+  },
+  free: {
+    terminalLayoutPresets: false,
+    terminalKeepOnClose: false,
+    terminalRestoreAfterClose: false,
+    terminalAttention: false,
+  },
 };
 const resolved = resolveBindings(shortcutActions([]), DEFAULT_SHORTCUTS, false);
 const terminalOnly = (map: ReadonlyMap<string, KeyChord>) =>
@@ -170,11 +180,11 @@ describe('the cheat sheet', () => {
     const free = await setup({ edition: 'free' });
     free.key('/', 'Slash', { ctrlKey: true });
     const dialog = await settle(() => free.sheet()!);
-    expect(dialog.querySelectorAll('[data-help-row][data-out]')).toHaveLength(10);
+    expect(dialog.querySelectorAll('[data-help-row][data-out]')).toHaveLength(12);
     expect(dialog.querySelector('[data-help-row="terminal:layout-tiled"]')!.hasAttribute('data-out')).toBe(true);
     expect(dialog.querySelector('[data-help-row="terminal:layout-tiled"] [data-pro-mark]')!.textContent).toBe('Pro');
     expect(dialog.querySelector('[data-help-pro]')!.textContent).toContain(
-      'Ready-made layouts, keeping sessions after closing and bringing back a closed tab’s sessions are part of Pro.',
+      'Ready-made layouts, keeping sessions after closing, bringing back a closed tab’s sessions and notifications are part of Pro.',
     );
     act(() => started.pop()!.dispose());
     cleanup();
@@ -183,7 +193,7 @@ describe('the cheat sheet', () => {
     pro.key('/', 'Slash', { ctrlKey: true });
     const sheet = await settle(() => pro.sheet()!);
     expect(sheet.querySelectorAll('[data-help-row][data-out]')).toHaveLength(0);
-    expect(sheet.querySelectorAll('[data-help-row] [data-pro-mark]')).toHaveLength(10);
+    expect(sheet.querySelectorAll('[data-help-row] [data-pro-mark]')).toHaveLength(12);
     expect(sheet.querySelector('[data-help-pro]')).toBeNull();
   });
 

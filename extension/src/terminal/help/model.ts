@@ -5,8 +5,9 @@
  * the registry knows: a key the person changed in Settings → Shortcuts is the key shown.
  *
  * An item behind a condition of the edition (the ready-made layouts, keeping a closed pane's session and reopening it,
- * bringing back a closed Chrome tab's sessions) carries the mark Pro in every edition; where the edition leaves it out
- * it is also `out` — drawn dimmed, and choosing it says the quiet Pro line instead of acting.
+ * bringing back a closed Chrome tab's sessions, the notifications of step 25 and muting them) carries the mark Pro in
+ * every edition; where the edition leaves it out it is also `out` — drawn dimmed, and choosing it says the quiet Pro
+ * line instead of acting.
  *
  * Pure: no React, no DOM (the tests build it as the page does).
  */
@@ -35,6 +36,8 @@ export interface HelpInput {
   edition: TerminalEdition;
   whenClosed: TerminalSettings['whenClosed'];
   mac: boolean;
+  /** Whether the focused pane's notifications are muted (step 25): «Unmute notifications» then. */
+  muted?: boolean;
 }
 
 export type HelpGroupId = 'prefix' | 'panes' | 'tabs' | 'layouts' | 'sessions' | 'clipboard' | 'font' | 'help';
@@ -81,6 +84,7 @@ export const proOf = (id: string): ProCondition | null => {
   if (!found) return null;
   if (isLayoutAction(found)) return 'terminalLayoutPresets';
   if (found.run.kind === 'reopen-closed' || found.run.kind === 'detach-pane') return 'terminalKeepOnClose';
+  if (found.run.kind === 'mute') return 'terminalAttention';
   return null;
 };
 
@@ -235,6 +239,8 @@ export const helpSheet = ({ keys, edition, whenClosed, mac }: HelpInput): HelpSh
         row('terminal:detach-pane'),
         row('terminal:sessions'),
         note('restore', T.restore, 'terminalRestoreAfterClose'),
+        // Step 25: the notifications and muting a pane's.
+        note('attention', T.attention, 'terminalAttention'),
         row('terminal:mute'),
       ],
     },
@@ -251,6 +257,8 @@ export const helpSheet = ({ keys, edition, whenClosed, mac }: HelpInput): HelpSh
           out: false,
         },
         note('drag', T.drag(mac)),
+        // Steps 21 and 22: the links of the output, an image's path.
+        note('links', T.links(mac)),
       ],
     },
     {
@@ -329,8 +337,12 @@ const layoutsItem = (edition: TerminalEdition, line = false): HelpMenuItem => ({
   ...(line && { line }),
 });
 
+/** «Mute notifications», or «Unmute notifications» when the focused pane is muted (the module's menu's words). */
+const muteWords = (muted: boolean | undefined): string =>
+  muted ? TERMINAL_TEXT.module.menuUnmute : TERMINAL_TEXT.module.menuMute;
+
 /** The actions menu «⌄»: every action a person looks for, each with its key. */
-export const actionsMenu = ({ keys, edition, mac }: Omit<HelpInput, 'whenClosed'>): HelpMenuItem[] => {
+export const actionsMenu = ({ keys, edition, mac, muted }: Omit<HelpInput, 'whenClosed'>): HelpMenuItem[] => {
   const item = (id: string, line = false): HelpMenuItem => {
     const pro = proOf(id);
     return {
@@ -360,6 +372,7 @@ export const actionsMenu = ({ keys, edition, mac }: Omit<HelpInput, 'whenClosed'
     layoutsItem(edition, true),
     item('terminal:reopen-closed', true),
     item('terminal:detach-pane'),
+    { ...item('terminal:mute'), words: muteWords(muted) },
     item('terminal:sessions'),
     item('terminal:rename-tab'),
     item('terminal:clear'),

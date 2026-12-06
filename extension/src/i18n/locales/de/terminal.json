@@ -228,6 +228,8 @@
     "keepSessions": "Keep sessions running after closing, to reopen them",
     "restore": "Sessions come back after the Chrome tab is closed",
     "paste": "Paste",
-    "drag": "{drag} selects text while a program has the mouse."
+    "drag": "{drag} selects text while a program has the mouse.",
+    "attention": "Notifications when a program asks for attention or a command finishes",
+    "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab. Every action is in the menu on a link."
   }
 }

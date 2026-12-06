@@ -48,6 +48,8 @@ export interface HelpDeps {
   settings: SettingsSource;
   /** Whether the first line was closed; it is not shown when absent. */
   told?: ToldHelp;
+  /** Whether the focused pane's notifications are muted (step 25); never, when absent. */
+  muted?(): boolean;
   /** Runs an action of the registry as its key does (the section's `runAction`). */
   run(id: string): void;
   /** The keyboard back to the terminal's pane. */
@@ -114,6 +116,7 @@ export const startHelp = (deps: HelpDeps): TerminalHelp => {
     edition: deps.edition.current(),
     whenClosed: deps.settings.current().whenClosed,
     mac: deps.mac,
+    muted: deps.muted?.() ?? false,
   });
   const helpKey = (): string => menuKey('terminal:help', deps.keys.current(), deps.mac);
 

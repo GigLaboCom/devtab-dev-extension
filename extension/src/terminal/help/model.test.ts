@@ -32,11 +32,13 @@ const PRO: TerminalEdition = {
   terminalLayoutPresets: true,
   terminalKeepOnClose: true,
   terminalRestoreAfterClose: true,
+  terminalAttention: true,
 };
 const FREE: TerminalEdition = {
   terminalLayoutPresets: false,
   terminalKeepOnClose: false,
   terminalRestoreAfterClose: false,
+  terminalAttention: false,
 };
 
 /** The terminal's keys as the page resolves them (terminal/main.ts). */
@@ -78,7 +80,6 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
   'terminal:resize-up': 'dragging the divider',
   'terminal:resize-down': 'dragging the divider',
   'terminal:copy': 'a pane’s menu: Copy (the module’s own item)',
-  'terminal:mute': 'not built in this base: a pane’s menu gets Mute with its step',
   'terminal:palette': 'the main page’s palette button',
 };
 
@@ -120,6 +121,11 @@ describe('the cheat sheet', () => {
     expect(rowOf(other, 'terminal:new-tab').keys).toEqual(['prefix, then c']);
     // The paste keys are the browser's paste event's, the page's own words.
     expect(rowOf(other, 'paste').keys).toEqual(['Ctrl+Shift+V']);
+    // The links' gesture of each system (steps 21 and 22), as Settings → Terminal → Links says it.
+    expect(rowOf(sheet, 'note:links').words).toBe(
+      '⌘-click opens a web address or a file path; an image opens in a Projects tab. Every action is in the menu on a link.',
+    );
+    expect(rowOf(other, 'note:links').words.startsWith('Ctrl-click opens')).toBe(true);
   });
 
   it('help_sheet_override: a key the person changed in Settings → Shortcuts is the key the sheet shows', () => {
@@ -160,6 +166,8 @@ describe('the cheat sheet', () => {
       ['terminal:reopen-closed', 'terminalKeepOnClose', true],
       ['terminal:detach-pane', 'terminalKeepOnClose', true],
       ['note:restore', 'terminalRestoreAfterClose', true],
+      ['note:attention', 'terminalAttention', true],
+      ['terminal:mute', 'terminalAttention', true],
     ]);
     expect(free.someOut).toBe(true);
     // Free ends a closed pane's session whatever is stored.
@@ -176,6 +184,8 @@ describe('the cheat sheet', () => {
       ['terminal:reopen-closed', 'terminalKeepOnClose', false],
       ['terminal:detach-pane', 'terminalKeepOnClose', false],
       ['note:restore', 'terminalRestoreAfterClose', false],
+      ['note:attention', 'terminalAttention', false],
+      ['terminal:mute', 'terminalAttention', false],
     ]);
     expect(pro.someOut).toBe(false);
     expect(rowOf(pro, 'note:closing').words).toBe(
@@ -218,6 +228,7 @@ describe('the menus', () => {
       'layouts',
       'terminal:reopen-closed',
       'terminal:detach-pane',
+      'terminal:mute',
       'terminal:sessions',
       'terminal:rename-tab',
       'terminal:clear',
@@ -234,13 +245,24 @@ describe('the menus', () => {
     expect(by('terminal:sessions')).toMatchObject({ words: 'Sessions', key: '⌃⇧Space s' });
     expect(by('layouts')).toMatchObject({ more: true, pro: 'terminalLayoutPresets', out: true, line: true });
     expect(by('terminal:reopen-closed')).toMatchObject({ pro: 'terminalKeepOnClose', out: true });
+    // Step 25: muting the focused pane, in the module's menu's words.
+    expect(by('terminal:mute')).toMatchObject({
+      words: 'Mute notifications',
+      key: '⌃⇧Space m',
+      pro: 'terminalAttention',
+      out: true,
+    });
     const pro = actionsMenu({ keys: keysOf(DEFAULT_SHORTCUTS, true), edition: PRO, mac: true });
     expect(pro.filter(i => i.out)).toEqual([]);
     expect(pro.filter(i => i.pro).map(i => i.id)).toEqual([
       'layouts',
       'terminal:reopen-closed',
       'terminal:detach-pane',
+      'terminal:mute',
     ]);
+    // The focused pane muted: the item unmutes it.
+    const muted = actionsMenu({ keys: keysOf(DEFAULT_SHORTCUTS, true), edition: PRO, mac: true, muted: true });
+    expect(muted.find(i => i.id === 'terminal:mute')!.words).toBe('Unmute notifications');
   });
 
   it('the layouts’ submenu: five with their schemas, then «Next layout» after a line', () => {

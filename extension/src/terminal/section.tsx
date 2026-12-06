@@ -450,6 +450,15 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     edition: deps.edition,
     settings,
     ...(deps.toldHelp && { told: deps.toldHelp }),
+    // Step 25: «Mute notifications» or «Unmute notifications» in the actions menu, for the focused pane.
+    muted: () => {
+      try {
+        const pane = module?.state().focusedPane ?? null;
+        return pane !== null && (attention?.muted(pane) ?? false);
+      } catch {
+        return false;
+      }
+    },
     run: id => runAction(id),
     focus: () => focus(),
     navigate: hash => deps.post({ type: 'terminal/navigate', hash }),

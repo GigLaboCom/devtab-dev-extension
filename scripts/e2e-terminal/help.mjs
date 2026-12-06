@@ -23,7 +23,7 @@ const STEP_TIMEOUT_MS = 10_000;
 
 const FIRST_LINE = 'Press ? or Ctrl+/ for the terminal’s keys.';
 const PRO_LINE =
-  'Ready-made layouts, keeping sessions after closing and bringing back a closed tab’s sessions are part of Pro.';
+  'Ready-made layouts, keeping sessions after closing, bringing back a closed tab’s sessions and notifications are part of Pro.';
 const LAYOUTS_LINE = 'Ready-made terminal layouts are part of Pro.';
 
 const helpers = ({ sleep, open, frameOf, pageFrame, reach, moduleReady }) => {
@@ -176,9 +176,9 @@ export const runHelpChecks = async deps => {
   const back = await h.until(() => h.canvasFocused(page));
   result.sheet = { marks, dimmed, quiet, splitRow };
   check(
-    'terminal help: «?» opens the cheat sheet (Pro: 10 marks, none dimmed, no quiet line; Split right — Alt+Shift+= or prefix, then %); Escape closes it and the canvas has the keyboard',
+    'terminal help: «?» opens the cheat sheet (Pro: 12 marks, none dimmed, no quiet line; Split right — Alt+Shift+= or prefix, then %); Escape closes it and the canvas has the keyboard',
     opened &&
-      marks === 10 &&
+      marks === 12 &&
       dimmed === 0 &&
       quiet === 0 &&
       splitRow.replace(/\s+/g, ' ').includes('Alt+Shift+=') &&
@@ -266,8 +266,8 @@ export const runHelpChecks = async deps => {
   const menuGone = await h.until(async () => (await menu.count()) === 0);
   const focusBack = await h.until(() => h.canvasFocused(page));
   check(
-    'terminal help: «⌄» opens the actions menu (19 items); ↓ and Enter run Split right — a pane opens, the menu goes, the canvas has the keyboard',
-    menuShown && items === 19 && split && menuGone && focusBack,
+    'terminal help: «⌄» opens the actions menu (20 items); ↓ and Enter run Split right — a pane opens, the menu goes, the canvas has the keyboard',
+    menuShown && items === 20 && split && menuGone && focusBack,
     `${items} items; split ${split}`,
   );
   await actions.click();
@@ -446,8 +446,8 @@ export const runFreeHelpChecks = async (deps, freeId) => {
   result.sheet = { dimmed, marks, quiet };
   await shoot(page, 'terminal-help-08-sheet-free-light.png');
   check(
-    'terminal help (free): the sheet — 10 Pro items dimmed with their marks, and the quiet Pro line under it',
-    opened && dimmed === 10 && marks === 10 && quiet === PRO_LINE,
+    'terminal help (free): the sheet — 12 Pro items dimmed with their marks, and the quiet Pro line under it',
+    opened && dimmed === 12 && marks === 12 && quiet === PRO_LINE,
     JSON.stringify(result.sheet),
   );
   const dark = await inDark({ ...deps, id: freeId }, page, h, () =>

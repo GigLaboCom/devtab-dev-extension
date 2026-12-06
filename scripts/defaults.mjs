@@ -1592,7 +1592,7 @@ out.push(
       ],
       [
         'Меню действий «⌄»',
-        'New tab · Split right · Split down · Close pane · End session and close pane · Close tab · Zoom pane · Layout ▸ · Reopen closed terminal · Detach pane · Sessions · Rename tab · Clear terminal · шрифт · Terminal help · Terminal settings · All shortcuts',
+        'New tab · Split right · Split down · Close pane · End session and close pane · Close tab · Zoom pane · Layout ▸ · Reopen closed terminal · Detach pane · Mute notifications (Unmute, когда панель в фокусе заглушена) · Sessions · Rename tab · Clear terminal · шрифт · Terminal help · Terminal settings · All shortcuts',
         `\`${HELP_DIR}/model.ts\` (\`actionsMenu\`)`,
       ],
       [
