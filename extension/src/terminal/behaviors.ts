@@ -23,10 +23,15 @@
  *                    `navigator.clipboard.readText()` under Chrome's own question, no `clipboardRead` in the manifest
  *   ClipboardPermission  the state of the permission to read it, the question and the way back after a «No»
  *                    (./clipboardPermission.ts): `navigator.permissions`, a trial read, Chrome's site settings
+ *   NotificationPermission  the state of the permission for Web Notifications (the channel «System notifications
+ *                    from Chrome», step 25), the question and the way back after a «No»
+ *                    (./attention/notificationPermission.ts): `navigator.permissions`, `Notification.requestPermission()`
+ *                    inside the gesture, Chrome's site settings
  *
  * `offered` is whether this build offers the terminal at all: whether it is paid or free is the owner's question, and
  * this is its one condition — every edition until he decides.
  */
+import { chromeNotificationPermission } from './attention/notificationPermission';
 import { companionTerminal } from './backend/companion';
 import { chromeClipboardPermission } from './clipboardPermission';
 import { navigatorClipboardReader } from './clipboardReader';
@@ -35,6 +40,7 @@ import { layoutAndLiveSessions } from './layout/restore';
 import { chromeStorageLayouts } from './layout/store';
 import { closeOnCleanExit, settingWithPro } from './policies';
 import type { CompanionConnection } from '../projects/connection';
+import type { NotificationPermission } from './attention/notificationPermission';
 import type { TerminalBackend } from './backend/types';
 import type { ClipboardPermission } from './clipboardPermission';
 import type { ClipboardReader } from './clipboardReader';
@@ -57,6 +63,7 @@ export interface TerminalBehaviors {
   restore: RestorePolicy;
   clipboardReader: ClipboardReader;
   clipboardPermission: ClipboardPermission;
+  notificationPermission: NotificationPermission;
 }
 
 export const terminalBehaviors: TerminalBehaviors = {
@@ -70,4 +77,5 @@ export const terminalBehaviors: TerminalBehaviors = {
   restore: layoutAndLiveSessions,
   clipboardReader: navigatorClipboardReader,
   clipboardPermission: chromeClipboardPermission,
+  notificationPermission: chromeNotificationPermission,
 };
