@@ -68,6 +68,7 @@ describe('AttentionPolicy: toldWhenAway', () => {
 
   it('keeps the program’s words, and none when it gave none', () => {
     expect(toldWhenAway.decide(notify('osc777', 'always'), away)?.text).toEqual({ title: 'T', body: 'B' });
-    expect(toldWhenAway.decide({ ...notify('osc9', 'always'), title: '', body: ' ' }, away)?.text).toBeNull();
+    const unsaid: PaneSignal = { kind: 'notify', source: 'osc9', when: 'always', title: '', body: ' ' };
+    expect(toldWhenAway.decide(unsaid, away)?.text).toBeNull();
   });
 });

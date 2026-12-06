@@ -60,8 +60,8 @@ describe('the toolbar button’s channel', () => {
   const fakeRuntime = () => {
     const ports: Array<{ sent: unknown[]; drop: () => void; disconnected: boolean }> = [];
     const runtime = {
-      connect: ({ name }: { name?: string } = {}) => {
-        expect(name).toBe(ATTENTION_PORT);
+      connect: (info?: chrome.runtime.ConnectInfo) => {
+        expect(info?.name).toBe(ATTENTION_PORT);
         const listeners: Array<() => void> = [];
         const record = { sent: [] as unknown[], drop: () => listeners.forEach(l => l()), disconnected: false };
         ports.push(record);
@@ -71,7 +71,7 @@ describe('the toolbar button’s channel', () => {
           disconnect: () => (record.disconnected = true),
         } as unknown as chrome.runtime.Port;
       },
-    };
+    } as Pick<typeof chrome.runtime, 'connect'>;
     return { runtime, ports };
   };
 
