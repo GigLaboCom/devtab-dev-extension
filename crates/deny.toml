@@ -12,12 +12,15 @@ features = ["terminal-wasm/alacritty"]
 
 [licenses]
 # Permissive licences only. A copyleft dependency would put conditions on the module that ships.
+# BSL-1.0 (the Boost Software License; xxhash-rust, through gpui-kit's `notify`) asks for its notice only in copies of
+# the source: a module of machine code ships without it, so it adds nothing to licenses/.
 allow = [
   "MIT",
   "Apache-2.0",
   "Apache-2.0 WITH LLVM-exception",
   "BSD-2-Clause",
   "BSD-3-Clause",
+  "BSL-1.0",
   "0BSD",
   "ISC",
   "CC0-1.0",
