@@ -1570,6 +1570,49 @@ out.push(
     ],
   ),
 );
+// The terminal's help (its task): the toolbar, the cheat sheet, the menus, the first line.
+const HELP_DIR = 'extension/src/terminal/help';
+const toolbarPx = /TOOLBAR_PX = (\d+)/.exec(src(`${HELP_DIR}/Toolbar.tsx`))?.[1];
+const helpText = JSON.parse(src('extension/src/i18n/locales/en/terminal.json')).help;
+const toolbarSetting = JSON.parse(src('extension/src/i18n/locales/en/settings.json')).terminal.display.showToolbar;
+h('Терминал: помощь (кнопка «?», меню действий «⌄»)');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где'],
+    [
+      [
+        'Полоса инструментов',
+        `справа в полосе вкладок: «?» и «⌄»; модуль держит конец полосы свободным (\`stripEnd\` ${toolbarPx} px); скрывается настройкой «${toolbarSetting}»`,
+        `\`${HELP_DIR}/Toolbar.tsx\`, \`crates/terminal-view/src/workspace/strip.rs\``,
+      ],
+      [
+        'Шпаргалка',
+        `группы: ${Object.values(helpText.groups).join(', ')}; клавиши из реестра (прямая, затем «${helpText.afterPrefix.replace('{key}', '…')}»); метка Pro у пунктов за условием издания, во Free приглушены и тихая строка (место \`terminal-help\`)`,
+        `\`${HELP_DIR}/model.ts\`, \`${HELP_DIR}/HelpSheet.tsx\``,
+      ],
+      [
+        'Меню действий «⌄»',
+        'New tab · Split right · Split down · Close pane · End session and close pane · Close tab · Zoom pane · Layout ▸ · Reopen closed terminal · Detach pane · Sessions · Rename tab · Clear terminal · шрифт · Terminal help · Terminal settings · All shortcuts',
+        `\`${HELP_DIR}/model.ts\` (\`actionsMenu\`)`,
+      ],
+      [
+        'Меню правой кнопки панели (после своих пунктов модуля)',
+        'Split right, Split down, Layout ▸, Close pane, —, Terminal help (`ModuleOptions.menu`, выбор — `menu-command`)',
+        `\`${HELP_DIR}/model.ts\` (\`paneMenu\`), \`crates/terminal-view/src/mouse.rs\``,
+      ],
+      [
+        'Строка о помощи',
+        `«${helpText.firstTime.replace('{help}', '?').replace('{keys}', '⌘/')}» над рабочим местом, пока её не закроют ×; один раз на профиль (\`terminalToldHelp\`, chrome.storage.local)`,
+        `\`${HELP_DIR}/told.ts\``,
+      ],
+      [
+        'Палитра',
+        'страница предлагает только «Terminal help» (`terminal/offers`), пока рабочее место показано',
+        `\`${HELP_DIR}/index.tsx\``,
+      ],
+    ],
+  ),
+);
 // Links in the terminal's output (step 21): the module's rules and constants, the page's three seams, the settings.
 const LINKS_RS = 'crates/terminal-view/src/links.rs';
 const LINKS_POINTER = 'crates/terminal-view/src/pointer/links.rs';
@@ -1740,6 +1783,7 @@ out.push(
         'исполнитель по исследованию цветов; временно, вопрос владельцу',
       ],
       [`«${tt.display.boldBright}»`, ts.boldIsBright ? 'вкл.' : 'выкл.', 'исполнитель; временно, вопрос владельцу'],
+      [`«${tt.display.showToolbar}»`, ts.showToolbar ? 'показывать' : 'скрыть', 'владелец (задача помощи терминала)'],
       [
         `«${tt.tabs.whenClosed}»`,
         `с подпиской «${tt.tabs[ts.whenClosed]}» (\`${ts.whenClosed}\`); без подписки — «${tt.tabs.end}» (\`end\`), «${tt.tabs.keep}» неактивна`,
