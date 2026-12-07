@@ -2,7 +2,7 @@
  * The toolbar menu's items: the list's shape, what each says it opens, and that choosing it opens that — from a regular
  * window and from an incognito one.
  */
-import { menuItems } from './items';
+import { menuItems, menuItemsOf } from './items';
 import { newTab } from '@src/newTab';
 import { SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { APP_PAGE } from '@src/shared/pages';
@@ -13,6 +13,19 @@ import { describe, expect, it } from 'vitest';
 const PAGE = `chrome-extension://test/${APP_PAGE}`;
 const item = (id: string) => menuItems.find(i => i.id === id)!;
 const deps = (...args: Parameters<typeof fakeTabs>) => ({ ...fakeTabs(...args), opener: reuseTab });
+
+describe('the menu’s «Pro» item (pro-entry)', () => {
+  it('a build that follows a licence: «Pro» just above Settings, to the plans in Settings → Pro', () => {
+    const items = menuItemsOf(true);
+    expect(items.map(i => i.id).slice(-2)).toEqual(['pro', 'settings']);
+    expect(items.find(i => i.id === 'pro')!.opens).toEqual({ route: '#/settings/plan/plans' });
+  });
+
+  it('a build whose edition is fixed (the test build too): no «Pro» item', () => {
+    expect(menuItemsOf(false).some(i => i.id === 'pro')).toBe(false);
+    expect(menuItems.some(i => i.id === 'pro')).toBe(false);
+  });
+});
 
 describe('the menu’s items', () => {
   it('have unique ids and one-line titles', () => {

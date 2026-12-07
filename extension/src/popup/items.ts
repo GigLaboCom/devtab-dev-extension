@@ -12,6 +12,9 @@
  *             comes to the front (seam PageOpener, src/toolbar/index.ts). Terminal is the main page's section
  *             (#/terminal, its terminal page an iframe there), not the terminal page itself; it is listed even while
  *             the sidebar hides it (app/terminal/shown.ts), as its address opens it either way
+ *   Pro       Settings → Pro at the plans (#/settings/plan/plans): the press asks for the list (src/plans/wanted.ts);
+ *             only in a build that follows a licence (DEVTAB_EDITION_SOURCE `licensed`, vite.config.ts). The word is
+ *             the plan's, not translated; the menu reads no licence, so it does not say «Get Pro» (pro-entry)
  *   Settings  the extension's options page (runtime.openOptionsPage)
  *
  * The order is the start page, then Projects and Terminal, then the rest. The titles are the sections' own
@@ -56,12 +59,22 @@ const item = (id: string, title: () => string, opens: Target): MenuItem => ({
   },
 });
 
-export const menuItems: readonly MenuItem[] = [
+/** Settings → Pro at the plans (src/plans/wanted.ts PLANS_HASH; not imported: the menu stays light). */
+const PLANS = '#/settings/plan/plans';
+
+/** Whether the build follows a licence (vite.config.ts `define`); outside a build (node, tests): no. */
+const LICENSED = import.meta.env?.DEVTAB_EDITION_SOURCE === 'licensed';
+
+/** The menu's items; `licensed` adds «Pro» above Settings. */
+export const menuItemsOf = (licensed: boolean): readonly MenuItem[] => [
   item(newTab.start.id, () => newTab.start.title, newTab.start.opens),
   item('projects', () => POPUP_TEXT.projects, { route: '#/projects' }),
   item('terminal', () => POPUP_TEXT.terminal, { route: '#/terminal' }),
   item('tools', () => POPUP_TEXT.tools, { route: '#/tools' }),
   item('compare', () => POPUP_TEXT.compare, { route: '#/compare' }),
   item('history', () => POPUP_TEXT.history, { route: '#/history' }),
+  ...(licensed ? [item('pro', () => 'Pro', { route: PLANS })] : []),
   item('settings', () => POPUP_TEXT.settings, { options: true }),
 ];
+
+export const menuItems: readonly MenuItem[] = menuItemsOf(LICENSED);

@@ -2,7 +2,7 @@ import { grammarFiles } from './build/highlighter';
 import { isLicenceServer, licenceServer } from './build/licenceServers';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
-import { OUTSIDE_PARTS, parseVariants, ROOT_LINE } from './build/variants';
+import { OUTSIDE_PARTS, parseVariants, ROOT_LINE, writtenChoice } from './build/variants';
 import manifest from './manifest.config';
 import product from './product.json';
 import { toolbarButton } from './src/toolbar';
@@ -231,7 +231,15 @@ const CSP_ALIASES = {
   'react-remove-scroll': resolve(__dirname, 'src/shared/csp/removeScroll.tsx'),
 };
 
+/** Which edition source the build follows (src/edition/index.ts, or DEVTAB_VARIANT=edition:<variant>): the toolbar
+ * menu shows «Pro» only in a `licensed` build without loading the edition (src/popup/items.ts). */
+const EDITION_SOURCE =
+  parseVariants(process.env.DEVTAB_VARIANT, SRC).get('edition') ?? writtenChoice(resolve(SRC, 'edition/index.ts'));
+
 export default defineConfig({
+  define: {
+    'import.meta.env.DEVTAB_EDITION_SOURCE': JSON.stringify(EDITION_SOURCE),
+  },
   resolve: {
     alias: {
       '@src': resolve(__dirname, 'src'),
