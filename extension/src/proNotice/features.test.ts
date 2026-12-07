@@ -79,12 +79,13 @@ describe('the list of Pro places', () => {
     expect(proMark()).toBe('Part of Pro');
   });
 
-  it('the popover has a title, a sentence about it and one that it is Pro’s for every feature, and nothing more', () => {
+  it('the popover has a title, what you get, and one sentence that Pro gives it, for every feature, and nothing more', () => {
     expect(Object.keys(POPOVER_TEXT.features).sort()).toEqual([...FEATURES].sort());
     for (const words of Object.values(POPOVER_TEXT.features)) {
       expect(words.title.length).toBeGreaterThan(0);
       expect(words.about).toMatch(/\.$/);
-      expect(words.sentence).toMatch(/ part of Pro\.$/);
+      // pro-page: the sentence says what Pro gives («With Pro, …»), not only that it is Pro's.
+      expect(words.sentence).toMatch(/^With Pro, .+\.$/);
     }
   });
 

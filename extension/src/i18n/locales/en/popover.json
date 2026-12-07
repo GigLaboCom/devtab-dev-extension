@@ -4,53 +4,53 @@
   "features": {
     "history": {
       "title": "Tool history",
-      "about": "The tools keep what you did in them, in this browser, so you can open it again.",
-      "sentence": "The tool history is part of Pro."
+      "about": "Every tool keeps what you did in it — inputs, options and results — in this browser. Open any of it again from the tool or the History section, filter it, and export it to a file.",
+      "sentence": "With Pro, the tools keep a history you can open again."
     },
     "automaticCopying": {
       "title": "Automatic copying",
-      "about": "Generators copy what they make to the clipboard as soon as you press Generate.",
-      "sentence": "Automatic copying is part of Pro."
+      "about": "Password Generator, UUID / ULID, Random String, Lorem Ipsum and Key Pairs put their result on the clipboard as soon as you press Generate — no extra click on Copy.",
+      "sentence": "With Pro, generators copy their result by themselves."
     },
     "editorProfiles": {
       "title": "Editor profiles",
-      "about": "Several named sets of editor settings, and a set of its own for each project.",
-      "sentence": "Editor profiles are part of Pro."
+      "about": "Keep several named sets of editor settings — indentation, tabs or spaces, font size — switch between them in a click, and give each project a set of its own.",
+      "sentence": "With Pro, you can keep several editor profiles."
     },
     "projectEditorSettings": {
       "title": "Settings from .editorconfig",
-      "about": "The editor indents the files of a project as its .editorconfig files say.",
-      "sentence": "Reading .editorconfig files is part of Pro."
+      "about": "The editor reads a project’s .editorconfig files and indents each file as the project says, with no settings to change by hand.",
+      "sentence": "With Pro, the editor follows a project’s .editorconfig."
     },
     "openFiles": {
       "title": "Editing opened files",
-      "about": "Files you open from your computer can be edited and saved here.",
-      "sentence": "Editing opened files is part of Pro."
+      "about": "Files you open from your computer — with Open With or `devtab open` — can be edited and saved back to your computer.",
+      "sentence": "With Pro, files you open from your computer can be edited and saved."
     },
     "terminalLayoutPresets": {
       "title": "Terminal layouts",
-      "about": "The panes of a terminal tab arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
-      "sentence": "Ready-made layouts of the terminal are part of Pro."
+      "about": "Arrange the panes of a terminal tab in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
+      "sentence": "With Pro, the terminal arranges its panes in one move."
     },
     "terminalSwitchInPage": {
       "title": "Switching the terminal on",
-      "about": "The terminal is allowed, or set to watch your sessions, from its section, without a command.",
-      "sentence": "Switching the terminal on from the page is part of Pro."
+      "about": "Allow the terminal, or let it watch your sessions, right from its section — no command to type in a shell.",
+      "sentence": "With Pro, you switch the terminal on from this page."
     },
     "terminalKeepOnClose": {
       "title": "Keeping terminal sessions",
-      "about": "A closed pane or tab of the terminal leaves its session running, to reopen it later.",
-      "sentence": "Keeping terminal sessions when a pane closes is part of Pro."
+      "about": "Closing a pane or a tab leaves its session running in the background; reopen it later with everything still there.",
+      "sentence": "With Pro, closed panes keep their sessions running."
     },
     "terminalRestoreAfterClose": {
       "title": "Restoring terminal sessions",
-      "about": "Sessions a closed Chrome tab left without a view open again in the terminal.",
-      "sentence": "Bringing back the sessions of a closed tab is part of Pro."
+      "about": "Sessions a closed Chrome tab left behind open again in the terminal, with their output, instead of being lost from view.",
+      "sentence": "With Pro, a closed tab’s sessions come back."
     },
     "terminalAttention": {
       "title": "Notifications about terminals",
-      "about": "The terminal tells you when a program wants your attention or a long command has finished: marks, a count, notifications and a sound.",
-      "sentence": "Notifications from the terminal are part of Pro."
+      "about": "Know when a program waits for you or a long command finishes: marks on tabs and panes, a count in the tab’s title and on the toolbar button, notifications and a sound.",
+      "sentence": "With Pro, the terminal tells you when it needs you."
     }
   }
 }
