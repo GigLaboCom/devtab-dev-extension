@@ -96,9 +96,6 @@ export default defineManifest({
   default_locale: 'en',
   name: '__MSG_extensionName__',
   version: pkg.version,
-  // The credit the owner asked for. The crxjs type wants Chrome's `{ email }` form; the store's key is a plain name,
-  // and Chrome reads neither (the key has no effect on the extension).
-  author: 'GigLabo' as unknown as { email: string },
   description: '__MSG_extensionDescription__',
   // WebGPU on macOS needs 113; runtime.getContexts (the toolbar finds an open tab of ours, src/toolbar/reuseTab.ts) needs
   // 116.
