@@ -127,7 +127,9 @@ ALLOWED_HOST_PERMISSIONS=""
 #                          copied byte for byte: the Code Formatter tool)
 #   json-schema.org        the identifiers of the JSON Schema drafts and their meta-schemas ($schema, $id,
 #                          $vocabulary), which the JSON Schema tool matches and writes; never fetched
-ALLOWED_JS_HOSTS='^(www\.w3\.org|reactjs\.org|react\.dev|example\.com|www\.npmjs\.com|github\.com|prettier\.io|git\.io|evilmartians\.com|json-schema\.org)$'
+#   giglabo.com            the credit line at the foot of Settings ("Developed by GigLabo"): a link the person
+#                          clicks, opened in a new tab; never fetched
+ALLOWED_JS_HOSTS='^(giglabo\.com|www\.w3\.org|reactjs\.org|react\.dev|example\.com|www\.npmjs\.com|github\.com|prettier\.io|git\.io|evilmartians\.com|json-schema\.org)$'
 # The extension pages (not manifest entries; vite.config.ts builds them as inputs).
 APP_PAGE="src/app/index.html"
 VIEWER_PAGE="src/viewer/index.html"

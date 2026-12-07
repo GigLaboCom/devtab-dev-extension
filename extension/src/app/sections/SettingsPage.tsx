@@ -313,6 +313,12 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
           ))}
         </Tabs>
       )}
+      <p className="kit-settings-hint" data-settings-credit="">
+        {SETTINGS_TEXT.credit.by}{' '}
+        <a href="https://giglabo.com" target="_blank" rel="noopener noreferrer">
+          GigLabo
+        </a>
+      </p>
     </section>
   );
 };

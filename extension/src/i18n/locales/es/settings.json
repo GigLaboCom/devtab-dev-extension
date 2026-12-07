@@ -2,6 +2,7 @@
   "title": "Configuración",
   "hint": "Se guarda en este navegador. Lo que escribes en el campo de la página de inicio nunca se guarda.",
   "areasLabel": "Áreas de la configuración",
+  "credit": { "by": "Desarrollado por" },
   "areas": {
     "general": "General",
     "start": "Página de inicio",

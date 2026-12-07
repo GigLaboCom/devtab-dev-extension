@@ -2,6 +2,7 @@
   "title": "Einstellungen",
   "hint": "Wird in diesem Browser gespeichert. Was Sie in das Feld der Startseite eingeben, wird nie gespeichert.",
   "areasLabel": "Bereiche der Einstellungen",
+  "credit": { "by": "Entwickelt von" },
   "areas": {
     "general": "Allgemein",
     "start": "Startseite",

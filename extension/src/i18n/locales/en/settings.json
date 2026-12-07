@@ -2,6 +2,7 @@
   "title": "Settings",
   "hint": "Kept in this browser. What you type into the start page’s field is never stored.",
   "areasLabel": "Areas of the settings",
+  "credit": { "by": "Developed by" },
   "areas": {
     "general": "General",
     "start": "Start page",

@@ -2,6 +2,7 @@
   "title": "Paramètres",
   "hint": "Conservés dans ce navigateur. Ce que vous saisissez dans le champ de la page de démarrage n’est jamais stocké.",
   "areasLabel": "Rubriques des paramètres",
+  "credit": { "by": "Développé par" },
   "areas": {
     "general": "Général",
     "start": "Page de démarrage",
