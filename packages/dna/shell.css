@@ -408,6 +408,11 @@
     height: 14px;
   }
 
+  /* Every «Pro» entry (sidebar, toolbar, start page): a link that reads as a control, never underlined. */
+  .kit-pro-entry {
+    text-decoration: none;
+  }
+
   .kit-toolbar-pro + .kit-toolbar-find {
     margin-inline-start: calc(var(--spacing) * 2);
   }

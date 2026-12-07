@@ -27,6 +27,8 @@ export interface PlanCardProps {
   /** "Current plan" / "Your plan"; sets the mark. */
   readonly mark?: string;
   readonly current?: boolean;
+  /** The plan the host recommends (the server's badge): drawn raised, with the accent's border. */
+  readonly featured?: boolean;
   /** The price as one text ("XTS 11.11") and its period ("per month"); absent with `priceMissing` or for a free plan. */
   readonly price?: { readonly amount: string; readonly period: string };
   /** Shown where the price would be ("Price not shown"). */
@@ -47,6 +49,7 @@ export const PlanCard = ({
   badge,
   mark,
   current = false,
+  featured = false,
   price,
   priceMissing,
   priceNote,
@@ -62,6 +65,7 @@ export const PlanCard = ({
       <article
         data-slot="card"
         data-current={current ? '' : undefined}
+        data-featured={featured ? '' : undefined}
         aria-labelledby={`${id}-name`}
         aria-describedby={state ? `${id}-state` : undefined}
         className="cn-card group/card flex flex-col kit-plan-card">
