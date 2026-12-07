@@ -1,4 +1,5 @@
 import { grammarFiles } from './build/highlighter';
+import { isLicenceServer, licenceServer } from './build/licenceServers';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
 import { OUTSIDE_PARTS, parseVariants, ROOT_LINE } from './build/variants';
@@ -113,6 +114,30 @@ const licenceKeysModule = (
 };
 
 /**
+ * A build against a real licence server (DEVTAB_VARIANT=…,licence:local; later licence:staging): `virtual:licence-server`
+ * is its values — origin, site, pay hosts and the API's public keys, read from its key list (build/licenceServers.ts).
+ * Without such a pair the module does not resolve; with it and no key list, the build stops with the entry's hint.
+ */
+const licenceServerModule = (spec: string | undefined): Plugin | false => {
+  const id = parseVariants(spec, SRC).get('licence');
+  if (id === undefined || !isLicenceServer(id)) return false;
+  const name = 'virtual:licence-server';
+  const resolved = `\0${name}`;
+  return {
+    name: 'extension:licence-server',
+    buildStart() {
+      this.addWatchFile(licenceServer(id).keysFile);
+    },
+    resolveId: source => (source === name ? resolved : null),
+    load: loaded => {
+      if (loaded !== resolved) return null;
+      const { origin, site, payHosts, keys } = licenceServer(id);
+      return `export default ${JSON.stringify({ origin, site, payHosts, keys })};`;
+    },
+  };
+};
+
+/**
  * The e2e build's test key (DEVTAB_VARIANT=…,licence:test, src/licence/test.ts): `virtual:licence-test-key` is the
  * public key scripts/licence-test-key.mjs made in .state/licence-test/public.json (`kid` test-…).
  */
@@ -221,6 +246,8 @@ export default defineConfig({
     // The licence variants' keys: modules that exist only in `licence:test` (e2e) and `licence:mock` (development).
     licenceTestKey(process.env.DEVTAB_VARIANT),
     licenceMockKeys(process.env.DEVTAB_VARIANT),
+    // A real server's values (licence:local, build/licenceServers.ts).
+    licenceServerModule(process.env.DEVTAB_VARIANT),
     // Tailwind v4 over @workspace/dna (src/app/app.css): a plain CSS file in dist/, no runtime and no inline style.
     tailwindcss(),
     react(),

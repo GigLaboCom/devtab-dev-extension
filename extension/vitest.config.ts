@@ -18,6 +18,14 @@ const LICENCE_KEYS: Readonly<Record<string, string>> = {
   'virtual:licence-mock-keys': `
     import { makeTestKey } from '@extension/licence/testing';
     export default [(await makeTestKey('mock-vitest00-p1')).publicKey, (await makeTestKey('mock-vitest00-p2')).publicKey];`,
+  'virtual:licence-server': `
+    import { makeTestKey } from '@extension/licence/testing';
+    export default {
+      origin: 'http://localhost:8080',
+      site: 'http://127.0.0.1:4321',
+      payHosts: ['127.0.0.1', 'devtab.dev'],
+      keys: [(await makeTestKey('test-vitest01')).publicKey],
+    };`,
 };
 const licenceKeysForTests = (): Plugin => ({
   name: 'extension:licence-keys-for-tests',

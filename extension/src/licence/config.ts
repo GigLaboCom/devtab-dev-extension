@@ -12,7 +12,7 @@
 import type { PublicKeyEntry } from '@extension/licence';
 
 export interface LicenceConfig {
-  readonly id: 'production' | 'test' | 'mock';
+  readonly id: 'production' | 'test' | 'mock' | 'local' | 'staging';
   /** The licence server: `https://<host>` (the mock: `http://127.0.0.1:<port>`), no path; `undefined` — cannot activate. */
   readonly origin: string | undefined;
   /** The public keys the build trusts. */

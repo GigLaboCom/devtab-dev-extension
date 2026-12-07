@@ -14,3 +14,17 @@ declare module 'virtual:licence-mock-keys' {
   const mockKeys: readonly PublicKeyEntry[];
   export default mockKeys;
 }
+
+declare module 'virtual:licence-server' {
+  import type { PublicKeyEntry } from '@extension/licence';
+
+  /** licenceServerModule(): the values of a real server's configuration (extension/build/licenceServers.ts). */
+  export interface LicenceServerValues {
+    readonly origin: string;
+    readonly site: string;
+    readonly payHosts: readonly string[];
+    readonly keys: readonly PublicKeyEntry[];
+  }
+  const server: LicenceServerValues;
+  export default server;
+}

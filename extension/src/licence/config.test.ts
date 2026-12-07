@@ -5,12 +5,16 @@
  */
 import { licence } from './index';
 import { hostOf } from './config';
+import { local } from './local';
 import { mock } from './mock';
 import { production } from './production';
 import { test as testConfig } from './test';
 import { licenceOrigin, siteOrigin } from '../../build/licenceOrigin';
+import { licenceServer, serverOrigin } from '../../build/licenceServers';
 import { describe, expect, it } from 'vitest';
-import { resolve } from 'node:path';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 const SRC = resolve(__dirname, '..');
 
@@ -69,6 +73,60 @@ describe('the configurations', () => {
     expect(mock.keys.map(k => k.kid)).toEqual(['mock-vitest00-p1', 'mock-vitest00-p2']);
     expect(mock.transport({ local: {} as never })).toBe(fetch);
   });
+
+  it('local: the real API’s values from the build, the browser’s fetch, real currencies only, and both marks', () => {
+    expect(local).toMatchObject({
+      id: 'local',
+      origin: 'http://localhost:8080',
+      payHosts: ['127.0.0.1', 'devtab.dev'],
+      siteUrl: 'http://127.0.0.1:4321/pro/',
+      testCurrencies: [],
+      marks: ['DEVTAB_LICENCE_TEST', 'DEVTAB_LICENCE_SERVER'],
+    });
+    expect(local.keys.map(k => k.kid)).toEqual(['test-vitest01']);
+    expect(local.transport({ local: {} as never })).toBe(fetch);
+  });
+});
+
+describe('a real server’s build values (build/licenceServers.ts)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'licence-server-'));
+  const keysFile = join(dir, 'keys.json');
+  writeFileSync(
+    keysFile,
+    JSON.stringify({
+      keys: [{ kid: 'test-abc', test: true, jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y', d: 'PRIVATE' } }],
+    }),
+  );
+
+  it('defaults: the API on localhost:8080, the site on 127.0.0.1:4321, its host first, public fields only', () => {
+    const server = licenceServer('local', { DEVTAB_LICENCE_KEYS_FILE: keysFile });
+    expect(server).toMatchObject({
+      origin: 'http://localhost:8080',
+      site: 'http://127.0.0.1:4321',
+      payHosts: ['127.0.0.1', 'devtab.dev'],
+      keys: [{ kid: 'test-abc', jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y' } }],
+    });
+    expect(JSON.stringify(server.keys)).not.toContain('PRIVATE');
+  });
+
+  it('overrides by variables; loopback only; a missing key list fails with the hint', () => {
+    const env = {
+      DEVTAB_LICENCE_KEYS_FILE: keysFile,
+      DEVTAB_LICENCE_ORIGIN: 'http://127.0.0.1:9080/',
+      DEVTAB_SITE_ORIGIN: 'http://localhost:4322',
+      DEVTAB_PAY_HOSTS: 'pay.example.invalid',
+    };
+    expect(licenceServer('local', env)).toMatchObject({
+      origin: 'http://127.0.0.1:9080',
+      site: 'http://localhost:4322',
+      payHosts: ['localhost', 'pay.example.invalid'],
+    });
+    expect(() => licenceServer('local', { ...env, DEVTAB_LICENCE_ORIGIN: 'https://api.devtab.dev' })).toThrow(
+      /DEVTAB_LICENCE_ORIGIN/,
+    );
+    expect(() => licenceServer('local', { DEVTAB_LICENCE_KEYS_FILE: join(dir, 'none.json') })).toThrow(/api-dev/);
+    expect(serverOrigin('local', {})).toBe('http://localhost:8080');
+  });
 });
 
 describe('the origin the manifest’s CSP allows', () => {
@@ -78,6 +136,8 @@ describe('the origin the manifest’s CSP allows', () => {
     expect(licenceOrigin(SRC, 'edition:licensed,licence:mock')).toBe('http://127.0.0.1:8790');
     expect(licenceOrigin(SRC, 'edition:licensed,licence:test')).toBeUndefined();
     expect(licenceOrigin(SRC, 'licence:production')).toBeUndefined();
+    expect(licenceOrigin(SRC, 'edition:licensed,licence:local')).toBe('http://localhost:8080');
+    expect(siteOrigin(SRC, 'edition:licensed,licence:local', undefined)).toBe('http://127.0.0.1:4321');
   });
 
   it('the site whose pages may talk to the worker: the configuration’s, or DEVTAB_SITE_ORIGIN', () => {

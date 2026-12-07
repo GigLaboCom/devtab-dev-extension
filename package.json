@@ -17,6 +17,7 @@
     "base-build": "pnpm clean:bundle && turbo build",
     "build": "pnpm set-global-env && pnpm base-build",
     "build:tree-sitter": "pnpm set-global-env && turbo ready && pnpm --filter @extension/review-wasm ready:tree-sitter && pnpm --filter extension exec env DEVTAB_VARIANT=highlighter:treeSitter DEVTAB_OUT_DIR=../dist-tree-sitter vite build",
+    "build:local-licence": "pnpm set-global-env && turbo ready && pnpm --filter extension exec env DEVTAB_VARIANT=edition:licensed,licence:local DEVTAB_OUT_DIR=../.state/licence-builds/local vite build",
     "build:no-demo": "pnpm set-global-env && turbo ready && pnpm --filter extension exec env DEVTAB_VARIANT=projects:noDemo DEVTAB_OUT_DIR=../dist-no-demo vite build",
     "base-dev": "rm -rf dist && turbo ready && turbo watch dev --ui=stream",
     "dev": "pnpm set-global-env CLI_CEB_DEV=true && pnpm base-dev",

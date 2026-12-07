@@ -1,3 +1,4 @@
+import { isLicenceServer, serverOrigin, serverSite } from './licenceServers';
 import { parseVariants, writtenChoice } from './variants';
 import { EXAMPLE_SITE_ORIGIN, MOCK_ORIGIN } from '../src/licence/mockOrigin';
 import { production } from '../src/licence/production';
@@ -9,6 +10,7 @@ import { resolve } from 'node:path';
  * and `mock` configurations import keys that exist only inside their build: this reads the same choice — the pair
  * `licence:<variant>`, or the root's line as written — and answers the address that configuration's worker reaches
  * over the network. `test` reaches none: its server is a script in storage, and its fake address stays out of the CSP.
+ * The configurations of a real server (`local`, later `staging`: ./licenceServers.ts) answer their API's origin.
  */
 const NETWORK_ORIGINS: Readonly<Record<string, string | undefined>> = {
   production: production.origin,
@@ -21,6 +23,7 @@ export const licenceOrigin = (
   spec: string | undefined = process.env.DEVTAB_VARIANT,
 ): string | undefined => {
   const chosen = parseVariants(spec, srcDir).get('licence') ?? writtenChoice(resolve(srcDir, 'licence/index.ts'));
+  if (isLicenceServer(chosen)) return serverOrigin(chosen);
   if (!Object.hasOwn(NETWORK_ORIGINS, chosen))
     throw new Error(`The licence configuration "${chosen}" is not one the manifest knows (build/licenceOrigin.ts)`);
   return NETWORK_ORIGINS[chosen];
@@ -54,5 +57,5 @@ export const siteOrigin = (
     return set;
   }
   const chosen = parseVariants(spec, srcDir).get('licence') ?? writtenChoice(resolve(srcDir, 'licence/index.ts'));
-  return SITE_ORIGINS[chosen];
+  return isLicenceServer(chosen) ? serverSite(chosen, { DEVTAB_SITE_ORIGIN: undefined }) : SITE_ORIGINS[chosen];
 };
