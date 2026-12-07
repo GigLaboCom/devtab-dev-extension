@@ -12,7 +12,14 @@
     "manage": "Abo verwalten",
     "priceNotShown": "Preis nicht angezeigt",
     "noSubscription": "Ihre Lizenz braucht kein Abo.",
-    "opensInNewTab": "(öffnet {siteHost} in einem neuen Tab)"
+    "opensInNewTab": "(öffnet {siteHost} in einem neuen Tab)",
+    "paidOnce": "Einmalig bezahlt. Keine Verlängerung.",
+    "trialLeft": {
+      "one": "Testphase — noch {count} Tag.",
+      "other": "Testphase — noch {count} Tage."
+    },
+    "startTrial": "{days} Tage kostenlos testen",
+    "manageLicences": "Lizenzen und Abo verwalten"
   },
   "part": {
     "listLabel": "Pro-Tarife",
@@ -34,6 +41,7 @@
   },
   "period": {
     "month": "pro Monat",
-    "year": "pro Jahr"
+    "year": "pro Jahr",
+    "lifetime": "einmalig"
   }
 }

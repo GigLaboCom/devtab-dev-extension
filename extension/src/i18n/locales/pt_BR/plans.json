@@ -12,7 +12,15 @@
     "manage": "Gerenciar assinatura",
     "priceNotShown": "Preço não exibido",
     "noSubscription": "Sua licença não precisa de assinatura.",
-    "opensInNewTab": "(abre {siteHost} em uma nova guia)"
+    "opensInNewTab": "(abre {siteHost} em uma nova guia)",
+    "paidOnce": "Pago uma vez. Sem renovação.",
+    "trialLeft": {
+      "one": "Teste — {count} dia restante.",
+      "many": "Teste — {count} dias restantes.",
+      "other": "Teste — {count} dias restantes."
+    },
+    "startTrial": "Comece um teste gratuito de {days} dias",
+    "manageLicences": "Gerenciar licenças e assinatura"
   },
   "part": {
     "listLabel": "Planos Pro",
@@ -34,6 +42,7 @@
   },
   "period": {
     "month": "por mês",
-    "year": "por ano"
+    "year": "por ano",
+    "lifetime": "pagamento único"
   }
 }

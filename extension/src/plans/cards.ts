@@ -8,6 +8,7 @@
  */
 import { plansAt } from './model';
 import { formatPrice, periodText } from './price';
+import { isTrial, trialDaysLeft, trialHref } from './trial';
 import { cardTexts } from '@src/app/settings/planTexts';
 import type { Catalog, Plan } from './model';
 import type { LicenceFacts } from '@extension/licence';
@@ -38,6 +39,10 @@ export interface PlansPartView {
   readonly cards: readonly CardView[];
   /** The line under the cards for licences without a matching card. */
   readonly footer: { readonly text: string; readonly manageHref?: string } | null;
+  /** The offer of a trial without a card, in the free state when the server offers one. */
+  readonly trial: { readonly text: string; readonly href: string } | null;
+  /** The site's page of the licences and the subscription, when there is a licence and nothing else links there. */
+  readonly manage: { readonly text: string; readonly href: string } | null;
 }
 
 const NONE: CardAction = { kind: 'none' };
@@ -79,7 +84,15 @@ export const plansPartView = (
   const plans = plansAt(catalog, now);
   const facts = licenceOf(licence);
   const term = facts?.term;
-  const own = term === undefined ? undefined : plans.find(p => p.kind === 'paid' && p.term === term);
+  const trial = isTrial(facts);
+  // A licence with no end and no subscription: the Lifetime card, when the server offers one, is its own.
+  const lifetime = facts !== undefined && facts.term === undefined && facts.paidUntil === null;
+  const own =
+    term !== undefined
+      ? plans.find(p => p.kind === 'paid' && p.term === term)
+      : lifetime
+        ? plans.find(p => p.kind === 'paid' && p.term === 'lifetime')
+        : undefined;
   let footer: PlansPartView['footer'] = null;
 
   const look = (plan: Plan): Look => {
@@ -99,6 +112,11 @@ export const plansPartView = (
         };
       case 'active':
       case 'grace': {
+        // A trial: every paid card offers its purchase, which replaces the trial (D36).
+        if (trial)
+          return plan.kind === 'free' ? PLAIN : { ...PLAIN, action: checkout(plan, cardTexts.choose(plan.name)) };
+        // A lifetime licence: its card is the current plan, paid once, nothing to renew or switch.
+        if (lifetime && own) return plan === own ? { ...currentLook(), state: cardTexts.paidOnce } : PLAIN;
         // Without a card of its own term — or with a licence that needs no subscription — no card offers anything.
         const paidUntil = facts?.paidUntil ?? null;
         if (plan.kind === 'free' || !own || paidUntil === null) return PLAIN;
@@ -119,7 +137,9 @@ export const plansPartView = (
   };
 
   if (licence.kind === 'active' || licence.kind === 'grace') {
-    if (facts?.paidUntil === null) footer = { text: cardTexts.noSubscription };
+    if (trial) footer = { text: cardTexts.trialLeft(trialDaysLeft(facts.paidUntil, now)) };
+    else if (lifetime && own) footer = null;
+    else if (facts?.paidUntil === null) footer = { text: cardTexts.noSubscription };
     else if (!own) footer = { text: cardTexts.manage, ...(catalog.manageUrl ? { manageHref: catalog.manageUrl } : {}) };
   }
 
@@ -141,5 +161,15 @@ export const plansPartView = (
       includes: plan.includes,
     };
   });
-  return { cards, footer };
+  const trialPage = trialHref(catalog.manageUrl);
+  const offer =
+    licence.kind === 'free' && catalog.trialDays !== null && trialPage !== null
+      ? { text: cardTexts.startTrial(catalog.trialDays), href: trialPage }
+      : null;
+  // Manage: whenever there is a licence the site knows and nothing on the cards or under them links there already.
+  const manageLink =
+    catalog.manageUrl && facts !== undefined && !footer?.manageHref && !cards.some(c => c.action.kind === 'manage')
+      ? { text: cardTexts.manageLicences, href: catalog.manageUrl }
+      : null;
+  return { cards, footer, trial: offer, manage: manageLink };
 };

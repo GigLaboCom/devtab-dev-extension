@@ -54,5 +54,9 @@
     "nothingSentLicence": "Abgesehen von der Lizenzprüfung unten wird nichts irgendwohin gesendet, bis Sie bei einer Websuche Enter drücken",
     "plans": "Pro-Tarife: Wenn Sie unter Einstellungen → Pro „Tarife ansehen“ drücken, lädt die Erweiterung die Tarifliste von {host}. Die Anfrage enthält nichts über Sie, und die Liste wird in diesem Browser aufbewahrt, um sie erneut anzuzeigen.",
     "licence": "Lizenz: Etwa einmal pro Woche, während Sie die Erweiterung nutzen, sendet sie die Nummer dieser Lizenz, die Zufallsnummer dieser Installation und ein dafür ausgestelltes Geheimnis an {host}, um Pro aktiv zu halten, und lädt die Tarifliste, wenn Sie die Einstellungen öffnen und die Liste älter als einen Tag ist. Nichts, was Sie in den Tools eingeben, einfügen oder öffnen, keine Einstellungen und kein Verlauf werden jemals gesendet."
+  },
+  "trial": {
+    "one": "Pro-Testphase — noch {count} Tag.",
+    "other": "Pro-Testphase — noch {count} Tage."
   }
 }

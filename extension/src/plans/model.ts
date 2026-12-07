@@ -10,6 +10,13 @@ export type { Term } from '@extension/licence';
 
 export type PlanKind = 'free' | 'paid';
 
+/** A paid plan's term: a subscription's period, or `lifetime` — paid once, no end (D84). */
+export type PlanTerm = Term | 'lifetime';
+
+/** The trial's days the server may offer (the plans contract: 7 to 14); another value is read as no trial. */
+export const TRIAL_DAYS_MIN = 7;
+export const TRIAL_DAYS_MAX = 14;
+
 export interface Price {
   /** In the currency's minor units (cents); an integer ≥ 0. */
   readonly amount: number;
@@ -20,7 +27,7 @@ export interface Price {
 export interface Plan {
   readonly id: string;
   readonly kind: PlanKind;
-  readonly term: Term | null;
+  readonly term: PlanTerm | null;
   readonly name: string;
   readonly summary: string | null;
   readonly includes: readonly string[];
@@ -38,6 +45,8 @@ export interface Catalog {
   /** Already clamped to 1 h … 7 days, in milliseconds. */
   readonly maxAgeMs: number;
   readonly manageUrl: string | null;
+  /** The days of the trial without a card the site offers (`trialDays`, 7–14); null — none offered or unreadable. */
+  readonly trialDays: number | null;
   /** In the order to show; at least one. */
   readonly plans: readonly Plan[];
 }
@@ -137,7 +146,7 @@ const parsePlan = (raw: unknown, rules: CatalogRules, currencies: ReadonlySet<st
   const { id, kind, term, includes, price, checkoutUrl, until } = raw;
   if (typeof id !== 'string' || !PLAN_ID.test(id)) throw new Drop('shape');
   if (kind !== 'free' && kind !== 'paid') throw new Drop('kind');
-  if (kind === 'paid' ? term !== 'month' && term !== 'year' : term !== null) throw new Drop('term');
+  if (kind === 'paid' ? term !== 'month' && term !== 'year' && term !== 'lifetime' : term !== null) throw new Drop('term');
   const name = text(raw.name, TEXT_LIMITS.name, false)!;
   const summary = text(raw.summary, TEXT_LIMITS.summary, true);
   if (!Array.isArray(includes)) throw new Drop('shape');
@@ -170,7 +179,7 @@ const parsePlan = (raw: unknown, rules: CatalogRules, currencies: ReadonlySet<st
   return {
     id,
     kind,
-    term: kind === 'paid' ? (term as Term) : null,
+    term: kind === 'paid' ? (term as PlanTerm) : null,
     name,
     summary,
     includes: lines,
@@ -187,7 +196,7 @@ export const parseCatalog = (raw: unknown, rules: CatalogRules): CatalogParse =>
   try {
     if (!isObject(raw)) return { ok: false, why: 'shape' };
     if (raw.v !== 1) return { ok: false, why: typeof raw.v === 'number' ? 'unsupported' : 'shape' };
-    const { catalog, maxAge, manageUrl, plans } = raw;
+    const { catalog, maxAge, manageUrl, plans, trialDays } = raw;
     if (typeof catalog !== 'string' || !CATALOG_ID.test(catalog)) return { ok: false, why: 'shape' };
     if (typeof maxAge !== 'number' || !Number.isFinite(maxAge)) return { ok: false, why: 'shape' };
     if (!(manageUrl === null || typeof manageUrl === 'string')) return { ok: false, why: 'shape' };
@@ -215,6 +224,13 @@ export const parseCatalog = (raw: unknown, rules: CatalogRules): CatalogParse =>
         catalog,
         maxAgeMs: Math.min(Math.max(maxAge, MAX_AGE_MIN_S), MAX_AGE_MAX_S) * 1000,
         manageUrl: manageUrl === null ? null : (payUrl(manageUrl, rules.payHosts) ?? null),
+        trialDays:
+          typeof trialDays === 'number' &&
+          Number.isInteger(trialDays) &&
+          trialDays >= TRIAL_DAYS_MIN &&
+          trialDays <= TRIAL_DAYS_MAX
+            ? trialDays
+            : null,
         plans: kept,
       },
       dropped,

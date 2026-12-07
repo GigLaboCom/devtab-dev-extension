@@ -267,7 +267,21 @@ export const PlansPart = ({
             {shown?.cards.map(card => cardOf(card, siteHost))}
           </PlanList>
         )}
+        {shown?.trial && (
+          <div className="kit-settings-buttons" data-plans-trial>
+            <SiteLink href={shown.trial.href} siteHost={siteHost} primary={false}>
+              {shown.trial.text}
+            </SiteLink>
+          </div>
+        )}
         {under && <p className="kit-settings-hint">{under}</p>}
+        {shown?.manage && (
+          <div className="kit-settings-buttons" data-plans-manage>
+            <SiteLink href={shown.manage.href} siteHost={siteHost} primary={false}>
+              {shown.manage.text}
+            </SiteLink>
+          </div>
+        )}
       </div>
     </div>
   );

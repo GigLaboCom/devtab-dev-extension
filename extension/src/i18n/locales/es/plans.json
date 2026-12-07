@@ -12,7 +12,15 @@
     "manage": "Gestionar suscripción",
     "priceNotShown": "Precio no mostrado",
     "noSubscription": "Tu licencia no necesita suscripción.",
-    "opensInNewTab": "(abre {siteHost} en una pestaña nueva)"
+    "opensInNewTab": "(abre {siteHost} en una pestaña nueva)",
+    "paidOnce": "Pago único. Sin renovación.",
+    "trialLeft": {
+      "one": "Prueba — queda {count} día.",
+      "many": "Prueba — quedan {count} días.",
+      "other": "Prueba — quedan {count} días."
+    },
+    "startTrial": "Empieza una prueba gratuita de {days} días",
+    "manageLicences": "Gestionar licencias y suscripción"
   },
   "part": {
     "listLabel": "Planes Pro",
@@ -34,6 +42,7 @@
   },
   "period": {
     "month": "al mes",
-    "year": "al año"
+    "year": "al año",
+    "lifetime": "pago único"
   }
 }

@@ -11,6 +11,7 @@
 import { formatDateTime } from '../../i18n/format';
 import en from '../../i18n/locales/en/licence.json';
 import { defineArea, textOf } from '../../i18n/text';
+import { isTrial, trialDaysLeft } from '../../plans/trial';
 import type { SourceState } from '../../edition/source';
 import type { Message } from '../../i18n/text';
 import type { LicenceError } from '../../shared/licenceMessages';
@@ -58,7 +59,8 @@ export const stateLine = (state: SourceState): string | null => {
     case 'unknown':
       return proTexts.reading;
     case 'active':
-      return proTexts.active;
+      // A trial (or a complimentary licence with an end): the days left instead of the plain line.
+      return isTrial(state.licence) ? proTexts.trial(trialDaysLeft(state.licence.paidUntil, Date.now())) : proTexts.active;
     case 'grace':
       return proTexts.grace(state.licence.checkedAt, state.licence.validUntil);
     case 'expired':
