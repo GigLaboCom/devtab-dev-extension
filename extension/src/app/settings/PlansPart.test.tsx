@@ -200,14 +200,17 @@ describe('the links of the cards (§5.4, §5.5)', () => {
     expect(switchTo.getAttribute('href')).toBe('https://web.example.invalid/pro/manage/?plan=pro-annual');
   });
 
-  it('a licence that needs no subscription: the line under the cards, no card offers anything', () => {
+  it('a licence that needs no subscription: the line under the cards, no card offers anything, Manage licences', () => {
     part(viewSource({ kind: 'fresh', catalog: CATALOG, fetchedAt: T0 }), {
       kind: 'active',
       licence: facts({ paidUntil: null, term: undefined, renews: undefined }),
       due: false,
     });
     expect(screen.getByText('Your licence doesn’t need a subscription.')).toBeTruthy();
-    expect(screen.queryByRole('link')).toBeNull();
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toContain('Manage licences and subscription');
+    expect(links[0].getAttribute('href')).toBe('https://web.example.invalid/pro/manage/');
   });
 
   it('a licence of a term no card has: Manage subscription under the cards', () => {

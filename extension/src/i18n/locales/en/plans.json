@@ -12,7 +12,14 @@
     "manage": "Manage subscription",
     "priceNotShown": "Price not shown",
     "noSubscription": "Your licence doesn’t need a subscription.",
-    "opensInNewTab": "(opens {siteHost} in a new tab)"
+    "opensInNewTab": "(opens {siteHost} in a new tab)",
+    "paidOnce": "Paid once. No renewal.",
+    "trialLeft": {
+      "one": "Trial — {count} day left.",
+      "other": "Trial — {count} days left."
+    },
+    "startTrial": "Start a free {days}-day trial",
+    "manageLicences": "Manage licences and subscription"
   },
   "part": {
     "listLabel": "Pro plans",
@@ -34,6 +41,7 @@
   },
   "period": {
     "month": "per month",
-    "year": "per year"
+    "year": "per year",
+    "lifetime": "one-time"
   }
 }

@@ -25,6 +25,7 @@ const TEXT = textOf(area, {
     choose: (m: Message, name: string) => m({ name }),
     renew: (m: Message, name: string) => m({ name }),
     switchTo: (m: Message, name: string) => m({ name }),
+    startTrial: (m: Message, days: number) => m({ days }),
     /** Hidden after a pay link's text. */
     opensInNewTab: (m: Message, siteHost: string) => ` ${m({ siteHost })}`,
   },
@@ -46,5 +47,5 @@ export const cardTexts = TEXT.card;
 /** The words of the plans part, by what the plan source shows. */
 export const partTexts = TEXT.part;
 
-/** A plan's term on its card: "per month" / "per year". */
+/** A plan's term on its card: "per month" / "per year" / "one-time". */
 export const periodTexts = TEXT.period;

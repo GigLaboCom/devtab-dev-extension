@@ -307,3 +307,60 @@ describe('plansPartView — prices, the catalog’s manage address, the card’s
     expect(other).toMatchObject({ mark: 'Current plan', current: true });
   });
 });
+
+describe('lifetime, the trial and Manage (D84, D45)', () => {
+  const LIFETIME = {
+    id: 'pro-lifetime',
+    kind: 'paid',
+    term: 'lifetime',
+    name: 'Lifetime',
+    summary: 'Pro, paid once.',
+    includes: [],
+    price: { amount: 14900, currency: 'EUR' },
+    priceNote: 'Excl. VAT, added at checkout.',
+    badge: null,
+    checkoutUrl: 'https://web.example.invalid/pro/checkout/?plan=pro-lifetime',
+    until: null,
+  };
+  const WITH = catalogOf({ ...RAW, trialDays: 14, plans: [...RAW.plans, LIFETIME] });
+  const DAY = 86_400_000;
+
+  it('reads a lifetime plan and the trial days; another number of days is no trial', () => {
+    expect(WITH.plans.map(p => p.id)).toEqual(['free', 'pro-monthly', 'pro-annual', 'pro-lifetime']);
+    expect(WITH.trialDays).toBe(14);
+    expect(catalogOf({ ...RAW, trialDays: 30 }).trialDays).toBeNull();
+    expect(CATALOG.trialDays).toBeNull();
+  });
+
+  it('the Lifetime card: price "one-time" with the server’s note, Choose Lifetime in the free state', () => {
+    const card = view({ kind: 'free' }, WITH).cards[3]!;
+    expect(card.price?.period).toBe('one-time');
+    expect(card.priceNote).toBe('Excl. VAT, added at checkout.');
+    expect(card.action).toMatchObject({ kind: 'checkout', text: 'Choose Lifetime' });
+  });
+
+  it('the free state offers the trial on the site’s /pro/trial/; without trialDays, no offer; no Manage', () => {
+    const v = view({ kind: 'free' }, WITH);
+    expect(v.trial).toEqual({ text: 'Start a free 14-day trial', href: 'https://web.example.invalid/pro/trial/' });
+    expect(v.manage).toBeNull();
+    expect(view({ kind: 'free' }).trial).toBeNull();
+  });
+
+  it('a trial: the days left under the cards, every paid card offers its purchase, Manage links the site', () => {
+    const trial = without(facts({ paidUntil: NOW + 4.5 * DAY, renews: false }), 'term');
+    const v = view({ kind: 'active', licence: trial, due: false }, WITH);
+    expect(v.footer).toEqual({ text: 'Trial — 5 days left.' });
+    expect(v.cards.slice(1).map(c => c.action.kind)).toEqual(['checkout', 'checkout', 'checkout']);
+    expect(v.trial).toBeNull();
+    expect(v.manage).toEqual({ text: 'Manage licences and subscription', href: MANAGE });
+  });
+
+  it('a lifetime licence: its card is the current plan, paid once, no line under the cards', () => {
+    const lifetime = without(facts({ paidUntil: null }), 'term', 'renews');
+    const v = view({ kind: 'active', licence: lifetime, due: false }, WITH);
+    expect(v.cards[3]).toMatchObject({ current: true, mark: 'Current plan', state: 'Paid once. No renewal.' });
+    expect(v.cards.slice(0, 3).every(c => c.action.kind === 'none' && !c.current)).toBe(true);
+    expect(v.footer).toBeNull();
+    expect(v.manage?.href).toBe(MANAGE);
+  });
+});

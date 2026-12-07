@@ -9,6 +9,7 @@
 import { PlansPart } from './PlansPart';
 import { errorText, proTexts, stateLine } from './proTexts';
 import { useLicenceState } from '../useHostEdition';
+import { isTrial } from '@src/plans/trial';
 import { siteOrigins } from '@src/shared/siteOrigins';
 import { Button } from '@workspace/ui/button';
 import { Input } from '@workspace/ui/input';
@@ -38,7 +39,7 @@ const REMOVE: ReadonlySet<SourceState['kind']> = new Set(['ended', 'revoked', 'i
 const detailOf = (state: SourceState): string | null =>
   state.kind === 'active'
     ? proTexts.checkedOn(state.licence.checkedAt) +
-      (state.licence.paidUntil !== null ? proTexts.paidUntil(state.licence.paidUntil) : '')
+      (state.licence.paidUntil !== null && !isTrial(state.licence) ? proTexts.paidUntil(state.licence.paidUntil) : '')
     : null;
 
 /** The plans part once the plans' module has loaded; until then, nothing in its place. */

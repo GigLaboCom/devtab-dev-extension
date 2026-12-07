@@ -4,7 +4,7 @@
  */
 import { periodTexts } from '../app/settings/planTexts';
 import { formatNumber } from '../i18n/format';
-import type { Price, Term } from './model';
+import type { PlanTerm, Price } from './model';
 
 /** The currency's digits: a property of the currency, the same in every language. */
 const digitsOf = (currency: string): number =>
@@ -18,5 +18,5 @@ export const formatPrice = (price: Price): string =>
     currencyDisplay: 'symbol',
   });
 
-/** "per month" / "per year". */
-export const periodText = (term: Term): string => (term === 'month' ? periodTexts.month : periodTexts.year);
+/** "per month" / "per year" / "one-time". */
+export const periodText = (term: PlanTerm): string => periodTexts[term];
