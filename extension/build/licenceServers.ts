@@ -17,8 +17,10 @@ export interface LicenceServerEntry {
   /** DEVTAB_SITE_ORIGIN or this: the site whose `/pro/` is the plans page and whose pages may talk to the worker. */
   readonly site: string;
   /**
-   * DEVTAB_PAY_HOSTS (comma-separated) or these: hosts the plan cards may link to besides the site's own. The API's
-   * links are always `https://<host>/…` without a port (its DEVTAB_SITE_URL), so a local API names devtab.dev.
+   * DEVTAB_PAY_HOSTS (comma-separated) or these: hosts the plan cards may link to besides the site's own. The site's
+   * own comes first: its host, or `127.0.0.1:<port>` for a loopback site, which src/plans/model.ts (payUrl) takes over
+   * http. A local API started with DEVTAB_SITE_URL=http://127.0.0.1:4321 (script/local-stack of devtab-dev-web) links
+   * there; one still on https://devtab.dev needs DEVTAB_PAY_HOSTS=devtab.dev.
    */
   readonly payHosts: readonly string[];
   /** DEVTAB_LICENCE_KEYS_FILE or this (from the repository root): the API's PUBLIC key list, `{ keys: [{ kid, jwk }] }`. */
@@ -35,7 +37,7 @@ export const LICENCE_SERVERS: Readonly<Record<string, LicenceServerEntry>> = {
   local: {
     origin: 'http://localhost:8080',
     site: 'http://127.0.0.1:4321',
-    payHosts: ['devtab.dev'],
+    payHosts: [],
     // The site's repository next to this one: script/api-dev writes the key list there on its first start.
     keysFile: '../devtab-dev-web/.state/signing/test-keys.json',
     keysHint:
@@ -97,7 +99,8 @@ export const licenceServer = (id: string, env: NodeJS.ProcessEnv = process.env):
   const origin = serverOrigin(id, env);
   const site = serverSite(id, env);
   const extra = env.DEVTAB_PAY_HOSTS ? env.DEVTAB_PAY_HOSTS.split(',').map(h => h.trim()) : entry.payHosts;
-  const payHosts = [...new Set([new URL(site).hostname, ...extra.filter(Boolean)])];
+  const own = entry.loopback ? new URL(site).host : new URL(site).hostname;
+  const payHosts = [...new Set([own, ...extra.filter(Boolean)])];
   const keysFile = resolve(REPO, env.DEVTAB_LICENCE_KEYS_FILE || entry.keysFile);
   const fail = (why: string) => new Error(`licence:${id}: ${keysFile} ${why} — ${entry.keysHint}`);
   if (!existsSync(keysFile)) throw fail('is missing');

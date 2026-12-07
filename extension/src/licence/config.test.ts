@@ -78,7 +78,7 @@ describe('the configurations', () => {
     expect(local).toMatchObject({
       id: 'local',
       origin: 'http://localhost:8080',
-      payHosts: ['127.0.0.1', 'devtab.dev'],
+      payHosts: ['127.0.0.1:4321'],
       siteUrl: 'http://127.0.0.1:4321/pro/',
       testCurrencies: [],
       marks: ['DEVTAB_LICENCE_TEST', 'DEVTAB_LICENCE_SERVER'],
@@ -103,7 +103,7 @@ describe('a real server’s build values (build/licenceServers.ts)', () => {
     expect(server).toMatchObject({
       origin: 'http://localhost:8080',
       site: 'http://127.0.0.1:4321',
-      payHosts: ['127.0.0.1', 'devtab.dev'],
+      payHosts: ['127.0.0.1:4321'],
       keys: [{ kid: 'test-abc', jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y' } }],
     });
     expect(JSON.stringify(server.keys)).not.toContain('PRIVATE');
@@ -119,7 +119,7 @@ describe('a real server’s build values (build/licenceServers.ts)', () => {
     expect(licenceServer('local', env)).toMatchObject({
       origin: 'http://127.0.0.1:9080',
       site: 'http://localhost:4322',
-      payHosts: ['localhost', 'pay.example.invalid'],
+      payHosts: ['localhost:4322', 'pay.example.invalid'],
     });
     expect(() => licenceServer('local', { ...env, DEVTAB_LICENCE_ORIGIN: 'https://api.devtab.dev' })).toThrow(
       /DEVTAB_LICENCE_ORIGIN/,

@@ -23,7 +23,7 @@ const LICENCE_KEYS: Readonly<Record<string, string>> = {
     export default {
       origin: 'http://localhost:8080',
       site: 'http://127.0.0.1:4321',
-      payHosts: ['127.0.0.1', 'devtab.dev'],
+      payHosts: ['127.0.0.1:4321'],
       keys: [(await makeTestKey('test-vitest01')).publicKey],
     };`,
 };

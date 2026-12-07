@@ -294,6 +294,24 @@ describe('parseCatalog: addresses', () => {
     expect(fate({ ...MONTHLY, checkoutUrl })).toBe('url');
   });
 
+  it('licence:local: http on a loopback host only with the exact host:port of payHosts', () => {
+    const rules: CatalogRules = { ...TEST_RULES, payHosts: ['127.0.0.1:4321'] };
+    expect(fate({ ...MONTHLY, checkoutUrl: 'http://127.0.0.1:4321/pro/checkout/?plan=pro-monthly' }, rules)).toBe(
+      'kept',
+    );
+    for (const checkoutUrl of [
+      'http://127.0.0.1:4322/pro/checkout/',
+      'http://localhost:4321/pro/checkout/',
+      'http://127.0.0.1/pro/checkout/',
+      'http://u:p@127.0.0.1:4321/pro/checkout/',
+      'https://127.0.0.1:4321/pro/checkout/',
+      'http://evil.invalid:4321/pro/checkout/',
+    ])
+      expect(fate({ ...MONTHLY, checkoutUrl }, rules)).toBe('url');
+    // The store's and the test's hosts never take http.
+    expect(fate({ ...MONTHLY, checkoutUrl: 'http://127.0.0.1:4321/pro/checkout/' })).toBe('url');
+  });
+
   it('300 code points kept, 301 skipped', () => {
     const base = 'https://web.example.invalid/pro/checkout/?plan=';
     expect(fate({ ...MONTHLY, checkoutUrl: base + 'a'.repeat(300 - base.length) })).toBe('kept');

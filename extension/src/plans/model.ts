@@ -124,6 +124,8 @@ const text = (value: unknown, max: number, optional: boolean): string | null => 
   return trimmed;
 };
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost']);
+
 /** An address a card may link to: https, no user or password, no port, a host exactly one of `payHosts`, ≤ 300 code points. */
 export const payUrl = (value: string, payHosts: readonly string[]): string | undefined => {
   if (codePoints(value) > MAX_URL || FORBIDDEN.test(value)) return undefined;
@@ -132,6 +134,12 @@ export const payUrl = (value: string, payHosts: readonly string[]): string | und
     url = new URL(value);
   } catch {
     return undefined;
+  }
+  // A development build against the site on this machine (licence:local) names it `127.0.0.1:<port>` in payHosts: an
+  // http address on a loopback host with exactly that port. No other configuration has such an entry.
+  if (url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname) && url.port !== '') {
+    const plain = url.username === '' && url.password === '' && value.startsWith(`http://${url.host}/`);
+    return plain && payHosts.includes(url.host) ? value : undefined;
   }
   if (url.protocol !== 'https:' || url.username !== '' || url.password !== '' || url.port !== '') return undefined;
   // URL drops a default port (":443"); the address as it came must not name one at all.
@@ -146,7 +154,8 @@ const parsePlan = (raw: unknown, rules: CatalogRules, currencies: ReadonlySet<st
   const { id, kind, term, includes, price, checkoutUrl, until } = raw;
   if (typeof id !== 'string' || !PLAN_ID.test(id)) throw new Drop('shape');
   if (kind !== 'free' && kind !== 'paid') throw new Drop('kind');
-  if (kind === 'paid' ? term !== 'month' && term !== 'year' && term !== 'lifetime' : term !== null) throw new Drop('term');
+  if (kind === 'paid' ? term !== 'month' && term !== 'year' && term !== 'lifetime' : term !== null)
+    throw new Drop('term');
   const name = text(raw.name, TEXT_LIMITS.name, false)!;
   const summary = text(raw.summary, TEXT_LIMITS.summary, true);
   if (!Array.isArray(includes)) throw new Drop('shape');
