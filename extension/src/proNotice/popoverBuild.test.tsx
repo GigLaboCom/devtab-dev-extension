@@ -119,7 +119,7 @@ describe('a popover build that follows a licence', { timeout: 30_000 }, () => {
       fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Pro: Tool history' }))),
     );
     const dialog = await settle(() => screen.getByRole('dialog', { name: 'Tool history' }));
-    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'See the Pro plans' })));
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Show the Pro plans' })));
     await settle(() => expect(window.location.hash).toBe('#/settings/plan'));
   });
 
