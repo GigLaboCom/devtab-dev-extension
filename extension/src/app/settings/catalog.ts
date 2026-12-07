@@ -689,7 +689,19 @@ const AFTER_PARTS: readonly SettingEntry[] = (
     {
       id: 'plans',
       block: 'pro',
-      words: ['plans', 'price', 'pro', 'buy', 'upgrade', 'subscription'],
+      words: [
+        'plans',
+        'price',
+        'pro',
+        'get pro',
+        'buy',
+        'purchase',
+        'upgrade',
+        'subscription',
+        'licence',
+        'license',
+        'trial',
+      ],
       anchor: ['[data-plans]', '.kit-plans', '[data-settings="pro"]'],
     },
   ] satisfies readonly EntryDefinition[]

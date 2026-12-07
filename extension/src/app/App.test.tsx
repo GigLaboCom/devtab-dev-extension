@@ -1195,6 +1195,7 @@ describe('default shortcuts', () => {
 
 describe('what the edition decides, in Settings and History (D24, D25)', { timeout: 30_000 }, () => {
   const HISTORY_IS_PRO = 'History is part of Pro. Nothing you do in the tools is kept in this version.';
+  // In a build that follows a licence the sentence ends with its «Pro» link to the plans (src/proNotice/ProLink.tsx).
   /**
    * The history host the page is handed, as a promise the shell reads at once (`settled`, the mark React's `use` reads
    * without suspending) — the way the page's own loader reads on every render after the first. A promise the shell has
@@ -1254,7 +1255,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     const loaded = settled(memoryHistoryHost(TOOLS, source));
     setup('#/settings/history', {}, [], ownNewTab, () => loaded);
     const block = await found('[data-settings="history"]');
-    expect(block.querySelector('p')?.textContent).toBe(HISTORY_IS_PRO);
+    expect(block.querySelector('p')?.textContent).toBe(`${HISTORY_IS_PRO} Pro`);
     const title = screen.getByRole('heading', { name: 'Settings', level: 1 });
     await act(async () => source.set(PRO));
     await settle(() => screen.getByRole('switch', { name: 'Keep a history of my tools' }));
@@ -1267,7 +1268,9 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     await act(async () => source.set(FREE));
     await settle(() => expect(document.querySelector('[data-settings="tools"]')).toBeNull());
     await goTo('#/settings/history');
-    await settle(() => expect(document.querySelector('[data-settings="history"] p')?.textContent).toBe(HISTORY_IS_PRO));
+    await settle(() =>
+      expect(document.querySelector('[data-settings="history"] p')?.textContent).toBe(`${HISTORY_IS_PRO} Pro`),
+    );
     expect(yourData()).not.toMatch(/History/);
   });
 
@@ -1302,13 +1305,13 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       setup('#/settings/history');
       await found('[data-settings="history"]');
       expect(document.querySelector('[data-settings="pro"]')).toBeNull();
-      expect(screen.queryByRole('tab', { name: 'Plan' })).toBeNull();
+      expect(screen.queryByRole('tab', { name: 'Pro' })).toBeNull();
       expect(yourData()).toContain(TODAY);
       expect(yourData()).not.toMatch(/licence|Pro plans/i);
       cleanup();
       setup('#/settings/history', {}, [], ownNewTab, freeHost());
       await found('[data-settings="history"]');
-      expect(screen.queryByRole('tab', { name: 'Plan' })).toBeNull();
+      expect(screen.queryByRole('tab', { name: 'Pro' })).toBeNull();
       expect(yourData()).toContain(TODAY);
     });
 
@@ -1328,7 +1331,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
         'Projects & Companion',
         'Terminal',
         'History & data',
-        'Plan',
+        'Pro',
       ]);
       await goTo('#/settings/history');
       await found('[data-settings="history"]');
@@ -1336,7 +1339,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
         'Nothing is sent anywhere until you press Enter on a web search or ask to see the Pro plans, which goes',
       );
       expect(yourData()).toContain(
-        'Pro plans: when you press See plans in Settings → Pro, the extension downloads the list of plans from licence-fake.invalid. The request carries nothing about you, and the list is kept in this browser to show it again.',
+        'Pro plans: when you press See plans in Settings → Pro or a Pro link elsewhere, the extension downloads the list of plans from licence-fake.invalid. The request carries nothing about you, and the list is kept in this browser to show it again.',
       );
       expect(yourData()).not.toContain('Licence: about once a week');
       await act(async () => source.set(PRO));
@@ -1366,7 +1369,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       await settle(() =>
         expect(section.querySelector('[data-licence-notice]')?.getAttribute('data-licence-notice')).toBe('expired'),
       );
-      expect(section.querySelector('.kit-section-hint')?.textContent).toBe(HISTORY_IS_PRO);
+      expect(section.querySelector('.kit-section-hint')?.textContent).toBe(`${HISTORY_IS_PRO} Pro`);
       await act(async () => source.set(FREE));
       await settle(() => expect(document.querySelector('[data-licence-notice]')).toBeNull());
       await act(async () => source.set(PRO));
@@ -1429,7 +1432,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       const loaded = settled(host!);
       setup('#/settings/history', {}, [], ownNewTab, () => loaded);
       const block = await found('[data-settings="history"]');
-      expect(block.querySelector('p')?.textContent).toBe(HISTORY_IS_PRO);
+      expect(block.querySelector('p')?.textContent).toBe(`${HISTORY_IS_PRO} Pro`);
       await goTo('#/settings/general');
       await settle(() => screen.getByRole('tab', { name: 'General', selected: true }));
       expect(document.querySelector('[data-settings="tools"]')).toBeNull();
