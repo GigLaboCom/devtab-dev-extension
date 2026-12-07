@@ -1,6 +1,6 @@
 {
   "triggerLabel": "Pro : {title}",
-  "action": "À propos de Pro",
+  "action": "Voir les formules Pro",
   "features": {
     "history": {
       "title": "Historique des outils",

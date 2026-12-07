@@ -6,6 +6,16 @@
     "hide": "Masquer la liste {section}",
     "show": "Afficher la liste {section}"
   },
+  "pro": {
+    "get": "Passer à Pro",
+    "owned": "Pro",
+    "trial": {
+      "one": "Essai — {count} jour restant · Acheter",
+      "many": "Essai — {count} jours restants · Acheter",
+      "other": "Essai — {count} jours restants · Acheter"
+    },
+    "label": "Formules Pro"
+  },
   "sidebar": {
     "collapse": "Réduire la barre latérale",
     "expand": "Développer la barre latérale"

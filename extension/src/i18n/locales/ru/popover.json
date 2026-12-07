@@ -1,6 +1,6 @@
 {
   "triggerLabel": "Pro: {title}",
-  "action": "О Pro",
+  "action": "Смотреть тарифы Pro",
   "features": {
     "history": {
       "title": "История инструментов",

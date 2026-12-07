@@ -6,6 +6,16 @@
     "hide": "Ocultar a lista de {section}",
     "show": "Mostrar a lista de {section}"
   },
+  "pro": {
+    "get": "Obter o Pro",
+    "owned": "Pro",
+    "trial": {
+      "one": "Teste — {count} dia restante · Comprar",
+      "many": "Teste — {count} dias restantes · Comprar",
+      "other": "Teste — {count} dias restantes · Comprar"
+    },
+    "label": "Planos Pro"
+  },
   "sidebar": {
     "collapse": "Recolher a barra lateral",
     "expand": "Expandir a barra lateral"

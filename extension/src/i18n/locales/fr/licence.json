@@ -52,7 +52,7 @@
     "nothingSent": "Rien n’est envoyé nulle part tant que vous n’appuyez pas sur Entrée pour une recherche sur le Web",
     "nothingSentFree": "Rien n’est envoyé nulle part tant que vous n’appuyez pas sur Entrée pour une recherche sur le Web ou ne demandez pas à voir les formules Pro",
     "nothingSentLicence": "Hormis la vérification de la licence ci-dessous, rien n’est envoyé nulle part tant que vous n’appuyez pas sur Entrée pour une recherche sur le Web",
-    "plans": "Formules Pro : quand vous appuyez sur Voir les formules dans Paramètres → Pro, l’extension télécharge la liste des formules depuis {host}. La requête ne contient rien vous concernant, et la liste est conservée dans ce navigateur pour l’afficher à nouveau.",
+    "plans": "Formules Pro : quand vous appuyez sur Voir les formules dans Paramètres → Pro ou un lien Pro ailleurs, l’extension télécharge la liste des formules depuis {host}. La requête ne contient rien vous concernant, et la liste est conservée dans ce navigateur pour l’afficher à nouveau.",
     "licence": "Licence : environ une fois par semaine tant que vous utilisez l’extension, elle envoie le numéro de cette licence, le numéro aléatoire de cette installation et un secret émis pour elle à {host} pour garder Pro actif, et télécharge la liste des formules quand vous ouvrez les paramètres et qu’elle date de plus d’un jour. Rien de ce que vous saisissez, collez ou ouvrez dans les outils, aucun paramètre et aucun historique ne sont jamais envoyés."
   },
   "trial": {
