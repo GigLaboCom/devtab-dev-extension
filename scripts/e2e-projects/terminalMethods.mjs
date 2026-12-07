@@ -14,6 +14,11 @@
 //   Enter after `flood N`  `\r\n`, N lines `line <i>\r\n` (i from 1; sent within the credit), then `$ `
 //   Enter after `size`     `\r\n<rows> <columns>\r\n$ `
 //   Enter after `title T`  `\r\n`, `ESC ] 0 ; T BEL` (the session's title becomes T), then `$ `
+//   Enter after `signal S` `\r\n`, the signal S of SIGNALS (a program's notification, the shell's marks, a status, a
+//                          progress — step 25), then `$ `
+//   Enter after `keys`     `\r\nkeys: on\r\n`, then each input as it came, in hex — `keys <n>: <hex>\r\n`, n from 1 —
+//                          until an input of `q` alone (`$ `): the bytes a key makes and the replies the terminal gives,
+//                          read off the screen (step 19; the log keeps inputs by their length only)
 //   Enter after anything   `\r\n$ `
 //
 // With `shell: 'quiet'` the stand-in says nothing at all — no prompt, no echo, no command — for the e2e of the
@@ -32,9 +37,43 @@
 // record and its kept output) and `kept` starts with them, so a fake host started after another one went (the port
 // lost, `exit`) finds the sessions the other left, as the companion's relay does. `restart()` ends them all.
 //
-// `changed()` is called after each change `terminal.changed` tells (the companion sends it to every connection);
-// `note(record)` gets what the fake host writes to its log: each acknowledgement and each input by its length, never the
-// text typed, and each change of the position (before and after).
+// `changed(again)` is called after each change `terminal.changed` tells (the companion sends it to every connection;
+// `again`: even when the position and the count stay — a session's views went to none or from none, or the time limit
+// changed); `note(record)` gets what the fake host writes to its log: each acknowledgement and each input by its length,
+// never the text typed, and each change of the position (before and after) and of the time limit.
+//
+// Step 21, links in the output: `terminal.resolvePath`, `terminal.openPath` and `terminal.openAddress`. Nothing is read
+// from a disk and nothing is started: `paths` — `{ "<text>": { kind: "file" | "folder", place: {project, path} | null,
+// image? } }` — are the paths that are there (the text without its `:12`, `:12:5`, `(12)`, `(12,5)`); `openPath` with
+// `editor` gives the token of a file waiting to be opened (`offerFile`, the scripted host's open files: a file of a
+// project at its line, a file outside them read-only); `reveal` and `system` only answer; `systemOpen: false` is a
+// system with no program for the file (`open-unavailable`), `systemBrowser: false` one without a browser to hand an
+// address to (`browser-unavailable`). Each call is noted by the length of its text (an address by its scheme too),
+// never the text.
+//
+// Step 22, images from a path: `terminal.readImage`, and an image in `terminal.resolvePath` and `terminal.openPath`.
+// `images` — `{ "<text>": { file | bytes, place: {project, path} | null } }` — are paths that are there whose sample's
+// bytes say what they are, read again by every call (`readFile(file)`, the caller's: the fake host reads its disk, a
+// unit test hands the bytes): PNG, JPEG, GIF, WebP, AVIF, BMP or ICO by their first bytes is an image (`image: true`;
+// `openPath` with `editor` keeps it under an id `i_…` and answers `{opened: 'image', image}`; `readImage` gives its
+// bytes), HEIC and TIFF are `unsupported-image`, anything else is a file as `paths` has them (an SVG opens as text).
+// Larger than `maxTerminalImageBytes` is `too-large`. `readImage` is noted by the image's id and the answer's length.
+//
+// Sessions without a view (step 23): a running session of the page with no attachment has its clock — since the last
+// view left, or since it opened — and ends by itself (`ended`, as `terminal.end`) once it has had none for the time
+// limit (`lostAfterMs`, 24 hours by default, `null`: never; `terminal.setLostAfter` changes it) and at least
+// LOST_MIN_AWAKE_MS. The companion looks once a minute; here the look runs when the e2e moves the clock (`advance(ms)`,
+// the fake host's `terminalClock`): the sessions' clock is `now` plus what was moved. `terminal.lease` names the
+// attachments of one connection (the handler's `conn`) that open pages still hold: one older than LEASE_INTERVAL_MS it
+// leaves out is detached (its stream ends with `cancelled`); a connection that leased once and not again for
+// LEASE_GRACE_MS loses every attachment at the next look. The lease's time is the real clock (`leaseNow`): moving the
+// sessions' clock does not stop the extension's worker from leasing, as it does not in the companion while the machine
+// is awake.
+//
+// Step 25: `terminal.notify` answers `{notice, menuBar}` — `menuBar: 'running'` unless `notify: {menuBar: false}` —
+// and `note`s its parameters without the program's words; `reveal(notice)` is the person's click on such a
+// notification: `revealed({session, notice})` gets the event `terminal.reveal` to send (false: no such notification).
+// `terminal.open` with `shellMarks: true` answers `marks: 'on'` (the stand-in marks nothing itself; `signal` does).
 
 /** The terminal's methods, in the contract's order. */
 export const TERMINAL_METHODS = [
@@ -46,10 +85,39 @@ export const TERMINAL_METHODS = [
   'terminal.input',
   'terminal.resize',
   'terminal.end',
+  // Step 21: links in the output.
+  'terminal.resolvePath',
+  'terminal.openPath',
+  'terminal.openAddress',
+  // Step 22: images from a path.
+  'terminal.readImage',
+  // Sessions without a view (step 23).
+  'terminal.lease',
+  'terminal.setLostAfter',
+  // Step 25.
+  'terminal.notify',
 ];
 
+/** The time limit's words (`terminal.setLostAfter`, `devtab terminal lost-after`) and their milliseconds; null: never. */
+export const LOST_AFTER_CHOICES = {
+  '15m': 900_000,
+  '1h': 3_600_000,
+  '8h': 28_800_000,
+  '24h': 86_400_000,
+  '1w': 604_800_000,
+  never: null,
+};
+/** The companion's default time limit: 24 hours. */
+export const LOST_AFTER_DEFAULT_MS = 86_400_000;
+/** A session without a view ends only once the companion was awake this long since its last view left. */
+export const LOST_MIN_AWAKE_MS = 300_000;
+/** How often the extension's worker leases its attachments; one older than this the lease leaves out is detached. */
+export const LEASE_INTERVAL_MS = 60_000;
+/** A connection that leased once and not again for this long loses every attachment. */
+export const LEASE_GRACE_MS = 180_000;
+
 /** The terminal's event. */
-export const TERMINAL_EVENTS = ['terminal.changed'];
+export const TERMINAL_EVENTS = ['terminal.changed', 'terminal.reveal'];
 
 /** The terminal's limits as the companion announces them (`welcome.limits`, the overview's §6.6). */
 export const TERMINAL_LIMITS = {
@@ -62,9 +130,17 @@ export const TERMINAL_LIMITS = {
   maxTerminalRows: 300,
   maxTerminalViewers: 8,
   terminalCallsPerSecond: 2_000,
+  // Step 22: the largest image opened from a path.
+  maxTerminalImageBytes: 5_242_880,
 };
 
 const POSITIONS = ['off', 'watch', 'allow'];
+/** Step 25: `terminal.notify`'s kinds, needs and limits (`limits.maxTerminalNotice…`). */
+const NOTICE_KINDS = ['waiting', 'finished', 'failed', 'message'];
+const NOTICE_NEEDS = ['permission', 'question', 'auth'];
+const NOTICE_TITLE_CHARS = 64;
+const NOTICE_BODY_CHARS = 240;
+const NOTICE_SECONDS_MAX = 604_800;
 /** Exited sessions kept for their last screen; the oldest goes beyond it (`dropped`). */
 const MAX_EXITED_KEPT = 10;
 const TITLE_CHARS = 64;
@@ -73,6 +149,23 @@ const MAX_FLOOD = 1_000_000;
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567';
 const ESC = '\u001b';
 const BEL = '\u0007';
+
+/** Step 25: what `signal <name>` writes — the sequences a program or a shell sends to want attention. */
+export const SIGNALS = {
+  osc9: `${ESC}]9;Build finished${BEL}`,
+  osc777: `${ESC}]777;notify;Build;All tests passed${BEL}`,
+  osc99: `${ESC}]99;i=1:d=0:p=title;Deploy${ESC}\\${ESC}]99;i=1:d=1:p=body;Ready to go${ESC}\\`,
+  html: `${ESC}]777;notify;<img src=x onerror=alert(1)>;<b>not bold</b>${BEL}`,
+  bel: BEL,
+  blocked: `${ESC}]7501;state=blocked:kind=question${BEL}`,
+  working: `${ESC}]7501;state=working${BEL}`,
+  done: `${ESC}]7501;state=done${BEL}`,
+  progress: `${ESC}]9;4;1;40${BEL}`,
+  prompt: `${ESC}]133;A${BEL}`,
+  command: `${ESC}]133;C${BEL}`,
+  finished: `${ESC}]133;D;0${BEL}`,
+  failed: `${ESC}]133;D;1${BEL}`,
+};
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -124,6 +217,54 @@ const strict = (error, params, fields) => {
   }
 };
 
+// ---- step 22: an image by its first bytes (the companion's terminal/image.rs, never the file's name) ------------------
+
+const IMAGE_MIME = {
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+};
+const BMP_HEADER_SIZES = new Set([12, 40, 52, 56, 64, 108, 124]);
+const HEIF_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis']);
+
+/** `{ kind }` of an image the page shows; `kind: null` and `unsupported: 'heic' | 'tiff'`, or `kind: null` alone: another file. */
+export const sniffSample = bytes => {
+  const b = bytes.subarray(0, 64);
+  const at = (offset, list) => list.every((v, i) => b[offset + i] === v);
+  const ascii = (offset, text) => [...text].every((c, i) => b[offset + i] === c.charCodeAt(0));
+  const u16le = offset => (b[offset] ?? 0) | ((b[offset + 1] ?? 0) << 8);
+  const u32le = offset => (u16le(offset) | (u16le(offset + 2) << 16)) >>> 0;
+  const u32be = offset =>
+    (((b[offset] ?? 0) << 24) | ((b[offset + 1] ?? 0) << 16) | ((b[offset + 2] ?? 0) << 8) | (b[offset + 3] ?? 0)) >>>
+    0;
+  if (b.length >= 6 && (at(0, [0, 0, 1, 0]) || at(0, [0, 0, 2, 0])) && u16le(4) > 0) return { kind: 'ico' };
+  if (ascii(0, 'BM') && BMP_HEADER_SIZES.has(u32le(14))) return { kind: 'bmp' };
+  if (ascii(0, 'GIF87a') || ascii(0, 'GIF89a')) return { kind: 'gif' };
+  if (ascii(0, 'RIFF') && ascii(8, 'WEBPVP')) return { kind: 'webp' };
+  if (at(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { kind: 'png' };
+  if (at(0, [0xff, 0xd8, 0xff])) return { kind: 'jpeg' };
+  if (ascii(4, 'ftyp') && b.length >= 16) {
+    const size = Math.min(u32be(0), b.length);
+    const brand = offset => String.fromCharCode(...b.subarray(offset, offset + 4));
+    const brands = [brand(8)];
+    for (let offset = 16; offset + 4 <= size; offset += 4) brands.push(brand(offset));
+    const avif = brands.some(x => x === 'avif' || x === 'avis');
+    if (brands[0] === 'avif' || brands[0] === 'avis') return { kind: 'avif' };
+    if ((brands[0] === 'mif1' || brands[0] === 'msf1') && avif) return { kind: 'avif' };
+    if (HEIF_BRANDS.has(brands[0]) || brands[0] === 'mif1' || brands[0] === 'msf1')
+      return { kind: null, unsupported: 'heic' };
+  }
+  if (at(0, [0x49, 0x49, 0x2a, 0x00]) || at(0, [0x4d, 0x4d, 0x00, 0x2a])) return { kind: null, unsupported: 'tiff' };
+  return { kind: null };
+};
+
+/** The word of a time limit in milliseconds (null: never). */
+const lostWord = ms => Object.keys(LOST_AFTER_CHOICES).find(word => LOST_AFTER_CHOICES[word] === ms) ?? String(ms);
+
 export const terminalMethods = ({
   error,
   now = Date.now,
@@ -139,9 +280,33 @@ export const terminalMethods = ({
   changed = () => undefined,
   note = () => undefined,
   kept = null,
+  // Step 21: links in the output.
+  paths = {},
+  systemOpen = true,
+  systemBrowser = true,
+  offerFile = null,
+  // Step 22: images from a path.
+  images = {},
+  readFile = () => {
+    throw error('not-found', 'this companion reads no files');
+  },
+  lostAfterMs: startLostAfter = LOST_AFTER_DEFAULT_MS,
+  leaseNow = Date.now,
+  notify = { menuBar: true },
+  revealed = () => undefined,
 }) => {
   const limit = name => limits[name] ?? TERMINAL_LIMITS[name];
+  /** What the e2e moved the sessions' clock by (`advance`); a host after another goes on from its clock. */
+  let moved = kept?.movedMs ?? 0;
+  const clock = () => now() + moved;
+  // The companion keeps its time limit in a file (terminal-lost.json): a host after another one has the other's.
+  let lostAfterMs = kept && kept.lostAfterMs !== undefined ? kept.lostAfterMs : startLostAfter;
+  /** Each connection that leased: when it did last, by the real clock. */
+  const leased = new Map();
   let position = startPosition;
+  /** Step 25: the notifications asked for, by id: their session. */
+  const notices = new Map();
+  let noticesMade = 0;
   let positionSinceMs = 0;
   /** Sessions by id, in the order they started. */
   const sessions = new Map();
@@ -235,6 +400,30 @@ export const terminalMethods = ({
     a.resolve(end);
   };
 
+  /** An attachment let go while its session runs (a cancel, a lease): the last view gone starts the session's clock. */
+  const letGo = a => {
+    if (!attachments.delete(a.id)) return false;
+    a.session.attachments.delete(a);
+    leadGoes(a);
+    viewsGone(a.session);
+    return true;
+  };
+
+  /** Whether a session has a clock: a running session of the page. */
+  const clocked = session => session.origin === 'page' && session.state === 'running';
+
+  const viewsGone = session => {
+    if (session.attachments.size > 0 || !clocked(session) || session.withoutViewSince !== null) return;
+    session.withoutViewSince = clock();
+    changed(true);
+  };
+
+  /** When a session without a view ends by the time limit, at the earliest; null: it does not. */
+  const endsAt = session =>
+    session.withoutViewSince === null || lostAfterMs === null || !clocked(session)
+      ? null
+      : session.withoutViewSince + Math.max(lostAfterMs, LOST_MIN_AWAKE_MS);
+
   /** The lead detached: the oldest attachment left takes it. */
   const leadGoes = a => {
     if (!a.lead) return;
@@ -266,6 +455,7 @@ export const terminalMethods = ({
     session.state = 'exited';
     session.code = code;
     session.busy = false;
+    session.withoutViewSince = null;
     for (const a of [...session.attachments]) {
       if (reason === 'exited') {
         // The rest of its output first, within the credit, then the end.
@@ -303,6 +493,12 @@ export const terminalMethods = ({
       return { out: out.join('') };
     }
     if (line === 'size') return { out: `\r\n${session.rows} ${session.columns}\r\n$ ` };
+    if (line === 'keys') {
+      session.keys = 0;
+      return { out: '\r\nkeys: on\r\n' };
+    }
+    const signal = /^signal (\w+)$/.exec(line);
+    if (signal && Object.hasOwn(SIGNALS, signal[1])) return { out: `\r\n${SIGNALS[signal[1]]}$ ` };
     const title = /^title (.+)$/.exec(line);
     if (title) {
       session.title = title[1].slice(0, TITLE_CHARS);
@@ -314,6 +510,14 @@ export const terminalMethods = ({
   /** The bytes typed into a session: one write of everything they make, then the exit if one came. */
   const type = (session, bytes) => {
     if (shell === 'quiet') return;
+    if (Number.isInteger(session.keys)) {
+      const quit = bytes.length === 1 && bytes[0] === 0x71;
+      if (quit) session.keys = null;
+      else session.keys += 1;
+      const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      write(session, encoder.encode(quit ? '$ ' : `keys ${session.keys}: ${hex}\r\n`));
+      return;
+    }
     const out = [];
     let exit = null;
     for (const b of bytes) {
@@ -371,6 +575,7 @@ export const terminalMethods = ({
         start: k.start,
         end: k.start + bytes.length,
         line: k.line,
+        withoutViewSince: k.withoutViewSince ?? null,
         attachments: new Set(),
       });
     }
@@ -385,12 +590,16 @@ export const terminalMethods = ({
       title,
       columns,
       rows,
-      startedMs: now(),
+      startedMs: clock(),
       busy: false,
       chunks: [],
       start: 0,
       end: 0,
       line: [],
+      // `keys`: the inputs shown so far while the shell shows them (null: it does not).
+      keys: null,
+      // A session of the page opens without a view: its clock runs until one attaches.
+      withoutViewSince: origin === 'page' ? clock() : null,
       attachments: new Set(),
     };
     sessions.set(session.id, session);
@@ -409,6 +618,8 @@ export const terminalMethods = ({
     state: s.state,
     title: s.title,
     viewers: s.attachments.size,
+    withoutViewSinceMs: clocked(s) ? s.withoutViewSince : null,
+    endsAtMs: endsAt(s),
   });
 
   /** Moves the position, as `devtab terminal`, the menu bar or the page does: what each position ends or changes. */
@@ -416,7 +627,7 @@ export const terminalMethods = ({
     const before = position;
     if (before === next) return { changed: false, ended: 0 };
     position = next;
-    positionSinceMs = now();
+    positionSinceMs = clock();
     let ended = 0;
     if (next === 'off') {
       // The page's sessions end, the person's mirrors close; every stream ends with `position`; nothing is kept.
@@ -438,10 +649,201 @@ export const terminalMethods = ({
     return { changed: true, ended };
   };
 
+  // ---- step 21: links in the output ---------------------------------------------------------------------------------
+
+  function linkMethods() {
+    const MAX_PATH_CHARS = 1_024;
+    const MAX_ADDRESS_CHARS = 2_048;
+    // eslint-disable-next-line no-control-regex
+    const CONTROL = /[\u0000-\u001f\u007f]/;
+    const textOf = params => {
+      const text = params.text;
+      if (text.length === 0 || text.length > MAX_PATH_CHARS || CONTROL.test(text)) throw schemaError(error, 'text');
+      return text;
+    };
+    /** The path the text names, its line and column (from 1), or null when it is not one of `paths`. */
+    const pathOf = text => {
+      const suffix = /^(.+?)(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\))$/.exec(text);
+      const number = value => (value === undefined || Number(value) === 0 ? null : Number(value));
+      if (suffix && linkPaths[suffix[1]])
+        return {
+          ...linkPaths[suffix[1]],
+          base: suffix[1],
+          line: number(suffix[2] ?? suffix[4]),
+          column: number(suffix[3] ?? suffix[5]),
+        };
+      return linkPaths[text] ? { ...linkPaths[text], base: text, line: null, column: null } : null;
+    };
+    return {
+      'terminal.resolvePath': params => {
+        admit('input');
+        strict(error, params, { session: 'string', text: 'string' });
+        const text = textOf(params);
+        sessionOf(params.session);
+        note({ event: 'terminal-link', method: 'terminal.resolvePath', length: text.length });
+        const found = pathOf(text);
+        if (!found) return { found: false, reason: 'missing' };
+        return {
+          found: true,
+          kind: found.kind,
+          line: found.line,
+          column: found.column,
+          place: found.place ?? null,
+          ...(found.kind === 'file' && isImage(found) && { image: true }),
+        };
+      },
+      'terminal.openPath': params => {
+        admit('input');
+        strict(error, params, { session: 'string', text: 'string', action: 'string' });
+        if (!['editor', 'reveal', 'system'].includes(params.action)) throw schemaError(error, 'action');
+        const text = textOf(params);
+        sessionOf(params.session);
+        note({ event: 'terminal-link', method: 'terminal.openPath', action: params.action, length: text.length });
+        const found = pathOf(text);
+        if (!found) throw error('not-found', 'the path is not there');
+        // A folder is shown in the file manager whatever was asked.
+        if (found.kind === 'folder' || params.action === 'reveal') return { opened: 'reveal' };
+        if (params.action === 'system') {
+          if (!systemOpen)
+            throw error('open-unavailable', 'no program of the system opens this file', { reason: 'no-association' });
+          return { opened: 'system' };
+        }
+        const image = openImage(found);
+        if (image) return image;
+        if (!offerFile) throw error('not-found', 'this companion opens no files');
+        const at = {
+          ...(found.line !== null && { line: found.line - 1 }),
+          ...(found.column !== null && { column: found.column - 1 }),
+        };
+        const name = found.base.split('/').pop() || found.base;
+        const { token } = found.place
+          ? offerFile({ project: found.place.project, path: found.place.path, ...at })
+          : offerFile({
+              name,
+              displayPath: found.base,
+              mode: 'read',
+              reason: 'requested',
+              via: 'terminal-page',
+              ...at,
+            });
+        return { opened: 'editor', token };
+      },
+      'terminal.openAddress': params => {
+        admit('watch');
+        strict(error, params, { url: 'string' });
+        const url = params.url;
+        const scheme = /^([a-z]+):\/\/[^/\s]/i.exec(url)?.[1]?.toLowerCase();
+        if (
+          url.length > MAX_ADDRESS_CHARS ||
+          /\s/.test(url) ||
+          CONTROL.test(url) ||
+          !['http', 'https'].includes(scheme)
+        )
+          throw schemaError(error, 'url');
+        note({ event: 'terminal-link', method: 'terminal.openAddress', scheme, length: url.length });
+        if (!systemBrowser)
+          throw error('browser-unavailable', 'no browser of the system to hand it to', { reason: 'no-opener' });
+        return { opened: true };
+      },
+    };
+  }
+
+  // ---- step 22: images from a path ----------------------------------------------------------------------------------
+
+  /** The paths of the links: `paths`, and each image as a file of its place (its bytes say the rest). */
+  const linkPaths = {
+    ...paths,
+    ...Object.fromEntries(
+      Object.entries(images).map(([text, sample]) => [text, { kind: 'file', place: sample.place ?? null, sample }]),
+    ),
+  };
+  const IMAGE_ID = /^i_[a-z2-7]{10}$/;
+  const MAX_OPEN_IMAGES = 64;
+  /** The images opened, by id (the oldest first), and the id of each image's text. */
+  const openImages = new Map();
+  const imageIds = new Map();
+  let imagesMade = 0;
+  /** A sample's bytes now, or null when it is gone. */
+  const sampleBytes = sample => {
+    try {
+      return sample.bytes ? Uint8Array.from(sample.bytes) : new Uint8Array(readFile(sample.file));
+    } catch {
+      return null;
+    }
+  };
+  /** Whether a path the links found is an image now (a sample's bytes, or the flag of `paths`). */
+  function isImage(found) {
+    if (!found.sample) return !!found.image;
+    const bytes = sampleBytes(found.sample);
+    return !!bytes && sniffSample(bytes).kind !== null;
+  }
+  const unsupported = format =>
+    error(
+      'unsupported-image',
+      format === 'other'
+        ? 'the file is no longer an image the page shows'
+        : `Chrome does not show ${format.toUpperCase()} images`,
+      { format },
+    );
+  const tooLarge = size =>
+    error('too-large', 'the file is larger than the companion shows', {
+      size,
+      limit: limit('maxTerminalImageBytes'),
+    });
+  /** `openPath` with `editor` on an image: its id; null for a file that is not one (it opens as `paths` has it). */
+  function openImage(found) {
+    if (!found.sample) return null;
+    const bytes = sampleBytes(found.sample);
+    if (!bytes) throw error('not-found', 'the path is not there');
+    const sniffed = sniffSample(bytes);
+    if (sniffed.unsupported) throw unsupported(sniffed.unsupported);
+    if (!sniffed.kind) return null;
+    if (bytes.length > limit('maxTerminalImageBytes')) throw tooLarge(bytes.length);
+    let id = imageIds.get(found.base);
+    if (!id || !openImages.has(id)) {
+      id = idOf('i_', ++imagesMade);
+      imageIds.set(found.base, id);
+    } else openImages.delete(id);
+    openImages.set(id, { base: found.base, sample: found.sample });
+    for (const oldest of openImages.keys()) {
+      if (openImages.size <= MAX_OPEN_IMAGES) break;
+      openImages.delete(oldest);
+    }
+    return { opened: 'image', image: id };
+  }
+  const imageMethods = () => ({
+    'terminal.readImage': params => {
+      admit('input');
+      strict(error, params, { image: 'string' });
+      if (!IMAGE_ID.test(params.image))
+        throw error('invalid-params', 'image is i_ and 10 base32 characters, as terminal.openPath gives it', {
+          field: 'image',
+        });
+      const open = openImages.get(params.image);
+      if (!open) throw error('not-found', 'no such image for this page: open it again from the terminal');
+      const bytes = sampleBytes(open.sample);
+      if (!bytes) throw error('not-found', 'no such file or folder');
+      if (bytes.length > limit('maxTerminalImageBytes')) throw tooLarge(bytes.length);
+      const sniffed = sniffSample(bytes);
+      if (!sniffed.kind) throw unsupported(sniffed.unsupported ?? 'other');
+      const data = toBase64(bytes);
+      note({ event: 'terminal-image', method: 'terminal.readImage', image: params.image, length: data.length });
+      return {
+        name: open.base.split('/').pop() || open.base,
+        type: IMAGE_MIME[sniffed.kind],
+        size: bytes.length,
+        mtimeMs: now(),
+        place: open.sample.place ?? null,
+        data,
+      };
+    },
+  });
+
   const methods = {
     'terminal.state': params => {
       strict(error, params, {});
       return {
+        lostAfterMs,
         peerKnown,
         position,
         positionSinceMs,
@@ -459,7 +861,13 @@ export const terminalMethods = ({
     },
     'terminal.open': (params, { after }) => {
       admit('input');
-      strict(error, params, { columns: 'int', rows: 'int', start: 'object', background: 'string?' });
+      strict(error, params, {
+        columns: 'int',
+        rows: 'int',
+        start: 'object',
+        background: 'string?',
+        shellMarks: 'boolean?',
+      });
       size(params.columns, params.rows);
       if (params.background != null && !['dark', 'light'].includes(params.background))
         throw schemaError(error, 'background');
@@ -478,13 +886,23 @@ export const terminalMethods = ({
         sessionOf(start.session);
       } else throw schemaError(error, 'start.kind');
       if (running().length >= limit('maxTerminalSessions'))
-        throw error('too-many-sessions', 'too many terminal sessions run', { limit: limit('maxTerminalSessions') });
+        throw error('too-many-sessions', 'too many terminal sessions run', {
+          limit: limit('maxTerminalSessions'),
+          withoutView: running().filter(r => r.withoutViewSince !== null).length,
+        });
       const session = newSession('page', 'sh', params.columns, params.rows);
       if (shell !== 'quiet') write(session, '$ ');
       after(changed);
-      return { session: session.id, title: session.title };
+      note({
+        event: 'terminal-open',
+        session: session.id,
+        shellMarks: params.shellMarks === true,
+        columns: params.columns,
+        rows: params.rows,
+      });
+      return { session: session.id, title: session.title, marks: params.shellMarks === true ? 'on' : 'off' };
     },
-    'terminal.attach': (params, { id, send, onCancel }) => {
+    'terminal.attach': (params, { id, send, onCancel, conn = null }) => {
       admit('watch');
       strict(error, params, { session: 'string', from: 'int?' });
       const session = sessionOf(params.session);
@@ -505,15 +923,21 @@ export const terminalMethods = ({
           ending: null,
           part: data => send({ type: 'stream', id, seq: seq++, data }),
           resolve,
+          // Whose it is (`terminal.lease`), and since when, by the lease's clock.
+          conn,
+          at: leaseNow(),
+          cancel: () => {
+            if (letGo(a)) reject(error('cancelled', 'the attachment was cancelled'));
+          },
         };
         attachments.set(a.id, a);
         session.attachments.add(a);
-        onCancel(() => {
-          if (!attachments.delete(a.id)) return;
-          session.attachments.delete(a);
-          leadGoes(a);
-          reject(error('cancelled', 'the attachment was cancelled'));
-        });
+        // The first view stops the session's clock.
+        if (session.withoutViewSince !== null && clocked(session)) {
+          session.withoutViewSince = null;
+          changed(true);
+        }
+        onCancel(() => a.cancel());
         a.part({
           kind: 'start',
           attachment: a.id,
@@ -587,18 +1011,129 @@ export const terminalMethods = ({
       after(changed);
       return { ended: true };
     },
+    ...linkMethods(),
+    ...imageMethods(),
+    'terminal.lease': (params, { conn = null }) => {
+      admit('watch');
+      strict(error, params, { attachments: 'object' });
+      const list = params.attachments;
+      if (
+        !Array.isArray(list) ||
+        list.some(id => typeof id !== 'string') ||
+        list.length > limit('maxTerminalSessions') * limit('maxTerminalViewers')
+      )
+        throw schemaError(error, 'attachments');
+      const at = leaseNow();
+      leased.set(conn, at);
+      const dropped = [...attachments.values()]
+        .filter(a => a.conn === conn && !list.includes(a.id) && at - a.at > LEASE_INTERVAL_MS)
+        .sort((a, b) => (a.id < b.id ? -1 : 1));
+      for (const a of dropped) a.cancel();
+      return { dropped: dropped.map(a => a.id) };
+    },
+    'terminal.setLostAfter': (params, { after }) => {
+      admit('switch');
+      strict(error, params, { after: 'string' });
+      if (!Object.hasOwn(LOST_AFTER_CHOICES, params.after)) throw schemaError(error, 'after');
+      const before = lostAfterMs;
+      lostAfterMs = LOST_AFTER_CHOICES[params.after];
+      const differs = before !== lostAfterMs;
+      note({
+        event: 'terminal-lost-after',
+        before: lostWord(before),
+        after: params.after,
+        via: 'page',
+        changed: differs,
+      });
+      if (differs) after(() => changed(true));
+      return { lostAfterMs, changed: differs };
+    },
+    // ---- step 25 ----
+    'terminal.notify': params => {
+      admit('watch');
+      strict(error, params, {
+        session: 'string',
+        kind: 'string',
+        need: 'string?',
+        seconds: 'int?',
+        code: 'int?',
+        text: 'object?',
+      });
+      if (!NOTICE_KINDS.includes(params.kind)) throw schemaError(error, 'kind');
+      if (params.need != null && !NOTICE_NEEDS.includes(params.need)) throw schemaError(error, 'need');
+      if (params.seconds != null && params.seconds > NOTICE_SECONDS_MAX) throw schemaError(error, 'seconds');
+      const session = sessionOf(params.session);
+      if (params.text != null) {
+        if (position !== 'allow')
+          throw error('terminal-not-allowed', `the terminal's position is \`${position}\`; this needs \`allow\``, {
+            position,
+            needs: 'allow',
+          });
+        strict(error, params.text, { title: 'string', body: 'string' });
+        if (params.text.title.length < 1 || params.text.title.length > NOTICE_TITLE_CHARS)
+          throw schemaError(error, 'text.title');
+        if (params.text.body.length < 1 || params.text.body.length > NOTICE_BODY_CHARS)
+          throw schemaError(error, 'text.body');
+      }
+      const notice = idOf('n_', ++noticesMade);
+      notices.set(notice, session.id);
+      // The program's words never reach the log.
+      note({
+        event: 'terminal-notify',
+        notice,
+        session: session.id,
+        kind: params.kind,
+        need: params.need ?? null,
+        seconds: params.seconds ?? null,
+        code: params.code ?? null,
+        text: params.text != null,
+      });
+      return { notice, menuBar: notify?.menuBar === false ? 'absent' : 'running' };
+    },
+  };
+
+  /**
+   * The companion's look (once a minute there; here when the clock moves): the connections whose lease ran out lose
+   * their attachments, then each session without a view whose time ran out ends — whatever runs in it.
+   */
+  const look = () => {
+    const real = leaseNow();
+    for (const [conn, at] of leased)
+      if (real - at > LEASE_GRACE_MS) for (const a of [...attachments.values()]) if (a.conn === conn) a.cancel();
+    let ended = 0;
+    for (const session of [...sessions.values()]) {
+      const end = endsAt(session);
+      if (end === null || clock() < end) continue;
+      const { busy } = session;
+      stop(session, 'ended');
+      note({ event: 'terminal-lost-ended', session: session.id, afterMs: lostAfterMs, busy });
+      ended++;
+    }
+    if (ended > 0) changed();
+    return ended;
   };
 
   return {
     methods,
     told,
+    /** Step 25: the person clicked the notification `notice`: the event `terminal.reveal` goes (false: none such). */
+    reveal(notice) {
+      const session = notices.get(notice);
+      if (session === undefined) return false;
+      revealed({ session, notice });
+      return true;
+    },
     position: () => position,
     sessions,
     /** The person moves the position (`devtab terminal`, the menu bar). */
     setPosition: next => setPosition(next, 'terminal'),
+    /** Step 22: the image a path of `images` names, opened as `terminal.openPath` opens it — its answer (a page's test). */
+    openImage: text => openImage({ ...linkPaths[text], base: text }),
     /** The sessions as data, for the host started next (`kept`). */
     keep: () => ({
       made,
+      lostAfterMs,
+      movedMs: moved,
       sessions: [...sessions.values()].map(s => ({
         id: s.id,
         origin: s.origin,
@@ -611,9 +1146,26 @@ export const terminalMethods = ({
         busy: s.busy,
         start: s.start,
         line: s.line,
+        // The host goes, and its attachments with it: a running session of the page is without a view from now.
+        withoutViewSince: clocked(s) ? (s.withoutViewSince ?? clock()) : null,
         data: toBase64(read(s, s.start, s.end - s.start)),
       })),
     }),
+    /** The sessions' clock moves on (`terminalClock`): the companion looks then. */
+    advance(ms) {
+      moved += ms;
+      note({ event: 'terminal-clock', ms, ended: look() });
+    },
+    /** The time limit now (null: never). */
+    lostAfterMs: () => lostAfterMs,
+    /** The person sets the time limit (`devtab terminal lost-after`, the menu bar). */
+    setLostAfter(word) {
+      if (!Object.hasOwn(LOST_AFTER_CHOICES, word)) return;
+      const before = lostAfterMs;
+      lostAfterMs = LOST_AFTER_CHOICES[word];
+      note({ event: 'terminal-lost-after', before: lostWord(before), after: word, via: 'terminal' });
+      if (before !== lostAfterMs) changed(true);
+    },
     /** The companion started again: every session is gone with its process; its streams end with the connection. */
     restart() {
       for (const a of attachments.values()) a.session.attachments.delete(a);

@@ -8,9 +8,11 @@
   "openFiles": "Das Bearbeiten von Dateien, die von Ihrem Computer geöffnet wurden, gehört zu Pro.",
   "search": "{title} gehört zu Pro.",
   "mark": "Teil von Pro",
-  "terminalLayouts": "Ready-made terminal layouts are part of Pro.",
-  "terminalSwitch": "Allowing the terminal from here is part of Pro.",
-  "terminalKeep": "Keeping sessions after closing is part of Pro.",
-  "terminalRestore": "Bringing terminals back after closing the tab is part of Pro.",
-  "terminalSwitchSettings": "Changing terminal permissions from here is part of Pro."
+  "terminalLayouts": "Fertige Terminal-Layouts gehören zu Pro.",
+  "terminalSwitch": "Das Terminal von hier aus zu erlauben gehört zu Pro.",
+  "terminalKeep": "Sitzungen nach dem Schließen zu behalten gehört zu Pro.",
+  "terminalRestore": "Terminals nach dem Schließen des Tabs zurückzuholen gehört zu Pro.",
+  "terminalSwitchSettings": "Die Terminal-Berechtigungen von hier aus zu ändern gehört zu Pro.",
+  "terminalAttention": "Benachrichtigungen über Terminals gehören zu Pro.",
+  "terminalHelp": "Fertige Layouts, das Behalten von Sitzungen nach dem Schließen, das Zurückholen der Sitzungen eines geschlossenen Tabs und Benachrichtigungen gehören zu Pro."
 }

@@ -20,11 +20,15 @@ const granted: PermissionGate = {
   onRemoved: () => () => undefined,
 };
 
-terminalBackendContract('fake', ({ position, creditBytes, peerKnown }) => {
+terminalBackendContract('fake', ({ position, creditBytes, peerKnown, paths, systemOpen, systemBrowser, images }) => {
   const fake = fakeTerminal({
     position,
     ...(peerKnown !== undefined && { peerKnown }),
     ...(creditBytes !== undefined && { limits: { creditBytes } }),
+    ...(paths && { paths }),
+    ...(systemOpen === false && { systemOpen: 'no-association' }),
+    ...(systemBrowser === false && { systemBrowser: 'no-opener' }),
+    ...(images && { images }),
   });
   return {
     backend: fake,
@@ -35,11 +39,15 @@ terminalBackendContract('fake', ({ position, creditBytes, peerKnown }) => {
   };
 });
 
-terminalBackendContract('companion (scripted)', ({ position, creditBytes, peerKnown }) => {
+terminalBackendContract('companion (scripted)', ({ position, creditBytes, peerKnown, ...links }) => {
   const fake = fakeCompanion({
     terminal: position,
     ...(peerKnown !== undefined && { terminalPeerKnown: peerKnown }),
     ...(creditBytes !== undefined && { terminalLimits: { terminalCreditBytes: creditBytes } }),
+    ...(links.paths && { terminalPaths: links.paths }),
+    ...(links.systemOpen !== undefined && { terminalSystemOpen: links.systemOpen }),
+    ...(links.systemBrowser !== undefined && { terminalSystemBrowser: links.systemBrowser }),
+    ...(links.images && { terminalImages: links.images }),
   });
   const connection = createConnection({ permission: granted, openLink: fake.openLink, extension: '1.0.0' });
   return {

@@ -1,6 +1,8 @@
 //! What the module draws over the panes: the menu at the press (the palette's `tabBar` behind, `tabForeground` words,
-//! `accent` under the item the pointer or a key chose, `muted` for a disabled one) and the notice at the bottom
-//! (`tabBar`, `tabForeground`, a `border` frame). Drawn by gpui like the grid, never by the page's DOM.
+//! `accent` under the item the pointer or a key chose, `muted` for a disabled one, a `border` line between a link's
+//! items and the others; the page's items with their key `muted` at the right and their mark in `accent` before it)
+//! and the notice at the bottom (`tabBar`, `tabForeground`, a `border` frame). Drawn by gpui like the grid, never by
+//! the page's DOM.
 
 use gpui::{App, Bounds, SharedString, TextAlign, TextRun, Window, fill, point, px, size};
 use terminal_core::Rgb;
@@ -9,7 +11,7 @@ use crate::contrast::contrast;
 use crate::fonts;
 use crate::grid::hsla;
 use crate::metrics::Metrics;
-use crate::mouse::Rect;
+use crate::mouse::{MenuAction, Rect};
 use crate::notice::text_origin;
 use crate::options::ModuleOptions;
 use crate::pointer::Pointer;
@@ -86,18 +88,50 @@ pub fn paint(
     .max_by(|a, b| contrast(*a, accent).total_cmp(&contrast(*b, accent)))
     .unwrap_or(palette.tab_foreground.0);
     for (index, ((item, words), rect)) in menu.items.iter().zip(&menu.labels).zip(&items).enumerate() {
+        if item.action == MenuAction::Separator {
+            let pixel = 1.0 / metrics.scale;
+            let y = ((rect.y + rect.h / 2.0) * metrics.scale).round() / metrics.scale;
+            let line = Rect {
+                x: rect.x + metrics.cell / 2.0,
+                y,
+                w: rect.w - metrics.cell,
+                h: pixel,
+            };
+            window.paint_quad(fill(bounds(line), hsla(palette.border.0)));
+            continue;
+        }
         let active = menu.active == Some(index) && item.enabled;
         if active {
             let mut quad = fill(bounds(*rect), hsla(accent));
             quad.corner_radii = gpui::Corners::all(px(3.0));
             window.paint_quad(quad);
         }
-        let colour = match (item.enabled, active) {
+        let page = menu.page_item(item.action);
+        let muted = page.is_some_and(|page| page.muted);
+        let colour = match (item.enabled && !muted, active) {
+            (_, true) if item.enabled => on_accent,
             (false, _) => palette.muted.0,
-            (true, true) => on_accent,
-            (true, false) => palette.tab_foreground.0,
+            (true, _) => palette.tab_foreground.0,
         };
-        let at = (rect.x + metrics.cell, rect.y + (rect.h - metrics.line) / 2.0);
-        text(words, colour, at, metrics, window, cx);
+        let top = rect.y + (rect.h - metrics.line) / 2.0;
+        text(words, colour, (rect.x + metrics.cell, top), metrics, window, cx);
+        // The page's item: its key (and ▸) at the right, its mark before them.
+        if let Some(page) = page {
+            let side = |part: &str| part.chars().count() as f32 * metrics.cell;
+            let mut right = rect.x + rect.w - metrics.cell;
+            let quiet = if active { on_accent } else { palette.muted.0 };
+            for (part, colour) in [
+                (if page.more { "▸" } else { "" }, quiet),
+                (page.key.as_str(), quiet),
+                (page.mark.as_str(), if active { on_accent } else { accent }),
+            ] {
+                if part.is_empty() {
+                    continue;
+                }
+                right -= side(part);
+                text(part, colour, (right, top), metrics, window, cx);
+                right -= 2.0 * metrics.cell;
+            }
+        }
     }
 }

@@ -328,6 +328,17 @@ const words = textOf(
       /** A 1-based line, as editors number them. */
       line: (m: Message, line: number) => m({ line: formatNumber(line, { useGrouping: false }) }),
     },
+    /** Step 22: an image opened from a path in the terminal, shown read only (./ImageView.tsx). */
+    imageView: {
+      /** The bar's line: the type's name, width × height in pixels, the weight (`formatSize`). */
+      facts: (m: Message, type: string, width: number, height: number, size: string) =>
+        m({ type, width: formatNumber(width), height: formatNumber(height), size }),
+      notAllowed: (m: Message, command: string) => m({ command }),
+      tooLarge: (m: Message, size: string, limit: string) => m({ size, limit }),
+      tooManyPixels: (m: Message, width: number, height: number) =>
+        m({ width: formatNumber(width), height: formatNumber(height) }),
+      unsupported: (m: Message, format: string) => m({ format }),
+    },
   },
   {
     // Commands for the terminal, shown verbatim and copyable: never translated.
@@ -342,6 +353,8 @@ const words = textOf(
     pathAddCommand: (project: string) => `devtab env path-add --project ${project} <folder>`,
     doctorCommitCommand: (project: string) => `devtab doctor --commit ${project}`,
     pullCommand: 'git pull',
+    /** Step 22: what lets the page read an image the terminal opened (`devtab terminal allow`). */
+    terminalAllowCommand: 'devtab terminal allow',
     /** The commands a branch's action names when it is done in a terminal (D73): merge, rebase, a remote's delete. */
     branchCommands: {
       merge: (folder: string, branch: string) => `cd ${folder} && git merge ${branch}`,

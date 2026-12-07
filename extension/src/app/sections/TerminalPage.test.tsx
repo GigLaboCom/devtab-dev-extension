@@ -159,3 +159,53 @@ describe('attention_marks_title', () => {
     expect(document.title).toBe('Terminal — DevTab.Dev');
   });
 });
+
+describe('the sessions’ place (step 23)', () => {
+  it('route_sessions: opened on `#/terminal/sessions` — the page starts on its place and is told so once loaded', () => {
+    const { iframe, sent, rerender } = setup('#/terminal/sessions');
+    expect(iframe.getAttribute('src')).toBe('/src/terminal/index.html#sessions');
+    fireEvent.load(iframe);
+    expect(sent).toContainEqual({ type: 'terminal/route', tab: null, place: 'sessions' });
+    // The address goes on to the workspace: the page is told; the frame's address stays as it loaded.
+    rerender('#/terminal/2');
+    expect(sent.at(-1)).toEqual({ type: 'terminal/route', tab: 2 });
+    expect(iframe.getAttribute('src')).toBe('/src/terminal/index.html#sessions');
+  });
+
+  it('the page opens its place and leaves it: each a new entry of the address, never told back', () => {
+    const { iframe, sent, say, rerender } = setup('#/terminal/2');
+    fireEvent.load(iframe);
+    const before = window.history.length;
+    say({ type: 'terminal/route', tab: 2, place: 'sessions' });
+    expect(window.location.hash).toBe('#/terminal/sessions');
+    expect(window.history.length).toBe(before + 1);
+    const told = sent.length;
+    rerender('#/terminal/sessions');
+    expect(sent.length).toBe(told);
+    // A tab told while the place is open keeps the address where it is.
+    say({ type: 'terminal/route', tab: 3, place: 'sessions' });
+    expect(window.location.hash).toBe('#/terminal/sessions');
+    expect(window.history.length).toBe(before + 1);
+    say({ type: 'terminal/route', tab: 2 });
+    expect(window.location.hash).toBe('#/terminal/2');
+    expect(window.history.length).toBe(before + 2);
+    rerender('#/terminal/2');
+    expect(sent.length).toBe(told);
+    // Back and forward in the tab's history: the page is told each time.
+    rerender('#/terminal/sessions');
+    expect(sent.at(-1)).toEqual({ type: 'terminal/route', tab: null, place: 'sessions' });
+    rerender('#/terminal/2');
+    expect(sent.at(-1)).toEqual({ type: 'terminal/route', tab: 2 });
+    rerender('#/terminal/sessions');
+    expect(sent.at(-1)).toEqual({ type: 'terminal/route', tab: null, place: 'sessions' });
+  });
+
+  it('«Change it» in the place goes to the time limit’s setting; the place’s word in a message is all it may say', () => {
+    const { say } = setup();
+    say({ type: 'terminal/navigate', hash: '#/settings/terminal/terminal-lost-after' });
+    expect(window.location.hash).toBe('#/settings/terminal/terminal-lost-after');
+    window.history.replaceState(null, '', '/src/app/index.html#/terminal');
+    say({ type: 'terminal/route', tab: null, place: 'elsewhere' } as unknown as FromTerminal);
+    expect(window.location.hash).toBe('#/terminal');
+  });
+});

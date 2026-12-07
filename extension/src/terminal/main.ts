@@ -8,27 +8,34 @@
  * words the module draws come in the page's language (`moduleTexts`). The terminal settings (./settings.ts) and the
  * shortcuts' registry are followed here and handed to the section, with the layout between visits (the composition
  * root's store, holders and restore policy), whether the line about the sessions' lifetime was closed, and the
- * clipboard's seams from the composition root (./behaviors.ts: `ClipboardReader`, `ClipboardPermission`).
+ * clipboard's seams from the composition root (./behaviors.ts: `ClipboardReader`, `ClipboardPermission`), and what the
+ * terminal's attention takes of the browser (step 25: Web Notifications, Web Audio, the BroadcastChannel, the port to
+ * the service worker, the page's Chrome tab; the seams `AttentionView` and `AttentionPolicy`).
  */
 import './terminal.css';
+import { noticesSeenKeeper } from './attention/seen';
 import { terminalBehaviors } from './behaviors';
 import { terminalConnection } from './connection';
+import { toldHelp } from './help/told';
 import { toldLifetime } from './layout/told';
 import { passOnModuleEvent } from './moduleEvents';
 import { FALLBACK_PALETTE, paletteFor } from './palette';
 import { closedStack } from './reopen';
 import { startSection } from './section';
 import { DEFAULT_TERMINAL_SETTINGS, saveTerminalSettings, watchTerminalSettings } from './settings';
-import { TERMINAL_TEXT, moduleTexts } from './text';
+import { TERMINAL_TEXT, fileManagerName, moduleTexts } from './text';
 import { createDebug } from '@extension/logger';
 import { loadTerminalModule } from '@extension/terminal-wasm/host';
 import { editionSource } from '@src/edition';
 import { editionFor } from '@src/edition/inForce';
 import { startLanguage } from '@src/i18n/boot';
 import { whenTextReady } from '@src/i18n/text';
+import { createToasts } from '@src/shared/attentionToasts';
+import { ATTENTION_CHANNEL } from '@src/shared/attentionWire';
 import { DESTINATIONS } from '@src/shared/destinations';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { isMac } from '@src/shared/keys';
+import { APP_PAGE } from '@src/shared/pages';
 import { TERMINAL_LAST_SEEN_KEY } from '@src/shared/terminalProtocol';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { shortcutActions, suggestedKeys } from '@src/shortcuts/actions';
@@ -88,10 +95,18 @@ const keysOf = (stored: ShortcutSettings): ReturnType<KeysSource['current']> => 
   return { direct: terminalOnly(resolved.bindings), after: terminalOnly(resolved.after) };
 };
 let keysNow = keysOf(DEFAULT_SHORTCUTS);
+const keysListeners = new Set<() => void>();
 void watchShortcuts({ area: chrome.storage.local, onChanged: chrome.storage.onChanged }, stored => {
   keysNow = keysOf(stored);
+  for (const listener of [...keysListeners]) listener();
 }).catch(error => debug.warn('read the shortcuts', error));
-const keys: KeysSource = { current: () => keysNow };
+const keys: KeysSource = {
+  current: () => keysNow,
+  subscribe: listener => {
+    keysListeners.add(listener);
+    return () => keysListeners.delete(listener);
+  },
+};
 
 const options = (palette: TerminalPalette): ModuleOptions => ({
   fontSize: settingsNow.fontSize,
@@ -140,6 +155,9 @@ void watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChange
 const connection = terminalConnection();
 const edition = editionSource({ chrome });
 const parent = window.parent === window ? null : window.parent;
+/** Step 21: a link's tab — a new Chrome tab in front, with no opener; `chrome.tabs.create` needs no permission for it. */
+const openTab = (url: string): void =>
+  void chrome.tabs.create({ url, active: true }).catch((error: unknown) => debug.warn('open a tab', error));
 void language
   .then(() => whenTextReady())
   .then(() => {
@@ -179,10 +197,55 @@ void language
         onChanged: chrome.storage.onChanged,
         warn: (what, error) => debug.warn(what, error),
       }),
+      // The terminal's help: its first line, until closed.
+      toldHelp: toldHelp({
+        area: chrome.storage.local,
+        onChanged: chrome.storage.onChanged,
+        warn: (what, error) => debug.warn(what, error),
+      }),
       warn: (what, error) => debug.warn(what, error),
       clipboardReader: terminalBehaviors.clipboardReader,
       clipboardPermission: terminalBehaviors.clipboardPermission,
       logCopy: record => debug.log('copy with the keys', record),
+      // Step 21: links in the output.
+      links: {
+        gesture: terminalBehaviors.linkGesture(mac),
+        addressOpener: terminalBehaviors.addressOpener,
+        placement: terminalBehaviors.pathOpenPlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
+        imagePlacement: terminalBehaviors.imagePlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
+        openTab,
+        fileManager: () => fileManagerName(),
+      },
+      // Opened on the sessions' place (the section's address `#/terminal/sessions`, step 23).
+      ...(location.hash === '#sessions' && { initialPlace: 'sessions' as const }),
+      // Step 25: a program's call for attention.
+      attention: {
+        view: terminalBehaviors.attentionView,
+        policy: terminalBehaviors.attentionPolicy,
+        ...(typeof Notification !== 'undefined' && { notifications: Notification }),
+        ...(typeof AudioContext !== 'undefined' && { audio: AudioContext }),
+        broadcast: () => new BroadcastChannel(ATTENTION_CHANNEL),
+        runtime: chrome.runtime,
+        currentTab: async () => {
+          const tab = await chrome.tabs.getCurrent();
+          return tab?.id === undefined ? null : { tabId: tab.id, windowId: tab.windowId };
+        },
+        front: async (tabId, windowId) => {
+          await chrome.tabs.update(tabId, { active: true });
+          await chrome.windows.update(windowId, { focused: true });
+        },
+        keepSeen: noticesSeenKeeper(chrome.storage.local, (what, error) => debug.warn(what, error)),
+        toasts: go =>
+          createToasts({
+            doc: document,
+            go,
+            words: () => ({
+              go: TERMINAL_TEXT.attention.go,
+              close: TERMINAL_TEXT.attention.close,
+              more: TERMINAL_TEXT.attention.more,
+            }),
+          }),
+      },
     });
   })
   .catch(error => debug.error('start the terminal section', error));

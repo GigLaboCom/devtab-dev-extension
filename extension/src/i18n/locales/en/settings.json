@@ -29,6 +29,7 @@
     "startOptions": "The field and the tiles",
     "theme": "Theme",
     "toolbar": "Toolbar",
+    "layout": "Layout",
     "editorProjects": "In a project",
     "yourData": "Your data",
     "language": "Language"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Breadcrumb",
     "breadcrumbHint": "Where you are, in the toolbar: “Tools / Base64”. While it shows, it is the page’s title."
+  },
+  "sidebar": {
+    "label": "Sidebar",
+    "hint": "Collapsed: a narrow strip of the sections’ icons.",
+    "expanded": "Expanded",
+    "collapsed": "Collapsed"
   },
   "tools": {
     "autoCopy": "Copy automatically after generating",
@@ -262,9 +269,66 @@
     "blocks": {
       "access": "Access",
       "mouse": "Mouse",
+      "links": "Links",
       "keys": "Keys",
       "display": "Display",
       "tabs": "Tabs"
+    },
+    "attention": {
+      "title": "Notifications",
+      "when": "Notify me",
+      "whenAsks": "When a program asks for attention",
+      "whenFinishes": "When a command finishes after {seconds}",
+      "seconds": {
+        "one": "{count} second",
+        "other": "{count} seconds"
+      },
+      "minutes": {
+        "one": "{count} minute",
+        "other": "{count} minutes"
+      },
+      "whenNeedsShellMarks": "Needs shell integration (below).",
+      "marks": "Mark terminals that need attention",
+      "tabTitle": "Show the count in the browser tab’s title",
+      "badge": "Show the count on the toolbar button",
+      "toast": "Show a notification on DevTab.Dev pages",
+      "toastHint": "Shown only on DevTab.Dev pages. When you’re somewhere else, choose a system notification.",
+      "chrome": "System notifications from Chrome",
+      "chromeGranted": "Allowed.",
+      "chromePrompt": "Chrome will ask when you turn this on.",
+      "chromeDenied": "Blocked: Chrome won’t show notifications from DevTab.Dev. To allow them, open Chrome’s settings for DevTab.Dev → Notifications → Allow.",
+      "chromeOpenSettings": "Open Chrome’s settings",
+      "chromeCopyAddress": "Copy address",
+      "chromeNothingAppears": "If nothing appears, allow notifications for Google Chrome in your system’s settings.",
+      "companion": "System notifications from the companion",
+      "companionNoMenuBar": "The companion’s menu bar program isn’t running, so it can’t show notifications.",
+      "companionUpdate": "Update the companion to use this.",
+      "companionConnect": "Connect the companion in Projects & Companion to use this.",
+      "text": "In system notifications, show",
+      "textChoice": {
+        "generic": "Only which terminal",
+        "program": "The program’s message"
+      },
+      "textHint": "A program’s message can contain anything it prints, such as file paths.",
+      "textWatchOnly": "While the terminal is on Watch only, the companion shows only which terminal.",
+      "sound": "Sound",
+      "soundChoice": {
+        "off": "Off",
+        "notifications": "For notifications",
+        "notifications-and-bell": "For notifications and the bell"
+      },
+      "soundHint": "Chrome plays the sound only after you’ve typed or clicked in the terminal since the page opened."
+    },
+    "shellMarks": {
+      "title": "Shell integration",
+      "choice": {
+        "off": "Off",
+        "companion": "Let the companion add it to shells it starts"
+      },
+      "ownLine": "Or add this line to your shell’s start file:",
+      "copyLine": "Copy the line for {shell}",
+      "hint": "Without it, the terminal can’t tell when a command finishes. Your shell’s files are never changed.",
+      "unsupported": "Not available for {shell}."
     },
     "access": {
       "noCompanion": "The terminal runs in the DevTab.Dev Companion. Connect it in Projects & Companion.",
@@ -312,6 +376,29 @@
         "keep": "Keep the selection"
       }
     },
+    "links": {
+      "addressOpensIn": "Open web addresses in",
+      "addressOpensInChoice": {
+        "chrome": "A new Chrome tab",
+        "system": "The system’s default browser"
+      },
+      "addressOpensInSystemHint": "The companion opens it. If the companion isn’t connected or can’t open it, addresses open in a Chrome tab.",
+      "pathClick": "Clicking a file path",
+      "pathClickChoice": {
+        "editor": "Open it in the editor",
+        "reveal": "Show it in {fileManager}",
+        "system": "Open it with the default app"
+      },
+      "pathClickHint": "{altGesture} does the other one. Every action is in the menu on a path.",
+      "pathClickSystemHint": "The system decides which program opens each type of file — it can be a program of your own, or the file itself if it runs.",
+      "linksInText": "Find links in text",
+      "linksHint": "{gesture} opens a link. Paths open only while the terminal is allowed on this computer.",
+      "fileManagers": {
+        "mac": "Finder",
+        "windows": "File Explorer",
+        "linux": "file manager"
+      }
+    },
     "keys": {
       "optionKey": "Option key",
       "optionChoice": {
@@ -334,6 +421,8 @@
       },
       "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
       "boldBright": "Bold text in bright colours",
+      "showToolbar": "Show the terminal toolbar",
+      "toolbarHint": "The help and actions buttons at the right of the tab strip. Hidden, the actions stay on their keys and in a pane’s menu.",
       "followTheme": "Terminal colours follow the theme."
     },
     "tabs": {
@@ -347,7 +436,22 @@
       "chromeTab": "Closing the Chrome tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again.",
       "lifetime": "Sessions run in the companion: they keep running when you close this tab and end when the companion stops.",
       "lifetimeFree": "Sessions run in the companion. Reloading this tab brings them back; sessions from a closed tab end the next time you open the terminal.",
-      "confirmClose": "Ask before ending a session with a running program"
+      "confirmClose": "Ask before ending a session with a running program",
+      "lostAfter": "End sessions without a view after",
+      "lostAfterChoice": {
+        "15m": "15 minutes",
+        "1h": "1 hour",
+        "8h": "8 hours",
+        "24h": "24 hours",
+        "1w": "1 week",
+        "never": "Never"
+      },
+      "lostAfterSetIn": "Set in the companion:",
+      "lostAfterMenuBar": "or from the DevTab.Dev menu in the menu bar.",
+      "lostAfterUnknown": "Unknown until the companion is connected.",
+      "lostAfterFailed": "Couldn’t change it: {reason}",
+      "lostAfterSessions": "See every session in {sessions}.",
+      "sessionsLink": "Sessions"
     }
   },
   "entries": {
@@ -374,6 +478,9 @@
     },
     "breadcrumb": {
       "description": "Where you are, in the toolbar: “Tools / Base64”."
+    },
+    "sidebar": {
+      "description": "The sections with their names, or a narrow strip of their icons."
     },
     "editor-profiles": {
       "title": "Profiles",
@@ -494,6 +601,15 @@
       "title": "After copying",
       "description": "Whether copying from the terminal with its keys clears the selection or keeps it."
     },
+    "terminal-address-opens-in": {
+      "description": "Whether a web address clicked in the terminal opens in a new Chrome tab or in the system’s default browser."
+    },
+    "terminal-path-click": {
+      "description": "What clicking a file path in the terminal does: open it in the editor, show it in the file manager or open it with the default app."
+    },
+    "terminal-links-in-text": {
+      "description": "Whether the terminal finds web addresses and file paths in its text, or opens only the links programs declare."
+    },
     "terminal-option-meta": {
       "description": "On a Mac, which Option key is Meta in the terminal."
     },
@@ -509,11 +625,47 @@
     "terminal-bold-bright": {
       "description": "Whether bold text in the first eight colours is drawn in their bright versions."
     },
+    "terminal-toolbar": {
+      "description": "Whether the terminal shows its help and actions buttons at the right of the tab strip."
+    },
     "terminal-when-closed": {
       "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."
     },
+    "terminal-lost-after": {
+      "description": "How long a session nobody shows keeps running in the companion before it ends."
+    },
     "terminal-confirm-close": {
       "description": "A question before a session with a program still running in it ends."
+    },
+    "terminal-attention-when": {
+      "description": "What a notification is for: a program asking for attention, a command that ran long finishing."
+    },
+    "terminal-attention-marks": {
+      "description": "A mark on a terminal’s tab and pane while its program waits for you or has finished."
+    },
+    "terminal-attention-title": {
+      "description": "The number of terminals that need attention, before the browser tab’s title."
+    },
+    "terminal-attention-badge": {
+      "description": "The number of terminals that need attention, on the DevTab.Dev toolbar button."
+    },
+    "terminal-attention-toast": {
+      "description": "A notification in the corner of DevTab.Dev pages when a terminal needs attention."
+    },
+    "terminal-attention-chrome": {
+      "description": "Notifications on your system’s screen shown by Chrome, which asks for permission first."
+    },
+    "terminal-attention-companion": {
+      "description": "Notifications on your system’s screen shown by the companion’s menu bar program."
+    },
+    "terminal-attention-text": {
+      "description": "Whether a system notification shows only which terminal it is about, or the program’s own message."
+    },
+    "terminal-attention-sound": {
+      "description": "A short sound for notifications, and for the terminal’s bell if you choose."
+    },
+    "terminal-shell-marks": {
+      "description": "Lets the terminal tell when a command finishes, without changing your shell’s files."
     },
     "history-on": {
       "description": "Tools keep what you did in them, so you can open it again."

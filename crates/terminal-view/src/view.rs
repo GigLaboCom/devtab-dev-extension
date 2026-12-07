@@ -5,10 +5,13 @@
 //! frame is counted with the time the module's paint took; after the first one the view says `ready`, and the
 //! workspace's events (`pane-opened`, `pane-resize`, …) go out through the host's sink (the view does not know the
 //! page). Over the panes it draws the menu and the notice (`overlay`); the mouse goes to the workspace and to the
-//! panes (`listen`).
+//! panes (`listen`). The links' clock is the view's (`clock_ms`), and a probe the pointer waits for runs on a gpui timer
+//! (`wake_later`, step 21).
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::OnceLock;
+use std::time::Duration;
 
 use gpui::{App, Bounds, Context, IntoElement, Pixels, Render, Styled, Window, canvas};
 use terminal_core::GridSnapshot;
@@ -45,8 +48,10 @@ pub struct Shared {
 
 impl Shared {
     pub fn new(options: ModuleOptions) -> Shared {
+        let mut workspace = Workspace::new(options.palette.core(), options.history_budget_bytes);
+        workspace.set_strip_end(options.strip_end);
         Shared {
-            workspace: Workspace::new(options.palette.core(), options.history_budget_bytes),
+            workspace,
             rules: ColourRules::new(Self::resolved(&options)),
             options,
             stats: FrameStats::default(),
@@ -73,12 +78,49 @@ impl Shared {
     pub fn apply_options(&mut self) {
         self.workspace.set_palette(self.options.palette.core());
         self.workspace.set_history_budget(self.options.history_budget_bytes);
+        self.workspace.set_strip_end(self.options.strip_end);
         self.rules.set_palette(Self::resolved(&self.options));
     }
 }
 
 /// Where the view tells the host what happened: an event's name and its JSON detail.
 pub type EventSink = Rc<dyn Fn(&'static str, String)>;
+
+/// The links' clock (step 21): milliseconds since the module's first look at it.
+pub fn clock_ms() -> f64 {
+    static START: OnceLock<Instant> = OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_secs_f64() * 1000.0
+}
+
+/// The pointer waits for its probe's pause (`Pointer::take_wake`): a gpui timer wakes it then, its events go out and a
+/// frame is asked for if what is shown changed. A timer that wakes it early does nothing (the pointer checks the clock).
+pub fn wake_later(shared: &Rc<RefCell<Shared>>, events: &EventSink, cx: &mut App) {
+    let Some(delay) = shared.borrow_mut().pointer.take_wake() else {
+        return;
+    };
+    let (shared, events) = (shared.clone(), events.clone());
+    cx.spawn(async move |cx| {
+        cx.background_executor()
+            .timer(Duration::from_secs_f64(delay.max(0.0) / 1000.0))
+            .await;
+        cx.update(|cx| {
+            let changed = {
+                let mut guard = shared.borrow_mut();
+                guard.pointer.links.clock = clock_ms();
+                let changed = guard.pointer.link_wake();
+                for (name, detail) in guard.pointer.take_events() {
+                    events(name, detail);
+                }
+                changed
+            };
+            if changed {
+                cx.refresh_windows();
+            }
+            wake_later(&shared, &events, cx);
+        });
+    })
+    .detach();
+}
 
 pub struct TerminalView {
     shared: Rc<RefCell<Shared>>,

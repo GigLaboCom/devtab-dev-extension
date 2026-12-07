@@ -12,7 +12,8 @@
  *                         src/proNotice)
  *   Start page            generated from the parts (seam `StartPart`): the rows in the user's order, then the options
  *                         (app/settings/StartPageBlocks.tsx; this page names no part)
- *   Appearance            the theme (the only place it is chosen); the breadcrumb (where the shell draws the page)
+ *   Appearance            the theme (the only place it is chosen); the sidebar expanded or collapsed and the
+ *                         breadcrumb (where the shell draws the page)
  *   Editor                how the editors indent and show code, generally and by language, the profiles (Pro) —
  *                         app/settings/EditorSettingsGroup.tsx, D39; and what a project decides (its own profile, its
  *                         `.editorconfig`), said where it is chosen; «Code navigation» in a project's files (Off / By
@@ -94,7 +95,7 @@ export interface SettingsProps {
   plans?: () => Promise<PlansChoice>;
   /** The user's shortcuts (the shell's); absent where the page is drawn without them. */
   shortcuts?: Shortcuts;
-  /** The shell's own choices (the breadcrumb); absent where the page is drawn without the shell. */
+  /** The shell's own choices (the sidebar, the breadcrumb); absent where the page is drawn without the shell. */
   shell?: ShellChoices;
   /** The editor's settings (the shell's composition root); absent: no Editor block. */
   editorSettings?: EditorSettingsBehaviors;
@@ -144,6 +145,7 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
     terminalSwitchInPage,
     terminalKeepOnClose,
     terminalRestoreAfterClose,
+    terminalAttention,
   } = useHostEdition(history);
   const licence = useLicenceState(history);
   const features = useMemo(
@@ -249,8 +251,9 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
       switchInPage: terminalSwitchInPage,
       keepOnClose: terminalKeepOnClose,
       restoreAfterClose: terminalRestoreAfterClose,
+      attention: terminalAttention,
     }),
-    [terminalSwitchInPage, terminalKeepOnClose, terminalRestoreAfterClose],
+    [terminalSwitchInPage, terminalKeepOnClose, terminalRestoreAfterClose, terminalAttention],
   );
 
   const blockContext: BlockContext = {

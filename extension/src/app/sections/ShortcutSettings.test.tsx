@@ -63,7 +63,7 @@ describe('settings_rows', () => {
   it('the group «Terminal»: every terminal action a row, the prefix first with its hint; new-tab has two fields', () => {
     draw();
     const rows = [...group().querySelectorAll('[data-shortcut]')];
-    expect(rows).toHaveLength(46);
+    expect(rows).toHaveLength(47);
     expect(rows[0]!.getAttribute('data-shortcut')).toBe('terminal:prefix');
     expect(within(row('terminal:prefix')).getByText(/^Press it, then one key/)).toBeTruthy();
     expect(within(group()).getByText('After the prefix')).toBeTruthy();

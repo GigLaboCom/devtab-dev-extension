@@ -22,7 +22,8 @@
         "companion.paused",
         "companion.resumed",
         "scratch.changed",
-        "terminal.changed"
+        "terminal.changed",
+        "terminal.reveal"
       ],
       "limits": {
         "binarySniffBytes": 8192,
@@ -72,8 +73,13 @@
         "maxSegmentBytes": 255,
         "maxSymbolItems": 200,
         "maxSymbolNameChars": 256,
+        "maxTerminalAddressChars": 2048,
         "maxTerminalColumns": 500,
+        "maxTerminalImageBytes": 5242880,
         "maxTerminalInputBytes": 65536,
+        "maxTerminalNoticeBodyChars": 240,
+        "maxTerminalNoticeTitleChars": 64,
+        "maxTerminalPathChars": 1024,
         "maxTerminalRows": 300,
         "maxTerminalSessions": 20,
         "maxTerminalViewers": 8,
@@ -94,6 +100,8 @@
         "terminalCallsPerSecond": 2000,
         "terminalCreditBytes": 262144,
         "terminalFrameBytes": 65536,
+        "terminalNoticesPerMinute": 6,
+        "terminalResolvesPerSecond": 20,
         "terminalRingBytes": 4194304,
         "writesPerSecond": 1000
       },
@@ -177,9 +185,16 @@
         "terminal.open",
         "terminal.attach",
         "terminal.ack",
+        "terminal.lease",
+        "terminal.setLostAfter",
         "terminal.input",
         "terminal.resize",
-        "terminal.end"
+        "terminal.notify",
+        "terminal.end",
+        "terminal.resolvePath",
+        "terminal.openPath",
+        "terminal.openAddress",
+        "terminal.readImage"
       ],
       "platform": "macos",
       "server": "0.1.44",
@@ -210,7 +225,8 @@
         "companion.paused",
         "companion.resumed",
         "scratch.changed",
-        "terminal.changed"
+        "terminal.changed",
+        "terminal.reveal"
       ],
       "limits": {
         "binarySniffBytes": 8192,
@@ -260,8 +276,13 @@
         "maxSegmentBytes": 255,
         "maxSymbolItems": 200,
         "maxSymbolNameChars": 256,
+        "maxTerminalAddressChars": 2048,
         "maxTerminalColumns": 500,
+        "maxTerminalImageBytes": 5242880,
         "maxTerminalInputBytes": 65536,
+        "maxTerminalNoticeBodyChars": 240,
+        "maxTerminalNoticeTitleChars": 64,
+        "maxTerminalPathChars": 1024,
         "maxTerminalRows": 300,
         "maxTerminalSessions": 20,
         "maxTerminalViewers": 8,
@@ -282,6 +303,8 @@
         "terminalCallsPerSecond": 2000,
         "terminalCreditBytes": 262144,
         "terminalFrameBytes": 65536,
+        "terminalNoticesPerMinute": 6,
+        "terminalResolvesPerSecond": 20,
         "terminalRingBytes": 4194304,
         "writesPerSecond": 1000
       },
@@ -365,9 +388,16 @@
         "terminal.open",
         "terminal.attach",
         "terminal.ack",
+        "terminal.lease",
+        "terminal.setLostAfter",
         "terminal.input",
         "terminal.resize",
-        "terminal.end"
+        "terminal.notify",
+        "terminal.end",
+        "terminal.resolvePath",
+        "terminal.openPath",
+        "terminal.openAddress",
+        "terminal.readImage"
       ],
       "platform": "macos",
       "server": "0.1.44",
@@ -437,7 +467,8 @@
         "companion.paused",
         "companion.resumed",
         "scratch.changed",
-        "terminal.changed"
+        "terminal.changed",
+        "terminal.reveal"
       ],
       "limits": {
         "binarySniffBytes": 8192,
@@ -487,8 +518,13 @@
         "maxSegmentBytes": 255,
         "maxSymbolItems": 200,
         "maxSymbolNameChars": 256,
+        "maxTerminalAddressChars": 2048,
         "maxTerminalColumns": 500,
+        "maxTerminalImageBytes": 5242880,
         "maxTerminalInputBytes": 65536,
+        "maxTerminalNoticeBodyChars": 240,
+        "maxTerminalNoticeTitleChars": 64,
+        "maxTerminalPathChars": 1024,
         "maxTerminalRows": 300,
         "maxTerminalSessions": 20,
         "maxTerminalViewers": 8,
@@ -509,6 +545,8 @@
         "terminalCallsPerSecond": 2000,
         "terminalCreditBytes": 262144,
         "terminalFrameBytes": 65536,
+        "terminalNoticesPerMinute": 6,
+        "terminalResolvesPerSecond": 20,
         "terminalRingBytes": 4194304,
         "writesPerSecond": 1000
       },
@@ -592,9 +630,16 @@
         "terminal.open",
         "terminal.attach",
         "terminal.ack",
+        "terminal.lease",
+        "terminal.setLostAfter",
         "terminal.input",
         "terminal.resize",
-        "terminal.end"
+        "terminal.notify",
+        "terminal.end",
+        "terminal.resolvePath",
+        "terminal.openPath",
+        "terminal.openAddress",
+        "terminal.readImage"
       ],
       "platform": "macos",
       "server": "0.1.44",

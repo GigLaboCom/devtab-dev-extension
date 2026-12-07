@@ -37,6 +37,16 @@ const memoryArea = (initial: Record<string, unknown> = {}) => {
 };
 
 describe('the terminal settings', () => {
+  it('show_toolbar: shown by default; `false` is kept, anything else is the default', async () => {
+    expect(terminalSettingsOf({ showToolbar: false }).showToolbar).toBe(false);
+    expect(terminalSettingsOf({ showToolbar: 'no' }).showToolbar).toBe(true);
+    const { area, data } = memoryArea();
+    await saveTerminalSettings(area, { showToolbar: false });
+    expect(data[TERMINAL_SETTINGS_KEY]).toEqual({ version: 1, showToolbar: false });
+    await saveTerminalSettings(area, { showToolbar: true });
+    expect(data[TERMINAL_SETTINGS_KEY]).toEqual({ version: 1 });
+  });
+
   it('settings_defaults: no record — the defaults; `fontSize: 99` — 13 (out of bounds), the other fields as stored', () => {
     expect(terminalSettingsOf(undefined)).toEqual(DEFAULT_TERMINAL_SETTINGS);
     expect(DEFAULT_TERMINAL_SETTINGS).toEqual({
@@ -48,7 +58,25 @@ describe('the terminal settings', () => {
       whenClosed: 'keep',
       minimumContrast: 3,
       boldIsBright: false,
+      addressOpensIn: 'chrome',
+      pathClick: 'editor',
+      linksInText: true,
       afterCopy: 'clear',
+      attention: {
+        whenAsks: true,
+        whenFinishes: true,
+        longCommandSeconds: 5,
+        marks: true,
+        title: true,
+        badge: true,
+        toast: true,
+        chrome: false,
+        companion: false,
+        text: 'generic',
+        sound: 'off',
+        shellMarks: 'off',
+      },
+      showToolbar: true,
     });
     expect(terminalSettingsOf({ version: 1, fontSize: 99, confirmClose: false })).toEqual({
       ...DEFAULT_TERMINAL_SETTINGS,
@@ -59,6 +87,18 @@ describe('the terminal settings', () => {
     );
     expect(terminalSettingsOf({ version: 2, fontSize: 20 })).toEqual(DEFAULT_TERMINAL_SETTINGS);
     expect(terminalSettingsOf('keep')).toEqual(DEFAULT_TERMINAL_SETTINGS);
+  });
+
+  it('address_setting_unknown, path_click_unknown: a value the links do not know is the default (step 21)', () => {
+    expect(terminalSettingsOf({ version: 1, addressOpensIn: 'firefox', pathClick: 'run', linksInText: 'no' })).toEqual(
+      DEFAULT_TERMINAL_SETTINGS,
+    );
+    expect(terminalSettingsOf({ addressOpensIn: 'system', pathClick: 'system', linksInText: false })).toEqual({
+      ...DEFAULT_TERMINAL_SETTINGS,
+      addressOpensIn: 'system',
+      pathClick: 'system',
+      linksInText: false,
+    });
   });
 
   it('stores only what differs from the defaults; the fields it does not change stay as stored', async () => {

@@ -1,12 +1,15 @@
 /**
  * Every route but the start page: the side navigation over the parts (each tool nested under Tools) with Settings at
- * its foot — the theme is chosen there, in Settings → Appearance —, a toolbar with the palette's button, and the
- * current part; the palette (⌘K / Ctrl+K) over all of it. A chunk of its own (App.tsx loads it lazily), with a
- * stylesheet of its own (shell.css), so a new tab's start page does not wait for the parts, Radix, the tools or their
- * rules. `Bare` is the current part alone, for an address that asks for no frame (`?bare`: the options page in
- * Chrome's dialog, where the sidebar's links would open the product inside the dialog). The Terminal section is listed
- * as its root's seam `TerminalStandIn` says (always, or not while the terminal was last seen off or without a
- * companion: ./terminal/shown.ts); its address opens it either way.
+ * its foot — the theme is chosen there, in Settings → Appearance — and a button at its top that collapses it to a strip
+ * of icons (./shell/SidebarToggle.tsx, the command «Toggle sidebar», kept in the shell's settings), a toolbar with the
+ * palette's button, and the current part; the palette (⌘K / Ctrl+K) over all of it. A chunk of its own (App.tsx loads
+ * it lazily), with a stylesheet of its own (shell.css), so a new tab's start page does not wait for the parts, Radix,
+ * the tools or their rules. `Bare` is the current part alone, for an address that asks for no frame (`?bare`: the
+ * options page in Chrome's dialog, where the sidebar's links would open the product inside the dialog). The Terminal
+ * section is listed as its root's seam `TerminalStandIn` says (always, or not while the terminal was last seen off or
+ * without a companion: ./terminal/shown.ts); its address opens it either way. Step 25: once opened in this Chrome tab,
+ * the section stays mounted and hidden under the other sections while its root's seam `TerminalKeepAlive` says so
+ * (./terminal/keptAlive.ts), so it goes on telling about its programs.
  */
 import './shell.css';
 import { iconOf } from './destinationIcons';
@@ -17,12 +20,14 @@ import { SettingsPage } from './sections/SettingsPage';
 import { ToolsPage } from './sections/ToolsPage';
 import { useSettingPlaces } from './settings/useSettingPlaces';
 import { Palette } from './shell/Palette';
-import { useOffer } from './shell/sectionKeys';
+import { hintOf, useOffer } from './shell/sectionKeys';
 import { SidebarNav } from './shell/SidebarNav';
+import { SidebarToggle } from './shell/SidebarToggle';
 import { Toolbar } from './shell/Toolbar';
 import { useFind } from './shell/useFind';
 import { useShellSettings } from './shell/useShellSettings';
 import { useShortcuts } from './shell/useShortcuts';
+import { useTerminalKeptAlive } from './terminal/keptAlive';
 import { useTerminalShown } from './terminal/shown';
 import { useHostEdition } from './useHostEdition';
 import product from '../../product.json';
@@ -32,11 +37,12 @@ import { whenTextReady } from '@src/i18n/text';
 import { ProNoticeProvider, proNoticeEnvironment } from '@src/proNotice/ProNotice';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { shellBehaviors } from '@src/shell/behaviors';
+import { sidebarOf } from '@src/shell/settings';
 import { trailOf } from '@src/shell/trail';
 import { ask } from '@src/shortcuts/intent';
 import { START_TEXT } from '@src/start/text';
 import { terminalBehaviors } from '@src/terminal/behaviors';
-import { lazy, Suspense, use, useMemo, useRef } from 'react';
+import { lazy, Suspense, use, useEffect, useMemo, useRef, useState } from 'react';
 import type { Route } from './route';
 import type { SettingsProps, ShellChoices } from './sections/SettingsPage';
 import type { SectionKeys } from './shell/sectionKeys';
@@ -75,6 +81,12 @@ const TERMINAL_PLACE = 'terminal';
 
 /** The command "New scratch file" (src/shortcuts/actions.ts). */
 const NEW_SCRATCH = 'scratch:new';
+
+/** The command «Toggle sidebar» (src/shortcuts/actions.ts). */
+const TOGGLE_SIDEBAR = 'sidebar:toggle';
+
+/** The sidebar's id: what its button collapses (`aria-controls`). */
+const SIDEBAR_ID = 'shell-sidebar';
 
 const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement => {
   const SettingsIcon = iconOf(SETTINGS_DESTINATION.id);
@@ -115,12 +127,29 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
     () => ({ offer: targets.offer, keyOf: id => bindings.get(id), mac: find.mac }),
     [targets, bindings, find.mac],
   );
+  // The sidebar expanded or collapsed: from the localStorage copy in the first render, so a collapsed one is never
+  // drawn expanded first; its button, the command and Settings → Appearance change it on every open page.
+  const sidebar = sidebarOf(groups.settings);
+  const { setSidebar, toggleSidebar } = groups;
+  useOffer(sectionKeys, { [TOGGLE_SIDEBAR]: toggleSidebar });
   return (
-    <div className="kit-shell" data-breadcrumb={groups.settings.breadcrumb ? 'on' : undefined}>
-      <aside className="kit-sidebar">
-        <a className="kit-sidebar-brand" href={routeHash({ section: 'start' })} title={START_TEXT.places.start}>
-          {product.name}
-        </a>
+    <div
+      className="kit-shell"
+      data-breadcrumb={groups.settings.breadcrumb ? 'on' : undefined}
+      data-sidebar={sidebar === 'collapsed' ? 'collapsed' : undefined}>
+      <aside id={SIDEBAR_ID} className="kit-sidebar">
+        <div className="kit-sidebar-head">
+          <a className="kit-sidebar-brand" href={routeHash({ section: 'start' })} title={START_TEXT.places.start}>
+            {product.name}
+          </a>
+          <SidebarToggle
+            collapsed={sidebar === 'collapsed'}
+            onToggle={toggleSidebar}
+            controls={SIDEBAR_ID}
+            chord={bindings.get(TOGGLE_SIDEBAR)}
+            mac={find.mac}
+          />
+        </div>
         <SidebarNav
           hash={hash}
           sections={sections}
@@ -134,7 +163,8 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
           <a
             className="kit-nav-item"
             href={SETTINGS_DESTINATION.hash}
-            aria-current={route.section === 'settings' ? 'page' : undefined}>
+            aria-current={route.section === 'settings' ? 'page' : undefined}
+            {...hintOf(sectionKeys, `open:${SETTINGS_DESTINATION.id}`, SETTINGS_DESTINATION.title)}>
             <SettingsIcon aria-hidden="true" />
             <span className="kit-nav-label">{SETTINGS_DESTINATION.title}</span>
           </a>
@@ -157,7 +187,7 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
             frameKeys={shortcuts.frameKeys}
             shortcuts={shortcuts}
             sectionKeys={sectionKeys}
-            shell={{ breadcrumb: groups.settings.breadcrumb, setBreadcrumb: groups.setBreadcrumb }}
+            shell={{ breadcrumb: groups.settings.breadcrumb, setBreadcrumb: groups.setBreadcrumb, sidebar, setSidebar }}
             memory={memory}
           />
         </main>
@@ -198,7 +228,16 @@ const Part = ({
   const host = use(history());
   // Whether the edition in force has scratch files (D34), and the editor's profiles and a project's settings (D39),
   // followed while the page is open.
-  const { scratches, editorProfiles, projectEditorSettings, openFiles } = useHostEdition(host);
+  const { scratches, editorProfiles, projectEditorSettings, openFiles, terminalAttention } = useHostEdition(host);
+  // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
+  const onTerminal = route.section === 'terminal';
+  const keepTerminal = useTerminalKeptAlive(terminalBehaviors.keepAlive, terminalAttention, settings.store);
+  const [lastTerminal, setLastTerminal] = useState<Route | null>(null);
+  useEffect(() => {
+    if (onTerminal) setLastTerminal(route);
+    else if (!keepTerminal) setLastTerminal(null);
+  }, [onTerminal, keepTerminal, route]);
+  const terminalRoute = onTerminal ? route : keepTerminal ? lastTerminal : null;
   // "New scratch file" from any section (D38): the Projects section opens its language popup — at once when it is
   // the section shown, on arrival otherwise; the intent goes in the page's memory, not in the address (F6).
   const onProjects = route.section === 'projects';
@@ -240,9 +279,9 @@ const Part = ({
           />
         </Suspense>
       )}
-      {route.section === 'terminal' && (
+      {terminalRoute && (
         <Suspense fallback={null}>
-          <TerminalSection route={route} frameKeys={frameKeys} keys={sectionKeys} />
+          <TerminalSection route={terminalRoute} frameKeys={frameKeys} keys={sectionKeys} shown={onTerminal} />
         </Suspense>
       )}
       {route.section === 'settings' && (

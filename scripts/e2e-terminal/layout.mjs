@@ -124,9 +124,12 @@ const helpers = ({ sleep, logOf, open, frameOf, pageFrame, reach, moduleReady, l
     local(
       extension,
       v =>
+        // The help's first line stays closed here (./help.mjs shows it).
         v
-          ? chrome.storage.local.set({ terminalToldLifetime: true })
-          : chrome.storage.local.remove('terminalToldLifetime'),
+          ? chrome.storage.local.set({ terminalToldLifetime: true, terminalToldHelp: true })
+          : chrome.storage.local
+              .remove('terminalToldLifetime')
+              .then(() => chrome.storage.local.set({ terminalToldHelp: true })),
       value,
     );
   /**
@@ -136,7 +139,7 @@ const helpers = ({ sleep, logOf, open, frameOf, pageFrame, reach, moduleReady, l
   const forgetLayouts = extension => local(extension, () => chrome.storage.local.remove('terminalLayouts'));
   const reload = async page => {
     await page.reload();
-    await page.locator('iframe[title="Terminal"]').waitFor({ timeout: STEP_TIMEOUT_MS });
+    await page.locator('iframe[src*="/src/terminal/index.html"]').waitFor({ timeout: STEP_TIMEOUT_MS });
   };
   return {
     until,
@@ -401,7 +404,9 @@ export const runFreeLayoutChecks = async (deps, freeId) => {
 
   // ---- the tab goes to another section: the terminal in another tab ends nothing; back, the pane is there ----------
   await page.evaluate(() => (location.hash = '#/history'));
-  await page.locator('iframe[title="Terminal"]').waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS });
+  await page
+    .locator('iframe[src*="/src/terminal/index.html"]')
+    .waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS });
   mark = logOf().length;
   const other = await open();
   const otherFresh = (await h.ready(other)) && (await h.until(async () => (await h.lastLine(other, 1)) === '$'));
@@ -414,7 +419,7 @@ export const runFreeLayoutChecks = async (deps, freeId) => {
   await other.close();
   const comingBack = logOf().length;
   await page.evaluate(() => (location.hash = '#/terminal'));
-  await page.locator('iframe[title="Terminal"]').waitFor({ timeout: STEP_TIMEOUT_MS });
+  await page.locator('iframe[src*="/src/terminal/index.html"]').waitFor({ timeout: STEP_TIMEOUT_MS });
   const backInSection = (await h.ready(page)) && (await h.until(async () => (await helloCount(h, page, 1)) === 1));
   check(
     'terminal layout (free): the tab goes to another section, the terminal in another tab — nothing ended, no «Ended…», a shell of its own; the tab back in the section — its pane with `hello` (attached)',

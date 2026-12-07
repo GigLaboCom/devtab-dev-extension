@@ -6,6 +6,8 @@
 use serde::Deserialize;
 use terminal_core::Side;
 
+use crate::options::PageMenuItem;
+
 /// A rectangle of the canvas, CSS pixels.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub struct Rect {
@@ -139,6 +141,20 @@ pub enum MenuAction {
     Paste,
     SelectAll,
     ClearScrollback,
+    // A link's items (step 21), above the others, and the line between.
+    OpenLink,
+    CopyLink,
+    OpenInEditor,
+    OpenImage,
+    OpenWithDefaultApp,
+    ShowInFileManager,
+    CopyPath,
+    Separator,
+    /// Step 25: notifications about the pane's session off, and on again.
+    Mute,
+    Unmute,
+    /// The page's item (`ModuleOptions.menu`), by its place among them: its words and its key are the page's.
+    Page(u8),
 }
 
 impl MenuAction {
@@ -149,6 +165,16 @@ impl MenuAction {
             MenuAction::Paste => "menuPaste",
             MenuAction::SelectAll => "menuSelectAll",
             MenuAction::ClearScrollback => "menuClearScrollback",
+            MenuAction::OpenLink => "menuOpenLink",
+            MenuAction::CopyLink => "menuCopyLink",
+            MenuAction::OpenInEditor => "menuOpenInEditor",
+            MenuAction::OpenImage => "menuOpenImage",
+            MenuAction::OpenWithDefaultApp => "menuOpenWithDefaultApp",
+            MenuAction::ShowInFileManager => "menuShowInFileManager",
+            MenuAction::CopyPath => "menuCopyPath",
+            MenuAction::Separator | MenuAction::Page(_) => "",
+            MenuAction::Mute => "menuMute",
+            MenuAction::Unmute => "menuUnmute",
         }
     }
 
@@ -159,6 +185,16 @@ impl MenuAction {
             MenuAction::Paste => "Paste",
             MenuAction::SelectAll => "Select all",
             MenuAction::ClearScrollback => "Clear scrollback",
+            MenuAction::OpenLink => "Open link",
+            MenuAction::CopyLink => "Copy link address",
+            MenuAction::OpenInEditor => "Open in editor",
+            MenuAction::OpenImage => "Open image",
+            MenuAction::OpenWithDefaultApp => "Open with the default app",
+            MenuAction::ShowInFileManager => "Show in file manager",
+            MenuAction::CopyPath => "Copy path",
+            MenuAction::Separator | MenuAction::Page(_) => "",
+            MenuAction::Mute => "Mute notifications",
+            MenuAction::Unmute => "Unmute notifications",
         }
     }
 }
@@ -169,8 +205,7 @@ pub struct MenuItem {
     pub enabled: bool,
 }
 
-/// Where and how a menu was asked for: what the items depend on. Step 21 puts a link's items above these, from the
-/// cell.
+/// Where and how a menu was asked for: what the items depend on. A link under the press puts its items above these.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct MenuContext {
     pub right_button: RightButton,
@@ -178,13 +213,47 @@ pub struct MenuContext {
     pub pane: u32,
     /// The cell of the press: a line as the core counts them (negative — history), a column.
     pub cell: (i32, u16),
+    /// The link under the press (step 21).
+    pub link: Option<LinkMenu>,
+    /// Step 25: whether the pane is muted, when the page gave it marks (`None`: it gave none, so it offers no
+    /// notifications and the menu no Mute).
+    pub muted: Option<bool>,
+}
+
+/// What the menu knows of the link under the press: an address, or a path — a file (an image: step 22), a folder,
+/// one not asked of the companion yet (all of a file's items until the answer), or one the page only watches (only
+/// «Copy path»).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum LinkMenu {
+    Address,
+    File { image: bool },
+    Folder,
+    Unknown,
+    CopyOnly,
+}
+
+/// A link's items, in order: every action with a path is there, whichever the setting makes the gesture's.
+fn link_items(link: LinkMenu) -> Vec<MenuAction> {
+    use MenuAction::*;
+    match link {
+        LinkMenu::Address => vec![OpenLink, CopyLink],
+        LinkMenu::File { image } => vec![
+            if image { OpenImage } else { OpenInEditor },
+            OpenWithDefaultApp,
+            ShowInFileManager,
+            CopyPath,
+        ],
+        LinkMenu::Unknown => vec![OpenInEditor, OpenWithDefaultApp, ShowInFileManager, CopyPath],
+        LinkMenu::Folder => vec![ShowInFileManager, CopyPath],
+        LinkMenu::CopyOnly => vec![CopyPath],
+    }
 }
 
 /// The items of the menu, in order: the one place the list is made.
 pub fn menu_items(context: &MenuContext) -> Vec<MenuItem> {
     let item = |action, enabled| MenuItem { action, enabled };
     let copy = item(MenuAction::Copy, context.selection);
-    match context.right_button {
+    let mut own = match context.right_button {
         RightButton::Menu => vec![
             copy,
             item(MenuAction::Paste, true),
@@ -192,8 +261,40 @@ pub fn menu_items(context: &MenuContext) -> Vec<MenuItem> {
             item(MenuAction::ClearScrollback, true),
         ],
         RightButton::CopyOrMenu | RightButton::CopyOnSelect => vec![copy, item(MenuAction::Paste, true)],
+    };
+    // Step 25: Mute or Unmute last, in every menu, when the page offers notifications for the pane.
+    if let Some(muted) = context.muted {
+        own.push(item(if muted { MenuAction::Unmute } else { MenuAction::Mute }, true));
     }
+    let Some(link) = context.link else {
+        return own;
+    };
+    let mut items: Vec<MenuItem> = link_items(link).into_iter().map(|action| item(action, true)).collect();
+    items.push(item(MenuAction::Separator, false));
+    items.extend(own);
+    items
 }
+
+/// The module's items followed by the page's (`ModuleOptions.menu`): a line between the two, and above each of the
+/// page's that asks for one. At most 255 of the page's.
+pub fn with_page_items(mut items: Vec<MenuItem>, page: &[PageMenuItem]) -> Vec<MenuItem> {
+    for (index, page_item) in page.iter().take(usize::from(u8::MAX)).enumerate() {
+        if (index == 0 && !items.is_empty()) || (index > 0 && page_item.line) {
+            items.push(MenuItem {
+                action: MenuAction::Separator,
+                enabled: false,
+            });
+        }
+        items.push(MenuItem {
+            action: MenuAction::Page(index as u8),
+            enabled: true,
+        });
+    }
+    items
+}
+
+/// The height of the line between a link's items and the others.
+pub const SEPARATOR_PX: f32 = 9.0;
 
 /// The open menu: where it was asked for, its items and their words, the item under the pointer or chosen by a key.
 #[derive(Clone, PartialEq, Debug)]
@@ -205,6 +306,8 @@ pub struct Menu {
     pub items: Vec<MenuItem>,
     pub labels: Vec<String>,
     pub active: Option<usize>,
+    /// The page's items as they were when the menu opened (`MenuAction::Page` indexes them).
+    pub page: Vec<PageMenuItem>,
 }
 
 impl Menu {
@@ -230,6 +333,27 @@ impl Menu {
         }
     }
 
+    /// The page's item of `action`, if it is one.
+    pub fn page_item(&self, action: MenuAction) -> Option<&PageMenuItem> {
+        match action {
+            MenuAction::Page(index) => self.page.get(usize::from(index)),
+            _ => None,
+        }
+    }
+
+    /// What is drawn at an item's right, in characters: the page's mark and key, `▸` for one that opens more.
+    pub fn side(&self, action: MenuAction) -> String {
+        let Some(item) = self.page_item(action) else {
+            return String::new();
+        };
+        let more = if item.more { "▸" } else { "" };
+        [item.mark.as_str(), item.key.as_str(), more]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join("  ")
+    }
+
     /// The action chosen (by the pointer or the keys), if it is enabled.
     pub fn chosen(&self) -> Option<MenuAction> {
         self.active
@@ -241,17 +365,41 @@ impl Menu {
     /// The menu's frame and a rectangle per item: at the press, kept inside the canvas.
     pub fn rects(&self, cell: f32, line: f32, canvas: Rect) -> (Rect, Vec<Rect>) {
         let row = (line + 8.0).round();
-        let longest = self.labels.iter().map(|label| label.chars().count()).max().unwrap_or(4) as f32;
+        let height = |item: &MenuItem| {
+            if item.action == MenuAction::Separator {
+                SEPARATOR_PX
+            } else {
+                row
+            }
+        };
+        // An item's words, and its key at the right two characters apart.
+        let longest = self
+            .items
+            .iter()
+            .zip(&self.labels)
+            .map(|(item, label)| {
+                let side = self.side(item.action).chars().count();
+                label.chars().count() + if side > 0 { side + 2 } else { 0 }
+            })
+            .max()
+            .unwrap_or(4) as f32;
         let w = (longest + 4.0) * cell;
-        let h = row * self.items.len() as f32 + 8.0;
+        let h = self.items.iter().map(height).sum::<f32>() + 8.0;
         let x = self.x.min(canvas.x + canvas.w - w - 2.0).max(canvas.x);
         let y = self.y.min(canvas.y + canvas.h - h - 2.0).max(canvas.y);
-        let items = (0..self.items.len())
-            .map(|index| Rect {
-                x: x + 4.0,
-                y: y + 4.0 + index as f32 * row,
-                w: w - 8.0,
-                h: row,
+        let mut top = y + 4.0;
+        let items = self
+            .items
+            .iter()
+            .map(|item| {
+                let rect = Rect {
+                    x: x + 4.0,
+                    y: top,
+                    w: w - 8.0,
+                    h: height(item),
+                };
+                top += rect.h;
+                rect
             })
             .collect();
         (Rect { x, y, w, h }, items)
@@ -383,6 +531,8 @@ mod tests {
             selection,
             pane: 1,
             cell: (0, 0),
+            link: None,
+            muted: None,
         }
     }
 
@@ -407,6 +557,96 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_links_items_go_above_the_others() {
+        use MenuAction::*;
+        let with = |link, right_button| {
+            summary(&menu_items(&MenuContext {
+                link: Some(link),
+                ..context(right_button, false)
+            }))
+        };
+        assert_eq!(
+            with(LinkMenu::Address, RightButton::CopyOrMenu),
+            [
+                (OpenLink, true),
+                (CopyLink, true),
+                (Separator, false),
+                (Copy, false),
+                (Paste, true)
+            ]
+        );
+        assert_eq!(
+            with(LinkMenu::File { image: true }, RightButton::Menu)[..4],
+            [
+                (OpenImage, true),
+                (OpenWithDefaultApp, true),
+                (ShowInFileManager, true),
+                (CopyPath, true)
+            ]
+        );
+        assert_eq!(
+            with(LinkMenu::CopyOnly, RightButton::CopyOnSelect),
+            [(CopyPath, true), (Separator, false), (Copy, false), (Paste, true)]
+        );
+        // The line between is thinner than an item and never chosen by the keys.
+        let items = menu_items(&MenuContext {
+            link: Some(LinkMenu::Folder),
+            ..context(RightButton::CopyOrMenu, false)
+        });
+        let mut menu = Menu {
+            pane: 1,
+            x: 0.0,
+            y: 0.0,
+            labels: items.iter().map(|item| item.action.working_text().to_owned()).collect(),
+            items,
+            active: None,
+            page: Vec::new(),
+        };
+        let canvas = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 800.0,
+            h: 600.0,
+        };
+        let (outer, rects) = menu.rects(8.0, 16.0, canvas);
+        assert_eq!(rects[2].h, SEPARATOR_PX);
+        assert_eq!(rects[3].y, rects[2].y + SEPARATOR_PX);
+        assert_eq!(outer.h, 4.0 * 24.0 + SEPARATOR_PX + 8.0);
+        menu.step(1);
+        menu.step(1);
+        menu.step(1);
+        assert_eq!(menu.chosen(), Some(Paste));
+    }
+
+    #[test]
+    fn mute_comes_last_when_the_page_offers_it() {
+        use MenuAction::*;
+        let with = |right_button, muted| MenuContext {
+            muted,
+            ..context(right_button, false)
+        };
+        assert_eq!(
+            summary(&menu_items(&with(RightButton::Menu, Some(false)))),
+            [
+                (Copy, false),
+                (Paste, true),
+                (SelectAll, true),
+                (ClearScrollback, true),
+                (Mute, true)
+            ]
+        );
+        assert_eq!(
+            summary(&menu_items(&with(RightButton::CopyOnSelect, Some(true)))),
+            [(Copy, false), (Paste, true), (Unmute, true)]
+        );
+        assert_eq!(
+            summary(&menu_items(&with(RightButton::CopyOrMenu, None))),
+            [(Copy, false), (Paste, true)]
+        );
+        assert_eq!((Mute.text_key(), Unmute.text_key()), ("menuMute", "menuUnmute"));
+    }
+
     fn menu(selection: bool) -> Menu {
         let items = menu_items(&context(RightButton::Menu, selection));
         Menu {
@@ -416,7 +656,85 @@ mod tests {
             labels: items.iter().map(|item| item.action.working_text().to_owned()).collect(),
             items,
             active: None,
+            page: Vec::new(),
         }
+    }
+
+    #[test]
+    fn the_pages_items_follow_with_their_keys_at_the_right() {
+        use MenuAction::*;
+        let page = vec![
+            PageMenuItem {
+                id: "split".into(),
+                label: "Split right".into(),
+                key: "⌘D".into(),
+                ..PageMenuItem::default()
+            },
+            PageMenuItem {
+                id: "layouts".into(),
+                label: "Layout".into(),
+                mark: "Pro".into(),
+                muted: true,
+                more: true,
+                ..PageMenuItem::default()
+            },
+            PageMenuItem {
+                id: "help".into(),
+                label: "Terminal help".into(),
+                line: true,
+                ..PageMenuItem::default()
+            },
+        ];
+        let items = with_page_items(menu_items(&context(RightButton::CopyOrMenu, false)), &page);
+        assert_eq!(
+            summary(&items),
+            [
+                (Copy, false),
+                (Paste, true),
+                (Separator, false),
+                (Page(0), true),
+                (Page(1), true),
+                (Separator, false),
+                (Page(2), true)
+            ]
+        );
+        let mut menu = Menu {
+            pane: 1,
+            x: 0.0,
+            y: 0.0,
+            labels: items
+                .iter()
+                .map(|item| match item.action {
+                    Page(index) => page[usize::from(index)].label.clone(),
+                    action => action.working_text().to_owned(),
+                })
+                .collect(),
+            items,
+            active: None,
+            page,
+        };
+        assert_eq!(menu.side(Page(0)), "⌘D");
+        assert_eq!(menu.side(Page(1)), "Pro  ▸");
+        assert_eq!((menu.side(Page(2)), menu.side(Paste)), (String::new(), String::new()));
+        // The widest is «Split right  ⌘D» (15) against «Terminal help» (13): four cells more for the padding.
+        let canvas = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 800.0,
+            h: 600.0,
+        };
+        let (outer, _) = menu.rects(8.0, 16.0, canvas);
+        assert_eq!(outer.w, (15.0 + 4.0) * 8.0);
+        // A muted item of the page is still chosen: the page says why (a Pro line).
+        menu.step(-1);
+        menu.step(-1);
+        assert_eq!(menu.chosen(), Some(Page(1)));
+        assert_eq!(menu.page_item(Page(1)).map(|item| item.id.as_str()), Some("layouts"));
+        // None of the page's: the module's menu as it was.
+        assert_eq!(
+            with_page_items(menu_items(&context(RightButton::Menu, true)), &[]),
+            menu_items(&context(RightButton::Menu, true))
+        );
     }
 
     #[test]

@@ -362,7 +362,7 @@ impl TerminalCore for AlacrittyCore {
 
     fn take_dirty_rows(&mut self) -> Option<Vec<u16>> {
         self.absorb_damage();
-        std::mem::replace(&mut self.dirty, Some(Vec::new()))
+        self.dirty.replace(Vec::new())
     }
 
     fn snapshot(&mut self, out: &mut GridSnapshot) {

@@ -2,9 +2,10 @@
   "newTab": "Новая вкладка",
   "startPage": "Стартовая страница",
   "projects": "Проекты",
-  "terminal": "Terminal",
+  "terminal": "Терминал",
   "tools": "Инструменты",
   "compare": "Сравнение кода",
   "history": "История",
-  "settings": "Настройки"
+  "settings": "Настройки",
+  "terminalsWaiting": "Терминалов ждёт: {count}"
 }

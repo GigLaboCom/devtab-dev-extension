@@ -44,6 +44,7 @@ import type { CodeNavigation, CodeNavigationSetting } from '@src/editorSettings/
 import type { HistoryHost } from '@src/history/behaviors';
 import type { LanguageChoice } from '@src/i18n/choice';
 import type { CompanionLink } from '@src/projects/companionLink';
+import type { SidebarState } from '@src/shell/settings';
 import type { StartPart } from '@src/start/part';
 import type { NewTabChoice, StartState } from '@src/start/settings';
 import type { StartStoreDeps } from '@src/start/store';
@@ -54,10 +55,13 @@ const CompanionSettings = lazy(() => import('./companion/CompanionSettings'));
 // Settings → Terminal, its own chunk too: the companion's terminal and the clipboard's permission come with it.
 const TerminalSettings = lazy(() => import('./terminal/TerminalSettings'));
 
-/** The shell's own choices drawn in Settings (the breadcrumb). */
+/** The shell's own choices drawn in Settings (the sidebar, the breadcrumb). */
 export interface ShellChoices {
   breadcrumb: boolean;
   setBreadcrumb: (on: boolean) => void;
+  /** Expanded or collapsed: what the sidebar's button and «Toggle sidebar» change too. */
+  sidebar: SidebarState;
+  setSidebar: (state: SidebarState) => void;
 }
 
 /** What the blocks are drawn with: the page's props, and what the edition in force includes. */
@@ -167,6 +171,41 @@ const NewTabBlock = ({ state, store }: BlockContext): ReactElement => (
         {NEW_TAB.map(value => (
           <ToggleGroupItem key={value} value={value} className="flex-auto">
             {SETTINGS_TEXT.newTab[value]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
+  </Group>
+);
+
+const SIDEBAR: readonly SidebarState[] = ['expanded', 'collapsed'];
+
+/** Settings → Appearance → Layout: the sidebar expanded or collapsed to its icons, live on every open page. */
+const LayoutBlock = ({ shell }: { shell: ShellChoices }): ReactElement => (
+  <Group id="layout" title={SETTINGS_TEXT.blocks.layout}>
+    <div className="kit-settings-row" data-setting="sidebar" data-choice={shell.sidebar}>
+      <div className="kit-settings-text">
+        <span id="settings-sidebar" className="kit-settings-label">
+          {SETTINGS_TEXT.sidebar.label}
+        </span>
+        <span id="settings-sidebar-hint" className="kit-settings-hint">
+          {SETTINGS_TEXT.sidebar.hint}
+        </span>
+      </div>
+      <ToggleGroup
+        type="single"
+        variant="segmented"
+        size="sm"
+        aria-labelledby="settings-sidebar"
+        aria-describedby="settings-sidebar-hint"
+        value={shell.sidebar}
+        onValueChange={(value: string) => {
+          // Radix offers '' when the pressed item is pressed again; one is always chosen.
+          if (value === 'expanded' || value === 'collapsed') shell.setSidebar(value);
+        }}>
+        {SIDEBAR.map(value => (
+          <ToggleGroupItem key={value} value={value}>
+            {SETTINGS_TEXT.sidebar[value]}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -381,6 +420,7 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
       </div>
     </section>
   ),
+  layout: ({ shell }) => (shell ? <LayoutBlock shell={shell} /> : null),
   toolbar: ({ shell }) => (shell ? <ToolbarBlock shell={shell} /> : null),
   editor: ({ editorSettings }) => (editorSettings ? <EditorSettingsGroup behaviors={editorSettings} /> : null),
   'editor-projects': context => <EditorProjectsBlock {...context} />,

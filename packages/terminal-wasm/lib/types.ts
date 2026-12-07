@@ -38,6 +38,17 @@ export interface ModuleTexts {
   endedEnded: string;
   endedOff: string;
   watchPerson: string;
+  // Step 21: a link's items of the menu (`menuShowInFileManager` with the system's file manager filled in).
+  menuOpenLink: string;
+  menuCopyLink: string;
+  menuOpenInEditor: string;
+  menuOpenImage: string;
+  menuOpenWithDefaultApp: string;
+  menuShowInFileManager: string;
+  menuCopyPath: string;
+  /** The pane's menu: notifications about its session off, and on again (step 25). */
+  menuMute: string;
+  menuUnmute: string;
 }
 
 export interface ModuleOptions {
@@ -55,6 +66,24 @@ export interface ModuleOptions {
   /** Bold 0–7 drawn as the bright 8–15. */
   boldIsBright: boolean;
   backend?: 'auto' | 'webgpu' | 'webgl';
+  /** The page's items of a pane's menu, after the module's own (choosing one is `menu-command`). */
+  menu?: PageMenuItem[];
+  /** The strip's right end the page keeps for its toolbar, CSS pixels: no tab and no `+` there. */
+  stripEnd?: number;
+}
+
+/**
+ * An item the page adds to a pane's menu: its words, the key drawn at its right, a mark before the key (`Pro`), drawn
+ * muted, a line above it, `▸` for one that opens more. The module does not know what it does.
+ */
+export interface PageMenuItem {
+  id: string;
+  label: string;
+  key?: string;
+  mark?: string;
+  muted?: boolean;
+  line?: boolean;
+  more?: boolean;
 }
 
 /** What `set_options` takes: a part of the options (the graphics stay as the window started). */
@@ -107,6 +136,9 @@ export interface WorkspaceTab {
   activity: boolean;
   bell: boolean;
   zoomed: number | null;
+  /** Step 25: the attention mark the tab shows from its panes' marks (a failure first), and whether one is muted. */
+  attention?: PaneMarks['attention'];
+  muted?: boolean;
 }
 
 export interface WorkspaceState {
@@ -167,12 +199,99 @@ export type ModuleEvent =
   | { name: 'pane-input'; detail: { pane: number; bytes: string } }
   | { name: 'pane-restart'; detail: { pane: number } }
   | { name: 'tab-rename-request'; detail: { tab: number; title: string; x: number; y: number; width: number } }
-  | { name: 'clipboard-write'; detail: { pane: number; text: string; reason: 'copy' | 'select' } }
+  | { name: 'clipboard-write'; detail: { pane: number; text: string; reason: 'copy' | 'select' | 'link' } }
   | { name: 'paste-request'; detail: { pane: number; reason: 'menu' | 'right-button' } }
   | { name: 'layout-changed'; detail: Record<string, never> }
   | { name: 'focus-changed'; detail: { pane: number } }
   | { name: 'bell'; detail: { pane: number; tab: number } }
-  | { name: 'menu'; detail: { open: boolean } };
+  | { name: 'menu'; detail: { open: boolean } }
+  /** The page's item of a pane's menu chosen: its id, and its right edge and top on the canvas (CSS pixels). */
+  | { name: 'menu-command'; detail: { pane: number; id: string; x: number; y: number } }
+  // Step 21: a path under the pointer to ask the companion about; a link opened by the gesture or the menu.
+  | { name: 'link-probe'; detail: { pane: number; request: number; text: string } }
+  | {
+      name: 'link-open';
+      detail: {
+        pane: number;
+        kind: 'address' | 'path';
+        target: string;
+        action: 'open' | 'editor' | 'reveal' | 'system';
+      };
+    }
+  // Step 25: what a program or the shell said in a pane's output (never while `pane_replay` is on), and the pane's menu
+  // asking to mute or unmute it.
+  | { name: 'pane-signal'; detail: { pane: number; tab: number; signal: PaneSignal } }
+  | { name: 'pane-mute-request'; detail: { pane: number } };
+
+/** `set_links` (step 21): which links the module finds and what the gesture does with a path. */
+export interface LinkOptions {
+  /** «Find links in text»; false — only the hyperlinks programs declare (OSC 8). */
+  plainText: boolean;
+  /** `confirm` — paths are asked about (`link-probe`) and opened (`allow`); `copy-only` — only «Copy path» (`watch`). */
+  paths: 'confirm' | 'copy-only';
+  /** «Clicking a file path»: the gesture's action; the second gesture (⌥ / Alt) does another. */
+  pathClick: 'editor' | 'reveal' | 'system';
+}
+
+/** `pane_link_resolved` (step 21): the companion's answer to a probe, as the page passes it on. */
+export interface PathAnswer {
+  found: boolean;
+  kind?: 'file' | 'folder';
+  /** A file whose first bytes are an image (step 22): its first item is «Open image». */
+  image?: boolean;
+  line?: number | null;
+  column?: number | null;
+  inProject?: boolean;
+}
+
+// ---- A program wants attention (step 25) ----------------------------------------------------------------------------
+
+/** Where a notification of OSC 99 asks to be shown: always, only when the window has no focus, only when not seen. */
+export type SignalWhen = 'always' | 'unfocused' | 'invisible';
+/** What a program waits for (OSC 7501 `kind`). */
+export type SignalNeed = 'permission' | 'question' | 'auth';
+export type ProgressState = 'set' | 'error' | 'indeterminate' | 'paused';
+
+/**
+ * What the module read in a pane's output, before the core (crates/terminal-core/src/signals.rs, `SignalReader`) — the
+ * same on either core. Texts are cleaned (no control characters, no marks of direction, white space joined) and cut to
+ * 64 (titles) and 240 (bodies) characters with «…».
+ *
+ *   notify    a program asks for a notification: OSC 9, OSC 777 `notify`, OSC 99 (its parts gathered)
+ *   prompt    the shell's prompt starts (OSC 133 A); a program's status (OSC 7501) ends with it
+ *   running   a command starts (OSC 133 C) at the page's clock
+ *   finished  the command ended (OSC 133 D): whole seconds since its start (null: it started in a replay) and its code
+ *   status    a program's state (OSC 7501); `clear` takes it away
+ *   progress  OSC 9;4 (`remove` takes it away)
+ */
+export type PaneSignal =
+  | { kind: 'notify'; source: 'osc9' | 'osc777' | 'osc99'; title: string; body: string; when: SignalWhen }
+  | { kind: 'prompt' }
+  | { kind: 'running'; sinceMs: number | null }
+  | { kind: 'finished'; seconds: number | null; code: number | null }
+  | {
+      kind: 'status';
+      state: 'idle' | 'working' | 'done' | 'blocked' | 'error' | 'clear';
+      need: SignalNeed | null;
+      app: string;
+      title: string;
+      message: string;
+      progress: number | null;
+    }
+  | { kind: 'progress'; state: ProgressState | 'remove'; percent: number | null };
+
+/** What the page asks the module to draw for a pane and its tab (`pane_marks`; null: nothing). */
+export interface PaneMarks {
+  /** The mark of an event the person has not seen yet. */
+  attention: 'waiting' | 'finished' | 'failed' | 'message' | null;
+  /** The sign of the program's state now (OSC 7501). */
+  status: 'working' | 'waiting' | null;
+  progress: { state: ProgressState; percent: number | null } | null;
+  /** The line over the pane's grid: the page's words, at most 120 characters. */
+  line: string | null;
+  /** Notifications of the pane's session are off: a crossed bell on its tab, «Unmute» in its menu. */
+  muted: boolean;
+}
 
 /** The bits of `pane_modes`. */
 export const MODE_APP_CURSOR = 1;

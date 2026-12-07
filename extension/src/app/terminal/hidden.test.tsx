@@ -17,10 +17,14 @@ import type { AppDeps } from '../App';
 import type { PermissionsApi } from '../useStart';
 import type * as Behaviors from '@src/terminal/behaviors';
 
-vi.mock('@src/terminal/behaviors', async original => ({
-  ...(await original<typeof Behaviors>()),
-  terminalBehaviors: { backend: () => null, offered: true, standIn: 'hidden' },
-}));
+// The other seams as the root chooses them (the main page reads `keepAlive`, step 25); the stand-in is `hidden`.
+vi.mock('@src/terminal/behaviors', async original => {
+  const actual = await original<typeof Behaviors>();
+  return {
+    ...actual,
+    terminalBehaviors: { ...actual.terminalBehaviors, backend: () => null, offered: true, standIn: 'hidden' },
+  };
+});
 
 beforeAll(() => preloadPage(), PRELOAD_LIMIT);
 

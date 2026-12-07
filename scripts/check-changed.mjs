@@ -155,6 +155,12 @@ const RULES = [
     /^extension\/src\/(app\/sections\/TerminalPage|app\/terminal\/|shared\/terminalProtocol\.ts$)/,
     ['terminal', 'shell'],
   ],
+  // Step 25: a terminal's notification over the extension's pages (the main page in any section, the start page) and
+  // the wire to the toolbar button's count and menu.
+  [
+    /^extension\/src\/shared\/attention(Toasts|ToastsListen|ToastsPage|Wire)\.(ts|css)$/,
+    ['terminal', 'shell', 'start', 'toolbar'],
+  ],
   [/^extension\/src\/shared\/viewerProtocol\.ts$/, EDITOR_USERS],
   [/^extension\/src\/compare\//, ['compare', 'scratches', 'editor-strip']],
   [/^extension\/src\/app\/sections\/ComparePage/, ['compare', 'editor-strip']],
@@ -242,6 +248,8 @@ const RULES = [
     ['compare', 'editor-settings', 'editor-strip', 'scratches', 'project-keys', 'projects'],
   ],
   [/^scripts\/e2e-projects-demo\.mjs$/, ['projects-demo']],
+  // The scripted companion, its terminal and how it is steered: the terminal's step drives them too.
+  [/^scripts\/e2e-projects\/(fake-host|companion|terminalMethods)\.mjs$/, ['projects', 'terminal']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],
   [/^scripts\/e2e-terminal(-mouse)?(\.mjs|\/)/, ['terminal']],

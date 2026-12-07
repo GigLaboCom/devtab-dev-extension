@@ -8,9 +8,11 @@
   "openFiles": "Редактирование файлов, открытых с компьютера, входит в Pro.",
   "search": "{title} — часть Pro.",
   "mark": "Входит в Pro",
-  "terminalLayouts": "Ready-made terminal layouts are part of Pro.",
-  "terminalSwitch": "Allowing the terminal from here is part of Pro.",
-  "terminalKeep": "Keeping sessions after closing is part of Pro.",
-  "terminalRestore": "Bringing terminals back after closing the tab is part of Pro.",
-  "terminalSwitchSettings": "Changing terminal permissions from here is part of Pro."
+  "terminalLayouts": "Готовые раскладки терминала входят в Pro.",
+  "terminalSwitch": "Разрешение терминала отсюда входит в Pro.",
+  "terminalKeep": "Сохранение сеансов после закрытия входит в Pro.",
+  "terminalRestore": "Возвращение терминалов после закрытия вкладки входит в Pro.",
+  "terminalSwitchSettings": "Изменение прав терминала отсюда входит в Pro.",
+  "terminalAttention": "Уведомления о терминалах входят в Pro.",
+  "terminalHelp": "Готовые раскладки, сохранение сеансов после закрытия, возвращение сеансов закрытой вкладки и уведомления входят в Pro."
 }

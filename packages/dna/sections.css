@@ -85,6 +85,9 @@
  *                              .kit-projects-part-head — a part's title with its button («Add project…»);
  *                              .kit-projects-path-form — a dialog's path field; .kit-projects-file-actions — the Files
  *                              view's actions above the tree
+ *   .kit-projects-image        an image opened from a path in the terminal (step 22), a .kit-projects-workspace of its
+ *                              own under the bar: .kit-projects-image-stage > .kit-projects-image-canvas[data-scale]
+ *                              (fit, actual), a .kit-projects-card in its place when it is not shown
  *   .kit-projects-workspace    the side panel, the editor and the bottom panel:
  *     .kit-projects-side[data-open]   the side panel (its width inline): .kit-projects-side-head (.kit-projects-switches
  *                              of .kit-projects-switch[data-view] — -label, .kit-projects-badge —, .kit-projects-panel-hide),
@@ -2087,6 +2090,33 @@
 
   .kit-projects-card > p {
     margin: 0;
+  }
+
+  /* An image opened from a path in the terminal (step 22): the picture is a canvas as large as the image, centred by
+     its margins (a centred flex line would cut what overflows to the left); «Fit» keeps it within the place, never
+     larger than it is, «1:1» shows its pixels and the place scrolls. The checkerboard under transparency is drawn on
+     the canvas with the theme's colours (flat fills only here). */
+  .kit-projects-image {
+    position: relative;
+  }
+
+  .kit-projects-image-stage {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: calc(var(--spacing) * 4);
+    overflow: auto;
+  }
+
+  .kit-projects-image-canvas {
+    flex: none;
+    margin: auto;
+    outline: 1px solid var(--border);
+  }
+
+  .kit-projects-image-canvas[data-scale='fit'] {
+    max-width: 100%;
+    max-height: 100%;
   }
 
   /* The Commit window: the changes take the height left, the message and the buttons stay below them in view; when

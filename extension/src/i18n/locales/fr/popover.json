@@ -28,24 +28,29 @@
       "sentence": "La modification des fichiers ouverts fait partie de Pro."
     },
     "terminalLayoutPresets": {
-      "title": "Terminal layouts",
-      "about": "The panes of a terminal tab arranged in one move: even columns, even rows, a main pane with the others beside it, or a grid.",
-      "sentence": "Ready-made layouts of the terminal are part of Pro."
+      "title": "Dispositions du terminal",
+      "about": "Les panneaux d’un onglet de terminal organisés en une seule action : colonnes égales, lignes égales, un panneau principal avec les autres à côté, ou une grille.",
+      "sentence": "Les dispositions prêtes à l’emploi du terminal font partie de Pro."
     },
     "terminalSwitchInPage": {
-      "title": "Switching the terminal on",
-      "about": "The terminal is allowed, or set to watch your sessions, from its section, without a command.",
-      "sentence": "Switching the terminal on from the page is part of Pro."
+      "title": "Activer le terminal",
+      "about": "Le terminal est autorisé, ou réglé sur l’observation de vos sessions, depuis sa section, sans commande.",
+      "sentence": "Activer le terminal depuis la page fait partie de Pro."
     },
     "terminalKeepOnClose": {
-      "title": "Keeping terminal sessions",
-      "about": "A closed pane or tab of the terminal leaves its session running, to reopen it later.",
-      "sentence": "Keeping terminal sessions when a pane closes is part of Pro."
+      "title": "Conservation des sessions du terminal",
+      "about": "Un panneau ou un onglet du terminal fermé laisse sa session en cours, pour la rouvrir plus tard.",
+      "sentence": "Conserver les sessions du terminal à la fermeture d’un panneau fait partie de Pro."
     },
     "terminalRestoreAfterClose": {
-      "title": "Restoring terminal sessions",
-      "about": "Sessions a closed Chrome tab left without a view open again in the terminal.",
-      "sentence": "Bringing back the sessions of a closed tab is part of Pro."
+      "title": "Restauration des sessions du terminal",
+      "about": "Les sessions qu’un onglet Chrome fermé a laissées sans vue se rouvrent dans le terminal.",
+      "sentence": "Récupérer les sessions d’un onglet fermé fait partie de Pro."
+    },
+    "terminalAttention": {
+      "title": "Notifications des terminaux",
+      "about": "Le terminal vous prévient quand un programme demande votre attention ou qu’une longue commande est terminée : marques, compteur, notifications et son.",
+      "sentence": "Les notifications du terminal font partie de Pro."
     }
   }
 }

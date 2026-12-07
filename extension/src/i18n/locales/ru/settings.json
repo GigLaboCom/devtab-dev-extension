@@ -9,7 +9,7 @@
     "editor": "Редактор",
     "shortcuts": "Сочетания клавиш",
     "projects": "Проекты и компаньон",
-    "terminal": "Terminal",
+    "terminal": "Терминал",
     "history": "История и данные",
     "plan": "Тариф"
   },
@@ -29,6 +29,7 @@
     "startOptions": "Поле и плитки",
     "theme": "Тема",
     "toolbar": "Панель инструментов",
+    "layout": "Макет",
     "editorProjects": "В проекте",
     "yourData": "Ваши данные",
     "language": "Язык"
@@ -58,6 +59,12 @@
   "toolbar": {
     "breadcrumb": "Навигационная цепочка",
     "breadcrumbHint": "Где вы находитесь — на панели инструментов: «Инструменты / Base64». Пока цепочка видна, она служит заголовком страницы."
+  },
+  "sidebar": {
+    "label": "Боковая панель",
+    "hint": "Свёрнута: узкая полоса со значками разделов.",
+    "expanded": "Развёрнута",
+    "collapsed": "Свёрнута"
   },
   "tools": {
     "autoCopy": "Копировать автоматически после генерации",
@@ -270,96 +277,197 @@
   },
   "terminal": {
     "blocks": {
-      "access": "Access",
-      "mouse": "Mouse",
-      "keys": "Keys",
-      "display": "Display",
-      "tabs": "Tabs"
+      "access": "Доступ",
+      "mouse": "Мышь",
+      "links": "Ссылки",
+      "keys": "Клавиши",
+      "display": "Вид",
+      "tabs": "Вкладки"
+    },
+    "attention": {
+      "title": "Уведомления",
+      "when": "Уведомлять меня",
+      "whenAsks": "Когда программа просит внимания",
+      "whenFinishes": "Когда завершилась команда, шедшая дольше: {seconds}",
+      "seconds": {
+        "one": "{count} секунда",
+        "few": "{count} секунды",
+        "many": "{count} секунд",
+        "other": "{count} секунды"
+      },
+      "minutes": {
+        "one": "{count} минута",
+        "few": "{count} минуты",
+        "many": "{count} минут",
+        "other": "{count} минуты"
+      },
+      "whenNeedsShellMarks": "Нужна интеграция с оболочкой (ниже).",
+      "marks": "Отмечать терминалы, которым нужно внимание",
+      "tabTitle": "Показывать счётчик в заголовке вкладки браузера",
+      "badge": "Показывать счётчик на кнопке панели инструментов",
+      "toast": "Показывать уведомление на страницах DevTab.Dev",
+      "toastHint": "Показывается только на страницах DevTab.Dev. Когда вы в другом месте, выберите системное уведомление.",
+      "chrome": "Системные уведомления от Chrome",
+      "chromeGranted": "Разрешено.",
+      "chromePrompt": "Chrome спросит, когда вы это включите.",
+      "chromeDenied": "Заблокировано: Chrome не будет показывать уведомления от DevTab.Dev. Чтобы разрешить их, откройте настройки Chrome для DevTab.Dev → Уведомления → Разрешить.",
+      "chromeOpenSettings": "Открыть настройки Chrome",
+      "chromeCopyAddress": "Копировать адрес",
+      "chromeNothingAppears": "Если ничего не появляется, разрешите уведомления для Google Chrome в настройках системы.",
+      "companion": "Системные уведомления от компаньона",
+      "companionNoMenuBar": "Программа компаньона в строке меню не запущена, поэтому он не может показывать уведомления.",
+      "companionUpdate": "Обновите компаньон, чтобы это использовать.",
+      "companionConnect": "Подключите компаньон в разделе «Проекты и компаньон», чтобы это использовать.",
+      "text": "В системных уведомлениях показывать",
+      "textChoice": {
+        "generic": "Только какой терминал",
+        "program": "Сообщение программы"
+      },
+      "textHint": "В сообщении программы может быть всё, что она выводит, например пути к файлам.",
+      "textWatchOnly": "Пока терминал в режиме «Только смотреть», компаньон показывает только какой терминал.",
+      "sound": "Звук",
+      "soundChoice": {
+        "off": "Выкл.",
+        "notifications": "Для уведомлений",
+        "notifications-and-bell": "Для уведомлений и звукового сигнала"
+      },
+      "soundHint": "Chrome воспроизводит звук, только если после открытия страницы вы что-то набрали или щёлкнули в терминале."
+    },
+    "shellMarks": {
+      "title": "Интеграция с оболочкой",
+      "choice": {
+        "off": "Выкл.",
+        "companion": "Пусть компаньон добавляет её в оболочки, которые запускает"
+      },
+      "ownLine": "Или добавьте эту строку в стартовый файл вашей оболочки:",
+      "copyLine": "Копировать строку для {shell}",
+      "hint": "Без неё терминал не узнает, что команда завершилась. Файлы вашей оболочки никогда не меняются.",
+      "unsupported": "Недоступно для {shell}."
     },
     "access": {
-      "noCompanion": "The terminal runs in the DevTab.Dev Companion. Connect it in Projects & Companion.",
-      "openProjects": "Open Projects & Companion",
-      "noTerminal": "This companion has no terminal yet.",
-      "unsafePeer": "The companion can’t tell whether this connection comes from a sandbox, so the terminal is unavailable. Run {command} in a terminal.",
-      "position": "Terminal on this computer: {position}",
+      "noCompanion": "Терминал работает в DevTab.Dev Companion. Подключите его в разделе «Проекты и компаньон».",
+      "openProjects": "Открыть «Проекты и компаньон»",
+      "noTerminal": "В этом компаньоне пока нет терминала.",
+      "unsafePeer": "Компаньон не может определить, не из песочницы ли это подключение, поэтому терминал недоступен. Выполните {command} в терминале.",
+      "position": "Терминал на этом компьютере: {position}",
       "positions": {
-        "off": "Off",
-        "watch": "Watch only",
-        "allow": "Allowed"
+        "off": "Выкл.",
+        "watch": "Только смотреть",
+        "allow": "Разрешён"
       },
-      "byDefault": "(the default)",
-      "setHere": "(set here)",
-      "allowMeans": "Allowed, this page can open shells on this computer and type into them as you.",
-      "failed": "Couldn’t change it: {reason}",
-      "menuBar": "You can also choose it in the DevTab.Dev menu bar icon.",
-      "turnOff": "Turn the terminal off",
-      "watchOnly": "Watch only",
+      "byDefault": "(по умолчанию)",
+      "setHere": "(задано здесь)",
+      "allowMeans": "Разрешён: эта страница может открывать оболочки на этом компьютере и вводить в них текст от вашего имени.",
+      "failed": "Не удалось изменить: {reason}",
+      "menuBar": "Это можно выбрать и в значке DevTab.Dev в строке меню.",
+      "turnOff": "Выключить терминал",
+      "watchOnly": "Только смотреть",
       "turnOffQuestion": {
-        "one": "Turn the terminal off? {count} session a terminal page opened will end.",
-        "few": "Turn the terminal off? {count} sessions terminal pages opened will end.",
-        "many": "Turn the terminal off? {count} sessions terminal pages opened will end.",
-        "other": "Turn the terminal off? {count} sessions terminal pages opened will end."
+        "one": "Выключить терминал? {count} сеанс, открытый страницей терминала, будет завершён.",
+        "few": "Выключить терминал? {count} сеанса, открытых страницами терминала, будут завершены.",
+        "many": "Выключить терминал? {count} сеансов, открытых страницами терминала, будут завершены.",
+        "other": "Выключить терминал? {count} сеанса, открытых страницами терминала, будут завершены."
       },
-      "cancel": "Cancel",
-      "updateCompanion": "Update the companion to change it here."
+      "cancel": "Отмена",
+      "updateCompanion": "Обновите компаньон, чтобы менять это здесь."
     },
     "mouse": {
-      "rightButton": "Right button",
+      "rightButton": "Правая кнопка",
       "rightButtonChoice": {
-        "menu": "Show a menu",
-        "copy-or-menu": "Copy the selection, otherwise show a menu",
-        "copy-on-select": "Copy on select, paste with the right button"
+        "menu": "Показывать меню",
+        "copy-or-menu": "Копировать выделенное, иначе показывать меню",
+        "copy-on-select": "Копировать при выделении, вставлять правой кнопкой"
       },
-      "clipboard": "Clipboard reading",
-      "clipboardGranted": "Allowed: Paste in the menu works.",
-      "clipboardPrompt": "Chrome will ask the first time you paste from the menu.",
-      "askNow": "Ask Chrome now",
-      "clipboardDenied": "Blocked: Paste in the menu can’t read the clipboard. To allow it, open Chrome’s settings for DevTab.Dev → Clipboard → Allow; no reload is needed.",
-      "openSettings": "Open Chrome’s settings",
-      "copyAddress": "Copy address",
-      "pasteKeys": "{keys} pastes without any permission.",
-      "afterCopy": "After copying with {copyKeys}",
+      "clipboard": "Чтение буфера обмена",
+      "clipboardGranted": "Разрешено: «Вставить» в меню работает.",
+      "clipboardPrompt": "Chrome спросит при первой вставке из меню.",
+      "askNow": "Спросить Chrome сейчас",
+      "clipboardDenied": "Заблокировано: «Вставить» в меню не может прочитать буфер обмена. Чтобы разрешить, откройте настройки Chrome для DevTab.Dev → Буфер обмена → Разрешить; перезагрузка не нужна.",
+      "openSettings": "Открыть настройки Chrome",
+      "copyAddress": "Копировать адрес",
+      "pasteKeys": "{keys} вставляет без какого-либо разрешения.",
+      "afterCopy": "После копирования через {copyKeys}",
       "afterCopyChoice": {
-        "clear": "Clear the selection",
-        "keep": "Keep the selection"
+        "clear": "Снимать выделение",
+        "keep": "Оставлять выделение"
+      }
+    },
+    "links": {
+      "addressOpensIn": "Открывать веб-адреса в",
+      "addressOpensInChoice": {
+        "chrome": "Новой вкладке Chrome",
+        "system": "Браузере системы по умолчанию"
+      },
+      "addressOpensInSystemHint": "Открывает компаньон. Если компаньон не подключён или не может открыть адрес, адреса открываются во вкладке Chrome.",
+      "pathClick": "Щелчок по пути к файлу",
+      "pathClickChoice": {
+        "editor": "Открывать в редакторе",
+        "reveal": "Показывать в {fileManager}",
+        "system": "Открывать в приложении по умолчанию"
+      },
+      "pathClickHint": "{altGesture} выполняет другое действие. Все действия есть в меню на пути.",
+      "pathClickSystemHint": "Система решает, какая программа открывает каждый тип файлов: это может быть ваша собственная программа или сам файл, если он запускается.",
+      "linksInText": "Искать ссылки в тексте",
+      "linksHint": "{gesture} открывает ссылку. Пути открываются, только пока терминал разрешён на этом компьютере.",
+      "fileManagers": {
+        "mac": "Finder",
+        "windows": "Проводнике",
+        "linux": "файловом менеджере"
       }
     },
     "keys": {
-      "optionKey": "Option key",
+      "optionKey": "Клавиша Option",
       "optionChoice": {
-        "left": "Left Option is Meta, right Option types characters",
-        "both": "Both Option keys are Meta",
-        "off": "Option types characters"
+        "left": "Левый Option — Meta, правый Option вводит символы",
+        "both": "Обе клавиши Option — Meta",
+        "off": "Option вводит символы"
       },
-      "shortcuts": "Terminal shortcuts",
-      "prefix": "The prefix is {prefix}: press it, then one key."
+      "shortcuts": "Сочетания клавиш терминала",
+      "prefix": "Префикс — {prefix}: нажмите его, затем одну клавишу."
     },
     "display": {
-      "fontSize": "Font size",
-      "zoomKeys": "{zoomKeys} in the terminal change it too.",
-      "minimumContrast": "Minimum contrast",
+      "fontSize": "Размер шрифта",
+      "zoomKeys": "{zoomKeys} в терминале тоже меняют его.",
+      "minimumContrast": "Минимальная контрастность",
       "contrastChoice": {
-        "off": "Off",
+        "off": "Выкл.",
         "three": "3:1",
-        "fourAndHalf": "4.5:1",
+        "fourAndHalf": "4,5:1",
         "seven": "7:1"
       },
-      "contrastHint": "Raises text colours that programs draw too faint to read. Backgrounds are never changed.",
-      "boldBright": "Bold text in bright colours",
-      "followTheme": "Terminal colours follow the theme."
+      "contrastHint": "Усиливает цвета текста, которые программы рисуют слишком бледными для чтения. Фон никогда не меняется.",
+      "boldBright": "Жирный текст яркими цветами",
+      "showToolbar": "Показывать панель инструментов терминала",
+      "toolbarHint": "Кнопки справки и действий справа от полосы вкладок. Если панель скрыта, действия остаются на своих клавишах и в меню панели.",
+      "followTheme": "Цвета терминала следуют за темой."
     },
     "tabs": {
-      "whenClosed": "When a terminal is closed",
-      "keep": "Keep the session",
-      "keepLike": "as tmux does",
-      "keepHint": "Closing a pane or a terminal tab leaves its shell running in the companion. You can bring it back (Reopen closed terminal, Sessions); it ends after the time set below or when you press End.",
-      "end": "End the session",
-      "endLike": "as ordinary terminals do",
-      "endHint": "Closing a pane or a terminal tab ends its shell at once. If a program is still running in it, you’re asked first. It can’t be brought back.",
-      "chromeTab": "Closing the Chrome tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again.",
-      "lifetime": "Sessions run in the companion: they keep running when you close this tab and end when the companion stops.",
-      "lifetimeFree": "Sessions run in the companion. Reloading this tab brings them back; sessions from a closed tab end the next time you open the terminal.",
-      "confirmClose": "Ask before ending a session with a running program"
+      "whenClosed": "Когда терминал закрыт",
+      "keep": "Сохранить сеанс",
+      "keepLike": "как делает tmux",
+      "keepHint": "Закрытие панели или вкладки терминала оставляет её оболочку работать в компаньоне. Её можно вернуть (Открыть закрытый терминал снова, Сеансы); она завершится по истечении времени, заданного ниже, или когда вы нажмёте «Завершить».",
+      "end": "Завершить сеанс",
+      "endLike": "как делают обычные терминалы",
+      "endHint": "Закрытие панели или вкладки терминала сразу завершает её оболочку. Если в ней ещё работает программа, вас сначала спросят. Вернуть её нельзя.",
+      "chromeTab": "Закрытие вкладки Chrome или браузера никогда не завершает сеансы: они ждут без вида и возвращаются, когда вы снова откроете терминал.",
+      "lifetime": "Сеансы работают в компаньоне: они продолжают работать, когда вы закрываете эту вкладку, и завершаются, когда компаньон останавливается.",
+      "lifetimeFree": "Сеансы работают в компаньоне. Перезагрузка этой вкладки возвращает их; сеансы закрытой вкладки завершаются при следующем открытии терминала.",
+      "confirmClose": "Спрашивать перед завершением сеанса с работающей программой",
+      "lostAfter": "Завершать сеансы без вида через",
+      "lostAfterChoice": {
+        "15m": "15 минут",
+        "1h": "1 час",
+        "8h": "8 часов",
+        "24h": "24 часа",
+        "1w": "1 неделю",
+        "never": "Никогда"
+      },
+      "lostAfterSetIn": "Задаётся в компаньоне:",
+      "lostAfterMenuBar": "или в меню DevTab.Dev в строке меню.",
+      "lostAfterUnknown": "Неизвестно, пока компаньон не подключён.",
+      "lostAfterFailed": "Не удалось изменить: {reason}",
+      "lostAfterSessions": "Все сеансы — в разделе {sessions}.",
+      "sessionsLink": "Сеансы"
     }
   },
   "entries": {
@@ -386,6 +494,9 @@
     },
     "breadcrumb": {
       "description": "Где вы находитесь — на панели инструментов: «Инструменты / Base64»."
+    },
+    "sidebar": {
+      "description": "Разделы с названиями или узкая полоса с их значками."
     },
     "editor-profiles": {
       "title": "Профили",
@@ -494,38 +605,83 @@
       "description": "Принимает ли компаньон диагностику из браузера; меняется командой devtab log в Terminal."
     },
     "terminal-access": {
-      "description": "Whether this page may open shells on this computer: off, watch only or allowed."
+      "description": "Может ли эта страница открывать оболочки на этом компьютере: выкл., только смотреть или разрешено."
     },
     "terminal-right-button": {
-      "description": "What the right button does over a pane: a menu, or copy and paste."
+      "description": "Что делает правая кнопка над панелью: меню или копирование и вставка."
     },
     "terminal-clipboard": {
-      "description": "Whether Paste in the terminal’s menu may read the clipboard, and how to allow it."
+      "description": "Может ли «Вставить» в меню терминала читать буфер обмена и как это разрешить."
     },
     "terminal-after-copy": {
-      "title": "After copying",
-      "description": "Whether copying from the terminal with its keys clears the selection or keeps it."
+      "title": "После копирования",
+      "description": "Снимается ли выделение или остаётся, когда вы копируете из терминала его клавишами."
+    },
+    "terminal-address-opens-in": {
+      "description": "Открывается ли веб-адрес, на который щёлкнули в терминале, в новой вкладке Chrome или в браузере системы по умолчанию."
+    },
+    "terminal-path-click": {
+      "description": "Что делает щелчок по пути к файлу в терминале: открывает в редакторе, показывает в файловом менеджере или открывает в приложении по умолчанию."
+    },
+    "terminal-links-in-text": {
+      "description": "Ищет ли терминал веб-адреса и пути к файлам в своём тексте или открывает только ссылки, которые объявляют программы."
     },
     "terminal-option-meta": {
-      "description": "On a Mac, which Option key is Meta in the terminal."
+      "description": "На Mac: какая клавиша Option в терминале — Meta."
     },
     "terminal-shortcuts": {
-      "description": "The terminal’s keys and its prefix, in Settings → Shortcuts."
+      "description": "Клавиши терминала и его префикс, в Настройки → Сочетания клавиш."
     },
     "terminal-font-size": {
-      "description": "The size of the terminal’s text."
+      "description": "Размер текста терминала."
     },
     "terminal-min-contrast": {
-      "description": "Raises text colours a program draws too faint to read."
+      "description": "Усиливает цвета текста, которые программа рисует слишком бледными для чтения."
     },
     "terminal-bold-bright": {
-      "description": "Whether bold text in the first eight colours is drawn in their bright versions."
+      "description": "Рисуется ли жирный текст первых восьми цветов их яркими версиями."
+    },
+    "terminal-toolbar": {
+      "description": "Показывает ли терминал кнопки справки и действий справа от полосы вкладок."
     },
     "terminal-when-closed": {
-      "description": "Whether closing a pane or a terminal tab keeps its shell running or ends it."
+      "description": "Оставляет ли закрытие панели или вкладки терминала её оболочку работать или завершает её."
+    },
+    "terminal-lost-after": {
+      "description": "Сколько сеанс, который никто не показывает, продолжает работать в компаньоне, прежде чем завершится."
     },
     "terminal-confirm-close": {
-      "description": "A question before a session with a program still running in it ends."
+      "description": "Вопрос перед завершением сеанса, в котором ещё работает программа."
+    },
+    "terminal-attention-when": {
+      "description": "Для чего уведомление: программа просит внимания, долго шедшая команда завершилась."
+    },
+    "terminal-attention-marks": {
+      "description": "Метка на вкладке и панели терминала, пока его программа ждёт вас или завершилась."
+    },
+    "terminal-attention-title": {
+      "description": "Число терминалов, которым нужно внимание, перед заголовком вкладки браузера."
+    },
+    "terminal-attention-badge": {
+      "description": "Число терминалов, которым нужно внимание, на кнопке DevTab.Dev на панели инструментов."
+    },
+    "terminal-attention-toast": {
+      "description": "Уведомление в углу страниц DevTab.Dev, когда терминалу нужно внимание."
+    },
+    "terminal-attention-chrome": {
+      "description": "Уведомления на экране вашей системы от Chrome, который сначала спрашивает разрешение."
+    },
+    "terminal-attention-companion": {
+      "description": "Уведомления на экране вашей системы от программы компаньона в строке меню."
+    },
+    "terminal-attention-text": {
+      "description": "Показывает ли системное уведомление только то, о каком терминале оно, или собственное сообщение программы."
+    },
+    "terminal-attention-sound": {
+      "description": "Короткий звук для уведомлений и, если выберете, для звукового сигнала терминала."
+    },
+    "terminal-shell-marks": {
+      "description": "Позволяет терминалу узнавать, что команда завершилась, не меняя файлы вашей оболочки."
     },
     "history-on": {
       "description": "Инструменты сохраняют то, что вы в них делали, чтобы вы могли открыть это снова."

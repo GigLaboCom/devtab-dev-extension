@@ -6,6 +6,10 @@
     "hide": "Liste „{section}“ ausblenden",
     "show": "Liste „{section}“ einblenden"
   },
+  "sidebar": {
+    "collapse": "Seitenleiste einklappen",
+    "expand": "Seitenleiste ausklappen"
+  },
   "toolbar": {
     "breadcrumb": "Pfadnavigation",
     "find": "Tool oder Bereich suchen…"

@@ -1,6 +1,8 @@
 //! Where the tab strip puts things (seam `TabStrip`'s geometry; the default draws it in `view.rs`): a bar
 //! `TAB_BAR_PX` high over the canvas, the tabs of equal width between `TAB_MIN_PX` and `TAB_MAX_PX`, each with its ×,
 //! and `+` after them. Tabs that do not fit scroll (the wheel); the shown tab is scrolled into view when it changes.
+//! The page may keep the strip's right end for controls of its own over the canvas (`ModuleOptions.stripEnd`, its
+//! toolbar): the bar is drawn the whole width, the tabs and `+` stay left of that end.
 
 use super::tree::Rect;
 
@@ -51,11 +53,16 @@ pub enum Hit {
 /// The strip of `count` tabs over `canvas`, scrolled by `offset` (kept within its range); `follow` — the index of a
 /// tab to scroll into view.
 pub fn strip(canvas: Rect, count: usize, offset: f32, follow: Option<usize>, scale: f32) -> Strip {
+    strip_before(canvas, count, offset, follow, scale, 0.0)
+}
+
+/// `strip` with the last `end` CSS pixels of the bar kept for the page's controls: no tab and no `+` there.
+pub fn strip_before(canvas: Rect, count: usize, offset: f32, follow: Option<usize>, scale: f32, end: f32) -> Strip {
     let bar = Rect {
         h: TAB_BAR_PX.min(canvas.h),
         ..canvas
     };
-    let room = (canvas.w - PLUS_PX).max(0.0);
+    let room = (canvas.w - PLUS_PX - end.max(0.0)).max(0.0);
     let width = if count == 0 {
         TAB_MAX_PX
     } else {
@@ -199,5 +206,21 @@ mod tests {
         assert_eq!(two.index_at(-3.0), Some(0));
         assert_eq!(two.index_at(TAB_MAX_PX + 1.0), Some(1));
         assert_eq!(two.index_at(990.0), Some(1));
+    }
+
+    #[test]
+    fn the_pages_end_of_the_strip_stays_free() {
+        // The page's toolbar takes the last 64 px: 20 tabs of 80 px scroll in 1000 − 30 − 64.
+        let kept = strip_before(CANVAS, 20, 0.0, Some(19), 1.0, 64.0);
+        assert_eq!(kept.bar.w, 1000.0);
+        assert_eq!(kept.plus.x, 1000.0 - 64.0 - PLUS_PX);
+        assert!(kept.slots.iter().all(|slot| slot.rect.x < kept.plus.x));
+        assert_eq!(kept.offset, 20.0 * TAB_MIN_PX - (1000.0 - 64.0 - PLUS_PX));
+        assert_eq!(kept.hit(1000.0 - 10.0, 10.0), None);
+        // Few tabs: as without the end.
+        let two = strip_before(CANVAS, 2, 0.0, None, 1.0, 64.0);
+        assert_eq!(two, strip(CANVAS, 2, 0.0, None, 1.0));
+        // An end wider than the canvas leaves no room, never a negative one.
+        assert_eq!(strip_before(CANVAS, 3, 0.0, None, 1.0, 5000.0).plus.x, 0.0);
     }
 }
