@@ -28,6 +28,10 @@
     "settings": {
       "title": "Einstellungen",
       "summary": "Die Startseite, neue Tabs und das Design."
+    },
+    "pro": {
+      "title": "Pro",
+      "summary": "Tarife, Preise, was Pro bringt und Ihre Lizenz."
     }
   },
   "keys": {

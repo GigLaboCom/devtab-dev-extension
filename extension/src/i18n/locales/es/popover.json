@@ -4,53 +4,53 @@
   "features": {
     "history": {
       "title": "Historial de herramientas",
-      "about": "Las herramientas guardan lo que hiciste en ellas, en este navegador, para que puedas volver a abrirlo.",
-      "sentence": "El historial de herramientas es parte de Pro."
+      "about": "Cada herramienta guarda en este navegador lo que hiciste en ella: entradas, opciones y resultados. Ábrelo de nuevo desde la herramienta o desde la sección Historial, fíltralo y expórtalo a un archivo.",
+      "sentence": "Con Pro, las herramientas guardan un historial que puedes volver a abrir."
     },
     "automaticCopying": {
       "title": "Copia automática",
-      "about": "Los generadores copian lo que crean al portapapeles en cuanto pulsas Generar.",
-      "sentence": "La copia automática es parte de Pro."
+      "about": "Password Generator, UUID / ULID, Random String, Lorem Ipsum y Key Pairs ponen su resultado en el portapapeles en cuanto pulsas Generar, sin un clic extra en Copiar.",
+      "sentence": "Con Pro, los generadores copian su resultado por sí solos."
     },
     "editorProfiles": {
       "title": "Perfiles del editor",
-      "about": "Varios conjuntos de configuración del editor con nombre, y uno propio para cada proyecto.",
-      "sentence": "Los perfiles del editor son parte de Pro."
+      "about": "Guarda varios conjuntos con nombre de ajustes del editor (sangría, tabuladores o espacios, tamaño de fuente), cambia entre ellos con un clic y da a cada proyecto su propio conjunto.",
+      "sentence": "Con Pro, puedes tener varios perfiles del editor."
     },
     "projectEditorSettings": {
       "title": "Configuración de .editorconfig",
-      "about": "El editor aplica la sangría a los archivos de un proyecto según indican sus archivos .editorconfig.",
-      "sentence": "Leer archivos .editorconfig es parte de Pro."
+      "about": "El editor lee los archivos .editorconfig de un proyecto y aplica a cada archivo la sangría que indica el proyecto, sin ajustes que cambiar a mano.",
+      "sentence": "Con Pro, el editor sigue el .editorconfig de un proyecto."
     },
     "openFiles": {
       "title": "Edición de archivos abiertos",
-      "about": "Los archivos que abres desde tu ordenador se pueden editar y guardar aquí.",
-      "sentence": "La edición de archivos abiertos es parte de Pro."
+      "about": "Los archivos que abres desde tu ordenador (con Abrir con o `devtab open`) se pueden editar y volver a guardar en tu ordenador.",
+      "sentence": "Con Pro, los archivos que abres desde tu ordenador se pueden editar y guardar."
     },
     "terminalLayoutPresets": {
       "title": "Disposiciones del terminal",
-      "about": "Los paneles de una pestaña de terminal ordenados de una vez: columnas iguales, filas iguales, un panel principal con los demás a su lado o una cuadrícula.",
-      "sentence": "Las disposiciones predefinidas del terminal forman parte de Pro."
+      "about": "Ordena los paneles de una pestaña de terminal de una vez: columnas iguales, filas iguales, un panel principal con los demás a su lado o una cuadrícula.",
+      "sentence": "Con Pro, el terminal ordena sus paneles de una vez."
     },
     "terminalSwitchInPage": {
       "title": "Activar el terminal",
-      "about": "El terminal se permite, o se deja solo para observar tus sesiones, desde su sección, sin ningún comando.",
-      "sentence": "Activar el terminal desde la página forma parte de Pro."
+      "about": "Permite el terminal, o deja que vigile tus sesiones, desde su propia sección, sin ningún comando que escribir en un shell.",
+      "sentence": "Con Pro, activas el terminal desde esta página."
     },
     "terminalKeepOnClose": {
       "title": "Mantener las sesiones del terminal",
-      "about": "Un panel o una pestaña del terminal que se cierran dejan su sesión en marcha, para reabrirla más tarde.",
-      "sentence": "Mantener las sesiones del terminal al cerrar un panel forma parte de Pro."
+      "about": "Al cerrar un panel o una pestaña, su sesión sigue en marcha en segundo plano; reábrela más tarde con todo lo que tenía.",
+      "sentence": "Con Pro, los paneles cerrados mantienen sus sesiones en marcha."
     },
     "terminalRestoreAfterClose": {
       "title": "Recuperar las sesiones del terminal",
-      "about": "Las sesiones que una pestaña de Chrome cerrada dejó sin vista se abren de nuevo en el terminal.",
-      "sentence": "Recuperar las sesiones de una pestaña cerrada forma parte de Pro."
+      "about": "Las sesiones que dejó una pestaña de Chrome cerrada se abren de nuevo en el terminal, con su salida, en lugar de perderse de vista.",
+      "sentence": "Con Pro, las sesiones de una pestaña cerrada vuelven."
     },
     "terminalAttention": {
       "title": "Notificaciones de los terminales",
-      "about": "El terminal te avisa cuando un programa necesita tu atención o termina un comando largo: marcas, un contador, notificaciones y un sonido.",
-      "sentence": "Las notificaciones del terminal forman parte de Pro."
+      "about": "Entérate cuando un programa te espera o termina un comando largo: marcas en pestañas y paneles, un contador en el título de la pestaña y en el botón de la barra de herramientas, notificaciones y un sonido.",
+      "sentence": "Con Pro, el terminal te avisa cuando te necesita."
     }
   }
 }

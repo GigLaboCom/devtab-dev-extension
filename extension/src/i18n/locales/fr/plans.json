@@ -20,7 +20,8 @@
       "other": "Essai — {count} jours restants."
     },
     "startTrial": "Commencer un essai gratuit de {days} jours",
-    "manageLicences": "Gérer les licences et l’abonnement"
+    "manageLicences": "Gérer les licences et l’abonnement",
+    "trialNoCard": "Aucune carte nécessaire."
   },
   "part": {
     "listLabel": "Formules Pro",
@@ -44,5 +45,90 @@
     "month": "par mois",
     "year": "par an",
     "lifetime": "paiement unique"
+  },
+  "page": {
+    "title": "DevTab.Dev Pro",
+    "lead": "Chaque outil reste gratuit et complet. Pro garde la mémoire de votre travail et vous fait gagner des étapes : historique des outils, outils qui conservent vos options, profils d’éditeur et un terminal qui garde vos sessions et vous prévient quand elles ont besoin de vous.",
+    "plansTitle": "Formules",
+    "compareTitle": "Free et Pro comparés",
+    "licenceTitle": "Licence",
+    "faqTitle": "Questions"
+  },
+  "compare": {
+    "label": "Ce qu’incluent Free et Pro",
+    "feature": "Fonctionnalité",
+    "free": "Free",
+    "pro": "Pro",
+    "included": "Inclus",
+    "notIncluded": "Non inclus",
+    "groups": {
+      "tools": "Outils",
+      "editor": "Éditeur et Comparer du code",
+      "projects": "Projets",
+      "terminal": "Terminal"
+    },
+    "rows": {
+      "allTools": "Les 44 outils, chaque fonction au complet",
+      "offline": "Fonctionne hors ligne ; rien de ce que vous collez ne quitte ce navigateur",
+      "parameters": "Les outils conservent les options choisies d’une visite à l’autre",
+      "parametersFree": "Valeurs par défaut à chaque visite",
+      "automaticCopying": "Les générateurs copient leur résultat dès que vous appuyez sur Générer",
+      "history": "Historique des outils : rouvrez tout ce que vous avez fait dans un outil",
+      "archive": "Exporter et importer l’historique sous forme d’archive",
+      "compare": "Comparer deux textes ou fichiers côte à côte",
+      "editorDefaults": "Paramètres de l’éditeur par langage ; indentation détectée d’après le fichier",
+      "editorProfiles": "Plusieurs profils d’éditeur nommés, et un profil propre à chaque projet",
+      "projectEditorSettings": "Les fichiers d’un projet indentés comme l’indique son .editorconfig",
+      "projects": "Vos dépôts locaux : fichiers, modifications, commits, branches et historique",
+      "scratches": "Fichiers scratch",
+      "openFiles": "Modifier et enregistrer les fichiers que vous ouvrez depuis votre ordinateur",
+      "openFilesFree": "Lecture seule",
+      "terminal": "Des shells sur cet ordinateur, en onglets et en panneaux divisés",
+      "terminalSwitchInPage": "Autoriser le terminal depuis sa page, sans saisir de commande",
+      "terminalSwitchInPageFree": "Avec une commande",
+      "terminalLayoutPresets": "Dispositions de panneaux prêtes à l’emploi, en une seule action",
+      "terminalKeepOnClose": "Les sessions continuent après la fermeture d’un panneau ou d’un onglet, pour les rouvrir plus tard",
+      "terminalRestoreAfterClose": "Les sessions laissées par un onglet Chrome fermé se rouvrent",
+      "terminalAttention": "Notifications quand un programme a besoin de vous ou qu’une longue commande se termine",
+      "terminalAttentionFree": "Un point et la cloche"
+    }
+  },
+  "faq": {
+    "freeForever": {
+      "q": "La version gratuite s’arrête-t-elle un jour ?",
+      "a": "Non. Chaque outil fonctionne au complet aussi longtemps que vous l’utilisez. Free n’a pas de limite de durée ni de fonctions verrouillées."
+    },
+    "trial": {
+      "q": "Comment fonctionne l’essai gratuit ?",
+      "a": "L’essai vous donne tout Pro pendant le nombre de jours indiqué sur son bouton. Aucune carte n’est nécessaire : vous le lancez avec un compte sur notre site. Il y a un essai par adresse e-mail, et aucun après un achat."
+    },
+    "terms": {
+      "q": "Quelle est la différence entre Monthly, Annually et Lifetime ?",
+      "a": "C’est le même Pro. Monthly et Annually se renouvellent jusqu’à ce que vous annuliez, et vous pouvez passer de l’un à l’autre sur notre site. Lifetime se paie une seule fois et ne se renouvelle jamais."
+    },
+    "cancel": {
+      "q": "Puis-je annuler à tout moment ?",
+      "a": "Oui. Annulez l’abonnement sur notre site (Gérer les licences et l’abonnement). Pro reste actif jusqu’à la fin de la période payée et n’est pas renouvelé ensuite."
+    },
+    "afterEnd": {
+      "q": "Que deviennent mes données quand l’essai ou Pro se termine ?",
+      "a": "Rien n’est supprimé. Votre historique, vos options enregistrées et vos profils d’éditeur restent dans ce navigateur ; les fonctions Pro se mettent en pause jusqu’à ce qu’il y ait de nouveau une licence, puis tout est là comme avant."
+    },
+    "browsers": {
+      "q": "Puis-je utiliser une licence dans plusieurs navigateurs ?",
+      "a": "Oui, dans autant de navigateurs à la fois que sa formule le permet. Pour la déplacer, désactivez-la dans un navigateur et activez-la dans un autre, ou libérez une place sur notre site."
+    },
+    "activate": {
+      "q": "Comment activer Pro après l’achat ?",
+      "a": "La clé de licence s’affiche après le paiement et vous est envoyée par e-mail. Collez-la sous Licence sur cette page et appuyez sur Activer, ou connectez ce navigateur avec votre compte."
+    },
+    "vat": {
+      "q": "La TVA est-elle comprise ?",
+      "a": "Les prix sont hors TVA. La TVA de votre pays est ajoutée au paiement ; Stripe gère le paiement et les taxes."
+    },
+    "privacy": {
+      "q": "Qu’envoie l’extension ?",
+      "a": "Rien de ce que vous saisissez, collez ou ouvrez dans les outils ne quitte jamais ce navigateur. Afficher les formules télécharge leur liste sans rien vous concernant. Avec une licence, environ une fois par semaine, l’extension envoie le numéro de la licence et le numéro aléatoire de cette installation pour garder Pro actif, rien d’autre."
+    }
   }
 }

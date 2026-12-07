@@ -19,7 +19,8 @@
       "other": "Testphase — noch {count} Tage."
     },
     "startTrial": "{days} Tage kostenlos testen",
-    "manageLicences": "Lizenzen und Abo verwalten"
+    "manageLicences": "Lizenzen und Abo verwalten",
+    "trialNoCard": "Keine Karte nötig."
   },
   "part": {
     "listLabel": "Pro-Tarife",
@@ -43,5 +44,90 @@
     "month": "pro Monat",
     "year": "pro Jahr",
     "lifetime": "einmalig"
+  },
+  "page": {
+    "title": "DevTab.Dev Pro",
+    "lead": "Jedes Tool bleibt kostenlos und vollständig. Pro merkt sich Ihre Arbeit und spart Ihnen Schritte: Tool-Verlauf, Tools, die Ihre Optionen behalten, Editor-Profile und ein Terminal, das Ihre Sitzungen behält und sich meldet, wenn sie Sie brauchen.",
+    "plansTitle": "Tarife",
+    "compareTitle": "Free und Pro im Vergleich",
+    "licenceTitle": "Lizenz",
+    "faqTitle": "Fragen"
+  },
+  "compare": {
+    "label": "Was Free und Pro enthalten",
+    "feature": "Funktion",
+    "free": "Free",
+    "pro": "Pro",
+    "included": "Enthalten",
+    "notIncluded": "Nicht enthalten",
+    "groups": {
+      "tools": "Tools",
+      "editor": "Editor und Code vergleichen",
+      "projects": "Projekte",
+      "terminal": "Terminal"
+    },
+    "rows": {
+      "allTools": "Alle 44 Tools, jede Funktion vollständig",
+      "offline": "Funktioniert offline; nichts, was Sie einfügen, verlässt diesen Browser",
+      "parameters": "Tools merken sich die gewählten Optionen zwischen den Besuchen",
+      "parametersFree": "Standardwerte bei jedem Besuch",
+      "automaticCopying": "Generatoren kopieren ihr Ergebnis, sobald Sie „Generieren“ drücken",
+      "history": "Tool-Verlauf: alles, was Sie in einem Tool getan haben, wieder öffnen",
+      "archive": "Verlauf als Archiv exportieren und importieren",
+      "compare": "Zwei Texte oder Dateien nebeneinander vergleichen",
+      "editorDefaults": "Editor-Einstellungen pro Sprache; Einrückung aus der Datei erkannt",
+      "editorProfiles": "Mehrere benannte Editor-Profile und für jedes Projekt ein eigenes",
+      "projectEditorSettings": "Dateien eines Projekts so eingerückt, wie es seine .editorconfig vorgibt",
+      "projects": "Ihre lokalen Repositorys: Dateien, Änderungen, Commits, Branches und Verlauf",
+      "scratches": "Scratch-Dateien",
+      "openFiles": "Dateien, die Sie von Ihrem Computer öffnen, bearbeiten und speichern",
+      "openFilesFree": "Nur lesen",
+      "terminal": "Shells auf diesem Computer, in Tabs und geteilten Bereichen",
+      "terminalSwitchInPage": "Das Terminal auf seiner Seite erlauben, ohne einen Befehl einzugeben",
+      "terminalSwitchInPageFree": "Mit einem Befehl",
+      "terminalLayoutPresets": "Fertige Bereichs-Layouts in einem Zug",
+      "terminalKeepOnClose": "Sitzungen laufen nach dem Schließen eines Bereichs oder Tabs weiter und lassen sich später wieder öffnen",
+      "terminalRestoreAfterClose": "Sitzungen eines geschlossenen Chrome-Tabs öffnen sich wieder",
+      "terminalAttention": "Benachrichtigungen, wenn ein Programm Sie braucht oder ein langer Befehl fertig ist",
+      "terminalAttentionFree": "Ein Punkt und die Glocke"
+    }
+  },
+  "faq": {
+    "freeForever": {
+      "q": "Läuft die kostenlose Version aus?",
+      "a": "Nein. Jedes Tool funktioniert vollständig, solange Sie es nutzen. Free hat kein Zeitlimit und keine gesperrten Funktionen."
+    },
+    "trial": {
+      "q": "Wie funktioniert die Testphase?",
+      "a": "Die Testphase gibt Ihnen ganz Pro für die Anzahl Tage, die ihre Schaltfläche zeigt. Eine Karte ist nicht nötig: Sie starten sie mit einem Konto auf unserer Website. Es gibt eine Testphase pro E-Mail-Adresse und keine nach einem Kauf."
+    },
+    "terms": {
+      "q": "Was ist der Unterschied zwischen Monthly, Annually und Lifetime?",
+      "a": "Es ist dasselbe Pro. Monthly und Annually verlängern sich, bis Sie kündigen, und Sie können auf unserer Website zwischen ihnen wechseln. Lifetime wird einmal bezahlt und verlängert sich nie."
+    },
+    "cancel": {
+      "q": "Kann ich jederzeit kündigen?",
+      "a": "Ja. Kündigen Sie das Abo auf unserer Website (Lizenzen und Abo verwalten). Pro bleibt bis zum Ende des bezahlten Zeitraums und wird danach nicht verlängert."
+    },
+    "afterEnd": {
+      "q": "Was passiert mit meinen Daten, wenn die Testphase oder Pro endet?",
+      "a": "Nichts wird gelöscht. Ihr Verlauf, Ihre gespeicherten Optionen und Editor-Profile bleiben in diesem Browser; die Pro-Funktionen pausieren, bis wieder eine Lizenz vorhanden ist, und dann ist alles wie zuvor da."
+    },
+    "browsers": {
+      "q": "Kann ich eine Lizenz in mehreren Browsern nutzen?",
+      "a": "Ja, in so vielen Browsern gleichzeitig, wie ihr Tarif erlaubt. Um sie umzuziehen, deaktivieren Sie sie in einem Browser und aktivieren sie in einem anderen, oder geben Sie auf unserer Website einen Platz frei."
+    },
+    "activate": {
+      "q": "Wie schalte ich Pro nach dem Kauf ein?",
+      "a": "Der Lizenzschlüssel wird nach der Zahlung angezeigt und an Ihre E-Mail gesendet. Fügen Sie ihn auf dieser Seite unter „Lizenz“ ein und drücken Sie „Aktivieren“, oder verbinden Sie diesen Browser mit Ihrem Konto."
+    },
+    "vat": {
+      "q": "Ist die Mehrwertsteuer enthalten?",
+      "a": "Die Preise verstehen sich ohne Mehrwertsteuer. Die Mehrwertsteuer Ihres Landes wird beim Bezahlen hinzugefügt; Stripe wickelt die Zahlung und die Steuern ab."
+    },
+    "privacy": {
+      "q": "Was sendet die Erweiterung?",
+      "a": "Nichts, was Sie in den Tools eingeben, einfügen oder öffnen, verlässt jemals diesen Browser. Beim Anzeigen der Tarife wird ihre Liste ohne Angaben zu Ihnen geladen. Mit einer Lizenz sendet die Erweiterung etwa einmal pro Woche die Nummer der Lizenz und die Zufallsnummer dieser Installation, um Pro aktiv zu halten – sonst nichts."
+    }
   }
 }

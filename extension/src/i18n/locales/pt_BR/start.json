@@ -28,6 +28,10 @@
     "settings": {
       "title": "Configurações",
       "summary": "A página inicial, as novas guias e o tema."
+    },
+    "pro": {
+      "title": "Pro",
+      "summary": "Planos, preços, o que o Pro oferece e sua licença."
     }
   },
   "keys": {

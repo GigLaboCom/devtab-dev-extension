@@ -1,6 +1,6 @@
 {
+  "blockTitle": "Licence",
   "reading": "Lecture de la licence…",
-  "intro": "Tous les outils fonctionnent entièrement dans cette version. Pro ajoute la mémoire : l’historique des outils et son archive, des outils qui retiennent vos options, et la copie automatique après la génération.",
   "alreadyBought": "Vous avez déjà acheté Pro ? Collez votre clé de licence.",
   "connect": "Se connecter avec votre compte",
   "connectHint": "Connecté sur {host} ? Associez-y ce navigateur, sans la clé.",
@@ -32,7 +32,7 @@
   "cancel": "Annuler",
   "deactivated": "Désactivé dans ce navigateur.",
   "checked": "Vérifié à l’instant.",
-  "openSettings": "Ouvrir les paramètres",
+  "openPro": "Ouvrir Pro",
   "errors": {
     "malformed-key": "Cela ne ressemble pas à une clé de licence. Vérifiez que vous l’avez copiée en entier.",
     "key-unknown": "Cette clé de licence est inconnue. Vérifiez que vous l’avez copiée en entier.",
@@ -52,8 +52,8 @@
     "nothingSent": "Rien n’est envoyé nulle part tant que vous n’appuyez pas sur Entrée pour une recherche sur le Web",
     "nothingSentFree": "Rien n’est envoyé nulle part tant que vous n’appuyez pas sur Entrée pour une recherche sur le Web ou ne demandez pas à voir les formules Pro",
     "nothingSentLicence": "Hormis la vérification de la licence ci-dessous, rien n’est envoyé nulle part tant que vous n’appuyez pas sur Entrée pour une recherche sur le Web",
-    "plans": "Formules Pro : quand vous appuyez sur Voir les formules dans Paramètres → Pro ou un lien Pro ailleurs, l’extension télécharge la liste des formules depuis {host}. La requête ne contient rien vous concernant, et la liste est conservée dans ce navigateur pour l’afficher à nouveau.",
-    "licence": "Licence : environ une fois par semaine tant que vous utilisez l’extension, elle envoie le numéro de cette licence, le numéro aléatoire de cette installation et un secret émis pour elle à {host} pour garder Pro actif, et télécharge la liste des formules quand vous ouvrez les paramètres et qu’elle date de plus d’un jour. Rien de ce que vous saisissez, collez ou ouvrez dans les outils, aucun paramètre et aucun historique ne sont jamais envoyés."
+    "plans": "Formules Pro : quand vous appuyez sur Voir les formules sur la page Pro ou sur un lien Pro ailleurs, l’extension télécharge la liste des formules depuis {host}. La requête ne contient rien vous concernant, et la liste est conservée dans ce navigateur pour l’afficher à nouveau.",
+    "licence": "Licence : environ une fois par semaine tant que vous utilisez l’extension, elle envoie le numéro de cette licence, le numéro aléatoire de cette installation et un secret émis pour elle à {host} pour garder Pro actif, et télécharge la liste des formules quand vous ouvrez la page Pro et qu’elle date de plus d’un jour. Rien de ce que vous saisissez, collez ou ouvrez dans les outils, aucun paramètre et aucun historique ne sont jamais envoyés."
   },
   "trial": {
     "one": "Essai de Pro — {count} jour restant.",

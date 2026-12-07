@@ -4,53 +4,53 @@
   "features": {
     "history": {
       "title": "Tool-Verlauf",
-      "about": "Die Tools behalten in diesem Browser, was Sie in ihnen getan haben, damit Sie es wieder öffnen können.",
-      "sentence": "Der Tool-Verlauf gehört zu Pro."
+      "about": "Jedes Tool behält, was Sie darin getan haben – Eingaben, Optionen und Ergebnisse – in diesem Browser. Öffnen Sie alles davon erneut aus dem Tool oder im Bereich „Verlauf“, filtern Sie es und exportieren Sie es in eine Datei.",
+      "sentence": "Mit Pro behalten die Tools einen Verlauf, den Sie erneut öffnen können."
     },
     "automaticCopying": {
       "title": "Automatisches Kopieren",
-      "about": "Generatoren kopieren ihr Ergebnis in die Zwischenablage, sobald Sie „Generieren“ drücken.",
-      "sentence": "Automatisches Kopieren gehört zu Pro."
+      "about": "Password Generator, UUID / ULID, Random String, Lorem Ipsum und Key Pairs legen ihr Ergebnis in die Zwischenablage, sobald Sie „Generieren“ drücken – ohne zusätzlichen Klick auf „Kopieren“.",
+      "sentence": "Mit Pro kopieren Generatoren ihr Ergebnis von selbst."
     },
     "editorProfiles": {
       "title": "Editor-Profile",
-      "about": "Mehrere benannte Sätze von Editor-Einstellungen und ein eigener Satz für jedes Projekt.",
-      "sentence": "Editor-Profile gehören zu Pro."
+      "about": "Behalten Sie mehrere benannte Sätze von Editor-Einstellungen – Einrückung, Tabs oder Leerzeichen, Schriftgröße –, wechseln Sie mit einem Klick zwischen ihnen und geben Sie jedem Projekt einen eigenen Satz.",
+      "sentence": "Mit Pro können Sie mehrere Editor-Profile behalten."
     },
     "projectEditorSettings": {
       "title": "Einstellungen aus .editorconfig",
-      "about": "Der Editor rückt die Dateien eines Projekts so ein, wie es dessen .editorconfig-Dateien vorgeben.",
-      "sentence": "Das Lesen von .editorconfig-Dateien gehört zu Pro."
+      "about": "Der Editor liest die .editorconfig-Dateien eines Projekts und rückt jede Datei so ein, wie das Projekt es vorgibt – ohne Einstellungen von Hand zu ändern.",
+      "sentence": "Mit Pro folgt der Editor der .editorconfig eines Projekts."
     },
     "openFiles": {
       "title": "Geöffnete Dateien bearbeiten",
-      "about": "Dateien, die Sie von Ihrem Computer öffnen, können hier bearbeitet und gespeichert werden.",
-      "sentence": "Das Bearbeiten geöffneter Dateien gehört zu Pro."
+      "about": "Dateien, die Sie von Ihrem Computer öffnen – mit „Öffnen mit“ oder `devtab open` –, lassen sich bearbeiten und auf Ihren Computer zurückspeichern.",
+      "sentence": "Mit Pro lassen sich Dateien, die Sie von Ihrem Computer öffnen, bearbeiten und speichern."
     },
     "terminalLayoutPresets": {
       "title": "Terminal-Layouts",
-      "about": "Die Bereiche eines Terminal-Tabs in einem Zug angeordnet: gleiche Spalten, gleiche Zeilen, ein Hauptbereich mit den anderen daneben oder ein Raster.",
-      "sentence": "Fertige Terminal-Layouts gehören zu Pro."
+      "about": "Ordnen Sie die Bereiche eines Terminal-Tabs in einem Zug an: gleiche Spalten, gleiche Zeilen, ein Hauptbereich mit den anderen daneben oder ein Raster.",
+      "sentence": "Mit Pro ordnet das Terminal seine Bereiche in einem Zug an."
     },
     "terminalSwitchInPage": {
       "title": "Terminal einschalten",
-      "about": "Das Terminal wird in seinem Bereich ohne Befehl erlaubt oder auf „Nur zusehen“ gestellt.",
-      "sentence": "Das Einschalten des Terminals auf der Seite gehört zu Pro."
+      "about": "Erlauben Sie das Terminal oder lassen Sie es Ihre Sitzungen beobachten, direkt in seinem Bereich – ohne einen Befehl in einer Shell einzugeben.",
+      "sentence": "Mit Pro schalten Sie das Terminal auf dieser Seite ein."
     },
     "terminalKeepOnClose": {
       "title": "Terminal-Sitzungen behalten",
-      "about": "Ein geschlossener Bereich oder Tab des Terminals lässt seine Sitzung weiterlaufen, damit Sie sie später wieder öffnen können.",
-      "sentence": "Terminal-Sitzungen beim Schließen eines Bereichs zu behalten gehört zu Pro."
+      "about": "Wenn Sie einen Bereich oder einen Tab schließen, läuft seine Sitzung im Hintergrund weiter; öffnen Sie sie später wieder, mit allem, was darin war.",
+      "sentence": "Mit Pro behalten geschlossene Bereiche ihre laufenden Sitzungen."
     },
     "terminalRestoreAfterClose": {
       "title": "Terminal-Sitzungen wiederherstellen",
-      "about": "Sitzungen ohne Ansicht, die ein geschlossener Chrome-Tab hinterlassen hat, öffnen sich im Terminal wieder.",
-      "sentence": "Die Sitzungen eines geschlossenen Tabs zurückzuholen gehört zu Pro."
+      "about": "Sitzungen, die ein geschlossener Chrome-Tab hinterlassen hat, öffnen sich mit ihrer Ausgabe wieder im Terminal, statt aus dem Blick zu geraten.",
+      "sentence": "Mit Pro kommen die Sitzungen eines geschlossenen Tabs zurück."
     },
     "terminalAttention": {
       "title": "Benachrichtigungen über Terminals",
-      "about": "Das Terminal meldet sich, wenn ein Programm Ihre Aufmerksamkeit braucht oder ein langer Befehl fertig ist: mit Markierungen, einer Zahl, Benachrichtigungen und einem Ton.",
-      "sentence": "Benachrichtigungen aus dem Terminal gehören zu Pro."
+      "about": "Erfahren Sie, wenn ein Programm auf Sie wartet oder ein langer Befehl fertig ist: Markierungen auf Tabs und Bereichen, eine Zahl im Tab-Titel und auf der Symbolleisten-Schaltfläche, Benachrichtigungen und ein Ton.",
+      "sentence": "Mit Pro sagt Ihnen das Terminal, wenn es Sie braucht."
     }
   }
 }

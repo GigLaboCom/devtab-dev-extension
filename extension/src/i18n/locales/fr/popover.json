@@ -4,53 +4,53 @@
   "features": {
     "history": {
       "title": "Historique des outils",
-      "about": "Les outils conservent ce que vous y avez fait, dans ce navigateur, pour que vous puissiez le rouvrir.",
-      "sentence": "L’historique des outils fait partie de Pro."
+      "about": "Chaque outil conserve dans ce navigateur ce que vous y avez fait : entrées, options et résultats. Rouvrez-le depuis l’outil ou la section Historique, filtrez-le et exportez-le dans un fichier.",
+      "sentence": "Avec Pro, les outils conservent un historique que vous pouvez rouvrir."
     },
     "automaticCopying": {
       "title": "Copie automatique",
-      "about": "Les générateurs copient ce qu’ils produisent dans le presse-papiers dès que vous appuyez sur Générer.",
-      "sentence": "La copie automatique fait partie de Pro."
+      "about": "Password Generator, UUID / ULID, Random String, Lorem Ipsum et Key Pairs placent leur résultat dans le presse-papiers dès que vous appuyez sur Générer, sans clic supplémentaire sur Copier.",
+      "sentence": "Avec Pro, les générateurs copient leur résultat d’eux-mêmes."
     },
     "editorProfiles": {
       "title": "Profils de l’éditeur",
-      "about": "Plusieurs ensembles nommés de paramètres de l’éditeur, et un ensemble propre à chaque projet.",
-      "sentence": "Les profils de l’éditeur font partie de Pro."
+      "about": "Gardez plusieurs jeux nommés de paramètres d’éditeur (indentation, tabulations ou espaces, taille de police), passez de l’un à l’autre d’un clic et donnez à chaque projet son propre jeu.",
+      "sentence": "Avec Pro, vous pouvez garder plusieurs profils d’éditeur."
     },
     "projectEditorSettings": {
       "title": "Paramètres issus de .editorconfig",
-      "about": "L’éditeur indente les fichiers d’un projet comme l’indiquent ses fichiers .editorconfig.",
-      "sentence": "La lecture des fichiers .editorconfig fait partie de Pro."
+      "about": "L’éditeur lit les fichiers .editorconfig d’un projet et indente chaque fichier comme le projet l’indique, sans aucun paramètre à changer à la main.",
+      "sentence": "Avec Pro, l’éditeur suit le .editorconfig d’un projet."
     },
     "openFiles": {
       "title": "Modification des fichiers ouverts",
-      "about": "Les fichiers que vous ouvrez depuis votre ordinateur peuvent être modifiés et enregistrés ici.",
-      "sentence": "La modification des fichiers ouverts fait partie de Pro."
+      "about": "Les fichiers que vous ouvrez depuis votre ordinateur (avec Ouvrir avec ou `devtab open`) peuvent être modifiés et réenregistrés sur votre ordinateur.",
+      "sentence": "Avec Pro, les fichiers que vous ouvrez depuis votre ordinateur peuvent être modifiés et enregistrés."
     },
     "terminalLayoutPresets": {
       "title": "Dispositions du terminal",
-      "about": "Les panneaux d’un onglet de terminal organisés en une seule action : colonnes égales, lignes égales, un panneau principal avec les autres à côté, ou une grille.",
-      "sentence": "Les dispositions prêtes à l’emploi du terminal font partie de Pro."
+      "about": "Organisez les panneaux d’un onglet de terminal en une seule action : colonnes égales, lignes égales, un panneau principal avec les autres à côté, ou une grille.",
+      "sentence": "Avec Pro, le terminal organise ses panneaux en une seule action."
     },
     "terminalSwitchInPage": {
       "title": "Activer le terminal",
-      "about": "Le terminal est autorisé, ou réglé sur l’observation de vos sessions, depuis sa section, sans commande.",
-      "sentence": "Activer le terminal depuis la page fait partie de Pro."
+      "about": "Autorisez le terminal, ou laissez-le surveiller vos sessions, directement depuis sa section, sans commande à saisir dans un shell.",
+      "sentence": "Avec Pro, vous activez le terminal depuis cette page."
     },
     "terminalKeepOnClose": {
       "title": "Conservation des sessions du terminal",
-      "about": "Un panneau ou un onglet du terminal fermé laisse sa session en cours, pour la rouvrir plus tard.",
-      "sentence": "Conserver les sessions du terminal à la fermeture d’un panneau fait partie de Pro."
+      "about": "Fermer un panneau ou un onglet laisse sa session tourner en arrière-plan ; rouvrez-la plus tard avec tout ce qu’elle contenait.",
+      "sentence": "Avec Pro, les panneaux fermés gardent leurs sessions en cours."
     },
     "terminalRestoreAfterClose": {
       "title": "Restauration des sessions du terminal",
-      "about": "Les sessions qu’un onglet Chrome fermé a laissées sans vue se rouvrent dans le terminal.",
-      "sentence": "Récupérer les sessions d’un onglet fermé fait partie de Pro."
+      "about": "Les sessions laissées par un onglet Chrome fermé se rouvrent dans le terminal, avec leur sortie, au lieu de disparaître de la vue.",
+      "sentence": "Avec Pro, les sessions d’un onglet fermé reviennent."
     },
     "terminalAttention": {
       "title": "Notifications des terminaux",
-      "about": "Le terminal vous prévient quand un programme demande votre attention ou qu’une longue commande est terminée : marques, compteur, notifications et son.",
-      "sentence": "Les notifications du terminal font partie de Pro."
+      "about": "Sachez quand un programme vous attend ou qu’une longue commande se termine : marques sur les onglets et les panneaux, un compteur dans le titre de l’onglet et sur le bouton de la barre d’outils, notifications et un son.",
+      "sentence": "Avec Pro, le terminal vous prévient quand il a besoin de vous."
     }
   }
 }

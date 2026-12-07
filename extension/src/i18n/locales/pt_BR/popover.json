@@ -4,53 +4,53 @@
   "features": {
     "history": {
       "title": "Histórico de ferramentas",
-      "about": "As ferramentas guardam o que você fez nelas, neste navegador, para que você possa abrir de novo.",
-      "sentence": "O histórico de ferramentas faz parte do Pro."
+      "about": "Cada ferramenta guarda neste navegador o que você fez nela: entradas, opções e resultados. Reabra qualquer coisa pela ferramenta ou pela seção Histórico, filtre e exporte para um arquivo.",
+      "sentence": "Com o Pro, as ferramentas guardam um histórico que você pode reabrir."
     },
     "automaticCopying": {
       "title": "Cópia automática",
-      "about": "Os geradores copiam o que criam para a área de transferência assim que você clica em Gerar.",
-      "sentence": "A cópia automática faz parte do Pro."
+      "about": "Password Generator, UUID / ULID, Random String, Lorem Ipsum e Key Pairs colocam o resultado na área de transferência assim que você clica em Gerar, sem um clique extra em Copiar.",
+      "sentence": "Com o Pro, os geradores copiam o resultado sozinhos."
     },
     "editorProfiles": {
       "title": "Perfis do editor",
-      "about": "Vários conjuntos nomeados de configurações do editor, e um conjunto próprio para cada projeto.",
-      "sentence": "Os perfis do editor fazem parte do Pro."
+      "about": "Guarde vários conjuntos nomeados de configurações do editor (recuo, tabulações ou espaços, tamanho da fonte), alterne entre eles com um clique e dê a cada projeto um conjunto próprio.",
+      "sentence": "Com o Pro, você pode ter vários perfis do editor."
     },
     "projectEditorSettings": {
       "title": "Configurações do .editorconfig",
-      "about": "O editor aplica recuo aos arquivos de um projeto conforme dizem seus arquivos .editorconfig.",
-      "sentence": "Ler arquivos .editorconfig faz parte do Pro."
+      "about": "O editor lê os arquivos .editorconfig de um projeto e aplica a cada arquivo o recuo que o projeto indica, sem configurações para mudar à mão.",
+      "sentence": "Com o Pro, o editor segue o .editorconfig de um projeto."
     },
     "openFiles": {
       "title": "Edição de arquivos abertos",
-      "about": "Arquivos que você abre do seu computador podem ser editados e salvos aqui.",
-      "sentence": "A edição de arquivos abertos faz parte do Pro."
+      "about": "Arquivos que você abre do seu computador (com Abrir com ou `devtab open`) podem ser editados e salvos de volta no seu computador.",
+      "sentence": "Com o Pro, arquivos que você abre do seu computador podem ser editados e salvos."
     },
     "terminalLayoutPresets": {
       "title": "Layouts do terminal",
-      "about": "Os painéis de uma guia de terminal organizados de uma vez: colunas iguais, linhas iguais, um painel principal com os outros ao lado ou uma grade.",
-      "sentence": "Os layouts prontos do terminal fazem parte do Pro."
+      "about": "Organize os painéis de uma guia de terminal em um só passo: colunas iguais, linhas iguais, um painel principal com os outros ao lado ou uma grade.",
+      "sentence": "Com o Pro, o terminal organiza seus painéis em um só passo."
     },
     "terminalSwitchInPage": {
       "title": "Ativar o terminal",
-      "about": "O terminal é permitido, ou configurado para observar suas sessões, na própria seção dele, sem um comando.",
-      "sentence": "Ativar o terminal pela página faz parte do Pro."
+      "about": "Permita o terminal, ou deixe que ele observe suas sessões, direto da própria seção dele, sem comando para digitar em um shell.",
+      "sentence": "Com o Pro, você liga o terminal por esta página."
     },
     "terminalKeepOnClose": {
       "title": "Manter as sessões do terminal",
-      "about": "Um painel ou uma guia do terminal fechados deixam a sessão rodando, para reabri-la depois.",
-      "sentence": "Manter as sessões do terminal quando um painel é fechado faz parte do Pro."
+      "about": "Fechar um painel ou uma guia deixa a sessão rodando em segundo plano; reabra-a depois com tudo o que havia nela.",
+      "sentence": "Com o Pro, os painéis fechados mantêm as sessões rodando."
     },
     "terminalRestoreAfterClose": {
       "title": "Restaurar as sessões do terminal",
-      "about": "As sessões que uma guia do Chrome fechada deixou sem visualização abrem de novo no terminal.",
-      "sentence": "Trazer de volta as sessões de uma guia fechada faz parte do Pro."
+      "about": "As sessões que uma guia fechada do Chrome deixou abrem de novo no terminal, com a saída delas, em vez de se perderem de vista.",
+      "sentence": "Com o Pro, as sessões de uma guia fechada voltam."
     },
     "terminalAttention": {
       "title": "Notificações sobre terminais",
-      "about": "O terminal avisa quando um programa quer sua atenção ou um comando demorado terminou: marcas, uma contagem, notificações e um som.",
-      "sentence": "As notificações do terminal fazem parte do Pro."
+      "about": "Saiba quando um programa espera por você ou um comando demorado termina: marcas nas guias e nos painéis, uma contagem no título da guia e no botão da barra de ferramentas, notificações e um som.",
+      "sentence": "Com o Pro, o terminal avisa quando precisa de você."
     }
   }
 }

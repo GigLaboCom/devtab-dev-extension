@@ -28,6 +28,10 @@
     "settings": {
       "title": "Paramètres",
       "summary": "La page de démarrage, les nouveaux onglets et le thème."
+    },
+    "pro": {
+      "title": "Pro",
+      "summary": "Formules, prix, ce qu’ajoute Pro et votre licence."
     }
   },
   "keys": {

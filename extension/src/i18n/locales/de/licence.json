@@ -1,6 +1,6 @@
 {
+  "blockTitle": "Lizenz",
   "reading": "Lizenz wird gelesen…",
-  "intro": "Jedes Tool funktioniert in dieser Version vollständig. Pro fügt ein Gedächtnis hinzu: den Tool-Verlauf und sein Archiv, Tools, die sich Ihre Optionen merken, und automatisches Kopieren nach dem Generieren.",
   "alreadyBought": "Pro schon gekauft? Fügen Sie Ihren Lizenzschlüssel ein.",
   "connect": "Mit Ihrem Konto verbinden",
   "connectHint": "Auf {host} angemeldet? Verbinden Sie diesen Browser dort, ohne Schlüssel.",
@@ -32,7 +32,7 @@
   "cancel": "Abbrechen",
   "deactivated": "In diesem Browser deaktiviert.",
   "checked": "Gerade geprüft.",
-  "openSettings": "Einstellungen öffnen",
+  "openPro": "Pro öffnen",
   "errors": {
     "malformed-key": "Das sieht nicht nach einem Lizenzschlüssel aus. Prüfen Sie, ob Sie ihn vollständig kopiert haben.",
     "key-unknown": "Dieser Lizenzschlüssel ist nicht bekannt. Prüfen Sie, ob Sie ihn vollständig kopiert haben.",
@@ -52,8 +52,8 @@
     "nothingSent": "Nichts wird irgendwohin gesendet, bis Sie bei einer Websuche Enter drücken",
     "nothingSentFree": "Nichts wird irgendwohin gesendet, bis Sie bei einer Websuche Enter drücken oder die Pro-Tarife ansehen möchten",
     "nothingSentLicence": "Abgesehen von der Lizenzprüfung unten wird nichts irgendwohin gesendet, bis Sie bei einer Websuche Enter drücken",
-    "plans": "Pro-Tarife: Wenn Sie unter Einstellungen → Pro oder über einen Pro-Link an anderer Stelle „Tarife ansehen“ drücken, lädt die Erweiterung die Tarifliste von {host}. Die Anfrage enthält nichts über Sie, und die Liste wird in diesem Browser aufbewahrt, um sie erneut anzuzeigen.",
-    "licence": "Lizenz: Etwa einmal pro Woche, während Sie die Erweiterung nutzen, sendet sie die Nummer dieser Lizenz, die Zufallsnummer dieser Installation und ein dafür ausgestelltes Geheimnis an {host}, um Pro aktiv zu halten, und lädt die Tarifliste, wenn Sie die Einstellungen öffnen und die Liste älter als einen Tag ist. Nichts, was Sie in den Tools eingeben, einfügen oder öffnen, keine Einstellungen und kein Verlauf werden jemals gesendet."
+    "plans": "Pro-Tarife: Wenn Sie auf der Pro-Seite „Tarife ansehen“ drücken oder einen Pro-Link an anderer Stelle öffnen, lädt die Erweiterung die Tarifliste von {host}. Die Anfrage enthält nichts über Sie, und die Liste wird in diesem Browser aufbewahrt, um sie erneut anzuzeigen.",
+    "licence": "Lizenz: Etwa einmal pro Woche, während Sie die Erweiterung nutzen, sendet sie die Nummer dieser Lizenz, die Zufallsnummer dieser Installation und ein dafür ausgestelltes Geheimnis an {host}, um Pro aktiv zu halten, und lädt die Tarifliste, wenn Sie die Pro-Seite öffnen und die Liste älter als einen Tag ist. Nichts, was Sie in den Tools eingeben, einfügen oder öffnen, keine Einstellungen und kein Verlauf werden jemals gesendet."
   },
   "trial": {
     "one": "Pro-Testphase — noch {count} Tag.",

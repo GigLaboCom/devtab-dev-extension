@@ -20,7 +20,8 @@
       "other": "Prueba — quedan {count} días."
     },
     "startTrial": "Empieza una prueba gratuita de {days} días",
-    "manageLicences": "Gestionar licencias y suscripción"
+    "manageLicences": "Gestionar licencias y suscripción",
+    "trialNoCard": "No hace falta tarjeta."
   },
   "part": {
     "listLabel": "Planes Pro",
@@ -44,5 +45,90 @@
     "month": "al mes",
     "year": "al año",
     "lifetime": "pago único"
+  },
+  "page": {
+    "title": "DevTab.Dev Pro",
+    "lead": "Todas las herramientas siguen siendo gratuitas y completas. Pro recuerda tu trabajo y te ahorra pasos: historial de las herramientas, herramientas que conservan tus opciones, perfiles del editor y un terminal que conserva tus sesiones y te avisa cuando te necesitan.",
+    "plansTitle": "Planes",
+    "compareTitle": "Free y Pro, comparados",
+    "licenceTitle": "Licencia",
+    "faqTitle": "Preguntas"
+  },
+  "compare": {
+    "label": "Qué incluyen Free y Pro",
+    "feature": "Función",
+    "free": "Free",
+    "pro": "Pro",
+    "included": "Incluido",
+    "notIncluded": "No incluido",
+    "groups": {
+      "tools": "Herramientas",
+      "editor": "Editor y Comparar código",
+      "projects": "Proyectos",
+      "terminal": "Terminal"
+    },
+    "rows": {
+      "allTools": "Las 44 herramientas, todas sus funciones completas",
+      "offline": "Funciona sin conexión; nada de lo que pegas sale de este navegador",
+      "parameters": "Las herramientas recuerdan las opciones que elegiste entre visitas",
+      "parametersFree": "Valores predeterminados en cada visita",
+      "automaticCopying": "Los generadores copian su resultado en cuanto pulsas Generar",
+      "history": "Historial de herramientas: vuelve a abrir cualquier cosa que hiciste en una herramienta",
+      "archive": "Exportar e importar el historial como archivo",
+      "compare": "Comparar dos textos o archivos en paralelo",
+      "editorDefaults": "Configuración del editor por lenguaje; sangría detectada a partir del archivo",
+      "editorProfiles": "Varios perfiles del editor con nombre, y uno propio para cada proyecto",
+      "projectEditorSettings": "Los archivos de un proyecto con la sangría que indica su .editorconfig",
+      "projects": "Tus repositorios locales: archivos, cambios, commits, ramas e historial",
+      "scratches": "Archivos scratch",
+      "openFiles": "Editar y guardar los archivos que abres desde tu ordenador",
+      "openFilesFree": "Solo lectura",
+      "terminal": "Shells de este ordenador, en pestañas y paneles divididos",
+      "terminalSwitchInPage": "Permitir el terminal desde su página, sin escribir un comando",
+      "terminalSwitchInPageFree": "Con un comando",
+      "terminalLayoutPresets": "Disposiciones de paneles ya preparadas, de una vez",
+      "terminalKeepOnClose": "Las sesiones siguen en marcha al cerrar un panel o una pestaña, para reabrirlas más tarde",
+      "terminalRestoreAfterClose": "Las sesiones que deja una pestaña de Chrome cerrada se abren de nuevo",
+      "terminalAttention": "Notificaciones cuando un programa te necesita o termina un comando largo",
+      "terminalAttentionFree": "Un punto y la campana"
+    }
+  },
+  "faq": {
+    "freeForever": {
+      "q": "¿Se acaba la versión gratuita?",
+      "a": "No. Todas las herramientas funcionan completas mientras las uses. Free no tiene límite de tiempo ni funciones bloqueadas."
+    },
+    "trial": {
+      "q": "¿Cómo funciona la prueba gratuita?",
+      "a": "La prueba te da todo Pro durante el número de días que muestra su botón. No hace falta tarjeta: la empiezas con una cuenta en nuestro sitio. Hay una prueba por dirección de correo, y ninguna después de una compra."
+    },
+    "terms": {
+      "q": "¿Qué diferencia hay entre Monthly, Annually y Lifetime?",
+      "a": "Es el mismo Pro. Monthly y Annually se renuevan hasta que los canceles, y puedes cambiar de uno a otro en nuestro sitio. Lifetime se paga una vez y nunca se renueva."
+    },
+    "cancel": {
+      "q": "¿Puedo cancelar en cualquier momento?",
+      "a": "Sí. Cancela la suscripción en nuestro sitio (Gestionar licencias y suscripción). Pro sigue hasta el final del periodo que pagaste y no se renueva después."
+    },
+    "afterEnd": {
+      "q": "¿Qué pasa con mis datos cuando termina la prueba o Pro?",
+      "a": "No se borra nada. Tu historial, tus opciones guardadas y tus perfiles del editor siguen en este navegador; las funciones de Pro se pausan hasta que vuelva a haber una licencia, y entonces todo está como estaba."
+    },
+    "browsers": {
+      "q": "¿Puedo usar una licencia en varios navegadores?",
+      "a": "Sí, en tantos navegadores a la vez como permita su plan. Para trasladarla, desactívala en un navegador y actívala en otro, o libera un lugar en nuestro sitio."
+    },
+    "activate": {
+      "q": "¿Cómo activo Pro después de comprar?",
+      "a": "La clave de licencia se muestra tras el pago y se envía a tu correo. Pégala en Licencia, en esta página, y pulsa Activar, o conecta este navegador con tu cuenta."
+    },
+    "vat": {
+      "q": "¿Está incluido el IVA?",
+      "a": "Los precios no incluyen IVA. El IVA de tu país se añade al pagar; Stripe se ocupa del pago y de los impuestos."
+    },
+    "privacy": {
+      "q": "¿Qué envía la extensión?",
+      "a": "Nada de lo que escribes, pegas o abres en las herramientas sale nunca de este navegador. Mostrar los planes descarga su lista sin nada sobre ti. Con una licencia, aproximadamente una vez por semana la extensión envía el número de la licencia y el número aleatorio de esta instalación para mantener Pro activo; nada más."
+    }
   }
 }

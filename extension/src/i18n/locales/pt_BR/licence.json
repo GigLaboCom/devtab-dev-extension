@@ -1,6 +1,6 @@
 {
+  "blockTitle": "Licença",
   "reading": "Lendo a licença…",
-  "intro": "Todas as ferramentas funcionam por completo nesta versão. O Pro adiciona memória: o histórico de ferramentas e seu arquivo, ferramentas que lembram suas opções e cópia automática após gerar.",
   "alreadyBought": "Já comprou o Pro? Cole sua chave de licença.",
   "connect": "Conectar com sua conta",
   "connectHint": "Conectado em {host}? Conecte este navegador lá, sem a chave.",
@@ -32,7 +32,7 @@
   "cancel": "Cancelar",
   "deactivated": "Desativado neste navegador.",
   "checked": "Verificado agora mesmo.",
-  "openSettings": "Abrir Configurações",
+  "openPro": "Abrir o Pro",
   "errors": {
     "malformed-key": "Isto não parece uma chave de licença. Verifique se você a copiou inteira.",
     "key-unknown": "Esta chave de licença não é conhecida. Verifique se você a copiou inteira.",
@@ -52,8 +52,8 @@
     "nothingSent": "Nada é enviado a lugar nenhum até você pressionar Enter em uma pesquisa na web",
     "nothingSentFree": "Nada é enviado a lugar nenhum até você pressionar Enter em uma pesquisa na web ou pedir para ver os planos Pro",
     "nothingSentLicence": "Além da verificação de licença abaixo, nada é enviado a lugar nenhum até você pressionar Enter em uma pesquisa na web",
-    "plans": "Planos Pro: quando você clica em Ver planos em Configurações → Pro ou em um link do Pro em outro lugar, a extensão baixa a lista de planos de {host}. A solicitação não leva nada sobre você, e a lista é guardada neste navegador para mostrá-la de novo.",
-    "licence": "Licença: cerca de uma vez por semana enquanto você usa a extensão, ela envia o número desta licença, o número aleatório desta instalação e um segredo emitido para ela para {host} para manter o Pro ativo, e baixa a lista de planos quando você abre as Configurações e ela tem mais de um dia. Nada do que você digita, cola ou abre nas ferramentas, nenhuma configuração e nenhum histórico são enviados, nunca."
+    "plans": "Planos Pro: quando você clica em Ver planos na página do Pro ou em um link do Pro em outro lugar, a extensão baixa a lista de planos de {host}. A solicitação não leva nada sobre você, e a lista é guardada neste navegador para mostrá-la de novo.",
+    "licence": "Licença: cerca de uma vez por semana enquanto você usa a extensão, ela envia o número desta licença, o número aleatório desta instalação e um segredo emitido para ela para {host} para manter o Pro ativo, e baixa a lista de planos quando você abre a página do Pro e ela tem mais de um dia. Nada do que você digita, cola ou abre nas ferramentas, nenhuma configuração e nenhum histórico são enviados, nunca."
   },
   "trial": {
     "one": "Teste do Pro — {count} dia restante.",

@@ -28,6 +28,10 @@
     "settings": {
       "title": "Configuración",
       "summary": "La página de inicio, las pestañas nuevas y el tema."
+    },
+    "pro": {
+      "title": "Pro",
+      "summary": "Planes, precios, lo que añade Pro y tu licencia."
     }
   },
   "keys": {
