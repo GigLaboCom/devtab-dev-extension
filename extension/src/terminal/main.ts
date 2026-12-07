@@ -169,6 +169,7 @@ void language
         subscribe: listener => edition.subscribe(() => listener()),
       },
       edition: { current: () => editionFor(edition.current()) },
+      editionSource: edition.id,
       startModule: () =>
         main().catch(error => {
           debug.error('start the terminal', error);

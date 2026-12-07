@@ -373,7 +373,7 @@ export default async ({ ctx, base, check, sleep, report, shoot }) => {
     await looks(p, 'licensed-tool-page');
     await action.click();
     await p.waitForFunction(() => window.location.hash === '#/settings/plan', null, { timeout: 5_000 });
-    const plan = p.getByRole('tab', { name: 'Plan', exact: true });
+    const plan = p.getByRole('tab', { name: 'Pro', exact: true });
     await plan.waitFor({ timeout: 10_000 });
     const chosen = await plan.getAttribute('aria-selected');
     await shoot(p, 'pro-notice-licensed-plan-light-wide.png');

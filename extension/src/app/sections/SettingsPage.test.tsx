@@ -399,8 +399,9 @@ describe('every setting the page draws is in the list', { timeout: 60_000 }, () 
           ),
         ),
       );
+      // A Pro notice's «Pro» link (src/proNotice/ProLink.tsx) leads to the plans; it is no setting of its own.
       const outside = [...panel.querySelectorAll<HTMLElement>(CONTROLS)].filter(
-        control => !parts.some(part => part.contains(control)),
+        control => !control.matches('[data-pro-link]') && !parts.some(part => part.contains(control)),
       );
       expect(
         outside.map(c => `${area}: ${c.outerHTML.slice(0, 120)}`),

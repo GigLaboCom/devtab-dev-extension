@@ -63,7 +63,7 @@ import { SectionView } from './standIn';
 import { TERMINAL_TEXT } from './text';
 import { WithoutView } from './withoutView';
 import { richText } from '../app/start/richText';
-import { ProNotice } from '../proNotice/ProNotice';
+import { ProNotice, ProNoticeProvider, proNoticeEnvironment } from '../proNotice/ProNotice';
 import { chordOf, sameChord } from '../shared/keys';
 import { isToTerminal } from '../shared/terminalProtocol';
 import { behindModal } from '../viewer/focusGuard';
@@ -105,6 +105,7 @@ import type { PaneSessions, SessionsModule, SessionsProFeature } from './session
 import type { TerminalSettings } from './settings';
 import type { SectionActions } from './standIn';
 import type { ModuleEvent, ModuleLayout, OptionsUpdate, PaneMarks } from '@extension/terminal-wasm';
+import type { EditionSource } from '@src/edition/source';
 import type { ReactElement, ReactNode } from 'react';
 
 /** A line of the page over the workspace stays this long (as the module's NOTICE_MS). */
@@ -192,6 +193,9 @@ export interface SectionDeps {
   start: () => Promise<ConnectionStatus>;
   switchInPage: SwitchInPage;
   edition: { current(): TerminalEdition };
+  /** The edition source the page follows (src/edition): its Pro notices' «Pro» link leads to the plans only in a
+   * `licensed` build (seam `Purchase`); absent — no link. */
+  editionSource?: EditionSource['id'];
   /** Loads and starts the module on the page; called once, the first time the workspace is shown. */
   startModule: () => Promise<SectionModule>;
   /** A message to the section (the parent's window, the extension's origin). */
@@ -1268,18 +1272,25 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
   deps.win.addEventListener('keydown', onKey, true);
 
   const react = createRoot(deps.root);
+  // The Pro notices of the page: their «Pro» link asks the section to go to the plans (seam `Purchase`, pro-entry).
+  const notices = proNoticeEnvironment({
+    source: { id: deps.editionSource ?? 'fixedPro' },
+    navigate: hash => deps.post({ type: 'terminal/navigate', hash }),
+  });
   react.render(
-    <Root
-      follower={follower}
-      switchInPage={deps.switchInPage}
-      view={view}
-      told={deps.toldLifetime ?? NEVER_TOLD}
-      freeWords={() => !deps.edition.current().terminalRestoreAfterClose}
-      actions={actions}
-      pageActions={pageActions}
-      placeActions={placeActions}
-      help={help.element}
-    />,
+    <ProNoticeProvider value={notices}>
+      <Root
+        follower={follower}
+        switchInPage={deps.switchInPage}
+        view={view}
+        told={deps.toldLifetime ?? NEVER_TOLD}
+        freeWords={() => !deps.edition.current().terminalRestoreAfterClose}
+        actions={actions}
+        pageActions={pageActions}
+        placeActions={placeActions}
+        help={help.element}
+      />
+    </ProNoticeProvider>,
   );
 
   const onModuleEvent = (event: ModuleEvent): void => {

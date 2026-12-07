@@ -36,7 +36,7 @@ describe('the root of the Pro notices', () => {
   });
 
   it('the quiet line and the list import nothing of the popover — a default build carries none of it', () => {
-    for (const file of ['quietLine.ts', 'features.ts', 'notice.ts', 'index.ts'])
+    for (const file of ['quietLine.tsx', 'ProLink.tsx', 'features.ts', 'notice.ts', 'index.ts'])
       expect(importsOf(file).filter(path => /popover/i.test(path))).toEqual([]);
     expect(importsOf('ProNotice.tsx').filter(path => /popover/i.test(path))).toEqual([]);
   });
@@ -50,15 +50,26 @@ describe('the root of the Pro notices', () => {
     expect(switched).toContain("export { popover as proNotice } from './popover';");
   });
 
-  it('in the quiet line no place draws a button, a link or anything focusable', () => {
+  it('in the quiet line every place ends with one «Pro» link to the plans where the way leads, none where not', () => {
     for (const [feature, place] of ALL_PLACES) {
-      const { container } = render(
-        <ProNoticeProvider value={{ variant: quietLine, purchase: recordingPurchase(true) }}>
-          <ProNotice feature={feature} place={place as never} title="A setting" />
-        </ProNoticeProvider>,
-      );
-      expect(container.querySelector('button, a, input, [tabindex]')).toBeNull();
-      cleanup();
+      for (const leads of [true, false]) {
+        const purchase = recordingPurchase(leads);
+        const { container } = render(
+          <ProNoticeProvider value={{ variant: quietLine, purchase }}>
+            <ProNotice feature={feature} place={place as never} title="A setting" />
+          </ProNoticeProvider>,
+        );
+        const focusable = container.querySelectorAll('button, a, input, [tabindex]');
+        if (!leads) expect(focusable.length).toBe(0);
+        else {
+          expect(focusable.length).toBe(1);
+          const link = focusable[0] as HTMLButtonElement;
+          expect([link.textContent, link.getAttribute('aria-label')]).toEqual(['Pro', 'Pro: See the Pro plans']);
+          fireEvent.click(link);
+          expect(purchase.asked).toHaveBeenCalledExactlyOnceWith({ feature, place });
+        }
+        cleanup();
+      }
     }
   });
 });
@@ -146,7 +157,8 @@ describe('the popover', () => {
     );
     expect(document.querySelector('[data-a]')!.textContent).toBe('Pro');
     expect(screen.getByRole('button', { name: 'Pro: Automatic copying' })).toBeTruthy();
-    expect(document.querySelector('[data-b]')!.textContent).toBe('profiles are part of Pro.');
-    expect(document.querySelector('[data-b] button')).toBeNull();
+    // A `line` place: the sentence and its «Pro» link to the plans (pro-entry), no popover.
+    expect(document.querySelector('[data-b]')!.textContent).toBe('profiles are part of Pro. Pro');
+    expect(document.querySelector('[data-b] [data-pro-link]')).toBeTruthy();
   });
 });

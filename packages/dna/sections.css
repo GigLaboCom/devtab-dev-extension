@@ -148,6 +148,10 @@
  * A Pro notice in the popover variant (extension/src/proNotice/popover.tsx; the popover itself is the kit's):
  *   .kit-pro-trigger           the word «Pro» after a place's quiet sentence or beside a switch — a link button on the
  *                              sentence's line, with no box of its own
+ * A Pro notice's link to the plans (extension/src/proNotice/ProLink.tsx, both variants):
+ *   .kit-pro-link              the word «Pro» after the sentence: a text link, underlined, the sentence's colour
+ * The «Pro» entries (extension/src/app/shell/ProEntry.tsx): the sidebar, the toolbar, the start page's corner:
+ *   .kit-pro-entry             a quiet link to the plans: «Get Pro», «Trial — N days left · Buy», or «Pro» once licensed
  *
  *   .kit-projects-picker       the language popup (D38) on the palette's frame (shell.css .kit-palette): its title
  *                              .kit-projects-picker-title, .kit-projects-picker-list, .kit-projects-picker-problem
@@ -3409,6 +3413,26 @@
     height: auto;
     padding-inline: 0;
     vertical-align: baseline;
+  }
+
+  /* A Pro notice's link to the plans: a text link in the sentence's colour, no box. */
+  .kit-pro-link {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .kit-pro-link:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 }
 

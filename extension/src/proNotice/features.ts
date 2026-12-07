@@ -8,7 +8,7 @@
  *   feature   what the edition leaves out — the members of `Edition` a page reacts to (src/edition/edition.ts)
  *   place     where a page says so: its quiet sentence (`line`, today's words; a function of the setting's title for
  *             the settings search) and `whenExcluded` — what the place shows in each variant of the seam:
- *               quietLine  `line` — the sentence; `absent` — nothing at all (automatic copying, D24)
+ *               quietLine  `line` — the sentence and a «Pro» link to the plans (./ProLink.tsx); `absent` — nothing
  *               popover    `notice` — the sentence and a small «Pro» button that opens a popover; `line` — the sentence
  *                          alone (a reason in a tooltip or after a refused write, where a button has no room);
  *                          `absent` — nothing
@@ -84,6 +84,8 @@ const TERMINAL_HELP = (): string => PRO_TEXT.terminalHelp;
 const SEARCH = (title: string): string => PRO_TEXT.search(title);
 /** The quiet mark of a setting the edition leaves out, in the settings search and in the finder. */
 export const proMark = (): string => PRO_TEXT.mark;
+/** The name of a notice's «Pro» link to the plans (./ProLink.tsx), for a screen reader. */
+export const proPlansLink = (): string => PRO_TEXT.plansLink;
 // ---- end of working texts -------------------------------------------------------------------------------------------
 
 /** The sentence and a «Pro» button in the popover variant. */
@@ -110,11 +112,11 @@ export const PRO_FEATURES = {
   automaticCopying: {
     places: {
       /**
-       * Settings → General, block Tools (app/settings/blocks.tsx). Absent in the quiet variant (D24: nothing in its
-       * place); in the popover variant the row stands with its switch off and inactive and the «Pro» button beside it
-       * (a documented default — `absent` here takes it away again).
+       * Settings → General, block Tools (app/settings/blocks.tsx). The row stands with its switch off and inactive and
+       * the «Pro» link to the plans beside it in both variants (pro-entry, the owner: «чтобы везде были переходы»;
+       * before, absent in the quiet variant, D24 — `absent` here takes it away again).
        */
-      'settings-general': { line: null, whenExcluded: { quietLine: 'absent', popover: 'notice' } },
+      'settings-general': { line: null, whenExcluded: NOTICE },
       'settings-search': SETTINGS_SEARCH,
     },
   },

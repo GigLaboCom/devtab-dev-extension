@@ -1,6 +1,6 @@
 {
   "triggerLabel": "Pro: {title}",
-  "action": "About Pro",
+  "action": "See the Pro plans",
   "features": {
     "history": {
       "title": "Tool history",

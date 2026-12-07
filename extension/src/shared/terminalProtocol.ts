@@ -75,6 +75,8 @@ export const TERMINAL_NAVIGABLE: readonly string[] = [
   '#/terminal',
   // The terminal's help: «All shortcuts».
   '#/settings/shortcuts',
+  // A Pro notice's «Pro» link (pro-entry): the plans in Settings → Pro, asked for on arrival (src/plans/wanted.ts).
+  '#/settings/plan/plans',
 ];
 
 /** The key of chrome.storage.local the terminal page keeps what it last learned in. */

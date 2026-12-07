@@ -9,6 +9,7 @@
  * page). A place the list marks `line` says its sentence alone, as the quiet variant does.
  */
 import { POPOVER_TEXT } from './popoverText';
+import { LineWithLink } from './ProLink';
 import { Button } from '@workspace/ui/button';
 import {
   Popover,
@@ -76,7 +77,7 @@ const ProPopover = ({ feature, place, purchase }: NoticeProps): ReactElement => 
 
 const PopoverNotice = (props: NoticeProps): ReactNode =>
   props.shows === 'line' ? (
-    props.line
+    <LineWithLink {...props} />
   ) : (
     <>
       {props.line && `${props.line} `}

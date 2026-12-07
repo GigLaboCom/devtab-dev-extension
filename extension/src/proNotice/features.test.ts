@@ -49,13 +49,12 @@ describe('the list of Pro places', () => {
         const { quietLine, popover } = definition.whenExcluded;
         expect(['line', 'absent']).toContain(quietLine);
         expect(['notice', 'line', 'absent']).toContain(popover);
-        if (definition.line === null) expect(quietLine).toBe('absent');
-        else expect(proLine(feature, place as never, 'X').length).toBeGreaterThan(0);
+        if (definition.line !== null) expect(proLine(feature, place as never, 'X').length).toBeGreaterThan(0);
       }
   });
 
-  it('automatic copying: absent in the quiet variant (D24), a notice in the popover — one field moves it', () => {
-    expect(proShows('quietLine', 'automaticCopying', 'settings-general')).toBe('absent');
+  it('automatic copying: the row and its «Pro» link in the quiet variant (pro-entry), a notice in the popover', () => {
+    expect(proShows('quietLine', 'automaticCopying', 'settings-general')).toBe('line');
     expect(proShows('popover', 'automaticCopying', 'settings-general')).toBe('notice');
   });
 
