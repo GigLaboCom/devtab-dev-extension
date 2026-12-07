@@ -12,7 +12,15 @@
     "manage": "Gérer l’abonnement",
     "priceNotShown": "Prix non affiché",
     "noSubscription": "Votre licence ne nécessite pas d’abonnement.",
-    "opensInNewTab": "(ouvre {siteHost} dans un nouvel onglet)"
+    "opensInNewTab": "(ouvre {siteHost} dans un nouvel onglet)",
+    "paidOnce": "Payé une seule fois. Sans renouvellement.",
+    "trialLeft": {
+      "one": "Essai — {count} jour restant.",
+      "many": "Essai — {count} jours restants.",
+      "other": "Essai — {count} jours restants."
+    },
+    "startTrial": "Commencer un essai gratuit de {days} jours",
+    "manageLicences": "Gérer les licences et l’abonnement"
   },
   "part": {
     "listLabel": "Formules Pro",
@@ -34,6 +42,7 @@
   },
   "period": {
     "month": "par mois",
-    "year": "par an"
+    "year": "par an",
+    "lifetime": "paiement unique"
   }
 }

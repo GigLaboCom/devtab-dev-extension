@@ -54,5 +54,10 @@
     "nothingSentLicence": "Além da verificação de licença abaixo, nada é enviado a lugar nenhum até você pressionar Enter em uma pesquisa na web",
     "plans": "Planos Pro: quando você clica em Ver planos em Configurações → Pro, a extensão baixa a lista de planos de {host}. A solicitação não leva nada sobre você, e a lista é guardada neste navegador para mostrá-la de novo.",
     "licence": "Licença: cerca de uma vez por semana enquanto você usa a extensão, ela envia o número desta licença, o número aleatório desta instalação e um segredo emitido para ela para {host} para manter o Pro ativo, e baixa a lista de planos quando você abre as Configurações e ela tem mais de um dia. Nada do que você digita, cola ou abre nas ferramentas, nenhuma configuração e nenhum histórico são enviados, nunca."
+  },
+  "trial": {
+    "one": "Teste do Pro — {count} dia restante.",
+    "many": "Teste do Pro — {count} dias restantes.",
+    "other": "Teste do Pro — {count} dias restantes."
   }
 }
