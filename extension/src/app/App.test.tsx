@@ -1315,13 +1315,17 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       expect(yourData()).toContain(TODAY);
     });
 
-    it('a licensed build: the block between Shortcuts and Tools; Your data by the state, followed on the open page', async () => {
+    it('a licensed build: the licence on the Pro page, no Pro tab in Settings; Your data by the state, followed on the open page', async () => {
       const { source, history } = licensedHost(FREE);
+      // The former address of Settings → Pro leads to the Pro page, which writes its own address back.
       setup('#/settings/plan', {}, [], ownNewTab, history);
-      const block = await found('[data-settings="pro"]');
-      expect(block.querySelector('h2')?.textContent).toBe('Pro');
+      const block = await found('[data-page="pro"] [data-settings="pro"]');
+      expect(window.location.hash).toBe('#/pro');
+      expect(block.querySelector('h2')?.textContent).toBe('Licence');
       expect(within(block).getByRole('textbox', { name: 'Licence key' })).toBeTruthy();
-      // The plan is the last tab.
+      await goTo('#/settings/history');
+      await found('[data-settings="history"]');
+      // History & data is the last tab: Pro is a page of its own.
       expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
         'General',
         'Start page',
@@ -1331,7 +1335,6 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
         'Projects & Companion',
         'Terminal',
         'History & data',
-        'Pro',
       ]);
       await goTo('#/settings/history');
       await found('[data-settings="history"]');
@@ -1339,7 +1342,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
         'Nothing is sent anywhere until you press Enter on a web search or ask to see the Pro plans, which goes',
       );
       expect(yourData()).toContain(
-        'Pro plans: when you press See plans in Settings → Pro or a Pro link elsewhere, the extension downloads the list of plans from licence-fake.invalid. The request carries nothing about you, and the list is kept in this browser to show it again.',
+        'Pro plans: when you press See plans on the Pro page or a Pro link elsewhere, the extension downloads the list of plans from licence-fake.invalid. The request carries nothing about you, and the list is kept in this browser to show it again.',
       );
       expect(yourData()).not.toContain('Licence: about once a week');
       await act(async () => source.set(PRO));
@@ -1347,21 +1350,21 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
         'Apart from the licence check below, nothing is sent anywhere until you press Enter on a web search, which goes',
       );
       expect(yourData()).toContain(
-        'Licence: about once a week while you use the extension, it sends this licence’s number, this installation’s random number and a secret issued for it to licence-fake.invalid to keep Pro active, and downloads the plans list when you open Settings and it is older than a day. Nothing you type, paste or open in the tools, no settings and no history are ever sent.',
+        'Licence: about once a week while you use the extension, it sends this licence’s number, this installation’s random number and a secret issued for it to licence-fake.invalid to keep Pro active, and downloads the plans list when you open the Pro page and it is older than a day. Nothing you type, paste or open in the tools, no settings and no history are ever sent.',
       );
       await goTo('#/settings/general');
       await found('[data-settings="tools"]');
-      await goTo('#/settings/plan');
+      await goTo('#/pro');
       expect(within(await found('[data-settings="pro"]')).getByText('Pro is active in this browser.')).toBeTruthy();
     });
 
-    it('History: the state’s line and Open Settings over the history in grace, over the sentence of D25 when Pro is off', async () => {
+    it('History: the state’s line and Open Pro over the history in grace, over the sentence of D25 when Pro is off', async () => {
       const { source, history } = licensedHost({ kind: 'grace', licence: licenceOf(PRO) });
       setup('#/history', {}, [], ownNewTab, history);
       const notice = await found('[data-licence-notice]');
       expect(notice.getAttribute('data-licence-notice')).toBe('grace');
-      expect(notice.textContent).toMatch(/^Couldn’t check your licence since .+\. Pro stays until .+\.Open Settings$/);
-      expect(within(notice).getByRole('link', { name: 'Open Settings' }).getAttribute('href')).toBe('#/settings/plan');
+      expect(notice.textContent).toMatch(/^Couldn’t check your licence since .+\. Pro stays until .+\.Open Pro$/);
+      expect(within(notice).getByRole('link', { name: 'Open Pro' }).getAttribute('href')).toBe('#/pro');
       // Over the content: the history still records.
       expect(document.querySelector('[data-page="history"] .kit-history')?.firstElementChild).toBe(notice);
       await act(async () => source.set({ kind: 'expired', licence: licenceOf(PRO) }));

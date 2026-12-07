@@ -29,7 +29,7 @@ export interface Destination {
   note?: string;
 }
 
-type SectionId = 'compare' | 'tools' | 'projects' | 'terminal' | 'history' | 'settings';
+type SectionId = 'compare' | 'tools' | 'projects' | 'terminal' | 'history' | 'settings' | 'pro';
 
 /** A section: its name and line from the start page's catalogue, read at each use (the page's language may change). */
 const section = (id: SectionId, keywords: readonly string[]): Destination => ({
@@ -63,6 +63,33 @@ export const SETTINGS_DESTINATION: Destination = section('settings', [
   'shortcuts',
 ]);
 
+/**
+ * The Pro page (pro-page): a place of its own beside Settings — the plans, what Pro includes, the licence. The sidebar
+ * shows it as its «Get Pro» entry (app/shell/ProEntry.tsx), the palette and the start page's field find it here. Only
+ * in a build that follows a licence (vite.config.ts `DEVTAB_EDITION_SOURCE`); a build whose edition is fixed has no
+ * such page to show.
+ */
+export const PRO_DESTINATION: Destination = section('pro', [
+  'pro',
+  'get pro',
+  'plans',
+  'pricing',
+  'price',
+  'buy',
+  'purchase',
+  'upgrade',
+  'subscription',
+  'trial',
+  'licence',
+  'license',
+  'licence key',
+  'activate',
+  'lifetime',
+]);
+
+/** Whether the build follows a licence (vite.config.ts `define`); outside a build (node, tests): no. */
+export const LICENSED_BUILD = import.meta.env?.DEVTAB_EDITION_SOURCE === 'licensed';
+
 export const TOOL_DESTINATIONS: readonly Destination[] = TOOL_CATALOGUE.map(tool => ({
   id: `tools/${tool.id}`,
   kind: 'tool',
@@ -77,6 +104,7 @@ export const DESTINATIONS: readonly Destination[] = [
   ...SECTION_DESTINATIONS,
   ...TOOL_DESTINATIONS,
   SETTINGS_DESTINATION,
+  ...(LICENSED_BUILD ? [PRO_DESTINATION] : []),
 ];
 
 export const destinationByHash = (hash: string): Destination | undefined => DESTINATIONS.find(d => d.hash === hash);

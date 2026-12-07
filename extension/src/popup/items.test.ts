@@ -15,10 +15,10 @@ const item = (id: string) => menuItems.find(i => i.id === id)!;
 const deps = (...args: Parameters<typeof fakeTabs>) => ({ ...fakeTabs(...args), opener: reuseTab });
 
 describe('the menu’s «Pro» item (pro-entry)', () => {
-  it('a build that follows a licence: «Pro» just above Settings, to the plans in Settings → Pro', () => {
+  it('a build that follows a licence: «Pro» just above Settings, to the Pro page, asking for the plans', () => {
     const items = menuItemsOf(true);
     expect(items.map(i => i.id).slice(-2)).toEqual(['pro', 'settings']);
-    expect(items.find(i => i.id === 'pro')!.opens).toEqual({ route: '#/settings/plan/plans' });
+    expect(items.find(i => i.id === 'pro')!.opens).toEqual({ route: '#/pro/plans' });
   });
 
   it('a build whose edition is fixed (the test build too): no «Pro» item', () => {

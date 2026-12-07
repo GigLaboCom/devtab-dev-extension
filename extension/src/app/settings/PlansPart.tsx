@@ -1,5 +1,5 @@
 /**
- * The plans part of Settings → Pro (pro-plans-and-payment §5): the Pro plans as the plan source shows them now (seam
+ * The plans part of the Pro page (pro-plans-and-payment §5; app/sections/ProPage.tsx — until pro-page, Settings → Pro): the Pro plans as the plan source shows them now (seam
  * `PlanSource`, src/plans/source.ts) — a line over the cards, the button that asks for the list, the cards, and the line
  * under them for a licence no card matches. What each card says comes from one pure function (src/plans/cards.ts) over
  * the server's catalog and the licence's state; everything about a plan — name, price, lines, badge, addresses — is the
@@ -102,6 +102,8 @@ const cardOf = (card: CardView, siteHost: string | undefined): ReactElement => (
     {...(card.badge !== null && { badge: card.badge })}
     {...(card.mark !== null && { mark: card.mark })}
     current={card.current}
+    // The card the server marks (its badge: «Save 33%»): drawn as the recommended one, as pricing pages do.
+    featured={card.badge !== null}
     {...(card.price !== null && { price: card.price })}
     {...(card.priceMissing !== null && { priceMissing: card.priceMissing })}
     {...(card.priceNote !== null && { priceNote: card.priceNote })}
@@ -274,23 +276,25 @@ export const PlansPart = ({
     under = partTexts.manageOn(site);
 
   return (
-    <div className="kit-settings-row" data-plans={view.kind}>
-      <div className="kit-settings-text">
+    <div className="kit-pro-plans" data-plans={view.kind}>
+      <div className="kit-pro-plans-inner">
         <p ref={statusRef} role="status" aria-live="polite" tabIndex={-1} className="kit-settings-hint">
           {line}
         </p>
         {controls && <div className="kit-settings-buttons">{controls}</div>}
+        {/* The free trial first, as the prominent offer of a pricing page (D45: no card). */}
+        {shown?.trial && (
+          <div className="kit-pro-trial" data-plans-trial>
+            <SiteLink href={shown.trial.href} siteHost={siteHost} primary>
+              {shown.trial.text}
+            </SiteLink>
+            <span className="kit-settings-hint">{cardTexts.trialNoCard}</span>
+          </div>
+        )}
         {(shown || busy) && (
           <PlanList label={partTexts.listLabel} busy={busy}>
             {shown?.cards.map(card => cardOf(card, siteHost))}
           </PlanList>
-        )}
-        {shown?.trial && (
-          <div className="kit-settings-buttons" data-plans-trial>
-            <SiteLink href={shown.trial.href} siteHost={siteHost} primary={false}>
-              {shown.trial.text}
-            </SiteLink>
-          </div>
         )}
         {under && <p className="kit-settings-hint">{under}</p>}
         {shown?.manage && (

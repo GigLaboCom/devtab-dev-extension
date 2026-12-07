@@ -10,6 +10,18 @@ describe('route', () => {
     expect(parseRoute('#/tools')).toEqual({ section: 'tools' });
     expect(parseRoute('#/tools/json')).toEqual({ section: 'tools', tool: 'json' });
   });
+  it('reads the Pro page, a «Pro» entry’s ask for the plans, and leads the former Settings → Pro there (pro-page)', () => {
+    expect(parseRoute('#/pro')).toEqual({ section: 'pro' });
+    expect(parseRoute('#/pro/plans')).toEqual({ section: 'pro', plans: true });
+    expect(parseRoute('#/pro/other')).toEqual({ section: 'pro' });
+    expect(parseRoute('#/settings/plan')).toEqual({ section: 'pro' });
+    expect(parseRoute('#/settings/plan/licence')).toEqual({ section: 'pro' });
+    expect(parseRoute('#/settings/plan/plans')).toEqual({ section: 'pro', plans: true });
+    expect(routeHash({ section: 'pro' })).toBe('#/pro');
+    expect(routeHash({ section: 'pro', plans: true })).toBe('#/pro/plans');
+    expect(parseRoute('#/settings/general')).toEqual({ section: 'settings', area: 'general' });
+  });
+
   it('anything else — a new tab has no hash — is the start page', () => {
     expect(parseRoute('')).toEqual({ section: 'start' });
     expect(parseRoute('#/nowhere')).toEqual({ section: 'start' });

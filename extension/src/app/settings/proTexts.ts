@@ -47,10 +47,7 @@ export const proTexts = textOf(
       licence: (m: Message, host: string) => m({ host }),
     },
   },
-  {
-    /** The block's title: the plan's name, never translated. */
-    title: 'Pro',
-  },
+  {},
 );
 
 /** The line of a state (`role="status"`); the free state has none. */
@@ -60,7 +57,9 @@ export const stateLine = (state: SourceState): string | null => {
       return proTexts.reading;
     case 'active':
       // A trial (or a complimentary licence with an end): the days left instead of the plain line.
-      return isTrial(state.licence) ? proTexts.trial(trialDaysLeft(state.licence.paidUntil, Date.now())) : proTexts.active;
+      return isTrial(state.licence)
+        ? proTexts.trial(trialDaysLeft(state.licence.paidUntil, Date.now()))
+        : proTexts.active;
     case 'grace':
       return proTexts.grace(state.licence.checkedAt, state.licence.validUntil);
     case 'expired':

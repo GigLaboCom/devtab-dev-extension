@@ -35,7 +35,8 @@ describe('the settings list', () => {
 
   it('every entry has an area, a title, a description, words and somewhere to be found', () => {
     for (const entry of entries) {
-      expect(SETTINGS_AREAS).toContain(areaOf(entry));
+      // `plan`: the licence and the plans, found here but drawn on the Pro page (pro-page).
+      expect([...SETTINGS_AREAS, 'plan']).toContain(areaOf(entry));
       expect(entry.title.trim(), entry.id).not.toBe('');
       expect(entry.description.trim(), entry.id).not.toBe('');
       expect(entry.words.length, entry.id).toBeGreaterThan(0);
@@ -58,7 +59,8 @@ describe('the settings list', () => {
         SETTINGS_BLOCKS.some(b => b.area === area),
         area,
       ).toBe(true);
-    for (const block of SETTINGS_BLOCKS) expect(SETTINGS_AREAS).toContain(block.area);
+    for (const block of SETTINGS_BLOCKS) expect([...SETTINGS_AREAS, 'plan']).toContain(block.area);
+    expect(SETTINGS_AREAS).not.toContain('plan');
   });
 
   it('every part of the start page is an entry of its own, from its definition (this list names none)', () => {
@@ -81,14 +83,18 @@ describe('the settings list', () => {
     expect(settingsHash()).toBe('#/settings');
     expect(settingsHash('editor')).toBe('#/settings/editor');
     for (const entry of entries)
-      expect(parseRoute(entryHash(entry))).toEqual({ section: 'settings', area: areaOf(entry), setting: entry.id });
+      if (areaOf(entry) !== 'plan')
+        expect(parseRoute(entryHash(entry))).toEqual({ section: 'settings', area: areaOf(entry), setting: entry.id });
+    // The licence and the plans lead to the Pro page; the plans ask for the list there.
+    expect(parseRoute(entryHash(entries.find(e => e.id === 'licence')!))).toEqual({ section: 'pro' });
+    expect(parseRoute(entryHash(entries.find(e => e.id === 'plans')!))).toEqual({ section: 'pro', plans: true });
   });
 });
 
 describe('what this page has', () => {
-  it('everything: every tab, the plan last', () => {
+  it('everything: every tab, History & data last (Pro is a page of its own)', () => {
     expect(areasShown(ALL)).toEqual(SETTINGS_AREAS);
-    expect(SETTINGS_AREAS.at(-1)).toBe('plan');
+    expect(SETTINGS_AREAS.at(-1)).toBe('history');
   });
 
   it('a fixed free build without the New Tab override: General holds the language alone, no Plan', () => {

@@ -12,7 +12,7 @@
  *             comes to the front (seam PageOpener, src/toolbar/index.ts). Terminal is the main page's section
  *             (#/terminal, its terminal page an iframe there), not the terminal page itself; it is listed even while
  *             the sidebar hides it (app/terminal/shown.ts), as its address opens it either way
- *   Pro       Settings → Pro at the plans (#/settings/plan/plans): the press asks for the list (src/plans/wanted.ts);
+ *   Pro       the Pro page, asking for the plans (#/pro/plans): the press asks for the list (src/plans/wanted.ts);
  *             only in a build that follows a licence (DEVTAB_EDITION_SOURCE `licensed`, vite.config.ts). The word is
  *             the plan's, not translated; the menu reads no licence, so it does not say «Get Pro» (pro-entry)
  *   Settings  the extension's options page (runtime.openOptionsPage)
@@ -59,8 +59,8 @@ const item = (id: string, title: () => string, opens: Target): MenuItem => ({
   },
 });
 
-/** Settings → Pro at the plans (src/plans/wanted.ts PLANS_HASH; not imported: the menu stays light). */
-const PLANS = '#/settings/plan/plans';
+/** The Pro page, asking for the plans (src/plans/wanted.ts PLANS_HASH; not imported: the menu stays light). */
+const PLANS = '#/pro/plans';
 
 /** Whether the build follows a licence (vite.config.ts `define`); outside a build (node, tests): no. */
 const LICENSED = import.meta.env?.DEVTAB_EDITION_SOURCE === 'licensed';

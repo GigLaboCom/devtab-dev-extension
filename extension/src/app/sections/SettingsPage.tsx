@@ -28,8 +28,9 @@
  *                         (app/settings/terminal/, a chunk of its own; the settings are src/terminal/settings.ts)
  *   History & data        the tool history (D17, app/history/HistorySettings.tsx; one sentence where the edition has
  *                         none, D25) and "Your data": what is stored and what is not
- *   Plan                  the licence and the Pro plans (app/settings/ProSettings.tsx) — only where the build follows a
- *                         licence
+ *
+ * The licence and the Pro plans are not a tab: they are the Pro page (app/sections/ProPage.tsx, `#/pro`); the search
+ * still finds them and leads there.
  *
  * Addresses: `#/settings/<area>` is a tab; `#/settings` opens the tab chosen last (the shell's settings), or the first;
  * `#/settings/<area>/<setting>` opens the tab, scrolls to the setting, marks it for a moment and takes the setting off
@@ -58,7 +59,6 @@ import { SettingsSearch } from '../settings/SettingsSearch';
 import { SETTINGS_TEXT } from '../settings/settingsText';
 import { useHostEdition, useLicenceState } from '../useHostEdition';
 import { isNewTabPage } from '@src/newTab/override';
-import { PLANS_SETTING, wantPlans } from '@src/plans/wanted';
 import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@workspace/ui/tabs';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -92,7 +92,7 @@ export interface SettingsProps {
   /** The build's New Tab override: whether a new tab is ours, so "A new tab opens" means something. */
   newTab: NewTabOverride;
   history: HistoryHost;
-  /** The Pro plans (src/plans), loaded when Settings → Plan draws them; the same promise on every call. */
+  /** The Pro plans (src/plans), loaded when the Pro page draws them (passed through to it); the same promise on every call. */
   plans?: () => Promise<PlansChoice>;
   /** The user's shortcuts (the shell's); absent where the page is drawn without them. */
   shortcuts?: Shortcuts;
@@ -196,8 +196,6 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
   useEffect(() => {
     if (!props.setting) return;
     const entry = entries.find(e => e.id === props.setting);
-    // The plans named by the address (a «Pro» entry, a notice's link, the palette): the plans part asks for the list.
-    if (entry?.id === PLANS_SETTING) wantPlans();
     replaceRoute(settingsHash(entry ? areaOf(entry) : props.area));
     if (entry) setJump({ entry, at: Date.now() });
   }, [props.setting, props.area, entries]);

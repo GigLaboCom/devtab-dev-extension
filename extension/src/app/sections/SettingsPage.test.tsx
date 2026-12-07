@@ -385,7 +385,8 @@ describe('every setting the page draws is in the list', { timeout: 60_000 }, () 
   it('each control of each tab stands inside an entry; each entry’s title is where its anchor is', async () => {
     setup('#/settings/general', {}, licensed());
     const entries = settingEntries();
-    for (const area of Object.keys(ready) as SettingsAreaId[]) {
+    // `plan` is no tab: the licence and the plans are the Pro page (pro-page).
+    for (const area of (Object.keys(ready) as SettingsAreaId[]).filter(a => a !== 'plan')) {
       await goTo(`#/settings/${area}`);
       await settle(() =>
         expect(document.querySelector(`[role="tabpanel"][data-state="active"] ${ready[area]}`)).toBeTruthy(),

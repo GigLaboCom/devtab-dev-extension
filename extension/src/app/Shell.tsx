@@ -1,6 +1,6 @@
 /**
- * Every route but the start page: the side navigation over the parts (each tool nested under Tools) with Settings at
- * its foot — the theme is chosen there, in Settings → Appearance — and a button at its top that collapses it to a strip
+ * Every route but the start page: the side navigation over the parts (each tool nested under Tools) with Pro (in a
+ * build that follows a licence: ./shell/ProEntry.tsx, the page ./sections/ProPage.tsx) and Settings at its foot — the theme is chosen there, in Settings → Appearance — and a button at its top that collapses it to a strip
  * of icons (./shell/SidebarToggle.tsx, the command «Toggle sidebar», kept in the shell's settings), a toolbar with the
  * palette's button, and the current part; the palette (⌘K / Ctrl+K) over all of it. A chunk of its own (App.tsx loads
  * it lazily), with a stylesheet of its own (shell.css), so a new tab's start page does not wait for the parts, Radix,
@@ -16,6 +16,7 @@ import { iconOf } from './destinationIcons';
 import { HistoryPage } from './history/HistoryPage';
 import { go, routeHash } from './route';
 import { ComparePage } from './sections/ComparePage';
+import { ProPage } from './sections/ProPage';
 import { SettingsPage } from './sections/SettingsPage';
 import { ToolsPage } from './sections/ToolsPage';
 import { useSettingPlaces } from './settings/useSettingPlaces';
@@ -166,7 +167,7 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
               history={history}
               className="kit-nav-item"
               labelClass="kit-nav-label"
-              current={route.section === 'settings' && route.area === 'plan'}
+              current={route.section === 'pro'}
             />
           </Suspense>
           <a
@@ -332,6 +333,9 @@ const Part = ({
         />
       )}
       {route.section === 'history' && <HistoryPage host={host} />}
+      {route.section === 'pro' && (
+        <ProPage host={host} {...(settings.plans && { plans: settings.plans })} wanted={route.plans === true} />
+      )}
     </ProNoticeProvider>
   );
 };

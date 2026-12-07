@@ -28,6 +28,10 @@
     "settings": {
       "title": "Settings",
       "summary": "The start page, new tabs and the theme."
+    },
+    "pro": {
+      "title": "Pro",
+      "summary": "Plans, prices, what Pro adds and your licence."
     }
   },
   "keys": {

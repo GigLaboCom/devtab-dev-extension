@@ -184,7 +184,7 @@ describe.each(PLACES)('$name', ({ node, at, line, feature }) => {
     await settle(() => expect(document.activeElement).toBe(trigger));
   });
 
-  it('popover, with a licence: the action goes to the plans in Settings → Pro', async () => {
+  it('popover, with a licence: the action goes to the plans on the Pro page', async () => {
     const way = drawIn(popover, 'licensed', node());
     const element = await at();
     await act(async () =>
@@ -192,7 +192,7 @@ describe.each(PLACES)('$name', ({ node, at, line, feature }) => {
     );
     const dialog = await settle(() => screen.getByRole('dialog', { name: title }));
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: POPOVER_TEXT.action })));
-    expect(way.navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan/plans');
+    expect(way.navigate).toHaveBeenCalledExactlyOnceWith('#/pro/plans');
   });
 });
 
@@ -225,7 +225,7 @@ describe('automatic copying in Settings → General', () => {
     )!;
     expect(link.textContent).toBe('Pro');
     await act(async () => fireEvent.click(link));
-    expect(way.navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan/plans');
+    expect(way.navigate).toHaveBeenCalledExactlyOnceWith('#/pro/plans');
   });
 
   it('popover: the row with its switch off and inactive, and «Pro» beside it; nothing is written', async () => {
@@ -238,7 +238,7 @@ describe('automatic copying in Settings → General', () => {
       fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Pro: Automatic copying' })),
     );
     expect((await settle(() => screen.getByRole('dialog', { name: 'Automatic copying' }))).textContent).toContain(
-      'Automatic copying is part of Pro.',
+      'With Pro, generators copy their result by themselves.',
     );
   });
 });

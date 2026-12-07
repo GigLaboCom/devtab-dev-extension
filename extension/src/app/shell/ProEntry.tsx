@@ -1,6 +1,6 @@
 /**
- * The «Pro» entry (pro-entry; the owner: «ее надо вообще отовсюду показать если не куплена»): a quiet link to Settings →
- * Pro at the plans, whose press asks for the list at once (src/plans/wanted.ts — a click on a «Pro» entry is the
+ * The «Pro» entry (pro-entry; the owner: «ее надо вообще отовсюду показать если не куплена»): a quiet link to the Pro
+ * page (`#/pro`, app/sections/ProPage.tsx), whose press asks for the list at once (src/plans/wanted.ts — a click on a «Pro» entry is the
  * person's action, pro-plans-and-payment §4.9). Drawn in the sidebar above Settings, in the toolbar over every part and
  * in the start page's corner; not a banner, no colour, no popup. What it says: ./proEntryView.ts. Only in a build that
  * follows a licence (`editionSource` `licensed`); elsewhere nothing.

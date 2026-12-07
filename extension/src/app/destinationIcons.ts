@@ -5,6 +5,7 @@ import {
   FolderGit2Icon,
   HistoryIcon,
   SettingsIcon,
+  SparklesIcon,
   SquareTerminalIcon,
   WrenchIcon,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ const ICONS: Record<string, LucideIcon> = {
   terminal: SquareTerminalIcon,
   settings: SettingsIcon,
   history: HistoryIcon,
+  pro: SparklesIcon,
   'tools/json': BracesIcon,
 };
 

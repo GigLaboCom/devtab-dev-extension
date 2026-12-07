@@ -1,12 +1,12 @@
 /**
- * Settings → Pro (pro-entitlement §6.7): the licence's state in one line, the Pro plans (./PlansPart.tsx), and the
- * controls — the key field with what activating sends, Check now, Deactivate in this browser, Remove from this browser.
+ * The licence block of the Pro page (pro-entitlement §6.7; app/sections/ProPage.tsx, under the plans): the licence's
+ * state in one line and the controls — the key field with what activating sends, Check now, Deactivate in this browser,
+ * Remove from this browser. Until pro-page it was Settings → Pro, with the plans in it.
  * Drawn only where the build follows a licence (`HistoryHost.licence`, source `licensed`); a build whose edition is
  * fixed (`fixedPro`, `fixedFree`) has no block at all. Everything goes through the licence's controls
  * (src/edition/licenceClient.ts): the service worker alone talks to the server and writes the records, and the new state
  * reaches every open tab through storage. The key is kept nowhere but in the field while it is typed.
  */
-import { PlansPart } from './PlansPart';
 import { errorText, proTexts, stateLine } from './proTexts';
 import { useLicenceState } from '../useHostEdition';
 import { isTrial } from '@src/plans/trial';
@@ -14,8 +14,7 @@ import { siteOrigins } from '@src/shared/siteOrigins';
 import { Button } from '@workspace/ui/button';
 import { Input } from '@workspace/ui/input';
 import { Label } from '@workspace/ui/label';
-import { Suspense, use, useRef, useState } from 'react';
-import type { PlansChoice } from './PlansPart';
+import { useRef, useState } from 'react';
 import type { SourceState } from '@src/edition/source';
 import type { HistoryHost, LicenceView } from '@src/history/behaviors';
 import type { LicenceOutcome } from '@src/shared/licenceMessages';
@@ -23,8 +22,6 @@ import type { ReactElement } from 'react';
 
 export interface ProSettingsProps {
   readonly host: Pick<HistoryHost, 'licence' | 'onEdition'>;
-  /** The plans of the build, loaded with the block (the same promise on every call); absent — no plans part. */
-  readonly plans?: () => Promise<PlansChoice>;
 }
 
 type Action = 'activate' | 'check' | 'deactivate' | 'remove';
@@ -42,33 +39,14 @@ const detailOf = (state: SourceState): string | null =>
       (state.licence.paidUntil !== null && !isTrial(state.licence) ? proTexts.paidUntil(state.licence.paidUntil) : '')
     : null;
 
-/** The plans part once the plans' module has loaded; until then, nothing in its place. */
-const LoadedPlans = ({
-  plans,
-  state,
-  host,
-}: {
-  plans: () => Promise<PlansChoice>;
-  state: SourceState;
-  host: string | undefined;
-}): ReactElement | null => <PlansPart {...use(plans())} licence={state} host={host} />;
-
-export const ProSettings = ({ host, plans }: ProSettingsProps): ReactElement | null => {
+export const ProSettings = ({ host }: ProSettingsProps): ReactElement | null => {
   const state = useLicenceState(host);
   const licence = host.licence;
   if (!licence || !state) return null;
-  return <ProBlock licence={licence} state={state} plans={plans} />;
+  return <ProBlock licence={licence} state={state} />;
 };
 
-const ProBlock = ({
-  licence,
-  state,
-  plans,
-}: {
-  licence: LicenceView;
-  state: SourceState;
-  plans?: () => Promise<PlansChoice>;
-}): ReactElement => {
+const ProBlock = ({ licence, state }: { licence: LicenceView; state: SourceState }): ReactElement => {
   // The site's connect page, when this build lets the site's pages talk to it (src/shared/siteOrigins.ts).
   const [site] = [...siteOrigins(globalThis.chrome?.runtime?.getManifest?.() ?? {})];
   const [key, setKey] = useState('');
@@ -123,9 +101,8 @@ const ProBlock = ({
   return (
     <section className="kit-settings-group" aria-labelledby="settings-pro" data-settings="pro" data-licence={kind}>
       <h2 id="settings-pro" className="kit-settings-group-title">
-        {proTexts.title}
+        {proTexts.blockTitle}
       </h2>
-      {kind === 'free' && <p className="kit-settings-hint kit-settings-intro">{proTexts.intro}</p>}
       {/* Always the same element, so the focus given to it stays when the state changes; hidden while it has no words. */}
       <div className={statusRow ? 'kit-settings-row' : 'kit-settings-row sr-only'} data-setting="licence-state">
         <div className="kit-settings-text">
@@ -193,11 +170,6 @@ const ProBlock = ({
             </div>
           </div>
         </div>
-      )}
-      {plans && kind !== 'unknown' && (
-        <Suspense fallback={null}>
-          <LoadedPlans plans={plans} state={state} host={licence.host} />
-        </Suspense>
       )}
       {field &&
         (licence.host === undefined ? (

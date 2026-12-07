@@ -1,6 +1,6 @@
 {
+  "blockTitle": "Licence",
   "reading": "Reading the licence…",
-  "intro": "Every tool works in full in this version. Pro adds memory: the tool history and its archive, tools that remember your options, and copying automatically after generating.",
   "alreadyBought": "Already bought Pro? Paste your licence key.",
   "connect": "Connect with your account",
   "connectHint": "Signed in on {host}? Connect this browser there, without the key.",
@@ -32,7 +32,7 @@
   "cancel": "Cancel",
   "deactivated": "Deactivated in this browser.",
   "checked": "Checked just now.",
-  "openSettings": "Open Settings",
+  "openPro": "Open Pro",
   "errors": {
     "malformed-key": "This doesn’t look like a licence key. Check that you copied all of it.",
     "key-unknown": "This licence key isn’t known. Check that you copied all of it.",
@@ -52,8 +52,8 @@
     "nothingSent": "Nothing is sent anywhere until you press Enter on a web search",
     "nothingSentFree": "Nothing is sent anywhere until you press Enter on a web search or ask to see the Pro plans",
     "nothingSentLicence": "Apart from the licence check below, nothing is sent anywhere until you press Enter on a web search",
-    "plans": "Pro plans: when you press See plans in Settings → Pro or a Pro link elsewhere, the extension downloads the list of plans from {host}. The request carries nothing about you, and the list is kept in this browser to show it again.",
-    "licence": "Licence: about once a week while you use the extension, it sends this licence’s number, this installation’s random number and a secret issued for it to {host} to keep Pro active, and downloads the plans list when you open Settings and it is older than a day. Nothing you type, paste or open in the tools, no settings and no history are ever sent."
+    "plans": "Pro plans: when you press See plans on the Pro page or a Pro link elsewhere, the extension downloads the list of plans from {host}. The request carries nothing about you, and the list is kept in this browser to show it again.",
+    "licence": "Licence: about once a week while you use the extension, it sends this licence’s number, this installation’s random number and a secret issued for it to {host} to keep Pro active, and downloads the plans list when you open the Pro page and it is older than a day. Nothing you type, paste or open in the tools, no settings and no history are ever sent."
   },
   "trial": {
     "one": "Pro trial — {count} day left.",

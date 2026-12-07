@@ -19,7 +19,8 @@
       "other": "Trial — {count} days left."
     },
     "startTrial": "Start a free {days}-day trial",
-    "manageLicences": "Manage licences and subscription"
+    "manageLicences": "Manage licences and subscription",
+    "trialNoCard": "No card needed."
   },
   "part": {
     "listLabel": "Pro plans",
@@ -43,5 +44,90 @@
     "month": "per month",
     "year": "per year",
     "lifetime": "one-time"
+  },
+  "page": {
+    "title": "DevTab.Dev Pro",
+    "lead": "Every tool stays free and complete. Pro remembers your work and saves you steps: tool history, tools that keep your options, editor profiles, and a terminal that keeps your sessions and tells you when they need you.",
+    "plansTitle": "Plans",
+    "compareTitle": "Free and Pro compared",
+    "licenceTitle": "Licence",
+    "faqTitle": "Questions"
+  },
+  "compare": {
+    "label": "What Free and Pro include",
+    "feature": "Feature",
+    "free": "Free",
+    "pro": "Pro",
+    "included": "Included",
+    "notIncluded": "Not included",
+    "groups": {
+      "tools": "Tools",
+      "editor": "Editor and Compare code",
+      "projects": "Projects",
+      "terminal": "Terminal"
+    },
+    "rows": {
+      "allTools": "All 44 tools, every function in full",
+      "offline": "Works offline; nothing you paste leaves this browser",
+      "parameters": "Tools remember the options you chose, between visits",
+      "parametersFree": "Defaults on each visit",
+      "automaticCopying": "Generators copy their result as soon as you press Generate",
+      "history": "Tool history: open again anything you did in a tool",
+      "archive": "Export and import the history as an archive",
+      "compare": "Compare two texts or files side by side",
+      "editorDefaults": "Editor settings per language; indentation detected from the file",
+      "editorProfiles": "Several named editor profiles, and one of its own for each project",
+      "projectEditorSettings": "A project’s files indented as its .editorconfig says",
+      "projects": "Your local repositories: files, changes, commits, branches and history",
+      "scratches": "Scratch files",
+      "openFiles": "Edit and save files you open from your computer",
+      "openFilesFree": "Read only",
+      "terminal": "Shells on this computer, in tabs and split panes",
+      "terminalSwitchInPage": "Allow the terminal from its page, without typing a command",
+      "terminalSwitchInPageFree": "With a command",
+      "terminalLayoutPresets": "Ready-made pane layouts in one move",
+      "terminalKeepOnClose": "Sessions keep running after you close a pane or tab, to reopen later",
+      "terminalRestoreAfterClose": "Sessions left by a closed Chrome tab open again",
+      "terminalAttention": "Notifications when a program needs you or a long command finishes",
+      "terminalAttentionFree": "A dot and the bell"
+    }
+  },
+  "faq": {
+    "freeForever": {
+      "q": "Does the free version run out?",
+      "a": "No. Every tool works in full for as long as you use it. Free has no time limit and no locked functions."
+    },
+    "trial": {
+      "q": "How does the free trial work?",
+      "a": "The trial gives you all of Pro for the number of days its button shows. No card is needed: you start it with an account on our site. There is one trial per email address, and none after a purchase."
+    },
+    "terms": {
+      "q": "What is the difference between Monthly, Annually and Lifetime?",
+      "a": "It is the same Pro. Monthly and Annually renew until you cancel, and you can switch between them on our site. Lifetime is paid once and never renews."
+    },
+    "cancel": {
+      "q": "Can I cancel at any time?",
+      "a": "Yes. Cancel the subscription on our site (Manage licences and subscription). Pro stays until the end of the period you paid for and is not renewed after it."
+    },
+    "afterEnd": {
+      "q": "What happens to my data when the trial or Pro ends?",
+      "a": "Nothing is deleted. Your history, saved options and editor profiles stay in this browser; the Pro features pause until there is a licence again, and then everything is there as it was."
+    },
+    "browsers": {
+      "q": "Can I use one licence in several browsers?",
+      "a": "Yes, in as many browsers at once as its plan allows. To move it, deactivate it in one browser and activate it in another, or free a place on our site."
+    },
+    "activate": {
+      "q": "How do I turn Pro on after buying?",
+      "a": "The licence key is shown after payment and sent to your email. Paste it under Licence on this page and press Activate, or connect this browser with your account."
+    },
+    "vat": {
+      "q": "Is VAT included?",
+      "a": "Prices are without VAT. The VAT of your country is added at checkout; Stripe handles the payment and the taxes."
+    },
+    "privacy": {
+      "q": "What does the extension send?",
+      "a": "Nothing you type, paste or open in the tools ever leaves this browser. Showing the plans downloads their list with nothing about you. With a licence, about once a week the extension sends the licence’s number and this installation’s random number to keep Pro active — nothing else."
+    }
   }
 }

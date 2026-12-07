@@ -29,7 +29,12 @@ import type { StartPart } from '../../start/part';
 
 export type SettingsAreaId = keyof typeof SETTINGS_TEXT.areas;
 
-/** The tabs, in their order (a documented default: what a person changes most often first, the plan last). */
+/**
+ * The tabs, in their order (a documented default: what a person changes most often first). `plan` is not one of them
+ * (pro-page, the owner: «чтобы он не жил под роутом табов а был отдельной страницей у сеттингов»): the licence and the
+ * plans are the Pro page (app/sections/ProPage.tsx). Its block and settings stay listed below, so the search and the
+ * finder still find them; their addresses (`#/settings/plan/<id>`) lead to the Pro page (app/route.ts).
+ */
 export const SETTINGS_AREAS: readonly SettingsAreaId[] = [
   'general',
   'start',
@@ -39,7 +44,6 @@ export const SETTINGS_AREAS: readonly SettingsAreaId[] = [
   'projects',
   'terminal',
   'history',
-  'plan',
 ];
 
 /** How long a setting the search (or an address) opened stays marked on the page. */
@@ -82,6 +86,7 @@ export const SETTINGS_BLOCKS = [
   { id: 'terminal-attention', area: 'terminal' },
   { id: 'history', area: 'history' },
   { id: 'your-data', area: 'history' },
+  // Not drawn in Settings: the area is no tab, the address leads to the Pro page (the search still finds it).
   { id: 'pro', area: 'plan', needs: 'licence' },
 ] as const satisfies readonly SettingsBlockDefinition[];
 

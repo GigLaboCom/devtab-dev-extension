@@ -1,10 +1,12 @@
 /**
- * Settings → Pro (pro-entitlement §6.7): every line of the states table and of the errors table, exactly; the steps of
- * Activate (§6.7.3) over fake licence controls; the focus; the names of the buttons and the field's description; the
- * deactivation asked on the spot; the plans part between the state's line and the key field. A build whose source is
- * fixed has no block.
+ * The licence block of the Pro page (pro-entitlement §6.7): every line of the states table and of the errors table,
+ * exactly; the steps of Activate (§6.7.3) over fake licence controls; the focus; the names of the buttons and the field's
+ * description; the deactivation asked on the spot. The Pro page (../sections/ProPage.tsx): the plans before the licence,
+ * the table of Free and Pro, the questions, the address of a «Pro» entry. A build whose source is fixed has no block.
  */
 import { ProSettings } from './ProSettings';
+import { ProPage } from '../sections/ProPage';
+import { takeWantedPlans } from '@src/plans/wanted';
 import { memoryPlans } from '@src/plans/memory';
 import { SAMPLE_RULES } from '@src/plans/sample';
 import { settled } from '@src/start/tileSources';
@@ -116,7 +118,7 @@ describe('the states of the block, in words (§6.7.2)', () => {
     ['invalid', 'The licence stored in this browser couldn’t be verified, so Pro is off. Activate your key again.'],
   ])('%s', (name, text) => {
     render(<ProSettings host={fakeHost(STATES[name]).host} />);
-    expect(screen.getByRole('heading', { name: 'Pro', level: 2 }).id).toBe('settings-pro');
+    expect(screen.getByRole('heading', { name: 'Licence', level: 2 }).id).toBe('settings-pro');
     expect(statusLine().textContent).toBe(text);
     expect(statusLine().getAttribute('role')).toBe('status');
   });
@@ -131,11 +133,9 @@ describe('the states of the block, in words (§6.7.2)', () => {
     }
   });
 
-  it('free: the introduction, no line, the key field with its words and what activating sends', () => {
+  it('free: the title Licence, no line, the key field with its words and what activating sends', () => {
     render(<ProSettings host={fakeHost(STATES.free).host} />);
-    expect(block().querySelector('.kit-settings-intro')!.textContent).toBe(
-      'Every tool works in full in this version. Pro adds memory: the tool history and its archive, tools that remember your options, and copying automatically after generating.',
-    );
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Licence');
     expect(statusLine().textContent).toBe('');
     expect(screen.getByText('Already bought Pro? Paste your licence key.')).toBeTruthy();
     expect(field().getAttribute('type')).toBe('text');
@@ -332,8 +332,8 @@ describe('Check now, Deactivate, Remove', () => {
   });
 });
 
-describe('the plans part in the block (pro-plans-and-payment §5.1)', () => {
-  it('between the state’s line and the key field; the order of Tab: See plans, then the field', async () => {
+describe('the Pro page (pro-page)', () => {
+  it('the plans before the licence block; the order of Tab: See plans, then the field', async () => {
     const source = memoryPlans({}, () => Date.now(), SAMPLE_RULES);
     await source.ready;
     const choice: PlansChoice = {
@@ -342,13 +342,12 @@ describe('the plans part in the block (pro-plans-and-payment §5.1)', () => {
       siteHost: 'web.example.invalid',
     };
     const loaded = settled(choice);
-    render(<ProSettings host={fakeHost(STATES.free).host} plans={() => loaded} />);
+    render(<ProPage host={fakeHost(STATES.free).host} plans={() => loaded} />);
     const seePlans = await settle(() => screen.getByRole('button', { name: 'See plans' }));
-    const rows = [
-      ...block().querySelectorAll('[data-setting="licence-state"], [data-plans], [data-setting="licence-key"]'),
-    ];
-    expect(rows.map(r => r.getAttribute('data-setting') ?? 'plans')).toEqual(['licence-state', 'plans', 'licence-key']);
-    const focusable = [...block().querySelectorAll('button, input, a')];
+    const parts = [...document.querySelectorAll('[data-pro-part]')].map(p => p.getAttribute('data-pro-part'));
+    expect(parts).toEqual(['plans', 'compare', 'licence', 'faq']);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('DevTab.Dev Pro');
+    const focusable = [...document.querySelectorAll('button, input, a')];
     expect(focusable.indexOf(seePlans)).toBeLessThan(focusable.indexOf(field()));
     source.dispose();
   });
@@ -356,8 +355,33 @@ describe('the plans part in the block (pro-plans-and-payment §5.1)', () => {
   it('no plans while the licence is still being read', () => {
     const source = memoryPlans({}, () => Date.now(), SAMPLE_RULES);
     const loaded = settled<PlansChoice>({ source, siteUrl: undefined, siteHost: undefined });
-    render(<ProSettings host={fakeHost(STATES.unknown).host} plans={() => loaded} />);
+    render(<ProPage host={fakeHost(STATES.unknown).host} plans={() => loaded} />);
     expect(document.querySelector('[data-plans]')).toBeNull();
     source.dispose();
+  });
+
+  it('the table of Free and Pro: a row per feature, Pro’s cells say Included to a screen reader', () => {
+    render(<ProPage host={fakeHost(STATES.free).host} />);
+    const table = screen.getByRole('table', { name: 'What Free and Pro include' });
+    expect(table.querySelector('[data-feature="history"] th')!.textContent).toBe(
+      'Tool history: open again anything you did in a tool',
+    );
+    expect(table.querySelector('[data-feature="history"] td:last-child')!.textContent).toBe('Included');
+    expect(table.querySelector('[data-feature="history"] td')!.textContent).toBe('Not included');
+    expect(table.querySelector('[data-feature="openFiles"] td')!.textContent).toBe('Read only');
+  });
+
+  it('the questions, closed until opened; an active licence says its line under the title', () => {
+    render(<ProPage host={fakeHost(STATES.active).host} />);
+    expect(document.querySelectorAll('details[data-faq]').length).toBe(9);
+    expect(screen.getByText('Does the free version run out?')).toBeTruthy();
+    expect(document.querySelector('[data-pro-state="active"]')!.textContent).toBe('Pro is active in this browser.');
+  });
+
+  it('a «Pro» entry’s address asks for the plans once and leaves #/pro', () => {
+    window.history.replaceState(null, '', '#/pro/plans');
+    render(<ProPage host={fakeHost(STATES.free).host} wanted />);
+    expect(window.location.hash).toBe('#/pro');
+    expect(takeWantedPlans()).toBe(true);
   });
 });

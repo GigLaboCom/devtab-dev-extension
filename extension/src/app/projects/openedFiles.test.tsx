@@ -475,9 +475,9 @@ describe('the free edition', () => {
     expect(note.textContent).toBe('Editing files opened from your computer is part of Pro. Pro');
     await act(async () => fireEvent.click(within(note).getByRole('button', { name: 'Pro: Editing opened files' })));
     const dialog = await settle(() => screen.getByRole('dialog', { name: 'Editing opened files' }));
-    expect(dialog.textContent).toContain('Editing opened files is part of Pro.');
+    expect(dialog.textContent).toContain('With Pro, files you open from your computer can be edited and saved.');
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Show the Pro plans' })));
-    expect(navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan/plans');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('#/pro/plans');
     // The reasons of inactive buttons stay sentences: a title has no room for a button.
     expect(made.sent('openFile.save')).toEqual([]);
   });

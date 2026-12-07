@@ -23,11 +23,16 @@
  * Settings has two depths: `#/settings/<area>` — one of its tabs (app/settings/catalog.ts); `#/settings/<area>/<id>` —
  * a setting in it, which the page scrolls to and marks for a moment, then takes off the address. `#/settings` opens the
  * tab chosen last, or the first.
+ *
+ * Pro is a page of its own at the level of Settings (pro-page): `#/pro` — the plans, what Pro includes, the licence;
+ * `#/pro/plans` — the same page asked for by a «Pro» entry, which loads the plans at once and takes `plans` off the
+ * address (src/plans/wanted.ts). The former addresses under Settings lead there: `#/settings/plan/plans` to
+ * `#/pro/plans`, `#/settings/plan` and anything else under it to `#/pro` (the app writes the new address back).
  */
 import { BARE_FLAG, OPTIONS_FLAG, hasFlag } from '@src/shared/pages';
 import { useSyncExternalStore } from 'react';
 
-export type SectionId = 'start' | 'settings' | 'compare' | 'tools' | 'projects' | 'terminal' | 'history';
+export type SectionId = 'start' | 'settings' | 'compare' | 'tools' | 'projects' | 'terminal' | 'history' | 'pro';
 
 export interface Route {
   section: SectionId;
@@ -53,7 +58,14 @@ export interface Route {
   tab?: number;
   /** The Terminal section: its place of the sessions (`#/terminal/sessions`) in place of the workspace. */
   place?: TerminalPlace;
+  /** Pro: a «Pro» entry asked for the plans (`#/pro/plans`); the page loads them and takes this off the address. */
+  plans?: true;
 }
+
+/** The second part of the Pro page's address when a «Pro» entry asks for the plans. */
+const PLANS = 'plans';
+/** Settings' former tab of the licence and the plans: its addresses lead to the Pro page. */
+const FORMER_PRO_AREA = 'plan';
 
 /** The Terminal section's places besides its workspace. */
 export type TerminalPlace = 'sessions';
@@ -80,7 +92,16 @@ const TAB = /^[1-9][0-9]?$/;
 
 export const DEFAULT_ROUTE: Route = { section: 'start' };
 
-const SECTIONS: readonly SectionId[] = ['start', 'settings', 'compare', 'tools', 'projects', 'terminal', 'history'];
+const SECTIONS: readonly SectionId[] = [
+  'start',
+  'settings',
+  'compare',
+  'tools',
+  'projects',
+  'terminal',
+  'history',
+  'pro',
+];
 
 const decoded = (part: string): string | undefined => {
   try {
@@ -94,6 +115,9 @@ export const parseRoute = (hash: string): Route => {
   const [section, tool, ...rest] = hash.replace(/^#\/?/, '').split('/');
   if (section === 'tools') return tool ? { section, tool } : { section };
   if (section === 'review') return { section: 'projects' };
+  if (section === 'pro') return tool === PLANS && rest.length === 0 ? { section, plans: true } : { section };
+  if (section === 'settings' && tool === FORMER_PRO_AREA)
+    return rest.length === 1 && rest[0] === PLANS ? { section: 'pro', plans: true } : { section: 'pro' };
   if (section === 'settings') {
     const area = tool && SETTINGS_WORD.test(tool) ? tool : undefined;
     const setting = area && rest.length === 1 && SETTINGS_WORD.test(rest[0]!) ? rest[0] : undefined;
@@ -132,6 +156,7 @@ export const routeHash = (route: Route): string => {
     const project = `#/projects/${encodeURIComponent(route.project)}`;
     return route.path ? `${project}/${encodeURIComponent(route.path)}` : project;
   }
+  if (route.section === 'pro' && route.plans) return `#/pro/${PLANS}`;
   if (route.section === 'terminal' && route.place) return `#/terminal/${SESSIONS_PLACE}`;
   if (route.section === 'terminal' && route.tab) return `#/terminal/${route.tab}`;
   return `#/${route.section}`;

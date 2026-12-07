@@ -53,11 +53,11 @@ describe('the root of the way towards buying Pro', () => {
 });
 
 describe('toPlan in each edition source', () => {
-  it('licensed (the Plan tab exists): leads there; the action goes to #/settings/plan/plans', () => {
+  it('licensed (the Pro page exists): leads there; the action goes to #/pro/plans', () => {
     const { method, navigate, touched } = pageWith(toPlan, 'licensed');
     expect(method.leads).toBe(true);
     expect(method.toPurchase({ feature: 'history', place: 'tool-page' })).toBe('went');
-    expect(navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan/plans');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('#/pro/plans');
     expect(touched()).toBe(false);
   });
 
@@ -98,9 +98,9 @@ describe('the one place that knows where the action leads', () => {
     return out;
   };
 
-  it('the address of Settings → Plan is named only by the «Pro» entries’ module — and by the licence’s line over History', () => {
+  it('the address of the Pro page is named only by the «Pro» entries’ module — and by the licence’s line over History', () => {
     const naming = files()
-      .filter(f => /#\/settings\/plan\b|settingsHash\(\s*'plan'/.test(f.code))
+      .filter(f => /['"]#\/(?:pro|settings\/plan)\b|settingsHash\(\s*'plan'/.test(f.code))
       .map(f => f.file)
       .sort();
     // app/history/LicenceNotice.tsx: the licence state's link (pro-entitlement §6.7.5), not a Pro notice's action.

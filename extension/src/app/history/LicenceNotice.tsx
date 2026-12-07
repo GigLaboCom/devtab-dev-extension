@@ -1,7 +1,7 @@
 /**
  * The line over the History section in a build that follows a licence (pro-entitlement §6.7.5): while the licence is in
  * its grace period (over the history, which still records) or Pro is off because of it — expired, ended, revoked, not
- * verified (over the sentence of D25) — the state's line of Settings → Pro and a link there. Nothing in the free state,
+ * verified (over the sentence of D25) — the state's line of the Pro page and a link there. Nothing in the free state,
  * with an active licence, or in a build whose edition is fixed.
  */
 import { proTexts, stateLine } from '../settings/proTexts';
@@ -18,8 +18,8 @@ export const LicenceNotice = ({ host }: { host: Pick<HistoryHost, 'licence' | 'o
   return (
     <p className="kit-history-status" role="status" data-licence-notice={state.kind}>
       <span>{stateLine(state)}</span>
-      <a className="kit-history-status-link" href="#/settings/plan">
-        {proTexts.openSettings}
+      <a className="kit-history-status-link" href="#/pro">
+        {proTexts.openPro}
       </a>
     </p>
   );

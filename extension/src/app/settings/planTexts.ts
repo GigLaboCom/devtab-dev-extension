@@ -49,3 +49,12 @@ export const partTexts = TEXT.part;
 
 /** A plan's term on its card: "per month" / "per year" / "one-time". */
 export const periodTexts = TEXT.period;
+
+/** The Pro page's own words: its title, lead and the headings of its parts (app/sections/ProPage.tsx). */
+export const pageTexts = TEXT.page;
+
+/** The words of the table of Free and Pro (src/plans/comparison.ts). */
+export const compareTexts = TEXT.compare;
+
+/** The Pro page's questions and answers (src/plans/comparison.ts FAQ). */
+export const faqTexts = TEXT.faq;

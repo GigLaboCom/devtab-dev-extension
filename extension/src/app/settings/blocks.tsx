@@ -10,7 +10,6 @@
  */
 import { SETTINGS_BLOCKS } from './catalog';
 import { EditorSettingsGroup } from './EditorSettingsGroup';
-import { ProSettings } from './ProSettings';
 import { yourDataTexts } from './proTexts';
 import { SETTINGS_TEXT } from './settingsText';
 import { StartPageBlock, saveStart } from './StartPageBlocks';
@@ -34,7 +33,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Shortcuts } from '../shell/useShortcuts';
 import type { PermissionsApi } from '../useStart';
 import type { SettingsBlockId, SettingsFeature } from './catalog';
-import type { PlansChoice } from './PlansPart';
 import type { TerminalEdition, TerminalSettingsSeams } from './terminal/link';
 import type { TerminalBlockId } from './terminal/TerminalSettings';
 import type { ThemePref } from '@extension/theme';
@@ -73,7 +71,6 @@ export interface BlockContext {
   permissions: PermissionsApi;
   theme: { pref: ThemePref; onChange: (pref: ThemePref) => void };
   history: HistoryHost;
-  plans?: () => Promise<PlansChoice>;
   shortcuts?: Shortcuts;
   shell?: ShellChoices;
   editorSettings?: EditorSettingsBehaviors;
@@ -441,5 +438,6 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
   ...TERMINAL_RENDERERS,
   history: ({ history }) => <HistorySettings host={history} />,
   'your-data': context => <YourDataBlock {...context} />,
-  pro: ({ history, plans }) => <ProSettings host={history} {...(plans && { plans })} />,
+  // The licence and the plans are the Pro page (app/sections/ProPage.tsx); the block is only found by the search.
+  pro: () => null,
 };

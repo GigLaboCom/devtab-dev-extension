@@ -87,7 +87,10 @@ export const App = ({ deps }: { deps: AppDeps }): ReactElement => {
     document.title = titleOf(route, isNewTabPage(deps.behaviors.newTab) && isNewTabLoad(window.location));
     const left = addressLeavingOptions(window.location, route);
     if (left) window.history.replaceState(window.history.state, '', left);
-  }, [route, deps.behaviors.newTab]);
+    // A former address of Settings' Pro tab (`#/settings/plan…`) shows the Pro page: its own address is written back.
+    else if (route.section === 'pro' && window.location.hash !== hash)
+      window.history.replaceState(window.history.state, '', hash);
+  }, [route, hash, deps.behaviors.newTab]);
 
   if (route.section === 'start')
     return (
