@@ -13,6 +13,8 @@ export interface PlansRecord {
   readonly fetchedAt?: number;
   /** The accepted answer exactly as parsed JSON; the pages parse it again with parseCatalog. */
   readonly body?: unknown;
+  /** The build configuration the list was accepted under (`buildOf` in src/plans/model.ts). */
+  readonly build?: string;
   /** The last attempt that did not replace `body`. */
   readonly failure?: { readonly at: number; readonly why: PlansFailure };
   readonly attempts: {
@@ -45,7 +47,7 @@ const optional = (value: unknown, check: (v: unknown) => boolean) => value === u
 export const readPlansRecord = (raw: unknown): PlansRecord | 'none' | 'unreadable' => {
   if (raw === undefined || raw === null) return 'none';
   if (!isObject(raw) || raw.v !== 1) return 'unreadable';
-  const { fetchedAt, body, failure, attempts } = raw;
+  const { fetchedAt, body, build, failure, attempts } = raw;
   if (!optional(fetchedAt, isTime)) return 'unreadable';
   if (!optional(failure, f => isObject(f) && isTime(f.at) && FAILURES.includes(f.why as PlansFailure)))
     return 'unreadable';
@@ -61,6 +63,7 @@ export const readPlansRecord = (raw: unknown): PlansRecord | 'none' | 'unreadabl
     v: 1,
     ...(fetchedAt !== undefined ? { fetchedAt: fetchedAt as number } : {}),
     ...(body !== undefined ? { body } : {}),
+    ...(typeof build === 'string' ? { build } : {}),
     ...(failure !== undefined ? { failure: failure as PlansRecord['failure'] } : {}),
     attempts: attempts as PlansRecord['attempts'],
   };

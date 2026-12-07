@@ -15,7 +15,7 @@ import { licenceWorker } from './worker';
 import { httpPlansServer } from '../plans/fetchPlans';
 import { plansWorker } from '../plans/worker';
 import { createDebug } from '@extension/logger';
-import { intlCurrencies } from '@src/plans/model';
+import { buildOf, intlCurrencies } from '@src/plans/model';
 import { isLicenceMessage, isLicenceRequest } from '@src/shared/licenceMessages';
 import type { LicenceConfig } from '@src/licence/config';
 import type { LicenceReply, PlansReply } from '@src/shared/licenceMessages';
@@ -58,7 +58,11 @@ export const startLicence = ({ chrome: api, config, now = Date.now }: LicenceWor
   const plans = plansWorker({
     area: local,
     server: config.origin ? httpPlansServer(config.origin, fetchImpl, now) : undefined,
-    rules: { payHosts: config.payHosts, currencies: new Set([...intlCurrencies(), ...config.testCurrencies]) },
+    rules: {
+      build: buildOf(config.origin, config.payHosts),
+      payHosts: config.payHosts,
+      currencies: new Set([...intlCurrencies(), ...config.testCurrencies]),
+    },
     now,
     hasLicence: async () => Boolean((await store.read()).licence?.secret),
   });

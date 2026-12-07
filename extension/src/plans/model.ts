@@ -69,7 +69,29 @@ export interface CatalogRules {
    * (['XTS'] in `test` and `mock`, [] in `production`). Default: the Intl list alone.
    */
   readonly currencies?: ReadonlySet<string>;
+  /**
+   * The build configuration a stored list was accepted under (`buildOf`): the worker writes it with each accepted list,
+   * and a list stored under another one is judged again by these rules (`fitsBuild`). Absent: not compared.
+   */
+  readonly build?: string;
 }
+
+/** The fingerprint of the rules a list depends on: the server it came from and the hosts its links may point at. */
+export const buildOf = (origin: string | undefined, payHosts: readonly string[]): string =>
+  `${origin ?? ''}|${[...payHosts].sort().join(',')}`;
+
+/**
+ * Whether a parsed list can be shown by this build: not when its paid plans were all refused for their address while it
+ * had some, nor when any was refused and it was stored under another build configuration (an earlier build whose
+ * links pointed elsewhere) — such a list is as if none were stored, and the next person's action fetches a new one.
+ */
+export const fitsBuild = (parse: CatalogParse, storedBuild: string | undefined, rules: CatalogRules): boolean => {
+  if (!parse.ok) return false;
+  const refused = parse.dropped.filter(drop => drop.why === 'url').length;
+  if (refused === 0) return true;
+  if (!parse.catalog.plans.some(plan => plan.kind === 'paid')) return false;
+  return rules.build === undefined || storedBuild === rules.build;
+};
 
 /** `maxAge` is kept within these bounds (seconds on the wire). */
 export const MAX_AGE_MIN_S = 3_600;

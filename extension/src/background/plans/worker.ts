@@ -8,7 +8,7 @@
  */
 import { shouldFetchPlans } from './schedule';
 import { createDebug } from '@extension/logger';
-import { parseCatalog } from '@src/plans/model';
+import { fitsBuild, parseCatalog } from '@src/plans/model';
 import { PLANS_KEY, readPlansRecord } from '@src/shared/plansRecord';
 import type { PlansServer } from './fetchPlans';
 import type { CatalogRules } from '@src/plans/model';
@@ -55,6 +55,7 @@ export const plansWorker = (deps: PlansWorkerDeps): PlansWorker => {
       v: 1,
       ...(record?.fetchedAt !== undefined ? { fetchedAt: record.fetchedAt } : {}),
       ...(record?.body !== undefined ? { body: record.body } : {}),
+      ...(record?.build !== undefined ? { build: record.build } : {}),
       failure: { at, why },
       attempts: {
         last,
@@ -82,9 +83,20 @@ export const plansWorker = (deps: PlansWorkerDeps): PlansWorker => {
           debug.warn('plans answer not kept', parsed.why);
           return failed(record, last, parsed.why === 'unsupported' ? 'unsupported' : 'bad-answer');
         }
+        if (!fitsBuild(parsed, rules.build, rules)) {
+          // Every paid plan links where this build may not go: a lone Free card is no list of plans.
+          debug.warn('plans answer not kept', 'paid plans refused');
+          return failed(record, last, 'bad-answer');
+        }
         if (parsed.dropped.length > 0)
           debug.warn('plans skipped', parsed.dropped.map(({ index, why }) => `${index}:${why}`).join(' '));
-        const accepted: PlansRecord = { v: 1, fetchedAt: now(), body: answer.body, attempts: { last, failures: 0 } };
+        const accepted: PlansRecord = {
+          v: 1,
+          fetchedAt: now(),
+          body: answer.body,
+          ...(rules.build !== undefined ? { build: rules.build } : {}),
+          attempts: { last, failures: 0 },
+        };
         await area.set({ [PLANS_KEY]: accepted });
         return OK;
       }
@@ -100,7 +112,8 @@ export const plansWorker = (deps: PlansWorkerDeps): PlansWorker => {
   const refresh = async (reason: 'person' | 'opened'): Promise<PlansOutcome> => {
     if (!server) return { ok: false, error: 'unavailable' };
     const record = await readRecord();
-    const decision = shouldFetchPlans({ record, reason, hasLicence: await deps.hasLicence() }, now());
+    const usable = record?.body === undefined || fitsBuild(parseCatalog(record.body, rules), record.build, rules);
+    const decision = shouldFetchPlans({ record, reason, hasLicence: await deps.hasLicence(), usable }, now());
     if (decision.fetch) return fetchOnce(server, record);
     switch (decision.why) {
       case 'fresh':

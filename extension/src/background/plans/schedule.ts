@@ -41,15 +41,17 @@ export const shouldFetchPlans = (
     readonly record: PlansRecord | undefined;
     readonly reason: 'person' | 'opened';
     readonly hasLicence: boolean;
+    /** False when the stored list cannot be shown by this build (`fitsBuild`): it is never fresh. Default true. */
+    readonly usable?: boolean;
   },
   now: number,
 ): PlansDecision => {
-  const { record, reason, hasLicence } = input;
+  const { record, reason, hasLicence, usable = true } = input;
   if (reason === 'opened' && !hasLicence) return { fetch: false, why: 'not-asked' };
   const attempts = record?.attempts;
   if (attempts?.retryAfter !== undefined && attempts.retryAfter > now)
     return { fetch: false, why: 'retry-after', notBefore: attempts.retryAfter };
-  if (isFresh(record, now)) return { fetch: false, why: 'fresh' };
+  if (usable && isFresh(record, now)) return { fetch: false, why: 'fresh' };
   const last = attempts?.last;
   if (reason === 'person') {
     if (last !== undefined && now - last < PLANS_BUTTON_GAP_MS)

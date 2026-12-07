@@ -5,7 +5,7 @@
  * shown at all — `loading` while a request is on its way, a timer at the next boundary of freshness and a new look when
  * the page becomes visible (timers run late after sleep). The record is parsed again here: the page trusts no record.
  */
-import { parseCatalog } from './model';
+import { fitsBuild, parseCatalog } from './model';
 import { freshness, STALE_FOR_MS } from '@src/shared/plansRecord';
 import type { CatalogRules } from './model';
 import type { PlanSource, PlansView } from './source';
@@ -31,7 +31,7 @@ const listOf = (
 ): Extract<PlansView, { kind: 'fresh' | 'stale' }> | undefined => {
   if (record?.fetchedAt === undefined || record.body === undefined) return undefined;
   const parsed = parseCatalog(record.body, rules);
-  if (!parsed.ok) return undefined;
+  if (!parsed.ok || !fitsBuild(parsed, record.build, rules)) return undefined;
   const age = freshness(record.fetchedAt, parsed.catalog.maxAgeMs, now);
   return age === 'expired' ? undefined : { kind: age, catalog: parsed.catalog, fetchedAt: record.fetchedAt };
 };

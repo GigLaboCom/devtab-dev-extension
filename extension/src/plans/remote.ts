@@ -7,7 +7,7 @@
  * from the same configuration (src/licence).
  */
 import { followPlans } from './follow';
-import { intlCurrencies } from './model';
+import { buildOf, intlCurrencies } from './model';
 import { licence } from '@src/licence';
 import { PLANS_KEY, readPlansRecord } from '@src/shared/plansRecord';
 import type { CatalogRules } from './model';
@@ -79,7 +79,11 @@ export const remotePlans: PlanSourceFactory = Object.assign(
     remotePlansSource({
       ...env,
       origin: licence.origin,
-      rules: { payHosts: licence.payHosts, currencies: new Set([...intlCurrencies(), ...licence.testCurrencies]) },
+      rules: {
+        build: buildOf(licence.origin, licence.payHosts),
+        payHosts: licence.payHosts,
+        currencies: new Set([...intlCurrencies(), ...licence.testCurrencies]),
+      },
     }),
   { id: 'remotePlans' as const },
 );
