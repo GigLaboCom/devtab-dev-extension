@@ -7,6 +7,7 @@ import { PlansPart } from './PlansPart';
 import { memoryPlans } from '@src/plans/memory';
 import { parseCatalog } from '@src/plans/model';
 import { SAMPLE_CATALOG, SAMPLE_RULES } from '@src/plans/sample';
+import { takeWantedPlans, wantPlans } from '@src/plans/wanted';
 import { recordFor } from '@src/test/plansRecords';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -61,6 +62,44 @@ const part = (source: PlanSource, licence: SourceState = FREE) =>
   render(<PlansPart source={source} licence={licence} host={HOST} now={() => T0} {...SITE} />);
 const line = () => document.querySelector('[data-plans] [role="status"]')!;
 const cards = () => screen.queryAllByRole('article').map(a => a.getAttribute('aria-labelledby'));
+
+describe('a «Pro» entry elsewhere asks for the list (pro-entry, src/plans/wanted.ts)', () => {
+  afterEach(() => void takeWantedPlans());
+
+  it('wanted before the part is drawn: asked once as the person, on arrival', async () => {
+    const source = viewSource({ kind: 'idle' });
+    wantPlans();
+    part(source);
+    await settle(() => expect(source.asked).toEqual(['person']));
+    expect(takeWantedPlans()).toBe(false);
+  });
+
+  it('wanted while the part is drawn: asked at once; a fresh list is not asked for again', async () => {
+    const idle = viewSource({ kind: 'idle' });
+    part(idle);
+    expect(idle.asked).toEqual([]);
+    act(() => wantPlans());
+    await settle(() => expect(idle.asked).toEqual(['person']));
+    cleanup();
+    const fresh = viewSource({ kind: 'fresh', catalog: CATALOG, fetchedAt: T0 });
+    wantPlans();
+    part(fresh);
+    await act(async () => {
+      await fresh.ready;
+    });
+    expect(fresh.asked).toEqual([]);
+  });
+
+  it('a list that waits for its time is not asked for before it', async () => {
+    const waiting = viewSource({ kind: 'unavailable', why: 'rate-limited', retryAt: T0 + 60_000 });
+    wantPlans();
+    part(waiting);
+    await act(async () => {
+      await waiting.ready;
+    });
+    expect(waiting.asked).toEqual([]);
+  });
+});
 
 describe('each view of the plan source, in words (§5.4)', () => {
   it('absent: nothing at all', () => {

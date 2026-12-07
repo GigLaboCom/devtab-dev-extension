@@ -113,13 +113,13 @@ describe('a popover build of Pro fixed at build time', { timeout: 30_000 }, () =
 });
 
 describe('a popover build that follows a licence', { timeout: 30_000 }, () => {
-  it('no licence: the action of a notice goes to Settings → Plan', async () => {
+  it('no licence: the action of a notice goes to the plans (Settings takes `/plans` off the address)', async () => {
     setup('#/history', memoryHistoryHost(TOOLS, switchableSource(FREE)));
     await act(async () =>
       fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Pro: Tool history' }))),
     );
     const dialog = await settle(() => screen.getByRole('dialog', { name: 'Tool history' }));
-    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'About Pro' })));
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'See the Pro plans' })));
     await settle(() => expect(window.location.hash).toBe('#/settings/plan'));
   });
 

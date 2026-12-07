@@ -58,6 +58,7 @@ import { SettingsSearch } from '../settings/SettingsSearch';
 import { SETTINGS_TEXT } from '../settings/settingsText';
 import { useHostEdition, useLicenceState } from '../useHostEdition';
 import { isNewTabPage } from '@src/newTab/override';
+import { PLANS_SETTING, wantPlans } from '@src/plans/wanted';
 import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@workspace/ui/tabs';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -195,6 +196,8 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
   useEffect(() => {
     if (!props.setting) return;
     const entry = entries.find(e => e.id === props.setting);
+    // The plans named by the address (a «Pro» entry, a notice's link, the palette): the plans part asks for the list.
+    if (entry?.id === PLANS_SETTING) wantPlans();
     replaceRoute(settingsHash(entry ? areaOf(entry) : props.area));
     if (entry) setJump({ entry, at: Date.now() });
   }, [props.setting, props.area, entries]);

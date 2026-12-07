@@ -53,11 +53,11 @@ describe('the root of the way towards buying Pro', () => {
 });
 
 describe('toPlan in each edition source', () => {
-  it('licensed (the Plan tab exists): leads there; the action goes to #/settings/plan', () => {
+  it('licensed (the Plan tab exists): leads there; the action goes to #/settings/plan/plans', () => {
     const { method, navigate, touched } = pageWith(toPlan, 'licensed');
     expect(method.leads).toBe(true);
     expect(method.toPurchase({ feature: 'history', place: 'tool-page' })).toBe('went');
-    expect(navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan/plans');
     expect(touched()).toBe(false);
   });
 
@@ -98,13 +98,20 @@ describe('the one place that knows where the action leads', () => {
     return out;
   };
 
-  it('the address of Settings → Plan is named only here — and by the licence’s own line over History', () => {
+  it('the address of Settings → Plan is named only by the «Pro» entries’ module — and by the licence’s line over History', () => {
     const naming = files()
       .filter(f => /#\/settings\/plan\b|settingsHash\(\s*'plan'/.test(f.code))
       .map(f => f.file)
       .sort();
     // app/history/LicenceNotice.tsx: the licence state's link (pro-entitlement §6.7.5), not a Pro notice's action.
-    expect(naming).toEqual(['app/history/LicenceNotice.tsx', 'purchase/toPlan.ts']);
+    // popup/items.ts: the toolbar menu's «Pro» item writes it again (the menu imports nothing of the page);
+    // shared/terminalProtocol.ts: the places the terminal page may send the section to (its notices' «Pro» link).
+    expect(naming).toEqual([
+      'app/history/LicenceNotice.tsx',
+      'plans/wanted.ts',
+      'popup/items.ts',
+      'shared/terminalProtocol.ts',
+    ]);
   });
 
   it('the notices move no page and ask nothing themselves: their action is the method, reached through the seam', () => {

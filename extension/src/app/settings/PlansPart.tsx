@@ -5,12 +5,14 @@
  * the server's catalog and the licence's state; everything about a plan — name, price, lines, badge, addresses — is the
  * server's, checked against the build's hosts; the part's own words are in ./planTexts.ts.
  *
- * When it asks: the free version only when the person presses See plans or Try again; with a licence, also once when
+ * When it asks: the free version only when the person presses See plans or Try again, or comes here by a «Pro» entry
+ * (the sidebar, the toolbar menu, a Pro notice, the palette: src/plans/wanted.ts); with a licence, also once when
  * Settings opens and the list is not fresh (§4.5). The service worker holds its own limits besides. The part never
  * goes to the network itself, and a link it draws opens the site in a new tab — nothing about the person goes with it.
  */
 import { cardTexts, partTexts } from './planTexts';
 import { plansPartView } from '@src/plans/cards';
+import { onPlansWanted, takeWantedPlans } from '@src/plans/wanted';
 import { Button } from '@workspace/ui/button';
 import { PlanCard, PlanList } from '@workspace/ui/plan-card';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -134,6 +136,22 @@ export const PlansPart = ({
       void source.refresh('opened');
     });
   }, [licence.kind, source]);
+
+  // A «Pro» entry elsewhere on the page (src/plans/wanted.ts): the list is asked for as See plans asks for it — the
+  // press there is the person's action. A list being fetched or fresh is not asked for again.
+  useEffect(() => {
+    const take = (): void => {
+      if (!takeWantedPlans()) return;
+      void source.ready.then(first => {
+        const shown = source.current();
+        if (first.kind === 'absent' || shown.kind === 'fresh' || shown.kind === 'loading') return;
+        if (shown.kind === 'unavailable' && shown.retryAt !== undefined && shown.retryAt > now()) return;
+        void source.refresh('person');
+      });
+    };
+    take();
+    return onPlansWanted(take);
+  }, [source, now]);
 
   const retryAt = view.kind === 'unavailable' ? view.retryAt : undefined;
   useRerenderAt(retryAt, now);

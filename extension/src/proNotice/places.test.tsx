@@ -184,7 +184,7 @@ describe.each(PLACES)('$name', ({ node, at, line, feature }) => {
     await settle(() => expect(document.activeElement).toBe(trigger));
   });
 
-  it('popover, with a licence: the action goes to Settings → Plan', async () => {
+  it('popover, with a licence: the action goes to the plans in Settings → Pro', async () => {
     const way = drawIn(popover, 'licensed', node());
     const element = await at();
     await act(async () =>
@@ -192,7 +192,7 @@ describe.each(PLACES)('$name', ({ node, at, line, feature }) => {
     );
     const dialog = await settle(() => screen.getByRole('dialog', { name: title }));
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: POPOVER_TEXT.action })));
-    expect(way.navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan');
+    expect(way.navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan/plans');
   });
 });
 
@@ -211,10 +211,21 @@ describe('the indent indicator’s popup holds the popover inside its own', () =
 });
 
 describe('automatic copying in Settings → General', () => {
-  it('quiet line: absent (D24) — no block, no switch, no word of it', () => {
+  it('quiet line, nowhere to buy: the row with its switch off and inactive, no link', () => {
     drawIn(quietLine, 'fixedFree', block('tools'));
-    expect(document.querySelector('[data-settings="tools"]')).toBeNull();
-    expect(screen.queryByRole('switch')).toBeNull();
+    const toggle = screen.getByRole('switch', { name: 'Copy automatically after generating' });
+    expect(toggle.hasAttribute('disabled')).toBe(true);
+    expect(document.querySelector('[data-pro-link]')).toBeNull();
+  });
+
+  it('quiet line, with a licence: the «Pro» link beside the row goes to the plans (pro-entry)', async () => {
+    const way = drawIn(quietLine, 'licensed', block('tools'));
+    const link = document.querySelector<HTMLButtonElement>(
+      '[data-settings="tools"] [data-pro-link="automaticCopying"]',
+    )!;
+    expect(link.textContent).toBe('Pro');
+    await act(async () => fireEvent.click(link));
+    expect(way.navigate).toHaveBeenCalledExactlyOnceWith('#/settings/plan/plans');
   });
 
   it('popover: the row with its switch off and inactive, and «Pro» beside it; nothing is written', async () => {

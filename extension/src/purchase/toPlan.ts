@@ -4,10 +4,11 @@
  * (`fixedPro`, `fixedFree`) has no Plan tab, so it leads nowhere and no notice offers it. The request is not kept or
  * sent: the address is the only thing that happens.
  */
+import { PLANS_HASH } from '../plans/wanted';
 import type { Purchase, PurchaseEnvironment, PurchaseFactory } from './purchase';
 
-/** Settings → Plan (app/settings/catalog.ts, area `plan`). */
-const PLAN = '#/settings/plan';
+/** Settings → Pro at the plans (app/settings/catalog.ts, area `plan`): the plans part asks for the list at once. */
+const PLAN = PLANS_HASH;
 
 export const toPlan: PurchaseFactory = Object.assign(
   ({ source, navigate }: PurchaseEnvironment): Purchase => {
