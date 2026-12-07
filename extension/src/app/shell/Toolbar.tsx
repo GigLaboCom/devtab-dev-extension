@@ -12,7 +12,7 @@ import { destinationTitle } from '@src/tools/words';
 import { SearchIcon } from 'lucide-react';
 import type { Destination } from '@src/shared/destinations';
 import type { KeyChord } from '@src/shared/keys';
-import type { ReactElement, Ref } from 'react';
+import type { ReactElement, ReactNode, Ref } from 'react';
 
 export interface ToolbarProps {
   onFind: () => void;
@@ -23,6 +23,8 @@ export interface ToolbarProps {
   shortcut?: KeyChord;
   /** The way to the current place, top first; absent or empty: no breadcrumb. */
   trail?: readonly Destination[];
+  /** Drawn before the find button: the «Pro» entry (./ProEntry.tsx), or nothing. */
+  pro?: ReactNode;
 }
 
 /** The places' names are the sidebar's: a tool's in the page's language (src/tools/words.ts, D55). */
@@ -49,9 +51,10 @@ const Breadcrumb = ({ trail }: { trail: readonly Destination[] }): ReactElement 
   </nav>
 );
 
-export const Toolbar = ({ onFind, mac, findRef, shortcut, trail }: ToolbarProps): ReactElement => (
+export const Toolbar = ({ onFind, mac, findRef, shortcut, trail, pro }: ToolbarProps): ReactElement => (
   <header className="kit-toolbar">
     {trail && trail.length > 0 && <Breadcrumb trail={trail} />}
+    {pro}
     <button
       ref={findRef}
       type="button"

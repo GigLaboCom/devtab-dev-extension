@@ -20,6 +20,7 @@ import { SettingsPage } from './sections/SettingsPage';
 import { ToolsPage } from './sections/ToolsPage';
 import { useSettingPlaces } from './settings/useSettingPlaces';
 import { Palette } from './shell/Palette';
+import { ProEntry } from './shell/ProEntry';
 import { hintOf, useOffer } from './shell/sectionKeys';
 import { SidebarNav } from './shell/SidebarNav';
 import { SidebarToggle } from './shell/SidebarToggle';
@@ -160,6 +161,14 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
           mac={find.mac}
         />
         <div className="kit-sidebar-foot">
+          <Suspense fallback={null}>
+            <HostProEntry
+              history={history}
+              className="kit-nav-item"
+              labelClass="kit-nav-label"
+              current={route.section === 'settings' && route.area === 'plan'}
+            />
+          </Suspense>
           <a
             className="kit-nav-item"
             href={SETTINGS_DESTINATION.hash}
@@ -177,6 +186,11 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
           findRef={findButton}
           shortcut={findKey}
           trail={groups.settings.breadcrumb ? trailOf(hash, DESTINATIONS) : undefined}
+          pro={
+            <Suspense fallback={null}>
+              <HostProEntry history={history} className="kit-toolbar-pro" />
+            </Suspense>
+          }
         />
         <main ref={main} className="kit-main" tabIndex={-1}>
           <Part
@@ -207,6 +221,26 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
     </div>
   );
 };
+
+/** The «Pro» entry once the host is here (./shell/ProEntry.tsx): the sidebar's item above Settings, the toolbar's. */
+const HostProEntry = ({
+  history,
+  className,
+  labelClass,
+  current,
+}: {
+  history: () => Promise<HistoryHost>;
+  className: string;
+  labelClass?: string;
+  current?: boolean;
+}): ReactElement | null => (
+  <ProEntry
+    host={use(history())}
+    className={className}
+    {...(labelClass && { labelClass })}
+    {...(current !== undefined && { current })}
+  />
+);
 
 const Part = ({
   route,

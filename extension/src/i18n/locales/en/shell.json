@@ -6,6 +6,15 @@
     "hide": "Hide the {section} list",
     "show": "Show the {section} list"
   },
+  "pro": {
+    "get": "Get Pro",
+    "owned": "Pro",
+    "trial": {
+      "one": "Trial — {count} day left · Buy",
+      "other": "Trial — {count} days left · Buy"
+    },
+    "label": "Pro plans"
+  },
   "sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar"

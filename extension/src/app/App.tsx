@@ -98,6 +98,7 @@ export const App = ({ deps }: { deps: AppDeps }): ReactElement => {
         parts={deps.behaviors.parts}
         code={deps.behaviors.code}
         keys={deps.start}
+        {...(deps.history && { history: deps.history })}
       />
     );
   const Frame = isBare(window.location.search) ? Bare : Shell;

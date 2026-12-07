@@ -26,6 +26,7 @@ import { afterContentfulPaint, afterFirstPaint } from '@src/start/tileSources';
 import { buttonVariants } from '@workspace/ui/button-variants';
 import { PlusIcon, SettingsIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import type { HistoryHost } from '@src/history/behaviors';
 import type { Destination } from '@src/shared/destinations';
 import type { ShortcutStoreDeps } from '@src/shortcuts/store';
 import type { EditableTile, PartCode, RowPart, StartPart, TileEditor } from '@src/start/part';
@@ -37,6 +38,15 @@ const debug = createDebug('extension:start');
 
 /** Settings → Start page (app/settings/catalog.ts names the tab `start`). */
 const START_SETTINGS = `${SETTINGS_DESTINATION.hash}/start`;
+
+// The «Pro» entry in the corner (app/shell/ProEntry.tsx): its chunk and the licence's host come after the first paint.
+const StartProEntry = lazy(() =>
+  import('../shell/ProEntry').then(m => ({
+    default: ({ host }: { host: HistoryHost }) => (
+      <m.ProEntry host={host} className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'no-underline' })} />
+    ),
+  })),
+);
 
 // The form opens on a click only: its chunk loads then, not with the page.
 const ShortcutForm = lazy(() => import('../start/ShortcutForm').then(m => ({ default: m.ShortcutForm })));
@@ -52,6 +62,8 @@ export interface StartPageProps {
   code: PartCode;
   /** Where the user's shortcuts are kept (chrome.storage.local); absent: the page listens for none. */
   keys?: ShortcutStoreDeps;
+  /** The tool history's host (the licence), read after the first paint for the «Pro» entry; absent: no entry. */
+  history?: () => Promise<HistoryHost>;
 }
 
 type Editing = { kind: 'add' } | { kind: 'edit'; id: string } | null;
@@ -218,7 +230,21 @@ const usePartCode = (
   return arrived;
 };
 
-export const StartPage = ({ newTab, state, held, parts, code, keys }: StartPageProps): ReactElement => {
+export const StartPage = ({ newTab, state, held, parts, code, keys, history }: StartPageProps): ReactElement => {
+  // The «Pro» entry: the licence's host once the page has painted and is idle — never before the field is up.
+  const [proHost, setProHost] = useState<HistoryHost | null>(null);
+  useEffect(() => {
+    if (!history) return;
+    let live = true;
+    afterContentfulPaint()
+      .then(whenIdle)
+      .then(() => history())
+      .then(host => live && setProHost(host))
+      .catch(e => debug.warn('load the licence for the Pro entry', e));
+    return () => {
+      live = false;
+    };
+  }, [history]);
   const arrived = usePartCode(parts, state, held, code);
   const context = useMemo(
     () => pageContext(parts, state.settings, held, code),
@@ -334,6 +360,11 @@ export const StartPage = ({ newTab, state, held, parts, code, keys }: StartPageP
       </main>
       {/* After the field in the document, drawn top right: one Tab from the address bar lands on the field. */}
       <div className="kit-start-corner">
+        {proHost && (
+          <Suspense fallback={null}>
+            <StartProEntry host={proHost} />
+          </Suspense>
+        )}
         <a
           className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'no-underline' })}
           href={SETTINGS_DESTINATION.hash}>
