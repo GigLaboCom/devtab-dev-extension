@@ -30,15 +30,16 @@ describe('hostOf', () => {
 });
 
 describe('the configurations', () => {
-  it('production, before the server exists: no address, no root, no host to link to, no currency for trials', () => {
+  it('production, before the server exists: no address, the two production roots, no host to link to, no currency for trials', () => {
     expect(production).toMatchObject({
       id: 'production',
       origin: undefined,
-      roots: [],
       payHosts: [],
       siteUrl: undefined,
       testCurrencies: [],
     });
+    expect(production.roots.map(k => k.kid)).toEqual(['root-1', 'root-2']);
+    expect(JSON.stringify(production.roots)).not.toContain('"d"');
     expect(production.marks).toBeUndefined();
     expect(production.transport({ local: {} as never })).toBe(fetch);
   });

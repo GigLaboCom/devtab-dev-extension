@@ -154,8 +154,8 @@ EDITION_SOURCE="$(jq -r '.editionSource' <<<"$LICENCE_JSON")"
 PLAN_SOURCE="$(jq -r '.planSource' <<<"$LICENCE_JSON")"
 # The root keys the store build bakes, pinned (Check 17, part 2; D85): a change of the roots changes this line too —
 # the token keys are not in the build, they come from the root-signed list of GET /v1/keys. Until the owner's offline
-# ceremony makes the production root the list is empty — this is the sha256 of `[]`.
-LICENCE_ROOTS_SHA256='4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'  # gitleaks:allow — the sha256 of a public list of public keys, not a key
+# ceremony made root-1 and root-2 (2026-12-08) — the sha256 of their list.
+LICENCE_ROOTS_SHA256='731d3ef496713684141ccffc4a6da35c3b950a2c2a8ccf14260a7ca57986f9c8'  # gitleaks:allow — the sha256 of a public list of public keys, not a key
 # The size budgets below (Checks 15, 16 and 22) are guards against growing unnoticed, not hard limits. When a change
 # needs more, the budget is raised here in the same change to what was measured plus up to 30 %, rounded up, with the
 # reason in its comment; that room is fine. The terminal module's budget is for Ghostty's core, the default one; the

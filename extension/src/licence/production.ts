@@ -14,7 +14,26 @@ import type { LicenceConfig } from './config';
 export const production: LicenceConfig = {
   id: 'production',
   origin: undefined,
-  roots: [],
+  roots: [
+    {
+      jwk: {
+        crv: 'P-256',
+        kty: 'EC',
+        x: '4EN2giOpHGUCi1latDA6cbGiP7xGNCuAMFW3kPiAXa8',
+        y: 'ZjM2RuIx4AxxkIr-zf9cVsG8Fdm2YL3WWmK9m2kIt1c',
+      },
+      kid: 'root-1',
+    },
+    {
+      jwk: {
+        crv: 'P-256',
+        kty: 'EC',
+        x: 'i_LwcgYgog0VvpqIw__lzUVPJ7dy9IYwoEaH_bZ4xl0',
+        y: '_m7cmIt2jHeD5fWcHWgzRd3FWttDlXfykid0Zm2tYm8',
+      },
+      kid: 'root-2',
+    },
+  ],
   transport: () => fetch,
   payHosts: [],
   siteUrl: undefined,
