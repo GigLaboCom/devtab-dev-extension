@@ -192,7 +192,7 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: Short
                         <SelectContent>
                           {TAP_KEYS.map(key => (
                             <SelectItem key={key} value={key}>
-                              {T.gesture.double(keyLabel(doubleTap(key), mac))}
+                              {T.gesture.double(keyLabel(doubleTap(key), mac).split(' ')[0])}
                             </SelectItem>
                           ))}
                           <SelectItem value="custom">{T.gesture.custom}</SelectItem>

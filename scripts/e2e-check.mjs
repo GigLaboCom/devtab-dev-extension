@@ -78,7 +78,7 @@
 //   pnpm test:e2e [-- <dist>] [--shots=<dir>] [--json=<file>] [--only=<step or tool>,…] [--skip=<step>,…]
 //   --only  run only these after the extension has loaded: a tool's id (its module of scripts/e2e-tools/, e.g.
 //           `--only=jwt`), or a step — start, own-page, toolbar, compare (2–2c), tools (3: every tool and the JSON
-//           controls), terminal, shell, themes (4–6), projects-demo, scratches, project-keys, editor-settings, editor-strip, projects, languages, tool-languages, tours, history. The console-error check runs over what
+//           controls), terminal, shell, themes (4–6), projects-demo, scratches, project-keys, tool-palette, editor-settings, editor-strip, projects, languages, tool-languages, tours, history. The console-error check runs over what
 //           ran.
 //   --skip  leave these steps out (e.g. `--skip=tools`: every step but the tools' own checks).
 //   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects or the terminal step, n times
@@ -115,6 +115,7 @@ import { PROJECTS_ALONE, runProjectsChecks } from './e2e-projects.mjs';
 import { TERMINAL_ALONE } from './e2e-terminal/parts.mjs';
 import { runScratchesChecks } from './e2e-scratches.mjs';
 import { runKeysChecks } from './e2e-keys.mjs';
+import { runToolPaletteChecks } from './e2e-tool-palette.mjs';
 import { runEditorSettingsChecks } from './e2e-editor-settings.mjs';
 import { runEditorStripChecks } from './e2e-editor-strip.mjs';
 import { runGrammarChecks } from './e2e-grammars.mjs';
@@ -1259,6 +1260,11 @@ try {
   if (want('scratches')) await runScratchesChecks({ ctx, id, check, shoot, report, sleep });
   if (want('project-keys')) await runKeysChecks({ ctx, id, check, shoot, report, sleep });
   await noteErrors('scratches');
+
+  // The tool palette over Projects' editor: double Shift, the tools for code, copying, the gesture's setting, the 30
+  // tools' layout in every language (scripts/e2e-tool-palette.mjs).
+  if (want('tool-palette')) await runToolPaletteChecks({ ctx, id, check, shoot, report, sleep });
+  await noteErrors('tool-palette');
 
   // The editor's settings: Settings → Editor, the indent indicator, Tab in every editor (scripts/e2e-editor-settings.mjs).
   if (want('editor-settings')) await runEditorSettingsChecks({ ctx, id, check, shoot, report, sleep });

@@ -211,11 +211,14 @@ const Body = ({
     event.preventDefault();
     openTool(found, text);
   };
-  // ⌘Enter / Ctrl+Enter in a tool presses its first Copy button (a listener on the tool's frame, before the tool's own).
+  // ⌘Enter / Ctrl+Enter anywhere in the modal while a tool is open presses the tool's first Copy button (a listener on
+  // the dialog, before the tool's own). Opening a tool puts the keyboard on «All tools»: Tab goes on into the tool.
   const toolOpen = chosen !== null;
   useEffect(() => {
     const frame = body.current;
-    if (!toolOpen || !frame) return;
+    const dialog = frame?.closest<HTMLElement>('[data-tool-palette]');
+    if (!toolOpen || !frame || !dialog) return;
+    dialog.querySelector<HTMLButtonElement>('[data-tool-palette-back]')?.focus();
     const onToolKey = (event: globalThis.KeyboardEvent): void => {
       if (event.key !== 'Enter' || !(mac ? event.metaKey : event.ctrlKey) || event.shiftKey || event.altKey) return;
       const button = firstCopyButton(frame);
@@ -224,8 +227,8 @@ const Body = ({
       event.stopPropagation();
       button.click();
     };
-    frame.addEventListener('keydown', onToolKey, true);
-    return () => frame.removeEventListener('keydown', onToolKey, true);
+    dialog.addEventListener('keydown', onToolKey, true);
+    return () => dialog.removeEventListener('keydown', onToolKey, true);
   }, [toolOpen, mac]);
 
   const T = SHELL_TEXT.toolPalette;

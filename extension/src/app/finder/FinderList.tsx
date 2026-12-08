@@ -125,6 +125,7 @@ export const FinderList = ({
         tabIndex={-1}
         aria-selected={i === current}
         className="kit-command-result"
+        data-place={result.kind === 'open' ? result.destination.id : undefined}
         onMouseDown={e => e.preventDefault()}
         onMouseMove={() => i !== current && onHover(i)}
         onClick={() => onTake(result)}

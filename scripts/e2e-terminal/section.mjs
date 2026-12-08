@@ -16,7 +16,7 @@
 //     program's title (./keys.mjs); clipboard (./clipboard.mjs); links in the output (./links.mjs); images from a path
 //     and their viewer (./images.mjs); settings — Settings → Terminal (./settings.mjs); layout — between visits
 //     (./layout.mjs); sessions without a view — step 23 (./lost.mjs); attention — a program that wants it, step 25
-//     (./attention.mjs); help — the terminal's toolbar, cheat sheet, menus and first line (./help.mjs); measurements
+//     (./attention.mjs); tool palette — double Shift in the pane (./palette.mjs); help — the terminal's toolbar, cheat sheet, menus and first line (./help.mjs); measurements
 //     — frames and memory, not checks (./measure.mjs);
 //   free: … — the free build (`edition:fixedFree`, built here): its off state, its Settings tab, layout, sessions
 //     without a view, attention and help.
@@ -41,6 +41,7 @@ import { runFreeLostChecks, runLostChecks } from './lost.mjs';
 import { runKeyChecks } from './keys.mjs';
 import { runMeasurements } from './measure.mjs';
 import { TERMINAL_ALONE, alonePart, startParts } from './parts.mjs';
+import { runFreePaletteChecks, runPaletteChecks } from './palette.mjs';
 import { runSessionChecks } from './sessions.mjs';
 import { runFreeSettingsChecks, runSettingsChecks } from './settings.mjs';
 import { spawnSync } from 'node:child_process';
@@ -501,6 +502,9 @@ export const runTerminalSection = async ({
       // A program's keys (step 12) and the terminal's name (step 9) as the scripted companion reads them.
       'program keys': () => runKeyChecks(sessionDeps),
 
+      // The tool palette over the section: double Shift in the pane, a tool in the modal, the pane's keyboard back.
+      'tool palette': () => runPaletteChecks(withId(sessionDeps)),
+
       // The clipboard: copy, paste, the permission (step 15).
       clipboard: () => runClipboardChecks({ ...sessionDeps, cdp, id, ctx }),
 
@@ -580,6 +584,9 @@ export const runTerminalSection = async ({
 
       // The terminal's help in the free build: the dimmed Pro items, their marks, the quiet line.
       'free: help': () => runFreeHelpChecks(withId(helpDeps), freeId),
+
+      // The tool palette in the free build: it opens; automatic copying is Pro's.
+      'free: tool palette': () => runFreePaletteChecks({ ...withId(helpDeps), ctx }, freeId),
     };
 
     if (alone) {
