@@ -12,6 +12,10 @@
 //! - A path: starts with `/`, `~/`, `./`, `../`, or has a `/` and a last piece with a dot (`a/b.c`), or is a name with
 //!   a dot and a line after it (`main.rs:12`). A line and a column may follow: `:12`, `:12:5`, `(12)`, `(12,5)`. The
 //!   module underlines a path only once the companion said it is there (the page's probe).
+//! - A path with blanks, when an explicit form tells it (stage 0 of the paths with spaces): the inside of quotes
+//!   (`'…'`, `"…"`, `` `…` ``) or of Python's `File "…", line N`, a word with `\ ` escapes (opened without them), a
+//!   `file://` URI in the text (opened decoded), and a line's whole content after its list number, bullet or tree
+//!   glyphs (`5. `, `- `, `⎿`, `├─`) when it starts with a root or ends with an extension and no later word is a path.
 //!
 //! The scanner is one pass over the text with no going back (`scan` counts its steps for the test of growth); a link
 //! goes on through a wrapped line, at most `MAX_LINK_ROWS` rows, and is at most `MAX_LINK_CHARS` characters.
@@ -91,12 +95,15 @@ fn file_path(uri: &str) -> Option<String> {
     (!path.chars().any(char::is_control) && path.chars().count() <= MAX_LINK_CHARS).then_some(path)
 }
 
-/// A link a detector found in a text: its kind (`Address` or `Path`) and its characters, `start..end`.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// A link a detector found in a text: its kind (`Address` or `Path`), its characters `start..end` (what is
+/// underlined) and, when what it opens differs from those characters, that text: a path with its `\ ` escapes taken
+/// out, a `file://` URI's decoded path, a Python traceback's path with `:N` after it.
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Candidate {
     pub kind: LinkKind,
     pub start: usize,
     pub end: usize,
+    pub text: Option<String>,
 }
 
 /// Seam `LinkDetector`: what in a text counts as an address and a path. The default is `TextLinks` (the step's §5.2);
@@ -242,6 +249,322 @@ fn is_path(text: &[char], start: usize, end: usize, suffix: bool) -> bool {
     }
 }
 
+/// Whether a path starts here with a root of its own: `/` (not `//`), `~/`, `./`, `../`.
+fn rooted(text: &[char]) -> bool {
+    match text {
+        ['/', next, ..] => *next != '/',
+        ['/'] => false,
+        ['~', '/', ..] | ['.', '/', ..] | ['.', '.', '/', ..] => true,
+        _ => false,
+    }
+}
+
+/// Whether the last piece of `text` ends with an extension: a dot and 1…10 ASCII letters or digits.
+fn has_extension(text: &[char]) -> bool {
+    let tail = text.iter().rev().take_while(|c| c.is_ascii_alphanumeric()).count();
+    (1..=10).contains(&tail) && text.len() > tail + 1 && text[text.len() - tail - 1] == '.'
+}
+
+/// What a backslash may escape in a shell word (`\ `, `\(`, …): the escape is taken out of the path.
+fn escapable(c: char) -> bool {
+    c.is_whitespace() || "()[]\\'\"&;!$#`{}*?<>|".contains(c)
+}
+
+/// The decoded path of a `file://` URI written as text at `text[start..end]` (`file:///a%20b.png` → `/a b.png`).
+fn file_uri_path(text: &[char], start: usize, end: usize, steps: &mut u64) -> Option<String> {
+    if end - start < 8
+        || !text[start..start + 7]
+            .iter()
+            .collect::<String>()
+            .eq_ignore_ascii_case("file://")
+    {
+        return None;
+    }
+    *steps += (end - start) as u64;
+    file_path(&text[start..end].iter().collect::<String>())
+}
+
+/// Where a line's content starts after its indentation, list numbers (`5. `, `12) `), bullets (`- `, `* `, `• `),
+/// check boxes (`[x] `) and the glyphs programs draw trees and tool output with (`⎿`, `├─`, `│`, `⏺`).
+pub(crate) fn content_start(text: &[char]) -> usize {
+    let blanks = |mut at: usize| {
+        while at < text.len() && text[at].is_whitespace() {
+            at += 1;
+        }
+        at
+    };
+    let mut at = blanks(0);
+    loop {
+        let glyphs = text[at..]
+            .iter()
+            .take_while(|&&c| matches!(c, '⎿' | '│' | '├' | '└' | '─' | '⏺' | '•' | '·' | '*' | '+' | '-'))
+            .count();
+        let digits = text[at..].iter().take_while(|c| c.is_ascii_digit()).count();
+        let marker = if glyphs > 0 {
+            glyphs
+        } else if (1..=3).contains(&digits) && matches!(text.get(at + digits), Some('.' | ')')) {
+            digits + 1
+        } else if text.len() > at + 2
+            && text[at] == '['
+            && matches!(text[at + 1], ' ' | 'x' | 'X')
+            && text[at + 2] == ']'
+        {
+            3
+        } else {
+            return at;
+        };
+        match text.get(at + marker) {
+            Some(c) if c.is_whitespace() => at = blanks(at + marker),
+            _ => return at,
+        }
+    }
+}
+
+/// The paths with blanks in them that only an explicit form tells (stage 0 of the paths with spaces): the inside of a
+/// Python traceback's `File "…", line N`, the inside of quotes (`'…'`, `"…"`, `` `…` ``), a word with `\ ` escapes,
+/// and a line's whole content after its list number, bullet or tree glyphs when it starts with a root or ends with an
+/// extension and no later word is a path of its own. Each is a link the old probe can be asked about as one text;
+/// they do not overlap, the first form wins. Each pass is linear.
+fn spaced_paths(text: &[char], steps: &mut u64) -> Vec<Candidate> {
+    let mut found = Vec::new();
+    python_files(text, &mut found, steps);
+    for quote in ['"', '\'', '`'] {
+        quoted(text, quote, &mut found, steps);
+    }
+    escaped(text, &mut found, steps);
+    line_content(text, &mut found, steps);
+    found
+}
+
+/// `File "<path>", line N` (Python's traceback): the path, opened at its line.
+fn python_files(text: &[char], found: &mut Vec<Candidate>, steps: &mut u64) {
+    const HEAD: [char; 6] = ['F', 'i', 'l', 'e', ' ', '"'];
+    let mut at = 0;
+    while at + HEAD.len() < text.len() {
+        *steps += 1;
+        if text[at..at + HEAD.len()] != HEAD || (at > 0 && !text[at - 1].is_whitespace()) {
+            at += 1;
+            continue;
+        }
+        let start = at + HEAD.len();
+        let Some(close) = text[start..]
+            .iter()
+            .position(|&c| c == '"' || c.is_control())
+            .map(|at| start + at)
+        else {
+            return;
+        };
+        *steps += (close - start) as u64;
+        at = close;
+        if text[close] != '"' || close == start || close - start > MAX_LINK_CHARS {
+            continue;
+        }
+        const LINE: [char; 7] = [',', ' ', 'l', 'i', 'n', 'e', ' '];
+        let after = close + 1;
+        if text.get(after..after + LINE.len()) != Some(&LINE[..]) {
+            continue;
+        }
+        let digits: String = text[after + LINE.len()..]
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        if digits.is_empty() {
+            continue;
+        }
+        let path: String = text[start..close].iter().collect();
+        found.push(Candidate {
+            kind: LinkKind::Path,
+            start,
+            end: close,
+            text: Some(format!("{path}:{digits}")),
+        });
+    }
+}
+
+/// The inside of a pair of `quote` with a blank in it: the opening one at the start or after a blank or `( [ { = : ,`,
+/// the closing one before the end, a blank or punctuation.
+fn quoted(text: &[char], quote: char, found: &mut Vec<Candidate>, steps: &mut u64) {
+    let mut open: Option<usize> = None;
+    for at in 0..text.len() {
+        *steps += 1;
+        let c = text[at];
+        if c.is_control() {
+            open = None;
+            continue;
+        }
+        if c != quote || (at > 0 && text[at - 1] == '\\') {
+            continue;
+        }
+        match open {
+            None => {
+                if at == 0 || text[at - 1].is_whitespace() || matches!(text[at - 1], '(' | '[' | '{' | '=' | ':' | ',')
+                {
+                    open = Some(at);
+                }
+            }
+            Some(first) => {
+                let next = text.get(at + 1).copied();
+                let closes = next
+                    .is_none_or(|next| next.is_whitespace() || trailing(next) || matches!(next, ')' | ']' | '}' | '>'));
+                if !closes {
+                    // An apostrophe inside a word; the quote stays open.
+                    continue;
+                }
+                open = None;
+                let (start, end) = (first + 1, at);
+                let inside = &text[start..end];
+                *steps += inside.len() as u64;
+                if inside.len() > MAX_LINK_CHARS
+                    || !inside.iter().any(|c| c.is_whitespace())
+                    || inside.first().is_some_and(|c| c.is_whitespace())
+                    || inside.last().is_some_and(|c| c.is_whitespace())
+                    || inside.windows(3).any(|three| three == [':', '/', '/'])
+                {
+                    continue;
+                }
+                found.push(Candidate {
+                    kind: LinkKind::Path,
+                    start,
+                    end,
+                    text: None,
+                });
+            }
+        }
+    }
+}
+
+/// A word whose blanks are escaped with `\` (`~/My\ Files/a\ b.png`), opened without its escapes.
+fn escaped(text: &[char], found: &mut Vec<Candidate>, steps: &mut u64) {
+    let mut at = 0;
+    while at < text.len() {
+        *steps += 1;
+        if separates(text[at]) {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        let mut spaced = false;
+        while at < text.len() {
+            *steps += 1;
+            if text[at] == '\\'
+                && text
+                    .get(at + 1)
+                    .is_some_and(|&next| escapable(next) && !next.is_control())
+            {
+                spaced |= text[at + 1].is_whitespace();
+                at += 2;
+                continue;
+            }
+            if separates(text[at]) {
+                break;
+            }
+            at += 1;
+        }
+        if !spaced {
+            continue;
+        }
+        let mut first = start;
+        while first < at && matches!(text[first], '(' | '[' | '{' | '\'') {
+            first += 1;
+        }
+        let last = trimmed_end(text, first, at, steps);
+        if last <= first || last - first > MAX_LINK_CHARS {
+            continue;
+        }
+        let mut path = Vec::with_capacity(last - first);
+        let mut index = first;
+        while index < last {
+            if text[index] == '\\' && index + 1 < last && escapable(text[index + 1]) {
+                index += 1;
+            }
+            path.push(text[index]);
+            index += 1;
+        }
+        let suffix = suffix_len(&path, 0, path.len());
+        *steps += (path.len() + suffix) as u64;
+        if is_path(&path, 0, path.len() - suffix, suffix > 0) {
+            found.push(Candidate {
+                kind: LinkKind::Path,
+                start: first,
+                end: last,
+                text: Some(path.into_iter().collect()),
+            });
+        }
+    }
+}
+
+/// A line's whole content after its list number, bullet or tree glyphs, when it has a blank and either starts with a
+/// root or ends with an extension, and no later word reads as a path of its own (then those words are the links).
+fn line_content(text: &[char], found: &mut Vec<Candidate>, steps: &mut u64) {
+    let start = content_start(text);
+    let mut end = text.len();
+    while end > start && text[end - 1].is_whitespace() {
+        end -= 1;
+    }
+    *steps += text.len() as u64;
+    if end <= start
+        || text[start..end]
+            .iter()
+            .any(|&c| c.is_control() || matches!(c, '"' | '`'))
+    {
+        return;
+    }
+    let last = trimmed_end(text, start, end, steps);
+    if last <= start || last - start > MAX_LINK_CHARS {
+        return;
+    }
+    let suffix = suffix_len(text, start, last);
+    let body = &text[start..last - suffix];
+    if !body.iter().any(|c| c.is_whitespace()) || body.windows(3).any(|three| three == [':', '/', '/']) {
+        return;
+    }
+    let root = rooted(body);
+    if !root && !has_extension(body) {
+        return;
+    }
+    let mut words = body.split(|c| c.is_whitespace()).filter(|word| !word.is_empty());
+    words.next();
+    for word in words {
+        let end = trimmed_end(word, 0, word.len(), steps);
+        let suffix = suffix_len(word, 0, end);
+        if end > 0 && (rooted(&word[..end]) || is_path(word, 0, end - suffix, suffix > 0)) {
+            return;
+        }
+    }
+    found.push(Candidate {
+        kind: LinkKind::Path,
+        start,
+        end: last,
+        text: None,
+    });
+}
+
+/// The token links with the spaced paths put in: a spaced path wins over the tokens it overlaps, an earlier spaced path
+/// over a later one that overlaps it.
+fn with_spaced(text: &[char], tokens: Vec<Candidate>, spaced: Vec<Candidate>, steps: &mut u64) -> Vec<Candidate> {
+    if spaced.is_empty() {
+        return tokens;
+    }
+    let mut covered = vec![false; text.len()];
+    let mut found = Vec::new();
+    for candidate in spaced {
+        *steps += (candidate.end - candidate.start) as u64;
+        if covered[candidate.start..candidate.end].iter().any(|&taken| taken) {
+            continue;
+        }
+        covered[candidate.start..candidate.end].fill(true);
+        found.push(candidate);
+    }
+    for candidate in tokens {
+        *steps += (candidate.end - candidate.start) as u64;
+        if !covered[candidate.start..candidate.end].iter().any(|&taken| taken) {
+            found.push(candidate);
+        }
+    }
+    found.sort_by_key(|candidate| candidate.start);
+    found
+}
+
 impl LinkDetector for TextLinks {
     fn scan(&self, text: &[char], steps: &mut u64) -> Vec<Candidate> {
         let mut found = Vec::new();
@@ -265,6 +588,7 @@ impl LinkDetector for TextLinks {
                         kind: LinkKind::Address,
                         start: address,
                         end: last,
+                        text: None,
                     });
                 }
                 continue;
@@ -278,6 +602,15 @@ impl LinkDetector for TextLinks {
             if last <= first || last - first > MAX_LINK_CHARS {
                 continue;
             }
+            if let Some(path) = file_uri_path(text, first, last, steps) {
+                found.push(Candidate {
+                    kind: LinkKind::Path,
+                    start: first,
+                    end: last,
+                    text: Some(path),
+                });
+                continue;
+            }
             let suffix = suffix_len(text, first, last);
             *steps += suffix as u64;
             if is_path(text, first, last - suffix, suffix > 0) {
@@ -285,11 +618,12 @@ impl LinkDetector for TextLinks {
                     kind: LinkKind::Path,
                     start: first,
                     end: last,
+                    text: None,
                 });
             }
             *steps += (last - first) as u64;
         }
-        found
+        with_spaced(text, found, spaced_paths(text, steps), steps)
     }
 }
 
@@ -465,6 +799,10 @@ pub fn link_at_with(
         .scan(&joined.text, &mut steps)
         .into_iter()
         .find(|candidate| candidate.start <= under && under < candidate.end)?;
+    let text = candidate
+        .text
+        .clone()
+        .unwrap_or_else(|| joined.text[candidate.start..candidate.end].iter().collect());
     if (cut_before && candidate.start == 0) || (cut_after && candidate.end == joined.text.len()) {
         return None;
     }
@@ -475,7 +813,7 @@ pub fn link_at_with(
     }
     Some(Found {
         kind: candidate.kind,
-        text: joined.text[candidate.start..candidate.end].iter().collect(),
+        text,
         start,
         end,
     })
@@ -620,6 +958,171 @@ mod tests {
         let (one, _) = steps_of(&format!("https://a.b/{}", ")".repeat(100_000)));
         let (ten, _) = steps_of(&format!("https://a.b/{}", ")".repeat(1_000_000)));
         assert!(linear(one, ten), "{one} → {ten}");
+    }
+
+    /// The link under the second character of `at` in `line`: its underlined characters and what it opens.
+    fn under(line: &str, at: &str) -> Option<(String, String)> {
+        let chars: Vec<char> = line.chars().collect();
+        let byte = line.find(at).unwrap_or_else(|| panic!("no {at} in {line}"));
+        let hover = line[..byte].chars().count() + 1;
+        let mut steps = 0;
+        TextLinks
+            .scan(&chars, &mut steps)
+            .into_iter()
+            .find(|found| found.start <= hover && hover < found.end)
+            .map(|found| {
+                let shown: String = chars[found.start..found.end].iter().collect();
+                (shown.clone(), found.text.unwrap_or(shown))
+            })
+    }
+
+    fn opens(line: &str, at: &str) -> Option<String> {
+        under(line, at).map(|(_, opens)| opens)
+    }
+
+    const SHOT1: &str = "/Users/Shared/me/Desktop/screens/Screenshot 2023-03-03 at 19.29.00.png";
+    const SHOT2: &str = "/Users/Shared/me/Desktop/screens/Screenshot 2023-03-09 at 22.33.59.png";
+    const STUDIO: &str = "/Users/Shared/me/Screen Studio Projects";
+
+    /// The spike's cases stage 0 finds with the old probe (`spikes/terminal-paths-spaces/run.mjs`, `CASES`): one text
+    /// under the pointer, the old `terminal.resolvePath` asked about it.
+    #[test]
+    fn explicit_forms_of_paths_with_blanks() {
+        // list-item, list-item-indented
+        assert_eq!(opens(&format!("5. {SHOT2}"), "22.33").as_deref(), Some(SHOT2));
+        assert_eq!(opens(&format!("   12. {SHOT1}"), "at 19").as_deref(), Some(SHOT1));
+        // single-quotes, double-quotes, backticks-raw
+        let demo = format!("{STUDIO}/Demo 1.screenstudio");
+        assert_eq!(opens(&format!("open '{demo}'"), "Demo"), Some(demo.clone()));
+        assert_eq!(opens(&format!("Wrote \"{SHOT1}\""), "19.29").as_deref(), Some(SHOT1));
+        assert_eq!(
+            opens(
+                "Saved `~/Desktop/screens/Screenshot 2023-03-03 at 19.29.00.png` — done",
+                "19.29"
+            )
+            .as_deref(),
+            Some("~/Desktop/screens/Screenshot 2023-03-03 at 19.29.00.png")
+        );
+        // backslash-escaped: underlined with its backslashes, opened without.
+        let escaped = SHOT1.replace(' ', "\\ ");
+        assert_eq!(under(&escaped, "19.29"), Some((escaped.clone(), SHOT1.to_owned())));
+        // file-url-text
+        let url = format!("file://{}", SHOT1.replace(' ', "%20"));
+        assert_eq!(under(&url, "19.29"), Some((url.clone(), SHOT1.to_owned())));
+        // gnu-ls-quoting: the inside of the quotes, a name the session's folder resolves.
+        let ls = "'Screen Studio Projects'   Desktop   Movies";
+        assert_eq!(opens(ls, "Studio").as_deref(), Some("Screen Studio Projects"));
+        assert_eq!(opens(ls, "Desktop"), None);
+        // python-traceback: the path underlined, opened at its line.
+        let python = "  File \"/Users/Shared/me/proj/My Scripts/run job.py\", line 7, in <module>";
+        assert_eq!(
+            under(python, "job"),
+            Some((
+                "/Users/Shared/me/proj/My Scripts/run job.py".to_owned(),
+                "/Users/Shared/me/proj/My Scripts/run job.py:7".to_owned()
+            ))
+        );
+        // home-folder-alone
+        assert_eq!(
+            opens("  ~/Screen Studio Projects", "Projects").as_deref(),
+            Some("~/Screen Studio Projects")
+        );
+        // plain-path-control
+        assert_eq!(
+            opens("error at src/main.rs:12:5: oops", "main").as_deref(),
+            Some("src/main.rs:12:5")
+        );
+        // An agent's tool output and `ls -1` after a `cd`: the whole content, resolved from the session's folder.
+        let name = "Screenshot 2023-03-03 at 19.29.00.png";
+        assert_eq!(opens(&format!("  ⎿  {name}"), "19.29").as_deref(), Some(name));
+        assert_eq!(opens(name, "19.29").as_deref(), Some(name));
+        assert_eq!(
+            opens("├─ docs/User Guide.md", "Guide").as_deref(),
+            Some("docs/User Guide.md")
+        );
+        assert_eq!(
+            opens("- [x] ~/My Notes/todo list.md.", "list").as_deref(),
+            Some("~/My Notes/todo list.md")
+        );
+    }
+
+    #[test]
+    fn trailing_punctuation_and_unpaired_brackets_are_not_the_path() {
+        assert_eq!(opens(&format!("1. {SHOT1}."), "19.29").as_deref(), Some(SHOT1));
+        assert_eq!(opens(&format!("- {SHOT1}),"), "19.29").as_deref(), Some(SHOT1));
+        assert_eq!(opens(&format!("(\"{SHOT1}\")!"), "19.29").as_deref(), Some(SHOT1));
+        assert_eq!(opens("  ~/a b/(c d).txt;", "c d").as_deref(), Some("~/a b/(c d).txt"));
+        assert_eq!(
+            opens("cd ~/My\\ Files/notes\\ (old).md,", "notes").as_deref(),
+            Some("~/My Files/notes (old).md")
+        );
+        assert_eq!(
+            opens("cd ~/My\\ Files/a\\ b.md)", "a\\").as_deref(),
+            Some("~/My Files/a b.md")
+        );
+    }
+
+    #[test]
+    fn prose_and_sentences_stay_words() {
+        // Stage 0 tells no path with blanks in a sentence: the probe of the window does (stage 2).
+        assert_eq!(opens(&format!("I saved it to {SHOT1}, then resized it."), "2023"), None);
+        assert_eq!(
+            opens(&format!("The newest one is {SHOT2}."), "Users").as_deref(),
+            Some("/Users/Shared/me/Desktop/screens/Screenshot"),
+            "the word with a root stays the link"
+        );
+        // Another path later in the line keeps the words apart.
+        assert_eq!(opens("- src/a.rs and src/b.rs", "b.rs").as_deref(), Some("src/b.rs"));
+        assert_eq!(
+            opens("cp /Users/Shared/me/a b.txt /Users/Shared/me/c d.txt", "d.txt"),
+            None
+        );
+        for line in [
+            "Version 1.2.3 is out, see the notes for what changed in the release and why.",
+            "don't say 'hello' it's fine",
+            "1. Fixed the bug in the parser",
+            "  - see https://e.com/a b.html",
+        ] {
+            let chars: Vec<char> = line.chars().collect();
+            let mut steps = 0;
+            let found = TextLinks.scan(&chars, &mut steps);
+            assert!(
+                found.iter().all(|found| found.kind != LinkKind::Path),
+                "{line}: {found:?}"
+            );
+        }
+        // An apostrophe inside a quoted path does not close it.
+        assert_eq!(
+            opens("open '~/Bob's Files/a b.txt' now", "a b").as_deref(),
+            Some("~/Bob's Files/a b.txt")
+        );
+    }
+
+    #[test]
+    fn explicit_forms_are_linear() {
+        // A 1 024-character window with 200 blanks and more: escapes, quotes, list markers, a traceback.
+        let window = |n: usize| {
+            let piece = "1. 'a b\\ c \"d e\" File \"f g\", line 3 ";
+            let mut text = piece.repeat(n / piece.len() + 1);
+            text.truncate(n);
+            text
+        };
+        let steps_of = |text: &str| {
+            let chars: Vec<char> = text.chars().collect();
+            let mut steps = 0;
+            TextLinks.scan(&chars, &mut steps);
+            steps
+        };
+        let small = window(1_024);
+        assert!(small.chars().filter(|&c| c == ' ').count() >= 200);
+        let one = steps_of(&small);
+        assert!(one <= 16 * 1_024, "{one}");
+        let ten = steps_of(&window(10_240));
+        assert!(ten * 20 <= one * 210, "{one} → {ten}");
+        // An unclosed quote and endless escapes do not go back and forth.
+        let a = steps_of(&format!("'{}", "x\\ ".repeat(10_000)));
+        let b = steps_of(&format!("'{}", "x\\ ".repeat(100_000)));
+        assert!(b * 20 <= a * 210, "{a} → {b}");
     }
 
     #[test]
