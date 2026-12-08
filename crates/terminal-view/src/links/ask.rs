@@ -18,8 +18,8 @@
 use terminal_core::{RowText, TerminalCore};
 
 use super::{
-    Found, LinkDetector, LinkKind, MAX_LINK_CHARS, MAX_LINK_ROWS, TextLinks, content_start, escapable, file_path,
-    has_extension, join, pieces_of, rows_around, trailing, under_index,
+    Candidate, Found, LinkDetector, LinkKind, MAX_LINK_CHARS, MAX_LINK_ROWS, TextLinks, content_start, escapable,
+    file_path, has_extension, join, pieces_of, rows_around, trailing, under_index,
 };
 
 /// Each character's cell in a window (`None` — a blank put between rows).
@@ -103,14 +103,14 @@ pub struct View {
 
 /// The probe's request: the window, the starts (nearest roots first), the base folders for bare names (stage 3; empty
 /// until then — the companion takes the session's folder), the views, and the text stage 0 found under the pointer
-/// (`start..end` in the window) for an old companion's `terminal.resolvePath`.
+/// (its `start..end` in the window, and what it opens) for an old companion's `terminal.resolvePath`.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct PathAsk {
     pub window: Window,
     pub starts: Vec<Start>,
     pub bases: Vec<String>,
     pub views: Vec<ViewKind>,
-    pub fallback: Option<(usize, usize)>,
+    pub fallback: Option<Candidate>,
 }
 
 /// The window under `(line, column)` of a core: see `window_with`.
@@ -561,8 +561,7 @@ pub fn path_ask(window: Window, steps: &mut u64) -> Option<PathAsk> {
     let fallback = TextLinks
         .scan(text, steps)
         .into_iter()
-        .find(|candidate| candidate.kind == LinkKind::Path && candidate.start <= hover && hover < candidate.end)
-        .map(|candidate| (candidate.start, candidate.end));
+        .find(|candidate| candidate.kind == LinkKind::Path && candidate.start <= hover && hover < candidate.end);
     Some(PathAsk {
         window,
         starts,

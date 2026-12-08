@@ -9,6 +9,13 @@
 //!   flight per pane; the answers are kept,
 //!   `LINK_CACHE_ENTRIES` per pane, by the line of the history, the text and the rows it lies on (output that changes
 //!   those rows makes the entry miss: it is dropped).
+//! - A path in the text is asked about by its **window** (`crate::links::path_ask`, the companion's
+//!   `terminal.findPath`): the rows under the pointer, where a path may start in them, the views; the answer — the
+//!   stretch of the window that is a path — is kept per window (`LINK_CACHE_ENTRIES` per pane, by the window's first
+//!   line and a hash of its text) and serves every cell of the path: moving over a path of nine words asks once, inside
+//!   a path found nothing more; «not there» is kept for the word under the pointer; «could not tell» (an error, the
+//!   companion too slow) is not kept. A window not worth asking (`worth_asking`) — stage 0's path and
+//!   `terminal.resolvePath`, as before; an old companion answers a window's probe for stage 0's path (`fallback`).
 //! - Links give way to a selection: over a pane with a selection, or while a drag is under way, the modifier does
 //!   nothing; the gesture there only drops the selection (`Pointer::down`).
 //! - The gesture over a link sends `link-open` (an address `open`; a path the setting's action, the other one with
@@ -28,7 +35,10 @@ use terminal_core::{MouseMode, Rgb, TerminalCore};
 
 use super::{Modifiers, Pointer, link_gesture};
 use crate::contrast::contrast;
-use crate::links::{Found, LinkDetector, Piece, Target, TextLinks, link_at_with, without_position};
+use crate::links::{
+    Candidate, Found, LinkDetector, LinkKind, PathAsk, Piece, Target, TextLinks, ViewKind, Window, found_in,
+    link_at_with, path_ask, pieces_of, window_at, without_position,
+};
 use crate::mouse::{LinkMenu, MenuAction};
 use crate::options::ModuleOptions;
 use crate::runs::Frame;
@@ -41,8 +51,8 @@ pub const LINK_CACHE_ENTRIES: usize = 256;
 /// The accent below this ratio to a cell's background: the underline takes the cell's text colour (step 9, §6.5).
 const UNDERLINE_CONTRAST: f64 = 3.0;
 
-/// A link under the pointer: its pane, its cell (line, column), what was found, what it opens and its answer's key.
-type Under = (u32, (i32, u16), Found, Target, Key);
+/// A link under the pointer: its pane, its cell (line, column) and the link.
+type Under = (u32, (i32, u16), InLink);
 
 /// Whether paths are asked about (`allow`) or only copied (`watch`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
@@ -107,12 +117,16 @@ impl LinkOptions {
     }
 }
 
-/// `PathAnswer` (`pane_link_resolved`): whether the path is there, a folder, an image (step 22).
+/// `PathAnswer` (`pane_link_resolved`): whether the path is there, a folder, an image (step 22); for a probe of a
+/// window (`terminal.findPath`), the stretch of the window it is (`start..end` in Unicode scalars, its view) and the
+/// base folder it was found in (its place among the request's `bases`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct PathAnswer {
     pub found: bool,
     pub folder: bool,
     pub image: bool,
+    pub span: Option<(usize, usize, ViewKind)>,
+    pub base: Option<usize>,
 }
 
 #[derive(Deserialize)]
@@ -123,6 +137,14 @@ struct PathAnswerJson {
     kind: Option<String>,
     #[serde(default)]
     image: Option<bool>,
+    #[serde(default)]
+    start: Option<usize>,
+    #[serde(default)]
+    end: Option<usize>,
+    #[serde(default)]
+    view: Option<String>,
+    #[serde(default)]
+    base: Option<usize>,
 }
 
 impl PathAnswer {
@@ -134,10 +156,25 @@ impl PathAnswer {
             Some("folder") => true,
             Some(other) => return Err(format!("kind: {other} is neither file nor folder")),
         };
+        let span = match (answer.start, answer.end) {
+            (Some(start), Some(end)) => {
+                let view = match answer.view.as_deref() {
+                    None | Some("plain") => ViewKind::Plain,
+                    Some("unescaped") => ViewKind::Unescaped,
+                    Some("percent") => ViewKind::Percent,
+                    Some(other) => return Err(format!("view: {other} is not plain, unescaped or percent")),
+                };
+                Some((start, end, view))
+            }
+            (None, None) => None,
+            _ => return Err("start and end come together".to_owned()),
+        };
         Ok(PathAnswer {
             found: answer.found,
             folder,
             image: answer.image.unwrap_or(false),
+            span,
+            base: answer.base,
         })
     }
 }
@@ -163,6 +200,90 @@ fn key_of(core: &mut dyn TerminalCore, found: &Found, text: &str) -> Key {
     }
 }
 
+/// Where a window's probe answers are kept: the window's first line counted from the top of the history and a hash of
+/// its text, its width and how it was joined — never the pointer, so one answer serves every cell of the window.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+struct WindowKey {
+    line: i64,
+    hash: u64,
+}
+
+fn window_key(core: &mut dyn TerminalCore, window: &Window, columns: u16) -> WindowKey {
+    let mut hasher = DefaultHasher::new();
+    window.text.hash(&mut hasher);
+    window.app_wrapped.hash(&mut hasher);
+    columns.hash(&mut hasher);
+    let first = window.cells.iter().flatten().next().map_or(0, |&(line, _)| line);
+    WindowKey {
+        line: core.history_lines() as i64 + i64::from(first),
+        hash: hasher.finish(),
+    }
+}
+
+/// A path the companion found in a window: its characters `start..end` (with its line), the link, its answer, its base.
+#[derive(Clone, Debug)]
+struct Span {
+    start: usize,
+    end: usize,
+    found: Found,
+    answer: PathAnswer,
+    base: Option<String>,
+}
+
+/// What a window's probes said: the paths found and the words where nothing was (`start..end` each).
+#[derive(Clone, Debug, Default)]
+struct WindowAnswers {
+    key: Option<WindowKey>,
+    spans: Vec<Span>,
+    missing: Vec<(usize, usize)>,
+}
+
+/// A probe of a window in flight: its window, its key, the request (for the fallback and the bases) and the word under
+/// the pointer (where «not there» is kept).
+#[derive(Clone, Debug)]
+struct WindowProbe {
+    key: WindowKey,
+    ask: PathAsk,
+    word: (usize, usize),
+}
+
+/// A link at a cell: what was found, what it opens, its answer's key; the answer when a window's probe already gave
+/// it, the base it was found in, and the window's probe to send when none did yet.
+#[derive(Clone, Debug)]
+struct InLink {
+    found: Found,
+    target: Target,
+    key: Key,
+    known: Option<PathAnswer>,
+    base: Option<String>,
+    probe: Option<Box<WindowProbe>>,
+}
+
+/// The word (a run without blanks) of `text` around `hover`.
+fn word_at(text: &[char], hover: usize) -> (usize, usize) {
+    let start = text[..hover]
+        .iter()
+        .rposition(|c| c.is_whitespace())
+        .map_or(0, |index| index + 1);
+    let end = text[hover..]
+        .iter()
+        .position(|c| c.is_whitespace())
+        .map_or(text.len(), |index| hover + index);
+    (start, end)
+}
+
+/// Stage 0's candidate of a window as a link (an old companion's `terminal.resolvePath` answers for it).
+fn candidate_found(window: &Window, candidate: &Candidate) -> Option<Found> {
+    Some(Found {
+        kind: LinkKind::Path,
+        text: candidate
+            .text
+            .clone()
+            .unwrap_or_else(|| window.text[candidate.start..candidate.end].iter().collect()),
+        pieces: pieces_of(&window.cells, candidate.start, candidate.end)?,
+    })
+}
+
 /// The link under the pointer while the modifier is held.
 #[derive(Clone, Debug)]
 struct Hovered {
@@ -172,6 +293,10 @@ struct Hovered {
     found: Found,
     target: Target,
     key: Key,
+    /// The answer a window's probe gave for it.
+    known: Option<PathAnswer>,
+    /// The window's probe to send for it (none: `terminal.resolvePath` of its text, or it is known).
+    probe: Option<Box<WindowProbe>>,
     /// Since when the pointer stands on this cell of it (the links' clock).
     since: f64,
 }
@@ -190,6 +315,8 @@ struct MenuLink {
     items: LinkMenu,
     /// The probe the menu waits for (a path not asked about before).
     request: Option<u32>,
+    /// The base folder the path was found in.
+    base: Option<String>,
 }
 
 /// The underline of the link under the pointer: its pane, its cells (a piece per row), dashed for the second gesture.
@@ -224,8 +351,10 @@ pub struct LinkHover {
     /// The page answered the hovered path's probe with null (an error, a limit): no new probe until another link.
     failed: bool,
     answers: HashMap<u32, VecDeque<(Key, PathAnswer)>>,
-    /// The probe in flight in each pane: its request and the key its answer goes to.
-    flying: HashMap<u32, (u32, Key)>,
+    /// Windows' answers kept per pane (`LINK_CACHE_ENTRIES`), the newest last.
+    windows: HashMap<u32, VecDeque<WindowAnswers>>,
+    /// The probe in flight in each pane: its request, the key its answer goes to, the window it asked about.
+    flying: HashMap<u32, (u32, Key, Option<Box<WindowProbe>>)>,
     requests: u32,
     /// The view is asked to call `link_wake` after this many ms.
     wake: Option<f64>,
@@ -245,6 +374,7 @@ impl Default for LinkHover {
             hovered: None,
             failed: false,
             answers: HashMap::new(),
+            windows: HashMap::new(),
             flying: HashMap::new(),
             requests: 0,
             wake: None,
@@ -284,6 +414,30 @@ impl LinkHover {
         Some(answer)
     }
 
+    /// What is kept of a window, a new entry when none is (the oldest dropped over the limit).
+    fn window_mut(&mut self, pane: u32, key: WindowKey) -> &mut WindowAnswers {
+        let kept = self.windows.entry(pane).or_default();
+        if let Some(index) = kept.iter().position(|entry| entry.key == Some(key)) {
+            let entry = kept.remove(index).expect("the entry");
+            kept.push_back(entry);
+        } else {
+            kept.push_back(WindowAnswers {
+                key: Some(key),
+                ..WindowAnswers::default()
+            });
+            while kept.len() > LINK_CACHE_ENTRIES {
+                kept.pop_front();
+            }
+        }
+        kept.back_mut().expect("the entry")
+    }
+
+    /// The hovered link's answer: the one its window's probe gave, or the one kept for its key.
+    fn hovered_answer(&self) -> Option<PathAnswer> {
+        let hovered = self.hovered.as_ref()?;
+        hovered.known.or_else(|| self.answer(hovered.pane, &hovered.key))
+    }
+
     fn keep(&mut self, pane: u32, key: Key, answer: PathAnswer) {
         let kept = self.answers.entry(pane).or_default();
         kept.retain(|(other, _)| !(other.line == key.line && other.text == key.text));
@@ -304,45 +458,145 @@ fn menu_of(answer: PathAnswer) -> Option<LinkMenu> {
 }
 
 impl Pointer {
-    fn emit_open(&mut self, pane: u32, target: &Target, action: &str) {
+    fn emit_open(&mut self, pane: u32, target: &Target, action: &str, base: Option<&str>) {
         let (kind, text) = match target {
             Target::Address(text) => ("address", text),
             Target::Path(text) => ("path", text),
         };
-        self.emit(
-            "link-open",
-            json!({ "pane": pane, "kind": kind, "target": text, "action": action }),
-        );
+        let mut detail = json!({ "pane": pane, "kind": kind, "target": text, "action": action });
+        if let Some(base) = base {
+            detail["base"] = json!(base);
+        }
+        self.emit("link-open", detail);
     }
 
-    fn emit_probe(&mut self, pane: u32, key: Key) -> u32 {
+    /// `link-probe`: a path's text (`terminal.resolvePath`), or a window with its starts, bases and views
+    /// (`terminal.findPath`) and stage 0's text under the pointer for an old companion.
+    fn emit_probe(&mut self, pane: u32, key: Key, probe: Option<Box<WindowProbe>>) -> u32 {
         self.links.requests = self.links.requests.wrapping_add(1);
         let request = self.links.requests;
-        let text = key.text.clone();
-        self.links.flying.insert(pane, (request, key));
-        self.emit("link-probe", json!({ "pane": pane, "request": request, "text": text }));
+        let detail = match &probe {
+            None => json!({ "pane": pane, "request": request, "text": key.text }),
+            Some(probe) => {
+                let ask = &probe.ask;
+                let fallback = ask
+                    .fallback
+                    .as_ref()
+                    .and_then(|candidate| candidate_found(&ask.window, candidate))
+                    .map(|found| found.text);
+                json!({
+                    "pane": pane,
+                    "request": request,
+                    "text": ask.window.text.iter().collect::<String>(),
+                    "hover": ask.window.hover,
+                    "starts": ask.starts.iter().map(|start| json!({ "at": start.at, "kind": start.kind.name() })).collect::<Vec<_>>(),
+                    "bases": ask.bases,
+                    "views": ask.views.iter().map(|view| view.name()).collect::<Vec<_>>(),
+                    "fallback": fallback,
+                })
+            }
+        };
+        self.links.flying.insert(pane, (request, key, probe));
+        self.emit("link-probe", detail);
         request
     }
 
-    /// The link at a cell of a pane, its target and its key.
-    fn link_in(&self, workspace: &mut Workspace, pane: u32, line: i32, column: u16) -> Option<(Found, Target, Key)> {
+    /// The link at a cell of a pane. A path in the text, while paths are asked about, is looked for in its window: a
+    /// path a probe of the window found there is the link (its answer known); a word a probe found nothing at is none;
+    /// otherwise a window worth asking about is asked (`terminal.findPath`), stage 0's path under the pointer standing
+    /// for the link until then; a window not worth it — stage 0's path and `terminal.resolvePath`, as before.
+    fn link_in(&self, workspace: &mut Workspace, pane: u32, line: i32, column: u16) -> Option<InLink> {
         let state = workspace.pane(pane).ok()?;
         let (columns, _) = state.size();
         let core: &mut dyn TerminalCore = &mut state.core;
-        let found = link_at_with(
+        let plain = link_at_with(
             &*self.links.detector,
             core,
             columns,
             line,
             column,
             self.links.options.plain_text,
-        )?;
-        let target = found.target();
-        let text = match &target {
-            Target::Address(text) | Target::Path(text) => text.clone(),
+        );
+        let from_text = plain.as_ref().is_none_or(|found| found.kind == LinkKind::Path);
+        let old = |core: &mut dyn TerminalCore, found: Found| {
+            let target = found.target();
+            let text = match &target {
+                Target::Address(text) | Target::Path(text) => text.clone(),
+            };
+            let key = key_of(core, &found, &text);
+            Some(InLink {
+                found,
+                target,
+                key,
+                known: None,
+                base: None,
+                probe: None,
+            })
         };
-        let key = key_of(core, &found, &text);
-        Some((found, target, key))
+        if !from_text || !self.links.options.plain_text || self.links.options.paths != PathsRule::Confirm {
+            return old(core, plain?);
+        }
+        let Some(window) = window_at(core, columns, line, column) else {
+            return old(core, plain?);
+        };
+        let window_key = window_key(core, &window, columns);
+        let hover = window.hover;
+        if let Some(kept) = self
+            .links
+            .windows
+            .get(&pane)
+            .and_then(|kept| kept.iter().find(|entry| entry.key == Some(window_key)))
+        {
+            if let Some(span) = kept.spans.iter().find(|span| span.start <= hover && hover < span.end) {
+                let text = span.found.text.clone();
+                let key = key_of(core, &span.found, &text);
+                return Some(InLink {
+                    found: span.found.clone(),
+                    target: Target::Path(text),
+                    key,
+                    known: Some(span.answer),
+                    base: span.base.clone(),
+                    probe: None,
+                });
+            }
+            if kept.missing.iter().any(|&(start, end)| start <= hover && hover < end) {
+                return None;
+            }
+        }
+        let mut steps = 0;
+        let Some(ask) = path_ask(window, &mut steps) else {
+            return old(core, plain?);
+        };
+        let word = word_at(&ask.window.text, hover);
+        let found = match ask
+            .fallback
+            .as_ref()
+            .and_then(|candidate| candidate_found(&ask.window, candidate))
+        {
+            Some(found) => found,
+            None => Found {
+                kind: LinkKind::Path,
+                text: ask.window.text[word.0..word.1].iter().collect(),
+                pieces: pieces_of(&ask.window.cells, word.0, word.1)?,
+            },
+        };
+        let key = Key {
+            line: window_key.line,
+            text: format!("\u{0}window {} {}", word.0, word.1),
+            rows: window_key.hash,
+        };
+        Some(InLink {
+            target: Target::Path(found.text.clone()),
+            found,
+            key,
+            known: None,
+            base: None,
+            probe: Some(Box::new(WindowProbe {
+                key: window_key,
+                ask,
+                word,
+            })),
+        })
     }
 
     /// The link the held modifier would show at the pointer: none over a pane with a selection, during a press or a
@@ -366,8 +620,8 @@ impl Pointer {
             return None;
         }
         let line = i32::from(point.row) - state.core.display_offset() as i32;
-        let (found, target, key) = self.link_in(workspace, pane, line, point.column)?;
-        Some((pane, (line, point.column), found, target, key))
+        let link = self.link_in(workspace, pane, line, point.column)?;
+        Some((pane, (line, point.column), link))
     }
 
     /// The underline the view paints now, if any.
@@ -382,7 +636,7 @@ impl Pointer {
                 if self.links.options.paths == PathsRule::CopyOnly {
                     return None;
                 }
-                let answer = self.links.answer(hovered.pane, &hovered.key)?;
+                let answer = self.links.hovered_answer()?;
                 if !answer.found {
                     return None;
                 }
@@ -407,12 +661,12 @@ impl Pointer {
             || self.links.failed
             || self.links.clock - hovered.since < LINK_PROBE_DELAY_MS
             || self.links.flying.contains_key(&hovered.pane)
-            || self.links.answer(hovered.pane, &hovered.key).is_some()
+            || self.links.hovered_answer().is_some()
         {
             return;
         }
-        let (pane, key) = (hovered.pane, hovered.key.clone());
-        self.emit_probe(pane, key);
+        let (pane, key, probe) = (hovered.pane, hovered.key.clone(), hovered.probe.clone());
+        self.emit_probe(pane, key, probe);
     }
 
     /// The link under the pointer again (it moved, the modifier changed, the output or the history moved); whether the
@@ -424,7 +678,15 @@ impl Pointer {
                 self.links.hovered = None;
                 self.links.failed = false;
             }
-            Some((pane, cell, found, target, key)) => {
+            Some((pane, cell, link)) => {
+                let InLink {
+                    found,
+                    target,
+                    key,
+                    known,
+                    probe,
+                    ..
+                } = link;
                 let same = self
                     .links
                     .hovered
@@ -443,17 +705,15 @@ impl Pointer {
                         found,
                         target,
                         key,
+                        known,
+                        probe,
                         since: self.links.clock,
                     });
                 } else if moved && let Some(hovered) = self.links.hovered.as_mut() {
                     hovered.cell = cell;
                     hovered.since = self.links.clock;
                 }
-                let unknown = self
-                    .links
-                    .hovered
-                    .as_ref()
-                    .is_some_and(|hovered| self.links.answer(hovered.pane, &hovered.key).is_none());
+                let unknown = self.links.hovered.is_some() && self.links.hovered_answer().is_none();
                 if (!same || moved) && path && unknown && self.links.options.paths == PathsRule::Confirm {
                     self.links.wake = Some(LINK_PROBE_DELAY_MS);
                 }
@@ -483,33 +743,76 @@ impl Pointer {
 
     /// `pane_link_resolved`: the page's answer to a probe (None: it could not tell); an answer to another request
     /// than the pane's probe in flight is dropped. Whether what is shown changed (the underline, the menu).
+    ///
+    /// The answer to a window's probe is kept for the window: a path found (`start..end`, or, from an old companion's
+    /// `terminal.resolvePath`, stage 0's path) serves every cell of it, «not there» the word under the pointer; «could not
+    /// tell» (an error, the companion too slow) is not kept.
     pub fn link_resolved(
         &mut self,
+        workspace: &mut Workspace,
         options: &ModuleOptions,
         pane: u32,
         request: u32,
         answer: Option<PathAnswer>,
     ) -> bool {
-        let Some((flying, _)) = self.links.flying.get(&pane) else {
+        let Some((flying, _, _)) = self.links.flying.get(&pane) else {
             return false;
         };
         if *flying != request {
             return false;
         }
-        let (_, key) = self.links.flying.remove(&pane).expect("the probe in flight");
+        let (_, key, probe) = self.links.flying.remove(&pane).expect("the probe in flight");
         let before = self.link_shown();
-        match answer {
-            Some(answer) => self.links.keep(pane, key, answer),
-            None => {
+        match (answer, probe) {
+            (Some(answer), Some(probe)) => self.keep_window(pane, &probe, answer),
+            (Some(answer), None) => self.links.keep(pane, key, answer),
+            (None, _) => {
                 if self.links.hovered.as_ref().is_some_and(|hovered| hovered.key == key) {
                     self.links.failed = true;
                 }
             }
         }
         let menu = self.link_menu_answered(options, request, answer);
-        // The pointer may have moved on to another path meanwhile: its probe goes now.
-        self.link_probe();
+        // The pointer may have moved on meanwhile, within the path found or to another: the link under it again, and
+        // its probe goes now if it needs one.
+        if self.links.held && !self.links.failed {
+            self.link_hover(workspace);
+        } else {
+            self.link_probe();
+        }
         menu || before != self.link_shown()
+    }
+
+    /// A window's probe answered: the path it found, or the word where nothing is.
+    fn keep_window(&mut self, pane: u32, probe: &WindowProbe, answer: PathAnswer) {
+        let ask = &probe.ask;
+        let found = if !answer.found {
+            None
+        } else if let Some((start, end, view)) = answer.span {
+            found_in(&ask.window, start, end, view).map(|found| {
+                let suffix = crate::links::suffix_after(&ask.window.text, end);
+                (start, end + suffix, found)
+            })
+        } else {
+            ask.fallback.as_ref().and_then(|candidate| {
+                candidate_found(&ask.window, candidate).map(|found| (candidate.start, candidate.end, found))
+            })
+        };
+        let base = answer.base.and_then(|index| ask.bases.get(index).cloned());
+        let kept = self.links.window_mut(pane, probe.key);
+        match found {
+            Some((start, end, found)) => {
+                kept.spans.retain(|span| span.end <= start || end <= span.start);
+                kept.spans.push(Span {
+                    start,
+                    end,
+                    found,
+                    answer,
+                    base,
+                });
+            }
+            None => kept.missing.push(probe.word),
+        }
     }
 
     /// The view's timer (`take_wake`) ran out; whether the underline changed.
@@ -558,14 +861,21 @@ impl Pointer {
         if captured && !mac && !modifiers.shift {
             return false;
         }
-        let Some((_, target, key)) = self.link_in(workspace, pane, line, column) else {
+        let Some(InLink {
+            target,
+            key,
+            known,
+            base,
+            ..
+        }) = self.link_in(workspace, pane, line, column)
+        else {
             return false;
         };
         let alternate = self.links.alternate && modifiers.alt;
         let action = match &target {
             Target::Address(_) => "open",
             Target::Path(_) if self.links.options.paths == PathsRule::CopyOnly => PathAction::Editor.name(),
-            Target::Path(_) => match self.links.answer(pane, &key) {
+            Target::Path(_) => match known.or_else(|| self.links.answer(pane, &key)) {
                 Some(PathAnswer {
                     found: true, folder, ..
                 }) => {
@@ -582,7 +892,7 @@ impl Pointer {
                 _ => return false,
             },
         };
-        self.emit_open(pane, &target, action);
+        self.emit_open(pane, &target, action, base.as_deref());
         true
     }
 
@@ -590,21 +900,29 @@ impl Pointer {
     /// once. Whether there is one: the menu opens then, whatever the right button's setting.
     pub(super) fn link_menu_at(&mut self, workspace: &mut Workspace, pane: u32, (line, column): (i32, u16)) -> bool {
         self.links.menu = None;
-        let Some((_, target, key)) = self.link_in(workspace, pane, line, column) else {
+        let Some(InLink {
+            target,
+            key,
+            known,
+            base,
+            probe,
+            ..
+        }) = self.link_in(workspace, pane, line, column)
+        else {
             return false;
         };
         let mut request = None;
         let items = match &target {
             Target::Address(_) => LinkMenu::Address,
             Target::Path(_) if self.links.options.paths == PathsRule::CopyOnly => LinkMenu::CopyOnly,
-            Target::Path(_) => match self.links.answer(pane, &key) {
+            Target::Path(_) => match known.or_else(|| self.links.answer(pane, &key)) {
                 Some(answer) => match menu_of(answer) {
                     Some(items) => items,
                     None => return false,
                 },
                 None => {
                     if !self.links.flying.contains_key(&pane) {
-                        request = Some(self.emit_probe(pane, key));
+                        request = Some(self.emit_probe(pane, key, probe));
                     }
                     LinkMenu::Unknown
                 }
@@ -615,6 +933,7 @@ impl Pointer {
             target,
             items,
             request,
+            base,
         });
         true
     }
@@ -668,21 +987,22 @@ impl Pointer {
 
     /// A link item of the menu chosen: `link-open`, or `clipboard-write {reason: "link"}`.
     pub(super) fn run_link_menu(&mut self, action: MenuAction) {
-        let Some(MenuLink { pane, target, .. }) = self.links.menu.clone() else {
+        let Some(MenuLink { pane, target, base, .. }) = self.links.menu.clone() else {
             return;
         };
+        let base = base.as_deref();
         let copy = |text: String| json!({ "pane": pane, "text": text, "reason": "link" });
         match (action, &target) {
-            (MenuAction::OpenLink, Target::Address(_)) => self.emit_open(pane, &target, "open"),
+            (MenuAction::OpenLink, Target::Address(_)) => self.emit_open(pane, &target, "open", None),
             (MenuAction::CopyLink, Target::Address(text)) => self.emit("clipboard-write", copy(text.clone())),
             (MenuAction::OpenInEditor | MenuAction::OpenImage, Target::Path(_)) => {
-                self.emit_open(pane, &target, PathAction::Editor.name())
+                self.emit_open(pane, &target, PathAction::Editor.name(), base)
             }
             (MenuAction::OpenWithDefaultApp, Target::Path(_)) => {
-                self.emit_open(pane, &target, PathAction::System.name())
+                self.emit_open(pane, &target, PathAction::System.name(), base)
             }
             (MenuAction::ShowInFileManager, Target::Path(_)) => {
-                self.emit_open(pane, &target, PathAction::Reveal.name())
+                self.emit_open(pane, &target, PathAction::Reveal.name(), base)
             }
             (MenuAction::CopyPath, Target::Path(text)) => self.emit("clipboard-write", copy(without_position(text))),
             _ => {}
@@ -865,7 +1185,7 @@ mod tests {
         fn answer(&mut self, request: u64, answer: Option<&str>) -> bool {
             let answer = answer.map(|json| PathAnswer::parse(json).unwrap());
             self.pointer
-                .link_resolved(&self.options, FIRST_PANE, request as u32, answer)
+                .link_resolved(&mut self.workspace, &self.options, FIRST_PANE, request as u32, answer)
         }
         fn events(&mut self) -> Vec<(&'static str, Value)> {
             self.pointer
@@ -921,7 +1241,15 @@ mod tests {
         assert!(stand.named("link-probe").is_empty(), "not before the delay");
         stand.wake(now + LINK_PROBE_DELAY_MS);
         let probes = stand.named("link-probe");
-        assert_eq!(probes, [json!({ "pane": FIRST_PANE, "request": 1, "text": "d/28.c" })]);
+        // A window's probe (`terminal.findPath`): the row, the pointer in it, stage 0's path for an old companion.
+        assert_eq!(probes.len(), 1, "{probes:?}");
+        assert_eq!(probes[0]["request"], 1);
+        assert_eq!(probes[0]["text"], row.trim_end());
+        assert_eq!(probes[0]["hover"], 196);
+        assert_eq!(probes[0]["fallback"], "d/28.c");
+        assert_eq!(probes[0]["views"], json!(["plain"]));
+        let starts = probes[0]["starts"].as_array().unwrap();
+        assert!(starts.contains(&json!({ "at": 196, "kind": "word" })), "{starts:?}");
         // Standing on it, no second probe while the first is in flight.
         stand.wake(now + 500.0);
         assert!(stand.named("link-probe").is_empty());
@@ -1464,6 +1792,157 @@ mod tests {
         stand.hover(6, 0, 3_000.0);
         stand.wake(3_000.0 + LINK_PROBE_DELAY_MS);
         assert_eq!(stand.named("link-probe").len(), 1);
+    }
+
+    /// A row with a path of nine words (`/srv/one … nine.txt`, characters 5..58) and prose after it.
+    const NINE: &str = "open /srv/one two three four five six seven eight nine.txt now\r\n";
+    const NINE_FOUND: &str =
+        r#"{"found":true,"kind":"file","start":5,"end":58,"view":"plain","line":null,"column":null,"base":null}"#;
+
+    #[test]
+    fn one_probe_for_a_path_of_nine_words() {
+        let mut stand = stand(true);
+        stand.feed(NINE);
+        stand.held(true, false);
+        stand.hover(25, 0, 1_000.0);
+        stand.wake(1_000.0 + LINK_PROBE_DELAY_MS);
+        let probes = stand.named("link-probe");
+        assert_eq!(probes.len(), 1, "{probes:?}");
+        assert_eq!(probes[0]["text"], NINE.trim_end());
+        assert!(
+            probes[0]["starts"]
+                .as_array()
+                .unwrap()
+                .contains(&json!({ "at": 5, "kind": "root" })),
+            "{probes:?}"
+        );
+        let request = probes[0]["request"].as_u64().unwrap();
+        // While it is in flight the pointer goes on over the path: nothing more is asked.
+        let mut now = 2_000.0;
+        let mut hovers = 0;
+        for column in (10..56).chain((10..56).rev()) {
+            stand.hover(column, 0, now);
+            stand.wake(now + LINK_PROBE_DELAY_MS);
+            now += 200.0;
+            hovers += 1;
+        }
+        assert!(stand.named("link-probe").is_empty());
+        assert!(stand.answer(request, Some(NINE_FOUND)), "the whole path is underlined");
+        // 200 hovers over the path once it is known: no probe, the whole path underlined each time.
+        while hovers < 292 {
+            for column in 10..56 {
+                stand.hover(column, 0, now);
+                stand.wake(now + LINK_PROBE_DELAY_MS);
+                now += 200.0;
+                hovers += 1;
+                let shown = stand.pointer.link_shown().expect("underlined");
+                assert_eq!(
+                    shown.pieces,
+                    [Piece {
+                        line: 0,
+                        first: 5,
+                        last: 57
+                    }]
+                );
+            }
+        }
+        assert!(stand.named("link-probe").is_empty());
+        // The gesture opens the whole path.
+        stand.click(30, 0, COMMAND);
+        assert_eq!(
+            stand.named("link-open"),
+            [open(
+                "path",
+                "/srv/one two three four five six seven eight nine.txt",
+                "editor"
+            )]
+        );
+    }
+
+    #[test]
+    fn a_window_where_nothing_is_asks_once_per_word() {
+        let mut stand = stand(true);
+        stand.feed(NINE);
+        stand.held(true, false);
+        stand.hover(25, 0, 1_000.0);
+        stand.wake(1_100.0);
+        let request = stand.named("link-probe")[0]["request"].as_u64().unwrap();
+        stand.answer(request, Some(r#"{"found":false,"reason":"missing"}"#));
+        assert!(stand.pointer.link_shown().is_none());
+        // The same word again, anywhere in it: nothing asked, nothing underlined.
+        for (index, column) in [24, 25, 26, 25, 24].into_iter().enumerate() {
+            let now = 2_000.0 + index as f64 * 200.0;
+            stand.hover(column, 0, now);
+            stand.wake(now + LINK_PROBE_DELAY_MS);
+        }
+        assert!(stand.named("link-probe").is_empty());
+        assert!(stand.pointer.link_shown().is_none());
+        // Another word of the window is asked about.
+        stand.hover(41, 0, 4_000.0);
+        stand.wake(4_100.0);
+        assert_eq!(stand.named("link-probe").len(), 1);
+    }
+
+    #[test]
+    fn a_window_too_slow_is_not_kept() {
+        let mut stand = stand(true);
+        stand.feed(NINE);
+        stand.held(true, false);
+        stand.hover(25, 0, 1_000.0);
+        stand.wake(1_100.0);
+        let request = stand.named("link-probe")[0]["request"].as_u64().unwrap();
+        // `too-slow` (or any error) — the page answers null.
+        stand.answer(request, None);
+        stand.wake(1_500.0);
+        assert!(
+            stand.named("link-probe").is_empty(),
+            "not again while the pointer stays"
+        );
+        stand.hover(0, 1, 2_000.0);
+        stand.hover(25, 0, 3_000.0);
+        stand.wake(3_100.0);
+        let again = stand.named("link-probe");
+        assert_eq!(again.len(), 1, "asked again: {again:?}");
+        stand.answer(again[0]["request"].as_u64().unwrap(), Some(NINE_FOUND));
+        assert!(stand.pointer.link_shown().is_some());
+    }
+
+    #[test]
+    fn an_old_companion_answers_for_stage_0() {
+        let mut stand = stand(true);
+        stand.feed("see \"/srv/a b/c d.txt\" here\r\n");
+        stand.held(true, false);
+        stand.hover(12, 0, 1_000.0);
+        stand.wake(1_100.0);
+        let probes = stand.named("link-probe");
+        assert_eq!(probes[0]["fallback"], "/srv/a b/c d.txt");
+        // `terminal.resolvePath` of the fallback: no stretch in the answer — stage 0's path is the link.
+        stand.answer(probes[0]["request"].as_u64().unwrap(), Some(FILE));
+        let shown = stand.pointer.link_shown().expect("underlined");
+        assert_eq!(
+            shown.pieces,
+            [Piece {
+                line: 0,
+                first: 5,
+                last: 20
+            }]
+        );
+        stand.hover(18, 0, 2_000.0);
+        stand.wake(2_100.0);
+        assert!(stand.named("link-probe").is_empty());
+    }
+
+    #[test]
+    fn an_answer_with_a_stretch_parses() {
+        let answer = PathAnswer::parse(
+            r#"{"found":true,"kind":"file","image":true,"start":3,"end":9,"view":"unescaped","base":1}"#,
+        )
+        .unwrap();
+        assert_eq!(answer.span, Some((3, 9, ViewKind::Unescaped)));
+        assert_eq!(answer.base, Some(1));
+        assert!(answer.image);
+        assert!(PathAnswer::parse(r#"{"found":true,"start":3}"#).is_err());
+        assert!(PathAnswer::parse(r#"{"found":true,"start":3,"end":4,"view":"sideways"}"#).is_err());
     }
 
     #[test]

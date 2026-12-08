@@ -23,6 +23,7 @@ import type {
   TerminalOffer,
   TerminalLostAfterSet,
   TerminalPathAnswer,
+  TerminalFindPathAnswer,
   TerminalPathOpened,
   TerminalPosition,
   TerminalNotified,
@@ -58,6 +59,8 @@ export interface FakeTerminalOptions {
   lostAfterMs?: number | null;
   /** False: a companion before sessions without a view (no `terminal.setLostAfter`). */
   lostAfter?: boolean;
+  /** False: a companion before paths with blanks (no `terminal.findPath`: `unknown-method`). */
+  findPath?: boolean;
 }
 
 export interface FakeTerminal extends TerminalBackend {
@@ -242,7 +245,17 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
     end: session => call('terminal.end', { session }),
     setPosition: position => call<TerminalPositionSet>('terminal.setPosition', { position }),
     resolvePath: (session, text) => call<TerminalPathAnswer>('terminal.resolvePath', { session, text }),
-    openPath: (session, text, action) => call<TerminalPathOpened>('terminal.openPath', { session, text, action }),
+    findPath: (session, question) => {
+      if (options.findPath === false)
+        return Promise.reject(
+          new CompanionError('unknown-method', 'this companion does not offer terminal.findPath', {
+            method: 'terminal.findPath',
+          }),
+        );
+      return call<TerminalFindPathAnswer>('terminal.findPath', { session, ...question });
+    },
+    openPath: (session, text, action, base) =>
+      call<TerminalPathOpened>('terminal.openPath', { session, text, action, ...(base != null && { base }) }),
     openAddress: url => call<{ opened: true }>('terminal.openAddress', { url }),
     readImage: image => call<TerminalImage>('terminal.readImage', { image }),
     canSetLostAfter: () => offer === 'full' && options.lostAfter !== false,

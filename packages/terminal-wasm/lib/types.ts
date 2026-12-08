@@ -208,7 +208,7 @@ export type ModuleEvent =
   /** The page's item of a pane's menu chosen: its id, and its right edge and top on the canvas (CSS pixels). */
   | { name: 'menu-command'; detail: { pane: number; id: string; x: number; y: number } }
   // Step 21: a path under the pointer to ask the companion about; a link opened by the gesture or the menu.
-  | { name: 'link-probe'; detail: { pane: number; request: number; text: string } }
+  | { name: 'link-probe'; detail: LinkProbe }
   | {
       name: 'link-open';
       detail: {
@@ -216,6 +216,8 @@ export type ModuleEvent =
         kind: 'address' | 'path';
         target: string;
         action: 'open' | 'editor' | 'reveal' | 'system';
+        /** The base folder a path was found in (a window's probe with `bases`); absent for any other. */
+        base?: string;
       };
     }
   // Step 25: what a program or the shell said in a pane's output (never while `pane_replay` is on), and the pane's menu
@@ -233,6 +235,25 @@ export interface LinkOptions {
   pathClick: 'editor' | 'reveal' | 'system';
 }
 
+/**
+ * `link-probe` (step 21): a path's text to ask about (`terminal.resolvePath`), or — a path that may have blanks — the
+ * rows under the pointer as one text with where a path may start in it (`terminal.findPath`; offsets in Unicode
+ * scalars, passed through untouched) and stage 0's path under the pointer (`fallback`) for a companion without
+ * `terminal.findPath`.
+ */
+export type LinkProbe =
+  | { pane: number; request: number; text: string; hover?: undefined }
+  | {
+      pane: number;
+      request: number;
+      text: string;
+      hover: number;
+      starts: { at: number; kind: 'root' | 'quoted' | 'line' | 'word' | 'style' }[];
+      bases: string[];
+      views: ('plain' | 'unescaped' | 'percent')[];
+      fallback: string | null;
+    };
+
 /** `pane_link_resolved` (step 21): the companion's answer to a probe, as the page passes it on. */
 export interface PathAnswer {
   found: boolean;
@@ -242,6 +263,11 @@ export interface PathAnswer {
   line?: number | null;
   column?: number | null;
   inProject?: boolean;
+  /** A window's probe: the path's characters `start..end` of the window, the view it was read in, its base's place. */
+  start?: number;
+  end?: number;
+  view?: 'plain' | 'unescaped' | 'percent';
+  base?: number | null;
 }
 
 // ---- A program wants attention (step 25) ----------------------------------------------------------------------------

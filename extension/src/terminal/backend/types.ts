@@ -29,6 +29,9 @@ export type TerminalPositionSet = Contract.TerminalPositionSet;
 /** Step 21: what `terminal.resolvePath` says of a path read in the output, and what `terminal.openPath` does with it. */
 export type TerminalPathAnswer = Contract.TerminalPathFound | Contract.TerminalPathMissing;
 export type TerminalOpenAction = Contract.TerminalOpenAction;
+/** Paths with blanks: `terminal.findPath`'s question (without the session) and answer. */
+export type TerminalFindPathQuestion = Omit<Contract.TerminalFindPathParams, 'session'>;
+export type TerminalFindPathAnswer = Contract.TerminalPathSpan | Contract.TerminalFindPathMissing;
 export type TerminalPathOpened = Contract.ContractMethods['terminal.openPath']['result'];
 /** Step 22: an image `terminal.openPath` opened (`{opened: 'image', image}`), as `terminal.readImage` reads it. */
 export type TerminalImage = Contract.TerminalImage;
@@ -114,8 +117,22 @@ export interface TerminalBackend {
   // Step 21: links in the output.
   /** Whether a path the page read in a session's output is there (never an absolute path back). */
   resolvePath(session: string, text: string): Promise<TerminalPathAnswer>;
-  /** Opens it: a file's token for the editor, the file manager, or the system's program for its type. */
-  openPath(session: string, text: string, action: TerminalOpenAction): Promise<TerminalPathOpened>;
+  /**
+   * Paths with blanks: the path in the rows under the pointer the companion finds walking its folders from the starts
+   * (`terminal.findPath`). A companion without it — not in its `welcome.methods`, or no `maxTerminalPathStarts` in
+   * its `welcome.limits` — is the `CompanionError` `unknown-method` (the page asks `resolvePath` then).
+   */
+  findPath(session: string, question: TerminalFindPathQuestion): Promise<TerminalFindPathAnswer>;
+  /**
+   * Opens it: a file's token for the editor, the file manager, or the system's program for its type. `base`: the folder
+   * a relative text is taken from (the base `findPath` found it in).
+   */
+  openPath(
+    session: string,
+    text: string,
+    action: TerminalOpenAction,
+    base?: string | null,
+  ): Promise<TerminalPathOpened>;
   /** Hands an `http` / `https` address to the system's default browser. */
   openAddress(url: string): Promise<{ opened: true }>;
   // Step 22: images from a path.

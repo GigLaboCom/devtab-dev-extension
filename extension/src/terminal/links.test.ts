@@ -295,6 +295,119 @@ describe('paths', () => {
   });
 });
 
+describe('paths with blanks (terminal.findPath)', () => {
+  const SHOT = '~/Desktop/screens/Screenshot 2023-03-03 at 19.29.00.png';
+  const BLANKS: FakeTerminalOptions['paths'] = {
+    ...PATHS,
+    // The name as macOS writes it: U+202F before the time.
+    [SHOT.replace(' 19.29', '\u202f19.29')]: {
+      kind: 'file',
+      place: null,
+      image: true,
+    },
+  };
+  const LINE = `I saved it to ${SHOT}, then resized it.`;
+  /** A window's probe of LINE with the pointer on `19.29`. */
+  const windowProbe = (request = 1, fallback: string | null = null): ModuleEvent => ({
+    name: 'link-probe',
+    detail: {
+      pane: 1,
+      request,
+      text: LINE,
+      hover: LINE.indexOf('19.29'),
+      starts: [{ at: LINE.indexOf('~/'), kind: 'root' }],
+      bases: [],
+      views: ['plain'],
+      fallback,
+    },
+  });
+
+  it('a window’s probe asks findPath and hands the module the stretch; the place stays with the page', async () => {
+    const s = await stand({ fake: { paths: BLANKS } });
+    s.send(windowProbe());
+    await settle(() => expect(s.module.linkAnswers).toHaveLength(1));
+    const start = LINE.indexOf('~/');
+    expect(s.module.linkAnswers[0]).toEqual({
+      pane: 1,
+      request: 1,
+      answer: {
+        found: true,
+        kind: 'file',
+        line: null,
+        column: null,
+        start,
+        end: start + SHOT.length,
+        view: 'plain',
+        base: null,
+        image: true,
+      },
+    });
+    expect(methods(s)).toEqual(['terminal.findPath']);
+    expect(s.backend.calls[0]!.params).toMatchObject({ text: LINE, hover: LINE.indexOf('19.29'), views: ['plain'] });
+  });
+
+  it('nothing there is `found: false`; too slow and errors are null (not kept)', async () => {
+    const s = await stand({
+      fake: { paths: BLANKS },
+      backend: fake => {
+        const walk = fake.findPath.bind(fake);
+        return {
+          findPath: (session, question) =>
+            question.hover === 1 ? Promise.resolve({ found: false, reason: 'too-slow' }) : walk(session, question),
+        };
+      },
+    });
+    s.send({
+      name: 'link-probe',
+      detail: {
+        ...(windowProbe(1) as { detail: object }).detail,
+        text: 'see /gone/a b.txt',
+        hover: 6,
+        starts: [{ at: 4, kind: 'root' }],
+      },
+    } as ModuleEvent);
+    s.send({
+      name: 'link-probe',
+      detail: {
+        ...(windowProbe(2) as { detail: object }).detail,
+        text: 'x/a b.txt',
+        hover: 1,
+        starts: [{ at: 0, kind: 'line' }],
+      },
+    } as ModuleEvent);
+    await settle(() => expect(s.module.linkAnswers).toHaveLength(2));
+    expect([...s.module.linkAnswers].sort((a, b) => a.request - b.request).map(a => a.answer)).toEqual([
+      { found: false },
+      null,
+    ]);
+  });
+
+  it('a companion without findPath: stage 0’s path through resolvePath, none — not there', async () => {
+    const s = await stand({ fake: { paths: BLANKS, findPath: false } });
+    s.send(windowProbe(1, 'src/main.rs:12'));
+    s.send(windowProbe(2, null));
+    await settle(() => expect(s.module.linkAnswers).toHaveLength(2));
+    expect([...s.module.linkAnswers].sort((a, b) => a.request - b.request).map(a => a.answer)).toEqual([
+      { found: true, kind: 'file', line: 12, column: null },
+      { found: false },
+    ]);
+    expect(methods(s)).toEqual(['terminal.resolvePath']);
+  });
+
+  it('opens with the base the path was found in; with another blank than the file’s name', async () => {
+    const s = await stand({ fake: { paths: { ...BLANKS, 'docs/a b.txt': { kind: 'file', place: null } } } });
+    s.send({ name: 'link-open', detail: { pane: 1, kind: 'path', target: 'a b.txt', action: 'reveal', base: 'docs' } });
+    s.send(path(SHOT, 'editor'));
+    await settle(() => expect(s.tabs).toHaveLength(1));
+    expect(s.backend.calls.map(call => call.params)).toEqual([
+      { session: s.session, text: 'a b.txt', action: 'reveal', base: 'docs' },
+      { session: s.session, text: SHOT, action: 'editor' },
+    ]);
+    expect(s.tabs[0]).toMatch(/#\/projects\/open\//);
+    expect(s.notices).toEqual([]);
+  });
+});
+
 describe('images from a path (step 22, seam ImagePlacement)', () => {
   /** A PNG's signature: all the scripted companion reads to call the file an image. */
   const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

@@ -447,8 +447,8 @@ pub fn link_modifier(held: bool, alternate: bool) -> Result<(), JsValue> {
     Ok(())
 }
 
-/// The answer to the pane's `link-probe` `request`: `PathAnswer` JSON (`{"found", "kind", "image", …}`), or null — it
-/// could not be told. An answer to another request than the one in flight is dropped.
+/// The answer to the pane's `link-probe` `request`: `PathAnswer` JSON (`{"found", "kind", "image", …}`, with `start`,
+/// `end`, `view` and `base` for a window's probe), or null — it could not be told. An answer to another request than the one in flight is dropped.
 #[wasm_bindgen]
 pub fn pane_link_resolved(pane: u32, request: u32, answer: Option<String>) -> Result<(), JsValue> {
     let answer = answer
@@ -460,7 +460,9 @@ pub fn pane_link_resolved(pane: u32, request: u32, answer: Option<String>) -> Re
         let mut guard = shared.borrow_mut();
         let shared = &mut *guard;
         shared.pointer.links.clock = clock_ms();
-        shared.pointer.link_resolved(&shared.options, pane, request, answer)
+        shared
+            .pointer
+            .link_resolved(&mut shared.workspace, &shared.options, pane, request, answer)
     };
     flush_events(&shared);
     if changed {

@@ -289,6 +289,51 @@ export const terminalBackendContract = (name: string, make: (setup: TerminalSetu
       without.harness.dispose();
     });
 
+    it('find_path: the longest path in the window from the first start that has one; a base; not there', async () => {
+      const paths = {
+        ...PATHS,
+        '~/Desktop/screens/Screenshot 2023-03-03 at\u202f19.29.00.png': { kind: 'file', place: null },
+        'docs/todo list.md': { kind: 'file', place: null },
+      } as const;
+      const { harness, backend, session } = await shell({ position: 'allow', paths });
+      const text = 'I saved it to ~/Desktop/screens/Screenshot 2023-03-03 at 19.29.00.png, then resized it.';
+      const at = text.indexOf('~/');
+      expect(
+        await backend.findPath(session, {
+          text,
+          hover: text.indexOf('19.29'),
+          starts: [{ at, kind: 'root' }],
+          bases: [],
+          views: ['plain'],
+        }),
+      ).toMatchObject({ found: true, start: at, end: text.indexOf(', then'), kind: 'file', view: 'plain' });
+      const bare = 'see todo list.md:12:3 now';
+      expect(
+        await backend.findPath(session, {
+          text: bare,
+          hover: 5,
+          starts: [{ at: 4, kind: 'word' }],
+          bases: ['docs'],
+          views: ['plain'],
+        }),
+      ).toMatchObject({ found: true, start: 4, end: 16, line: 12, column: 3, base: 0 });
+      expect(
+        await backend.findPath(session, {
+          text: 'see /gone/a b.txt',
+          hover: 6,
+          starts: [{ at: 4, kind: 'root' }],
+          views: ['plain'],
+        }),
+      ).toEqual({ found: false, reason: 'missing' });
+      expect(
+        await failure(
+          backend.findPath(session, { text: 'a b', hover: 1, starts: [{ at: 0, kind: 'line' }], views: ['plain'] }),
+        ),
+      ).toMatchObject({ code: 'invalid-params', data: { field: 'hover' } });
+      expect(await backend.openPath(session, 'todo list.md', 'reveal', 'docs')).toEqual({ opened: 'reveal' });
+      harness.dispose();
+    });
+
     it('open_address: handed to the system’s browser in `watch` and `allow`; only http and https', async () => {
       const harness = await opened({ position: 'watch' });
       const { backend } = harness;

@@ -110,7 +110,16 @@ export const companionTerminal = (connection: CompanionConnection): TerminalBack
     onConnection: listener => connection.onStatus(listener),
     // Step 21: links in the output.
     resolvePath: (session, text) => ask('terminal.resolvePath', { session, text }),
-    openPath: (session, text, action) => ask('terminal.openPath', { session, text, action }),
+    async findPath(session, question) {
+      // A companion that offers the method announces its limits; one that does not announce them is an older one.
+      if (typeof connection.welcome()?.limits?.maxTerminalPathStarts !== 'number')
+        throw new CompanionError('unknown-method', 'this companion does not offer terminal.findPath', {
+          method: 'terminal.findPath',
+        });
+      return ask('terminal.findPath', { session, ...question });
+    },
+    openPath: (session, text, action, base) =>
+      ask('terminal.openPath', { session, text, action, ...(base != null && { base }) }),
     openAddress: url => ask('terminal.openAddress', { url }),
     // Step 22: images from a path.
     readImage: image => ask('terminal.readImage', { image }),

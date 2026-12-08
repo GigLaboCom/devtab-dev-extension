@@ -57,7 +57,13 @@
 // unit test hands the bytes): PNG, JPEG, GIF, WebP, AVIF, BMP or ICO by their first bytes is an image (`image: true`;
 // `openPath` with `editor` keeps it under an id `i_…` and answers `{opened: 'image', image}`; `readImage` gives its
 // bytes), HEIC and TIFF are `unsupported-image`, anything else is a file as `paths` has them (an SVG opens as text).
-// Larger than `maxTerminalImageBytes` is `too-large`. `readImage` is noted by the image's id and the answer's length.
+// Larger than `maxTerminalImageBytes` is `too-large`.
+//
+// Paths with blanks: `terminal.findPath` — the companion's walk made simple, over `paths` (no disk): from each start
+// in order, in each view asked (`plain`, `unescaped`, `percent`), the longest stretch from the start past the pointer
+// that, its line suffix and trailing punctuation left out, is one of `paths` (as written, from a base, any blank equal
+// to any other); the first start with one wins. Offsets in Unicode scalars, as the companion's. `openPath` takes
+// `base` (a relative text is looked up under it), and a text with another blank than the path's is the path. `readImage` is noted by the image's id and the answer's length.
 //
 // Sessions without a view (step 23): a running session of the page with no attachment has its clock — since the last
 // view left, or since it opened — and ends by itself (`ended`, as `terminal.end`) once it has had none for the time
@@ -87,6 +93,7 @@ export const TERMINAL_METHODS = [
   'terminal.end',
   // Step 21: links in the output.
   'terminal.resolvePath',
+  'terminal.findPath',
   'terminal.openPath',
   'terminal.openAddress',
   // Step 22: images from a path.
@@ -132,6 +139,9 @@ export const TERMINAL_LIMITS = {
   terminalCallsPerSecond: 2_000,
   // Step 22: the largest image opened from a path.
   maxTerminalImageBytes: 5_242_880,
+  // Paths with blanks (`terminal.findPath`).
+  maxTerminalPathStarts: 8,
+  maxTerminalPathBases: 4,
 };
 
 const POSITIONS = ['off', 'watch', 'allow'];
@@ -661,19 +671,62 @@ export const terminalMethods = ({
       if (text.length === 0 || text.length > MAX_PATH_CHARS || CONTROL.test(text)) throw schemaError(error, 'text');
       return text;
     };
+    /** Any blank is any other (U+202F of a macOS screenshot's name is a space on the screen). */
+    const blanks = text => text.replace(/\s/gu, ' ');
+    const byBlanks = new Map(Object.keys(linkPaths).map(key => [blanks(key), key]));
+    /** The key of `paths` a path's text names (from `folder` when relative), or undefined. */
+    const keyOf = (text, folder = null) => {
+      const full = folder !== null && !/^[/~]/.test(text) ? `${folder.replace(/\/$/, '')}/${text}` : text;
+      return linkPaths[full] ? full : byBlanks.get(blanks(full));
+    };
     /** The path the text names, its line and column (from 1), or null when it is not one of `paths`. */
-    const pathOf = text => {
+    const pathOf = (text, folder = null) => {
       const suffix = /^(.+?)(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\))$/.exec(text);
       const number = value => (value === undefined || Number(value) === 0 ? null : Number(value));
-      if (suffix && linkPaths[suffix[1]])
+      const withSuffix = suffix && keyOf(suffix[1], folder);
+      if (withSuffix)
         return {
-          ...linkPaths[suffix[1]],
-          base: suffix[1],
+          ...linkPaths[withSuffix],
+          base: withSuffix,
           line: number(suffix[2] ?? suffix[4]),
           column: number(suffix[3] ?? suffix[5]),
         };
-      return linkPaths[text] ? { ...linkPaths[text], base: text, line: null, column: null } : null;
+      const key = keyOf(text, folder);
+      return key ? { ...linkPaths[key], base: key, line: null, column: null } : null;
     };
+    const START_KINDS = ['root', 'quoted', 'line', 'word', 'style'];
+    const VIEWS = ['plain', 'unescaped', 'percent'];
+    /** A view of the text's scalars: its characters and, for each, its index in the text (one more: the length). */
+    const viewOf = (chars, kind) => {
+      const out = [];
+      const from = [];
+      for (let i = 0; i < chars.length; i++) {
+        // `\ ` and the shell's other escapes: the character kept, its backslash dropped.
+        if (kind === 'unescaped' && chars[i] === '\\' && /^[\s()'"&;$`!*?[\]{}<>|#\\]$/u.test(chars[i + 1] ?? '')) {
+          from.push(i);
+          out.push(chars[i + 1]);
+          i++;
+          continue;
+        }
+        if (
+          kind === 'percent' &&
+          chars[i] === '%' &&
+          /^[0-9A-Fa-f]{2}$/.test((chars[i + 1] ?? '') + (chars[i + 2] ?? ''))
+        ) {
+          // ASCII only here: enough for `%20`.
+          from.push(i);
+          out.push(String.fromCharCode(parseInt(chars[i + 1] + chars[i + 2], 16)));
+          i += 2;
+          continue;
+        }
+        from.push(i);
+        out.push(chars[i]);
+      }
+      from.push(chars.length);
+      return { chars: out, from };
+    };
+    const SUFFIX = /^(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\))/;
+    const TRAILING = /[.,;:!?'")\]}]+$/;
     return {
       'terminal.resolvePath': params => {
         admit('input');
@@ -692,14 +745,87 @@ export const terminalMethods = ({
           ...(found.kind === 'file' && isImage(found) && { image: true }),
         };
       },
+      'terminal.findPath': params => {
+        admit('input');
+        strict(error, params, {
+          session: 'string',
+          text: 'string',
+          hover: 'int',
+          starts: 'object',
+          bases: 'object?',
+          views: 'object',
+        });
+        const text = textOf(params);
+        const chars = Array.from(text);
+        const { hover } = params;
+        if (hover >= chars.length || /\s/u.test(chars[hover])) throw schemaError(error, 'hover');
+        const starts = params.starts;
+        if (
+          !Array.isArray(starts) ||
+          starts.length === 0 ||
+          starts.length > limit('maxTerminalPathStarts') ||
+          starts.some(s => !Number.isSafeInteger(s?.at) || s.at > hover || !START_KINDS.includes(s.kind))
+        )
+          throw schemaError(error, 'starts');
+        const bases = params.bases ?? [];
+        if (
+          !Array.isArray(bases) ||
+          bases.length > limit('maxTerminalPathBases') ||
+          bases.some(b => typeof b !== 'string')
+        )
+          throw schemaError(error, 'bases');
+        const views = params.views;
+        if (!Array.isArray(views) || views.length === 0 || views.some(v => !VIEWS.includes(v)))
+          throw schemaError(error, 'views');
+        sessionOf(params.session);
+        note({ event: 'terminal-link', method: 'terminal.findPath', length: chars.length, starts: starts.length });
+        for (const start of starts) {
+          for (const kind of views) {
+            const view = viewOf(chars, kind);
+            const at = view.from.indexOf(start.at);
+            const under = view.from.findIndex((index, i) => index <= hover && hover < view.from[i + 1]);
+            if (at < 0 || under < 0) continue;
+            // The longest stretch first: from the end of the view back to the pointer.
+            for (let end = view.chars.length; end > under; end--) {
+              let piece = view.chars.slice(at, end).join('');
+              const trimmed = piece.replace(TRAILING, '');
+              const cut = Array.from(piece).length - Array.from(trimmed).length;
+              if (cut > 0 && end - cut <= under) continue;
+              piece = trimmed;
+              const pathEnd = end - cut;
+              const folders = start.kind === 'root' ? [null] : [null, ...bases];
+              for (const [place, folder] of folders.entries()) {
+                const key = keyOf(kind === 'percent' ? piece.replace(/^file:\/\//, '') : piece, folder);
+                if (!key) continue;
+                const found = linkPaths[key];
+                const suffix = SUFFIX.exec(view.chars.slice(pathEnd).join(''));
+                const number = value => (value === undefined ? null : Number(value));
+                return {
+                  found: true,
+                  start: view.from[at],
+                  end: view.from[pathEnd],
+                  kind: found.kind,
+                  line: suffix ? number(suffix[1] ?? suffix[3]) : null,
+                  column: suffix ? number(suffix[2] ?? suffix[4]) : null,
+                  place: found.place ?? null,
+                  base: folder === null ? null : place - 1,
+                  view: kind,
+                  ...(found.kind === 'file' && isImage(found) && { image: true }),
+                };
+              }
+            }
+          }
+        }
+        return { found: false, reason: 'missing' };
+      },
       'terminal.openPath': params => {
         admit('input');
-        strict(error, params, { session: 'string', text: 'string', action: 'string' });
+        strict(error, params, { session: 'string', text: 'string', action: 'string', base: 'string?' });
         if (!['editor', 'reveal', 'system'].includes(params.action)) throw schemaError(error, 'action');
         const text = textOf(params);
         sessionOf(params.session);
         note({ event: 'terminal-link', method: 'terminal.openPath', action: params.action, length: text.length });
-        const found = pathOf(text);
+        const found = pathOf(text, params.base ?? null);
         if (!found) throw error('not-found', 'the path is not there');
         // A folder is shown in the file manager whatever was asked.
         if (found.kind === 'folder' || params.action === 'reveal') return { opened: 'reveal' };

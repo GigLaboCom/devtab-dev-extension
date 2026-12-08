@@ -30,7 +30,7 @@ import { MODE_MOUSE } from '@extension/terminal-wasm';
 import type { CompanionError } from '../projects/types';
 import type { TerminalBackend, TerminalOpenAction } from './backend/types';
 import type { TerminalSettings } from './settings';
-import type { LinkOptions, ModuleEvent, PathAnswer, WorkspaceState } from '@extension/terminal-wasm';
+import type { LinkOptions, LinkProbe, ModuleEvent, PathAnswer, WorkspaceState } from '@extension/terminal-wasm';
 
 /** The longest address that opens (`url.href`, characters): the companion's `maxTerminalAddressChars`. */
 export const MAX_ADDRESS_CHARS = 2_048;
@@ -207,7 +207,7 @@ export const newTabImagePlacement: ImagePlacementFactory = ({ openTab, appUrl })
 
 export interface PageLinksDeps {
   module: LinksModule;
-  backend: Pick<TerminalBackend, 'resolvePath' | 'openPath'>;
+  backend: Pick<TerminalBackend, 'resolvePath' | 'findPath' | 'openPath'>;
   position: () => 'allow' | 'watch' | null;
   /** The session a pane shows (null: none). */
   session: (pane: number) => string | null;
@@ -282,28 +282,65 @@ export const startPageLinks = (deps: PageLinksDeps): PageLinks => {
     }
   };
 
-  const probe = async (pane: number, request: number, target: string): Promise<void> => {
-    const session = deps.position() === 'allow' ? deps.session(pane) : null;
-    if (session === null) return resolved(pane, request, null);
+  /**
+   * A window's probe (paths with blanks): `terminal.findPath`; a companion without it — stage 0's path under the
+   * pointer through `terminal.resolvePath`, as before. `too-slow` and any error are «could not tell» (null): the module
+   * keeps nothing and a later hover asks again.
+   */
+  const findPath = async (session: string, ask: Extract<LinkProbe, { hover: number }>): Promise<PathAnswer | null> => {
+    try {
+      const found = await deps.backend.findPath(session, {
+        text: ask.text,
+        hover: ask.hover,
+        starts: ask.starts,
+        bases: ask.bases,
+        views: ask.views,
+      });
+      if (!found.found) return found.reason === 'too-slow' ? null : { found: false };
+      return {
+        found: true,
+        kind: found.kind,
+        line: found.line ?? null,
+        column: found.column ?? null,
+        start: found.start,
+        end: found.end,
+        view: found.view,
+        base: found.base ?? null,
+        ...(found.image && { image: true }),
+      };
+    } catch (error) {
+      if (!isCompanionError(error) || error.code !== 'unknown-method') return null;
+      return ask.fallback === null ? { found: false } : resolvePath(session, ask.fallback);
+    }
+  };
+
+  const resolvePath = async (session: string, target: string): Promise<PathAnswer | null> => {
     try {
       const found = await deps.backend.resolvePath(session, target);
-      resolved(
-        pane,
-        request,
-        found.found
-          ? {
-              found: true,
-              kind: found.kind,
-              line: found.line ?? null,
-              column: found.column ?? null,
-              ...(found.image && { image: true }),
-            }
-          : { found: false },
-      );
+      return found.found
+        ? {
+            found: true,
+            kind: found.kind,
+            line: found.line ?? null,
+            column: found.column ?? null,
+            ...(found.image && { image: true }),
+          }
+        : { found: false };
     } catch {
       // An error, the companion's limit included: no underline; the next hover asks again.
-      resolved(pane, request, null);
+      return null;
     }
+  };
+
+  const probe = async (ask: LinkProbe): Promise<void> => {
+    const { pane, request } = ask;
+    const session = deps.position() === 'allow' ? deps.session(pane) : null;
+    if (session === null) return resolved(pane, request, null);
+    resolved(
+      pane,
+      request,
+      ask.hover === undefined ? await resolvePath(session, ask.text) : await findPath(session, ask),
+    );
   };
 
   const openAddress = (pane: number, target: string): void => {
@@ -318,12 +355,17 @@ export const startPageLinks = (deps: PageLinksDeps): PageLinks => {
     deps.opener.open(url.href, pane).catch(error => warn('open an address', error));
   };
 
-  const openPath = async (pane: number, target: string, action: TerminalOpenAction): Promise<void> => {
+  const openPath = async (
+    pane: number,
+    target: string,
+    action: TerminalOpenAction,
+    base: string | undefined,
+  ): Promise<void> => {
     if (deps.position() !== 'allow') return deps.notice(text.watchPaths(ALLOW_COMMAND));
     const session = deps.session(pane);
     if (session === null) return deps.notice(text.missing);
     try {
-      const opened = await deps.backend.openPath(session, target, action);
+      const opened = await deps.backend.openPath(session, target, action, base ?? null);
       if (opened.opened === 'editor') deps.placement.place(opened.token);
       else if (opened.opened === 'image') deps.imagePlacement.place(opened.image);
       // An answer the page does not know opens nothing.
@@ -371,11 +413,11 @@ export const startPageLinks = (deps: PageLinksDeps): PageLinks => {
     },
     onModuleEvent(event) {
       if (event.name === 'link-probe') {
-        void probe(event.detail.pane, event.detail.request, event.detail.text);
+        void probe(event.detail);
       } else if (event.name === 'link-open') {
-        const { pane, kind, target, action } = event.detail;
+        const { pane, kind, target, action, base } = event.detail;
         if (kind === 'address') openAddress(pane, target);
-        else if (PATH_ACTIONS.has(action)) void openPath(pane, target, action as TerminalOpenAction);
+        else if (PATH_ACTIONS.has(action)) void openPath(pane, target, action as TerminalOpenAction, base);
       }
     },
   };
