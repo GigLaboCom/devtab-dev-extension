@@ -1,5 +1,5 @@
 ---
-title: Markdown viewer and preview — Chrome extension
+title: Markdown viewer — Chrome extension
 description: 'A Markdown viewer in a page and a Chrome extension: headings, tables, code, task lists. Nothing in it is loaded or run, and the text never leaves your computer.'
 draft: true
 keywords: [markdown preview, markdown viewer, markdown to html, readme preview, gfm preview, markdown editor]
